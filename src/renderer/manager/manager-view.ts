@@ -6,8 +6,8 @@ import { recentActivity } from './board-summary';
 import { clampIndex, heldIndex } from '../../shared/app/clamp-index';
 import { formatSize } from '../../shared/ship/git-worktrees';
 import {
-  alertSummary, answerTarget, canOpen, groupOpenings, isAlerting, lineKey, managerLines, paneAge, queueLength, queueRefresh,
-  noPaneText, removableWorktree, slotOfLine, stateLabel, withQueue, type ManagerLine, type ManagerRow,
+  alertSummary, answerTarget, awayChanged, awayStart, canOpen, groupOpenings, isAlerting, isAwayLine, lineKey, managerLines,
+  paneAge, queueLength, queueRefresh, noPaneText, removableWorktree, slotOfLine, stateLabel, withQueue, type ManagerLine, type ManagerRow,
   type ManagerWorktree, type PaneSummary, type WorktreeTarget,
 } from '../../shared/manager/manager';
 import { countChips, createActivity, createOverview } from './manager-panels';
@@ -16,7 +16,7 @@ import {
   cardCounts, FLEET_GLYPHS, lastEvent, openPullRequests, pullRequestText, workerGroups,
 } from './fleet-row';
 import { applySnoozes, parseSnoozes, storedSnoozes, withSnoozed } from './snooze';
-import { createAway, isAwayLine } from './away-view';
+import { createAway } from './away-view';
 import { awayPartText } from '../../shared/manager/away';
 import type { ManagerReads } from './manager-reads';
 import { isBareCharacter } from '../keys/shortcuts';
@@ -548,9 +548,7 @@ export function createManagerView(options: ManagerOptions): ManagerView {
       });
       list.replaceChildren(...children);
       drawQueue(rowElements.slice(0, queueLength(lines)));
-      // Always last, so everything from the first of them is theirs.
-      const awayFrom = lines.findIndex(isAwayLine);
-      const from = awayFrom === -1 ? lines.length : awayFrom;
+      const from = awayStart(lines);
       away.draw(rowElements.slice(from), lines.slice(from), anyOpen);
       rowElements[selected]?.scrollIntoView({ block: 'nearest' });
     },
@@ -568,26 +566,35 @@ export function createManagerView(options: ManagerOptions): ManagerView {
       // render is what draws it; writing into `rowElements` on a shape that moved would put one
       // pane's line on its neighbour. The lines themselves are taken, stale panes and all, because
       // the timestamps they hold are copies made when the row was last drawn.
-      // Ahead of the check below, because the overview and the activity are not rows: they add up
-      // every open project whatever the list underneath is doing, so a sweep that lands while a
-      // row is opening still moves them.
       // A look starting on this draw, as when the window comes back from minimised with the page in
       // front, moves the mark, and only a full render redraws the line it changes.
       if (away.noteSeen()) return options.onChanged();
       askReads(rows);
       const fresh = [...needLines(rows), ...managerLines(rows, opened, options.reads.worktreesOf), ...away.lines(rows)];
+      // Ahead of the check below, because the overview and the activity are not rows: they add up
+      // every open project whatever the list underneath is doing, so a sweep that lands while a
+      // row is opening still moves them.
       drawPanels(rows, fresh);
       const refresh = queueRefresh(lines, fresh);
       if (refresh === 'render') return;
       // An agent going quiet puts an item on the queue with nothing else happening, so no other redraw
-      // would ever draw it. manager.ts says when only the queue is rebuilt.
+      // would ever draw it. manager.ts says when only the queue is rebuilt. A pane still asking that
+      // prints moves the away line the same way: its asked event is dated by its last print.
       const oldQueue = queueLength(lines);
+      const awayMoved = awayChanged(lines, fresh);
       // Kept, so the status bar reads the selected pane's age off the same numbers the row shows.
       lines = fresh;
       if (refresh === 'queue') {
         const queued = lines.slice(0, queueLength(lines)).map(lineElement);
         rowElements = withQueue(rowElements, oldQueue, queued);
         drawQueue(queued);
+      }
+      if (awayMoved) {
+        const from = awayStart(lines);
+        rowElements = [...rowElements.slice(0, from), ...lines.slice(from).map(lineElement)];
+        away.draw(rowElements.slice(from), lines.slice(from), rows.length > 0);
+      }
+      if (refresh === 'queue' || awayMoved) {
         setSelection(heldIndex(lines.map(lineKey), selectedKey, selected));
         rowElements.forEach((item, index) => item.classList.toggle('highlighted', index === selected));
       }
@@ -604,7 +611,12 @@ export function createManagerView(options: ManagerOptions): ManagerView {
           if (row && row.innerHTML !== fresh.innerHTML) row.replaceChildren(...fresh.childNodes);
           return;
         }
-        if (isAwayLine(line)) return;
+        if (line.kind === 'away') return;
+        if (line.kind === 'away-event') {
+          const age = row?.querySelector('.manager-age');
+          if (age) age.textContent = paneAge(line.event.at);
+          return;
+        }
         if (line.kind === 'need') {
           const age = row?.querySelector('.manager-age');
           if (age) age.textContent = paneAge(line.need.since);

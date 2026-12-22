@@ -1,9 +1,9 @@
 import { timeOf } from '../app/age';
-import { allCards, columnNamed, DONE_COLUMN, type Board } from '../board/board';
+import { allCards, DONE_COLUMN, type Board } from '../board/board';
 import { isRecord } from '../app/is-record';
 import type { PullRequestShown } from '../board/pull-request-status';
 import { isAlerting, takesAnswer, type ManagerRow } from './manager';
-import { cardSubject, type NeedTarget } from './needs-you';
+import { cardSubject, columnCards, failedTarget, type Need } from './needs-you';
 
 // The manager's "while you were away" line (manager-decision-6): what happened since the page was
 // last on screen for more than five minutes, counted from what the app holds now.
@@ -30,6 +30,14 @@ export function seenAt(seen: Seen, now: number): Seen {
   }
   const longLook = seen.shownAt !== null && seen.lastAt !== null && seen.lastAt - seen.shownAt >= LONG_LOOK_MS;
   return { mark: longLook ? seen.lastAt : seen.mark, shownAt: now, lastAt: now };
+}
+
+// When a draw writes the look down: when a look starts, else once the page has been drawn for half a
+// minute since the last write. A draw can come many times a second, and the mark only needs the look's
+// end to within the half-minute the page is redrawn at.
+export const STORE_EVERY_MS = 30_000;
+export function shouldStore(before: Seen, after: Seen, storedAt: number): boolean {
+  return after.shownAt !== before.shownAt || (after.lastAt ?? 0) - storedAt >= STORE_EVERY_MS;
 }
 
 // Stored as it is: a look the app quit in the middle of is ended by the first draw after the restart,
@@ -60,15 +68,10 @@ export function awayPartText(part: AwayPart, count: number): string {
 }
 
 // One thing that happened, and where Enter on it goes: the same targets a Needs you row has.
-export type AwayEvent = {
-  part: AwayPart;
-  slot: number;
-  project: string;
-  projectPath: string;
-  subject: string;
-  at: number;
-  target: NeedTarget;
-};
+export type AwayEvent = Pick<Need, 'slot' | 'project' | 'projectPath' | 'subject' | 'target'> & { part: AwayPart; at: number };
+
+// A part of the line and how many events it holds.
+export type AwayCount = { part: AwayPart; count: number };
 
 function projectEvents(
   row: ManagerRow, board: Board | undefined, pulls: Readonly<Record<string, PullRequestShown>>, mark: number,
@@ -82,10 +85,10 @@ function projectEvents(
   const failed = cards.flatMap((card): AwayEvent[] => {
     const pull = pulls[card.id];
     if (pull?.status !== 'failed' || pull.turned !== true || pull.since === undefined || pull.since < mark || pull.url === null) return [];
-    return [{ ...base, part: 'failed', subject: cardSubject(card), at: pull.since, target: { kind: 'pull-request', cardId: card.id, url: pull.url, pane: null } }];
+    return [{ ...base, part: 'failed', subject: cardSubject(card), at: pull.since, target: failedTarget(row, card.id, pull.url) }];
   });
   // A Done card's last change is its move there, unless it was edited or commented on after.
-  const done = board === undefined ? [] : (board.columns[columnNamed(board, DONE_COLUMN)]?.cards ?? []).flatMap((card): AwayEvent[] => {
+  const done = columnCards(board, DONE_COLUMN).flatMap((card): AwayEvent[] => {
     const at = timeOf(card.updatedAt);
     if (at === undefined || at < mark) return [];
     const event = { ...base, subject: cardSubject(card), at, target: { kind: 'card', cardId: card.id } } as const;
@@ -106,7 +109,7 @@ export function awayEvents(
 }
 
 // The parts with anything in them, in the line's order.
-export function awayCounts(events: readonly AwayEvent[]): { part: AwayPart; count: number }[] {
+export function awayCounts(events: readonly AwayEvent[]): AwayCount[] {
   return AWAY_PARTS.map((part) => ({ part, count: events.filter((event) => event.part === part).length }))
     .filter(({ count }) => count > 0);
 }

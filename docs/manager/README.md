@@ -307,7 +307,9 @@ Folders: `src/main/manager/`, `src/shared/manager/`, `src/renderer/manager/`.
 - The away line counts what the app holds now: a question answered since, or
   checks that failed and then passed, are not counted. A Done card edited or
   commented on after the mark counts again, since its last change is all the
-  board keeps of its move.
+  board keeps of its move. A pane still asking is dated by its last print, as
+  no pane records when its bell started, so one that asked before you left and
+  printed since counts as asked.
 
 - Ctrl+Q and three board-scope keys are listed on manager screens where they
   do nothing (keys-decision-1, keys-decision-2).

@@ -1,14 +1,12 @@
-import { paneAge, type ManagerLine, type ManagerRow } from '../../shared/manager/manager';
+import { paneAge, type AwayLine, type ManagerLine, type ManagerRow } from '../../shared/manager/manager';
 import {
-  awayCounts, awayEvents, awayHeading, awayPartText, parseSeen, seenAt, type AwayPart,
+  awayCounts, awayEvents, awayHeading, awayPartText, parseSeen, seenAt, shouldStore, type AwayPart,
 } from '../../shared/manager/away';
 import type { ManagerReads } from './manager-reads';
 
 // The "while you were away" line under the projects (manager-decision-6). Its parts and the events of
 // the one opened are lines of the manager's one list, so the arrows walk them like any other row;
 // this file holds the mark, the open part and their elements, manager-view.ts the walking.
-
-type AwayLine = Extract<ManagerLine, { kind: 'away' | 'away-event' }>;
 
 export type Away = {
   element: HTMLElement;
@@ -26,10 +24,6 @@ export type Away = {
 // The window's own storage, which outlives a restart, as the snoozes are kept.
 const SEEN_KEY = 'manager-last-seen';
 
-export function isAwayLine(line: ManagerLine): line is AwayLine {
-  return line.kind === 'away' || line.kind === 'away-event';
-}
-
 export function createAway(reads: ManagerReads): Away {
   const element = document.createElement('section');
   element.className = 'manager-panel manager-away';
@@ -40,8 +34,7 @@ export function createAway(reads: ManagerReads): Away {
   element.append(line, events);
   let seen = parseSeen(localStorage.getItem(SEEN_KEY));
   let open: AwayPart | null = null;
-  // When the look was last written down: a draw can come many times a second, and the mark only needs
-  // the look's end to within the half-minute the page is redrawn at.
+  // When the look was last written down.
   let storedAt = 0;
 
   return {
@@ -50,7 +43,7 @@ export function createAway(reads: ManagerReads): Away {
       if (document.visibilityState !== 'visible') return false;
       const before = seen;
       seen = seenAt(seen, Date.now());
-      if (seen.shownAt !== before.shownAt || (seen.lastAt ?? 0) - storedAt >= 30_000) {
+      if (shouldStore(before, seen, storedAt)) {
         storedAt = seen.lastAt ?? 0;
         localStorage.setItem(SEEN_KEY, JSON.stringify(seen));
       }

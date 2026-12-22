@@ -3,7 +3,7 @@ import { baseName } from '../app/base-name';
 import type { GitWorktree, ScannedWorktree, WorktreeSize } from '../ship/git-worktrees';
 import { terminalId } from '../panes/terminals';
 import { needKey, type Need } from './needs-you';
-import { awayEventKey, type AwayEvent, type AwayPart } from './away';
+import { awayEventKey, type AwayCount, type AwayEvent } from './away';
 import { NO_TOTALS, NO_USAGE, type Totals, type UsageSnapshot } from '../usage/usage';
 import { isRinging, type Bell } from '../panes/waiting';
 import { orderedWorktrees } from '../ship/worktree-rows';
@@ -305,8 +305,20 @@ export type ManagerLine =
   | { kind: 'project'; row: ManagerRow; open: boolean }
   | { kind: 'pane'; slot: number; pane: PaneSummary }
   | { kind: 'worktree'; slot: number; worktree: ManagerWorktree }
-  | { kind: 'away'; part: AwayPart; count: number; open: boolean }
+  | ({ kind: 'away'; open: boolean } & AwayCount)
   | { kind: 'away-event'; event: AwayEvent };
+
+export type AwayLine = Extract<ManagerLine, { kind: 'away' | 'away-event' }>;
+
+export function isAwayLine(line: ManagerLine): line is AwayLine {
+  return line.kind === 'away' || line.kind === 'away-event';
+}
+
+// Where the away lines start. They always come last, so everything from the first of them is theirs.
+export function awayStart(lines: readonly ManagerLine[]): number {
+  const first = lines.findIndex(isAwayLine);
+  return first === -1 ? lines.length : first;
+}
 
 // Whether a project has anything to show under it. The one place the answer lives: the arrow beside
 // the name, the key that opens the row and the lines the page draws all ask this, so a row can never
@@ -379,8 +391,7 @@ export function removableWorktree(line: ManagerLine): WorktreeTarget | null {
 // from ever matching a slot's number.
 export function lineKey(line: ManagerLine): string {
   if (line.kind === 'need') return needKey(line.need);
-  // With its count, so a part whose count moved is redrawn by the half-minute refresh.
-  if (line.kind === 'away') return `away:${line.part}:${line.count}`;
+  if (line.kind === 'away') return `away:${line.part}`;
   if (line.kind === 'away-event') return awayEventKey(line.event);
   if (line.kind === 'worktree') return `worktree:${line.worktree.worktreePath}`;
   return line.kind === 'project' ? `${line.row.slot}` : terminalId(line.slot, line.pane.index);
@@ -411,15 +422,24 @@ function sameKeys(first: readonly ManagerLine[], second: readonly ManagerLine[])
   return first.length === second.length && first.every((line, index) => lineKey(line) === lineKey(second[index]));
 }
 
-// What the half-minute refresh may do with the rows on screen. `render`: the list under the queue
-// changed shape, and only a full render draws that. `queue`: only the queue's items changed, so the
-// queue is rebuilt and the list under it, which someone may be reading, is kept. `rows`: nothing
-// moved, and the figures are written into the rows as they stand.
+// What the half-minute refresh may do with the rows on screen. `render`: the projects' list between
+// the queue and the away lines changed shape, and only a full render draws that. `queue`: only the
+// queue's items changed, so the queue is rebuilt and the list under it, which someone may be reading,
+// is kept. `rows`: nothing there moved, and the figures are written into the rows as they stand. The
+// away lines are left to awayChanged.
 export function queueRefresh(onScreen: readonly ManagerLine[], fresh: readonly ManagerLine[]): 'render' | 'queue' | 'rows' {
   const oldQueue = queueLength(onScreen);
   const freshQueue = queueLength(fresh);
-  if (!sameKeys(fresh.slice(freshQueue), onScreen.slice(oldQueue))) return 'render';
+  if (!sameKeys(fresh.slice(freshQueue, awayStart(fresh)), onScreen.slice(oldQueue, awayStart(onScreen)))) return 'render';
   return sameKeys(fresh.slice(0, freshQueue), onScreen.slice(0, oldQueue)) ? 'rows' : 'queue';
+}
+
+// Whether the away lines need drawing again: one came or went, or a part's count moved, which its key
+// leaves out so the selection stays on the part.
+export function awayChanged(onScreen: readonly ManagerLine[], fresh: readonly ManagerLine[]): boolean {
+  const drawn = (lines: readonly ManagerLine[]) => lines.slice(awayStart(lines))
+    .map((line) => (line.kind === 'away' ? `${lineKey(line)}:${line.count}` : lineKey(line))).join('\n');
+  return drawn(onScreen) !== drawn(fresh);
 }
 
 // The row elements with the queue's swapped for fresh ones and every row under it kept, in place.

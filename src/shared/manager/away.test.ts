@@ -4,7 +4,8 @@ import type { PullRequestShown } from '../board/pull-request-status';
 import type { ManagerRow, PaneSummary } from './manager';
 import { NO_TOTALS } from '../usage/usage';
 import {
-  LONG_LOOK_MS, NEVER_SEEN, SHOWING_GAP_MS, awayCounts, awayEvents, awayHeading, awayPartText, parseSeen, seenAt,
+  LONG_LOOK_MS, NEVER_SEEN, SHOWING_GAP_MS, STORE_EVERY_MS, awayCounts, awayEvents, awayHeading, awayPartText, parseSeen,
+  seenAt, shouldStore,
 } from './away';
 
 const MINUTE = 60_000;
@@ -37,7 +38,12 @@ describe('seenAt', () => {
     const left = seenAt(after, START + 4 * MINUTE + 3 * SHOWING_GAP_MS);
     expect(left.shownAt).toBe(START + 4 * MINUTE + 3 * SHOWING_GAP_MS);
     expect(left.mark).toBe(START + 4 * MINUTE + SHOWING_GAP_MS);
-    expect(LONG_LOOK_MS).toBe(5 * MINUTE);
+  });
+
+  it('moves the mark after a look of exactly the long look, and not one draw shorter', () => {
+    const later = START + 60 * MINUTE;
+    expect(seenAt(look(NEVER_SEEN, START, LONG_LOOK_MS / MINUTE), later).mark).toBe(START + LONG_LOOK_MS);
+    expect(seenAt(look(NEVER_SEEN, START, LONG_LOOK_MS / MINUTE - 0.5), later).mark).toBeNull();
   });
 
   it('ends a look the app quit in, from what was stored', () => {
@@ -73,6 +79,20 @@ const pulls: Record<string, PullRequestShown> = {
   'old-red': { status: 'failed', url: 'https://example.test/8', since: START + 25 * MINUTE, turned: false },
 };
 
+describe('shouldStore', () => {
+  const looking = { mark: null, shownAt: START, lastAt: START };
+
+  it('writes the look down when one starts', () => {
+    expect(shouldStore(NEVER_SEEN, looking, 0)).toBe(true);
+  });
+
+  it('writes it again only once half a minute has passed since the last write', () => {
+    const at = (lastAt: number) => ({ ...looking, lastAt });
+    expect(shouldStore(looking, at(START + STORE_EVERY_MS - 1), START)).toBe(false);
+    expect(shouldStore(looking, at(START + STORE_EVERY_MS), START)).toBe(true);
+  });
+});
+
 describe('awayEvents', () => {
   const events = awayEvents(
     [row([pane(0, 'waiting', START + 40 * MINUTE), pane(1, 'waiting', START - MINUTE), pane(2, 'quiet', START + 40 * MINUTE)])],
@@ -92,6 +112,15 @@ describe('awayEvents', () => {
     expect(events[0].target).toEqual({ kind: 'pane', index: 0 });
     expect(events[2].target).toEqual({ kind: 'pull-request', cardId: 'red', url: 'https://example.test/7', pane: null });
     expect(events[3].target).toEqual({ kind: 'card', cardId: 'landed' });
+  });
+
+  it('sends a CI failed event to the pane working its card, as Needs you does', () => {
+    const working = {
+      ...row([]),
+      worktrees: [{ cardId: 'red', pane: 3 } as ManagerRow['worktrees'][number]],
+    };
+    const failed = awayEvents([working], () => board, () => pulls, START).find((event) => event.part === 'failed');
+    expect(failed?.target).toEqual({ kind: 'pull-request', cardId: 'red', url: 'https://example.test/7', pane: 3 });
   });
 
   it('leaves a part with nothing in it off the line', () => {
