@@ -37,4 +37,9 @@ export const MANAGER_ACTIONS: ActionEntry[] = [
     name: 'manager-wake', description: 'Show every snoozed Needs you row again',
     group: 'manager', scope: 'manager', action: { kind: 'manager-wake' }, mac: 'Shift+Z', other: 'Shift+Z',
   },
+  // With Alt, as a bare Q is a key a waiting shell's pager wants.
+  {
+    name: 'manager-queue', description: 'Unfold or fold the starts and jobs waiting and running under the status line',
+    group: 'manager', scope: 'manager', action: { kind: 'manager-queue' }, mac: 'Alt+Q', other: 'Alt+Q',
+  },
 ];

@@ -48,10 +48,10 @@ export const BLURBS: Record<Mode | ActionGroup, string> = {
     + 'Claude screen; a link\'s line is scrolled to. Text highlighted, markdown rendered, images and PDFs shown. Each '
     + 'project keeps its tabs and where each was scrolled through a restart. Enter on the Edit row opens '
     + 'the file in nvim.',
-  manager: 'The first tab: no project, shells or nvim. Top line: the week against the budget, '
-    + 'the usage limit, held starts. Needs you lists what waits on you, red pull requests too, oldest first; the snooze key '
-    + 'hides one until it changes, or an hour. Below, per project: workers, cards, pull requests, last event. '
-    + 'Typing answers the selected waiting pane.',
+  manager: 'The first tab: no project or shells. Top line: week against budget, usage limit, held '
+    + 'starts; the queue key unfolds what waits and why. Needs you: what waits on you, red pull requests '
+    + 'too, oldest first; the snooze key hides one till it changes or an hour. Per project: workers, '
+    + 'cards, pull requests, last event. Typing answers a waiting pane.',
   command: 'One command, run in the projects you mark. The open key gives each its own process and shows '
     + 'how it exited and the last line it printed; the other key types it into a free shell in each, '
     + 'where it prints as it goes. The last line is a guess, and the command and its results '

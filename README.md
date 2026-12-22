@@ -114,7 +114,8 @@ right](docs/screenshots/terminals.png)
   [Browser](docs/browser/README.md)
 - **The manager.** A status line led by the week's usage against the budget cap (its age when the
   reading is stale), then while they hold Claude's usage limit and the starts a gate holds
-  (`3 starts held: budget`), what needs you across every project (a red pull request among them),
+  (`3 starts held: budget`), under it the starts and jobs waiting and running, unfolded with Alt+Q
+  to say why each waits, what needs you across every project (a red pull request among them),
   longest waiting first, each one snoozed with Z until it changes or for an hour, then a line per
   project (its workers by state, Todo, Doing and Review counts, open pull requests with their
   checks, five-hour tokens, its last event), a board of every open project, a command run across
