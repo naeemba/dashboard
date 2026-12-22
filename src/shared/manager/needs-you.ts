@@ -5,7 +5,7 @@ import {
 import { isAlerting, takesAnswer, type ManagerRow, type PaneAnswers, type PaneSummary } from './manager';
 import type { WorktreeEntry } from '../app/bridge';
 import type { PullRequestShown } from '../board/pull-request-status';
-import { cancelledEnding, passedEnding } from '../jobs/job-result';
+import { failedEnding } from '../jobs/job-result';
 import { shownCommand, type ListedJob } from '../jobs/listed-job';
 import { paneFromId, paneLabel } from '../panes/terminals';
 import { nearCap } from '../processes/scope-memory';
@@ -55,8 +55,8 @@ export const NEED_LABELS: Record<NeedKind, string> = {
 };
 
 // What the manager knows of the machine rather than of a project's board: the job queue as the window
-// last read it, when each pane near its memory cap was first seen so (nearCapSince), and the time now.
-export type MachineReads = { jobs: readonly ListedJob[]; nearCapSince: ReadonlyMap<string, number>; now: number };
+// last read it, and the time now.
+export type MachineReads = { jobs: readonly ListedJob[]; now: number };
 
 // How long a failed job stays a need after it ended.
 export const FAILED_JOB_MS = 60 * 60_000;
@@ -158,42 +158,28 @@ function failedChecksNeeds(
 // while this page still has it.
 function failedJobNeeds(row: ManagerRow, base: Base, { jobs, now }: MachineReads): Need[] {
   return jobs.flatMap((job): Need[] => {
+    if (job.project !== row.path || job.ended === null || !failedEnding(job.ended)) return [];
     const ended = job.endedAt === null ? undefined : timeOf(job.endedAt);
-    if (job.project !== row.path || job.state !== 'done' || ended === undefined || now - ended >= FAILED_JOB_MS) return [];
-    const ending = job.ended ?? '';
-    if (passedEnding(ending) || cancelledEnding(ending)) return [];
+    if (ended === undefined || now - ended >= FAILED_JOB_MS) return [];
     const panes = job.panes.map(paneFromId);
     const open = panes.find((pane) => pane.slot === row.slot && row.panes.some((candidate) => candidate.index === pane.index));
     const named = open ?? panes[0];
     return [{
       ...base,
       kind: 'job',
-      subject: [shownCommand(job.command), ...(named === undefined ? [] : [paneLabel(named.index)])].join(' · '),
+      subject: named === undefined ? shownCommand(job.command) : `${shownCommand(job.command)} · ${paneLabel(named.index)}`,
       since: ended,
       target: { kind: 'job', id: job.id, log: job.log, pane: open?.index ?? null },
     }];
   });
 }
 
-const nearCapKey = (projectPath: string, index: number) => `${projectPath}:${index}`;
-
-// When each pane near its memory cap (scope-memory.ts's nearCap, the row's yellow figure) was first
-// seen so, from the last answer and the rows now. The memory snapshot carries no time, and a pane's
-// last output would wake a snooze on every line it prints. A pane that drops below is forgotten, so
-// one that climbs back is a new need.
-export function nearCapSince(previous: ReadonlyMap<string, number>, rows: readonly ManagerRow[], now: number): Map<string, number> {
-  return new Map(rows.flatMap((row) => row.panes.filter((pane) => nearCap(pane.memory)).map((pane) => {
-    const key = nearCapKey(row.path, pane.index);
-    return [key, previous.get(key) ?? now] as const;
-  })));
-}
-
-// A pane near its memory cap, by nearCapSince's answer for these rows.
-function memoryNeeds(row: ManagerRow, base: Base, { nearCapSince: since }: MachineReads): Need[] {
-  return row.panes.flatMap((pane): Need[] => {
-    const near = since.get(nearCapKey(row.path, pane.index));
-    return near === undefined ? [] : [{ ...base, kind: 'memory', subject: pane.name, since: near, target: { kind: 'pane', index: pane.index } }];
-  });
+// A pane near its memory cap: the row's yellow Memory figure, aged from when main's sweep first found it
+// so, and gone once it drops below.
+function memoryNeeds(row: ManagerRow, base: Base, { now }: MachineReads): Need[] {
+  return row.panes.flatMap((pane): Need[] => (nearCap(pane.memory)
+    ? [{ ...base, kind: 'memory', subject: pane.name, since: pane.memory.nearSince ?? now, target: { kind: 'pane', index: pane.index } }]
+    : []));
 }
 
 // Oldest first: the thing that has waited longest is the one to do next. A stable sort, so two items

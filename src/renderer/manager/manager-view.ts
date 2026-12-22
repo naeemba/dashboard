@@ -11,7 +11,7 @@ import {
   type ManagerWorktree, type PaneSummary, type WorktreeTarget,
 } from '../../shared/manager/manager';
 import { countChips, createActivity, createOverview } from './manager-panels';
-import { NEED_LABELS, nearCapSince, nextLanding, needsYou, type Need } from '../../shared/manager/needs-you';
+import { NEED_LABELS, nextLanding, needsYou, type Need } from '../../shared/manager/needs-you';
 import { listedJobs } from '../chat/chat-job-view';
 import {
   cardCounts, FLEET_GLYPHS, lastEvent, openPullRequests, pullRequestText, workerGroups,
@@ -245,7 +245,6 @@ export function createManagerView(options: ManagerOptions): ManagerView {
   let lastNeedKey: string | null = null;
   let snoozes = parseSnoozes(localStorage.getItem(SNOOZES_KEY));
   let stored = storedSnoozes(snoozes);
-  let nearCapFrom = new Map<string, number>();
   function paneLine(line: Extract<ManagerLine, { kind: 'pane' }>): HTMLElement {
     const item = document.createElement('li');
     item.className = 'manager-pane';
@@ -339,8 +338,7 @@ export function createManagerView(options: ManagerOptions): ManagerView {
   // the count says what is hidden, whichever draw asked.
   function currentNeeds(rows: readonly ManagerRow[]): Need[] {
     const now = Date.now();
-    nearCapFrom = nearCapSince(nearCapFrom, rows, now);
-    const machine = { jobs: listedJobs(), nearCapSince: nearCapFrom, now };
+    const machine = { jobs: listedJobs(), now };
     const all = needsYou(rows, options.reads.boardOf, options.reads.dirtiness().dirty, options.reads.pullRequestsOf, machine);
     const applied = applySnoozes(snoozes, all, now);
     keepSnoozes(applied.snoozes);

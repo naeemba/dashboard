@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { drawnMemory, memoryText, nearCap } from './scope-memory';
+import { drawnMemory, memoryText, nearCap, withNearSince } from './scope-memory';
 
 const GIB = 1024 ** 3;
 const MIB = 1024 ** 2;
@@ -35,5 +35,22 @@ describe('drawnMemory', () => {
     const one = { bytes: GIB, cap: null };
     const two = { bytes: 2 * GIB, cap: null };
     expect(drawnMemory({ '3:1': one, '3:2': two })).toBe(drawnMemory({ '3:2': two, '3:1': one }));
+  });
+});
+
+describe('withNearSince', () => {
+  const near = { bytes: 5e9, cap: 6e9 };
+  const below = { bytes: 1e9, cap: 6e9 };
+
+  it('stamps a pane when it first goes near its cap and keeps that stamp while it stays near', () => {
+    const first = withNearSince({}, { '1:1': near, '1:2': below }, 100);
+    expect(first).toEqual({ '1:1': { ...near, nearSince: 100 }, '1:2': below });
+    expect(withNearSince(first, { '1:1': near }, 200)['1:1'].nearSince).toBe(100);
+  });
+
+  it('stamps it anew when it climbs back after dropping below', () => {
+    const dropped = withNearSince(withNearSince({}, { '1:1': near }, 100), { '1:1': below }, 200);
+    expect(dropped['1:1'].nearSince).toBeUndefined();
+    expect(withNearSince(dropped, { '1:1': near }, 300)['1:1'].nearSince).toBe(300);
   });
 });

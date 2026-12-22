@@ -41,8 +41,9 @@ is somebody's choice), listed under the project of the pane that registered it
 with its command and that pane, aged from when it ended, and gone an hour after;
 the queue is read as the queues section reads it, and a project not open lists
 none. A pane near its memory cap is the one whose Memory figure is yellow (80 % of
-its MemoryMax, docs/processes), aged from when this page first saw it so, and it
-leaves once the figure drops below; one that climbs back is new again.
+its MemoryMax, docs/processes), aged from when main's memory sweep first found
+it so, and it leaves once the figure drops below; one that climbs back is new
+again.
 Stalled is main's own word for its worker, the one `pane list` and the workers
 popup say (workers-decision-13): no hook for `workers.stallMinutes`, or 30
 minutes while a tool call runs, aged from its last hook, whatever its pane still

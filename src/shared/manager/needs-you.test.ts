@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Board, Card } from '../board/board';
 import type { ManagerRow, PaneSummary } from './manager';
-import { FAILED_JOB_MS, nearCapSince, needKey, needsInTurn, needsYou, nextLanding, type MachineReads } from './needs-you';
+import { FAILED_JOB_MS, needKey, needsInTurn, needsYou, nextLanding, type MachineReads } from './needs-you';
 import type { ListedJob } from '../jobs/listed-job';
 import { NO_TOTALS } from '../usage/usage';
 import type { WorktreeEntry } from '../app/bridge';
@@ -37,7 +37,7 @@ const board = (columns: Record<string, Card[]>): Board => ({
 const noPulls = () => ({});
 
 // No job in the queue and no pane near its memory cap.
-const quiet: MachineReads = { jobs: [], nearCapSince: new Map(), now: NOW };
+const quiet: MachineReads = { jobs: [], now: NOW };
 
 const kinds = (rows: ManagerRow[], boardOf: Board | undefined, dirty: string[] = []) =>
   needsYou(rows, () => boardOf, new Set(dirty), noPulls, quiet).map((need) => need.kind);
@@ -165,23 +165,16 @@ describe('needsYou', () => {
   });
 
   describe('a pane near its memory cap', () => {
-    const using = (index: number, gigabytes: number): PaneSummary => ({ ...pane(index, 'quiet', NOW), memory: { bytes: gigabytes * 1e9, cap: 6e9 } });
-    const listed = (rows: ManagerRow[], since: ReadonlyMap<string, number>) => needsYou(rows, () => undefined, new Set(), noPulls, { ...quiet, nearCapSince: since });
+    const using = (index: number, gigabytes: number, nearSince?: number): PaneSummary => ({
+      ...pane(index, 'quiet', NOW), memory: { bytes: gigabytes * 1e9, cap: 6e9, nearSince },
+    });
+    const listed = (panes: PaneSummary[]) => needsYou([row(panes)], () => undefined, new Set(), noPulls, quiet);
 
-    it('is listed from when it was first seen near, goes to the pane, and leaves once it drops below', () => {
-      const near = [row([using(0, 5.5), using(1, 1)])];
-      const since = nearCapSince(nearCapSince(new Map(), near, minutesAgo(10)), near, NOW);
-      expect(listed(near, since)).toEqual([expect.objectContaining({
+    it('is listed from when the sweep first found it near, goes to the pane, and leaves once it drops below', () => {
+      expect(listed([using(0, 5.5, minutesAgo(10)), using(1, 1)])).toEqual([expect.objectContaining({
         kind: 'memory', subject: 'terminal 1', since: minutesAgo(10), target: { kind: 'pane', index: 0 },
       })]);
-      const below = [row([using(0, 1), using(1, 1)])];
-      expect(listed(below, nearCapSince(since, below, NOW))).toEqual([]);
-    });
-
-    it('is a new need, from now, when it climbs back', () => {
-      const near = [row([using(0, 5.5)])];
-      const dropped = nearCapSince(nearCapSince(new Map(), near, minutesAgo(10)), [row([using(0, 1)])], minutesAgo(5));
-      expect(listed(near, nearCapSince(dropped, near, NOW))[0].since).toBe(NOW);
+      expect(listed([using(0, 1, minutesAgo(10))])).toEqual([]);
     });
   });
 
