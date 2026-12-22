@@ -76,14 +76,13 @@ export function mapShortcut(
   chatFocused = false,
   inkShowing = false,
 ): Action | null {
-  const heard = (entry: ActionEntry, pressed: KeyInput): boolean => hears(entry.scope, mode, onManagerPage, chatFocused, inkShowing)
-    && !(chatFocused && chatShadow(entry, keys) !== undefined)
-    && matchesBinding(pressed, keys[entry.name] ?? null);
+  const heard = (entry: ActionEntry): boolean => hears(entry.scope, mode, onManagerPage, chatFocused, inkShowing)
+    && !(chatFocused && chatShadow(entry, keys) !== undefined);
   // The table order decides a tie. Two actions can only share a key if the file was hand-edited into
   // it — bindKey never leaves two on one — and then the first row wins rather than both firing.
   // A row that takes Shift too (shiftToo) is asked only when nothing has the key as pressed.
-  const entry = ACTIONS.find((each) => heard(each, input))
-    ?? (input.shiftKey ? ACTIONS.find((each) => each.shiftToo === true && heard(each, { ...input, shiftKey: false })) : undefined);
+  const entry = ACTIONS.find((each) => heard(each) && matchesBinding(input, keys[each.name] ?? null))
+    ?? ACTIONS.find((each) => heard(each) && matchesShiftToo(each, input, keys[each.name] ?? null));
   if (entry === undefined || passesThrough(entry, mode)) return null;
   return entry.action;
 }
