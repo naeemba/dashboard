@@ -149,10 +149,7 @@ function sameQuestion(before: Preview | null, after: Preview | null): boolean {
     && JSON.stringify(before?.items) === JSON.stringify(after?.items);
 }
 
-// The line the keys act on while the keyboard is in the preview: the project's pane or worktree it is
-// on, or null on a question's answers, which act on the selected line itself.
-// The line under the preview's items, saying which keys walk them: Enter goes into a project's list
-// and, once in, goes to the item; a question's answers take a digit, or Right to walk them.
+// The line under the preview's items: which keys walk them.
 export function previewHint(preview: Preview, focus: number | null, binding: (action: string) => string): string {
   if (preview.members.length === 0) return `A digit answers · ${binding('manager-select-right')} walks the answers`;
   return focus === null
@@ -160,6 +157,8 @@ export function previewHint(preview: Preview, focus: number | null, binding: (ac
     : `${binding('manager-open')} goes there · ${binding('manager-select-left')} goes back to the list`;
 }
 
+// The line the keys act on while the keyboard is in the preview: the project's pane or worktree it is
+// on, or null on a question's answers, which act on the selected line itself.
 export function focusedMember(preview: Preview | null, focus: number | null): ProjectMember | null {
   return focus === null ? null : preview?.members[focus] ?? null;
 }

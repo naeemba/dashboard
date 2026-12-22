@@ -145,8 +145,8 @@
   min-width: 0;
 }
 
-/* Kept in view while a long list scrolls under it. */
-/* Sticky, so it scrolls inside itself: a project's terminals and worktrees can outrun the window. */
+/* Kept in view while a long list scrolls under it, so it scrolls inside itself: a project's
+   terminals and worktrees can outrun the window. */
 .manager-preview {
   position: sticky;
   top: 0;
