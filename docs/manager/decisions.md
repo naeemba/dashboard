@@ -153,3 +153,23 @@ opens, and the withdraw key that unqueues a start or cancels a job of any
 project. The row is read at a glance from the landing page and holds no
 selection, so none of those fit on it without turning the status line into a
 second list the arrows walk.
+
+## manager-decision-9: A project's panes and worktrees are walked in the preview, not under its row
+
+Enter on a project moves the keyboard into the preview, which lists the
+project's terminals and then its worktrees (`projectMembers`); the walked one
+takes Enter, a typed answer and the remove key as its row under the project
+did. The project list is one line per project and nothing else. It used to
+open a project's panes under its row, with every worktree always drawn under
+it, open or shut.
+
+Seven projects with their worktrees always drawn made the fleet table a tree
+again, pushing the away line below the fold; and the preview column already
+held one line's detail, so the rows under a project were a second place for
+the same thing. The cost is the table's columns: a pane's line in the preview
+is one string (name, state, age, tokens, memory), a worktree's its card and
+whether it is dirty, with the branch and size moved to the status bar, and the
+mouse's Remove button is gone; the remove key and the worktree dialog remain.
+The keyboard is held on a pane or worktree by its key rather than its text,
+because the line's age changes every half minute.
+

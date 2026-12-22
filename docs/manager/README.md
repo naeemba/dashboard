@@ -41,7 +41,7 @@ is somebody's choice), listed under the project of the pane that registered it
 with its command and that pane, aged from when it ended, and gone an hour after
 (the queue keeps it that long past its newest 20 finished jobs);
 the queue is read as the queues section reads it, and a project not open lists
-none. A pane near its memory cap is the one whose Memory figure is yellow (80 % of
+none. A pane near its memory cap is the one whose memory figure names its cap (80 % of
 its MemoryMax, docs/processes), aged from when main's memory sweep first found
 it so, and it leaves once the figure drops below; one that climbs back is new
 again.
@@ -65,15 +65,21 @@ shows them all again. Z is the list's own key, so a waiting shell cannot be sent
 to it with Enter.
 
 Under it the list shows every open project and what its panes want from you —
-one asking a question, one that has died and needs starting again. Enter on a
-project shows all of its panes by name, each with the one line it last
-printed. Every pane
+one asking a question, one that has died and needs starting again. A project's
+panes and worktrees are in the preview beside the list, never under its row
+(manager-decision-9, `projectMembers` in `manager.ts`): its terminals, then its
+worktrees, each group named above it. Enter, Right or a click on the project
+moves the keyboard onto the first of them; Up and Down walk them, Enter or a
+click goes to the one highlighted, a typed character answers a waiting pane
+there as it does on a Needs you row, the remove key removes a worktree, and
+Left goes back to the list. The keyboard stays on the same pane or worktree
+while the list ticks, and on the place of one removed; the preview scrolls
+inside itself to keep it in view. Every pane
 says how long ago it printed, which is how you spot the one that has been quiet
 since this morning. For main and a worker drawn as a Claude screen that is when
 its session last sent anything, not its hidden shell, and it is the same clock
 Needs you reads to order its question among the rest.
-A pane that wants nothing shows no status at all. The terminals and the
-worktrees under a project each have their column names above them.
+A pane that wants nothing shows no status at all.
 
 Each project is one line, its cells in fixed columns so seven projects read
 down as a table (manager-decision-5, `fleet-row.ts`):
@@ -107,8 +113,8 @@ the pane working a red pull request's card, else its page. Merged is a Done
 card with a pull request, so it is counted in Done too. A part with nothing
 in it is left off, and `nothing new` says when every part is.
 
-A pane running a Claude Code agent carries what that agent has cost, in its
-Tokens column. The token figures are read out of Claude Code's own logs on
+A pane running a Claude Code agent carries what that agent has cost, on its
+line in its project's preview. The token figures are read out of Claude Code's own logs on
 this machine and refresh every half minute. A first reading with nothing saved
 goes through every log there is, so with years of them the figures can take
 twenty seconds to appear; later launches start from the counts saved last time
@@ -146,33 +152,30 @@ With nothing waiting or running, Alt+Q says so and leaves the fold as it was.
 Finished jobs, logs and withdrawing stay in the Queues section
 (manager-decision-8).
 
-On Linux each pane also carries what its systemd scopes hold, in its Memory
-column (`2.1 GB`, spelled as the worktree Size column is), read every five
+On Linux each pane also carries what its systemd scopes hold, last on its line
+in the preview (`2.1 GB`, spelled as the worktree's size is), read every five
 seconds: a worker screen's hidden shell and its session added up, main's session
 on main's row. Near an agent's MemoryMax (4G unless settings or its project
-say otherwise), where its largest process is killed, it turns yellow and names
-the cap (`3.3 GB of 4.0 GB`). A pane
+say otherwise), where its largest process is killed, it names the cap
+(`3.3 GB of 4.0 GB`) and Needs you lists the pane. A pane
 with no scope recorded (a mac, Windows, a pane host
 from before scopes) shows nothing. The status bar ends on the same figure for
 the focused pane. docs/processes says where it is read from.
 
-Under each project, open or shut, is every worktree git knows of for that
+A project's worktrees in its preview are every one git knows of for that
 project — the ones made for its cards first, then any made elsewhere, by an
-agent session or by hand: the card or the folder, its branch, whether it is
-clean or dirty, its size on disk (measured every few minutes; … while measuring,
-? when it could not be), and for a card's worktree when it was started and the
-pane it runs in. Enter on a card's worktree goes to that pane; the remove key or
-its Remove button asks before removing it, and asks again if it holds work.
-Beside the lists, the preview shows the selected line's detail
-(manager-decision-7, `preview.ts`): a pane's last lines, so a question or what
-it died of is read from here; a question's numbered answers; a card's column
-and flight line (branch, pull request, its glyph); and for a red pull request
-the checks that failed, by name. A project shows what its panes want. While the
-preview lists answers, Right moves the keyboard into them, Up and Down walk
-them, Enter or a click gives the one highlighted, and Left goes back to the
-list; with no answers there, Right and Left do nothing. Once the question is
-answered, or the next one queued behind it takes its place, the keyboard goes
-back to the list.
+agent session or by hand: the card or the folder, `reviewing` before it while
+a review pane works in it, and whether it is clean or dirty; the status bar adds its branch and its
+size on disk (measured every few minutes; … while measuring, ? when it could not be). Enter on a
+card's worktree goes to that pane; the remove key asks before removing it, and asks again if it
+holds work. Beside the lists, the preview shows the selected line's detail (manager-decision-7,
+`preview.ts`): a pane's last lines, so a question or what it died of is read from here; a question's
+numbered answers; a card's column and flight line (branch, pull request, its glyph); and for a red
+pull request the checks that failed, by name. A project shows what its panes want, then its
+terminals and worktrees. While the preview lists answers, Right moves the keyboard into them, Up and
+Down walk them, Enter or a click gives the one highlighted, and Left goes back to the list; with no
+answers there, Right and Left do nothing. Once the question is answered, or the next one queued
+behind it takes its place, the keyboard goes back to the list.
 
 The line along the page's foot, in every section, ends with the version of the
 build you are running and the commit it was built from, there to be held up
@@ -193,7 +196,7 @@ one pick, is answered that way. A tool call's row shows the call itself, the too
 path or URL, over the session's own title, and a call the row cannot show whole that way (a plan, an
 agent, an MCP tool, a call cut to fit) takes no digit (manager-decision-3). A form, several
 questions or an answer to type are answered on the screen itself, and its row shows only the
-question. A project with nothing to report still opens to show what its panes are up to.
+question. A project with nothing to report still lists what its panes are up to.
 
 The close key works from here too, and this is the one screen where it needs a
 highlight: there is no project behind this page, so what it takes is the project
@@ -252,7 +255,10 @@ Folders: `src/main/manager/`, `src/shared/manager/`, `src/renderer/manager/`.
   `section-strip.ts`, `manager.css`
 - What wants you: `needs-you.ts`; the snooze rule, `snooze.ts`
 - The selected line's preview: `preview.ts` (what it shows, where the arrows
-  leave the keyboard), drawn by `preview-view.ts`
+  leave the keyboard, which of a project's panes and worktrees it stays on, the
+  hint under it),
+  drawn by `preview-view.ts`; a project's panes and worktrees, `projectMembers`
+  in `manager.ts`
 - The away line: the mark and the counts, `away.ts`; its rows, `away-view.ts`
 - The status line's week: `budget-line.ts` (bar, mark, colour and words), over
   the reading's parse in `usage/weekly-reading.ts`, which `budget` shares;
@@ -304,6 +310,10 @@ Folders: `src/main/manager/`, `src/shared/manager/`, `src/renderer/manager/`.
   included.
 - Given a pane is waiting, when you press Enter on its row, then you land on
   that pane in its project.
+- Given a project with two terminals and a worktree, when you press Enter on its
+  row, then the preview lists the terminals and then the worktree, the keyboard
+  on the first terminal; Down twice and Backspace asks to remove the worktree,
+  and Left goes back to the project's row.
 - Given a worker drawn as a Claude screen is asking to run a tool, when you
   press `1` on its row, then the call is allowed without leaving the manager,
   and the digit beside `No` on the row declines it.
@@ -324,7 +334,7 @@ Folders: `src/main/manager/`, `src/shared/manager/`, `src/renderer/manager/`.
   manager, then Needs you lists `job failed` with its command and the pane;
   Enter goes to that pane, or opens the job's log once the pane is gone, and
   the row leaves an hour after the job ended.
-- Given a pane's Memory figure turns yellow, when you open the manager, then
+- Given a pane's memory passes 80 % of its cap, when you open the manager, then
   Needs you lists it as `near its memory cap`; Enter goes to it, and the row
   leaves once the figure drops below.
 - Given the manager page was on screen for ten minutes until 13:05, and a card

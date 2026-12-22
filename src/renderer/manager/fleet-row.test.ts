@@ -16,7 +16,7 @@ const board = (columns: Record<string, Card[]>): Board => ({
 
 const pane = (fields: Partial<PaneSummary> = {}): PaneSummary => ({
   index: 0, name: 'terminal 1', state: 'quiet', answers: 'character', lastPrintedAt: 0, silentSince: null,
-  worker: null, tokens: 0, memory: undefined, tail: () => [], lastPrinted: () => '', ...fields,
+  worker: null, tokens: 0, memory: undefined, tail: () => [], ...fields,
 });
 
 describe('fleetState', () => {

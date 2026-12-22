@@ -50,8 +50,8 @@ export const BLURBS: Record<Mode | ActionGroup, string> = {
     + 'the file in nvim.',
   manager: 'No project, shells or nvim. Top line: week against budget, usage limit, held starts; '
     + 'queue key unfolds what waits and why. Needs you: what waits (red checks, failed jobs, near-cap '
-    + 'panes), oldest first; snooze key hides one till it changes or an hour. A line per project, away line; '
-    + 'beside, the selected line\'s detail. Typing answers the selected waiting pane.',
+    + 'panes), oldest first; snooze key hides one awhile. Projects, away line; beside, the selected '
+    + 'line\'s detail, where the open key walks a project\'s terminals and worktrees.',
   command: 'One command, run in the projects you mark. The open key gives each its own process and shows '
     + 'how it exited and the last line it printed; the other key types it into a free shell in each, '
     + 'where it prints as it goes. The last line is a guess, and the command and its results '

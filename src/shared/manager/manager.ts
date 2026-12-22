@@ -104,11 +104,9 @@ export type PaneState = typeof ALERT_STATES[number] | 'quiet';
 // `index` is the pane's place in its project's panes with the editor last, which is the number
 // focusTerminal and modeOfPane already take. Carrying it means a row can be jumped to without anyone
 // translating it back. `lastPrintedAt` is when the pane last printed anything.
-// `tail` is the last few lines it printed and `lastPrinted` is only the last of them, both functions
-// the whole way to the row that draws them: every pane is on the list now, but only the panes of an
-// opened project are on screen, so reading them here would lay out thirty screens on every keystroke
-// to print none of them. Two accessors rather than one because a row asks for one or the other, never
-// both — and a whole screen laid out to keep one line of it is what the quiet rows would each pay.
+// `tail` is the last few lines it printed, a function the whole way to the preview that draws it: only
+// the selected line's preview shows a screen, so reading every pane here would lay out thirty screens
+// on every keystroke to print one of them.
 // What a key typed on a waiting pane's row answers: any character for a shell, only a digit the row
 // lists for a Claude screen, and nothing for a screen whose question is answered on the screen itself
 // (chat-row-answers.ts says which).
@@ -132,7 +130,6 @@ export type PaneSummary = {
   // What its systemd scopes hold, or undefined for a pane with none recorded (shared/processes).
   memory: PaneMemory | undefined;
   tail(): string[];
-  lastPrinted(): string;
 };
 
 // How long ago the pane last printed, in words. Empty for a pane that has printed nothing at all: a
@@ -157,10 +154,7 @@ export function tailLines(lines: readonly string[]): string[] {
 
 // Whether a row of a pane's screen has anything worth reading on it: at least one letter or digit.
 // A prompt drawn in box characters, `└> ┘`, is a row with something on it that says nothing, and
-// printed beside a pane's name it reads as the page being broken. The preview's lines and the one
-// line a row prints both stop on the same rows because both ask this: the row's line is meant to be
-// the line the preview ends on, and two spellings of "has something on it" is how the two come to
-// name different lines with nothing failing.
+// printed in the preview it reads as the page being broken.
 export function isPrinted(line: string): boolean {
   return /[\p{L}\p{N}]/u.test(line);
 }
@@ -186,12 +180,12 @@ export type ManagerRow = {
   worktrees: WorktreeEntry[];
 };
 
-// A pane as the page needs it. `tail` and `lastPrinted` are functions because the answer comes off a
-// live terminal: the row asks for it at the moment it draws, so no copy of a pane's screen is kept
-// anywhere to go stale.
+// A pane as the page needs it. `tail` is a function because the answer comes off a live terminal: the
+// preview asks for it at the moment it draws, so no copy of a pane's screen is kept anywhere to go
+// stale.
 export type ManagerPane = {
   index: number; name: string; bell: Bell; exited: boolean; lastPrintedAt: number; answers: PaneAnswers;
-  tail(): string[]; lastPrinted(): string;
+  tail(): string[];
 };
 
 // The shape the page needs from a project. Structural rather than the renderer's Page, so this file
@@ -240,7 +234,6 @@ export function managerRows(
         tokens: usage.panes[id] ?? 0,
         memory: memory[id],
         tail: () => pane.tail(),
-        lastPrinted: () => pane.lastPrinted(),
       };
     }),
   }));
@@ -298,11 +291,11 @@ export function noPaneText(worktree: GitWorktree): string {
   return `${baseName(worktree.worktreePath)} was not made from a card, so it has no terminal to go to`;
 }
 
-// A line on the page: a project, one of its panes underneath it, one of its worktrees, an item on
+// A line on the page: a project, one of its panes or worktrees as its preview lists them, an item on
 // the queue above them all, or a part of the away line under them all and the events it opens to.
 export type ManagerLine =
   | { kind: 'need'; need: Need }
-  | { kind: 'project'; row: ManagerRow; open: boolean }
+  | { kind: 'project'; row: ManagerRow }
   | { kind: 'pane'; slot: number; pane: PaneSummary }
   | { kind: 'worktree'; slot: number; worktree: ManagerWorktree }
   | ({ kind: 'away'; open: boolean } & AwayCount)
@@ -320,54 +313,30 @@ export function awayStart(lines: readonly ManagerLine[]): number {
   return first === -1 ? lines.length : first;
 }
 
-// Whether a project has anything to show under it. The one place the answer lives: the arrow beside
-// the name, the key that opens the row and the lines the page draws all ask this, so a row can never
-// wear an open marker over nothing, or refuse a key the marker says will work.
-// A project has panes whatever they are doing, so this only keeps the marker off a project whose
-// window is gone — a folder that has been deleted under it, which opens with no shells at all.
-export function canOpen(row: ManagerRow): boolean {
-  return row.panes.length > 0;
+// What Enter on a project's row walks in the preview (manager-decision-9): its panes, then every
+// worktree git knows of for it — the ones made for its cards first. `found` is every worktree git
+// listed for the project.
+export type ProjectMember = Extract<ManagerLine, { kind: 'pane' | 'worktree' }>;
+
+export function projectMembers(row: ManagerRow, found: readonly ScannedWorktree[]): ProjectMember[] {
+  return [
+    ...row.panes.map((pane): ProjectMember => ({ kind: 'pane', slot: row.slot, pane })),
+    ...projectWorktrees(row, found).map((worktree): ProjectMember => ({ kind: 'worktree', slot: row.slot, worktree })),
+  ];
 }
 
-// The rows flattened to what is actually on screen, which is what the selection counts and what Enter
-// acts on. A project with no panes at all is drawn shut whatever `open` says, because there is nothing
-// to put under it — but it is still in the set, so a project whose shells come back draws itself open
-// again: a project reopened over a folder that had gone away is rebuilt into the slot it had, and the
-// set is keyed by slot. That is the point: a row you asked to see stays asked for.
-// A project's worktrees are always drawn, open or shut. Each one is a folder on disk — hidden behind
-// Enter they would be the thing you forgot to clean up. The panes are the long list, so they are the
-// half the row opens and shuts. `found` is every worktree git listed for a project.
-export function managerLines(
-  rows: readonly ManagerRow[],
-  open: ReadonlySet<number>,
-  found: (projectPath: string) => readonly ScannedWorktree[],
-): ManagerLine[] {
-  return rows.flatMap((row): ManagerLine[] => {
-    const isOpen = open.has(row.slot) && canOpen(row);
-    const worktrees = projectWorktrees(row, found(row.path))
-      .map((worktree): ManagerLine => ({ kind: 'worktree', slot: row.slot, worktree }));
-    if (!isOpen) return [{ kind: 'project', row, open: false }, ...worktrees];
-    return [
-      { kind: 'project', row, open: true },
-      ...row.panes.map((pane): ManagerLine => ({ kind: 'pane', slot: row.slot, pane })),
-      ...worktrees,
-    ];
-  });
-}
-
-// The lines that get their columns' names drawn above them: the first terminal and the first worktree
-// under each project. Read off the kind of the line before, so it holds however managerLines comes to
-// order a project's lines — two runs of one kind under one project would each get their own names.
+// The lines that get a group's name drawn above them: the first terminal and the first worktree of a
+// project's members, read off the kind of the line before.
 export function groupOpenings(lines: readonly ManagerLine[]): ReadonlySet<number> {
   const openings = new Set<number>();
   lines.forEach((line, index) => {
-    if (line.kind !== 'project' && lines[index - 1]?.kind !== line.kind) openings.add(index);
+    if (lines[index - 1]?.kind !== line.kind) openings.add(index);
   });
   return openings;
 }
 
-// Which project a line belongs to: the row's own slot, or the slot of the project a pane row sits
-// under. One place, because the key that closes a project and the key that names one both ask, and a
+// Which project a line belongs to: the row's own slot, or the slot of the project a pane or worktree
+// in its preview belongs to. One place, because the key that closes a project and the key that names one both ask, and a
 // third line kind added later must not have one of them still answering for two.
 // A part of the away line counts across every project, so it has none.
 export function slotOfLine(line: ManagerLine): number | null {
@@ -398,8 +367,8 @@ export function lineKey(line: ManagerLine): string {
 }
 
 // The pane a typed character on this line goes to and which keys answer it, or null when the line is
-// not a question a key can answer. A queue item asking a question is the same pane as its row under the
-// project, so it answers the same way. Main and a worker drawn as a Claude screen take only the digit
+// not a question a key can answer. A queue item asking a question is the same pane as its line in the
+// project's preview, so it answers the same way. Main and a worker drawn as a Claude screen take only the digit
 // beside an answer their row lists, and nothing when their question is answered on the screen itself.
 export type AnswerTarget = { slot: number; index: number; answers: Exclude<PaneAnswers, 'none'> };
 
