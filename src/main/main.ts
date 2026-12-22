@@ -13,6 +13,7 @@ import { loginShellPathRead, reportingFallback } from './app/shell-path';
 import { isExecutableFile, warningWithoutNode } from './app/node-on-path';
 import { branchPullRequest } from './board/merge-request';
 import { failedCheckNames, pullRequestStatus, pullRequestStatuses } from './board/pull-request-status';
+import { projectWebAddress, projectWebAddresses } from './board/project-web-address';
 import { FOLLOW_TIMER_MS, projectsToFollow } from './board/pull-request-sweep';
 import { paneAttacher } from './ship/attach-pane';
 import { realPath } from './app/real-path';
@@ -625,7 +626,9 @@ try {
 }
 // Each card's pull request glyph, from the answers card.follow gets: a glyph that changes is a
 // board:change, so the board on screen reads it again.
-const knownPullRequestStatuses = pullRequestStatuses();
+const knownPullRequestStatuses = pullRequestStatuses(Date.now, projectWebAddresses(
+  (projectPath) => projectWebAddress(runProgram, projectPath, 20_000), (projectPath) => sendToRenderer('board:change', projectPath),
+));
 registerProjectFiles(table, boards, boardLog, boardSync, tellOthers, (projectPath) => setImmediate(() => void pullRequests.check(projectPath)), knownPullRequestStatuses.of);
 
 // Every screen redraws its pages from the list, so a worker opening or closing is the list again.

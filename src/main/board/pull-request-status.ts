@@ -72,12 +72,15 @@ export type PullRequestStatuses = {
   record(projectPath: string, branch: string, pull: PullRequestShown | null): boolean;
   // Each card's glyph and address by id, for board:read. A card whose merge is on it is merged without
   // asking, which is how it still says so after a restart: it is never asked about again (followedBranch).
+  // A card gh has not answered for has its address from `addressOf` (project-web-address.ts).
   of(projectPath: string, board: Board): Record<string, PullRequestShown>;
 };
 
 // ponytail: a card that leaves the followed set (Cancelled, a day in Done) keeps its last glyph until
 // the app restarts; forget on leaving if a stale one ever misleads.
-export function pullRequestStatuses(now = Date.now): PullRequestStatuses {
+export function pullRequestStatuses(
+  now = Date.now, addressOf: (projectPath: string, number: number) => string | null = () => null,
+): PullRequestStatuses {
   const known = new Map<string, PullRequestShown | null>();
   const key = (projectPath: string, branch: string) => `${projectPath}\0${branch}`;
   return {
@@ -95,8 +98,10 @@ export function pullRequestStatuses(now = Date.now): PullRequestStatuses {
       const shown: Record<string, PullRequestShown> = {};
       for (const card of allCards(board)) {
         const pull = card.branch === undefined ? null : known.get(key(projectPath, card.branch)) ?? null;
-        if (merged(card)) shown[card.id] = { status: 'merged', url: pull?.url ?? null };
+        const url = pull?.url ?? (card.pullRequest === undefined ? null : addressOf(projectPath, card.pullRequest));
+        if (merged(card)) shown[card.id] = { status: 'merged', url };
         else if (pull) shown[card.id] = pull;
+        else if (url) shown[card.id] = { status: null, url };
       }
       return shown;
     },

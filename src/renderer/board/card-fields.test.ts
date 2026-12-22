@@ -38,7 +38,7 @@ describe('cardFields', () => {
     ]);
   });
 
-  // A merged card known only from its trail after a restart has no address to open.
+  // Before main has the project's web address, a card gh has not answered for has none to open.
   it('draws a pull request main has no address for as plain text', () => {
     const shipped = card({ pullRequest: 9 });
     expect(cardFields(board(shipped), shipped, { status: 'merged', url: null }, now)[2])
