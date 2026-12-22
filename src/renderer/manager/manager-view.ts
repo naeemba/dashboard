@@ -617,7 +617,7 @@ export function createManagerView(options: ManagerOptions): ManagerView {
       const line = lines[selected];
       if (!line) return '';
       if (previewFocused !== null && preview) {
-        return `${preview.answers[previewFocused] ?? ''} · Enter gives it · ${options.binding('manager-select-left')} goes back to the list`;
+        return `${preview.answers[previewFocused] ?? ''} · ${options.binding('manager-open')} gives it · ${options.binding('manager-select-left')} goes back to the list`;
       }
       const removeHint = ` · ${options.binding('manager-remove')} removes it`;
       const target = answerTarget(line);
