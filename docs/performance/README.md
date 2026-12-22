@@ -75,6 +75,9 @@ appears on your screen:
 
     weston --backend=headless --renderer=gl --width=1920 --height=1080 --socket=wl-perf --idle-time=0 &
 
+Add `--fake-seat` to measure anything about focus: without a seat the window
+never has it, and Chromium hands no tab the keyboard.
+
 Stage the demo. The two transcripts are any long Claude Code conversations;
 the first run used this repository's longest, 8,084 lines (31 MB) and 1,955
 lines (8 MB). Keep `$D` short: the pane host's socket is

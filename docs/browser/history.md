@@ -119,3 +119,5 @@ One line per merged change: date and why.
   measured in CSS pixels at its 100% size (keys-decision-5)
 - 2026-12-21 — a tab opens a file: an .html with the files beside it, an image or a folder of
   images as a gallery, since a worker's QA page was refused and workers ran a python server for it
+- 2026-12-23 — A tab is made with Electron's `focusOnNavigation` off: every agent's open or link
+  followed took the caret out of main's prompt for a moment, given back a turn later

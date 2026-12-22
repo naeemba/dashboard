@@ -44,6 +44,11 @@ in it (`loadURL`, back, forward, reload) begins and again as it commits, even a
 tab nobody sees: before this rule, a worker's `browser open` or `go` took the
 caret out of your prompt and your next keys went to its hidden page.
 
+Every tab the app makes has `focusOnNavigation` off, so no load hands it the
+keyboard at all: given back a turn later, the caret still left main's prompt
+for a moment on each agent's open or link followed, and the window's page
+blurred and refocused under you. What follows is the net for what that leaves,
+a popup Chromium makes and the window being activated again.
 `browser-views.ts` marks a tab while a load no page started is on its way in
 (`appLoad`). A tab not on screen that takes the keyboard, marked or not, gives
 it back to where you had it, the window's page or the tab on screen, and so
