@@ -25,7 +25,7 @@ import { createDrawer } from './drawer/drawer-view';
 import { openInViewer } from './drawer/open-in-viewer';
 import type { KeyInput } from '../shared/keys/binding';
 import { mapShortcut, pressesWalkedToButton, type Action } from './keys/shortcuts';
-import { escapeDrag } from './panes/pane-arrangement-view';
+import { escapeDrag } from './app/pointer-drag';
 import { failureText } from '../shared/errors/failure';
 import { createStatusError } from './errors/status-error';
 import { fileLinkOpener, showFileHints } from './nvim/file-hints';
@@ -719,7 +719,7 @@ window.addEventListener('keyup', whichKey.track, true);
 // Capture phase runs before xterm's own key handler, so the shell never sees these keys.
 window.addEventListener('keydown', (event) => {
   whichKey.track(event);
-  // A pane drag held now takes Escape ahead of every screen (pane-arrangement-view.ts).
+  // A drag held now, a pane's edge or the drawer's, takes Escape ahead of every screen (pointer-drag.ts).
   if (escapeDrag(event)) {
     event.preventDefault();
     event.stopPropagation();

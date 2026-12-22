@@ -5,6 +5,8 @@ import { parseBinding } from '../../shared/keys/binding';
 import { bindKey, defaultSettings, parseSettings } from '../../shared/settings/settings';
 import { MODES } from '../../shared/keys/modes';
 import { key } from '../../shared/keys/test-key';
+import { matchesShiftToo } from '../../shared/keys/lookup';
+import { DRAWER_ACTIONS } from '../../shared/keys/drawer-actions';
 
 const mac = defaultSettings(true).keys;
 const other = defaultSettings(false).keys;
@@ -144,6 +146,21 @@ describe('mapShortcut', () => {
       expect(mapShortcut(key({ code: 'ArrowLeft', metaKey: true }), mac, mode)).toBeNull();
       expect(mapShortcut(key({ code: 'Backspace', metaKey: true }), mac, mode)).toBeNull();
     }
+  });
+});
+
+describe('matchesShiftToo', () => {
+  const [wider, narrower] = DRAWER_ACTIONS.filter((entry) => entry.action.kind === 'drawer-resize');
+
+  it('hears a Shift-too row with Shift held, and only that row', () => {
+    expect(matchesShiftToo(wider, key({ code: 'Equal', altKey: true, shiftKey: true }), 'Alt+=')).toBe(true);
+    expect(matchesShiftToo(wider, key({ code: 'Equal', altKey: true }), 'Alt+=')).toBe(false);
+    expect(matchesShiftToo(narrower, key({ code: 'Minus', altKey: true, shiftKey: true }), 'Alt+-')).toBe(false);
+  });
+
+  it('reads a keystroke whose fields live on its prototype, as a KeyboardEvent has them', () => {
+    const fields = key({ code: 'Equal', altKey: true, shiftKey: true });
+    expect(matchesShiftToo(wider, Object.create(fields) as typeof fields, 'Alt+=')).toBe(true);
   });
 });
 
