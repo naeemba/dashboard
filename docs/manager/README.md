@@ -210,8 +210,9 @@ Folders: `src/main/manager/`, `src/shared/manager/`, `src/renderer/manager/`.
 - Page: `manager.ts`, `manager-page.ts`, `manager-view.ts`,
   `manager-panels.ts`, `manager-reads.ts`, `manager-sections.ts`,
   `section-strip.ts`, `manager.css`
-- What wants you: `needs-you.ts`, `board-summary.ts`; the snooze rule,
-  `snooze.ts`
+- What wants you: `needs-you.ts`; the snooze rule, `snooze.ts`
+- The selected line's preview: `preview.ts` (what it shows, where the arrows
+  leave the keyboard), drawn by `preview-view.ts`
 - The status line's week: `budget-line.ts` (bar, mark, colour and words), over
   the reading's parse in `usage/weekly-reading.ts`, which `budget` shares;
   main's `budget:read` hands the file and the limit over
