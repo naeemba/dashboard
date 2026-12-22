@@ -29,6 +29,7 @@ function host(): Promise<string> {
 }
 
 const joinedOne = () => until(() => server!.clients.size === 1);
+const replayed = (sent: unknown[][]) => until(() => sent.some(([channel]) => channel === 'projects:change'));
 
 function wired() {
   const handlers = new Map<string, (...channelArguments: unknown[]) => unknown>();
@@ -80,7 +81,7 @@ describe('registerRemote', () => {
     const address = await host();
     const { remote, sent, connect } = wired();
     expect(await connect(address, 'good')).toEqual({ joined: true });
-    await until(() => sent.some(([channel]) => channel === 'projects:change'));
+    await replayed(sent);
     expect(sent.filter(([channel]) => channel !== 'host:report')).toEqual([['host:change', address], ['projects:change', hostList]]);
     await expect(remote.current()!.invoke('projects:open', [null])).resolves.toEqual({ index: 0, open: hostList });
     for (const socket of server!.clients) socket.close();
@@ -133,7 +134,7 @@ describe('registerRemote', () => {
     const address = await host();
     const { remote, sent, connect, disconnect } = wired();
     await connect(address, 'good');
-    await until(() => sent.some(([channel]) => channel === 'projects:change'));
+    await replayed(sent);
     sent.length = 0;
     disconnect();
     expect(remote.current()).toBeNull();
@@ -144,7 +145,7 @@ describe('registerRemote', () => {
     const address = await host();
     const { remote, sent, connect } = wired();
     await connect(address, 'good');
-    await until(() => sent.some(([channel]) => channel === 'projects:change'));
+    await replayed(sent);
     sent.length = 0;
     for (const socket of server!.clients) socket.close(4001, 'The host refused the token');
     await until(() => remote.current() === null);

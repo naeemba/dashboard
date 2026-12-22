@@ -116,7 +116,6 @@ screenHostSuite('the screen host', () => {
     await until(() => sdk.sessions[0]?.prompts.length === 1);
     const [session] = sdk.sessions;
     expect(session.options.cwd).toBe('/work/api');
-    expect(session.prompts).toHaveLength(1);
     await hook(session.options, 'UserPromptSubmit', { hook_event_name: 'UserPromptSubmit' });
 
     // The app quits mid-turn. The session is not closed, and goes on without it.
@@ -142,7 +141,6 @@ screenHostSuite('the screen host', () => {
     expect((await iterator?.next())?.value).toEqual({ type: 'result', subtype: 'success' });
     after?.close();
     await until(() => session.closed);
-    expect(session.closed).toBe(true);
     expect((await iterator?.next())?.done).toBe(true);
   });
 
@@ -157,7 +155,6 @@ screenHostSuite('the screen host', () => {
     expect(idle).toBe(0);
     sdk.sessions[0].stream.close();
     await until(() => idle === 1);
-    expect(idle).toBe(1);
   });
 
   it('answers null when no host can be reached, so the session runs in the app', async () => {
@@ -249,7 +246,6 @@ screenHostSuite('the screen host', () => {
     await nextTurn();
     server.receive({ type: 'start', key: KEY, options: {}, hooks: [] });
     await until(() => sdk.sessions.length === 2);
-    expect(sdk.sessions).toHaveLength(2);
     expect(told.filter((message) => message.type === 'ended' || message.type === 'reply')).toEqual([]);
   });
 
@@ -264,7 +260,6 @@ screenHostSuite('the screen host', () => {
     const fresh = (await app.query(KEY, appSession([])))?.query;
     expect((await oldMessages?.next())?.done).toBe(true);
     await until(() => sdk.sessions.length === 2);
-    expect(sdk.sessions).toHaveLength(2);
     sdk.sessions[1].stream.push({ type: 'assistant' });
     expect((await fresh?.[Symbol.asyncIterator]().next())?.value).toEqual({ type: 'assistant' });
   });

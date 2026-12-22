@@ -46,9 +46,10 @@ const stringError = [
 ];
 // A test waits for what it waits on, never a fixed sleep (workflow-decision-15). Test files take their
 // side again with `tests`, for the same reason the failure files do.
+const sleepMessage = 'A test waits with until(condition) from src/shared/testing/until.ts, not a sleep. neverWithin() there is for what must not happen; nextTurn() only for promises already settled, never a timer or a socket.';
 const sleepInTest = {
   selector: "NewExpression[callee.name='Promise'] CallExpression[callee.name='setTimeout'][arguments.0.type='Identifier']",
-  message: 'A test waits with until(condition) from src/shared/testing/until.ts, not a sleep: neverWithin() there for what must not happen, nextTurn() for promises already settled.',
+  message: sleepMessage,
 };
 const side = ({ folders, folderMessage, packages, packageMessage: message, builtins = [], formatsErrors = false, tests = false }) => ({
   '@typescript-eslint/no-restricted-imports': ['error', {
@@ -110,13 +111,17 @@ export default defineConfig(
   { files: ['src/shared/**'], rules: side(sharedSide) },
   { files: ['src/shared/errors/failure.ts'], rules: side({ ...sharedSide, formatsErrors: true }) },
   ...Object.entries({ renderer: rendererSide, main: mainSide, preload: preloadSide, shared: sharedSide })
-    .map(([folder, rules]) => ({ files: [`src/${folder}/**/*.test.ts`], rules: side({ ...rules, tests: true }) })),
+    .map(([folder, rules]) => ({ files: [`src/${folder}/**/*.test.ts`, `src/${folder}/**/*-fixture.ts`], rules: side({ ...rules, tests: true }) })),
   // A test's folder comes from temporaryFolder() (workflow-rule-4). The core rule, not the typescript one
   // above, so this adds to the process boundaries instead of replacing them for test files.
+  // Node's promised setTimeout is the same sleep as the one `sleepInTest` refuses.
   { files: ['src/**/*.test.ts', 'src/**/*-fixture.ts'], rules: { 'no-restricted-imports': ['error', {
-    paths: ['node:fs', 'fs', 'node:fs/promises', 'fs/promises'].map((name) => ({
-      name, importNames: ['mkdtemp', 'mkdtempSync'],
-      message: 'Take a test folder from temporaryFolder() in src/main/testing/temporary-folder.ts; it removes it after the file.',
-    })),
+    paths: [
+      ...['node:fs', 'fs', 'node:fs/promises', 'fs/promises'].map((name) => ({
+        name, importNames: ['mkdtemp', 'mkdtempSync'],
+        message: 'Take a test folder from temporaryFolder() in src/main/testing/temporary-folder.ts; it removes it after the file.',
+      })),
+      ...['node:timers/promises', 'timers/promises'].map((name) => ({ name, importNames: ['setTimeout'], message: sleepMessage })),
+    ],
   }] } },
 );
