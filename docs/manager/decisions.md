@@ -103,3 +103,21 @@ glance tells four things apart, not seven: stalled is still working (Needs you
 says it is stalled), limited is a pause, blocked is asking, done is idle. A
 worker's pane ringing is asking before the roster's next sweep says so. Main
 and a plain shell are not workers and are not counted.
+
+## manager-decision-6: The selected line's detail is a preview column, not a block under the row
+
+The general section's lists sit on the left and the selected line's detail in
+a column on the right (`preview.ts`): a question with its numbered answers, a
+card's column and flight line, the checks a red pull request failed on, a
+pane's last lines, a project's waiting panes. It used to be a block of five
+lines under each asking or dead pane's row, with Recent activity in the right
+column.
+
+The block was drawn under every alerting row at once, so two asking panes
+pushed the projects below the fold, and a card or a pull request had no detail
+at all. One column for one line costs a single read of one screen. Recent
+activity went: the arrows never reached it, and each project's row already
+says its last event.
+
+Right goes into the preview only when it has answers to walk, so Up and Down
+keep meaning the list everywhere else; a digit still answers from the list.

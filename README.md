@@ -136,8 +136,8 @@ right](docs/screenshots/terminals.png)
 ![The workers popup: two workers running and a third start queued behind the cap of
 2](docs/screenshots/workers.png)
 
-![The manager: the week against the budget, what needs you, every open project and the latest board
-activity](docs/screenshots/manager.png)
+![The manager: the week against the budget, what needs you, every open project and the selected
+line's preview](docs/screenshots/manager.png)
 
 ## Setup
 

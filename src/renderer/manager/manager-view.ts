@@ -2,15 +2,16 @@ import type { Action } from '../../shared/keys/actions';
 import { isActionOf } from '../keys/action-of';
 import { relativeAge } from '../../shared/app/age';
 import { icon } from '../app/icons';
-import { recentActivity } from './board-summary';
 import { clampIndex, heldIndex } from '../../shared/app/clamp-index';
 import { formatSize } from '../../shared/ship/git-worktrees';
 import {
-  alertSummary, answerTarget, canOpen, groupOpenings, isAlerting, lineKey, managerLines, paneAge, queueLength, queueRefresh,
+  alertSummary, answerTarget, canOpen, groupOpenings, lineKey, managerLines, paneAge, queueLength, queueRefresh,
   noPaneText, removableWorktree, slotOfLine, stateLabel, withQueue, type ManagerLine, type ManagerRow,
   type ManagerWorktree, type PaneSummary, type WorktreeTarget,
 } from '../../shared/manager/manager';
-import { countChips, createActivity, createOverview } from './manager-panels';
+import { countChips, createOverview } from './manager-panels';
+import { previewFocus, previewOf, type Preview } from './preview';
+import { createPreviewPanel } from './preview-view';
 import { NEED_LABELS, nextLanding, needsYou, type Need } from '../../shared/manager/needs-you';
 import {
   cardCounts, FLEET_GLYPHS, lastEvent, openPullRequests, pullRequestText, workerGroups,
@@ -58,8 +59,8 @@ export type ManagerView = {
   // own, so a bell that arrives while you are looking at it shows up on the next redraw.
   render(rows: readonly ManagerRow[]): void;
   // The in-place redraw, asked for by the timer and by a token sweep: the fields that change while the
-  // list itself does not — on a pane row the line it last printed, how long ago that was, its figure,
-  // and the block of screen under a row that is asking you something; on a project row its figures.
+  // list itself does not — on a pane row the line it last printed, how long ago that was, its figure;
+  // on a project row its figures; and the selected line's preview.
   refreshRows(rows: readonly ManagerRow[]): void;
   statusLabel(): string;
   // The manager's own keys, found by the window's one lookup and handed here. Same arrangement the
@@ -70,21 +71,6 @@ export type ManagerView = {
   // it could not land, that nothing is waiting, or ''.
   goToNextNeed(rows: readonly ManagerRow[]): string;
 };
-
-// The line a pane row prints beside its name, which a pane that wants something does not get: its
-// block of five is on screen underneath and ends on this very line, so printing both says it twice.
-// One place, because the first draw and the timer's redraw both ask.
-function printedLine(pane: PaneSummary): string {
-  return isAlerting(pane) ? '' : pane.lastPrinted();
-}
-
-// The other half of the same either/or: the block of five a pane that wants something keeps under its
-// name, and nothing at all for a pane getting on with its work. One place, because the first draw and
-// the timer's redraw both ask — a pane's screen moves without its state moving, so a block left out of
-// the redraw is the question from four minutes ago sitting under an age that says `just now`.
-function tailBlock(pane: PaneSummary): string[] {
-  return isAlerting(pane) ? pane.tail() : [];
-}
 
 function textCell(className: string, text: string): HTMLElement {
   const cell = document.createElement('span');
@@ -183,11 +169,18 @@ export function createManagerView(options: ManagerOptions): ManagerView {
   const snoozedCount = document.createElement('p');
   snoozedCount.className = 'manager-needs-none';
   needs.append(needsList, needsNone, snoozedCount);
-  const activity = createActivity();
+  // The lines the arrows walk on the left, the selected one's detail beside them.
+  const listColumn = document.createElement('div');
+  listColumn.className = 'manager-lists';
+  listColumn.append(needs, projects);
+  const previewPanel = createPreviewPanel((index) => {
+    previewFocused = index;
+    answerFromPreview();
+  });
   const body = document.createElement('div');
   body.className = 'manager-body';
-  body.append(projects, activity.element);
-  element.append(overview.element, empty, needs, body);
+  body.append(listColumn, previewPanel.element);
+  element.append(overview.element, empty, body);
 
   // Asked by both draws, and cheap when nothing is due: manager-reads.ts decides what is old. The
   // timer's draw asking too is what keeps the counts moving while the page is only watched.
@@ -203,10 +196,21 @@ export function createManagerView(options: ManagerOptions): ManagerView {
   function drawPanels(rows: readonly ManagerRow[], drawn: readonly ManagerLine[]): void {
     const worktreePaths = drawn.flatMap((line) => (line.kind === 'worktree' ? [line.worktree.worktreePath] : []));
     overview.draw(rows, options.reads.dirtiness(), worktreePaths, options.reads.budget());
-    activity.draw(recentActivity(rows.flatMap((row) => {
-      const board = options.reads.boardOf(row.path);
-      return board ? [{ project: row.name, board }] : [];
-    })));
+  }
+
+  // Asked again by every draw: a pane's screen moves without its row changing. The keyboard leaves the
+  // preview once the question it was answering has gone.
+  function drawPreview(rows: readonly ManagerRow[]): void {
+    preview = previewOf(lines[selected], { rows, boardOf: options.reads.boardOf, pullRequestsOf: options.reads.pullRequestsOf });
+    if (previewFocused !== null) previewFocused = previewFocus(previewFocused, 'right', preview?.answers.length ?? 0);
+    element.classList.toggle('preview-focused', previewFocused !== null);
+    previewPanel.draw(preview, previewFocused, `A digit answers · ${options.binding('manager-select-right')} walks the answers`);
+  }
+
+  // Enter, or a click, on one of the preview's answers: the digit beside it, as if typed on the row.
+  function answerFromPreview(): void {
+    const target = lines[selected] ? answerTarget(lines[selected]) : null;
+    if (target && previewFocused !== null) options.onAnswer(target.slot, target.index, String(previewFocused + 1));
   }
 
   function dirtyText(worktreePath: string): string {
@@ -242,6 +246,9 @@ export function createManagerView(options: ManagerOptions): ManagerView {
   let selectedKey = '';
   // The queue item the next-thing key last landed on, so the next press goes on to the one after it.
   let lastNeedKey: string | null = null;
+  // The selected line's detail, and the answer in it the keyboard is on, or null while on the list.
+  let preview: Preview | null = null;
+  let previewFocused: number | null = null;
   let snoozes = parseSnoozes(localStorage.getItem(SNOOZES_KEY));
   let stored = storedSnoozes(snoozes);
   function paneLine(line: Extract<ManagerLine, { kind: 'pane' }>): HTMLElement {
@@ -251,12 +258,11 @@ export function createManagerView(options: ManagerOptions): ManagerView {
     name.className = 'manager-name';
     name.textContent = line.pane.name;
 
-    // Read once, here, and only for a row that is being drawn: it comes off the live terminal, and the
-    // panes of a project nobody has opened are not on screen to want it.
-    const tailLines = tailBlock(line.pane);
+    // Read only for a row that is being drawn: it comes off the live terminal, and the panes of a
+    // project nobody has opened are not on screen to want it. The rest of its screen is the preview's.
     const lastPrinted = document.createElement('span');
     lastPrinted.className = 'manager-last-printed';
-    lastPrinted.textContent = printedLine(line.pane);
+    lastPrinted.textContent = line.pane.lastPrinted();
 
     const state = document.createElement('span');
     state.className = `manager-state manager-${line.pane.state}`;
@@ -275,14 +281,7 @@ export function createManagerView(options: ManagerOptions): ManagerView {
     const memory = document.createElement('span');
     memory.className = 'manager-memory';
     writeMemory(memory, line.pane);
-
-    // What the pane has on screen, so the question can be read from here. A pane that has printed
-    // nothing gets no empty block under it.
-    const tail = document.createElement('pre');
-    tail.className = 'manager-tail';
-    tail.textContent = tailLines.join('\n');
-    tail.hidden = tailLines.length === 0;
-    item.append(name, lastPrinted, state, age, tokens, memory, tail);
+    item.append(name, lastPrinted, state, age, tokens, memory);
     return item;
   }
 
@@ -327,6 +326,7 @@ export function createManagerView(options: ManagerOptions): ManagerView {
       : line.kind === 'worktree' ? worktreeLine(line) : projectLine(line);
     // A click moves the selection to the row first and then does what Enter does there.
     item.addEventListener('click', () => {
+      previewFocused = null;
       setSelection(rowElements.indexOf(item));
       open();
     });
@@ -452,8 +452,10 @@ export function createManagerView(options: ManagerOptions): ManagerView {
   // Where the selection is and what it is on, always written together: set one without the other and
   // the next redraw hunts for a line the highlight is no longer on and drags it back.
   function setSelection(index: number): void {
+    const key = lines[index] ? lineKey(lines[index]) : '';
+    if (key !== selectedKey) previewFocused = null;
     selected = index;
-    selectedKey = lines[index] ? lineKey(lines[index]) : '';
+    selectedKey = key;
   }
 
   // The rows flattened to the lines on screen, with the highlight put back onto the line it was on
@@ -480,6 +482,7 @@ export function createManagerView(options: ManagerOptions): ManagerView {
   function open(): void {
     const line = lines[selected];
     if (!line) return;
+    if (previewFocused !== null) return answerFromPreview();
     if (line.kind === 'pane') return options.onJump(line.slot, line.pane.index);
     if (line.kind === 'need') {
       options.onNotice(options.onJumpNeed(line.need));
@@ -523,7 +526,6 @@ export function createManagerView(options: ManagerOptions): ManagerView {
       // Nothing is open, so there is nothing to list, add up or report. All of it goes, leaving the
       // sentence saying how to open a project on a page of its own.
       overview.element.hidden = !anyOpen;
-      needs.hidden = !anyOpen;
       body.hidden = !anyOpen;
       drawPanels(rows, lines);
       const children: HTMLElement[] = [];
@@ -538,6 +540,7 @@ export function createManagerView(options: ManagerOptions): ManagerView {
       });
       list.replaceChildren(...children);
       drawQueue(rowElements.slice(0, queueLength(lines)));
+      drawPreview(rows);
       rowElements[selected]?.scrollIntoView({ block: 'nearest' });
     },
     // Every thirty seconds, so neither the ages nor the lines beside them freeze where they stand. A
@@ -554,9 +557,9 @@ export function createManagerView(options: ManagerOptions): ManagerView {
       // render is what draws it; writing into `rowElements` on a shape that moved would put one
       // pane's line on its neighbour. The lines themselves are taken, stale panes and all, because
       // the timestamps they hold are copies made when the row was last drawn.
-      // Ahead of the check below, because the overview and the activity are not rows: they add up
-      // every open project whatever the list underneath is doing, so a sweep that lands while a
-      // row is opening still moves them.
+      // Ahead of the check below, because the overview is not rows: it adds up every open project
+      // whatever the list underneath is doing, so a sweep that lands while a row is opening still
+      // moves it.
       askReads(rows);
       const fresh = [...needLines(rows), ...managerLines(rows, opened, options.reads.worktreesOf)];
       drawPanels(rows, fresh);
@@ -601,22 +604,20 @@ export function createManagerView(options: ManagerOptions): ManagerView {
           return;
         }
         const lastPrinted = row?.querySelector('.manager-last-printed');
-        if (lastPrinted) lastPrinted.textContent = printedLine(line.pane);
+        if (lastPrinted) lastPrinted.textContent = line.pane.lastPrinted();
         const age = row?.querySelector('.manager-age');
         if (age) age.textContent = paneAge(line.pane.lastPrintedAt);
         writeTokens(row, paneTokens(line.pane.tokens));
         writeMemory(row?.querySelector('.manager-memory'), line.pane);
-        const tail = row?.querySelector<HTMLElement>('.manager-tail');
-        if (tail) {
-          const block = tailBlock(line.pane);
-          tail.textContent = block.join('\n');
-          tail.hidden = block.length === 0;
-        }
       });
+      drawPreview(rows);
     },
     statusLabel(): string {
       const line = lines[selected];
       if (!line) return '';
+      if (previewFocused !== null && preview) {
+        return `${preview.answers[previewFocused] ?? ''} · Enter gives it · ${options.binding('manager-select-left')} goes back to the list`;
+      }
       const removeHint = ` · ${options.binding('manager-remove')} removes it`;
       const target = answerTarget(line);
       const answer = target === null ? '' : ` · type ${target.answers === 'digit' ? 'a listed digit' : 'a character'} to answer it`;
@@ -646,7 +647,14 @@ export function createManagerView(options: ManagerOptions): ManagerView {
     runAction(action: Action): void {
       if (isActionOf(action, 'manager')) {
         switch (action.kind) {
-          case 'manager-select': return move(action.direction);
+          case 'manager-select': {
+            const { direction } = action;
+            if (previewFocused === null && (direction === 'up' || direction === 'down')) return move(direction);
+            const next = previewFocus(previewFocused, direction, preview?.answers.length ?? 0);
+            if (next === previewFocused) return;
+            previewFocused = next;
+            return options.onChanged();
+          }
           case 'manager-open': return open();
           // manager.ts says which lines the removal key acts on.
           case 'manager-remove': {

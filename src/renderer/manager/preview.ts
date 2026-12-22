@@ -1,0 +1,92 @@
+import { clampIndex } from '../../shared/app/clamp-index';
+import { cardAt, selectionOf, type Board } from '../../shared/board/board';
+import { flightLine, type PullRequestShown } from '../../shared/board/pull-request-status';
+import {
+  alertSummary, stateLabel, takesAnswer, type ManagerLine, type ManagerRow, type PaneSummary,
+} from '../../shared/manager/manager';
+import { NEED_LABELS } from '../../shared/manager/needs-you';
+import type { Direction } from '../../shared/panes/terminals';
+
+// What the column beside the manager's list shows for the selected line (manager-decision-6).
+// `answers` are the rows Right walks into: a question's numbered answers, each also a digit.
+export type Preview = { heading: string; lines: string[]; answers: string[] };
+
+export type PreviewReads = {
+  rows: readonly ManagerRow[];
+  boardOf(projectPath: string): Board | undefined;
+  pullRequestsOf(projectPath: string): Readonly<Record<string, PullRequestShown>>;
+};
+
+type Body = Pick<Preview, 'lines' | 'answers'>;
+
+const NOTHING: Body = { lines: [], answers: [] };
+
+// A pane's screen. A screen taking a digit prints its question and then each numbered answer
+// (chat-row-answers.ts rowLines), so the answers become rows; any other screen is lines to read.
+function paneBody(pane: PaneSummary | undefined): Body {
+  if (!pane) return NOTHING;
+  const tail = pane.tail();
+  return pane.answers === 'digit' && takesAnswer(pane)
+    ? { lines: tail.slice(0, 1), answers: tail.slice(1) }
+    : { lines: tail, answers: [] };
+}
+
+// A card's column and flight line, then the checks a red pull request failed on.
+function cardBody(projectPath: string, cardId: string, reads: PreviewReads): Body {
+  const board = reads.boardOf(projectPath);
+  const at = board ? selectionOf(board, cardId) : null;
+  const card = board && at ? cardAt(board, at) : undefined;
+  if (!board || !at || !card) return NOTHING;
+  const pull = reads.pullRequestsOf(projectPath)[cardId];
+  const flight = [board.columns[at.column].name, flightLine(card, pull?.status)].filter(Boolean).join(' · ');
+  const failed = pull?.status === 'failed' ? pull.failedChecks ?? [] : [];
+  return { lines: [flight, ...(failed.length > 0 ? ['Failed checks:', ...failed.map((name) => `  ${name}`)] : [])], answers: [] };
+}
+
+function paneAt(rows: readonly ManagerRow[], slot: number, index: number): PaneSummary | undefined {
+  return rows.find((row) => row.slot === slot)?.panes.find((pane) => pane.index === index);
+}
+
+function bodyOf(line: ManagerLine, reads: PreviewReads): Body {
+  switch (line.kind) {
+    case 'need': {
+      const { need } = line;
+      return need.target.kind === 'pane'
+        ? paneBody(paneAt(reads.rows, need.slot, need.target.index))
+        : cardBody(need.projectPath, need.target.cardId, reads);
+    }
+    case 'pane': return paneBody(line.pane);
+    case 'worktree': {
+      const { entry } = line.worktree;
+      const card = entry ? cardBody(entry.projectPath, entry.cardId, reads) : NOTHING;
+      return card.lines.length > 0 ? card : { lines: [line.worktree.branch], answers: [] };
+    }
+    case 'project': return { lines: [alertSummary(line.row.panes)], answers: [] };
+    default: return line satisfies never;
+  }
+}
+
+function headingOf(line: ManagerLine): string {
+  switch (line.kind) {
+    case 'need': return [line.need.project, line.need.subject, NEED_LABELS[line.need.kind]].join(' · ');
+    case 'pane': return [line.pane.name, stateLabel(line.pane)].filter(Boolean).join(' · ');
+    case 'worktree': return line.worktree.title;
+    case 'project': return line.row.name;
+    default: return line satisfies never;
+  }
+}
+
+// Read only for the selected line: a pane's screen comes off its live terminal.
+export function previewOf(line: ManagerLine | undefined, reads: PreviewReads): Preview | null {
+  return line ? { heading: headingOf(line), ...bodyOf(line, reads) } : null;
+}
+
+// Where the keyboard is: on the list (null) or on one of the preview's answers. Right goes in and Left
+// comes out only while the preview has answers; inside, Up and Down walk them and stop at either end.
+// A list line whose question went away takes the keyboard back to the list.
+export function previewFocus(focus: number | null, direction: Direction, answers: number): number | null {
+  if (answers === 0 || direction === 'left') return null;
+  if (focus === null) return direction === 'right' ? 0 : null;
+  if (direction === 'right') return clampIndex(focus, answers - 1);
+  return clampIndex(focus + (direction === 'down' ? 1 : -1), answers - 1);
+}

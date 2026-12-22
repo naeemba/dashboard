@@ -15,8 +15,16 @@ export const MANAGER_ACTIONS: ActionEntry[] = [
     action: { kind: 'manager-select', direction },
     mac: ARROW_KEYS[direction], other: ARROW_KEYS[direction],
   })),
+  // Into the preview's answers and back out, only while it has some (preview.ts previewFocus).
+  ...(['right', 'left'] as const).map((direction): ActionEntry => ({
+    name: `manager-select-${direction}`,
+    description: direction === 'right' ? "Move into the preview's answers" : 'Move back to the list',
+    group: 'manager', scope: 'manager',
+    action: { kind: 'manager-select', direction },
+    mac: ARROW_KEYS[direction], other: ARROW_KEYS[direction],
+  })),
   {
-    name: 'manager-open', description: "Show a project's panes, or go to the pane or worktree",
+    name: 'manager-open', description: "Show a project's panes, go to the pane or worktree, or give the preview's answer",
     group: 'manager', scope: 'manager', action: { kind: 'manager-open' }, mac: 'Enter', other: 'Enter',
   },
   // Backspace rather than a letter: a bare letter here is a key the manager can no longer send to a
