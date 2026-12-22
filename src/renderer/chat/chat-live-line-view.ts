@@ -8,10 +8,10 @@ import { liveLine, type LiveState, type LiveTarget } from './chat-live-line';
 // full view does: a job's log, a task as the strip's Enter does, the turn's work unfolded.
 export type LiveLineView = {
   element: HTMLElement;
-  // Drawn on every paint. While anything is going, or `busy` (a turn that may register a job the queue
-  // has not been read for yet), it asks for a paint each second; the screen's paint gate holds that
-  // back while the screen is out of view.
-  draw(state: LiveState, busy: boolean): void;
+  // Drawn on every paint. While anything is going, a turn included, it asks for a paint each second, so
+  // a job the turn registered shows once the queue is read; the screen's paint gate holds that back
+  // while the screen is out of view.
+  draw(state: LiveState): void;
   open(): void;
 };
 
@@ -38,14 +38,14 @@ export function createLiveLineView(tick: () => void, openers: Openers): LiveLine
 
   return {
     element,
-    draw(state, busy) {
+    draw(state) {
       const line = liveLine(state);
       target = line?.target ?? null;
       element.hidden = line === null;
       if (line && text.textContent !== line.text) text.textContent = line.text;
       const extra = line && line.more > 0 ? `+${line.more} more` : '';
       if (more.textContent !== extra) more.textContent = extra;
-      const on = line !== null || busy;
+      const on = line !== null;
       if (on && !ticking) ticking = window.setInterval(tick, TICK_MS);
       if (!on && ticking) {
         window.clearInterval(ticking);

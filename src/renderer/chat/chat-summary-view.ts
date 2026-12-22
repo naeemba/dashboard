@@ -143,9 +143,10 @@ export function createSummaryView(log: HTMLElement, storageKey: string, liveLine
     // Every paint asks; the row's words are written only when they changed.
     working(started) {
       workingSince = started;
-      const words = latest && rowWords(latest);
-      const heading = latest && worked.rows.get(turnKey(latest))?.querySelector('summary');
-      if (words && heading && heading.textContent !== words) heading.textContent = words;
+      if (!latest) return;
+      const words = rowWords(latest);
+      const heading = worked.rows.get(turnKey(latest))?.querySelector('summary');
+      if (heading && heading.textContent !== words) heading.textContent = words;
     },
     toggle(anchor, keepPlace) {
       const kept = anchor ?? topRow();

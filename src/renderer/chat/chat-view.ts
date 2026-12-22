@@ -248,18 +248,15 @@ export function createChatView(options: ChatViewOptions): ChatView {
   });
 
   // While a turn runs, the line over the box says so and counts, as Claude Code's spinner line does.
-  // It ticks once a second on its own, since a long tool call streams nothing to paint by. A question
-  // hides it without stopping the turn's clock, which the transcript keeps.
-  let ticking = 0;
+  // The live line's tick repaints once a second while the turn runs (chat-live-line-view.ts), since a
+  // long tool call streams nothing to paint by, and only on screen. A question hides it without
+  // stopping the turn's clock, which the transcript keeps.
   function drawWorking(): void {
     const started = transcript.started;
     if (turnState() !== 'working' || started === null) {
-      window.clearInterval(ticking);
-      ticking = 0;
       activity.hidden = true;
       return;
     }
-    if (!ticking) ticking = window.setInterval(drawWorking, 1000);
     activity.hidden = false;
     activityText.textContent = workingLine(Math.floor((Date.now() - started) / 1000), turnTokens(transcript), transcript.thinking, transcript.hook);
   }
@@ -282,9 +279,8 @@ export function createChatView(options: ChatViewOptions): ChatView {
     if (transcript.live !== paintedLive && !revealing) reveal();
     drawFoot();
     drawWorking();
-    const turnStarted = transcript.busy ? transcript.started : null;
-    summary.working(turnStarted);
-    liveLine.draw({ entries: transcript.entries, jobs: listedJobs(), tasks: transcript.tasks, turnStarted, now: Date.now() }, transcript.busy);
+    summary.working(transcript.started);
+    liveLine.draw({ entries: transcript.entries, jobs: listedJobs(), tasks: transcript.tasks, turnStarted: transcript.started, now: Date.now() });
     const placeholder = transcript.suggestion ?? PLACEHOLDER;
     if (prompt.placeholder !== placeholder) prompt.placeholder = placeholder;
     tasks.render(transcript.tasks, transcript.finished);

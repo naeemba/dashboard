@@ -59,7 +59,7 @@ const counted = (count: number, noun: string): string => `${count} ${count === 1
 // still under way has run, null for one that ended.
 export function workedLine(turn: Turn, running: number | null = null): string {
   const { calls, agents, failed } = turn.counts;
-  const took = running === null ? turn.milliseconds : running;
+  const took = running ?? turn.milliseconds;
   return [
     `${running === null ? 'worked' : 'working'}${took === null ? '' : ` ${duration(took)}`}`,
     calls > 0 ? counted(calls, 'tool') : counted(turn.work.length, 'step'),

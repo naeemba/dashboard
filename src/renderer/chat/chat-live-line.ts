@@ -4,6 +4,7 @@ import type { ChatEntry } from '../../shared/chat/chat-transcript';
 import type { ChatTask, ChatTasks } from '../../shared/chat/chat-tasks';
 import { shortCommand } from '../../shared/chat/short-command';
 import type { ListedJob } from '../../shared/jobs/listed-job';
+import { registeredCard } from './chat-job';
 import { taskPanel } from './chat-task-panel';
 
 // The summary view's live line (chat-decision-23): while anything of the agent's is still going, one
@@ -28,16 +29,19 @@ export type LiveState = {
 };
 
 // The jobs a call on this screen registered that the queue still has waiting or running: a card whose
-// result was typed in has ended.
+// result was typed in has ended. The entries are only read with a job unfinished, since reading each
+// call's output for a registration runs on every paint.
 function waitedJobs(entries: readonly ChatEntry[], jobs: readonly ListedJob[]): ListedJob[] {
+  const unfinished = jobs.filter((job) => job.state !== 'done');
+  if (unfinished.length === 0) return [];
   const ids = new Set(entries.flatMap((entry) => (entry.kind === 'tool' && entry.job === undefined ? registeredBy(entry) ?? [] : [])));
-  return jobs.filter((job) => job.state !== 'done' && ids.has(job.id));
+  return unfinished.filter((job) => ids.has(job.id));
 }
 
+// The job as its card stands (registeredCard), with how long it has waited or run.
 function jobText(job: ListedJob, now: number): string {
   const since = Date.parse(job.startedAt ?? job.queuedAt);
-  const standing = job.state === 'queued' ? `queued ${job.place ?? ''}`.trim() : 'running';
-  return `job ${job.id}: ${shortCommand(job.command)} · ${standing} ${duration(now - since)}`;
+  return `job ${job.id}: ${shortCommand(job.command)} · ${registeredCard(job.id, [job]).standing} ${duration(now - since)}`;
 }
 
 export function liveLine(state: LiveState): LiveLine | null {
