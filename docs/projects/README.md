@@ -57,8 +57,9 @@ only comes close is refused with what it came close to. With no file yet, a
 project open or recent in the app is found by the name `init` would write for its
 folder, in any case and with no aka, or by its path, and `set <name> --base` finds it the same
 way; a word none has is refused with the missing file's message, naming `dashboard project init`
-(projects-decision-2). A word two of them could go by (one's folder name, another's `-2` name) is
-refused with both paths, saying to name one by its path or run `init` (projects-decision-4).
+(projects-decision-2). A word two of them could go by (two folders both called `dashboard`, or
+one's `-2` name that is another's folder name) is refused with every such path, saying to name one
+by its path or run `init` (projects-decision-4).
 `board --project`, `browser --project` and `pane claim --project` find a project the same way. The
 path's leading `~` is the home folder, and a path neither absolute nor under `~` is refused, here
 and for `pane claim --project`. Close asks no question: the command has nobody at the keyboard to
