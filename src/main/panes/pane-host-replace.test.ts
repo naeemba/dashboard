@@ -6,7 +6,7 @@ import { acceptApps } from './host-socket';
 import { paneHostServer } from './pane-host-server';
 import type { PaneShell, ShellExit } from './pane-shell';
 import { temporaryFolder } from '../testing/temporary-folder';
-import { until } from '../testing/until';
+import { until } from '../../shared/testing/until';
 
 // A pane host of another build (panes-decision-3), over a real socket: the old host is a server given
 // another build stamp, or none, and the app's launch starts this build's.
