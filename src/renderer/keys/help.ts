@@ -49,9 +49,9 @@ export const BLURBS: Record<Mode | ActionGroup, string> = {
     + 'project keeps its tabs and where each was scrolled through a restart. Enter on the Edit row opens '
     + 'the file in nvim.',
   manager: 'The first tab: no project, shells or nvim. Its top line is the week against the '
-    + 'budget cap. Needs you lists what waits on you, red pull requests too, oldest first; the snooze key '
-    + 'hides one until it changes or an hour passes. Below, a line per project: workers, cards, pull requests, last event. '
-    + 'Typing answers the selected waiting pane.',
+    + 'budget cap. Needs you lists what waits, red pull requests too, oldest first; the snooze key '
+    + 'hides one until it changes or an hour passes. Then a line per project, and what happened while you '
+    + 'were away. Typing answers the selected waiting pane.',
   command: 'One command, run in the projects you mark. The open key gives each its own process and shows '
     + 'how it exited and the last line it printed; the other key types it into a free shell in each, '
     + 'where it prints as it goes. The last line is a guess, and the command and its results '

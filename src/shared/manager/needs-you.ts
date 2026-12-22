@@ -36,6 +36,9 @@ export type Need = {
   answers?: PaneAnswers;
 };
 
+// What Enter needs to land somewhere: a Needs you row has it, and so does an away line's event.
+export type NeedLanding = Pick<Need, 'slot' | 'projectPath' | 'target'>;
+
 // What each kind says it wants, in words.
 export const NEED_LABELS: Record<NeedKind, string> = {
   asking: 'asking',
@@ -100,7 +103,7 @@ function worktreeNeeds(
   });
 }
 
-const cardSubject = (card: Card) => (card.pullRequest === undefined ? card.title : `${pullRequestLabel(card.pullRequest)} ${card.title}`);
+export const cardSubject = (card: Card) => (card.pullRequest === undefined ? card.title : `${pullRequestLabel(card.pullRequest)} ${card.title}`);
 
 // A card sits in Review while an agent reviews its pull request and merges it. This lists the ones in
 // Review that no pane on this machine is reviewing.

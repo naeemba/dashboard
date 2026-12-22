@@ -11,11 +11,13 @@ import {
   type ManagerWorktree, type PaneSummary, type WorktreeTarget,
 } from '../../shared/manager/manager';
 import { countChips, createActivity, createOverview } from './manager-panels';
-import { NEED_LABELS, nextLanding, needsYou, type Need } from '../../shared/manager/needs-you';
+import { NEED_LABELS, nextLanding, needsYou, type Need, type NeedLanding } from '../../shared/manager/needs-you';
 import {
   cardCounts, FLEET_GLYPHS, lastEvent, openPullRequests, pullRequestText, workerGroups,
 } from './fleet-row';
 import { applySnoozes, parseSnoozes, storedSnoozes, withSnoozed } from './snooze';
+import { createAway, isAwayLine } from './away-view';
+import { awayPartText } from '../../shared/manager/away';
 import type { ManagerReads } from './manager-reads';
 import { isBareCharacter } from '../keys/shortcuts';
 import { paneTokens, projectTokens } from '../../shared/usage/usage';
@@ -39,7 +41,7 @@ export type ManagerOptions = {
   onJumpWorktree: JumpToWorktree;
   // Enter on a queue item: wherever it points. The same answer as onJumpWorktree — a sentence when it
   // could not land, '' when it did.
-  onJumpNeed(need: Need): string;
+  onJumpNeed(need: NeedLanding): string;
   // The removal key on a worktree row, and its button. What is asked, and what is forced, is
   // worktree-removal.ts's.
   onRemoveWorktree(target: WorktreeTarget): void;
@@ -187,7 +189,9 @@ export function createManagerView(options: ManagerOptions): ManagerView {
   const body = document.createElement('div');
   body.className = 'manager-body';
   body.append(projects, activity.element);
-  element.append(overview.element, empty, needs, body);
+  // Under the projects, where the arrows reach it last: what happened while you were away.
+  const away = createAway(options.reads);
+  element.append(overview.element, empty, needs, body, away.element);
 
   // Asked by both draws, and cheap when nothing is due: manager-reads.ts decides what is old. The
   // timer's draw asking too is what keeps the counts moving while the page is only watched.
@@ -322,7 +326,8 @@ export function createManagerView(options: ManagerOptions): ManagerView {
   // Any line's element. Its click finds the line's place when it fires rather than when it was built:
   // the queue redraws on its own, and a row built before an item joined it sits one place further down.
   function lineElement(line: ManagerLine): HTMLElement {
-    const item = line.kind === 'need' ? needLine(line)
+    const item = isAwayLine(line) ? away.lineElement(line)
+      : line.kind === 'need' ? needLine(line)
       : line.kind === 'pane' ? paneLine(line)
       : line.kind === 'worktree' ? worktreeLine(line) : projectLine(line);
     // A click moves the selection to the row first and then does what Enter does there.
@@ -460,7 +465,7 @@ export function createManagerView(options: ManagerOptions): ManagerView {
   // wherever a project opening its panes has pushed it to. Both redraws start here, so neither can
   // leave the selection naming one row while it sits on another.
   function relayout(rows: readonly ManagerRow[]): void {
-    lines = [...needLines(rows), ...managerLines(rows, opened, options.reads.worktreesOf)];
+    lines = [...needLines(rows), ...managerLines(rows, opened, options.reads.worktreesOf), ...away.lines(rows)];
     setSelection(heldIndex(lines.map(lineKey), selectedKey, selected));
   }
 
@@ -481,8 +486,12 @@ export function createManagerView(options: ManagerOptions): ManagerView {
     const line = lines[selected];
     if (!line) return;
     if (line.kind === 'pane') return options.onJump(line.slot, line.pane.index);
-    if (line.kind === 'need') {
-      options.onNotice(options.onJumpNeed(line.need));
+    if (line.kind === 'need' || line.kind === 'away-event') {
+      options.onNotice(options.onJumpNeed(line.kind === 'need' ? line.need : line.event));
+      return options.onChanged();
+    }
+    if (line.kind === 'away') {
+      away.toggle(line.part);
       return options.onChanged();
     }
     // A worktree with no pane, or in a project closed since, says so rather than looking like a key
@@ -516,6 +525,7 @@ export function createManagerView(options: ManagerOptions): ManagerView {
   return {
     element,
     render(rows: readonly ManagerRow[]): void {
+      away.noteSeen();
       askReads(rows);
       relayout(rows);
       const anyOpen = rows.length > 0;
@@ -531,13 +541,17 @@ export function createManagerView(options: ManagerOptions): ManagerView {
       rowElements = lines.map((line, index) => {
         const item = lineElement(line);
         if (index === selected) item.classList.add('highlighted');
-        if (line.kind === 'need') return item;
+        if (line.kind === 'need' || isAwayLine(line)) return item;
         if (line.kind !== 'project' && openings.has(index)) children.push(groupHead(line.kind));
         children.push(item);
         return item;
       });
       list.replaceChildren(...children);
       drawQueue(rowElements.slice(0, queueLength(lines)));
+      // Always last, so everything from the first of them is theirs.
+      const awayFrom = lines.findIndex(isAwayLine);
+      const from = awayFrom === -1 ? lines.length : awayFrom;
+      away.draw(rowElements.slice(from), lines.slice(from), anyOpen);
       rowElements[selected]?.scrollIntoView({ block: 'nearest' });
     },
     // Every thirty seconds, so neither the ages nor the lines beside them freeze where they stand. A
@@ -557,8 +571,11 @@ export function createManagerView(options: ManagerOptions): ManagerView {
       // Ahead of the check below, because the overview and the activity are not rows: they add up
       // every open project whatever the list underneath is doing, so a sweep that lands while a
       // row is opening still moves them.
+      // A look starting on this draw, as when the window comes back from minimised with the page in
+      // front, moves the mark, and only a full render redraws the line it changes.
+      if (away.noteSeen()) return options.onChanged();
       askReads(rows);
-      const fresh = [...needLines(rows), ...managerLines(rows, opened, options.reads.worktreesOf)];
+      const fresh = [...needLines(rows), ...managerLines(rows, opened, options.reads.worktreesOf), ...away.lines(rows)];
       drawPanels(rows, fresh);
       const refresh = queueRefresh(lines, fresh);
       if (refresh === 'render') return;
@@ -587,6 +604,7 @@ export function createManagerView(options: ManagerOptions): ManagerView {
           if (row && row.innerHTML !== fresh.innerHTML) row.replaceChildren(...fresh.childNodes);
           return;
         }
+        if (isAwayLine(line)) return;
         if (line.kind === 'need') {
           const age = row?.querySelector('.manager-age');
           if (age) age.textContent = paneAge(line.need.since);
@@ -625,6 +643,8 @@ export function createManagerView(options: ManagerOptions): ManagerView {
         const snooze = ` · ${options.binding('manager-snooze')} snoozes it`;
         return `${line.need.project} · ${line.need.subject} · ${NEED_LABELS[line.need.kind]}${remove}${snooze}${answer}`;
       }
+      if (line.kind === 'away') return `${awayPartText(line.part, line.count)} while you were away · Enter ${line.open ? 'hides' : 'lists'} them`;
+      if (line.kind === 'away-event') return `${line.event.project} · ${line.event.subject} · ${paneAge(line.event.at)} · Enter goes there`;
       if (line.kind === 'worktree') {
         const { worktree } = line;
         return `${worktree.branch} · ${dirtyText(worktree.worktreePath)} · ${formatSize(worktree.bytes)}${removeHint}`;
@@ -671,8 +691,8 @@ export function createManagerView(options: ManagerOptions): ManagerView {
       // and the panes on screen are that project's, so the key means the same thing wherever the
       // highlight is inside the block. Which project a line belongs to is manager.ts's to answer.
       if (action.kind === 'project-close') {
-        const line = lines[selected];
-        if (line) options.onClose(slotOfLine(line));
+        const slot = lines[selected] ? slotOfLine(lines[selected]) : null;
+        if (slot !== null) options.onClose(slot);
       }
     },
   };

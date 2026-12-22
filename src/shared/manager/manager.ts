@@ -3,6 +3,7 @@ import { baseName } from '../app/base-name';
 import type { GitWorktree, ScannedWorktree, WorktreeSize } from '../ship/git-worktrees';
 import { terminalId } from '../panes/terminals';
 import { needKey, type Need } from './needs-you';
+import { awayEventKey, type AwayEvent, type AwayPart } from './away';
 import { NO_TOTALS, NO_USAGE, type Totals, type UsageSnapshot } from '../usage/usage';
 import { isRinging, type Bell } from '../panes/waiting';
 import { orderedWorktrees } from '../ship/worktree-rows';
@@ -297,13 +298,15 @@ export function noPaneText(worktree: GitWorktree): string {
   return `${baseName(worktree.worktreePath)} was not made from a card, so it has no terminal to go to`;
 }
 
-// A line on the page: a project, one of its panes underneath it, one of its worktrees, or an item on
-// the queue above them all.
+// A line on the page: a project, one of its panes underneath it, one of its worktrees, an item on
+// the queue above them all, or a part of the away line under them all and the events it opens to.
 export type ManagerLine =
   | { kind: 'need'; need: Need }
   | { kind: 'project'; row: ManagerRow; open: boolean }
   | { kind: 'pane'; slot: number; pane: PaneSummary }
-  | { kind: 'worktree'; slot: number; worktree: ManagerWorktree };
+  | { kind: 'worktree'; slot: number; worktree: ManagerWorktree }
+  | { kind: 'away'; part: AwayPart; count: number; open: boolean }
+  | { kind: 'away-event'; event: AwayEvent };
 
 // Whether a project has anything to show under it. The one place the answer lives: the arrow beside
 // the name, the key that opens the row and the lines the page draws all ask this, so a row can never
@@ -354,7 +357,10 @@ export function groupOpenings(lines: readonly ManagerLine[]): ReadonlySet<number
 // Which project a line belongs to: the row's own slot, or the slot of the project a pane row sits
 // under. One place, because the key that closes a project and the key that names one both ask, and a
 // third line kind added later must not have one of them still answering for two.
-export function slotOfLine(line: ManagerLine): number {
+// A part of the away line counts across every project, so it has none.
+export function slotOfLine(line: ManagerLine): number | null {
+  if (line.kind === 'away') return null;
+  if (line.kind === 'away-event') return line.event.slot;
   if (line.kind === 'need') return line.need.slot;
   return line.kind === 'project' ? line.row.slot : line.slot;
 }
@@ -373,8 +379,11 @@ export function removableWorktree(line: ManagerLine): WorktreeTarget | null {
 // from ever matching a slot's number.
 export function lineKey(line: ManagerLine): string {
   if (line.kind === 'need') return needKey(line.need);
+  // With its count, so a part whose count moved is redrawn by the half-minute refresh.
+  if (line.kind === 'away') return `away:${line.part}:${line.count}`;
+  if (line.kind === 'away-event') return awayEventKey(line.event);
   if (line.kind === 'worktree') return `worktree:${line.worktree.worktreePath}`;
-  return line.kind === 'project' ? `${slotOfLine(line)}` : terminalId(slotOfLine(line), line.pane.index);
+  return line.kind === 'project' ? `${line.row.slot}` : terminalId(line.slot, line.pane.index);
 }
 
 // The pane a typed character on this line goes to and which keys answer it, or null when the line is

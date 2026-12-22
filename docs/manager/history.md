@@ -53,3 +53,5 @@ One line per merged change: date and why.
   so a red pull request someone is already on stops nagging all day
 - 2026-12-21 — Each project's row is one fleet line: workers by state, card
   counts, open pull requests, five-hour tokens and its last event
+- 2026-12-22 — A while-you-were-away line under the projects counts what
+  merged, failed, asked and finished since you last looked, each walkable

@@ -12,7 +12,7 @@ import { createQueuesView } from './queues-view';
 import { createFeedbackView } from './feedback-view';
 import { createMarketsView } from '../markets/markets-view';
 import type { Mode } from '../../shared/keys/modes';
-import type { Need } from '../../shared/manager/needs-you';
+import type { NeedLanding } from '../../shared/manager/needs-you';
 import { createInkView } from '../notes/ink-view';
 import { createNotesView } from '../notes/notes-view';
 import { makeView, showMode, type Page } from '../app/page';
@@ -58,7 +58,7 @@ export type ManagerPageOptions = {
   // through rather than putting a second spelling of each in front of the ones over in manager-view.
   onJump(slot: number, index: number): void;
   onJumpWorktree: JumpToWorktree;
-  onJumpNeed(need: Need): string;
+  onJumpNeed(need: NeedLanding): string;
   // A card on its project's board, from the Feedback section's linked entries; what went wrong, or ''.
   onJumpCard(projectPath: string, cardId: string): string;
   onAnswer(slot: number, index: number, key: string): void;
