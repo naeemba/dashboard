@@ -1,15 +1,16 @@
 ---
 id: d15ecf98-c1c5-4246-b9c3-e4abc142a935
 title: Typing in main's Claude screen loses focus for a moment and the app lags while another project's worker runs
-column: Doing
+column: Review
 order: 0
 priority: high
 parent: null
 branch: typing-in-main-s-claude-screen-loses-focus
+pullRequest: 725
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-22T21:58:18.098Z
-updatedAt: 2026-12-22T22:22:20.222Z
+updatedAt: 2026-12-22T22:22:28.021Z
 ---
 
 User, 2026-12-23, on v2.84.0: while typing in the dashboard project's main Claude screen, the input loses focus now and then and gets it back a moment later; the app feels laggier than before. This project had no worker running at the time; another project's worker was (tech-news-channel 1:1, a long research turn). Not tried in workers' screens.
@@ -38,3 +39,7 @@ Fix plan: (1) tabs made with webPreferences.focusOnNavigation: false, so no load
 <!-- comment 2026-12-22T22:22:20.222Z -->
 
 Fixed in #725. Both causes were confirmed by removing them, using the same demo runs. Prompt blurs from agent open/click: 4 in 14 s before, 0 after (no focus events in main either). Renderer busy while typing with hidden screens streaming: one screen 18.1 % → 4.9 %, three screens 36.6 % → 5.3 % (idle is 4.5 %). Text streamed while a page was hidden paints in full once you go back to it.
+
+<!-- comment 2026-12-22T22:22:27.886Z -->
+
+Pull request #725 opened: Stop another project's worker from taking the caret and the renderer https://github.com/naeemba/dashboard/pull/725
