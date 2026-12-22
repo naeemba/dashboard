@@ -26,6 +26,7 @@ import { isBareCharacter } from '../keys/shortcuts';
 import { projectTokens } from '../../shared/usage/usage';
 import { dirtyLabel } from '../../shared/ship/worktree-rows';
 import type { JumpToWorktree } from '../ship/worktree-view';
+import type { JobTail } from './job-tails';
 
 export type ManagerOptions = {
   // Where a pane row lands you: the project holding that slot, and the pane at that index.
@@ -56,6 +57,8 @@ export type ManagerOptions = {
   // The pane queue as main last sent it, for the starts the status line says are held and its
   // expandable row lists.
   queue(): QueueStanding;
+  // A failed job's log end, for its preview: undefined until read.
+  jobTail(id: string): JobTail | undefined;
 };
 
 export type ManagerView = {
@@ -184,7 +187,7 @@ export function createManagerView(options: ManagerOptions): ManagerView {
   function drawPreview(rows: readonly ManagerRow[]): void {
     const before = preview;
     const { reads } = options;
-    preview = previewOf(lines[selected], { rows, boardOf: reads.boardOf, pullRequestsOf: reads.pullRequestsOf, worktreesOf: reads.worktreesOf, dirtyText });
+    preview = previewOf(lines[selected], { rows, boardOf: reads.boardOf, pullRequestsOf: reads.pullRequestsOf, worktreesOf: reads.worktreesOf, dirtyText, jobTail: options.jobTail });
     previewFocused = heldFocus(previewFocused, before, preview);
     element.classList.toggle('preview-focused', previewFocused !== null);
     previewPanel.draw(preview, previewFocused, preview ? previewHint(preview, previewFocused, options.binding) : '');

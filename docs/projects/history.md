@@ -32,3 +32,6 @@ One line per merged change: date and why.
 - 2026-12-21 — A `worktrees` entry, set with `project set --worktrees`: where the app makes a
   project's worktrees, `.worktrees` inside it with its `.git/info/exclude` line, in place of the
   folder beside it; the ones made before stay and are still found
+- 2026-12-22 — With no projects.yaml, a folder name two open or recent projects share is refused
+  with their paths, and a project can be named by its path: `project open dashboard` opened one of
+  two silently

@@ -18,6 +18,10 @@ export const halfOpenSocketsOnly = it.skipIf(process.platform === 'win32');
 // Windows twin (`C:/`, `/z/work`) runs beside it under `it.runIf`.
 export const posixRootsOnly = it.skipIf(process.platform === 'win32');
 
+// A test that a drive letter (`C:/code`) is no whole path on POSIX skips on Windows, where it is
+// one. Its Windows twin runs beside it under `it.runIf`.
+export const posixDriveLettersOnly = it.skipIf(process.platform === 'win32');
+
 // Suite-level skips, for a describe whose every test shares the reason. A suite that runs a POSIX
 // shell or command (`sh -c`, a login `/bin/sh`, `zip` and `unzip`) skips on Windows, as above.
 export const posixCommandsSuite = describe.skipIf(process.platform === 'win32');

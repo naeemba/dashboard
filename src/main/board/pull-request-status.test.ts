@@ -97,6 +97,24 @@ describe('pullRequestStatuses', () => {
     });
   });
 
+  // A card asked nothing since the restart still opens: its address is built from the project's.
+  it('builds the address of a pull request gh has not answered for', () => {
+    const statuses = pullRequestStatuses(() => 1, (projectPath, number) => `https://github.com/o/r/pull/${number}`);
+    const url = 'https://github.com/o/r/pull/12';
+    statuses.record('/p', 'open', { status: 'running', url });
+    const board = boardOf(
+      { branch: 'done', pullRequest: 9, comments: [{ body: pullRequestComment(pull({ number: 9 }, 'MERGED')) }] },
+      { branch: 'cancelled', pullRequest: 10 },
+      { branch: 'open', pullRequest: 12 },
+      { branch: 'none' },
+    );
+    expect(statuses.of('/p', board)).toEqual({
+      'card-0': { status: 'merged', url: 'https://github.com/o/r/pull/9' },
+      'card-1': { status: null, url: 'https://github.com/o/r/pull/10' },
+      'card-2': { status: 'running', url, since: 1, turned: false },
+    });
+  });
+
   // Needs you ages a red pull request from when it went red, not from each sweep that found it so.
   it('keeps when a status was first seen until the status changes', () => {
     let now = 1;

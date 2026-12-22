@@ -1,7 +1,7 @@
 import type { DashboardBridge } from '../../shared/app/bridge';
 import { failureText } from '../../shared/errors/failure';
 import type { ListedJob } from '../../shared/jobs/listed-job';
-import { EMPTY_LOG } from '../../shared/jobs/job-result';
+import { logEnd } from '../../shared/jobs/job-result';
 import { viewerOverlay } from '../app/overlay';
 
 // The job queue as the window last read it, which a job's card on a Claude screen and the manager's
@@ -35,7 +35,7 @@ export function showJobLog(bridge: DashboardBridge, id: string, log: string, say
     if (tail === null) return say.onNotice(`${id} is no longer kept; its log was ${log}`);
     const shown = document.createElement('pre');
     shown.className = 'queues-log';
-    shown.textContent = [tail.log, '', ...(tail.lines.length === 0 ? [EMPTY_LOG] : tail.lines)].join('\n');
+    shown.textContent = [tail.log, '', ...logEnd(tail.lines)].join('\n');
     viewerOverlay('queues-log-viewer', shown);
     const dialog = shown.parentElement;
     if (dialog !== null) dialog.scrollTop = dialog.scrollHeight;
