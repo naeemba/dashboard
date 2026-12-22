@@ -6,7 +6,7 @@ order: 5
 priority: high
 parent: null
 createdAt: 2026-12-22T21:49:44.394Z
-updatedAt: 2026-12-22T21:49:44.394Z
+updatedAt: 2026-12-22T23:54:14.782Z
 ---
 
 User, 2026-12-23: "I want the explorer to be on top of the other items, I want this part of the drawer to be always there, and only the content of each one will hide/show when you click it, when it is set to hide, it should go to icon only."
@@ -20,3 +20,7 @@ Want:
 4. The resizable width (#704) applies to the panel only.
 5. Keys reach each tool as now; help.ts blurb updated.
 Docs: docs/drawer README and a decision entry.
+
+<!-- comment 2026-12-22T23:54:14.782Z -->
+
+Todo card 3e3dadd0 (main on the left of every project view) is not started. When it lands, the rail stays the leftmost strip, outside main: rail, then main, then the views. Keep that order possible.
