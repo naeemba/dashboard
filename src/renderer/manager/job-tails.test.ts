@@ -29,10 +29,12 @@ describe('jobTails', () => {
       if (id === 'j2') throw new Error('no handler');
       return null;
     });
-    const tailOf = jobTails(read, () => {});
+    const onRead = vi.fn();
+    const tailOf = jobTails(read, onRead);
     tailOf('j1');
     tailOf('j2');
     await settle();
+    expect(onRead).toHaveBeenCalledTimes(2);
     expect(tailOf('j1')).toEqual({ kind: 'gone' });
     expect(tailOf('j2')).toEqual({ kind: 'failed', reason: expect.stringContaining('no handler') });
     expect(read).toHaveBeenCalledTimes(2);
