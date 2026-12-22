@@ -6,7 +6,7 @@ order: 8
 priority: high
 parent: null
 createdAt: 2026-12-22T22:28:05.943Z
-updatedAt: 2026-12-22T22:28:05.943Z
+updatedAt: 2026-12-22T23:54:07.206Z
 ---
 
 Agreed with the user 2026-12-23 after discussion. Problem: a project runs the current version and the next (v3, in steps) at once; the board cannot tell which cards are which, so the user cannot see "how is v3 going" and agents pick up cards from the wrong one.
@@ -20,3 +20,7 @@ Want:
 6. Closing a milestone is by hand on the board: it leaves the switcher; its cards stay reachable by / search, f filter and `all`.
 7. Main and workers: "start the Todo cards" means the named or shown milestone's; the board command's usage says so.
 Docs: docs/board README, decision entries for milestone-as-name and nesting by slash; help.ts for the new keys.
+
+<!-- comment 2026-12-22T23:54:07.206Z -->
+
+User, 2026-12-23: the board gets a top row. Its left side holds the milestone switcher and the chosen milestone's status line; its right side will hold search, sort and filter (a later card, under discussion; today's filter strip that spans the whole width moves into it then). Build the row as that container, with only the left side filled now. It must fit a 15" 1080p laptop at 125–150% scaling (about 1280–1536 px, less with the drawer open): the status line shortens before the switcher ever hides. Screenshots at 1280, 1536 and 1920 px.
