@@ -331,12 +331,11 @@ export function projectMembers(row: ManagerRow, found: readonly ScannedWorktree[
 }
 
 // The lines that get a group's name drawn above them: the first terminal and the first worktree of a
-// project's members. Read off the kind of the line before, so it holds however managerLines comes to
-// order a project's lines — two runs of one kind under one project would each get their own names.
+// project's members, read off the kind of the line before.
 export function groupOpenings(lines: readonly ManagerLine[]): ReadonlySet<number> {
   const openings = new Set<number>();
   lines.forEach((line, index) => {
-    if (line.kind !== 'project' && lines[index - 1]?.kind !== line.kind) openings.add(index);
+    if (lines[index - 1]?.kind !== line.kind) openings.add(index);
   });
   return openings;
 }

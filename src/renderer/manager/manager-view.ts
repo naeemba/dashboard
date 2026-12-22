@@ -8,7 +8,7 @@ import {
 } from '../../shared/manager/manager';
 import { countChips, createOverview } from './manager-panels';
 import { focusedMember, headingOf, heldFocus, previewFocus, previewOf, type Preview } from './preview';
-import { createPreviewPanel } from './preview-view';
+import { columnNames, createPreviewPanel } from './preview-view';
 import { NEED_LABELS, nextLanding, needsYou, type Need, type NeedLanding } from '../../shared/manager/needs-you';
 import { listedJobs } from '../chat/chat-job-view';
 import {
@@ -105,18 +105,6 @@ const NEED_COLUMNS = ['Needs you', 'Project', 'What', 'Waiting'];
 // Kept in the window's own storage, which outlives a restart: a snooze is a choice about this screen,
 // which nothing in main reads (manager-decision-4).
 const SNOOZES_KEY = 'manager-snoozes';
-
-function needColumns(): HTMLElement {
-  const item = document.createElement('li');
-  item.className = 'manager-group manager-group-need';
-  item.setAttribute('role', 'presentation');
-  item.append(...NEED_COLUMNS.map((text) => {
-    const cell = document.createElement('span');
-    cell.textContent = text;
-    return cell;
-  }));
-  return item;
-}
 
 // What the list itself holds; a project's panes and worktrees are in its preview (manager-decision-9).
 type ListLine = Exclude<ManagerLine, { kind: 'pane' | 'worktree' }>;
@@ -223,12 +211,12 @@ export function createManagerView(options: ManagerOptions): ManagerView {
   }
 
   let lines: ListLine[] = [];
-  // The element drawn for each line, by the line's index. Not `list.children`: the queue's column
-  // names are children too, and counting them would write one row's figures into its neighbour.
+  // The element drawn for each line, by the line's index: the queue, the projects and the away line
+  // are drawn into three lists.
   let rowElements: HTMLElement[] = [];
   let selected = 0;
-  // What the selection is on, rather than where it is. A bell arriving inserts a pane row, and an
-  // index alone would slide the highlight onto a different pane between you reading it and pressing
+  // What the selection is on, rather than where it is. An item joining the queue pushes the rows
+  // down, and an index alone would slide the highlight onto a different line between you reading it and pressing
   // Enter — so the next redraw finds the same line again wherever it has moved to.
   let selectedKey = '';
   // The queue item the next-thing key last landed on, so the next press goes on to the one after it.
@@ -259,7 +247,7 @@ export function createManagerView(options: ManagerOptions): ManagerView {
 
   // The queue's own list, with its column names over it when there is anything to name.
   function drawQueue(items: readonly HTMLElement[]): void {
-    needsList.replaceChildren(...(items.length > 0 ? [needColumns(), ...items] : []));
+    needsList.replaceChildren(...(items.length > 0 ? [columnNames('manager-group manager-group-need', NEED_COLUMNS), ...items] : []));
     needsNone.hidden = items.length > 0;
   }
 
@@ -430,14 +418,12 @@ export function createManagerView(options: ManagerOptions): ManagerView {
       overview.element.hidden = !anyOpen;
       body.hidden = !anyOpen;
       drawPanels(rows);
-      const children: HTMLElement[] = [];
       rowElements = lines.map((line, index) => {
         const item = lineElement(line);
         if (index === selected) item.classList.add('highlighted');
-        if (line.kind === 'project') children.push(item);
         return item;
       });
-      list.replaceChildren(...children);
+      list.replaceChildren(...rowElements.slice(queueLength(lines), awayStart(lines)));
       drawQueue(rowElements.slice(0, queueLength(lines)));
       drawPreview(rows);
       const from = awayStart(lines);
@@ -456,7 +442,7 @@ export function createManagerView(options: ManagerOptions): ManagerView {
       // Written into the rows that are on screen, so this writes only while the fresh rows are those
       // rows. A project opened or closed means a full render is what caused it and a full render is
       // what draws it; writing into `rowElements` on a shape that moved would put one project's figures
-      // on its neighbour. The lines themselves are taken, stale panes and all, because
+      // on its neighbour. The lines themselves are taken, stale needs and all, because
       // the timestamps they hold are copies made when the row was last drawn.
       // A look starting on this draw, as when the window comes back from minimised with the page in
       // front, moves the mark, and only a full render redraws the line it changes.
@@ -474,7 +460,7 @@ export function createManagerView(options: ManagerOptions): ManagerView {
       // prints moves the away line the same way: its asked event is dated by its last print.
       const oldQueue = queueLength(lines);
       const awayMoved = awayChanged(lines, fresh);
-      // Kept, so the status bar reads the selected pane's age off the same numbers the row shows.
+      // Kept, so the status bar reads the selected need's age off the same numbers the row shows.
       lines = fresh;
       if (refresh === 'queue') {
         const queued = lines.slice(0, queueLength(lines)).map(lineElement);
@@ -522,7 +508,6 @@ export function createManagerView(options: ManagerOptions): ManagerView {
       if (previewFocused !== null && preview && preview.members.length === 0) {
         return `${preview.items[previewFocused] ?? ''} · ${options.binding('manager-open')} gives it${back}`;
       }
-      const inPreview = previewFocused === null ? '' : back;
       const removeHint = ` · ${options.binding('manager-remove')} removes it`;
       const target = answerTarget(line);
       const answer = target === null ? '' : ` · type ${target.answers === 'digit' ? 'a listed digit' : 'a character'} to answer it`;
@@ -535,11 +520,11 @@ export function createManagerView(options: ManagerOptions): ManagerView {
       if (line.kind === 'away-event') return `${line.event.project} · ${line.event.subject} · ${paneAge(line.event.at)} · Enter goes there`;
       if (line.kind === 'worktree') {
         const { worktree } = line;
-        return `${worktree.branch} · ${dirtyText(worktree.worktreePath)} · ${formatSize(worktree.bytes)}${removeHint}${inPreview}`;
+        return `${worktree.branch} · ${dirtyText(worktree.worktreePath)} · ${formatSize(worktree.bytes)}${removeHint}${back}`;
       }
       if (line.kind === 'pane') {
         const age = paneAge(line.pane.lastPrintedAt);
-        return `${line.pane.name} · ${line.pane.state}${age === '' ? '' : ` · ${age}`}${answer}${inPreview}`;
+        return `${line.pane.name} · ${line.pane.state}${age === '' ? '' : ` · ${age}`}${answer}${back}`;
       }
       return `${line.row.name} · ${alertSummary(line.row.panes)} · ${options.binding('manager-open')} lists its terminals and worktrees`;
     },

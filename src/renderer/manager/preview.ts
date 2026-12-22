@@ -97,7 +97,7 @@ function memberText(line: ManagerLine, reads: PreviewReads): string {
   if (line.kind === 'worktree') return join([line.worktree.title, reads.dirtyText(line.worktree.worktreePath)]);
   if (line.kind !== 'pane') return headingOf(line);
   const { pane } = line;
-  return join([pane.name, stateLabel(pane), paneAge(pane.lastPrintedAt), paneTokens(pane.tokens), memoryText(pane.memory)]);
+  return join([headingOf(line), paneAge(pane.lastPrintedAt), paneTokens(pane.tokens), memoryText(pane.memory)]);
 }
 
 // The status bar names a need the same way.

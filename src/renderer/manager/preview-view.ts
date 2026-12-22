@@ -7,6 +7,20 @@ export type PreviewPanel = {
   draw(preview: Preview | null, focus: number | null, hint: string): void;
 };
 
+// A row of names over the rows under it, a span each so the stylesheet sizes the names and not the
+// row. Not a row the keys or a click can land on.
+export function columnNames(className: string, names: readonly string[]): HTMLElement {
+  const item = document.createElement('li');
+  item.className = className;
+  item.setAttribute('role', 'presentation');
+  item.append(...names.map((text) => {
+    const cell = document.createElement('span');
+    cell.textContent = text;
+    return cell;
+  }));
+  return item;
+}
+
 // The name over a project's panes and over its worktrees, which take no key and no click.
 const GROUP_NAMES: Record<string, string> = { pane: 'Terminals', worktree: 'Worktrees' };
 
@@ -44,14 +58,7 @@ export function createPreviewPanel(onPick: (index: number) => void): PreviewPane
         item.classList.toggle('highlighted', index === focus);
         item.addEventListener('click', () => onPick(index));
         if (!openings.has(index)) return [item];
-        const group = document.createElement('li');
-        group.className = 'manager-group';
-        group.setAttribute('role', 'presentation');
-        // A span, as the list's own column names are: the stylesheet sizes the name, not the row.
-        const name = document.createElement('span');
-        name.textContent = GROUP_NAMES[preview.members[index].kind];
-        group.append(name);
-        return [group, item];
+        return [columnNames('manager-group', [GROUP_NAMES[preview.members[index].kind]]), item];
       }));
       hint.textContent = hintText;
       hint.hidden = preview.items.length === 0;
