@@ -1,5 +1,64 @@
 # Changelog
 
+## v2.84.0 (2026-12-22)
+
+### What's new
+
+- Manager: the status line shows the usage-limit hold and how many starts are held
+- Research: what Vercel's AI SDK (ai-sdk.dev) could do for the dashboard
+- Research: a focused main pane that shows status, needs and outcomes instead of the full transcript
+- Keep a worker's task name across an app restart
+- Needs notice: chime only for asking; finished means really finished, clears once main reads the report, names the task
+- Manager: a "while you were away" line sums up what happened since you last looked
+- Manager: a job that failed in the last hour and a pane near its memory cap are needs
+- Manager: the status line folds in the queue's running and held starts; decide on the Queues section
+- Manager: the selected row's detail shows in a preview column on the right
+- Manager: Enter on a project opens its panes and worktrees in the preview, not under its row
+- A gone session can be removed from the drawer's Sessions list into a Memory section, and resumed from there
+- Main pane: a tested module splits the conversation into turns
+- The drawer (Sessions & files) is resizable: drag its right edge or use keys, and its width is kept
+- whole-path.test.ts skips Windows with a bare it.runIf, unlike its heavy-runs twin
+- The window's lookup never matches a Shift-too key pressed in the renderer
+- project open refuses a folder name two known projects share, instead of picking one silently
+- A card's pull request opens even when main has not asked gh about it since the restart
+- Manager preview: a failed job's row shows the end of its log
+- Tests: replace fixed sleeps with until() and ban them with an eslint rule
+- Alt+F toggles fast mode instead of zooming the pane from any Claude screen
+- Queues screen names a job in a project's configured worktrees folder by its project
+- Main pane: a summary view, on by default, with a key back to the full transcript
+- Keys: Alt+N and Alt+O on a Claude screen shadow the pane keys bound to them
+- Lint: hold workflow-rule-6's Windows skip spellings with an eslint rule
+- Main pane: worker reports that arrive together fold into one summary row
+- /copy and the context popup split turns at a worker's notice, as the summary view does
+
+### What's Changed
+* Manager status line shows the usage-limit hold and the starts a gate holds by @naeemba in https://github.com/naeemba/dashboard/pull/702
+* Needs notice: chime only for asking, finished on main's stop verdict by @naeemba in https://github.com/naeemba/dashboard/pull/699
+* Manager: a while-you-were-away line sums up what happened since you last looked by @naeemba in https://github.com/naeemba/dashboard/pull/700
+* List a failed job and a pane near its memory cap in Needs you by @naeemba in https://github.com/naeemba/dashboard/pull/701
+* Status line unfolds the queue's waiting and running starts and jobs by @naeemba in https://github.com/naeemba/dashboard/pull/706
+* Show the selected manager line's detail in a preview column by @naeemba in https://github.com/naeemba/dashboard/pull/703
+* Manager: Enter on a project walks its panes and worktrees in the preview by @naeemba in https://github.com/naeemba/dashboard/pull/708
+* Drawer: a gone session moves into a Memory tool, keeping its last report, and resumes from there by @beny1993 in https://github.com/naeemba/dashboard/pull/705
+* Split the Claude screen's conversation into turns by @naeemba in https://github.com/naeemba/dashboard/pull/707
+* The drawer is resizable: drag its right edge or Alt+= / Alt+-, and its width is kept by @beny1993 in https://github.com/naeemba/dashboard/pull/704
+* Skip Windows in whole-path.test.ts through posixDriveLettersOnly by @naeemba in https://github.com/naeemba/dashboard/pull/710
+* Match Shift-too keys pressed in the window by @naeemba in https://github.com/naeemba/dashboard/pull/711
+* Refuse a project name two open or recent folders could go by by @naeemba in https://github.com/naeemba/dashboard/pull/713
+* A card's pull request opens without a gh answer since the restart by @naeemba in https://github.com/naeemba/dashboard/pull/714
+* Show the end of a failed job's log in the manager's preview by @naeemba in https://github.com/naeemba/dashboard/pull/716
+* Wait on what tests wait for, and refuse a fixed sleep in a test by @naeemba in https://github.com/naeemba/dashboard/pull/717
+* Leave Alt+F to the pane zoom on a Claude screen; fast mode is Alt+Shift+F by @naeemba in https://github.com/naeemba/dashboard/pull/719
+* Name a job in a project's worktrees setting folder by its project by @naeemba in https://github.com/naeemba/dashboard/pull/715
+* Open the Claude screen on a summary view, with Alt+V back to the full transcript by @naeemba in https://github.com/naeemba/dashboard/pull/718
+* Leave Alt+O and Alt+N to the pane keys on a Claude screen by @naeemba in https://github.com/naeemba/dashboard/pull/722
+* Refuse a bare Windows skip in a main test with lint by @naeemba in https://github.com/naeemba/dashboard/pull/721
+* Fold worker reports that wake main together into one summary row by @naeemba in https://github.com/naeemba/dashboard/pull/723
+* Split turns for /copy and the context popup where the summary view does by @naeemba in https://github.com/naeemba/dashboard/pull/724
+
+
+**Full Changelog**: https://github.com/naeemba/dashboard/compare/v2.83.0...v2.84.0
+
 ## v2.83.0 (2026-12-22)
 
 ### What's new
