@@ -1,6 +1,7 @@
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { codeOf, sourceFiles } from '../testing/source-files';
+import { posixDriveLettersOnly } from '../testing/windows-skips';
 import { wholePath } from './whole-path';
 
 describe('wholePath', () => {
@@ -12,8 +13,7 @@ describe('wholePath', () => {
     expect(wholePath('../b.ts', '/home/me')).toBeUndefined();
   });
 
-  // Each platform answers for itself, so each half runs only on its own platform.
-  it.runIf(process.platform !== 'win32')('asks this platform: a drive letter is not whole on posix', () => {
+  posixDriveLettersOnly('asks this platform: a drive letter is not whole on posix', () => {
     expect(wholePath('C:/code', '/home/me')).toBeUndefined();
   });
 

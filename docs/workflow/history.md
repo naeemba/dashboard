@@ -222,3 +222,7 @@ One line per merged change: date and why.
 - 2026-12-20 — The six tests and one suite still skipping Windows with a bare `skipIf` take a
   name from `windows-skips.ts`, new `posixRootsOnly` and `posixModesSuite` among them: a review of
   #670 pointed at one of them as the precedent, and the next test copied it (workflow-rule-6)
+- 2026-12-22 — `whole-path.test.ts`, the last test skipping Windows with a bare
+  `it.runIf(process.platform !== 'win32')`, takes the new `posixDriveLettersOnly`: a grep for
+  `skipIf(process.platform === 'win32'` missed that spelling, so the next test could copy it
+  (workflow-rule-6)
