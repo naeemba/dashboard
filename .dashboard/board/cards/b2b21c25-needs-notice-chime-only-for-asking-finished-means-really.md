@@ -1,12 +1,15 @@
 ---
 id: b2b21c25-0822-468a-9087-ff796a6796f3
 title: "Needs notice: chime only for asking; finished means really finished, clears once main reads the report, names the task"
-column: Backlog
-order: 22
+column: Doing
+order: 0
 priority: medium
 parent: null
+branch: needs-notice-chime-only-for-asking-finished
+assignee: Naeem Baghi
+agent: terminal 2
 createdAt: 2026-12-22T10:25:44.114Z
-updatedAt: 2026-12-22T10:25:44.114Z
+updatedAt: 2026-12-22T10:25:56.945Z
 ---
 
 The top-right needs notice (PR #697) is right for asking panes but wrong in timing and naming for finished workers (user, 2026-12-22). Today a worker's Stop hook marks the pane 'done' at once (page.ts markersById), so the notice says "has finished" and chimes; it stays until you visit the pane or the worker runs again.
