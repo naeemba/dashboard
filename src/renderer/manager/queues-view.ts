@@ -26,6 +26,10 @@ export type QueuesView = {
   runAction(action: Action): void;
 };
 
+// A row's mark, spinning while it runs; the status line's queue row draws the same one.
+export const markPiece = (row: QueuesRow): HTMLSpanElement =>
+  piece(`queues-mark ${row.mark}${row.mark === 'running' ? ' chat-spinner' : ''}`, JOB_MARKS[row.mark]);
+
 function paragraph(className: string, text = ''): HTMLParagraphElement {
   const element = document.createElement('p');
   element.className = className;
@@ -72,7 +76,7 @@ export function createQueuesView(options: QueuesOptions): QueuesView {
     body.className = 'queues-body';
     body.append(first, meta);
     if (row === rows[selected]) body.append(...row.detail.map((line, at) => paragraph(at === 0 && row.isCommand ? 'queues-detail queues-command' : 'queues-detail', line)));
-    item.append(piece(`queues-mark ${row.mark}${row.mark === 'running' ? ' chat-spinner' : ''}`, JOB_MARKS[row.mark]), body);
+    item.append(markPiece(row), body);
     return item;
   }
 

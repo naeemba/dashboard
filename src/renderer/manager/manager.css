@@ -42,6 +42,46 @@
   opacity: 0.5;
 }
 
+/* The status line's expandable row (queue-fold-view.ts): its counts, and a line per start or job. */
+.manager-queue-fold {
+  margin-top: 6px;
+  padding: 0 14px;
+}
+
+.manager-queue-summary {
+  margin: 0;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.manager-queue-rows {
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.manager-queue-rows li {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  min-width: 0;
+}
+
+.manager-queue-title {
+  flex: none;
+  max-width: 50%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.manager-queue-meta {
+  overflow: hidden;
+  color: var(--muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* The week used, in the line's tone, with a mark at the cap it is held to. */
 .manager-budget-bar {
   position: relative;

@@ -124,3 +124,14 @@ The counts come from what the app already reads: a Done card's last change
 for merged and Done, a pull request the sweep saw turn red for CI failed, a
 pane still asking for asked. No history of events is kept, which is why a
 question answered since is not counted.
+
+## manager-decision-8: The Queues section stays beside the status line's queue row
+
+The status line's expandable row (`queue-fold.ts`) lists the starts waiting
+and the jobs running or waiting, with why each waits: the live half of the
+Queues section. The section stays, because the row is only that half. It
+alone keeps the finished jobs, how each ended (`exit 2` in red), the log Enter
+opens, and the withdraw key that unqueues a start or cancels a job of any
+project. The row is read at a glance from the landing page and holds no
+selection, so none of those fit on it without turning the status line into a
+second list the arrows walk.
