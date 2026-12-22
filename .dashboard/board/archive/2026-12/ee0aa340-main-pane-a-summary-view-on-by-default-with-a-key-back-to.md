@@ -10,7 +10,7 @@ pullRequest: 718
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-22T11:20:56.151Z
-updatedAt: 2026-12-22T13:17:26.158Z
+updatedAt: 2026-12-22T13:17:47.680Z
 finishedAt: 2026-12-22T13:17:26.158Z
 ---
 
@@ -25,5 +25,9 @@ Pull request #718 opened: Open the Claude screen on a summary view, with Alt+V b
 Review loop converged, ready to merge. 2 rounds: round 1 fixed 6 threads in c8379889a (end-of-turn notices no longer folded, hidden selection moves to its stand-in, tests for walk/stand-in, stable key for opening-less turn, image/copy keys on a worked row, unused param); round 2 fixed 2 comment/field nits (4c1d7b92b, 99bbc0a56). Nothing rejected, no conflicts, CI green on the head commit. Design unchanged from the card.
 
 <!-- comment 2026-12-22T13:17:25.988Z -->
+
+Pull request #718 merged: Open the Claude screen on a summary view, with Alt+V back to the full transcript https://github.com/naeemba/dashboard/pull/718
+
+<!-- comment 2026-12-22T13:17:47.491Z -->
 
 Pull request #718 merged: Open the Claude screen on a summary view, with Alt+V back to the full transcript https://github.com/naeemba/dashboard/pull/718
