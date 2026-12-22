@@ -28,3 +28,5 @@ One line per merged change: date and why.
   worker are Claude screens, and its Alt+J/K hid the pane keys, so none moved between panes
 - 2026-12-22 — Alt+Shift+= grows a pane again: the window passed its KeyboardEvent, whose
   fields a spread drops, so no Shift-too key ever matched there
+- 2026-12-22 — The Claude screen's fast mode moves from Alt+F to Alt+Shift+F: main and every
+  worker are Claude screens, and its Alt+F hid the pane zoom, so none zoomed a pane

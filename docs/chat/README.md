@@ -426,7 +426,7 @@ Folders: `src/main/chat/`, `src/shared/chat/`, `src/renderer/chat/`.
   the session in plan mode and the foot says `planning`. A click on the model
   opens the /model sheet and one on the effort the /effort sheet, each on the
   one it is on.
-- Given you type `/fast` or press Alt+F, when fast mode was off, then the
+- Given you type `/fast` or press Alt+Shift+F, when fast mode was off, then the
   session turns it on and the foot shows `· fast` after the model; again turns
   it off. `/fast on` and `/fast off` set it rather than toggle, and the foot
   starts from what the session reports, so one already fast from the settings
