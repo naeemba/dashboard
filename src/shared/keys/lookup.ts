@@ -60,6 +60,14 @@ export function passesThrough(entry: ActionEntry, mode: Mode): boolean {
   return entry.action.kind === 'mode-set' && entry.action.mode === mode;
 }
 
+// Whether a row that takes Shift too (shiftToo) hears `input` with its Shift dropped. The Shift-less
+// keystroke is built field by field: a KeyboardEvent's fields are getters on its prototype, which a
+// spread does not copy.
+export function matchesShiftToo(entry: ActionEntry, input: KeyInput, binding: string | null): boolean {
+  return entry.shiftToo === true && input.shiftKey
+    && matchesBinding({ key: input.key, code: input.code, metaKey: input.metaKey, ctrlKey: input.ctrlKey, altKey: input.altKey, shiftKey: false }, binding);
+}
+
 export function mapShortcut(
   input: KeyInput,
   keys: Settings['keys'],

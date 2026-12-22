@@ -15,6 +15,7 @@ import type { Page } from '../app/page';
 import { isModified } from '../keys/shortcuts';
 import { matchesBinding } from '../../shared/keys/binding';
 import { DRAWER_ACTIONS, drawerToolAction } from '../../shared/keys/drawer-actions';
+import { matchesShiftToo } from '../../shared/keys/lookup';
 import { isManagerPath } from '../../shared/manager/manager';
 import type { Settings } from '../../shared/settings/settings';
 import { toggled } from '../settings/settings-rows';
@@ -488,9 +489,8 @@ export function createDrawer(ports: DrawerPorts): Drawer {
     const shown = tool === 'explorer'
       ? DRAWER_ACTIONS.find((entry) => entry.scope === 'explorer' && matchesBinding(event, ports.binding(entry.name)))?.action : undefined;
     const setting = shown?.kind === 'explorer-show' ? shown.setting : undefined;
-    // A row that takes Shift too matches with it, as the window's lookup does (lookup.ts).
-    const resize = DRAWER_ACTIONS.find((entry) => entry.scope === 'drawer' && (matchesBinding(event, ports.binding(entry.name))
-      || (entry.shiftToo === true && event.shiftKey && matchesBinding({ key: event.key, code: event.code, metaKey: event.metaKey, ctrlKey: event.ctrlKey, altKey: event.altKey, shiftKey: false }, ports.binding(entry.name)))))?.action;
+    const resize = DRAWER_ACTIONS.find((entry) => entry.scope === 'drawer'
+      && (matchesBinding(event, ports.binding(entry.name)) || matchesShiftToo(entry, event, ports.binding(entry.name))))?.action;
     const widthStep = resize?.kind === 'drawer-resize' ? resize.step : undefined;
     const action = drawerKey(event.key, row, {
       modified: isModified(event), isToggle, isTool: pressed !== undefined, filtering: box.value !== '', isShow: setting !== undefined, isResize: widthStep !== undefined,
