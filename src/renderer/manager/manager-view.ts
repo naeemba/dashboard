@@ -260,7 +260,7 @@ export function createManagerView(options: ManagerOptions): ManagerView {
     name.textContent = line.pane.name;
 
     // Read only for a row that is being drawn: it comes off the live terminal, and the panes of a
-    // project nobody has opened are not on screen to want it. The rest of its screen is the preview's.
+    // project nobody has opened are not on screen to want it.
     const lastPrinted = document.createElement('span');
     lastPrinted.className = 'manager-last-printed';
     lastPrinted.textContent = line.pane.lastPrinted();

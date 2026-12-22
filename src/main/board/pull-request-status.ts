@@ -47,8 +47,7 @@ export const checksRunning = (statusCheckRollup: unknown): boolean => checkState
 const checkList = (statusCheckRollup: unknown): unknown[] => (Array.isArray(statusCheckRollup) ? statusCheckRollup : []);
 const checkStates = (statusCheckRollup: unknown) => checkList(statusCheckRollup).map(checkState);
 
-// The failed checks by name, for the manager's preview of a red pull request: a check run's `name`, a
-// commit status's `context`.
+// A check run is named by `name`, a commit status by `context`.
 export function failedCheckNames(statusCheckRollup: unknown): string[] {
   return checkList(statusCheckRollup).flatMap((check) => {
     if (checkState(check) !== 'failed') return [];
