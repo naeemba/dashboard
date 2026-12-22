@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { holdParts } from './hold-line';
-import type { QueuedWorker, QueueStanding } from '../workers/worker-roster';
+import type { QueuedWorker, QueueStanding } from '../../shared/workers/worker-roster';
 
 const entry = (id: string, waits: string | null = null): QueuedWorker => ({
   id, dispatcher: 1, project: 'acme', place: '1st', about: 'review of #12', title: 'review', waits,

@@ -1,4 +1,4 @@
-import { counted, type HoldKind, type QueueStanding } from '../workers/worker-roster';
+import { counted, type HoldKind, type QueueStanding } from '../../shared/workers/worker-roster';
 
 // The status line's parts after the week that say what is stuck: Claude's usage limit holding the
 // queue, then how many queued starts a gate holds and which gate. Each is there only while it holds,

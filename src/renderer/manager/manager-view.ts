@@ -17,7 +17,7 @@ import {
 } from './fleet-row';
 import { applySnoozes, parseSnoozes, storedSnoozes, withSnoozed } from './snooze';
 import type { ManagerReads } from './manager-reads';
-import { holdParts } from '../../shared/manager/hold-line';
+import { holdParts } from './hold-line';
 import type { QueueStanding } from '../../shared/workers/worker-roster';
 import { isBareCharacter } from '../keys/shortcuts';
 import { paneTokens, projectTokens } from '../../shared/usage/usage';

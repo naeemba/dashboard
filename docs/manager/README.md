@@ -215,7 +215,7 @@ Folders: `src/main/manager/`, `src/shared/manager/`, `src/renderer/manager/`.
 - The status line's week: `budget-line.ts` (bar, mark, colour and words), over
   the reading's parse in `usage/weekly-reading.ts`, which `budget` shares;
   main's `budget:read` hands the file, the limit and the usage limit's hold over
-- The status line's holds: `hold-line.ts`, from that hold and the queue the
+- The status line's holds: `hold-line.ts` (renderer), from that hold and the queue the
   Queues section follows, whose gate the pool names (`gateOf` in
   `actions/pane/queue.ts`)
 - Boards of every project: `cards.ts`, `cards-view.ts`
