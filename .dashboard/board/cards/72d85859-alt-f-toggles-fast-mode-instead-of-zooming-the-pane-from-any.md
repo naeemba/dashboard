@@ -10,7 +10,7 @@ pullRequest: 719
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2026-12-21T14:07:16.383Z
-updatedAt: 2026-12-22T12:53:26.026Z
+updatedAt: 2026-12-22T12:53:50.039Z
 ---
 
 **[high]** [out-of-scope] Alt+F, the pane zoom, no longer zooms any pane from the keyboard, for the same reason this PR fixes Alt+J/K. `terminal-zoom` (`src/shared/keys/pane-layout-actions.ts:12`) and `claude-fast` (`src/shared/keys/actions.ts:699`) both ship on Alt+F, `chatShadow` hands a shared key to the Claude screen whenever one has the keyboard, and main and every worker are Claude screens.
@@ -24,5 +24,9 @@ Issue: https://github.com/naeemba/dashboard/issues/688
 Review: https://github.com/naeemba/dashboard/pull/687#discussion_r5002362353
 
 <!-- comment 2026-12-22T12:53:25.939Z -->
+
+Pull request #719 opened: Leave Alt+F to the pane zoom on a Claude screen; fast mode is Alt+Shift+F https://github.com/naeemba/dashboard/pull/719
+
+<!-- comment 2026-12-22T12:53:49.586Z -->
 
 Pull request #719 opened: Leave Alt+F to the pane zoom on a Claude screen; fast mode is Alt+Shift+F https://github.com/naeemba/dashboard/pull/719
