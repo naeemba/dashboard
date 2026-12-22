@@ -15,7 +15,9 @@ import { isFilledText } from '../actions/input';
 // back as main's after a restart and no other conversation does. `dispatcher` is the path of the page
 // whose main dispatched it, which is another page's when the pane was claimed with --project: that main
 // is the one the worker reports to when done, so it is the one a restart has to start (chat-start.ts).
-export type PaneConversation = { session: string; directory: string; dispatched?: boolean; dispatcher?: string };
+// `name` is what main called its worker's pane (paneTaskLabel), so a restart names one with no card as
+// it was named before.
+export type PaneConversation = { session: string; directory: string; dispatched?: boolean; dispatcher?: string; name?: string };
 
 // The page whose main a worker coming back after a restart reports to. A file written before
 // `dispatcher` existed names none, and the pane's own page is the best guess left.
@@ -28,9 +30,9 @@ export function workerDispatcher(conversation: PaneConversation, projectPath: st
 const SESSION_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export function isPaneConversation(value: unknown): value is PaneConversation {
-  const { session, directory } = (value ?? {}) as { session?: unknown; directory?: unknown };
+  const { session, directory, name } = (value ?? {}) as { session?: unknown; directory?: unknown; name?: unknown };
   return typeof session === 'string' && SESSION_ID.test(session)
-    && isFilledText(directory);
+    && isFilledText(directory) && (name === undefined || isFilledText(name));
 }
 
 // The renderer's layout with each page's panes filled in. A page is matched to its slot by path, the
@@ -47,6 +49,7 @@ export function withClaude(
   slotOf: (projectPath: string) => number,
   held: ReadonlyMap<string, PaneConversation>,
   dispatcherOf: (id: string) => string | undefined,
+  nameOf: (id: string) => string | undefined,
 ): SavedSession {
   function heldIn(slot: number): (PaneConversation | null)[] {
     const claude: (PaneConversation | null)[] = [];
@@ -56,7 +59,11 @@ export function withClaude(
       if (pane.slot !== slot || !isWorker(pane.index)) continue;
       while (claude.length <= pane.index) claude.push(null);
       const dispatcher = dispatcherOf(id);
-      claude[pane.index] = { session: found.session, directory: found.directory, ...(dispatcher !== undefined ? { dispatched: true, dispatcher } : {}) };
+      const name = dispatcher === undefined ? undefined : nameOf(id);
+      claude[pane.index] = {
+        session: found.session, directory: found.directory,
+        ...(dispatcher !== undefined ? { dispatched: true, dispatcher } : {}), ...(name !== undefined ? { name } : {}),
+      };
     }
     return claude;
   }
@@ -76,9 +83,10 @@ export function sessionToWrite(
   held: ReadonlyMap<string, PaneConversation>,
   dispatcherOf: (id: string) => string | undefined,
   lastWritten: string,
+  nameOf: (id: string) => string | undefined,
 ): { session: SavedSession; encoded: string } | null {
   if (layout === null) return null;
-  const session = withClaude(layout, slotOf, held, dispatcherOf);
+  const session = withClaude(layout, slotOf, held, dispatcherOf, nameOf);
   const encoded = JSON.stringify(session);
   return encoded === lastWritten ? null : { session, encoded };
 }

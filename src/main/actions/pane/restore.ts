@@ -31,7 +31,7 @@ type PaneRestoreInput = {
 };
 
 // A worker screen saved for the page (screen-workers.ts's comeBack), with what it was started on.
-export type ScreenBack = { index: number; directory: string; session: string; dispatcherPath: string | null; choice?: WorkerChoice };
+export type ScreenBack = { index: number; directory: string; session: string; dispatcherPath: string | null; choice?: WorkerChoice; taskName?: string | null };
 
 export type PaneRestorePorts = {
   // The shells the pane host kept for the project (pane-host-client.ts).
@@ -103,8 +103,8 @@ export const paneRestore = action<PaneRestorePorts, PaneRestoreInput, { output: 
       return ports.dispatch({
         id, projectPath, directory: card?.worktreePath ?? conversation.directory, prompt: null,
         resume: conversation.session, cardId: null, dispatcherPath, as: 'terminal', choice: NO_CHOICE,
-        // A card's agent is named for its card again; any other worker's name went with the last run.
-        name: card === undefined ? null : cardPaneName(card),
+        // A card's agent is named for its card again, any other worker of main's by the name it was saved with.
+        name: card === undefined ? conversation.name ?? null : cardPaneName(card),
       });
     };
     const started: Promise<{ output: string } | Refused>[] = [];
@@ -142,10 +142,11 @@ export const paneRestore = action<PaneRestorePorts, PaneRestoreInput, { output: 
       }
       if (back.dispatcherPath !== null) ports.mainsWorkers.set(id, back.dispatcherPath);
       const card = agentToResume(ports.worktrees(), ports.panesBeforeLaunch, back, projectPath, back.index, ports.realPath);
+      // A worker with no card keeps the name it started with, saved with its screen (a prompt's words).
       if (card !== undefined) {
         ports.givePane(card, back.index);
         ports.name(id, cardPaneName(card));
-      }
+      } else if (back.taskName) ports.name(id, back.taskName);
     }
 
     const refusals = (await Promise.all(started)).filter(isRefused);

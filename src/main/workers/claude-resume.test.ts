@@ -45,7 +45,7 @@ describe('withClaude', () => {
   // As far as the highest pane holding one, since workers have no fixed count.
   it('puts each pane\'s session on its page by slot, one entry per pane number', () => {
     const held = new Map([['0:1', conversation(ID)], ['2:4', conversation(OTHER, '/work/web')]]);
-    expect(withClaude(layout, slotOf, held, none)).toEqual({
+    expect(withClaude(layout, slotOf, held, none, none)).toEqual({
       activeIndex: 1,
       pages: [
         { ...layout.pages[0], claude: [null, conversation(ID)] },
@@ -58,38 +58,45 @@ describe('withClaude', () => {
   // The layout has no page for the manager, so its workers go beside the pages.
   it('puts the manager\'s workers beside the pages, with whose main dispatched them', () => {
     const held = new Map([[`${MANAGER_SLOT}:2`, conversation(ID, '/home/.dashboard/board')]]);
-    expect(withClaude(layout, slotOf, held, () => '/home/.dashboard/board').manager)
+    expect(withClaude(layout, slotOf, held, () => '/home/.dashboard/board', none).manager)
       .toEqual([null, null, { ...conversation(ID, '/home/.dashboard/board'), dispatched: true, dispatcher: '/home/.dashboard/board' }]);
   });
 
   // The live reading carries the pid; only the two fields a resume needs are written.
   it('writes only the session and the folder', () => {
     const held = new Map([['0:1', { pid: 900, ...conversation(ID) }]]);
-    expect(withClaude(layout, slotOf, held, none).pages[0].claude[1]).toEqual(conversation(ID));
+    expect(withClaude(layout, slotOf, held, none, none).pages[0].claude[1]).toEqual(conversation(ID));
   });
 
   // The editor runs nvim, never a conversation to resume, and its number is below the terminals'.
   it('leaves out a reading that is not a terminal', () => {
     const held = new Map([['0:-1', conversation(ID)]]);
-    expect(withClaude(layout, slotOf, held, none).pages[0].claude).toEqual([]);
+    expect(withClaude(layout, slotOf, held, none, none).pages[0].claude).toEqual([]);
   });
 
   // Main is the Claude screen. Pane 0's conversation, taken on the launch that handed it over, would
   // otherwise be written back and handed over again, over the one main has moved on to.
   it('leaves out main', () => {
     const held = new Map([['0:0', conversation(ID)]]);
-    expect(withClaude(layout, slotOf, held, none).pages[0].claude).toEqual([]);
+    expect(withClaude(layout, slotOf, held, none, none).pages[0].claude).toEqual([]);
   });
 
   // Only main knows which panes hold its workers, and only those come back as its workers.
   it('marks the panes holding main\'s workers with whose main dispatched them, and no others', () => {
     const held = new Map([['0:1', conversation(ID)], ['0:2', conversation(OTHER)]]);
-    expect(withClaude(layout, slotOf, held, (id) => (id === '0:1' ? '/work/web' : undefined)).pages[0].claude)
+    expect(withClaude(layout, slotOf, held, (id) => (id === '0:1' ? '/work/web' : undefined), none).pages[0].claude)
       .toEqual([null, { ...conversation(ID), dispatched: true, dispatcher: '/work/web' }, conversation(OTHER)]);
   });
 
+  it('saves the name main gave its worker\'s pane, and no name for a pane that is not its worker', () => {
+    const held = new Map([['0:1', conversation(ID)], ['0:2', conversation(OTHER)]]);
+    const claude = withClaude(layout, slotOf, held, (id) => (id === '0:1' ? '/work/api' : undefined), () => 'fix the timeout').pages[0].claude;
+    expect(claude[1]).toMatchObject({ dispatched: true, name: 'fix the timeout' });
+    expect(claude[2]).toEqual(conversation(OTHER));
+  });
+
   it('gives a page whose project has no slot no sessions rather than throwing', () => {
-    expect(withClaude(layout, () => -1, new Map(), none).pages[0].claude).toEqual([]);
+    expect(withClaude(layout, () => -1, new Map(), none, none).pages[0].claude).toEqual([]);
   });
 });
 
@@ -101,13 +108,13 @@ describe('sessionToWrite', () => {
   // The first sweep can run before the renderer has sent anything: writing then would save no pages,
   // and a crash during startup would come back to an empty window.
   it('writes nothing before the renderer has sent a layout', () => {
-    expect(sessionToWrite(null, slotOf, held, none, '')).toBeNull();
+    expect(sessionToWrite(null, slotOf, held, none, '', none)).toBeNull();
   });
 
   it('writes nothing when the file would say what the last write said', () => {
-    const first = sessionToWrite(layout, slotOf, held, none, '');
-    expect(first?.session).toEqual(withClaude(layout, slotOf, held, none));
-    expect(sessionToWrite(layout, slotOf, held, none, first?.encoded ?? '')).toBeNull();
+    const first = sessionToWrite(layout, slotOf, held, none, '', none);
+    expect(first?.session).toEqual(withClaude(layout, slotOf, held, none, none));
+    expect(sessionToWrite(layout, slotOf, held, none, first?.encoded ?? '', none)).toBeNull();
   });
 });
 

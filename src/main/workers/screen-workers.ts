@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import type { WorkerState } from '../../shared/app/bridge';
 import type { ChatEvent } from '../../shared/chat/chat-transcript';
 import { isRecord } from '../../shared/app/is-record';
+import { isFilledTextOrNull } from '../actions/input';
 import { paneFromId, terminalId } from '../../shared/panes/terminals';
 import { screenKey } from '../../shared/workers/screen-key';
 import { choicePreferences, workerChoiceOf, type WorkerChoice } from '../../shared/workers/worker-choice';
@@ -25,8 +26,9 @@ import { screenOwner } from './screen-owner';
 
 // `prompt` is the first message, or null for New Claude, which starts nothing until you type. `resume`
 // is whether `session` is a conversation carried on (the drawer's resume) rather than a new one.
-// `choice` is the model, effort and mode it starts on (worker-choice.ts).
-export type ScreenStart = { session: string; resume: boolean; name: string; prompt: string | null; choice: WorkerChoice };
+// `choice` is the model, effort and mode it starts on (worker-choice.ts). `taskName` is what main called
+// the pane (paneTaskLabel), saved so a restart names a worker with no card as it was named before.
+export type ScreenStart = { session: string; resume: boolean; name: string; prompt: string | null; choice: WorkerChoice; taskName: string | null };
 
 // `started` is whether the session has written its conversation, so a restart resumes it rather than
 // starting it fresh. A file from before it was saved names none, and was resumed then too.
@@ -34,7 +36,7 @@ export type ScreenStart = { session: string; resume: boolean; name: string; prom
 // it on the same model; a file from before them names none.
 type Saved = {
   projectPath: string; index: number; directory: string; session: string; name: string;
-  dispatcherPath: string | null; cardId: string | null; started?: boolean; choice?: WorkerChoice;
+  dispatcherPath: string | null; cardId: string | null; started?: boolean; choice?: WorkerChoice; taskName?: string | null;
 };
 
 // What chat-sessions runs it on, beside what is saved of it and whether its last turn has ended.
@@ -88,6 +90,7 @@ export function savedScreens(file: string): Saved[] {
       && screenOwner(each.dispatcherPath) !== undefined && (each.cardId === null || typeof each.cardId === 'string')
       && (each.started === undefined || typeof each.started === 'boolean')
       && workerChoiceOf(each.choice) !== undefined
+      && (each.taskName === undefined || isFilledTextOrNull(each.taskName))
     )) : [];
   } catch {
     return [];
@@ -181,7 +184,7 @@ export function screenWorkers(ports: ScreenPorts) {
     start(id: string, projectPath: string, directory: string, screen: ScreenStart, cardId: string | null, dispatcherPath: string | null): void {
       const { index } = paneFromId(id);
       forget(id);
-      add(id, { projectPath, index, directory, session: screen.session, name: screen.name, dispatcherPath, cardId, started: screen.resume, choice: screen.choice }, false);
+      add(id, { projectPath, index, directory, session: screen.session, name: screen.name, dispatcherPath, cardId, started: screen.resume, choice: screen.choice, taskName: screen.taskName }, false);
       save();
       // Drawn first, so the screen is there for the prompt to land on.
       ports.changed();

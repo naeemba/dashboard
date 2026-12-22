@@ -132,9 +132,18 @@ pane has on screen, so an agent that rings on its way past something and keeps
 working is left alone.
 
 Whatever needs you, a pane's bell, a worker's permission, main's question or a
-worker's turn over with its report unread, is also named at the right end of
-the title row, `api · terminal 3 is waiting on a permission · +1`, and plays a
-short sound once, whether the window is in front or not (panes-decision-8). The
+worker finished with its report unread, is also named at the right end of the
+title row, `api · terminal 3 is waiting on a permission · +1`. A pane asking
+plays a short sound once, whether the window is in front or not
+(panes-decision-8); a finished worker is shown without one. Finished is the
+verdict main's stop notice is told on (`stop-notices.ts`): a turn that ends
+waiting on its own work, a CI wait or a job, is not one. The finished mark
+comes off once main has read the report, taken with the stop notice or sent
+before it, so it stands only while main's turn holds the notice or for a turn
+you typed into the worker (panes-decision-9). The notice and the desktop banner
+name a pane by the name main gave it, its card's title or its first prompt's
+words, else the shell's title. A worker of main's keeps that name through a
+restart, with no card too: it is saved with its screen or its conversation. The
 notice names the newest pane asking, else the newest finished worker, and counts
 the rest; a click on it,
 or the jump key (`needs-you-next`, Ctrl+Shift+J), goes to that pane while it is
@@ -229,9 +238,12 @@ Folders: `src/main/panes/`, `src/shared/panes/`, `src/renderer/panes/`.
   and the renderer's `restartPane` resets the terminal and its print widths.
 - Given a pane you are not looking at, when it rings its bell, then the pane is
   marked and a notification click takes you to it.
-- Given a worker you are not looking at, when it asks or finishes, then the
-  title row names it with one short sound, Ctrl+Shift+J or a click lands on it,
-  and a second ring while it is still marked plays nothing.
+- Given a worker you are not looking at, when it asks, then the title row names
+  it with one short sound, Ctrl+Shift+J or a click lands on it, and a second
+  ring while it is still marked plays nothing.
+- Given main's worker whose turn ends, when it waits on CI or a job, then it is
+  not marked finished; when it ends with nothing running, then it is named
+  finished without a sound until main has read its report.
 - Given a link wrapped onto the next row, when you click it, then the whole link
   opens in the browser.
 - Given a worker pane is focused, when you zoom it, then it fills the page, and
