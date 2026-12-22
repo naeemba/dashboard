@@ -9,6 +9,8 @@ import { paneCiResume, paneCiWait } from './ci-wait';
 import { isFilledText, isFilledTextOrNull } from '../input';
 import type { FrictionDraft } from '../../../shared/friction/friction-entry';
 import { budgetNotices, type BudgetHeld } from '../../workers/budget-hold';
+import { isLimitHold } from '../../workers/usage-limit';
+import type { HoldKind } from '../../../shared/workers/worker-roster';
 import { informationOnly, noticeText, type MainNotice } from '../../chat/notice-hold';
 
 // The app-held pane pool (workers-decision-11): every start of new work, from `pane start`, a ship
@@ -139,7 +141,7 @@ function startHeld(ports: PaneQueuePorts, projectPath: string): string | null {
 function unlooked(ports: PaneQueuePorts): QueueWaits | null {
   if (ports.pool.entries.length === 0) return NO_WAITS;
   const all = restarting(ports);
-  return all === null ? null : { ...NO_WAITS, all };
+  return all === null ? null : { ...NO_WAITS, all, gate: 'restart' };
 }
 
 // What would start next, as it stands.
@@ -353,7 +355,7 @@ export type PanePoolActions = {
   unqueue: BoundAction;
   // What waits, in the order it starts, each with its own reason to wait, and what holds them all, as
   // `pane queue` prints them, for the workers popup and the manager's queues screen.
-  entries(): { entries: readonly { entry: QueueEntry; waits: string | null }[]; held: string | null };
+  entries(): { entries: readonly { entry: QueueEntry; waits: string | null }[]; held: string | null; heldBy: HoldKind | null };
   drain(): void;
   // A start that never queues (`pane run` into a pane main holds, on that project's page): why the
   // queue's gates refuse it (startHeld), or the start run with its slot held until it settles.
@@ -385,7 +387,7 @@ export function panePool(saved: SavedQueue, main: Omit<PaneQueuePorts, 'pool'>):
     unqueue: bind(paneUnqueue, ports),
     entries() {
       const waits = waitsNow(ports);
-      return { entries: ports.pool.entries.map((entry) => ({ entry, waits: waits.each.get(entry.id) ?? null })), held: waits.all };
+      return { entries: ports.pool.entries.map((entry) => ({ entry, waits: waits.each.get(entry.id) ?? null })), held: waits.all, heldBy: waits.gate === 'budget' && waits.all !== null && isLimitHold(waits.all) ? 'limit' : waits.gate ?? null };
     },
     drain,
     reviewHeld: (cardId) => ports.pool.entries.some((entry) => entry.work.kind === 'review' && entry.cardId === cardId && ports.pool.budgetHolds.has(entry.id)),

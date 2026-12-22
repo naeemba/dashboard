@@ -7,8 +7,9 @@ import { capGap, weeklyVerdict } from '../usage/weekly-reading';
 // fresh reading under a cap is green: a stale one says how old it is instead, so the bar never shows a
 // stopped fleet as fine.
 
-// What main answers for the line: the reading file's text, null with no file, and the limit in force.
-export type BudgetReading = { reading: string | null; budget: Settings['budget'] };
+// What main answers for the line: the reading file's text, null with no file, the limit in force, and
+// Claude's usage limit while it holds the queue (`usage limit until 4:40pm`), else null.
+export type BudgetReading = { reading: string | null; budget: Settings['budget']; limit: string | null };
 
 export type BudgetState = 'under' | 'over' | 'stale' | 'unknown';
 

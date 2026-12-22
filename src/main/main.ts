@@ -503,7 +503,7 @@ table.handle('markets:read', (_screen, market: unknown) => readMarket(market, se
 table.handle('usage:read', () => tokenUsage.latest());
 
 // The manager's status line: the reading `budget` decides by, and the limit main holds now.
-table.handle('budget:read', () => ({ reading: readText(WEEKLY_USAGE_FILE), budget: settings.budget }));
+table.handle('budget:read', () => ({ reading: readText(WEEKLY_USAGE_FILE), budget: settings.budget, limit: workerAnswers.limitHold() }));
 
 // Read once at startup and written back whenever the layout changes or a pane's Claude session does,
 // so a crash loses at most the change you were making, or half a minute of sessions.
