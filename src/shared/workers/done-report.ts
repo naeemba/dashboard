@@ -139,3 +139,14 @@ export function finishedReport(text: string): { name: string; pane: string; row:
   const [, name, pane, , row, report] = found;
   return { name, pane, row, folder: row.split('\t')[3] ?? '', report };
 }
+
+// Any worker's notice (doneReport, stallNotice) in its parts: the worker, its pane, and what follows
+// the pane's link. Read here beside the wording, as finishedReport is. Any other notice is null.
+const WORKER_NOTICE = new RegExp(`^(\\S+) in pane (${PANE_ID_SOURCE}) \\(${PANE_ADDRESS.source}\\) ([\\s\\S]*)$`);
+
+export function workerNotice(text: string): { name: string; pane: string; rest: string } | null {
+  const found = WORKER_NOTICE.exec(text);
+  if (found === null) return null;
+  const [, name, pane, , rest] = found;
+  return { name, pane, rest };
+}

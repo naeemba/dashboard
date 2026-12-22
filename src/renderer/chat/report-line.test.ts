@@ -70,4 +70,8 @@ describe('noticeLine', () => {
   it("reads the app's held block as its notices", () => {
     expect(noticeLine(heldNoticesText(['review started on #12', 'start queued']))).toBe('review started on #12; start queued');
   });
+
+  it('reads any other notice as its first sentence', () => {
+    expect(noticeLine('The session ended. Start it again.')).toBe('The session ended.');
+  });
 });

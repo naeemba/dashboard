@@ -96,7 +96,8 @@ export function turnsOf(entries: readonly ChatEntry[], asks: readonly Permission
 export function gatheredNotices(opening: readonly ChatEntry[]): NoticeEntry[][] {
   const runs: NoticeEntry[][] = [];
   let run: NoticeEntry[] = [];
-  for (const entry of [...opening, null]) {
+  for (let at = 0; at <= opening.length; at++) {
+    const entry = opening.at(at);
     if (entry?.kind === 'notice') {
       run.push(entry);
       continue;

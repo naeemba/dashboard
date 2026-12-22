@@ -59,21 +59,23 @@ export function createSummaryView(log: HTMLElement, storageKey: string): Summary
     return row;
   }
 
-  // The row's element with its words: a worked row's counts, or the notices' heading over a line each.
+  // The row's element with its words: a worked row's counts, or the notices' heading over a line each,
+  // written again only when another notice joins the run.
   function folded(row: Exclude<SummaryRow, { kind: 'entry' }>): { element: HTMLDetailsElement; entries: ChatEntry[] } {
     if (row.kind === 'worked') {
       const element = foldRow(worked, turnKey(row.turn));
-      const line = element.querySelector('summary');
-      if (line) line.textContent = workedLine(row.turn);
+      element.querySelector('summary')?.replaceChildren(workedLine(row.turn));
       return { element, entries: row.turn.work };
     }
     const element = foldRow(gathered, row.notices[0]);
-    const line = element.querySelector('summary');
-    line?.replaceChildren(noticesLine(row.notices), ...row.notices.map((notice) => {
-      const each = document.createElement('span');
-      each.textContent = noticeLine(notice.text);
-      return each;
-    }));
+    if (element.dataset.count !== String(row.notices.length)) {
+      element.dataset.count = String(row.notices.length);
+      element.querySelector('summary')?.replaceChildren(noticesLine(row.notices), ...row.notices.map((notice) => {
+        const each = document.createElement('span');
+        each.textContent = noticeLine(notice.text);
+        return each;
+      }));
+    }
     return { element, entries: row.notices };
   }
 

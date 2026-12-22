@@ -1,8 +1,6 @@
 import { lexer, type Token, type Tokens } from 'marked';
-import { finishedReport } from '../../shared/workers/done-report';
-import { heldNoticesList } from '../../shared/chat/held-notices';
-import { PANE_ID_SOURCE } from '../../shared/panes/terminals';
-import { PANE_ADDRESS } from '../../shared/workers/pane-link';
+import { finishedReport, workerNotice } from '../../shared/workers/done-report';
+import { heldNotices } from '../../shared/chat/held-notices';
 
 // A finished worker's notice (doneReport) as the one line the Claude screen folds it to: the worker,
 // its pane, where it stands, and its report's first sentence. Unfolded, the notice reads whole. Only
@@ -16,20 +14,16 @@ export function reportLine(text: string): string | null {
     + (sentence === '' ? '' : ` — ${sentence}`);
 }
 
-const WORKER_NOTICE = new RegExp(`^(\\S+) in pane (${PANE_ID_SOURCE}) \\(${PANE_ADDRESS.source}\\) ([\\s\\S]*)$`);
-
 // Any notice that wakes main on one line, for the summary view's row of notices that came together: a
 // finished worker's as reportLine folds it, a stopped or stalled worker's as its worker, pane and what
 // befell it, and the app's held block as its notices.
 export function noticeLine(text: string): string {
   const report = reportLine(text);
   if (report !== null) return report;
-  const held = heldNoticesList(text);
-  if (held !== null) return held.split('\n').map((line) => line.replace(/^- /, '')).join('; ');
-  const worker = WORKER_NOTICE.exec(text);
-  if (worker === null) return firstSentence(text);
-  const [, name, pane, , rest] = worker;
-  return `${name} · pane ${pane} — ${firstSentence(rest)}`;
+  const held = heldNotices(text);
+  if (held !== null) return held.join('; ');
+  const worker = workerNotice(text);
+  return worker === null ? firstSentence(text) : `${worker.name} · pane ${worker.pane} — ${firstSentence(worker.rest)}`;
 }
 
 // The row is `pane status`'s (status-lines.ts paneRow): id, label, state (and the model it runs on),
