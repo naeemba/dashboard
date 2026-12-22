@@ -210,7 +210,7 @@ type DrawerKey = 'close' | 'clear' | 'tool' | 'show' | 'resize' | 'next' | 'prev
 // F2 renames only a session: a file's name is its path. Left and Right walk the tree only while the
 // filter is empty: with text in it the files are a flat list and the arrows move the caret, and Escape
 // empties it rather than closing the drawer.
-type DrawerKeyFlags = { modified: boolean; isToggle: boolean; isTool: boolean; filtering: boolean; isShow: boolean; isResize: boolean };
+export type DrawerKeyFlags = { modified: boolean; isToggle: boolean; isTool: boolean; filtering: boolean; isShow: boolean; isResize: boolean };
 export function drawerKey(key: string, row: DrawerRow | undefined, { modified, isToggle, isTool, filtering, isShow, isResize }: DrawerKeyFlags): DrawerKey {
   if (isToggle) return 'close';
   if (isTool) return 'tool';
