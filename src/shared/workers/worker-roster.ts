@@ -59,7 +59,7 @@ export function pausedAtWork(waiting: StopWaiting | undefined, since: number, no
   return isPaused(waiting) && (now - since < PAUSE_CEILING_MS || pausedOnlyOnCi(waiting, ciWaits));
 }
 
-const counted = (count: number, one: string): string => `${count} ${one}${count === 1 ? '' : 's'}`;
+export const counted = (count: number, one: string): string => `${count} ${one}${count === 1 ? '' : 's'}`;
 
 // `waiting on 2 background tasks (pnpm dev; pr wait 12) and 1 wakeup`, as `pane list`, the workers
 // popup and a held review say a pause.
@@ -150,9 +150,13 @@ export function workerRows(workers: readonly DispatchedWorker[], caches: Readonl
 // what holds every entry (QueueStanding's `held`) stands in for when it has none.
 export type QueuedWorker = { id: string; dispatcher: number; project: string; place: string; about: string; title: string; waits: string | null };
 
+// The gate that holds every entry: the app restarting, the total cap, the usage cap `dashboard budget`
+// holds to, or Claude's usage limit.
+export type HoldKind = 'restart' | 'cap' | 'budget' | 'limit';
+
 // The pane pool's queue as `pane queue` has it: the entries in the order they start, each with its own
-// reason to wait, and what holds every entry, its `held:` line, or null.
-export type QueueStanding = { entries: QueuedWorker[]; held: string | null };
+// reason to wait, and what holds every entry, its `held:` line and which gate that is, or null.
+export type QueueStanding = { entries: QueuedWorker[]; held: string | null; heldBy: HoldKind | null };
 
 // The popup's queued rows, in the order main gave them, which is the order they start. Keyed by the
 // entry's id, which the withdraw key hands to pane.unqueue; they have no pane for Enter to go to.

@@ -7,6 +7,7 @@ import type { SendPlan } from '../panes/free-pane';
 import { MANAGER_BROWSER_PATH, MANAGER_PROJECT, MANAGER_SLOT } from '../../shared/manager/manager';
 import { createLogView } from './log-view';
 import { createManagerReads } from './manager-reads';
+import { followQueue } from '../chat/chat-workers-view';
 import { createManagerView } from './manager-view';
 import { createQueuesView } from './queues-view';
 import { createFeedbackView } from './feedback-view';
@@ -92,6 +93,8 @@ export function createManagerPage(options: ManagerPageOptions): Page {
   // shows a board, and the list's counts go stale just the same while it shows the list.
   options.bridge.onBoardChange(reads.boardChanged);
   options.onBoardWrite(reads.boardChanged);
+  // The queue as the Queues section follows it, for the status line's held starts.
+  const queue = followQueue(options.bridge, options.onChanged);
   const manager = createManagerView({
     onJump: options.onJump,
     onJumpWorktree: options.onJumpWorktree,
@@ -102,6 +105,7 @@ export function createManagerPage(options: ManagerPageOptions): Page {
     onNotice: (message) => options.onNotice('manager', message),
     binding: options.binding,
     reads,
+    queue,
     // The removal gives the keyboard back to the list after each question, and asks for the records
     // again after it: the sweep that drops the removed one comes back through the renderer's copy,
     // and the dirty check is thrown away so the next draw asks git again.
