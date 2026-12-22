@@ -134,7 +134,7 @@ export function listText(jobs: readonly Job[], waits: ReadonlyMap<string, string
 // it waits, and how a done one ended, in `job list`'s words.
 export function listedJobs(jobs: readonly Job[], waits: ReadonlyMap<string, string>, worktreeRoots: (projectPath: string) => string[]): ListedJob[] {
   const { running, queued, done } = inListOrder(jobs);
-  // Each read of projects.yaml once per project, not once per job.
+  // projects.yaml is read once per project, not once per job.
   const roots = new Map<string, string[]>();
   const rootsOf = (projectPath: string): string[] => roots.get(projectPath) ?? roots.set(projectPath, worktreeRoots(projectPath)).get(projectPath)!;
   const listed = (job: Job, place: string | null): ListedJob => ({
