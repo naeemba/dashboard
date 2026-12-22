@@ -50,7 +50,7 @@ export function createNeedsNotice(ports: NeedsNoticePorts): NeedsNotice {
     render(standing) {
       const step = stepNotices(state, standing);
       state = step.state;
-      if (step.fresh && ports.soundOn()) {
+      if (step.chime && ports.soundOn()) {
         // A sound that cannot play is no reason to leave the rest of the redraw undone.
         try { chime(); } catch { /* no audio device */ }
       }

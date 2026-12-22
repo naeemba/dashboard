@@ -70,6 +70,9 @@ export type Session = { pages: SessionPage[]; activeIndex: number };
 
 // Running is a worker back at work after either: a prompt submitted or a tool run.
 export type WorkerState = 'running' | 'blocked' | 'done';
+// What a pane is marked with: its worker's state, where done is the finish's verdict rather than any
+// turn end, and `reported` once main has read a finished worker's report, which takes the done off.
+export type PaneMark = WorkerState | 'reported';
 
 // What the renderer may change on a running session. Held per slot so a choice made before the first
 // prompt is what the session starts with. The default model is null rather than undefined: the second
@@ -243,8 +246,8 @@ export type DashboardBridge = {
   addPane(slot: number, claude?: boolean): Promise<{ index: number; open: OpenProjects } | null>;
   // A worker pane closed for good: its shell, or whatever runs in it, is killed.
   closePane(slot: number, index: number): Promise<void>;
-  // A worker's hooks saying it is waiting on a permission or has finished its turn.
-  onPaneMark(listener: (id: string, state: WorkerState) => void): void;
+  // A worker waiting on a permission, finished, or its report read by main.
+  onPaneMark(listener: (id: string, state: PaneMark) => void): void;
   // A pane's or main's turn stopped on the usage limit: its bar says until when, or nothing again for null.
   onPaneLimit(listener: (id: string, state: string | null) => void): void;
   // Each pane waiting out the usage limit, by id, for a window loaded again.

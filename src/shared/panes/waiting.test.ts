@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bellAfterAnswer, isRinging, looksBusy, markRings, marksWaiting, mostPressing, needOf, questionBell, raisesNotification, redrawsForBell, waitingNames } from './waiting';
+import { bellAfterAnswer, isRinging, looksBusy, markAfterReport, markRings, marksWaiting, mostPressing, needOf, questionBell, raisesNotification, redrawsForBell, waitingNames } from './waiting';
 
 describe('looksBusy', () => {
   it('reads an agent still working from the seconds after its spinner', () => {
@@ -94,6 +94,17 @@ describe('waitingNames', () => {
 
   it('says nothing when no pane is asking', () => {
     expect(waitingNames([{ bell: 'quiet', name: 'terminal 1' }])).toEqual([]);
+  });
+});
+
+describe('markAfterReport', () => {
+  it('takes a finished worker\'s mark off once main has read its report', () => {
+    expect(markAfterReport('done')).toBeUndefined();
+  });
+
+  it('leaves a worker asking for a permission marked', () => {
+    expect(markAfterReport('blocked')).toBe('blocked');
+    expect(markAfterReport(undefined)).toBeUndefined();
   });
 });
 

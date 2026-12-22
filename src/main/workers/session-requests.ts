@@ -219,6 +219,7 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
       const held = (row: string) => (card !== undefined && pool.reviewHeld(card.id) ? `${row}\t${REVIEW_HELD}` : row);
       return tellRow(id, (row) => doneReport(name, id, held(row), paused, said, ended), reportsTo.get(id));
     },
+    finished: (id, read) => ports.mark(id, read ? 'reported' : 'done'),
   });
   // A turn ended on an API error, sent `continue` again. Main gets it in its own queue. A main's worker
   // on main's turn gets it through pane.send, with the line asking for its report; any other pane, a
@@ -550,7 +551,9 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
       states.delete(id);
     } else states.set(id, { state, waiting, since: Date.now() });
     if (state === 'done') pool.settle(id, waiting?.background ?? 0);
-    ports.mark(id, state);
+    // Main's worker is marked finished by its notice's verdict (stopNotices' finished), any other
+    // worker on a stop that waits on nothing: a turn ended on a CI wait is not a finish.
+    if (state !== 'done' || (!mainsWorker(id) && !isPaused(waiting))) ports.mark(id, state);
     if (mainsWorker(id)) reportsTo.set(id, mainOf(id));
     if (mainsWorker(id)) notices.state(id, state, waiting);
     if (state === 'done' && !isPaused(waiting)) ports.turnEnded(id);

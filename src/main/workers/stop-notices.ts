@@ -29,9 +29,14 @@ export type StopNoticePorts = {
   // its own clock.
   after?(ms: number, run: () => void): () => void;
   // The worker stopped for good and nothing reported its stop, or, `paused`, it has waited on its own
-  // background work for the whole ceiling. Answers with a way to take the notice back, if it can be,
-  // for a report main reads only after it was queued.
+  // background work for the whole ceiling. Answers, when it told main, with a way to take the notice
+  // back for a report main reads only after it was queued; nothing when it told nobody.
   notice(id: string, paused: boolean): (() => void) | void;
+  // The worker's turn is over for good, by the verdict its notice is told on, never a pause: `read`
+  // once main has its report, read before the stop, taken with the notice, or read after it; not yet
+  // while the notice waits for main's turn to end, or went to no main. The pane's finished mark reads
+  // it, so a worker paused on its own work never reads as finished (panes-decision-9).
+  finished(id: string, read: boolean): void;
   // Whether the main the worker's notice goes to is mid-turn. A notice due then is held until
   // turnOver: queued, main takes it the moment the turn ends, before the app has read whether the
   // turn read the worker's report, and it can no longer be taken back.
@@ -103,6 +108,7 @@ export function stopNotices(
   function say(id: string, paused: boolean): void {
     const withdraw = ports.notice(id, paused);
     if (withdraw) takeBacks.set(id, { withdraw, paused });
+    if (!paused) ports.finished(id, withdraw !== undefined);
   }
 
   function tell(id: string, ms: number, paused = false) {
@@ -111,8 +117,9 @@ export function stopNotices(
     pending.set(id, wait(ms, () => {
       pending.delete(id);
       (paused ? pauseNoticed : noticed).add(id);
-      if (ports.midTurn(id)) held.set(id, paused);
-      else say(id, paused);
+      if (!ports.midTurn(id)) return say(id, paused);
+      held.set(id, paused);
+      if (!paused) ports.finished(id, false);
     }));
   }
 
@@ -137,7 +144,8 @@ export function stopNotices(
         return;
       }
       stopped.add(id);
-      if (reports.delete(id) || noticed.has(id)) return;
+      if (reports.delete(id)) return ports.finished(id, true);
+      if (noticed.has(id)) return;
       tell(id, waiting === undefined ? graceMs : settleMs);
     },
     reported(id) {
@@ -146,7 +154,8 @@ export function stopNotices(
       callOff(id);
       takeBack(id);
       held.delete(id);
-      if (!stopped.has(id)) reports.add(id);
+      if (stopped.has(id)) ports.finished(id, true);
+      else reports.add(id);
     },
     recheck(id) {
       if (!pauseNoticed.has(id) || stopped.has(id) || pending.has(id) || takeBacks.has(id)) return;
@@ -162,7 +171,10 @@ export function stopNotices(
       noticed.delete(id);
       pauseNoticed.delete(id);
       stopped.delete(id);
-      if (due) ports.notice(id, false);
+      if (!due) return;
+      // Told as any finished stop is, with nothing left to take back: the worker is gone.
+      say(id, false);
+      takeBacks.delete(id);
     },
     turnOver() {
       for (const [id, paused] of held) {
