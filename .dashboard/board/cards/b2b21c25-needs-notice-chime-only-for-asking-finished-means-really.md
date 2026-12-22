@@ -10,7 +10,7 @@ pullRequest: 699
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-22T10:25:44.114Z
-updatedAt: 2026-12-22T10:47:30.834Z
+updatedAt: 2026-12-22T11:04:15.330Z
 ---
 
 The top-right needs notice (PR #697) is right for asking panes but wrong in timing and naming for finished workers (user, 2026-12-22). Today a worker's Stop hook marks the pane 'done' at once (page.ts markersById), so the notice says "has finished" and chimes; it stays until you visit the pane or the worker runs again.
@@ -32,3 +32,7 @@ Pull request #699 opened: Needs notice: chime only for asking, finished on main'
 <!-- comment 2026-12-22T10:47:30.834Z -->
 
 Review loop converged in 2 rounds, ready to merge. Round 1 fixed a held stop being marked finished twice when the notice went to no main (6e199e43f) and added a test for the gate on a worker not dispatched by main (3fca52f0a). The re-review left nothing open. CI is green on the head commit. The view still needs its hand check in the app.
+
+<!-- comment 2026-12-22T11:04:15.330Z -->
+
+Ask 4 follow-up, 9559f0218: the insta-experiences 0:2 notice showed the shell title because that worker had no card and the app relaunched after it started; main kept task names only in memory and restore named only card panes. The name now rides with the saved worker screen and terminal conversation and comes back on restore. Tests in restore, claude-resume, screen-workers, dispatch. pnpm check passes, CI green. Ready to merge; a pane already running unnamed stays so until restarted.
