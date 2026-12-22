@@ -10,11 +10,15 @@ pullRequest: 724
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-22T11:38:06.348Z
-updatedAt: 2026-12-22T13:47:48.010Z
+updatedAt: 2026-12-22T13:48:26.168Z
 ---
 
 Follow-up from PR #707. `chat-turns.ts` `opensTurn` opens a turn on a worker's done report and the app's held-notices block; `replyText` (`/copy`) and the context popup's largest turns use only `startsTurn`. Example: you prompt "start it", main says "Started.", a worker reports, main says "#12 is in Review." The summary view shows two turns, but `/copy` copies both replies as one. Move `opensTurn` beside `startsTurn` in `src/shared/chat/chat-transcript.ts` and have `replyText` and `largestTurns` call it, with tests for what `/copy N` copies and how the popup counts turns.
 
 <!-- comment 2026-12-22T13:47:47.841Z -->
+
+Pull request #724 opened: Split turns for /copy and the context popup where the summary view does https://github.com/naeemba/dashboard/pull/724
+
+<!-- comment 2026-12-22T13:48:26.063Z -->
 
 Pull request #724 opened: Split turns for /copy and the context popup where the summary view does https://github.com/naeemba/dashboard/pull/724
