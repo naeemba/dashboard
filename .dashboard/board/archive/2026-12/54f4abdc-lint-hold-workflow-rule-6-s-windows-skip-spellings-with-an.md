@@ -1,8 +1,8 @@
 ---
 id: 54f4abdc-7e9a-4933-aaa1-87d41f69b015
 title: "Lint: hold workflow-rule-6's Windows skip spellings with an eslint rule"
-column: Review
-order: 6.5
+column: Done
+order: 726
 priority: low
 parent: null
 branch: lint-hold-workflow-rule-6-s-windows-skip-sp
@@ -10,7 +10,8 @@ pullRequest: 721
 assignee: Naeem Baghi
 agent: terminal 4
 createdAt: 2026-12-22T12:47:34.085Z
-updatedAt: 2026-12-22T13:22:29.438Z
+updatedAt: 2026-12-22T13:23:26.784Z
+finishedAt: 2026-12-22T13:23:26.784Z
 ---
 
 Issue #712, from #710's review. Add a no-restricted-syntax (or local) eslint rule for *.test.ts that refuses a bare it.runIf/it.skipIf/describe.runIf on process.platform === 'win32' and points at the named skips in windows-skips.ts. Fix any existing hits first. Closes #712.
@@ -30,3 +31,7 @@ Pull request #721 opened: Refuse a bare Windows skip in a main test with lint ht
 <!-- comment 2026-12-22T13:22:29.438Z -->
 
 Review loop converged in 1 round, ready to merge. Round 1 fixed one low finding in 0ae829327: the two Windows skip selectors now also catch the loose operators (== and !=), with probes added in eslint.config.test.ts. Nothing open, no conflicts, CI green on the head commit.
+
+<!-- comment 2026-12-22T13:23:26.691Z -->
+
+Pull request #721 merged: Refuse a bare Windows skip in a main test with lint https://github.com/naeemba/dashboard/pull/721
