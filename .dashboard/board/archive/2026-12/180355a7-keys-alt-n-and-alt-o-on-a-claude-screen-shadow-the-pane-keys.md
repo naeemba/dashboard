@@ -10,7 +10,7 @@ pullRequest: 722
 assignee: Naeem Baghi
 agent: terminal 5
 createdAt: 2026-12-22T13:08:08.860Z
-updatedAt: 2026-12-22T13:21:26.754Z
+updatedAt: 2026-12-22T13:21:51.096Z
 finishedAt: 2026-12-22T13:21:26.754Z
 ---
 
@@ -37,5 +37,9 @@ Correction to the previous comment, which was wrong: there was no round 2, no co
 Converged, ready to merge. 1 review round, no threads, no fix commits; CI passed on head 9dc42d66c.
 
 <!-- comment 2026-12-22T13:21:26.655Z -->
+
+Pull request #722 merged: Leave Alt+O and Alt+N to the pane keys on a Claude screen https://github.com/naeemba/dashboard/pull/722
+
+<!-- comment 2026-12-22T13:21:50.931Z -->
 
 Pull request #722 merged: Leave Alt+O and Alt+N to the pane keys on a Claude screen https://github.com/naeemba/dashboard/pull/722
