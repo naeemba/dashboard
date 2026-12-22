@@ -80,6 +80,9 @@ export const RESULT_LINES = 30;
 
 export const EMPTY_LOG = 'The log is empty.';
 
+// A log's end as a viewer shows it: its lines, or that it has none.
+export const logEnd = (lines: readonly string[]): readonly string[] => (lines.length === 0 ? [EMPTY_LOG] : lines);
+
 const FAILED = 'Failed:';
 
 // Whether the job's command ran, so it has a log to tell.

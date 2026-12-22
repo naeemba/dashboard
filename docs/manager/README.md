@@ -171,7 +171,8 @@ card's worktree goes to that pane; the remove key asks before removing it, and a
 holds work. Beside the lists, the preview shows the selected line's detail (manager-decision-7,
 `preview.ts`): a pane's last lines, so a question or what it died of is read from here; a question's
 numbered answers; a card's column and flight line (branch, pull request, its glyph); and for a red
-pull request the checks that failed, by name. A project shows what its panes want, then its
+pull request the checks that failed, by name; for a failed job its log's path and its last 20 lines,
+read once through main's `jobs:log` (`job-tails.ts`). A project shows what its panes want, then its
 terminals and worktrees. While the preview lists answers, Right moves the keyboard into them, Up and
 Down walk them, Enter or a click gives the one highlighted, and Left goes back to the list; with no
 answers there, Right and Left do nothing. Once the question is answered, or the next one queued
@@ -325,6 +326,8 @@ Folders: `src/main/manager/`, `src/shared/manager/`, `src/renderer/manager/`.
   preview lists is given.
 - Given a pull request with failed checks in Needs you, when you select it,
   then the preview names the checks that failed.
+- Given a failed job in Needs you, when you select it, then the preview shows
+  its log's path and the last lines of its log.
 - Given several things need you, when you press the next-in-queue key, then you
   are taken to the next one.
 - Given a pull request with failed checks in Needs you, when you press Z on it,
