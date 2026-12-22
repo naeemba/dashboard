@@ -10,7 +10,7 @@ pullRequest: 719
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2026-12-21T14:07:16.383Z
-updatedAt: 2026-12-22T13:08:54.653Z
+updatedAt: 2026-12-22T13:09:29.947Z
 finishedAt: 2026-12-22T13:08:54.653Z
 ---
 
@@ -37,5 +37,9 @@ Pull request #719 opened: Leave Alt+F to the pane zoom on a Claude screen; fast 
 Review loop converged after 2 rounds, ready to merge. Round 1 fixed the nit on the Alt+F pin comment in shortcuts.test.ts (3bfe40638). It rejected the Alt+N/Alt+O Claude shadows hiding pane keys as out of scope, because they were there before this PR (possible follow-up card). CI passed on the head commit.
 
 <!-- comment 2026-12-22T13:08:54.497Z -->
+
+Pull request #719 merged: Leave Alt+F to the pane zoom on a Claude screen; fast mode is Alt+Shift+F https://github.com/naeemba/dashboard/pull/719
+
+<!-- comment 2026-12-22T13:09:29.870Z -->
 
 Pull request #719 merged: Leave Alt+F to the pane zoom on a Claude screen; fast mode is Alt+Shift+F https://github.com/naeemba/dashboard/pull/719

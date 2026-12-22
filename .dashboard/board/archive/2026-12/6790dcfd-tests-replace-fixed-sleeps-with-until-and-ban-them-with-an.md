@@ -10,7 +10,7 @@ pullRequest: 717
 assignee: Naeem Baghi
 agent: terminal 6
 createdAt: 2026-12-22T12:32:09.727Z
-updatedAt: 2026-12-22T13:08:52.796Z
+updatedAt: 2026-12-22T13:09:28.896Z
 finishedAt: 2026-12-22T13:08:52.796Z
 ---
 
@@ -29,5 +29,9 @@ Pull request #717 opened: Wait on what tests wait for, and refuse a fixed sleep 
 Review loop: 1 round, 4 low/nit findings all addressed (sleep ban now covers root and scripts tests, arrow-form sleep refused, remote-host except check anchored, a rename). Main merged in (history.md auto-merged). CI passed on the head commit. Converged, ready to merge.
 
 <!-- comment 2026-12-22T13:08:52.658Z -->
+
+Pull request #717 merged: Wait on what tests wait for, and refuse a fixed sleep in a test https://github.com/naeemba/dashboard/pull/717
+
+<!-- comment 2026-12-22T13:09:28.800Z -->
 
 Pull request #717 merged: Wait on what tests wait for, and refuse a fixed sleep in a test https://github.com/naeemba/dashboard/pull/717
