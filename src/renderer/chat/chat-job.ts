@@ -17,7 +17,7 @@ export type JobCard = {
 export const JOB_MARKS: Record<JobState, string> = { waiting: '◷', running: '✻', passed: '✓', failed: '✗', cancelled: '⊘', gone: '·' };
 
 // How an ending reads as a mark: passed, cancelled (somebody's choice, drawn muted), or failed.
-export const endedState = (ended: string): JobState => (failedEnding(ended) ? 'failed' : cancelledEnding(ended) ? 'cancelled' : 'passed');
+const endedState = (ended: string): JobState => (failedEnding(ended) ? 'failed' : cancelledEnding(ended) ? 'cancelled' : 'passed');
 
 // Where a listed job stands as its mark says it: the card's and the manager's queues screen's.
 export function jobState(job: ListedJob): JobState {

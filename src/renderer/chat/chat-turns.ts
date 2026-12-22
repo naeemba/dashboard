@@ -1,9 +1,8 @@
-import type { ChatEntry } from '../../shared/chat/chat-transcript';
+import { startsTurn, type ChatEntry } from '../../shared/chat/chat-transcript';
 import type { PermissionAsk } from '../../shared/chat/chat-elicitation';
 import { isDoneReport } from '../../shared/workers/done-report';
 import { isHeldNotices } from '../../shared/chat/held-notices';
-import { startsTurn } from './chat-context-levels';
-import { endedState } from './chat-job';
+import { failedEnding } from '../../shared/jobs/job-result';
 
 // The Claude screen's conversation split into turns, for the summary view: what opened each turn, the
 // work in between counted rather than drawn, and main's last message. Then each question or permission
@@ -25,8 +24,8 @@ export type Turn = {
   // Null when main wrote nothing yet, or was stopped before it did.
   last: TextEntry | null;
   counts: TurnCounts;
-  // From the turn's first stamped entry to its last; null with fewer than two, since only a prompt, a
-  // notice that woke main and main's messages carry a time.
+  // From the turn's first stamped entry to its last; null with fewer than two. Tool calls and events
+  // carry no time.
   milliseconds: number | null;
 };
 
@@ -42,7 +41,7 @@ const AGENT_TOOLS = new Set(['Agent', 'Task']);
 
 function failed(entry: Extract<ChatEntry, { kind: 'tool' }>): boolean {
   if (entry.result?.isError) return true;
-  return entry.job !== undefined && endedState(entry.job.ended) === 'failed';
+  return entry.job !== undefined && failedEnding(entry.job.ended);
 }
 
 function counted(work: readonly ChatEntry[]): TurnCounts {
