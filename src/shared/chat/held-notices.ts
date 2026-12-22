@@ -17,3 +17,8 @@ export function isHeldNotices(text: string): boolean {
 export function heldNoticesList(text: string): string | null {
   return isHeldNotices(text) ? text.slice(HEADING.length + 1) : null;
 }
+
+// The held notices one by one, as heldNoticesText was given them.
+export function heldNotices(text: string): string[] | null {
+  return heldNoticesList(text)?.split('\n').map((line) => line.slice(2)) ?? null;
+}

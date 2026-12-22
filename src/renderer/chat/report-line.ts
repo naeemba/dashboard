@@ -1,5 +1,6 @@
 import { lexer, type Token, type Tokens } from 'marked';
-import { finishedReport } from '../../shared/workers/done-report';
+import { finishedReport, workerNotice } from '../../shared/workers/done-report';
+import { heldNotices } from '../../shared/chat/held-notices';
 
 // A finished worker's notice (doneReport) as the one line the Claude screen folds it to: the worker,
 // its pane, where it stands, and its report's first sentence. Unfolded, the notice reads whole. Only
@@ -11,6 +12,20 @@ export function reportLine(text: string): string | null {
   const sentence = firstSentence(found.report);
   return [found.name, `pane ${found.pane}`, ...standing(found.row)].filter(Boolean).join(' · ')
     + (sentence === '' ? '' : ` — ${sentence}`);
+}
+
+// Any notice that wakes main on one line, for the summary view's row of notices that came together: a
+// finished worker's as reportLine folds it, a stopped or stalled worker's as its worker, pane and what
+// befell it (why its session ended, when it ended on its own), and the app's held block as its notices.
+export function noticeLine(text: string): string {
+  const report = reportLine(text);
+  if (report !== null) return report;
+  const held = heldNotices(text);
+  if (held !== null) return held.join('; ');
+  const worker = workerNotice(text);
+  if (worker === null) return firstSentence(text);
+  const befell = worker.ended === undefined ? firstSentence(worker.rest) : `session ended: ${worker.ended}`;
+  return `${worker.name} · pane ${worker.pane} — ${befell}`;
 }
 
 // The row is `pane status`'s (status-lines.ts paneRow): id, label, state (and the model it runs on),

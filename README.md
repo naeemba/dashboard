@@ -16,6 +16,7 @@ right](docs/screenshots/terminals.png)
   It opens on a summary: each turn is what you asked, one row folding its work ("worked 6m12s · 23
   tools", a click or Alt+O unfolds it), and main's last answer in full; Alt+V switches to the full
   transcript and back, remembered per screen, with the same message kept in view.
+  Worker reports that arrive together share one row, a line for each, unfolding to the reports.
   A file path in a message is a link: a click, or Alt+O's letters, opens it in a tab of the
   project's Files view, on the line it names (`main.ts:42`). Alt+Up and Alt+Down walk the
   conversation; Alt+H/J/K/L still move between panes from it, Alt+F still zooms its pane and

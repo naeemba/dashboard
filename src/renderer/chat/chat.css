@@ -735,3 +735,21 @@
 .chat-summary .chat-folded-work {
   display: none;
 }
+
+/* Notices that arrived together: the heading, then a line for each, cut to the pane's width while
+   folded. Unfolded, the notices themselves are drawn under it, so their lines go. */
+.chat-notices summary span {
+  display: block;
+  overflow: hidden;
+  padding-left: 1.2em;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.chat-entry.selected.chat-notices summary span {
+  white-space: normal;
+}
+
+.chat-notices[open] summary span {
+  display: none;
+}

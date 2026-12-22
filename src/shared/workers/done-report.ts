@@ -89,11 +89,14 @@ const STALLED = 'no prompt has gone in and no tool has finished. It may be stuck
 const TOOL_STALLED = 'It may be stuck or only slow, a long check for one. It keeps its pane: look at it before you '
   + 'release it, since a release ends that run.';
 const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+// How every worker's notice opens, written once so a change to it reaches every parser below. Its
+// groups are the worker, its pane, and the pane id inside the link.
+const NOTICE_START = `^(\\S+) in pane (${PANE_ID_SOURCE}) \\(${PANE_ADDRESS.source}\\) `;
 
 // The last wording is the one main was sent at every turn end before the grace period, and the
 // `pane list` tail the one every notice ended with before it carried the worker's row, both still in
 // the conversations saved then.
-const DONE_REPORT = new RegExp(`^\\S+ in pane ${PANE_ID_SOURCE} \\(${PANE_ADDRESS.source}\\) `
+const DONE_REPORT = new RegExp(NOTICE_START
   + `(?:${escape(STOPPED)}|${escape(PAUSED)}|has shown no sign of life for \\d+ minutes: (?:${escape(STALLED)}|`
   + `\\S+ has been running \\d+ minutes(?:: .*)?\\. ${escape(TOOL_STALLED)})|`
   + `was closed by the app, [^,]+\\. ${escape(IF_REPORTED)}|`
@@ -130,7 +133,7 @@ export function isDoneReport(text: string): boolean {
 // status` row, the folder that row names (its fourth field, status-lines.ts paneRow) and its report.
 // Read back here beside the wording, so the screen's fold of it
 // (report-line.ts) cannot drift from what is sent. Any other notice is null.
-const FINISHED_NOTICE = new RegExp(`^(\\S+) in pane (${PANE_ID_SOURCE}) \\(${PANE_ADDRESS.source}\\) `
+const FINISHED_NOTICE = new RegExp(NOTICE_START
   + `${escape(FINISHED)} ${escape(ROW)}(.*)\\. ${escape(REPORT)}[^\\n]*\\n\\n([\\s\\S]*)$`);
 
 export function finishedReport(text: string): { name: string; pane: string; row: string; folder: string; report: string } | null {
@@ -138,4 +141,21 @@ export function finishedReport(text: string): { name: string; pane: string; row:
   if (found === null) return null;
   const [, name, pane, , row, report] = found;
   return { name, pane, row, folder: row.split('\t')[3] ?? '', report };
+}
+
+// Any worker's notice (doneReport, stallNotice) in its parts: the worker, its pane, what follows the
+// pane's link, and why its session ended when doneReport said so. Read here beside the wording, as
+// finishedReport is. Any other notice is null.
+const WORKER_NOTICE = new RegExp(`${NOTICE_START}([\\s\\S]*)$`);
+// Read only where doneReport writes it, after a stop's or a pause's row and before its last message:
+// a worker's own words or a stalled tool's command may quote the clause, and read anywhere they name a
+// live worker's session ended. The reason may hold a full stop of its own, so it runs to the last one.
+const ENDED_CLAUSE = new RegExp(`^(?:${escape(STOPPED)}|${escape(PAUSED)}) ${escape(ROW)}.*?\\. ${escape(ENDED)}(.*)\\.$`);
+const endedReason = (rest: string) => ENDED_CLAUSE.exec(rest.split(` ${LAST_SAID}`)[0])?.[1];
+
+export function workerNotice(text: string): { name: string; pane: string; rest: string; ended: string | undefined } | null {
+  const found = WORKER_NOTICE.exec(text);
+  if (found === null) return null;
+  const [, name, pane, , rest] = found;
+  return { name, pane, rest, ended: endedReason(rest) };
 }

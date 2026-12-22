@@ -4,7 +4,7 @@ import type { PermissionAsk } from '../../shared/chat/chat-elicitation';
 import type { JobResult } from '../../shared/jobs/job-result';
 import { doneReport } from '../../shared/workers/done-report';
 import { heldNoticesText } from '../../shared/chat/held-notices';
-import { turnsOf, type Turn } from './chat-turns';
+import { gatheredNotices, turnsOf, type Turn } from './chat-turns';
 
 const asked = (text: string, at?: number): ChatEntry => ({ kind: 'user', text, images: [], at });
 const said = (text: string, at?: number): ChatEntry => ({ kind: 'text', text, at });
@@ -86,5 +86,20 @@ describe('turnsOf', () => {
   it('puts each open question after the turns as an item of its own', () => {
     expect(turnsOf([asked('go')], [ask]).map((item) => item.kind)).toEqual(['turn', 'ask']);
     expect(turnsOf([], [ask])).toEqual([{ kind: 'ask', ask }]);
+  });
+});
+
+describe('gatheredNotices', () => {
+  const held = notice(heldNoticesText(['review started on #12']));
+  const second = notice(doneReport('api-terminal-3', '2:2', 'idle\tcard\tbranch\t/p', false, 'Opened #13.'));
+
+  it('gathers the worker reports and held block that opened a turn together', () => {
+    const [woke] = turns([held, report, second, call('Bash'), said('Both in Review.')]);
+    expect(gatheredNotices(woke.opening)).toEqual([[held, report, second]]);
+  });
+
+  it('leaves a lone notice alone, and splits a run at a prompt between', () => {
+    expect(gatheredNotices([report])).toEqual([]);
+    expect(gatheredNotices([held, report, asked('and 14?'), second])).toEqual([[held, report]]);
   });
 });
