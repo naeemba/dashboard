@@ -26,3 +26,5 @@ One line per merged change: date and why.
   of a palette to grow; Ctrl+P is taken from shells and nvim (keys-decision-6)
 - 2026-12-21 — The Claude screen's selection moves from Alt+K/J to Alt+Up/Down: main and every
   worker are Claude screens, and its Alt+J/K hid the pane keys, so none moved between panes
+- 2026-12-22 — Alt+Shift+= grows a pane again: the window passed its KeyboardEvent, whose
+  fields a spread drops, so no Shift-too key ever matched there

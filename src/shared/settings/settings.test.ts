@@ -314,6 +314,10 @@ describe('holderOfBinding, across overlapping scopes', () => {
     expect(scopesOverlap('ink', 'terminals')).toBe(false);
     expect(scopesOverlap('ink', 'manager')).toBe(false);
     expect(scopesOverlap('notes', 'manager-page')).toBe(true);
+    // The drawer's width keys are heard beside Explorer's, in the same drawer, and beside no screen's.
+    expect(scopesOverlap('drawer', 'explorer')).toBe(true);
+    expect(scopesOverlap('explorer', 'drawer')).toBe(true);
+    expect(scopesOverlap('drawer', 'terminals')).toBe(false);
   });
 
   it('sees two screens that are never on at once as free of each other', () => {

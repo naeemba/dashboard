@@ -60,6 +60,14 @@ export function passesThrough(entry: ActionEntry, mode: Mode): boolean {
   return entry.action.kind === 'mode-set' && entry.action.mode === mode;
 }
 
+// Whether a row that takes Shift too (shiftToo) hears `input` with its Shift dropped. The Shift-less
+// keystroke is built field by field: a KeyboardEvent's fields are getters on its prototype, which a
+// spread does not copy.
+export function matchesShiftToo(entry: ActionEntry, input: KeyInput, binding: string | null): boolean {
+  return entry.shiftToo === true && input.shiftKey
+    && matchesBinding({ key: input.key, code: input.code, metaKey: input.metaKey, ctrlKey: input.ctrlKey, altKey: input.altKey, shiftKey: false }, binding);
+}
+
 export function mapShortcut(
   input: KeyInput,
   keys: Settings['keys'],
@@ -68,14 +76,13 @@ export function mapShortcut(
   chatFocused = false,
   inkShowing = false,
 ): Action | null {
-  const heard = (entry: ActionEntry, pressed: KeyInput): boolean => hears(entry.scope, mode, onManagerPage, chatFocused, inkShowing)
-    && !(chatFocused && chatShadow(entry, keys) !== undefined)
-    && matchesBinding(pressed, keys[entry.name] ?? null);
+  const heard = (entry: ActionEntry): boolean => hears(entry.scope, mode, onManagerPage, chatFocused, inkShowing)
+    && !(chatFocused && chatShadow(entry, keys) !== undefined);
   // The table order decides a tie. Two actions can only share a key if the file was hand-edited into
   // it — bindKey never leaves two on one — and then the first row wins rather than both firing.
   // A row that takes Shift too (shiftToo) is asked only when nothing has the key as pressed.
-  const entry = ACTIONS.find((each) => heard(each, input))
-    ?? (input.shiftKey ? ACTIONS.find((each) => each.shiftToo === true && heard(each, { ...input, shiftKey: false })) : undefined);
+  const entry = ACTIONS.find((each) => heard(each) && matchesBinding(input, keys[each.name] ?? null))
+    ?? ACTIONS.find((each) => heard(each) && matchesShiftToo(each, input, keys[each.name] ?? null));
   if (entry === undefined || passesThrough(entry, mode)) return null;
   return entry.action;
 }

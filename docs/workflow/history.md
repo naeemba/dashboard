@@ -225,3 +225,7 @@ One line per merged change: date and why.
 - 2026-12-22 — The 15 test files still sleeping wait with `until`, `neverWithin` or `nextTurn`,
   and lint refuses the sleep in a test file: each one could fail alone under load
   (workflow-decision-15)
+- 2026-12-22 — `whole-path.test.ts`, the last test skipping Windows with a bare
+  `it.runIf(process.platform !== 'win32')`, takes the new `posixDriveLettersOnly`: a grep for
+  `skipIf(process.platform === 'win32'` missed that spelling, so the next test could copy it
+  (workflow-rule-6)

@@ -18,6 +18,16 @@ export const DRAWER_ACTIONS: ActionEntry[] = [
     group: 'projects', scope: 'global',
     action: { kind: 'project-drawer', tool: tool.id }, mac: tool.key, other: tool.key,
   })),
+  // The twins of a drag of the drawer's edge, heard while the drawer has the keyboard: the keys that
+  // grow and shrink a pane, which the window's lookup does not hear then.
+  {
+    name: 'drawer-wider', description: 'Make the drawer wider', group: 'projects', scope: 'drawer',
+    action: { kind: 'drawer-resize', step: 1 }, mac: 'Alt+=', other: 'Alt+=', shiftToo: true,
+  },
+  {
+    name: 'drawer-narrower', description: 'Make the drawer narrower', group: 'projects', scope: 'drawer',
+    action: { kind: 'drawer-resize', step: -1 }, mac: 'Alt+-', other: 'Alt+-',
+  },
   // Explorer's own, matched by the drawer while its filter has the keyboard; Alt, as the filter types a
   // bare or shifted letter.
   {
