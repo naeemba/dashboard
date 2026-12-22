@@ -30,3 +30,6 @@ One line per merged change: date and why.
   fields a spread drops, so no Shift-too key ever matched there
 - 2026-12-22 — The Claude screen's fast mode moves from Alt+F to Alt+Shift+F: main and every
   worker are Claude screens, and its Alt+F hid the pane zoom, so none zoomed a pane
+- 2026-12-22 — The Claude screen's unfold moves from Alt+O to Alt+Shift+O and its new
+  conversation from Alt+N to Alt+Shift+N: they hid the file letters and the pane name on main
+  and every worker

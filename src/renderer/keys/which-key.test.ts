@@ -40,10 +40,11 @@ describe('heldPrefix', () => {
 
 describe('whichKeyRows', () => {
   it('lists a key the Claude screen shares with the terminals once, as the screen\'s, while it has the keyboard', () => {
-    const rows = whichKeyRows(alt, mac, 'terminals', false, true, true);
+    const rebound = bindKey(defaultSettings(true), 'claude-new', 'Alt+N').keys;
+    const rows = whichKeyRows(alt, rebound, 'terminals', false, true, true);
     expect(rows.some((row) => row.action === 'Start a new conversation')).toBe(true);
     expect(rows.some((row) => row.action === 'Name this pane')).toBe(false);
-    expect(whichKeyRows(alt, mac, 'terminals', false, true).some((row) => row.action === 'Name this pane')).toBe(true);
+    expect(whichKeyRows(alt, rebound, 'terminals', false, true).some((row) => row.action === 'Name this pane')).toBe(true);
   });
 
   it('names only what is left to press', () => {

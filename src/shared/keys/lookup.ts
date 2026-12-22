@@ -30,9 +30,10 @@ export function hears(
 }
 
 // The Claude screen key that hides this terminals key while the screen has the keyboard: the two are
-// heard together then, and where they share a key (Alt+O and Alt+N ship that way) the screen
-// answers it. scopesOverlap says the two scopes never meet on purpose, or bindKey would unbind those
-// shipped pairs. This is the one place the shadow is decided: the lookup skips the hidden key, the
+// heard together then, and where a rebind makes them share a key the screen answers it. None ship
+// that way: main and every worker are Claude screens, so a shipped one leaves a pane key no pane
+// hears. scopesOverlap says the two scopes never meet on purpose, or bindKey would unbind a
+// rebound pair. This is the one place the shadow is decided: the lookup skips the hidden key, the
 // which-key strip leaves its row out, and the settings screen warns when a rebind makes a new one.
 export function chatShadow(entry: ActionEntry, keys: Settings['keys']): ActionEntry | undefined {
   const binding = keys[entry.name] ?? null;
