@@ -132,6 +132,7 @@ running`). Alt+Q (the queue key), or a click on it, unfolds a line per start
 and job, the starts first in the order they start, each with the queues
 section's mark, what it is, and its project and why it waits: a start's own
 reason or what holds every start, a job's `waits:`. Alt+Q folds it again.
+With nothing waiting or running, Alt+Q says so and leaves the fold as it was.
 Finished jobs, logs and withdrawing stay in the Queues section
 (manager-decision-8).
 

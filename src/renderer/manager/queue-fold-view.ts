@@ -1,6 +1,6 @@
 import { JOB_MARKS } from '../chat/chat-job';
 import { piece } from '../chat/chat-foot-view';
-import type { QueueFold } from './queue-fold';
+import { isQueueEmpty, type QueueFold } from './queue-fold';
 
 // The status line's expandable row (queue-fold.ts decides what it holds): a summary line, and under it
 // while unfolded a line per start or job, its mark, what it is, and its project and why it waits. It
@@ -24,7 +24,7 @@ export function createQueueFoldView(onToggle: () => void): QueueFoldView {
   return {
     element,
     draw(fold, unfolded, key) {
-      element.hidden = fold.summary === '';
+      element.hidden = isQueueEmpty(fold);
       summary.textContent = `${unfolded ? '▾' : '▸'} ${fold.summary} · ${key} ${unfolded ? 'folds' : 'unfolds'}`;
       list.hidden = !unfolded;
       list.replaceChildren(...(unfolded ? fold.rows : []).map((row) => {

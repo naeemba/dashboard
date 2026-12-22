@@ -15,7 +15,9 @@ const withWait = (row: QueuesRow): QueuesRow =>
     ? { ...row, meta: [row.meta, `waits: ${row.target.job.waits}`].filter(Boolean).join(' · ') }
     : row;
 
-// `summary` is '' when nothing waits or runs, and the row is then not drawn.
+// Nothing waits or runs: the row is not drawn, and the fold key refuses rather than flip a fold no one sees.
+export const isQueueEmpty = (fold: QueueFold): boolean => fold.summary === '';
+
 export function queueFold(standing: QueueStanding, jobs: readonly ListedJob[], now: number): QueueFold {
   const screen = queuesScreen(standing, jobs, now);
   const live = [...screen.starts, ...screen.jobs.filter((group) => group.heading !== 'Finished')];

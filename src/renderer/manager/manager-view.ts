@@ -20,7 +20,7 @@ import { createAway } from './away-view';
 import { awayPartText } from '../../shared/manager/away';
 import type { ManagerReads } from './manager-reads';
 import { holdParts } from './hold-line';
-import { queueFold } from './queue-fold';
+import { isQueueEmpty, queueFold } from './queue-fold';
 import { createQueueFoldView } from './queue-fold-view';
 import { listedJobs } from '../chat/chat-job-view';
 import type { QueueStanding } from '../../shared/workers/worker-roster';
@@ -714,7 +714,9 @@ export function createManagerView(options: ManagerOptions): ManagerView {
           case 'manager-wake':
             keepSnoozes({});
             return options.onChanged();
-          case 'manager-queue': return toggleQueue();
+          case 'manager-queue':
+            if (isQueueEmpty(queueFold(options.queue(), listedJobs(), Date.now()))) return options.onNotice('Nothing waits or runs');
+            return toggleQueue();
           default: return action satisfies never;
         }
       }

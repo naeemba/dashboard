@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { QueuedWorker, QueueStanding } from '../../shared/workers/worker-roster';
 import type { ListedJob } from '../../shared/jobs/listed-job';
-import { queueFold } from './queue-fold';
+import { isQueueEmpty, queueFold } from './queue-fold';
 
 const NOW = Date.parse('2026-12-01T10:10:00.000Z');
 
@@ -18,13 +18,17 @@ const NOTHING: QueueStanding = { entries: [], held: null, heldBy: null };
 
 describe('queueFold', () => {
   it('says nothing while nothing waits or runs, finished jobs included', () => {
-    expect(queueFold(NOTHING, [job('j1', 'done', { ended: 'exit 0' })], NOW)).toEqual({ summary: '', rows: [] });
+    const fold = queueFold(NOTHING, [job('j1', 'done', { ended: 'exit 0' })], NOW);
+    expect(fold).toEqual({ summary: '', rows: [] });
+    expect(isQueueEmpty(fold)).toBe(true);
   });
 
   it('counts the starts waiting, the jobs running and the jobs waiting', () => {
     const standing: QueueStanding = { entries: [start('q1'), start('q2')], held: '61% of week, over', heldBy: 'budget' };
     const jobs = [job('j1', 'running', { startedAt: '2026-12-01T10:05:00.000Z' }), job('j2', 'queued'), job('j3', 'done')];
-    expect(queueFold(standing, jobs, NOW).summary).toBe('2 starts waiting · 1 job running · 1 job waiting');
+    const fold = queueFold(standing, jobs, NOW);
+    expect(fold.summary).toBe('2 starts waiting · 1 job running · 1 job waiting');
+    expect(isQueueEmpty(fold)).toBe(false);
   });
 
   it('lists the starts, then the running jobs, then the waiting ones, and no finished job', () => {
