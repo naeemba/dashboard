@@ -24,4 +24,10 @@ describe('session.remove', () => {
     await expect(remove.call({ id: 'abc' })).resolves.toEqual({ refused: 'api-1 is still running in terminal 3' });
     expect(ports.remove).not.toHaveBeenCalled();
   });
+
+  it('names a session with no row plainly, and refuses an id it cannot read', async () => {
+    const { remove } = setUp('the Claude screen');
+    await expect(remove.call({ id: 'gone' })).resolves.toEqual({ refused: 'That conversation is still running in the Claude screen' });
+    await expect(remove.call({ id: '' })).resolves.toEqual({ refused: 'the session to remove was not one the app could read' });
+  });
 });

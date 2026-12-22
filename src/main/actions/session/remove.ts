@@ -6,7 +6,7 @@ import { stillRunning } from '../../workers/session-index';
 // one that runs nowhere: a running one's row is where its dot says what it is doing, and resume's own
 // refusal (stillRunning) is the one saying where it runs.
 
-export type SessionRemovePorts = {
+type SessionRemovePorts = {
   // The row's label, or undefined for a conversation the drawer has no row for.
   labelOf(sessionId: string): string | undefined;
   // Where the conversation runs now, as a person names it, or null (session-index-store.ts).
