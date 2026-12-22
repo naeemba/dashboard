@@ -35,7 +35,7 @@ describe('placeOf', () => {
 
 describe('queuesScreen', () => {
   it('lists a start by what it starts, under it its project and what it waits on', () => {
-    const screen = queuesScreen({ entries: [start('q1', 'after "Discount codes"'), start('q2', null)], held: '4 running, the total cap is 4' }, [], NOW);
+    const screen = queuesScreen({ entries: [start('q1', 'after "Discount codes"'), start('q2', null)], held: '4 running, the total cap is 4', heldBy: 'cap' }, [], NOW);
     expect(screen.starts.map((group) => [group.heading, group.rows.length])).toEqual([['Waiting', 2]]);
     const [first, second] = screen.starts[0].rows;
     expect([first.mark, first.title, first.isCommand, first.meta]).toEqual(['waiting', 'fix the bug', false, 'api · after "Discount codes"']);
@@ -45,7 +45,7 @@ describe('queuesScreen', () => {
   });
 
   it('leaves out an empty group', () => {
-    const screen = queuesScreen({ entries: [], held: null }, [job('j1', 'running')], NOW);
+    const screen = queuesScreen({ entries: [], held: null, heldBy: null }, [job('j1', 'running')], NOW);
     expect(screen.starts).toEqual([]);
     expect(screen.jobs.map((group) => group.heading)).toEqual(['Running']);
   });
@@ -57,7 +57,7 @@ describe('queuesScreen', () => {
       job('j21', 'queued', { place: '1st', waits: 'j20 runs in this worktree' }),
       ...done,
     ];
-    const screen = queuesScreen({ entries: [], held: null }, jobs, NOW);
+    const screen = queuesScreen({ entries: [], held: null, heldBy: null }, jobs, NOW);
     expect(screen.jobs.map((group) => [group.heading, group.rows.map((row) => row.key)])).toEqual([
       ['Running', ['job:j20']],
       ['Waiting', ['job:j21']],
@@ -72,19 +72,19 @@ describe('queuesScreen', () => {
   });
 
   it('shows how a failed job failed, and its whole ending under it', () => {
-    const [failed] = screenRows(queuesScreen({ entries: [], held: null }, [finished('j9', 'exit 2 after 42s')], NOW));
+    const [failed] = screenRows(queuesScreen({ entries: [], held: null, heldBy: null }, [finished('j9', 'exit 2 after 42s')], NOW));
     expect([failed.mark, failed.failure]).toEqual(['failed', 'exit 2']);
     expect(failed.detail.at(-1)).toBe('exit 2 after 42s');
   });
 
   it('marks a cancelled job apart from a failure, with no failure on its first line', () => {
-    const [cancelled] = screenRows(queuesScreen({ entries: [], held: null }, [finished('j9', 'cancelled by you on the manager')], NOW));
+    const [cancelled] = screenRows(queuesScreen({ entries: [], held: null, heldBy: null }, [finished('j9', 'cancelled by you on the manager')], NOW));
     expect([cancelled.mark, cancelled.failure, cancelled.meta]).toEqual(['cancelled', '', 'api · fix-the-bug · cancelled · 4m30s · 4 minutes ago · terminal 4']);
   });
 });
 
 describe('withdrawOf', () => {
-  const screen = queuesScreen({ entries: [start('q1', null)], held: null }, [job('j1', 'running'), job('j3', 'queued', { place: '1st' }), job('j2', 'done')], NOW);
+  const screen = queuesScreen({ entries: [start('q1', null)], held: null, heldBy: null }, [job('j1', 'running'), job('j3', 'queued', { place: '1st' }), job('j2', 'done')], NOW);
   const [queuedStart, running, queued, done] = screenRows(screen);
 
   it('takes a queued start or a job not done', () => {

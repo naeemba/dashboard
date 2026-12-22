@@ -22,10 +22,11 @@ function keyOf(entry: { paneId: string; need: NeedOfYou; saying: string }): stri
   return `${entry.paneId} ${entry.need} ${entry.saying}`;
 }
 
-// The next state from the needs standing now, and whether one is new: the sound's cue. A need still
-// standing is never announced again, which is what stops a pane that rings every second from sounding
-// every second; one that went and came back is new again.
-export function stepNotices(state: NoticeState, standing: readonly Standing[]): { state: NoticeState; fresh: boolean } {
+// The next state from the needs standing now, and whether one new is asking: the sound's cue. A need
+// still standing is never announced again, which is what stops a pane that rings every second from
+// sounding every second; one that went and came back is new again. A finished worker is shown, never
+// sounded: it wants nothing of you until main has read its report (panes-decision-9).
+export function stepNotices(state: NoticeState, standing: readonly Standing[]): { state: NoticeState; chime: boolean } {
   const known = new Set(state.known);
   const now = new Map(standing.map((entry) => [keyOf(entry), entry]));
   const fresh = standing.filter((entry) => !known.has(keyOf(entry)) && !entry.seen);
@@ -35,7 +36,7 @@ export function stepNotices(state: NoticeState, standing: readonly Standing[]): 
     return current === undefined || current.seen ? [] : [current];
   });
   const shown = [...kept, ...fresh].map(({ paneId, need, project, name, saying }) => ({ paneId, need, project, name, saying }));
-  return { state: { known: [...now.keys()], shown }, fresh: fresh.length > 0 };
+  return { state: { known: [...now.keys()], shown }, chime: fresh.some((entry) => entry.need === 'asking') };
 }
 
 // The notice it names: the newest that is asking, else the newest finished worker. A worker finishing

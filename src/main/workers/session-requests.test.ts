@@ -497,8 +497,8 @@ describe('sessionRequests', () => {
     expect(await ask(['claim'])).toEqual({ ok: true, output: '-2:1' });
     expect(await ask(['run', '-2:1', 'review it'])).toMatchObject({ ok: true });
     expect(started[0]).toMatchObject({ id: '-2:1', directory: '/home/me/.dashboard' });
-    expect(await ask(['notify', '-2:1', 'done'])).toEqual({ ok: true, output: '' });
-    expect(marked).toEqual(['-2:1 running', '-2:1 done']);
+    expect(await ask(['notify', '-2:1', 'blocked'])).toEqual({ ok: true, output: '' });
+    expect(marked).toEqual(['-2:1 running', '-2:1 blocked']);
     expect(await ask(['release', '-2:1'])).toEqual({ ok: true, output: 'released -2:1' });
     expect(closed).toEqual(['-2:1']);
   });

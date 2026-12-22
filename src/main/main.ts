@@ -502,12 +502,12 @@ table.handle('markets:read', (_screen, market: unknown) => readMarket(market, se
 // The renderer's first read. Everything after it arrives unasked on usage:change.
 table.handle('usage:read', () => tokenUsage.latest());
 
-// The manager's status line: the reading `budget` decides by, and the limit main holds now.
-table.handle('budget:read', () => ({ reading: readText(WEEKLY_USAGE_FILE), budget: settings.budget }));
+// The manager's status line: the reading `budget` decides by, and the usage limit main holds now.
+table.handle('budget:read', () => ({ reading: readText(WEEKLY_USAGE_FILE), budget: settings.budget, usageLimit: workerAnswers.limitHold() }));
 
 // Read once at startup and written back whenever the layout changes or a pane's Claude session does,
 // so a crash loses at most the change you were making, or half a minute of sessions.
-const claudeSessions = sessionStore(table, path.join(app.getPath('userData'), SESSION_FILE), slotOfProject, (id) => mainsWorkers.get(id));
+const claudeSessions = sessionStore(table, path.join(app.getPath('userData'), SESSION_FILE), slotOfProject, (id) => mainsWorkers.get(id), (id) => pane.nameOf(id));
 // Every Claude the app starts, by project, for the drawer to list and resume.
 const sessionIndex = sessionIndexStore(path.join(app.getPath('userData'), 'session-index.json'), (id) => workerScreens.paneRunning(id));
 // The resolved shell travels with the settings, because the renderer needs to know which family of

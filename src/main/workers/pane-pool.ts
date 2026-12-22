@@ -3,7 +3,7 @@ import { relativeAge } from '../../shared/app/age';
 import { baseName } from '../../shared/app/base-name';
 import { cardById, isColumnNamed, selectionOf, type Board } from '../../shared/board/board';
 import { columnEntry } from '../../shared/board/column-entry';
-import { isPaused, pausedOnlyOnCi, type StopWaiting } from '../../shared/workers/worker-roster';
+import { isPaused, pausedOnlyOnCi, type HoldKind, type StopWaiting } from '../../shared/workers/worker-roster';
 import { paneTaskLabel, workerAbout } from '../../shared/panes/terminals';
 import { isRecord } from '../../shared/app/is-record';
 import { isPaneKindOrNull } from '../../shared/panes/pane-kind';
@@ -191,7 +191,9 @@ export function capReached(running: Running, caps: WorkerCaps, projectPath: stri
 // cap, the budget, a restart. `each` is an entry's own reason by id: a card it waits on, its project
 // at its cap, a project closed. An entry in neither starts at the next drain. Kept apart because a
 // queue that printed only its first entry's reason read as the whole queue stuck behind it.
-export type QueueWaits = { all: string | null; each: ReadonlyMap<string, string> };
+// `gate` is which gate `all` came from, absent while it is null: the usage limit answers through the
+// budget's gate (session-requests.ts), told apart by its words (isLimitHold).
+export type QueueWaits = { all: string | null; gate?: Exclude<HoldKind, 'limit'>; each: ReadonlyMap<string, string> };
 
 export const NO_WAITS: QueueWaits = { all: null, each: new Map() };
 
@@ -205,8 +207,10 @@ function waitsOf(read: readonly ReadEntry[], running: Running, caps: WorkerCaps,
     const slot = projectReached(running, caps, entry.projectPath);
     return slot === null ? [] : [[entry.id, `waits for a slot: ${slot}`]];
   }));
-  const all = totalReached(running, caps) ?? (each.size < read.length ? budget() : null);
-  return { all, each };
+  const total = totalReached(running, caps);
+  if (total !== null) return { all: total, gate: 'cap', each };
+  const held = each.size < read.length ? budget() : null;
+  return held === null ? { all: null, each } : { all: held, gate: 'budget', each };
 }
 
 export function queueWaits(

@@ -39,8 +39,12 @@ export function countChips(counts: readonly ColumnCount[]): HTMLElement {
 
 export type Overview = {
   element: HTMLElement;
-  // `worktreePaths` is every worktree under the open projects, recorded or found through git.
-  draw(rows: readonly ManagerRow[], dirtiness: Dirtiness, worktreePaths: readonly string[], budget: BudgetReading | undefined): void;
+  // `worktreePaths` is every worktree under the open projects, recorded or found through git. `holds`
+  // is what is stuck (hold-line.ts), drawn after the week.
+  draw(
+    rows: readonly ManagerRow[], dirtiness: Dirtiness, worktreePaths: readonly string[], budget: BudgetReading | undefined,
+    holds: readonly string[],
+  ): void;
 };
 
 function part(className: string): HTMLSpanElement {
@@ -50,20 +54,22 @@ function part(className: string): HTMLSpanElement {
 }
 
 // One line across the top, led by the week against the budget's cap because that is the figure the
-// fleet is steered by (budget-line.ts decides its bar, mark, colour and words), then the last five
-// hours' tokens over every open project, then the worktrees out and what they hold uncommitted.
+// fleet is steered by (budget-line.ts decides its bar, mark, colour and words), then what holds the
+// fleet while anything does (hold-line.ts), then the last five hours' tokens over every open project,
+// then the worktrees out and what they hold uncommitted.
 export function createOverview(): Overview {
   const element = document.createElement('div');
   element.className = 'manager-overview';
   const bar = part('manager-budget-bar');
   const week = part('manager-budget');
+  const held = part('manager-overview-part attention');
   const fiveHours = part('manager-overview-part');
   const worktrees = part('manager-overview-part');
-  element.append(bar, week, fiveHours, worktrees);
+  element.append(bar, week, held, fiveHours, worktrees);
 
   return {
     element,
-    draw(rows, { checked, dirty, unreadable }, paths, budget) {
+    draw(rows, { checked, dirty, unreadable }, paths, budget, holds) {
       const line = budgetLine(budget, Date.now());
       element.dataset.budget = line.state;
       bar.hidden = line.used === null;
@@ -71,6 +77,8 @@ export function createOverview(): Overview {
       bar.style.setProperty('--cap', `${line.cap ?? 0}%`);
       bar.classList.toggle('capped', line.cap !== null);
       week.textContent = line.text;
+      held.hidden = holds.length === 0;
+      held.textContent = holds.join(' · ');
       fiveHours.textContent = `${formatTokens(rows.reduce((total, row) => total + row.tokens.fiveHours, 0))} tokens in 5h`;
       const summary = dirtySummary(paths, checked, dirty, unreadable);
       worktrees.textContent = `${paths.length} ${paths.length === 1 ? 'worktree' : 'worktrees'} · ${summary.text}`;

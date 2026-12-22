@@ -1,4 +1,4 @@
-import type { WorkerState } from '../app/bridge';
+import type { PaneMark, WorkerState } from '../app/bridge';
 
 // What a bell means. Three questions with three answers, kept here rather than inline in the handler
 // so they can be tested: does this bell mark the pane, does it raise a banner, and which panes on a
@@ -96,9 +96,15 @@ export function mostPressing(panes: readonly { bell: Bell; mark?: WorkerState }[
   return needs.includes('done') ? 'done' : null;
 }
 
+// A pane's mark once main has read its finished worker's report: a done comes off, as the need it was
+// is met; anything else stays, since a worker asking since still asks you.
+export function markAfterReport(mark: WorkerState | undefined): WorkerState | undefined {
+  return mark === 'done' ? undefined : mark;
+}
+
 // What a worker's hooks report, read as a bell. Blocked is a permission prompt, which only you can
 // answer, so it rings; done is for the main session, which hears about it on its own, and a banner per
 // finished worker would bury the ones that are asking.
-export function markRings(state: WorkerState): boolean {
+export function markRings(state: PaneMark): boolean {
   return state === 'blocked';
 }

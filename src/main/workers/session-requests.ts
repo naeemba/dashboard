@@ -52,6 +52,8 @@ export type SessionAnswers = ((request: SessionRequest) => Promise<SessionReply>
   statusOf(id: string): WorkerStatus;
   // Each pane waiting out the usage limit and its state, by id (usage-limit.ts).
   limits(): Record<string, string>;
+  // The account's usage limit while it holds the queue, `usage limit until 4:40pm`, else null.
+  limitHold(): string | null;
   // Every start waiting in the pane pool, in the order they start, each naming the slot of the main
   // that queued it, for the same popup; and its withdrawal by that slot's main, as `pane unqueue`.
   queued(): QueueStanding;
@@ -219,6 +221,7 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
       const held = (row: string) => (card !== undefined && pool.reviewHeld(card.id) ? `${row}\t${REVIEW_HELD}` : row);
       return tellRow(id, (row) => doneReport(name, id, held(row), paused, said, ended), reportsTo.get(id));
     },
+    finished: (id, read) => ports.mark(id, read ? 'reported' : 'done'),
   });
   // A turn ended on an API error, sent `continue` again. Main gets it in its own queue. A main's worker
   // on main's turn gets it through pane.send, with the line asking for its report; any other pane, a
@@ -550,7 +553,9 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
       states.delete(id);
     } else states.set(id, { state, waiting, since: Date.now() });
     if (state === 'done') pool.settle(id, waiting?.background ?? 0);
-    ports.mark(id, state);
+    // Main's worker is marked finished by its notice's verdict (stopNotices' finished), any other
+    // worker on a stop that waits on nothing: a turn ended on a CI wait is not a finish.
+    if (state !== 'done' || (!mainsWorker(id) && !isPaused(waiting))) ports.mark(id, state);
     if (mainsWorker(id)) reportsTo.set(id, mainOf(id));
     if (mainsWorker(id)) notices.state(id, state, waiting);
     if (state === 'done' && !isPaused(waiting)) ports.turnEnded(id);
@@ -687,14 +692,16 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     workers: lines.workers,
     statusOf: lines.statusOf,
     limits: limits.states,
+    limitHold: limits.holding,
     queued() {
-      const { entries, held } = pool.entries();
+      const { entries, held, heldBy } = pool.entries();
       return {
         entries: entries.map(({ entry, waits }, at) => ({
           id: entry.id, dispatcher: ports.slotOf(entry.dispatcherPath), project: baseName(entry.projectPath),
           place: ordinal(at + 1), about: entryAbout(entry), title: entryTitle(entry), waits,
         })),
         held,
+        heldBy,
       };
     },
     unqueue(slot: number, queueId: string) {

@@ -63,13 +63,13 @@ describe('pane.restore', () => {
     const { restore, dispatched, records } = restoring(new Map([
       [1, { session: OURS, directory: API }],
       [2, { session: CARDS, directory: CARD.worktreePath }],
-      [3, { session: MAINS, directory: API, dispatched: true, dispatcher: '/work/desk' }],
+      [3, { session: MAINS, directory: API, dispatched: true, dispatcher: '/work/desk', name: 'fix the timeout' }],
     ]));
     await restore.call({ slot: 2, projectPath: API, firstPane: null });
     expect(dispatched).toMatchObject([
       { id: '2:1', directory: API, resume: OURS, prompt: null, dispatcherPath: null, as: 'terminal', name: null },
       { id: '2:2', directory: CARD.worktreePath, resume: CARDS, dispatcherPath: null, as: 'terminal', name: 'fix' },
-      { id: '2:3', directory: API, resume: MAINS, dispatcherPath: '/work/desk', as: 'terminal', name: null },
+      { id: '2:3', directory: API, resume: MAINS, dispatcherPath: '/work/desk', as: 'terminal', name: 'fix the timeout' },
     ]);
     expect(records).toEqual([{ ...CARD, pane: 2 }]);
   });
@@ -109,6 +109,15 @@ describe('pane.restore', () => {
     const screen = restoring(new Map(), [], [{ index: 2, dispatcherPath: '/work/desk', ...card }]);
     await screen.restore.call({ slot: 2, projectPath: API, firstPane: null });
     expect([...screen.names]).toEqual([['2:2', 'fix']]);
+  });
+
+  it('names a worker screen with no card by the name it started with, and leaves one that had none unnamed', async () => {
+    const { restore, names } = restoring(new Map(), [], [
+      { index: 3, directory: API, session: OURS, dispatcherPath: '/work/desk', taskName: 'fix the ratehawk timeout' },
+      { index: 4, directory: API, session: MAINS, dispatcherPath: null, taskName: null },
+    ]);
+    await restore.call({ slot: 2, projectPath: API, firstPane: null });
+    expect([...names]).toEqual([['2:3', 'fix the ratehawk timeout']]);
   });
 
   it('opens a worker screen\'s pane again when it closed, and gives main its worker back', async () => {

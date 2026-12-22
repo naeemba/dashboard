@@ -9,9 +9,9 @@ describe('a hook from a shell kept through a restart that moved its page', () =>
     const { ports, marked } = project();
     const answer = sessionRequests(ports);
     await answer({ directory: '/work/api', args: ['claim'] });
-    const reply = await answer({ directory: '/work/api', args: ['notify', '3:1', 'done'], paneProject: '/work/api' });
+    const reply = await answer({ directory: '/work/api', args: ['notify', '3:1', 'blocked'], paneProject: '/work/api' });
     expect(reply.ok).toBe(true);
-    expect(marked).toEqual(['2:1 done']);
+    expect(marked).toEqual(['2:1 blocked']);
   });
 });
 
@@ -25,8 +25,8 @@ describe('a hook from a pane of a project nested in another', () => {
     });
     const answer = sessionRequests(ports);
     await answer({ directory: '/work/web/packages/api', args: ['claim'] });
-    const reply = await answer({ directory: '/work/web/packages/api', args: ['notify', '2:1', 'done'], paneProject: '/work/web/packages/api' });
+    const reply = await answer({ directory: '/work/web/packages/api', args: ['notify', '2:1', 'blocked'], paneProject: '/work/web/packages/api' });
     expect(reply.ok).toBe(true);
-    expect(marked).toEqual(['2:1 done']);
+    expect(marked).toEqual(['2:1 blocked']);
   });
 });
