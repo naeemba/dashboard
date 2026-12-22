@@ -85,7 +85,10 @@ describe('startRemoteHost', () => {
     const second = await connectRemote(`127.0.0.1:${port}`, 'good', clientPorts(secondPushed));
     await until(() => wired.joined.length === 2);
     host.broadcast('board:change', ['/code/api'], wired.joined[0]);
-    await until(() => secondPushed.some(([channel]) => channel === 'board:change'));
+    // Frames on one socket arrive in order, so once the first screen has this one, anything it was
+    // wrongly sent is already in firstPushed.
+    host.broadcast('board:change', ['/code/web']);
+    await until(() => firstPushed.some(([, path]) => path === '/code/web') && secondPushed.some(([, path]) => path === '/code/api'));
     second.close();
     expect(firstPushed).not.toContainEqual(['board:change', '/code/api']);
     expect(secondPushed).toContainEqual(['board:change', '/code/api']);
