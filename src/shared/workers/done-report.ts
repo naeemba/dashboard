@@ -147,12 +147,15 @@ export function finishedReport(text: string): { name: string; pane: string; row:
 // pane's link, and why its session ended when doneReport said so. Read here beside the wording, as
 // finishedReport is. Any other notice is null.
 const WORKER_NOTICE = new RegExp(`${NOTICE_START}([\\s\\S]*)$`);
-// The reason may hold a full stop of its own, so it runs to the one before the last message or the end.
-const ENDED_CLAUSE = new RegExp(`${escape(ENDED)}(.*?)\\.(?: ${escape(LAST_SAID)}|$)`);
+// Read only where doneReport writes it, after a stop's or a pause's row and before its last message:
+// a worker's own words or a stalled tool's command may quote the clause, and read anywhere they name a
+// live worker's session ended. The reason may hold a full stop of its own, so it runs to the last one.
+const ENDED_CLAUSE = new RegExp(`^(?:${escape(STOPPED)}|${escape(PAUSED)}) ${escape(ROW)}.*?\\. ${escape(ENDED)}(.*)\\.$`);
+const endedReason = (rest: string) => ENDED_CLAUSE.exec(rest.split(` ${LAST_SAID}`)[0])?.[1];
 
 export function workerNotice(text: string): { name: string; pane: string; rest: string; ended: string | undefined } | null {
   const found = WORKER_NOTICE.exec(text);
   if (found === null) return null;
   const [, name, pane, , rest] = found;
-  return { name, pane, rest, ended: ENDED_CLAUSE.exec(rest)?.[1] };
+  return { name, pane, rest, ended: endedReason(rest) };
 }

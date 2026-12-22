@@ -74,6 +74,14 @@ describe('noticeLine', () => {
       .toBe('w · pane 2:1 — session ended: exit 137. Killed');
   });
 
+  it('reads the clause quoted in a stalled command or a paused worker\'s last message as no ended session', () => {
+    const tool = { name: 'Bash', about: 'grep "Its session ended on its own: " src', minutes: 9 };
+    expect(noticeLine(stallNotice('w', '2:1', 12, row, tool)))
+      .toBe('w · pane 2:1 — has shown no sign of life for 12 minutes: Bash has been running 9 minutes: grep "Its session ended on its own: " src.');
+    const quoted = 'Checked that the notice reads `Its session ended on its own: killed.` as before.';
+    expect(noticeLine(doneReport('w', '2:1', row, true, quoted))).not.toContain('— session ended');
+  });
+
   it("reads the app's held block as its notices", () => {
     expect(noticeLine(heldNoticesText(['review started on #12', 'start queued']))).toBe('review started on #12; start queued');
   });
