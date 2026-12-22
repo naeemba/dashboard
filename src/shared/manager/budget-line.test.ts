@@ -15,39 +15,39 @@ const TUESDAY = new Date(2026, 10, 24, 11, 0).getTime();
 
 describe('budgetLine', () => {
   it('is green only for a fresh reading under the cap, and red at or over it', () => {
-    expect(budgetLine({ reading: reading(41, NOW - 3 * MINUTE), budget: cap(50), limit: null }, NOW))
+    expect(budgetLine({ reading: reading(41, NOW - 3 * MINUTE), budget: cap(50), usageLimit: null }, NOW))
       .toEqual({ used: 41, cap: 50, state: 'under', text: '41% of week · weekly cap 50% · under' });
-    expect(budgetLine({ reading: reading(50, NOW), budget: cap(50), limit: null }, NOW)).toMatchObject({ state: 'over', text: '50% of week · weekly cap 50% · at the cap' });
-    expect(budgetLine({ reading: reading(52.5, NOW), budget: cap(50), limit: null }, NOW).text).toBe('52.5% of week · weekly cap 50% · 2.5 points over the cap');
+    expect(budgetLine({ reading: reading(50, NOW), budget: cap(50), usageLimit: null }, NOW)).toMatchObject({ state: 'over', text: '50% of week · weekly cap 50% · at the cap' });
+    expect(budgetLine({ reading: reading(52.5, NOW), budget: cap(50), usageLimit: null }, NOW).text).toBe('52.5% of week · weekly cap 50% · 2.5 points over the cap');
   });
 
   it('marks the pace as the cap for today', () => {
-    expect(budgetLine({ reading: reading(30, TUESDAY, RESET), budget: { limit: 'pace', weeklyCap: null, dailyShare: null }, limit: null }, TUESDAY))
+    expect(budgetLine({ reading: reading(30, TUESDAY, RESET), budget: { limit: 'pace', weeklyCap: null, dailyShare: null }, usageLimit: null }, TUESDAY))
       .toMatchObject({ cap: 71.4, state: 'under', text: "30% of week · today's cap 71.4% (pace, day 5 of 7 since the reset) · under" });
   });
 
   it('says how old a stale reading is instead of a verdict, over or under', () => {
-    expect(budgetLine({ reading: reading(10, NOW - 40 * MINUTE), budget: cap(50), limit: null }, NOW))
+    expect(budgetLine({ reading: reading(10, NOW - 40 * MINUTE), budget: cap(50), usageLimit: null }, NOW))
       .toMatchObject({ used: 10, state: 'stale', text: '10% of week · weekly cap 50% · reading 40m old' });
-    expect(budgetLine({ reading: reading(90, NOW - 3 * 60 * MINUTE), budget: cap(50), limit: null }, NOW).state).toBe('stale');
-    expect(budgetLine({ reading: reading(10, NOW - 30 * MINUTE), budget: cap(50), limit: null }, NOW).state).toBe('under');
+    expect(budgetLine({ reading: reading(90, NOW - 3 * 60 * MINUTE), budget: cap(50), usageLimit: null }, NOW).state).toBe('stale');
+    expect(budgetLine({ reading: reading(10, NOW - 30 * MINUTE), budget: cap(50), usageLimit: null }, NOW).state).toBe('under');
   });
 
   it('draws the share with no verdict when no cap applies', () => {
-    expect(budgetLine({ reading: reading(41, NOW), budget: { limit: 'none', weeklyCap: null, dailyShare: null }, limit: null }, NOW))
+    expect(budgetLine({ reading: reading(41, NOW), budget: { limit: 'none', weeklyCap: null, dailyShare: null }, usageLimit: null }, NOW))
       .toEqual({ used: 41, cap: null, state: 'unknown', text: '41% of week · no limit set' });
-    expect(budgetLine({ reading: reading(41, NOW), budget: cap(null), limit: null }, NOW).text).toBe('41% of week · no weekly cap set');
-    expect(budgetLine({ reading: reading(41, NOW), budget: { limit: 'pace', weeklyCap: null, dailyShare: null }, limit: null }, NOW).text)
+    expect(budgetLine({ reading: reading(41, NOW), budget: cap(null), usageLimit: null }, NOW).text).toBe('41% of week · no weekly cap set');
+    expect(budgetLine({ reading: reading(41, NOW), budget: { limit: 'pace', weeklyCap: null, dailyShare: null }, usageLimit: null }, NOW).text)
       .toBe('41% of week · a pace, with no reset time');
-    expect(budgetLine({ reading: reading(41, NOW - 40 * MINUTE), budget: cap(null), limit: null }, NOW))
+    expect(budgetLine({ reading: reading(41, NOW - 40 * MINUTE), budget: cap(null), usageLimit: null }, NOW))
       .toEqual({ used: 41, cap: null, state: 'stale', text: '41% of week · no weekly cap set · reading 40m old' });
   });
 
   it('has no bar before the first read, with no file, a broken one or one dated ahead', () => {
     expect(budgetLine(undefined, NOW)).toEqual({ used: null, cap: null, state: 'unknown', text: 'week …' });
     for (const text of [null, '{', '{"usedPercentage":64}', reading(10, NOW + 10 * MINUTE)]) {
-      expect(budgetLine({ reading: text, budget: cap(50), limit: null }, NOW)).toEqual({ used: null, cap: null, state: 'unknown', text: 'week: no reading' });
+      expect(budgetLine({ reading: text, budget: cap(50), usageLimit: null }, NOW)).toEqual({ used: null, cap: null, state: 'unknown', text: 'week: no reading' });
     }
-    expect(budgetLine({ reading: reading(10, NOW + 4 * MINUTE), budget: cap(50), limit: null }, NOW).state).toBe('under');
+    expect(budgetLine({ reading: reading(10, NOW + 4 * MINUTE), budget: cap(50), usageLimit: null }, NOW).state).toBe('under');
   });
 });

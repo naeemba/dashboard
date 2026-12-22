@@ -9,7 +9,7 @@ import { capGap, weeklyVerdict } from '../usage/weekly-reading';
 
 // What main answers for the line: the reading file's text, null with no file, the limit in force, and
 // Claude's usage limit while it holds the queue (`usage limit until 4:40pm`), else null.
-export type BudgetReading = { reading: string | null; budget: Settings['budget']; limit: string | null };
+export type BudgetReading = { reading: string | null; budget: Settings['budget']; usageLimit: string | null };
 
 export type BudgetState = 'under' | 'over' | 'stale' | 'unknown';
 

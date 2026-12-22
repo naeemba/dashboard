@@ -245,7 +245,7 @@ describe('createManagerReads', () => {
 
   it('reads the budget once, keeps it through a failed read, and reads again once it is old', async () => {
     const { reads, budgetReads, onRead, advance } = harness();
-    const answer: BudgetReading = { reading: '{}', budget: { limit: 'none', weeklyCap: null, dailyShare: null }, limit: null };
+    const answer: BudgetReading = { reading: '{}', budget: { limit: 'none', weeklyCap: null, dailyShare: null }, usageLimit: null };
     reads.refresh([], []);
     reads.refresh([], []);
     expect(budgetReads).toHaveLength(1);
@@ -268,7 +268,7 @@ describe('createManagerReads', () => {
   // Otherwise every read rebuilds the whole list under you to show the same line.
   it('draws again only when the budget answers differently from the last one', async () => {
     const { reads, budgetReads, onRead, advance } = harness();
-    const answer = (reading: string): BudgetReading => ({ reading, budget: { limit: 'none', weeklyCap: null, dailyShare: null }, limit: null });
+    const answer = (reading: string): BudgetReading => ({ reading, budget: { limit: 'none', weeklyCap: null, dailyShare: null }, usageLimit: null });
     reads.refresh([], []);
     budgetReads[0].resolve(answer('{}'));
     await settle();
