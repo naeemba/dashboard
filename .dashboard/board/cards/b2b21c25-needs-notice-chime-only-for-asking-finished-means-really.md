@@ -10,7 +10,7 @@ pullRequest: 699
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-22T10:25:44.114Z
-updatedAt: 2026-12-22T10:35:43.050Z
+updatedAt: 2026-12-22T10:47:30.834Z
 ---
 
 The top-right needs notice (PR #697) is right for asking panes but wrong in timing and naming for finished workers (user, 2026-12-22). Today a worker's Stop hook marks the pane 'done' at once (page.ts markersById), so the notice says "has finished" and chimes; it stays until you visit the pane or the worker runs again.
@@ -28,3 +28,7 @@ Decisions in modules with tests (needs-notice.ts, waiting.ts); the view checked 
 <!-- comment 2026-12-22T10:35:42.925Z -->
 
 Pull request #699 opened: Needs notice: chime only for asking, finished on main's stop verdict https://github.com/naeemba/dashboard/pull/699
+
+<!-- comment 2026-12-22T10:47:30.834Z -->
+
+Review loop converged in 2 rounds, ready to merge. Round 1 fixed a held stop being marked finished twice when the notice went to no main (6e199e43f) and added a test for the gate on a worker not dispatched by main (3fca52f0a). The re-review left nothing open. CI is green on the head commit. The view still needs its hand check in the app.
