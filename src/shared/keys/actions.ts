@@ -655,7 +655,7 @@ export const ACTIONS: readonly ActionEntry[] = [
   // Alt+Shift+O, not Alt+O: main and every worker are Claude screens, so sharing the file letters' key
   // would leave no key that puts them up over one.
   {
-    name: 'claude-unfold', description: 'Unfold the selected tool call or message, or fold it again',
+    name: 'claude-unfold', description: 'Unfold the selected tool call or message, or fold it again; open what the live line names',
     group: 'claude', scope: 'claude', action: { kind: 'chat', command: 'unfold' }, mac: 'Alt+Shift+O', other: 'Alt+Shift+O',
   },
   // Alt+V, for view: the summary view folds each turn's work into one row (chat-decision-23).

@@ -55,11 +55,13 @@ export function summaryRows(
 
 const counted = (count: number, noun: string): string => `${count} ${count === 1 ? noun : `${noun}s`}`;
 
-// The worked row's words: how long the turn took, then what its work ran.
-export function workedLine(turn: Turn): string {
+// The worked row's words: how long the turn took, then what its work ran. `running` is how long a turn
+// still under way has run, null for one that ended.
+export function workedLine(turn: Turn, running: number | null = null): string {
   const { calls, agents, failed } = turn.counts;
+  const took = running === null ? turn.milliseconds : running;
   return [
-    turn.milliseconds === null ? 'worked' : `worked ${duration(turn.milliseconds)}`,
+    `${running === null ? 'worked' : 'working'}${took === null ? '' : ` ${duration(took)}`}`,
     calls > 0 ? counted(calls, 'tool') : counted(turn.work.length, 'step'),
     agents > 0 ? counted(agents, 'agent') : '',
     failed > 0 ? `${failed} failed` : '',

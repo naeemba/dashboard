@@ -27,12 +27,17 @@ export type SummaryView = {
   toggle(anchor: HTMLElement | null, keepPlace: boolean): HTMLElement | null;
   // What stands for `row` among the rows on screen: itself, its stand-in, or null.
   standIn(row: HTMLElement | null): HTMLElement | null;
+  // The turn under way since `started`, or none with null: its worked row says working and how long.
+  working(started: number | null): void;
+  // Unfolds the work of the turn under way, when it has done any.
+  openWorking(): void;
   clear(): void;
 };
 
 // Remembered per screen, by its project and its place there; only the full view is written, so a
-// screen never switched is in the summary view.
-export function createSummaryView(log: HTMLElement, storageKey: string): SummaryView {
+// screen never switched is in the summary view. `liveLine` is the last row while it shows
+// (chat-live-line-view.ts).
+export function createSummaryView(log: HTMLElement, storageKey: string, liveLine: HTMLElement): SummaryView {
   const worked: Folds = { rows: new Map(), unfolded: new WeakSet(), className: WORKED };
   const gathered: Folds = { rows: new Map(), unfolded: new WeakSet(), className: `${WORKED} ${NOTICES}` };
   // Each folded entry's row, and each row's first drawn entry: what a selection moves to when its row
@@ -40,6 +45,9 @@ export function createSummaryView(log: HTMLElement, storageKey: string): Summary
   let standIns = new Map<HTMLElement, HTMLElement>();
   let rows: HTMLElement[] = [];
   let last: { entries: readonly ChatEntry[]; drawn: readonly DrawnEntry[] } = { entries: [], drawn: [] };
+  // The conversation's last turn, and when it started while it is still under way.
+  let latest: Turn | null = null;
+  let workingSince: number | null = null;
   log.classList.toggle(SUMMARY, localStorage.getItem(storageKey) !== 'full');
 
   const open = (turn: Turn): boolean => worked.unfolded.has(turnKey(turn));
@@ -64,7 +72,7 @@ export function createSummaryView(log: HTMLElement, storageKey: string): Summary
   function folded(row: Exclude<SummaryRow, { kind: 'entry' }>): { element: HTMLDetailsElement; entries: ChatEntry[] } {
     if (row.kind === 'worked') {
       const element = foldRow(worked, turnKey(row.turn));
-      element.querySelector('summary')?.replaceChildren(workedLine(row.turn));
+      element.querySelector('summary')?.replaceChildren(rowWords(row.turn));
       return { element, entries: row.turn.work };
     }
     const element = foldRow(gathered, row.notices[0]);
@@ -79,10 +87,13 @@ export function createSummaryView(log: HTMLElement, storageKey: string): Summary
     return { element, entries: row.notices };
   }
 
+  const rowWords = (turn: Turn): string => workedLine(turn, turn === latest && workingSince !== null ? Date.now() - workingSince : null);
+
   function arrange(entries: readonly ChatEntry[], drawn: readonly DrawnEntry[]): void {
     last = { entries, drawn };
     const elements = new Map(drawn.map(({ entry, element }) => [entry, element]));
     const turns = turnsOf(entries, []).filter((item): item is Turn => item.kind === 'turn');
+    latest = turns.at(-1) ?? null;
     const summary = summaryRows(drawn.map(({ entry }) => entry), turns, open, (first) => gathered.unfolded.has(first));
     const kept = new Set<HTMLElement>();
     standIns = new Map();
@@ -116,7 +127,7 @@ export function createSummaryView(log: HTMLElement, storageKey: string): Summary
   }
 
   function current(): HTMLElement[] {
-    return inSummary() ? rows : last.drawn.map(({ element }) => element);
+    return inSummary() ? [...rows, ...(liveLine.hidden ? [] : [liveLine])] : last.drawn.map(({ element }) => element);
   }
 
   const standIn = (row: HTMLElement | null): HTMLElement | null => standingFor(row, current(), standIns);
@@ -125,6 +136,17 @@ export function createSummaryView(log: HTMLElement, storageKey: string): Summary
     arrange,
     rows: current,
     standIn,
+    openWorking() {
+      const row = latest && workingSince !== null ? worked.rows.get(turnKey(latest)) : undefined;
+      if (row) row.open = true;
+    },
+    // Every paint asks; the row's words are written only when they changed.
+    working(started) {
+      workingSince = started;
+      const words = latest && rowWords(latest);
+      const heading = latest && worked.rows.get(turnKey(latest))?.querySelector('summary');
+      if (words && heading && heading.textContent !== words) heading.textContent = words;
+    },
     toggle(anchor, keepPlace) {
       const kept = anchor ?? topRow();
       const before = kept?.getBoundingClientRect().top ?? 0;
@@ -145,6 +167,7 @@ export function createSummaryView(log: HTMLElement, storageKey: string): Summary
       rows = [];
       standIns = new Map();
       last = { entries: [], drawn: [] };
+      latest = null;
     },
   };
 }

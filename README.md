@@ -17,6 +17,9 @@ right](docs/screenshots/terminals.png)
   tools", a click or Alt+O unfolds it), and main's last answer in full; Alt+V switches to the full
   transcript and back, remembered per screen, with the same message kept in view.
   Worker reports that arrive together share one row, a line for each, unfolding to the reports.
+  While a job, background task or turn is still going, a live line ends the summary with a turning
+  mark, what it is and how long it has run ("job j3379: pnpm check · running 2m14s"); a click opens
+  its log or task.
   A file path in a message is a link: a click, or Alt+O's letters, opens it in a tab of the
   project's Files view, on the line it names (`main.ts:42`). Alt+Up and Alt+Down walk the
   conversation; Alt+H/J/K/L still move between panes from it, Alt+F still zooms its pane and

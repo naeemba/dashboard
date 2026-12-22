@@ -132,3 +132,5 @@ One line per merged change: date and why.
   it copied as one, and weighed as one turn
 - 2026-12-23 — A screen under a hidden page or view draws a streamed reply once it is back, not
   every frame: a worker answering in another project made typing in this one lag
+- 2026-12-23 — The summary view ends on a live line while a job, task or turn of the agent's is
+  still going, and a turn under way reads working: a worker waiting on its job read as idle
