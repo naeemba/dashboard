@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { projectWebAddress, projectWebAddresses, pullRequestAddress, type ProjectWebAddress } from './project-web-address';
+import { describe, expect, it, vi } from 'vitest';
+import { RETRY_MS, projectWebAddress, projectWebAddresses, pullRequestAddress, type ProjectWebAddress } from './project-web-address';
 
 const github: ProjectWebAddress = { forge: 'github', url: 'https://github.com/o/r' };
 
@@ -42,13 +42,17 @@ describe('projectWebAddresses', () => {
     expect(asked).toBe(1);
   });
 
-  it('asks again on the next read after a failed ask', async () => {
+  it('asks again a minute after a failed ask, not on the next read', async () => {
+    vi.useFakeTimers();
     let asked = 0;
     const addressOf = projectWebAddresses(async () => { asked++; throw new Error('offline'); }, () => undefined);
     addressOf('/p', 1);
-    await Promise.resolve();
-    await Promise.resolve();
+    await vi.advanceTimersByTimeAsync(RETRY_MS - 1);
+    addressOf('/p', 1);
+    expect(asked).toBe(1);
+    await vi.advanceTimersByTimeAsync(1);
     addressOf('/p', 1);
     expect(asked).toBe(2);
+    vi.useRealTimers();
   });
 });
