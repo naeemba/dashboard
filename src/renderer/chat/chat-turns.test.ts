@@ -11,8 +11,9 @@ const said = (text: string, at?: number): ChatEntry => ({ kind: 'text', text, at
 const call = (name: string, extra: Partial<Extract<ChatEntry, { kind: 'tool' }>> = {}): ChatEntry =>
   ({ kind: 'tool', id: name, name, input: {}, result: { text: '', images: [], isError: false }, ...extra });
 const job = (ended: string): JobResult => ({ id: '1', command: 'pnpm check', folder: '/p', ended, lines: null, log: null });
-const notice = (text: string): ChatEntry => ({ kind: 'notice', text });
-const report = notice(doneReport('api-terminal-2', '2:1', 'idle\tcard\tbranch\t/p', false, 'Opened #12.'));
+const notice = (text: string, at?: number): ChatEntry => ({ kind: 'notice', text, at });
+const reported = doneReport('api-terminal-2', '2:1', 'idle\tcard\tbranch\t/p', false, 'Opened #12.');
+const report = notice(reported);
 const ask: PermissionAsk = { id: 'a', toolName: 'AskUserQuestion', input: {}, defaultToNo: false, suppressAlwaysAllowRule: false };
 
 const turns = (entries: ChatEntry[]): Turn[] => turnsOf(entries, []) as Turn[];
@@ -71,6 +72,10 @@ describe('turnsOf', () => {
     const errored = call('Bash', { result: { text: 'no', images: [], isError: true } });
     const entries = [asked('go'), errored, call('Bash', { job: job('exit 2') }), call('Bash', { job: job('exit 0') }), call('Bash', { job: job('cancelled by you on the manager') })];
     expect(turns(entries)[0].counts).toEqual({ calls: 4, commands: 4, agents: 0, failed: 2 });
+  });
+
+  it('times a turn a worker\'s notice opened from when the notice came', () => {
+    expect(turns([notice(reported, 1000), call('Bash'), said('Ok.', 5000)])[0].milliseconds).toBe(4000);
   });
 
   it('has no duration with fewer than two stamped entries', () => {

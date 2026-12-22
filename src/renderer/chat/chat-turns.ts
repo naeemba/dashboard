@@ -25,8 +25,8 @@ export type Turn = {
   // Null when main wrote nothing yet, or was stopped before it did.
   last: TextEntry | null;
   counts: TurnCounts;
-  // From the turn's first stamped entry to its last; null with fewer than two, since only a prompt and
-  // main's messages carry a time.
+  // From the turn's first stamped entry to its last; null with fewer than two, since only a prompt, a
+  // notice that woke main and main's messages carry a time.
   milliseconds: number | null;
 };
 
@@ -57,8 +57,8 @@ function counted(work: readonly ChatEntry[]): TurnCounts {
   return counts;
 }
 
-const stamped = (entry: ChatEntry): entry is Extract<ChatEntry, { kind: 'user' | 'text' }> =>
-  (entry.kind === 'user' || entry.kind === 'text') && entry.at !== undefined;
+const stamped = (entry: ChatEntry): entry is Extract<ChatEntry, { kind: 'user' | 'text' | 'notice' }> =>
+  (entry.kind === 'user' || entry.kind === 'text' || entry.kind === 'notice') && entry.at !== undefined;
 
 function turn(opening: ChatEntry[], rest: ChatEntry[]): Turn {
   const last = rest.findLast((entry): entry is TextEntry => entry.kind === 'text') ?? null;

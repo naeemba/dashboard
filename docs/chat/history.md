@@ -119,4 +119,5 @@ One line per merged change: date and why.
   agent or a workflow asks first: a background server ran with no way to stop it in sight
   (chat-decision-22)
 - 2026-12-22 — The conversation splits into turns in a tested module, the first step of a summary
-  view that is to be the screen's default: the transcript is mostly read for its outcomes
+  view that is to be the screen's default: the transcript is mostly read for its outcomes. A
+  worker's notice keeps the time it came, so a turn it opened has a duration

@@ -80,7 +80,9 @@ export type ChatEntry =
   // way, and `usage` its count so far, kept once it finishes (chat-agents.ts). `job` is the result of the
   // job the call registered, once it is typed in (chat-job-results.ts).
   | { kind: 'tool'; id: string; name: string; input: Record<string, unknown>; result: ToolResult | null; steps?: ChatEntry[]; usage?: AgentUsage; job?: JobResult }
-  | { kind: 'notice'; text: string }
+  // `at` on a notice the session got as a message of its own, a worker's report among them, which
+  // opens a turn as a prompt does and so needs its start.
+  | { kind: 'notice'; text: string } & Stamp
   // What a command run with `!` printed. The command itself is a user entry, `! git push`.
   | { kind: 'shell'; text: string }
   // A message Claude Code put in the conversation rather than a person (chat-events.ts), or Claude's
@@ -266,7 +268,7 @@ function user(transcript: Transcript, content: unknown, stamp: Stamp): Transcrip
       const body = text(block.text);
       const printed = localCommandOutput(body) ?? (isDoneReport(body) || isHeldNotices(body) ? body : null);
       if (printed !== null) {
-        if (printed) entries = [...entries, { kind: 'notice', text: printed }];
+        if (printed) entries = [...entries, { kind: 'notice', text: printed, ...stamp }];
         continue;
       }
       // A job's result opens a turn as a prompt does, though nobody typed it. The call that registered
