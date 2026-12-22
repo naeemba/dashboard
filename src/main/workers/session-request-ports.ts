@@ -52,7 +52,7 @@ export type SessionRequestMain = {
   interrupt: SessionPorts['interrupt'];
   // The job queue's jobs a pane's agent waits on (job-queue.ts's waitingFor).
   jobsWaiting(pane: string): string[];
-  // The session index's reported (session-index-store.ts).
+  // session.report's door: a Stop hook's last message, kept on its row for Memory.
   reported: SessionPorts['reported'];
 };
 

@@ -9,7 +9,7 @@ import { stillRunning } from '../../workers/session-index';
 type SessionRemovePorts = {
   // The row's label, or undefined for a conversation the drawer has no row for.
   labelOf(sessionId: string): string | undefined;
-  // Where the conversation runs now, as a person names it, or null (session-index-store.ts).
+  // Where the conversation runs now, as a person names it, or null.
   runningIn(sessionId: string): string | null;
   // The row taken into Memory, or why not.
   remove(sessionId: string): string | null;

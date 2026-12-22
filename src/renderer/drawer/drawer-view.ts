@@ -23,12 +23,14 @@ import {
 } from './drawer-rows';
 
 // The drawer on the left of a page, a side bar of tools: a strip with one button per tool in
-// DRAWER_TOOLS, and beside it the panel of the one chosen. Sessions lists the Claude conversations the
-// app started for the page, Memory the gone ones taken off that list, with what each reported; Explorer the project's files and folders as a tree, read a folder at a
-// time, or on the manager's page the files under its roots (drawer-ipc.ts). Open, it pushes the page to its right and the panes are measured
-// again; closed it takes no room. It is opened and closed by its button in the title row, beside the
-// tabs, by its key, or by a tool's key. A project's file opens in its Files view (files-view.ts), the
-// manager's in the full-screen viewer over the drawer, which is still there after. Every rule with a branch is drawer-rows.ts's; this is the DOM.
+// DRAWER_TOOLS, and beside it the panel of the one chosen. Sessions lists the Claude conversations
+// the app started for the page, Memory the gone ones taken off that list, with what each reported;
+// Explorer the project's files and folders as a tree, read a folder at a time, or on the manager's
+// page the files under its roots (drawer-ipc.ts). Open, it pushes the page to its right and the
+// panes are measured again; closed it takes no room. It is opened and closed by its button in the
+// title row, beside the tabs, by its key, or by a tool's key. A project's file opens in its Files
+// view (files-view.ts), the manager's in the full-screen viewer over the drawer, which is still
+// there after. Every rule with a branch is drawer-rows.ts's; this is the DOM.
 
 type DrawerPorts = {
   // The whole bridge, as the roster store follows it (chat-workers-view.ts) for the sessions' dots.
