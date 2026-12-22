@@ -10,7 +10,7 @@ pullRequest: 703
 assignee: Naeem Baghi
 agent: terminal 5
 createdAt: 2026-12-21T15:27:13.411Z
-updatedAt: 2026-12-22T11:40:44.660Z
+updatedAt: 2026-12-22T11:41:24.672Z
 finishedAt: 2026-12-22T11:40:44.660Z
 ---
 
@@ -33,5 +33,9 @@ Review loop: 1 round, converged, ready to merge. Fixed 5 (preview focus drops wh
 Screenshot retaken with scripts/performance/screenshot.mjs on the merged build (48fd373ee): Needs you card selected, preview column on the right. Main moved twice more; merged both times: the away line sits under the projects in the left column, the preview handles away rows and failed-job needs (by log path; the page has no log read, so no log tail yet), manager blurb kept at 60 words. pnpm check and CI green on the head. Ready to merge.
 
 <!-- comment 2026-12-22T11:40:44.483Z -->
+
+Pull request #703 merged: Show the selected manager line's detail in a preview column https://github.com/naeemba/dashboard/pull/703
+
+<!-- comment 2026-12-22T11:41:24.573Z -->
 
 Pull request #703 merged: Show the selected manager line's detail in a preview column https://github.com/naeemba/dashboard/pull/703
