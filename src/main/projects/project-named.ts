@@ -46,19 +46,21 @@ export function exactProject(projects: readonly Project[], word: string): Projec
 
 // The open or recent folder the word names exactly, in any case, under init's name for it or by its
 // path; undefined for none, or when the app has never run, so the missing file's refusal, naming init,
-// is said. A folder name two folders share is refused: init's name for the first is that name, so
-// either could be meant (projects-decision-4).
+// is said. A word that is one folder's init name and another's own folder name could be either, and
+// is refused (projects-decision-4).
 function knownProjectNamed(folders: KnownFolders, word: string, home: string): ProjectNamed | undefined {
   if (folders === null) return undefined;
-  const paths = initialPaths(folders);
-  const wanted = word.trim().toLowerCase();
-  const sharing = [...new Set(paths)].filter((path) => basename(path).toLowerCase() === wanted);
-  if (sharing.length > 1) {
-    return { ok: false, message: `${word.trim()} is the folder name of more than one open or recent project: ${sharing.join(', ')}; name one by its path, or run "dashboard project init" and name it there` };
+  const said = word.trim();
+  const wanted = said.toLowerCase();
+  const whole = wholePath(said, home);
+  const named = namedFolders(initialPaths(folders));
+  const byPath = named.find(({ path }) => path === whole);
+  if (byPath) return { ok: true, ...byPath };
+  const candidates = named.filter(({ name, path }) => name.toLowerCase() === wanted || (basename(path) || path).toLowerCase() === wanted);
+  if (candidates.length > 1) {
+    return { ok: false, message: `${said} could be more than one open or recent project: ${candidates.map(({ path }) => path).join(', ')}; name one by its path, or run "dashboard project init" and name it there` };
   }
-  const whole = wholePath(word.trim(), home);
-  const found = namedFolders(paths).find(({ name, path }) => name.toLowerCase() === wanted || path === whole);
-  return found && { ok: true, ...found };
+  return candidates[0] && { ok: true, ...candidates[0] };
 }
 
 // projectNamed against the file on disk, this user's home folder and the folders the app knows: what

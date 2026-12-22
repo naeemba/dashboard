@@ -53,7 +53,9 @@ With `~/a/dashboard` and `~/b/dashboard` both open or recent and no file, `proje
 opened `~/a/dashboard`, the one `init` would call `dashboard`, without saying another was there
 (2026-12-22, left open by the review of the projects-decision-2 change). Such a name is now refused
 with every path that has it: the asker may well have meant the second, and a guess opens the wrong
-checkout. `dashboard-2` still names the second, as projects-decision-2 promises. To name the first,
+checkout. `dashboard-2` still names the second, as projects-decision-2 promises, unless a third
+folder is itself called `dashboard-2`: any word that is one folder's name and another's folder name
+is refused the same way. To name the first,
 the word may be the folder's path (absolute or from `~`), found only among the open and recent
 folders; with a file there is no ambiguity to settle, since readProjects refuses two projects
 sharing a name or aka, so the file's lookup stays names and akas only. (2026-12-22)
