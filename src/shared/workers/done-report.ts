@@ -96,7 +96,7 @@ const NOTICE_START = `^(\\S+) in pane (${PANE_ID_SOURCE}) \\(${PANE_ADDRESS.sour
 // The last wording is the one main was sent at every turn end before the grace period, and the
 // `pane list` tail the one every notice ended with before it carried the worker's row, both still in
 // the conversations saved then.
-const DONE_REPORT = new RegExp(`${NOTICE_START}`
+const DONE_REPORT = new RegExp(NOTICE_START
   + `(?:${escape(STOPPED)}|${escape(PAUSED)}|has shown no sign of life for \\d+ minutes: (?:${escape(STALLED)}|`
   + `\\S+ has been running \\d+ minutes(?:: .*)?\\. ${escape(TOOL_STALLED)})|`
   + `was closed by the app, [^,]+\\. ${escape(IF_REPORTED)}|`
@@ -133,7 +133,7 @@ export function isDoneReport(text: string): boolean {
 // status` row, the folder that row names (its fourth field, status-lines.ts paneRow) and its report.
 // Read back here beside the wording, so the screen's fold of it
 // (report-line.ts) cannot drift from what is sent. Any other notice is null.
-const FINISHED_NOTICE = new RegExp(`${NOTICE_START}`
+const FINISHED_NOTICE = new RegExp(NOTICE_START
   + `${escape(FINISHED)} ${escape(ROW)}(.*)\\. ${escape(REPORT)}[^\\n]*\\n\\n([\\s\\S]*)$`);
 
 export function finishedReport(text: string): { name: string; pane: string; row: string; folder: string; report: string } | null {
