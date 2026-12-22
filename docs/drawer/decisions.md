@@ -375,3 +375,36 @@ are.
 
 On the manager's page `~/.claude` is one of the two roots, the page's whole
 point rather than a hidden folder, so it stays; the dot folders inside it go.
+
+## drawer-decision-12: The width is dragged or stepped, held to the page, and kept
+
+Benyamin, 2026-12-22: the drawer opened at one width, 380 pixels or 45% of the
+page, and could not be made wider for long paths or narrower for a small window.
+**Its right edge drags it**, as a pane's edge drags the pane, and **Alt+= and
+Alt+-, the keys that grow and shrink a pane, step it 40 pixels** while the drawer
+has the keyboard: the window's lookup does not hear those keys then (the drawer
+is in `OVERLAY_SELECTOR` while it has focus), so the two never meet. They are
+the drawer's own scope, `drawer`, matched by the drawer on either tool, heard
+beside Explorer's for the settings screen's clash warning.
+
+It is **never under 240 pixels nor over half the page**, the start width's old
+45% cap raised to that half with it. The CSS holds the share
+as well (`min(<width>px, 50%)`), so a window made narrower after leaves the page
+its half with nothing listening for it. A key steps from the width drawn, not
+the one kept, or a width kept on a wider window leaves the narrower key doing
+nothing for its first presses.
+
+**One width for the app**, as open or closed is (drawer-decision-4), kept in the
+window's `localStorage`: a choice about this screen nothing in main reads, as
+the manager's snoozes are (manager-decision-4). It is saved when a drag is let
+go and at each key, never at each move.
+
+**The panes are measured at each new width**, as at opening and closing
+(drawer-decision-2), and as a window resize measures them: a drag refits them
+at most once a frame, so a shell is told its size while it is drawn there. The drag is
+the pane edges' own (`pointer-drag.ts`), so Escape while holding puts the width
+back, ahead of every screen.
+
+Watch for: the edge lies inside the drawer's box, over the panel's last five
+pixels, because past it the browser's web page is a native view that would take
+the pointer.
