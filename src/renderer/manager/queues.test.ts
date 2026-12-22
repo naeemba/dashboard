@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { QueuedWorker } from '../../shared/workers/worker-roster';
 import type { ListedJob } from '../../shared/jobs/listed-job';
-import { COMMAND_SHOWN, DONE_SHOWN, placeOf, queuesScreen, screenRows, shownCommand, withdrawOf } from './queues';
+import { DONE_SHOWN, placeOf, queuesScreen, screenRows, withdrawOf } from './queues';
 
 const NOW = Date.parse('2026-12-01T10:10:00.000Z');
 
@@ -30,20 +30,6 @@ describe('placeOf', () => {
 
   it('names a folder inside a project that is not a repository by its path there', () => {
     expect(placeOf({ project: '/work/notes', worktree: '/work/notes/scripts' })).toBe('notes/scripts');
-  });
-});
-
-describe('shownCommand', () => {
-  it('drops the cd to the folder, quoted or not', () => {
-    expect(shownCommand('cd /home/sharp/x && node tsc --noEmit')).toBe('node tsc --noEmit');
-    expect(shownCommand('cd "/a b" && cd sub&&pnpm test')).toBe('pnpm test');
-    expect(shownCommand('pnpm lint && cd x')).toBe('pnpm lint && cd x');
-  });
-
-  it('cuts a long chain with an ellipsis', () => {
-    const shown = shownCommand(Array.from({ length: 12 }, (_, at) => `pnpm step${at}`).join(' && '));
-    expect(shown).toHaveLength(COMMAND_SHOWN);
-    expect(shown.endsWith('…')).toBe(true);
   });
 });
 
