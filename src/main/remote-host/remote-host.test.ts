@@ -6,6 +6,7 @@ import { channels } from '../app/channels';
 import { connectRemote, type RemoteClient } from './remote-client';
 import { startRemoteHost, type HostPorts, type RemoteHost } from './remote-host';
 import { encodeFrame } from './remote-protocol';
+import { until } from '../../shared/testing/until';
 
 let host: RemoteHost | undefined;
 let client: RemoteClient | undefined;
@@ -33,22 +34,21 @@ function reachable(address: string, port: number): Promise<boolean> {
   });
 }
 
-const settle = (ms = 100) => new Promise((resolve) => setTimeout(resolve, ms));
-
 function hosted() {
   const table = channels();
   table.handle('board:read', (screen, projectPath: string) => `${screen.split('@')[0]} read ${projectPath}`);
   const joined: string[] = [];
   const left: string[] = [];
   const held: string[] = [];
+  let listening = false;
   const ports: HostPorts = {
     table, token: () => 'good', version: '1',
     onJoin: (screen, send) => { joined.push(screen); send('projects:change', [{ projects: [] }]); },
     onLeave: (screen) => left.push(screen),
-    log: () => undefined,
+    log: ({ message }) => { if (message.startsWith('Listening on')) listening = true; },
     hold: (message) => held.push(message),
   };
-  return { ports, joined, left, held };
+  return { ports, joined, left, held, listening: () => listening };
 }
 
 const clientPorts = (pushed: unknown[][] = []) => ({
@@ -63,14 +63,14 @@ describe('startRemoteHost', () => {
     host = startRemoteHost(port, '127.0.0.1', wired.ports);
     const pushed: unknown[][] = [];
     client = await connectRemote(`127.0.0.1:${port}`, 'good', clientPorts(pushed));
-    await settle();
+    await until(() => pushed.length > 0);
     expect(wired.joined).toHaveLength(1);
     expect(pushed).toEqual([['projects:change', { projects: [] }]]);
     await expect(client.invoke('board:read', ['/code/api'])).resolves.toBe('screen-1 read /code/api');
     await expect(client.invoke('settings:write', [{}])).rejects.toThrow('Not served to a remote screen: settings:write');
     client.close();
     client = undefined;
-    await settle();
+    await until(() => wired.left.length > 0);
     expect(wired.left).toEqual(wired.joined);
   });
 
@@ -83,9 +83,9 @@ describe('startRemoteHost', () => {
     const secondPushed: unknown[][] = [];
     client = await connectRemote(`127.0.0.1:${port}`, 'good', clientPorts(firstPushed));
     const second = await connectRemote(`127.0.0.1:${port}`, 'good', clientPorts(secondPushed));
-    await settle();
+    await until(() => wired.joined.length === 2);
     host.broadcast('board:change', ['/code/api'], wired.joined[0]);
-    await settle();
+    await until(() => secondPushed.some(([channel]) => channel === 'board:change'));
     second.close();
     expect(firstPushed).not.toContainEqual(['board:change', '/code/api']);
     expect(secondPushed).toContainEqual(['board:change', '/code/api']);
@@ -99,7 +99,7 @@ describe('startRemoteHost', () => {
     const asleep = new WebSocket(`ws://127.0.0.1:${port}`, { autoPong: false });
     await new Promise((resolve) => asleep.on('open', resolve));
     asleep.send(encodeFrame({ id: 1, channel: 'host:join', args: ['good', '1'] }));
-    await settle(300);
+    await until(() => wired.left.length > 0);
     expect(wired.joined).toHaveLength(1);
     expect(wired.left).toEqual(wired.joined);
   });
@@ -108,10 +108,10 @@ describe('startRemoteHost', () => {
     const port = await freePort();
     const first = hosted();
     host = startRemoteHost(port, '127.0.0.1', first.ports);
-    await settle();
+    await until(first.listening);
     const second = hosted();
     const clash = startRemoteHost(port, '127.0.0.1', second.ports);
-    await settle();
+    await until(() => second.held.length > 0);
     clash.close();
     expect(second.held).toEqual([expect.stringContaining(`Not listening on 127.0.0.1:${port}`)]);
   });
@@ -119,13 +119,15 @@ describe('startRemoteHost', () => {
   // A machine on the network cannot connect to the default bind; host.bind 0.0.0.0 lets it.
   it.skipIf(networkAddress === undefined)('listens only on the interface host.bind names', async () => {
     const port = await freePort();
-    host = startRemoteHost(port, '127.0.0.1', hosted().ports);
-    await settle();
+    const local = hosted();
+    host = startRemoteHost(port, '127.0.0.1', local.ports);
+    await until(local.listening);
     await expect(reachable(networkAddress as string, port)).resolves.toBe(false);
     host.close();
     const open = await freePort();
-    host = startRemoteHost(open, '0.0.0.0', hosted().ports);
-    await settle();
+    const everywhere = hosted();
+    host = startRemoteHost(open, '0.0.0.0', everywhere.ports);
+    await until(everywhere.listening);
     await expect(reachable(networkAddress as string, open)).resolves.toBe(true);
   });
 });

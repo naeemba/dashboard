@@ -10,6 +10,7 @@ import { screenHostServer, type StartSession } from './screen-host-server';
 import { screenHostSocket, type FromScreenHost, type ToScreenHost } from './screen-host-protocol';
 import { temporaryFolder } from '../testing/temporary-folder';
 import { screenHostSuite } from '../testing/windows-skips';
+import { nextTurn, until } from '../../shared/testing/until';
 
 const KEY = 'ccaaf965-c864-48db-8044-30bf27d93087';
 const signal = new AbortController().signal;
@@ -31,7 +32,6 @@ function fakeSdk() {
   return { sessions, start };
 }
 
-const settle = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 30));
 const hook = (options: Options, event: string, input: object) => options.hooks?.[event as 'Stop']?.[0].hooks[0](input as HookInput, undefined, { signal });
 
 const accepted: net.Socket[] = [];
@@ -39,6 +39,13 @@ let listener: net.Server | undefined;
 afterEach(() => {
   listener?.close();
   for (const socket of accepted.splice(0)) socket.destroy();
+});
+
+// The app's end going, as the host hears it: acceptApps listened for the close first, so by the time
+// this settles the host has let the app go and a new one may say hello.
+const hangUp = (socket: net.Socket): Promise<void> => new Promise((resolve) => {
+  socket.once('close', () => resolve());
+  socket.destroy();
 });
 
 function hostSocket(): string {
@@ -79,7 +86,7 @@ screenHostSuite('the screen host', () => {
     const app = screenHost({ socket: await host(sdk.start), launch: () => undefined });
     const scope = { file: 'systemd-run', args: ['--user', '--scope', '--unit=agent-shop-3-k4f2.scope', '--', '/bin/claude'], unit: 'agent-shop-3-k4f2.scope' };
     expect((await app.query(KEY, { ...appSession([]), scope }))?.unit).toBe('agent-shop-3-k4f2.scope');
-    await settle();
+    await until(() => sdk.sessions.length === 1);
     expect(sdk.sessions[0].scope).toEqual(scope);
   });
 
@@ -88,9 +95,8 @@ screenHostSuite('the screen host', () => {
     const socketPath = await host(sdk.start);
     const scope = (unit: string) => ({ file: 'systemd-run', args: [`--unit=${unit}`, '--', '/bin/claude'], unit });
     await screenHost({ socket: socketPath, launch: () => undefined }).query(KEY, { ...appSession([]), scope: scope('agent-shop-3-k4f2.scope') });
-    await settle();
-    accepted[0].destroy();
-    await settle();
+    await until(() => sdk.sessions.length === 1);
+    await hangUp(accepted[0]);
     const second = screenHost({ socket: socketPath, launch: () => undefined });
     await second.ready;
     expect(second.kept(KEY)?.unit).toBe('agent-shop-3-k4f2.scope');
@@ -107,15 +113,14 @@ screenHostSuite('the screen host', () => {
     const query = (await first.query(KEY, before))?.query;
     expect(query).not.toBeNull();
     before.prompt.push({ type: 'user', message: { role: 'user', content: 'fix it' }, parent_tool_use_id: null });
-    await settle();
+    await until(() => sdk.sessions[0]?.prompts.length === 1);
     const [session] = sdk.sessions;
     expect(session.options.cwd).toBe('/work/api');
     expect(session.prompts).toHaveLength(1);
     await hook(session.options, 'UserPromptSubmit', { hook_event_name: 'UserPromptSubmit' });
 
     // The app quits mid-turn. The session is not closed, and goes on without it.
-    accepted[0].destroy();
-    await settle();
+    await hangUp(accepted[0]);
     expect(session.closed).toBe(false);
     await hook(session.options, 'Stop', { hook_event_name: 'Stop' });
     const answered = session.options.canUseTool?.('Bash', {}, { signal, toolUseID: 'tool-1' } as never);
@@ -125,7 +130,7 @@ screenHostSuite('the screen host', () => {
     expect(second.kept(KEY)).toEqual({ key: KEY, busy: true, unit: null });
     const heard: string[] = [];
     const after = (await second.query(KEY, appSession(heard)))?.query;
-    await settle();
+    await until(() => heard.length === 2);
     expect(sdk.sessions).toHaveLength(1);
     expect(heard).toEqual(['ask Bash', 'hook {"hook_event_name":"Stop"}']);
     expect(await answered).toEqual({ behavior: 'allow', updatedInput: {} });
@@ -136,7 +141,7 @@ screenHostSuite('the screen host', () => {
     const iterator = after?.[Symbol.asyncIterator]();
     expect((await iterator?.next())?.value).toEqual({ type: 'result', subtype: 'success' });
     after?.close();
-    await settle();
+    await until(() => session.closed);
     expect(session.closed).toBe(true);
     expect((await iterator?.next())?.done).toBe(true);
   });
@@ -147,12 +152,11 @@ screenHostSuite('the screen host', () => {
     const socketPath = await host(sdk.start, () => { idle += 1; });
     const app = screenHost({ socket: socketPath, launch: () => undefined });
     await app.query(KEY, appSession([]));
-    await settle();
-    accepted[0].destroy();
-    await settle();
+    await until(() => sdk.sessions.length === 1);
+    await hangUp(accepted[0]);
     expect(idle).toBe(0);
     sdk.sessions[0].stream.close();
-    await settle();
+    await until(() => idle === 1);
     expect(idle).toBe(1);
   });
 
@@ -182,25 +186,24 @@ screenHostSuite('the screen host', () => {
     const sdk = fakeSdk();
     const socketPath = await host(sdk.start);
     await screenHost({ socket: socketPath, launch: () => undefined }).query(KEY, appSession([]));
-    await settle();
+    await until(() => sdk.sessions.length === 1);
     const [session] = sdk.sessions;
     await hook(session.options, 'UserPromptSubmit', { hook_event_name: 'UserPromptSubmit' });
-    accepted[0].destroy();
-    await settle();
+    await hangUp(accepted[0]);
     await session.options.hooks?.PostToolUse?.[0].hooks[0]({ hook_event_name: 'PostToolUse', tool_response: 'long' } as never, undefined, { signal });
     await session.options.hooks?.PostToolUse?.[0].hooks[0]({
       hook_event_name: 'PostToolUse', tool_use_id: 'toolu_1', tool_name: 'Bash', tool_input: { command: 'pnpm check' }, tool_response: 'long',
     } as never, undefined, { signal });
     session.stream.push({ type: 'result', subtype: 'error_during_execution' });
     await hook(session.options, 'Stop', { hook_event_name: 'Stop', last_assistant_message: 'done' });
-    await settle();
+    await nextTurn();
 
     const second = screenHost({ socket: socketPath, launch: () => undefined });
     await second.ready;
     expect(second.kept(KEY)).toEqual({ key: KEY, busy: false, unit: null });
     const heard: string[] = [];
     const after = (await second.query(KEY, appSession(heard)))?.query;
-    await settle();
+    await until(() => heard.length === 3);
     expect(heard).toEqual([
       'hook {"hook_event_name":"PostToolUse"}', 'hook {"hook_event_name":"PostToolUse","tool_use_id":"toolu_1","tool_name":"Bash"}',
       'hook {"hook_event_name":"Stop","last_assistant_message":"done"}',
@@ -210,10 +213,11 @@ screenHostSuite('the screen host', () => {
 
   it('ends the app\'s sessions when the host goes, and reaches for a host again on the next', async () => {
     let launched = 0;
-    const socketPath = await host(fakeSdk().start);
+    const sdk = fakeSdk();
+    const socketPath = await host(sdk.start);
     const app = screenHost({ socket: socketPath, launch: () => { launched += 1; }, connectTries: 0 });
     const query = (await app.query(KEY, appSession([])))?.query;
-    await settle();
+    await until(() => sdk.sessions.length === 1);
     listener?.close();
     accepted[0].destroy();
     await expect(query?.[Symbol.asyncIterator]().next()).rejects.toThrow('The screen host stopped');
@@ -242,9 +246,9 @@ screenHostSuite('the screen host', () => {
     server.receive({ type: 'start', key: KEY, options: {}, hooks: [] });
     server.receive({ type: 'call', key: KEY, id: 1, method: 'supportedModels', args: [] });
     server.receive({ type: 'stop', key: KEY });
-    await settle();
+    await nextTurn();
     server.receive({ type: 'start', key: KEY, options: {}, hooks: [] });
-    await settle();
+    await until(() => sdk.sessions.length === 2);
     expect(sdk.sessions).toHaveLength(2);
     expect(told.filter((message) => message.type === 'ended' || message.type === 'reply')).toEqual([]);
   });
@@ -254,12 +258,12 @@ screenHostSuite('the screen host', () => {
     const socketPath = await host(sdk.start);
     const app = screenHost({ socket: socketPath, launch: () => undefined });
     const old = (await app.query(KEY, appSession([])))?.query;
-    await settle();
+    await until(() => sdk.sessions.length === 1);
     const oldMessages = old?.[Symbol.asyncIterator]();
     old?.close();
     const fresh = (await app.query(KEY, appSession([])))?.query;
     expect((await oldMessages?.next())?.done).toBe(true);
-    await settle();
+    await until(() => sdk.sessions.length === 2);
     expect(sdk.sessions).toHaveLength(2);
     sdk.sessions[1].stream.push({ type: 'assistant' });
     expect((await fresh?.[Symbol.asyncIterator]().next())?.value).toEqual({ type: 'assistant' });

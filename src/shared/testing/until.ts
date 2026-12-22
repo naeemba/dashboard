@@ -12,7 +12,7 @@ export const until = (condition: () => boolean): Promise<true> =>
 // on a slow machine but never fail on one; a check that holds at a known point is still the better test.
 export async function neverWithin(milliseconds: number, condition: () => boolean): Promise<void> {
   const happened = await vi.waitUntil(condition, { timeout: milliseconds, interval: 10 }).then(() => true, () => false);
-  if (happened) throw new Error(`It happened within ${milliseconds} ms`);
+  if (happened || condition()) throw new Error(`It happened within ${milliseconds} ms`);
 }
 
 // One turn of the event loop: every promise already settled has run its callbacks. For code under

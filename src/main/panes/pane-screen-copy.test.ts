@@ -1,8 +1,22 @@
-import { describe, expect, it } from 'vitest';
+import { Terminal } from '@xterm/headless';
+import { describe, expect, it, vi } from 'vitest';
 import { paneScreenCopy, screenCopyWhile } from './pane-screen-copy';
+import { until } from '../../shared/testing/until';
 
 const size = { cols: 20, rows: 5 };
-const parsed = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 50));
+
+// The headless terminal parses on a timer, a burst of writes over several, and says so only to each
+// write's callback: these count the writes it has yet to parse, so a test waits until there are none.
+let unparsedWrites = 0;
+const write = Terminal.prototype.write;
+vi.spyOn(Terminal.prototype, 'write').mockImplementation(function (this: Terminal, data: string | Uint8Array, callback?: () => void) {
+  unparsedWrites += 1;
+  write.call(this, data, () => {
+    unparsedWrites -= 1;
+    callback?.();
+  });
+});
+const parsed = () => until(() => unparsedWrites === 0);
 
 describe('paneScreenCopy', () => {
   it('replays what was pushed, after a reset, before and after the terminal has parsed it', async () => {

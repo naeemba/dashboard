@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { APP_RESTART_REQUEST, awaitAcceptance, unacceptedLine, versionRefusal } from './app-handshake';
 import { temporaryFolder } from '../testing/temporary-folder';
 import { JOB_REQUEST } from '../jobs/job-cli';
+import { neverWithin } from '../../shared/testing/until';
 
 describe('versionRefusal', () => {
   it('answers only the app’s own build', () => {
@@ -72,7 +73,7 @@ describe('awaitAcceptance', () => {
     connection.on('error', () => undefined);
     awaitAcceptance(connection, 50, silent);
     await new Promise((resolve) => connection.once('close', resolve));
-    await new Promise((resolve) => setTimeout(resolve, 100));
-    expect(silent).not.toHaveBeenCalled();
+    // Past the 50 ms the connection was given, so a timer left running would have fired.
+    await neverWithin(100, () => silent.mock.calls.length > 0);
   });
 });

@@ -5,8 +5,7 @@ import { expect, it } from 'vitest';
 import { temporaryFolder } from '../testing/temporary-folder';
 import { posixCommandsSuite } from '../testing/windows-skips';
 import { relaunchCommand } from './relaunch';
-
-const wait = (milliseconds: number) => new Promise((resolve) => setTimeout(resolve, milliseconds));
+import { neverWithin } from '../../shared/testing/until';
 
 posixCommandsSuite('relaunchCommand', () => {
   it('starts the app with its arguments only once the pipe has closed and the old process is gone', async () => {
@@ -20,12 +19,10 @@ posixCommandsSuite('relaunchCommand', () => {
     ]);
     const child = spawn(command.command, command.args, { stdio: ['pipe', 'ignore', 'ignore'] });
     const exited = new Promise((resolve) => child.once('exit', resolve));
-    await wait(300);
-    expect(existsSync(marker)).toBe(false);
+    await neverWithin(300, () => existsSync(marker));
     // What the restarting app's shutdown does to the pipe, before its process is gone.
     child.stdin.end();
-    await wait(300);
-    expect(existsSync(marker)).toBe(false);
+    await neverWithin(300, () => existsSync(marker));
     oldApp.kill();
     await oldAppExited;
     await exited;
