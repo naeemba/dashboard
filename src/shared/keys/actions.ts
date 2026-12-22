@@ -652,9 +652,11 @@ export const ACTIONS: readonly ActionEntry[] = [
     group: 'claude', scope: 'claude', action: { kind: 'chat', command: `select-${direction}` },
     mac: `Alt+${ARROW_KEYS[direction]}`, other: `Alt+${ARROW_KEYS[direction]}`,
   })),
+  // Alt+Shift+O, not Alt+O: main and every worker are Claude screens, so sharing the file letters' key
+  // would leave no key that puts them up over one.
   {
     name: 'claude-unfold', description: 'Unfold the selected tool call or message, or fold it again',
-    group: 'claude', scope: 'claude', action: { kind: 'chat', command: 'unfold' }, mac: 'Alt+O', other: 'Alt+O',
+    group: 'claude', scope: 'claude', action: { kind: 'chat', command: 'unfold' }, mac: 'Alt+Shift+O', other: 'Alt+Shift+O',
   },
   // Alt+V, for view: the summary view folds each turn's work into one row (chat-decision-23).
   {
@@ -697,8 +699,8 @@ export const ACTIONS: readonly ActionEntry[] = [
     group: 'claude', scope: 'claude', action: { kind: 'chat', command: 'permission-mode' },
     mac: 'Shift+Tab', other: 'Shift+Tab',
   },
-  // Alt+Shift+F, for fast; Claude Code's Alt+O is the unfold key here. Not Alt+F: main and every worker
-  // are Claude screens, so sharing the pane zoom's key would leave no key that zooms one.
+  // Alt+Shift+F, for fast. Not Alt+F: main and every worker are Claude screens, so sharing the pane
+  // zoom's key would leave no key that zooms one.
   {
     name: 'claude-fast', description: 'Turn fast mode on or off',
     group: 'claude', scope: 'claude', action: { kind: 'chat', command: 'fast' }, mac: 'Alt+Shift+F', other: 'Alt+Shift+F',
@@ -755,9 +757,11 @@ export const ACTIONS: readonly ActionEntry[] = [
   ] as const).map(([edit, description, key]): ActionEntry => ({
     name: `claude-${edit}`, description, group: 'claude', scope: 'claude', action: { kind: 'chat-edit', edit }, mac: key, other: key,
   })),
+  // Alt+Shift+N, not Alt+N: main and every worker are Claude screens, so sharing the pane name's key
+  // would leave no key that names one.
   {
     name: 'claude-new', description: 'Start a new conversation',
-    group: 'claude', scope: 'claude', action: { kind: 'chat', command: 'new' }, mac: 'Alt+N', other: 'Alt+N',
+    group: 'claude', scope: 'claude', action: { kind: 'chat', command: 'new' }, mac: 'Alt+Shift+N', other: 'Alt+Shift+N',
   },
   {
     name: 'claude-workers', description: 'List the workers this session dispatched; Enter goes to one',

@@ -24,13 +24,15 @@ the notes key. The browser key lands on the manager's own browser; the files key
 ### The Claude screen beside the panes
 
 Main and every worker are Claude screens, and a Claude screen's keys are heard
-on the terminals view while it has the keyboard. Where one shares a key with a
-terminals key, the screen answers it: Alt+O unfolds and Alt+N starts a new
-conversation there (`chatShadow` in `src/shared/keys/lookup.ts`), and the
-which-key strip leaves the hidden terminals row out. The selection walks the
-conversation on Alt+Up and Alt+Down, so Alt+H/J/K/L always move between panes,
-from a Claude screen too, and fast mode is Alt+Shift+F, so Alt+F always zooms
-the pane. A binding written in the settings file keeps its key.
+on the terminals view while it has the keyboard. None ships on a terminals key,
+so every pane key works from one: the selection walks the conversation on
+Alt+Up and Alt+Down, so Alt+H/J/K/L move between panes; fast mode is
+Alt+Shift+F, so Alt+F zooms the pane; unfold is Alt+Shift+O, so Alt+O puts the
+file letters up; and a new conversation is Alt+Shift+N, so Alt+N names the
+pane. Where a rebind makes the two share a key, the screen answers it
+(`chatShadow` in `src/shared/keys/lookup.ts`), the which-key strip leaves the
+hidden terminals row out, and the settings screen warns. A binding written in
+the settings file keeps its key.
 
 ### Window zoom
 
@@ -106,6 +108,10 @@ Folders: `src/shared/keys/`, `src/renderer/keys/`.
   worker below it; Alt+Down moves main's selection down its conversation instead.
 - Given main's Claude screen has the keyboard, when you press Alt+F, then main fills the page;
   Alt+Shift+F turns its fast mode on or off instead.
+- Given main's Claude screen has the keyboard, when you press Alt+N, then the pane's name box
+  opens; Alt+Shift+N starts a new conversation instead.
+- Given main's Claude screen has the keyboard, when you press Alt+O, then a letter sits over each
+  file link; Alt+Shift+O unfolds the selected entry instead.
 - Given you rebind a mode key, when you press the new key in that mode, then it passes through to
   the pane.
 - Given the command screen with projects marked, when you press Ctrl+Enter, then the command runs in

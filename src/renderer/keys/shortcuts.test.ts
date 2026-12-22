@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { caselessKey, chatShadowPartner, hears, isBareCharacter, mapShortcut, pressesWalkedToButton } from './shortcuts';
+import { caselessKey, chatShadow, chatShadowPartner, hears, isBareCharacter, mapShortcut, pressesWalkedToButton } from './shortcuts';
 import { ACTIONS, isSelfMatched, defaultBinding } from '../../shared/keys/actions';
 import { parseBinding } from '../../shared/keys/binding';
 import { bindKey, defaultSettings, parseSettings } from '../../shared/settings/settings';
@@ -306,11 +306,32 @@ describe('isBareCharacter', () => {
 
 describe('the Claude screen in the terminals view', () => {
   const keys = defaultSettings(false).keys;
+  // None ships, so a shadow is one a rebind makes.
+  const shadowed = bindKey(defaultSettings(false), 'claude-new', 'Alt+N').keys;
   const alt = (code: string) => key({ code, altKey: true });
 
   it('answers a key it shares with the terminals while it has the keyboard, and leaves it to them otherwise', () => {
-    expect(mapShortcut(alt('KeyN'), keys, 'terminals', false, true)).toEqual({ kind: 'chat', command: 'new' });
-    expect(mapShortcut(alt('KeyN'), keys, 'terminals', false, false)).toEqual({ kind: 'terminal-name' });
+    expect(mapShortcut(alt('KeyN'), shadowed, 'terminals', false, true)).toEqual({ kind: 'chat', command: 'new' });
+    expect(mapShortcut(alt('KeyN'), shadowed, 'terminals', false, false)).toEqual({ kind: 'terminal-name' });
+  });
+
+  // Main and every worker are Claude screens, so a shipped shadow leaves a pane key no pane hears.
+  it('ships no key that hides a terminals key', () => {
+    for (const shipped of [mac, other]) {
+      expect(ACTIONS.filter((entry) => chatShadow(entry, shipped) !== undefined).map((entry) => entry.name)).toEqual([]);
+    }
+  });
+
+  it('names the pane on Alt+N from it, and starts a new conversation on Alt+Shift+N', () => {
+    expect(mapShortcut(alt('KeyN'), keys, 'terminals', false, true)).toEqual({ kind: 'terminal-name' });
+    expect(mapShortcut(key({ code: 'KeyN', altKey: true, shiftKey: true }), keys, 'terminals', false, true))
+      .toEqual({ kind: 'chat', command: 'new' });
+  });
+
+  it('puts the file letters up on Alt+O from it, and unfolds the selection on Alt+Shift+O', () => {
+    expect(mapShortcut(alt('KeyO'), keys, 'terminals', false, true)).toEqual({ kind: 'terminal-file-hints' });
+    expect(mapShortcut(key({ code: 'KeyO', altKey: true, shiftKey: true }), keys, 'terminals', false, true))
+      .toEqual({ kind: 'chat', command: 'unfold' });
   });
 
   it('still moves to the workers from it', () => {
@@ -341,9 +362,9 @@ describe('the Claude screen in the terminals view', () => {
   });
 
   it('names the other half of a shadow from either side, and nothing where there is none', () => {
-    expect(chatShadowPartner('terminal-name', keys)?.name).toBe('claude-new');
-    expect(chatShadowPartner('claude-new', keys)?.name).toBe('terminal-name');
-    expect(chatShadowPartner('claude-model', keys)).toBeUndefined();
+    expect(chatShadowPartner('terminal-name', shadowed)?.name).toBe('claude-new');
+    expect(chatShadowPartner('claude-new', shadowed)?.name).toBe('terminal-name');
+    expect(chatShadowPartner('claude-model', shadowed)).toBeUndefined();
   });
 
   it('finds the shadow a rebind makes', () => {

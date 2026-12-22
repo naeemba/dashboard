@@ -18,8 +18,9 @@ right](docs/screenshots/terminals.png)
   transcript and back, remembered per screen, with the same message kept in view.
   A file path in a message is a link: a click, or Alt+O's letters, opens it in a tab of the
   project's Files view, on the line it names (`main.ts:42`). Alt+Up and Alt+Down walk the
-  conversation; Alt+H/J/K/L still move between panes from it, and Alt+F still zooms its pane.
-  Alt+Shift+F turns fast mode on or off.
+  conversation; Alt+H/J/K/L still move between panes from it, Alt+F still zooms its pane and
+  Alt+N still names it. Alt+Shift+O unfolds the selected entry, Alt+Shift+N starts a new
+  conversation and Alt+Shift+F turns fast mode on or off.
   Its running tasks sit in a panel over the box, a row each with what it is, how it stands and its
   clock; a background command is named by what its call says it does, or its command in a few
   words, with its exit code once it ends and its command line over its output. The ✕ at a running
