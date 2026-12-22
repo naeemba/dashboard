@@ -50,10 +50,12 @@ function paneAt(rows: readonly ManagerRow[], slot: number, index: number): PaneS
 }
 
 // A need and an away event both point at a pane or a card.
+// A failed job is named by its log's path: the page has no read of the log itself.
 function targetBody(source: Need | AwayEvent, takesDigit: boolean, reads: PreviewReads): Body {
-  return source.target.kind === 'pane'
-    ? paneBody(paneAt(reads.rows, source.slot, source.target.index), takesDigit)
-    : cardBody(source.projectPath, source.target.cardId, reads);
+  const { target } = source;
+  if (target.kind === 'pane') return paneBody(paneAt(reads.rows, source.slot, target.index), takesDigit);
+  if (target.kind === 'job') return { lines: [`Log: ${target.log}`], answers: [] };
+  return cardBody(source.projectPath, target.cardId, reads);
 }
 
 function bodyOf(line: ManagerLine, reads: PreviewReads): Body {

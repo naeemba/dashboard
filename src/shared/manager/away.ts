@@ -129,6 +129,6 @@ export function awayHeading(mark: number, now: number): string {
 // What a walked line is called, so the highlight stays on it while the list around it moves.
 export function awayEventKey(event: AwayEvent): string {
   const { target } = event;
-  const id = target.kind === 'pane' ? `${target.index}` : target.cardId;
+  const id = target.kind === 'pane' ? `${target.index}` : target.kind === 'job' ? target.id : target.cardId;
   return `away:${event.part}:${event.projectPath}:${id}`;
 }

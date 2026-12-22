@@ -79,6 +79,11 @@ describe('previewOf', () => {
     expect(previewOf({ kind: 'away', part: 'done', count: 2, open: false }, reads())).toMatchObject({ lines: [], answers: [] });
   });
 
+  it('shows a failed job by its log', () => {
+    const job = need({ kind: 'job', subject: 'pnpm test', target: { kind: 'job', id: 'j1', log: '/jobs/j1.log', pane: null } });
+    expect(previewOf(job, reads())).toMatchObject({ lines: ['Log: /jobs/j1.log'], answers: [] });
+  });
+
   it('shows nothing with nothing selected', () => {
     expect(previewOf(undefined, reads())).toBeNull();
   });

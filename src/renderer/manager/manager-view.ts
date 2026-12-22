@@ -13,6 +13,7 @@ import { countChips, createOverview } from './manager-panels';
 import { headingOf, heldFocus, previewFocus, previewOf, type Preview } from './preview';
 import { createPreviewPanel } from './preview-view';
 import { NEED_LABELS, nextLanding, needsYou, type Need, type NeedLanding } from '../../shared/manager/needs-you';
+import { listedJobs } from '../chat/chat-job-view';
 import {
   cardCounts, FLEET_GLYPHS, lastEvent, openPullRequests, pullRequestText, workerGroups,
 } from './fleet-row';
@@ -347,8 +348,10 @@ export function createManagerView(options: ManagerOptions): ManagerView {
   // The needs not snoozed. Every list of them is read here, so a snooze that woke is forgotten, and
   // the count says what is hidden, whichever draw asked.
   function currentNeeds(rows: readonly ManagerRow[]): Need[] {
-    const all = needsYou(rows, options.reads.boardOf, options.reads.dirtiness().dirty, options.reads.pullRequestsOf);
-    const applied = applySnoozes(snoozes, all, Date.now());
+    const now = Date.now();
+    const machine = { jobs: listedJobs(), now };
+    const all = needsYou(rows, options.reads.boardOf, options.reads.dirtiness().dirty, options.reads.pullRequestsOf, machine);
+    const applied = applySnoozes(snoozes, all, now);
     keepSnoozes(applied.snoozes);
     const hidden = all.length - applied.shown.length;
     snoozedCount.textContent = `${hidden} snoozed · ${options.binding('manager-wake')} shows them`;

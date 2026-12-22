@@ -57,6 +57,9 @@ One line per merged change: date and why.
   right, answers walkable with Right; the block under asking rows and Recent
   activity are gone, so the lists stay short and a red pull request says which
   checks failed
+- 2026-12-22 — Needs you lists a job that failed in the last hour and a pane
+  near its memory cap, so neither waits unseen in the queues section or a
+  closed project's rows
 - 2026-12-22 — A while-you-were-away line under the projects counts what
   merged, failed, asked and finished since you last looked, each walkable
 - 2026-12-22 — The status line says when Claude's usage limit holds the queue
