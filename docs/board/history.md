@@ -113,3 +113,6 @@ One line per merged change: date and why.
 - 2026-12-21 — A card names who works it, the person and their agent, and a ship of another
   person's card is refused: two people share the board through the repository and could not see
   whose agents had which cards (board-decision-12)
+- 2026-12-22 — A card's pull request opens from its window even when main has not asked gh about
+  it since the restart: its address is built from the project's web address and its number, where a
+  merged or cancelled card showed `#N · merged` and Enter did nothing

@@ -184,7 +184,10 @@ glyph from the same answer (board-decision-9): ◌ checks running, ✗ a check f
 mergeable, ◆ merged, in that order of what wins. An open pull request conflicting or waiting on a
 review shows none. The glyph is held in memory with the pull request's address, which the card's
 window links, not written on the card, so a restart shows none until the next check; merged is read
-from the card's merge line, since a merged card is never asked about again. It also keeps when that
+from the card's merge line, since a merged card is never asked about again. A card gh has not
+answered for since the restart (merged, a day in Done, Cancelled) is linked by an address built
+from the project's web address, asked of `gh repo view` (or `glab repo view`) once per project and
+kept until the app quits. It also keeps when that
 status was first seen, which the manager's Needs you ages a red pull request from, and whether it
 turned while the app watched rather than being found at the first check after a restart, which the
 manager's last event reads; `board:peek`

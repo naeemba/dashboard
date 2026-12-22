@@ -6,8 +6,9 @@ import { flightParts, type Card } from './board';
 export type PullRequestStatus = 'running' | 'failed' | 'approved' | 'mergeable' | 'merged';
 
 // What main knows of a card's pull request: its glyph, null when it has nothing to say, and its
-// address on the forge, null for a merged card known only from its trail after a restart. `since` is
-// when main first saw this status, no earlier than the app's start; absent for that merged card.
+// address on the forge, null until main has the project's web address to build it from. `since` is
+// when main first saw this status, no earlier than the app's start; absent for a card gh has not
+// answered for since the restart: a merged card read from its trail, or one with only an address.
 // `turned` is true when main saw the status change rather than found it at its first sweep, so a
 // status three days old is not read as news after a restart. `failedChecks` names the checks that
 // failed; empty when none carry a name.
