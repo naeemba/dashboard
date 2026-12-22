@@ -326,7 +326,7 @@ describe('the Claude screen in the terminals view', () => {
     expect(chatShadowPartner('terminal-move-down', keys)).toBeUndefined();
   });
 
-  // A shadow on Alt+F left no key to zoom main, or any worker, to fill the page.
+  // Main and every worker are Claude screens, so a Claude key on Alt+F would leave no key that zooms one.
   it('zooms the pane on Alt+F from it, and turns fast mode on or off on Alt+Shift+F', () => {
     expect(mapShortcut(alt('KeyF'), keys, 'terminals', false, true)).toEqual({ kind: 'terminal-zoom' });
     expect(mapShortcut(key({ code: 'KeyF', altKey: true, shiftKey: true }), keys, 'terminals', false, true))
