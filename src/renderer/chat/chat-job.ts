@@ -1,5 +1,5 @@
 import { baseName } from '../../shared/app/base-name';
-import { cancelledEnding, passedEnding, type JobResult } from '../../shared/jobs/job-result';
+import { cancelledEnding, failedEnding, type JobResult } from '../../shared/jobs/job-result';
 import type { ListedJob } from '../../shared/jobs/listed-job';
 
 // A job on the Claude screen (docs/chat): the card a tool call that registered one draws, kept live from
@@ -17,7 +17,7 @@ export type JobCard = {
 export const JOB_MARKS: Record<JobState, string> = { waiting: '◷', running: '✻', passed: '✓', failed: '✗', cancelled: '⊘', gone: '·' };
 
 // How an ending reads as a mark: passed, cancelled (somebody's choice, drawn muted), or failed.
-const endedState = (ended: string): JobState => (passedEnding(ended) ? 'passed' : cancelledEnding(ended) ? 'cancelled' : 'failed');
+const endedState = (ended: string): JobState => (failedEnding(ended) ? 'failed' : cancelledEnding(ended) ? 'cancelled' : 'passed');
 
 // Where a listed job stands as its mark says it: the card's and the manager's queues screen's.
 export function jobState(job: ListedJob): JobState {
