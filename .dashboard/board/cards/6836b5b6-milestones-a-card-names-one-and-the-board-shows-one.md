@@ -1,0 +1,22 @@
+---
+id: 6836b5b6-6d53-43fb-958d-85a9e98e4fb9
+title: "Milestones: a card names one, and the board shows one milestone at a time"
+column: Todo
+order: 8
+priority: high
+parent: null
+createdAt: 2026-12-22T22:28:05.943Z
+updatedAt: 2026-12-22T22:28:05.943Z
+---
+
+Agreed with the user 2026-12-23 after discussion. Problem: a project runs the current version and the next (v3, in steps) at once; the board cannot tell which cards are which, so the user cannot see "how is v3 going" and agents pick up cards from the wrong one.
+
+Want:
+1. A card has an optional milestone, a free name. A slash makes one level of nesting: `2.85`, `v3/alpha`, `v3/beta`, `v3/phase 1`. No milestone = unplanned. Stored as one line in the card's Markdown header (`milestone: v3/beta`), readable without the app.
+2. The board knows nothing of a project's release process, versions, tags or branches: a milestone is only a name. Nothing is added to the project; dropping the app leaves Markdown cards with a milestone line.
+3. Set it from the card dialog (a Milestone row the arrows walk, existing names offered, a new one typed), on several marked cards at once, and with `board set <id> --milestone <name>`, `board add --milestone`, `board list --milestone <name>` (a parent name lists its children too).
+4. A switcher over the columns: each open milestone, a parent with its children under it, plus `unplanned` (with its count) and `all`. One key cycles, arrows pick; remembered per project. The columns show only that milestone's cards. Unplanned cards show only under unplanned and all.
+5. A status line for the chosen milestone: done/total, how many need the user (Review waiting on them, a blocked worker), and next (top of Todo). A parent sums its children.
+6. Closing a milestone is by hand on the board: it leaves the switcher; its cards stay reachable by / search, f filter and `all`.
+7. Main and workers: "start the Todo cards" means the named or shown milestone's; the board command's usage says so.
+Docs: docs/board README, decision entries for milestone-as-name and nesting by slash; help.ts for the new keys.
