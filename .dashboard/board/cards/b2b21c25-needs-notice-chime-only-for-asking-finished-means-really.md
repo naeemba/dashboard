@@ -1,0 +1,22 @@
+---
+id: b2b21c25-0822-468a-9087-ff796a6796f3
+title: "Needs notice: chime only for asking; finished means really finished, clears once main reads the report, names the task"
+column: Backlog
+order: 22
+priority: medium
+parent: null
+createdAt: 2026-12-22T10:25:44.114Z
+updatedAt: 2026-12-22T10:25:44.114Z
+---
+
+The top-right needs notice (PR #697) is right for asking panes but wrong in timing and naming for finished workers (user, 2026-12-22). Today a worker's Stop hook marks the pane 'done' at once (page.ts markersById), so the notice says "has finished" and chimes; it stays until you visit the pane or the worker runs again.
+
+Want:
+1. The chime plays only for an asking need (a question, a permission, main's ask). A finished worker still shows the notice and the green tab, silently.
+2. "has finished" only on the real finish: the same verdict that decides main's stop notice (src/main/workers/stop-notices.ts: STOP_GRACE_MS, paused on its own background work such as a CI wait, a report sent). A turn that ends paused on a job or CI wait is not finished.
+3. A finished worker's need clears once its report has reached main and main has read it (the app already knows when main took the report, see done-report.ts / stop-notices), not only when you click into the pane.
+4. The notice names the task: the card title, else the pane's first prompt (e.g. "/pr-loop 697"), falling back to the shell title. The desktop banner for the same need names it the same way.
+
+Out: auto-fading finished notices (not wanted for now).
+
+Decisions in modules with tests (needs-notice.ts, waiting.ts); the view checked by hand. Docs: the feature README and a decision entry for what changed.
