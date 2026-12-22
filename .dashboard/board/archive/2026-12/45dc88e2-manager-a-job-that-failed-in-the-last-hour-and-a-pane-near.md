@@ -10,7 +10,7 @@ pullRequest: 701
 assignee: Naeem Baghi
 agent: terminal 4
 createdAt: 2026-12-21T15:27:04.528Z
-updatedAt: 2026-12-22T11:23:46.047Z
+updatedAt: 2026-12-22T11:24:02.927Z
 finishedAt: 2026-12-22T11:23:46.047Z
 ---
 
@@ -33,5 +33,9 @@ Card 823added (PR #703) adds the manager's right-hand preview (src/renderer/mana
 Review loop converged in 2 rounds (floor-addressed), ready to merge. Fixed: a failed job left Needs you once 20 newer jobs finished, so the jobs list now also keeps failures from the last hour beside the last 20 done (37e058e53); job row names its pane by row name (2519cd0dd); test comments; DONE_KEPT comment + docs/jobs/README.md (ed1713803). Merged main into the branch (394891dff): README and manager help-blurb conflicts resolved, blurb trimmed to 60 words. CI green on head. Nothing open.
 
 <!-- comment 2026-12-22T11:23:45.848Z -->
+
+Pull request #701 merged: List a failed job and a pane near its memory cap in Needs you https://github.com/naeemba/dashboard/pull/701
+
+<!-- comment 2026-12-22T11:24:02.852Z -->
 
 Pull request #701 merged: List a failed job and a pane near its memory cap in Needs you https://github.com/naeemba/dashboard/pull/701
