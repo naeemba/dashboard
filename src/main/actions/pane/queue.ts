@@ -155,6 +155,11 @@ function waitsNow(ports: PaneQueuePorts): QueueWaits {
   return unlooked(ports) ?? queueWaits(...standing(ports));
 }
 
+// The usage limit answers through the budget's gate (session-requests.ts), told apart by its words.
+function gateOf({ all, gate }: QueueWaits): HoldKind | null {
+  return gate === 'budget' && all !== null && isLimitHold(all) ? 'limit' : gate ?? null;
+}
+
 // The start of one entry, its slot taken before the first await, so two drains in one tick never both
 // see a free slot. Its main is told how it went unless it is the caller waiting on the answer.
 function begin(ports: PaneQueuePorts, entry: QueueEntry, quiet: boolean): Promise<{ output: string } | Refused> {
@@ -387,7 +392,7 @@ export function panePool(saved: SavedQueue, main: Omit<PaneQueuePorts, 'pool'>):
     unqueue: bind(paneUnqueue, ports),
     entries() {
       const waits = waitsNow(ports);
-      return { entries: ports.pool.entries.map((entry) => ({ entry, waits: waits.each.get(entry.id) ?? null })), held: waits.all, heldBy: waits.gate === 'budget' && waits.all !== null && isLimitHold(waits.all) ? 'limit' : waits.gate ?? null };
+      return { entries: ports.pool.entries.map((entry) => ({ entry, waits: waits.each.get(entry.id) ?? null })), held: waits.all, heldBy: gateOf(waits) };
     },
     drain,
     reviewHeld: (cardId) => ports.pool.entries.some((entry) => entry.work.kind === 'review' && entry.cardId === cardId && ports.pool.budgetHolds.has(entry.id)),
