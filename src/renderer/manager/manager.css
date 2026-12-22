@@ -1,5 +1,5 @@
-/* The manager page's own look: a status line along the top, the projects and the recent activity in
-   two panels under them, and the version at the foot. What a row shares with the command list — its flex,
+/* The manager page's own look: a status line along the top, the lists and the selected line's
+   preview in two columns under it, and the version at the foot. What a row shares with the command list — its flex,
    its padding, the highlight — stays in index.css beside the command list, because sharing it is the
    point.
 
@@ -128,14 +128,51 @@
   color: var(--yellow);
 }
 
-/* The list beside the activity on a wide window, the activity under the list on a narrow one. The
-   list takes whatever is left, and min-width: 0 is what lets it shrink below its longest line rather
-   than pushing the activity off the side. */
+/* The lists beside the preview on a wide window, the preview under them on a narrow one. The lists
+   take whatever is left, and min-width: 0 is what lets them shrink below their longest line rather
+   than pushing the preview off the side. */
 .manager-body {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(260px, 340px);
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 420px);
   gap: 16px;
   align-items: start;
+}
+
+.manager-lists {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+/* Kept in view while a long list scrolls under it. */
+.manager-preview {
+  position: sticky;
+  top: 0;
+  min-width: 0;
+}
+
+.manager-preview h2 {
+  overflow-wrap: anywhere;
+}
+
+/* What a pane printed, wrapped rather than clipped: the end of the line is where the question mark is. */
+.manager-preview .manager-tail {
+  margin: 0 0 8px;
+  padding: 0 8px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.manager-preview-hint {
+  margin: 8px 0 0;
+  padding: 0 8px;
+  font-size: 11px;
+}
+
+/* The keyboard is in the preview's answers, so the list's highlight steps back to a marker. */
+.view-manager.preview-focused .manager-lists li.highlighted {
+  background: none;
 }
 
 @media (max-width: 900px) {
@@ -362,17 +399,6 @@
   white-space: nowrap;
 }
 
-/* The screen under a pane that is asking, across the whole row under its name. Wrapped rather than
-   clipped, because the end of the line is where the question mark is. */
-.manager-pane > .manager-tail {
-  grid-column: 1 / -1;
-  margin: 4px 0 0;
-  padding-left: 2ch;
-  opacity: 0.6;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-
 .manager-pane .manager-name {
   color: var(--text);
 }
@@ -497,54 +523,19 @@
   opacity: 0.5;
 }
 
-/* The activity: what changed on every open board, newest first. */
-.manager-activity-list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.manager-activity-list li {
-  padding: 8px;
-  border-top: 1px solid var(--manager-line);
-}
-
-.manager-activity-list li:first-child {
-  border-top: 0;
-}
-
-.manager-activity-title {
-  overflow: hidden;
-  color: var(--text-strong);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.manager-activity-detail {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 4px;
-  font-size: 11px;
-}
-
 .manager-muted {
   opacity: 0.6;
-}
-
-.manager-activity > p {
-  padding: 0 8px;
 }
 
 /* Each class above that sets display beats the browser's own [hidden] (conventions-rule-3). */
 .manager-overview[hidden],
 .manager-body[hidden],
+.manager-lists[hidden],
 .manager-chips[hidden],
 .manager-workers[hidden],
 .manager-pull-requests[hidden],
 .manager-worktree-names[hidden],
-.manager-figure[hidden],
-.manager-activity-detail[hidden] {
+.manager-figure[hidden] {
   display: none;
 }
 

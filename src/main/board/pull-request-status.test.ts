@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { columnNamed, emptyBoard, type Board, type Card } from '../../shared/board/board';
 import { flightLine } from '../../shared/board/pull-request-status';
 import { pullRequestComment, type PullRequest } from './pull-request-column';
-import { checksPassed, onlySkipped, pullRequestStatus, pullRequestStatuses } from './pull-request-status';
+import { checksPassed, failedCheckNames, onlySkipped, pullRequestStatus, pullRequestStatuses } from './pull-request-status';
 
 function pull(fields: Record<string, unknown> = {}, state: PullRequest['state'] = 'OPEN'): PullRequest {
   return { number: 12, state, title: 'Fix login', url: 'https://github.com/o/r/pull/12', ...fields } as PullRequest;
@@ -24,6 +24,14 @@ describe('skipped checks', () => {
     expect(checksPassed(pull({ statusCheckRollup: [skipped] }))).toBe(false);
     expect(checksPassed(pull({ statusCheckRollup: [skipped, passed] }))).toBe(true);
     expect(checksPassed(pull({ statusCheckRollup: [skipped, running] }))).toBe(false);
+  });
+});
+
+describe('failedCheckNames', () => {
+  it('names a failed check run by its name and a failed commit status by its context', () => {
+    const status = { __typename: 'StatusContext', state: 'ERROR', context: 'ci/deploy' };
+    expect(failedCheckNames([{ ...passed, name: 'test' }, { ...failed, name: 'lint' }, status, failed, null])).toEqual(['lint', 'ci/deploy']);
+    expect(failedCheckNames(undefined)).toEqual([]);
   });
 });
 
@@ -63,6 +71,8 @@ describe('pullRequestStatuses', () => {
     expect(statuses.record('/p', 'fix-login', { status: 'running', url })).toBe(false);
     expect(statuses.record('/p', 'fix-login', { status: 'failed', url })).toBe(true);
     expect(statuses.record('/p', 'fix-login', { status: 'failed', url: `${url}3` })).toBe(true);
+    expect(statuses.record('/p', 'fix-login', { status: 'failed', url: `${url}3`, failedChecks: ['lint'] })).toBe(true);
+    expect(statuses.record('/p', 'fix-login', { status: 'failed', url: `${url}3`, failedChecks: ['lint'] })).toBe(false);
     expect(statuses.record('/p', 'other', null)).toBe(false);
   });
 

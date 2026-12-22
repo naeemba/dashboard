@@ -66,9 +66,8 @@ to it with Enter.
 
 Under it the list shows every open project and what its panes want from you —
 one asking a question, one that has died and needs starting again. Enter on a
-project shows all of its panes by name. The ones asking and the ones that have
-died carry the last few lines they printed, so the question or what it died of
-can be read from here; the rest carry the one line they last printed. Every pane
+project shows all of its panes by name, each with the one line it last
+printed. Every pane
 says how long ago it printed, which is how you spot the one that has been quiet
 since this morning. For main and a worker drawn as a Claude screen that is when
 its session last sent anything, not its hidden shell, and it is the same clock
@@ -164,8 +163,16 @@ clean or dirty, its size on disk (measured every few minutes; … while measurin
 ? when it could not be), and for a card's worktree when it was started and the
 pane it runs in. Enter on a card's worktree goes to that pane; the remove key or
 its Remove button asks before removing it, and asks again if it holds work.
-Beside the list, Recent activity is the cards changed last on every open board,
-newest first.
+Beside the lists, the preview shows the selected line's detail
+(manager-decision-7, `preview.ts`): a pane's last lines, so a question or what
+it died of is read from here; a question's numbered answers; a card's column
+and flight line (branch, pull request, its glyph); and for a red pull request
+the checks that failed, by name. A project shows what its panes want. While the
+preview lists answers, Right moves the keyboard into them, Up and Down walk
+them, Enter or a click gives the one highlighted, and Left goes back to the
+list; with no answers there, Right and Left do nothing. Once the question is
+answered, or the next one queued behind it takes its place, the keyboard goes
+back to the list.
 
 The line along the page's foot, in every section, ends with the version of the
 build you are running and the commit it was built from, there to be held up
@@ -243,8 +250,9 @@ Folders: `src/main/manager/`, `src/shared/manager/`, `src/renderer/manager/`.
 - Page: `manager.ts`, `manager-page.ts`, `manager-view.ts`,
   `manager-panels.ts`, `manager-reads.ts`, `manager-sections.ts`,
   `section-strip.ts`, `manager.css`
-- What wants you: `needs-you.ts`, `board-summary.ts`; the snooze rule,
-  `snooze.ts`
+- What wants you: `needs-you.ts`; the snooze rule, `snooze.ts`
+- The selected line's preview: `preview.ts` (what it shows, where the arrows
+  leave the keyboard), drawn by `preview-view.ts`
 - The away line: the mark and the counts, `away.ts`; its rows, `away-view.ts`
 - The status line's week: `budget-line.ts` (bar, mark, colour and words), over
   the reading's parse in `usage/weekly-reading.ts`, which `budget` shares;
@@ -302,6 +310,11 @@ Folders: `src/main/manager/`, `src/shared/manager/`, `src/renderer/manager/`.
 - Given a worker drawn as a Claude screen is asking to approve a plan, an agent
   or an MCP tool call, when you press `1` on its row, then nothing is answered,
   and Enter takes you to the screen to answer it there.
+- Given a worker drawn as a Claude screen is asking to run a tool, when you
+  select its row and press Right, Down and Enter, then the second answer the
+  preview lists is given.
+- Given a pull request with failed checks in Needs you, when you select it,
+  then the preview names the checks that failed.
 - Given several things need you, when you press the next-in-queue key, then you
   are taken to the next one.
 - Given a pull request with failed checks in Needs you, when you press Z on it,

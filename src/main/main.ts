@@ -12,7 +12,7 @@ import { runProgram, runProgramsOn } from './app/git';
 import { loginShellPathRead, reportingFallback } from './app/shell-path';
 import { isExecutableFile, warningWithoutNode } from './app/node-on-path';
 import { branchPullRequest } from './board/merge-request';
-import { pullRequestStatus, pullRequestStatuses } from './board/pull-request-status';
+import { failedCheckNames, pullRequestStatus, pullRequestStatuses } from './board/pull-request-status';
 import { FOLLOW_TIMER_MS, projectsToFollow } from './board/pull-request-sweep';
 import { paneAttacher } from './ship/attach-pane';
 import { realPath } from './app/real-path';
@@ -712,7 +712,7 @@ const { reviews, pullRequests, start: cardStart, actions: cardActionList, pool: 
   log: (draft) => logStore.log(draft),
   pullRequestOf: async (projectPath, branch) => {
     const pull = await branchPullRequest(runProgram, projectPath, branch, 20_000);
-    if (knownPullRequestStatuses.record(projectPath, branch, pull === null ? null : { status: pullRequestStatus(pull), url: pull.url })) sendToRenderer('board:change', projectPath);
+    if (knownPullRequestStatuses.record(projectPath, branch, pull === null ? null : { status: pullRequestStatus(pull), url: pull.url, failedChecks: failedCheckNames(pull.statusCheckRollup) })) sendToRenderer('board:change', projectPath);
     return pull;
   },
 });

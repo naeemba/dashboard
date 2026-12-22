@@ -53,6 +53,10 @@ One line per merged change: date and why.
   so a red pull request someone is already on stops nagging all day
 - 2026-12-21 — Each project's row is one fleet line: workers by state, card
   counts, open pull requests, five-hour tokens and its last event
+- 2026-12-22 — The selected line's detail shows in a preview column on the
+  right, answers walkable with Right; the block under asking rows and Recent
+  activity are gone, so the lists stay short and a red pull request says which
+  checks failed
 - 2026-12-22 — Needs you lists a job that failed in the last hour and a pane
   near its memory cap, so neither waits unseen in the queues section or a
   closed project's rows
