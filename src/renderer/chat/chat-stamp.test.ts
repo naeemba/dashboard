@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { stampText } from './chat-stamp';
+import { drawnStampAt, stampText } from './chat-stamp';
 
 const earlier = new Date(2026, 10, 1, 8, 0).getTime();
 
@@ -18,5 +18,18 @@ describe('stampText', () => {
 
   it('says nothing for a message that carries neither', () => {
     expect(stampText({}, earlier)).toBe('');
+  });
+});
+
+describe('drawnStampAt', () => {
+  it('gives the time of a message that draws its stamp', () => {
+    expect(drawnStampAt({ kind: 'text', text: 'Started.', at: earlier })).toBe(earlier);
+  });
+
+  it('skips a notice, so a reply after one that crossed midnight still gets the date', () => {
+    const notice = new Date(2026, 10, 2, 0, 20).getTime();
+    const reply = new Date(2026, 10, 2, 0, 21).getTime();
+    const before = drawnStampAt({ kind: 'notice', text: 'Worker done', at: notice }) ?? new Date(2026, 10, 1, 23, 41).getTime();
+    expect(stampText({ at: reply }, before)).toBe('2026-11-02 12:21am');
   });
 });

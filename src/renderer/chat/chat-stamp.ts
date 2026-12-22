@@ -1,5 +1,5 @@
 import { clockTime } from '../../shared/chat/chat-status';
-import type { Stamp } from '../../shared/chat/chat-transcript';
+import type { ChatEntry, Stamp } from '../../shared/chat/chat-transcript';
 
 export const pad = (value: number): string => String(value).padStart(2, '0');
 
@@ -21,3 +21,7 @@ export function stampText(stamp: Stamp, previousAt: number | undefined): string 
   if (stamp.model) parts.push(stamp.model);
   return parts.join(' · ');
 }
+
+// The time of an entry that draws a stamp line, the `previousAt` of the next: a notice keeps its time
+// but draws none, so a day it crosses would otherwise go unmarked on the message after it.
+export const drawnStampAt = (entry: ChatEntry): number | undefined => (entry.kind === 'user' || entry.kind === 'text' ? entry.at : undefined);

@@ -4,7 +4,7 @@ import { todoChecklist, toolDiff, toolSummary, type DiffLine } from './chat-tool
 import { baseName } from '../../shared/app/base-name';
 import { pdfMentions, pdfOfTool } from '../../shared/chat/chat-pdf';
 import { foldedMessage } from './chat-fold';
-import { stampText } from './chat-stamp';
+import { drawnStampAt, stampText } from './chat-stamp';
 import { linkPanes } from './chat-pane-links';
 import { reportLine } from './report-line';
 import { heldNoticesList } from '../../shared/chat/held-notices';
@@ -421,7 +421,7 @@ export function redrawEntries(
   const shown = screenEntries(entries);
   shown.forEach((entry, index) => {
     const before = previousAt;
-    if ('at' in entry && entry.at !== undefined) previousAt = entry.at;
+    previousAt = drawnStampAt(entry) ?? previousAt;
     if (drawn[index]?.entry === entry) return;
     const fresh = drawEntry(entry, before);
     const old = drawn[index];
