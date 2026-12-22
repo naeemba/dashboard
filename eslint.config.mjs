@@ -111,7 +111,7 @@ export default defineConfig(
   { files: ['src/shared/**'], rules: side(sharedSide) },
   { files: ['src/shared/errors/failure.ts'], rules: side({ ...sharedSide, formatsErrors: true }) },
   ...Object.entries({ renderer: rendererSide, main: mainSide, preload: preloadSide, shared: sharedSide })
-    .map(([folder, rules]) => ({ files: [`src/${folder}/**/*.test.ts`, `src/${folder}/**/*-fixture.ts`], rules: side({ ...rules, tests: true }) })),
+    .map(([folder, sideOptions]) => ({ files: [`src/${folder}/**/*.test.ts`, `src/${folder}/**/*-fixture.ts`], rules: side({ ...sideOptions, tests: true }) })),
   // A test's folder comes from temporaryFolder() (workflow-rule-4). The core rule, not the typescript one
   // above, so this adds to the process boundaries instead of replacing them for test files.
   // Node's promised setTimeout is the same sleep as the one `sleepInTest` refuses.
