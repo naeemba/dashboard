@@ -44,15 +44,18 @@ describe('projectWebAddresses', () => {
 
   it('asks again a minute after a failed ask, not on the next read', async () => {
     vi.useFakeTimers();
-    let asked = 0;
-    const addressOf = projectWebAddresses(async () => { asked++; throw new Error('offline'); }, () => undefined);
-    addressOf('/p', 1);
-    await vi.advanceTimersByTimeAsync(RETRY_MS - 1);
-    addressOf('/p', 1);
-    expect(asked).toBe(1);
-    await vi.advanceTimersByTimeAsync(1);
-    addressOf('/p', 1);
-    expect(asked).toBe(2);
-    vi.useRealTimers();
+    try {
+      let asked = 0;
+      const addressOf = projectWebAddresses(async () => { asked++; throw new Error('offline'); }, () => undefined);
+      addressOf('/p', 1);
+      await vi.advanceTimersByTimeAsync(RETRY_MS - 1);
+      addressOf('/p', 1);
+      expect(asked).toBe(1);
+      await vi.advanceTimersByTimeAsync(1);
+      addressOf('/p', 1);
+      expect(asked).toBe(2);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
