@@ -19,6 +19,11 @@ describe('mapShortcut', () => {
     expect(mapShortcut(key({ code: 'Minus', metaKey: true, shiftKey: true }), mac)).toBeNull();
   });
 
+  it('grows a pane on Alt+Shift+= given a keystroke whose fields live on its prototype, as a KeyboardEvent has them', () => {
+    const fields = key({ code: 'Equal', altKey: true, shiftKey: true });
+    expect(mapShortcut(Object.create(fields) as typeof fields, mac)).toEqual({ kind: 'terminal-resize', step: 1 });
+  });
+
   it('leaves a Shift keystroke to a row bound to it before the Shift-tolerant one', () => {
     const keys = { ...mac, help: 'Cmd+Shift+=' };
     expect(mapShortcut(key({ code: 'Equal', metaKey: true, shiftKey: true }), keys)).toEqual({ kind: 'help' });
