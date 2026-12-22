@@ -337,7 +337,9 @@ Folders: `src/main/chat/`, `src/shared/chat/`, `src/renderer/chat/`.
 - What is drawn: `chat-view.ts`, `chat-entries.ts`, `chat-markdown.ts`,
   `chat-tools.ts`, `chat-diff.ts`, `chat-events.ts`, `chat-fold.ts`,
   `chat-tags.ts`, `chat-reveal.ts`, `chat-live-view.ts`, `chat-live-cut.ts`,
-  `chat-stamp.ts`, `chat-screen-click.ts`
+  `chat-stamp.ts`, `chat-screen-click.ts`, `chat-turns.ts` (the conversation split into turns for
+  the summary view: what opened each, the work counted, main's last message, then each open
+  question)
 - Around the box: `chat-ask-view.ts`, `chat-menu-view.ts`, `chat-foot-view.ts`,
   `foot-choices.ts`, `chat-status.ts`, `chat-history.ts`, `chat-history-view.ts`, `chat-tasks.ts`,
   `chat-task-strip.ts`, `chat-task-panel.ts`, `short-command.ts`,
