@@ -10,11 +10,15 @@ pullRequest: 706
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2026-12-21T15:27:40.627Z
-updatedAt: 2026-12-22T11:13:44.275Z
+updatedAt: 2026-12-22T11:14:02.850Z
 ---
 
 Card 11 of the manager redesign (research comment on card a6f82c29). The status line gets an expandable row with the pane queue's running and held starts and why each waits (what the Queues section shows now). Then decide whether the Queues section is still needed for history: if it is only a duplicate, propose its removal in the PR and ask (main asks the user before landing a removal). Keyboard first, help (keys-rule-2), the rule in a module with a test (workflow-rule-2). Docs: docs/manager/README.md.
 
 <!-- comment 2026-12-22T11:13:44.069Z -->
+
+Pull request #706 opened: Status line unfolds the queue's waiting and running starts and jobs https://github.com/naeemba/dashboard/pull/706
+
+<!-- comment 2026-12-22T11:14:02.776Z -->
 
 Pull request #706 opened: Status line unfolds the queue's waiting and running starts and jobs https://github.com/naeemba/dashboard/pull/706
