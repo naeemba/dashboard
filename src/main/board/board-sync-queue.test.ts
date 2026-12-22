@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { BoardSync } from './board-sync-git';
 import { boardSyncQueue } from './board-sync-queue';
+import { nextTurn } from '../../shared/testing/until';
 
 const synced: BoardSync = { synced: true, checkout: 'current' };
 const offline: BoardSync = { synced: false, reason: 'offline' };
@@ -21,8 +22,6 @@ function heldSync() {
   };
 }
 
-const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
-
 describe('boardSyncQueue', () => {
   it('runs one sync at a time per project and folds a burst into one more', async () => {
     const held = heldSync();
@@ -30,15 +29,15 @@ describe('boardSyncQueue', () => {
     const first = queue.sync('/p');
     // Asked before the first had started: that sync is after it, so it is this ask's too.
     expect(queue.sync('/p')).toBe(first);
-    await settle();
+    await nextTurn();
     const second = queue.sync('/p');
     const third = queue.sync('/p');
-    await settle();
+    await nextTurn();
     expect(held.started).toEqual(['/p']);
     expect(third).toBe(second);
     held.release();
     await first;
-    await settle();
+    await nextTurn();
     expect(held.started).toEqual(['/p', '/p']);
     held.release();
     await second;
@@ -49,14 +48,14 @@ describe('boardSyncQueue', () => {
     const held = heldSync();
     const queue = boardSyncQueue(held.sync, () => {});
     void queue.sync('/p');
-    await settle();
+    await nextTurn();
     let done = false;
     void queue.sync('/p').then(() => { done = true; });
     held.release();
-    await settle();
+    await nextTurn();
     expect(done).toBe(false);
     held.release();
-    await settle();
+    await nextTurn();
     expect(done).toBe(true);
   });
 
@@ -65,7 +64,7 @@ describe('boardSyncQueue', () => {
     const queue = boardSyncQueue(held.sync, () => {});
     void queue.sync('/a');
     void queue.sync('/b');
-    await settle();
+    await nextTurn();
     expect(held.started).toEqual(['/a', '/b']);
   });
 

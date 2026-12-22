@@ -3,6 +3,7 @@ import { fileLinkOpener, visibleLinks, type ScreenBuffer } from './file-link-ope
 import type { Page } from '../app/page';
 import type { Handover } from '../../shared/app/bridge';
 import type { FileLink } from '../../shared/panes/links';
+import { nextTurn } from '../../shared/testing/until';
 
 const COLUMNS = 80;
 
@@ -76,7 +77,7 @@ describe('fileLinkOpener', () => {
       onError: (message) => calls.push(`error ${message}`),
     });
     open(page, 1, link);
-    return answer.catch(() => undefined).then(() => new Promise((resolve) => setTimeout(resolve))).then(() => calls);
+    return answer.catch(() => undefined).then(nextTurn).then(() => calls);
   };
 
   it('starts nvim, then moves to it once the file is open', async () => {

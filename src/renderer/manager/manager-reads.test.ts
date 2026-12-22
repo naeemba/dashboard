@@ -5,8 +5,7 @@ import type { ScannedWorktree } from '../../shared/ship/git-worktrees';
 import { BOARD_STALE_MS, BUDGET_STALE_MS, DIRTY_STALE_MS, createManagerReads, sameDirtiness } from './manager-reads';
 import type { BudgetReading } from '../../shared/manager/budget-line';
 import { isStale } from '../../shared/app/stale';
-
-const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+import { nextTurn } from '../../shared/testing/until';
 
 const named = (name: string): Board => ({ columns: [{ name, cards: [] }] });
 
@@ -76,7 +75,7 @@ describe('createManagerReads', () => {
     reads.refresh(['/api'], []);
     expect(boardReads).toHaveLength(1);
     boardReads[0].answer.resolve(named('Todo'));
-    await settle();
+    await nextTurn();
     reads.refresh(['/api'], []);
     expect(boardReads).toHaveLength(1);
     advance(BOARD_STALE_MS);
@@ -88,13 +87,13 @@ describe('createManagerReads', () => {
     const { reads, boardReads, onRead, advance } = harness();
     reads.refresh(['/api'], []);
     boardReads[0].answer.resolve(named('Todo'));
-    await settle();
+    await nextTurn();
     expect(onRead).toHaveBeenCalledTimes(1);
     expect(reads.boardOf('/api')).toEqual(named('Todo'));
     advance(BOARD_STALE_MS);
     reads.refresh(['/api'], []);
     boardReads[1].answer.resolve(named('Todo'));
-    await settle();
+    await nextTurn();
     expect(onRead).toHaveBeenCalledTimes(1);
   });
 
@@ -104,12 +103,12 @@ describe('createManagerReads', () => {
     expect(reads.pullRequestsOf('/api')).toEqual({});
     reads.refresh(['/api'], []);
     boardReads[0].answer.resolve(named('Todo'));
-    await settle();
+    await nextTurn();
     expect(onRead).toHaveBeenCalledTimes(1);
     pulls.answer = red;
     reads.boardChanged('/api');
     boardReads[1].answer.resolve(named('Todo'));
-    await settle();
+    await nextTurn();
     expect(onRead).toHaveBeenCalledTimes(2);
     expect(reads.pullRequestsOf('/api')).toEqual(red);
   });
@@ -119,11 +118,11 @@ describe('createManagerReads', () => {
     const { reads, boardReads, advance } = harness();
     reads.refresh(['/api'], []);
     boardReads[0].answer.resolve(named('Todo'));
-    await settle();
+    await nextTurn();
     advance(BOARD_STALE_MS);
     reads.refresh(['/api'], []);
     boardReads[1].answer.resolve(null);
-    await settle();
+    await nextTurn();
     expect(reads.boardOf('/api')).toEqual(named('Todo'));
   });
 
@@ -134,10 +133,10 @@ describe('createManagerReads', () => {
     reads.boardChanged('/api');
     expect(boardReads).toHaveLength(1);
     boardReads[0].answer.resolve(named('Old'));
-    await settle();
+    await nextTurn();
     expect(boardReads).toHaveLength(2);
     boardReads[1].answer.resolve(named('New'));
-    await settle();
+    await nextTurn();
     expect(reads.boardOf('/api')).toEqual(named('New'));
   });
 
@@ -151,7 +150,7 @@ describe('createManagerReads', () => {
     const { reads, boardReads } = harness();
     reads.refresh(['/api'], []);
     boardReads[0].answer.resolve(named('Todo'));
-    await settle();
+    await nextTurn();
     reads.refresh([], []);
     expect(reads.boardOf('/api')).toBeUndefined();
   });
@@ -160,7 +159,7 @@ describe('createManagerReads', () => {
     const { reads, dirtyChecks } = harness();
     reads.refresh([], ['/api.worktrees/a']);
     dirtyChecks[0].resolve(scan(['/api.worktrees/a']));
-    await settle();
+    await nextTurn();
     expect(reads.dirtiness().dirty.has('/api.worktrees/a')).toBe(true);
     reads.refresh([], ['/api.worktrees/a']);
     expect(dirtyChecks).toHaveLength(1);
@@ -172,12 +171,12 @@ describe('createManagerReads', () => {
     const { reads, dirtyChecks, advance } = harness();
     reads.refresh([], ['/w']);
     dirtyChecks[0].resolve(scan([], ['/w']));
-    await settle();
+    await nextTurn();
     advance(DIRTY_STALE_MS);
     reads.refresh([], ['/w']);
     expect(dirtyChecks).toHaveLength(2);
     dirtyChecks[1].resolve(scan([], ['/w']));
-    await settle();
+    await nextTurn();
     reads.forgetDirtiness();
     reads.refresh([], ['/w']);
     expect(dirtyChecks).toHaveLength(3);
@@ -188,11 +187,11 @@ describe('createManagerReads', () => {
     const { reads, dirtyChecks, advance } = harness();
     reads.refresh([], ['/w']);
     dirtyChecks[0].resolve(scan(['/w']));
-    await settle();
+    await nextTurn();
     advance(DIRTY_STALE_MS);
     reads.refresh([], ['/w']);
     dirtyChecks[1].reject(new Error('git gone'));
-    await settle();
+    await nextTurn();
     expect(reads.dirtiness().checked).toBe(false);
   });
 
@@ -201,17 +200,17 @@ describe('createManagerReads', () => {
     const { reads, dirtyChecks, onRead, advance } = harness();
     reads.refresh([], ['/w']);
     dirtyChecks[0].resolve(scan(['/w']));
-    await settle();
+    await nextTurn();
     expect(onRead).toHaveBeenCalledTimes(1);
     advance(DIRTY_STALE_MS);
     reads.refresh([], ['/w']);
     dirtyChecks[1].resolve(scan(['/w']));
-    await settle();
+    await nextTurn();
     expect(onRead).toHaveBeenCalledTimes(1);
     advance(DIRTY_STALE_MS);
     reads.refresh([], ['/w']);
     dirtyChecks[2].reject(new Error('git gone'));
-    await settle();
+    await nextTurn();
     expect(onRead).toHaveBeenCalledTimes(2);
   });
 
@@ -219,7 +218,7 @@ describe('createManagerReads', () => {
     const { reads, dirtyChecks } = harness();
     reads.refresh(['/api'], []);
     dirtyChecks[0].resolve(scan(['/api/.worktrees/agent'], ['/api.worktrees/hand']));
-    await settle();
+    await nextTurn();
     expect(reads.worktreesOf('/api').map((worktree) => worktree.worktreePath))
       .toEqual(['/api/.worktrees/agent', '/api.worktrees/hand']);
     expect(reads.worktreesOf('/web')).toEqual([]);
@@ -230,7 +229,7 @@ describe('createManagerReads', () => {
     const { reads, dirtyChecks } = harness();
     reads.refresh(['/api'], ['/api.worktrees/recorded']);
     dirtyChecks[0].resolve(scan([], [], ['/api.worktrees/locked']));
-    await settle();
+    await nextTurn();
     expect([...reads.dirtiness().unreadable].sort()).toEqual(['/api.worktrees/locked', '/api.worktrees/recorded']);
   });
 
@@ -238,7 +237,7 @@ describe('createManagerReads', () => {
     const { reads, dirtyChecks } = harness();
     reads.refresh(['/api'], []);
     dirtyChecks[0].resolve(scan([]));
-    await settle();
+    await nextTurn();
     reads.refresh(['/api', '/web'], []);
     expect(dirtyChecks).toHaveLength(2);
   });
@@ -251,7 +250,7 @@ describe('createManagerReads', () => {
     expect(budgetReads).toHaveLength(1);
     expect(reads.budget()).toBeUndefined();
     budgetReads[0].resolve(answer);
-    await settle();
+    await nextTurn();
     expect(reads.budget()).toEqual(answer);
     expect(onRead).toHaveBeenCalledTimes(1);
     advance(BUDGET_STALE_MS - 1);
@@ -260,7 +259,7 @@ describe('createManagerReads', () => {
     advance(1);
     reads.refresh([], []);
     budgetReads[1].reject(new Error('EACCES'));
-    await settle();
+    await nextTurn();
     expect(reads.budget()).toEqual(answer);
     expect(onRead).toHaveBeenCalledTimes(1);
   });
@@ -271,17 +270,17 @@ describe('createManagerReads', () => {
     const answer = (reading: string): BudgetReading => ({ reading, budget: { limit: 'none', weeklyCap: null, dailyShare: null }, usageLimit: null });
     reads.refresh([], []);
     budgetReads[0].resolve(answer('{}'));
-    await settle();
+    await nextTurn();
     expect(onRead).toHaveBeenCalledTimes(1);
     advance(BUDGET_STALE_MS);
     reads.refresh([], []);
     budgetReads[1].resolve(answer('{}'));
-    await settle();
+    await nextTurn();
     expect(onRead).toHaveBeenCalledTimes(1);
     advance(BUDGET_STALE_MS);
     reads.refresh([], []);
     budgetReads[2].resolve(answer('{"usedPercentage":1}'));
-    await settle();
+    await nextTurn();
     expect(onRead).toHaveBeenCalledTimes(2);
   });
 });

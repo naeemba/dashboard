@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { SIZE_STALE_MS } from '../../shared/ship/git-worktrees';
 import { createWorktreeSizes } from './worktree-sizes';
-
-const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+import { nextTurn } from '../../shared/testing/until';
 
 function harness() {
   let now = 1_000;
@@ -20,9 +19,9 @@ describe('createWorktreeSizes', () => {
   it('answers null until the first walk lands, then the number', async () => {
     const { sizes, walks } = harness();
     expect(sizes.sizeOf('/w')).toBeNull();
-    await settle();
+    await nextTurn();
     walks[0].finish(2048);
-    await settle();
+    await nextTurn();
     expect(sizes.sizeOf('/w')).toBe(2048);
   });
 
@@ -31,7 +30,7 @@ describe('createWorktreeSizes', () => {
     sizes.sizeOf('/w');
     advance(SIZE_STALE_MS * 2);
     sizes.sizeOf('/w');
-    await settle();
+    await nextTurn();
     expect(walks).toHaveLength(1);
   });
 
@@ -39,24 +38,24 @@ describe('createWorktreeSizes', () => {
     const { sizes, walks } = harness();
     sizes.sizeOf('/a');
     sizes.sizeOf('/b');
-    await settle();
+    await nextTurn();
     expect(walks.map((walk) => walk.path)).toEqual(['/a']);
     walks[0].finish(1);
-    await settle();
+    await nextTurn();
     expect(walks.map((walk) => walk.path)).toEqual(['/a', '/b']);
   });
 
   it('walks a folder again only once its size is stale', async () => {
     const { sizes, walks, advance } = harness();
     sizes.sizeOf('/w');
-    await settle();
+    await nextTurn();
     walks[0].finish(1);
-    await settle();
+    await nextTurn();
     advance(SIZE_STALE_MS - 1);
     sizes.sizeOf('/w');
     advance(1);
     sizes.sizeOf('/w');
-    await settle();
+    await nextTurn();
     expect(walks).toHaveLength(2);
   });
 
@@ -65,25 +64,25 @@ describe('createWorktreeSizes', () => {
     sizes.sizeOf('/gone');
     sizes.sizeOf('/broken');
     sizes.sizeOf('/w');
-    await settle();
+    await nextTurn();
     walks[0].finish(null);
-    await settle();
+    await nextTurn();
     walks[1].fail();
-    await settle();
+    await nextTurn();
     walks[2].finish(7);
-    await settle();
+    await nextTurn();
     expect([sizes.sizeOf('/gone'), sizes.sizeOf('/broken'), sizes.sizeOf('/w')]).toEqual(['unmeasurable', 'unmeasurable', 7]);
   });
 
   it('drops a walk that started before the folder was forgotten', async () => {
     const { sizes, walks } = harness();
     sizes.sizeOf('/w');
-    await settle();
+    await nextTurn();
     sizes.forget('/w');
     walks[0].finish(999);
-    await settle();
+    await nextTurn();
     expect(sizes.sizeOf('/w')).toBeNull();
-    await settle();
+    await nextTurn();
     expect(walks).toHaveLength(2);
   });
 });

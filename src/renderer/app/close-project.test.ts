@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { createProjectCloser, type ProjectCloserPorts } from './close-project';
 import type { Page } from './page';
 import { MANAGER_SLOT } from '../../shared/manager/manager';
+import { nextTurn } from '../../shared/testing/until';
 
 describe('createProjectCloser', () => {
   // What project.close answers: the refusal, or that it may close (or did).
@@ -25,7 +26,6 @@ describe('createProjectCloser', () => {
     };
     return { ports, close: createProjectCloser(ports) };
   }
-  const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
   it('refuses over a busy pane, names it, and never asks', async () => {
     const { ports, close } = setUp({ readings: [busy] });
@@ -37,7 +37,7 @@ describe('createProjectCloser', () => {
   it('closes a quiet project once asked', async () => {
     const { ports, close } = setUp();
     await close(4);
-    await settle();
+    await nextTurn();
     expect(ports.showNotice).toHaveBeenCalledWith('close', '');
     expect(ports.closeProject).toHaveBeenNthCalledWith(1, { slot: 4, name: 'web', names: [{ index: 1, name: 'terminal 2' }], onlyCheck: true });
     expect(ports.closeProject).toHaveBeenLastCalledWith({ slot: 4, name: 'web', names: [{ index: 1, name: 'terminal 2' }], onlyCheck: false });
@@ -57,7 +57,7 @@ describe('createProjectCloser', () => {
   it('keeps the project when the question is answered no', async () => {
     const { ports, close } = setUp({ answer: false });
     await close(4);
-    await settle();
+    await nextTurn();
     expect(ports.showPage).toHaveBeenCalledWith(1);
     expect(ports.closeProject).toHaveBeenCalledOnce();
   });
@@ -65,7 +65,7 @@ describe('createProjectCloser', () => {
   it('refuses late when a pane got busy while the question was up', async () => {
     const { ports, close } = setUp({ readings: [quiet, busy] });
     await close(4);
-    await settle();
+    await nextTurn();
     expect(ports.showNotice).toHaveBeenLastCalledWith('close', 'web is still running in terminal 2 npm — stop it and close again');
   });
 
