@@ -10,7 +10,7 @@ pullRequest: 723
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-22T11:21:04.148Z
-updatedAt: 2026-12-22T13:43:47.619Z
+updatedAt: 2026-12-22T13:44:29.776Z
 finishedAt: 2026-12-22T13:43:47.619Z
 ---
 
@@ -29,5 +29,9 @@ Pull request #723 opened: Fold worker reports that wake main together into one s
 Review loop converged in 3 rounds, ready to merge. Fixed: the notices row now shows why a session ended, with that clause anchored to where doneReport writes it; plus two wording nits in done-report.ts. CI green on the head commit. Nothing open.
 
 <!-- comment 2026-12-22T13:43:47.405Z -->
+
+Pull request #723 merged: Fold worker reports that wake main together into one summary row https://github.com/naeemba/dashboard/pull/723
+
+<!-- comment 2026-12-22T13:44:28.993Z -->
 
 Pull request #723 merged: Fold worker reports that wake main together into one summary row https://github.com/naeemba/dashboard/pull/723
