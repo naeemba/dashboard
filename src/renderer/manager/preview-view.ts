@@ -1,31 +1,35 @@
+import { groupOpenings } from '../../shared/manager/manager';
 import type { Preview } from './preview';
 
 export type PreviewPanel = {
   element: HTMLElement;
-  // `focus` is the answer the keyboard is on, or null while it is on the list.
+  // `focus` is the item the keyboard is on, or null while it is on the list.
   draw(preview: Preview | null, focus: number | null, hint: string): void;
 };
 
+// The name over a project's panes and over its worktrees, which take no key and no click.
+const GROUP_NAMES: Record<string, string> = { pane: 'Terminals', worktree: 'Worktrees' };
+
 // The column beside the manager's list: the selected line's detail, which preview.ts decides. A click
-// on an answer moves the keyboard there and gives it, as Enter does there (conventions-rule-1).
+// on an item moves the keyboard there and does what Enter does there (conventions-rule-1).
 export function createPreviewPanel(onPick: (index: number) => void): PreviewPanel {
   const element = document.createElement('section');
   element.className = 'manager-panel manager-preview';
   const heading = document.createElement('h2');
   const text = document.createElement('pre');
   text.className = 'manager-tail';
-  const answers = document.createElement('ul');
-  answers.className = 'manager-list';
+  const items = document.createElement('ul');
+  items.className = 'manager-list';
   const hint = document.createElement('p');
   hint.className = 'manager-muted manager-preview-hint';
-  element.append(heading, text, answers, hint);
+  element.append(heading, text, items, hint);
   // The timer redraws every half minute; an unchanged preview is left alone, so text someone selected
   // in it to copy stays selected.
   let drawn = '';
   return {
     element,
     draw(preview, focus, hintText) {
-      const key = JSON.stringify([preview, focus, hintText]);
+      const key = JSON.stringify([preview?.heading, preview?.lines, preview?.items, focus, hintText]);
       if (key === drawn) return;
       drawn = key;
       element.hidden = preview === null;
@@ -33,15 +37,24 @@ export function createPreviewPanel(onPick: (index: number) => void): PreviewPane
       heading.textContent = preview.heading;
       text.textContent = preview.lines.join('\n');
       text.hidden = preview.lines.length === 0;
-      answers.replaceChildren(...preview.answers.map((answer, index) => {
+      const openings = groupOpenings(preview.members);
+      items.replaceChildren(...preview.items.flatMap((itemText, index) => {
         const item = document.createElement('li');
-        item.textContent = answer;
+        item.textContent = itemText;
         item.classList.toggle('highlighted', index === focus);
         item.addEventListener('click', () => onPick(index));
-        return item;
+        if (!openings.has(index)) return [item];
+        const group = document.createElement('li');
+        group.className = 'manager-group';
+        group.setAttribute('role', 'presentation');
+        // A span, as the list's own column names are: the stylesheet sizes the name, not the row.
+        const name = document.createElement('span');
+        name.textContent = GROUP_NAMES[preview.members[index].kind];
+        group.append(name);
+        return [group, item];
       }));
       hint.textContent = hintText;
-      hint.hidden = preview.answers.length === 0;
+      hint.hidden = preview.items.length === 0;
     },
   };
 }

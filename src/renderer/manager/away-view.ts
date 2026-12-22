@@ -13,7 +13,7 @@ export type Away = {
   // A draw of the page, which is what "on screen" is measured by: a hidden window draws nothing seen.
   // True when it moved the mark, which changes every count on the line.
   noteSeen(): boolean;
-  lines(rows: readonly ManagerRow[]): ManagerLine[];
+  lines(rows: readonly ManagerRow[]): AwayLine[];
   toggle(part: AwayPart): void;
   lineElement(line: AwayLine): HTMLElement;
   // The elements of the away lines, in their order: the parts go on the line, the events under it.
@@ -54,8 +54,8 @@ export function createAway(reads: ManagerReads): Away {
       const counts = awayCounts(all);
       if (!counts.some(({ part }) => part === open)) open = null;
       return [
-        ...counts.map(({ part, count }): ManagerLine => ({ kind: 'away', part, count, open: part === open })),
-        ...all.filter((event) => event.part === open).map((event): ManagerLine => ({ kind: 'away-event', event })),
+        ...counts.map(({ part, count }): AwayLine => ({ kind: 'away', part, count, open: part === open })),
+        ...all.filter((event) => event.part === open).map((event): AwayLine => ({ kind: 'away-event', event })),
       ];
     },
     toggle(part) {

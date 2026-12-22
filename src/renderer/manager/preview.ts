@@ -1,26 +1,37 @@
-import { clampIndex } from '../../shared/app/clamp-index';
+import { clampIndex, heldIndex } from '../../shared/app/clamp-index';
 import { cardAt, selectionOf, type Board } from '../../shared/board/board';
 import { flightLine, type PullRequestShown } from '../../shared/board/pull-request-status';
 import {
-  alertSummary, answerTarget, stateLabel, type ManagerLine, type ManagerRow, type PaneSummary,
+  alertSummary, answerTarget, lineKey, paneAge, projectMembers, stateLabel, type ManagerLine, type ManagerRow,
+  type PaneSummary,
 } from '../../shared/manager/manager';
+import type { ScannedWorktree } from '../../shared/ship/git-worktrees';
+import { paneTokens } from '../../shared/usage/usage';
+import { memoryText } from '../../shared/processes/scope-memory';
 import { awayPartText, type AwayEvent } from '../../shared/manager/away';
 import { NEED_LABELS, type Need } from '../../shared/manager/needs-you';
 import type { Direction } from '../../shared/panes/terminals';
 
 // What the column beside the manager's list shows for the selected line (manager-decision-7).
-// `answers` are the rows Right walks into: a question's numbered answers, each also a digit.
-export type Preview = { heading: string; lines: string[]; answers: string[] };
+// `items` are the rows Right walks into: a question's numbered answers, each also a digit, or a
+// project's panes and worktrees (manager-decision-9), `members` then holding the line behind each,
+// which the keys act on once the keyboard is on it. `members` is empty for answers.
+export type Preview = { heading: string; lines: string[]; items: string[]; members: ManagerLine[] };
 
 export type PreviewReads = {
   rows: readonly ManagerRow[];
   boardOf(projectPath: string): Board | undefined;
   pullRequestsOf(projectPath: string): Readonly<Record<string, PullRequestShown>>;
+  worktreesOf(projectPath: string): readonly ScannedWorktree[];
+  // `clean`, `dirty` or nothing yet, as the status bar says it.
+  dirtyText(worktreePath: string): string;
 };
 
-type Body = Pick<Preview, 'lines' | 'answers'>;
+type Body = Pick<Preview, 'lines' | 'items' | 'members'>;
 
-const NOTHING: Body = { lines: [], answers: [] };
+const NOTHING: Body = { lines: [], items: [], members: [] };
+
+const text = (lines: string[]): Body => ({ lines, items: [], members: [] });
 
 // A pane's screen. A screen taking a digit prints its question and then each numbered answer
 // (chat-row-answers.ts rowLines), so the answers become rows; any other screen is lines to read.
@@ -29,8 +40,8 @@ function paneBody(pane: PaneSummary | undefined, takesDigit: boolean): Body {
   if (!pane) return NOTHING;
   const tail = pane.tail();
   return takesDigit
-    ? { lines: tail.slice(0, 1), answers: tail.slice(1) }
-    : { lines: tail, answers: [] };
+    ? { lines: tail.slice(0, 1), items: tail.slice(1), members: [] }
+    : text(tail);
 }
 
 // A card's column and flight line, then the checks a red pull request failed on.
@@ -42,7 +53,7 @@ function cardBody(projectPath: string, cardId: string, reads: PreviewReads): Bod
   const pull = reads.pullRequestsOf(projectPath)[cardId];
   const flight = [board.columns[at.column].name, flightLine(card, pull?.status)].filter(Boolean).join(' · ');
   const failed = pull?.status === 'failed' ? pull.failedChecks ?? [] : [];
-  return { lines: [flight, ...(failed.length > 0 ? ['Failed checks:', ...failed.map((name) => `  ${name}`)] : [])], answers: [] };
+  return text([flight, ...(failed.length > 0 ? ['Failed checks:', ...failed.map((name) => `  ${name}`)] : [])]);
 }
 
 function paneAt(rows: readonly ManagerRow[], slot: number, index: number): PaneSummary | undefined {
@@ -54,7 +65,7 @@ function paneAt(rows: readonly ManagerRow[], slot: number, index: number): PaneS
 function targetBody(source: Need | AwayEvent, takesDigit: boolean, reads: PreviewReads): Body {
   const { target } = source;
   if (target.kind === 'pane') return paneBody(paneAt(reads.rows, source.slot, target.index), takesDigit);
-  if (target.kind === 'job') return { lines: [`Log: ${target.log}`], answers: [] };
+  if (target.kind === 'job') return text([`Log: ${target.log}`]);
   return cardBody(source.projectPath, target.cardId, reads);
 }
 
@@ -68,11 +79,25 @@ function bodyOf(line: ManagerLine, reads: PreviewReads): Body {
     case 'worktree': {
       const { entry } = line.worktree;
       const card = entry ? cardBody(entry.projectPath, entry.cardId, reads) : NOTHING;
-      return card.lines.length > 0 ? card : { lines: [line.worktree.branch], answers: [] };
+      return card.lines.length > 0 ? card : text([line.worktree.branch]);
     }
-    case 'project': return { lines: [alertSummary(line.row.panes)], answers: [] };
+    case 'project': {
+      const members = projectMembers(line.row, reads.worktreesOf(line.row.path));
+      return { lines: [alertSummary(line.row.panes)], items: members.map((member) => memberText(member, reads)), members };
+    }
     default: return line satisfies never;
   }
+}
+
+// One row of a project's list: a pane by its name, what it wants, how long it has been quiet and what
+// its agent and its scopes hold, each left out when it has nothing to say; a worktree by its card or
+// folder and whether it holds work.
+function memberText(line: ManagerLine, reads: PreviewReads): string {
+  const join = (parts: string[]) => parts.filter(Boolean).join(' · ');
+  if (line.kind === 'worktree') return join([line.worktree.title, reads.dirtyText(line.worktree.worktreePath)]);
+  if (line.kind !== 'pane') return headingOf(line);
+  const { pane } = line;
+  return join([pane.name, stateLabel(pane), paneAge(pane.lastPrintedAt), paneTokens(pane.tokens), memoryText(pane.memory)]);
 }
 
 // The status bar names a need the same way.
@@ -93,24 +118,38 @@ export function previewOf(line: ManagerLine | undefined, reads: PreviewReads): P
   return line ? { heading: headingOf(line), ...bodyOf(line, reads) } : null;
 }
 
-// Where an arrow leaves the keyboard: on the list (null) or on one of the preview's answers. Right
-// goes in and Left comes out only while the preview has answers; inside, Up and Down walk them and
+// Where an arrow leaves the keyboard: on the list (null) or on one of the preview's items. Right
+// goes in and Left comes out only while the preview has items; inside, Up and Down walk them and
 // stop at either end.
-export function previewFocus(focus: number | null, direction: Direction, answers: number): number | null {
-  if (answers === 0 || direction === 'left') return null;
+export function previewFocus(focus: number | null, direction: Direction, items: number): number | null {
+  if (items === 0 || direction === 'left') return null;
   if (focus === null) return direction === 'right' ? 0 : null;
   if (direction === 'right') return focus;
-  return clampIndex(focus + (direction === 'down' ? 1 : -1), answers - 1);
+  return clampIndex(focus + (direction === 'down' ? 1 : -1), items - 1);
 }
 
-// The answer the keyboard stays on after a redraw: back to the list once the question has gone or
-// another has taken its place. A Claude screen queues its asks, so answering one shows the next with
-// the same number of answers, and an Enter meant for the first must not give the second.
+// The item the keyboard stays on after a redraw. On a project's list, the same pane or worktree
+// wherever it moved, or the place it held once it has gone, as a removed worktree leaves its row; the
+// list ticks every half minute with its ages, so it is never compared as text. On a question, back to
+// the list once the question has gone or another has taken its place: a Claude screen queues its asks,
+// so answering one shows the next with the same number of answers, and an Enter meant for the first
+// must not give the second.
 export function heldFocus(focus: number | null, before: Preview | null, after: Preview | null): number | null {
-  return focus === null || !after?.answers.length || !sameQuestion(before, after) ? null : focus;
+  if (focus === null || !after?.items.length) return null;
+  if (after.members.length > 0) {
+    const was = before?.members[focus];
+    return heldIndex(after.members.map(lineKey), was && lineKey(was), focus);
+  }
+  return sameQuestion(before, after) ? focus : null;
 }
 
 function sameQuestion(before: Preview | null, after: Preview | null): boolean {
   return JSON.stringify(before?.lines) === JSON.stringify(after?.lines)
-    && JSON.stringify(before?.answers) === JSON.stringify(after?.answers);
+    && JSON.stringify(before?.items) === JSON.stringify(after?.items);
+}
+
+// The line the keys act on while the keyboard is in the preview: the project's pane or worktree it is
+// on, or null on a question's answers, which act on the selected line itself.
+export function focusedMember(preview: Preview | null, focus: number | null): ManagerLine | null {
+  return focus === null ? null : preview?.members[focus] ?? null;
 }

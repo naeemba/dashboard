@@ -298,11 +298,11 @@ export function noPaneText(worktree: GitWorktree): string {
   return `${baseName(worktree.worktreePath)} was not made from a card, so it has no terminal to go to`;
 }
 
-// A line on the page: a project, one of its panes underneath it, one of its worktrees, an item on
+// A line on the page: a project, one of its panes or worktrees as its preview lists them, an item on
 // the queue above them all, or a part of the away line under them all and the events it opens to.
 export type ManagerLine =
   | { kind: 'need'; need: Need }
-  | { kind: 'project'; row: ManagerRow; open: boolean }
+  | { kind: 'project'; row: ManagerRow }
   | { kind: 'pane'; slot: number; pane: PaneSummary }
   | { kind: 'worktree'; slot: number; worktree: ManagerWorktree }
   | ({ kind: 'away'; open: boolean } & AwayCount)
@@ -320,43 +320,18 @@ export function awayStart(lines: readonly ManagerLine[]): number {
   return first === -1 ? lines.length : first;
 }
 
-// Whether a project has anything to show under it. The one place the answer lives: the arrow beside
-// the name, the key that opens the row and the lines the page draws all ask this, so a row can never
-// wear an open marker over nothing, or refuse a key the marker says will work.
-// A project has panes whatever they are doing, so this only keeps the marker off a project whose
-// window is gone — a folder that has been deleted under it, which opens with no shells at all.
-export function canOpen(row: ManagerRow): boolean {
-  return row.panes.length > 0;
+// What Enter on a project's row walks in the preview (manager-decision-9): its panes, then every
+// worktree git knows of for it — the ones made for its cards first. `found` is every worktree git
+// listed for the project.
+export function projectMembers(row: ManagerRow, found: readonly ScannedWorktree[]): ManagerLine[] {
+  return [
+    ...row.panes.map((pane): ManagerLine => ({ kind: 'pane', slot: row.slot, pane })),
+    ...projectWorktrees(row, found).map((worktree): ManagerLine => ({ kind: 'worktree', slot: row.slot, worktree })),
+  ];
 }
 
-// The rows flattened to what is actually on screen, which is what the selection counts and what Enter
-// acts on. A project with no panes at all is drawn shut whatever `open` says, because there is nothing
-// to put under it — but it is still in the set, so a project whose shells come back draws itself open
-// again: a project reopened over a folder that had gone away is rebuilt into the slot it had, and the
-// set is keyed by slot. That is the point: a row you asked to see stays asked for.
-// A project's worktrees are always drawn, open or shut. Each one is a folder on disk — hidden behind
-// Enter they would be the thing you forgot to clean up. The panes are the long list, so they are the
-// half the row opens and shuts. `found` is every worktree git listed for a project.
-export function managerLines(
-  rows: readonly ManagerRow[],
-  open: ReadonlySet<number>,
-  found: (projectPath: string) => readonly ScannedWorktree[],
-): ManagerLine[] {
-  return rows.flatMap((row): ManagerLine[] => {
-    const isOpen = open.has(row.slot) && canOpen(row);
-    const worktrees = projectWorktrees(row, found(row.path))
-      .map((worktree): ManagerLine => ({ kind: 'worktree', slot: row.slot, worktree }));
-    if (!isOpen) return [{ kind: 'project', row, open: false }, ...worktrees];
-    return [
-      { kind: 'project', row, open: true },
-      ...row.panes.map((pane): ManagerLine => ({ kind: 'pane', slot: row.slot, pane })),
-      ...worktrees,
-    ];
-  });
-}
-
-// The lines that get their columns' names drawn above them: the first terminal and the first worktree
-// under each project. Read off the kind of the line before, so it holds however managerLines comes to
+// The lines that get a group's name drawn above them: the first terminal and the first worktree of a
+// project's members. Read off the kind of the line before, so it holds however managerLines comes to
 // order a project's lines — two runs of one kind under one project would each get their own names.
 export function groupOpenings(lines: readonly ManagerLine[]): ReadonlySet<number> {
   const openings = new Set<number>();

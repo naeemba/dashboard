@@ -67,3 +67,5 @@ One line per merged change: date and why.
 - 2026-12-22 — The status line unfolds the starts waiting and the jobs running
   and waiting, each with why it waits, so the landing page says what the queue
   holds; the Queues section stays for finished jobs, logs and withdrawing
+- 2026-12-22 — Enter on a project walks its panes and worktrees in the preview,
+  so the project list stays one line per project

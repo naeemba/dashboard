@@ -6,7 +6,7 @@ import { ARROW_KEYS } from './list-section-actions';
 
 const SELECT_DESCRIPTIONS = {
   up: 'Move the selection up', down: 'Move the selection down',
-  right: "Move into the preview's answers", left: 'Move back to the list',
+  right: "Move into the preview's answers, or a project's terminals and worktrees", left: 'Move back to the list',
 };
 
 export const MANAGER_ACTIONS: ActionEntry[] = [
@@ -14,7 +14,8 @@ export const MANAGER_ACTIONS: ActionEntry[] = [
   // character on a waiting row goes to that pane's shell — and these keys are safe from it because the
   // window's one lookup matches them first and stops them here. A bare key added to this group is a
   // key the manager can no longer send, so add one only if it should never reach a pane.
-  // Right and Left go into the preview's answers and back out, only while it has some (preview.ts).
+  // Right and Left go into the preview's answers, or a project's terminals and worktrees, and back
+  // out, only while it has some (preview.ts).
   ...(['up', 'down', 'right', 'left'] as const).map((direction): ActionEntry => ({
     name: `manager-select-${direction}`, description: SELECT_DESCRIPTIONS[direction],
     group: 'manager', scope: 'manager',
@@ -22,7 +23,7 @@ export const MANAGER_ACTIONS: ActionEntry[] = [
     mac: ARROW_KEYS[direction], other: ARROW_KEYS[direction],
   })),
   {
-    name: 'manager-open', description: "Show a project's panes, go to the pane or worktree, or give the preview's answer",
+    name: 'manager-open', description: "Walk a project's terminals and worktrees in the preview, go to the one walked to, or give the preview's answer",
     group: 'manager', scope: 'manager', action: { kind: 'manager-open' }, mac: 'Enter', other: 'Enter',
   },
   // Backspace rather than a letter: a bare letter here is a key the manager can no longer send to a

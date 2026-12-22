@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
-  MANAGER_PROJECT, MANAGER_SLOT, alertSummary, openPanesOf, canOpen, groupOpenings, isPrinted, stateLabel, isAlerting, isManagerPath, isProjectPage, landingPosition, lineKey,
-  managerLines, managerRows, movedPages, paneAge, projectPosition, removableWorktree, slotOfLine, tailLines,
-  takesAnswer, answerTarget, projectWorktrees, queueRefresh, withQueue, awayChanged,
+  MANAGER_PROJECT, MANAGER_SLOT, alertSummary, openPanesOf, groupOpenings, isPrinted, stateLabel, isAlerting, isManagerPath, isProjectPage, landingPosition, lineKey,
+  managerRows, movedPages, paneAge, projectPosition, removableWorktree, slotOfLine, tailLines,
+  takesAnswer, answerTarget, projectWorktrees, projectMembers, queueRefresh, withQueue, awayChanged,
   type ManagerLine, type PaneSummary,
 } from './manager';
 import type { Need } from './needs-you';
@@ -292,40 +292,28 @@ describe('isPrinted', () => {
   });
 });
 
-describe('managerLines', () => {
+describe('projectMembers', () => {
   const row = (slot: number, name: string, panes: PaneSummary[] = [], worktrees: WorktreeEntry[] = []) => (
     { slot, name, path: `/work/${name}`, panes, tokens: NO_TOTALS, worktrees }
   );
   const pane = { ...summary('waiting'), index: 1, name: 'terminal 2' };
 
-  it('lists the projects and nothing else while every row is shut', () => {
-    const lines = managerLines([row(0, 'api', [pane]), row(1, 'web')], new Set(), () => []);
-    expect(lines).toEqual([
-      { kind: 'project', row: row(0, 'api', [pane]), open: false },
-      { kind: 'project', row: row(1, 'web'), open: false },
-    ]);
-  });
-
-  it('puts an open project’s panes under it', () => {
-    const lines = managerLines([row(0, 'api', [pane]), row(1, 'web')], new Set([0]), () => []);
-    expect(lines).toEqual([
-      { kind: 'project', row: row(0, 'api', [pane]), open: true },
-      { kind: 'pane', slot: 0, pane },
-      { kind: 'project', row: row(1, 'web'), open: false },
-    ]);
-  });
-
-  it('shows a project with no panes as shut however it was left, since it has nothing to show', () => {
-    const lines = managerLines([row(1, 'web')], new Set([1]), () => []);
-    expect(lines).toEqual([{ kind: 'project', row: row(1, 'web'), open: false }]);
-  });
-
-  // A worktree is a folder on disk. Hidden behind Enter, it is the one you forget to clean up.
-  it("draws a project's worktrees under it whether the row is open or shut, after its panes", () => {
+  it("lists a project's panes, then its worktrees, each a line the keys act on", () => {
     const entry = worktree('/work/api', '/work/api.worktrees/fix', '2026-09-01T00:00:00Z');
-    const api = row(0, 'api', [pane], [entry]);
-    expect(managerLines([api], new Set(), () => []).map((line) => line.kind)).toEqual(['project', 'worktree']);
-    expect(managerLines([api], new Set([0]), () => []).map((line) => line.kind)).toEqual(['project', 'pane', 'worktree']);
+    const members = projectMembers(row(0, 'api', [pane], [entry]), []);
+    expect(members.map((line) => line.kind)).toEqual(['pane', 'worktree']);
+    expect(members[0]).toEqual({ kind: 'pane', slot: 0, pane });
+    expect(answerTarget(members[0])).toEqual({ slot: 0, index: 1, answers: 'character' });
+    expect(removableWorktree(members[1])).toMatchObject({ worktreePath: '/work/api.worktrees/fix' });
+  });
+
+  it('lists a worktree git found that no card was shipped into', () => {
+    const found = { projectPath: '/work/web', worktreePath: '/work/web/.claude/worktrees/x', branch: 'x', dirty: false, unreadable: false, bytes: null };
+    expect(projectMembers(row(1, 'web'), [found])).toMatchObject([{ kind: 'worktree', slot: 1, worktree: { title: 'x', entry: null } }]);
+  });
+
+  it('lists nothing for a project with no panes and no worktrees', () => {
+    expect(projectMembers(row(1, 'web'), [])).toEqual([]);
   });
 });
 
@@ -359,8 +347,8 @@ describe('projectWorktrees', () => {
 });
 
 describe('groupOpenings', () => {
-  const row = (slot: number, name: string, panes: PaneSummary[] = [], worktrees: WorktreeEntry[] = []) => (
-    { slot, name, path: `/work/${name}`, panes, tokens: NO_TOTALS, worktrees }
+  const row = (panes: PaneSummary[] = [], worktrees: WorktreeEntry[] = []) => (
+    { slot: 0, name: 'api', path: '/work/api', panes, tokens: NO_TOTALS, worktrees }
   );
   const first = { ...summary('quiet'), index: 0, name: 'terminal 1' };
   const second = { ...summary('quiet'), index: 1, name: 'terminal 2' };
@@ -368,33 +356,15 @@ describe('groupOpenings', () => {
   const docs = worktree('/work/api', '/work/api.worktrees/docs', '2026-09-02T00:00:00Z');
 
   it('names the terminals once, above the first of them', () => {
-    const lines = managerLines([row(0, 'api', [first, second])], new Set([0]), () => []);
-    expect([...groupOpenings(lines)]).toEqual([1]);
+    expect([...groupOpenings(projectMembers(row([first, second]), []))]).toEqual([0]);
   });
 
   it('names the worktrees once, above the first of them, when there are no terminals', () => {
-    const lines = managerLines([row(0, 'api', [], [fix, docs])], new Set(), () => []);
-    expect([...groupOpenings(lines)]).toEqual([1]);
+    expect([...groupOpenings(projectMembers(row([], [fix, docs]), []))]).toEqual([0]);
   });
 
   it('names the terminals and the worktrees each above their own group', () => {
-    const lines = managerLines([row(0, 'api', [first, second], [fix, docs])], new Set([0]), () => []);
-    expect(lines.map((line) => line.kind)).toEqual(['project', 'pane', 'pane', 'worktree', 'worktree']);
-    expect([...groupOpenings(lines)]).toEqual([1, 3]);
-  });
-
-  // The project row between them starts the names over, so the second project gets its own.
-  it('names each project’s groups again, however they follow one another', () => {
-    const lines = managerLines(
-      [row(0, 'api', [first], [fix]), row(1, 'web', [first], [docs])],
-      new Set([0, 1]),
-      () => [],
-    );
-    expect([...groupOpenings(lines)]).toEqual([1, 2, 4, 5]);
-  });
-
-  it('names nothing over a list of shut projects with nothing under them', () => {
-    expect(groupOpenings(managerLines([row(0, 'api', [first]), row(1, 'web')], new Set(), () => [])).size).toBe(0);
+    expect([...groupOpenings(projectMembers(row([first, second], [fix, docs]), []))]).toEqual([0, 2]);
   });
 });
 
@@ -402,7 +372,7 @@ describe('lineKey', () => {
   const row = { slot: 2, name: 'api', path: '/work/api', panes: [], tokens: NO_TOTALS, worktrees: [] };
 
   it('tells a project from the panes under it', () => {
-    expect(lineKey({ kind: 'project', row, open: false })).toBe('2');
+    expect(lineKey({ kind: 'project', row })).toBe('2');
     expect(lineKey({ kind: 'pane', slot: 2, pane: summary('waiting') })).toBe('2:0');
   });
 
@@ -426,7 +396,7 @@ describe('slotOfLine', () => {
   const row = { slot: 2, name: 'api', path: '/work/api', panes: [], tokens: NO_TOTALS, worktrees: [] };
 
   it('gives a pane row the project it sits under, which is what the close key is aimed at', () => {
-    expect(slotOfLine({ kind: 'project', row, open: false })).toBe(2);
+    expect(slotOfLine({ kind: 'project', row })).toBe(2);
     expect(slotOfLine({ kind: 'pane', slot: 2, pane: summary('waiting') })).toBe(2);
   });
 
@@ -445,7 +415,7 @@ describe('removableWorktree', () => {
     const entry = worktree('/work/api', '/work/api.worktrees/fix-it', '2026-01-01T00:00:00Z');
     const line = { ...entry, entry, bytes: null };
     expect(removableWorktree({ kind: 'worktree', slot: 2, worktree: line })).toBe(line);
-    expect(removableWorktree({ kind: 'project', row, open: false })).toBeNull();
+    expect(removableWorktree({ kind: 'project', row })).toBeNull();
     expect(removableWorktree({ kind: 'pane', slot: 2, pane: summary('waiting') })).toBeNull();
   });
 
@@ -522,14 +492,6 @@ describe('withQueue', () => {
     expect(withQueue(['old need', 'pane 0', 'pane 1'], 1, ['new need', 'second need'])).toEqual(
       ['new need', 'second need', 'pane 0', 'pane 1'],
     );
-  });
-});
-
-describe('canOpen', () => {
-  it('refuses a project with nothing to list, so no row wears a marker over nothing', () => {
-    const base = { slot: 0, name: 'api', path: '/work/api', tokens: NO_TOTALS, worktrees: [] };
-    expect(canOpen({ ...base, panes: [] })).toBe(false);
-    expect(canOpen({ ...base, panes: [summary('quiet')] })).toBe(true);
   });
 });
 
