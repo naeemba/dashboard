@@ -2,7 +2,7 @@ import { duration, relativeAge, timeOf } from '../../shared/app/age';
 import { baseName } from '../../shared/app/base-name';
 import { shortEnding } from '../../shared/jobs/job-result';
 import { shownCommand, type ListedJob } from '../../shared/jobs/listed-job';
-import { isUnder } from '../../shared/usage/usage';
+import { isUnder } from '../../shared/app/is-under';
 import { paneFromId, paneLabel } from '../../shared/panes/terminals';
 import type { QueueStanding } from '../../shared/workers/worker-roster';
 import { jobState, type JobState } from '../chat/chat-job';
