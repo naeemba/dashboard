@@ -1,6 +1,6 @@
-import { JOB_MARKS } from '../chat/chat-job';
 import { piece } from '../chat/chat-foot-view';
 import { isQueueEmpty, type QueueFold } from './queue-fold';
+import { markPiece } from './queues-view';
 
 // The status line's expandable row (queue-fold.ts decides what it holds): a summary line, and under it
 // while unfolded a line per start or job, its mark, what it is, and its project and why it waits. It
@@ -30,7 +30,7 @@ export function createQueueFoldView(onToggle: () => void): QueueFoldView {
       list.replaceChildren(...(unfolded ? fold.rows : []).map((row) => {
         const item = document.createElement('li');
         item.append(
-          piece(`queues-mark ${row.mark}${row.mark === 'running' ? ' chat-spinner' : ''}`, JOB_MARKS[row.mark]),
+          markPiece(row),
           piece(row.isCommand ? 'manager-queue-title queues-command' : 'manager-queue-title', row.title),
           piece('manager-queue-meta', row.meta),
         );

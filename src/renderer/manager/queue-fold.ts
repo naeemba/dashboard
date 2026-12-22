@@ -1,6 +1,6 @@
 import type { ListedJob } from '../../shared/jobs/listed-job';
 import { counted, type QueueStanding } from '../../shared/workers/worker-roster';
-import { queuesScreen, type QueuesRow } from './queues';
+import { jobWaits, queuesScreen, type QueuesRow } from './queues';
 
 // The status line's expandable row (docs/manager): what the queues section lists that is still live,
 // the pane starts waiting and the jobs running or waiting, each saying why it waits. Finished jobs,
@@ -11,8 +11,8 @@ export type QueueFold = { summary: string; rows: QueuesRow[] };
 // A waiting job's second line names what it waits on; the queues section keeps that for the selected
 // row's detail, which this row has none of.
 const withWait = (row: QueuesRow): QueuesRow =>
-  row.target.kind === 'job' && row.target.job.state === 'queued' && row.target.job.waits !== null
-    ? { ...row, meta: [row.meta, `waits: ${row.target.job.waits}`].filter(Boolean).join(' · ') }
+  row.target.kind === 'job' && row.target.job.state === 'queued'
+    ? { ...row, meta: [row.meta, jobWaits(row.target.job) ?? ''].filter(Boolean).join(' · ') }
     : row;
 
 // Nothing waits or runs: the row is not drawn, and the fold key refuses rather than flip a fold no one sees.
