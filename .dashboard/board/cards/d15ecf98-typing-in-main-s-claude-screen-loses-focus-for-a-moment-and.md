@@ -9,7 +9,7 @@ branch: typing-in-main-s-claude-screen-loses-focus
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-22T21:58:18.098Z
-updatedAt: 2026-12-22T22:13:12.234Z
+updatedAt: 2026-12-22T22:22:20.222Z
 ---
 
 User, 2026-12-23, on v2.84.0: while typing in the dashboard project's main Claude screen, the input loses focus now and then and gets it back a moment later; the app feels laggier than before. This project had no worker running at the time; another project's worker was (tech-news-channel 1:1, a long research turn). Not tried in workers' screens.
@@ -34,3 +34,7 @@ Focus loss: cause is the project browser, not a redraw. Every agent `browser ope
 Lag: cause is other projects' Claude screens painting while hidden. Renderer busy while typing in alpha for 20 s: idle 6.4 %, one hidden worker screen in beta streaming text 18.1 %, three hidden screens 36.6 % (script 0.7 → 27 %). Profile: markdown (inlineText, link, lheading, walkTokens), innerHTML, link-finding regexes: chat-view.ts paint()/reveal() run every PAINT_MS and every frame for a screen under a hidden page. The focus blips cost nothing measurable (6.37 vs 6.43 %).
 
 Fix plan: (1) tabs made with webPreferences.focusOnNavigation: false, so no load hands a tab the keyboard; the give-back stays as the net. (2) a hidden Claude screen defers its paint until its log has a box again (the ResizeObserver it already has), in a small module with a test. Same runs after the fix to confirm.
+
+<!-- comment 2026-12-22T22:22:20.222Z -->
+
+Fixed in #725. Both causes were confirmed by removing them, using the same demo runs. Prompt blurs from agent open/click: 4 in 14 s before, 0 after (no focus events in main either). Renderer busy while typing with hidden screens streaming: one screen 18.1 % → 4.9 %, three screens 36.6 % → 5.3 % (idle is 4.5 %). Text streamed while a page was hidden paints in full once you go back to it.
