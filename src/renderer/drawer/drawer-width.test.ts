@@ -30,6 +30,7 @@ describe('the drawer width', () => {
   it('keeps the width kept when the bounds hold a step back, so wider never makes it narrower', () => {
     expect(steppedDrawerWidth(380, 200, 1, 400)).toBe(380);
     expect(steppedDrawerWidth(900, 800, 1, 1600)).toBe(900);
+    expect(steppedDrawerWidth(700, 500, 1, 1001)).toBe(700);
   });
 
   it('is drawn never past the page share', () => {
