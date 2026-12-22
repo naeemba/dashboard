@@ -2,7 +2,7 @@
 id: eed87f48-3083-4921-b880-8db327124431
 title: "App: card worktrees get their packages installed, a clearer early-review refusal, main told about dashboard --version"
 column: Done
-order: 271
+order: 16.4726368159204
 priority: high
 parent: null
 branch: app-card-worktrees-get-their-packages-insta

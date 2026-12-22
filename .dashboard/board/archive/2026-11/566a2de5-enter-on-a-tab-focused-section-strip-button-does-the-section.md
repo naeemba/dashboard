@@ -2,7 +2,7 @@
 id: 566a2de5-7b26-4cb2-bc5b-cde3b4b73ad4
 title: Enter on a Tab-focused section strip button does the section's Enter action instead
 column: Done
-order: 159
+order: 16.17910447761194
 priority: high
 parent: null
 branch: work-board-card-566a2de5-7b26-4cb2-bc5b-cde

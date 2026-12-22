@@ -2,7 +2,7 @@
 id: 6565318a-1965-42d1-997c-16e747b61807
 title: Workers check for overlapping cards and PRs, and start from codegraph
 column: Done
-order: 285
+order: 16.512437810945272
 priority: high
 parent: null
 branch: workers-check-for-overlapping-cards-and-prs

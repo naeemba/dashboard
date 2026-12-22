@@ -2,7 +2,7 @@
 id: 956f502a-609d-4ed4-bae5-5d3d8bb73917
 title: "Manager terminals 6: first projects.yaml from the open and recent projects"
 column: Done
-order: 124
+order: 16.104477611940297
 priority: high
 parent: null
 branch: work-board-card-956f502a-609d-4ed4-bae5-5d3

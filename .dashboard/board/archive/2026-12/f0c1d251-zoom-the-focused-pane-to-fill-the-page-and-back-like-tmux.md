@@ -2,7 +2,7 @@
 id: f0c1d251-d7a3-4c71-a04a-b16d6ce7e5db
 title: Zoom the focused pane to fill the page, and back, like tmux
 column: Done
-order: 3
+order: 16.975124378109452
 priority: medium
 parent: null
 branch: zoom-the-focused-pane

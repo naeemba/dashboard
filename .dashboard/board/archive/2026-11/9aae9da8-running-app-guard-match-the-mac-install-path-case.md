@@ -2,7 +2,7 @@
 id: 9aae9da8-b9fb-4099-96de-640480420244
 title: "Running-app guard: match the mac install path case-insensitively"
 column: Done
-order: 317
+order: 652
 priority: low
 parent: null
 branch: running-app-guard-match-the-mac-install-pat

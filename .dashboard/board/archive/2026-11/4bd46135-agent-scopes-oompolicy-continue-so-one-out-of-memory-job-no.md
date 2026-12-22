@@ -2,7 +2,7 @@
 id: 4bd46135-1ec3-4afe-8056-b5fb0a38c225
 title: "Agent scopes: OOMPolicy=continue, so one out-of-memory job no longer kills the whole pane"
 column: Done
-order: 413
+order: 16.701492537313435
 priority: high
 parent: null
 branch: agent-scopes-oompolicy-continue-so-one-out

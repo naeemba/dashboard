@@ -2,7 +2,7 @@
 id: e491c4f8-cae0-4297-8094-ad519bb3836e
 title: Stop the old scope when a shell restarts (pty:restart) or a kept shell is not adopted on restore
 column: Done
-order: 208
+order: 16.303482587064675
 priority: high
 parent: null
 branch: work-board-card-e491c4f8-cae0-4297-8094-ad5

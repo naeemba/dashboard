@@ -2,7 +2,7 @@
 id: 7a293452-24ec-45b2-8bfa-bdcda33b58b0
 title: A restart onto a new build leaves sudo working in the app's terminals
 column: Done
-order: 551
+order: 16.915422885572138
 priority: high
 parent: null
 branch: a-restart-onto-a-new-build-leaves-sudo-work

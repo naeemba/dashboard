@@ -2,7 +2,7 @@
 id: d9ad1939-fe90-4fdb-bdfb-32259d864b8e
 title: "work-card: report to main once the PR opens; a coverage-line file gets a test or a reason"
 column: Done
-order: 304
+order: 16.54726368159204
 priority: high
 parent: null
 branch: work-card-report-to-main-once-the-pr-opens

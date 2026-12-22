@@ -2,7 +2,7 @@
 id: a68027aa-5130-4149-afb2-7f93f3d2bef1
 title: Each pane gets its own port range in its environment
 column: Done
-order: 417
+order: 679
 priority: low
 parent: null
 branch: each-pane-gets-its-own-port-range-in-its-en

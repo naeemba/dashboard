@@ -2,7 +2,7 @@
 id: 94b3e6d4-928a-46e6-81eb-5305ac4b6e01
 title: Stall warning ignores a worker waiting on its own background work, and lost background notices
 column: Done
-order: 360
+order: 16.6318407960199
 priority: high
 parent: null
 branch: stall-warning-ignores-a-worker-waiting-on-i

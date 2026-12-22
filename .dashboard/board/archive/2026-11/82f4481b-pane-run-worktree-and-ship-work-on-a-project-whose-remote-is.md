@@ -2,7 +2,7 @@
 id: 82f4481b-977b-405c-a0a4-2a7e28aa930f
 title: pane run --worktree and ship work on a project whose remote is not origin
 column: Done
-order: 287
+order: 16.51741293532338
 priority: high
 parent: null
 branch: pane-run-worktree-and-ship-work-on-a-projec

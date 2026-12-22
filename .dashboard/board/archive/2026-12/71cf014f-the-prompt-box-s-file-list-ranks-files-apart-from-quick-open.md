@@ -2,7 +2,7 @@
 id: 71cf014f-7fb4-4760-9b4d-c53f7bf721e6
 title: The prompt box's @ file list ranks files apart from quick open's rankFiles
 column: Done
-order: 571
+order: 708
 priority: low
 parent: null
 branch: the-prompt-box-s-file-list-ranks-files-apar

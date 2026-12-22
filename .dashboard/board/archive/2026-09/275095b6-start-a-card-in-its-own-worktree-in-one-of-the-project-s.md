@@ -2,7 +2,7 @@
 id: 275095b6-3632-4cfb-a7c7-31330d1ee0fc
 title: Start a card in its own worktree, in one of the project's panes
 column: Done
-order: 6
+order: 16.99004975124378
 priority: medium
 parent: null
 branch: ship-a-card-into-a-worktree

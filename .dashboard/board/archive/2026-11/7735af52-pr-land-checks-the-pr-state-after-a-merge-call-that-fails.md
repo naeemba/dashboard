@@ -2,7 +2,7 @@
 id: 7735af52-8218-4d96-a417-97faeb7fa0ec
 title: pr land checks the PR state after a merge call that fails
 column: Done
-order: 244
+order: 635
 priority: low
 parent: null
 branch: pr-land-checks-the-pr-state-after-a-merge-c

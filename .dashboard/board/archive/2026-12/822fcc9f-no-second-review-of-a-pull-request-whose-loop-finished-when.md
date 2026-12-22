@@ -2,7 +2,7 @@
 id: 822fcc9f-1845-4901-9566-706e80e4eeaf
 title: No second review of a pull request whose loop finished when only merges from the base came since
 column: Done
-order: 506
+order: 16.83582089552239
 priority: high
 parent: null
 branch: no-second-review-of-a-pull-request-whose-lo

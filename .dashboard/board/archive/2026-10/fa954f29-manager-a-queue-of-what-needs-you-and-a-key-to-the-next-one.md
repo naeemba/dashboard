@@ -2,7 +2,7 @@
 id: fa954f29-1b2e-4ca3-b2f0-2662107bd62f
 title: "Manager: a queue of what needs you, and a key to the next one"
 column: Done
-order: 60
+order: 16.029850746268657
 priority: high
 parent: null
 branch: manager-needs-you-queue

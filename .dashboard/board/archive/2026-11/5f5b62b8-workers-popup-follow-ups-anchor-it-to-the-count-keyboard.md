@@ -2,7 +2,7 @@
 id: 5f5b62b8-9eb1-4a1b-a9ed-9ea8b94e271c
 title: "Workers popup follow-ups: anchor it to the count, keyboard pane links, live refresh"
 column: Done
-order: 322
+order: 656
 priority: low
 parent: null
 branch: workers-popup-follow-ups-anchor-it-to-the-c

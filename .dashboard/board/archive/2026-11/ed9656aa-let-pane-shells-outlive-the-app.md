@@ -2,7 +2,7 @@
 id: ed9656aa-b40e-4d13-9843-7eeeef686b5c
 title: Let pane shells outlive the app
 column: Done
-order: 141
+order: 16.1592039800995
 priority: high
 parent: null
 branch: work-board-card-ed9656aa-b40e-4d13-9843-7ee

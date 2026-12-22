@@ -2,7 +2,7 @@
 id: 659fb999-7af0-4f20-8983-d35e1e0002d5
 title: Notify hooks send the project and resolve through livePane
 column: Done
-order: 381
+order: -1
 priority: urgent
 parent: null
 branch: notify-hooks-send-the-project-and-resolve-t

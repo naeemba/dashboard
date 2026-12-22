@@ -2,7 +2,7 @@
 id: 0e2bc483-3151-40b0-95ec-fd45709c8d84
 title: Run a task across projects and collect the results
 column: Done
-order: 5
+order: 16.98507462686567
 priority: medium
 parent: 0f01a439-eab1-43d2-90a0-39c4161fed10
 branch: run-a-task-across-projects

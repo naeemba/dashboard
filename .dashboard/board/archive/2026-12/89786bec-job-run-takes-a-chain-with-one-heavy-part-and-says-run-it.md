@@ -2,7 +2,7 @@
 id: 89786bec-e93b-4840-8779-5ce939a51e44
 title: job run takes a chain with one heavy part, and says "run it yourself" for a check it does not know
 column: Done
-order: 501
+order: 16.82089552238806
 priority: high
 parent: null
 branch: job-run-takes-a-chain-with-one-heavy-part-a

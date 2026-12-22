@@ -2,7 +2,7 @@
 id: 5ab46333-ccde-4921-b84a-1e8630dd8a96
 title: Timestamp and model on each message in the Claude pane
 column: Done
-order: 83
+order: 609
 priority: low
 parent: null
 branch: work-board-card-5ab46333-ccde-4921-b84a-1e8

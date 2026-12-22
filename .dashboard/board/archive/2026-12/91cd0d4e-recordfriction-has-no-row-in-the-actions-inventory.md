@@ -2,7 +2,7 @@
 id: 91cd0d4e-3ad4-4d71-b15d-d31fa98c2b63
 title: recordFriction has no row in the actions inventory
 column: Done
-order: 470
+order: 690
 priority: low
 parent: null
 branch: recordfriction-has-no-row-in-the-actions-in

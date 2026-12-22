@@ -2,7 +2,7 @@
 id: 1f32af07-71e9-4cb4-91bb-43b75e78de67
 title: Keep a worker's task name across an app restart
 column: Done
-order: 601
+order: 710
 priority: low
 parent: null
 createdAt: 2026-12-22T10:35:26.934Z

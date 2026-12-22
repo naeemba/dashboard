@@ -2,7 +2,7 @@
 id: e3c5c9a2-ba6c-43b8-8b9b-da5c2b3430d9
 title: Work in another project goes through that project's main session, which reports back
 column: Done
-order: 465
+order: 16.766169154228855
 priority: high
 parent: null
 branch: work-in-another-project-goes-through-that-p

@@ -2,7 +2,7 @@
 id: dc8d262b-561f-4b9c-b864-f153f22433bd
 title: "Right-to-left text: fixed everywhere the app draws it, never in a pane"
 column: Done
-order: 12
+order: 606
 priority: low
 parent: null
 branch: rtl-text-lays-out

@@ -2,7 +2,7 @@
 id: 5fe009e4-5e1e-4874-9768-cae0e2cd2d1c
 title: A review that cannot take the worktree yet must try again, not give up
 column: Done
-order: 49
+order: 16.024875621890548
 priority: high
 parent: null
 branch: a-refused-review-tries-again

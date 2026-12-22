@@ -2,7 +2,7 @@
 id: c96fb55e-24f8-460c-a97d-e3de492c0bf1
 title: pr wait refuses a draft PR; pr create, ready and comment retry GitHub 5xx safely
 column: Done
-order: 310
+order: 16.572139303482587
 priority: high
 parent: null
 branch: pr-wait-refuses-a-draft-pr-pr-create-ready

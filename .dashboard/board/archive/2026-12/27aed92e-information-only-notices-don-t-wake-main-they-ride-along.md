@@ -2,7 +2,7 @@
 id: 27aed92e-3f52-4ede-b94b-df470534a01d
 title: "Information-only notices don't wake main: they ride along with its next turn"
 column: Done
-order: 512
+order: 16.850746268656717
 priority: high
 parent: null
 branch: information-only-notices-don-t-wake-main-th

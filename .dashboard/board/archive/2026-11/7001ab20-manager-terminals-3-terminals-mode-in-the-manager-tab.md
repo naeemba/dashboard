@@ -2,7 +2,7 @@
 id: 7001ab20-6a38-4132-9fbe-257c75f9b5f1
 title: "Manager terminals 3: terminals mode in the manager tab"
 column: Done
-order: 122
+order: 16.09452736318408
 priority: high
 parent: null
 branch: work-board-card-7001ab20-6a38-4132-9fbe-257

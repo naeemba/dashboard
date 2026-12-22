@@ -2,7 +2,7 @@
 id: 4f2abb7e-7329-41de-9393-de7b54cfc758
 title: Show each pane's and session's memory from its systemd scope
 column: Done
-order: 212
+order: 633
 priority: low
 parent: null
 branch: work-board-card-4f2abb7e-7329-41de-9393-de7

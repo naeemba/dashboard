@@ -2,7 +2,7 @@
 id: c3fff4e4-ad2c-4ba7-aec8-c06f45de14e8
 title: Build PANE_ADDRESS and DONE_REPORT from terminals.ts's pane-id pattern
 column: Done
-order: 402
+order: 677
 priority: low
 parent: null
 branch: build-pane-address-and-done-report-from-ter

@@ -2,7 +2,7 @@
 id: 9663b614-1960-42cf-b154-5252c51fa7d5
 title: Cap each pane's CPU and memory
 column: Done
-order: 422
+order: 16.70646766169154
 priority: high
 parent: null
 branch: cap-each-pane-s-cpu-and-memory

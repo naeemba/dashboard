@@ -2,7 +2,7 @@
 id: 3de88770-02fa-4d0c-aad6-9dc596ea134f
 title: Copy a whole Claude reply as markdown from the Claude pane
 column: Done
-order: 99
+order: 618
 priority: low
 parent: null
 branch: work-board-card-3de88770-02fa-4d0c-aad6-9dc

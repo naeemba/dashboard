@@ -2,7 +2,7 @@
 id: 1d1c7bfa-8698-46b2-bebf-ca09fe9e0371
 title: "Manager terminals 5: open and close a project from the command"
 column: Done
-order: 126
+order: 16.114427860696516
 priority: high
 parent: null
 branch: work-board-card-1d1c7bfa-8698-46b2-bebf-ca0

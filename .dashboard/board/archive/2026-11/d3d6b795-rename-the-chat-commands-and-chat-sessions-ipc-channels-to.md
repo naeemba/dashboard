@@ -2,7 +2,7 @@
 id: d3d6b795-386b-482d-ad58-b7fd7fce73ca
 title: Rename the chat:commands and chat:sessions IPC channels to <noun>:<verb>
 column: Done
-order: 112
+order: 622
 priority: low
 parent: null
 updatedAt: 2026-11-01T12:11:02.598Z

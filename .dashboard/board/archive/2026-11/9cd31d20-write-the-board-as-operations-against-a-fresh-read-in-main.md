@@ -2,7 +2,7 @@
 id: 9cd31d20-59e2-46fd-a196-9d00dc895e5f
 title: Write the board as operations against a fresh read in main
 column: Done
-order: 148
+order: 16.16417910447761
 priority: high
 parent: null
 branch: work-board-card-9cd31d20-59e2-46fd-a196-9d0

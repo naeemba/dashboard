@@ -2,7 +2,7 @@
 id: 90f1eb67-8b01-4ead-bc52-0fba6e6bcaf4
 title: "Pane pool: a cap per project plus a total, and a CI wait gives its slot back"
 column: Done
-order: 346
+order: 16.601990049751244
 priority: high
 parent: null
 branch: pane-pool-a-cap-per-project-plus-a-total-an

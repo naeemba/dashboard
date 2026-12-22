@@ -2,7 +2,7 @@
 id: f69bb3f4-b3a5-49cd-8a25-8c5c0ddd91f4
 title: "Audit 4: test that adopt-docs-skill.ts carries the CLAUDE.md docs pattern"
 column: Done
-order: 215
+order: 16.33830845771144
 priority: high
 parent: null
 branch: work-board-card-f69bb3f4-b3a5-49cd-8a25-8c5

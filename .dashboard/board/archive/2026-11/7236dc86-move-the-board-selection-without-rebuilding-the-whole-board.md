@@ -2,7 +2,7 @@
 id: 7236dc86-df9e-44c4-a855-55e43544d61f
 title: Move the board selection without rebuilding the whole board
 column: Done
-order: 136
+order: 16.144278606965173
 priority: high
 parent: null
 branch: work-board-card-7236dc86-df9e-44c4-a855-55e

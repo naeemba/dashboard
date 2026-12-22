@@ -2,7 +2,7 @@
 id: f54d7a16-3a49-40e2-bed1-454e80961c1c
 title: Split chat-view.ts under the 600-code-line limit
 column: Done
-order: 100
+order: 619
 priority: low
 parent: null
 branch: work-board-card-f54d7a16-3a49-40e2-bed1-454

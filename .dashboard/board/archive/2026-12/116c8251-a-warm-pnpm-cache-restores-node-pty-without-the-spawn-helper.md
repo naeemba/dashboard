@@ -2,7 +2,7 @@
 id: 116c8251-85c4-41ae-9599-f5a761434a54
 title: A warm pnpm cache restores node-pty without the spawn-helper exec bit
 column: Done
-order: 538
+order: 16.885572139303484
 priority: high
 parent: null
 branch: a-warm-pnpm-cache-restores-node-pty-without

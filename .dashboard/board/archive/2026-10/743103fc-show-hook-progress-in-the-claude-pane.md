@@ -2,7 +2,7 @@
 id: 743103fc-afcd-4cf0-887c-dcb378c020a0
 title: Show hook progress in the Claude pane
 column: Done
-order: 95
+order: 614
 priority: low
 parent: null
 branch: work-board-card-743103fc-afcd-4cf0-887c-dcb

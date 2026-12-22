@@ -2,7 +2,7 @@
 id: 7af68346-5bee-4566-b99c-13f9f02972e2
 title: A failed board read is a failure, not an empty board
 column: Done
-order: 1
+order: 16.970149253731343
 priority: medium
 parent: null
 branch: board-read-failure-is-a-failure

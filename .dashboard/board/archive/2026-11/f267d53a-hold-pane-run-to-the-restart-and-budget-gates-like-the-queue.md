@@ -2,7 +2,7 @@
 id: f267d53a-9b45-4498-aaec-284c653c1c3c
 title: Hold pane run to the restart and budget gates like the queue
 column: Done
-order: 390
+order: 16.66169154228856
 priority: high
 parent: null
 branch: hold-pane-run-to-the-restart-and-budget-gat

@@ -2,7 +2,7 @@
 id: de4da884-2bdf-4cff-a457-35146369907b
 title: Backlog column, board filter and a sort button
 column: Done
-order: 175
+order: 16.228855721393035
 priority: high
 parent: null
 branch: board-backlog-filter

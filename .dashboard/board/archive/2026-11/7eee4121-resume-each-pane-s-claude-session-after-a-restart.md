@@ -2,7 +2,7 @@
 id: 7eee4121-9adf-449a-a0e0-da592aa89573
 title: Resume each pane's Claude session after a restart
 column: Done
-order: 174
+order: 16.223880597014926
 priority: high
 parent: null
 branch: resume-claude-sessions

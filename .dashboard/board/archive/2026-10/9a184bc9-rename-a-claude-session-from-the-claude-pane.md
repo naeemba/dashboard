@@ -2,7 +2,7 @@
 id: 9a184bc9-b9c1-4284-8bec-5e608c6ff59c
 title: Rename a Claude session from the Claude pane
 column: Done
-order: 84
+order: 610
 priority: low
 parent: null
 branch: work-board-card-9a184bc9-b9c1-4284-8bec-5e6

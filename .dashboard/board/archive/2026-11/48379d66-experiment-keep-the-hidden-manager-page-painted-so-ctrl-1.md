@@ -2,7 +2,7 @@
 id: 48379d66-33c2-4fbe-90eb-0fb92b58e7ff
 title: "Experiment: keep the hidden manager page painted so Ctrl+1 skips the GPU repaint"
 column: Done
-order: 331
+order: 660
 priority: low
 parent: null
 branch: experiment-keep-the-hidden-manager-page-pai

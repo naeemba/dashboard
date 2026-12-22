@@ -2,7 +2,7 @@
 id: bcbd32c8-1d9c-4143-acc3-d334a44e6ebb
 title: Build and publish releases from GitHub Actions for Linux, Windows and macOS
 column: Done
-order: 180
+order: 16.233830845771145
 priority: high
 parent: null
 branch: work-board-card-bcbd32c8-1d9c-4143-acc3-d33

@@ -2,7 +2,7 @@
 id: 3b766e7b-6178-487e-86f8-7fd98d65655e
 title: "One clamp, not three: board.ts, board-detail.ts and manager.ts each hold a copy"
 column: Done
-order: 31
+order: 607
 priority: low
 parent: null
 updatedAt: 2026-09-08T11:16:25.893760Z

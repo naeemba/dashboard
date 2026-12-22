@@ -2,7 +2,7 @@
 id: 893b9c25-b7a0-411d-a9c7-5ffb475b79fb
 title: Guards cut a wrapper's quoted value with a space as two words
 column: Done
-order: 477
+order: 694
 priority: low
 parent: null
 branch: guards-cut-a-wrapper-s-quoted-value-with-a

@@ -2,7 +2,7 @@
 id: f4c2ee18-66a4-4987-8c93-feea255c1d7e
 title: "Drawer button: icon only, always in the header, manager tab lists .dashboard and .claude docs"
 column: Done
-order: 129
+order: 16.124378109452735
 priority: high
 parent: null
 branch: work-board-card-f4c2ee18-66a4-4987-8c93-fee

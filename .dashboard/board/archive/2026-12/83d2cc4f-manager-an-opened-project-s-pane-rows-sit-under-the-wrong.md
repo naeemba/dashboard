@@ -2,7 +2,7 @@
 id: 83d2cc4f-afa2-48d0-ab3a-77e64f995176
 title: "Manager: an opened project's pane rows sit under the wrong column headers"
 column: Done
-order: 581
+order: 16.960199004975124
 priority: high
 parent: null
 branch: manager-an-opened-project-s-pane-rows-sit-u

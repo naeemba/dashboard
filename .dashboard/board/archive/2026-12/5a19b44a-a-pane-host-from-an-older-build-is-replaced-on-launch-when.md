@@ -2,7 +2,7 @@
 id: 5a19b44a-685b-4171-9ec7-bf95f970b282
 title: A pane host from an older build is replaced on launch when it holds no shells
 column: Done
-order: 543
+order: 16.895522388059703
 priority: high
 parent: null
 branch: a-pane-host-from-an-older-build-is-replaced

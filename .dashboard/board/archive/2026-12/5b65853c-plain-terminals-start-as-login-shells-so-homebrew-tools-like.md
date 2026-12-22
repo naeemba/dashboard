@@ -2,7 +2,7 @@
 id: 5b65853c-b54d-47fe-aab0-26528f27b53a
 title: Plain terminals start as login shells, so Homebrew tools like lazygit are found
 column: Done
-order: 536
+order: 16.875621890547265
 priority: high
 parent: null
 branch: plain-terminals-start-as-login-shells-so-ho

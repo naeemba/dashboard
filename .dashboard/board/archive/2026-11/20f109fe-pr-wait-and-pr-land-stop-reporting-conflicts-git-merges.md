@@ -2,7 +2,7 @@
 id: 20f109fe-925b-4847-8cd5-0e1df4880314
 title: pr wait and pr land stop reporting conflicts git merges cleanly
 column: Done
-order: 355
+order: 16.621890547263682
 priority: high
 parent: null
 branch: pr-wait-and-pr-land-stop-reporting-conflict

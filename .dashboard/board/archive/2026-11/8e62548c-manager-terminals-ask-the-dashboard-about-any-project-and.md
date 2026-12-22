@@ -2,7 +2,7 @@
 id: 8e62548c-822c-463d-bc02-3b3b13f57de7
 title: "Manager terminals: ask the dashboard about any project and dispatch work into it"
 column: Done
-order: 158
+order: 16.17412935323383
 priority: high
 parent: null
 updatedAt: 2026-11-04T09:23:50.426Z

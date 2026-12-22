@@ -2,7 +2,7 @@
 id: ed72e4bd-2162-431b-93bd-93657e16e747
 title: node-pty's spawn-helper loses its exec bit on install, in worktrees and maybe in the packaged app
 column: Done
-order: 537
+order: 16.880597014925375
 priority: high
 parent: null
 branch: node-pty-s-spawn-helper-loses-its-exec-bit

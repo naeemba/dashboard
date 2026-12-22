@@ -2,7 +2,7 @@
 id: 8090f977-c9e9-4de7-8464-3ddd8ebdd35d
 title: "Research: make the main pane readable and good-looking — notices and reports stop burying questions"
 column: Done
-order: 524
+order: 16.855721393034827
 priority: high
 parent: null
 createdAt: 2026-12-09T11:04:37.051Z

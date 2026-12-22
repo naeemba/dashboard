@@ -2,7 +2,7 @@
 id: 70d7549a-dcc8-4648-a44c-6cf1c892c8ea
 title: One reader of nested shell commands for every guard
 column: Done
-order: 453
+order: 684
 priority: low
 parent: null
 branch: one-reader-of-nested-shell-commands-for-eve

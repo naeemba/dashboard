@@ -2,7 +2,7 @@
 id: 40e9e4a6-2f66-42ce-bafd-33d5a351e4a9
 title: Wait on CI without polling, and stop pr-loop's blocked run-cancel step
 column: Done
-order: 232
+order: 16.422885572139304
 priority: high
 parent: null
 branch: wait-on-ci-without-polling-and-stop-pr-loop

@@ -2,7 +2,7 @@
 id: b2e604c6-64e7-40ab-8343-4533c063f43d
 title: Job-finished message lists what failed
 column: Done
-order: 438
+order: 16.746268656716417
 priority: high
 parent: null
 branch: job-finished-message-lists-what-failed

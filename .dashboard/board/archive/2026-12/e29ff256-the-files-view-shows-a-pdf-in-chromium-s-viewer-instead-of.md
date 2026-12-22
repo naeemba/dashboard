@@ -2,7 +2,7 @@
 id: e29ff256-7569-4709-baa8-0f27ce033789
 title: The Files view shows a PDF in Chromium's viewer instead of "This file is binary"
 column: Done
-order: 582
+order: 16.965174129353233
 priority: high
 parent: null
 branch: the-files-view-shows-a-pdf-in-chromium-s-vi

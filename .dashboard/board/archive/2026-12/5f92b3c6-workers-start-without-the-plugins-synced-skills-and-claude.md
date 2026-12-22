@@ -2,7 +2,7 @@
 id: 5f92b3c6-3f1b-4fa2-9948-05e053f3192d
 title: "Workers start without the plugins, synced skills and claude.ai connectors no worker used: about 10k tokens off every worker's prefix and 7k off each subagent's"
 column: Done
-order: 494
+order: 16.800995024875622
 priority: high
 parent: null
 branch: workers-start-without-the-plugins-synced-sk

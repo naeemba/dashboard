@@ -2,7 +2,7 @@
 id: 9b079dca-1233-4b2b-81ce-4663786b7be0
 title: Effort level and ultrathink in the Claude pane
 column: Done
-order: 78
+order: 16.079601990049753
 priority: high
 parent: null
 branch: work-board-card-9b079dca-1233-4b2b-81ce-466

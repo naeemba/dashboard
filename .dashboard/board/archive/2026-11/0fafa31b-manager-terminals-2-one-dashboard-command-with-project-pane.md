@@ -2,7 +2,7 @@
 id: 0fafa31b-55b6-4b3e-a5f9-2f406708a229
 title: "Manager terminals 2: one dashboard command with project, pane and board subcommands"
 column: Done
-order: 121
+order: 16.08955223880597
 priority: high
 parent: null
 branch: work-board-card-0fafa31b-55b6-4b3e-a5f9-2f4

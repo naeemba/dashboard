@@ -2,7 +2,7 @@
 id: 6327d885-9d94-4f0d-bad2-a315da0d1efa
 title: board review looks for the card's pull request before refusing
 column: Done
-order: 273
+order: 646
 priority: low
 parent: null
 branch: board-review-looks-for-the-card-s-pull-requ

@@ -2,7 +2,7 @@
 id: d3e2867f-7817-42be-a70a-20143e77b6a4
 title: A pane's temp folder path is long enough to break unix sockets made under it
 column: Done
-order: 430
+order: 16.72636815920398
 priority: high
 parent: null
 branch: a-pane-s-temp-folder-path-is-long-enough-to

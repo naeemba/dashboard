@@ -2,7 +2,7 @@
 id: bcb5f09e-3258-4fb1-8819-d8fbfa6fd0c4
 title: board ship commits the card, column Ship, onto the work branch
 column: Done
-order: 260
+order: 16.437810945273633
 priority: high
 parent: null
 branch: board-ship-commits-the-card-column-ship-ont

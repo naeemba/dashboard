@@ -2,7 +2,7 @@
 id: 35a74f05-34d2-4c1a-b5b7-d44cecc539ec
 title: A worker pane cannot change the shared tooling under ~/.claude
 column: Done
-order: 437
+order: 16.741293532338307
 priority: high
 parent: null
 branch: a-worker-pane-cannot-change-the-shared-tool

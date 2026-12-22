@@ -2,7 +2,7 @@
 id: 38caaea8-dc8d-4211-9e1f-5e019a02325a
 title: "Research: where the sessions burn tokens, and what the app or a tool could do in code instead"
 column: Done
-order: 489
+order: 16.786069651741293
 priority: high
 parent: null
 createdAt: 2026-12-07T13:44:45.938Z

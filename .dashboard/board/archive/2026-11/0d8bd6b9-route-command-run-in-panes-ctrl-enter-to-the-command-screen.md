@@ -2,7 +2,7 @@
 id: 0d8bd6b9-23e1-492b-93a7-23d1c448c255
 title: Route command-run-in-panes (Ctrl+Enter) to the command screen
 column: Done
-order: 367
+order: -4
 priority: urgent
 parent: null
 branch: route-command-run-in-panes-ctrl-enter-to-th

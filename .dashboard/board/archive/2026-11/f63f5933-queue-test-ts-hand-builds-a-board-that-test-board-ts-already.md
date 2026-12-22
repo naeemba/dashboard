@@ -2,7 +2,7 @@
 id: f63f5933-5314-4288-b694-46451296fcd2
 title: queue.test.ts hand-builds a board that test-board.ts already builds
 column: Done
-order: 405
+order: 678
 priority: low
 parent: null
 branch: queue-test-ts-hand-builds-a-board-that-test

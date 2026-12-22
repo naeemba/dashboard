@@ -2,7 +2,7 @@
 id: 9239a943-2ddb-4c27-87bd-fea0164891b6
 title: The manager page gets a browser of its own
 column: Done
-order: 321
+order: 16.592039800995025
 priority: high
 parent: null
 branch: the-manager-page-gets-a-browser-of-its-own

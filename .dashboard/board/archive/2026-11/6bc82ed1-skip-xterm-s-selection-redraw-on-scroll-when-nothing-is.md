@@ -2,7 +2,7 @@
 id: 6bc82ed1-40f3-491a-b1fd-e415d264f3c5
 title: Skip xterm's selection redraw on scroll when nothing is selected
 column: Done
-order: 254
+order: 645
 priority: low
 parent: null
 branch: skip-xterm-s-selection-redraw-on-scroll-whe

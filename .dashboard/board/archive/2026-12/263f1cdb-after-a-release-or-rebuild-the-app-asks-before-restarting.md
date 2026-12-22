@@ -2,7 +2,7 @@
 id: 263f1cdb-669c-4495-9dd1-bfe9c86ecf75
 title: After a release or rebuild the app asks before restarting onto the new build, never restarts by itself
 column: Done
-order: 550
+order: 1
 priority: urgent
 parent: null
 branch: after-a-release-or-rebuild-the-app-asks-bef

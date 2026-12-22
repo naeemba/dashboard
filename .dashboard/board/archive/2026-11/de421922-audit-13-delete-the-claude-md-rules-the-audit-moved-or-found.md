@@ -2,7 +2,7 @@
 id: de421922-68e6-41ca-a6d8-36590d75703d
 title: "Audit 13: delete the CLAUDE.md rules the audit moved or found already enforced"
 column: Done
-order: 224
+order: 16.388059701492537
 priority: high
 parent: null
 createdAt: 2026-11-09T15:32:56.580Z

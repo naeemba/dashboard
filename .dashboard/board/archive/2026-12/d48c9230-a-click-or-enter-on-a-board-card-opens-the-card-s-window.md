@@ -2,7 +2,7 @@
 id: d48c9230-3a87-4629-b335-4853a228f6f6
 title: A click or Enter on a board card opens the card's window, with its comments, instead of its title box
 column: Done
-order: 555
+order: 16.925373134328357
 priority: high
 parent: null
 branch: a-click-or-enter-on-a-board-card-opens-the

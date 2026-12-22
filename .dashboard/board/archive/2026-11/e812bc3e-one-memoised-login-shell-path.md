@@ -2,7 +2,7 @@
 id: e812bc3e-1338-407b-bded-cc2181a5bf2c
 title: One memoised login-shell PATH
 column: Done
-order: 382
+order: 669
 priority: low
 parent: null
 branch: one-memoised-login-shell-path

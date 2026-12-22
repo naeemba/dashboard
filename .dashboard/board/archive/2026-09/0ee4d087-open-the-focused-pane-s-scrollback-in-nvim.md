@@ -2,7 +2,7 @@
 id: 0ee4d087-9e82-411f-844b-3cc26a876533
 title: Open the focused pane's scrollback in nvim
 column: Done
-order: 34
+order: 16.019900497512438
 priority: high
 parent: null
 branch: pane-scrollback-in-nvim

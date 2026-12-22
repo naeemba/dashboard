@@ -2,7 +2,7 @@
 id: 2f9edc9a-ce5a-46f9-8c67-15054cafa1a6
 title: "Small answers: the worktree refusal names the pane, board_show takes id, next-id is asked first"
 column: Done
-order: 523
+order: 701
 priority: low
 parent: null
 branch: small-answers-the-worktree-refusal-names-th

@@ -2,7 +2,7 @@
 id: d7145073-58f5-4dbe-8666-05f78e26e552
 title: One setting runs every worker, review round and subagent on a chosen model; left unset, each stage keeps its own default
 column: Done
-order: 500
+order: 16.81592039800995
 priority: high
 parent: null
 branch: one-setting-runs-every-worker-review-round

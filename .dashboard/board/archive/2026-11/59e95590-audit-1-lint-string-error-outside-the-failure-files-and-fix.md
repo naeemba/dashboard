@@ -2,7 +2,7 @@
 id: 59e95590-0bd3-4d99-83c6-f4acdc868483
 title: "Audit 1: lint String(error) outside the failure files, and fix board-view.ts"
 column: Done
-order: 214
+order: 16.333333333333332
 priority: high
 parent: null
 branch: work-board-card-59e95590-0bd3-4d99-83c6-f4a

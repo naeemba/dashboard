@@ -2,7 +2,7 @@
 id: d5ebf052-be2e-4c58-a798-15554724aadd
 title: A second pnpm install takes the exec bit off node-pty's prebuilt spawn-helper
 column: Done
-order: 540
+order: 16.890547263681594
 priority: high
 parent: null
 branch: a-second-pnpm-install-takes-the-exec-bit-of

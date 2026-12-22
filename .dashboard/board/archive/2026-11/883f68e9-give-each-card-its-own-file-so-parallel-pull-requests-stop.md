@@ -2,7 +2,7 @@
 id: 883f68e9-510a-4c4c-bbef-bd997d46eafe
 title: Give each card its own file so parallel pull requests stop conflicting on board.json
 column: Done
-order: 163
+order: 16.199004975124378
 priority: high
 parent: null
 branch: work-board-card-883f68e9-510a-4c4c-bbef-bd9

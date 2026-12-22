@@ -2,7 +2,7 @@
 id: bf8b8d2d-cfb3-43c6-bf5e-915ae63d6df3
 title: Use ranked in resumeRows, fileRows and cardRows instead of hand-rolled fuzzy ranking
 column: Done
-order: 119
+order: 628
 priority: low
 parent: null
 branch: fix-github-issue-150-gh-issue-view-150-comm

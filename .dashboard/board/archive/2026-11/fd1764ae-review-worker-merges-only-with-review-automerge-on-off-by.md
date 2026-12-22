@@ -2,7 +2,7 @@
 id: fd1764ae-eb9e-4306-a630-4f8f898e0f2d
 title: Review worker merges only with review.autoMerge on (off by default; global + per-project)
 column: Done
-order: 230
+order: 16.412935323383085
 priority: high
 parent: null
 branch: review-worker-merges-only-with-review-autom

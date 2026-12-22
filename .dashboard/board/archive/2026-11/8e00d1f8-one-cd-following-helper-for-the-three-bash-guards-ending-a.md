@@ -2,7 +2,7 @@
 id: 8e00d1f8-0486-4381-a5c3-575d854fbc66
 title: One cd-following helper for the three Bash guards, ending a cd at a subshell's close
 column: Done
-order: 290
+order: 647
 priority: low
 parent: null
 branch: one-cd-following-helper-for-the-three-bash

@@ -2,7 +2,7 @@
 id: fa4ead0f-b5f7-40d8-bf61-333eb59ad84e
 title: Log screen help blurb restates LOG_FILE_COUNT and LOG_FILE_LIMIT by hand
 column: Done
-order: 120
+order: 629
 priority: low
 parent: null
 branch: fix-github-issue-148-gh-issue-view-148-comm
