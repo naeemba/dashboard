@@ -440,7 +440,8 @@ export function redrawEntries(
   for (const gone of drawn.splice(shown.length)) gone.element.remove();
 }
 
-// `previousAt` is the time of the last stamped entry above this one, for the date on its stamp.
+// `previousAt` is the time of the last entry above this one that draws a stamp (drawnStampAt), for
+// the date on its stamp.
 export function drawEntry(entry: ChatEntry, previousAt: number | undefined): DrawnEntry {
   if (entry.kind === 'tool') return toolEntry(entry);
   if (entry.kind === 'event') return eventEntry(entry);
