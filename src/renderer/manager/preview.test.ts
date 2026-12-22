@@ -4,7 +4,8 @@ import type { PullRequestShown } from '../../shared/board/pull-request-status';
 import { paneAge, type ManagerLine, type ManagerRow, type PaneSummary, type ProjectMember } from '../../shared/manager/manager';
 import type { Need } from '../../shared/manager/needs-you';
 import { NO_TOTALS } from '../../shared/usage/usage';
-import { focusedMember, heldFocus, previewFocus, previewHint, previewOf, type Preview, type PreviewReads } from './preview';
+import { EMPTY_LOG } from '../../shared/jobs/job-result';
+import { focusedMember, heldFocus, JOB_PREVIEW_LINES, jobLines, previewFocus, previewHint, previewOf, type Preview, type PreviewReads } from './preview';
 
 const card = (id: string, fields: Partial<Card> = {}): Card => ({
   id, title: id, notes: '', priority: 'medium', parent: null, ...fields,
@@ -26,7 +27,7 @@ const board: Board = { columns: [{ name: 'Review', cards: [card('c1', { branch: 
 function reads(pulls: Record<string, PullRequestShown> = {}): PreviewReads {
   return {
     rows: [row([asking])], boardOf: () => board, pullRequestsOf: () => pulls, worktreesOf: () => [],
-    dirtyText: (worktreePath) => (worktreePath === '/w' ? 'dirty' : 'clean'),
+    dirtyText: (worktreePath) => (worktreePath === '/w' ? 'dirty' : 'clean'), jobTail: () => undefined,
   };
 }
 
@@ -97,13 +98,28 @@ describe('previewOf', () => {
     expect(previewOf({ kind: 'away', part: 'done', count: 2, open: false }, reads())).toMatchObject({ lines: [], items: [] });
   });
 
-  it('shows a failed job by its log', () => {
+  it('shows a failed job by its log, then the log\'s end once read', () => {
     const job = need({ kind: 'job', subject: 'pnpm test', target: { kind: 'job', id: 'j1', log: '/jobs/j1.log', pane: null } });
-    expect(previewOf(job, reads())).toMatchObject({ lines: ['Log: /jobs/j1.log'], items: [] });
+    expect(previewOf(job, reads())).toMatchObject({ lines: ['Log: /jobs/j1.log', 'Reading its end…'], items: [] });
+    const read: PreviewReads = { ...reads(), jobTail: (id) => (id === 'j1' ? { kind: 'lines', lines: ['FAIL a.test.ts'] } : undefined) };
+    expect(previewOf(job, read)?.lines).toEqual(['Log: /jobs/j1.log', '', 'FAIL a.test.ts']);
   });
 
   it('shows nothing with nothing selected', () => {
     expect(previewOf(undefined, reads())).toBeNull();
+  });
+});
+
+describe('jobLines', () => {
+  it('keeps the last lines the column has room for, where a failure is', () => {
+    const lines = Array.from({ length: 30 }, (_, index) => `line ${index + 1}`);
+    expect(jobLines('/l', { kind: 'lines', lines })).toEqual(['Log: /l', '', ...lines.slice(-JOB_PREVIEW_LINES)]);
+  });
+
+  it('says the log is empty, the job no longer kept, or why the end was not read', () => {
+    expect(jobLines('/l', { kind: 'lines', lines: [] })).toEqual(['Log: /l', '', EMPTY_LOG]);
+    expect(jobLines('/l', { kind: 'gone' })).toEqual(['Log: /l', 'The queue keeps this job no more.']);
+    expect(jobLines('/l', { kind: 'failed', reason: 'EACCES' })).toEqual(['Log: /l', 'Not read: EACCES']);
   });
 });
 

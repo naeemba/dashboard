@@ -11,6 +11,8 @@ import { memoryText } from '../../shared/processes/scope-memory';
 import { awayPartText, type AwayEvent } from '../../shared/manager/away';
 import { NEED_LABELS, type Need } from '../../shared/manager/needs-you';
 import type { Direction } from '../../shared/panes/terminals';
+import { EMPTY_LOG } from '../../shared/jobs/job-result';
+import type { JobTail } from './job-tails';
 
 // What the column beside the manager's list shows for the selected line (manager-decision-7).
 // `items` are the rows Right walks into: a question's numbered answers, each also a digit, or a
@@ -25,6 +27,8 @@ export type PreviewReads = {
   worktreesOf(projectPath: string): readonly ScannedWorktree[];
   // `clean`, `dirty` or nothing yet, as the status bar says it.
   dirtyText(worktreePath: string): string;
+  // The end of a job's log (job-tails.ts), undefined until it is read.
+  jobTail(id: string): JobTail | undefined;
 };
 
 type Body = Pick<Preview, 'lines' | 'items' | 'members'>;
@@ -60,12 +64,22 @@ function paneAt(rows: readonly ManagerRow[], slot: number, index: number): PaneS
   return rows.find((row) => row.slot === slot)?.panes.find((pane) => pane.index === index);
 }
 
-// A need and an away event both point at a pane or a card.
-// A failed job is named by its log's path: the page has no read of the log itself.
+// As many of a failed job's last lines as the column has room for: what it failed on is at the end.
+export const JOB_PREVIEW_LINES = 20;
+
+// A failed job's log by its path, then its end once main has read it.
+export function jobLines(log: string, tail: JobTail | undefined): string[] {
+  if (tail === undefined) return [`Log: ${log}`, 'Reading its end…'];
+  if (tail.kind === 'gone') return [`Log: ${log}`, 'The queue keeps this job no more.'];
+  if (tail.kind === 'failed') return [`Log: ${log}`, `Not read: ${tail.reason}`];
+  return [`Log: ${log}`, '', ...(tail.lines.length === 0 ? [EMPTY_LOG] : tail.lines.slice(-JOB_PREVIEW_LINES))];
+}
+
+// A need and an away event both point at a pane, a card or a job.
 function targetBody(source: Need | AwayEvent, takesDigit: boolean, reads: PreviewReads): Body {
   const { target } = source;
   if (target.kind === 'pane') return paneBody(paneAt(reads.rows, source.slot, target.index), takesDigit);
-  if (target.kind === 'job') return text([`Log: ${target.log}`]);
+  if (target.kind === 'job') return text(jobLines(target.log, reads.jobTail(target.id)));
   return cardBody(source.projectPath, target.cardId, reads);
 }
 
