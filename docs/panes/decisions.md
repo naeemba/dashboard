@@ -298,6 +298,9 @@ on the body takes the browser's web page off the screen while it shows
 (browser-rule-1), and a notice up for as long as a need stands would keep the
 page away for minutes.
 
+Its sound for a finished worker is superseded on 2026-12-22 by panes-decision-9:
+only a pane asking sounds.
+
 A finished worker is a need here though it raises no desktop banner (`markRings`):
 a banner per finished worker would bury the ones asking in Notification Center,
 where the notice shows one line, the newest asking before any finished worker,
@@ -309,3 +312,19 @@ The jump key goes to the notice's pane while the notice names a pane that is
 asking, rather than a key of its own; past a finished worker it walks the
 manager's list. The notice's pane is a thing waiting on you, and every free
 Ctrl+Shift letter is one a program in a pane might want.
+
+## panes-decision-9: A finished worker is the stop notice's verdict, silent, and goes once main reads it
+
+The pane's done mark comes from `stopNotices`, not from the Stop hook: the hook
+fires at every turn end, including one that ends to wait on a review subagent, a
+`pr wait` or a job, and the notice said `has finished` and chimed for a worker
+still at work. `stopNotices` already decides when main is told the worker is
+done, so its `finished` port marks the pane on that same verdict, and marks it
+read once main has the report: told to it, read before the stop, or read after.
+A worker that is not main's has no notice, and is marked finished on any stop
+that waits on nothing.
+
+Read means taken: an idle main takes the notice the moment it is told, so a
+finished worker is mostly named while main's turn holds its notice, and after a
+turn you typed, which tells main nothing. Only asking chimes: a finished worker
+wants main, not you (asked 2026-12-22).

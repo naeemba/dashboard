@@ -38,10 +38,11 @@ type ClaudeSessions = {
   launchedWith(projectPath: string): boolean;
 };
 
-// `dispatcherOf` is main's record of the panes holding its workers and whose main dispatched each, saved
-// so a restart knows them again.
+// `dispatcherOf` is main's record of the panes holding its workers and whose main dispatched each, and
+// `nameOf` what main called each, saved so a restart knows them again.
 export function sessionStore(
   table: Channels, file: string, slotOf: (projectPath: string) => number, dispatcherOf: (id: string) => string | undefined,
+  nameOf: (id: string) => string | undefined,
 ): ClaudeSessions {
   const saved = readSession(file);
   // The manager's restore asks for its panes by the folder they run in.
@@ -52,7 +53,7 @@ export function sessionStore(
   let lastWritten = '';
 
   function write(): void {
-    const next = sessionToWrite(layout, slotOf, ledger.held(), dispatcherOf, lastWritten);
+    const next = sessionToWrite(layout, slotOf, ledger.held(), dispatcherOf, lastWritten, nameOf);
     if (next === null) return;
     lastWritten = next.encoded;
     writeSession(file, next.session);

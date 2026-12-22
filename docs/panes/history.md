@@ -77,3 +77,6 @@ One line per merged change: date and why.
   (panes-decision-3)
 - 2026-12-21 — A pane, worker or main that needs you plays a sound once and is named at the right of
   the title row, where the jump key goes; a tab marks a finished worker green (panes-decision-8)
+- 2026-12-22 — The needs notice chimes only for a pane asking; a worker is marked finished on main's
+  stop-notice verdict, not on a turn ended waiting on CI or a job, and unmarked once main has read
+  its report (panes-decision-9)
