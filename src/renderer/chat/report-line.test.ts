@@ -67,6 +67,13 @@ describe('noticeLine', () => {
       .toBe('w · pane 2:1 — has shown no sign of life for 12 minutes: no prompt has gone in and no tool has finished.');
   });
 
+  it('names why a session ended on its own, a full stop in the reason and a last message after it', () => {
+    expect(noticeLine(doneReport('w', '2:1', row, false, undefined, 'killed: out of memory')))
+      .toBe('w · pane 2:1 — session ended: killed: out of memory');
+    expect(noticeLine(doneReport('w', '2:1', row, false, 'Running tests.', 'exit 137. Killed.')))
+      .toBe('w · pane 2:1 — session ended: exit 137. Killed');
+  });
+
   it("reads the app's held block as its notices", () => {
     expect(noticeLine(heldNoticesText(['review started on #12', 'start queued']))).toBe('review started on #12; start queued');
   });

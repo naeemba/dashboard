@@ -143,13 +143,16 @@ export function finishedReport(text: string): { name: string; pane: string; row:
   return { name, pane, row, folder: row.split('\t')[3] ?? '', report };
 }
 
-// Any worker's notice (doneReport, stallNotice) in its parts: the worker, its pane, and what follows
-// the pane's link. Read here beside the wording, as finishedReport is. Any other notice is null.
+// Any worker's notice (doneReport, stallNotice) in its parts: the worker, its pane, what follows the
+// pane's link, and why its session ended when doneReport said so. Read here beside the wording, as
+// finishedReport is. Any other notice is null.
 const WORKER_NOTICE = new RegExp(`${NOTICE_START}([\\s\\S]*)$`);
+// The reason may hold a full stop of its own, so it runs to the one before the last message or the end.
+const ENDED_CLAUSE = new RegExp(`${escape(ENDED)}(.*?)\\.(?: ${escape(LAST_SAID)}|$)`);
 
-export function workerNotice(text: string): { name: string; pane: string; rest: string } | null {
+export function workerNotice(text: string): { name: string; pane: string; rest: string; ended: string | undefined } | null {
   const found = WORKER_NOTICE.exec(text);
   if (found === null) return null;
   const [, name, pane, , rest] = found;
-  return { name, pane, rest };
+  return { name, pane, rest, ended: ENDED_CLAUSE.exec(rest)?.[1] };
 }

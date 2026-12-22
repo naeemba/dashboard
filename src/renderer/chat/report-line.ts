@@ -16,14 +16,16 @@ export function reportLine(text: string): string | null {
 
 // Any notice that wakes main on one line, for the summary view's row of notices that came together: a
 // finished worker's as reportLine folds it, a stopped or stalled worker's as its worker, pane and what
-// befell it, and the app's held block as its notices.
+// befell it (why its session ended, when it ended on its own), and the app's held block as its notices.
 export function noticeLine(text: string): string {
   const report = reportLine(text);
   if (report !== null) return report;
   const held = heldNotices(text);
   if (held !== null) return held.join('; ');
   const worker = workerNotice(text);
-  return worker === null ? firstSentence(text) : `${worker.name} · pane ${worker.pane} — ${firstSentence(worker.rest)}`;
+  if (worker === null) return firstSentence(text);
+  const befell = worker.ended === undefined ? firstSentence(worker.rest) : `session ended: ${worker.ended}`;
+  return `${worker.name} · pane ${worker.pane} — ${befell}`;
 }
 
 // The row is `pane status`'s (status-lines.ts paneRow): id, label, state (and the model it runs on),
