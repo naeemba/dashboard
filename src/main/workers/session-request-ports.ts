@@ -52,6 +52,8 @@ export type SessionRequestMain = {
   interrupt: SessionPorts['interrupt'];
   // The job queue's jobs a pane's agent waits on (job-queue.ts's waitingFor).
   jobsWaiting(pane: string): string[];
+  // The session index's reported (session-index-store.ts).
+  reported: SessionPorts['reported'];
 };
 
 export function sessionRequestPorts(main: SessionRequestMain): SessionPorts {
@@ -99,6 +101,7 @@ export function sessionRequestPorts(main: SessionRequestMain): SessionPorts {
     send: (id, text, dispatcherPath) => pane.send.call({ id, text, dispatcherPath }),
     model: (id, name) => pane.model.call({ id, name }),
     mark: (id, state) => main.sendToRenderer('pane:mark', id, state), turnEnded: (id) => main.browser.turnEnded(id),
+    reported: main.reported,
     limited: (id, state) => main.sendToRenderer('pane:limit', id, state),
     tell: main.chats.tell,
     withdraw: (slot, messageId) => { main.chats.withdraw(slot, messageId).catch(() => undefined); },

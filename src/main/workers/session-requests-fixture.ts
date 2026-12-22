@@ -76,6 +76,7 @@ export function project(overrides: Partial<SessionPorts> = {}) {
     mark: (id, state) => { marked.push(`${id} ${state}`); },
     limited: (id, state) => { marked.push(`${id} ${state ?? 'off the limit'}`); },
     turnEnded: (id) => { turnsEnded.push(id); },
+    reported: () => undefined,
     send: async (id, text, dispatcherPath) => {
       typed.push(`${id} ${text}`);
       const handed = agents.has(id);

@@ -543,7 +543,10 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     }
     if (state === 'done') limits.forget(id);
     if (onAppTurn(id, state, told)) return answered('');
-    if (told.lastMessage !== undefined) lastMessages.set(id, told.lastMessage);
+    if (told.lastMessage !== undefined) {
+      lastMessages.set(id, told.lastMessage);
+      ports.reported(id, told.lastMessage, told.transcript);
+    }
     if (state === 'running') {
       endings.delete(id);
       prompts.prompted(id, told.promptSource, told.handed === true);

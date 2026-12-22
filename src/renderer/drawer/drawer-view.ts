@@ -19,12 +19,12 @@ import type { Settings } from '../../shared/settings/settings';
 import { toggled } from '../settings/settings-rows';
 import {
   drawerFollows, drawerKey, drawerRows, drawerToggle, filterHighlight, landedHighlight, refreshDraws, revealedFolders, rowEntry, rowKey, rowLook, rowName, sessionDetail,
-  showsNotice, toggledFolders, treeStep, type DrawerRow, type ExplorerShows,
+  listsSessions, memoryDetail, showsNotice, showsRemove, toggledFolders, treeStep, type DrawerRow, type ExplorerShows,
 } from './drawer-rows';
 
 // The drawer on the left of a page, a side bar of tools: a strip with one button per tool in
 // DRAWER_TOOLS, and beside it the panel of the one chosen. Sessions lists the Claude conversations the
-// app started for the page; Explorer the project's files and folders as a tree, read a folder at a
+// app started for the page, Memory the gone ones taken off that list, with what each reported; Explorer the project's files and folders as a tree, read a folder at a
 // time, or on the manager's page the files under its roots (drawer-ipc.ts). Open, it pushes the page to its right and the panes are measured
 // again; closed it takes no room. It is opened and closed by its button in the title row, beside the
 // tabs, by its key, or by a tool's key. A project's file opens in its Files view (files-view.ts), the
@@ -80,6 +80,10 @@ function fileIcon(name: string): HTMLElement {
 const TOOL_LOOKS: Record<DrawerToolId, { icon: IconName; filter: string; empty: string; unmatched: string; keys: string }> = {
   sessions: {
     icon: 'claude', filter: 'Filter sessions', empty: 'No sessions started here yet', unmatched: 'No session matches',
+    keys: '↑↓ choose · Enter resumes · F2 renames · Delete to Memory · Escape clears or closes',
+  },
+  memory: {
+    icon: 'fileArchive', filter: 'Filter memory', empty: 'No session removed into Memory yet', unmatched: 'No memory matches',
     keys: '↑↓ choose · Enter resumes · F2 renames · Escape clears or closes',
   },
   explorer: {
@@ -195,11 +199,23 @@ export function createDrawer(ports: DrawerPorts): Drawer {
       detail.className = 'search-detail';
       detail.append(...markedText(match.folder, match.folderMarks));
       item.append(fileIcon(match.name), name, detail);
+    } else if (row.kind === 'session' && tool === 'memory') {
+      // A Memory entry: its label, what its last report said, the pull request and when it last ran.
+      name.textContent = row.session.label;
+      const { outcome, pullRequest } = memoryDetail(row.session);
+      const said = document.createElement('span');
+      said.className = 'drawer-outcome';
+      said.textContent = outcome;
+      item.title = outcome;
+      item.classList.add('memory');
+      detail.textContent = [pullRequest, relativeAge(row.session.lastUsedAt)].filter(Boolean).join(' · ');
+      item.append(icon('claude'), name, said, detail);
     } else if (row.kind === 'session') {
       name.textContent = row.session.label;
       const age = relativeAge(row.session.lastUsedAt);
       detail.textContent = [sessionDetail(row.session, projectPath), age].filter(Boolean).join(' · ');
       item.append(sessionDot(row.session.state), icon('claude'), name, detail);
+      if (showsRemove(tool, row)) item.append(removeMark(row, index));
     } else {
       name.textContent = `Load ${SESSION_PAGE_SIZE} more`;
       item.append(icon('expand'), name);
@@ -210,6 +226,22 @@ export function createDrawer(ports: DrawerPorts): Drawer {
       act(row);
     });
     return item;
+  }
+
+  // The × a gone session's row ends with, the mouse's Delete: it takes the highlight there, then does
+  // what Delete does, never the row's own Enter.
+  function removeMark(row: DrawerRow, index: number): HTMLElement {
+    const mark = icon('reset');
+    mark.classList.add('drawer-remove');
+    mark.setAttribute('role', 'button');
+    mark.setAttribute('aria-label', 'Remove into Memory');
+    mark.title = 'Remove into Memory (Delete)';
+    mark.addEventListener('click', (event) => {
+      event.stopPropagation();
+      highlight(index);
+      remove(row);
+    });
+    return mark;
   }
 
   // `keep` names the row the highlight stays on, wherever the rows moved it.
@@ -254,7 +286,7 @@ export function createDrawer(ports: DrawerPorts): Drawer {
     }
     if (withSessions) {
       const ticket = ++sessionLoads;
-      ports.bridge.listSessions(page.project.path, count).then((next) => {
+      ports.bridge.listSessions(page.project.path, count, tool === 'memory').then((next) => {
         if (ticket !== sessionLoads) return;
         sessions = next;
         draw();
@@ -267,10 +299,10 @@ export function createDrawer(ports: DrawerPorts): Drawer {
   // were: the next change reads them again.
   function refreshSessions(): void {
     const page = shownFor;
-    if (page === null || tool !== 'sessions') return;
+    if (page === null || !listsSessions(tool)) return;
     const ticket = sessionLoads;
-    ports.bridge.listSessions(page.project.path, count).then((next) => {
-      if (!refreshDraws(tool === 'sessions', ticket !== sessionLoads, next, sessions)) return;
+    ports.bridge.listSessions(page.project.path, count, tool === 'memory').then((next) => {
+      if (!refreshDraws(listsSessions(tool), ticket !== sessionLoads, next, sessions)) return;
       sessions = next;
       draw(rowKey(rows[highlighted]));
     }, () => undefined);
@@ -381,8 +413,14 @@ export function createDrawer(ports: DrawerPorts): Drawer {
     if (next === 'switch') {
       clearFilter();
       highlighted = 0;
+      // Sessions and Memory list from the one `sessions`, so either is read afresh on coming to it.
+      if (listsSessions(tool)) {
+        sessions = NO_SESSIONS;
+        count = SESSION_PAGE_SIZE;
+      }
       draw();
       if (tool === 'explorer' && files.length === 0) load(true, false);
+      if (listsSessions(tool)) load(false);
       return box.focus();
     }
     const page = ports.page();
@@ -468,6 +506,19 @@ export function createDrawer(ports: DrawerPorts): Drawer {
     })();
   }
 
+  // A Sessions row taken into Memory, the list read again; a running one's refusal says where it runs.
+  function remove(row: DrawerRow): void {
+    if (shownFor === null || row.kind !== 'session') return;
+    ports.bridge.removeSession(row.session.id).then(
+      (reply) => {
+        if (reply !== null) return ports.report(reply.refused);
+        ports.notice(`${row.session.label} is in Memory now`);
+        load(false);
+      },
+      (error: unknown) => ports.report(`Could not remove ${row.session.label}: ${failureText(error)}`),
+    );
+  }
+
   // The filter's first letter keeps the row the tree had and starts the search; emptied, by Backspace
   // or Escape, the tree comes back at that row.
   // Text typed ends a reveal still on its way, or the highlight would land on it among the matches.
@@ -488,6 +539,7 @@ export function createDrawer(ports: DrawerPorts): Drawer {
     const setting = shown?.kind === 'explorer-show' ? shown.setting : undefined;
     const action = drawerKey(event.key, row, {
       modified: isModified(event), isToggle, isTool: pressed !== undefined, filtering: box.value !== '', isShow: setting !== undefined,
+      removes: tool === 'sessions',
     });
     if (action === 'ignore') return;
     event.preventDefault();
@@ -505,6 +557,7 @@ export function createDrawer(ports: DrawerPorts): Drawer {
         return highlight((highlighted + (action === 'next' ? 1 : -1) + rows.length) % rows.length);
       case 'act': return act(row);
       case 'rename': return rename(row);
+      case 'remove': return remove(row);
       case 'left':
       case 'right': return step(action);
     }

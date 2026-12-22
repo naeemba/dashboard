@@ -110,4 +110,20 @@ describe('sessionIndexStore', () => {
     store.placed(placement([['0:3', id]], Date.now() + LIVE_USE_STEP_MS + 1000));
     expect(existsSync(file)).toBe(true);
   });
+
+  it('takes a row into Memory, and keeps a report on the row the transcript or the pane names', () => {
+    const file = temporaryFile();
+    const store = sessionIndexStore(file);
+    const named = store.launched(project, project, null, 'terminal');
+    const placed = store.launched(project, project, null, 'terminal');
+    store.reported('2:1', 'Outcome: shipped\nPull request: #3', `/home/.claude/projects/x/${named}.jsonl`);
+    store.placed(placement([['2:2', placed]], Date.now()));
+    store.reported('2:2', 'Outcome: fixed', undefined);
+    const back = sessionIndexStore(file);
+    expect(back.row(named)?.report).toMatchObject({ outcome: 'shipped', pullRequest: '#3' });
+    expect(back.row(placed)?.report).toMatchObject({ outcome: 'fixed' });
+    expect(store.remove(named)).toBeNull();
+    expect(sessionIndexStore(file).page(project, 50, true).rows.map((row) => row.id)).toEqual([named]);
+    expect(store.remove('nobody')).toBe('That session is not in the drawer any more');
+  });
 });

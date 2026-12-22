@@ -1,6 +1,6 @@
 import { isPaneConversation, resumable } from './claude-resume';
 import { isRecord } from '../../shared/app/is-record';
-import type { SessionPage, SessionRecord } from '../../shared/drawer/drawer';
+import type { SessionPage, SessionRecord, SessionReport } from '../../shared/drawer/drawer';
 import { isPaneKind, type PaneKind } from '../../shared/panes/pane-kind';
 import { isFilledText } from '../actions/input';
 import { isNoChoice, workerChoiceOf, type WorkerChoice } from '../../shared/workers/worker-choice';
@@ -26,16 +26,29 @@ function isSessionRecord(value: unknown): value is SessionRecord {
     && isNumber(startedAt) && isNumber(lastUsedAt);
 }
 
+function isSessionReport(value: unknown): value is SessionReport {
+  if (!isRecord(value)) return false;
+  const { outcome, pullRequest, at } = value;
+  return typeof outcome === 'string' && (pullRequest === undefined || typeof pullRequest === 'string') && isNumber(at);
+}
+
+// Memory's two fields are kept only when they read right; a bad one is dropped, never its row, which a
+// resume still needs.
+function withMemoryRead(row: SessionRecord): SessionRecord {
+  const { removedAt, report, ...rest } = row;
+  return { ...rest, ...(isNumber(removedAt) && { removedAt }), ...(isSessionReport(report) && { report }) };
+}
+
 export function parseSessionIndex(value: unknown): SessionIndex {
   if (!isRecord(value)) return {};
   return Object.fromEntries(Object.entries(value).flatMap(([projectPath, rows]) => (
-    Array.isArray(rows) ? [[projectPath, rows.filter(isSessionRecord)]] : []
+    Array.isArray(rows) ? [[projectPath, rows.filter(isSessionRecord).map(withMemoryRead)]] : []
   )));
 }
 
 // A conversation the app started or saw begin: a new row labelled `<slug>-<n>`, or, for an id the
 // project already has, the same row used again. `n` counts the project's rows, which are never removed,
-// so a label is never handed out twice.
+// so a label is never handed out twice: a removal only moves a row into Memory.
 export function withSession(
   index: SessionIndex, projectPath: string, slug: string,
   session: { id: string; directory: string; card: string | null; at: number; kind?: PaneKind; choice?: WorkerChoice },
@@ -106,9 +119,48 @@ export function renamed(index: SessionIndex, projectPath: string, id: string, la
   return next === index ? NOT_IN_DRAWER : next;
 }
 
-// The `count` most recently used, newest first, and whether older ones are left.
-export function sessionPage(index: SessionIndex, projectPath: string, count: number): SessionPage {
-  const rows = [...(index[projectPath] ?? [])].sort((one, other) => other.lastUsedAt - one.lastUsedAt);
+// A row in Memory rather than the Sessions list: removed, and not used since. A resume, or a sweep that
+// finds it running, moves lastUsedAt past removedAt, which brings it back with nothing else written.
+export function inMemory(row: SessionRecord): boolean {
+  return row.removedAt !== undefined && row.removedAt >= row.lastUsedAt;
+}
+
+// A session taken off the Sessions list into Memory, or the sentence saying why not. Whether it still
+// runs is session.remove's to ask first.
+export function removed(index: SessionIndex, id: string, at: number): SessionIndex | string {
+  const projectPath = projectOf(index, id);
+  if (projectPath === undefined) return NOT_IN_DRAWER;
+  return withRow(index, projectPath, id, (row) => ({ ...row, removedAt: Math.max(at, row.lastUsedAt) }));
+}
+
+// The longest outcome a Memory entry keeps: the file is written whole on every save.
+export const OUTCOME_KEPT = 200;
+
+// A worker's last message cut down to its Memory entry: the line the report starts `Outcome:`, else
+// its first line, and the pull request it links, else the one its `Pull request:` line numbers.
+export function reportSummary(text: string, at: number): SessionReport {
+  const lines = text.split('\n').map((line) => line.replaceAll('**', '').trim()).filter((line) => line !== '');
+  const outcomeLine = lines.find((line) => /^outcome:/i.test(line))?.replace(/^outcome:\s*/i, '') ?? lines[0] ?? '';
+  const outcome = outcomeLine.length > OUTCOME_KEPT ? `${outcomeLine.slice(0, OUTCOME_KEPT - 1)}…` : outcomeLine;
+  const pullRequest = /https?:\/\/\S+?\/(?:pull|merge_requests)\/\d+/.exec(text)?.[0]
+    ?? /pull request:\W*([#!]\d+)/i.exec(text.replaceAll('**', ''))?.[1];
+  return { outcome, ...(pullRequest !== undefined && { pullRequest }), at };
+}
+
+// The report landed on the conversation's row, in whichever project holds it. The same index back when
+// no project does, or the row says so already.
+export function withReport(index: SessionIndex, id: string, report: SessionReport): SessionIndex {
+  const projectPath = projectOf(index, id);
+  if (projectPath === undefined) return index;
+  const row = index[projectPath]?.find((each) => each.id === id);
+  if (row?.report?.outcome === report.outcome && row.report.pullRequest === report.pullRequest) return index;
+  return withRow(index, projectPath, id, (each) => ({ ...each, report }));
+}
+
+// The `count` most recently used, newest first, and whether older ones are left: of the Sessions list,
+// or with `memory`, of the ones removed into Memory.
+export function sessionPage(index: SessionIndex, projectPath: string, count: number, memory = false): SessionPage {
+  const rows = (index[projectPath] ?? []).filter((row) => inMemory(row) === memory).sort((one, other) => other.lastUsedAt - one.lastUsedAt);
   return { rows: rows.slice(0, count), more: rows.length > count };
 }
 

@@ -208,8 +208,11 @@ export type DashboardBridge = {
   listFiles(projectPath: string, open: readonly string[]): Promise<FileEntry[]>;
   listProjectFiles(projectPath: string): Promise<FileEntry[]>;
   readForViewer(file: string): Promise<ViewerReply>;
-  listSessions(projectPath: string, count: number): Promise<SessionList>;
+  // The Sessions list's newest `count`, or with `memory` the ones removed into Memory.
+  listSessions(projectPath: string, count: number, memory: boolean): Promise<SessionList>;
   renameSession(id: string, label: string): Promise<DrawerReply>;
+  // A gone session taken off the Sessions list into Memory (session.remove).
+  removeSession(id: string): Promise<DrawerReply>;
   resumeSession(slot: number, id: string): Promise<ResumeReply>;
   // Ctrl+G: the Claude box written to a file and opened in the page's nvim, answering the way
   // openScrollback does; and the text saved there since the box last read it, or null.

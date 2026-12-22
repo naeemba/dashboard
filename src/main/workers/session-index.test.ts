@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { LIVE_USE_STEP_MS, parseSessionIndex, projectOf, renamed, resumeChoice, sessionPage, stillRunning, withKind, withLive, withSession, type SessionIndex } from './session-index';
+import {
+  LIVE_USE_STEP_MS, OUTCOME_KEPT, NOT_IN_DRAWER, inMemory, parseSessionIndex, projectOf, removed, renamed, reportSummary, resumeChoice, sessionPage, stillRunning,
+  withKind, withLive, withReport, withSession, withUse, type SessionIndex,
+} from './session-index';
 
 const ID = 'ccaaf965-c864-48db-8044-30bf27d93087';
 const OTHER = '4a8480d2-4e1d-4dca-8cac-f7a8e29548a3';
@@ -112,5 +115,48 @@ describe('stillRunning', () => {
     expect(stillRunning('dashboard-1', 'terminal 3')).toBe('dashboard-1 is still running in terminal 3');
     expect(stillRunning(undefined, 'terminal 3')).toBe('That conversation is still running in terminal 3');
     expect(stillRunning('dashboard-1', null)).toBeNull();
+  });
+});
+
+describe('Memory', () => {
+  it('takes a row off the Sessions list into Memory, and a use since brings it back', () => {
+    const index = started(started({}, ID, 1), OTHER, 2);
+    const gone = removed(index, ID, 10);
+    if (typeof gone === 'string') throw new Error(gone);
+    expect(sessionPage(gone, PROJECT, 50).rows.map((row) => row.id)).toEqual([OTHER]);
+    expect(sessionPage(gone, PROJECT, 50, true).rows.map((row) => row.id)).toEqual([ID]);
+    const back = withUse(gone, PROJECT, ID, 11);
+    expect(inMemory(back[PROJECT][0])).toBe(false);
+    expect(sessionPage(back, PROJECT, 50).rows).toHaveLength(2);
+    expect(removed(index, 'nobody', 10)).toBe(NOT_IN_DRAWER);
+  });
+
+  // The labels count rows: a removed one still counts, so its label is never handed out again.
+  it('keeps a removed row, so the next label is still a new one', () => {
+    const gone = removed(started({}, ID, 1), ID, 2) as SessionIndex;
+    expect(started(gone, OTHER, 3)[PROJECT].map((row) => row.label)).toEqual(['dashboard-1', 'dashboard-2']);
+  });
+
+  it('cuts a report down to its outcome and the pull request it names', () => {
+    const report = 'Outcome: **the drawer has a Memory tool**\nPull request: #712, CI green\nCaveats: none';
+    expect(reportSummary(report, 5)).toEqual({ outcome: 'the drawer has a Memory tool', pullRequest: '#712', at: 5 });
+    expect(reportSummary('Fixed it.\nSee https://github.com/o/r/pull/9 for more', 5)).toEqual({ outcome: 'Fixed it.', pullRequest: 'https://github.com/o/r/pull/9', at: 5 });
+    expect(reportSummary('x'.repeat(500), 5).outcome).toHaveLength(OUTCOME_KEPT);
+    expect(reportSummary('Stopped: nothing to do', 5)).toEqual({ outcome: 'Stopped: nothing to do', at: 5 });
+  });
+
+  it('writes the report on its row, and hands the same index back when nothing changed', () => {
+    const index = started({}, ID, 1);
+    const reported = withReport(index, ID, { outcome: 'done', at: 2 });
+    expect(reported[PROJECT][0].report).toEqual({ outcome: 'done', at: 2 });
+    expect(withReport(reported, ID, { outcome: 'done', at: 3 })).toBe(reported);
+    expect(withReport(index, OTHER, { outcome: 'done', at: 2 })).toBe(index);
+  });
+
+  it('reads both fields back, and drops a bad one without dropping its row', () => {
+    const row = { ...started({}, ID, 1)[PROJECT][0], removedAt: 4, report: { outcome: 'done', pullRequest: '#1', at: 3 } };
+    expect(parseSessionIndex({ [PROJECT]: [row] })).toEqual({ [PROJECT]: [row] });
+    const plain = started({}, ID, 1)[PROJECT][0];
+    expect(parseSessionIndex({ [PROJECT]: [{ ...plain, removedAt: 'soon', report: { outcome: 7 } }] })).toEqual({ [PROJECT]: [plain] });
   });
 });

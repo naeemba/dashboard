@@ -8,6 +8,7 @@ import { bind, isRefused } from '../action';
 import { sessionBranch, type SessionBranchPorts } from './branch';
 import { sessionConfigure, type SessionConfigurePorts } from './configure';
 import { sessionCompact, type SessionCompactPorts } from './compact';
+import { sessionRemove } from './remove';
 import { sessionRename, type SessionRenamePorts } from './rename';
 import { sessionReset } from './reset';
 import { sessionResume, type SessionResumePorts } from './resume';
@@ -26,7 +27,7 @@ export type ChatActionPorts = SessionResumePorts & SessionBranchPorts & SessionR
 
 type SessionActionsMain = {
   chat: ChatActionPorts;
-  sessions: Pick<SessionIndexStore, 'row' | 'rename'>;
+  sessions: Pick<SessionIndexStore, 'row' | 'rename' | 'remove' | 'runningIn'>;
 } & Omit<SessionStartPorts, 'start'> & Pick<SessionCompactPorts, 'threshold' | 'now'>;
 
 export function sessionActions({ chat, sessions, ...main }: SessionActionsMain) {
@@ -51,6 +52,11 @@ export function sessionActions({ chat, sessions, ...main }: SessionActionsMain) 
         const { renameSession } = await import('@anthropic-ai/claude-agent-sdk');
         await renameSession(sessionId, title, { dir: folder });
       },
+    }),
+    remove: bind(sessionRemove, {
+      labelOf: (sessionId) => sessions.row(sessionId)?.label,
+      runningIn: sessions.runningIn,
+      remove: sessions.remove,
     }),
     // project.open's `startMain`: the command's open answers once main can be reached.
     async startedMain(slot: number): Promise<string> {
@@ -87,4 +93,6 @@ export function registerSessionChannels(table: Channels, actions: SessionActions
   table.handle('sessions:rename', async (_screen, id: string, label: string): Promise<DrawerReply> => (
     refusedOrNull(await actions.rename.call({ id, label }))
   ));
+  // The drawer's Delete, and the × on a gone session's row.
+  table.handle('sessions:remove', async (_screen, id: string): Promise<DrawerReply> => refusedOrNull(await actions.remove.call({ id })));
 }

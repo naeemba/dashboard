@@ -759,7 +759,7 @@ const workerAnswers = sessionRequests(sessionRequestPorts({
   projects, readings: slotReadings, mainsWorkers,
   openProject: project.openForClaim, pane, worktrees, reviews, giveCardPane, sendToRenderer, prompt: promptPane, browser, chats, worktree,
   hasKeyboard: claudeSessions.hasKeyboard, boardLog, log: (draft) => logStore.log(draft), pool: poolPorts(app.getPath('userData'), () => settings, cardPool, () => sendToRenderer('workers:queue-change'), (text, stays) => sendToRenderer('status:notice', 'budget', text, stays)),
-  stallMinutes: () => settings.workers.stallMinutes, jobsWaiting: jobs.waitingFor,
+  stallMinutes: () => settings.workers.stallMinutes, jobsWaiting: jobs.waitingFor, reported: sessionIndex.reported,
   interrupt: paneInterrupt({
     shell: (id) => shells.get(id), isScreen: (id) => workerScreens.has(id),
     interrupt: (key) => chats.interrupt(key),
