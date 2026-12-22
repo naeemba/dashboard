@@ -1,5 +1,25 @@
 # Changelog
 
+## v2.83.0 (2026-12-22)
+
+### What's new
+
+- A running task in the Claude screen's Tasks strip can be stopped by the person
+- A pane that needs Benyamin plays a sound and shows a small notice at the top right
+- The project browser opens local files: an .html with its relative images, an image, or a folder of images as a gallery
+- A project chooses where its worktrees go, for example <repo>/.worktrees
+- Sessions in the drawer show each session's state as a coloured dot
+
+### What's Changed
+* Task panel: a running row's ✕ stops it; all but a shell command or a Monitor ask first by @beny1993 in https://github.com/naeemba/dashboard/pull/694
+* Panes: a pane that needs you chimes and is named at the top right; tabs mark done green by @beny1993 in https://github.com/naeemba/dashboard/pull/697
+* Browser: open a local .html with its relative files, an image, or a folder of images as a gallery by @beny1993 in https://github.com/naeemba/dashboard/pull/693
+* A project chooses where its worktrees go: projects.yaml worktrees by @beny1993 in https://github.com/naeemba/dashboard/pull/696
+* Sessions in the drawer show each session's state as a coloured dot by @beny1993 in https://github.com/naeemba/dashboard/pull/698
+
+
+**Full Changelog**: https://github.com/naeemba/dashboard/compare/v2.82.0...v2.83.0
+
 ## v2.82.0 (2026-12-21)
 
 ### What's new
