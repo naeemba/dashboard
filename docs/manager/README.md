@@ -115,7 +115,14 @@ never shows a stopped fleet as fine. With no limit, no cap or a pace with no
 reset time the bar is blue with no verdict, and with no reading it is gone
 (`week: no reading`). The file and the limit are read again as the page draws:
 at most every ten seconds, and every half minute on a page left alone.
-After the week: the last five hours' tokens over every open project, then how
+After the week, what holds the fleet, each part only while it holds: Claude's
+usage limit while it holds the queue (`usage limit until 4:40pm`, read with the
+budget, so it shows with nothing queued and leaves within half a minute of the
+queue letting go), then how many queued starts a gate holds and which gate
+(`3 starts held: budget`; `cap` for the total cap, `usage limit`, or `restart`
+while the panes a restart brings back are not all back). A start waiting on a
+reason of its own (a card, its project's cap) is not counted; the Queues
+section lists it. Then the last five hours' tokens over every open project, then how
 many worktrees are out, how many of those hold uncommitted work and how many
 git could not answer for.
 
@@ -220,7 +227,10 @@ Folders: `src/main/manager/`, `src/shared/manager/`, `src/renderer/manager/`.
 - The away line: the mark and the counts, `away.ts`; its rows, `away-view.ts`
 - The status line's week: `budget-line.ts` (bar, mark, colour and words), over
   the reading's parse in `usage/weekly-reading.ts`, which `budget` shares;
-  main's `budget:read` hands the file and the limit over
+  main's `budget:read` hands the file, the limit and the usage limit's hold over
+- The status line's holds: `hold-line.ts` (renderer), from that hold and the queue the
+  Queues section follows, whose gate the pool names (`gateOf` in
+  `actions/pane/queue.ts`)
 - Boards of every project: `cards.ts`, `cards-view.ts`
 - Command across projects: `command-view.ts`, `tasks.ts`, `task-runner.ts` (each
   project's run in its own `task-<project>-*.scope` under agents.slice on Linux,

@@ -171,6 +171,8 @@ export type UsageLimits = {
   // Why the queue starts nothing, until the latest account-wide reset heard of has passed, else null.
   // The account's, so it outlasts a pane released while it waited.
   hold(): string | null;
+  // The same hold in the words a waiting pane's state uses, `usage limit until 4:40pm`, else null.
+  holding(): string | null;
   // Each idle pane whose reset has passed sent `continue`. True when one was, or when the hold has just
   // lifted: the queue is drained then even when the pane that set it is gone.
   sweep(): boolean;
@@ -185,6 +187,7 @@ export function usageLimits(ports: UsageLimitPorts): UsageLimits {
   const panes = new Map<string, Wait>();
   let holdUntil = 0;
   const until = (resetsAt: number) => clockText(resetsAt, now());
+  const holds = () => now() < holdUntil + LET_GO_AFTER_MS;
   const stateOf = (id: string): string | null => {
     const wait = panes.get(id);
     return wait === undefined || wait.working ? null : limitState(until(wait.resetsAt));
@@ -234,7 +237,8 @@ export function usageLimits(ports: UsageLimitPorts): UsageLimits {
       const state = stateOf(id);
       return state === null ? [] : [[id, state]];
     })),
-    hold: () => (now() < holdUntil + LET_GO_AFTER_MS ? limitHoldText(until(holdUntil)) : null),
+    hold: () => (holds() ? limitHoldText(until(holdUntil)) : null),
+    holding: () => (holds() ? limitState(until(holdUntil)) : null),
     sweep() {
       const due = [...panes].filter(([, wait]) => !wait.working && now() >= wait.resetsAt + WAKE_AFTER_MS);
       for (const [id, wait] of due) {

@@ -9,6 +9,7 @@ import { HELD_NEXT, panePool, QUEUED_NEXT, type PaneQueuePorts } from './queue';
 import { needless } from '../action';
 import type { FrictionDraft } from '../../../shared/friction/friction-entry';
 import { noticeText, wakesMain } from '../../chat/notice-hold';
+import { limitHoldText } from '../../workers/usage-limit';
 
 // A total cap of `total`, no cap per project.
 const total = (cap: number) => () => ({ project: null, total: cap });
@@ -341,6 +342,25 @@ describe('the pool\'s other doors', () => {
     const listed = await actions.queue.call({});
     expect('output' in listed && listed.output).toBe('q1\t1st\tapi\trun fix it\tqueued just now');
     expect(actions.entries().entries.map(({ waits }) => waits)).toEqual([null]);
+  });
+
+  // The manager's status line says which gate holds every entry: the usage limit comes through the
+  // budget's door, told apart by its words.
+  it('names the gate holding every entry: the restart, the total cap, the budget or the usage limit', async () => {
+    const budget = { held: null as string | null };
+    const { actions, start, counts } = pool({ budget: () => budget.held });
+    await start();
+    expect(actions.entries().heldBy).toBe('restart');
+    counts.running = 2;
+    actions.ready();
+    expect(actions.entries()).toMatchObject({ held: '2 running, the total cap is 2', heldBy: 'cap' });
+    counts.running = 0;
+    budget.held = 'over the 7-day limit';
+    expect(actions.entries().heldBy).toBe('budget');
+    budget.held = limitHoldText('4:40pm');
+    expect(actions.entries().heldBy).toBe('limit');
+    budget.held = null;
+    expect(actions.entries()).toMatchObject({ held: null, heldBy: null });
   });
 
   it('refuses to withdraw an entry already starting', async () => {

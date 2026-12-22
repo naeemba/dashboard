@@ -55,3 +55,5 @@ One line per merged change: date and why.
   counts, open pull requests, five-hour tokens and its last event
 - 2026-12-22 — A while-you-were-away line under the projects counts what
   merged, failed, asked and finished since you last looked, each walkable
+- 2026-12-22 — The status line says when Claude's usage limit holds the queue
+  and how many starts a gate holds, so a stopped fleet shows on the landing page

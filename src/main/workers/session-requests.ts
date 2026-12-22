@@ -52,6 +52,8 @@ export type SessionAnswers = ((request: SessionRequest) => Promise<SessionReply>
   statusOf(id: string): WorkerStatus;
   // Each pane waiting out the usage limit and its state, by id (usage-limit.ts).
   limits(): Record<string, string>;
+  // The account's usage limit while it holds the queue, `usage limit until 4:40pm`, else null.
+  limitHold(): string | null;
   // Every start waiting in the pane pool, in the order they start, each naming the slot of the main
   // that queued it, for the same popup; and its withdrawal by that slot's main, as `pane unqueue`.
   queued(): QueueStanding;
@@ -687,14 +689,16 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     workers: lines.workers,
     statusOf: lines.statusOf,
     limits: limits.states,
+    limitHold: limits.holding,
     queued() {
-      const { entries, held } = pool.entries();
+      const { entries, held, heldBy } = pool.entries();
       return {
         entries: entries.map(({ entry, waits }, at) => ({
           id: entry.id, dispatcher: ports.slotOf(entry.dispatcherPath), project: baseName(entry.projectPath),
           place: ordinal(at + 1), about: entryAbout(entry), title: entryTitle(entry), waits,
         })),
         held,
+        heldBy,
       };
     },
     unqueue(slot: number, queueId: string) {

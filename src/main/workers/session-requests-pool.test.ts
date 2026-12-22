@@ -189,10 +189,11 @@ describe('pane start', () => {
     expect(answer.queued()).toEqual({
       entries: [{ id: 'q1', dispatcher: 2, project: 'api', place: '1st', about: 'run task', title: 'task', waits: null }],
       held: '0 running, the total cap is 0',
+      heldBy: 'cap',
     });
     expect(await answer.unqueue(9, 'q1')).toEqual({ refused: NO_PROJECT_FOLDER });
     expect(await answer.unqueue(2, 'q1')).toEqual({ output: 'withdrew q1' });
-    expect(answer.queued()).toEqual({ entries: [], held: null });
+    expect(answer.queued()).toEqual({ entries: [], held: null, heldBy: null });
   });
 });
 

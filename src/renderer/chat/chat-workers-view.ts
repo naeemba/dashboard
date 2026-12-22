@@ -18,8 +18,10 @@ import type { UsageSnapshot } from '../../shared/usage/usage';
 // ends one with none either: those five events are every change there is.
 // One read per change serves every page: each watcher picks out its own slot's.
 const watchers = new Set<() => void>();
+// Told only when the queue itself is read again, not on every roster mark: followQueue's.
+const queueWatchers = new Set<() => void>();
 let roster: DispatchedWorker[] = [];
-let queue: QueueStanding = { entries: [], held: null };
+let queue: QueueStanding = { entries: [], held: null, heldBy: null };
 // Each pane's last use of the prompt cache, from the usage sweep, for the popup's warm or cold.
 let caches: UsageSnapshot['caches'] = {};
 let listening = false;
@@ -45,6 +47,7 @@ function readQueue(bridge: DashboardBridge): void {
   bridge.workerQueue().then((queued) => {
     queue = queued;
     tellWatchers();
+    for (const each of queueWatchers) each();
   }, () => undefined);
 }
 
@@ -92,10 +95,11 @@ export function followRoster(bridge: DashboardBridge, changed: () => void): void
   bridge.onExit(() => changed());
 }
 
-// The whole queue with its held line, for the manager's queues screen: the answer reads it as main
-// last sent it, and `changed` is told on every change from now on.
+// The whole queue with its held line, for the manager's queues screen and status line: the answer
+// reads it as main last sent it, and `changed` is told on every read of the queue from now on.
 export function followQueue(bridge: DashboardBridge, changed: () => void): () => QueueStanding {
-  watch(bridge, changed);
+  listen(bridge);
+  queueWatchers.add(changed);
   readQueue(bridge);
   return () => queue;
 }
