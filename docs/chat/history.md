@@ -121,3 +121,6 @@ One line per merged change: date and why.
 - 2026-12-22 — The conversation splits into turns in a tested module, the first step of a summary
   view that is to be the screen's default: the transcript is mostly read for its outcomes. A
   worker's notice keeps the time it came, so a turn it opened has a duration
+- 2026-12-22 — The Claude screen opens on a summary view, a row per turn with its work folded, and
+  Alt+V switches to the full transcript, remembered per screen: the screen is mostly read for its
+  outcomes, and the detail stays one key away (chat-decision-23)

@@ -534,3 +534,32 @@ to stop it in sight: the stop key was there, but nothing on the row said so.
   session, in words that fit a click and the workflow panel as well as the key.
 - **A click gives the keyboard back to the box**; the key leaves it where it was, unless the panel
   hid while the question was up, when it goes to the box.
+
+## chat-decision-23: The summary view is the default, a lens over the drawn log, switched per screen
+
+**The Claude screen opens on a summary view: each turn is what opened it, one worked row folding
+its work (`worked 6m12s · 23 tools`), and main's last message in full. The view key (Alt+V)
+switches to the full transcript; only that choice is written, per screen, to the renderer's
+storage.** The user reads the main screen for status and outcomes, not for each tool call, and
+decided on 2026-12-22 that the summary is the default.
+
+- **Detail is folded, never removed.** Claude Code made its condensed view the default and its
+  users objected when actions went missing from sight
+  (https://github.com/anthropics/claude-code/issues/14511). Every entry is still drawn; the
+  worked row unfolds in place with the unfold key or a click, and the full view is one key away.
+- **Switching keeps the place.** The selected message, or the one at the top of the log, stays
+  at the same height on screen; one that folds away hands the selection to its worked row, and a
+  worked row hands it to its turn's first entry going the other way.
+- **A lens, not a second drawing.** The rows are the drawn entries, marked folded or not, with a
+  worked row placed before each turn's first piece of work (`chat-summary-view.ts`). Redrawing
+  the log a second way would double what a long conversation costs and lose the open folds and
+  the selection on every switch.
+- **Counted, not summarised by a model.** Qwen Code and Claude Code label a batch of tool calls
+  with a model-written line; here the row counts what ran, which costs no tokens and cannot be
+  wrong about what happened.
+- **What waits on you is never folded.** A question or permission is the ask box over the prompt,
+  outside the log, so the summary cannot hide it; main's last message, where a Decision is
+  written, is always drawn in full.
+- **Per screen, by project and place.** Main and each worker screen keep their own choice, keyed
+  by the project's path and the pane's number, so a worker's screen in full view leaves main on
+  its summary. A screen never switched has nothing stored and opens on the summary.
