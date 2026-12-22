@@ -7,20 +7,19 @@ import type { ChatView } from '../chat/chat-view';
 // when its session last sent an event, so one that asks is queued from about when it asked rather
 // than ahead of everything. Whether a worker has gone quiet is main's stall watch, not this age.
 
-export type ScreenReading = Pick<ChatView, 'rowKeys' | 'question' | 'questionLines' | 'lastEventAt'>;
-export type ShellReading = { lastPrintedAt: number; tail(): string[]; lastLine(): string };
-export type PaneReading = Pick<ManagerPane, 'answers' | 'lastPrintedAt' | 'tail' | 'lastPrinted'>;
+export type ScreenReading = Pick<ChatView, 'rowKeys' | 'questionLines' | 'lastEventAt'>;
+export type ShellReading = { lastPrintedAt: number; tail(): string[] };
+export type PaneReading = Pick<ManagerPane, 'answers' | 'lastPrintedAt' | 'tail'>;
 
 export function screenReading(screen: ScreenReading): PaneReading {
   return {
     answers: screen.rowKeys(),
     lastPrintedAt: screen.lastEventAt(),
     tail: () => screen.questionLines(),
-    lastPrinted: () => screen.question() ?? '',
   };
 }
 
 export function paneReading(screen: ScreenReading | undefined, shell: ShellReading): PaneReading {
   if (screen) return screenReading(screen);
-  return { answers: 'character', lastPrintedAt: shell.lastPrintedAt, tail: shell.tail, lastPrinted: shell.lastLine };
+  return { answers: 'character', lastPrintedAt: shell.lastPrintedAt, tail: shell.tail };
 }

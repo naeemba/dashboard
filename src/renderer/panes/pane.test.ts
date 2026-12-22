@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Bell } from '../../shared/panes/waiting';
 import { EDITOR_INDEX } from '../../shared/panes/terminals';
 import {
-  PANE_SCROLLBACK, WORKER_SCROLLBACK, cellColumn, paneLastLine, paneLooksBusy, paneScreen, paneScrollback, paneScrollbackLines, type PaneTerminal,
+  PANE_SCROLLBACK, WORKER_SCROLLBACK, cellColumn, paneLooksBusy, paneScreen, paneScrollback, paneScrollbackLines, type PaneTerminal,
 } from './pane';
 
 // A screen of `rows` lines starting at `baseY`, with the scrollback above it filled with lines that
@@ -35,16 +35,6 @@ describe('paneScreen', () => {
 
   it('reads a row the buffer has nothing for as an empty line', () => {
     expect(paneScreen({ ...terminal([]), rows: 2 })).toEqual(['', '']);
-  });
-});
-
-describe('paneLastLine', () => {
-  it('walks up past the blank rows under the prompt to the last line that printed something', () => {
-    expect(paneLastLine(terminal(['npm test', '3 passing', '   ', '']))).toBe('3 passing');
-  });
-
-  it('answers nothing for a pane that has printed nothing', () => {
-    expect(paneLastLine(terminal(['', '  ']))).toBe('');
   });
 });
 

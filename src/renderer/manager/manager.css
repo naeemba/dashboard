@@ -146,10 +146,13 @@
 }
 
 /* Kept in view while a long list scrolls under it. */
+/* Sticky, so it scrolls inside itself: a project's terminals and worktrees can outrun the window. */
 .manager-preview {
   position: sticky;
   top: 0;
   min-width: 0;
+  max-height: 80vh;
+  overflow-y: auto;
 }
 
 .manager-preview h2 {
@@ -209,7 +212,7 @@
   box-shadow: inset 2px 0 0 var(--blue);
 }
 
-/* A project row gets more room than the queue's, and a rule above every project but the first. */
+/* A rule between projects, so seven rows read as a table rather than one block. */
 .manager-list li.manager-project {
   display: grid;
   grid-template-columns: minmax(4rem, 1fr) 6rem 16rem minmax(7rem, 1fr) 8rem minmax(0, 11rem);

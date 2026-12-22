@@ -3,7 +3,7 @@ import { cardAt, selectionOf, type Board } from '../../shared/board/board';
 import { flightLine, type PullRequestShown } from '../../shared/board/pull-request-status';
 import {
   alertSummary, answerTarget, lineKey, paneAge, projectMembers, stateLabel, type ManagerLine, type ManagerRow,
-  type PaneSummary,
+  type PaneSummary, type ProjectMember,
 } from '../../shared/manager/manager';
 import type { ScannedWorktree } from '../../shared/ship/git-worktrees';
 import { paneTokens } from '../../shared/usage/usage';
@@ -16,7 +16,7 @@ import type { Direction } from '../../shared/panes/terminals';
 // `items` are the rows Right walks into: a question's numbered answers, each also a digit, or a
 // project's panes and worktrees (manager-decision-9), `members` then holding the line behind each,
 // which the keys act on once the keyboard is on it. `members` is empty for answers.
-export type Preview = { heading: string; lines: string[]; items: string[]; members: ManagerLine[] };
+export type Preview = { heading: string; lines: string[]; items: string[]; members: ProjectMember[] };
 
 export type PreviewReads = {
   rows: readonly ManagerRow[];
@@ -89,13 +89,14 @@ function bodyOf(line: ManagerLine, reads: PreviewReads): Body {
   }
 }
 
-// One row of a project's list: a pane by its name, what it wants, how long it has been quiet and what
-// its agent and its scopes hold, each left out when it has nothing to say; a worktree by its card or
-// folder and whether it holds work.
-function memberText(line: ManagerLine, reads: PreviewReads): string {
+// Each part is left out when empty, so a shell with no agent reads `terminal 2 · 3m`.
+function memberText(line: ProjectMember, reads: PreviewReads): string {
   const join = (parts: string[]) => parts.filter(Boolean).join(' · ');
-  if (line.kind === 'worktree') return join([line.worktree.title, reads.dirtyText(line.worktree.worktreePath)]);
-  if (line.kind !== 'pane') return headingOf(line);
+  if (line.kind === 'worktree') {
+    const { worktree } = line;
+    const title = worktree.entry?.reviewing ? `reviewing · ${worktree.title}` : worktree.title;
+    return join([title, reads.dirtyText(worktree.worktreePath)]);
+  }
   const { pane } = line;
   return join([headingOf(line), paneAge(pane.lastPrintedAt), paneTokens(pane.tokens), memoryText(pane.memory)]);
 }
@@ -137,8 +138,8 @@ export function previewFocus(focus: number | null, direction: Direction, items: 
 export function heldFocus(focus: number | null, before: Preview | null, after: Preview | null): number | null {
   if (focus === null || !after?.items.length) return null;
   if (after.members.length > 0) {
-    const was = before?.members[focus];
-    return heldIndex(after.members.map(lineKey), was && lineKey(was), focus);
+    const focusedBefore = before?.members[focus];
+    return heldIndex(after.members.map(lineKey), focusedBefore && lineKey(focusedBefore), focus);
   }
   return sameQuestion(before, after) ? focus : null;
 }
@@ -150,6 +151,15 @@ function sameQuestion(before: Preview | null, after: Preview | null): boolean {
 
 // The line the keys act on while the keyboard is in the preview: the project's pane or worktree it is
 // on, or null on a question's answers, which act on the selected line itself.
-export function focusedMember(preview: Preview | null, focus: number | null): ManagerLine | null {
+// The line under the preview's items, saying which keys walk them: Enter goes into a project's list
+// and, once in, goes to the item; a question's answers take a digit, or Right to walk them.
+export function previewHint(preview: Preview, focus: number | null, binding: (action: string) => string): string {
+  if (preview.members.length === 0) return `A digit answers · ${binding('manager-select-right')} walks the answers`;
+  return focus === null
+    ? `${binding('manager-open')} walks them`
+    : `${binding('manager-open')} goes there · ${binding('manager-select-left')} goes back to the list`;
+}
+
+export function focusedMember(preview: Preview | null, focus: number | null): ProjectMember | null {
   return focus === null ? null : preview?.members[focus] ?? null;
 }

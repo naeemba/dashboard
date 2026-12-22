@@ -7,7 +7,7 @@ import {
   queueRefresh, noPaneText, removableWorktree, slotOfLine, withQueue, type ManagerLine, type ManagerRow, type WorktreeTarget,
 } from '../../shared/manager/manager';
 import { countChips, createOverview } from './manager-panels';
-import { focusedMember, headingOf, heldFocus, previewFocus, previewOf, type Preview } from './preview';
+import { focusedMember, headingOf, heldFocus, previewFocus, previewHint, previewOf, type Preview } from './preview';
 import { columnNames, createPreviewPanel } from './preview-view';
 import { NEED_LABELS, nextLanding, needsYou, type Need, type NeedLanding } from '../../shared/manager/needs-you';
 import { listedJobs } from '../chat/chat-job-view';
@@ -187,10 +187,7 @@ export function createManagerView(options: ManagerOptions): ManagerView {
     preview = previewOf(lines[selected], { rows, boardOf: reads.boardOf, pullRequestsOf: reads.pullRequestsOf, worktreesOf: reads.worktreesOf, dirtyText });
     previewFocused = heldFocus(previewFocused, before, preview);
     element.classList.toggle('preview-focused', previewFocused !== null);
-    const hint = preview?.members.length
-      ? `${options.binding('manager-open')} ${previewFocused === null ? 'walks them' : 'goes there'} · ${options.binding('manager-select-left')} goes back to the list`
-      : `A digit answers · ${options.binding('manager-select-right')} walks the answers`;
-    previewPanel.draw(preview, previewFocused, hint);
+    previewPanel.draw(preview, previewFocused, preview ? previewHint(preview, previewFocused, options.binding) : '');
   }
 
   // Enter, or a click, on one of the preview's answers: the digit beside it, as if typed on the row.
@@ -349,8 +346,8 @@ export function createManagerView(options: ManagerOptions): ManagerView {
 
   // The list does not wrap: holding Down stops on the last line rather than carrying you back to the
   // first project, which would be a jump you did not ask for. Nothing is redrawn for the arrow that
-  // stops there — every row reads its pane's live screen as it is built, and rebuilding thirty of them
-  // to move the highlight nowhere is what a held key would do thirty times a second.
+  // stops there: a held key would rebuild the whole list thirty times a second to move the highlight
+  // nowhere.
   function move(direction: 'up' | 'down'): void {
     const next = clampIndex(selected + (direction === 'down' ? 1 : -1), lines.length - 1);
     if (next === selected) return;
@@ -428,7 +425,9 @@ export function createManagerView(options: ManagerOptions): ManagerView {
       drawPreview(rows);
       const from = awayStart(lines);
       away.draw(rowElements.slice(from), lines.slice(from), anyOpen);
-      rowElements[selected]?.scrollIntoView({ block: 'nearest' });
+      // In the preview the walked item scrolls itself into view; scrolling the list row too would pull
+      // the page back up to the project on every Down.
+      if (previewFocused === null) rowElements[selected]?.scrollIntoView({ block: 'nearest' });
     },
     // Every thirty seconds, so neither the ages nor the lines beside them freeze where they stand. A
     // pane printing calls nothing — the bytes go into the terminal and that is all — so without this
@@ -448,8 +447,8 @@ export function createManagerView(options: ManagerOptions): ManagerView {
       // front, moves the mark, and only a full render redraws the line it changes.
       if (away.noteSeen()) return options.onChanged();
       // Ahead of the check below, because the overview is not rows: it adds up every open project
-      // whatever the list underneath is doing, so a sweep that lands while a row is opening still
-      // moves it.
+      // whatever the list underneath is doing, so a sweep that lands while the list's shape is changing
+      // still moves it.
       askReads(rows);
       const fresh = allLines(rows);
       drawPanels(rows);

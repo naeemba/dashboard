@@ -54,7 +54,7 @@ import {
 import { createManagerPage } from './manager/manager-page';
 import { createProjectCloser } from './app/close-project';
 import { paneSends } from './panes/pane-sends';
-import { paneLastLine, paneScrollback, paneTail } from './panes/pane';
+import { paneScrollback, paneTail } from './panes/pane';
 import { createPaneOutputWiring } from './panes/pane-output-wiring';
 import { createBoardWiring } from './board/board-wiring';
 import { createNotesWiring } from './notes/notes-wiring';
@@ -227,9 +227,7 @@ function currentManagerRows(): ManagerRow[] {
     slot: entry.slot,
     panes: [...mainEntry(entry), ...namedPanes(entry).map((pane): ManagerPane => ({
       ...pane,
-      ...paneReading(pane.screen, {
-        lastPrintedAt: pane.lastPrintedAt, tail: () => paneTail(pane.terminal), lastLine: () => paneLastLine(pane.terminal),
-      }),
+      ...paneReading(pane.screen, { lastPrintedAt: pane.lastPrintedAt, tail: () => paneTail(pane.terminal) }),
     }))],
   })), usage, worktrees, memory, allWorkers(bridge));
 }

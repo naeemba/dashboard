@@ -60,7 +60,7 @@ describe('seenAt', () => {
 
 const pane = (index: number, state: PaneSummary['state'], lastPrintedAt: number): PaneSummary => ({
   index, name: `terminal ${index + 1}`, state, answers: 'character', lastPrintedAt, silentSince: null, worker: null,
-  tokens: 0, memory: undefined, tail: () => [], lastPrinted: () => '',
+  tokens: 0, memory: undefined, tail: () => [],
 });
 const card = (id: string, minutes: number, pullRequest?: number): Card => ({
   id, title: `Card ${id}`, notes: '', priority: 'medium', parent: null,

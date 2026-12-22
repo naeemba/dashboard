@@ -104,11 +104,9 @@ export type PaneState = typeof ALERT_STATES[number] | 'quiet';
 // `index` is the pane's place in its project's panes with the editor last, which is the number
 // focusTerminal and modeOfPane already take. Carrying it means a row can be jumped to without anyone
 // translating it back. `lastPrintedAt` is when the pane last printed anything.
-// `tail` is the last few lines it printed and `lastPrinted` is only the last of them, both functions
-// the whole way to the row that draws them: every pane is on the list now, but only the panes of an
-// opened project are on screen, so reading them here would lay out thirty screens on every keystroke
-// to print none of them. Two accessors rather than one because a row asks for one or the other, never
-// both — and a whole screen laid out to keep one line of it is what the quiet rows would each pay.
+// `tail` is the last few lines it printed, a function the whole way to the preview that draws it: only
+// the selected line's preview shows a screen, so reading every pane here would lay out thirty screens
+// on every keystroke to print one of them.
 // What a key typed on a waiting pane's row answers: any character for a shell, only a digit the row
 // lists for a Claude screen, and nothing for a screen whose question is answered on the screen itself
 // (chat-row-answers.ts says which).
@@ -132,7 +130,6 @@ export type PaneSummary = {
   // What its systemd scopes hold, or undefined for a pane with none recorded (shared/processes).
   memory: PaneMemory | undefined;
   tail(): string[];
-  lastPrinted(): string;
 };
 
 // How long ago the pane last printed, in words. Empty for a pane that has printed nothing at all: a
@@ -157,10 +154,7 @@ export function tailLines(lines: readonly string[]): string[] {
 
 // Whether a row of a pane's screen has anything worth reading on it: at least one letter or digit.
 // A prompt drawn in box characters, `└> ┘`, is a row with something on it that says nothing, and
-// printed beside a pane's name it reads as the page being broken. The preview's lines and the one
-// line a row prints both stop on the same rows because both ask this: the row's line is meant to be
-// the line the preview ends on, and two spellings of "has something on it" is how the two come to
-// name different lines with nothing failing.
+// printed in the preview it reads as the page being broken.
 export function isPrinted(line: string): boolean {
   return /[\p{L}\p{N}]/u.test(line);
 }
@@ -186,12 +180,12 @@ export type ManagerRow = {
   worktrees: WorktreeEntry[];
 };
 
-// A pane as the page needs it. `tail` and `lastPrinted` are functions because the answer comes off a
-// live terminal: the row asks for it at the moment it draws, so no copy of a pane's screen is kept
-// anywhere to go stale.
+// A pane as the page needs it. `tail` is a function because the answer comes off a live terminal: the
+// preview asks for it at the moment it draws, so no copy of a pane's screen is kept anywhere to go
+// stale.
 export type ManagerPane = {
   index: number; name: string; bell: Bell; exited: boolean; lastPrintedAt: number; answers: PaneAnswers;
-  tail(): string[]; lastPrinted(): string;
+  tail(): string[];
 };
 
 // The shape the page needs from a project. Structural rather than the renderer's Page, so this file
@@ -240,7 +234,6 @@ export function managerRows(
         tokens: usage.panes[id] ?? 0,
         memory: memory[id],
         tail: () => pane.tail(),
-        lastPrinted: () => pane.lastPrinted(),
       };
     }),
   }));
@@ -323,10 +316,12 @@ export function awayStart(lines: readonly ManagerLine[]): number {
 // What Enter on a project's row walks in the preview (manager-decision-9): its panes, then every
 // worktree git knows of for it — the ones made for its cards first. `found` is every worktree git
 // listed for the project.
-export function projectMembers(row: ManagerRow, found: readonly ScannedWorktree[]): ManagerLine[] {
+export type ProjectMember = Extract<ManagerLine, { kind: 'pane' | 'worktree' }>;
+
+export function projectMembers(row: ManagerRow, found: readonly ScannedWorktree[]): ProjectMember[] {
   return [
-    ...row.panes.map((pane): ManagerLine => ({ kind: 'pane', slot: row.slot, pane })),
-    ...projectWorktrees(row, found).map((worktree): ManagerLine => ({ kind: 'worktree', slot: row.slot, worktree })),
+    ...row.panes.map((pane): ProjectMember => ({ kind: 'pane', slot: row.slot, pane })),
+    ...projectWorktrees(row, found).map((worktree): ProjectMember => ({ kind: 'worktree', slot: row.slot, worktree })),
   ];
 }
 
@@ -340,8 +335,8 @@ export function groupOpenings(lines: readonly ManagerLine[]): ReadonlySet<number
   return openings;
 }
 
-// Which project a line belongs to: the row's own slot, or the slot of the project a pane row sits
-// under. One place, because the key that closes a project and the key that names one both ask, and a
+// Which project a line belongs to: the row's own slot, or the slot of the project a pane or worktree
+// in its preview belongs to. One place, because the key that closes a project and the key that names one both ask, and a
 // third line kind added later must not have one of them still answering for two.
 // A part of the away line counts across every project, so it has none.
 export function slotOfLine(line: ManagerLine): number | null {
@@ -372,8 +367,8 @@ export function lineKey(line: ManagerLine): string {
 }
 
 // The pane a typed character on this line goes to and which keys answer it, or null when the line is
-// not a question a key can answer. A queue item asking a question is the same pane as its row under the
-// project, so it answers the same way. Main and a worker drawn as a Claude screen take only the digit
+// not a question a key can answer. A queue item asking a question is the same pane as its line in the
+// project's preview, so it answers the same way. Main and a worker drawn as a Claude screen take only the digit
 // beside an answer their row lists, and nothing when their question is answered on the screen itself.
 export type AnswerTarget = { slot: number; index: number; answers: Exclude<PaneAnswers, 'none'> };
 

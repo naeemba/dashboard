@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import type { Board, Card } from '../../shared/board/board';
 import type { PullRequestShown } from '../../shared/board/pull-request-status';
-import { paneAge, type ManagerLine, type ManagerRow, type PaneSummary } from '../../shared/manager/manager';
+import { paneAge, type ManagerLine, type ManagerRow, type PaneSummary, type ProjectMember } from '../../shared/manager/manager';
 import type { Need } from '../../shared/manager/needs-you';
 import { NO_TOTALS } from '../../shared/usage/usage';
-import { focusedMember, heldFocus, previewFocus, previewOf, type Preview, type PreviewReads } from './preview';
+import { focusedMember, heldFocus, previewFocus, previewHint, previewOf, type Preview, type PreviewReads } from './preview';
 
 const card = (id: string, fields: Partial<Card> = {}): Card => ({
   id, title: id, notes: '', priority: 'medium', parent: null, ...fields,
@@ -12,7 +12,7 @@ const card = (id: string, fields: Partial<Card> = {}): Card => ({
 
 const pane = (fields: Partial<PaneSummary> = {}): PaneSummary => ({
   index: 0, name: 'terminal 1', state: 'quiet', answers: 'character', lastPrintedAt: 0, silentSince: null,
-  worker: null, tokens: 0, memory: undefined, tail: () => [], lastPrinted: () => '', ...fields,
+  worker: null, tokens: 0, memory: undefined, tail: () => [], ...fields,
 });
 
 const asking = pane({
@@ -69,9 +69,15 @@ describe('previewOf', () => {
   it("lists a project's panes, then its worktrees, with the line behind each", () => {
     const found = { projectPath: '/shop', worktreePath: '/w', branch: 'try-it', dirty: true, unreadable: false, bytes: null };
     const quiet = pane({ name: 'main', lastPrintedAt: 1000, tokens: 1500, memory: { bytes: 2048, cap: null } });
-    const shown = previewOf({ kind: 'project', row: row([quiet, asking]) }, { ...reads(), worktreesOf: () => [found] });
-    expect(shown?.items).toEqual([`main · ${paneAge(1000)} · 1.5K · 2.0 KB`, 'terminal 3 · waiting', 'w · dirty']);
-    expect(shown?.members.map((line) => line.kind)).toEqual(['pane', 'pane', 'worktree']);
+    const reviewed = {
+      cardId: 'c1', title: 'fix cart', projectPath: '/shop', branch: 'fix-cart', worktreePath: '/r', pane: 2, startedAt: '', reviewing: true,
+    };
+    const project = { ...row([quiet, asking]), worktrees: [reviewed] };
+    const shown = previewOf({ kind: 'project', row: project }, { ...reads(), worktreesOf: () => [found] });
+    expect(shown?.items).toEqual([
+      `main · ${paneAge(1000)} · 1.5K · 2.0 KB`, 'terminal 3 · waiting', 'reviewing · fix cart · clean', 'w · dirty',
+    ]);
+    expect(shown?.members.map((line) => line.kind)).toEqual(['pane', 'pane', 'worktree', 'worktree']);
   });
 
   it('shows a worktree with a card by the card, and by its branch once the board no longer holds the card', () => {
@@ -137,7 +143,7 @@ describe('heldFocus', () => {
 
   // The list's ages tick under the keyboard, and a worktree removed leaves the one below in its place.
   it('stays on the same pane or worktree of a project wherever it moved, or at the place of one gone', () => {
-    const member = (index: number): ManagerLine => ({ kind: 'pane', slot: 1, pane: pane({ index }) });
+    const member = (index: number): ProjectMember => ({ kind: 'pane', slot: 1, pane: pane({ index }) });
     const project = (indexes: number[]): Preview => ({
       heading: 'shop', lines: [], items: indexes.map((index) => `pane ${index} · ${Date.now()}`), members: indexes.map(member),
     });
@@ -150,10 +156,24 @@ describe('heldFocus', () => {
 
 describe('focusedMember', () => {
   it('is the project line the keyboard is on, and nothing on a question or on the list', () => {
-    const line: ManagerLine = { kind: 'pane', slot: 1, pane: asking };
+    const line: ProjectMember = { kind: 'pane', slot: 1, pane: asking };
     const project: Preview = { heading: 'shop', lines: [], items: ['terminal 3'], members: [line] };
     expect(focusedMember(project, 0)).toBe(line);
     expect(focusedMember(project, null)).toBeNull();
     expect(focusedMember({ ...project, members: [] }, 0)).toBeNull();
+  });
+});
+
+describe('previewHint', () => {
+  const binding = (action: string) => ({ 'manager-open': 'Enter', 'manager-select-left': '←', 'manager-select-right': '→' })[action] ?? action;
+  const project: Preview = { heading: 'shop', lines: [], items: ['terminal 3'], members: [{ kind: 'pane', slot: 1, pane: asking }] };
+
+  it('offers Enter into a project from the list, then Enter there and Left back once in', () => {
+    expect(previewHint(project, null, binding)).toBe('Enter walks them');
+    expect(previewHint(project, 0, binding)).toBe('Enter goes there · ← goes back to the list');
+  });
+
+  it('offers a digit or Right on a question', () => {
+    expect(previewHint({ ...project, members: [] }, null, binding)).toBe('A digit answers · → walks the answers');
   });
 });

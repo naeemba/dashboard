@@ -73,7 +73,8 @@ moves the keyboard onto the first of them; Up and Down walk them, Enter or a
 click goes to the one highlighted, a typed character answers a waiting pane
 there as it does on a Needs you row, the remove key removes a worktree, and
 Left goes back to the list. The keyboard stays on the same pane or worktree
-while the list ticks, and on the place of one removed. Every pane
+while the list ticks, and on the place of one removed; the preview scrolls
+inside itself to keep it in view. Every pane
 says how long ago it printed, which is how you spot the one that has been quiet
 since this morning. For main and a worker drawn as a Claude screen that is when
 its session last sent anything, not its hidden shell, and it is the same clock
@@ -163,22 +164,18 @@ the focused pane. docs/processes says where it is read from.
 
 A project's worktrees in its preview are every one git knows of for that
 project — the ones made for its cards first, then any made elsewhere, by an
-agent session or by hand: the card or the folder, and whether it is clean or
-dirty; the status bar adds its branch and its size on disk (measured every few
-minutes; … while measuring, ? when it could not be). Enter on a card's worktree
-goes to that pane; the remove key asks before removing it, and asks again if it
-holds work.
-Beside the lists, the preview shows the selected line's detail
-(manager-decision-7, `preview.ts`): a pane's last lines, so a question or what
-it died of is read from here; a question's numbered answers; a card's column
-and flight line (branch, pull request, its glyph); and for a red pull request
-the checks that failed, by name. A project shows what its panes want, then its
-terminals and worktrees. While the
-preview lists answers, Right moves the keyboard into them, Up and Down walk
-them, Enter or a click gives the one highlighted, and Left goes back to the
-list; with no answers there, Right and Left do nothing. Once the question is
-answered, or the next one queued behind it takes its place, the keyboard goes
-back to the list.
+agent session or by hand: the card or the folder, `reviewing` before it while
+a review pane works in it, and whether it is clean or dirty; the status bar adds its branch and its
+size on disk (measured every few minutes; … while measuring, ? when it could not be). Enter on a
+card's worktree goes to that pane; the remove key asks before removing it, and asks again if it
+holds work. Beside the lists, the preview shows the selected line's detail (manager-decision-7,
+`preview.ts`): a pane's last lines, so a question or what it died of is read from here; a question's
+numbered answers; a card's column and flight line (branch, pull request, its glyph); and for a red
+pull request the checks that failed, by name. A project shows what its panes want, then its
+terminals and worktrees. While the preview lists answers, Right moves the keyboard into them, Up and
+Down walk them, Enter or a click gives the one highlighted, and Left goes back to the list; with no
+answers there, Right and Left do nothing. Once the question is answered, or the next one queued
+behind it takes its place, the keyboard goes back to the list.
 
 The line along the page's foot, in every section, ends with the version of the
 build you are running and the commit it was built from, there to be held up
@@ -258,7 +255,8 @@ Folders: `src/main/manager/`, `src/shared/manager/`, `src/renderer/manager/`.
   `section-strip.ts`, `manager.css`
 - What wants you: `needs-you.ts`; the snooze rule, `snooze.ts`
 - The selected line's preview: `preview.ts` (what it shows, where the arrows
-  leave the keyboard, which of a project's panes and worktrees it stays on),
+  leave the keyboard, which of a project's panes and worktrees it stays on, the
+  hint under it),
   drawn by `preview-view.ts`; a project's panes and worktrees, `projectMembers`
   in `manager.ts`
 - The away line: the mark and the counts, `away.ts`; its rows, `away-view.ts`

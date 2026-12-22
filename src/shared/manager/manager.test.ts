@@ -11,11 +11,8 @@ import type { Bell } from '../panes/waiting';
 import type { WorktreeEntry } from '../app/bridge';
 import type { DispatchedWorker } from '../workers/worker-roster';
 
-// The rows carry `tail` and `lastPrinted` as functions, so both are called before a row is compared
-// with one written out.
-const drawn = (panes: readonly PaneSummary[]) => panes.map((pane) => (
-  { ...pane, tail: pane.tail(), lastPrinted: pane.lastPrinted() }
-));
+// The rows carry `tail` as a function, so it is called before a row is compared with one written out.
+const drawn = (panes: readonly PaneSummary[]) => panes.map((pane) => ({ ...pane, tail: pane.tail() }));
 
 const summary = (state: PaneSummary['state'], tail: string[] = []): PaneSummary => ({
   index: 0,
@@ -28,7 +25,6 @@ const summary = (state: PaneSummary['state'], tail: string[] = []): PaneSummary 
   tokens: 0,
   memory: undefined,
   tail: () => tail,
-  lastPrinted: () => tail.at(-1) ?? '',
 });
 
 const worktree = (projectPath: string, worktreePath: string, startedAt: string): WorktreeEntry => ({
@@ -113,19 +109,19 @@ describe('managerRows', () => {
     name: string, slot: number,
     panes: {
       name: string; bell: Bell; exited: boolean; lastPrintedAt: number; answers: PaneSummary['answers'];
-      tail(): string[]; lastPrinted(): string;
+      tail(): string[];
     }[],
   ) => ({ project: { name, path: `/work/${name}` }, slot, panes: panes.map((entry, index) => ({ index, ...entry })) });
   const pane = (
     name: string, bell: Bell = 'quiet', exited = false, tail: string[] = [], lastPrintedAt = 0,
-  ) => ({ name, bell, exited, lastPrintedAt, answers: 'character' as const, tail: () => tail, lastPrinted: () => tail.at(-1) ?? '' });
+  ) => ({ name, bell, exited, lastPrintedAt, answers: 'character' as const, tail: () => tail });
 
   it('gives a project one row with every pane on it, whatever they are doing', () => {
     const rows = managerRows([page('api', 3, [pane('terminal 1'), pane('terminal 2')])]);
     expect(rows.map((row) => ({ slot: row.slot, name: row.name }))).toEqual([{ slot: 3, name: 'api' }]);
     expect(drawn(rows[0].panes)).toEqual([
-      { index: 0, name: 'terminal 1', state: 'quiet', answers: 'character', tail: [], lastPrinted: '', lastPrintedAt: 0, silentSince: null, worker: null, tokens: 0 },
-      { index: 1, name: 'terminal 2', state: 'quiet', answers: 'character', tail: [], lastPrinted: '', lastPrintedAt: 0, silentSince: null, worker: null, tokens: 0 },
+      { index: 0, name: 'terminal 1', state: 'quiet', answers: 'character', tail: [], lastPrintedAt: 0, silentSince: null, worker: null, tokens: 0 },
+      { index: 1, name: 'terminal 2', state: 'quiet', answers: 'character', tail: [], lastPrintedAt: 0, silentSince: null, worker: null, tokens: 0 },
     ]);
   });
 
@@ -177,7 +173,7 @@ describe('managerRows', () => {
     const rows = managerRows([page('api', 0, [pane('terminal 1', 'quiet', false, ['ok'], 1_000)])]);
     expect(drawn(rows[0].panes)).toEqual([
       {
-        index: 0, name: 'terminal 1', state: 'quiet', answers: 'character', tail: ['ok'], lastPrinted: 'ok',
+        index: 0, name: 'terminal 1', state: 'quiet', answers: 'character', tail: ['ok'],
         lastPrintedAt: 1_000, silentSince: null, worker: null, tokens: 0,
       },
     ]);
@@ -197,16 +193,11 @@ describe('managerRows', () => {
         reads += 1;
         return [];
       },
-      lastPrinted: () => {
-        reads += 1;
-        return '';
-      },
     };
     const rows = managerRows([page('api', 0, [counted])]);
     expect(reads).toBe(0);
     rows[0].panes[0].tail();
-    rows[0].panes[0].lastPrinted();
-    expect(reads).toBe(2);
+    expect(reads).toBe(1);
   });
 
   it('calls a pane that died while it was asking dead, since restarting it is what it needs', () => {

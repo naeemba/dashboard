@@ -1,4 +1,4 @@
-import { groupOpenings } from '../../shared/manager/manager';
+import { groupOpenings, type ProjectMember } from '../../shared/manager/manager';
 import type { Preview } from './preview';
 
 export type PreviewPanel = {
@@ -22,7 +22,7 @@ export function columnNames(className: string, names: readonly string[]): HTMLEl
 }
 
 // The name over a project's panes and over its worktrees, which take no key and no click.
-const GROUP_NAMES: Record<string, string> = { pane: 'Terminals', worktree: 'Worktrees' };
+const GROUP_NAMES: Record<ProjectMember['kind'], string> = { pane: 'Terminals', worktree: 'Worktrees' };
 
 // The column beside the manager's list: the selected line's detail, which preview.ts decides. A click
 // on an item moves the keyboard there and does what Enter does there (conventions-rule-1).
@@ -60,6 +60,7 @@ export function createPreviewPanel(onPick: (index: number) => void): PreviewPane
         if (!openings.has(index)) return [item];
         return [columnNames('manager-group', [GROUP_NAMES[preview.members[index].kind]]), item];
       }));
+      items.querySelector('.highlighted')?.scrollIntoView({ block: 'nearest' });
       hint.textContent = hintText;
       hint.hidden = preview.items.length === 0;
     },
