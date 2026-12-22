@@ -1,12 +1,15 @@
 ---
 id: 9a78133b-b6a1-4027-a68b-236fe9803772
 title: project open refuses a folder name two known projects share, instead of picking one silently
-column: Backlog
-order: 19
+column: Doing
+order: 5
 priority: low
 parent: null
+branch: project-open-refuses-a-folder-name-two-know
+assignee: Naeem Baghi
+agent: terminal 5
 createdAt: 2026-12-21T14:53:56.224Z
-updatedAt: 2026-12-21T14:53:56.225Z
+updatedAt: 2026-12-22T12:37:36.872Z
 ---
 
 Left open by the review of #681 (src/main/projects/project-named.ts:51): the project lookup accepts a folder name even when more than one known folder has that name. With ~/a/dashboard and ~/b/dashboard both known, `project open dashboard` opens one of them without saying so.
