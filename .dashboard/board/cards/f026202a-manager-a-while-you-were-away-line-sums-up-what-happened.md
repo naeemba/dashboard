@@ -10,11 +10,15 @@ pullRequest: 700
 assignee: Naeem Baghi
 agent: terminal 6
 createdAt: 2026-12-21T15:27:31.336Z
-updatedAt: 2026-12-22T10:48:05.149Z
+updatedAt: 2026-12-22T10:48:10.935Z
 ---
 
 Card 10 of the manager redesign (research comment on card a6f82c29). A line: "While you were away (since 13:05): 3 merged · 1 CI failed · 2 asked · 4 cards Done", counting since the manager page was last on screen for more than five minutes. The app keeps no "last seen" mark yet: add one (kept across a restart). Each part walkable to its list of events; Enter goes to the event. The digest rule in a module with a test (workflow-rule-2). Docs: docs/manager/README.md.
 
 <!-- comment 2026-12-22T10:48:05.095Z -->
+
+Pull request #700 opened: Manager: a while-you-were-away line sums up what happened since you last looked https://github.com/naeemba/dashboard/pull/700
+
+<!-- comment 2026-12-22T10:48:10.829Z -->
 
 Pull request #700 opened: Manager: a while-you-were-away line sums up what happened since you last looked https://github.com/naeemba/dashboard/pull/700
