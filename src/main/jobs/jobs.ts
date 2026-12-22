@@ -142,7 +142,8 @@ export function listedJobs(jobs: readonly Job[], waits: ReadonlyMap<string, stri
   return [...running.map((job) => listed(job, null)), ...queued.map((job, at) => listed(job, ordinal(at + 1))), ...done.map((job) => listed(job, null))];
 }
 
-// How many finished jobs the queue keeps for `job list`, the oldest dropped first. Their logs stay.
+// How many finished jobs the queue keeps for `job list` besides recent failures (trimmed), the oldest
+// dropped first. Their logs stay.
 export const DONE_KEPT = 20;
 
 // The jobs with only the newest DONE_KEPT finished ones, and any that failed within FAILED_JOB_MS of
