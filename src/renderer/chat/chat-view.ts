@@ -5,8 +5,8 @@ import type { ChatCommand } from '../../shared/keys/actions';
 import type { ChatContent, DashboardBridge, ChatPreferences } from '../../shared/app/bridge';
 import { createAskPanel } from './chat-ask-view';
 import { createAttachments } from './chat-attachments';
-import { completion, footEffort, pressNext, screenCommand, tabFill, type ChosenEffort, type CommandRow, type Walked } from '../../shared/chat/chat-commands';
-import { foldOf, PASTE_FACES, PDF_TILE, redrawEntries, pdfTileState, type DrawnEntry } from './chat-entries';
+import { completion, footEffort, screenCommand, tabFill, type ChosenEffort, type CommandRow } from '../../shared/chat/chat-commands';
+import { foldOf, PDF_TILE, redrawEntries, pdfTileState, type DrawnEntry } from './chat-entries';
 import { onEdgeLine, recall, sentPrompts, stashDraft, stashedText } from '../../shared/chat/chat-history';
 import { showPromptHistory } from './chat-history-view';
 import { createCommandMenu, type MenuRow } from './chat-menu-view';
@@ -16,7 +16,6 @@ import { permissionTitle } from './chat-permission';
 import { rowAnswer, rowLines, rowTitle, takesDigit } from './chat-row-answers';
 import type { PaneAnswers } from '../../shared/manager/manager';
 import { revealed } from './chat-reveal';
-import type { PasteCopy } from './chat-paste-copy';
 import { runScreenCommand, showFootSetting, type CommandScreen } from './chat-screen-dispatch';
 import { footSetting, MODE_LABELS, MODELS, MODES } from './foot-choices';
 import { FOOT_CONTEXT, FOOT_USAGE, FOOT_WORKERS, footSides, piece } from './chat-foot-view';
@@ -37,7 +36,9 @@ import { createTaskStrip } from './chat-task-strip';
 import { createAgentsView } from './chat-agents-view';
 import { createWorkflowView } from './chat-workflow-view';
 import { runTaskCommand, stopTask, type TaskScreen } from './chat-task-commands';
-import { clampIndex } from '../../shared/app/clamp-index';
+import { paneFromId } from '../../shared/panes/terminals';
+import { createSummaryView } from './chat-summary-view';
+import { createSelection } from './chat-selection';
 import { failureText } from '../../shared/errors/failure';
 import { imageOverlay, pdfOverlay } from '../app/overlay';
 import { isModified } from '../keys/shortcuts';
@@ -118,6 +119,7 @@ export function createChatView(options: ChatViewOptions): ChatView {
   const live = document.createElement('div');
   live.className = 'chat-entry chat-text chat-live';
   log.append(live);
+  const summary = createSummaryView(log, `chat-view:${options.projectPath}:${paneFromId(options.paneId).index}`);
   const drawLive = createLiveBlock(live);
   // The ask box's rows and a digit on a manager row both answer here.
   const answer = (id: string, result: PermissionResult): void => {
@@ -149,12 +151,7 @@ export function createChatView(options: ChatViewOptions): ChatView {
   let transcript: Transcript = EMPTY_TRANSCRIPT;
   let lastEventAt = 0;
   let drawn: DrawnEntry[] = [];
-  let selected: number | null = null;
-  // The block the copy key copied, the paste box each paste key copied and the link the link key
-  // followed last, so the next press on the same entry takes the one after it.
-  let copied: Walked | null = null;
-  let followed: Walked | null = null;
-  let pasted: Partial<Record<PasteCopy, Walked | null>> = {};
+  const selection = createSelection(() => drawn, summary.rows, options.onNotice);
   let asks: PermissionAsk[] = [];
   let model: string | null = null;
   let effort: ChosenEffort;
@@ -228,7 +225,7 @@ export function createChatView(options: ChatViewOptions): ChatView {
     void showWorkers({ bridge, slot, anchor: count, withdrawKey: options.withdrawKey, goToPane: options.goToPane, onNotice: options.onNotice })
       .then((landed) => { if (!landed) focus(); });
   };
-  const showContext = (): void => void measures.show(() => foot.querySelector<HTMLElement>(`.${FOOT_CONTEXT}`), () => transcript, select).then(focus);
+  const showContext = (): void => void measures.show(() => foot.querySelector<HTMLElement>(`.${FOOT_CONTEXT}`), () => transcript, selection.select).then(focus);
   // Over the plan meters; a session with none, on an API key, opens it over the context meter to say so.
   const openUsage = (): void => {
     const anchor = foot.querySelector<HTMLElement>(`.${FOOT_USAGE}`) ?? foot.querySelector<HTMLElement>(`.${FOOT_CONTEXT}`);
@@ -309,10 +306,14 @@ export function createChatView(options: ChatViewOptions): ChatView {
 
   function drawEntries(): void {
     drawnEntries = transcript.entries;
-    redrawEntries(drawn, transcript.entries, selected, (element) => log.insertBefore(element, live), (fresh) => {
+    redrawEntries(drawn, transcript.entries, selection.index(), (element) => log.insertBefore(element, live), (fresh) => {
       unfilled.set(fresh.element, fresh.fill);
       nearScreen.observe(fresh.element);
     });
+    summary.arrange(transcript.entries, drawn);
+    // Work that folds under a selected message takes the selection to its worked row.
+    const stand = summary.standIn(selection.row());
+    if (stand !== selection.row()) selection.pick(stand);
   }
 
   function showAsk(): void {
@@ -372,7 +373,7 @@ export function createChatView(options: ChatViewOptions): ChatView {
     if (commands === null) commandsAsked = false;
     emptyBox();
     attachments.clear();
-    selected = null;
+    selection.forget();
     log.scrollTop = log.scrollHeight;
     render();
   }
@@ -506,13 +507,13 @@ export function createChatView(options: ChatViewOptions): ChatView {
   }));
   watchFileLinks(log, (paths, folder) => bridge.findChatFiles(slot, paths, folder), () => drawn);
 
-  // A click on an entry moves the selection there; a tool call's own summary unfolds it, which is what
-  // the unfold key does on a selected one.
+  // A click on an entry or a worked row moves the selection there; a tool call's or worked row's own
+  // summary unfolds it, which is what the unfold key does on a selected one.
   log.addEventListener('click', (event) => {
     const target = event.target instanceof Element ? event.target : null;
     if (target?.closest('a')) return;
-    const index = drawn.findIndex((entry) => entry.element.contains(target));
-    if (index !== -1) select(index);
+    const row = summary.rows().find((each) => each.contains(target));
+    if (row) selection.pick(row);
   });
 
   // Main reads the file each time, so a PDF written since the tile was drawn opens as it is now. One
@@ -522,18 +523,6 @@ export function createChatView(options: ChatViewOptions): ChatView {
       pdfTileState(tile, 'refused' in answer ? answer.refused : null);
       if (!('refused' in answer)) pdfOverlay(answer.data);
     }, (error: unknown) => options.onError(`PDF not opened: ${failureText(error)}`));
-  }
-
-  function select(index: number | null): void {
-    // Only a move resets the walks: the copy key's own click bubbles here and selects the same entry,
-    // and a link's click never gets here.
-    if (index !== selected) [copied, followed, pasted] = [null, null, {}];
-    drawn[selected ?? -1]?.element.classList.remove('selected');
-    selected = index === null || drawn.length === 0 ? null : clampIndex(index, drawn.length - 1);
-    if (selected === null) return;
-    const chosen = drawn[selected].element;
-    chosen.classList.add('selected');
-    chosen.scrollIntoView({ block: 'nearest' });
   }
 
   function configure(change: ChatPreferences): void {
@@ -586,12 +575,13 @@ export function createChatView(options: ChatViewOptions): ChatView {
   function clear(event: Extract<ChatEvent, { kind: 'reset' }>): void {
     resets++;
     for (const entry of drawn) entry.element.remove();
+    summary.clear();
     nearScreen.disconnect();
     unfilled.clear();
     transcript = afterReset(transcript, event);
     drawn = [];
     drawnEntries = [];
-    selected = null;
+    selection.forget();
     asks = [];
     measures.forget();
     recalled = null;
@@ -686,10 +676,15 @@ export function createChatView(options: ChatViewOptions): ChatView {
       if (command === 'context') showContext();
       if (command === 'usage') openUsage();
       if (command === 'refresh-usage') measures.refresh();
-      if (command === 'select-up') select(selected === null ? drawn.length - 1 : selected - 1);
-      if (command === 'select-down') select(selected === null ? null : selected + 1);
+      if (command === 'select-up') selection.walk(-1);
+      if (command === 'select-down') selection.walk(1);
+      if (command === 'summary') {
+        const stand = summary.toggle(selection.row(), !pinned);
+        if (stand) selection.pick(stand);
+        keepEnd();
+      }
       if (command === 'unfold') {
-        const chosen = drawn[selected ?? -1]?.element;
+        const chosen = selection.row();
         const fold = chosen ? foldOf(chosen) : null;
         if (fold) fold.open = !fold.open;
       }
@@ -711,21 +706,14 @@ export function createChatView(options: ChatViewOptions): ChatView {
       }
       if (command === 'image') {
         // An image first, as before there were tiles, then the first PDF.
-        const chosen = selected === null ? attachments.element : drawn[selected].element;
+        const index = selection.index();
+        const chosen = index === null ? selection.row() ?? attachments.element : drawn[index].element;
         const image = chosen.querySelector('img');
         const tile = chosen.querySelector<HTMLElement>(`.${PDF_TILE}`);
         if (image) imageOverlay(image.src);
         else if (tile) openPdf(tile);
       }
-      // Every walk presses only what you can see: a block, paste box or link inside a folded tool call
-      // or message would be copied or opened with nothing on screen saying which. The copy key presses the same
-      // button a click on the block does, so the tick shows which block was copied.
-      const pressIn = (selector: string, last: Walked | null, none: string) => selected === null ? last
-        : pressNext([...drawn[selected].element.querySelectorAll<HTMLElement>(selector)].filter((target) => target.checkVisibility()), selected, last, () => options.onNotice(none));
-      if (command === 'copy') copied = pressIn('.chat-copy', copied, 'This entry has no block to copy. A tool call or message shows its blocks once unfolded.');
-      // The paste keys walk the selected message's paste boxes the same way, each key on its own button.
-      if (command === 'copy-rich' || command === 'copy-markdown') pasted[command] = pressIn(`.${PASTE_FACES[command].className}`, pasted[command] ?? null, 'This entry has no paste box to copy. A tool call or message shows its paste boxes once unfolded.');
-      if (command === 'link') followed = pressIn('a', followed, 'This entry has no link to follow. A tool call or message shows its links once unfolded.');
+      if (command === 'copy' || command === 'copy-rich' || command === 'copy-markdown' || command === 'link') selection.press(command);
       if (command === 'model') configure({ model: next(MODELS, model) });
       if (command === 'permission-mode') configure({ permissionMode: next(MODES, mode) });
       if (command === 'fast') configure({ fast: !fast });

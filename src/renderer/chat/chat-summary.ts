@@ -1,0 +1,65 @@
+import type { ChatEntry } from '../../shared/chat/chat-transcript';
+import { duration } from '../../shared/app/age';
+import type { Turn } from './chat-turns';
+import { clampIndex } from '../../shared/app/clamp-index';
+
+// The summary view of the Claude screen (chat-decision-23): each turn as what opened it, one row
+// folding the work in between, and main's last message in full. The work unfolds in place; the full
+// view draws every entry. A question main waits on is the ask box's, over the prompt, never folded.
+
+export type SummaryRow = { kind: 'entry'; entry: ChatEntry } | { kind: 'worked'; turn: Turn; open: boolean };
+
+// The key of the turn before anything opened one; a conversation has at most one. Not its first piece
+// of work: a tool call is replaced when its result lands, which would fold the turn shut again.
+export const OPENING_LESS: ChatEntry = { kind: 'notice', text: '' };
+
+// What names a turn from one drawing to the next, for whether it is unfolded: what opened it, which
+// is never redrawn.
+export function turnKey(turn: Turn): ChatEntry {
+  return turn.opening[0] ?? OPENING_LESS;
+}
+
+// The rows in the screen's order. `drawn` are the entries the screen draws, in order; the worked row
+// stands where its turn's first drawn piece of work is, which can be after main's last message when
+// main was stopped or is still at work. Folded, the work's own entries are left out.
+export function summaryRows(drawn: readonly ChatEntry[], turns: readonly Turn[], open: (turn: Turn) => boolean): SummaryRow[] {
+  const holder = new Map(turns.flatMap((turn) => turn.work.map((entry) => [entry, turn] as const)));
+  const rows: SummaryRow[] = [];
+  const started = new Set<Turn>();
+  for (const entry of drawn) {
+    const turn = holder.get(entry);
+    if (turn && !started.has(turn)) {
+      started.add(turn);
+      rows.push({ kind: 'worked', turn, open: open(turn) });
+    }
+    if (!turn || open(turn)) rows.push({ kind: 'entry', entry });
+  }
+  return rows;
+}
+
+const counted = (count: number, noun: string): string => `${count} ${count === 1 ? noun : `${noun}s`}`;
+
+// The worked row's words: how long the turn took, then what its work ran.
+export function workedLine(turn: Turn): string {
+  const { calls, agents, failed } = turn.counts;
+  return [
+    turn.milliseconds === null ? 'worked' : `worked ${duration(turn.milliseconds)}`,
+    calls > 0 ? counted(calls, 'tool') : counted(turn.work.length, 'step'),
+    agents > 0 ? counted(agents, 'agent') : '',
+    failed > 0 ? `${failed} failed` : '',
+  ].filter(Boolean).join(' · ');
+}
+
+// Where the selection walks to among `count` rows from row `at`, -1 for none or a row off the screen:
+// up from there goes to the last row, down stays on none.
+export function walkTo(count: number, at: number, step: number): number | null {
+  if (at !== -1) return clampIndex(at + step, count - 1);
+  return step < 0 && count > 0 ? count - 1 : null;
+}
+
+// What stands for `selected` once the rows on screen change: itself while shown, else its stand-in (a
+// folded entry's worked row, a worked row's first drawn work), else nothing.
+export function standingFor<Row>(selected: Row | null, shown: readonly Row[], standIns: ReadonlyMap<Row, Row>): Row | null {
+  if (selected === null || shown.includes(selected)) return selected;
+  return standIns.get(selected) ?? null;
+}

@@ -728,3 +728,10 @@
 .chat-job .chat-tool-state.cancelled {
   font-size: 0.8em;
 }
+
+/* The summary view folds each turn's work into its worked row; the full view has no worked rows
+   (chat-decision-23). */
+.chat-log:not(.chat-summary) .chat-worked,
+.chat-summary .chat-folded-work {
+  display: none;
+}

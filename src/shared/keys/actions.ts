@@ -108,7 +108,7 @@ export type InkCommand = 'pen' | 'eraser' | 'color' | 'width' | 'undo' | 'clear'
 
 // What the Claude screen's own keys ask of it. One action kind for all of them, answered by the chat
 // view, so the renderer passes them on without a case each.
-export type ChatCommand = 'select-up' | 'select-down' | 'unfold' | 'image' | 'copy' | 'copy-rich' | 'copy-markdown' | 'link' | 'interrupt' | 'model' | 'permission-mode' | 'new' | 'suggestion' | 'task-select' | 'task-stop' | 'task-background' | 'agents' | 'workflow' | 'history' | 'editor' | 'stash' | 'fast' | 'workers' | 'workers-withdraw' | 'context' | 'usage' | 'refresh-usage' | 'attachments';
+export type ChatCommand = 'select-up' | 'select-down' | 'unfold' | 'summary' | 'image' | 'copy' | 'copy-rich' | 'copy-markdown' | 'link' | 'interrupt' | 'model' | 'permission-mode' | 'new' | 'suggestion' | 'task-select' | 'task-stop' | 'task-background' | 'agents' | 'workflow' | 'history' | 'editor' | 'stash' | 'fast' | 'workers' | 'workers-withdraw' | 'context' | 'usage' | 'refresh-usage' | 'attachments';
 
 // Which screens hear the key. `global` is heard everywhere, including while a shell has the keyboard.
 // `terminals`, `board`, `manager`, `command`, `log`, `queues` and `feedback` are each heard only on
@@ -655,6 +655,11 @@ export const ACTIONS: readonly ActionEntry[] = [
   {
     name: 'claude-unfold', description: 'Unfold the selected tool call or message, or fold it again',
     group: 'claude', scope: 'claude', action: { kind: 'chat', command: 'unfold' }, mac: 'Alt+O', other: 'Alt+O',
+  },
+  // Alt+V, for view: the summary view folds each turn's work into one row (chat-decision-23).
+  {
+    name: 'claude-summary', description: 'Switch between the summary view, a row per turn\'s work, and the full transcript',
+    group: 'claude', scope: 'claude', action: { kind: 'chat', command: 'summary' }, mac: 'Alt+V', other: 'Alt+V',
   },
   {
     name: 'claude-image', description: 'Show the selected entry\'s image or PDF full size, or the first image attached',

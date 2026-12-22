@@ -10,6 +10,17 @@ PDFs and the agents Claude has running.
 What each screen does, in full. The help dialog keeps only a short
 blurb for it; this is where the rest lives.
 
+It opens on the summary view (chat-decision-23): one row per turn, what you asked (or the
+worker's report that woke main), then a folded row counting the work in between (`worked 6m12s ·
+23 tools · 2 agents · 1 failed`), then main's last message in full. The selection walks the rows;
+the unfold key or a click opens a turn's work in place, and the row folds it again. The view key
+(Alt+V) switches to the full transcript, which draws every entry, and back; the choice is kept per
+screen, by its project and its place there, across a restart, and the selected message, or the one
+at the top of the log, stays where it was on screen, standing in for its folded row when it folds;
+a selected message that new work folds away hands the selection to its worked row. A question main
+waits on is the box over the prompt, so nothing that needs you is ever folded, and the notices a
+turn ends on (the session ended, a limit hit, Stopped) are drawn after its worked row.
+
 A Claude Code conversation drawn as a page rather than a terminal: tables as tables, code
 highlighted with a copy button in each block's corner (the copy key copies the selected entry's
 first block, then the next on each press; a tool call's or message's blocks only while it is
@@ -339,7 +350,9 @@ Folders: `src/main/chat/`, `src/shared/chat/`, `src/renderer/chat/`.
   `chat-tags.ts`, `chat-reveal.ts`, `chat-live-view.ts`, `chat-live-cut.ts`,
   `chat-stamp.ts`, `chat-screen-click.ts`, `chat-turns.ts` (the conversation split into turns for
   the summary view: what opened each, the work counted, main's last message, then each open
-  question)
+  question), `chat-summary.ts` (the summary view's rows and its worked row's words),
+  `chat-summary-view.ts` (the rows laid over the drawn log, the view kept per screen),
+  `chat-selection.ts` (the selected entry or worked row, and the copy, paste and link keys' walks)
 - Around the box: `chat-ask-view.ts`, `chat-menu-view.ts`, `chat-foot-view.ts`,
   `foot-choices.ts`, `chat-status.ts`, `chat-history.ts`, `chat-history-view.ts`, `chat-tasks.ts`,
   `chat-task-strip.ts`, `chat-task-panel.ts`, `short-command.ts`,
@@ -372,6 +385,10 @@ Folders: `src/main/chat/`, `src/shared/chat/`, `src/renderer/chat/`.
   thread shows one line, its worker, pane, state, pull request and the report's
   first sentence, which the unfold key or a click opens to the whole notice; a
   worker that stopped, paused or stalled stays unfolded.
+- Given a screen never switched, when it opens, then each turn shows what you
+  asked, one folded worked row and main's last message; Alt+V shows the full
+  transcript with the selected message still in view, and the screen opens
+  there after a restart until Alt+V is pressed again.
 - Given a tool needs a yes, when the session asks, then a box over the prompt
   holds the question until you answer it.
 - Given main ran a worker with `pane run` (a Claude screen unless `--terminal`,
