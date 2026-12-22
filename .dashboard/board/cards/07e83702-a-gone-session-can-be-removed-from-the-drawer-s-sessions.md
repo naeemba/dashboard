@@ -10,7 +10,7 @@ pullRequest: 705
 assignee: benyamin chehrazi
 agent: terminal 4
 createdAt: 2026-12-21T17:34:51.549Z
-updatedAt: 2026-12-22T10:59:02.669Z
+updatedAt: 2026-12-22T10:59:44.339Z
 ---
 
 Split from fa9391ac (session dots), its comment #1. Benyamin added (2026-12-21): a session that is gone (its pane closed, its card Done or its PR merged) can be closed and removed from the Sessions list, by key and by mouse, and the app may clear them itself. What it did is kept as a short summary (title, outcome, PR link, date) in a new Memory section of the drawer, so the list stays short but the history stays readable. The summary comes from the worker's last report. A removed session can still be resumed from its Memory entry if Claude still has it.
@@ -35,5 +35,9 @@ Plan:
 - Left out: the app clearing gone sessions on its own (the card says it "may"). That becomes a follow-up.
 
 <!-- comment 2026-12-22T10:59:02.588Z -->
+
+Pull request #705 opened: Drawer: a gone session moves into a Memory tool, keeping its last report, and resumes from there https://github.com/naeemba/dashboard/pull/705
+
+<!-- comment 2026-12-22T10:59:44.196Z -->
 
 Pull request #705 opened: Drawer: a gone session moves into a Memory tool, keeping its last report, and resumes from there https://github.com/naeemba/dashboard/pull/705
