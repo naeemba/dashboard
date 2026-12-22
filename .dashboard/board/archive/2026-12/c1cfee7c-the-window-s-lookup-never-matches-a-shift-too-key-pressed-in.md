@@ -1,8 +1,8 @@
 ---
 id: c1cfee7c-6445-414f-ad39-c29b019511b9
 title: The window's lookup never matches a Shift-too key pressed in the renderer
-column: Review
-order: 1
+column: Done
+order: 717
 priority: medium
 parent: null
 branch: the-window-s-lookup-never-matches-a-shift-t
@@ -10,7 +10,8 @@ pullRequest: 711
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2026-12-22T12:18:06.729Z
-updatedAt: 2026-12-22T12:47:11.132Z
+updatedAt: 2026-12-22T12:47:59.930Z
+finishedAt: 2026-12-22T12:47:59.930Z
 ---
 
 mapShortcut (src/shared/keys/lookup.ts:78) builds the Shift-less input as { ...input, shiftKey: false }, but the renderer passes the KeyboardEvent itself (renderer.ts:735). Spreading a DOM event copies only isTrusted, so code is undefined and no Shift-too row ever matches. Cost: on the terminals view Alt+Shift+= does not grow the pane, though terminal-resize is shiftToo for it. Zoom still works because main builds a plain KeyInput. Fix: build the input field by field, as the drawer does in #704, with one shared helper and a test that uses an event-like input. Issue: https://github.com/naeemba/dashboard/issues/709 Review: https://github.com/naeemba/dashboard/pull/704#discussion_r5016953123
@@ -30,3 +31,7 @@ Pull request #711 opened: Match Shift-too keys pressed in the window https://git
 <!-- comment 2026-12-22T12:47:11.131Z -->
 
 Review loop converged in 1 round with no findings and no commits. CI passed on head c5ea1784c. Ready to merge.
+
+<!-- comment 2026-12-22T12:47:59.532Z -->
+
+Pull request #711 merged: Match Shift-too keys pressed in the window https://github.com/naeemba/dashboard/pull/711
