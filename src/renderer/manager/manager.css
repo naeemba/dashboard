@@ -48,11 +48,6 @@
   padding: 0 14px;
 }
 
-.manager-queue-fold[hidden],
-.manager-queue-rows[hidden] {
-  display: none;
-}
-
 .manager-queue-summary {
   margin: 0;
   color: var(--muted);

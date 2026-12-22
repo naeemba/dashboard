@@ -218,8 +218,9 @@ export function createManagerView(options: ManagerOptions): ManagerView {
   function drawPanels(rows: readonly ManagerRow[], drawn: readonly ManagerLine[]): void {
     const worktreePaths = drawn.flatMap((line) => (line.kind === 'worktree' ? [line.worktree.worktreePath] : []));
     const budget = options.reads.budget();
-    overview.draw(rows, options.reads.dirtiness(), worktreePaths, budget, holdParts(budget?.usageLimit ?? null, options.queue()));
-    fold.draw(queueFold(options.queue(), listedJobs(), Date.now()), queueUnfolded, options.binding('manager-queue'));
+    const queue = options.queue();
+    overview.draw(rows, options.reads.dirtiness(), worktreePaths, budget, holdParts(budget?.usageLimit ?? null, queue));
+    fold.draw(queueFold(queue, listedJobs(), Date.now()), queueUnfolded, options.binding('manager-queue'));
     activity.draw(recentActivity(rows.flatMap((row) => {
       const board = options.reads.boardOf(row.path);
       return board ? [{ project: row.name, board }] : [];

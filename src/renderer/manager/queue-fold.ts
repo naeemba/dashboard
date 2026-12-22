@@ -19,12 +19,8 @@ const withWait = (row: QueuesRow): QueuesRow =>
 export function queueFold(standing: QueueStanding, jobs: readonly ListedJob[], now: number): QueueFold {
   const screen = queuesScreen(standing, jobs, now);
   const live = [...screen.starts, ...screen.jobs.filter((group) => group.heading !== 'Finished')];
-  const running = jobs.filter((job) => job.state === 'running').length;
-  const queued = jobs.filter((job) => job.state === 'queued').length;
-  const summary = [
-    standing.entries.length > 0 ? `${counted(standing.entries.length, 'start')} waiting` : '',
-    running > 0 ? `${counted(running, 'job')} running` : '',
-    queued > 0 ? `${counted(queued, 'job')} waiting` : '',
-  ].filter(Boolean).join(' · ');
+  const summary = live
+    .map((group) => `${counted(group.count, screen.starts.includes(group) ? 'start' : 'job')} ${group.heading.toLowerCase()}`)
+    .join(' · ');
   return { summary, rows: live.flatMap((group) => group.rows).map(withWait) };
 }
