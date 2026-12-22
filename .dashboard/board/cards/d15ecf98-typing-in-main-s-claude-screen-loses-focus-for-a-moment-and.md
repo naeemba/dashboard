@@ -10,7 +10,7 @@ pullRequest: 725
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-22T21:58:18.098Z
-updatedAt: 2026-12-22T22:22:28.021Z
+updatedAt: 2026-12-22T22:35:49.629Z
 ---
 
 User, 2026-12-23, on v2.84.0: while typing in the dashboard project's main Claude screen, the input loses focus now and then and gets it back a moment later; the app feels laggier than before. This project had no worker running at the time; another project's worker was (tech-news-channel 1:1, a long research turn). Not tried in workers' screens.
@@ -43,3 +43,7 @@ Fixed in #725. Both causes were confirmed by removing them, using the same demo 
 <!-- comment 2026-12-22T22:22:27.886Z -->
 
 Pull request #725 opened: Stop another project's worker from taking the caret and the renderer https://github.com/naeemba/dashboard/pull/725
+
+<!-- comment 2026-12-22T22:35:49.629Z -->
+
+Review loop on #725 converged in 2 rounds, ready to merge. Round 1 fixed two nits: a callback argument shadowing seen() in chat-view.ts (91d67c4b3), and the history.md wording (8e44ad9ac). It rejected one finding as out of scope, since the problem was already there before this PR: folded or scrolled-out worker screens on the visible page still paint. Round 2 re-review left nothing open. CI green on the head commit.
