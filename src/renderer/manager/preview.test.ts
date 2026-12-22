@@ -72,6 +72,13 @@ describe('previewOf', () => {
     expect(previewOf({ kind: 'worktree', slot: 1, worktree: worktree('gone') }, running)?.lines).toEqual(['fix-cart']);
   });
 
+  it('shows an away event by what it points at, and the away count by its words alone', () => {
+    const event = { slot: 1, project: 'shop', projectPath: '/shop', subject: '#12 c1', part: 'done' as const, at: 0, target: { kind: 'card' as const, cardId: 'c1' } };
+    expect(previewOf({ kind: 'away-event', event }, reads({ c1: { status: 'running', url: 'u' } })))
+      .toMatchObject({ heading: 'shop · #12 c1', lines: ['Review · fix-cart · #12 · ◌'], answers: [] });
+    expect(previewOf({ kind: 'away', part: 'done', count: 2, open: false }, reads())).toMatchObject({ lines: [], answers: [] });
+  });
+
   it('shows nothing with nothing selected', () => {
     expect(previewOf(undefined, reads())).toBeNull();
   });

@@ -4,7 +4,8 @@ import { flightLine, type PullRequestShown } from '../../shared/board/pull-reque
 import {
   alertSummary, answerTarget, stateLabel, type ManagerLine, type ManagerRow, type PaneSummary,
 } from '../../shared/manager/manager';
-import { NEED_LABELS } from '../../shared/manager/needs-you';
+import { awayPartText, type AwayEvent } from '../../shared/manager/away';
+import { NEED_LABELS, type Need } from '../../shared/manager/needs-you';
 import type { Direction } from '../../shared/panes/terminals';
 
 // What the column beside the manager's list shows for the selected line (manager-decision-7).
@@ -48,15 +49,19 @@ function paneAt(rows: readonly ManagerRow[], slot: number, index: number): PaneS
   return rows.find((row) => row.slot === slot)?.panes.find((pane) => pane.index === index);
 }
 
+// A need and an away event both point at a pane or a card.
+function targetBody(source: Need | AwayEvent, takesDigit: boolean, reads: PreviewReads): Body {
+  return source.target.kind === 'pane'
+    ? paneBody(paneAt(reads.rows, source.slot, source.target.index), takesDigit)
+    : cardBody(source.projectPath, source.target.cardId, reads);
+}
+
 function bodyOf(line: ManagerLine, reads: PreviewReads): Body {
   const takesDigit = answerTarget(line)?.answers === 'digit';
   switch (line.kind) {
-    case 'need': {
-      const { need } = line;
-      return need.target.kind === 'pane'
-        ? paneBody(paneAt(reads.rows, need.slot, need.target.index), takesDigit)
-        : cardBody(need.projectPath, need.target.cardId, reads);
-    }
+    case 'need': return targetBody(line.need, takesDigit, reads);
+    case 'away-event': return targetBody(line.event, takesDigit, reads);
+    case 'away': return NOTHING;
     case 'pane': return paneBody(line.pane, takesDigit);
     case 'worktree': {
       const { entry } = line.worktree;
@@ -75,6 +80,8 @@ export function headingOf(line: ManagerLine): string {
     case 'pane': return [line.pane.name, stateLabel(line.pane)].filter(Boolean).join(' · ');
     case 'worktree': return line.worktree.title;
     case 'project': return line.row.name;
+    case 'away': return `${awayPartText(line.part, line.count)} while you were away`;
+    case 'away-event': return [line.event.project, line.event.subject].join(' · ');
     default: return line satisfies never;
   }
 }

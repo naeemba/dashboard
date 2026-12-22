@@ -104,6 +104,27 @@ says it is stalled), limited is a pause, blocked is asking, done is idle. A
 worker's pane ringing is asking before the roster's next sweep says so. Main
 and a plain shell are not workers and are not counted.
 
+## manager-decision-6: The away line counts from the last long look, by the page's own draws
+
+`While you were away` counts from the end of the last time the manager page
+was on screen for five minutes or more (`away.ts`). A look is a run of the
+page's own draws with the window visible: the page is drawn at least every
+half minute while it is in front, so a gap of 90 seconds ends one. The mark
+moves on the first draw after the gap, to the last moment of the look before
+it, and never during a look, so the counts do not reset under someone
+reading them. Nothing tells the page it was left; a hook on every page change
+would have been one more door to keep in step, where the draws already say it.
+
+The mark and the look under way are kept in the window's `localStorage`, as
+the snoozes are (manager-decision-4). A look the app quit in the middle of is
+ended by the first draw after the restart, so the mark lands where it was
+last seen, not where the app started.
+
+The counts come from what the app already reads: a Done card's last change
+for merged and Done, a pull request the sweep saw turn red for CI failed, a
+pane still asking for asked. No history of events is kept, which is why a
+question answered since is not counted.
+
 ## manager-decision-7: The selected line's detail is a preview column, not a block under the row
 
 The general section's lists sit on the left and the selected line's detail in
