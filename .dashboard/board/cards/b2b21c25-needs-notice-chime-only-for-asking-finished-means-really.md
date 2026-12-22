@@ -1,15 +1,16 @@
 ---
 id: b2b21c25-0822-468a-9087-ff796a6796f3
 title: "Needs notice: chime only for asking; finished means really finished, clears once main reads the report, names the task"
-column: Doing
+column: Review
 order: 0
 priority: medium
 parent: null
 branch: needs-notice-chime-only-for-asking-finished
+pullRequest: 699
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-22T10:25:44.114Z
-updatedAt: 2026-12-22T10:25:56.945Z
+updatedAt: 2026-12-22T10:35:43.050Z
 ---
 
 The top-right needs notice (PR #697) is right for asking panes but wrong in timing and naming for finished workers (user, 2026-12-22). Today a worker's Stop hook marks the pane 'done' at once (page.ts markersById), so the notice says "has finished" and chimes; it stays until you visit the pane or the worker runs again.
@@ -23,3 +24,7 @@ Want:
 Out: auto-fading finished notices (not wanted for now).
 
 Decisions in modules with tests (needs-notice.ts, waiting.ts); the view checked by hand. Docs: the feature README and a decision entry for what changed.
+
+<!-- comment 2026-12-22T10:35:42.925Z -->
+
+Pull request #699 opened: Needs notice: chime only for asking, finished on main's stop verdict https://github.com/naeemba/dashboard/pull/699
