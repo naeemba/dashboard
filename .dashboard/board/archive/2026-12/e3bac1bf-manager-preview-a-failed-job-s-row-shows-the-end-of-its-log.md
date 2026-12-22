@@ -10,7 +10,7 @@ pullRequest: 716
 assignee: Naeem Baghi
 agent: terminal 9
 createdAt: 2026-12-22T11:33:35.034Z
-updatedAt: 2026-12-22T13:02:50.411Z
+updatedAt: 2026-12-22T13:03:28.103Z
 finishedAt: 2026-12-22T13:02:50.411Z
 ---
 
@@ -25,5 +25,9 @@ Pull request #716 opened: Show the end of a failed job's log in the manager's pr
 Review loop converged, ready to merge: 1 round, 2 floor findings fixed (job-tails caches only the drawn lines, 4bc01f0df; test asserts onRead on gone and failed reads, 8313999d5). Nothing open, no conflicts, CI green on the head commit.
 
 <!-- comment 2026-12-22T13:02:50.239Z -->
+
+Pull request #716 merged: Show the end of a failed job's log in the manager's preview https://github.com/naeemba/dashboard/pull/716
+
+<!-- comment 2026-12-22T13:03:27.993Z -->
 
 Pull request #716 merged: Show the end of a failed job's log in the manager's preview https://github.com/naeemba/dashboard/pull/716
