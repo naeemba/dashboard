@@ -188,7 +188,7 @@ export function createManagerView(options: ManagerOptions): ManagerView {
     previewFocused = heldFocus(previewFocused, before, preview);
     element.classList.toggle('preview-focused', previewFocused !== null);
     const hint = preview?.members.length
-      ? `${options.binding('manager-open')} walks them · ${options.binding('manager-select-left')} goes back to the list`
+      ? `${options.binding('manager-open')} ${previewFocused === null ? 'walks them' : 'goes there'} · ${options.binding('manager-select-left')} goes back to the list`
       : `A digit answers · ${options.binding('manager-select-right')} walks the answers`;
     previewPanel.draw(preview, previewFocused, hint);
   }
