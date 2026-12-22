@@ -104,7 +104,7 @@ says it is stalled), limited is a pause, blocked is asking, done is idle. A
 worker's pane ringing is asking before the roster's next sweep says so. Main
 and a plain shell are not workers and are not counted.
 
-## manager-decision-6: The selected line's detail is a preview column, not a block under the row
+## manager-decision-7: The selected line's detail is a preview column, not a block under the row
 
 The general section's lists sit on the left and the selected line's detail in
 a column on the right (`preview.ts`): a question with its numbered answers, a

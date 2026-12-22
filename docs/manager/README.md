@@ -124,7 +124,7 @@ clean or dirty, its size on disk (measured every few minutes; … while measurin
 pane it runs in. Enter on a card's worktree goes to that pane; the remove key or
 its Remove button asks before removing it, and asks again if it holds work.
 Beside the lists, the preview shows the selected line's detail
-(manager-decision-6, `preview.ts`): a pane's last lines, so a question or what
+(manager-decision-7, `preview.ts`): a pane's last lines, so a question or what
 it died of is read from here; a question's numbered answers; a card's column
 and flight line (branch, pull request, its glyph); and for a red pull request
 the checks that failed, by name. A project shows what its panes want. While the

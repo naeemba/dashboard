@@ -7,7 +7,7 @@ import {
 import { NEED_LABELS } from '../../shared/manager/needs-you';
 import type { Direction } from '../../shared/panes/terminals';
 
-// What the column beside the manager's list shows for the selected line (manager-decision-6).
+// What the column beside the manager's list shows for the selected line (manager-decision-7).
 // `answers` are the rows Right walks into: a question's numbered answers, each also a digit.
 export type Preview = { heading: string; lines: string[]; answers: string[] };
 
