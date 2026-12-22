@@ -130,7 +130,9 @@ and flight line (branch, pull request, its glyph); and for a red pull request
 the checks that failed, by name. A project shows what its panes want. While the
 preview lists answers, Right moves the keyboard into them, Up and Down walk
 them, Enter or a click gives the one highlighted, and Left goes back to the
-list; with no answers there, Right and Left do nothing.
+list; with no answers there, Right and Left do nothing. Once the question is
+answered, or the next one queued behind it takes its place, the keyboard goes
+back to the list.
 
 The line along the page's foot, in every section, ends with the version of the
 build you are running and the commit it was built from, there to be held up

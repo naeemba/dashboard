@@ -94,8 +94,14 @@ export function previewFocus(focus: number | null, direction: Direction, answers
   return clampIndex(focus + (direction === 'down' ? 1 : -1), answers - 1);
 }
 
-// The answer the keyboard stays on after a redraw: back to the list once the question has gone, and
-// onto the last answer when there are fewer of them.
-export function heldFocus(focus: number | null, answers: number): number | null {
-  return focus === null || answers === 0 ? null : clampIndex(focus, answers - 1);
+// The answer the keyboard stays on after a redraw: back to the list once the question has gone or
+// another has taken its place. A Claude screen queues its asks, so answering one shows the next with
+// the same number of answers, and an Enter meant for the first must not give the second.
+export function heldFocus(focus: number | null, before: Preview | null, after: Preview | null): number | null {
+  return focus === null || !after?.answers.length || !sameQuestion(before, after) ? null : focus;
+}
+
+function sameQuestion(before: Preview | null, after: Preview | null): boolean {
+  return JSON.stringify(before?.lines) === JSON.stringify(after?.lines)
+    && JSON.stringify(before?.answers) === JSON.stringify(after?.answers);
 }

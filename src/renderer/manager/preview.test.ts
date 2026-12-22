@@ -4,7 +4,7 @@ import type { PullRequestShown } from '../../shared/board/pull-request-status';
 import type { ManagerLine, ManagerRow, PaneSummary } from '../../shared/manager/manager';
 import type { Need } from '../../shared/manager/needs-you';
 import { NO_TOTALS } from '../../shared/usage/usage';
-import { heldFocus, previewFocus, previewOf, type PreviewReads } from './preview';
+import { heldFocus, previewFocus, previewOf, type Preview, type PreviewReads } from './preview';
 
 const card = (id: string, fields: Partial<Card> = {}): Card => ({
   id, title: id, notes: '', priority: 'medium', parent: null, ...fields,
@@ -87,9 +87,17 @@ describe('previewFocus', () => {
 
 // The question was answered or changed under the highlight.
 describe('heldFocus', () => {
-  it('goes back to the list once the answers are gone, and clamps to fewer of them', () => {
-    expect(heldFocus(1, 0)).toBeNull();
-    expect(heldFocus(4, 2)).toBe(1);
-    expect(heldFocus(null, 2)).toBeNull();
+  const question = (lines: string[], answers: string[]): Preview => ({ heading: 'terminal 3 · waiting', lines, answers });
+  const first = question(['Run pnpm test?'], ['1. Yes', '2. Yes, always', '3. No']);
+
+  it('goes back to the list once the answers are gone, and stays off it while on the list', () => {
+    expect(heldFocus(1, first, question([], []))).toBeNull();
+    expect(heldFocus(1, first, null)).toBeNull();
+    expect(heldFocus(null, first, first)).toBeNull();
+  });
+
+  it('goes back to the list when another question takes this one\'s place', () => {
+    expect(heldFocus(1, first, question(['Run rm -rf dist?'], ['1. Yes', '2. Yes, always', '3. No']))).toBeNull();
+    expect(heldFocus(1, first, first)).toBe(1);
   });
 });

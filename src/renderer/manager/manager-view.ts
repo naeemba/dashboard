@@ -201,8 +201,9 @@ export function createManagerView(options: ManagerOptions): ManagerView {
   // Asked again by every draw: a pane's screen moves without its row changing. The keyboard leaves the
   // preview once the question it was answering has gone.
   function drawPreview(rows: readonly ManagerRow[]): void {
+    const before = preview;
     preview = previewOf(lines[selected], { rows, boardOf: options.reads.boardOf, pullRequestsOf: options.reads.pullRequestsOf });
-    previewFocused = heldFocus(previewFocused, preview?.answers.length ?? 0);
+    previewFocused = heldFocus(previewFocused, before, preview);
     element.classList.toggle('preview-focused', previewFocused !== null);
     previewPanel.draw(preview, previewFocused, `A digit answers · ${options.binding('manager-select-right')} walks the answers`);
   }
