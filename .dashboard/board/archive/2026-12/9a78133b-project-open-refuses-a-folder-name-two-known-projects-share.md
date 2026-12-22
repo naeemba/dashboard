@@ -10,7 +10,7 @@ pullRequest: 713
 assignee: Naeem Baghi
 agent: terminal 5
 createdAt: 2026-12-21T14:53:56.224Z
-updatedAt: 2026-12-22T12:56:48.837Z
+updatedAt: 2026-12-22T12:57:26.640Z
 finishedAt: 2026-12-22T12:56:48.837Z
 ---
 
@@ -27,5 +27,9 @@ Pull request #713 opened: Refuse a project name two open or recent folders could
 Review loop converged in 2 rounds, ready to merge. Round 1 fixed a trailing-slash path that never matched and shared folderName with uniqueName (c9d795bcb), plus two docs fixes (66e3d8961). Nothing rejected, nothing open. CI green on the head commit.
 
 <!-- comment 2026-12-22T12:56:48.707Z -->
+
+Pull request #713 merged: Refuse a project name two open or recent folders could go by https://github.com/naeemba/dashboard/pull/713
+
+<!-- comment 2026-12-22T12:57:26.559Z -->
 
 Pull request #713 merged: Refuse a project name two open or recent folders could go by https://github.com/naeemba/dashboard/pull/713
