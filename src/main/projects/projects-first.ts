@@ -33,10 +33,15 @@ export function writtenPath(path: string, home: string): string {
   return `~/${path.slice(home.length + 1).split(sep).join('/')}`;
 }
 
+// The name a folder goes by: its last segment, or the whole path for a root.
+export function folderName(folder: string): string {
+  return basename(folder) || folder;
+}
+
 // The folder's name, or with -2, -3 after it when a word in `taken` (lowercased) already has it:
 // readProjects refuses one word naming two projects. The name is added to `taken`.
 export function uniqueName(folder: string, taken: Set<string>): string {
-  const base = basename(folder) || folder;
+  const base = folderName(folder);
   let name = base;
   for (let count = 2; taken.has(name.toLowerCase()); count += 1) name = `${base}-${count}`;
   taken.add(name.toLowerCase());

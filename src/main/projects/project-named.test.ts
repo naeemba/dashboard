@@ -49,9 +49,13 @@ describe('projectNamed', () => {
     expect(named('api-2', null, { open: ['/work/api', '/old/api', '/x/api-2'], recent: [] })).toMatchObject({ ok: false, message: expect.stringContaining('/old/api, /x/api-2;') });
   });
 
-  it('with no file, finds an open or recent folder by its path, ~ included', () => {
-    expect(named('/work/api', null)).toEqual({ ok: true, name: 'api', path: '/work/api' });
-    expect(named('~/dashboard', null)).toEqual({ ok: true, name: 'dashboard', path: '/home/me/dashboard' });
+  it('with no file, finds an open or recent folder by its path, ~ and a trailing separator included', () => {
+    const dashboard = path.resolve('/home/me/dashboard');
+    const api = path.resolve('/work/api');
+    const folders = { open: [dashboard, api], recent: [] };
+    expect(named('/work/api', null, folders)).toEqual({ ok: true, name: 'api', path: api });
+    expect(named('/work/api/', null, folders)).toEqual({ ok: true, name: 'api', path: api });
+    expect(named('~/dashboard', null, folders)).toEqual({ ok: true, name: 'dashboard', path: dashboard });
   });
 
   it('with no file, refuses a name no open or recent folder has, naming init', () => {

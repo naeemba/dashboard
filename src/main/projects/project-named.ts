@@ -1,8 +1,8 @@
 import { homedir } from 'node:os';
-import { basename } from 'node:path';
+import { resolve } from 'node:path';
 import { wholePath } from '../app/whole-path';
 import { knownFolders, type KnownFolders } from './known-folders';
-import { initialPaths, namedFolders } from './projects-first';
+import { folderName, initialPaths, namedFolders } from './projects-first';
 import { findProjects, projectsListed, readProjectsFile, type Project } from './projects-file';
 
 // The one project a word names in ~/.dashboard/projects.yaml, for whatever opens or dispatches into a
@@ -53,10 +53,12 @@ function knownProjectNamed(folders: KnownFolders, word: string, home: string): P
   const said = word.trim();
   const wanted = said.toLowerCase();
   const whole = wholePath(said, home);
+  // resolve drops the trailing / that tab completion adds, which the stored folders never have.
+  const asked = whole === undefined ? undefined : resolve(whole);
   const named = namedFolders(initialPaths(folders));
-  const byPath = named.find(({ path }) => path === whole);
+  const byPath = named.find(({ path }) => path === asked);
   if (byPath) return { ok: true, ...byPath };
-  const candidates = named.filter(({ name, path }) => name.toLowerCase() === wanted || (basename(path) || path).toLowerCase() === wanted);
+  const candidates = named.filter(({ name, path }) => name.toLowerCase() === wanted || folderName(path).toLowerCase() === wanted);
   if (candidates.length > 1) {
     return { ok: false, message: `${said} could be more than one open or recent project: ${candidates.map(({ path }) => path).join(', ')}; name one by its path, or run "dashboard project init" and name it there` };
   }
