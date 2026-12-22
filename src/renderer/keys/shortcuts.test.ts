@@ -326,6 +326,14 @@ describe('the Claude screen in the terminals view', () => {
     expect(chatShadowPartner('terminal-move-down', keys)).toBeUndefined();
   });
 
+  // A shadow on Alt+F left no key to zoom main, or any worker, to fill the page.
+  it('zooms the pane on Alt+F from it, and turns fast mode on or off on Alt+Shift+F', () => {
+    expect(mapShortcut(alt('KeyF'), keys, 'terminals', false, true)).toEqual({ kind: 'terminal-zoom' });
+    expect(mapShortcut(key({ code: 'KeyF', altKey: true, shiftKey: true }), keys, 'terminals', false, true))
+      .toEqual({ kind: 'chat', command: 'fast' });
+    expect(chatShadowPartner('terminal-zoom', keys)).toBeUndefined();
+  });
+
   it('keeps a selection key the settings file rebound', () => {
     const written = parseSettings({ keys: { 'claude-select-down': 'Alt+J' } }, false).keys;
     expect(written['claude-select-down']).toBe('Alt+J');

@@ -692,10 +692,11 @@ export const ACTIONS: readonly ActionEntry[] = [
     group: 'claude', scope: 'claude', action: { kind: 'chat', command: 'permission-mode' },
     mac: 'Shift+Tab', other: 'Shift+Tab',
   },
-  // Alt+F, for fast; Claude Code's Alt+O is the unfold key here. Alt+F zooms a pane only on the terminals screen.
+  // Alt+Shift+F, for fast; Claude Code's Alt+O is the unfold key here. Not Alt+F: main and every worker
+  // are Claude screens, so sharing the pane zoom's key would leave no key that zooms one.
   {
     name: 'claude-fast', description: 'Turn fast mode on or off',
-    group: 'claude', scope: 'claude', action: { kind: 'chat', command: 'fast' }, mac: 'Alt+F', other: 'Alt+F',
+    group: 'claude', scope: 'claude', action: { kind: 'chat', command: 'fast' }, mac: 'Alt+Shift+F', other: 'Alt+Shift+F',
   },
   // Tab, as in Claude Code. It also fills the box from the open command list, so the list keeps the key.
   {
