@@ -2,7 +2,7 @@
 id: 18192626-b88c-40db-a3c5-625b0ef985fe
 title: Guards read a nested shell body as the outer shell hands it on
 column: Done
-order: 475
+order: 693
 priority: low
 parent: null
 branch: guards-read-a-nested-shell-body-as-the-oute

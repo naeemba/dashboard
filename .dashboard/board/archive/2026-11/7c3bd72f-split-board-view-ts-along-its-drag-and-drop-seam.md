@@ -2,7 +2,7 @@
 id: 7c3bd72f-85ac-4faa-8d52-9c0b44f110a2
 title: Split board-view.ts along its drag-and-drop seam
 column: Done
-order: 318
+order: 653
 priority: low
 parent: null
 branch: split-board-view-ts-along-its-drag-and-drop

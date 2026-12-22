@@ -124,7 +124,8 @@ function startPane(ports: PaneDispatchPorts, input: PaneDispatchInput): { output
   const { index } = paneFromId(id);
   const kind = paneKind(input, ports.platform);
   const choice = startChoice(input, ports);
-  ports.starting(id, { projectPath, dispatcherPath, model: choice.model, name: paneTaskLabel(input.name) ?? null });
+  const taskName = paneTaskLabel(input.name) ?? null;
+  ports.starting(id, { projectPath, dispatcherPath, model: choice.model, name: taskName });
   if (resume !== null) ports.ranAs(resume, kind);
   if (kind === 'terminal') {
     ports.terminal(id, directory, terminalArguments(ports, input, index, choice));
@@ -133,7 +134,7 @@ function startPane(ports: PaneDispatchPorts, input: PaneDispatchInput): { output
   if (screenNeedsShell(ports.shellOf(id), directory)) ports.plainShell(id, directory);
   const session = resume ?? ports.newSession(projectPath, directory, cardId, 'screen', choice);
   const first = prompt === null || dispatcherPath === null ? prompt : workerPrompt(prompt, dispatcherPath);
-  const start = { session, resume: resume !== null, name: workerSessionName(projectPath, index), prompt: first, choice };
+  const start = { session, resume: resume !== null, name: workerSessionName(projectPath, index), prompt: first, choice, taskName };
   ports.screen(id, projectPath, directory, start, cardId, dispatcherPath);
   return { output: `started a Claude screen in ${id}` };
 }

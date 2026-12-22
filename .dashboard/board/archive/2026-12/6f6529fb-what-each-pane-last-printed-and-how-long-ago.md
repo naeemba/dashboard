@@ -2,7 +2,7 @@
 id: 6f6529fb-2567-420d-acd7-04fcfea4c2b9
 title: What each pane last printed, and how long ago
 column: Done
-order: 4
+order: 16.980099502487562
 priority: medium
 parent: 0f01a439-eab1-43d2-90a0-39c4161fed10
 branch: pane-last-printed

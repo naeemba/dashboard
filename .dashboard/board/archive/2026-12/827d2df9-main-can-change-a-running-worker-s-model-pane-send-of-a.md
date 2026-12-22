@@ -2,7 +2,7 @@
 id: 827d2df9-940d-45b5-9771-3a9685b085d3
 title: "Main can change a running worker's model: pane send of a slash command reaches the worker as that command, and pane model <id> <name> switches a screen"
 column: Done
-order: 503
+order: 16.82587064676617
 priority: high
 parent: null
 branch: main-can-change-a-running-worker-s-model-pa

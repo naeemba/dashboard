@@ -2,7 +2,7 @@
 id: ac7643a1-1bf9-42fa-82e7-b76d3d99aa2f
 title: "Dashboard as an MCP server: every command verb as a tool"
 column: Done
-order: 282
+order: 16.502487562189053
 priority: high
 parent: null
 branch: dashboard-as-an-mcp-server-every-command-ve

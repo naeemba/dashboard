@@ -1,7 +1,7 @@
 import { duration, relativeAge, timeOf } from '../../shared/app/age';
 import { baseName } from '../../shared/app/base-name';
 import { shortEnding } from '../../shared/jobs/job-result';
-import type { ListedJob } from '../../shared/jobs/listed-job';
+import { shownCommand, type ListedJob } from '../../shared/jobs/listed-job';
 import { paneFromId, paneLabel } from '../../shared/panes/terminals';
 import type { QueueStanding } from '../../shared/workers/worker-roster';
 import { jobState, type JobState } from '../chat/chat-job';
@@ -13,9 +13,6 @@ import { jobState, type JobState } from '../chat/chat-job';
 
 // How many finished jobs the screen lists, the newest: `job list` keeps more (DONE_KEPT).
 export const DONE_SHOWN = 5;
-
-// How much of a command a row shows before an ellipsis; the selected row has it whole under it.
-export const COMMAND_SHOWN = 72;
 
 // What a row is: a queued start, withdrawn through pane.unqueue as you, or a job,
 // whose log Enter opens and which the withdraw key cancels through job.cancel while not done.
@@ -38,8 +35,6 @@ export type QueuesGroup = { heading: string; count: number; rows: QueuesRow[] };
 // A group with no rows is left out: an empty section is the view's one quiet line.
 export type QueuesScreen = { starts: QueuesGroup[]; jobs: QueuesGroup[] };
 
-const cut = (text: string, limit: number): string => (text.length > limit ? `${text.slice(0, limit - 1)}…` : text);
-
 // A job's project and worktree by name, `api · fix-the-bug`, whole: the project alone when it ran in
 // the project's own checkout. The project is the page of the pane that asked, the worktree where the
 // job ran, so they pair only when the worktree is the project's own (`<project>.worktrees/`,
@@ -52,12 +47,6 @@ export function placeOf(job: Pick<ListedJob, 'project' | 'worktree'>): string {
   if (worktree.startsWith(`${projectPath}.worktrees/`) || worktree.startsWith(`${projectPath}/.claude/worktrees/`)) return `${project} · ${baseName(worktree)}`;
   if (worktree.startsWith(`${projectPath}/`)) return `${project}/${worktree.slice(projectPath.length + 1)}`;
   return baseName(worktree);
-}
-
-// The command without the `cd <folder> &&` an agent puts before it, the folder being on the row's
-// second line, cut to COMMAND_SHOWN.
-export function shownCommand(command: string): string {
-  return cut(command.replace(/^(?:cd\s+(?:"[^"]*"|'[^']*'|\S+)\s*&&\s*)+/, ''), COMMAND_SHOWN);
 }
 
 const between = (from: string | null, to: string | number | null): string => {
@@ -77,9 +66,12 @@ export function jobMeta(job: ListedJob, now: number): string {
   return [placeOf(job), cancelled, elapsed, ago, panes].filter(Boolean).join(' · ');
 }
 
+// What a waiting job waits on, as both the queues section and the status line's queue row say it.
+export const jobWaits = (job: Pick<ListedJob, 'waits'>): string | null => (job.waits === null ? null : `waits: ${job.waits}`);
+
 function jobRow(job: ListedJob, now: number): QueuesRow {
   const mark = jobState(job);
-  const said = job.state === 'queued' ? (job.waits === null ? null : `waits: ${job.waits}`) : job.ended;
+  const said = job.state === 'queued' ? jobWaits(job) : job.ended;
   return {
     key: `job:${job.id}`, mark, title: shownCommand(job.command), isCommand: true,
     failure: mark === 'failed' ? shortEnding(job.ended ?? '') : '',

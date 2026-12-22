@@ -2,7 +2,7 @@
 id: 0fc819e5-7dd5-46b0-a5cf-246ac3f168cc
 title: Turn off the terminal cursor blink that costs idle CPU
 column: Done
-order: 252
+order: 643
 priority: low
 parent: null
 branch: turn-off-the-terminal-cursor-blink-that-cos

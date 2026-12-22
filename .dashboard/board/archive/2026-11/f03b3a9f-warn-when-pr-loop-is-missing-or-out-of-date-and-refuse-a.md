@@ -2,7 +2,7 @@
 id: f03b3a9f-2082-4dda-a4a4-0680fe2e491a
 title: Warn when /pr-loop is missing or out of date, and refuse a review without it
 column: Done
-order: 264
+order: 16.44776119402985
 priority: high
 parent: null
 branch: warn-when-pr-loop-is-missing-or-out-of-date

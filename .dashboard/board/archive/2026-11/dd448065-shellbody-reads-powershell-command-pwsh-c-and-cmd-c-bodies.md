@@ -2,7 +2,7 @@
 id: dd448065-a9b0-4da4-b35d-84feba5b90cb
 title: shellBody reads powershell -Command, pwsh -c and cmd /c bodies for every guard
 column: Done
-order: 297
+order: 649
 priority: low
 parent: null
 branch: shellbody-reads-powershell-command-pwsh-c-a

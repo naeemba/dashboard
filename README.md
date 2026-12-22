@@ -92,7 +92,9 @@ right](docs/screenshots/terminals.png)
   [Notes](docs/notes/README.md)
 - **The drawer.** A side bar on the left of every page, Ctrl+Shift+D, with a strip of tools:
   Sessions (Ctrl+Shift+S) lists the Claude conversations the app started, to resume or rename,
-  each led by a dot for how it stands (yellow working, red asking, green done, grey idle or closed);
+  each led by a dot for how it stands (yellow working, red asking, green done, grey idle or closed),
+  Delete or a row's × moving a gone one into Memory (Ctrl+Shift+M), which keeps what each last
+  reported and resumes it from there;
   Explorer (Ctrl+Shift+F) lists every file a folder at a time, the ones git ignores dimmed and dot
   files slanted, each hidden by its key or setting, its filter searching every file quick open
   finds, and opens any of them in the Files view (Ctrl+Shift+O): a tab per file, read only,
@@ -114,15 +116,19 @@ right](docs/screenshots/terminals.png)
   shows, sets and clears it.
   [Browser](docs/browser/README.md)
 - **The manager.** A status line led by the week's usage against the budget cap (its age when the
-  reading is stale), what needs you across every project (a red pull request among them), longest
-  waiting first, each one snoozed with Z until it changes or for an hour, then a line per project
-  (its workers by state, Todo, Doing and Review counts, open pull requests with their checks,
-  five-hour tokens, its last event), a board of every open
-  project, a command run across projects, its own board, notes and terminals, the log. Its queues
-  section is every project's queued pane starts and the machine's jobs; its feedback section is what
-  the app recorded getting in its agents' way (every guard refusal, every failed command) and what
-  agents sent with `dashboard feedback`, each entry linked to a card or ticked handled, the new ones
-  first. [Manager](docs/manager/README.md), [Friction](docs/friction/README.md)
+  reading is stale), then while they hold Claude's usage limit and the starts a gate holds
+  (`3 starts held: budget`), under it the starts and jobs waiting and running, unfolded with Alt+Q
+  to say why each waits, what needs you across every project (a red pull request, a failed job, a
+  pane near its memory cap among them), longest waiting first, each one snoozed with Z until it
+  changes or for an hour, then a line per project (its workers by state, Todo, Doing and Review
+  counts, open pull requests with their checks, five-hour tokens, its last event; Enter walks its
+  terminals and worktrees in the preview beside the list), what merged,
+  failed, asked and finished while you were away, each walkable to its events, a board of every
+  open project, a command run across projects, its own board, notes and terminals, the log. Its
+  queues section is every project's queued pane starts and the machine's jobs; its feedback section
+  is what the app recorded getting in its agents' way (every guard refusal, every failed command)
+  and what agents sent with `dashboard feedback`, each entry linked to a card or ticked handled, the
+  new ones first. [Manager](docs/manager/README.md), [Friction](docs/friction/README.md)
 - **Usage.** Tokens per project and per pane, from Claude Code's own logs: this five-hour window,
   this week and all time. Alt+Q on a Claude screen, or a click on its plan meters, opens every
   plan window by model with the budget and each project's tokens. [Usage](docs/usage/README.md)
@@ -137,8 +143,8 @@ right](docs/screenshots/terminals.png)
 ![The workers popup: two workers running and a third start queued behind the cap of
 2](docs/screenshots/workers.png)
 
-![The manager: the week against the budget, what needs you, every open project and the latest board
-activity](docs/screenshots/manager.png)
+![The manager: the week against the budget, what needs you, every open project and the selected
+line's preview](docs/screenshots/manager.png)
 
 ## Setup
 

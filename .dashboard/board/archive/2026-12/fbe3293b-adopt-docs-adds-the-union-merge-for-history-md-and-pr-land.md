@@ -2,7 +2,7 @@
 id: fbe3293b-9add-4832-bc72-f16f4533b013
 title: /adopt-docs adds the union merge for history.md, and pr land merges the base itself when only those files conflict
 column: Done
-order: 522
+order: 700
 priority: low
 parent: null
 branch: adopt-docs-adds-the-union-merge-for-history

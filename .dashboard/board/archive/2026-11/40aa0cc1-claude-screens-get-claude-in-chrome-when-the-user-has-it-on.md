@@ -2,7 +2,7 @@
 id: 40aa0cc1-a8ba-4969-88ac-95eff07aee65
 title: Claude screens get Claude in Chrome when the user has it on
 column: Done
-order: 214
+order: 16.328358208955223
 priority: high
 parent: null
 branch: work-board-card-40aa0cc1-a8ba-4969-88ac-95e

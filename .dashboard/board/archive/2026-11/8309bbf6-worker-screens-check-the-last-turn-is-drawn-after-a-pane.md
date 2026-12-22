@@ -2,7 +2,7 @@
 id: 8309bbf6-f591-436b-b3cd-1ecd56e9bf32
 title: "Worker screens: check the last turn is drawn after a pane send"
 column: Done
-order: 251
+order: 642
 priority: low
 parent: null
 branch: worker-screens-check-the-last-turn-is-drawn

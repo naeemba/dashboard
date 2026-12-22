@@ -2,7 +2,7 @@
 id: b0704842-dc6d-471d-aed4-a5d80e7e02c1
 title: "Drawer: push the panes aside, docs as a tree, read docs in a full-screen markdown viewer"
 column: Done
-order: 128
+order: 16.119402985074625
 priority: high
 parent: null
 branch: work-board-card-b0704842-dc6d-471d-aed4-a5d

@@ -156,9 +156,9 @@ describe('nextToStart', () => {
   });
 
   it('holds at the total cap, with no cap never, and on the budget', () => {
-    expect(nextToStart([entry('q1')], api(4), caps(null, 4), free, () => ready)).toEqual({ held: { all: '4 running, the total cap is 4', each: new Map() } });
+    expect(nextToStart([entry('q1')], api(4), caps(null, 4), free, () => ready)).toEqual({ held: { all: '4 running, the total cap is 4', gate: 'cap', each: new Map() } });
     expect(nextToStart([entry('q1')], api(9), caps(null), free, () => ready)).toEqual({ start: entry('q1') });
-    expect(nextToStart([entry('q1')], api(0), caps(4), () => '81% used', () => ready)).toEqual({ held: { all: '81% used', each: new Map() } });
+    expect(nextToStart([entry('q1')], api(0), caps(4), () => '81% used', () => ready)).toEqual({ held: { all: '81% used', gate: 'budget', each: new Map() } });
   });
 
   it('lets another project\'s entry past one whose project is at its cap', () => {
@@ -173,7 +173,7 @@ describe('nextToStart', () => {
     const waits = (each: QueueEntry): Readiness => (each.id === 'q1' ? { state: 'wait', why: 'waits on card b' } : ready);
     expect(queueWaits([entry('q1')], api(0), caps(4), budget, waits)).toEqual({ all: null, each: new Map([['q1', 'waits on card b']]) });
     expect(read).toBe(0);
-    expect(queueWaits([entry('q1'), entry('q2')], api(0), caps(4), budget, waits)).toEqual({ all: '81% used', each: new Map([['q1', 'waits on card b']]) });
+    expect(queueWaits([entry('q1'), entry('q2')], api(0), caps(4), budget, waits)).toEqual({ all: '81% used', gate: 'budget', each: new Map([['q1', 'waits on card b']]) });
   });
 
   it('drops a finished entry whatever the slots, and has nothing to do for an empty queue', () => {

@@ -11,9 +11,9 @@ let folder: string;
 beforeEach(() => { folder = temporaryFolder('screen-workers-'); });
 
 const SESSION = 'ccaaf965-c864-48db-8044-30bf27d93087';
-const START = { session: SESSION, resume: false, name: 'api-terminal-2', prompt: 'fix it\n\nSendMessage to main-api when done', choice: NO_CHOICE };
+const START = { session: SESSION, resume: false, name: 'api-terminal-2', prompt: 'fix it\n\nSendMessage to main-api when done', choice: NO_CHOICE, taskName: 'fix it' };
 // New Claude, as pane.dispatch starts it.
-const BY_HAND = { session: 'mine', resume: false, name: 'api-terminal-2', prompt: null, choice: NO_CHOICE };
+const BY_HAND = { session: 'mine', resume: false, name: 'api-terminal-2', prompt: null, choice: NO_CHOICE, taskName: null };
 
 function workers(file = path.join(folder, 'screen-workers.json'), kept: Record<string, { busy: boolean }> = {}) {
   const said: string[] = [];
@@ -191,7 +191,7 @@ describe('screenWorkers', () => {
     before.screens.start('2:3', '/work/api', '/work/api.worktrees/fix', START, 'card-1', '/work/desk');
     const after = workers(before.file);
     expect(after.screens.comeBack(5, '/work/other')).toEqual([]);
-    expect(after.screens.comeBack(4, '/work/api')).toMatchObject([{ index: 3, directory: '/work/api.worktrees/fix', dispatcherPath: '/work/desk', cardId: 'card-1' }]);
+    expect(after.screens.comeBack(4, '/work/api')).toMatchObject([{ index: 3, directory: '/work/api.worktrees/fix', dispatcherPath: '/work/desk', cardId: 'card-1', taskName: 'fix it' }]);
     expect(after.screens.session(screenKey('4:3'))).toMatchObject({ session: SESSION, resume: false });
     expect(after.screens.working('4:3')).toBe(false);
     expect(after.screens.comeBack(4, '/work/api')).toEqual([]);

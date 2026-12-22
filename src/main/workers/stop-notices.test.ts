@@ -8,6 +8,8 @@ function clock() {
   const noticed: string[] = [];
   const paused: string[] = [];
   const takenBack: string[] = [];
+  // What the pane's finished mark was told: `2:1 read` or `2:1 unread`.
+  const finished: string[] = [];
   // The workers whose main is mid-turn.
   const busy = new Set<string>();
   const notices = stopNotices({
@@ -22,6 +24,7 @@ function clock() {
       if (pause) paused.push(id);
       return () => { takenBack.push(id); };
     },
+    finished: (id, read) => { finished.push(`${id} ${read ? 'read' : 'unread'}`); },
   }, 100, 10, 1000);
   function pass(ms: number) {
     now += ms;
@@ -30,7 +33,7 @@ function clock() {
       timer.run();
     }
   }
-  return { notices, noticed, paused, takenBack, busy, pass };
+  return { notices, noticed, paused, takenBack, finished, busy, pass };
 }
 
 describe('stopNotices', () => {
@@ -315,5 +318,80 @@ describe('stopNotices', () => {
         expect(paused).toEqual([]);
       });
     });
+  });
+});
+
+describe('stopNotices finished', () => {
+  it('marks a worker finished and read once its notice is told to an idle main', () => {
+    const { notices, finished, pass } = clock();
+    notices.state('2:1', 'done', { background: 0, scheduled: 0 });
+    expect(finished).toEqual([]);
+    pass(10);
+    expect(finished).toEqual(['2:1 read']);
+  });
+
+  it('never marks a worker finished on a stop paused on its own work, even past the ceiling', () => {
+    const { notices, finished, noticed, pass } = clock();
+    notices.state('2:1', 'done', { background: 1, scheduled: 0 });
+    pass(1000);
+    expect(noticed).toEqual(['2:1']);
+    expect(finished).toEqual([]);
+  });
+
+  it('marks it finished unread while main is mid-turn, and read when the turn takes the notice', () => {
+    const { notices, finished, busy, pass } = clock();
+    busy.add('2:1');
+    notices.state('2:1', 'done', { background: 0, scheduled: 0 });
+    pass(10);
+    expect(finished).toEqual(['2:1 unread']);
+    busy.delete('2:1');
+    notices.turnOver();
+    expect(finished).toEqual(['2:1 unread', '2:1 read']);
+  });
+
+  it('marks it read when main reads its report while the notice is held', () => {
+    const { notices, finished, noticed, busy, pass } = clock();
+    busy.add('2:1');
+    notices.state('2:1', 'done', { background: 0, scheduled: 0 });
+    pass(10);
+    notices.reported('2:1');
+    expect(finished).toEqual(['2:1 unread', '2:1 read']);
+    expect(noticed).toEqual([]);
+  });
+
+  it('marks it finished and read at once when main read its report before the stop', () => {
+    const { notices, finished } = clock();
+    notices.reported('2:1');
+    notices.state('2:1', 'done', { background: 0, scheduled: 0 });
+    expect(finished).toEqual(['2:1 read']);
+  });
+
+  it('leaves it unread when the notice went to no main, a turn you typed', () => {
+    const finished: string[] = [];
+    const notices = stopNotices({
+      midTurn: () => false,
+      after: (_ms, run) => { run(); return () => undefined; },
+      notice: () => undefined,
+      finished: (id, read) => { finished.push(`${id} ${read ? 'read' : 'unread'}`); },
+    });
+    notices.state('2:1', 'done', { background: 0, scheduled: 0 });
+    expect(finished).toEqual(['2:1 unread']);
+  });
+
+  it('marks a held stop finished once when its notice then goes to no main', () => {
+    const busy = new Set(['2:1', '2:2']);
+    const finished: string[] = [];
+    const notices = stopNotices({
+      midTurn: (id) => busy.has(id),
+      after: (_ms, run) => { run(); return () => undefined; },
+      notice: () => undefined,
+      finished: (id, read) => { finished.push(`${id} ${read ? 'read' : 'unread'}`); },
+    });
+    notices.state('2:1', 'done', { background: 0, scheduled: 0 });
+    notices.state('2:2', 'done', { background: 0, scheduled: 0 });
+    busy.delete('2:1');
+    notices.turnOver();
+    notices.forget('2:2');
+    expect(finished).toEqual(['2:1 unread', '2:2 unread']);
   });
 });

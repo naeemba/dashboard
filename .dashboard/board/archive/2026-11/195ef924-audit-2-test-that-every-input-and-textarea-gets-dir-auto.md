@@ -2,7 +2,7 @@
 id: 195ef924-ec8f-44b5-87ed-6e124f1bb758
 title: "Audit 2: test that every input and textarea gets dir = 'auto'"
 column: Done
-order: 214
+order: 16.323383084577113
 priority: high
 parent: null
 branch: work-board-card-195ef924-ec8f-44b5-87ed-6e1

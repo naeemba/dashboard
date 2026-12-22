@@ -2,7 +2,7 @@
 id: a9d68a82-09a2-4223-a6dd-c76d0d7cc137
 title: The queue starts reviews of open pull requests before new ships
 column: Done
-order: 378
+order: 16.65174129353234
 priority: high
 parent: null
 branch: the-queue-starts-reviews-of-open-pull-reque

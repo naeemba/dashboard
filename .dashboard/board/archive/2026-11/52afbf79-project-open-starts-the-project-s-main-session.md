@@ -2,7 +2,7 @@
 id: 52afbf79-9495-43df-b0a6-0096b0a71fe0
 title: project open starts the project's main session
 column: Done
-order: 185
+order: 16.238805970149254
 priority: high
 parent: null
 branch: work-board-card-52afbf79-9495-43df-b0a6-009

@@ -2,7 +2,7 @@
 id: 1f05e1bb-411e-4d68-badc-34463788fcc4
 title: Readline editing keys in the Claude pane's box
 column: Done
-order: 92
+order: 612
 priority: low
 parent: null
 branch: work-board-card-1f05e1bb-411e-4d68-badc-344

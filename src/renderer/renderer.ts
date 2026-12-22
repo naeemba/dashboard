@@ -54,7 +54,7 @@ import {
 import { createManagerPage } from './manager/manager-page';
 import { createProjectCloser } from './app/close-project';
 import { paneSends } from './panes/pane-sends';
-import { paneLastLine, paneScrollback, paneTail } from './panes/pane';
+import { paneScrollback, paneTail } from './panes/pane';
 import { createPaneOutputWiring } from './panes/pane-output-wiring';
 import { createBoardWiring } from './board/board-wiring';
 import { createNotesWiring } from './notes/notes-wiring';
@@ -75,7 +75,7 @@ import { namePane } from './panes/name-pane';
 import { quickOpen } from './app/quick-open';
 import { editFocusedBox } from './chat/chat-line-editing';
 import { allWorkers } from './chat/chat-workers-view';
-import { followJobs } from './chat/chat-job-view';
+import { followJobs, showJobLog } from './chat/chat-job-view';
 import { redrawJobCards } from './chat/chat-entries';
 
 // Pane and terminal building left here for page.ts when this file reached the 600-line ceiling, which
@@ -227,9 +227,7 @@ function currentManagerRows(): ManagerRow[] {
     slot: entry.slot,
     panes: [...mainEntry(entry), ...namedPanes(entry).map((pane): ManagerPane => ({
       ...pane,
-      ...paneReading(pane.screen, {
-        lastPrintedAt: pane.lastPrintedAt, tail: () => paneTail(pane.terminal), lastLine: () => paneLastLine(pane.terminal),
-      }),
+      ...paneReading(pane.screen, { lastPrintedAt: pane.lastPrintedAt, tail: () => paneTail(pane.terminal) }),
     }))],
   })), usage, worktrees, memory, allWorkers(bridge));
 }
@@ -777,7 +775,7 @@ createBoardWiring({ bridge, activePage });
 createNotesWiring({ bridge, activePage });
 
 // jumps.ts says where each of these lands.
-const { goToPane, jumpToWorktree, jumpToNeed, jumpToCard } = createJumps({ pages: () => pages, showPage, openExternal: (url) => bridge.openExternal(url) });
+const { goToPane, jumpToWorktree, jumpToNeed, jumpToCard } = createJumps({ pages: () => pages, showPage, openExternal: (url) => bridge.openExternal(url), openJobLog: (id, log) => showJobLog(bridge, id, log, statusVoices('job-log')) });
 
 // The command screen's lines into the shells, and the manager's answers into a pane; pane-sends.ts.
 const { sendToPanes, answerPane, openWorker } = paneSends({

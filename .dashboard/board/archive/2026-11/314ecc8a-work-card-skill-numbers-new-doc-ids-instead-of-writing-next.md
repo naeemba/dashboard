@@ -2,7 +2,7 @@
 id: 314ecc8a-54b3-4aa1-8bbb-e0f37c4e72a3
 title: Work-card skill numbers new doc ids instead of writing -next
 column: Done
-order: 354
+order: 16.616915422885572
 priority: high
 parent: null
 branch: work-card-skill-numbers-new-doc-ids-instead

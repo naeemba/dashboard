@@ -2,7 +2,7 @@
 id: 5eb8a8e5-a059-4092-8980-362025e0a4ec
 title: "Resuming a conversation opens the kind it was: a screen stays a screen"
 column: Done
-order: 223
+order: 16.383084577114428
 priority: high
 parent: null
 createdAt: 2026-11-09T16:23:56.063Z

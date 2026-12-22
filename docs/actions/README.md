@@ -118,6 +118,11 @@ Neither door holds any of the logic; each only asks.
 - **session.rename** (/rename, the drawer's F2): the conversation's one name,
   written as its transcript's title and its drawer row's label from either door
   (actions-decision-7).
+- **session.remove** (the drawer's Delete, a gone row's ×): the row moved into
+  Memory, refused while the conversation runs, with resume's own sentence
+  (`stillRunning`), or ran under a minute ago, before a sweep could see it.
+- **session.report** (a Stop hook's notify): the worker's last message kept on
+  its row, cut down, for its Memory entry.
 - **session.configure** (model, mode, effort, fast): kept for the next start,
   and the running session moved onto it; none is started for it.
 - **session.compact** (main's minute timer, a notice about to be told): a
@@ -252,8 +257,8 @@ Folder: `src/main/actions/`.
 - `session/session-actions.ts` — main's wiring: the session actions, their ports
   and the screen's doors
 - `session/start.ts`, `session/reset.ts`, `session/resume.ts`,
-  `session/branch.ts`, `session/rewind.ts`, `session/rename.ts`,
-  `session/configure.ts`
+  `session/branch.ts`, `session/rewind.ts`, `session/rename.ts`, `session/remove.ts`,
+  `session/report.ts`, `session/configure.ts`
 - `session/chat-rename.ts` — what `/rename x` on the Claude screen renames, and
   when it is refused
 - `session/conversation-ports.ts` — what reset, resume, branch and rewind ask of

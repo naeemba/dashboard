@@ -2,7 +2,7 @@
 id: 54bfe7fe-26b7-404d-880c-194b08f3e6c0
 title: "Audit 5: CI fails a pull request that moves package.json version"
 column: Done
-order: 216
+order: 16.34328358208955
 priority: high
 parent: null
 branch: work-board-card-54bfe7fe-26b7-404d-880c-194

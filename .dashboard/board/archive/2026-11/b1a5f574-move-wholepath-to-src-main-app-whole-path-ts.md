@@ -2,7 +2,7 @@
 id: b1a5f574-d7b3-4d33-88d4-8061dd2a1416
 title: Move wholePath to src/main/app/whole-path.ts
 column: Done
-order: 397
+order: 674
 priority: low
 parent: null
 branch: move-wholepath-to-src-main-app-whole-path-t

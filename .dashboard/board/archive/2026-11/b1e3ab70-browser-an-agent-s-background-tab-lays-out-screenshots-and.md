@@ -2,7 +2,7 @@
 id: b1e3ab70-d755-4381-9adb-eb606df2d276
 title: "Browser: an agent's background tab lays out, screenshots and reads like a visible one"
 column: Done
-order: 281
+order: 16.497512437810947
 priority: high
 parent: null
 branch: browser-an-agent-s-background-tab-lays-out

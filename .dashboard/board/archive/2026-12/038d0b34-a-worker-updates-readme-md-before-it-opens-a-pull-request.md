@@ -2,7 +2,7 @@
 id: 038d0b34-1d74-42a0-8755-16a5d32fbad3
 title: A worker updates README.md before it opens a pull request that changes what a person runs or sees
 column: Done
-order: 510
+order: 16.845771144278608
 priority: high
 parent: null
 branch: a-worker-updates-readme-md-before-it-opens

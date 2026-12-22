@@ -61,6 +61,12 @@ export function passedEnding(ended: string): boolean {
 // shows apart from one.
 export const cancelledEnding = (ended: string): boolean => ended.startsWith(CANCELLED);
 
+// Whether endedText says the job failed: anything but a pass or a cancel.
+export const failedEnding = (ended: string): boolean => !passedEnding(ended) && !cancelledEnding(ended);
+
+// How long a failed job stays a need after it ended, and so how long the queue keeps it past DONE_KEPT.
+export const FAILED_JOB_MS = 60 * 60_000;
+
 // endedText cut to how it ended, without why or how long: `exit 2`, `cancelled`, `did not start`. The
 // manager's queues screen shows it beside a failed job; the whole ending is under the selected row.
 export function shortEnding(ended: string): string {

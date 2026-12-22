@@ -2,7 +2,7 @@
 id: 100c319f-7186-4a93-a0ac-d9c9cdbe1940
 title: "start-task: one skill starts any ticket by proving it, planning it and only then building it"
 column: Done
-order: 549
+order: 16.91044776119403
 priority: high
 parent: null
 branch: start-task-one-skill-starts-any-ticket-by-p

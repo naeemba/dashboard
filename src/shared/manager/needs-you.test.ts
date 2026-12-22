@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { Board, Card } from '../board/board';
 import type { ManagerRow, PaneSummary } from './manager';
-import { needKey, needsInTurn, needsYou, nextLanding } from './needs-you';
+import { FAILED_JOB_MS } from '../jobs/job-result';
+import { needKey, needsInTurn, needsYou, nextLanding, type MachineReads } from './needs-you';
+import type { ListedJob } from '../jobs/listed-job';
 import { NO_TOTALS } from '../usage/usage';
 import type { WorktreeEntry } from '../app/bridge';
 import type { PullRequestShown } from '../board/pull-request-status';
@@ -11,7 +13,7 @@ const minutesAgo = (minutes: number) => NOW - minutes * 60_000;
 
 const pane = (index: number, state: PaneSummary['state'], lastPrintedAt: number, silentSince: number | null = null): PaneSummary => ({
   index, name: `terminal ${index + 1}`, state, answers: 'character', lastPrintedAt, silentSince, worker: null, tokens: 0, memory: undefined,
-  tail: () => [], lastPrinted: () => '',
+  tail: () => [],
 });
 // A pane main's roster calls stalled, silent since an hour and a half ago, whatever it last printed.
 const stalledPane = (index: number, lastPrintedAt = NOW) => pane(index, 'quiet', lastPrintedAt, minutesAgo(90));
@@ -35,8 +37,11 @@ const board = (columns: Record<string, Card[]>): Board => ({
 
 const noPulls = () => ({});
 
+// No job in the queue.
+const quiet: MachineReads = { jobs: [], now: NOW };
+
 const kinds = (rows: ManagerRow[], boardOf: Board | undefined, dirty: string[] = []) =>
-  needsYou(rows, () => boardOf, new Set(dirty), noPulls).map((need) => need.kind);
+  needsYou(rows, () => boardOf, new Set(dirty), noPulls, quiet).map((need) => need.kind);
 
 describe('needsYou', () => {
   it('lists a pane asking and a pane that died, and leaves a working pane off', () => {
@@ -49,13 +54,13 @@ describe('needsYou', () => {
       row([pane(0, 'waiting', minutesAgo(2))]),
       { ...row([pane(0, 'waiting', minutesAgo(40))]), slot: 1, name: 'web', path: '/web' },
     ];
-    expect(needsYou(rows, () => undefined, new Set(), noPulls).map((need) => need.project)).toEqual(['web', 'api']);
+    expect(needsYou(rows, () => undefined, new Set(), noPulls, quiet).map((need) => need.project)).toEqual(['web', 'api']);
   });
 
   // A ship puts the card back in Todo on the project's board; the agent moves it on its worktree's.
   it('flags an agent\'s pane exactly when main calls it stalled, from when it went silent, wherever its card sits', () => {
     const shipped = board({ Todo: [card('a')] });
-    const [stalled] = needsYou([row([pane(0, 'quiet', 0), stalledPane(1)], [worktree('a', 1)])], () => shipped, new Set(), noPulls);
+    const [stalled] = needsYou([row([pane(0, 'quiet', 0), stalledPane(1)], [worktree('a', 1)])], () => shipped, new Set(), noPulls, quiet);
     expect(stalled).toMatchObject({ kind: 'stalled', since: minutesAgo(90), target: { kind: 'pane', index: 1 } });
     // Output hours old is not a stall: a hung worker's spinner and a resumed one's silence both lie.
     expect(kinds([row([pane(0, 'quiet', 0), pane(1, 'quiet', minutesAgo(600))], [worktree('a', 1)])], shipped)).toEqual([]);
@@ -76,7 +81,7 @@ describe('needsYou', () => {
 
   it('lists a Review card only while no review is running on it', () => {
     const review = board({ Review: [card('a', '2026-10-01T09:00:00Z', 31)] });
-    expect(needsYou([row([])], () => review, new Set(), noPulls)[0]).toMatchObject({
+    expect(needsYou([row([])], () => review, new Set(), noPulls, quiet)[0]).toMatchObject({
       kind: 'review', subject: '#31 Card a', target: { kind: 'card', cardId: 'a' },
     });
     expect(kinds([row([], [worktree('a', 0, { reviewing: true })])], review)).toEqual([]);
@@ -96,7 +101,7 @@ describe('needsYou', () => {
 
   it('sends Enter on a leftover to its card, which lands with or without a pane', () => {
     const done = board({ Done: [card('a', '2026-10-01T10:00:00Z')] });
-    const [leftover] = needsYou([row([], [worktree('a', null)])], () => done, new Set(['/api-a']), noPulls);
+    const [leftover] = needsYou([row([], [worktree('a', null)])], () => done, new Set(['/api-a']), noPulls, quiet);
     expect(leftover.target).toEqual({ kind: 'card', cardId: 'a' });
     expect(leftover.worktree?.worktreePath).toBe('/api-a');
   });
@@ -105,7 +110,7 @@ describe('needsYou', () => {
     const url = 'https://github.com/o/r/pull/31';
     const onBoard = (id: string, column = 'Doing') => board({ [column]: [card(id, '2026-10-01T09:00:00Z', 31)] });
     const shown = (status: PullRequestShown['status'], since?: number): Record<string, PullRequestShown> => ({ a: { status, url, since } });
-    const listed = (rows: ManagerRow[], cards: Board, pulls: Record<string, PullRequestShown>) => needsYou(rows, () => cards, new Set(), () => pulls);
+    const listed = (rows: ManagerRow[], cards: Board, pulls: Record<string, PullRequestShown>) => needsYou(rows, () => cards, new Set(), () => pulls, quiet);
 
     it('is listed from when it went red, among the rest oldest first, and leaves once the checks pass, run again or it closes', () => {
       const needs = listed([row([pane(0, 'waiting', minutesAgo(5))])], onBoard('a'), shown('failed', minutesAgo(20)));
@@ -126,6 +131,60 @@ describe('needsYou', () => {
     });
   });
 
+  describe('a job that failed', () => {
+    const ago = (minutes: number) => new Date(minutesAgo(minutes)).toISOString();
+    const job = (id: string, ended: string | null, endedAt: string | null, extra: Partial<ListedJob> = {}): ListedJob => ({
+      id, state: 'done', command: 'cd /api && pnpm typecheck', folder: '/api', worktree: '/api', project: '/api', panes: ['0:2'],
+      queuedAt: ago(30), startedAt: ago(30), endedAt, log: `/logs/${id}.log`, place: null, waits: null, ended, ...extra,
+    });
+    const listed = (panes: PaneSummary[], jobs: ListedJob[]) => needsYou([row(panes)], () => undefined, new Set(), noPulls, { ...quiet, jobs });
+
+    it('is listed from when it ended, naming its command and pane, and goes to the pane that ran it while it is open', () => {
+      expect(listed([pane(2, 'quiet', NOW)], [job('j1', 'exit 2 after 1m', ago(10))])).toEqual([expect.objectContaining({
+        kind: 'job', project: 'api', subject: 'pnpm typecheck · terminal 3', since: minutesAgo(10),
+        target: { kind: 'job', id: 'j1', log: '/logs/j1.log', pane: 2 },
+      })]);
+    });
+
+    it('names an open pane as its own row does, and a gone one by its bare label', () => {
+      const named = { ...pane(2, 'quiet', NOW), name: 'fix-the-bug · terminal 3' };
+      expect(listed([named], [job('j1', 'exit 2', ago(10))])[0].subject).toBe('pnpm typecheck · fix-the-bug · terminal 3');
+      expect(listed([], [job('j1', 'exit 2', ago(10))])[0].subject).toBe('pnpm typecheck · terminal 3');
+    });
+
+    it('opens its log once the pane that ran it has gone, or is another project\'s since a restart', () => {
+      expect(listed([], [job('j1', 'exit 2', ago(10))])[0].target).toEqual({ kind: 'job', id: 'j1', log: '/logs/j1.log', pane: null });
+      expect(listed([pane(2, 'quiet', NOW)], [job('j1', 'exit 2', ago(10), { panes: ['4:2'] })])[0].target).toMatchObject({ pane: null });
+    });
+
+    it('counts a job the app could not start or stopped as failed', () => {
+      expect(listed([], [job('j1', 'did not start: no such folder', ago(5))]).map((need) => need.kind)).toEqual(['job']);
+    });
+
+    it('leaves off a job that passed, was cancelled, has not ended, ended an hour ago, or is a project\'s not open', () => {
+      const off = [
+        job('passed', 'exit 0 after 2m', ago(5)), job('cancelled', 'cancelled by you on the manager', ago(5)),
+        job('running', null, null, { state: 'running' }), job('old', 'exit 1', ago(FAILED_JOB_MS / 60_000)),
+        job('elsewhere', 'exit 1', ago(5), { project: '/web' }),
+      ];
+      expect(listed([pane(2, 'quiet', NOW)], off)).toEqual([]);
+    });
+  });
+
+  describe('a pane near its memory cap', () => {
+    const using = (index: number, gigabytes: number, nearSince?: number): PaneSummary => ({
+      ...pane(index, 'quiet', NOW), memory: { bytes: gigabytes * 1e9, cap: 6e9, nearSince },
+    });
+    const listed = (panes: PaneSummary[]) => needsYou([row(panes)], () => undefined, new Set(), noPulls, quiet);
+
+    it('is listed from when the sweep first found it near, goes to the pane, and leaves once it drops below', () => {
+      expect(listed([using(0, 5.5, minutesAgo(10)), using(1, 1)])).toEqual([expect.objectContaining({
+        kind: 'memory', subject: 'terminal 1', since: minutesAgo(10), target: { kind: 'pane', index: 0 },
+      })]);
+      expect(listed([using(0, 1, minutesAgo(10))])).toEqual([]);
+    });
+  });
+
   it('lists the panes before any board has been read', () => {
     const rows = [row([pane(0, 'waiting', minutesAgo(1))], [worktree('a', 0)])];
     expect(kinds(rows, undefined)).toEqual(['asking']);
@@ -134,8 +193,8 @@ describe('needsYou', () => {
 
 describe('needKey', () => {
   it('names two items on the same pane apart by what they are', () => {
-    const [asking] = needsYou([row([pane(0, 'waiting', minutesAgo(1))])], () => undefined, new Set(), noPulls);
-    const [stalled] = needsYou([row([stalledPane(0)], [worktree('a', 0)])], () => undefined, new Set(), noPulls);
+    const [asking] = needsYou([row([pane(0, 'waiting', minutesAgo(1))])], () => undefined, new Set(), noPulls, quiet);
+    const [stalled] = needsYou([row([stalledPane(0)], [worktree('a', 0)])], () => undefined, new Set(), noPulls, quiet);
     expect(asking.target).toEqual(stalled.target);
     expect(needKey(asking)).not.toBe(needKey(stalled));
   });
@@ -144,7 +203,7 @@ describe('needKey', () => {
 describe('needsInTurn', () => {
   const needs = needsYou(
     [row([pane(0, 'waiting', minutesAgo(30)), pane(1, 'waiting', minutesAgo(20)), pane(2, 'waiting', minutesAgo(10))])],
-    () => undefined, new Set(), noPulls,
+    () => undefined, new Set(), noPulls, quiet,
   );
   const order = (lastKey: string | null) => needsInTurn(needs, lastKey).map((need) => need.subject);
 
@@ -165,7 +224,7 @@ describe('needsInTurn', () => {
 describe('nextLanding', () => {
   const needs = needsYou(
     [row([pane(0, 'waiting', minutesAgo(30)), pane(1, 'waiting', minutesAgo(20)), pane(2, 'waiting', minutesAgo(10))])],
-    () => undefined, new Set(), noPulls,
+    () => undefined, new Set(), noPulls, quiet,
   );
   const landAll = () => '';
 

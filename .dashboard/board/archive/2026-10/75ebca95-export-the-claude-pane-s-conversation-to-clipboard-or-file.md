@@ -2,7 +2,7 @@
 id: 75ebca95-a2d8-40cd-8eab-3fe3f1bdfcb0
 title: Export the Claude pane's conversation to clipboard or file
 column: Done
-order: 97
+order: 616
 priority: low
 parent: null
 branch: work-board-card-75ebca95-a2d8-40cd-8eab-3fe

@@ -2,7 +2,7 @@
 id: ba6b402a-6b5f-4565-83f2-10ecebfdc096
 title: The board writes cards as Markdown named <id8>-<slug>.md, finished ones archived by month, and converts the old JSON cards
 column: Done
-order: 561
+order: 16.935323383084576
 priority: high
 parent: null
 branch: the-board-writes-cards-as-markdown-named-id

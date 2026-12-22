@@ -2,7 +2,7 @@
 id: b7e1e5dc-f7dd-447d-a765-3ddfc72d1c93
 title: pr create runs gh in the worktree it was called from, not the main checkout
 column: Done
-order: 490
+order: 16.791044776119403
 priority: high
 parent: null
 branch: pr-create-runs-gh-in-the-worktree-it-was-ca

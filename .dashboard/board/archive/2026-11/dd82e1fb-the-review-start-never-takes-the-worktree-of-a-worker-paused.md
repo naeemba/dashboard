@@ -2,7 +2,7 @@
 id: dd82e1fb-656e-4e5d-b317-3c042ada870a
 title: The review start never takes the worktree of a worker paused on its own checks
 column: Done
-order: 358
+order: -9
 priority: urgent
 parent: null
 branch: the-review-start-never-takes-the-worktree-o

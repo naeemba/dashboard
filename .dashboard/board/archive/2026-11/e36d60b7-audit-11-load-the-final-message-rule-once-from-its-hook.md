@@ -2,7 +2,7 @@
 id: e36d60b7-4c30-4aff-a557-842868f1c468
 title: "Audit 11: load the final-message rule once, from its hook (dotfiles)"
 column: Done
-order: 225
+order: 16.393034825870647
 priority: high
 parent: null
 createdAt: 2026-11-09T15:32:56.280Z

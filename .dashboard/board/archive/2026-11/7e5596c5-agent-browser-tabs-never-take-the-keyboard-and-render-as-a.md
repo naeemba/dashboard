@@ -2,7 +2,7 @@
 id: 7e5596c5-c42d-48b3-8a70-cfa0f6bcc13b
 title: "Agent browser tabs: never take the keyboard, and render as a foreground tab while off screen"
 column: Done
-order: 306
+order: -12
 priority: urgent
 parent: null
 branch: agent-browser-tabs-never-take-the-keyboard

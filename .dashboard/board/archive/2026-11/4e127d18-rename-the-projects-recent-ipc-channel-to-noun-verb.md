@@ -2,7 +2,7 @@
 id: 4e127d18-bb43-4d6f-a7e9-a18251979fa1
 title: Rename the projects:recent IPC channel to <noun>:<verb>
 column: Done
-order: 115
+order: 624
 priority: low
 parent: null
 branch: fix-github-issue-145-gh-issue-view-145-comm

@@ -1,10 +1,12 @@
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { replaceFile } from '../app/replace-file';
 import { projectName } from './project-names';
 import { paneLabel, paneFromId } from '../../shared/panes/terminals';
 import {
-  NOT_IN_DRAWER, parseSessionIndex, projectOf, renamed, sessionPage, withKind, withLive, withSession, withUse, type SessionIndex,
+  NOT_IN_DRAWER, parseSessionIndex, projectOf, removed, renamed, reportSummary, sessionPage, withKind, withLive, withReport, withSession,
+  withUse, type SessionIndex,
 } from './session-index';
 import type { SessionPlacement } from './resume-ledger';
 import type { SessionPage, SessionRecord } from '../../shared/drawer/drawer';
@@ -29,12 +31,19 @@ export type SessionIndexStore = {
   // is running yet, and after main's session ended (a crash, say) the next prompt resumes it.
   mainRemembers(projectPath: string, id: string | undefined): void;
   placed(placement: SessionPlacement): void;
-  page(projectPath: string, count: number): SessionPage;
+  // The Sessions list's newest `count`, or with `memory` Memory's.
+  page(projectPath: string, count: number, memory?: boolean): SessionPage;
   find(projectPath: string, id: string): SessionRecord | undefined;
   // The row for a conversation in whichever project holds it: ids are UUIDs, so at most one does.
   row(id: string): SessionRecord | undefined;
   // The conversation's row relabelled, or why not. session.rename is the one caller.
   rename(id: string, label: string): string | null;
+  // The conversation's row taken into Memory, or why not. session.remove is the one caller.
+  remove(id: string): string | null;
+  // The worker in `pane` ended a turn on `text`, kept as its Memory summary. Its transcript's file is
+  // named for the conversation; without one, the conversation found running in the pane is taken.
+  // session.report is the one caller.
+  reported(pane: string, text: string, transcript: string | undefined): void;
   used(projectPath: string, id: string): void;
   // Where the conversation runs now, as a person names it, or null.
   runningIn(id: string): string | null;
@@ -108,7 +117,7 @@ export function sessionIndexStore(file: string, onScreen: (id: string) => string
       livePanes = new Map([...placement.byPane].map(([pane, live]) => [live.session, pane]));
       save(withLive(index, [...livePanes.keys(), ...mains.values()], placement.takenAt));
     },
-    page: (projectPath, count) => sessionPage(index, projectPath, count),
+    page: (projectPath, count, memory) => sessionPage(index, projectPath, count, memory),
     find: (projectPath, id) => index[projectPath]?.find((row) => row.id === id),
     row,
     rename(id, label) {
@@ -118,6 +127,19 @@ export function sessionIndexStore(file: string, onScreen: (id: string) => string
       if (typeof next === 'string') return next;
       save(next);
       return null;
+    },
+    remove(id) {
+      const next = removed(index, id, Date.now());
+      if (typeof next === 'string') return next;
+      save(next);
+      return null;
+    },
+    reported(pane, text, transcript) {
+      // A transcript names its conversation, which has no row after a /clear in the pane: then nothing
+      // is kept, never the pane's earlier conversation. ponytail: without one, the last sweep's
+      // placement names it, half a minute old at worst.
+      const id = transcript !== undefined ? path.basename(transcript, '.jsonl') : Object.values(index).flat().find((each) => paneOf(each.id) === pane)?.id;
+      if (id !== undefined) save(withReport(index, id, reportSummary(text)));
     },
     used: (projectPath, id) => save(withUse(index, projectPath, id, Date.now())),
     runningIn: (id) => (onClaudeScreen(id) ? 'the Claude screen' : inPane(id)),

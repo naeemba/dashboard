@@ -2,7 +2,7 @@
 id: 1759003a-19c4-4243-80ad-cf3c8d4012c0
 title: Sessions get the SSH agent even when the app was launched without SSH_AUTH_SOCK
 column: Done
-order: 300
+order: 16.53731343283582
 priority: high
 parent: null
 branch: sessions-get-the-ssh-agent-even-when-the-ap

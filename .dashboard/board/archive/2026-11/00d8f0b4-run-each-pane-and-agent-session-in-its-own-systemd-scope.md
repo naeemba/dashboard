@@ -2,7 +2,7 @@
 id: 00d8f0b4-71ed-4f39-a894-6cbcac8a6097
 title: "Run each pane and agent session in its own systemd scope: slices, the scope decision, panes"
 column: Done
-order: 204
+order: 16.27363184079602
 priority: high
 parent: null
 branch: work-board-card-00d8f0b4-71ed-4f39-a894-6cb

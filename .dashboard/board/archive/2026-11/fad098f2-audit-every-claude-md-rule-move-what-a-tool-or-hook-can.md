@@ -2,7 +2,7 @@
 id: fad098f2-3c28-42c9-8c17-082bc6983771
 title: "Audit every CLAUDE.md rule: move what a tool or hook can carry, delete it from CLAUDE.md"
 column: Done
-order: 212
+order: 16.318407960199004
 priority: high
 parent: null
 branch: work-board-card-fad098f2-3c28-42c9-8c17-082

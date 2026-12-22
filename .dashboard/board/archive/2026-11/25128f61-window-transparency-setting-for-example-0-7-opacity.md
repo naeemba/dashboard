@@ -2,7 +2,7 @@
 id: 25128f61-737f-4868-abde-fbfc76e35b21
 title: Window transparency setting (for example 0.7 opacity)
 column: Done
-order: 332
+order: 661
 priority: low
 parent: null
 branch: window-transparency-setting-for-example-0-7

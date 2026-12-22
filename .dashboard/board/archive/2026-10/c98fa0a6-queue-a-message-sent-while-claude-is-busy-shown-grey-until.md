@@ -2,7 +2,7 @@
 id: c98fa0a6-0d0d-456a-a3a9-cf5515b60d3f
 title: Queue a message sent while Claude is busy, shown grey until picked up
 column: Done
-order: 89
+order: 16.084577114427862
 priority: high
 parent: null
 branch: work-board-card-c98fa0a6-0d0d-456a-a3a9-cf5

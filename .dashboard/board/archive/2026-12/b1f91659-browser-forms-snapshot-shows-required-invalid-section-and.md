@@ -2,7 +2,7 @@
 id: b1f91659-fa2b-4929-8bb3-33fc462dd485
 title: "Browser forms: snapshot shows required, invalid, section and dialogs; upload catches a file input made on click"
 column: Done
-order: 466
+order: 16.771144278606965
 priority: high
 parent: null
 branch: browser-forms-snapshot-shows-required-inval

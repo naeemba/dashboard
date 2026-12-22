@@ -53,3 +53,19 @@ One line per merged change: date and why.
   so a red pull request someone is already on stops nagging all day
 - 2026-12-21 — Each project's row is one fleet line: workers by state, card
   counts, open pull requests, five-hour tokens and its last event
+- 2026-12-22 — The selected line's detail shows in a preview column on the
+  right, answers walkable with Right; the block under asking rows and Recent
+  activity are gone, so the lists stay short and a red pull request says which
+  checks failed
+- 2026-12-22 — Needs you lists a job that failed in the last hour and a pane
+  near its memory cap, so neither waits unseen in the queues section or a
+  closed project's rows
+- 2026-12-22 — A while-you-were-away line under the projects counts what
+  merged, failed, asked and finished since you last looked, each walkable
+- 2026-12-22 — The status line says when Claude's usage limit holds the queue
+  and how many starts a gate holds, so a stopped fleet shows on the landing page
+- 2026-12-22 — The status line unfolds the starts waiting and the jobs running
+  and waiting, each with why it waits, so the landing page says what the queue
+  holds; the Queues section stays for finished jobs, logs and withdrawing
+- 2026-12-22 — Enter on a project walks its panes and worktrees in the preview,
+  so the project list stays one line per project

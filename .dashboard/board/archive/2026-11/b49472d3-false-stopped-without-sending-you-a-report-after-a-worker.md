@@ -2,7 +2,7 @@
 id: b49472d3-9e87-4fc1-b142-460659f95e59
 title: False 'stopped without sending you a report' after a worker that did report is released
 column: Done
-order: 195
+order: 16.263681592039802
 priority: high
 parent: null
 branch: work-board-card-b49472d3-9e87-4fc1-b142-460

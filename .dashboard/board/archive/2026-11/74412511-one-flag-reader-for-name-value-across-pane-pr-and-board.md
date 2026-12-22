@@ -2,7 +2,7 @@
 id: 74412511-5e09-4e79-9985-4bc1b9d76f82
 title: One flag reader for --name=value across pane, pr and board --project
 column: Done
-order: 395
+order: 16.671641791044777
 priority: high
 parent: null
 branch: one-flag-reader-for-name-value-across-pane

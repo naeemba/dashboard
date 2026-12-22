@@ -2,7 +2,7 @@
 id: adb20872-1e73-4c27-969c-cc50a9e258e7
 title: Hidden workers' corner buttons stay clickable over a zoomed pane
 column: Done
-order: 559
+order: 705
 priority: low
 parent: null
 branch: hidden-workers-corner-buttons-stay-clickabl

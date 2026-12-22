@@ -2,7 +2,7 @@
 id: 016a48f8-d982-4aae-a9ec-44192a30e836
 title: Split chat-sessions.ts into preferences, channels and lifecycle
 column: Done
-order: 391
+order: 672
 priority: low
 parent: null
 branch: split-chat-sessions-ts-into-preferences-cha

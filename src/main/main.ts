@@ -12,7 +12,7 @@ import { runProgram, runProgramsOn } from './app/git';
 import { loginShellPathRead, reportingFallback } from './app/shell-path';
 import { isExecutableFile, warningWithoutNode } from './app/node-on-path';
 import { branchPullRequest } from './board/merge-request';
-import { pullRequestStatus, pullRequestStatuses } from './board/pull-request-status';
+import { failedCheckNames, pullRequestStatus, pullRequestStatuses } from './board/pull-request-status';
 import { FOLLOW_TIMER_MS, projectsToFollow } from './board/pull-request-sweep';
 import { paneAttacher } from './ship/attach-pane';
 import { realPath } from './app/real-path';
@@ -502,12 +502,12 @@ table.handle('markets:read', (_screen, market: unknown) => readMarket(market, se
 // The renderer's first read. Everything after it arrives unasked on usage:change.
 table.handle('usage:read', () => tokenUsage.latest());
 
-// The manager's status line: the reading `budget` decides by, and the limit main holds now.
-table.handle('budget:read', () => ({ reading: readText(WEEKLY_USAGE_FILE), budget: settings.budget }));
+// The manager's status line: the reading `budget` decides by, and the usage limit main holds now.
+table.handle('budget:read', () => ({ reading: readText(WEEKLY_USAGE_FILE), budget: settings.budget, usageLimit: workerAnswers.limitHold() }));
 
 // Read once at startup and written back whenever the layout changes or a pane's Claude session does,
 // so a crash loses at most the change you were making, or half a minute of sessions.
-const claudeSessions = sessionStore(table, path.join(app.getPath('userData'), SESSION_FILE), slotOfProject, (id) => mainsWorkers.get(id));
+const claudeSessions = sessionStore(table, path.join(app.getPath('userData'), SESSION_FILE), slotOfProject, (id) => mainsWorkers.get(id), (id) => pane.nameOf(id));
 // Every Claude the app starts, by project, for the drawer to list and resume.
 const sessionIndex = sessionIndexStore(path.join(app.getPath('userData'), 'session-index.json'), (id) => workerScreens.paneRunning(id));
 // The resolved shell travels with the settings, because the renderer needs to know which family of
@@ -712,7 +712,7 @@ const { reviews, pullRequests, start: cardStart, actions: cardActionList, pool: 
   log: (draft) => logStore.log(draft),
   pullRequestOf: async (projectPath, branch) => {
     const pull = await branchPullRequest(runProgram, projectPath, branch, 20_000);
-    if (knownPullRequestStatuses.record(projectPath, branch, pull === null ? null : { status: pullRequestStatus(pull), url: pull.url })) sendToRenderer('board:change', projectPath);
+    if (knownPullRequestStatuses.record(projectPath, branch, pull === null ? null : { status: pullRequestStatus(pull), url: pull.url, failedChecks: failedCheckNames(pull.statusCheckRollup) })) sendToRenderer('board:change', projectPath);
     return pull;
   },
 });
@@ -759,7 +759,7 @@ const workerAnswers = sessionRequests(sessionRequestPorts({
   projects, readings: slotReadings, mainsWorkers,
   openProject: project.openForClaim, pane, worktrees, reviews, giveCardPane, sendToRenderer, prompt: promptPane, browser, chats, worktree,
   hasKeyboard: claudeSessions.hasKeyboard, boardLog, log: (draft) => logStore.log(draft), pool: poolPorts(app.getPath('userData'), () => settings, cardPool, () => sendToRenderer('workers:queue-change'), (text, stays) => sendToRenderer('status:notice', 'budget', text, stays)),
-  stallMinutes: () => settings.workers.stallMinutes, jobsWaiting: jobs.waitingFor,
+  stallMinutes: () => settings.workers.stallMinutes, jobsWaiting: jobs.waitingFor, reported: session.reported,
   interrupt: paneInterrupt({
     shell: (id) => shells.get(id), isScreen: (id) => workerScreens.has(id),
     interrupt: (key) => chats.interrupt(key),

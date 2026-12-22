@@ -2,7 +2,7 @@
 id: 5fe8b798-bf64-4da9-8e37-9f69024d00db
 title: "One command to cut a release: scripts/release.sh and /release"
 column: Done
-order: 186
+order: 16.243781094527364
 priority: high
 parent: null
 branch: work-board-card-5fe8b798-bf64-4da9-8e37-9f6

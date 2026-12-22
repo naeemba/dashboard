@@ -2,7 +2,7 @@
 id: 8cb4282d-71a3-4164-97ba-81686df11df6
 title: "Stop every scope a pane leaves: on project close and when a dispatch replaces a pane's shell"
 column: Done
-order: 207
+order: 16.29353233830846
 priority: high
 parent: null
 branch: work-board-card-8cb4282d-71a3-4164-97ba-816

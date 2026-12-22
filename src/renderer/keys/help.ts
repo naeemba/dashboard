@@ -48,10 +48,10 @@ export const BLURBS: Record<Mode | ActionGroup, string> = {
     + 'Claude screen; a link\'s line is scrolled to. Text highlighted, markdown rendered, images and PDFs shown. Each '
     + 'project keeps its tabs and where each was scrolled through a restart. Enter on the Edit row opens '
     + 'the file in nvim.',
-  manager: 'The first tab: no project, shells or nvim. Its top line is the week against the '
-    + 'budget cap. Needs you lists what waits on you, red pull requests too, oldest first; the snooze key '
-    + 'hides one until it changes or an hour passes. Below, a line per project: workers, cards, pull requests, last event. '
-    + 'Typing answers the selected waiting pane.',
+  manager: 'No project, shells or nvim. Top line: week against budget, usage limit, held starts; '
+    + 'queue key unfolds what waits and why. Needs you: what waits (red checks, failed jobs, near-cap '
+    + 'panes), oldest first; snooze key hides one awhile. Projects, away line; beside, the selected '
+    + 'line\'s detail, where the open key walks a project\'s terminals and worktrees.',
   command: 'One command, run in the projects you mark. The open key gives each its own process and shows '
     + 'how it exited and the last line it printed; the other key types it into a free shell in each, '
     + 'where it prints as it goes. The last line is a guess, and the command and its results '
@@ -68,9 +68,10 @@ export const BLURBS: Record<Mode | ActionGroup, string> = {
     + 'the foot of its page, and a click on a name goes there. On the manager the board and notes '
     + 'keys land on its own board and notes sections, and the browser key on its own browser.',
   projects: 'The first tab is the manager; the rest are projects, dragged to reorder. '
-    + 'Worker shells outlive a quit or crash, in a pane host outside the app. The close '
-    + 'key takes a project away, refused while a worker runs something. Drawer: Sessions, dots by state; '
-    + 'Explorer, ignored dim, dot files slanted, each hidden by its key. Its edge resizes it.',
+    + 'Worker shells outlive a quit or crash in a pane host. The close '
+    + 'key takes a project away unless a worker runs. Drawer: Sessions, dotted, '
+    + 'Delete sends a gone one to Memory; Explorer, ignored dim, dot files slanted, each hidden by its key. '
+    + 'Its edge resizes it.',
   log: 'What the app did and what went wrong, newest first. Type to filter: every word must appear, '
     + 'so `error ship` is the ships that failed. An entry opens formatted, or copies as JSON. Kept in dashboard.log in the app\'s data folder, '
     + LOG_FILE_COUNT + ' files of ' + LOG_FILE_LIMIT_SHOWN + '. Never what you type in a pane.',

@@ -2,7 +2,7 @@
 id: 655f99f4-0179-4ebd-9a3a-3ad05387cb1d
 title: Investigate the Claude screen's bugs and bring it to parity with Claude Code
 column: Done
-order: 70
+order: 16.054726368159205
 priority: high
 parent: null
 branch: investigate-the-claude-screen-s-bugs-and-br

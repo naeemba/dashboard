@@ -2,7 +2,7 @@
 id: d89dfbee-cea5-496e-b694-3436d161d4af
 title: Decide idle compaction for worker sessions
 column: Done
-order: 344
+order: 664
 priority: low
 parent: null
 branch: decide-idle-compaction-for-worker-sessions

@@ -2,7 +2,7 @@
 id: 4a596f3b-3972-4251-ad2a-7bbbcaa9402e
 title: pane queue says why each entry waits, not only the first
 column: Done
-order: 363
+order: -5
 priority: urgent
 parent: null
 branch: pane-queue-says-why-each-entry-waits-not-on

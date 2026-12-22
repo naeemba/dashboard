@@ -7,7 +7,6 @@ import { jobMeta, queuesScreen, screenRows, withdrawOf, type QueuesGroup, type Q
 import { JOB_MARKS } from '../chat/chat-job';
 import { piece } from '../chat/chat-foot-view';
 import type { ListedJob } from '../../shared/jobs/listed-job';
-import type { QueueStanding } from '../../shared/workers/worker-roster';
 import { followQueue } from '../chat/chat-workers-view';
 import { listedJobs, showJobLog, whenJobsRead } from '../chat/chat-job-view';
 import { isActionOf } from '../keys/action-of';
@@ -26,6 +25,10 @@ export type QueuesView = {
   focus(entering: boolean): void;
   runAction(action: Action): void;
 };
+
+// A row's mark, spinning while it runs; the status line's queue row draws the same one.
+export const markPiece = (row: QueuesRow): HTMLSpanElement =>
+  piece(`queues-mark ${row.mark}${row.mark === 'running' ? ' chat-spinner' : ''}`, JOB_MARKS[row.mark]);
 
 function paragraph(className: string, text = ''): HTMLParagraphElement {
   const element = document.createElement('p');
@@ -57,9 +60,7 @@ export function createQueuesView(options: QueuesOptions): QueuesView {
   // The second line of each job drawn, which tick rewrites.
   const ticking = new Map<ListedJob, HTMLParagraphElement>();
   let selected = 0;
-  // The roster's reads tell this too, far more often than the queue changes: only a new queue redraws.
-  let drawnStanding: QueueStanding | null = null;
-  const standing = followQueue(bridge, () => { if (standing() !== drawnStanding) draw(false); });
+  const standing = followQueue(bridge, () => draw(false));
 
   function rowElement(row: QueuesRow): HTMLLIElement {
     const item = document.createElement('li');
@@ -75,7 +76,7 @@ export function createQueuesView(options: QueuesOptions): QueuesView {
     body.className = 'queues-body';
     body.append(first, meta);
     if (row === rows[selected]) body.append(...row.detail.map((line, at) => paragraph(at === 0 && row.isCommand ? 'queues-detail queues-command' : 'queues-detail', line)));
-    item.append(piece(`queues-mark ${row.mark}${row.mark === 'running' ? ' chat-spinner' : ''}`, JOB_MARKS[row.mark]), body);
+    item.append(markPiece(row), body);
     return item;
   }
 
@@ -98,8 +99,7 @@ export function createQueuesView(options: QueuesOptions): QueuesView {
   // it was on as the lists move under it.
   function draw(scroll: boolean): void {
     if (element.closest('[hidden]')) return;
-    drawnStanding = standing();
-    const screen = queuesScreen(drawnStanding, listedJobs(), Date.now());
+    const screen = queuesScreen(standing(), listedJobs(), Date.now());
     const previous = rows[selected]?.key;
     rows = screenRows(screen);
     ticking.clear();

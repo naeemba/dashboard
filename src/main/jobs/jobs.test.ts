@@ -80,10 +80,18 @@ describe('the list', () => {
 
   it('keeps only the newest finished jobs', () => {
     const jobs = [...Array.from({ length: DONE_KEPT + 2 }, (_unused, index) => job(`j${index + 1}`, { state: 'done' })), job('j99')];
-    const kept = trimmed(jobs);
+    const kept = trimmed(jobs, 0);
     expect(kept).toHaveLength(DONE_KEPT + 1);
     expect(kept[0].id).toBe('j3');
     expect(kept.at(-1)?.id).toBe('j99');
+  });
+
+  it('keeps a job that failed within the hour past the newest finished ones, and lets it go after', () => {
+    const now = Date.parse('2026-11-30T11:00:00.000Z');
+    const failed = job('j0', { state: 'done', exitCode: 2, endedAt: '2026-11-30T10:30:00.000Z' });
+    const passed = Array.from({ length: DONE_KEPT }, (_unused, index) => job(`j${index + 1}`, { state: 'done', exitCode: 0, endedAt: '2026-11-30T10:50:00.000Z' }));
+    expect(trimmed([failed, ...passed], now)[0].id).toBe('j0');
+    expect(trimmed([failed, ...passed], now + 31 * 60_000)[0].id).toBe('j1');
   });
 
   it('answers a registration with where it stands, telling the agent to end its turn', () => {

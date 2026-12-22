@@ -432,10 +432,8 @@ body *:not(.xterm, .xterm *) {
   font-weight: 600;
 }
 
-/* The marker is a fixed-width icon slot with its own margin, so a project with nothing to
-   open lines up with one that has, and both line up with the panes indented underneath. Nothing may
-   sit between it and the name. */
-.manager-marker,
+/* The marker is a fixed-width icon slot with its own margin, so a row with no mark lines up with one
+   that has. Nothing may sit between it and the name. */
 .command-mark {
   display: inline-grid;
   flex: none;
@@ -469,19 +467,10 @@ body *:not(.xterm, .xterm *) {
 }
 
 /* Everything on a row that is not the name or the state you are looking for. */
-.manager-last-printed,
 .manager-age,
 .command-summary,
 .command-keys {
   opacity: 0.6;
-}
-
-.manager-waiting {
-  color: var(--yellow);
-}
-
-.manager-exited {
-  color: var(--red);
 }
 
 /* The names above the manager's four screens. Sits above them rather than inside one — see
@@ -816,7 +805,6 @@ body *:not(.xterm, .xterm *) {
 .pane-name[hidden],
 .ink-strip[hidden],
 .ink-canvas[hidden],
-.manager-marker[hidden],
 .command-mark[hidden],
 .section-strip[hidden],
 .section-name[hidden],

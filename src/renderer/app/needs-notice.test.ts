@@ -7,15 +7,15 @@ const standing = (paneId: string, marks: Partial<Standing> = {}): Standing => ({
 
 describe('stepNotices', () => {
   it('shows and sounds a pane that starts needing you', () => {
-    const { state, fresh } = stepNotices(NO_NOTICES, [standing('3')]);
-    expect(fresh).toBe(true);
+    const { state, chime } = stepNotices(NO_NOTICES, [standing('3')]);
+    expect(chime).toBe(true);
     expect(noticeText(state)).toBe('api · terminal 3 is waiting');
   });
 
   it('does not sound again while the same need stands', () => {
     const first = stepNotices(NO_NOTICES, [standing('3')]).state;
     const again = stepNotices(first, [standing('3')]);
-    expect(again.fresh).toBe(false);
+    expect(again.chime).toBe(false);
     expect(noticeText(again.state)).toBe('api · terminal 3 is waiting');
   });
 
@@ -23,14 +23,20 @@ describe('stepNotices', () => {
     const asked = stepNotices(NO_NOTICES, [standing('3')]).state;
     const answered = stepNotices(asked, []);
     expect(noticeText(answered.state)).toBeNull();
-    expect(stepNotices(answered.state, [standing('3')]).fresh).toBe(true);
+    expect(stepNotices(answered.state, [standing('3')]).chime).toBe(true);
   });
 
-  it('sounds for a pane that finishes after it asked: a new need', () => {
+  it('shows a pane that finishes after it asked, a new need, without a sound', () => {
     const asked = stepNotices(NO_NOTICES, [standing('3')]).state;
     const done = stepNotices(asked, [standing('3', { need: 'done', saying: 'has finished' })]);
-    expect(done.fresh).toBe(true);
+    expect(done.chime).toBe(false);
     expect(noticeText(done.state)).toBe('api · terminal 3 has finished');
+  });
+
+  it('sounds for a pane asking that comes up beside a finished worker', () => {
+    const done = stepNotices(NO_NOTICES, [standing('3', { need: 'done', saying: 'has finished' })]);
+    expect(done.chime).toBe(false);
+    expect(stepNotices(done.state, [standing('3', { need: 'done', saying: 'has finished' }), standing('4')]).chime).toBe(true);
   });
 
   it('names the newest and counts the rest, falling back once the newest is answered', () => {
@@ -42,10 +48,10 @@ describe('stepNotices', () => {
 
   it('neither shows nor sounds a need you are looking at, nor later once you look away', () => {
     const looking = stepNotices(NO_NOTICES, [standing('0', { seen: true })]);
-    expect(looking.fresh).toBe(false);
+    expect(looking.chime).toBe(false);
     expect(noticeText(looking.state)).toBeNull();
     const away = stepNotices(looking.state, [standing('0')]);
-    expect(away.fresh).toBe(false);
+    expect(away.chime).toBe(false);
     expect(noticeText(away.state)).toBeNull();
   });
 
@@ -57,7 +63,7 @@ describe('stepNotices', () => {
   it('sounds main\'s next question though its first was seen', () => {
     const seen = stepNotices(NO_NOTICES, [standing('0', { saying: 'is asking: Edit?', seen: true })]).state;
     const next = stepNotices(seen, [standing('0', { saying: 'is asking: Run?' })]);
-    expect(next.fresh).toBe(true);
+    expect(next.chime).toBe(true);
     expect(noticeText(next.state)).toBe('api · terminal 0 is asking: Run?');
   });
 

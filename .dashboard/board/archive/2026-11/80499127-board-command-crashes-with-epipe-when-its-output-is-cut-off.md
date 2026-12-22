@@ -2,7 +2,7 @@
 id: 80499127-6541-441d-96db-8bccc4828a83
 title: board command crashes with EPIPE when its output is cut off (| head)
 column: Done
-order: 248
+order: 639
 priority: low
 parent: null
 branch: board-command-crashes-with-epipe-when-its-o

@@ -2,7 +2,7 @@
 id: 60ea7910-3083-43e9-934c-a4818c9d6fe0
 title: Stop a pane's systemd scope when the pane closes or is released
 column: Done
-order: 205
+order: 16.28358208955224
 priority: high
 parent: null
 branch: work-board-card-60ea7910-3083-43e9-934c-a48

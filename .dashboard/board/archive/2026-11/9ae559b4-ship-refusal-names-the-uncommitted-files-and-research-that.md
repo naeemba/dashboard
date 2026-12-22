@@ -2,7 +2,7 @@
 id: 9ae559b4-26a1-4cf8-a8e9-39546b4865c0
 title: Ship refusal names the uncommitted files, and research that writes files never runs in the main checkout
 column: Done
-order: 365
+order: 16.63681592039801
 priority: high
 parent: null
 branch: ship-refusal-names-the-uncommitted-files-an

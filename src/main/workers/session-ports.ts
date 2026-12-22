@@ -1,6 +1,6 @@
 import type { ProjectNamed } from '../projects/project-named';
 import type { RunWords } from './session-cli';
-import type { Refused, WorkerState } from '../../shared/app/bridge';
+import type { PaneMark, Refused } from '../../shared/app/bridge';
 import type { PaneStatus } from './status-lines';
 import type { OpenPullRequest } from '../board/merge-request';
 import type { PoolPorts } from './pane-pool-ports';
@@ -55,12 +55,17 @@ export type SessionPorts = {
   send(id: string, text: string, dispatcherPath: string): Promise<{ output: string; handed: boolean } | Refused>;
   // pane.model: the worker moved onto the model named, a screen's session or the terminal's Claude Code.
   model(id: string, name: string): Promise<{ output: string } | Refused>;
-  mark(id: string, state: WorkerState): void;
+  // What the pane's frame and the needs notice draw of its worker: a hook's state, a finish once its
+  // verdict is in, and `reported` once main has read a finished worker's report.
+  mark(id: string, state: PaneMark): void;
   // The pane's bar says it waits out the usage limit (usage-limit.ts), or no longer does, for null.
   limited(id: string, state: string | null): void;
   // The worker ended a turn with nothing left running, its own and not the app's question: the browser
   // asks it about the tabs it still holds (tab-idle.ts).
   turnEnded(id: string): void;
+  // The worker ended a turn on `text`, the last message its Memory entry is cut from, beside the
+  // transcript its Stop hook named (session-index-store.ts's reported).
+  reported(id: string, text: string, transcript: string | undefined): void;
   // A message into that project's main session, queued behind whatever it is doing (chat-decision-7).
   // Answers with the id `withdraw` takes it back by while it still waits in the queue; an
   // information-only one is held for the next that wakes main and answers none (notice-hold.ts).

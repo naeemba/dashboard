@@ -6,8 +6,9 @@ import { formatSize } from '../ship/git-worktrees';
 
 // `bytes` is every recorded scope of the pane added up: a worker screen's hidden shell and its
 // session. `cap` is the MemoryMax of the one capped among them, or null when none is capped (a user's
-// shell, the editor).
-export type PaneMemory = { bytes: number; cap: number | null };
+// shell, the editor). `nearSince` is when a sweep first found it near its cap (nearCap), by main's
+// clock, kept while it stays near: the manager's Needs you ages the pane from it.
+export type PaneMemory = { bytes: number; cap: number | null; nearSince?: number };
 
 // By terminal id (`<slot>:<index>`, main's session at index 0). A pane with no scope recorded (a mac,
 // Windows, a pane host from before scopes) is not in it.
@@ -17,8 +18,16 @@ export type MemorySnapshot = Record<string, PaneMemory>;
 // (processes-decision-11), so the mark goes up while there is still room to act on it.
 const NEAR_CAP = 0.8;
 
-export function nearCap(memory: PaneMemory | undefined): memory is { bytes: number; cap: number } {
+export function nearCap(memory: PaneMemory | undefined): memory is PaneMemory & { cap: number } {
   return memory !== undefined && memory.cap !== null && memory.bytes >= memory.cap * NEAR_CAP;
+}
+
+// The snapshot with each pane near its cap stamped with when it first was, from the sweep before. A
+// pane that drops below loses the stamp, so one that climbs back is stamped anew.
+export function withNearSince(previous: MemorySnapshot, snapshot: MemorySnapshot, now: number): MemorySnapshot {
+  return Object.fromEntries(Object.entries(snapshot).map(([id, memory]) => (
+    [id, nearCap(memory) ? { ...memory, nearSince: previous[id]?.nearSince ?? now } : memory]
+  )));
 }
 
 // What the window draws of a snapshot, so a sweep that moved nothing on screen sends nothing. Sorted

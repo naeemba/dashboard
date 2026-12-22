@@ -2,7 +2,7 @@
 id: ef5acba4-2913-41f2-b16b-d51d2420b899
 title: "@ file autocomplete in the Claude pane's box"
 column: Done
-order: 77
+order: 16.074626865671643
 priority: high
 parent: null
 branch: work-board-card-ef5acba4-2913-41f2-b16b-d51

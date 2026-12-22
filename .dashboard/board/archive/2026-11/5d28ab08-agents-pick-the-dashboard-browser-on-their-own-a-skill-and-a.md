@@ -2,7 +2,7 @@
 id: 5d28ab08-8a31-4a04-95ea-0b2d18b69411
 title: "Agents pick the Dashboard browser on their own: a skill and a when-to-use block"
 column: Done
-order: 293
+order: 16.53233830845771
 priority: high
 parent: null
 branch: agents-pick-the-dashboard-browser-on-their

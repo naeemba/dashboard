@@ -18,3 +18,15 @@ export type ListedJob = {
   waits: string | null;
   ended: string | null;
 };
+
+// How much of a command a row shows before an ellipsis: the queues screen's selected row has it whole
+// under it.
+export const COMMAND_SHOWN = 72;
+
+const cut = (text: string, limit: number): string => (text.length > limit ? `${text.slice(0, limit - 1)}…` : text);
+
+// The command without the `cd <folder> &&` an agent puts before it, the folder being said elsewhere on
+// the row, cut to COMMAND_SHOWN.
+export function shownCommand(command: string): string {
+  return cut(command.replace(/^(?:cd\s+(?:"[^"]*"|'[^']*'|\S+)\s*&&\s*)+/, ''), COMMAND_SHOWN);
+}

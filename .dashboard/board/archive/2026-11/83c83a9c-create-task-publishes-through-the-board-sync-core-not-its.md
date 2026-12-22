@@ -2,7 +2,7 @@
 id: 83c83a9c-c06a-428b-b5ff-b1ddc60cde82
 title: create-task publishes through the board sync core, not its own worktree loop
 column: Done
-order: 371
+order: 16.64179104477612
 priority: high
 parent: null
 branch: create-task-publishes-through-the-board-syn

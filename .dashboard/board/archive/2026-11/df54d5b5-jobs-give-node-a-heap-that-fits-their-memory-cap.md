@@ -2,7 +2,7 @@
 id: df54d5b5-8368-4792-a3cd-113345a81b6c
 title: Jobs give node a heap that fits their memory cap
 column: Done
-order: 426
+order: 16.71641791044776
 priority: high
 parent: null
 branch: jobs-give-node-a-heap-that-fits-their-memor

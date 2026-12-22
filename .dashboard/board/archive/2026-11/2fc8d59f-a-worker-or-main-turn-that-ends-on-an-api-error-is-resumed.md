@@ -2,7 +2,7 @@
 id: 2fc8d59f-ea9f-426d-a1a8-227a02f23e67
 title: A worker or main turn that ends on an API error is resumed by the app
 column: Done
-order: 359
+order: -8
 priority: urgent
 parent: null
 branch: a-worker-or-main-turn-that-ends-on-an-api-e

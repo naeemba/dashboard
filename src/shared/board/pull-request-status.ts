@@ -9,9 +9,11 @@ export type PullRequestStatus = 'running' | 'failed' | 'approved' | 'mergeable' 
 // address on the forge, null for a merged card known only from its trail after a restart. `since` is
 // when main first saw this status, no earlier than the app's start; absent for that merged card.
 // `turned` is true when main saw the status change rather than found it at its first sweep, so a
-// status three days old is not read as news after a restart.
+// status three days old is not read as news after a restart. `failedChecks` names the checks that
+// failed; empty when none carry a name.
 export type PullRequestShown = {
   status: PullRequestStatus | null; url: string | null; since?: number; turned?: boolean;
+  failedChecks?: readonly string[];
 };
 
 export const PULL_REQUEST_GLYPHS: Record<PullRequestStatus, string> = {

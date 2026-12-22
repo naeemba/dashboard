@@ -2,7 +2,7 @@
 id: 0424fc31-fe8c-4910-8e24-1ccdd114cfef
 title: "Audit 12: shrink the seeded .dashboard/CLAUDE.md to the board command"
 column: Done
-order: 220
+order: 16.3681592039801
 priority: high
 parent: null
 createdAt: 2026-11-09T15:32:56.415Z

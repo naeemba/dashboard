@@ -32,8 +32,8 @@ export function registerDrawer(table: Channels, main: Pick<PaneActions, 'open'> 
   table.handle('files:project', (_screen, projectPath: string) => projectEntries(projectPath));
   table.handle('files:read', (_screen, file: string) => readForViewer(file));
   // Each row with how it stands now, which the index does not keep: it changes with every hook.
-  table.handle('sessions:list', (_screen, projectPath: string, count: number): SessionList => {
-    const { rows, more } = main.sessions.page(sessionsFolder(projectPath), count);
+  table.handle('sessions:list', (_screen, projectPath: string, count: number, memory: boolean): SessionList => {
+    const { rows, more } = main.sessions.page(sessionsFolder(projectPath), count, memory === true);
     const { sessions, statusOf } = main;
     return { rows: rows.map((row) => ({ ...row, state: sessionState(sessions.onClaudeScreen(row.id), sessions.paneOf(row.id), statusOf) })), more };
   });

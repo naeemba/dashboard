@@ -2,7 +2,7 @@
 id: 66559db4-eed7-4888-b9c3-9e3920302342
 title: "Audit 10: hook that refuses a zsh path= assignment (dotfiles)"
 column: Done
-order: 226
+order: 16.398009950248756
 priority: high
 parent: null
 createdAt: 2026-11-09T15:32:56.136Z

@@ -2,7 +2,7 @@
 id: fcd6c123-331c-40c3-9c0f-f0aae196837f
 title: "dashboard browser command: agents claim tabs, read, screenshot, act, release"
 column: Done
-order: 280
+order: 16.492537313432837
 priority: high
 parent: null
 branch: dashboard-browser-command-agents-claim-tabs

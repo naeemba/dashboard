@@ -2,7 +2,7 @@
 id: 034f1019-2669-45fe-bd41-25ec9cca81b9
 title: "Every pane change goes through a pane action: dispatch's door, resume, claim, open, send, release, close, restore"
 column: Done
-order: 190
+order: 16.258706467661693
 priority: high
 parent: null
 branch: work-board-card-034f1019-2669-45fe-bd41-25e

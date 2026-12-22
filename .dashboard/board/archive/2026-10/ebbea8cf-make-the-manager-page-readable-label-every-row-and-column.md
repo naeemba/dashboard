@@ -2,7 +2,7 @@
 id: ebbea8cf-ec60-4615-9204-811db47add3f
 title: "Make the manager page readable: label every row and column"
 column: Done
-order: 64
+order: 16.039800995024876
 priority: high
 parent: null
 branch: manager-page-legible

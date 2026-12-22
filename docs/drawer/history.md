@@ -40,3 +40,6 @@
 - 2026-12-22 — The drawer is resized by dragging its right edge or by Alt+= and Alt+-, between 240
   pixels and half the page, and its width is kept: it opened at one width that fitted neither long
   paths nor a small window (drawer-decision-12)
+- 2026-12-22 — A gone session moves from Sessions into a Memory tool by Delete or its ×, keeping
+  its last report's outcome and pull request, and resumes from there: the list only grew, and a
+  worker's report was lost with its pane

@@ -2,7 +2,7 @@
 id: 4b74d41a-276f-4d6a-ad42-cc690e7e627e
 title: board in a worktree of a project whose board is not committed reads the checkout's board
 column: Done
-order: 436
+order: 16.736318407960198
 priority: high
 parent: null
 branch: board-in-a-worktree-of-a-project-whose-boar

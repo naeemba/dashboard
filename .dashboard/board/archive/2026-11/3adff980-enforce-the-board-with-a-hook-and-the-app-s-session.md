@@ -2,7 +2,7 @@
 id: 3adff980-a0c0-4d92-ae6b-0997381d3d69
 title: Enforce the board with a hook and the app's session instructions, then delete the CLAUDE.md board rules
 column: Done
-order: 210
+order: 16.313432835820894
 priority: high
 parent: null
 branch: work-board-card-3adff980-a0c0-4d92-ae6b-099

@@ -2,7 +2,7 @@
 id: e291fefd-e9fd-461a-a23a-168b0b3829ee
 title: A whole test run in a subshell or through xargs goes to the job queue, and an agent's vitest runs two workers
 column: Done
-order: 439
+order: 16.751243781094526
 priority: high
 parent: null
 branch: a-whole-test-run-in-a-subshell-or-through-x

@@ -2,7 +2,7 @@
 id: f9087cad-e6b4-47cd-8281-8f8adbdd3543
 title: Scope the Claude sessions the SDK starts and the manager's tasks
 column: Done
-order: 206
+order: 16.28855721393035
 priority: high
 parent: null
 branch: work-board-card-f9087cad-e6b4-47cd-8281-8f8

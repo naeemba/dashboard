@@ -8,7 +8,9 @@ import { bind, isRefused } from '../action';
 import { sessionBranch, type SessionBranchPorts } from './branch';
 import { sessionConfigure, type SessionConfigurePorts } from './configure';
 import { sessionCompact, type SessionCompactPorts } from './compact';
+import { sessionRemove } from './remove';
 import { sessionRename, type SessionRenamePorts } from './rename';
+import { sessionReport } from './report';
 import { sessionReset } from './reset';
 import { sessionResume, type SessionResumePorts } from './resume';
 import { sessionRewind, type SessionRewindPorts } from './rewind';
@@ -26,11 +28,12 @@ export type ChatActionPorts = SessionResumePorts & SessionBranchPorts & SessionR
 
 type SessionActionsMain = {
   chat: ChatActionPorts;
-  sessions: Pick<SessionIndexStore, 'row' | 'rename'>;
+  sessions: Pick<SessionIndexStore, 'row' | 'rename' | 'remove' | 'runningIn' | 'reported'>;
 } & Omit<SessionStartPorts, 'start'> & Pick<SessionCompactPorts, 'threshold' | 'now'>;
 
 export function sessionActions({ chat, sessions, ...main }: SessionActionsMain) {
   const start = bind(sessionStart, { ...main, start: chat.start });
+  const report = bind(sessionReport, { reported: sessions.reported });
   return {
     start,
     reset: bind(sessionReset, chat),
@@ -52,6 +55,16 @@ export function sessionActions({ chat, sessions, ...main }: SessionActionsMain) 
         await renameSession(sessionId, title, { dir: folder });
       },
     }),
+    remove: bind(sessionRemove, {
+      labelOf: (sessionId) => sessions.row(sessionId)?.label,
+      runningIn: sessions.runningIn,
+      remove: sessions.remove,
+    }),
+    report,
+    // The session command's `reported` port: a Stop hook's last message, kept through session.report.
+    reported(pane: string, text: string, transcript: string | undefined): void {
+      void report.call({ pane, text, transcript });
+    },
     // project.open's `startMain`: the command's open answers once main can be reached.
     async startedMain(slot: number): Promise<string> {
       const started = await start.call({ slot, from: 'command' });
@@ -87,4 +100,6 @@ export function registerSessionChannels(table: Channels, actions: SessionActions
   table.handle('sessions:rename', async (_screen, id: string, label: string): Promise<DrawerReply> => (
     refusedOrNull(await actions.rename.call({ id, label }))
   ));
+  // The drawer's Delete, and the × on a gone session's row.
+  table.handle('sessions:remove', async (_screen, id: string): Promise<DrawerReply> => refusedOrNull(await actions.remove.call({ id })));
 }

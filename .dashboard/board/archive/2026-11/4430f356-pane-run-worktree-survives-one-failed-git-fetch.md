@@ -2,7 +2,7 @@
 id: 4430f356-6d62-409c-b0e9-5634ea40542c
 title: pane run --worktree survives one failed git fetch
 column: Done
-order: 309
+order: 16.567164179104477
 priority: high
 parent: null
 branch: pane-run-worktree-survives-one-failed-git-f

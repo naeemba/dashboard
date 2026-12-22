@@ -2,7 +2,7 @@
 id: 1d6b943b-95d5-4edb-b21a-9665f1c16557
 title: The file viewer cuts off long and right-to-left lines past its edge
 column: Done
-order: 573
+order: 16.950248756218905
 priority: high
 parent: null
 branch: the-file-viewer-cuts-off-long-and-right-to

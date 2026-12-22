@@ -4,7 +4,7 @@ import type { PrintWidths } from './print-widths';
 import type { WriteFlow } from './write-flow';
 import type { ChatView } from '../chat/chat-view';
 import type { WorkerState } from '../../shared/app/bridge';
-import { isPrinted, tailLines } from '../../shared/manager/manager';
+import { tailLines } from '../../shared/manager/manager';
 import { isRinging, looksBusy, type Bell } from '../../shared/panes/waiting';
 import { isWorker } from '../../shared/panes/terminals';
 
@@ -90,7 +90,7 @@ export function fitPanes(panes: readonly Pane[]): void {
 }
 
 // What these read off, written structurally rather than as xterm's Terminal, so the walk in
-// paneLastLine can be tested without building a terminal. xterm's own Terminal satisfies both.
+// paneTail can be tested without building a terminal. xterm's own Terminal satisfies both.
 export type PaneBuffer = {
   baseY: number;
   // Every line the pane holds, the scrollback above the screen included. `baseY` is where the screen
@@ -151,19 +151,6 @@ function paneRow(buffer: PaneBuffer, row: number): string {
 // the screen whole instead, so how much of it a row has space for cannot decide what a bell means.
 export function paneTail(terminal: PaneTerminal): string[] {
   return tailLines(paneScreen(terminal));
-}
-
-// The one line a quiet row prints, walked up from the bottom of the screen and stopped at the first
-// row with anything on it. The same line `paneTail` would end on, read without laying the other
-// twenty-odd out: every pane of every opened project asks for this on every arrow key, and thirty
-// panes laying out a screen each to use one line of it is the work nobody sees.
-export function paneLastLine(terminal: PaneTerminal): string {
-  const buffer = terminal.buffer.active;
-  for (let row = terminal.rows - 1; row >= 0; row -= 1) {
-    const line = paneRow(buffer, row);
-    if (isPrinted(line)) return line;
-  }
-  return '';
 }
 
 // Whether a pane has an agent in it that is still going, which is the one question about a pane that

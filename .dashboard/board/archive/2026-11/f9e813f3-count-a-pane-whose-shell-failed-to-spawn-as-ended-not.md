@@ -2,7 +2,7 @@
 id: f9e813f3-da85-45cf-8a85-b34fed89bc40
 title: Count a pane whose shell failed to spawn as ended, not working
 column: Done
-order: 347
+order: 665
 priority: low
 parent: null
 branch: count-a-pane-whose-shell-failed-to-spawn-as

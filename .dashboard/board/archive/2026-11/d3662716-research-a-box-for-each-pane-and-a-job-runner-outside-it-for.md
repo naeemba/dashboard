@@ -2,7 +2,7 @@
 id: d3662716-df1e-4e53-8c8d-e4f759457a36
 title: "Research: a box for each pane and a job runner outside it for heavy commands"
 column: Done
-order: 409
+order: 16.686567164179106
 priority: high
 parent: null
 createdAt: 2026-11-30T09:12:15.481Z

@@ -2,7 +2,7 @@
 id: e6f61bfb-9636-4f1f-b49c-767cf65bf107
 title: Check exact dependency pins with a test
 column: Done
-order: 319
+order: 654
 priority: low
 parent: null
 branch: check-exact-dependency-pins-with-a-test

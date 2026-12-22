@@ -103,3 +103,73 @@ glance tells four things apart, not seven: stalled is still working (Needs you
 says it is stalled), limited is a pause, blocked is asking, done is idle. A
 worker's pane ringing is asking before the roster's next sweep says so. Main
 and a plain shell are not workers and are not counted.
+
+## manager-decision-6: The away line counts from the last long look, by the page's own draws
+
+`While you were away` counts from the end of the last time the manager page
+was on screen for five minutes or more (`away.ts`). A look is a run of the
+page's own draws with the window visible: the page is drawn at least every
+half minute while it is in front, so a gap of 90 seconds ends one. The mark
+moves on the first draw after the gap, to the last moment of the look before
+it, and never during a look, so the counts do not reset under someone
+reading them. Nothing tells the page it was left; a hook on every page change
+would have been one more door to keep in step, where the draws already say it.
+
+The mark and the look under way are kept in the window's `localStorage`, as
+the snoozes are (manager-decision-4). A look the app quit in the middle of is
+ended by the first draw after the restart, so the mark lands where it was
+last seen, not where the app started.
+
+The counts come from what the app already reads: a Done card's last change
+for merged and Done, a pull request the sweep saw turn red for CI failed, a
+pane still asking for asked. No history of events is kept, which is why a
+question answered since is not counted.
+
+## manager-decision-7: The selected line's detail is a preview column, not a block under the row
+
+The general section's lists sit on the left and the selected line's detail in
+a column on the right (`preview.ts`): a question with its numbered answers, a
+card's column and flight line, the checks a red pull request failed on, a
+pane's last lines, a project's waiting panes. It used to be a block of five
+lines under each asking or dead pane's row, with Recent activity in the right
+column.
+
+The block was drawn under every alerting row at once, so two asking panes
+pushed the projects below the fold, and a card or a pull request had no detail
+at all. One column for one line costs a single read of one screen. Recent
+activity went: the arrows never reached it, and each project's row already
+says its last event.
+
+Right goes into the preview only when it has answers to walk, so Up and Down
+keep meaning the list everywhere else; a digit still answers from the list.
+
+## manager-decision-8: The Queues section stays beside the status line's queue row
+
+The status line's expandable row (`queue-fold.ts`) lists the starts waiting
+and the jobs running or waiting, with why each waits: the live half of the
+Queues section. The section stays, because the row is only that half. It
+alone keeps the finished jobs, how each ended (`exit 2` in red), the log Enter
+opens, and the withdraw key that unqueues a start or cancels a job of any
+project. The row is read at a glance from the landing page and holds no
+selection, so none of those fit on it without turning the status line into a
+second list the arrows walk.
+
+## manager-decision-9: A project's panes and worktrees are walked in the preview, not under its row
+
+Enter on a project moves the keyboard into the preview, which lists the
+project's terminals and then its worktrees (`projectMembers`); the walked one
+takes Enter, a typed answer and the remove key as its row under the project
+did. The project list is one line per project and nothing else. It used to
+open a project's panes under its row, with every worktree always drawn under
+it, open or shut.
+
+Seven projects with their worktrees always drawn made the fleet table a tree
+again, pushing the away line below the fold; and the preview column already
+held one line's detail, so the rows under a project were a second place for
+the same thing. The cost is the table's columns: a pane's line in the preview
+is one string (name, state, age, tokens, memory), a worktree's its card and
+whether it is dirty, with the branch and size moved to the status bar, and the
+mouse's Remove button is gone; the remove key and the worktree dialog remain.
+The keyboard is held on a pane or worktree by its key rather than its text,
+because the line's age changes every half minute.
+

@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { MAIN_INDEX, paneFromId, terminalId } from '../../shared/panes/terminals';
-import { drawnMemory, type MemorySnapshot } from '../../shared/processes/scope-memory';
+import { drawnMemory, withNearSince, type MemorySnapshot } from '../../shared/processes/scope-memory';
 import { AGENTS_SLICE, sliceOf } from './scope';
 import { capShown, cgroupFile, killCounts, type KillCounts } from './out-of-memory';
 import { killedProcessMachine, killedIn, killedText, scopeCommandLines, type KilledProcessMachine } from './killed-process';
@@ -155,11 +155,11 @@ export function memorySweep(ports: MemorySweepPorts, platform: NodeJS.Platform =
     kills = look;
     return snapshot;
   }).then((snapshot) => {
-    latest = snapshot;
-    const next = drawnMemory(snapshot);
+    latest = withNearSince(latest, snapshot, Date.now());
+    const next = drawnMemory(latest);
     if (next === drawn) return;
     drawn = next;
-    ports.publish(snapshot);
+    ports.publish(latest);
   }).catch(ports.sweepFailed).finally(() => { later(() => void tick()); });
   void tick();
   return () => latest;

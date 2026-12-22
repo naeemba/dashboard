@@ -2,7 +2,7 @@
 id: 004d4fef-8da6-414c-8d5a-12a32de05cb0
 title: "Closing a project fails: 'An object could not be cloned'"
 column: Done
-order: 199
+order: -14
 priority: urgent
 parent: null
 branch: work-board-card-004d4fef-8da6-414c-8d5a-12a

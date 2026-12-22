@@ -2,7 +2,7 @@
 id: 1e53c3b3-500c-4578-862c-298e3536c8da
 title: "Plain terminals start in the installed app: node-pty finds its spawn-helper from app.asar.unpacked"
 column: Done
-order: 534
+order: 16.870646766169155
 priority: high
 parent: null
 branch: plain-terminals-start-in-the-installed-app

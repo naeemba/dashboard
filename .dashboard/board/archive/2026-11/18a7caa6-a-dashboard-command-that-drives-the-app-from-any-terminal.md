@@ -2,7 +2,7 @@
 id: 18a7caa6-7a3b-4d62-be09-34dc4e9074a7
 title: A dashboard command that drives the app from any terminal
 column: Done
-order: 162
+order: 16.19402985074627
 priority: high
 parent: null
 branch: work-board-card-18a7caa6-7a3b-4d62-be09-34d

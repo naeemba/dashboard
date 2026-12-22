@@ -2,7 +2,7 @@
 id: d700cdd5-802a-453e-8eeb-45c448e36695
 title: "pr land and pr wait: a pull request no workflow runs on is merged, not refused"
 column: Done
-order: 411
+order: 16.696517412935325
 priority: high
 parent: null
 branch: pr-land-and-pr-wait-a-pull-request-no-workf

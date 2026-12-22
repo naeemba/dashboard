@@ -2,7 +2,7 @@
 id: 730fb775-d565-4aea-8009-90e12f7811e5
 title: "Every change goes through an action: inventory and plan for panes, projects, worktrees and the rest"
 column: Done
-order: 189
+order: 16.253731343283583
 priority: high
 parent: null
 branch: work-board-card-730fb775-d565-4aea-8009-90e

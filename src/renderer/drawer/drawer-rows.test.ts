@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   drawerFollows, drawerKey, drawerRows, drawerToggle, fileTree, filterHighlight, isDotted, landedHighlight, refreshDraws, revealedFolders, rowIndexOf, rowKey, rowLook,
-  rowName, sessionDetail, showsNotice, toggledFolders, treeStep, type DrawerKeyFlags, type DrawerRow,
+  listsSessions, memoryDetail, rowName, sessionDetail, showsNotice, showsRemove, toggledFolders, treeStep,
+  type DrawerKeyFlags, type DrawerRow,
 } from './drawer-rows';
 import type { ListedSession } from '../../shared/drawer/drawer';
 
@@ -289,6 +290,13 @@ describe('drawerKey', () => {
     expect(drawerKey('F2', fileRow, flags({}))).toBe('ignore');
   });
 
+  it('takes a Sessions row into Memory on Delete, only while the filter is empty, where Delete edits no text', () => {
+    expect(drawerKey('Delete', sessionRow, flags({ removes: true }))).toBe('remove');
+    expect(drawerKey('Delete', sessionRow, flags({ removes: true, filtering: true }))).toBe('ignore');
+    expect(drawerKey('Delete', sessionRow, flags({}))).toBe('ignore');
+    expect(drawerKey('Delete', fileRow, flags({ removes: true }))).toBe('ignore');
+  });
+
   it('empties the filter on Escape while there is text in it', () => {
     expect(drawerKey('Escape', fileRow, flags({ filtering: true }))).toBe('clear');
   });
@@ -317,5 +325,24 @@ describe('drawerFollows', () => {
     expect(drawerFollows(false, null, second)).toBe('keep');
     expect(drawerFollows(true, first, first)).toBe('keep');
     expect(drawerFollows(true, null, null)).toBe('keep');
+  });
+});
+
+describe('Memory', () => {
+  it('lists sessions on Sessions and Memory, found by the outcome too', () => {
+    const remembered = { ...session('api-4'), report: { outcome: 'shipped the login fix', pullRequest: '#9' } };
+    expect(drawerRows('memory', files, none, { rows: [remembered, session('api-5')], more: false }, 'login', PROJECT)).toEqual([{ kind: 'session', session: remembered }]);
+    expect([listsSessions('sessions'), listsSessions('memory'), listsSessions('explorer')]).toEqual([true, true, false]);
+  });
+
+  it("says an entry's outcome and pull request, or that no report was kept", () => {
+    expect(memoryDetail({ ...session('a'), report: { outcome: 'done', pullRequest: '#9' } })).toEqual({ outcome: 'done', pullRequest: '#9' });
+    expect(memoryDetail(session('a'))).toEqual({ outcome: 'No report kept', pullRequest: '' });
+  });
+
+  it('shows the × only on a gone Sessions row', () => {
+    const gone: DrawerRow = { kind: 'session', session: session('a') };
+    const running: DrawerRow = { kind: 'session', session: { ...session('a'), state: 'working' } };
+    expect([showsRemove('sessions', gone), showsRemove('sessions', running), showsRemove('memory', gone), showsRemove('sessions', { kind: 'more' })]).toEqual([true, false, false, false]);
   });
 });

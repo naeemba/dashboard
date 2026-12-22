@@ -2,7 +2,7 @@
 id: ba02cf00-be53-4fba-b37b-0afa2b7f6c0b
 title: "board command: list hides Done and Cancelled, short card ids, and usage says no git pull"
 column: Done
-order: 265
+order: 16.45273631840796
 priority: high
 parent: null
 branch: board-command-list-hides-done-and-cancelled

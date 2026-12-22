@@ -2,7 +2,7 @@
 id: 063fde4e-0348-4b14-9e0c-c904b7e31bb2
 title: "Rewind the Claude pane to an earlier prompt: code, conversation or both"
 column: Done
-order: 76
+order: 16.069651741293534
 priority: high
 parent: null
 branch: work-board-card-063fde4e-0348-4b14-9e0c-c90

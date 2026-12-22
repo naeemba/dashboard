@@ -2,7 +2,7 @@
 id: e5e555d2-a699-4bfb-86cd-16fa329f867c
 title: "One place for the board's actions: Ship and Review start the same way from the app and the command, with a setting for the review loop"
 column: Done
-order: 172
+order: 16.218905472636816
 priority: high
 parent: null
 branch: work-board-card-e5e555d2-a699-4bfb-86cd-16f

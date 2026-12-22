@@ -2,7 +2,7 @@
 id: 5a6ac86c-0e7f-4ee7-97d7-88f94adb09c0
 title: Rename chat:commands and chat:sessions IPC channels to <noun>:<verb> (#88)
 column: Done
-order: 110
+order: 620
 priority: low
 parent: null
 branch: fix-github-issue-88-gh-issue-view-88-commen

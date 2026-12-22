@@ -2,7 +2,7 @@
 id: 0640cf6c-2b69-4124-b1eb-844422424223
 title: Draw TodoWrite as a checklist in the Claude pane
 column: Done
-order: 96
+order: 615
 priority: low
 parent: null
 branch: work-board-card-0640cf6c-2b69-4124-b1eb-844

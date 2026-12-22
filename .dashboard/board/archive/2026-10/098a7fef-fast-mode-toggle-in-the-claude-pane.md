@@ -2,7 +2,7 @@
 id: 098a7fef-37c6-47ee-954e-6ff3d4047a9d
 title: Fast mode toggle in the Claude pane
 column: Done
-order: 98
+order: 617
 priority: low
 parent: null
 branch: work-board-card-098a7fef-37c6-47ee-954e-6ff

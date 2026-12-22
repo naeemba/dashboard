@@ -2,7 +2,7 @@
 id: cb8ff4a0-49d5-4696-ab2c-e18197c11484
 title: "Remote host: the mac as a second screen of the laptop's session"
 column: Done
-order: 66
+order: 16.044776119402986
 priority: high
 parent: null
 branch: remote-host
