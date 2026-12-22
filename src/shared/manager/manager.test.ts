@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   MANAGER_PROJECT, MANAGER_SLOT, alertSummary, openPanesOf, canOpen, groupOpenings, isPrinted, stateLabel, isAlerting, isManagerPath, isProjectPage, landingPosition, lineKey,
   managerLines, managerRows, movedPages, paneAge, projectPosition, removableWorktree, slotOfLine, tailLines,
-  takesAnswer, answerTarget, projectWorktrees, queueRefresh, withQueue,
+  takesAnswer, answerTarget, projectWorktrees, queueRefresh, withQueue, awayChanged,
   type ManagerLine, type PaneSummary,
 } from './manager';
 import type { Need } from './needs-you';
@@ -410,6 +410,16 @@ describe('lineKey', () => {
     const entry = worktree('/work/api', '/work/api.worktrees/fix', '2026-09-01T00:00:00Z');
     expect(lineKey({ kind: 'worktree', slot: 2, worktree: { ...entry, entry, bytes: null } })).toBe('worktree:/work/api.worktrees/fix');
   });
+
+  it('keeps an away part\'s key across a count change, so the highlight stays on it', () => {
+    expect(lineKey({ kind: 'away', part: 'done', count: 2, open: false })).toBe(lineKey({ kind: 'away', part: 'done', count: 3, open: false }));
+  });
+
+  it('tells a merged event from the Done event of the same card', () => {
+    const event = { slot: 2, project: 'api', projectPath: '/work/api', subject: '#5 x', at: 0, target: { kind: 'card', cardId: 'c' } } as const;
+    expect(lineKey({ kind: 'away-event', event: { ...event, part: 'merged' } }))
+      .not.toBe(lineKey({ kind: 'away-event', event: { ...event, part: 'done' } }));
+  });
 });
 
 describe('slotOfLine', () => {
@@ -418,6 +428,12 @@ describe('slotOfLine', () => {
   it('gives a pane row the project it sits under, which is what the close key is aimed at', () => {
     expect(slotOfLine({ kind: 'project', row, open: false })).toBe(2);
     expect(slotOfLine({ kind: 'pane', slot: 2, pane: summary('waiting') })).toBe(2);
+  });
+
+  it('gives an away part no project, and an away event its event\'s project', () => {
+    expect(slotOfLine({ kind: 'away', part: 'asked', count: 1, open: false })).toBeNull();
+    const event = { part: 'asked', slot: 3, project: 'web', projectPath: '/work/web', subject: 'terminal 1', at: 0, target: { kind: 'pane', index: 0 } } as const;
+    expect(slotOfLine({ kind: 'away-event', event })).toBe(3);
   });
 });
 
@@ -491,6 +507,13 @@ describe('queueRefresh', () => {
 
   it('leaves it to a full render when the list under the queue changed', () => {
     expect(queueRefresh([asking, pane(0)], [asking, pane(0), pane(1)])).toBe('render');
+  });
+
+  it('leaves the away lines to awayChanged, which sees a part\'s count move', () => {
+    const part = (count: number): ManagerLine => ({ kind: 'away', part: 'asked', count, open: false });
+    expect(queueRefresh([pane(0), part(1)], [pane(0), part(2)])).toBe('rows');
+    expect(awayChanged([pane(0), part(1)], [pane(0), part(2)])).toBe(true);
+    expect(awayChanged([pane(0), part(1)], [pane(0), part(1)])).toBe(false);
   });
 });
 
