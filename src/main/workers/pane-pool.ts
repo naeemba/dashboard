@@ -3,7 +3,7 @@ import { relativeAge } from '../../shared/app/age';
 import { baseName } from '../../shared/app/base-name';
 import { cardById, isColumnNamed, selectionOf, type Board } from '../../shared/board/board';
 import { columnEntry } from '../../shared/board/column-entry';
-import { isPaused, pausedOnlyOnCi, type StopWaiting } from '../../shared/workers/worker-roster';
+import { isPaused, pausedOnlyOnCi, type HoldKind, type StopWaiting } from '../../shared/workers/worker-roster';
 import { paneTaskLabel, workerAbout } from '../../shared/panes/terminals';
 import { isRecord } from '../../shared/app/is-record';
 import { isPaneKindOrNull } from '../../shared/panes/pane-kind';
@@ -193,7 +193,7 @@ export function capReached(running: Running, caps: WorkerCaps, projectPath: stri
 // queue that printed only its first entry's reason read as the whole queue stuck behind it.
 // `gate` is which gate `all` came from, absent while it is null: the usage limit answers through the
 // budget's gate (session-requests.ts), told apart by its words (isLimitHold).
-export type QueueWaits = { all: string | null; gate?: 'restart' | 'cap' | 'budget'; each: ReadonlyMap<string, string> };
+export type QueueWaits = { all: string | null; gate?: Exclude<HoldKind, 'limit'>; each: ReadonlyMap<string, string> };
 
 export const NO_WAITS: QueueWaits = { all: null, each: new Map() };
 
