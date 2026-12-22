@@ -137,8 +137,9 @@ describe('sleeps in tests', () => {
     expect(await boundaryErrors(filePath, sleep)).toHaveLength(1);
   });
 
-  it('fails a sleep with no delay, and one inside a block', async () => {
+  it('fails a sleep with no delay, one inside a block, and one through an arrow', async () => {
     expect(await boundaryErrors('src/main/probe.test.ts', 'export const turn = () => new Promise((done) => { setTimeout(done); });')).toHaveLength(1);
+    expect(await boundaryErrors('src/main/probe.test.ts', 'export const turn = () => new Promise<void>((resolve) => setTimeout(() => resolve(), 50));')).toHaveLength(1);
   });
 
   it('fails node\'s promised setTimeout, and a sleep in a fixture', async () => {
@@ -149,6 +150,7 @@ describe('sleeps in tests', () => {
 
   it('leaves a timer that is not a wait alone, and a sleep outside a test', async () => {
     expect(await boundaryErrors('src/main/probe.test.ts', 'export const slow = () => new Promise((resolve) => setTimeout(() => resolve(1), 150));')).toEqual([]);
+    expect(await boundaryErrors('src/main/probe.test.ts', 'export const cut = (socket: { destroy(): void }) => new Promise(() => setTimeout(() => socket.destroy(), 20));')).toEqual([]);
     expect(await boundaryErrors('src/main/probe.ts', sleep)).toEqual([]);
   });
 

@@ -48,7 +48,8 @@ const stringError = [
 // side again with `tests`, for the same reason the failure files do.
 const sleepMessage = 'A test waits with until(condition) from src/shared/testing/until.ts, not a sleep. neverWithin() there is for what must not happen; nextTurn() only for promises already settled, never a timer or a socket.';
 const sleepInTest = {
-  selector: "NewExpression[callee.name='Promise'] CallExpression[callee.name='setTimeout'][arguments.0.type='Identifier']",
+  // `setTimeout(resolve)` or `setTimeout(() => resolve())`; an arrow that passes a value or calls a method is not a wait.
+  selector: "NewExpression[callee.name='Promise'] CallExpression[callee.name='setTimeout']:matches([arguments.0.type='Identifier'], [arguments.0.type='ArrowFunctionExpression'][arguments.0.body.type='CallExpression'][arguments.0.body.callee.type='Identifier'][arguments.0.body.arguments.length=0])",
   message: sleepMessage,
 };
 const side = ({ folders, folderMessage, packages, packageMessage: message, builtins = [], formatsErrors = false, tests = false }) => ({
