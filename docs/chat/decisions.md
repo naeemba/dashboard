@@ -559,7 +559,8 @@ decided on 2026-12-22 that the summary is the default.
   wrong about what happened.
 - **What waits on you is never folded.** A question or permission is the ask box over the prompt,
   outside the log, so the summary cannot hide it; main's last message, where a Decision is
-  written, is always drawn in full.
+  written, is always drawn in full, and so are the notices a turn ends on, or a turn cut off by
+  a limit would read as finished.
 - **Per screen, by project and place.** Main and each worker screen keep their own choice, keyed
   by the project's path and the pane's number, so a worker's screen in full view leaves main on
   its summary. A screen never switched has nothing stored and opens on the summary.

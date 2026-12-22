@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { ChatEntry } from '../../shared/chat/chat-transcript';
 import { turnsOf, type Turn } from './chat-turns';
-import { summaryRows, turnKey, workedLine } from './chat-summary';
+import { OPENING_LESS, standingFor, summaryRows, turnKey, walkTo, workedLine } from './chat-summary';
 
 const asked = (text: string, at?: number): ChatEntry => ({ kind: 'user', text, images: [], at });
 const said = (text: string, at?: number): ChatEntry => ({ kind: 'text', text, at });
+const notice = (text: string): ChatEntry => ({ kind: 'notice', text });
 const call = (name: string, isError = false): ChatEntry =>
   ({ kind: 'tool', id: name, name, input: {}, result: { text: '', images: [], isError } });
 
@@ -35,6 +36,11 @@ describe('summaryRows', () => {
     expect(shape([prompt, looking, bash], () => false)).toEqual([prompt, looking, 'worked']);
   });
 
+  it('never folds the notice a turn ends on, so a cut-off turn does not read as finished', () => {
+    const ended = notice('The session ended.');
+    expect(shape([prompt, looking, bash, ended], () => false)).toEqual([prompt, looking, 'worked', ended]);
+  });
+
   it('leaves out work the screen does not draw, and a turn with none drawn has no row', () => {
     const rows = (drawn: ChatEntry[]) => summaryRows(drawn, turns(entries), () => true).map((row) => (row.kind === 'worked' ? 'worked' : row.entry));
     expect(rows([prompt, bash, landed])).toEqual([prompt, 'worked', bash, landed]);
@@ -43,10 +49,10 @@ describe('summaryRows', () => {
 });
 
 describe('turnKey', () => {
-  it('names a turn by what opened it, or by its first work before anything did', () => {
+  it('names a turn by what opened it, and the turn before anything did by one key its work never changes', () => {
     expect(turnKey(turns([asked('go'), call('Bash'), said('Ok.')])[0])).toEqual(asked('go'));
-    expect(turnKey(turns([call('Read'), said('Resumed.')])[0])).toEqual(call('Read'));
-    expect(turnKey(turns([said('Resumed.')])[0])).toBeNull();
+    expect(turnKey(turns([call('Read'), said('Resumed.')])[0])).toBe(OPENING_LESS);
+    expect(turnKey(turns([{ kind: 'tool', id: 'Read', name: 'Read', input: {}, result: null }, said('Resumed.')])[0])).toBe(OPENING_LESS);
   });
 });
 
@@ -59,5 +65,33 @@ describe('workedLine', () => {
   it('counts steps when no tool ran, and leaves the time out when it is not known', () => {
     const [turn] = turns([asked('go'), said('Thinking aloud.'), said('Done.')]);
     expect(workedLine(turn)).toBe('worked · 1 step');
+  });
+});
+
+describe('walkTo', () => {
+  it('goes up from none or a row off the screen to the last row, and down from there to none', () => {
+    expect(walkTo(3, -1, -1)).toBe(2);
+    expect(walkTo(3, -1, 1)).toBeNull();
+    expect(walkTo(0, -1, -1)).toBeNull();
+  });
+
+  it('moves one row and stops at either end', () => {
+    expect(walkTo(3, 1, -1)).toBe(0);
+    expect(walkTo(3, 0, -1)).toBe(0);
+    expect(walkTo(3, 2, 1)).toBe(2);
+  });
+});
+
+describe('standingFor', () => {
+  const stands = new Map([['folded', 'worked'], ['worked', 'first work']]);
+
+  it('keeps a selection on screen, and moves one that folded away to its stand-in', () => {
+    expect(standingFor('shown', ['shown', 'worked'], stands)).toBe('shown');
+    expect(standingFor('folded', ['shown', 'worked'], stands)).toBe('worked');
+  });
+
+  it('leaves nothing selected when nothing stands for it', () => {
+    expect(standingFor('gone', ['shown'], stands)).toBeNull();
+    expect(standingFor(null, ['shown'], stands)).toBeNull();
   });
 });

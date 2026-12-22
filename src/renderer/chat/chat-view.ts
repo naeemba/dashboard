@@ -311,6 +311,9 @@ export function createChatView(options: ChatViewOptions): ChatView {
       nearScreen.observe(fresh.element);
     });
     summary.arrange(transcript.entries, drawn);
+    // Work that folds under a selected message takes the selection to its worked row.
+    const stand = summary.standIn(selection.row());
+    if (stand !== selection.row()) selection.pick(stand);
   }
 
   function showAsk(): void {
@@ -704,7 +707,7 @@ export function createChatView(options: ChatViewOptions): ChatView {
       if (command === 'image') {
         // An image first, as before there were tiles, then the first PDF.
         const index = selection.index();
-        const chosen = index === null ? attachments.element : drawn[index].element;
+        const chosen = index === null ? selection.row() ?? attachments.element : drawn[index].element;
         const image = chosen.querySelector('img');
         const tile = chosen.querySelector<HTMLElement>(`.${PDF_TILE}`);
         if (image) imageOverlay(image.src);

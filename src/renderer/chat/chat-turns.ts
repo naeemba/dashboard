@@ -19,8 +19,11 @@ export type Turn = {
   // The prompt, or the notices that woke main, with nothing of main's between them. Empty for what a
   // conversation holds before anything opened a turn.
   opening: ChatEntry[];
-  // Everything after the opening but the last message, for the view to fold and unfold.
+  // Everything after the opening but the last message and the ending, for the view to fold and unfold.
   work: ChatEntry[];
+  // The notices the turn ends on, after all of main's work: the session ended, a limit hit, a result's
+  // error, Stopped. Never folded, or a cut-off turn would read as one that finished.
+  ending: ChatEntry[];
   // Null when main wrote nothing yet, or was stopped before it did.
   last: TextEntry | null;
   counts: TurnCounts;
@@ -61,12 +64,13 @@ const stamped = (entry: ChatEntry): entry is Extract<ChatEntry, { kind: 'user' |
 
 function turn(opening: ChatEntry[], rest: ChatEntry[]): Turn {
   const last = rest.findLast((entry): entry is TextEntry => entry.kind === 'text') ?? null;
-  const work = rest.filter((entry) => entry !== last);
+  const workEnd = rest.findLastIndex((entry) => entry.kind !== 'notice') + 1;
+  const work = rest.slice(0, workEnd).filter((entry) => entry !== last);
   const all = [...opening, ...rest];
   const first = all.find(stamped);
   const end = all.findLast(stamped);
   const milliseconds = first === end || first?.at === undefined || end?.at === undefined ? null : end.at - first.at;
-  return { kind: 'turn', opening, work, last, counts: counted(work), milliseconds };
+  return { kind: 'turn', opening, work, ending: rest.slice(workEnd), last, counts: counted(work), milliseconds };
 }
 
 export function turnsOf(entries: readonly ChatEntry[], asks: readonly PermissionAsk[]): TurnItem[] {

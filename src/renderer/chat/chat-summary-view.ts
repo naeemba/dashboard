@@ -1,7 +1,7 @@
 import type { ChatEntry } from '../../shared/chat/chat-transcript';
 import type { DrawnEntry } from './chat-entries';
 import { turnsOf, type Turn } from './chat-turns';
-import { summaryRows, turnKey, workedLine } from './chat-summary';
+import { OPENING_LESS, standingFor, summaryRows, turnKey, workedLine } from './chat-summary';
 
 // The summary view laid over the drawn log (chat-summary.ts): the log's class picks the view, an entry
 // of folded work is marked rather than taken out, and each turn's worked row is a <details> placed
@@ -19,6 +19,8 @@ export type SummaryView = {
   // Switches between the summary and the full transcript, keeping `anchor` where it was on screen, or
   // else the row at the top of the log. Answers what stands for `anchor` in the view switched to.
   toggle(anchor: HTMLElement | null, keepPlace: boolean): HTMLElement | null;
+  // What stands for `row` among the rows on screen: itself, its stand-in, or null.
+  standIn(row: HTMLElement | null): HTMLElement | null;
   clear(): void;
 };
 
@@ -34,10 +36,7 @@ export function createSummaryView(log: HTMLElement, storageKey: string): Summary
   let last: { entries: readonly ChatEntry[]; drawn: readonly DrawnEntry[] } = { entries: [], drawn: [] };
   log.classList.toggle(SUMMARY, localStorage.getItem(storageKey) !== 'full');
 
-  const open = (turn: Turn): boolean => {
-    const key = turnKey(turn);
-    return key !== null && unfolded.has(key);
-  };
+  const open = (turn: Turn): boolean => unfolded.has(turnKey(turn));
 
   function workedRow(key: ChatEntry): HTMLDetailsElement {
     const known = workedRows.get(key);
@@ -64,7 +63,7 @@ export function createSummaryView(log: HTMLElement, storageKey: string): Summary
     rows = summary.map((row) => {
       if (row.kind === 'entry') return elements.get(row.entry) as HTMLElement;
       const work = row.turn.work.flatMap((entry) => elements.get(entry) ?? []);
-      const element = workedRow(turnKey(row.turn) as ChatEntry);
+      const element = workedRow(turnKey(row.turn));
       element.open = row.open;
       const line = element.querySelector('summary');
       if (line) line.textContent = workedLine(row.turn);
@@ -85,10 +84,6 @@ export function createSummaryView(log: HTMLElement, storageKey: string): Summary
 
   const inSummary = (): boolean => log.classList.contains(SUMMARY);
 
-  function onScreen(element: HTMLElement | undefined): boolean {
-    return element !== undefined && (inSummary() ? !element.classList.contains(FOLDED) : !element.classList.contains(WORKED));
-  }
-
   function topRow(): HTMLElement | null {
     const top = log.getBoundingClientRect().top;
     return current().find((element) => element.getBoundingClientRect().bottom > top) ?? null;
@@ -98,9 +93,12 @@ export function createSummaryView(log: HTMLElement, storageKey: string): Summary
     return inSummary() ? rows : last.drawn.map(({ element }) => element);
   }
 
+  const standIn = (row: HTMLElement | null): HTMLElement | null => standingFor(row, current(), standIns);
+
   return {
     arrange,
     rows: current,
+    standIn,
     toggle(anchor, keepPlace) {
       const kept = anchor ?? topRow();
       const before = kept?.getBoundingClientRect().top ?? 0;
@@ -108,13 +106,14 @@ export function createSummaryView(log: HTMLElement, storageKey: string): Summary
       log.classList.toggle(SUMMARY, summary);
       if (summary) localStorage.removeItem(storageKey);
       else localStorage.setItem(storageKey, 'full');
-      const stand = kept && (onScreen(kept) ? kept : standIns.get(kept) ?? null);
+      const stand = standIn(kept);
       if (stand && keepPlace) log.scrollTop += stand.getBoundingClientRect().top - before;
       return anchor && stand;
     },
     clear() {
       for (const element of workedRows.values()) element.remove();
       workedRows.clear();
+      unfolded.delete(OPENING_LESS);
       rows = [];
       standIns = new Map();
       last = { entries: [], drawn: [] };

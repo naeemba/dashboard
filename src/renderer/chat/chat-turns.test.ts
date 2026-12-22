@@ -22,7 +22,7 @@ describe('turnsOf', () => {
   it('splits a prompt, its work and main\'s last message into a turn', () => {
     const entries = [asked('land 12', 1000), said('Looking.', 2000), call('Bash'), call('Read'), call('Agent'), said('Landed #12.', 61_000)];
     expect(turns(entries)).toEqual([{
-      kind: 'turn', opening: [entries[0]], work: entries.slice(1, 5), last: entries[5],
+      kind: 'turn', opening: [entries[0]], work: entries.slice(1, 5), ending: [], last: entries[5],
       counts: { calls: 3, commands: 1, agents: 1, failed: 0 }, milliseconds: 60_000,
     }]);
   });
@@ -48,10 +48,11 @@ describe('turnsOf', () => {
     expect(second.opening).toEqual([finished]);
   });
 
-  it('keeps a stopping notice in the work, and no last message when main wrote none', () => {
+  it('keeps the notices a turn ends on out of the work, and no last message when main wrote none', () => {
     const [stopped] = turns([asked('go'), call('Bash', { result: null }), notice('Stopped.')]);
     expect(stopped.last).toBeNull();
-    expect(stopped.work).toEqual([call('Bash', { result: null }), notice('Stopped.')]);
+    expect(stopped.work).toEqual([call('Bash', { result: null })]);
+    expect(stopped.ending).toEqual([notice('Stopped.')]);
   });
 
   it('keeps main\'s earlier messages in the work and only the last as the last', () => {

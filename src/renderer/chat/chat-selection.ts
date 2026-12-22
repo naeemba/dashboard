@@ -2,6 +2,7 @@ import { clampIndex } from '../../shared/app/clamp-index';
 import { pressNext, type Walked } from '../../shared/chat/chat-commands';
 import type { ChatCommand } from '../../shared/keys/actions';
 import { PASTE_FACES, type DrawnEntry } from './chat-entries';
+import { walkTo } from './chat-summary';
 
 // The Claude screen's selection: a drawn entry, or a turn's worked row in the summary view, and where
 // the copy, paste and link keys last landed in it, so the next press on the same entry takes the one
@@ -75,9 +76,7 @@ export function createSelection(drawn: () => DrawnEntry[], rows: () => HTMLEleme
     pick,
     walk(step) {
       const shown = rows();
-      const at = shown.findIndex((each) => each === row());
-      if (at === -1) pick(step < 0 ? shown.at(-1) ?? null : null);
-      else pick(shown[clampIndex(at + step, shown.length - 1)]);
+      pick(shown[walkTo(shown.length, shown.findIndex((each) => each === row()), step) ?? -1] ?? null);
     },
     forget() {
       selected = null;
@@ -88,7 +87,10 @@ export function createSelection(drawn: () => DrawnEntry[], rows: () => HTMLEleme
     // the same button a click on the block does, so the tick shows which block was copied. Each paste
     // key walks its own button.
     press(command) {
-      if (selected === null) return;
+      if (selected === null) {
+        if (selectedRow) onNotice(NONE[command]);
+        return;
+      }
       const targets = [...drawn()[selected].element.querySelectorAll<HTMLElement>(TARGETS[command])].filter((target) => target.checkVisibility());
       pressed[command] = pressNext(targets, selected, pressed[command] ?? null, () => onNotice(NONE[command]));
     },

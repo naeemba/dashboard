@@ -16,8 +16,10 @@ worker's report that woke main), then a folded row counting the work in between 
 the unfold key or a click opens a turn's work in place, and the row folds it again. The view key
 (Alt+V) switches to the full transcript, which draws every entry, and back; the choice is kept per
 screen, by its project and its place there, across a restart, and the selected message, or the one
-at the top of the log, stays where it was on screen, standing in for its folded row when it folds.
-A question main waits on is the box over the prompt, so nothing that needs you is ever folded.
+at the top of the log, stays where it was on screen, standing in for its folded row when it folds;
+a selected message that new work folds away hands the selection to its worked row. A question main
+waits on is the box over the prompt, so nothing that needs you is ever folded, and the notices a
+turn ends on (the session ended, a limit hit, Stopped) are drawn after its worked row.
 
 A Claude Code conversation drawn as a page rather than a terminal: tables as tables, code
 highlighted with a copy button in each block's corner (the copy key copies the selected entry's
