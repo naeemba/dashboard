@@ -1,12 +1,15 @@
 ---
 id: d15ecf98-c1c5-4246-b9c3-e4abc142a935
 title: Typing in main's Claude screen loses focus for a moment and the app lags while another project's worker runs
-column: Todo
-order: 8
+column: Doing
+order: 0
 priority: high
 parent: null
+branch: typing-in-main-s-claude-screen-loses-focus
+assignee: Naeem Baghi
+agent: terminal 2
 createdAt: 2026-12-22T21:58:18.098Z
-updatedAt: 2026-12-22T22:00:07.096Z
+updatedAt: 2026-12-22T22:00:19.551Z
 ---
 
 User, 2026-12-23, on v2.84.0: while typing in the dashboard project's main Claude screen, the input loses focus now and then and gets it back a moment later; the app feels laggier than before. This project had no worker running at the time; another project's worker was (tech-news-channel 1:1, a long research turn). Not tried in workers' screens.
