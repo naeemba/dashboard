@@ -1,8 +1,8 @@
 ---
 id: d15ecf98-c1c5-4246-b9c3-e4abc142a935
 title: Typing in main's Claude screen loses focus for a moment and the app lags while another project's worker runs
-column: Review
-order: 0
+column: Done
+order: 729
 priority: high
 parent: null
 branch: typing-in-main-s-claude-screen-loses-focus
@@ -10,7 +10,8 @@ pullRequest: 725
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-22T21:58:18.098Z
-updatedAt: 2026-12-22T22:35:49.629Z
+updatedAt: 2026-12-22T22:37:28.078Z
+finishedAt: 2026-12-22T22:37:28.078Z
 ---
 
 User, 2026-12-23, on v2.84.0: while typing in the dashboard project's main Claude screen, the input loses focus now and then and gets it back a moment later; the app feels laggier than before. This project had no worker running at the time; another project's worker was (tech-news-channel 1:1, a long research turn). Not tried in workers' screens.
@@ -47,3 +48,7 @@ Pull request #725 opened: Stop another project's worker from taking the caret an
 <!-- comment 2026-12-22T22:35:49.629Z -->
 
 Review loop on #725 converged in 2 rounds, ready to merge. Round 1 fixed two nits: a callback argument shadowing seen() in chat-view.ts (91d67c4b3), and the history.md wording (8e44ad9ac). It rejected one finding as out of scope, since the problem was already there before this PR: folded or scrolled-out worker screens on the visible page still paint. Round 2 re-review left nothing open. CI green on the head commit.
+
+<!-- comment 2026-12-22T22:37:27.908Z -->
+
+Pull request #725 merged: Stop another project's worker from taking the caret and the renderer https://github.com/naeemba/dashboard/pull/725
