@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  LIVE_USE_STEP_MS, OUTCOME_KEPT, NOT_IN_DRAWER, inMemory, parseSessionIndex, projectOf, removed, renamed, reportSummary, resumeChoice, sessionPage, stillRunning,
+  LIVE_USE_STEP_MS, OUTCOME_KEPT, NOT_IN_DRAWER, UNSEEN_USE_MS, inMemory, parseSessionIndex, projectOf, removed, renamed, reportSummary, resumeChoice, sessionPage, stillRunning,
   withKind, withLive, withReport, withSession, withUse, type SessionIndex,
 } from './session-index';
 
@@ -121,19 +121,30 @@ describe('stillRunning', () => {
 describe('Memory', () => {
   it('takes a row off the Sessions list into Memory, and a use since brings it back', () => {
     const index = started(started({}, ID, 1), OTHER, 2);
-    const gone = removed(index, ID, 10);
+    const at = 2 + UNSEEN_USE_MS;
+    const gone = removed(index, ID, at);
     if (typeof gone === 'string') throw new Error(gone);
     expect(sessionPage(gone, PROJECT, 50).rows.map((row) => row.id)).toEqual([OTHER]);
     expect(sessionPage(gone, PROJECT, 50, true).rows.map((row) => row.id)).toEqual([ID]);
-    const back = withUse(gone, PROJECT, ID, 11);
+    const back = withUse(gone, PROJECT, ID, at + 1);
     expect(inMemory(back[PROJECT][0])).toBe(false);
     expect(sessionPage(back, PROJECT, 50).rows).toHaveLength(2);
-    expect(removed(index, 'nobody', 10)).toBe(NOT_IN_DRAWER);
+    expect(removed(index, 'nobody', at)).toBe(NOT_IN_DRAWER);
+  });
+
+  // The sweep that finds a resumed pane's Claude is up to half a minute behind it.
+  it('refuses a session used under a minute ago, which may be running where no sweep has looked', () => {
+    expect(removed(started({}, ID, 1), ID, UNSEEN_USE_MS)).toBe('dashboard-1 ran under a minute ago and may still be running');
+  });
+
+  it('brings a Memory row found running back to Sessions at the next sweep, however lately it was used', () => {
+    const gone = removed(started({}, ID, 1), ID, 1 + UNSEEN_USE_MS) as SessionIndex;
+    expect(inMemory(withLive(gone, [ID], 2 + UNSEEN_USE_MS)[PROJECT][0])).toBe(false);
   });
 
   // The labels count rows: a removed one still counts, so its label is never handed out again.
   it('keeps a removed row, so the next label is still a new one', () => {
-    const gone = removed(started({}, ID, 1), ID, 2) as SessionIndex;
+    const gone = removed(started({}, ID, 1), ID, 1 + UNSEEN_USE_MS) as SessionIndex;
     expect(started(gone, OTHER, 3)[PROJECT].map((row) => row.label)).toEqual(['dashboard-1', 'dashboard-2']);
   });
 
@@ -143,6 +154,8 @@ describe('Memory', () => {
     expect(reportSummary('Fixed it.\nSee https://github.com/o/r/pull/9 for more', 5)).toEqual({ outcome: 'Fixed it.', pullRequest: 'https://github.com/o/r/pull/9', at: 5 });
     expect(reportSummary('x'.repeat(500), 5).outcome).toHaveLength(OUTCOME_KEPT);
     expect(reportSummary('Stopped: nothing to do', 5)).toEqual({ outcome: 'Stopped: nothing to do', at: 5 });
+    // Cut by characters, never inside one an emoji takes two code units for.
+    expect([...reportSummary('😀'.repeat(300), 5).outcome]).toHaveLength(OUTCOME_KEPT);
   });
 
   it('writes the report on its row, and hands the same index back when nothing changed', () => {

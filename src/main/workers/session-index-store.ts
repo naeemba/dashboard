@@ -42,6 +42,7 @@ export type SessionIndexStore = {
   remove(id: string): string | null;
   // The worker in `pane` ended a turn on `text`, kept as its Memory summary. Its transcript's file is
   // named for the conversation; without one, the conversation found running in the pane is taken.
+  // session.report is the one caller.
   reported(pane: string, text: string, transcript: string | undefined): void;
   used(projectPath: string, id: string): void;
   // Where the conversation runs now, as a person names it, or null.
@@ -134,9 +135,10 @@ export function sessionIndexStore(file: string, onScreen: (id: string) => string
       return null;
     },
     reported(pane, text, transcript) {
-      const named = transcript === undefined ? undefined : path.basename(transcript, '.jsonl');
-      // ponytail: the fallback reads the last sweep's placement, half a minute old at worst.
-      const id = (named !== undefined && row(named) !== undefined) ? named : Object.values(index).flat().find((each) => paneOf(each.id) === pane)?.id;
+      // A transcript names its conversation, which has no row after a /clear in the pane: then nothing
+      // is kept, never the pane's earlier conversation. ponytail: without one, the last sweep's
+      // placement names it, half a minute old at worst.
+      const id = transcript !== undefined ? path.basename(transcript, '.jsonl') : Object.values(index).flat().find((each) => paneOf(each.id) === pane)?.id;
       if (id !== undefined) save(withReport(index, id, reportSummary(text, Date.now())));
     },
     used: (projectPath, id) => save(withUse(index, projectPath, id, Date.now())),

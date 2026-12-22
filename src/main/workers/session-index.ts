@@ -91,7 +91,8 @@ export const LIVE_USE_STEP_MS = 5 * 60_000;
 // index back when no row moved, so the caller can skip a write that changes nothing.
 export function withLive(index: SessionIndex, live: Iterable<string>, at: number): SessionIndex {
   const ids = new Set(live);
-  const stale = (row: SessionRecord): boolean => ids.has(row.id) && at - row.lastUsedAt >= LIVE_USE_STEP_MS;
+  // A row in Memory found running moves at once, which brings it back to Sessions (inMemory).
+  const stale = (row: SessionRecord): boolean => ids.has(row.id) && (at - row.lastUsedAt >= LIVE_USE_STEP_MS || inMemory(row));
   const moved = Object.entries(index).filter(([, rows]) => rows.some(stale));
   if (moved.length === 0) return index;
   return {
@@ -125,11 +126,17 @@ export function inMemory(row: SessionRecord): boolean {
   return row.removedAt !== undefined && row.removedAt >= row.lastUsedAt;
 }
 
-// A session taken off the Sessions list into Memory, or the sentence saying why not. Whether it still
-// runs is session.remove's to ask first.
+// How long after a use a session may still be running unseen: the sweep that finds a pane's Claude
+// runs every half minute, so a session resumed or started just now is in no pane yet.
+export const UNSEEN_USE_MS = 60_000;
+
+// A session taken off the Sessions list into Memory, or the sentence saying why not. Whether it runs
+// where the last sweep looked is session.remove's to ask first; one used since may be running unseen.
 export function removed(index: SessionIndex, id: string, at: number): SessionIndex | string {
   const projectPath = projectOf(index, id);
   if (projectPath === undefined) return NOT_IN_DRAWER;
+  const row = index[projectPath]?.find((each) => each.id === id);
+  if (row !== undefined && at - row.lastUsedAt < UNSEEN_USE_MS) return `${row.label} ran under a minute ago and may still be running`;
   return withRow(index, projectPath, id, (row) => ({ ...row, removedAt: Math.max(at, row.lastUsedAt) }));
 }
 
@@ -141,7 +148,8 @@ export const OUTCOME_KEPT = 200;
 export function reportSummary(text: string, at: number): SessionReport {
   const lines = text.split('\n').map((line) => line.replaceAll('**', '').trim()).filter((line) => line !== '');
   const outcomeLine = lines.find((line) => /^outcome:/i.test(line))?.replace(/^outcome:\s*/i, '') ?? lines[0] ?? '';
-  const outcome = outcomeLine.length > OUTCOME_KEPT ? `${outcomeLine.slice(0, OUTCOME_KEPT - 1)}…` : outcomeLine;
+  const characters = [...outcomeLine];
+  const outcome = characters.length > OUTCOME_KEPT ? `${characters.slice(0, OUTCOME_KEPT - 1).join('')}…` : outcomeLine;
   const pullRequest = /https?:\/\/\S+?\/(?:pull|merge_requests)\/\d+/.exec(text)?.[0]
     ?? /pull request:\W*([#!]\d+)/i.exec(text.replaceAll('**', ''))?.[1];
   return { outcome, ...(pullRequest !== undefined && { pullRequest }), at };

@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { existsSync, rmSync } from 'node:fs';
 import path from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { LIVE_USE_STEP_MS } from './session-index';
 import { sessionIndexStore } from './session-index-store';
 import { temporaryFolder } from '../testing/temporary-folder';
@@ -122,7 +122,12 @@ describe('sessionIndexStore', () => {
     const back = sessionIndexStore(file);
     expect(back.row(named)?.report).toMatchObject({ outcome: 'shipped', pullRequest: '#3' });
     expect(back.row(placed)?.report).toMatchObject({ outcome: 'fixed' });
+    // A /clear's new conversation has no row: its report is dropped, never put on the pane's old one.
+    store.reported('2:2', 'Outcome: other', '/home/.claude/projects/x/unknown.jsonl');
+    expect(store.row(placed)?.report).toMatchObject({ outcome: 'fixed' });
+    vi.useFakeTimers({ now: Date.now() + 2 * 60_000 });
     expect(store.remove(named)).toBeNull();
+    vi.useRealTimers();
     expect(sessionIndexStore(file).page(project, 50, true).rows.map((row) => row.id)).toEqual([named]);
     expect(store.remove('nobody')).toBe('That session is not in the drawer any more');
   });

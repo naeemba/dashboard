@@ -211,14 +211,17 @@ Folders: `src/main/drawer/`, `src/renderer/drawer/`, `src/shared/drawer/`.
 - Given a gone session in Sessions, its pane closed and its dot grey, when you
   press Delete with the filter empty or click the × at the end of its row, then
   it leaves Sessions for Memory (session.remove). One still running is refused
-  with where it runs. Its row is kept, so its label is never handed out again.
+  with where it runs, and so is one that ran under a minute ago, which may be
+  running where the half-minute sweep has not looked. Its row is kept, so its
+  label is never handed out again.
 - Given Memory (Ctrl+Shift+M), then each entry shows its label, the outcome its
   worker's last report gave (its `Outcome:` line, else its first line), the pull
   request it named and when it last ran. The report is cut down and written to
   the session index as each stop lands, so it outlives the pane and a restart. The
   filter finds an entry by its outcome too.
 - Given a Memory entry, when you press Enter or click it, then it resumes as a
-  Sessions row would, and once it runs again it is back in Sessions.
+  Sessions row would, and once it runs again it is back in Sessions: at once
+  from the drawer, at the next sweep when resumed anywhere else.
 - Given more than fifty sessions, when you reach the Load more row and press
   Enter, then fifty more are listed.
 - Given the manager page, when you open Explorer, then it lists two closed
