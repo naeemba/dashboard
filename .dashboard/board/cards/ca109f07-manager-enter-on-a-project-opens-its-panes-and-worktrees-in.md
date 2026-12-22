@@ -1,15 +1,20 @@
 ---
 id: ca109f07-8b6d-4153-9d55-5e7c46b65b62
 title: "Manager: Enter on a project opens its panes and worktrees in the preview, not under its row"
-column: Doing
-order: 0
+column: Review
+order: 9
 priority: medium
 parent: null
 branch: manager-enter-on-a-project-opens-its-panes
+pullRequest: 708
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2026-12-21T15:27:22.221Z
-updatedAt: 2026-12-22T11:40:53.448Z
+updatedAt: 2026-12-22T11:56:25.120Z
 ---
 
 Card 8 of the manager redesign (research comment on card a6f82c29). Builds on the preview column. Enter (or the existing open key) on a fleet row lists that project's panes and worktrees in the preview, walkable there with the same actions they have today (go, answer, remove worktree), instead of expanding rows under the project. Keyboard first (conventions-rule-1), help (keys-rule-2), the rule in a module with a test (workflow-rule-2). Docs: docs/manager/README.md.
+
+<!-- comment 2026-12-22T11:56:25.016Z -->
+
+Pull request #708 opened: Manager: Enter on a project walks its panes and worktrees in the preview https://github.com/naeemba/dashboard/pull/708
