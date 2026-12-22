@@ -262,8 +262,8 @@ export function copyCount(rest: string): number | null {
 
 // What /copy copies: the markdown of Claude's reply that many back, 1 the last. A reply is all Claude
 // wrote between two turns' starts, its tool calls left out: a prompt, a message Claude Code put in that
-// opens a turn of its own, such as a background task finishing, or a worker's report. Null when there
-// are not that many.
+// opens a turn of its own, such as a background task finishing, or a worker's report or the held
+// notices. Null when there are not that many.
 export function replyText(entries: ChatEntry[], count: number): string | null {
   const replies: string[] = [];
   let open = false;
