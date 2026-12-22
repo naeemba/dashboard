@@ -7,6 +7,7 @@ import { acceptApps } from './host-socket';
 import { paneHostServer } from './pane-host-server';
 import type { PaneShell } from './pane-shell';
 import { temporaryFolder } from '../testing/temporary-folder';
+import { until } from '../../shared/testing/until';
 
 describe('olderHostSockets', () => {
   it('names every version before this one, and none while this is the first', () => {
@@ -51,7 +52,7 @@ describe('endOlderHost', () => {
   it('kills every shell an older host kept', async () => {
     const { socketPath, killed, listener } = await olderHost();
     expect((await endOlderHost(socketPath)).map(({ key }) => key)).toEqual([paneKey('/work', 1), paneKey('/work', 2)]);
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    await until(() => killed.length === 2);
     expect(killed).toEqual([paneKey('/work', 1), paneKey('/work', 2)]);
     listener.close();
   });
@@ -61,7 +62,7 @@ describe('endOlderHost', () => {
     const { socketPath, killed, listener } = await olderHost();
     const stopped: string[] = [];
     paneHost({ socket: null, older: [socketPath], stopScope: (unit) => stopped.push(unit), launch: () => undefined, lost: () => undefined });
-    await new Promise((resolve) => setTimeout(resolve, 100));
+    await until(() => killed.length === 2 && stopped.length > 0);
     expect(killed).toEqual([paneKey('/work', 1), paneKey('/work', 2)]);
     expect(stopped).toEqual(['agent-x.scope']);
     listener.close();
@@ -72,8 +73,10 @@ describe('endOlderHost', () => {
     const { socketPath, killed, listener } = await olderHost();
     const app = net.connect(socketPath);
     await new Promise((resolve) => app.once('connect', resolve));
+    // The host answers a hello it takes with the shells it kept.
+    const taken = new Promise((resolve) => app.once('data', resolve));
     app.write('{"type":"hello"}\n');
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    await taken;
     expect(await endOlderHost(socketPath)).toEqual([]);
     expect(killed).toEqual([]);
     app.destroy();
@@ -85,17 +88,20 @@ describe('endOlderHost', () => {
     const socketPath = paneHostAddress(process.platform, temporaryFolder('pane-host-older-'))?.socket ?? '';
     prepareHostSocket(process.platform, socketPath);
     const killed: string[] = [];
+    let hungUp = false;
     const listener = net.createServer((socket) => {
       accepted.push(socket);
       socket.setEncoding('utf8');
       socket.on('data', (text: string) => { if (text.includes('"kill"')) killed.push(text); });
+      socket.on('close', () => { hungUp = true; });
       setTimeout(() => {
         if (!socket.destroyed) socket.write(`${JSON.stringify({ type: 'panes', panes: [{ key: paneKey('/work', 1) }] })}\n`);
       }, 100);
     });
     await new Promise<void>((resolve) => listener.listen(socketPath, resolve));
     expect(await endOlderHost(socketPath, 20)).toEqual([]);
-    await new Promise((resolve) => setTimeout(resolve, 200));
+    // A kill can only come down this socket, so once the client has hung up none ever will.
+    await until(() => hungUp);
     expect(killed).toEqual([]);
     listener.close();
   });

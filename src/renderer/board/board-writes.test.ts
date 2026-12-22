@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { DashboardBridge } from '../../shared/app/bridge';
 import { reportBoardWrites } from './board-writes';
+import { nextTurn } from '../../shared/testing/until';
 
 const empty = { columns: [] };
 
@@ -12,7 +13,7 @@ async function unhandledDuring(run: () => Promise<unknown>): Promise<unknown[]> 
   process.on('unhandledRejection', onRejection);
   try {
     await run();
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    await nextTurn();
   } finally {
     process.off('unhandledRejection', onRejection);
   }

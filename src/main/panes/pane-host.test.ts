@@ -8,7 +8,7 @@ import { acceptApps } from './host-socket';
 import { hostLeaves, paneHostServer } from './pane-host-server';
 import type { PaneShell, ShellExit } from './pane-shell';
 import { temporaryFolder } from '../testing/temporary-folder';
-import { until } from '../testing/until';
+import { until } from '../../shared/testing/until';
 
 // A shell that does what the test tells it, in place of node-pty.
 function fakeShell(pid: number) {

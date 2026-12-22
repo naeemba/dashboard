@@ -128,3 +128,36 @@ describe('String(error)', () => {
     expect(await boundaryErrors('src/renderer/probe.ts', 'export const text = (count: number): string => String(count);')).toEqual([]);
   });
 });
+
+// Pins workflow-decision-15: a test waits with until(), never a fixed sleep.
+describe('sleeps in tests', () => {
+  const sleep = 'export const wait = async (): Promise<void> => { await new Promise((resolve) => setTimeout(resolve, 50)); };';
+
+  it.each(['src/renderer/probe.test.ts', 'src/main/probe.test.ts', 'src/shared/probe.test.ts', 'src/preload/probe.test.ts', 'probe.test.ts'])('fails in %s', async (filePath) => {
+    expect(await boundaryErrors(filePath, sleep)).toHaveLength(1);
+  });
+
+  it('fails a sleep with no delay, one inside a block, and one through an arrow', async () => {
+    expect(await boundaryErrors('src/main/probe.test.ts', 'export const turn = () => new Promise((done) => { setTimeout(done); });')).toHaveLength(1);
+    expect(await boundaryErrors('src/main/probe.test.ts', 'export const turn = () => new Promise<void>((resolve) => setTimeout(() => resolve(), 50));')).toHaveLength(1);
+  });
+
+  it('fails node\'s promised setTimeout, and a sleep in a fixture', async () => {
+    const [result] = await eslint.lintText("import { setTimeout as delay } from 'node:timers/promises';", { filePath: 'src/main/probe.test.ts' });
+    expect(result.messages.map((message) => message.ruleId)).toContain('no-restricted-imports');
+    expect(await boundaryErrors('src/main/board/probe-fixture.ts', sleep)).toHaveLength(1);
+    const [script] = await eslint.lintText("import { setTimeout } from 'node:timers/promises';", { filePath: 'scripts/probe.test.mjs' });
+    expect(script.messages.map((message) => message.ruleId)).toContain('no-restricted-imports');
+  });
+
+  it('leaves a timer that is not a wait alone, and a sleep outside a test', async () => {
+    expect(await boundaryErrors('src/main/probe.test.ts', 'export const slow = () => new Promise((resolve) => setTimeout(() => resolve(1), 150));')).toEqual([]);
+    expect(await boundaryErrors('src/main/probe.test.ts', 'export const cut = (socket: { destroy(): void }) => new Promise(() => setTimeout(() => socket.destroy(), 20));')).toEqual([]);
+    expect(await boundaryErrors('src/main/probe.ts', sleep)).toEqual([]);
+  });
+
+  it('keeps the process boundaries and the String(error) rule in a test file', async () => {
+    expect(await boundaryErrors('src/main/probe.test.ts', "export const page = await import('../renderer/page');")).toHaveLength(1);
+    expect(await boundaryErrors('src/renderer/probe.test.ts', 'export const say = (error: unknown): string => String(error);')).toHaveLength(1);
+  });
+});

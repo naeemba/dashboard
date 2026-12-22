@@ -3,7 +3,7 @@ import { createServer, type Server } from 'node:net';
 import { WebSocketServer } from 'ws';
 import { connectRemote, type RemoteClient } from './remote-client';
 import { decodeFrame, encodeFrame, isRequest } from './remote-protocol';
-import { until } from '../testing/until';
+import { until } from '../../shared/testing/until';
 
 let server: WebSocketServer | undefined;
 let client: RemoteClient | undefined;

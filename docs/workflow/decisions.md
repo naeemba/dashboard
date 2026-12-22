@@ -450,10 +450,15 @@ test reaches it:
   the download into the same `dist/` at once, failing with "Electron failed to install correctly".
   A test that drives `ipcMain` mocks `electron` over the stub; `electron-stub.test.ts` fails if it
   is ever the real one again.
-- **A wait is `until(condition)`** (`src/main/testing/until.ts`), never a sleep. A 50 ms sleep, or
+- **A wait is `until(condition)`** (`src/shared/testing/until.ts`), never a sleep. A 50 ms sleep, or
   300 ms past a 2 s timer, bets on the load and loses; `until` waits for what the test waits on, as
   long as the test may run. A test does not sit out a production delay either: `paneHost` takes
   `connectTries`, as `screenHost` does, so "no host answers" is not five seconds of retries.
+  A test that something does not happen has nothing to wait on: it watches a window with
+  `neverWithin`, which load can shorten but never fail. Promises that have only to run their
+  callbacks take `nextTurn`. Lint refuses `new Promise((resolve) => setTimeout(resolve, …))` in a
+  test file, and `eslint.config.test.ts` pins it: 15 files still slept that way after the rule was
+  written down.
 - **A real-git test and its hooks get 60 s from `useGitTestEnvironment`**
   (`GIT_TEST_TIMEOUT_MS`), the one place it is set, in place of six suites that each gave
   themselves 60 s. Its work is a dozen git processes: vitest's 5 s default timed out one that had

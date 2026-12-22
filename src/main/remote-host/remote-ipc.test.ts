@@ -6,6 +6,7 @@ import { connectAtLaunch, registerRemote, type HeldForRemote } from './remote-ip
 import { decodeFrame, encodeFrame, isRequest } from './remote-protocol';
 import type { HostConnectAnswer } from '../../shared/app/bridge';
 import type { Settings } from '../../shared/settings/settings';
+import { nextTurn, until } from '../../shared/testing/until';
 
 let server: WebSocketServer | undefined;
 afterEach(() => { server?.close(); });
@@ -27,7 +28,8 @@ function host(): Promise<string> {
   });
 }
 
-const settle = () => new Promise((resolve) => setTimeout(resolve, 100));
+const joinedOne = () => until(() => server!.clients.size === 1);
+const replayed = (sent: unknown[][]) => until(() => sent.some(([channel]) => channel === 'projects:change'));
 
 function wired() {
   const handlers = new Map<string, (...channelArguments: unknown[]) => unknown>();
@@ -62,8 +64,7 @@ describe('registerRemote', () => {
     const { remote, connect } = wired();
     // The overtaken one answers joined false, so nothing saves its target over the newer one's.
     expect(await Promise.all([connect(address, 'good'), connect(address, 'good')])).toEqual([{ joined: false }, { joined: true }]);
-    await settle();
-    expect(server!.clients.size).toBe(1);
+    await joinedOne();
     expect(remote.current()).not.toBeNull();
     for (const socket of server!.clients) socket.close();
   });
@@ -72,7 +73,7 @@ describe('registerRemote', () => {
     const address = await host();
     const { connect } = wired();
     expect(await Promise.all([connect(address, 'bad'), connect(address, 'good')])).toEqual([{ joined: false }, { joined: true }]);
-    await settle();
+    await joinedOne();
     for (const socket of server!.clients) socket.close();
   });
 
@@ -80,7 +81,7 @@ describe('registerRemote', () => {
     const address = await host();
     const { remote, sent, connect } = wired();
     expect(await connect(address, 'good')).toEqual({ joined: true });
-    await settle();
+    await replayed(sent);
     expect(sent.filter(([channel]) => channel !== 'host:report')).toEqual([['host:change', address], ['projects:change', hostList]]);
     await expect(remote.current()!.invoke('projects:open', [null])).resolves.toEqual({ index: 0, open: hostList });
     for (const socket of server!.clients) socket.close();
@@ -92,8 +93,7 @@ describe('registerRemote', () => {
     const connecting = connect(address, 'good');
     expect(remote.reachesWindow()).toBe(true);
     await connecting;
-    await settle();
-    expect(remote.reachesWindow()).toBe(false);
+    await until(() => !remote.reachesWindow());
     for (const socket of server!.clients) socket.close();
   });
 
@@ -111,7 +111,8 @@ describe('registerRemote', () => {
     const connecting = connect(address, 'good');
     disconnect();
     await connecting;
-    await settle();
+    // Once its socket has closed, the overtaken connect hears nothing more.
+    await until(() => server!.clients.size === 0);
     expect(remote.current()).toBeNull();
     expect(remote.reachesWindow()).toBe(true);
     expect(sent).toEqual([]);
@@ -133,7 +134,7 @@ describe('registerRemote', () => {
     const address = await host();
     const { remote, sent, connect, disconnect } = wired();
     await connect(address, 'good');
-    await settle();
+    await replayed(sent);
     sent.length = 0;
     disconnect();
     expect(remote.current()).toBeNull();
@@ -144,11 +145,10 @@ describe('registerRemote', () => {
     const address = await host();
     const { remote, sent, connect } = wired();
     await connect(address, 'good');
-    await settle();
+    await replayed(sent);
     sent.length = 0;
     for (const socket of server!.clients) socket.close(4001, 'The host refused the token');
-    await settle();
-    expect(remote.current()).toBeNull();
+    await until(() => remote.current() === null);
     expect(sent).toEqual([['host:report', 'The host refused the token'], ...localReplay]);
   });
 });
@@ -172,7 +172,7 @@ describe('connectAtLaunch', () => {
     expect(launch.connects).toEqual([]);
     launch.restored();
     launch.restored();
-    await settle();
+    await nextTurn();
     expect(launch.connects).toEqual([['host:connect', '10.0.0.2:7777', 't']]);
     expect(launch.held).toEqual(['refused']);
   });
@@ -181,7 +181,7 @@ describe('connectAtLaunch', () => {
     for (const answer of [{ joined: true }, { joined: false }]) {
       const launch = launched(['--remote'], null, answer);
       launch.restored();
-      await settle();
+      await nextTurn();
       expect(launch.held).toEqual([]);
     }
   });
@@ -199,7 +199,7 @@ describe('connectAtLaunch', () => {
     listeners.get('session:restored')!();
     address = '10.0.0.2:7777';
     listeners.get('session:restored')!();
-    await settle();
+    await nextTurn();
     expect(connects).toEqual([]);
     expect(held).toEqual(['No host remembered for --remote: connect to one from the project list once']);
   });
@@ -207,7 +207,7 @@ describe('connectAtLaunch', () => {
   it('joins nothing without --remote', async () => {
     const launch = launched([]);
     launch.restored();
-    await settle();
+    await nextTurn();
     expect(launch.connects).toEqual([]);
   });
 
@@ -215,17 +215,17 @@ describe('connectAtLaunch', () => {
     const launch = launched([]);
     launch.restored();
     launch.launchedAgain(['/opt/dashboard/Dashboard', '--remote']);
-    await settle();
+    await nextTurn();
     expect(launch.connects).toEqual([['host:connect', '10.0.0.2:7777', 't']]);
   });
 
   it('holds a second launch with --remote until the window has restored', async () => {
     const launch = launched([]);
     launch.launchedAgain(['--remote']);
-    await settle();
+    await nextTurn();
     expect(launch.connects).toEqual([]);
     launch.restored();
-    await settle();
+    await nextTurn();
     expect(launch.connects).toEqual([['host:connect', '10.0.0.2:7777', 't']]);
   });
 
@@ -233,7 +233,7 @@ describe('connectAtLaunch', () => {
     const launch = launched([], '10.0.0.2:7777');
     launch.restored();
     launch.launchedAgain(['--remote']);
-    await settle();
+    await nextTurn();
     expect(launch.connects).toEqual([]);
   });
 
@@ -241,7 +241,7 @@ describe('connectAtLaunch', () => {
     const launch = launched([]);
     launch.restored();
     launch.launchedAgain(['/opt/dashboard/Dashboard']);
-    await settle();
+    await nextTurn();
     expect(launch.connects).toEqual([]);
   });
 });

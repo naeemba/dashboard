@@ -4,6 +4,7 @@ import { board, titles } from '../../shared/board/test-board';
 import { moveCardToColumn, renameCard, selectionOf } from '../../shared/board/board';
 import { rebaseBoardChange, sameBoard } from '../../shared/board/board-merge';
 import type { Board } from '../../shared/board/board';
+import { nextTurn } from '../../shared/testing/until';
 
 type Call = { base: Board; board: Board; settle(result: Board | null | Error): void };
 
@@ -15,8 +16,6 @@ function recording() {
   return { calls, write };
 }
 
-const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
-
 describe('createBoardSaves', () => {
   const first = board(['a']);
   const second = board(['b']);
@@ -26,11 +25,11 @@ describe('createBoardSaves', () => {
     const { calls, write } = recording();
     const saves = createBoardSaves(write, first);
     const one = saves.save(second);
-    await tick();
+    await nextTurn();
     calls[0].settle(null);
     await one;
     void saves.save(third);
-    await tick();
+    await nextTurn();
     expect(calls[1].base).toBe(second);
   });
 
@@ -38,11 +37,11 @@ describe('createBoardSaves', () => {
     const { calls, write } = recording();
     const saves = createBoardSaves(write, first);
     const one = saves.save(second);
-    await tick();
+    await nextTurn();
     calls[0].settle(board(['merged']));
     await one;
     void saves.save(third);
-    await tick();
+    await nextTurn();
     expect(calls[1].base).toBe(second);
   });
 
@@ -76,18 +75,18 @@ describe('createBoardSaves', () => {
     const twice = renameCard(once, selectionOf(once, 'a')!, 'r1').board;
     void saves.save(once);
     void saves.save(twice);
-    await tick();
+    await nextTurn();
     const reread = disk;
     answers[0]();
-    await tick();
+    await nextTurn();
     expect(titles(reread)).toEqual([['r0'], [], ['b']]);
     expect(answers).toHaveLength(2);
     saves.read(reread);
     answers[1]();
-    await tick();
+    await nextTurn();
     const renamed = renameCard(reread, selectionOf(reread, 'b')!, 'bb').board;
     const last = saves.save(renamed);
-    await tick();
+    await nextTurn();
     answers[2]();
     await last;
     expect(titles(disk)).toEqual([['r1'], [], ['bb']]);
@@ -97,11 +96,11 @@ describe('createBoardSaves', () => {
     const { calls, write } = recording();
     const saves = createBoardSaves(write, first);
     const one = saves.save(second);
-    await tick();
+    await nextTurn();
     calls[0].settle(new Error('EBUSY'));
     await expect(one).rejects.toThrow('EBUSY');
     void saves.save(third);
-    await tick();
+    await nextTurn();
     expect(calls[1].base).toBe(first);
   });
 
@@ -110,11 +109,11 @@ describe('createBoardSaves', () => {
     const saves = createBoardSaves(write, first);
     const one = saves.save(second);
     void saves.save(third);
-    await tick();
+    await nextTurn();
     expect(calls).toHaveLength(1);
     calls[0].settle(new Error('EBUSY'));
     await expect(one).rejects.toThrow('EBUSY');
-    await tick();
+    await nextTurn();
     expect(calls[1]).toMatchObject({ base: first, board: third });
   });
 
@@ -123,7 +122,7 @@ describe('createBoardSaves', () => {
     const saves = createBoardSaves(write, first);
     saves.read(second);
     void saves.save(third);
-    await tick();
+    await nextTurn();
     expect(calls[0].base).toBe(second);
   });
 
@@ -133,12 +132,12 @@ describe('createBoardSaves', () => {
     const saves = createBoardSaves(write, first);
     const one = saves.save(second);
     void saves.save(third);
-    await tick();
+    await nextTurn();
     const mark = saves.mark();
     expect(saves.sentSince(mark)).toBe(false);
     calls[0].settle(null);
     await one;
-    await tick();
+    await nextTurn();
     expect(calls).toHaveLength(2);
     expect(saves.sentSince(mark)).toBe(true);
   });
