@@ -127,9 +127,9 @@ export function showsRemove(tool: DrawerToolId, row: DrawerRow): boolean {
   return tool === 'sessions' && row.kind === 'session' && row.session.state === 'closed';
 }
 
-// What a tool's key or a click on it in the strip does: opens the drawer on that tool, shows it in the
-// open drawer, or closes the drawer when that tool is the one showing. The drawer's own key, which
-// names no tool, opens it on the tool it last showed or closes it.
+// What a tool's key or a click on it in the rail does: shows that tool's panel, switches the shown
+// panel to it, or hides the panel when that tool is the one showing, the rail left either way
+// (drawer-decision-13). The drawer's own key, which names no tool, shows the tool last shown or hides it.
 export function drawerToggle(isOpen: boolean, shown: DrawerToolId, pressed: DrawerToolId | null): 'open' | 'switch' | 'close' {
   if (!isOpen) return 'open';
   return pressed === null || pressed === shown ? 'close' : 'switch';

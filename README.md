@@ -96,7 +96,8 @@ right](docs/screenshots/terminals.png)
   [Board](docs/board/README.md), [Ship](docs/ship/README.md)
 - **Notes.** A page of free text and a page of handwriting per project, kept beside the board.
   [Notes](docs/notes/README.md)
-- **The drawer.** A side bar on the left of every page, Ctrl+Shift+D, with a strip of tools:
+- **The drawer.** A rail of tools on the left of every page, always there, Explorer on top; a
+  tool's icon or key shows or hides its panel, Ctrl+Shift+D the last one shown:
   Sessions (Ctrl+Shift+S) lists the Claude conversations the app started, to resume or rename,
   each led by a dot for how it stands (yellow working, red asking, green done, grey idle or closed),
   Delete or a row's × moving a gone one into Memory (Ctrl+Shift+M), which keeps what each last
@@ -105,7 +106,7 @@ right](docs/screenshots/terminals.png)
   files slanted, each hidden by its key or setting, its filter searching every file quick open
   finds, and opens any of them in the Files view (Ctrl+Shift+O): a tab per file, read only,
   markdown rendered, code highlighted, an image as itself, a PDF in Chromium's viewer, each
-  project's tabs and places kept through a restart. Its right edge or Alt+= and Alt+- resize it,
+  project's tabs and places kept through a restart. The panel's edge or Alt+= and Alt+- resize it,
   and the width is kept. [Drawer](docs/drawer/README.md)
 - **The browser.** A web browser per project with its own sign-ins, so a site signed in once stays
   signed in for that project, with back, forward and reload buttons beside the address bar. Your

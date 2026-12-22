@@ -43,3 +43,6 @@
 - 2026-12-22 — A gone session moves from Sessions into a Memory tool by Delete or its ×, keeping
   its last report's outcome and pull request, and resumes from there: the list only grew, and a
   worker's report was lost with its pane
+- 2026-12-23 — The tool strip is a rail on every page, always there, Explorer on top, and a tool's
+  icon or key shows or hides only its panel: the drawer took no room while closed, so its tools were
+  out of sight until it opened

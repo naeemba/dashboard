@@ -1,19 +1,34 @@
-/* The drawer of a page's tools, on the left of #pages: the strip of tools, then the chosen tool's
-   panel. Open, every page after it in #pages starts where it ends, so the grid is narrower and the
-   panes are measured again (drawer-view.ts asks); closed it is display: none and the pages have the
-   whole width. Its width, --drawer-width, is set on the root by drawer-edge.ts, held to a share of
-   #pages there and here. */
+/* The drawer of a page's tools, on the left of #pages: the rail of tools, always there, then the
+   chosen tool's panel (drawer-decision-13). Every page after it in #pages starts where it ends: past
+   the rail alone while the panel is hidden, past both while it shows, so the grid is narrower and the
+   panes are measured again (drawer-view.ts asks). The panel's width, --drawer-width, is set on the
+   root by drawer-edge.ts, held to a share of #pages there and here; the rail's is its buttons'. */
+#pages {
+  --drawer-rail-width: 41px;
+}
+
 .drawer {
   position: absolute;
   inset: 0 auto 0 0;
   display: flex;
-  width: var(--drawer-width);
   background: var(--surface-raised);
+}
+
+.drawer:has(> .drawer-panel:not([hidden])) {
+  width: calc(var(--drawer-rail-width) + var(--drawer-width));
   border-right: 1px solid var(--line);
 }
 
-/* The right edge, dragged to widen or narrow the drawer: inside its box, over the panel's last pixels,
-   as the browser's web page past it would take the pointer. */
+.drawer ~ .page {
+  left: var(--drawer-rail-width);
+}
+
+.drawer:has(> .drawer-panel:not([hidden])) ~ .page {
+  left: calc(var(--drawer-rail-width) + var(--drawer-width));
+}
+
+/* The panel's right edge, dragged to widen or narrow it: inside its box, over its last pixels, as the
+   browser's web page past it would take the pointer. */
 .drawer-edge {
   position: absolute;
   inset: 0 0 0 auto;
@@ -26,12 +41,15 @@
   background: var(--line);
 }
 
-/* One button per tool, its icon alone, down the drawer's left edge; the chosen one lit. */
+/* One button per tool, its icon alone, down the page's left edge; the chosen one lit. Its width is
+   the button, the padding and the border, which every page's left reads. */
 .drawer-tools {
   display: flex;
   flex: none;
   flex-direction: column;
   gap: 4px;
+  box-sizing: border-box;
+  width: var(--drawer-rail-width);
   padding: 8px 4px;
   border-right: 1px solid var(--line);
 }
@@ -61,15 +79,12 @@
 /* min-width: 0, so a long file name ellipsizes rather than widening the panel past the drawer. The
    padding keeps the list's scrollbar clear of the edge, so grabbing it scrolls rather than resizes. */
 .drawer-panel {
+  position: relative;
   display: flex;
   flex: 1;
   flex-direction: column;
   min-width: 0;
   padding-right: 5px;
-}
-
-.drawer:not([hidden]) ~ .page {
-  left: var(--drawer-width);
 }
 
 .drawer-list {
@@ -391,7 +406,6 @@
 .files[hidden],
 .files-tab[hidden],
 .files-sheet[hidden],
-.drawer[hidden],
 .drawer-tools[hidden],
 .drawer-tool[hidden],
 .drawer-panel[hidden],

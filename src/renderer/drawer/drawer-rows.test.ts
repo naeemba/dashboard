@@ -4,7 +4,7 @@ import {
   listsSessions, memoryDetail, rowName, sessionDetail, showsNotice, showsRemove, toggledFolders, treeStep,
   type DrawerKeyFlags, type DrawerRow,
 } from './drawer-rows';
-import type { ListedSession } from '../../shared/drawer/drawer';
+import { DRAWER_TOOLS, type ListedSession } from '../../shared/drawer/drawer';
 
 const PROJECT = '/work/dashboard';
 const session = (label: string, directory = PROJECT): ListedSession => ({
@@ -61,6 +61,10 @@ describe('drawerToggle', () => {
     expect(drawerToggle(true, 'sessions', 'explorer')).toBe('switch');
     expect(drawerToggle(true, 'sessions', 'sessions')).toBe('close');
     expect(drawerToggle(true, 'explorer', null)).toBe('close');
+  });
+
+  it('walks the rail Explorer first, then Sessions, then Memory', () => {
+    expect(DRAWER_TOOLS.map((tool) => tool.id)).toEqual(['explorer', 'sessions', 'memory']);
   });
 });
 

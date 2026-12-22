@@ -45,12 +45,13 @@ export type SessionList = { rows: ListedSession[]; more: boolean };
 // How many rows the drawer asks for at first, and how many more each Load more adds.
 export const SESSION_PAGE_SIZE = 50;
 
-// The drawer's tools, in the order its strip shows them, each with the key that opens the drawer on it
-// (drawer-actions.ts makes the key rows). A new tool is a row here, and its look in TOOL_LOOKS and what
-// it lists in drawer-view.ts.
+// The drawer's tools, in the order its rail shows them, Explorer on top, each with the key that shows
+// its panel (drawer-actions.ts makes the key rows). The first is the one the drawer key shows before
+// any other was chosen. A new tool is a row here, and its look in TOOL_LOOKS and what it lists in
+// drawer-view.ts.
 export const DRAWER_TOOLS = [
-  { id: 'sessions', label: 'Sessions', key: 'Ctrl+Shift+S' },
   { id: 'explorer', label: 'Explorer', key: 'Ctrl+Shift+F' },
+  { id: 'sessions', label: 'Sessions', key: 'Ctrl+Shift+S' },
   { id: 'memory', label: 'Memory', key: 'Ctrl+Shift+M' },
 ] as const;
 export type DrawerToolId = (typeof DRAWER_TOOLS)[number]['id'];

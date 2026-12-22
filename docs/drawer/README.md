@@ -1,19 +1,21 @@
 # Drawer
 
-A side bar on the left of a page: a narrow strip with one button per tool, and
-beside it the panel of the tool chosen (drawer-decision-6). Sessions lists the
+A side bar on the left of every page: a narrow rail with one button per tool,
+Explorer on top, always there, and beside it the panel of the tool chosen
+(drawer-decision-6, drawer-decision-13). Sessions lists the
 Claude conversations the app started for the page, and Memory the gone ones
 taken off it, each with what its last report said; Explorer lists the project's
 files as a tree, every file and folder read a folder at a time, those git
 ignores dimmed, or on the manager's page the files under `~/.dashboard` and
 `~/.claude`. The tools are rows of `DRAWER_TOOLS`, each with
-its own key. Open, the drawer pushes the page to its right; closed, it takes no
-room. Its right edge, or a pair of keys, makes it wider or narrower, and the width
-is kept across a restart (drawer-decision-12). A project's file opens in a tab of its Files view,
-read only (drawer-decision-10): markdown rendered, YAML and JSON highlighted with every object and
-array foldable, any other text highlighted with its lines numbered, an image as itself, a PDF in
-Chromium's own viewer. Quick open (Ctrl+P, docs/keys) and a Claude screen's file link open one there
-too. The manager's page has no Files view, and its files open in the same viewer over the page.
+its own key. Open, the panel pushes the page to its right; closed, only the rail
+is left. The panel's right edge, or a pair of keys, makes it wider or narrower, and
+the width is kept across a restart (drawer-decision-12). A project's file opens in a tab of its
+Files view, read only (drawer-decision-10): markdown rendered, YAML and JSON highlighted with every
+object and array foldable, any other text highlighted with its lines numbered, an image as itself, a
+PDF in Chromium's own viewer. Quick open (Ctrl+P, docs/keys) and a Claude screen's file link open
+one there too. The manager's page has no Files view, and its files open in the same viewer over the
+page.
 
 ## Files
 
@@ -50,29 +52,30 @@ Folders: `src/main/drawer/`, `src/renderer/drawer/`, `src/shared/drawer/`.
   alone with "Sessions & files" as its tooltip, is at the left of the title row,
   so the row does not move between tabs.
 - Given a project page, when you click the drawer's button at the left of the
-  title row or press Ctrl+Shift+D, then the drawer opens at the left on the tool
-  it last showed (Sessions the first time), and the page moves to its right, the
+  title row or press Ctrl+Shift+D, then the panel opens beside the rail on the tool
+  it last showed (Explorer the first time), and the page moves to its right, the
   panes resized to the room left.
-- Given the open drawer, then a strip down its left edge holds one icon per tool,
-  Sessions, Explorer then Memory, the one shown lit, and the tool's name heads its panel.
+- Given any page, open or closed, then a rail down its left edge holds one icon per
+  tool, Explorer, Sessions then Memory, the one shown lit while its panel shows, and
+  the tool's name heads its panel.
 - Given any page, when you press a tool's key (Ctrl+Shift+S Sessions,
-  Ctrl+Shift+F Explorer, Ctrl+Shift+M Memory) or click its icon in the strip, then the drawer opens
-  on that tool, or the open drawer shows it with the filter emptied; pressed or clicked again while
-  it shows, it closes the drawer.
+  Ctrl+Shift+F Explorer, Ctrl+Shift+M Memory) or click its icon in the rail, then the panel opens
+  on that tool, or the open panel shows it with the filter emptied; pressed or clicked again while
+  it shows, it hides the panel and leaves the rail, the panes resized to the room left.
 - Given the drawer is open, when you switch to another tab, the manager's
   included, then it stays open on the same tool and lists that page; the
   keyboard goes to the page, as after any switch, and each project's open
   folders are as it left them.
-- Given the open drawer, when you drag its right edge, then it widens or
-  narrows under the pointer, from 240 pixels to half the page, and the panes are
-  measured again at each new width; let go, the width is kept, and Escape while
-  still holding puts it back as it was.
+- Given the open drawer, when you drag its panel's right edge, then the panel
+  widens or narrows under the pointer, from 240 pixels to half the page, the rail
+  kept as it is, and the panes are measured again at each new width; let go, the width is kept, and
+  Escape while still holding puts it back as it was.
 - Given the drawer has the keyboard, when you press Alt+= or Alt+-, then it is
   40 pixels wider or narrower, within the same bounds, on either tool, and kept.
 - Given a width kept, when the app starts again and the drawer opens, then it
   opens at that width; a window too narrow for it shows half the page instead.
 - Given the drawer is open, when you press Escape with the filter empty,
-  Ctrl+Shift+D or the button, then it closes and takes no room at all.
+  Ctrl+Shift+D or the button, then the panel closes and only the rail is left.
 - Given text in the drawer's filter, when you press Escape or delete it, then
   the filter is empty and the list is back at the row it had before you typed.
 - Given the drawer, when you type, then the tool shown is narrowed to what
