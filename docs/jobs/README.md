@@ -148,8 +148,9 @@ Now:
 - **A job must end.** `job run` refuses a dev server, a watcher or `docker compose up` without `-d`,
   and a job still running after `jobs.ceilingMinutes` (60) is stopped, its scope with it, and told
   as stopped at the ceiling (jobs-decision-6).
-- **`job list`** prints what runs, what is queued with why each waits, and the
-  last 20 done; **`job cancel <id>`** withdraws a queued job or stops a running
+- **`job list`** prints what runs, what is queued with why each waits, the last
+  20 done, and any that failed in the last hour besides (the manager's Needs you
+  lists those); **`job cancel <id>`** withdraws a queued job or stops a running
   one, from any pane of the project it was registered in. The manager's queues
   section (docs/manager) lists the same, the newest five done, and opens a
   job's log; its D cancels any project's job.

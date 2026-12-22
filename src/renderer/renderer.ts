@@ -75,7 +75,7 @@ import { namePane } from './panes/name-pane';
 import { quickOpen } from './app/quick-open';
 import { editFocusedBox } from './chat/chat-line-editing';
 import { allWorkers } from './chat/chat-workers-view';
-import { followJobs } from './chat/chat-job-view';
+import { followJobs, showJobLog } from './chat/chat-job-view';
 import { redrawJobCards } from './chat/chat-entries';
 
 // Pane and terminal building left here for page.ts when this file reached the 600-line ceiling, which
@@ -777,7 +777,7 @@ createBoardWiring({ bridge, activePage });
 createNotesWiring({ bridge, activePage });
 
 // jumps.ts says where each of these lands.
-const { goToPane, jumpToWorktree, jumpToNeed, jumpToCard } = createJumps({ pages: () => pages, showPage, openExternal: (url) => bridge.openExternal(url) });
+const { goToPane, jumpToWorktree, jumpToNeed, jumpToCard } = createJumps({ pages: () => pages, showPage, openExternal: (url) => bridge.openExternal(url), openJobLog: (id, log) => showJobLog(bridge, id, log, statusVoices('job-log')) });
 
 // The command screen's lines into the shells, and the manager's answers into a pane; pane-sends.ts.
 const { sendToPanes, answerPane, openWorker } = paneSends({

@@ -11,6 +11,7 @@ export type JumpPorts = {
   pages(): readonly Page[];
   showPage(position: number, arriving: boolean): void;
   openExternal(url: string): void;
+  openJobLog(id: string, log: string): void;
 };
 
 export type Jumps = {
@@ -66,6 +67,7 @@ export function createJumps(ports: JumpPorts): Jumps {
     if (target.kind === 'card') return jumpToCard(need.projectPath, target.cardId);
     if (target.kind === 'pane') goToPane(need.slot, target.index);
     else if (target.pane !== null) goToPane(need.slot, target.pane);
+    else if (target.kind === 'job') ports.openJobLog(target.id, target.log);
     else ports.openExternal(target.url);
     return '';
   }
