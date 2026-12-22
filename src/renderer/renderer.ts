@@ -25,7 +25,7 @@ import { createDrawer } from './drawer/drawer-view';
 import { openInViewer } from './drawer/open-in-viewer';
 import type { KeyInput } from '../shared/keys/binding';
 import { mapShortcut, pressesWalkedToButton, type Action } from './keys/shortcuts';
-import { escapeDrag } from './panes/pane-arrangement-view';
+import { escapeDrag } from './app/pointer-drag';
 import { failureText } from '../shared/errors/failure';
 import { createStatusError } from './errors/status-error';
 import { fileLinkOpener, showFileHints } from './nvim/file-hints';

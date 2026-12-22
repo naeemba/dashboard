@@ -184,9 +184,9 @@ Folders: `src/main/panes/`, `src/shared/panes/`, `src/renderer/panes/`.
   `src/shared/keys/pane-layout-actions.ts` (the layout keys' rows) and
   `src/renderer/app/apply-layout.ts` (the layout put back at a restore).
   `src/renderer/panes/edge-drag.ts` decides what a drag of a worker's edge writes and when it
-  stops holding. The drop line is `src/renderer/app/drop-marker.ts`, and
-  `src/renderer/app/drop-row.ts` says which row a pointer names, for both
-  lists.
+  stops holding. `src/renderer/app/pointer-drag.ts` holds a handle while it is dragged, the
+  drawer's edge too, and gives it up on Escape. The drop line is `src/renderer/app/drop-marker.ts`,
+  and `src/renderer/app/drop-row.ts` says which row a pointer names, for both lists.
 - Pane: `pane.ts`, `pane-actions.ts`, `pane-channels.ts`, `pane-layout.ts`,
   `pane-openers.ts`, `pane-reading.ts`, `pane-screen-copy.ts`, `pane-sends.ts`,
   `pane-output-wiring.ts` (output, start, exit and the working report), `terminals.ts` (with the
