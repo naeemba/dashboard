@@ -105,10 +105,12 @@ export function stopNotices(
     takeBacks.delete(id);
   }
 
-  function say(id: string, paused: boolean): void {
+  // `markedUnread`: the stop was held for main's turn, which already marked it finished unread, so
+  // only main taking the notice is news; marking it again would bring back a mark you cleared.
+  function say(id: string, paused: boolean, markedUnread = false): void {
     const withdraw = ports.notice(id, paused);
     if (withdraw) takeBacks.set(id, { withdraw, paused });
-    if (!paused) ports.finished(id, withdraw !== undefined);
+    if (!paused && (withdraw || !markedUnread)) ports.finished(id, withdraw !== undefined);
   }
 
   function tell(id: string, ms: number, paused = false) {
@@ -163,7 +165,8 @@ export function stopNotices(
       tell(id, ceilingMs, true);
     },
     forget(id) {
-      const due = (stopped.has(id) && pending.has(id)) || held.get(id) === false;
+      const wasHeld = held.get(id) === false;
+      const due = (stopped.has(id) && pending.has(id)) || wasHeld;
       callOff(id);
       takeBack(id, true);
       held.delete(id);
@@ -173,14 +176,14 @@ export function stopNotices(
       stopped.delete(id);
       if (!due) return;
       // Told as any finished stop is, with nothing left to take back: the worker is gone.
-      say(id, false);
+      say(id, false, wasHeld);
       takeBacks.delete(id);
     },
     turnOver() {
       for (const [id, paused] of held) {
         if (ports.midTurn(id)) continue;
         held.delete(id);
-        say(id, paused);
+        say(id, paused, true);
       }
     },
   };

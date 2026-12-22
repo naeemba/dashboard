@@ -377,4 +377,21 @@ describe('stopNotices finished', () => {
     notices.state('2:1', 'done', { background: 0, scheduled: 0 });
     expect(finished).toEqual(['2:1 unread']);
   });
+
+  it('marks a held stop finished once when its notice then goes to no main', () => {
+    const busy = new Set(['2:1', '2:2']);
+    const finished: string[] = [];
+    const notices = stopNotices({
+      midTurn: (id) => busy.has(id),
+      after: (_ms, run) => { run(); return () => undefined; },
+      notice: () => undefined,
+      finished: (id, read) => { finished.push(`${id} ${read ? 'read' : 'unread'}`); },
+    });
+    notices.state('2:1', 'done', { background: 0, scheduled: 0 });
+    notices.state('2:2', 'done', { background: 0, scheduled: 0 });
+    busy.delete('2:1');
+    notices.turnOver();
+    notices.forget('2:2');
+    expect(finished).toEqual(['2:1 unread', '2:2 unread']);
+  });
 });
