@@ -1,4 +1,4 @@
-import type { Need } from '../../shared/manager/needs-you';
+import type { NeedLanding } from '../../shared/manager/needs-you';
 import { showMode, type Page } from '../app/page';
 import { modeOfPane } from '../../shared/panes/terminals';
 import type { WorktreeEntry } from '../../shared/app/bridge';
@@ -19,7 +19,7 @@ export type Jumps = {
   // These hand back a sentence saying why they could not land, or '' when they did.
   jumpToWorktree(entry: WorktreeEntry): string;
   // An item on the manager's queue, wherever it points.
-  jumpToNeed(need: Need): string;
+  jumpToNeed(need: NeedLanding): string;
   // A card on its project's board: the Feedback section's linked entries.
   jumpToCard(projectPath: string, cardId: string): string;
 };
@@ -62,7 +62,7 @@ export function createJumps(ports: JumpPorts): Jumps {
     return '';
   }
 
-  function jumpToNeed(need: Need): string {
+  function jumpToNeed(need: NeedLanding): string {
     const { target } = need;
     if (target.kind === 'card') return jumpToCard(need.projectPath, target.cardId);
     if (target.kind === 'pane') goToPane(need.slot, target.index);

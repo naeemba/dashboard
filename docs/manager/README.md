@@ -96,6 +96,18 @@ down as a table (manager-decision-5, `fleet-row.ts`):
 The cells are redrawn with the timer, so a worker changing state moves its
 glyph without the list being rebuilt.
 
+Under the projects, one line says what happened since you last looked: `While
+you were away (since 13:05): 3 merged · 1 CI failed · 2 asked · 4 cards Done`
+(manager-decision-6, `away.ts`). It counts from the end of the last time the
+page was on screen for five minutes or more, with the window not minimised;
+a glance does not move it, and the mark is kept across a restart. Before the
+first such look there is no line. Each part is a row the arrows walk after the
+projects; Enter on one lists its events under the line, newest first, and
+Enter on an event goes there: the pane that asked, the card on its board, or
+the pane working a red pull request's card, else its page. Merged is a Done
+card with a pull request, so it is counted in Done too. A part with nothing
+in it is left off, and `nothing new` says when every part is.
+
 A pane running a Claude Code agent carries what that agent has cost, in its
 Tokens column. The token figures are read out of Claude Code's own logs on
 this machine and refresh every half minute. A first reading with nothing saved
@@ -223,6 +235,7 @@ Folders: `src/main/manager/`, `src/shared/manager/`, `src/renderer/manager/`.
   `section-strip.ts`, `manager.css`
 - What wants you: `needs-you.ts`, `board-summary.ts`; the snooze rule,
   `snooze.ts`
+- The away line: the mark and the counts, `away.ts`; its rows, `away-view.ts`
 - The status line's week: `budget-line.ts` (bar, mark, colour and words), over
   the reading's parse in `usage/weekly-reading.ts`, which `budget` shares;
   main's `budget:read` hands the file, the limit and the usage limit's hold over
@@ -285,6 +298,11 @@ Folders: `src/main/manager/`, `src/shared/manager/`, `src/renderer/manager/`.
 - Given a pane's Memory figure turns yellow, when you open the manager, then
   Needs you lists it as `near its memory cap`; Enter goes to it, and the row
   leaves once the figure drops below.
+- Given the manager page was on screen for ten minutes until 13:05, and a card
+  merged and a worker asked since, when you come back to it, then the line
+  under the projects says `While you were away (since 13:05): 1 merged · 1
+  asked · 1 card Done`; Enter on `1 asked` lists the pane, and Enter on that
+  goes to it.
 - Given the manager's board, when you move a card in a project's board there,
   then that project's `board.json` changes.
 - Given projects are marked, when you run a command, then it runs in a free pane
@@ -313,6 +331,13 @@ Folders: `src/main/manager/`, `src/shared/manager/`, `src/renderer/manager/`.
   its `main-manager` conversation and its workers.
 
 ## Known limits
+
+- The away line counts what the app holds now: a question answered since, or
+  checks that failed and then passed, are not counted. A Done card edited or
+  commented on after the mark counts again, since its last change is all the
+  board keeps of its move. A pane still asking is dated by its last print, as
+  no pane records when its bell started, so one that asked before you left and
+  printed since counts as asked.
 
 - Ctrl+Q and three board-scope keys are listed on manager screens where they
   do nothing (keys-decision-1, keys-decision-2).

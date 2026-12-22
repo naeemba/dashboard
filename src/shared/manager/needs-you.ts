@@ -42,6 +42,9 @@ export type Need = {
   answers?: PaneAnswers;
 };
 
+// What Enter needs to land somewhere: a Needs you row has it, and so does an away line's event.
+export type NeedLanding = Pick<Need, 'slot' | 'projectPath' | 'target'>;
+
 // What each kind says it wants, in words.
 export const NEED_LABELS: Record<NeedKind, string> = {
   asking: 'asking',
@@ -58,7 +61,7 @@ export const NEED_LABELS: Record<NeedKind, string> = {
 // last read it, and the time now.
 export type MachineReads = { jobs: readonly ListedJob[]; now: number };
 
-function columnCards(board: Board | undefined, name: string): Card[] {
+export function columnCards(board: Board | undefined, name: string): Card[] {
   return board?.columns[columnNamed(board, name)]?.cards ?? [];
 }
 
@@ -112,7 +115,7 @@ function worktreeNeeds(
   });
 }
 
-const cardSubject = (card: Card) => (card.pullRequest === undefined ? card.title : `${pullRequestLabel(card.pullRequest)} ${card.title}`);
+export const cardSubject = (card: Card) => (card.pullRequest === undefined ? card.title : `${pullRequestLabel(card.pullRequest)} ${card.title}`);
 
 // A card sits in Review while an agent reviews its pull request and merges it. This lists the ones in
 // Review that no pane on this machine is reviewing.
@@ -127,6 +130,13 @@ function reviewNeeds(row: ManagerRow, base: Base, board: Board | undefined): Nee
   }));
 }
 
+// Where Enter on a red pull request goes: the pane working its card when one does, else its page.
+// The away line's CI failed events ask this too, so the two rows for one pull request land alike.
+export function failedTarget(row: ManagerRow, cardId: string, url: string): NeedTarget {
+  const working = row.worktrees.find((entry) => entry.cardId === cardId && entry.pane !== null);
+  return { kind: 'pull-request', cardId, url, pane: working?.pane ?? null };
+}
+
 // A card's pull request whose checks failed, by what the pull request sweep last heard of it,
 // so it leaves once they pass, run again, or the pull request closes. A ready one is no need: main
 // lands those. A Done or Cancelled card is left off: the sweep stops asking about it, and its red
@@ -138,13 +148,12 @@ function failedChecksNeeds(
   return open.flatMap((card): Need[] => {
     const pull = pulls[card.id];
     if (pull?.status !== 'failed' || pull.url === null) return [];
-    const working = row.worktrees.find((entry) => entry.cardId === card.id && entry.pane !== null);
     return [{
       ...base,
       kind: 'failed',
       subject: cardSubject(card),
       since: pull.since ?? 0,
-      target: { kind: 'pull-request', cardId: card.id, url: pull.url, pane: working?.pane ?? null },
+      target: failedTarget(row, card.id, pull.url),
     }];
   });
 }
