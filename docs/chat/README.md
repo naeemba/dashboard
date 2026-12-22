@@ -11,8 +11,11 @@ What each screen does, in full. The help dialog keeps only a short
 blurb for it; this is where the rest lives.
 
 It opens on the summary view (chat-decision-23): one row per turn, what you asked (or the
-worker's report that woke main), then a folded row counting the work in between (`worked 6m12s ·
-23 tools · 2 agents · 1 failed`), then main's last message in full. The selection walks the rows;
+worker's report that woke main; reports and held notices that woke it together are one row, `3
+notices arrived together` over a line for each, its worker, pane and outcome, that unfolds to the
+notices themselves, each opening to its full report), then a folded row counting the work in
+between (`worked 6m12s · 23 tools · 2 agents · 1 failed`), then main's last message in full. The
+selection walks the rows;
 the unfold key or a click opens a turn's work in place, and the row folds it again. The view key
 (Alt+V) switches to the full transcript, which draws every entry, and back; the choice is kept per
 screen, by its project and its place there, across a restart, and the selected message, or the one
@@ -350,7 +353,8 @@ Folders: `src/main/chat/`, `src/shared/chat/`, `src/renderer/chat/`.
   `chat-tags.ts`, `chat-reveal.ts`, `chat-live-view.ts`, `chat-live-cut.ts`,
   `chat-stamp.ts`, `chat-screen-click.ts`, `chat-turns.ts` (the conversation split into turns for
   the summary view: what opened each, the work counted, main's last message, then each open
-  question), `chat-summary.ts` (the summary view's rows and its worked row's words),
+  question; and which notices arrived together), `chat-summary.ts` (the summary view's rows and
+  its worked and notices rows' words),
   `chat-summary-view.ts` (the rows laid over the drawn log, the view kept per screen),
   `chat-selection.ts` (the selected entry or worked row, and the copy, paste and link keys' walks)
 - Around the box: `chat-ask-view.ts`, `chat-menu-view.ts`, `chat-foot-view.ts`,

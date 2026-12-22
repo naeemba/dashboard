@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { doneReport, stallNotice } from '../../shared/workers/done-report';
-import { reportLine } from './report-line';
+import { heldNoticesText } from '../../shared/chat/held-notices';
+import { noticeLine, reportLine } from './report-line';
 
 const cardRow = '2:1\tterminal-2\tidle on claude-opus-5-5\t/work/api.worktrees/fix\t0ee3a66e Review "Fix it"\tfix-it\t#615 passed';
 
@@ -50,5 +51,23 @@ describe('reportLine', () => {
     expect(reportLine(doneReport('w', '2:1', cardRow, true, 'Waiting.'))).toBeNull();
     expect(reportLine(stallNotice('w', '2:1', 5, cardRow))).toBeNull();
     expect(reportLine('Stopped.')).toBeNull();
+  });
+});
+
+describe('noticeLine', () => {
+  const row = '2:1\tterminal-2\tidle\t/work/api';
+
+  it("reads a finished worker's notice as its folded line", () => {
+    expect(noticeLine(doneReport('w', '2:1', row, false, 'Opened #615.'))).toBe('w · pane 2:1 · idle — Opened #615.');
+  });
+
+  it('names a stopped or stalled worker, its pane and what befell it', () => {
+    expect(noticeLine(doneReport('w', '2:1', row))).toBe('w · pane 2:1 — has stopped without sending you a report.');
+    expect(noticeLine(stallNotice('w', '2:1', 12, row)))
+      .toBe('w · pane 2:1 — has shown no sign of life for 12 minutes: no prompt has gone in and no tool has finished.');
+  });
+
+  it("reads the app's held block as its notices", () => {
+    expect(noticeLine(heldNoticesText(['review started on #12', 'start queued']))).toBe('review started on #12; start queued');
   });
 });

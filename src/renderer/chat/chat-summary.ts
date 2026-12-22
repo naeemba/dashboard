@@ -1,13 +1,15 @@
 import type { ChatEntry } from '../../shared/chat/chat-transcript';
 import { duration } from '../../shared/app/age';
-import type { Turn } from './chat-turns';
+import { gatheredNotices, type NoticeEntry, type Turn } from './chat-turns';
 import { clampIndex } from '../../shared/app/clamp-index';
 
 // The summary view of the Claude screen (chat-decision-23): each turn as what opened it, one row
 // folding the work in between, and main's last message in full. The work unfolds in place; the full
 // view draws every entry. A question main waits on is the ask box's, over the prompt, never folded.
 
-export type SummaryRow = { kind: 'entry'; entry: ChatEntry } | { kind: 'worked'; turn: Turn; open: boolean };
+export type SummaryRow = { kind: 'entry'; entry: ChatEntry }
+  | { kind: 'worked'; turn: Turn; open: boolean }
+  | { kind: 'notices'; notices: NoticeEntry[]; open: boolean };
 
 // The key of the turn before anything opened one; a conversation has at most one. Not its first piece
 // of work: a tool call is replaced when its result lands, which would fold the turn shut again.
@@ -21,18 +23,32 @@ export function turnKey(turn: Turn): ChatEntry {
 
 // The rows in the screen's order. `drawn` are the entries the screen draws, in order; the worked row
 // stands where its turn's first drawn piece of work is, which can be after main's last message when
-// main was stopped or is still at work. Folded, the work's own entries are left out.
-export function summaryRows(drawn: readonly ChatEntry[], turns: readonly Turn[], open: (turn: Turn) => boolean): SummaryRow[] {
+// main was stopped or is still at work, and the notices that opened a turn together (gatheredNotices)
+// share one row where the first of them is. Folded, the entries under a row are left out. A run of
+// notices is named by its first, which is never redrawn.
+export function summaryRows(
+  drawn: readonly ChatEntry[],
+  turns: readonly Turn[],
+  open: (turn: Turn) => boolean,
+  noticesOpen: (first: ChatEntry) => boolean,
+): SummaryRow[] {
   const holder = new Map(turns.flatMap((turn) => turn.work.map((entry) => [entry, turn] as const)));
+  const runs = turns.flatMap((turn) => gatheredNotices(turn.opening));
+  const gathered = new Map<ChatEntry, NoticeEntry[]>(runs.flatMap((notices) => notices.map((entry) => [entry, notices] as const)));
   const rows: SummaryRow[] = [];
-  const started = new Set<Turn>();
+  const started = new Set<Turn | NoticeEntry[]>();
   for (const entry of drawn) {
     const turn = holder.get(entry);
+    const notices = gathered.get(entry);
     if (turn && !started.has(turn)) {
       started.add(turn);
       rows.push({ kind: 'worked', turn, open: open(turn) });
     }
-    if (!turn || open(turn)) rows.push({ kind: 'entry', entry });
+    if (notices && !started.has(notices)) {
+      started.add(notices);
+      rows.push({ kind: 'notices', notices, open: noticesOpen(notices[0]) });
+    }
+    if ((!turn || open(turn)) && (!notices || noticesOpen(notices[0]))) rows.push({ kind: 'entry', entry });
   }
   return rows;
 }
@@ -48,6 +64,11 @@ export function workedLine(turn: Turn): string {
     agents > 0 ? counted(agents, 'agent') : '',
     failed > 0 ? `${failed} failed` : '',
   ].filter(Boolean).join(' · ');
+}
+
+// The heading of a row of notices that came together; each notice's own line is noticeLine's.
+export function noticesLine(notices: readonly ChatEntry[]): string {
+  return `${counted(notices.length, 'notice')} arrived together`;
 }
 
 // Where the selection walks to among `count` rows from row `at`, -1 for none or a row off the screen:

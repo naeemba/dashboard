@@ -9,6 +9,7 @@ import { failedEnding } from '../../shared/jobs/job-result';
 // main waits on, an item of its own, so a summary never folds away what needs an answer.
 
 type TextEntry = Extract<ChatEntry, { kind: 'text' }>;
+export type NoticeEntry = Extract<ChatEntry, { kind: 'notice' }>;
 
 // `calls` is every tool call of the turn's work; the rest are among them: a Bash command, a subagent,
 // and a call that failed or whose job failed as its card marks it.
@@ -87,4 +88,21 @@ export function turnsOf(entries: readonly ChatEntry[], asks: readonly Permission
     else groups.push({ opening: [entry], rest: [] });
   }
   return [...groups.map(({ opening, rest }) => turn(opening, rest)), ...asks.map((ask) => ({ kind: 'ask' as const, ask }))];
+}
+
+// The notices an opening gathered, each run of two or more with nothing between them: worker reports and
+// the app's held block that reached main together, which the summary view folds to one row. A prompt
+// between two notices splits them, since what you typed is never folded.
+export function gatheredNotices(opening: readonly ChatEntry[]): NoticeEntry[][] {
+  const runs: NoticeEntry[][] = [];
+  let run: NoticeEntry[] = [];
+  for (const entry of [...opening, null]) {
+    if (entry?.kind === 'notice') {
+      run.push(entry);
+      continue;
+    }
+    if (run.length > 1) runs.push(run);
+    run = [];
+  }
+  return runs;
 }

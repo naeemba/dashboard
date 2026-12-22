@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { ChatEntry } from '../../shared/chat/chat-transcript';
 import { turnsOf, type Turn } from './chat-turns';
-import { OPENING_LESS, standingFor, summaryRows, turnKey, walkTo, workedLine } from './chat-summary';
+import { doneReport } from '../../shared/workers/done-report';
+import { heldNoticesText } from '../../shared/chat/held-notices';
+import { noticesLine, OPENING_LESS, standingFor, summaryRows, turnKey, walkTo, workedLine } from './chat-summary';
 
 const asked = (text: string, at?: number): ChatEntry => ({ kind: 'user', text, images: [], at });
 const said = (text: string, at?: number): ChatEntry => ({ kind: 'text', text, at });
@@ -10,8 +12,11 @@ const call = (name: string, isError = false): ChatEntry =>
   ({ kind: 'tool', id: name, name, input: {}, result: { text: '', images: [], isError } });
 
 const turns = (entries: ChatEntry[]): Turn[] => turnsOf(entries, []) as Turn[];
-const shape = (entries: ChatEntry[], open: (turn: Turn) => boolean) =>
-  summaryRows(entries, turns(entries), open).map((row) => (row.kind === 'worked' ? `worked${row.open ? ' open' : ''}` : row.entry));
+const shape = (entries: ChatEntry[], open: (turn: Turn) => boolean, noticesOpen: (first: ChatEntry) => boolean = () => false) =>
+  summaryRows(entries, turns(entries), open, noticesOpen).map((row) => {
+    if (row.kind === 'entry') return row.entry;
+    return `${row.kind}${row.open ? ' open' : ''}`;
+  });
 
 describe('summaryRows', () => {
   const prompt = asked('land 12');
@@ -42,9 +47,33 @@ describe('summaryRows', () => {
   });
 
   it('leaves out work the screen does not draw, and a turn with none drawn has no row', () => {
-    const rows = (drawn: ChatEntry[]) => summaryRows(drawn, turns(entries), () => true).map((row) => (row.kind === 'worked' ? 'worked' : row.entry));
+    const rows = (drawn: ChatEntry[]) => summaryRows(drawn, turns(entries), () => true, () => true).map((row) => (row.kind === 'entry' ? row.entry : row.kind));
     expect(rows([prompt, bash, landed])).toEqual([prompt, 'worked', bash, landed]);
     expect(rows([prompt, landed])).toEqual([prompt, landed]);
+  });
+
+  describe('notices that opened a turn together', () => {
+    const held = notice(heldNoticesText(['review started on #12']));
+    const report = notice(doneReport('api-terminal-2', '2:1', 'idle\tcard\tbranch\t/p', false, 'Opened #12.'));
+    const woke = [held, report, bash, landed];
+
+    it('folds them into one row before the turn\'s work', () => {
+      expect(shape(woke, () => false)).toEqual(['notices', 'worked', landed]);
+    });
+
+    it('draws each notice under its row once the row is unfolded, named by its first notice', () => {
+      expect(shape(woke, () => false, (first) => first === held)).toEqual(['notices open', held, report, 'worked', landed]);
+    });
+
+    it('leaves a lone notice as its own row', () => {
+      expect(shape([report, bash, landed], () => false)).toEqual([report, 'worked', landed]);
+    });
+  });
+});
+
+describe('noticesLine', () => {
+  it('counts the notices that arrived together', () => {
+    expect(noticesLine([notice('a'), notice('b')])).toBe('2 notices arrived together');
   });
 });
 
