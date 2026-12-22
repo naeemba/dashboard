@@ -3,7 +3,7 @@ import { relativeAge } from '../app/age';
 import { onlyPlumbing } from './chat-events';
 import { isModel, type FootState } from './chat-status';
 import { tagged, unescaped } from './chat-tags';
-import { isImageType, startsTurn, type ChatEntry } from './chat-transcript';
+import { isImageType, opensTurn, type ChatEntry } from './chat-transcript';
 import { markedRows, ranked, type SearchRow } from '../app/fuzzy';
 import type { ChatSessions } from '../app/bridge';
 import { EFFORTS } from '../workers/worker-choice';
@@ -261,13 +261,14 @@ export function copyCount(rest: string): number | null {
 }
 
 // What /copy copies: the markdown of Claude's reply that many back, 1 the last. A reply is all Claude
-// wrote between two turns' starts, its tool calls left out: a prompt, or a message Claude Code put in
-// that opens a turn of its own, such as a background task finishing. Null when there are not that many.
+// wrote between two turns' starts, its tool calls left out: a prompt, a message Claude Code put in that
+// opens a turn of its own, such as a background task finishing, or a worker's report. Null when there
+// are not that many.
 export function replyText(entries: ChatEntry[], count: number): string | null {
   const replies: string[] = [];
   let open = false;
   for (const entry of entries) {
-    if (startsTurn(entry)) open = false;
+    if (opensTurn(entry)) open = false;
     else if (entry.kind === 'text') {
       if (open) replies[replies.length - 1] += `\n\n${entry.text}`;
       else replies.push(entry.text);

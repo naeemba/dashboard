@@ -92,8 +92,12 @@ export type ChatEntry =
   // that registered the job took it, when it is not drawn at all.
   | { kind: 'event'; title: string; body: string; startsTurn?: true; verbatim?: true; job?: JobResult; drawnOnCall?: true };
 
-// Where a turn starts: a prompt, a command run with `!`, or a message that opens a turn as one does.
-export function startsTurn(entry: ChatEntry): boolean {
+// Where a turn starts: a prompt, a command run with `!`, a message that opens a turn as one does, or a
+// worker's notice or the app's held block, which reach the session as a message of their own and wake
+// main as a prompt does, though the screen draws them as notices. Every view that splits the
+// conversation into turns (the summary, /copy, the context popup) splits it here, so they agree.
+export function opensTurn(entry: ChatEntry): boolean {
+  if (entry.kind === 'notice') return isHeldNotices(entry.text) || isDoneReport(entry.text);
   return entry.kind === 'user' || (entry.kind === 'event' && entry.startsTurn === true);
 }
 

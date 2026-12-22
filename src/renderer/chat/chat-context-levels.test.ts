@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { contextBreakdown, LIST_CAP, type ContextUsageParts } from '../../shared/chat/chat-context';
 import { contextLevel, largestTurns, nextStep, TURN_CAP, type Conversation } from './chat-context-levels';
 import type { ChatEntry } from '../../shared/chat/chat-transcript';
+import { doneReport } from '../../shared/workers/done-report';
 
 const SIZE = 100_000;
 
@@ -42,6 +43,16 @@ describe('largestTurns', () => {
       ['second', 8_000, { kind: 'entry', index: 2 }],
       ['first', 2_000, { kind: 'entry', index: 0 }],
       ['third', 1_000, { kind: 'entry', index: 6 }],
+    ]);
+  });
+
+  it("counts a worker's report as a turn of its own, named by its first line", () => {
+    const report = doneReport('api-terminal-2', '2:1', 'idle\tcard\tbranch\t/p', false, 'Opened #12.');
+    const entries: ChatEntry[] = [prompt('start it'), said, { kind: 'notice', text: report }, said];
+    const readings = [{ after: 2, input: 10_000, total: 11_000 }, { after: 4, input: 11_000, total: 14_000 }];
+    expect(largestTurns({ entries, readings }, SIZE).map((row) => [row.name, row.tokens, row.choice])).toEqual([
+      [report.split('\n')[0], 3_000, { kind: 'entry', index: 2 }],
+      ['start it', 1_000, { kind: 'entry', index: 0 }],
     ]);
   });
 

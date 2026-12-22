@@ -294,7 +294,9 @@ what their tools hold, and a server, or one of its tools, lists that server's
 tools. The skills and custom agents rows list them by size. The messages row
 lists the conversation's ten largest turns, each weighed by what it added to the
 window as the transcript's usage says, and Enter selects that turn's prompt in
-the conversation. A row with nothing behind it is only read. Escape goes back a
+the conversation. A turn starts where the summary view starts one, a worker's
+report or the held notices included, named by their first line. A row with
+nothing behind it is only read. Escape goes back a
 level, onto the row that opened it, and closes the top one; putting a memory
 file away comes back to its row too. A click beside the popup closes it. A
 click on the five-hour or seven-day meter, or the usage key, opens the usage
@@ -618,10 +620,10 @@ Folders: `src/main/chat/`, `src/shared/chat/`, `src/renderer/chat/`.
   stays open), and for Claude's the model that wrote it; Claude Code's own
   notices (`<synthetic>`) get the time alone.
 - Given Claude has replied, when you send `/copy`, then the reply's markdown,
-  all Claude wrote since the turn began (a prompt, or a message such as a
-  background task finishing that starts a turn of its own) with its tool calls
-  left out, is on the clipboard; `/copy 2` takes the reply before it, and a
-  count past the first reply is refused.
+  all Claude wrote since the turn began (a prompt, a worker's report, the held
+  notices, or a message such as a background task finishing that starts a turn
+  of its own) with its tool calls left out, is on the clipboard; `/copy 2` takes
+  the reply before it, and a count past the first reply is refused.
 - Given Claude wrote a ticket as ```paste Summary and ```paste Description
   blocks, when you click Copy on the Description box (or select the message and
   press Alt+Shift+C twice) and paste into Jira, then the description alone
