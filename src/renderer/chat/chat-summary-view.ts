@@ -29,8 +29,8 @@ export type SummaryView = {
 export function createSummaryView(log: HTMLElement, storageKey: string): SummaryView {
   const unfolded = new WeakSet<ChatEntry>();
   const workedRows = new Map<ChatEntry, HTMLDetailsElement>();
-  // Each folded entry's worked row, and each worked row's first drawn entry: what stands for which
-  // when the view switches.
+  // Each folded entry's worked row, and each worked row's first drawn entry: what a selection moves to
+  // when its row leaves the screen.
   let standIns = new Map<HTMLElement, HTMLElement>();
   let rows: HTMLElement[] = [];
   let last: { entries: readonly ChatEntry[]; drawn: readonly DrawnEntry[] } = { entries: [], drawn: [] };
