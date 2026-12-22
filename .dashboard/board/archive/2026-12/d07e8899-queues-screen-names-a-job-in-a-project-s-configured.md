@@ -10,7 +10,7 @@ pullRequest: 715
 assignee: Naeem Baghi
 agent: terminal 8
 createdAt: 2026-12-21T22:20:47.083Z
-updatedAt: 2026-12-22T13:09:50.685Z
+updatedAt: 2026-12-22T13:10:27.561Z
 finishedAt: 2026-12-22T13:09:50.685Z
 ---
 
@@ -29,5 +29,9 @@ Pull request #715 opened: Name a job in a project's worktrees setting folder by 
 Review loop converged in 1 round, ready to merge. Fixed: job-queue test pinning listed()'s per-project worktree roots and cache (ec6cf92e4), comment wording in jobs.ts (a20b61815), isUnder moved from usage.ts to src/shared/app/ (37ee24c73). Nothing open; CI green on the head commit.
 
 <!-- comment 2026-12-22T13:09:50.509Z -->
+
+Pull request #715 merged: Name a job in a project's worktrees setting folder by its project https://github.com/naeemba/dashboard/pull/715
+
+<!-- comment 2026-12-22T13:10:27.472Z -->
 
 Pull request #715 merged: Name a job in a project's worktrees setting folder by its project https://github.com/naeemba/dashboard/pull/715
