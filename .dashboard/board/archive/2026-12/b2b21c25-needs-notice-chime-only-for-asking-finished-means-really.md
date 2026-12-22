@@ -2,7 +2,7 @@
 id: b2b21c25-0822-468a-9087-ff796a6796f3
 title: "Needs notice: chime only for asking; finished means really finished, clears once main reads the report, names the task"
 column: Done
-order: 602
+order: 598.5
 priority: medium
 parent: null
 branch: needs-notice-chime-only-for-asking-finished
@@ -10,7 +10,7 @@ pullRequest: 699
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-22T10:25:44.114Z
-updatedAt: 2026-12-22T11:05:46.954Z
+updatedAt: 2026-12-22T11:06:02.743Z
 finishedAt: 2026-12-22T11:05:46.954Z
 ---
 
@@ -39,5 +39,9 @@ Review loop converged in 2 rounds, ready to merge. Round 1 fixed a held stop bei
 Ask 4 follow-up, 9559f0218: the insta-experiences 0:2 notice showed the shell title because that worker had no card and the app relaunched after it started; main kept task names only in memory and restore named only card panes. The name now rides with the saved worker screen and terminal conversation and comes back on restore. Tests in restore, claude-resume, screen-workers, dispatch. pnpm check passes, CI green. Ready to merge; a pane already running unnamed stays so until restarted.
 
 <!-- comment 2026-12-22T11:05:46.590Z -->
+
+Pull request #699 merged: Needs notice: chime only for asking, finished on main's stop verdict https://github.com/naeemba/dashboard/pull/699
+
+<!-- comment 2026-12-22T11:06:02.671Z -->
 
 Pull request #699 merged: Needs notice: chime only for asking, finished on main's stop verdict https://github.com/naeemba/dashboard/pull/699
