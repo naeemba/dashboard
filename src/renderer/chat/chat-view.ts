@@ -298,7 +298,7 @@ export function createChatView(options: ChatViewOptions): ChatView {
   new ResizeObserver(keepEnd).observe(log);
   // A hidden page keeps its size, moved out of the window (index.css), so its coming back is told by
   // the log entering the window, and the screen paints what it owes then.
-  new IntersectionObserver((seen) => { if (seen.some((each) => each.isIntersecting)) paints.back(); }).observe(log);
+  new IntersectionObserver((entries) => { if (entries.some((entry) => entry.isIntersecting)) paints.back(); }).observe(log);
   function keepEnd(): void {
     if (pinned) log.scrollTop = log.scrollHeight;
   }
