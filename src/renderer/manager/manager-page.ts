@@ -30,9 +30,9 @@ import { createPagesView } from './pages-view';
 import { pageLive } from './pages-live';
 
 // The one page with no folder behind it, so none of what page.ts's builder makes: no shells and no
-// editor. It has the person's pages, then six views — the list of what every project's panes want, a board of its own above
-// every project's board, the command screen, a page of notes, the app's log, and the pane starts and
-// jobs waiting — and the mode keys for the two it does not have do nothing here.
+// editor. It has the person's pages, then the list of what every project's panes want, a board of its
+// own above every project's board, the command screen, a page of notes, the app's log, the pane starts
+// and jobs waiting, and the feedback — and the mode keys for the two it does not have do nothing here.
 //
 // Its board is a board like any other as far as the renderer is concerned: same field, same mode,
 // same four functions. What is behind it is one real board per open project, and one more over the

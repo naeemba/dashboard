@@ -12,8 +12,7 @@ export const SECTIONS: readonly { name: string; mode: Mode }[] = [
   // The person's pages, General first: the strip draws one name per page here (section-strip.ts), and
   // the section keys walk them before leaving for the next section.
   { name: 'pages', mode: 'pages' },
-  // What every open project's panes want; it was the first section, named general, until the pages
-  // took that place.
+  // What every open project's panes want.
   { name: 'overview', mode: 'manager' },
   { name: 'board', mode: 'board' },
   { name: 'command', mode: 'command' },
