@@ -1,0 +1,205 @@
+import Markdoc, { type Config, type Node, type RenderableTreeNode, type Schema, type ValidationError } from '@markdoc/markdoc';
+import { LIVE_SOURCES, liveBlock, liveVariables, NO_LIVE, progressTag, type LiveSource, type PageLive } from './page-live';
+
+const { Tag } = Markdoc;
+
+// A manager page: Markdoc (Markdown plus `{% tag %}`) with the tags and nodes below and nothing else,
+// so a page can hold no code (docs/manager/README.md#pages). The renderer draws it with renderPage;
+// `dashboard page check` and the agent read checkPage's errors. Interactive elements carry
+// `data-action`, which pages-view.ts walks with the arrows and runs with Enter.
+
+// A GFM task item's mark, `- [ ] ` or `- [x] `, at the start of its first text.
+const TASK_MARK = /^\[([ xX])\](?:\s|$)/;
+
+function firstText(node: Node): Node | undefined {
+  if (node.type === 'text') return node;
+  for (const child of node.children) {
+    const found = firstText(child);
+    if (found) return found;
+  }
+  return undefined;
+}
+
+export function taskChecked(node: Node): boolean | null {
+  const content = firstText(node)?.attributes.content;
+  const mark = typeof content === 'string' ? TASK_MARK.exec(content) : null;
+  return mark === null ? null : mark[1] !== ' ';
+}
+
+// The transformed item's first string, without its `[ ] `.
+function withoutMark(children: RenderableTreeNode[]): RenderableTreeNode[] {
+  const [first, ...rest] = children;
+  if (typeof first === 'string') return [first.replace(TASK_MARK, ''), ...rest];
+  if (Markdoc.Tag.isTag(first)) return [new Tag(first.name, first.attributes, withoutMark(first.children)), ...rest];
+  return children;
+}
+
+const error = (id: string, message: string): ValidationError => ({ id, level: 'error', message });
+
+const OPEN_TARGET = /^(?:project:.+|page:.+|https?:\/\/\S+)$/;
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+function actionButton(label: RenderableTreeNode[], attributes: Record<string, string>): RenderableTreeNode {
+  return new Tag('button', { type: 'button', class: 'page-button', ...attributes }, label);
+}
+
+const item: Schema = {
+  attributes: { ask: { type: String } },
+  validate(node) {
+    return node.attributes.ask !== undefined && taskChecked(node) === null
+      ? [error('ask-not-task', 'ask= goes on a task item: start the item with [ ] or [x]')]
+      : [];
+  },
+  transform(node, config) {
+    const children = node.transformChildren(config);
+    const checked = taskChecked(node);
+    if (checked === null) return new Tag('li', {}, children);
+    const ask = node.attributes.ask as string | undefined;
+    return new Tag('li', {
+      class: checked ? 'page-task checked' : 'page-task',
+      'data-action': 'tick',
+      // Zero-based, as Markdoc counts: the line the tick rewrites (task-tick.ts).
+      'data-line': String(node.lines[0]),
+      'data-checked': String(checked),
+      ...(ask === undefined ? {} : { 'data-ask': ask }),
+    }, [new Tag('span', { class: 'page-box' }, [checked ? '☑' : '☐']), ...withoutMark(children)]);
+  },
+};
+
+const fence: Schema = {
+  attributes: { content: { type: String }, language: { type: String }, process: { type: Boolean, render: false, default: true } },
+  validate(node) {
+    if (node.attributes.language !== 'vega-lite') return [];
+    try {
+      const spec: unknown = JSON.parse(String(node.attributes.content));
+      return typeof spec === 'object' && spec !== null && !Array.isArray(spec)
+        ? []
+        : [error('chart-not-object', 'a vega-lite chart is one JSON object')];
+    } catch (thrown: unknown) {
+      return [error('chart-not-json', `the vega-lite chart is not JSON: ${thrown instanceof Error ? thrown.message : String(thrown)}`)];
+    }
+  },
+  transform(node) {
+    const content = String(node.attributes.content);
+    if (node.attributes.language === 'vega-lite') return new Tag('div', { class: 'page-chart', 'data-spec': content }, []);
+    return new Tag('pre', { 'data-language': String(node.attributes.language ?? '') }, [new Tag('code', {}, [content])]);
+  },
+};
+
+const progress: Schema = {
+  selfClosing: true,
+  attributes: { value: { type: Number, required: true }, max: { type: Number, default: 100 }, label: { type: String, default: '' } },
+  transform(node, config) {
+    const { value, max, label } = node.transformAttributes(config);
+    return progressTag(String(label), value, max);
+  },
+};
+
+const stat: Schema = {
+  selfClosing: true,
+  attributes: { label: { type: String, required: true }, value: { type: [String, Number], required: true } },
+  transform(node, config) {
+    const { label, value } = node.transformAttributes(config);
+    return new Tag('div', { class: 'page-stat' }, [
+      new Tag('span', { class: 'page-stat-value' }, [value === undefined ? '…' : String(value)]),
+      new Tag('span', { class: 'page-stat-label' }, [String(label)]),
+    ]);
+  },
+};
+
+const callout: Schema = {
+  attributes: { type: { type: String, default: 'note', matches: ['note', 'tip', 'warning', 'danger'] } },
+  transform(node, config) {
+    const { type } = node.transformAttributes(config);
+    return new Tag('div', { class: `page-callout page-callout-${type}` }, node.transformChildren(config));
+  },
+};
+
+const button: Schema = {
+  attributes: { ask: { type: String }, open: { type: String } },
+  validate(node) {
+    const { ask, open } = node.attributes;
+    if ((ask === undefined) === (open === undefined)) return [error('button-one-action', 'a button takes ask= or open=, one of the two')];
+    if (open !== undefined && !OPEN_TARGET.test(String(open))) {
+      return [error('button-open', 'open= is project:<name>, page:<name> or an https:// address')];
+    }
+    return [];
+  },
+  transform(node, config) {
+    const { ask, open } = node.transformAttributes(config);
+    return actionButton(node.transformChildren(config), ask === undefined
+      ? { 'data-action': 'open', 'data-open': String(open) }
+      : { 'data-action': 'ask', 'data-ask': String(ask) });
+  },
+};
+
+// Nothing before its date; from then, a banner whose button asks the agent.
+const reminder: Schema = {
+  attributes: { date: { type: String, required: true }, ask: { type: String, required: true } },
+  validate(node) {
+    return DATE.test(String(node.attributes.date)) ? [] : [error('reminder-date', 'date= is YYYY-MM-DD')];
+  },
+  transform(node, config) {
+    const { date, ask } = node.transformAttributes(config);
+    if (String(config.variables?.today ?? '') < String(date)) return null;
+    return new Tag('div', { class: 'page-reminder' }, [
+      new Tag('div', { class: 'page-reminder-body' }, node.transformChildren(config)),
+      actionButton(['Ask'], { 'data-action': 'ask', 'data-ask': String(ask) }),
+    ]);
+  },
+};
+
+const liveTag: Schema = {
+  selfClosing: true,
+  attributes: {
+    source: { type: String, required: true, matches: [...LIVE_SOURCES] },
+    name: { type: String },
+    project: { type: String },
+  },
+  validate(node) {
+    return node.attributes.source === 'milestone' && node.attributes.name === undefined
+      ? [error('live-milestone-name', 'a live milestone names it: name="v2.85"')]
+      : [];
+  },
+  transform(node, config) {
+    const { source, name, project } = node.transformAttributes(config);
+    return liveBlock(config.variables?.live as PageLive, source as LiveSource, name as string | undefined, project as string | undefined);
+  },
+};
+
+function pageConfig(live: PageLive, ast: Node): Config {
+  const milestoneTag = [...ast.walk()].find((node) => node.type === 'tag' && node.tag === 'live' && node.attributes.source === 'milestone');
+  const milestone = milestoneTag
+    ? live.milestone(String(milestoneTag.attributes.name ?? ''), milestoneTag.attributes.project as string | undefined)
+    : null;
+  return {
+    nodes: { item, fence },
+    tags: { progress, stat, callout, button, reminder, live: liveTag },
+    variables: { ...liveVariables(live, milestone), live },
+  };
+}
+
+// Markdoc's errors, one-based lines as an editor counts them.
+export type PageError = { line: number; message: string };
+
+export function checkPage(text: string): PageError[] {
+  const ast = Markdoc.parse(text);
+  return Markdoc.validate(ast, pageConfig(NO_LIVE, ast)).map((found) => ({
+    line: (found.lines[0] ?? 0) + 1,
+    message: found.error.message,
+  }));
+}
+
+// The page as HTML: Markdoc escapes every text and attribute, and renders no HTML a page holds.
+export function renderPage(text: string, live: PageLive): string {
+  const ast = Markdoc.parse(text);
+  return Markdoc.renderers.html(Markdoc.transform(ast, pageConfig(live, ast)));
+}
+
+// The tab's name: the frontmatter's `title:`, else the file name with its first letter raised.
+export function pageTitle(file: string, text: string): string {
+  const frontmatter = Markdoc.parse(text).attributes.frontmatter;
+  const title = typeof frontmatter === 'string' ? /^title:\s*["']?(.+?)["']?\s*$/m.exec(frontmatter)?.[1] : undefined;
+  const name = file.replace(/\.md$/, '');
+  return title ?? name.charAt(0).toUpperCase() + name.slice(1);
+}

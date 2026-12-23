@@ -53,6 +53,7 @@
     "@anthropic-ai/claude-agent-sdk": "0.3.357",
     "@fontsource/jetbrains-mono": "^5.3.0",
     "@fontsource/vazirmatn": "^5.3.0",
+    "@markdoc/markdoc": "^0.7.0",
     "@xterm/addon-fit": "^0.11.0",
     "@xterm/addon-serialize": "^0.14.0",
     "@xterm/headless": "^6.0.0",
@@ -62,6 +63,10 @@
     "lucide": "^1.82.0",
     "marked": "18.3.0",
     "node-pty": "^1.1.0",
+    "vega": "^6.4.3",
+    "vega-embed": "^8.0.0",
+    "vega-interpreter": "^2.3.3",
+    "vega-lite": "^6.5.0",
     "ws": "^8.23.0",
     "yaml": "2.9.1"
   },
