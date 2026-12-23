@@ -1,8 +1,8 @@
 ---
 id: a9de8823-0184-4cc4-a3dd-bddee706119c
 title: "Research (v3): what we want, every open wish and what it asks of the architecture"
-column: Review
-order: 3
+column: Done
+order: 751
 priority: high
 milestone: v3/alpha
 parent: null
@@ -11,7 +11,8 @@ pullRequest: 746
 assignee: Naeem Baghi
 agent: terminal 5
 createdAt: 2026-12-23T20:11:01.639Z
-updatedAt: 2026-12-23T20:50:00.749Z
+updatedAt: 2026-12-23T20:51:11.036Z
+finishedAt: 2026-12-23T20:51:11.036Z
 ---
 
 Research only, no code changes. The owner is rethinking the architecture for v3 and first wants everything we want to add in one place. The companion card lists what the app does today.
@@ -32,3 +33,7 @@ Pull request #746 opened: docs: every open wish for v3, and what it asks of the 
 <!-- comment 2026-12-23T20:50:00.749Z -->
 
 Review loop on #746 converged, ready to merge: 2 rounds, 11 findings fixed, 0 rejected, nothing open. Afterwards main was merged in to resolve a one-line conflict in docs/research/README.md (both v3 rows kept). CI passed on the head commit.
+
+<!-- comment 2026-12-23T20:51:10.892Z -->
+
+Pull request #746 merged: docs: every open wish for v3, and what it asks of the architecture https://github.com/naeemba/dashboard/pull/746
