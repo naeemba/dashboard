@@ -1,13 +1,16 @@
 ---
 id: 3f4d878c-b319-4cd1-82a1-7830d5103df6
 title: "Research (v3): what we have, every feature of the app and today's architecture"
-column: Todo
-order: 7
+column: Doing
+order: 0
 priority: high
 milestone: v3/alpha
 parent: null
+branch: research-v3-what-we-have-every-feature-of-t
+assignee: Naeem Baghi
+agent: terminal 4
 createdAt: 2026-12-23T20:10:53.802Z
-updatedAt: 2026-12-23T20:10:53.803Z
+updatedAt: 2026-12-23T20:11:14.527Z
 ---
 
 Research only, no code changes. The owner is rethinking the architecture for v3 and first wants one clear picture of everything the app does today. This is not a rewrite plan: list what exists, and leave what to do about it to the owner. The companion card lists what we want to add.
