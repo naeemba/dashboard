@@ -367,7 +367,8 @@ body *:not(.xterm, .xterm *) {
 .view-manager,
 .view-log,
 .view-queues,
-.view-feedback {
+.view-feedback,
+.view-more {
   padding: 20px 24px;
   overflow-y: auto;
   background: var(--layer-background);
