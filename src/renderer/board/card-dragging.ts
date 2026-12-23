@@ -31,6 +31,15 @@ export type CardDragging = {
 export function createCardDragging(ports: CardDraggingPorts): CardDragging {
   // The line that says where a dragged card would land.
   const dropMarker = createDropMarker();
+  // The column the card was picked up from, while this board's drag lasts. A dragover cannot read the
+  // card's id, and a drag started on another board leaves this null.
+  let draggedFromColumn: number | null = null;
+
+  // A column that will not take the card back: its own, when the sort or the column's order fixes
+  // where each card sits.
+  function refusesDrop(columnIndex: number): boolean {
+    return draggedFromColumn === columnIndex && sortedReorderRefusal(ports.board(), columnIndex, ports.sort()) !== null;
+  }
 
   // Grabbing a card moves the selection onto it, so that when the drag is over — dropped or abandoned —
   // the highlight is on the card the pointer last had hold of rather than wherever it was before.
@@ -44,6 +53,7 @@ export function createCardDragging(ports: CardDraggingPorts): CardDragging {
     // Nothing to drag: refusing the gesture outright is better than a card that follows the cursor and
     // then will not be let go of anywhere.
     if (!ports.grab(card)) return event.preventDefault();
+    draggedFromColumn = selectionOf(ports.board(), card.id)?.column ?? null;
     if (!event.dataTransfer) return;
     // Chromium cancels a drag that carries nothing, and the id is what the drop looks the card up by.
     event.dataTransfer.setData('text/plain', card.id);
@@ -55,6 +65,7 @@ export function createCardDragging(ports: CardDraggingPorts): CardDragging {
   // However the drag ended. A drop has already redrawn through ports.move; this is what puts the
   // highlight on the grabbed card when you let go over nothing, or press Escape.
   function endDrag(): void {
+    draggedFromColumn = null;
     dropMarker.clear();
     ports.ended();
   }
@@ -71,8 +82,8 @@ export function createCardDragging(ports: CardDraggingPorts): CardDragging {
     // project's board in one scroller, so the card let go of here may belong to another one of them.
     const id = event.dataTransfer?.getData('text/plain') ?? '';
     // Something dragged in from outside the app carries no card id, and there is nothing to say about
-    // it. A dragover cannot read the id, so the column drew a line promising this drop would land —
-    // the one refusal you can reach with the mouse, and the only place that knows it was refused.
+    // it. A dragover cannot read the id, so the column drew a line promising this drop would land, and
+    // only here is it known that it was refused.
     if (id === '') return;
     const board = ports.board();
     const at = selectionOf(board, id);
@@ -100,10 +111,10 @@ export function createCardDragging(ports: CardDraggingPorts): CardDragging {
       // the drop however this one returns. dropEffect is read after that and does turn the cursor
       // into the one that says no. Without it the card snaps back off dropOnColumn's own busy check
       // with nothing on screen having said the column would not take it.
-      if (ports.busy()) {
+      if (ports.busy() || refusesDrop(columnIndex)) {
         if (event.dataTransfer) event.dataTransfer.dropEffect = 'none';
-        // A board can go busy mid-drag — a board:change from the command line starts a read — and the
-        // line drawn a moment ago would sit there saying the card lands here while the cursor says no.
+        // A board can go busy mid-drag — a board:change from the command line starts a read — or the
+        // pointer can come back into the card's own column, and the line drawn a moment ago would sit there saying the card lands here while the cursor says no.
         dropMarker.clear();
         return;
       }

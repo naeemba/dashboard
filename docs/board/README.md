@@ -250,8 +250,9 @@ see and Shift with Up or Down swaps a card with the next one shown.
 
 One sort orders every column: own order, priority (urgent first), last changed or created, newest
 first, picked from the sort menu or with s. It orders the drawing only; the file keeps your own
-order, which a drag or Shift with an arrow makes, and Shift with Up or Down or a drag within a
-column says so rather than reorder under another sort, or in Done and Cancelled (board-decision-15).
+order, which a drag or Shift with an arrow makes. Shift with Up or Down says so, and a drag within
+its own column draws no line and the cursor says no, rather than reorder under another sort, or in
+Done and Cancelled (board-decision-15).
 Done and Cancelled always put the newest first and show only the cards that finished in the last 14
 days; a filter that is on, and / with the search box beside it, reach every finished card, archived
 ones too, and a card picked there stays drawn until you step off it (board-decision-16). A narrow
