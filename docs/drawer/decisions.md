@@ -408,3 +408,30 @@ back, ahead of every screen.
 Watch for: the edge lies inside the drawer's box, over the panel's last five
 pixels, because past it the browser's web page is a native view that would take
 the pointer.
+
+## drawer-decision-13: The rail is always there; a click shows or hides its panel
+
+The user, 2026-12-23: "I want the explorer to be on top of the other items, I
+want this part of the drawer to be always there, and only the content of each
+one will hide/show when you click it." The drawer took no room while closed,
+and its strip of tools showed only while it was open. **The strip is now a rail
+of icons down every page's left edge, always shown**, Explorer, Sessions then
+Memory, Explorer first in `DRAWER_TOOLS` and so the tool Ctrl+Shift+D shows
+before any other was chosen.
+
+Open and closed (drawer-decision-4) now mean the panel: a tool's icon or key
+shows its panel beside the rail, switches the panel to it, or hides the panel
+when it is the one showing, the rail left. `drawerToggle`'s open, switch and
+close are unchanged; only what they show or hide moved from the drawer to its
+panel. The panes are measured again when the panel shows or hides
+(drawer-decision-2), as before.
+
+**The width is the panel's** (drawer-decision-12): its edge lies inside the
+panel, the kept width and the half-page cap are the panel's, and the rail is
+its buttons' width, `--drawer-rail-width` on `#pages`, which every page's left
+reads with the panel's width added while it shows.
+
+Watch for: the rail is the leftmost strip of `#pages`, outside every page. A
+main moved to the left of a project's views stays to the right of it: rail,
+then main, then the views.
+

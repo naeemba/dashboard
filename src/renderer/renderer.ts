@@ -131,8 +131,8 @@ const needsNotice = createNeedsNotice({ soundOn: () => settings.notices.sound, g
 const pagesElement = document.getElementById('pages') as HTMLElement;
 const pages: Page[] = [];
 let activeIndex = 0;
-// Its button leads the title row, beside the tabs; the drawer takes no room while closed and pushes the
-// pages aside while open.
+// Its button leads the title row, beside the tabs; the drawer's rail is always at the pages' left, and
+// its panel pushes them further aside while open.
 const drawer = createDrawer({
   bridge,
   page: () => (pages[activeIndex].project.missing ? null : pages[activeIndex]),

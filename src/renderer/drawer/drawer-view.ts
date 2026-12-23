@@ -24,13 +24,13 @@ import {
   listsSessions, memoryDetail, showsNotice, showsRemove, toggledFolders, treeStep, type DrawerRow, type ExplorerShows,
 } from './drawer-rows';
 
-// The drawer on the left of a page, a side bar of tools: a strip with one button per tool in
-// DRAWER_TOOLS, and beside it the panel of the one chosen. Sessions lists the Claude conversations
-// the app started for the page, Memory the gone ones taken off that list, with what each reported;
-// Explorer the project's files and folders as a tree, read a folder at a time, or on the manager's
-// page the files under its roots (drawer-ipc.ts). Open, it pushes the page to its right and the
-// panes are measured again; closed it takes no room. It is opened and closed by its button in the
-// title row, beside the tabs, by its key, or by a tool's key. A project's file opens in its Files
+// The drawer on the left of a page, a side bar of tools: a rail with one button per tool in
+// DRAWER_TOOLS, always shown, and beside it the panel of the one chosen (drawer-decision-13). Sessions
+// lists the Claude conversations the app started for the page, Memory the gone ones taken off that
+// list, with what each reported; Explorer the project's files and folders as a tree, read a folder at
+// a time, or on the manager's page the files under its roots (drawer-ipc.ts). Open, the panel pushes
+// the page to its right and the panes are measured again; closed only the rail is left. It is opened
+// and closed by its button in the title row, beside the tabs, by its key, or by a tool's key or icon. A project's file opens in its Files
 // view (files-view.ts), the manager's in the full-screen viewer over the drawer, which is still
 // there after. Every rule with a branch is drawer-rows.ts's; this is the DOM.
 
@@ -49,9 +49,9 @@ type DrawerPorts = {
   viewFile(page: Page, path: string): void;
   report(message: string): void;
   notice(message: string): void;
-  // The page's width changed, opening, closing or resizing the drawer: its panes are measured again.
+  // The page's width changed, opening, closing or resizing the panel: its panes are measured again.
   resized(): void;
-  // The keyboard back to the page once the drawer goes.
+  // The keyboard back to the page once the panel goes.
   closed(): void;
   // A resume opened this worker on the page: the keyboard goes to it, on the terminals view.
   resumed(page: Page, index: number, open: OpenProjects): void;
@@ -80,7 +80,7 @@ function fileIcon(name: string): HTMLElement {
   return element;
 }
 
-// How each tool looks in the strip and its panel. Its label and key are DRAWER_TOOLS's.
+// How each tool looks on the rail and in its panel. Its label and key are DRAWER_TOOLS's.
 const TOOL_LOOKS: Record<DrawerToolId, { icon: IconName; filter: string; empty: string; unmatched: string; keys: string }> = {
   sessions: {
     icon: 'claude', filter: 'Filter sessions', empty: 'No sessions started here yet', unmatched: 'No session matches',
@@ -99,7 +99,6 @@ const TOOL_LOOKS: Record<DrawerToolId, { icon: IconName; filter: string; empty: 
 export function createDrawer(ports: DrawerPorts): Drawer {
   const element = document.createElement('div');
   element.className = 'drawer';
-  element.hidden = true;
   const box = document.createElement('input');
   box.className = 'search-input drawer-filter';
   // A file or a session renamed in Persian is typed right to left, and the box turns round to match.
@@ -110,6 +109,7 @@ export function createDrawer(ports: DrawerPorts): Drawer {
   keys.className = 'drawer-keys';
   const panel = document.createElement('div');
   panel.className = 'drawer-panel';
+  panel.hidden = true;
   panel.append(box, list, keys);
   // A click on a tool does what its key does (conventions-rule-1).
   const toolButtons = DRAWER_TOOLS.map((tool) => {
@@ -117,11 +117,11 @@ export function createDrawer(ports: DrawerPorts): Drawer {
     toolButton.dataset.tool = tool.id;
     return toolButton;
   });
-  const strip = document.createElement('nav');
-  strip.className = 'drawer-tools';
-  strip.append(...toolButtons);
-  element.append(strip, panel);
-  const stepWidth = addDrawerEdge(element, () => ports.resized());
+  const rail = document.createElement('nav');
+  rail.className = 'drawer-tools';
+  rail.append(...toolButtons);
+  element.append(rail, panel);
+  const stepWidth = addDrawerEdge(element, panel, () => ports.resized());
   // A click anywhere in the drawer, on a row, a heading or empty space, leaves the keyboard in the box,
   // so the arrows, Enter and Escape still work after Load more or a refused resume. A click in the box
   // itself still places the caret.
@@ -346,10 +346,12 @@ export function createDrawer(ports: DrawerPorts): Drawer {
     draw();
   }
 
-  // In or out of sight; the panes are measured again only when that changes.
+  // The panel in or out of sight, the rail left either way; the panes are measured again only when
+  // that changes.
   function setShown(shown: boolean): void {
-    if (element.hidden !== shown) return;
-    element.hidden = !shown;
+    if (panel.hidden !== shown) return;
+    panel.hidden = !shown;
+    dress();
     ports.resized();
   }
 
@@ -376,8 +378,8 @@ export function createDrawer(ports: DrawerPorts): Drawer {
     box.focus();
   }
 
-  // Out of sight and listing nothing, still open or not: a closed drawer, or an open one in front of a
-  // project whose folder has gone.
+  // The panel out of sight and listing nothing, still open or not: a closed drawer, or an open one in
+  // front of a project whose folder has gone.
   function conceal(): void {
     shownFor = null;
     fileLoads += 1;
@@ -402,9 +404,11 @@ export function createDrawer(ports: DrawerPorts): Drawer {
     ports.closed();
   }
 
-  // The strip and the panel dressed for the tool now chosen.
+  // The rail and the panel dressed for the tool now chosen; a tool is lit only while its panel shows.
   function dress(): void {
-    for (const toolButton of toolButtons) toolButton.classList.toggle('active', toolButton.dataset.tool === tool);
+    for (const toolButton of toolButtons) {
+      toolButton.classList.toggle('active', toolButton.dataset.tool === tool && !panel.hidden);
+    }
     box.placeholder = TOOL_LOOKS[tool].filter;
     keys.textContent = TOOL_LOOKS[tool].keys;
   }

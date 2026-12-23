@@ -69,9 +69,8 @@ export const BLURBS: Record<Mode | ActionGroup, string> = {
     + 'keys land on its own board and notes sections, and the browser key on its own browser.',
   projects: 'The first tab is the manager; the rest are projects, dragged to reorder. '
     + 'Worker shells outlive a quit or crash in a pane host. The close '
-    + 'key takes a project away unless a worker runs. Drawer: Sessions, dotted, '
-    + 'Delete sends a gone one to Memory; Explorer, ignored dim, dot files slanted, each hidden by its key. '
-    + 'Its edge resizes it.',
+    + 'key takes a project away unless a worker runs. Drawer: a rail of tools, always there; a tool\'s '
+    + 'icon or key toggles its panel. Explorer dims ignored files; Sessions\' Delete sends to Memory.',
   log: 'What the app did and what went wrong, newest first. Type to filter: every word must appear, '
     + 'so `error ship` is the ships that failed. An entry opens formatted, or copies as JSON. Kept in dashboard.log in the app\'s data folder, '
     + LOG_FILE_COUNT + ' files of ' + LOG_FILE_LIMIT_SHOWN + '. Never what you type in a pane.',
