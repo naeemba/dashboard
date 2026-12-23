@@ -1,5 +1,17 @@
 # Changelog
 
+## v2.85.1 (2026-12-23)
+
+### What's new
+
+- Bump @anthropic-ai/claude-agent-sdk to 0.3.357 so screens offer the newer models
+
+### What's Changed
+* Bump @anthropic-ai/claude-agent-sdk to 0.3.357 by @naeemba in https://github.com/naeemba/dashboard/pull/736
+
+
+**Full Changelog**: https://github.com/naeemba/dashboard/compare/v2.85.0...v2.85.1
+
 ## v2.85.0 (2026-12-23)
 
 ### What's new
