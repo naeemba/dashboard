@@ -301,7 +301,7 @@ export function parseSettings(stored: unknown, isMac: boolean): Settings {
   const defaults = defaultSettings(isMac);
   const raw = asRecord(stored);
   const storedKeys = asRecord(raw.keys);
-  const storedTheme = asRecord(raw.theme);
+  const storedTheme = asRecord(typeof raw.theme === 'string' ? namedThemeColours(raw.theme) : raw.theme);
   const storedFont = asRecord(raw.font);
   const storedHost = asRecord(raw.host);
   const storedRemote = asRecord(raw.remote);
@@ -336,11 +336,9 @@ export function parseSettings(stored: unknown, isMac: boolean): Settings {
       size: typeof storedFont.size === 'number' && isFontSize(String(storedFont.size))
         ? storedFont.size : defaults.font.size,
     },
-    // A built-in's name, or a map of colours laid over the shipped theme (theme-choice.ts).
-    theme: (typeof raw.theme === 'string' ? namedThemeColours(raw.theme) : undefined)
-      ?? Object.fromEntries(THEME_COLORS.map((name) => [
-        name, isHexColor(storedTheme[name]) ? storedTheme[name] : defaults.theme[name],
-      ])),
+    theme: Object.fromEntries(THEME_COLORS.map((name) => [
+      name, isHexColor(storedTheme[name]) ? storedTheme[name] : defaults.theme[name],
+    ])),
     opacity: isWindowOpacity(raw.opacity) ? raw.opacity : defaults.opacity,
     zoom: isZoomFactor(raw.zoom) ? raw.zoom : defaults.zoom,
     keys: Object.fromEntries(bindings.map(({ entry, binding }) => [entry.name, binding])),

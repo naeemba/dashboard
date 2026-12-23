@@ -1,8 +1,15 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { THEME } from '../app/theme';
-import { THEMES } from '../app/themes';
+import { THEMES, type BuiltInTheme } from '../app/themes';
 import { builtInThemeOf, namedThemeColours, storedTheme, themeChoices, themeLabel } from './theme-choice';
 import { isHexColor, parseSettings } from './settings';
+
+// A row whose colours are listed in another order than the shipped theme's.
+vi.mock('../app/themes', async (original) => {
+  const { THEMES: shipped } = await original<{ THEMES: BuiltInTheme[] }>();
+  const colours = Object.fromEntries(Object.entries(shipped[1].colours).reverse());
+  return { THEMES: [...shipped, { id: 'backwards', name: 'Backwards', colours: { ...colours, red: '#ff0000' } }] };
+});
 
 describe('theme choice', () => {
   it('gives every built-in every colour the shipped theme has, each as #rrggbb', () => {
@@ -44,6 +51,13 @@ describe('theme choice', () => {
     expect(storedTheme({ ...THEME })).toEqual({ ...THEME });
     const custom = { ...THEME, red: '#ff0000' };
     expect(storedTheme(custom)).toBe(custom);
+  });
+
+  // adoptedSettings compares two parses as text, so another order reads as a change to the file.
+  it('parses a name into the shipped order of colours, whatever order its row is in', () => {
+    const { theme } = parseSettings({ theme: 'backwards' }, true);
+    expect(theme.red).toBe('#ff0000');
+    expect(Object.keys(theme)).toEqual(Object.keys(THEME));
   });
 
   it('parses a name, a hand-written map and a name that is no theme', () => {

@@ -5,11 +5,10 @@ import { THEMES, type BuiltInTheme } from '../app/themes';
 // one shape; the name is worked back out of them, never kept beside them, so a file that changes under
 // the app (adoptedSettings parses the live copy again) cannot leave a name and colours that disagree.
 
-// A built-in theme's colours by id, a copy, so a colour row edited afterwards changes no table entry.
-// Undefined for a name that is not one, `"dark"` say, which the caller reads as no theme named.
+// A built-in theme's colours by id. Undefined for a name that is not one, `"dark"` say,
+// which the caller reads as no theme named.
 export function namedThemeColours(id: string): Record<string, string> | undefined {
-  const theme = THEMES.find((each) => each.id === id);
-  return theme === undefined ? undefined : { ...theme.colours };
+  return THEMES.find((theme) => theme.id === id)?.colours;
 }
 
 // The built-in theme these colours are, every one of them; undefined for any other map, which the
