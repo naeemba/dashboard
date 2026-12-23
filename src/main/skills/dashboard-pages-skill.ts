@@ -31,7 +31,8 @@ page is drawn as text.
   Enter, and the app rewrites that \`[ ]\` in the file.
 - Ask on tick: \`- [ ] Land #727 {% ask="What was the result of landing #727?" %}\`.
   When the person ticks it, the question is sent to you, the manager's agent,
-  with the page's file named.
+  with the page's file named. Leave no blank line inside a list that uses \`ask\`:
+  with one, the check says \`Invalid attribute: 'ask'\`.
 - Link: \`[#727](https://github.com/...)\`, \`[the plan](page:plan)\` or
   \`[dashboard](project:dashboard)\`. Nothing else opens: a relative path is an error.
 - Image: only inline, \`![shot](data:image/png;base64,...)\` (or jpeg, gif, webp).

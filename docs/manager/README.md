@@ -235,7 +235,8 @@ a tick writes the file it links to.
 
 What a page can hold is the Markdoc tags and nodes in `page-schema.ts`, listed
 for the agent in the `dashboard-pages` skill (docs/skills): Markdown, GFM task
-items (`- [ ]`, `- [x]`), an `{% ask="..." %}` annotation on a task item,
+items (`- [ ]`, `- [x]`), an `{% ask="..." %}` annotation on a task item (in a list with no
+blank line),
 ` ```vega-lite ` charts, and the `live`, `progress`, `stat`, `callout`,
 `reminder` and `button` tags. HTML in a page is drawn as text, an image is
 inline (`data:image/...`) or an error, a file can be neither shown nor linked, a chart takes its
