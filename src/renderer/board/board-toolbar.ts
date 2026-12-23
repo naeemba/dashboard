@@ -1,7 +1,7 @@
 import { emptyFilter, filterFromStored, filterParts, type BoardFilter } from './board-filter';
 import { sortFromStored, SORT_WORDS, SORTS, type BoardSort } from './board-sort';
 import { openFilterDialog } from './filter-dialog';
-import { icon, iconOnlyButton, type IconName } from '../app/icons';
+import { iconButton, iconOnlyButton, type IconName } from '../app/icons';
 import { searchOverlay } from '../app/overlay';
 import { markedRows } from '../../shared/app/fuzzy';
 
@@ -15,8 +15,9 @@ export type BoardToolbar = {
   resetFilter(): void;
   openFilter(): void;
   pickSort(): Promise<void>;
-  // `shown` and `total` count the cards drawn and the cards on the board, for the filter's tooltip.
-  element(shown: number, total: number): HTMLElement;
+  // Drawn from the filter and sort the render already read. `shown` and `total` count the cards
+  // drawn and the cards on the board, for the filter's tooltip.
+  element(filter: BoardFilter, sorted: BoardSort, shown: number, total: number): HTMLElement;
 };
 
 export type ToolbarPorts = {
@@ -31,15 +32,9 @@ const FILTER_KEY = 'board-filter:';
 const SORT_KEY = 'board-sort:';
 
 function control(className: string, glyph: IconName, label: string, title: string, onClick: () => void): HTMLButtonElement {
-  const button = document.createElement('button');
-  button.type = 'button';
-  button.className = `board-control ${className}`;
+  const button = iconButton(`board-control ${className}`, glyph, label, onClick);
   button.title = title;
-  const words = document.createElement('span');
-  words.className = 'board-control-label';
-  words.textContent = label;
-  button.append(icon(glyph), words);
-  button.addEventListener('click', onClick);
+  button.lastElementChild?.classList.add('board-control-label');
   return button;
 }
 
@@ -85,30 +80,28 @@ export function createBoardToolbar(projectPath: string, ports: ToolbarPorts): Bo
     ports.settled();
   }
 
-  function element(shown: number, total: number): HTMLElement {
+  function element(filter: BoardFilter, sorted: BoardSort, shown: number, total: number): HTMLElement {
     const right = document.createElement('div');
     right.className = 'board-top-right';
     const search = control('board-search-box', 'search', 'Search cards', 'Search cards (/)', ports.search);
     const key = document.createElement('kbd');
     key.textContent = '/';
     search.append(key);
-    const sorted = sort();
     const sortButton = control('board-sort-menu-button', 'sort', SORT_WORDS[sorted], 'Sort the board (S)', () => void pickSort());
     sortButton.classList.toggle('active', sorted !== 'own');
-    const parts = filterParts(filter());
-    const filterButton = control('board-filter-button', 'filter', parts.length === 0 ? 'Filter' : parts.join(' · '),
-      parts.length === 0 ? 'Filter the board (F)' : `${parts.join(' · ')} — ${shown} of ${total} cards (F changes, Shift+F resets)`, openFilter);
-    right.append(search, sortButton, filterButton);
-    if (parts.length > 0) {
-      filterButton.classList.add('active');
-      const count = document.createElement('span');
-      count.className = 'board-control-count';
-      count.textContent = String(parts.length);
-      filterButton.append(count);
-      const reset = iconOnlyButton('board-filter-reset', 'reset', 'Reset the filter (Shift+F)', resetFilter);
-      reset.title = 'Reset the filter (Shift+F)';
-      right.append(reset);
+    const parts = filterParts(filter);
+    if (parts.length === 0) {
+      right.append(search, sortButton, control('board-filter-button', 'filter', 'Filter', 'Filter the board (F)', openFilter));
+      return right;
     }
+    const summary = parts.join(' · ');
+    const filterButton = control('board-filter-button active', 'filter', summary,
+      `${summary} — ${shown} of ${total} cards (F changes, Shift+F resets)`, openFilter);
+    const count = document.createElement('span');
+    count.className = 'board-control-count';
+    count.textContent = String(parts.length);
+    filterButton.append(count);
+    right.append(search, sortButton, filterButton, iconOnlyButton('board-filter-reset', 'reset', 'Reset the filter (Shift+F)', resetFilter));
     return right;
   }
 

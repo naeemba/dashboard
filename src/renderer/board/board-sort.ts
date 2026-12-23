@@ -13,31 +13,32 @@ export const SORT_WORDS: Record<BoardSort, string> = {
   own: 'own order', priority: 'priority', updated: 'last changed', created: 'created',
 };
 
-// Newest first; a card with no stamp sorts after every card with one, since its age is unknown.
-function newestFirst(stamp: (card: Card) => string | undefined): (first: Card, second: Card) => number {
-  return (first, second) => (timeOf(stamp(second)) ?? -Infinity) - (timeOf(stamp(first)) ?? -Infinity);
-}
-
 // When a finished card finished, as near as the board in memory knows: the move into Done stamped
 // updatedAt, and a card with none falls back to when it was made.
 export function finishedStamp(card: Card): string | undefined {
   return card.updatedAt ?? card.createdAt;
 }
 
-const COMPARE: Record<Exclude<BoardSort, 'own'>, (first: Card, second: Card) => number> = {
-  priority: (first, second) => PRIORITIES.indexOf(first.priority) - PRIORITIES.indexOf(second.priority),
-  updated: newestFirst((card) => card.updatedAt),
-  created: newestFirst((card) => card.createdAt),
+const STAMPS: Record<'updated' | 'created', (card: Card) => string | undefined> = {
+  updated: (card) => card.updatedAt,
+  created: (card) => card.createdAt,
 };
 
 // One column's drawn rows in the order the board draws them. Done and Cancelled always put the card
 // that finished last on top, whatever the sort: the one you are looking for there is a recent one.
-// The sort is stable, so cards that tie keep their own order.
+// The sort is stable, so cards that tie keep their own order, and a card with no date goes last.
 export function sortedRows(board: Board, column: number, rows: readonly number[], sort: BoardSort): number[] {
   const cards = board.columns[column]?.cards ?? [];
-  const compare = isFinishedColumn(board, column) ? newestFirst(finishedStamp) : sort === 'own' ? null : COMPARE[sort];
-  if (compare === null) return [...rows];
-  return [...rows].sort((first, second) => compare(cards[first], cards[second]));
+  const stamp = isFinishedColumn(board, column) ? finishedStamp : sort === 'updated' || sort === 'created' ? STAMPS[sort] : null;
+  if (stamp === null) {
+    if (sort === 'own') return [...rows];
+    const rank = (row: number) => PRIORITIES.indexOf(cards[row].priority);
+    return [...rows].sort((first, second) => rank(first) - rank(second));
+  }
+  // Each date read once rather than at every comparison: Done holds hundreds under a filter.
+  const times = new Map(rows.map((row) => [row, timeOf(stamp(cards[row])) ?? -Infinity]));
+  const time = (row: number) => times.get(row) ?? -Infinity;
+  return [...rows].sort((first, second) => time(second) - time(first) || 0);
 }
 
 // Shift with Up or Down where the drawn order is not the file's: the swap would be written and nothing

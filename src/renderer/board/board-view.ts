@@ -1,4 +1,5 @@
 import {
+  allCards,
   attachToCardAbove,
   attachmentRing,
   cardAt,
@@ -32,7 +33,7 @@ import {
   hiddenSelectedCard,
   cardFacts,
   drawnRows,
-  FINISHED_SHOWN_DAYS,
+  HIDDEN_WORDS,
   reorderRow,
   sideRow,
   rowAbove,
@@ -549,18 +550,16 @@ export function createBoardView(options: BoardOptions): BoardView {
       if (visible[columnIndex].length === 0) {
         const empty = document.createElement('p');
         empty.className = 'board-empty';
-        empty.textContent = column.cards.length === 0 ? 'n adds a card' : {
-          filter: 'No card matches the filter',
-          milestone: `None in ${viewLabel(shown)}`,
-          age: `None finished in the last ${FINISHED_SHOWN_DAYS} days`,
-        }[whatHidesColumn(state.board, filter, shown, columnIndex)];
+        empty.textContent = column.cards.length === 0
+          ? 'n adds a card'
+          : HIDDEN_WORDS[whatHidesColumn(state.board, filter, shown, columnIndex)].empty(viewLabel(shown));
         section.append(heading, list, empty);
         return section;
       }
       section.append(heading, list);
       return section;
     }));
-    const right = toolbar.element(visible.flat().length, state.board.columns.reduce((sum, column) => sum + column.cards.length, 0));
+    const right = toolbar.element(filter, showing.sort, visible.flat().length, allCards(state.board).length);
     element.replaceChildren(milestones.element(state.board, shown, asked, right), columns);
     element.querySelector(SELECTED_CARD)?.scrollIntoView({ block: 'nearest' });
     options.onChanged();
@@ -782,11 +781,8 @@ export function createBoardView(options: BoardOptions): BoardView {
     runAction(action: Action): void {
       if (busy()) return sayIfUnread();
       if (actsOnHiddenCard(state.board, visible, state.selection, action.kind)) {
-        return options.onNotice({
-          filter: 'The filter hides every card in this column — Shift+F shows them again',
-          milestone: `None of this column's cards are ${shown.kind === 'unplanned' ? 'unplanned' : `in ${viewLabel(shown)}`} — M or Shift+M shows another milestone`,
-          age: `Nothing here finished in the last ${FINISHED_SHOWN_DAYS} days — / or a filter reaches older cards`,
-        }[whatHidesColumn(state.board, toolbar.filter(), shown, state.selection.column)]);
+        return options.onNotice(HIDDEN_WORDS[whatHidesColumn(state.board, toolbar.filter(), shown, state.selection.column)]
+          .refusal(viewLabel(shown)));
       }
       if (!isActionOf(action, 'board')) return;
       switch (action.kind) {

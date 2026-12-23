@@ -1,5 +1,6 @@
 import type { Action } from '../../shared/keys/actions';
 import { timeOf } from '../../shared/app/age';
+import { isRecord } from '../../shared/app/is-record';
 import { cardAt, childrenOf, isFinishedColumn, PRIORITIES, type Board, type Card, type Priority, type Selection } from '../../shared/board/board';
 import { clampIndex } from '../../shared/app/clamp-index';
 import type { Direction } from '../../shared/panes/terminals';
@@ -53,7 +54,7 @@ export function emptyFilter(): BoardFilter {
 // Asked of the summary rather than of each field again, so a field the button would not mention can
 // never leave the board narrowed with nothing on screen saying so.
 export function isFilterActive(filter: BoardFilter): boolean {
-  return filterSummary(filter) !== '';
+  return filterParts(filter).length > 0;
 }
 
 function present(presence: Presence, has: boolean): boolean {
@@ -201,8 +202,8 @@ export function filterFromStored(text: string | null): BoardFilter {
   } catch {
     return empty;
   }
-  if (typeof read !== 'object' || read === null) return empty;
-  const stored = read as Record<string, unknown>;
+  if (!isRecord(read)) return empty;
+  const stored = read;
   const listOf = <T>(value: unknown, known: readonly T[]): T[] => (Array.isArray(value) ? known.filter((item) => value.includes(item)) : []);
   const oneOf = <T>(value: unknown, known: readonly T[], fallback: T): T => known.find((item) => item === value) ?? fallback;
   return {
@@ -296,6 +297,22 @@ export function actsOnHiddenCard(board: Board, visible: number[][], selection: S
     && !(visible[selection.column] ?? []).includes(selection.card);
 }
 
+// What a column hidden for each reason says on it, and what a card key refused there says.
+export const HIDDEN_WORDS: Record<'filter' | 'milestone' | 'age', { empty: (shown: string) => string; refusal: (shown: string) => string }> = {
+  filter: {
+    empty: () => 'No card matches the filter',
+    refusal: () => 'The filter hides every card in this column — Shift+F shows them again',
+  },
+  milestone: {
+    empty: (shown) => `None in ${shown}`,
+    refusal: (shown) => `None of this column's cards are ${shown === 'unplanned' ? 'unplanned' : `in ${shown}`} — M or Shift+M shows another milestone`,
+  },
+  age: {
+    empty: () => `None finished in the last ${FINISHED_SHOWN_DAYS} days`,
+    refusal: () => `Nothing here finished in the last ${FINISHED_SHOWN_DAYS} days — / or a filter reaches older cards`,
+  },
+};
+
 // What hides a column actsOnHiddenCard refuses in, so the refusal names the key that shows its cards:
 // the milestone when none of them is in the one shown, else the filter when one is on, else their age.
 export function whatHidesColumn(board: Board, filter: BoardFilter, shown: MilestoneView, column: number): 'filter' | 'milestone' | 'age' {
@@ -330,8 +347,9 @@ export function drawnRows(
   showing: Showing = WHOLE_BOARD,
 ): { visible: number[][]; selection: Selection } {
   const order = (rows: number[][]) => rows.map((column, index) => sortedRows(board, index, column, showing.sort));
-  const drawn = rowsToDraw(order(visibleRows(board, filter, now, showing)), selection, keepsSelection(board, selection, typing, changedCardId));
-  return { visible: order(drawn.visible), selection: drawn.selection };
+  const sorted = order(visibleRows(board, filter, now, showing));
+  const drawn = rowsToDraw(sorted, selection, keepsSelection(board, selection, typing, changedCardId));
+  return drawn.visible === sorted ? drawn : { visible: order(drawn.visible), selection: drawn.selection };
 }
 
 // Whether an arrow key can leave every card on screen and only move the highlight: the rows the board
