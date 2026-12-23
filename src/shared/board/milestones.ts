@@ -116,13 +116,20 @@ export function viewShowing(card: Card, view: MilestoneView, closed: readonly st
 export type MilestoneStatus = { done: number; total: number; needsYou: number; next: Card | undefined };
 export type Waiting = { reviewing: ReadonlySet<string>; asking: ReadonlySet<string> };
 
+// The cards waiting on you, by id: in Review with no pane reviewing them, or worked by a pane asking
+// you something. The status line counts them and the `needs me` filter keeps them.
+export function needingYou(board: Board, waiting: Waiting): Set<string> {
+  const review = board.columns[columnNamed(board, REVIEW_COLUMN)]?.cards ?? [];
+  return new Set([...review.map((card) => card.id).filter((id) => !waiting.reviewing.has(id)), ...waiting.asking]);
+}
+
 export function milestoneStatus(board: Board, view: MilestoneView, waiting: Waiting): MilestoneStatus {
   const inView = (index: number) => (board.columns[index]?.cards ?? []).filter((card) => inMilestone(card, view));
   const done = inView(columnNamed(board, DONE_COLUMN)).length;
   const cancelled = columnNamed(board, CANCELLED_COLUMN);
   const counted = board.columns.flatMap((_column, index) => (index === cancelled ? [] : inView(index)));
-  const review = new Set(inView(columnNamed(board, REVIEW_COLUMN)).map((card) => card.id));
-  const needsYou = counted.filter((card) => (review.has(card.id) && !waiting.reviewing.has(card.id)) || waiting.asking.has(card.id)).length;
+  const needing = needingYou(board, waiting);
+  const needsYou = counted.filter((card) => needing.has(card.id)).length;
   return { done, total: counted.length, needsYou, next: inView(columnNamed(board, TODO_COLUMN))[0] };
 }
 
