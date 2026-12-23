@@ -259,10 +259,6 @@ describe('the handwriting page', () => {
     expect(mapShortcut(p, other, 'notes', false, false, false)).toBeNull();
   });
 
-  it('hears them inside the manager notes section too', () => {
-    expect(mapShortcut(p, other, 'notes', true, false, true)).toEqual({ kind: 'ink', command: 'pen' });
-  });
-
   it('never hears them on another screen, whatever the page says', () => {
     for (const mode of MODES.filter((each) => each !== 'notes')) {
       expect(hears('ink', mode, false, false, true), mode).toBe(false);

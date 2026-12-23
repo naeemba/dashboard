@@ -14,8 +14,6 @@ import { createFeedbackView } from './feedback-view';
 import { createMarketsView } from '../markets/markets-view';
 import type { Mode } from '../../shared/keys/modes';
 import type { NeedLanding } from '../../shared/manager/needs-you';
-import { createInkView } from '../notes/ink-view';
-import { createNotesView } from '../notes/notes-view';
 import { makeView, showMode, type Page } from '../app/page';
 import { createSectionStrip } from './section-strip';
 import { removeWorktreeAsking } from '../ship/worktree-removal';
@@ -29,13 +27,12 @@ import { pageLive } from './pages-live';
 
 // The one page with no folder behind it, so none of what page.ts's builder makes: no shells and no
 // editor. It has the person's pages, then the list of what every project's panes want, a board of its
-// own above every project's board, a page of notes, the app's log, the pane starts
+// own above every project's board, the app's log, the pane starts
 // and jobs waiting, and the feedback — and the mode keys for the two it does not have do nothing here.
 //
 // Its board is a board like any other as far as the renderer is concerned: same field, same mode,
 // same four functions. What is behind it is one real board per open project, and one more over the
-// one path that names no project, which dashboard-folder.ts reads as the home directory. Its notes
-// are the same trick again: the same view a project has, over that same path.
+// one path that names no project, which dashboard-folder.ts reads as the home directory.
 //
 // Out of renderer.ts beside page.ts and for the same reason: that file reached its 600-line ceiling
 // again, and a page builder is the seam it had already been split along once. What is left there is
@@ -131,32 +128,6 @@ export function createManagerPage(options: ManagerPageOptions): Page {
     onNotice: (slot, message) => options.onNotice(`cards:${slot}`, message),
     worktrees: options.worktrees,
   });
-  const notes = createNotesView({
-    bridge: options.bridge,
-    // The manager page's own path, which is empty because the page has no folder. dashboard-folder.ts
-    // is where that is read as the home directory, and handing over the page's path rather than an
-    // empty string written out here is what keeps this file from holding a second copy of that rule.
-    projectPath: MANAGER_PROJECT.path,
-    placeholder: 'Notes about no project in particular. Saved to .dashboard/notes.md in your home '
-      + 'folder as you type.',
-    // A slot of its own, like every project's, so the manager's notes never clear a project's failure
-    // or have one cleared by it. MANAGER_SLOT is a number no project is ever given.
-    onError: (message) => options.onError(`notes:${MANAGER_SLOT}`, message),
-  });
-  // The handwriting page of the same notes, in the same home-directory folder for the same reason, with
-  // a slot of its own beside the text's.
-  const ink = createInkView({
-    bridge: options.bridge,
-    projectPath: MANAGER_PROJECT.path,
-    onError: (message) => options.onError(`ink:${MANAGER_SLOT}`, message),
-    binding: options.binding,
-  });
-  ink.element.hidden = true;
-  // The notes view is the box and the page beside it, in the wrapper a project's page has (makeView):
-  // `.view` is what the stylesheet positions and hides, and `.page-manager .view` is what pushes it
-  // down below the strip.
-  const notesView = makeView('notes', 'manager');
-  notesView.append(notes.element, ink.element);
   const log = createLogView({
     bridge: options.bridge,
     onError: (message) => options.onError('log', message),
@@ -221,16 +192,16 @@ export function createManagerPage(options: ManagerPageOptions): Page {
   const markets = createMarketsView(options.bridge);
   element.append(
     markets.element, strip.element, pages.element, manager.element, cards.element,
-    notesView, log.element, queues.element, feedback.element, browserView,
+    log.element, queues.element, feedback.element, browserView,
   );
   const page: Page = {
     project: MANAGER_PROJECT, element,
     views: {
-      pages: pages.element, manager: manager.element, board: cards.element, notes: notesView,
+      pages: pages.element, manager: manager.element, board: cards.element,
       log: log.element, queues: queues.element, feedback: feedback.element, browser: browserView,
     },
     mode: 'manager', panes: [], focused: 0, layout: evenLayout(), slot: MANAGER_SLOT, editor: null, editorStarted: false,
-    board: cards, notes, ink, inkShowing: false, manager, strip, markets, log, queues, feedback, pages, chat: null, browser, files: null, workers: null,
+    board: cards, notes: null, ink: null, inkShowing: false, manager, strip, markets, log, queues, feedback, pages, chat: null, browser, files: null, workers: null,
   };
   // Which view is on screen and which mode the page is in are one fact, and showMode is where they are
   // set together — including here, where the page has not been arrived at yet.

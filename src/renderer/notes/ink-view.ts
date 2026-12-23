@@ -58,7 +58,7 @@ export function createInkView(options: InkOptions): InkView {
   const element = document.createElement('div');
   element.className = 'ink-view';
   // Focusable so the page can hold the keyboard while its keys are heard, but not a Tab stop: nothing
-  // here takes Tab, and the manager's section names above it would otherwise be one Tab away.
+  // here takes Tab.
   element.tabIndex = -1;
 
   const strip = document.createElement('div');

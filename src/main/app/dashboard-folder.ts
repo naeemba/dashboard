@@ -18,8 +18,7 @@ export const insideDashboardFolder = (path: string) => path.startsWith(`${DASHBO
 //
 // Its own module because every store asks it: the board, the notes, the ink, the manager's terminals
 // and projects.yaml. Had the branch lived inside any one of them, the others would have held a copy of
-// it — and a manager whose notes and board disagree about where they live, with nothing failing to
-// say so.
+// it.
 //
 // Which path is the manager's is isManagerPath's to say, in manager.ts, not this file's.
 export function dashboardPath(projectPath: string, ...parts: string[]): string {

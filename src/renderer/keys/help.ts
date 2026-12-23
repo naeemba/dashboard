@@ -36,7 +36,7 @@ export const BLURBS: Record<Mode | ActionGroup, string> = {
     + 'search and filters reach older. Ship hands cards to agents; pull requests move them into Review '
     + 'and Done. Only dragging moves Done. Delete cancels, or deletes in Cancelled and Done.',
   notes: 'Two pages for what is not a card: free text in .dashboard/notes.md and handwriting in '
-    + '.dashboard/notes-ink.svg, the project\'s, or for the manager in your home directory. The switch '
+    + '.dashboard/notes-ink.svg, the project\'s own. The switch '
     + 'key turns between them. No save key: written a moment after you stop, read only when you '
     + 'arrive. Draw with mouse, pen or touch; the keys pick tool, colour and width.',
   browser: 'A project\'s or the manager\'s own browser: tabs, kept through a restart, an address bar (files too) with '

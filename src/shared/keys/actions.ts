@@ -123,7 +123,7 @@ export type ChatCommand = 'select-up' | 'select-down' | 'unfold' | 'summary' | '
 // hand-edited settings file. It cannot be answered from the mode alone, because `board` is a mode the
 // manager shares with every project, so `hears` is told which page you are on.
 //
-// `notes` is a mode, heard on the notes screen of a project and of the manager alike. `ink` is not: it
+// `notes` is a mode, heard on a project's notes screen. `ink` is not: it
 // is the handwriting page of that screen, heard only while that page is the one showing, which only the
 // renderer knows — the same way it alone knows whether the Claude screen holds the keyboard.
 //
@@ -153,12 +153,9 @@ export function scopesOverlap(one: ActionScope, other: ActionScope): boolean {
   if (one === 'global' || other === 'global' || one === other) return true;
   // The drawer's keys are heard beside Explorer's, which are the same drawer's on one of its tools.
   if ((one === 'drawer' && other === 'explorer') || (one === 'explorer' && other === 'drawer')) return true;
-  // The handwriting page is part of the notes screen, which the manager shows as a section too, so it
-  // is heard beside a notes key and a manager-page key, and beside no other screen's.
-  if (one === 'ink' || other === 'ink') {
-    const rest = one === 'ink' ? other : one;
-    return rest === 'notes' || rest === 'manager-page';
-  }
+  // The handwriting page is part of the notes screen, so it is heard beside a notes key and beside no
+  // other screen's.
+  if (one === 'ink' || other === 'ink') return (one === 'ink' ? other : one) === 'notes';
   // Asked of SECTIONS rather than through isSection, which takes a Mode: a scope is not a mode, and a
   // cast between the two sets would answer `false` by luck for the next scope that is neither.
   const covers = (scope: ActionScope): boolean => SECTIONS.some((section) => section.mode === scope);

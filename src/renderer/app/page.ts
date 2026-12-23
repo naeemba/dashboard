@@ -141,8 +141,8 @@ export type Page = {
   editor: Pane | null;
   editorStarted: boolean;
   board: BoardView | null;
-  // The page's notes. Null only on a dead project, for the same reason its board is: there is no
-  // folder to keep a notes.md in. The manager has one — its file sits in the home directory instead.
+  // The page's notes. Null on a dead project, for the same reason its board is, and on the manager:
+  // there is no folder to keep a notes.md in.
   notes: NotesView | null;
   // The notes' second page, written by hand, in the same view as the text box and shown instead of it. Null
   // wherever `notes` is.
@@ -747,7 +747,6 @@ export function createPageBuilder(options: PageOptions): PageBuilder {
     page.notes = createNotesView({
       bridge: options.bridge,
       projectPath: project.path,
-      placeholder: 'Notes for this project. Saved to .dashboard/notes.md as you type.',
       // A slot each, like the board's, so one project's notes never clear another one's failure.
       onError: (message) => options.onError(`notes:${slot}`, message),
     });
