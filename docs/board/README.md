@@ -463,8 +463,8 @@ Folders: `src/main/board/`, `src/shared/board/`, `src/renderer/board/`.
   worker list's and a dragged project tab's too), `card-dragging.ts` (the drag's DOM: grab, line,
   drop), `src/renderer/app/drop-marker.ts` (the line, the worker list's too), `card-aim.ts`,
   `card-editor.ts`, `board-saves.ts` (the screen's saves, one at a time, each beside the board it
-  replays from), `board-wiring.ts` (the board's files written elsewhere, re-read on the page in
-  front)
+  replays from), `last-line.ts` (whose message a read or a save clears), `board-wiring.ts` (the
+  board's files written elsewhere, re-read on the page in front)
 - The delete key: `card-delete.ts`, Cancelled or gone
 - Narrowing: `board-filter.ts`, `filter-dialog.ts`, `card-search.ts`
 - Styles: `board.css`
@@ -555,7 +555,8 @@ board there does not parse, and when it cannot tell which branch on the remote i
   letter where you clicked; Enter or a click outside saves it and Escape puts it back.
 - Given a card's window and a board folder that cannot be written, when you rename the card there,
   then the window's last line says `Board not saved` and why.
-- Given a read of the board failed, when the next one works, then `Board not opened` goes.
+- Given a read of the board failed, when the next one works, then `Board not opened` goes, and a
+  refusal or a failed save said since stays.
 - Given a description with a link, when you click the link, then it opens in the browser; a click
   anywhere else in the description opens its Markdown in a box.
 - Given a card's window, when you press Enter on Column and pick Ship, then the card ships as if you

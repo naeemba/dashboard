@@ -46,6 +46,7 @@ import { sortedReorderRefusal } from './board-sort';
 import { createCardDragging } from './card-dragging';
 import { createCardAim } from './card-aim';
 import { createBoardSaves } from './board-saves';
+import { readTakesLine, type LineHolds } from './last-line';
 import { cardEditor, MULTILINE, type EditableField } from './card-editor';
 import { putEditBack, takeEdit } from '../app/carried-edit';
 import { bringHome, shipsAway } from '../ship/ships-away';
@@ -166,8 +167,7 @@ export function createBoardView(options: BoardOptions): BoardView {
   // second, older result then put back a card deleted in between — with `previous` nulled, so undo could
   // not get it back either.
   const reads = createNewestRead<ReadOutcome, boolean>();
-  // The last read failed and its reason may still be up, so the next one that works clears it.
-  let readFailed = false;
+  let lineHolds: LineHolds = 'something else';
   // This project's rows of the record, by card, rebuilt once per render. The badge comes from here
   // rather than from the board, because a card's column on main says what has been merged and says
   // nothing about work under way on a branch. A map rather than a scan per card: renderCard runs for
@@ -286,10 +286,10 @@ export function createBoardView(options: BoardOptions): BoardView {
     // selection on the row it held, which is now the next card down — and a box drawn there would be
     // that card's box with your text in it, so pressing Enter renames a card you never opened.
     if (wasEditing !== undefined && cardAt(state.board, state.selection)?.id !== wasEditing) editing = null;
-    // Otherwise a write landing while you are here leaves the line alone: a refused ship is written back
-    // to its column just as the reason is said.
-    if (fresh || readFailed || message !== '') sayInWindowToo(message, options.onError);
-    readFailed = !readWorked;
+    if (readTakesLine(lineHolds, { fresh, message })) {
+      sayInWindowToo(message, options.onError);
+      if (!readWorked) lineHolds = 'failed read';
+    }
     render();
     // The card you were typing into is not on the new board, so there is no box to put the text back
     // in. Leaving `editing` set here would take every key on this screen for good.
@@ -309,12 +309,11 @@ export function createBoardView(options: BoardOptions): BoardView {
   // not holding a failure it would be talking over.
   function save(): Promise<boolean> {
     const sent = state.board;
-    // This save's own answer takes the line over, and the read after it must not clear that.
-    readFailed = false;
     return saves.save(sent).then(
       // A write that lands clears the failure it replaces; nothing else knows the message is stale.
       (written) => {
         options.onError('');
+        lineHolds = 'something else';
         // Main kept a change the screen had not seen — a card the `board` command moved a moment ago.
         // Read it in, unless a newer save is already on its way: that one's answer will.
         if (written !== null && state.board === sent) void readAgain(false);
@@ -648,6 +647,7 @@ export function createBoardView(options: BoardOptions): BoardView {
 
   // Said on the card's window too when it is open, since the status bar is too dark to read behind it.
   function sayInWindowToo(message: string, report = options.onNotice): void {
+    lineHolds = 'something else';
     report(message);
     detail?.say(message);
   }
@@ -740,7 +740,10 @@ export function createBoardView(options: BoardOptions): BoardView {
       atComments,
       pullRequest: (id) => pullRequests[id],
       openLink: (url) => options.bridge.openExternal(url),
-      onNotice: options.onNotice,
+      onNotice: (message) => {
+        lineHolds = 'something else';
+        options.onNotice(message);
+      },
     });
     detail.closed.then(({ selection, edit }) => {
       detail = null;
