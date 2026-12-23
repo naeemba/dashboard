@@ -9,7 +9,7 @@ branch: milestones-a-card-names-one-and-the-board-s
 assignee: Naeem Baghi
 agent: terminal 5
 createdAt: 2026-12-22T22:28:05.943Z
-updatedAt: 2026-12-22T23:54:32.967Z
+updatedAt: 2026-12-23T00:12:38.140Z
 ---
 
 Agreed with the user 2026-12-23 after discussion. Problem: a project runs the current version and the next (v3, in steps) at once; the board cannot tell which cards are which, so the user cannot see "how is v3 going" and agents pick up cards from the wrong one.
@@ -27,3 +27,7 @@ Docs: docs/board README, decision entries for milestone-as-name and nesting by s
 <!-- comment 2026-12-22T23:54:07.206Z -->
 
 User, 2026-12-23: the board gets a top row. Its left side holds the milestone switcher and the chosen milestone's status line; its right side will hold search, sort and filter (a later card, under discussion; today's filter strip that spans the whole width moves into it then). Build the row as that container, with only the left side filled now. It must fit a 15" 1080p laptop at 125–150% scaling (about 1280–1536 px, less with the drawer open): the status line shortens before the switcher ever hides. Screenshots at 1280, 1536 and 1920 px.
+
+<!-- comment 2026-12-23T00:12:38.140Z -->
+
+PR #730 opened. No screenshots yet: the screenshot script refuses to run while the installed app holds ports 9433/9434, and I did not stop the app. The PR body has the exact command to run at 1280/1536/1920 once the ports are free. The shown milestone and closed milestones are kept per machine in the window, so `board list` can't tell which milestone the board shows; the usage tells agents to ask.
