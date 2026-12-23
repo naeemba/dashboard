@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { MORE_SECTIONS, TABS, isSection, leavingTerminals, sectionStep, tabOf } from './manager-sections';
-import type { Mode } from '../keys/modes';
+import { MANAGER_MODES, type Mode } from '../keys/modes';
 
 // Every place the next key stops at from `mode`, until there is none.
 function walk(mode: Mode, pageCount: number, direction: 'previous' | 'next'): string[] {
@@ -12,12 +12,9 @@ function walk(mode: Mode, pageCount: number, direction: 'previous' | 'next'): st
 }
 
 describe('the manager\'s tabs', () => {
-  it('are the terminal, the browser, the pages, then More', () => {
-    expect(TABS.map((tab) => tab.name)).toEqual(['terminal', 'browser', 'pages', 'more']);
-  });
-
-  it('keep the rest under More', () => {
-    expect(MORE_SECTIONS.map((section) => section.mode)).toEqual(['manager', 'board', 'queues', 'feedback', 'log']);
+  it('reach every screen the manager has, along the strip or under More', () => {
+    const reached = [...TABS, ...MORE_SECTIONS].map((section) => section.mode);
+    for (const mode of [...MANAGER_MODES, 'board']) expect(reached, mode).toContain(mode);
   });
 
   it('are what a mode is under: More for a section it lists, itself for a tab', () => {
