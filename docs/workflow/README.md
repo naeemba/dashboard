@@ -174,9 +174,10 @@ its version and board say: it would bring all of v3 along.
 Run it on main, or on `2.x` for a patch of it, clean and equal to its copy on origin; it refuses
 otherwise and says which. A release from `2.x` is published but not installed on this machine, which
 may run a newer build from main: an install takes it from its update check. It stops
-too when a pull request merged since the last release tag changed a key or action, a setting, a
-screen or manager tab, the help dialog, a command verb or MCP tool, or the install, and nothing in
-that range touched `README.md`: it lists those pull requests and what made each one user-facing.
+too when a pull request merged since the last release tag, an alpha's or beta's included, changed a
+key or action, a setting, a screen or manager tab, the help dialog, a command verb or MCP tool, or
+the install, and nothing in that range touched `README.md`: it lists those pull requests and what
+made each one user-facing.
 Update the README in a pull request, or run `scripts/release.sh <bump> --readme-ok` to say it needs
 nothing (workflow-decision-18). The README workflow asks the same of each pull request, on the
 files its own commits change, those on neither main nor its base branch, merges left out
@@ -184,7 +185,9 @@ files its own commits change, those on neither main nor its base branch, merges 
 answers for its own files, not its stack's, and a change a later commit put back does not count. The
 README is written before the merge: add the `readme-ok` label to one that needs none
 (workflow-decision-20). It waits while CI is still running on that commit, and stops as soon as a
-run has failed. It dispatches Release with the bump, watches the run, and once the release is
+run has failed. CI never runs on a release's own commit, so right after one it asks about the commit
+before it: a beta found good is released unchanged with `major`. It dispatches Release with the
+bump, watches the run, and once the release is
 published stops if an app is running out of this checkout (`scripts/no-running-app.mjs`, before
 anything there is rewritten), then pulls main, runs `pnpm install --frozen-lockfile`, the three
 checks and `scripts/rebuild.sh`, which stops unless the installed `app.asar` carries the new
@@ -264,7 +267,10 @@ new", since the board is on main: its notes are GitHub's list of the pull reques
 - Given `scripts/release.sh patch` on `2.x`, when its run publishes, then it prints the release and
   installs nothing.
 - Given a pull request into `2.x` after `v2.86.1`, when CI runs, then its version and board are
-  compared with `2.x`'s, so an unmoved version passes; one that merged main in is refused.
+  compared with `2.x`'s, so an unmoved version passes; one that merged main in is refused, also
+  once its version and board are put back.
+- Given main at `v3.0.0-beta.1`'s own commit, when `scripts/release.sh major` runs, then it asks for
+  CI on the commit before it, and lists only the user-facing changes since `v3.0.0-beta.1`.
 - Given a Linux release build, when the rpm is made, then rpmbuild strips nothing, so the bundled
   Claude binary is byte for byte the SDK's and `--version` answers as Claude Code, not as bare Bun.
   The .deb never strips.

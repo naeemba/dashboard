@@ -55,14 +55,28 @@ export function nextVersion(current, branch, bump, branches) {
   return `stop ${bump} is no bump: major, minor, patch, alpha or beta.`;
 }
 
-// `git`'s arguments for the release a bump follows: what its notes and its README check start from. An
-// alpha or beta follows the last release of either kind; a stable one the last stable one, so its notes
-// cover every pre-release before it. Only one HEAD descends from, so a 2.x patch is never main's, and a
-// re-run after the push does not find the tag it made on the commit after HEAD. No bump is a pushed
-// tag, whose own tag is on HEAD: the last stable one there too.
-export const previousReleaseArguments = (bump) => [
-  'describe', '--tags', '--abbrev=0', '--match', 'v[0-9]*', ...(isPreReleaseBump(bump) ? [] : ['--exclude', '*-*']), 'HEAD',
-];
+// `git`'s arguments for the last release of either kind HEAD descends from. The README check starts there
+// whatever the bump: each pre-release already asked about its own range, and a README.md one of them
+// changed would answer for every change since.
+export const lastReleaseArguments = ['describe', '--tags', '--abbrev=0', '--match', 'v[0-9]*'];
+
+// `git`'s arguments for the release a bump's notes start from. An alpha or beta follows the last release
+// of either kind; a stable one the last stable one, so its notes cover every pre-release before it. Only
+// one HEAD descends from, so a 2.x patch is never main's, and a re-run after the push does not find the
+// tag it made on the commit after HEAD. No bump is a pushed tag, whose own tag is on HEAD: the last
+// stable one there too.
+export const previousReleaseArguments = (bump) =>
+  isPreReleaseBump(bump) ? lastReleaseArguments : [...lastReleaseArguments, '--exclude', '*-*'];
+
+// `git`'s arguments for the lines releasedTag reads: each release tag on origin's `branch` and its
+// commit's parent.
+export const releaseTagsArguments = (branch) =>
+  ['for-each-ref', '--merged', `origin/${branch}`, '--format=%(refname:short) %(parent)', 'refs/tags/v*'];
+
+// The tag a Release run on `commit` made, '' when none: the one on the commit right after it. A tag on
+// `commit` itself is the release before, when nothing landed between the two.
+export const releasedTag = (lines, commit) =>
+  lines.split('\n').map((line) => line.split(' ')).find(([, parent]) => parent === commit)?.[0] ?? '';
 
 // Whether publishing `tag` makes it GitHub's latest release, which every stable install is offered:
 // never a pre-release, nor a release behind the latest one (a 2.x patch once 3.0.0 is out, or a late
@@ -89,6 +103,17 @@ export function ciOutcome(runs) {
   const failed = outcomes.find((outcome) => outcome.startsWith('failed'));
   if (failed) return failed;
   return outcomes.includes('pending') ? 'pending' : 'green';
+}
+
+// How many of the newest `changes` (changesFromLog) are the Release workflow's own commits, which CI never
+// runs on: GitHub starts no run for a push made with the workflow's token. They move only the version
+// and the changelog, so CI's answer for one is the commit's before them. More than one when a release
+// followed another with nothing between.
+export function releaseCommitsOnTop(changes) {
+  const isRelease = ({ title, files }) =>
+    /^Release v\S+$/.test(title) && files.every((file) => file === 'package.json' || file === 'CHANGELOG.md');
+  const first = changes.findIndex((change) => !isRelease(change));
+  return first === -1 ? changes.length : first;
 }
 
 // Whether a Release run other than `runId` is queued or going, from `gh run list --json

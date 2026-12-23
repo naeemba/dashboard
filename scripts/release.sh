@@ -67,24 +67,25 @@ if [ "$mode" = bump ]; then
 
   # A user-facing change since the last release with README.md left alone (workflow-decision-18).
   if [ -z "$readme_ok" ]; then
-    last=$(node scripts/release-checks-step.mjs previous "$bump")
-    refusal=$(node scripts/release-checks-step.mjs readme "$last")
+    refusal=$(node scripts/release-checks-step.mjs readme)
     [ -z "$refusal" ] || stop "$refusal"
   fi
 
   # Every CI run on this commit (a re-run updates its run in place), waited on until all have finished.
+  # On the last release's own commit, which CI never runs on, it is the commit before it.
+  tested=$(node scripts/release-checks-step.mjs ci-commit)
   while :; do
-    runs=$(retry gh run list --workflow ci.yml --commit "$head" --json status,conclusion)
+    runs=$(retry gh run list --workflow ci.yml --commit "$tested" --json status,conclusion)
     outcome=$(node scripts/release-checks-step.mjs ci "$runs")
     [ "$outcome" = pending ] || break
-    [ -n "${waiting:-}" ] || echo "Waiting for CI to finish on $head"
+    [ -n "${waiting:-}" ] || echo "Waiting for CI to finish on $tested"
     waiting=1
     sleep 15
   done
   case "$outcome" in
     green) ;;
-    none) stop "CI has not run on $head yet." ;;
-    *) stop "CI failed on $head (${outcome#failed }). Fix $branch first." ;;
+    none) stop "CI has not run on $tested yet." ;;
+    *) stop "CI failed on $tested (${outcome#failed }). Fix $branch first." ;;
   esac
 
   # The run this dispatch makes is the first newest run that was not there before. The poll is its own
@@ -129,9 +130,8 @@ if [ "$outcome" != green ]; then
 fi
 
 next="run $run finished, but reading its release failed. Try again: scripts/release.sh --resume $run."
-# The release a run made: the tag on this branch whose commit is the one right after the commit it ran on.
 retry git fetch --quiet --tags origin
-tag=$(git for-each-ref --merged "origin/$branch" --format='%(refname:short) %(parent)' 'refs/tags/v*' | sed -n "s/ $sha\$//p")
+tag=$(node scripts/release-checks-step.mjs released "$branch" "$sha")
 [ -n "$tag" ] || stop "run $run released no version on $branch."
 
 # What the last lines say on either way out.

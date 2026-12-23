@@ -1,6 +1,8 @@
 /* global URL */
 import { readFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { git as gitIn, useGitTestEnvironment } from '../src/main/board/create-task-git-fixture';
+import { temporaryFolder } from '../src/main/testing/temporary-folder';
 import {
   README_UNCHANGED,
   branchReadmeRefusal,
@@ -8,6 +10,7 @@ import {
   brokenJobs,
   changesFromLog,
   ciOutcome,
+  lastReleaseArguments,
   makesLatest,
   nextAttempt,
   nextVersion,
@@ -15,9 +18,14 @@ import {
   previousReleaseArguments,
   pullRequestReadmeRefusal,
   readmeRefusal,
+  releaseCommitsOnTop,
+  releasedTag,
+  releaseTagsArguments,
   runOutcome,
   runnerlessLegs,
 } from './release-checks.mjs';
+
+useGitTestEnvironment();
 
 // `gh run view <id> --attempt 1 --json status,conclusion,attempt,createdAt,jobs` of two releases whose
 // macOS leg GitHub gave no runner. Their publish job failed because of it, as it did before
@@ -107,11 +115,79 @@ describe('nextVersion', () => {
   });
 });
 
-describe('previousReleaseArguments', () => {
-  it('counts pre-releases only before an alpha or beta', () => {
-    expect(previousReleaseArguments('alpha')).not.toContain('--exclude');
-    expect(previousReleaseArguments('beta')).not.toContain('--exclude');
-    for (const bump of ['major', 'minor', 'patch', '']) expect(previousReleaseArguments(bump).join(' ')).toContain('--exclude *-*');
+// main cuts v2.86.0, two alphas, a beta and 3.0.0 right after it; 2.x, cut from v2.86.0, two patches.
+describe('the release tags of a repository', () => {
+  let folder = '';
+  const git = (...args) => gitIn(folder, ...args);
+  const describeFrom = (name, args) => {
+    git('checkout', '-q', '--detach', name);
+    return git(...args);
+  };
+  const commit = (subject) => git('commit', '-q', '--allow-empty', '-m', subject);
+  // Lightweight tags, as the workflow makes them.
+  const release = (tag) => {
+    commit(`Release ${tag}`);
+    git('tag', tag);
+  };
+
+  beforeAll(() => {
+    folder = temporaryFolder('release-tags-');
+    git('init', '-q', '-b', 'main');
+    release('v2.86.0');
+    git('branch', '2.x');
+    for (const tag of ['v3.0.0-alpha.1', 'v3.0.0-alpha.2', 'v3.0.0-beta.1']) {
+      commit(`work for ${tag}`);
+      release(tag);
+    }
+    release('v3.0.0');
+    git('switch', '-q', '2.x');
+    for (const tag of ['v2.86.1', 'v2.86.2']) {
+      commit(`fix for ${tag}`);
+      release(tag);
+    }
+    for (const branch of ['main', '2.x']) git('update-ref', `refs/remotes/origin/${branch}`, branch);
+  });
+
+  // Each from the commit its run checked out, so the release's own tag, one commit on, is there already
+  // as it is for a re-run.
+  it('start the notes from the release before, a stable one past the pre-releases and each line in its own', () => {
+    expect(describeFrom('v3.0.0-alpha.1~1', previousReleaseArguments('alpha'))).toBe('v2.86.0');
+    expect(describeFrom('v3.0.0-alpha.2~1', previousReleaseArguments('alpha'))).toBe('v3.0.0-alpha.1');
+    expect(describeFrom('v3.0.0-beta.1~1', previousReleaseArguments('beta'))).toBe('v3.0.0-alpha.2');
+    expect(describeFrom('v3.0.0~1', previousReleaseArguments('major'))).toBe('v2.86.0');
+    expect(describeFrom('v2.86.2~1', previousReleaseArguments('patch'))).toBe('v2.86.1');
+    expect(describeFrom('v3.0.0-alpha.2', previousReleaseArguments(''))).toBe('v2.86.0');
+  });
+
+  it('start the README check of a stable release from the last pre-release', () => {
+    expect(describeFrom('v3.0.0~1', lastReleaseArguments)).toBe('v3.0.0-beta.1');
+  });
+
+  it('name the release a run made, not the one on the commit it ran on', () => {
+    const made = (branch, ranOn) => releasedTag(git(...releaseTagsArguments(branch)), git('rev-parse', ranOn));
+    expect(made('main', 'v3.0.0-beta.1')).toBe('v3.0.0');
+    expect(made('main', 'v3.0.0-beta.1~1')).toBe('v3.0.0-beta.1');
+    expect(made('2.x', 'v2.86.2~1')).toBe('v2.86.2');
+    expect(made('main', 'v2.86.2~1')).toBe('');
+    expect(made('main', 'v3.0.0')).toBe('');
+  });
+});
+
+describe('releaseCommitsOnTop', () => {
+  const release = { title: 'Release v3.0.0-beta.1', files: ['CHANGELOG.md', 'package.json'] };
+  const work = { title: '#7 A key', files: ['src/shared/keys/actions.ts'] };
+
+  it('counts the releases CI never ran on, up to the first other commit', () => {
+    expect(releaseCommitsOnTop([work, release])).toBe(0);
+    expect(releaseCommitsOnTop([release, work, release])).toBe(1);
+    expect(releaseCommitsOnTop([release, release, work])).toBe(2);
+    expect(releaseCommitsOnTop([release])).toBe(1);
+  });
+
+  it('leaves a commit CI does run on: other files, a merged pull request, or another subject', () => {
+    expect(releaseCommitsOnTop([{ ...release, files: [...release.files, 'src/main/main.ts'] }])).toBe(0);
+    expect(releaseCommitsOnTop([{ ...release, title: '#8 Release v3.0.0' }])).toBe(0);
+    expect(releaseCommitsOnTop([{ title: 'Bump electron', files: ['package.json'] }])).toBe(0);
   });
 });
 

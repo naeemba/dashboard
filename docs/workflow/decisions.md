@@ -666,6 +666,16 @@ Agreed on 2026-12-23. `main` carries v3; `2.x`, cut from `v2.86.0`, takes only f
   from 2.86.1 on every such pull request would read as moving the version. Before there is a pull
   request, `pnpm check` and `pnpm readme` take the nearer of the two (`lineMergeBase`), and so does
   a stacked pull request (`baseLine`).
+- **A pull request that merged main into `2.x` is refused for the merge** (`mergedMainRefusal`). The
+  version and board checks alone pass once their printed fixes are run, with v3's code still in it:
+  2.86.1 would ship it to every stable install.
+- **The README check starts from the last release of either kind, whatever the bump**, where
+  workflow-decision-18 said the last stable tag. Each pre-release asked about its own range, and a
+  README.md one of them changed would answer for a key added after the last beta. Only the notes of
+  a stable release go back to the stable one before it.
+- **On a release's own commit, CI is asked about the commit before it** (`releaseCommitsOnTop`). The
+  workflow's token starts no CI run, so beta.1 straight to 3.0.0 would wait for a run that never
+  comes; the two commits differ only in `package.json` and `CHANGELOG.md`.
 - **Two package versions are written differently** (`forge.package-versions.ts`). The Squirrel maker
   drops the dot, and `alpha10` sorts before `alpha2` as text, so Windows gets `alpha.02`. rpm orders
   the maker's `3.0.0.alpha.1` after 3.0.0, so an installed alpha would refuse the release; it gets
