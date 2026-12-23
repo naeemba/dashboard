@@ -9,6 +9,7 @@ import { PULL_REQUEST_USAGE } from './pull-request-cli';
 import { JOB_USAGE } from '../jobs/job-cli';
 import { FEEDBACK_USAGE } from '../friction/feedback-cli';
 import { APP_USAGE } from './app-cli';
+import { PAGE_USAGE } from '../pages/page-cli';
 
 // The `dashboard` command's first word: which program the rest of the words go to, or whether they are
 // the app's own. One command, `dashboard <noun> <verb> ...`, run from any terminal through the launcher
@@ -23,7 +24,7 @@ import { APP_USAGE } from './app-cli';
 // `session` is the old name of `pane`, kept so a skill written against the session command reads
 // the same with `dashboard` in front of it.
 
-export type Noun = 'board' | 'pane' | 'project' | 'pr' | 'docs' | 'budget' | 'workers' | 'browser' | 'job' | 'feedback' | 'mcp' | 'app';
+export type Noun = 'board' | 'pane' | 'project' | 'pr' | 'docs' | 'budget' | 'workers' | 'browser' | 'job' | 'feedback' | 'page' | 'mcp' | 'app';
 
 const NOUNS = new Map<string, Noun>([
   ['board', 'board'],
@@ -37,6 +38,7 @@ const NOUNS = new Map<string, Noun>([
   ['browser', 'browser'],
   ['job', 'job'],
   ['feedback', 'feedback'],
+  ['page', 'page'],
   ['mcp', 'mcp'],
   ['app', 'app'],
 ]);
@@ -58,6 +60,7 @@ dispatches into, an editor and a kanban board kept in the project's .dashboard/b
   dashboard browser <command>   open, read, screenshot and click in the project's browser tabs, from a pane
   dashboard job <command>       queue a whole test suite, build, typecheck or lint to the app's machine-wide jobs, from a pane
   dashboard feedback <text>     tell the app what got in your way; feedback list reads what agents and the app recorded
+  dashboard page check <file>   check a manager page in ~/.dashboard/pages, each Markdoc error on its line
   dashboard mcp                 serve these commands as MCP tools on stdin and stdout
   dashboard app restart         restart the running app onto the build installed over it, on the person's yes only
   dashboard <noun> --help       what a noun takes
@@ -65,7 +68,7 @@ dispatches into, an editor and a kanban board kept in the project's .dashboard/b
 
 pane, board ship and review, a board move into Ship or Review, and project open, close and focus
 need the running app and start it when none answers; every other board verb and move, and project
-list, find, init, add, set and remove, work on files alone; pr needs only gh, docs git and gh or glab, budget and workers nothing. Outside a pane the command does not know which project you
+list, find, init, add, set and remove, work on files alone; pr needs only gh, docs git and gh or glab, budget, workers and page nothing. Outside a pane the command does not know which project you
 mean: board uses the folder you are in, or --project <name>; pane claim needs --project; browser
 runs only in a pane, but for browser proxy.`;
 
@@ -111,6 +114,7 @@ after \`job\` are these:
 
 ${JOB_USAGE}`,
   feedback: `dashboard ${FEEDBACK_USAGE}`,
+  page: `dashboard ${PAGE_USAGE}`,
   mcp: `dashboard mcp — the commands above as MCP tools, over stdio
 
 Every Claude screen the app starts has it as the dashboard server. Each tool runs this command with

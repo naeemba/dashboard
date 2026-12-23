@@ -17,6 +17,7 @@ import type { PaneUse } from '../panes/pane-reading';
 import type { PaneName } from '../panes/close-refusal';
 import type { PaneLayout } from '../panes/pane-arrangement';
 import type { FileTabs } from '../drawer/file-tabs';
+import type { PageFile } from '../pages/page-files';
 import type { LogDraft, LogEntry, LogRead } from './log-entry';
 import type { Mode } from '../keys/modes';
 import type { KeyInput } from '../keys/binding';
@@ -296,6 +297,11 @@ export type DashboardBridge = {
   onInkChange(listener: (projectPath: string) => void): void;
   readInk(projectPath: string): Promise<string>;
   writeInk(projectPath: string, text: string): Promise<void>;
+  // The manager's pages (~/.dashboard/pages), in tab order; an item ticked on one, by its zero-based
+  // line; and the folder written to by anyone, the agent above all.
+  readPages(): Promise<PageFile[]>;
+  tickPage(file: string, line: number, checked: boolean): Promise<{ output: string } | Refused>;
+  onPagesChange(listener: () => void): void;
   // The settings, and the shell that was resolved from them. One call, because the renderer needs
   // both before it builds a pane and they are decided together.
   getSettings(): Promise<LoadedSettings>;
