@@ -43,8 +43,13 @@
 }
 
 .page-body .highlighted {
-  background: color-mix(in srgb, var(--foreground) 10%, transparent);
-  outline: var(--focus-outline);
+  background: color-mix(in srgb, var(--blue) 18%, transparent);
+  box-shadow: inset 2px 0 0 var(--blue);
+}
+
+.page-body .page-button.highlighted {
+  border-color: var(--blue);
+  box-shadow: 0 0 0 1px var(--blue);
 }
 
 .page-task {
