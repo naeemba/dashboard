@@ -523,9 +523,14 @@ describe('the working line\'s count', () => {
     expect(opened(ended)).toEqual([{ kind: 'event', title: 'A message woke the session', body: '', startsTurn: true }]);
     const notified = { type: 'system', subtype: 'task_notification', task_id: 't', status: 'failed', summary: 'Lint failed' };
     const heard = applyMessage(ended, notified);
-    expect(heard.entries.at(-1)).toEqual({ kind: 'event', title: 'Lint failed', body: 'Status: failed', startsTurn: true });
-    expect(opened(heard)).toEqual([]);
+    expect(heard.entries).toEqual(ended.entries);
+    expect(opened(heard)).toEqual([{ kind: 'event', title: 'Lint failed', body: 'Status: failed', startsTurn: true }]);
+    expect(opened(applyMessage(heard, init))).toEqual([]);
+    const housekeeping = applyMessage(ended, { ...notified, skip_transcript: true });
+    expect(opened(housekeeping)).toEqual([{ kind: 'event', title: 'A message woke the session', body: '', startsTurn: true }]);
+    expect(opened(applyEvent(heard, { kind: 'prompt', content: [{ type: 'text', text: 'next' }], id: 'p' }))).toEqual([]);
     const toldMidTurn = fold([init, notified, assistant([{ type: 'text', text: 'Saw it.' }]), { type: 'result', subtype: 'success' }], prompted('go'));
+    expect(toldMidTurn.entries.filter((entry) => entry.kind === 'event')).toEqual([]);
     expect(opened(toldMidTurn)).toEqual([{ kind: 'event', title: 'A message woke the session', body: '', startsTurn: true }]);
     expect(opened(applyMessage(prompted('go'), init))).toEqual([]);
     expect(opened({ ...ended, queued: [{ id: 'q', content: [{ type: 'text', text: 'next' }] }] })).toEqual([]);
