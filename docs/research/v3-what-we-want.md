@@ -244,6 +244,10 @@ column's instructions, then moves it on, sends it back, or asks for you.
   you move from Review to QA stays there while the pull request is open. Two moments take it out
   from under the agent holding it: a pull request that opens while the card is in QA sends it to
   Review, and one that merges while QA is still testing sends it to Done.
+- A card moved to Done while its pull request is open goes back to Review every time
+  (board-decision-6). With a QA column after Review, a card that passes and is moved to Done is
+  waiting for review again about a minute later. QA has to pass it on by merging, or leave it where
+  it is.
 - Workers may not stop to ask (workers-decision-12). "Needs a person" has to be a state on the card.
 - Role agents and the `/ship` pipeline were dropped on 2026-11-01 because handoffs added waiting
   without faster work. The card asks how this avoids the same end. Card 2150ad2b judged a similar
