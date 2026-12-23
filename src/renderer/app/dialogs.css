@@ -239,11 +239,20 @@
 .search-tag {
   flex: none;
   padding: 1px 8px;
+  border: 1px solid transparent;
   border-radius: 999px;
   background: color-mix(in srgb, var(--foreground) 7%, transparent);
   color: var(--text);
   font-size: 11px;
   white-space: nowrap;
+}
+
+/* The priority chip is the card window's, at a search chip's size; both classes so the result does
+   not hang on which stylesheet is imported last. */
+.search-tag.card-detail-chip {
+  border-color: currentcolor;
+  color: var(--priority);
+  font-size: 11px;
 }
 
 /* A row with chips cuts a long name, and a long detail, rather than pushing the chips off the row. */
@@ -266,6 +275,8 @@
   display: grid;
   grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
   grid-template-rows: minmax(0, 1fr);
+  /* Fixed, or the frame grows and shrinks with each highlighted card's description. */
+  height: 60vh;
   gap: 16px;
   overflow: hidden;
 }
