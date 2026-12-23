@@ -89,8 +89,8 @@ describe('openPullRequests', () => {
 
 describe('pullRequestText', () => {
   it('puts the board\'s glyph after the number, and nothing when there is no status', () => {
-    expect(pullRequestText({ number: 41, status: 'failed' })).toBe('#41 ✗');
-    expect(pullRequestText({ number: 7, status: null })).toBe('#7');
+    expect(pullRequestText({ number: 41, status: 'failed', title: 'x' })).toBe('#41 ✗');
+    expect(pullRequestText({ number: 7, status: null, title: 'x' })).toBe('#7');
   });
 });
 
