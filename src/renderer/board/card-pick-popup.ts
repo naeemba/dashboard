@@ -5,8 +5,6 @@ import type { Refused } from '../../shared/app/bridge';
 import type { PickedField } from './card-fields';
 import { cardPickRows, typedPick, type CardPick, type TypedField } from './card-picks';
 
-const HEADINGS: Record<PickedField, string> = { column: 'Column', priority: 'Priority', milestone: 'Milestone', assignee: 'Worked by' };
-
 const TYPED: Record<TypedField, { question: string; placeholder: string }> = {
   milestone: { question: 'New milestone', placeholder: 'a name, or v3/beta under v3' },
   assignee: { question: 'Who is working it', placeholder: 'a name' },
@@ -15,14 +13,14 @@ const TYPED: Record<TypedField, { question: string; placeholder: string }> = {
 // The list beside a field of the card's window, and the box its last row opens for a new name. Null
 // when either is put away without a choice.
 export async function pickCardValue(
-  board: Board, card: Card, field: PickedField, anchor: HTMLElement,
+  board: Board, card: Card, field: PickedField, label: string, anchor: HTMLElement,
 ): Promise<{ value: string | undefined } | Refused | null> {
   const rows = cardPickRows(board, card, field);
   const pick = await anchoredPopup<CardPick>({
     name: 'card-pick',
     anchor,
     side: 'below',
-    heading: () => HEADINGS[field],
+    heading: () => label,
     sections: () => [{
       title: null,
       rows: rows.map(({ name, current, pick: choice }) => {

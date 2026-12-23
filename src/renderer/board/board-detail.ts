@@ -159,23 +159,31 @@ export function openCardDetail(options: CardDetailOptions): CardDetail {
 
     // The list beside a field. The board is asked for again once it answers, since a write can land
     // while the list is up; so can one that takes the card away and closes this dialog.
-    async function pick(field: PickedField, anchor: HTMLElement): Promise<void> {
+    async function pick(field: PickedField, label: string, anchor: HTMLElement): Promise<void> {
       const before = options.board();
       const card = cardById(before, openedId);
       if (!card) return;
       const refusal = field === 'column' ? keyboardMoveRefusal(before, openedAt(before)) : null;
       if (refusal !== null) return say(refusal);
-      const picked = await pickCardValue(before, card, field, anchor);
+      // `a`, and Enter on a row scrolled away from, reach a field that is off the screen.
+      anchor.scrollIntoView({ block: 'nearest' });
+      const picked = await pickCardValue(before, card, field, label, anchor);
       if (!dialog.isConnected) return;
       const board = options.board();
       const at = selectionOf(board, openedId);
+      let refused = picked && 'refused' in picked ? picked.refused : null;
       if (picked && 'value' in picked && at) {
         const change = cardPickChange(board, at, field, picked.value);
-        if (field === 'column') options.onMove(at, change);
-        else options.onChange(change);
+        // Asked again too: the card can have reached Done while the list was up.
+        if (field === 'column') refused = keyboardMoveRefusal(board, at);
+        // The column it is in already is no move, and onMove would look for one.
+        if (refused === null && change.board !== board) {
+          if (field === 'column') options.onMove(at, change);
+          else options.onChange(change);
+        }
       }
       render();
-      if (picked && 'refused' in picked) say(picked.refused);
+      if (refused !== null) say(refused);
     }
 
     function startEditing(field: WindowField, caret?: number | 'all'): void {
@@ -222,9 +230,9 @@ export function openCardDetail(options: CardDetailOptions): CardDetail {
       close(selectionOf(options.board(), id) ?? openedAt(options.board()));
     }
 
-    function act(action: CardFieldAction, anchor: HTMLElement): void {
+    function act(action: CardFieldAction, label: string, anchor: HTMLElement): void {
       if (action.kind === 'open') return options.openLink(action.url);
-      if (action.kind === 'pick') return void pick(action.field, anchor);
+      if (action.kind === 'pick') return void pick(action.field, label, anchor);
       if (action.kind === 'go') return goTo(action.id);
       navigator.clipboard.writeText(action.text).then(
         () => say(`Copied ${action.text}`),
@@ -318,7 +326,7 @@ export function openCardDetail(options: CardDetailOptions): CardDetail {
       if (field.action?.kind === 'copy') text.classList.add('card-detail-branch');
       if (field.exact) text.title = localTime(field.exact);
       const { action } = field;
-      if (action) stop(`field:${action.kind === 'pick' ? action.field : field.label}`, text, () => act(action, text));
+      if (action) stop(`field:${action.kind === 'pick' ? action.field : field.label}`, text, () => act(action, field.label, text));
       value.append(text);
       return [label, value];
     }
