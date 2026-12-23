@@ -264,6 +264,10 @@ modes, then the projects. Each section opens with a sentence saying what that sc
 Enter closes it. It is the one shortcut no mode passes through, so Ctrl+H no longer reaches a shell
 or nvim as a backspace.
 
+Every dialog, this one included, has the same frame: its title on top, what it shows in the middle,
+which scrolls, and its keys on the line under it. A question is narrow, a list or a search wider, a
+card or a conversation wider still, and an image, a PDF or a doc takes most of the window.
+
 ## Settings
 
 Ctrl+, opens a settings screen for every key, the theme, the font, the shell and the place the
