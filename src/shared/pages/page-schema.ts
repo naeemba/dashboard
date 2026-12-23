@@ -96,6 +96,17 @@ const fence: Schema = {
   },
 };
 
+// The parser percent-encodes a link's address, and a page's or project's name is not one: `my%20plan` is
+// no file. A malformed `%` stays as it is.
+function linkTarget(href: string): string {
+  if (!/^(?:page|project):/.test(href)) return href;
+  try {
+    return decodeURIComponent(href);
+  } catch {
+    return href;
+  }
+}
+
 // A link is a row like a button is, with the same targets, so the arrows reach it and Enter opens it.
 const link: Schema = {
   ...Markdoc.nodes.link,
@@ -107,7 +118,7 @@ const link: Schema = {
   },
   transform(node, config) {
     const attributes = node.transformAttributes(config);
-    return new Tag('a', { ...attributes, 'data-action': 'open', 'data-open': String(attributes.href) }, node.transformChildren(config));
+    return new Tag('a', { ...attributes, 'data-action': 'open', 'data-open': linkTarget(String(attributes.href)) }, node.transformChildren(config));
   },
 };
 

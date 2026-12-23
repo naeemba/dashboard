@@ -103,6 +103,13 @@ describe('renderPage', () => {
     expect(html).toContain('<a href="https://example.com/727" data-action="open" data-open="https://example.com/727">#727</a>');
   });
 
+  it.each([
+    ['<page:my plan>', 'page:my plan'], ['page:برنامه', 'page:برنامه'], ['<project:My Project>', 'project:My Project'],
+    ['page:%ff', 'page:%ff'], ['https://example.com/a%20b', 'https://example.com/a%20b'],
+  ])('opens the name a link was written with: %s', (address, open) => {
+    expect(renderPage(`[x](${address})`, live)).toContain(`data-open="${open}"`);
+  });
+
   it('shows a reminder from its date, not before', () => {
     const page = '{% reminder date="2026-12-23" ask="Cut it?" %}Cut v2.85{% /reminder %}';
     expect(renderPage(page, live)).toContain('data-action="ask" data-ask="Cut it?"');
