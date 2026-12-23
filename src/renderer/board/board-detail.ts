@@ -130,8 +130,8 @@ export function openCardDetail(options: CardDetailOptions): CardDetail {
     // Where that row was, so a row a write removes leaves the arrows near it rather than at the top.
     let highlightedIndex = -1;
     // What the arrows walk, in the order they appear on screen. Rebuilt by every render.
-    // `selecting` is a click that ended a drag over text, so it was selecting that text to copy.
-    let stops: { key: string; element: HTMLElement; act(click?: MouseEvent, selecting?: boolean): void }[] = [];
+    // `dragged` is a click that ended a drag, which selects text to copy.
+    let stops: { key: string; element: HTMLElement; act(click?: MouseEvent, dragged?: boolean): void }[] = [];
     // The row the button went down on, by key like the highlight, and where the pointer was.
     let pressed: { key: string; at: Point } | null = null;
     let adding = false;
@@ -267,7 +267,7 @@ export function openCardDetail(options: CardDetailOptions): CardDetail {
       lastLine('');
     }
 
-    function stop(key: string, element: HTMLElement, act: (click?: MouseEvent, selecting?: boolean) => void): void {
+    function stop(key: string, element: HTMLElement, act: (click?: MouseEvent, dragged?: boolean) => void): void {
       element.classList.add('card-detail-stop');
       stops.push({ key, element, act });
     }
@@ -298,15 +298,14 @@ export function openCardDetail(options: CardDetailOptions): CardDetail {
       if (index < 0) return;
       event.preventDefault();
       light(index);
-      // Selected text alone does not tell: it outlives a press on the selected words until after this.
-      stops[index].act(event, dragged && getSelection()?.isCollapsed === false);
+      stops[index].act(event, dragged);
     });
 
     // A row a click types over: the title or the description.
     function editable(field: WindowField, element: HTMLElement, caret?: (click: MouseEvent) => number | undefined): void {
       element.classList.add('card-detail-editable');
-      stop(field, element, (click, selecting) => {
-        if (!selecting) startEditing(field, click && caret?.(click));
+      stop(field, element, (click, dragged) => {
+        if (!dragged) startEditing(field, click && caret?.(click));
       });
     }
 
