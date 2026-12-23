@@ -733,7 +733,6 @@
    (chat-decision-23), nor the live line, its job cards and the task strip saying the same. */
 .chat-log:not(.chat-summary) .chat-worked,
 .chat-log:not(.chat-summary) .chat-live-line,
-.chat-live-line[hidden],
 .chat-summary .chat-folded-work {
   display: none;
 }

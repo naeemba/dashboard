@@ -38,7 +38,7 @@ describe('liveLine', () => {
   it('leaves out a job another screen registered, one that ended, and one whose result was typed in', () => {
     const typedIn = { ...registration('j8'), job: { id: 'j8', command: 'pnpm test', folder: '/work/app', ended: 'exit 0 after 5s', lines: ['ok'], log: '/data/jobs/j8.log' } };
     const jobs = [listed({ id: 'j6' }), listed({ id: 'j7', state: 'done', ended: 'exit 0 after 9s' }), listed({ id: 'j8' })];
-    expect(liveLine(state({ entries: [registration('j7'), typedIn], jobs }))).toBeNull();
+    expect(liveLine(state({ entries: [{ kind: 'text', text: 'Registered.' }, { ...registration('j6'), name: 'Read' }, registration('j7'), typedIn], jobs }))).toBeNull();
   });
 
   it('names a task as the strip over the box does when no job is going', () => {
