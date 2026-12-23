@@ -10,7 +10,7 @@ pullRequest: 737
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2026-12-23T09:58:29.750Z
-updatedAt: 2026-12-23T10:11:42.141Z
+updatedAt: 2026-12-23T10:21:34.537Z
 ---
 
 The v2.85.1 release (CI run 51302778443) failed in build (linux), so publish refused. `pnpm run make` → maker-rpm → rpmbuild's %install post step runs /usr/bin/strip on every ELF, and it dies on the new bundled Claude Code binary:
@@ -25,3 +25,7 @@ Do: make the rpm build stop stripping (at least that binary; stripping a prebuil
 <!-- comment 2026-12-23T10:11:41.994Z -->
 
 Pull request #737 opened: Stop the rpm build from stripping the bundled Claude binary https://github.com/naeemba/dashboard/pull/737
+
+<!-- comment 2026-12-23T10:21:34.537Z -->
+
+Review loop converged in 1 round (floor-addressed): one nit fixed in d0d2548df, the incident version numbers dropped from the forge.config.ts strip comment and the docs/workflow README entry. Nothing open; CI green on the head commit. Ready to merge; a patch release follows the merge.
