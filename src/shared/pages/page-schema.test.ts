@@ -72,6 +72,11 @@ title: Plan
 
   it('passes such an address shown as code', () => {
     expect(checkPage('`[log](file:///tmp/a.log)`\n\n```\n[log](file:///tmp/a.log)\n```')).toEqual([]);
+    expect(checkPage('```\n{% callout %}\n[log](file:///tmp/a.log)\n{% /callout %}\n```')).toEqual([]);
+  });
+
+  it('passes a sentence that only looks like such an address', () => {
+    expect(checkPage('Blocked [PR 12]: data: not in yet')).toEqual([]);
   });
 
   it('passes the welcome page', () => {
