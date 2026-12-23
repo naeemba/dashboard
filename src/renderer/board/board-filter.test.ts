@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Board, Card, Selection } from '../../shared/board/board';
+import { ALL_CARDS } from '../../shared/board/milestones';
 import {
   actsOnHiddenCard, whatHidesColumn, cardMatches, changedCardIdAfter, filterAfterPicking, hiddenSelectedCard, drawnRows, keepingRow, keepsSelection, movesHighlightOnly, rowAbove, rowsToDraw, emptyFilter, filterSummary, isFilterActive, realRow, reorderRow, sideRow, settleSelection, stepSelection, visibleRows,
   type BoardFilter,
@@ -215,15 +216,16 @@ describe('actsOnHiddenCard', () => {
 });
 
 describe('whatHidesColumn', () => {
-  const board = boardOf([card({ title: 'alpha' }), card({ title: 'beta' })]);
+  const board = boardOf([card({ title: 'checkout bug', milestone: '2.85' }), card({ title: 'login page', milestone: 'v3' })]);
 
-  it('blames the milestone when no filter is set', () => {
-    expect(whatHidesColumn(board, emptyFilter(), now, 0)).toBe('milestone');
+  it('blames the filter when a card in the column is in the milestone shown', () => {
+    expect(whatHidesColumn(board, { kind: 'named', name: 'v3' }, 0)).toBe('filter');
+    expect(whatHidesColumn(board, ALL_CARDS, 0)).toBe('filter');
   });
 
-  it('blames the milestone when the filter keeps a card, and the filter when it keeps none', () => {
-    expect(whatHidesColumn(board, { ...emptyFilter(), text: 'beta' }, now, 0)).toBe('milestone');
-    expect(whatHidesColumn(board, { ...emptyFilter(), text: 'gamma' }, now, 0)).toBe('filter');
+  it('blames the milestone when no card in the column is in it', () => {
+    expect(whatHidesColumn(board, { kind: 'named', name: 'v4' }, 0)).toBe('milestone');
+    expect(whatHidesColumn(board, { kind: 'unplanned' }, 0)).toBe('milestone');
   });
 });
 

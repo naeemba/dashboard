@@ -204,9 +204,9 @@ export function actsOnHiddenCard(board: Board, visible: number[][], selection: S
 }
 
 // What hides a column actsOnHiddenCard refuses in, so the refusal names the key that shows its cards:
-// the milestone when the filter keeps any of them, the filter otherwise.
-export function whatHidesColumn(board: Board, filter: BoardFilter, now: number, column: number): 'filter' | 'milestone' {
-  return (board.columns[column]?.cards ?? []).some((card) => cardMatches(board, card, filter, now)) ? 'milestone' : 'filter';
+// the filter when any of them is in the milestone shown, the milestone otherwise.
+export function whatHidesColumn(board: Board, shown: MilestoneView, column: number): 'filter' | 'milestone' {
+  return (board.columns[column]?.cards ?? []).some((card) => inMilestone(card, shown)) ? 'filter' : 'milestone';
 }
 
 // Whether the selected card stays drawn whatever the filter says. While a box is open — or about to

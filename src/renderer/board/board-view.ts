@@ -806,9 +806,9 @@ export function createBoardView(options: BoardOptions): BoardView {
     runAction(action: Action): void {
       if (busy()) return sayIfUnread();
       if (actsOnHiddenCard(state.board, visible, state.selection, action.kind)) {
-        return options.onNotice(whatHidesColumn(state.board, filter, Date.now(), state.selection.column) === 'filter'
+        return options.onNotice(whatHidesColumn(state.board, shown, state.selection.column) === 'filter'
           ? 'The filter hides every card in this column — Shift+F shows them again'
-          : `None of this column's cards are in ${viewLabel(shown)} — M or Shift+M shows another milestone`);
+          : `None of this column's cards are ${shown.kind === 'unplanned' ? 'unplanned' : `in ${viewLabel(shown)}`} — M or Shift+M shows another milestone`);
       }
       if (!isActionOf(action, 'board')) return;
       switch (action.kind) {
