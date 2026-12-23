@@ -15,22 +15,24 @@ Folder: `scripts/performance/`.
   that restores alpha to epsilon, two long conversations for alpha's and beta's
   Claude screens, and `answer.md`, the reply the chat measurement streams.
 - `launch-demo.sh`: starts this checkout's build against that folder. It sets
-  `HOME`, `--user-data-dir` and the Wayland socket `wl-perf`, and drops every
-  `CLAUDE_*`, `DASHBOARD_*` and `ANTHROPIC_*` variable. DevTools listen on 9433 (renderer) and
-  9434 (main). It writes a `whats-new.json` that reads What's new as already
-  shown, unless the folder has one, so the popup opens over no picture and
-  takes no measurement's keys.
+  `HOME`, `--user-data-dir` and the Wayland socket (`$DEMO_WAYLAND_DISPLAY`, else
+  `wl-perf`), and drops every `CLAUDE_*`, `DASHBOARD_*` and `ANTHROPIC_*` variable.
+  DevTools listen on ports the system picks, printed on stderr: `DevTools
+  listening on` names the renderer's, `Debugger listening on` main's. It writes
+  a `whats-new.json` that reads What's new as already shown, unless the folder
+  has one, so the popup opens over no picture and takes no measurement's keys.
 - `demo-instance.mjs`: what the measurements are built from. It covers the
   DevTools protocol client, key presses, CPU and private memory per process from
   `/proc` (the pane host's too, found by its socket folder), keystroke-echo
-  latency, and input-to-paint from the Event Timing API. `withInstance` refuses
-  to start while anything answers on 9433 or 9434, which would be an earlier
-  run's instance, or another process's inspector, with every number read off it.
-  It starts weston on `wl-perf` when none listens there and stops only the one
-  it started. `launcher` names the script that runs the demo, `launch-demo.sh`
-  unless given. Afterwards it kills the whole demo, Ctrl+C included. That covers the process
-  group, anything carrying the demo's `--user-data-dir`, and every pane process
-  with the demo's HOME, since panes run in sessions of their own.
+  latency, and input-to-paint from the Event Timing API. `withInstance` reads
+  the demo's DevTools ports off its stderr, so runs in several worktrees at once
+  never probe each other's demo or the installed app. It uses a weston already
+  on `wl-perf`; when none listens there it starts one on `wl-perf-<pid>`, its
+  own, and stops only that one, so another run's ending never takes its display.
+  `launcher` names the script that runs the demo, `launch-demo.sh` unless given. Afterwards it kills
+  the whole demo, Ctrl+C included. That covers the process group, anything carrying the demo's
+  `--user-data-dir`, and every pane process with the demo's HOME, since panes run in sessions of
+  their own.
 - `measure.mjs`: one command per measurement, each printing a JSON line per step.
 - `calculations.mjs`: the parts that decide something (which process is the
   demo's, what a chord sends, quantiles, the source-map split), pinned by
@@ -48,9 +50,6 @@ Folder: `scripts/performance/`.
 The installed app is not quit, restarted or probed (workflow-rule-1). The demo
 gets its own HOME, user data, compositor and ports.
 
-Ports 9222 and 9333 are left alone because the installed app can already be
-listening on either. Connecting there reads the real app.
-
 Every `CLAUDE_*` and `DASHBOARD_*` variable is unset so that a demo pane cannot
 reach the session that started it. Every `ANTHROPIC_*` variable is unset too
 (`ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN`, `ANTHROPIC_BASE_URL`). With no
@@ -67,11 +66,11 @@ session the app started it is a job (by hand, plain `pnpm run package`):
     pnpm install --frozen-lockfile
     node "$DASHBOARD_COMMAND" job run -- 'pnpm run package'
 
-`withInstance` starts a headless compositor of its own when none is running,
-once per process, and stops it when the process exits. A launcher that exits
-before the window opens fails the run at once, with its exit code and the end
-of its stderr. To keep a compositor across runs, start it by hand; nothing
-appears on your screen:
+`withInstance` starts a headless compositor of its own when none listens on
+`wl-perf`, once per process, and the process's death stops it, however it dies.
+A launcher that exits before the window opens fails the run at once, with its
+exit code and the end of its stderr. To keep a compositor across runs, start it
+by hand; nothing appears on your screen:
 
     weston --backend=headless --renderer=gl --width=1920 --height=1080 --socket=wl-perf --idle-time=0 &
 
@@ -126,7 +125,7 @@ foreground. It copies your Claude login into the demo's HOME, so the demo's
 main and workers answer for real, and deletes the whole folder, login
 included, when it exits, on Ctrl+C or SIGTERM. Give acme-shop's main a short
 read-only task that starts three workers, then take each picture with DevTools
-`Page.captureScreenshot` on port 9433, pressing keys with `keys()` from
+`Page.captureScreenshot` on the renderer's DevTools port, pressing keys with `keys()` from
 `demo-instance.mjs`. `killDemo` from the same file ends the demo.
 
 ### A pull request's screenshots
@@ -135,8 +134,9 @@ read-only task that starts three workers, then take each picture with DevTools
     node scripts/performance/screenshot.mjs shots/task.png --type "run the tests" Enter --wait 20 --width 900
 
 After a `pnpm run package` build, it runs `stage-screenshots.sh` through
-`withInstance`, in `/tmp/dashboard-shot-<pid>`: it refuses while anything
-answers on 9433 or 9434, and weston needs no starting. It waits `--settle`
+`withInstance`, in `/tmp/dashboard-shot-<pid>`, on DevTools ports of its own,
+so workers in several worktrees can each take theirs at once; weston needs no
+starting. It waits `--settle`
 seconds (10), then runs the steps in the order given: a key is pressed as `keys()` does,
 `--type <text>` inserts the text into what has focus as `run()` does, without Enter, and
 `--wait <seconds>` waits, so a shot can catch the demo's main mid-answer. `--width <px>` lays the

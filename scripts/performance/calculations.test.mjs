@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bytesPerSource, decodeSegment, heapKinds, isDemoProcess, keyEvent, ownerOf, spread } from './calculations.mjs';
+import { bytesPerSource, debuggerPorts, decodeSegment, heapKinds, isDemoProcess, keyEvent, ownerOf, spread } from './calculations.mjs';
 
 describe('isDemoProcess', () => {
   const demo = { group: 500, home: '/tmp/perf/home', userData: '/tmp/perf/userdata' };
@@ -17,6 +17,18 @@ describe('isDemoProcess', () => {
   it('leaves a shell that only sits under the demo folder', () => {
     expect(isDemoProcess(process({ environment: 'HOME=/home/me\0PWD=/tmp/perf/home\0OLDPWD=/tmp/perf/home/projects\0' }), demo)).toBe(false);
     expect(isDemoProcess(process({ environment: 'HOME=/tmp/perf/home2\0' }), demo)).toBe(false);
+  });
+});
+
+describe('debuggerPorts', () => {
+  it('reads the ports Electron chose for main and the renderer', () => {
+    const stderr = 'Debugger listening on ws://127.0.0.1:45839/f9e3\nFor help, see: https://nodejs.org\n\nDevTools listening on ws://127.0.0.1:38231/devtools/browser/cf48\n';
+    expect(debuggerPorts(stderr)).toEqual({ main: 45839, renderer: 38231 });
+  });
+
+  it('leaves a port out until its line has arrived', () => {
+    expect(debuggerPorts('Debugger listening on ws://127.0.0.1:45839/f9e3\n')).toEqual({ main: 45839, renderer: undefined });
+    expect(debuggerPorts('staged /tmp/dashboard-shot-1; running the demo\n')).toEqual({ main: undefined, renderer: undefined });
   });
 });
 
