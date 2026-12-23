@@ -1,8 +1,8 @@
 ---
 id: 7d721038-fefc-4176-81ee-8c0061ec4b2c
 title: Pick a theme from a list on the settings screen, applied live
-column: Review
-order: 1
+column: Done
+order: 744
 priority: medium
 parent: null
 branch: pick-a-theme-from-a-list-on-the-settings-sc
@@ -10,7 +10,8 @@ pullRequest: 739
 assignee: benyamin chehrazi
 agent: terminal 3
 createdAt: 2026-12-21T11:41:32.831Z
-updatedAt: 2026-12-23T11:48:12.590Z
+updatedAt: 2026-12-23T15:41:45.957Z
+finishedAt: 2026-12-23T15:41:45.957Z
 ---
 
 Today a theme is a raw colour map in settings.json (`theme`, src/shared/settings/settings.ts); changing it means pasting hex colours by hand. `"theme": "dark"` is already recognised as someone reaching for a feature that does not exist (settings.ts:453).
@@ -29,3 +30,7 @@ Docs: docs/settings/README.md.
 <!-- comment 2026-12-23T11:48:12.505Z -->
 
 Pull request #739 opened: Pick a theme from a list on the settings screen, applied live https://github.com/naeemba/dashboard/pull/739
+
+<!-- comment 2026-12-23T15:41:45.738Z -->
+
+Pull request #739 merged: Pick a theme from a list on the settings screen, applied live https://github.com/naeemba/dashboard/pull/739
