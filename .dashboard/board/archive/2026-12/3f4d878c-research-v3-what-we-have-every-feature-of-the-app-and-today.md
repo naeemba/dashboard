@@ -1,8 +1,8 @@
 ---
 id: 3f4d878c-b319-4cd1-82a1-7830d5103df6
 title: "Research (v3): what we have, every feature of the app and today's architecture"
-column: Review
-order: 2
+column: Done
+order: 750
 priority: high
 milestone: v3/alpha
 parent: null
@@ -11,7 +11,8 @@ pullRequest: 745
 assignee: Naeem Baghi
 agent: terminal 4
 createdAt: 2026-12-23T20:10:53.802Z
-updatedAt: 2026-12-23T20:38:30.094Z
+updatedAt: 2026-12-23T20:39:13.476Z
+finishedAt: 2026-12-23T20:39:13.476Z
 ---
 
 Research only, no code changes. The owner is rethinking the architecture for v3 and first wants one clear picture of everything the app does today. This is not a rewrite plan: list what exists, and leave what to do about it to the owner. The companion card lists what we want to add.
@@ -32,3 +33,7 @@ Pull request #745 opened: List every feature and today's architecture, for the v
 <!-- comment 2026-12-23T20:38:30.094Z -->
 
 Converged, ready to merge: PR #745. One review round found 10 small gaps in the document (9 low, 1 nit); all 10 fixed, none rejected, and the final check accepted all 10 commits. CI passed on the head commit. Nothing open.
+
+<!-- comment 2026-12-23T20:39:13.384Z -->
+
+Pull request #745 merged: List every feature and today's architecture, for the v3 decisions https://github.com/naeemba/dashboard/pull/745

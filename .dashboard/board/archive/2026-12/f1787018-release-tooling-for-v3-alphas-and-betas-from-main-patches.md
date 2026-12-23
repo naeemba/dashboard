@@ -1,8 +1,8 @@
 ---
 id: f1787018-0ab0-46bb-8cea-e168119261a3
 title: "Release tooling for v3: alphas and betas from main, patches from 2.x, an update channel"
-column: Review
-order: 0
+column: Done
+order: 749
 priority: high
 milestone: v3/alpha
 parent: null
@@ -11,7 +11,8 @@ pullRequest: 743
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2026-12-23T19:47:49.870Z
-updatedAt: 2026-12-23T20:33:05.159Z
+updatedAt: 2026-12-23T20:39:11.687Z
+finishedAt: 2026-12-23T20:39:11.687Z
 ---
 
 The owner decided on 2026-12-23 how v3 is versioned. `main` carries v3: all new work lands there, and alphas and betas are tags on it. `2.x` is a maintenance branch cut from `v2.86.0`; it takes only fixes copied over from `main` and is never merged back. There is no v3 branch.
@@ -38,3 +39,7 @@ Pull request #743 opened: Cut v3 alphas and betas from main, patches from 2.x, a
 <!-- comment 2026-12-23T20:33:05.159Z -->
 
 Review loop on #743 converged, ready to merge: 2 rounds, 9 findings addressed, 0 rejected, nothing left open. CI is green on the head commit 2e6e1c965. New in review: CI refuses a pull request into 2.x that merged main; the README check starts from the last release of either kind; a beta can be promoted unchanged without waiting for a CI run that never comes.
+
+<!-- comment 2026-12-23T20:39:11.553Z -->
+
+Pull request #743 merged: Cut v3 alphas and betas from main, patches from 2.x, and add an update channel https://github.com/naeemba/dashboard/pull/743
