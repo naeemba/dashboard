@@ -205,6 +205,13 @@ export function windowBackground(settings: Settings): string {
   return `#${alpha}${background.slice(1)}`;
 }
 
+// The colour an open window takes when the settings change. Whether it can show the desktop was settled
+// when it was made, whatever the opacity says now: one made see-through needs its see-through colour
+// back when the opacity returns below 1, and one made opaque cannot show it before a relaunch.
+export function openWindowBackground(settings: Settings, madeSeeThrough: boolean): string {
+  return madeSeeThrough ? windowBackground(settings) : settings.theme.background;
+}
+
 // See-through, xterm's background is cleared so the pane's, see-through with the rest of the window,
 // is the one a terminal shows. Opaque, it is left alone: a clear layer costs a blend on every repaint.
 // xterm still draws reverse video in the opaque colour, so a status line stays readable.
