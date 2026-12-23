@@ -46,7 +46,7 @@ import { bindingName, defaultSettings, type Settings } from '../shared/settings/
 import { openSettings } from './settings/settings-view';
 import { publishAppearance } from './app/appearance';
 import { nextZoom } from '../shared/app/zoom';
-import { OVERLAY_SELECTOR, confirmOverlay, promptOverlay, tabFrameHasKeyboard } from './app/overlay';
+import { OVERLAY_SELECTOR, confirmOverlay, sheetOpen, promptOverlay, tabFrameHasKeyboard } from './app/overlay';
 import { waitingNames } from '../shared/panes/waiting';
 import {
   isProjectPage, landingPosition, managerRows, movedPages, type ManagerPane, type ManagerRow,
@@ -749,11 +749,12 @@ function pressKey(input: KeyInput): Action | null {
   if (action) apply(action);
   return action;
 }
-// Main gave the window the keyboard to send the key here. One that changes no screen gives it back to
-// the web page it was pressed in (web-page-keys.ts), as a browser command does (browser-view.ts).
+// Main gave the window the keyboard to send the key here. One that leaves you where you were
+// gives it back to the web page it was pressed in (web-page-keys.ts).
 bridge.onBrowserKey((input) => {
+  const { slot, mode } = pages[activeIndex];
   const action = pressKey(input);
-  if (action && returnsToWebPage(action, (mode) => pages[activeIndex].views[mode] !== undefined)) pages[activeIndex].browser?.focus();
+  if (action && returnsToWebPage(action, { slot, mode }, pages[activeIndex], sheetOpen())) pages[activeIndex].browser?.focus();
 });
 // A Files tab key pressed in a PDF's frame, which keeps its keys from this page (app-window.ts).
 bridge.onViewerKey((input) => { if (tabFrameHasKeyboard()) pressKey(input); });

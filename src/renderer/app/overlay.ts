@@ -448,3 +448,7 @@ export function searchOverlay<Choice>(options: {
 // drawer (drawer-view.ts) counts only while it has the keyboard: left open beside a pane you clicked
 // into, the pane's keys are the pane's.
 export const OVERLAY_SELECTOR = `.${OVERLAY_CLASS}, .board-edit, .file-hints, .drawer:focus-within`;
+
+// Whether a sheet is up. Not the drawer: left open beside a web page, its box can still be the
+// focused element while the keyboard is in the page.
+export const sheetOpen = (): boolean => document.querySelector(`.${OVERLAY_CLASS}`) !== null;

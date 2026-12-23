@@ -1,18 +1,24 @@
 import { describe, expect, it } from 'vitest';
-import { returnsToWebPage } from './web-page-keys';
+import { returnsToWebPage, type Screen } from './web-page-keys';
 
 describe('returnsToWebPage', () => {
-  const onManager = (mode: string): boolean => mode !== 'notes';
+  const browser: Screen = { slot: 2, mode: 'browser' };
 
-  it('gives the keyboard back after a zoom, a key of the foot, or the key of a view the page has not', () => {
-    expect(returnsToWebPage({ kind: 'window-zoom', direction: 'in' }, onManager)).toBe(true);
-    expect(returnsToWebPage({ kind: 'markets-refresh' }, onManager)).toBe(true);
-    expect(returnsToWebPage({ kind: 'mode-set', mode: 'notes' }, onManager)).toBe(true);
+  it('gives the keyboard back after a key that left you where you were', () => {
+    // Ctrl+9 with three tabs open.
+    expect(returnsToWebPage({ kind: 'project-jump', index: 8 }, browser, browser, false)).toBe(true);
+    expect(returnsToWebPage({ kind: 'window-zoom', direction: 'in' }, browser, browser, false)).toBe(true);
   });
 
-  it('leaves it where a new screen or a dialog took it', () => {
-    expect(returnsToWebPage({ kind: 'mode-set', mode: 'board' }, onManager)).toBe(false);
-    expect(returnsToWebPage({ kind: 'help' }, onManager)).toBe(false);
-    expect(returnsToWebPage({ kind: 'section-move', direction: 'next' }, onManager)).toBe(false);
+  it('leaves it where another tab or another view took it', () => {
+    expect(returnsToWebPage({ kind: 'project-jump', index: 0 }, browser, { slot: 1, mode: 'browser' }, false)).toBe(false);
+    expect(returnsToWebPage({ kind: 'mode-set', mode: 'board' }, browser, { slot: 2, mode: 'board' }, false)).toBe(false);
+  });
+
+  it('leaves it with a dialog, and with a key that sees to the keyboard itself', () => {
+    expect(returnsToWebPage({ kind: 'help' }, browser, browser, true)).toBe(false);
+    expect(returnsToWebPage({ kind: 'browser', command: 'address' }, browser, browser, false)).toBe(false);
+    expect(returnsToWebPage({ kind: 'project-drawer' }, browser, browser, false)).toBe(false);
+    expect(returnsToWebPage({ kind: 'project-picker' }, browser, browser, false)).toBe(false);
   });
 });
