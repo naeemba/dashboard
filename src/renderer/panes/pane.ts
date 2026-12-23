@@ -165,8 +165,7 @@ export function paneTail(terminal: PaneTerminal): string[] {
 // have already glanced at reads as quiet again. working-panes.ts in main is what covers that gap, by
 // keeping a pane working for a while after the last report that named it.
 //
-// This is not the question the close asks any more. Its is `paneIsBusy` in
-// pane-reading.ts, which says why a screen could never have answered it.
+// The close asks `paneIsBusy` in pane-reading.ts instead, which says why a screen could never answer it.
 //
 // Structural rather than `Pane` so the branch can be tested without building an xterm terminal; a real
 // `Pane` satisfies it.

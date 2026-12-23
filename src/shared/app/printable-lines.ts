@@ -1,7 +1,4 @@
-import { ESCAPE_SEQUENCE } from '../app/escape-sequence';
-
-// Escape sequences are stripped rather than drawn, because a row is one line of plain text and a raw
-// `\u001B[2K` in the middle of it reads as a bug in this app.
+import { ESCAPE_SEQUENCE } from './escape-sequence';
 
 // Raw output as lines a person could read: escape codes gone, and every line resolved to what it
 // finally said. A progress bar redraws one line forever with carriage returns, so what survives is
@@ -12,8 +9,8 @@ export function printableLines(output: string): string[] {
   return output
     .replaceAll(ESCAPE_SEQUENCE, '')
     .split('\n')
-    // trimEnd, not trim: `npm audit` and a failing test runner say what they mean with indentation, and
-    // the tail is shown as a block. A whitespace-only line still collapses to '', which is what
+    // trimEnd, not trim: `npm audit` and a failing test runner say what they mean with indentation.
+    // A whitespace-only line still collapses to '', which is what
     // lastPrintableLine and tailLines both key off.
     .map((line) => (line.split('\r').at(-1) ?? '').trimEnd());
 }

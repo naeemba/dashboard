@@ -143,6 +143,9 @@ export function isSelfMatched(scope: ActionScope): scope is 'workers' | 'explore
   return scope === 'workers' || scope === 'explorer' || scope === 'drawer';
 }
 
+// Explorer is one of the drawer's tools, and the handwriting page is part of the notes screen.
+const HEARD_TOGETHER: readonly (readonly ActionScope[])[] = [['drawer', 'explorer'], ['ink', 'notes']];
+
 // Whether two actions can be heard at the same moment, which is the whole of what "these two want the
 // same key" means. Exported because two places ask it and they must not each hold their own idea of
 // it: `hears` decides whether a key fires, and the settings screen decides whether to warn you that
@@ -153,11 +156,7 @@ export function isSelfMatched(scope: ActionScope): scope is 'workers' | 'explore
 // modes the manager shows.
 export function scopesOverlap(one: ActionScope, other: ActionScope): boolean {
   if (one === 'global' || other === 'global' || one === other) return true;
-  // The drawer's keys are heard beside Explorer's, which are the same drawer's on one of its tools.
-  if ((one === 'drawer' && other === 'explorer') || (one === 'explorer' && other === 'drawer')) return true;
-  // The handwriting page is part of the notes screen, so it is heard beside a notes key and beside no
-  // other screen's.
-  if (one === 'ink' || other === 'ink') return (one === 'ink' ? other : one) === 'notes';
+  if (HEARD_TOGETHER.some((pair) => pair.includes(one) && pair.includes(other))) return true;
   if (one === 'manager-page') return isSection(other);
   return other === 'manager-page' && isSection(one);
 }

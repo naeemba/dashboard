@@ -6,7 +6,7 @@ import {
   CloudDrizzle, CloudFog, CloudLightning, CloudRain, CloudSnow, CloudSun, Coins, Columns3, Copy, CornerLeftUp, createElement,
   DollarSign, Droplet, Ellipsis, Eye, File, FileArchive, FileBraces, FileCheck, FileCode, FileCog, FileImage, FileKey, FileLock, FilePen,
   FileTerminal, FileText, Folder, FolderOpen, FolderPlus, Funnel, GitBranch, GitPullRequest, Globe, GripVertical, Inbox, Keyboard, LayoutDashboard,
-  Info, ListOrdered, MessageSquare, Milestone, MessageSquareWarning, NotebookPen, OctagonX, TriangleAlert, PanelLeft, Plug, RefreshCw, Rocket, ScrollText, Search, Settings, Square, SquareCheck, Sun,
+  Info, ListOrdered, MessageSquare, Milestone, MessageSquareWarning, NotebookPen, OctagonX, TriangleAlert, PanelLeft, Plug, RefreshCw, Rocket, ScrollText, Search, Settings, Sun,
   Terminal, Trees, User, X,
   type IconNode,
 } from 'lucide';
@@ -22,7 +22,6 @@ const ICONS = {
   board: Columns3,
   claude: Bot,
   calendar: Calendar,
-  checked: SquareCheck,
   cloud: Cloud,
   cloudSun: CloudSun,
   collapse: ChevronDown,
@@ -87,7 +86,6 @@ const ICONS = {
   sun: Sun,
   terminal: Terminal,
   todo: CircleDashed,
-  unchecked: Square,
   worktrees: Trees,
 } satisfies Record<string, IconNode>;
 

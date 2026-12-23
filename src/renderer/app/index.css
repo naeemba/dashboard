@@ -365,7 +365,6 @@ body *:not(.xterm, .xterm *) {
 /* The manager: prose and lists, no panes. It takes the keyboard when you arrive, and a focus ring
    around the whole page says nothing useful, so the tab strip is what marks it instead. */
 .view-manager,
-.view-command,
 .view-log,
 .view-queues,
 .view-feedback {
@@ -427,7 +426,7 @@ body *:not(.xterm, .xterm *) {
   opacity: 0.6;
 }
 
-/* The names above the manager's four screens. Sits above them rather than inside one — see
+/* The names above the manager's screens. Sits above them rather than inside one — see
    section-strip.ts for why — so its own rule stands apart from any one view's too.
 
    .page is itself `position: absolute`, which makes it the containing block its children position

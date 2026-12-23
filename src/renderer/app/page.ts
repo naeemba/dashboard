@@ -124,8 +124,8 @@ const BELL_SETTLE_MS = 1000;
 export type Page = {
   project: Project;
   element: HTMLElement;
-  // Only the views this page actually has. A project has five and the manager eight of its own; a dead
-  // project has none, and that is what stops the mode keys switching it to a view that was never
+  // Only the views this page actually has: a project's and the manager's differ, and a dead
+  // project has none, which is what stops the mode keys switching it to a view that was never
   // built.
   views: Partial<Record<Mode, HTMLElement>>;
   mode: Mode;

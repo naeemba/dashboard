@@ -45,15 +45,15 @@ export function createSectionStrip(onPick: (mode: Mode) => void, pages: StripPag
     names.push({ item, mode: section.mode });
   }
 
-  const more = names.find((each) => each.mode === 'more')?.item;
-
   return {
     element,
     render(mode: Mode): void {
-      for (const each of names) each.item.classList.toggle('current', each.mode === tabOf(mode));
-      // The section open under More has no name of its own along the strip, so More says it.
       const section = moreSection(mode);
-      if (more?.lastElementChild) more.lastElementChild.textContent = ['more', ...(section ? [MODE_NAMES[section.mode]] : [])].join(' · ');
+      for (const each of names) {
+        each.item.classList.toggle('current', each.mode === tabOf(mode));
+        // The section open under More has no name of its own along the strip, so More says it.
+        if (each.mode === 'more') each.item.lastElementChild!.textContent = section ? `more · ${MODE_NAMES[section.mode]}` : 'more';
+      }
       // The same array until the pages are read again (pages-view.ts).
       const now = pages.titles();
       if (now !== titles) {

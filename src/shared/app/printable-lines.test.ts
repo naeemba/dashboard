@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { lastPrintableLine, printableLines } from './tasks';
+import { lastPrintableLine, printableLines } from './printable-lines';
 
 describe('printableLines', () => {
   it('resolves a redrawn line to what it finally said', () => {
