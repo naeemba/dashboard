@@ -14,7 +14,9 @@ export const BASE_REFS = ['origin/main', 'main'];
 export const mergeBase = (results) => results.find(({ status }) => status === 0)?.stdout.trim();
 
 // The other branches a release is cut from: a maintenance branch (`2.x`) takes only fixes copied from
-// main (workflow-decision-21). `git` below runs git with its arguments and answers spawnSync's result.
+// main (workflow-decision-21). `git` below runs git with its arguments and answers spawnSync's result,
+// as runGit does in the current folder.
+export const runGit = (...args) => spawnSync('git', args, { encoding: 'utf8' });
 export const isMaintenanceBranch = (branch) => /^\d+\.x$/.test(branch);
 export const maintenanceBranches = (git) =>
   git('for-each-ref', '--format=%(refname:lstrip=3)', 'refs/remotes/origin').stdout.split('\n').filter(isMaintenanceBranch);
@@ -35,8 +37,8 @@ function nearestLine(git) {
 export const lineMergeBase = (git) => nearestLine(git)?.base;
 
 // The branch a pull request into `base` is compared with. One into main or a maintenance branch says
-// so itself, which refuses one that merged main into 2.x; a stacked one's is the line its stack is on.
-export const baseLine = (base, git) =>
+// so itself; a stacked one's is the line its stack is on.
+export const baseLine = (base, git = runGit) =>
   base === 'main' || isMaintenanceBranch(base) ? base : (nearestLine(git)?.branch ?? 'main');
 
 const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8' });
@@ -50,6 +52,16 @@ function mainBase(mainReference, cwd) {
 }
 
 const namesChanged = (from, cwd) => git(cwd, 'diff', '--name-only', '-z', from, 'HEAD').split('\0').filter(Boolean);
+
+// Why a pull request compared with `line` is refused for the main it carries, or '' when it brings none
+// into a maintenance branch. Asked of the history, not the files: with the version and the board put
+// back, as those checks' messages say, a branch that merged main still holds all of its code.
+export function mergedMainRefusal(line, cwd) {
+  if (line === 'main') return '';
+  const { status } = spawnSync('git', ['merge-base', '--is-ancestor', mainBase('origin/main', cwd), `origin/${line}`], { cwd });
+  if (status === 0) return '';
+  return `This brings main into ${line}, which takes only fixes: cherry-pick the fix onto a branch of ${line} instead (docs/workflow/README.md, "Copy a fix from main to 2.x").`;
+}
 
 export const filesChangedSinceMain = (mainReference, cwd) => namesChanged(mainBase(mainReference, cwd), cwd);
 

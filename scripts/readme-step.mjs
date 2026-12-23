@@ -6,16 +6,13 @@
 /* global process, console */
 import { spawnSync } from 'node:child_process';
 import { filesChangedAgainstMain, filesChangedSince } from './coverage.mjs';
-import { filesCommittedOnlyOnHead, lineMergeBase } from './main-base.mjs';
+import { filesCommittedOnlyOnHead, lineMergeBase, runGit as git } from './main-base.mjs';
 import { branchReadmeRefusal } from './release-checks.mjs';
-
-const run = (command, ...args) => spawnSync(command, args, { encoding: 'utf8' });
-const git = (...args) => run('git', ...args);
 
 // No gh, no sign-in or no pull request yet all read as none.
 const pullRequest = () => {
-  const found = run('gh', 'pr', 'view', '--json', 'labels,baseRefName',
-    '--jq', '{ labels: [.labels[].name], base: .baseRefName }');
+  const found = spawnSync('gh', ['pr', 'view', '--json', 'labels,baseRefName',
+    '--jq', '{ labels: [.labels[].name], base: .baseRefName }'], { encoding: 'utf8' });
   return found.status === 0 ? JSON.parse(found.stdout) : undefined;
 };
 

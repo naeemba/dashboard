@@ -163,8 +163,9 @@ a worktree so the checkout stays on `main`:
     gh pr create --base 2.x
 
 `-m 1` copies the whole pull request as one commit, and `-x` names the commit it came from. CI runs
-as on a pull request into `main`, comparing the version and the board with `2.x`: one that merged
-`main` in brings its board and version, and is refused.
+as on a pull request into `main`, comparing the version and the board with `2.x`. One that merged
+`main` in is refused for the merge itself (`mergedMainRefusal` in `scripts/main-base.mjs`), whatever
+its version and board say: it would bring all of v3 along.
 
 ## How to release
 

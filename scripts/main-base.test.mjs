@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { git as gitIn, useGitTestEnvironment } from '../src/main/board/create-task-git-fixture';
 import { temporaryFolder } from '../src/main/testing/temporary-folder';
-import { BASE_REFS, baseLine, fileAtMainBase, filesChangedSinceMain, filesThePullRequestChanges, lineMergeBase, mergeBase } from './main-base.mjs';
+import { BASE_REFS, baseLine, fileAtMainBase, filesChangedSinceMain, filesThePullRequestChanges, lineMergeBase, mergeBase, mergedMainRefusal } from './main-base.mjs';
 
 useGitTestEnvironment();
 
@@ -141,6 +141,18 @@ describe('a branch cut from the maintenance branch', () => {
     git('switch', '-q', '-c', 'merged-main', '2.x');
     git('merge', '-q', '--no-edit', '-X', 'theirs', 'main');
     expect(filesChangedSinceMain('origin/2.x', folder)).toEqual([card, 'package.json']);
+  });
+
+  it('is refused for the merge itself once the version and board are put back, and not for a copied fix', () => {
+    git('switch', '-q', '-c', 'merged-main-put-back', '2.x');
+    git('merge', '-q', '--no-edit', '-X', 'theirs', 'main');
+    git('rm', '-q', card);
+    commit('package.json', '{ "version": "2.86.1" }');
+    expect(filesChangedSinceMain('origin/2.x', folder)).toEqual([]);
+    expect(mergedMainRefusal('2.x', folder)).toContain('This brings main into 2.x');
+    expect(mergedMainRefusal('main', folder)).toBe('');
+    git('switch', '-q', 'copied-fix');
+    expect(mergedMainRefusal('2.x', folder)).toBe('');
   });
 });
 

@@ -24,8 +24,9 @@ jobs:
           # trees are enough; the one blob read, package.json, is fetched when asked.
           fetch-depth: ${{ github.event_name == 'pull_request' && '0' || '2' }}
           filter: blob:none
-      # workflow-rule-3, before the install; the runner's own node is enough.
-      - name: Refuse a moved version
+      # workflow-rule-3, before the install; the runner's own node is enough. A pull request into 2.x that
+      # merged main is refused here first (workflow-decision-21).
+      - name: Refuse main merged into 2.x, or a moved version
         if: github.event_name == 'pull_request'
         run: node scripts/version-unchanged-step.mjs "$BASE_BRANCH"
       # workflow-rule-7: every board write lands on main by itself, so a card file here leaked in.
