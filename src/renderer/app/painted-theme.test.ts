@@ -1,6 +1,6 @@
 import { expect, it, vi } from 'vitest';
 import { defaultSettings, type Settings } from '../../shared/settings/settings';
-import { paintColours, tryTheme } from './painted-theme';
+import { paintColours, paintedSettings, tryTheme } from './painted-theme';
 
 // The real painters need a browser: one writes CSS properties, the other restyles terminals.
 const painted = vi.hoisted(() => ({ chrome: [] as string[], panes: [] as string[] }));
@@ -18,4 +18,13 @@ it('keeps a tried theme painted over a settings change until the list closes', (
   tryTheme(null, settings);
   const expected = ['#ffffff', '#ffffff', settings.theme.background];
   expect(painted).toEqual({ chrome: expected, panes: expected });
+});
+
+it('hands a pane that opens while the list is up the tried theme, and the saved one after', () => {
+  const settings = defaultSettings(false);
+  const tried = { ...settings.theme, background: '#ffffff' };
+  tryTheme(tried, settings);
+  expect(paintedSettings(settings)).toEqual({ ...settings, theme: tried });
+  tryTheme(null, settings);
+  expect(paintedSettings(settings)).toEqual(settings);
 });

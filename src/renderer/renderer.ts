@@ -45,7 +45,7 @@ import type { MemorySnapshot } from '../shared/processes/scope-memory';
 import { bindingName, defaultSettings, type Settings } from '../shared/settings/settings';
 import { openSettings } from './settings/settings-view';
 import { publishAppearance } from './app/appearance';
-import { paintColours, tryTheme } from './app/painted-theme';
+import { paintColours, paintedSettings, tryTheme } from './app/painted-theme';
 import { nextZoom } from '../shared/app/zoom';
 import { OVERLAY_SELECTOR, confirmOverlay, promptOverlay, tabFrameHasKeyboard } from './app/overlay';
 import { waitingNames } from '../shared/panes/waiting';
@@ -436,7 +436,7 @@ function landOn(index: number): void {
 // life of the window.
 const builder = createPageBuilder({
   bridge,
-  settings: () => settings,
+  settings: () => paintedSettings(settings),
   shellCommand: () => shellCommand,
   onChanged: () => renderStatus(),
   onError: showError,

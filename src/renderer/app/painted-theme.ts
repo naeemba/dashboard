@@ -6,8 +6,13 @@ import { restylePanes } from './page';
 // at every repaint, so a change to settings.json meanwhile does not paint it away.
 let triedTheme: Settings['theme'] | null = null;
 
+// What a pane is built from too, so one that opens while the list is up matches the rest of the app.
+export function paintedSettings(settings: Settings): Settings {
+  return { ...settings, theme: triedTheme ?? settings.theme };
+}
+
 export function paintColours(settings: Settings): void {
-  const painted = { ...settings, theme: triedTheme ?? settings.theme };
+  const painted = paintedSettings(settings);
   publishAppearance(painted);
   restylePanes(painted);
 }
