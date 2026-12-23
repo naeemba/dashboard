@@ -77,6 +77,11 @@ button:is(.base-button, .base-chip, .base-field, .base-select, .base-text-rest):
   color: var(--base-strong);
 }
 
+.base-button.main .icon,
+.base-button:hover .icon {
+  color: inherit;
+}
+
 .base-button.main {
   background: color-mix(in srgb, var(--foreground) 90%, var(--background));
   box-shadow: none;
