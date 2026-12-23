@@ -62,6 +62,10 @@ export type SearchRow<Choice> = {
   className?: string;
   // The letters the query matched, by place in the name and in the detail, drawn marked.
   marks?: { name: number[]; detail: number[] };
+  // Short words drawn as chips between the name and the detail, each with its own class if any.
+  tags?: readonly { text: string; className?: string }[];
+  // What the preview beside the list shows while this row is highlighted, in a dialog that has one.
+  preview?: string;
 };
 
 // A list ranked by what is typed, the one a setting is on now marked, as /effort's and the foot's sheets show it.

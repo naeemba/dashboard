@@ -235,6 +235,67 @@
   white-space: nowrap;
 }
 
+/* A chip between a row's name and its detail: the board search's column and priority. */
+.search-tag {
+  flex: none;
+  padding: 1px 8px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--foreground) 7%, transparent);
+  color: var(--text);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+/* The priority chip is the card window's, at a search chip's size; both classes so the result does
+   not hang on which stylesheet is imported last. */
+.search-tag.card-detail-chip {
+  border-color: currentcolor;
+  color: var(--priority);
+  font-size: 11px;
+}
+
+/* A row with chips cuts a long name, and a long detail, rather than pushing the chips off the row. */
+.search-list li:has(.search-tag) .search-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.search-list li:has(.search-tag) .search-detail {
+  flex: 0 1 auto;
+  max-width: 35%;
+}
+
+/* A list with a preview beside it. Each side scrolls on its own, so reading a long description
+   leaves the list where it was. */
+.dialog-body.search-split {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  grid-template-rows: minmax(0, 1fr);
+  /* Fixed, or the frame grows and shrinks with each highlighted card's description. */
+  height: 60vh;
+  gap: 16px;
+  overflow: hidden;
+}
+
+.search-split > * {
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.search-preview {
+  padding-left: 16px;
+  border-left: 1px solid var(--line);
+  color: var(--text);
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 /* A prompt in the history search is one line however long it is; the box gets it whole. So is a
    worker's row in a popup, its task name up to 40 characters between the project and the number. */
 .chat-history .search-name,
