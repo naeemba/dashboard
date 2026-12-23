@@ -1,6 +1,6 @@
 import { baseName } from '../app/base-name';
 import { tagged, unescaped, withoutTag } from './chat-tags';
-import { isRecord } from '../app/is-record';
+import { isRecord, stringOrEmpty } from '../app/is-record';
 
 // A message the session's user turn holds that nobody typed: Claude Code injects them — a background
 // agent finishing, a subagent's report, a message from another session — and marks each with an
@@ -14,6 +14,14 @@ const HIDDEN_TAGS = new Set(['summary', 'task-id', 'tool-use-id']);
 // `startsTurn` marks a message that opens a turn of its own, as a prompt does: anything with an origin,
 // never a skill's instructions, which sit inside the turn that loaded them.
 export type InjectedMessage = { title: string; body: string; startsTurn?: true };
+
+const TASK_FINISHED = 'A background task finished';
+
+// A tag or kind as a label: `output-file` reads `Output file`.
+function named(kind: string): string {
+  const label = kind.replace(/[-_]/g, ' ');
+  return label.charAt(0).toUpperCase() + label.slice(1);
+}
 
 // The session a message from another session names as its sender, or undefined for any other origin.
 function peerSender(origin: unknown): string | undefined {
@@ -33,16 +41,12 @@ export function turnUnderWay(message: Record<string, unknown>): boolean | undefi
 // no origin is a person's: text pasted from elsewhere can hold the same tags, and must stay theirs.
 export function injectedMessage(origin: unknown, text: string): InjectedMessage | null {
   if (!isRecord(origin) || typeof origin.kind !== 'string' || origin.kind === 'human') return null;
-  const named = (kind: string) => {
-    const label = kind.replace(/[-_]/g, ' ');
-    return label.charAt(0).toUpperCase() + label.slice(1);
-  };
   if (origin.kind === 'task-notification') {
     // A scheduled run or a coordinator's message comes as a task notification too, told apart by its
     // subkind, and carries no summary of a task that finished.
     const summary = tagged(text, 'summary');
     const result = tagged(text, 'result');
-    const fallback = origin.subkind ? named(String(origin.subkind)) : 'A background task finished';
+    const fallback = origin.subkind ? named(String(origin.subkind)) : TASK_FINISHED;
     // With no result, every other tag inside the notification stands in, one paragraph each, since
     // markdown folds a single newline into a space — a command's status and output file, a Monitor
     // event, the note on why a workflow stopped. The envelope itself, and a reminder the harness
@@ -67,6 +71,20 @@ export function injectedMessage(origin: unknown, text: string): InjectedMessage 
   }
   return { title: origin.kind ? `${named(origin.kind)} message` : 'A message', body: text.trim() };
 }
+
+// A background task's end as the live stream tells it: a system message, where a saved session holds
+// the notification injectedMessage reads, which this words the same way.
+export function notifiedTask(message: Record<string, unknown>): InjectedMessage {
+  const fields = [['output-file', message.output_file], ['status', message.status]]
+    .map(([tag, value]) => [tag, stringOrEmpty(value).trim()])
+    .filter(([, value]) => value)
+    .map(([tag, value]) => `${named(String(tag))}: ${value}`);
+  return { title: stringOrEmpty(message.summary).trim() || TASK_FINISHED, body: fields.join('\n\n') };
+}
+
+// A turn the session started by itself with no task's end heard: a message from another session or a
+// scheduled run, which the live stream names nowhere.
+export const WOKEN: InjectedMessage = { title: 'A message woke the session', body: '' };
 
 // What Claude Code adds to a message for its own use and nobody reads: reminders, the caveat a local
 // command leaves, a pasted image's source path, the coordinate note after Claude reads a large image.

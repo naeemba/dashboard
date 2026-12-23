@@ -1,7 +1,7 @@
 import type { PermissionMode } from '@anthropic-ai/claude-agent-sdk';
 import type { ChatContent, ChatPreferences } from '../app/bridge';
 import { localCommandOutput, shellExchange, typedCommand } from './chat-commands';
-import { notTypedMessage } from './chat-events';
+import { notifiedTask, notTypedMessage, WOKEN } from './chat-events';
 import { rateLimitNotice, retryNotice } from './chat-notices';
 import { applyTaskMessage, messageUsage, withCalls, type AgentUsage, type ChatTasks } from './chat-tasks';
 import { finishedAfter, keptConversations, resultUsage, type FinishedTask } from './chat-agents';
@@ -484,13 +484,21 @@ export function applyMessage(transcript: Transcript, message: Record<string, unk
       // Every turn opens with an init, the ones the session starts by itself too, after a background
       // task finishes: with no prompt sent, this is what shows Claude working.
       if (message.subtype === 'init') {
-        return { ...transcript, ...underWay(transcript, Date.now()), model: text(message.model) || transcript.model, version: text(message.claude_code_version) || transcript.version };
+        const opening = wokenBy(transcript);
+        const entries = opening.length > 0 ? [...transcript.entries, ...opening] : transcript.entries;
+        return { ...transcript, entries, ...underWay(transcript, Date.now()), model: text(message.model) || transcript.model, version: text(message.claude_code_version) || transcript.version };
       }
       if (message.subtype === 'compact_boundary') {
         return { ...transcript, entries: [...transcript.entries, { kind: 'notice', text: 'Conversation compacted.' }] };
       }
       if (message.subtype === 'api_retry') {
         return { ...transcript, entries: [...transcript.entries, { kind: 'notice', text: retryNotice(message) }] };
+      }
+      // A task that ends while no turn runs wakes the session, which live sends no message of the
+      // notification's own: this one opens the turn, as the saved notification does on a resume. One
+      // that ends during a turn is told to it there.
+      if (message.subtype === 'task_notification' && !transcript.busy) {
+        transcript = { ...transcript, entries: [...transcript.entries, { kind: 'event', ...notifiedTask(message), startsTurn: true }] };
       }
       return withHook(withTasks(transcript, message), message);
     case 'rate_limit_event': {
@@ -516,6 +524,17 @@ function taken(transcript: Transcript, message: Record<string, unknown>): Transc
 // A turn under way from `now`, counted from nothing, unless one already is, whose count goes on.
 function underWay(transcript: Transcript, now: number): Partial<Transcript> {
   return transcript.busy ? {} : { ...UNCOUNTED, started: now, busy: true };
+}
+
+// What opens a turn whose init comes with no turn under way and nothing yet opening it: every prompt
+// the app sends is drawn before the session reads it, a queued one starts its own turn, and a task's
+// end is drawn as it arrives, so the session started this one on a message with no notice of its own.
+// Without an opening entry the turn's reply, and the last turn's before it, would fold into one. An
+// empty screen has no turn to fold into, and /clear's init may come after its reset with no prompt.
+function wokenBy(transcript: Transcript): ChatEntry[] {
+  const last = transcript.entries.at(-1);
+  if (transcript.busy || transcript.queued.length > 0 || !last || opensTurn(last)) return [];
+  return [{ kind: 'event', ...WOKEN, startsTurn: true }];
 }
 
 // A prompt taken into a running turn joins it, so its count goes on.
