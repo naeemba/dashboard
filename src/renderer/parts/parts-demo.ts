@@ -105,7 +105,7 @@ export function openPartsDemo(closed: () => void): void {
   ));
   walkParts(dialog);
   dialog.addEventListener('keydown', (event) => {
-    if (event.key !== 'Escape' || isModified(event)) return;
+    if (isModified(event) || event.key !== 'Escape') return;
     event.preventDefault();
     close();
   });

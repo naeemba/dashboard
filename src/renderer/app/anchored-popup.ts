@@ -1,5 +1,5 @@
 import { heldIndex } from '../../shared/app/clamp-index';
-import { isModified } from '../keys/shortcuts';
+import { caselessKey, isModified } from '../keys/shortcuts';
 import { answerKeys, openOverlay, type DialogSize } from './overlay';
 import { placePopup, type PopupSide } from './popup-placement';
 
@@ -18,7 +18,7 @@ export type PopupRow<Choice> = {
   key: string;
   cells: HTMLElement[];
   choice?: Choice;
-  // A key that takes the row from anywhere in the list, as a digit printed at its end.
+  // A key that takes the row from anywhere in the list, as a digit printed at its end; a letter in lower case.
   shortcut?: string;
 };
 
@@ -121,7 +121,7 @@ export function anchoredPopup<Choice>(options: {
     dialog.addEventListener('keydown', (event) => {
       if (options.rowKey?.(event, rows()[highlighted]?.key)) return event.preventDefault();
       if (isModified(event)) return;
-      const pressed = rows().findIndex((row) => row.shortcut === event.key);
+      const pressed = rows().findIndex((row) => row.shortcut === caselessKey(event.key));
       if (pressed !== -1) {
         event.preventDefault();
         highlighted = pressed;
