@@ -7,7 +7,7 @@ priority: medium
 milestone: v3/alpha
 parent: null
 createdAt: 2026-12-23T19:19:48.452Z
-updatedAt: 2026-12-23T19:19:48.453Z
+updatedAt: 2026-12-23T19:22:05.346Z
 ---
 
 The owner wants to choose which fields show on each card on the board.
@@ -17,3 +17,7 @@ The owner wants to choose which fields show on each card on the board.
 - Keyboard: the checklist is a list the arrows walk with Space or Enter to toggle, the icon has a key in `src/shared/keys/actions.ts`, and help is updated (keys-rule-2).
 - Build it on the base parts from "Base UI parts: spacing tokens, field row, select, editable text, chip, button" (icon button, checklist menu).
 - `card-item.ts` draws only the chosen fields. Keep the decision of which fields to draw in a module with a test.
+
+<!-- comment 2026-12-23T19:22:05.346Z -->
+
+The owner confirmed on 2026-12-23: one visibility choice for the whole board.
