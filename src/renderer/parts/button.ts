@@ -50,11 +50,12 @@ export function chip(text: string, glyph?: Node, press?: Press): HTMLElement {
 
 // One property of a thing: its glyph and its value. The label is not drawn, as the glyph says it, but
 // it is the tooltip and what a screen reader reads. A null value shows `unset`, muted.
-export function fieldRow({ label, value, unset, glyph, ...press }: Press & { label: string; value: string | null; unset: string; glyph: Node }): HTMLButtonElement {
-  const row = pressable('base-field', press, glyph, named(value ?? unset));
+export function fieldRow({ label, value, unset = '', glyph, ...press }: Press & { label: string; value: string | null; unset?: string; glyph: Node }): HTMLButtonElement {
+  const shown = value ?? unset;
+  const row = pressable('base-field', press, glyph, named(shown));
   row.classList.toggle('unset', value === null);
   row.title = label;
-  row.setAttribute('aria-label', `${label}: ${value ?? unset}`);
+  row.setAttribute('aria-label', `${label}: ${shown}`);
   return row;
 }
 

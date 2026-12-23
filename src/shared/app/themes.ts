@@ -7,19 +7,21 @@ import { THEME, type ThemeColour } from './theme';
 // background.
 export type BuiltInTheme = { id: string; name: string; colours: Record<ThemeColour, string> };
 
+// The v3 look's own (shippedTheme), its greys measured from Linear's dark theme.
+export const NEAR_BLACK: BuiltInTheme = {
+  id: 'near-black', name: 'Near Black', colours: {
+    background: '#0f1011', foreground: '#f7f8f8', cursor: '#f7f8f8', cursorAccent: '#0f1011',
+    selectionBackground: '#2c2e4a', selectionForeground: '#f7f8f8',
+    black: '#23252a', red: '#eb5757', green: '#4cb782', yellow: '#e2b93b',
+    blue: '#7c89f9', magenta: '#c58fff', cyan: '#4fb8cc', white: '#d0d6e0',
+    brightBlack: '#62666d', brightRed: '#ff5a40', brightGreen: '#6fd3a0', brightYellow: '#f5d469',
+    brightBlue: '#a5aeff', brightMagenta: '#dab6ff', brightCyan: '#7dd6e6', brightWhite: '#ffffff',
+  },
+};
+
 export const THEMES: readonly BuiltInTheme[] = [
   { id: 'default', name: 'Default', colours: THEME },
-  {
-    // The v3 look's own (shippedTheme), its greys measured from Linear's dark theme.
-    id: 'near-black', name: 'Near Black', colours: {
-      background: '#0f1011', foreground: '#f7f8f8', cursor: '#f7f8f8', cursorAccent: '#0f1011',
-      selectionBackground: '#2c2e4a', selectionForeground: '#f7f8f8',
-      black: '#23252a', red: '#eb5757', green: '#4cb782', yellow: '#e2b93b',
-      blue: '#7c89f9', magenta: '#c58fff', cyan: '#4fb8cc', white: '#d0d6e0',
-      brightBlack: '#62666d', brightRed: '#ff5a40', brightGreen: '#6fd3a0', brightYellow: '#f5d469',
-      brightBlue: '#a5aeff', brightMagenta: '#dab6ff', brightCyan: '#7dd6e6', brightWhite: '#ffffff',
-    },
-  },
+  NEAR_BLACK,
   {
     id: 'catppuccin-mocha', name: 'Catppuccin Mocha', colours: {
       background: '#1e1e2e', foreground: '#cdd6f4', cursor: '#f5e0dc', cursorAccent: '#1e1e2e',

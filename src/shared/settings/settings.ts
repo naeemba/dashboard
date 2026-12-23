@@ -301,11 +301,21 @@ function storedBinding(storedKeys: Record<string, unknown>, name: string): unkno
   return previous === undefined ? undefined : storedKeys[previous];
 }
 
+// The colours of what the file holds under `theme` (storedTheme), on this look: a built-in's name or a
+// map laid over Default, and with neither, the look's own theme.
+export function themeFrom(stored: unknown, v3: boolean): Settings['theme'] {
+  const chosen = asRecord(typeof stored === 'string' ? namedThemeColours(stored) : stored);
+  const base: Record<string, string> = Object.keys(chosen).length === 0 ? shippedTheme(v3).colours : THEME;
+  return Object.fromEntries(THEME_COLORS.map((name) => {
+    const colour = chosen[name];
+    return [name, isHexColor(colour) ? colour : base[name]];
+  }));
+}
+
 export function parseSettings(stored: unknown, isMac: boolean): Settings {
   const defaults = defaultSettings(isMac);
   const raw = asRecord(stored);
   const storedKeys = asRecord(raw.keys);
-  const storedTheme = asRecord(typeof raw.theme === 'string' ? namedThemeColours(raw.theme) : raw.theme);
   const storedFont = asRecord(raw.font);
   const storedHost = asRecord(raw.host);
   const storedRemote = asRecord(raw.remote);
@@ -325,8 +335,6 @@ export function parseSettings(stored: unknown, isMac: boolean): Settings {
     return typeof stored === 'boolean' ? stored : isOn(defaults, name);
   };
   const v3 = toggle('v3');
-  // A map is laid over Default whatever the look, so turning v3 on leaves its other colours alone.
-  const baseTheme: Record<string, string> = Object.keys(storedTheme).length === 0 ? shippedTheme(v3).colours : defaults.theme;
   // A line the file left out reads as undefined, which toBinding already answers with the shipped default.
   // A default is never `written`, so withoutDuplicates settles the written lines first and a key nobody
   // typed cannot take one off a line someone did.
@@ -343,9 +351,7 @@ export function parseSettings(stored: unknown, isMac: boolean): Settings {
       size: typeof storedFont.size === 'number' && isFontSize(String(storedFont.size))
         ? storedFont.size : defaults.font.size,
     },
-    theme: Object.fromEntries(THEME_COLORS.map((name) => [
-      name, isHexColor(storedTheme[name]) ? storedTheme[name] : baseTheme[name],
-    ])),
+    theme: themeFrom(raw.theme, v3),
     appearance: { v3 },
     opacity: isWindowOpacity(raw.opacity) ? raw.opacity : defaults.opacity,
     zoom: isZoomFactor(raw.zoom) ? raw.zoom : defaults.zoom,

@@ -35,7 +35,7 @@ export function contrastRatio(first: string, second: string): number {
 }
 
 // WCAG AA: 4.5 for body text, 3 for muted text, which is never the only way a thing is told apart.
-const MINIMUM: Record<string, number> = { 'text-strong': 4.5, text: 4.5, muted: 3 };
+const MINIMUM = { 'text-strong': 4.5, text: 4.5, muted: 3, 'base-strong': 4.5, 'base-text': 4.5, 'base-muted': 3 };
 
 // The share nearest `preferred`, walking toward `limit` in hundredths, at which `holds` passes;
 // `limit` when none does.
@@ -100,19 +100,22 @@ export function baseTokens(theme: Record<string, string>): Record<string, string
   // On a light theme what is raised is whiter than the page, and its shadow and line set it apart.
   const raised = dark ? raisedBy(theme, 0.04) : '#ffffff';
   const overlay = dark ? raisedBy(theme, 0.06) : '#ffffff';
+  const hovered = raisedBy(theme, 0.11);
   const surfaces = [background, frame, raised, overlay];
   const [line, drop, dialogDrop] = dark
     ? ['rgb(255 255 255 / 10%)', 'rgb(0 0 0 / 34%)', 'rgb(0 0 0 / 45%)']
     : ['rgb(31 35 40 / 9%)', 'rgb(31 35 40 / 13%)', 'rgb(31 35 40 / 20%)'];
   return {
     // Titles and names, body text, then labels and anything unset.
-    'base-strong': textOn(surfaces, theme, 0.97, MINIMUM.text),
-    'base-text': textOn(surfaces, theme, 0.82, MINIMUM.text),
-    'base-muted': textOn(surfaces, theme, 0.54, MINIMUM.muted),
+    'base-strong': textOn([...surfaces, hovered], theme, 0.97, MINIMUM['base-strong']),
+    'base-text': textOn(surfaces, theme, 0.82, MINIMUM['base-text']),
+    'base-muted': textOn(surfaces, theme, 0.54, MINIMUM['base-muted']),
     // What the panels sit on; a panel itself is the theme's background.
     'base-frame': frame,
     // A card, a button, a box being typed into.
     'base-raised': raised,
+    // A button under the pointer, its text strong.
+    'base-raised-hover': hovered,
     // A menu.
     'base-overlay': overlay,
     'elevation-button': dark ? '0 0.5px 1px 1px rgb(0 0 0 / 14%)' : '0 1px 1px rgb(31 35 40 / 5%)',
@@ -125,16 +128,14 @@ export function baseTokens(theme: Record<string, string>): Record<string, string
 // `muted on surface-raised 2.8`.
 export function readabilityFailures(theme: Record<string, string>): string[] {
   const tokens: Record<string, string> = { ...themeTokens(theme), ...baseTokens(theme), background: theme.background };
-  return LOOKS.flatMap(({ texts, surfaces }) => texts.flatMap(([text, minimum]) => ['background', ...surfaces]
+  return LOOKS.flatMap(({ texts, surfaces }) => texts.flatMap((text) => surfaces
     .map((surface) => ({ surface, ratio: contrastRatio(tokens[text], tokens[surface]) }))
-    .filter(({ ratio }) => ratio < minimum)
+    .filter(({ ratio }) => ratio < MINIMUM[text])
     .map(({ surface, ratio }) => `${text} on ${surface} ${ratio.toFixed(2)}`)));
 }
 
-const LOOKS: { texts: [string, number][]; surfaces: string[] }[] = [
-  { texts: Object.entries(MINIMUM), surfaces: ['surface-sunken', 'surface-raised', 'surface-overlay'] },
-  {
-    texts: [['base-strong', MINIMUM.text], ['base-text', MINIMUM.text], ['base-muted', MINIMUM.muted]],
-    surfaces: ['base-frame', 'base-raised', 'base-overlay'],
-  },
+const LOOKS: { texts: (keyof typeof MINIMUM)[]; surfaces: string[] }[] = [
+  { texts: ['text-strong', 'text', 'muted'], surfaces: ['background', 'surface-sunken', 'surface-raised', 'surface-overlay'] },
+  { texts: ['base-strong', 'base-text', 'base-muted'], surfaces: ['background', 'base-frame', 'base-raised', 'base-overlay'] },
+  { texts: ['base-strong'], surfaces: ['base-raised-hover'] },
 ];

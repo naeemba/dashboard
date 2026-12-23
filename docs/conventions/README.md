@@ -45,7 +45,8 @@ The tokens, for the parts and for any layout around them:
 - **Elevation** `--elevation-button`, `-popup` and `-dialog`, each with the thin line round it.
 - **Colour** `--base-strong`, `--base-text` and `--base-muted` for text; `--base-frame` under the
   panels, `--base-raised` for a card, `--base-overlay` for a menu; `--base-line`, `--base-ring`,
-  `--base-hover` and `--base-selected` laid over any of them.
+  `--base-hover` and `--base-selected` laid over any of them; `--base-raised-hover` for a button
+  under the pointer.
 
 The scales are `parts/tokens.css`. The colours and shadows depend on the theme, dark or light, so
 `baseTokens` in `src/renderer/app/theme-tokens.ts` works them out, and its test holds the text to

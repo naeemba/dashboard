@@ -57,11 +57,11 @@ function fields(): HTMLElement {
   return section(
     'Field row',
     choice(DEFAULT_COLUMNS.map((name) => ({ name, value: name })), columnOf, 'Doing',
-      (value, name, onPress) => fieldRow({ label: 'Column', value: name, unset: '', glyph: columnOf(value), onPress }), 'Change column...'),
+      (value, name, onPress) => fieldRow({ label: 'Column', value: name, glyph: columnOf(value), onPress }), 'Change column...'),
     choice(PRIORITIES.map((value) => ({ name: capital(value), value })), priorityOf, 'high',
-      (value, name, onPress) => fieldRow({ label: 'Priority', value: name, unset: '', glyph: priorityOf(value), onPress }), 'Change priority...'),
+      (value, name, onPress) => fieldRow({ label: 'Priority', value: name, glyph: priorityOf(value), onPress }), 'Change priority...'),
     fieldRow({ label: 'Assignee', value: null, unset: 'Assign', glyph: icon('assignee'), onPress: nothing }),
-    fieldRow({ label: 'Branch', value: 'discount-codes', unset: '', glyph: icon('branch'), onPress: nothing, disabled: true }),
+    fieldRow({ label: 'Branch', value: 'discount-codes', glyph: icon('branch'), onPress: nothing, disabled: true }),
   );
 }
 
@@ -85,13 +85,10 @@ export function openPartsDemo(closed: () => void): void {
       }), editableText({ label: 'Notes', text: '', placeholder: 'Add notes...', multiline: true, save: keep }),
       editableText({ label: 'Card', text: 'Cannot be edited', placeholder: '', disabled: true, save: keep })),
       section('Button and icon button',
-        element('base-demo-row',
-          baseButton({ text: 'Save', kind: 'main', onPress: nothing }), baseButton({ text: 'Filter', glyph: 'filter', onPress: nothing }),
-          baseButton({ text: 'Cancel', kind: 'bare', onPress: nothing }), baseIconButton({ text: 'Search cards', glyph: 'search', onPress: nothing }),
-          baseIconButton({ text: 'Close', glyph: 'reset', kind: 'bare', onPress: nothing })),
-        element('base-demo-row',
-          baseButton({ text: 'Save', kind: 'main', onPress: nothing, disabled: true }), baseButton({ text: 'Filter', glyph: 'filter', onPress: nothing, disabled: true }),
-          baseButton({ text: 'Cancel', kind: 'bare', onPress: nothing, disabled: true }), baseIconButton({ text: 'Search cards', glyph: 'search', onPress: nothing, disabled: true }))),
+        ...[false, true].map((disabled) => element('base-demo-row',
+          baseButton({ text: 'Save', kind: 'main', onPress: nothing, disabled }), baseButton({ text: 'Filter', glyph: 'filter', onPress: nothing, disabled }),
+          baseButton({ text: 'Cancel', kind: 'bare', onPress: nothing, disabled }), baseIconButton({ text: 'Search cards', glyph: 'search', onPress: nothing, disabled }),
+          baseIconButton({ text: 'Close', glyph: 'reset', kind: 'bare', onPress: nothing, disabled })))),
       section('Chip', element('base-demo-row',
         chip('v1.5', icon('milestone')), chip('2/3', drawGlyph(columnGlyph('Review'))), chip('42', icon('pullRequest'), { onPress: nothing }),
         chip('43', icon('pullRequest'), { onPress: nothing, disabled: true }))),

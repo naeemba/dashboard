@@ -1,6 +1,6 @@
 import { createElement, type IconNode } from 'lucide';
 import {
-  BACKLOG_COLUMN, CANCELLED_COLUMN, DOING_COLUMN, DONE_COLUMN, REVIEW_COLUMN, SHIP_COLUMN, type Priority,
+  BACKLOG_COLUMN, CANCELLED_COLUMN, DOING_COLUMN, DONE_COLUMN, REVIEW_COLUMN, SHIP_COLUMN, isColumnNamed, type Priority,
 } from '../../shared/board/board';
 
 // A priority drawn as filling bars and a column as a filling circle, so either is told by its shape
@@ -43,8 +43,7 @@ const COLUMNS: Record<string, Glyph> = {
 
 // Column names are free text: one this list does not know, like Todo, is an empty circle.
 export function columnGlyph(name: string): Glyph {
-  const wanted = name.trim().toLowerCase();
-  const known = Object.keys(COLUMNS).find((column) => column.toLowerCase() === wanted);
+  const known = Object.keys(COLUMNS).find((column) => isColumnNamed(column, name));
   return known === undefined ? { colour: 'muted', nodes: [ring()] } : COLUMNS[known];
 }
 

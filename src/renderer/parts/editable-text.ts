@@ -16,14 +16,15 @@ export function editableText({ label, text, placeholder, multiline = false, disa
   let editing = false;
 
   function rest(): HTMLButtonElement {
+    const words = text || placeholder;
     const shown = document.createElement('button');
     shown.type = 'button';
     shown.className = 'base-text-rest';
     shown.disabled = disabled;
     shown.classList.toggle('unset', text === '');
     shown.dir = 'auto';
-    shown.textContent = text === '' ? placeholder : text;
-    shown.setAttribute('aria-label', `${label}: ${text === '' ? placeholder : text}`);
+    shown.textContent = words;
+    shown.setAttribute('aria-label', `${label}: ${words}`);
     shown.addEventListener('click', edit);
     host.replaceChildren(shown);
     return shown;

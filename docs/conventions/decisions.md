@@ -13,5 +13,7 @@ The new tokens stand beside today's under names of their own (`--base-*`, `--spa
 `--muted` or `--radius` in place was rejected: turn nothing on, open the board, and its cards would
 already have moved.
 
-Near Black is the look's own theme, used when no theme was chosen. A theme somebody chose stays, on
-either look (`shippedTheme` in `theme-choice.ts`).
+Near Black is the look's own theme, as Default is today's (`shippedTheme` in `theme-choice.ts`).
+Turn the look over and its own theme comes with it; any other theme stays. Settings hold colours and
+not who chose them, so Near Black picked by hand with the look off counts as the look's own once it
+is on.

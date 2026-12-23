@@ -1,23 +1,18 @@
 import { ACTIONS, type ActionGroup } from '../../shared/keys/actions';
 import {
   BUDGET_LIMITS, budgetPercentage, budgetPercentageRefusal, DEFAULT_FONT, DEFAULT_WEATHER_PLACE, isFontSize, isHexColor, isOn, isPort,
-  TOGGLES, workerCap, type BudgetLimit, type Settings, type ToggleName,
+  themeFrom, TOGGLES, workerCap, type BudgetLimit, type Settings, type ToggleName,
 } from '../../shared/settings/settings';
 import { DEFAULT_JOB_SETTINGS, JOB_SETTING_TAKES, jobSetting, type JobSettingField } from '../../shared/settings/job-settings';
-import { builtInThemeOf, shippedTheme, themeLabel } from '../../shared/settings/theme-choice';
+import { storedTheme, themeLabel } from '../../shared/settings/theme-choice';
 import { AGENT_CAP_TAKES, agentCap, DEFAULT_AGENT_CAPS, type AgentCapField } from '../../shared/settings/agent-caps';
 
 // The settings with one toggle turned over. The section is spread so a field beside the toggle survives.
 export function toggled(settings: Settings, name: ToggleName): Settings {
   const [section, field] = TOGGLES[name];
   const next = { ...settings, [section]: { ...settings[section], [field]: !isOn(settings, name) } };
-  return name === 'v3' ? { ...next, theme: themeForOtherLook(settings) } : next;
-}
-
-// The theme once the look is turned over: the other look's own when this one's is on, else the chosen
-// theme, which stays.
-function themeForOtherLook({ theme, appearance: { v3 } }: Settings): Settings['theme'] {
-  return builtInThemeOf(theme) === shippedTheme(v3) ? { ...shippedTheme(!v3).colours } : theme;
+  // The v3 toggle brings its look's own theme, as the same change made in the file would.
+  return { ...next, theme: themeFrom(storedTheme(settings.theme, settings.appearance.v3), next.appearance.v3) };
 }
 
 // The budget limit after this one, so Enter on its row walks the cap, the pace and none in turn.

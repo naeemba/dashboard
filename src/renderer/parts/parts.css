@@ -25,13 +25,14 @@
   height: 14px;
 }
 
-/* Where the keyboard is: one ring on every part. Drawn over any shadow a part already has. */
+/* Where the keyboard is: one ring on every part. An outline, so a part's own shadow never takes it
+   away. */
 .base-button:focus-visible,
 .base-chip:focus-visible,
 .base-field:focus-visible,
 .base-select:focus-visible,
 .base-text-rest:focus-visible {
-  box-shadow: 0 0 0 1.5px var(--blue);
+  outline: 1.5px solid var(--blue);
 }
 
 button:is(.base-button, .base-chip, .base-field, .base-select, .base-text-rest):disabled {
@@ -72,7 +73,7 @@ button:is(.base-button, .base-chip, .base-field, .base-select, .base-text-rest):
 }
 
 .base-button:hover {
-  background: color-mix(in srgb, var(--foreground) 11%, var(--background));
+  background: var(--base-raised-hover);
   color: var(--base-strong);
 }
 
@@ -97,9 +98,9 @@ button:is(.base-button, .base-chip, .base-field, .base-select, .base-text-rest):
   color: var(--base-strong);
 }
 
-/* The two kinds above clear the shadow the ring is drawn with. The gap tells it from a filled button. */
-.base-button:is(.main, .bare):focus-visible {
-  box-shadow: 0 0 0 1.5px var(--background), 0 0 0 3px var(--blue);
+/* The gap tells the ring from the fill. */
+.base-button.main:focus-visible {
+  outline-offset: 1.5px;
 }
 
 /* Chip */
@@ -172,7 +173,7 @@ button.base-chip:hover {
 
 .base-select:hover,
 .base-select[aria-expanded="true"] {
-  background: color-mix(in srgb, var(--foreground) 11%, var(--background));
+  background: var(--base-raised-hover);
 }
 
 .overlay-dialog.base-menu-dialog {
@@ -234,6 +235,14 @@ button.base-chip:hover {
 }
 
 /* Editable text. At rest and while typed in, the words sit in the same place. */
+.base-text {
+  color: var(--base-strong);
+}
+
+.base-text.multiline {
+  color: var(--base-text);
+}
+
 .base-text-rest,
 .base-text-box {
   display: block;
@@ -241,7 +250,7 @@ button.base-chip:hover {
   min-height: 32px;
   padding: 7px 10px;
   border-radius: var(--radius-row);
-  color: var(--base-strong);
+  color: inherit;
 }
 
 .base-text-rest {
@@ -268,7 +277,6 @@ button.base-chip:hover {
 
 .base-text.multiline > * {
   min-height: 76px;
-  color: var(--base-text);
   font-size: var(--type-reading);
   line-height: var(--type-reading-line);
 }
@@ -277,10 +285,6 @@ button.base-chip:hover {
 .base-text.multiline > .base-text-rest {
   display: flex;
   align-items: flex-start;
-}
-
-.base-text.multiline > .base-text-rest.unset {
-  color: var(--base-muted);
 }
 
 /* Priority and column glyphs */

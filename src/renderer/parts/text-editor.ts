@@ -1,13 +1,14 @@
+import type { EditBox } from '../app/carried-edit';
 import { isModified } from '../keys/shortcuts';
 
 // The box a text is typed into in place. One line ends on Enter or Escape; many lines take Enter as a
 // newline, so there Escape alone commits. `isOpen` says whether this box is still the one being
 // edited, so a blur after it was already committed does not commit it twice.
-export function textEditor({ className, value, placeholder = '', multiline, commit, isOpen }: {
-  className: string; value: string; placeholder?: string; multiline: boolean;
+export function textEditor({ className, value, placeholder, multiline, commit, isOpen }: {
+  className: string; value: string; placeholder: string; multiline: boolean;
   commit: (value: string) => void; isOpen: () => boolean;
-}): HTMLInputElement | HTMLTextAreaElement {
-  const input: HTMLInputElement | HTMLTextAreaElement = multiline ? document.createElement('textarea') : document.createElement('input');
+}): EditBox {
+  const input: EditBox = multiline ? document.createElement('textarea') : document.createElement('input');
   input.className = className;
   input.value = value;
   input.placeholder = placeholder;

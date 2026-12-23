@@ -6,9 +6,10 @@ import { isHexColor, parseSettings } from './settings';
 
 // A row whose colours are listed in another order than the shipped theme's.
 vi.mock('../app/themes', async (original) => {
-  const { THEMES: shipped } = await original<{ THEMES: BuiltInTheme[] }>();
+  const themes = await original<{ THEMES: BuiltInTheme[] }>();
+  const shipped = themes.THEMES;
   const colours = Object.fromEntries(Object.entries(shipped[1].colours).reverse());
-  return { THEMES: [...shipped, { id: 'backwards', name: 'Backwards', colours: { ...colours, red: '#ff0000' } }] };
+  return { ...themes, THEMES: [...shipped, { id: 'backwards', name: 'Backwards', colours: { ...colours, red: '#ff0000' } }] };
 });
 
 describe('theme choice', () => {

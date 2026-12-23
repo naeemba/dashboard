@@ -1,4 +1,4 @@
-import { THEMES, type BuiltInTheme } from '../app/themes';
+import { NEAR_BLACK, THEMES, type BuiltInTheme } from '../app/themes';
 
 // settings.json names a built-in theme by its id (`"theme": "catppuccin-mocha"`) or holds a colour map
 // of its own, laid over the shipped theme. Settings carry the colours either way, so every painter reads
@@ -34,7 +34,7 @@ export function themeLabel(colours: Record<string, string>): string {
 
 // The theme of a look nobody chose a theme for: v3 opens on Near Black, today's look on Default.
 export function shippedTheme(v3: boolean): BuiltInTheme {
-  return (v3 ? THEMES.find((theme) => theme.id === 'near-black') : undefined) ?? THEMES[0];
+  return v3 ? NEAR_BLACK : THEMES[0];
 }
 
 // What the save writes under `theme`: a built-in's id, else the colours, which withoutShipped thins to
