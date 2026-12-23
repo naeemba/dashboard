@@ -58,6 +58,32 @@ wrote. The card says how many there are, opening it reads them oldest first, a
 click on that count opens the card scrolled to them, and c writes one — from
 the board or from the card.
 
+A card can be planned for a milestone, a free name such as `2.85`, where one slash makes a parent
+and a child: `v3/alpha` and `v3/beta` under `v3`. It is one line in the card's header, `milestone:
+v3/beta`, so it reads without the app, and the board knows nothing of versions, tags or branches: a
+milestone is only a name (board-decision-13, board-decision-14). A card with none is unplanned. The
+card window's Milestone row sets it, Enter offering the names already on the board and taking a new
+one typed; X marks cards and G gives every marked card, or the selected one, a name at once, one
+undo step; `board add` and `board set <id> --milestone <name>` set it, an empty name clears it,
+and `board list --milestone <name>` lists one milestone's cards, a parent's children's too. YAML
+reads a hand-written `milestone: 2.80` as the number 2.8, so a name ending in 0 is quoted by hand.
+
+The board's top row holds, on its left, the milestone switcher and the shown milestone's status
+line; its right side is kept for search, sort and filter. The columns show only the shown
+milestone's cards: each open milestone, a parent with its children under it, then `unplanned`
+and `all`. M shows the next and Shift+M opens them as a list the arrows walk, with each one's
+open cards counted; a click on the switcher opens it too. The status line says how many of the
+milestone's cards are Done of all but Cancelled, how many need you (in Review with no pane here
+reviewing it, or worked by a pane asking you something), and the next card, the top of Todo; a
+parent sums its children. A narrow window cuts the status line, never the switcher. `n` under a
+milestone plans the new card for it, and a card that leaves the shown milestone says so. The list
+also closes the shown milestone, which leaves the switcher, its children with a parent, and lists
+the closed ones to reopen; a closed milestone's cards stay under `all`, `/` and `f`, whose text
+matches a milestone's name. A card picked with `/` outside the shown milestone switches to its
+own, or to `all` for a closed one. The view and the closed milestones are this machine's,
+remembered per project in the window's storage, so nothing is added to the project; a remembered
+milestone no longer on the board shows `all`.
+
 Backlog is where a card waits until somebody picks it; Todo holds only what has
 been picked. Every board gets Backlog in front of Todo, and the board command
 puts a card there when it is not told a column.
@@ -354,6 +380,10 @@ told what to know about the board in their system prompt, not in a
 a shipped card and finds its pull request, so an agent does neither. A person
 editing the files in an editor is not stopped.
 
+Asked to start the Todo cards, main and a worker start those of the milestone named, or the one the
+person's board shows, and ask which when neither is said: the board command's usage says so. The
+command cannot read the shown milestone, which is kept in the window.
+
 ## Files
 
 Folders: `src/main/board/`, `src/shared/board/`, `src/renderer/board/`.
@@ -364,6 +394,9 @@ Folders: `src/main/board/`, `src/shared/board/`, `src/renderer/board/`.
   `board-watch.ts`, `board-writes.ts`, `board-changes.ts`, `card-moves.ts`, `board-merge.ts` (an app
   save replayed onto the file as it is now), `src/main/app/set-aside.ts` (the name a damaged file is
   moved to, shared with `worktrees.json`)
+- Milestones: `src/shared/board/milestones.ts` (the name, the switcher, the status line),
+  `milestone-lists.ts` (the two lists' rows), `milestone-row.ts` (the top row and its storage),
+  `card-item.ts` (one card as the board draws it), the keys in `src/shared/keys/board-actions.ts`
 - The column from the pull request: `pull-request-column.ts` (its decisions),
   `merge-request.ts` (gh or glab, by `src/main/app/forge.ts`), `pull-request-sweep.ts` (when),
   the card.follow and card.start actions in

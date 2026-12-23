@@ -345,13 +345,16 @@ the project you are in through the same code the app does. `node "$DASHBOARD_COM
     node "$DASHBOARD_BOARD" ship 0f6a2c5e
     node "$DASHBOARD_BOARD" comment 0f6a2c5e "what was found"
     node "$DASHBOARD_BOARD" set 0f6a2c5e --title "Fix the resize race on reattach"
+    node "$DASHBOARD_BOARD" set 0f6a2c5e --milestone v3/beta
+    node "$DASHBOARD_BOARD" list --column Todo --milestone v3
 
 Run it with no arguments for the whole usage, or `<command> --help` for one command's. It is the
 only way an agent changes the board: a hook refuses a hand edit of the files. A shipped card's
 column follows its pull request and the app moves it. A worktree with no `.dashboard/` of its own
-works on its checkout's board. An edit of a file in another worktree is refused too, naming the
-agent at work there, if one is, to hand the change to with `pane send`.
-[Board](docs/board/README.md) has the rest.
+works on its checkout's board. A card may name a milestone, `v3/beta` under `v3`, and the board's
+top row shows one milestone's cards at a time with how it goes: M walks them, Shift+M picks. An edit
+of a file in another worktree is refused too, naming the agent at work there, if one is, to hand the
+change to with `pane send`. [Board](docs/board/README.md) has the rest.
 
 The same command carries the rest of what an agent asks the app: `pane`, `pr` (`create`, `wait`,
 `land`), `job`, `browser`, `feedback` and `docs next-id <feature> <decision|rule>`, the next docs
