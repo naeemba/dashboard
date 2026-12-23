@@ -57,9 +57,12 @@ export function openOverlay(
   document.body.append(overlay);
 
   // Only the dark margin around the dialog dismisses it. Without the check a click meant to select a name
-  // or a key closes the dialog under the pointer.
+  // or a key closes the dialog under the pointer. The press must have started there too: selecting text by
+  // dragging and letting go past the frame's edge is also a click on the sheet, the two ends' parent.
+  let pressedBeside = false;
+  overlay.addEventListener('mousedown', (event) => { pressedBeside = event.target === overlay; });
   overlay.addEventListener('click', (event) => {
-    if (event.target === overlay) dismiss();
+    if (pressedBeside && event.target === overlay) dismiss();
   });
 
   // Every sheet holds the focus, so no dialog can forget to. Two things move it out to the pane
