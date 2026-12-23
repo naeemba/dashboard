@@ -5,21 +5,22 @@ what the app does today.
 
 ## In short
 
-The board holds 28 open cards besides the two v3 research cards. Two of those 28 look finished
-already. Most of the rest are small or belong to the new look. Seven wishes are large enough to
-shape the architecture, and five questions about them come before any design:
+The board holds 26 open cards besides the two v3 research cards. Most are small or belong to the
+new look. Seven wishes are large enough to shape the architecture, and five questions about them
+come before any design:
 
 1. **Does v3 need an agent other than Claude Code, and for main or only for workers?** (row 1)
 2. **Does main move to the left of every view before the new look is drawn, or after?** (row 12)
 3. **Are feature toggles for you, or for other people who install the app?** (row 3)
-4. **When a pull request and a column's workflow disagree about where a card goes, which wins?**
-   (row 2)
+4. **When a card's pull request opens or merges while a column's workflow still holds the card, does
+   the card move at once or wait?** (row 2)
 5. **Must the app ever run without its window: as a server, or seen from a browser?** (row 6)
 
 Each is spelled out under [Questions for you](#questions-for-you).
 
 How to use this: fill in the last column of each table with **v3**, **later** or **no**. Rows are
-numbered so you can answer in a message ("1 later, 2 v3").
+numbered so you can answer in a message ("1 later, 2 v3"). Row 84 was added last and sits after row
+43, where it belongs by theme.
 
 What the columns mean:
 
@@ -51,7 +52,7 @@ what the look is drawn on.
 
 | # | Wish | From | Asked by | In v3/alpha | v3 / later / no |
 |---|---|---|---|---|---|
-| 7 | Shared parts to build screens from (spacing, field row, select, chip, button), behind `appearance.v3` | a8c7f3db, #744 in review | Owner | yes | |
+| 7 | Shared parts to build screens from (spacing, field row, select, chip, button), behind `appearance.v3` | a8c7f3db, #744 | Owner | yes | Done, merged 2026-12-23 |
 | 8 | App frame, side rail, status bar and pane headers in the new look | 8ca3c296 | Agent's split of row 4 | yes | |
 | 9 | The board and its filter dialog in the new look | 949dc491 | Agent's split of row 4 | yes | |
 | 10 | The card window redone on the shared parts | bdc78d58 | Owner's complaint started it | yes | |
@@ -72,7 +73,7 @@ what the look is drawn on.
 | 20 | A roadmap view with a column per release, and a release script that lists the planned cards still open | 6836b5b6, 2cabab81 | Owner asked for a roadmap; milestones were the answer. The view and the script are an agent's | no | |
 | 21 | `board add` safe to run twice, so a retry does not make a second card | `vercel-board-comparison.md` | Agent | no | |
 | 22 | An agent schedules its own follow-up ("look at this again tomorrow") | `vercel-board-comparison.md` | Agent | no | |
-| 23 | Setting a card to the priority it already has stops marking it as just edited | 4466942c | Not recorded | no | |
+| 23 | Setting a card to the priority it already has stops marking it as just edited | 4466942c | Agent, found on #742 | no | |
 | 24 | The subtask box keeps its text when you switch to another app and come back | 67ec0bff | Agent, found on #742 | no | |
 
 ### Main's screen and the manager
@@ -85,7 +86,7 @@ what the look is drawn on.
 | 28 | Manager pages first in the tab order | manager-decision-11, 4a0750a8 | Owner, "may want later" | no | |
 | 29 | Judge what a worker's report means with a small, cheap model call instead of main reading it | 01ef2c8b | Agent, "if anything is taken from this" | no | |
 | 30 | Group notices by pull request | 8090f977 | Agent; the summary view covers part of it | no | |
-| 31 | Clear sessions that are gone without being asked | 07e83702 | Agent | no | |
+| 31 | Clear sessions that are gone without being asked | 07e83702; #705 left it out | Benyamin, a contributor, 2026-12-21 | no | |
 
 ### Workers, review and shipping
 
@@ -103,6 +104,7 @@ what the look is drawn on.
 | 41 | A worktree never starts with half its packages installed | Feedback 7efd648e | Agent | no | |
 | 42 | Plain shell and terminal workers: a shell comes back after a restart, and a terminal worker gets the app's tools | `docs/workers/`, command-decision-9 | Agent (recorded limits) | no | |
 | 43 | Move the user's other projects to the `docs/` pattern with `/adopt-docs`. Not confirmed finished | 1dfa6aae, skills-decision-1 | Not recorded | no | |
+| 84 | Correct the docs that contradict the app or each other, so agents stop acting on the wrong one | 282fb07c, from the study on card 3f4d878c (#745) | Agent | no | |
 
 ### Speed and memory
 
@@ -111,7 +113,7 @@ what the look is drawn on.
 | 44 | Lay out only the board cards on screen. Today arriving on a board freezes for 330 to 500 ms, and 1.7 to 4.1 s on the manager's; a small CSS fix is measured on the card | 8b161147 | Agent, measured | no | |
 | 45 | Stop the manager re-reading every board while idle (15 MB every 20 s) | 8b161147, its follow-up | Agent, measured | no | |
 | 46 | Worker screens that are folded or scrolled away stop repainting while you type | 0cade6c9, #726 | Agent | no | |
-| 47 | Stop a Claude session that has been idle for long. Each holds about 100 MB | chat-decision-1, performance finding 3, `rust-or-tauri-rewrite.md` | Agent | no | |
+| 47 | Stop a Claude session that has been idle for long. Each holds about 100 MB when just started (chat-decision-1), and 230 to 350 MB in an app that had run for 21 hours (`rust-or-tauri-rewrite.md`; RSS, so part of it is shared) | Those two, and performance finding 3 | Agent | no | |
 | 48 | Put idle browser tabs to sleep | `rust-or-tauri-rewrite.md` | Agent; browser-decision-10 says a tab is never closed for being idle | no | |
 | 49 | Long conversations cost less to lay out per frame | `docs/performance/` ("Not done here") | Agent | no | |
 
@@ -150,23 +152,16 @@ Agents reported these or a doc records them as a known limit. None is on a card,
 | 62 | In the project browser: typing into a date field does nothing, a filled number field reads as empty, and a held tab fires no scroll event | Feedback 686e09b0, f53e0f1f, 2dcb2af2 | |
 | 63 | In the project browser: Google refuses its sign-in, a reopened tab loses its history, and two hosts' projects at one path share sign-ins | `docs/browser/` | |
 | 64 | A merge request skill runs a `glab` command that fails (another repository's fix) | Feedback 65913bb5 | |
-| 65 | On a remote host, a pane can stay blank until its next print, and keys typed while disconnected are lost | `docs/remote-host/`, its spec | |
+| 65 | On a remote host, a pane can stay blank until its next print. Keys typed while disconnected are dropped on purpose, so a late `rm` never runs | `docs/remote-host/`, its spec | |
 | 66 | On Windows worker sessions die with the app, because there is no screen host | workers-decision-6 | |
 | 67 | After a killed screen host, its leftover sessions end only at the next start | `docs/workers/` | |
-| 68 | A Claude started by hand in a shell is not in the drawer | drawer-decision-1 | |
-| 69 | In the file viewer, a link to another file is plain text; filters miss unopened folders and git-ignored files | `docs/drawer/` | |
+| 68 | A Claude started by hand in a shell is not in the drawer, on purpose: it lists only sessions the app started | drawer-decision-1 | |
+| 69 | In the file viewer, a link to another file is plain text; on the manager's page the filter misses unopened folders. That no filter finds git-ignored files is your decision of 2026-12-20 | `docs/drawer/` | |
 | 70 | A script named `verify` or `ci` skips the jobs queue, and a job left in a pane's background is not seen as busy | `docs/jobs/` | |
 | 71 | A progress notice fades after 8 seconds while the work goes on, and the bar holds one line | `docs/errors/` | |
 | 72 | The guard misses two PowerShell spellings, left out on purpose | f16e30f0 | |
 | 73 | No test can draw the app, so focus and layout are checked by hand | `CLAUDE.md` | |
 | 74 | Never checked by hand: relaunch and performance on macOS, relaunch on Windows, jobs across a real restart | `docs/app/`, `docs/jobs/`, `docs/performance/` | |
-
-## Open cards that look finished
-
-| Card | Why it looks finished | Close it? |
-|---|---|---|
-| ac1708c6: Alt+N and Alt+O hide pane keys (#720, closed) | #722 fixed it: `docs/keys/README.md` says no Claude-screen key ships on a pane's key | |
-| 1e94f5f2: hold the Windows test skips with lint (#712, closed) | Commit 71a7a3e7e of 2026-12-22 added the rule, `bareWindowsSkips` in `eslint.config.mjs` | |
 
 ## Cancelled, and worth a second look
 
@@ -245,9 +240,10 @@ column's instructions, then moves it on, sends it back, or asks for you.
 
 **What it conflicts with.**
 
-- A card's column follows its pull request (board-decision-6 and 7). You put a QA column after
-  Review, the card enters it with its pull request still open, and the app moves it back to Review.
-- A card leaves Done only by dragging it (board-decision-3), so a workflow could not reopen one.
+- A card's column follows its pull request, once per change of its state (board-decision-6). A card
+  you move from Review to QA stays there while the pull request is open. Two moments take it out
+  from under the agent holding it: a pull request that opens while the card is in QA sends it to
+  Review, and one that merges while QA is still testing sends it to Done.
 - Workers may not stop to ask (workers-decision-12). "Needs a person" has to be a state on the card.
 - Role agents and the `/ship` pipeline were dropped on 2026-11-01 because handoffs added waiting
   without faster work. The card asks how this avoids the same end. Card 2150ad2b judged a similar
@@ -277,7 +273,8 @@ about it in the agents' instructions all go away.
 - Agents get their tools when their session starts. Turn the browser off, and a worker already
   running still has the tools until it restarts, so its calls need a refusal too.
 - Switches of this kind exist one by one (`review.autoLoop`, `updates.check`, `errors.notify`,
-  `appearance.v3`). Without a rule for which are features, you get two ways to turn a thing off.
+  `appearance.v3`, on `main` since #744). Without a rule for which are features, you get two ways
+  to turn a thing off.
 
 **What it depends on.** Nothing. Rows 1, 12 and 14 all get easier after it: a runtime's
 capabilities, the list of tabs and the settings screen would read the same list.
@@ -301,8 +298,8 @@ spacing values instead of each screen building its own, and one place that decid
   the model, mode and usage into the message box, puts number keys in menus, and adds a filter line
   at the top of a menu. A worker that follows the card leaves those out; one that follows the mockup
   adds them.
-- Card bdc78d58 asks for quiet labels beside values. The approved mockup shows properties with no
-  labels.
+- Card bdc78d58 still asks for quiet labels. It was written before you approved the mockup, whose
+  properties have no labels, so its text needs updating or its worker builds what you replaced.
 - The 36-pixel pane header replaces the thin frame line chosen in panes-decision-5, so each pane
   shows about a row of text less.
 - app-decision-3 fixes four dialog widths. Each moved dialog either keeps them or that decision
@@ -310,8 +307,9 @@ spacing values instead of each screen building its own, and one place that decid
 - The rule on #744 keeps every screen's old drawing beside the new one while `appearance.v3` is off.
   Each fix to a moved screen is made twice until the old one goes.
 
-**What it depends on.** #744 merging. The order against rows 12 and 14 matters: the frame, the tabs
-and the settings screen would otherwise be drawn twice.
+**What it depends on.** Nothing more: the shared parts merged with #744. The order
+against rows 12 and 14 matters: the frame, the tabs and the settings screen would otherwise be
+drawn twice.
 
 **Undecided.** When `appearance.v3` becomes the default and the old drawing is deleted. `2.x`
 already keeps the old look for whoever wants it.
@@ -399,9 +397,10 @@ State changes already go through one place per kind of thing, `src/main/actions/
 3. **Who are toggles for?** If only for you, a few on/off rows will do. If other people install the
    app, they also need per-project settings, dependencies and a clear core. *Pick:* build the one
    list either way, and wire the browser first, as the card says.
-4. **A pull request says Review, a column's workflow says QA. Which wins?** Today the pull request
-   always does, so a workflow column after Review cannot hold a card. *Pick:* the pull request wins
-   unless the card is in a column that has a workflow.
+4. **A card's pull request opens or merges while a column's workflow still holds the card. Does the
+   card move at once?** Today it does: a merge during QA puts the card in Done with QA unfinished.
+   *Pick:* a merge ends the workflow, since the app cannot stop one made on GitHub. A pull request
+   that opens leaves the card where it is until the workflow passes it on.
 5. **Will the app ever run without its window?** *Pick:* no for v3, written down as a decision.
 
 ### These settle a contradiction
@@ -409,32 +408,30 @@ State changes already go through one place per kind of thing, `src/main/actions/
 6. **The look cards say "look only"; the mockup you approved changes behaviour.** Do the message box
    with model and usage inside it, number keys and the menu filter belong to the look cards, or to
    cards of their own?
-7. **Properties without labels (the mockup) or with quiet labels (card bdc78d58)?**
-8. **When does the new look become the default, and the old one leave `main`?** First beta is one
+7. **When does the new look become the default, and the old one leave `main`?** First beta is one
    answer. Never means every screen fix is made twice.
-9. **Settings: one card or two?** 20eb9edc is a redesign, 60fa101d a repaint. What bothers you about
+8. **Settings: one card or two?** 20eb9edc is a redesign, 60fa101d a repaint. What bothers you about
    the screen today?
-10. **Idle browser tabs:** a study proposes putting them to sleep, and browser-decision-10 says
-    never to close one for being idle. Is sleeping allowed?
-11. **Overlapping workers (row 38):** you agreed they stop only for shared functions, and the skill
+9. **Idle browser tabs:** a study proposes putting them to sleep, and browser-decision-10 says
+   never to close one for being idle. Is sleeping allowed?
+10. **Overlapping workers (row 38):** you agreed they stop only for shared functions, and the skill
     still says files. Change the skill?
 
 ### These fill a gap
 
-12. **Milestones.** ec2a39a0, 4b19fc41, 3e3dadd0, 20eb9edc and 9017016c are not in `v3/alpha`,
+11. **Milestones.** ec2a39a0, 4b19fc41, 3e3dadd0, 20eb9edc and 9017016c are not in `v3/alpha`,
     though the first two are described as v3 work. Which join it?
-13. **Were the seven cancellations of 2026-11-09 a "no"?** (rows 75 to 81)
-14. **Is a milestone enough of a roadmap, or do you still want the view?** (row 20)
+12. **Were the seven cancellations of 2026-11-09 a "no"?** (rows 75 to 81)
+13. **Is a milestone enough of a roadmap, or do you still want the view?** (row 20)
     board-decision-13 says a milestone is only a name and the board knows nothing of releases.
-15. **May the app stop an idle Claude session, if it resumes when you come back?** (row 47) You
+14. **May the app stop an idle Claude session, if it resumes when you come back?** (row 47) You
     would wait a few seconds for the first answer.
-16. **Close ac1708c6 and 1e94f5f2?**
 
 ## What was searched
 
-- Every card outside Done and Cancelled with its comments, all 49 cancelled cards, and the research
+- Every card outside Done and Cancelled with its comments, all 47 cancelled cards, and the research
   and follow-up notes in Done cards.
-- The two open issues (#740, #726), the two open pull requests (#743, #744) and the four closed
+- The two open issues (#740, #726), the two pull requests open then (#743, #744) and the four closed
   without merging (#628, #314, #194, #193).
 - `docs/research/`, `docs/review/2026-11-01.md`, the "out of scope" lists in the specs, and a text
   search of every feature's docs for "later", "follow-up", "not done" and open questions. A limit
@@ -443,9 +440,9 @@ State changes already go through one place per kind of thing, `src/main/actions/
   the rest are automatic records of a refusal or failure. Reports that a later change already covers
   are left out, for example `pr create` without `--head`.
 
-Checked against the code of 2026-12-23: that rows 19, 36, 52 and 53 are still true, and that the two
-cards above are finished. The others are as their source describes them. The speed figures are from
-the cards and were not measured again.
+Checked against the code of 2026-12-23: that rows 19, 36, 52 and 53 are still true. The others
+are as their source describes them. The speed figures are from the cards and were not measured
+again.
 
 ## Ideas of mine
 
@@ -454,6 +451,6 @@ Not found in any source. Each is one line on purpose.
 - Decide the order of the v3 cards from the "What they share" table: the feature list and the page
   frame first, then the look, then workflows.
 - Before building workflows for every column, try one: a QA column between Doing and Review, before
-  a pull request exists. It avoids question 4 entirely.
+  a pull request exists. If the pull request opens only after QA passes, question 4 never comes up.
 - Give the feedback list a sweep before v3 starts. Most entries marked new are automatic, and the 27
   real ones are hard to see among them.
