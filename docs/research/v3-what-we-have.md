@@ -533,7 +533,7 @@ Every entry of each list was matched to a row above.
 | Guards | `src/main/workflow/guard-program.ts` | 7 | G1 to G7 |
 | Other hooks | `board-guard.ts`, `dispatch.ts`, `screen-workers.ts`, `main-hooks.ts` | 3 kinds | G8, G9, G10 |
 | Actions in main | `src/main/actions/` | 73 | Every area; docs/actions lists them |
-| Feature docs index | `docs/README.md` | 24 features, 2 cross-cutting | Each area's "Docs" line |
+| Feature docs index | `docs/README.md` | 25 features, 2 cross-cutting | Each area's "Docs" line |
 
 **Key actions by group:**
 
