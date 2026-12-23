@@ -91,6 +91,9 @@ export type CardDetailClose = { selection: Selection; edit: CardDetailEdit | nul
 export type CardDetail = {
   closed: Promise<CardDetailClose>;
   redraw(): void;
+  // Says something on the window's last line, where the status bar is too dark to read; empty puts the
+  // keys back.
+  say(message: string): void;
 };
 
 // The keys that go out to a box on the board.
@@ -109,6 +112,7 @@ export function openCardDetail(options: CardDetailOptions): CardDetail {
   // Assigned by the executor, which runs before the Promise constructor returns — so it is the real
   // render by the time anyone outside can call it.
   let redraw = (): void => {};
+  let lastLine: (message: string) => void = () => {};
   const closed = new Promise<CardDetailClose>((resolve) => {
     // The card this dialog is about, followed by id rather than by row: a write landing while it is up
     // can move it to another row or another column. Empty for a dialog opened on no card, which is an
@@ -150,11 +154,14 @@ export function openCardDetail(options: CardDetailOptions): CardDetail {
       keys: WINDOW_KEYS,
     });
 
-    // Said on the window's own last line too: the status bar is behind the sheet, too dark to read.
     // The next row lit, or the next redraw, puts the keys back.
+    lastLine = (message) => {
+      keysLine.textContent = message || (editing === null ? WINDOW_KEYS : EDITING_KEYS[editing.field]);
+    };
+
     function say(message: string): void {
       options.onNotice(message);
-      keysLine.textContent = message;
+      lastLine(message);
     }
 
     // The list beside a field. The board is asked for again once it answers, since a write can land
@@ -248,7 +255,7 @@ export function openCardDetail(options: CardDetailOptions): CardDetail {
       stops[index].element.classList.add('highlighted');
       highlighted = stops[index].key;
       highlightedIndex = index;
-      keysLine.textContent = WINDOW_KEYS;
+      lastLine('');
     }
 
     function stop(key: string, element: HTMLElement, act: (click?: MouseEvent, selecting?: boolean) => void): void {
@@ -361,7 +368,7 @@ export function openCardDetail(options: CardDetailOptions): CardDetail {
       if (!card) return close(openedAt(board));
       const children = childrenOf(board, card.id);
       stops = [];
-      keysLine.textContent = editing === null ? WINDOW_KEYS : EDITING_KEYS[editing.field];
+      lastLine('');
 
       // The box being typed into, if this render is putting one back on screen.
       let box: EditBox | null = null;
@@ -550,5 +557,5 @@ export function openCardDetail(options: CardDetailOptions): CardDetail {
     redraw = render;
     render();
   });
-  return { closed, redraw };
+  return { closed, redraw, say: lastLine };
 }

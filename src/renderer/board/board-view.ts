@@ -639,18 +639,24 @@ export function createBoardView(options: BoardOptions): BoardView {
     return { ...moved, selection: selectionOf(moved.board, editingId) ?? moved.selection };
   }
 
+  // What main makes of a move, said in the card's window too when it is open, since it may have sent it.
+  function sayMove(message: string, report = options.onNotice): void {
+    report(message);
+    detail?.say(message);
+  }
+
   function askMove(before: Card, landed: Card, home: ShipHome, column: string, from: string, shipping: boolean): void {
-    if (shipping) options.onNotice(`shipping "${before.title}"…`);
+    if (shipping) sayMove(`shipping "${before.title}"…`);
     const forgetHome = shipping ? shipsAway.leave(options.projectPath, home) : () => undefined;
     options.bridge.moveCard({ projectPath: options.projectPath, id: before.id, column, from }).then(
       async (answer) => {
         forgetHome();
         // A notice, not a failure, because main has already logged a failed ship as the `ship` entry:
         // through onError the log would hold every failed ship twice.
-        if ('refused' in answer) return options.onNotice(answer.refused);
+        if ('refused' in answer) return sayMove(answer.refused);
         // What entering Review started, said; a ship says so by walking the card home. Its first line
         // only: a queued start's second line is the command's hint to main (QUEUED_NEXT in queue.ts).
-        options.onNotice(answer.ran === 'review' ? answer.started.split('\n')[0] : '');
+        sayMove(answer.ran === 'review' ? answer.started.split('\n')[0] : '');
         if (answer.ran !== 'ship') return;
         await bringHome({
           read: () => readAgain(false),
@@ -670,7 +676,7 @@ export function createBoardView(options: BoardOptions): BoardView {
       },
       (error: unknown) => {
         forgetHome();
-        options.onError(`move failed: ${failureText(error)}`);
+        sayMove(`move failed: ${failureText(error)}`, options.onError);
       },
     );
   }
