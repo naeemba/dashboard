@@ -26,3 +26,8 @@ export function placePopup(
     maxHeight: Math.max(0, room - 2 * POPUP_GAP),
   };
 }
+
+// The side of the anchor with more room, for a popup whose anchor may be anywhere in the window.
+export function roomierSide(anchor: { top: number; bottom: number }, windowHeight: number): PopupSide {
+  return anchor.top > windowHeight - anchor.bottom ? 'above' : 'below';
+}

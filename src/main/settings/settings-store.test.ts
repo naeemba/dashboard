@@ -88,7 +88,7 @@ describe('writeSettings', () => {
     const path = file();
     writeSettings(path, { ...defaultSettings(true), font: { name: 'Menlo', size: 14 } }, true);
     expect(JSON.parse(readFileSync(path, 'utf8')))
-      .toEqual({ font: { name: 'Menlo', size: 14 }, theme: {}, keys: {}, host: {}, remote: {}, review: {}, updates: {}, errors: {}, notices: {}, explorer: {}, budget: {}, browser: {}, workers: {}, main: {}, jobs: {}, agents: {} });
+      .toEqual({ font: { name: 'Menlo', size: 14 }, theme: {}, keys: {}, host: {}, remote: {}, review: {}, updates: {}, errors: {}, notices: {}, explorer: {}, budget: {}, browser: {}, workers: {}, main: {}, jobs: {}, agents: {}, appearance: {} });
   });
 
   it('writes a key you chose, a key you cleared, and a colour you changed', () => {
@@ -130,7 +130,22 @@ describe('tidySettingsFile', () => {
     writeFileSync(path, JSON.stringify({ ...shipped, font: { name: 'Menlo', size: shipped.font.size } }));
     tidySettingsFile(path, true);
     expect(JSON.parse(readFileSync(path, 'utf8')))
-      .toEqual({ font: { name: 'Menlo' }, theme: {}, keys: {}, host: {}, remote: {}, review: {}, updates: {}, errors: {}, notices: {}, explorer: {}, budget: {}, browser: {}, workers: {}, main: {}, jobs: {}, agents: {} });
+      .toEqual({ font: { name: 'Menlo' }, theme: {}, keys: {}, host: {}, remote: {}, review: {}, updates: {}, errors: {}, notices: {}, explorer: {}, budget: {}, browser: {}, workers: {}, main: {}, jobs: {}, agents: {}, appearance: {} });
+  });
+
+  it('keeps the theme on screen when a map thins to nothing, on either look', () => {
+    const tidied = (theme: unknown, v3: boolean): unknown => {
+      const path = file();
+      writeFileSync(path, JSON.stringify({ theme, appearance: { v3 } }));
+      const before = readSettings(path, true).theme;
+      tidySettingsFile(path, true);
+      expect(readSettings(path, true).theme).toEqual(before);
+      return JSON.parse(readFileSync(path, 'utf8')).theme;
+    };
+    const { background } = defaultSettings(true).theme;
+    expect(tidied({ background }, true)).toBe('default');
+    expect(tidied({ background }, false)).toEqual({});
+    expect(tidied({}, true)).toEqual({});
   });
 
   // The rule is "this is what we ship, so leave it out", not "this line is called shellCommand". Nothing

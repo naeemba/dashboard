@@ -1,5 +1,6 @@
+import '../parts/tokens.css';
 import { isSeeThrough, type Settings } from '../../shared/settings/settings';
-import { themeTokens } from './theme-tokens';
+import { baseTokens, themeTokens } from './theme-tokens';
 
 // Every colour as a CSS custom property, with the text and surface tokens worked out of them
 // (theme-tokens.ts), which index.css styles the chrome from, and the window's opacity and zoom beside them.
@@ -8,9 +9,11 @@ import { themeTokens } from './theme-tokens';
 // each thickening it (`see-through` in index.css).
 export function publishAppearance(settings: Settings): void {
   const root = document.documentElement;
-  const colours = { ...settings.theme, ...themeTokens(settings.theme) };
+  const colours = { ...settings.theme, ...themeTokens(settings.theme), ...baseTokens(settings.theme) };
   for (const [name, value] of Object.entries(colours)) root.style.setProperty(`--${name}`, value);
   root.style.setProperty('--window-opacity', String(settings.opacity));
   root.style.setProperty('--zoom', String(settings.zoom));
   root.classList.toggle('see-through', isSeeThrough(settings));
+  // A screen moved to the v3 look styles itself under `html.v3`, so with the setting off nothing changes.
+  root.classList.toggle('v3', settings.appearance.v3);
 }
