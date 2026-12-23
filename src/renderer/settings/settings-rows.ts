@@ -105,7 +105,6 @@ function toggleRow(settings: Settings, name: ToggleName, label: string): Setting
 export type SettingsRow =
   | { kind: 'heading'; label: string }
   | { kind: 'key'; name: string; label: string; binding: string | null }
-  // Enter opens the list of built-in themes; the value is the theme's name, or Custom (theme-choice.ts).
   | { kind: 'theme'; label: string; value: string }
   | { kind: 'color'; name: string; label: string; value: string }
   | { kind: 'font-name'; label: string; value: string }

@@ -1,9 +1,10 @@
 import { THEME, type ThemeColour } from './theme';
 
-// The themes the settings screen lists, by the id settings.json names one with. Each palette is the one
-// Ghostty ships under the theme's name (its themes folder), cursor-text as cursorAccent. The shipped
-// theme is first. theme-tokens.test.ts holds each to readable text on every surface, which is why
-// Solarized Light is not here: its foreground falls short on its own background.
+// The themes the settings screen lists, by the id settings.json names one with. Each palette is from a
+// theme file Ghostty ships (its themes folder), cursor-text as cursorAccent; a row names its file where
+// the two names differ. The shipped theme is first. theme-tokens.test.ts holds each to readable text on
+// every surface, which is why Solarized Light is not here: its foreground falls short on its own
+// background.
 export type BuiltInTheme = { id: string; name: string; colours: Record<ThemeColour, string> };
 
 export const THEMES: readonly BuiltInTheme[] = [
@@ -29,6 +30,7 @@ export const THEMES: readonly BuiltInTheme[] = [
     },
   },
   {
+    // Ghostty's GitHub Dark Default, an older revision of it: the file named GitHub Dark is another palette.
     id: 'github-dark', name: 'GitHub Dark', colours: {
       background: '#0d1117', foreground: '#e6edf3', cursor: '#2f81f7', cursorAccent: '#6fc1ff',
       selectionBackground: '#e6edf3', selectionForeground: '#0d1117',
@@ -39,6 +41,7 @@ export const THEMES: readonly BuiltInTheme[] = [
     },
   },
   {
+    // Ghostty's GitHub Light Default, an older revision of it.
     id: 'github-light', name: 'GitHub Light', colours: {
       background: '#ffffff', foreground: '#1f2328', cursor: '#0969da', cursorAccent: '#3c9cff',
       selectionBackground: '#1f2328', selectionForeground: '#ffffff',

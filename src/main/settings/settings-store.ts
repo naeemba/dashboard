@@ -77,7 +77,6 @@ function withFileProxy(written: unknown, file: string): unknown {
 // isMac is here rather than at the call site because withoutShipped is not optional: a caller that
 // forgot it would write this build's defaults into the file and freeze them, with nothing failing.
 // Answers a refusal (linkWriteTarget's), which the caller shows; a write that fails is swallowed.
-// A built-in theme goes in by its name, which parseSettings reads back as its colours (storedTheme).
 export function writeSettings(file: string, settings: Settings, isMac: boolean): Refused | undefined {
   try {
     const written = { ...settings, theme: storedTheme(settings.theme) };

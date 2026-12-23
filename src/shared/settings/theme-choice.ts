@@ -34,7 +34,7 @@ export function themeLabel(colours: Record<string, string>): string {
 
 // What the save writes under `theme`: a built-in's id, else the colours, which withoutShipped thins to
 // the ones that differ from the shipped theme. The shipped theme is the colours too, so choosing it
-// writes nothing and the next build's default is the one read.
+// writes an empty map and the next build's default is the one read.
 export function storedTheme(colours: Record<string, string>): string | Record<string, string> {
   const theme = builtInThemeOf(colours);
   return theme === undefined || theme === THEMES[0] ? colours : theme.id;
