@@ -276,8 +276,9 @@ time. Notes and comments are drawn as Markdown by the chat's own renderer, so a
 list, a code block, a link or an rtl box reads as it does in the chat. The arrows
 walk the title, the fields, the description, every link, every subtask and Add a
 comment, starting from the one on screen, or the next one past it the way the
-arrow points; past the last one they scroll, as the Page keys do. A click lights
-the row it lands on and does what Enter does there.
+arrow points. While the next row is out of sight, and past the last one, they
+scroll, so a long description or trail is read on the way. A click lights the
+row it lands on and does what Enter does there.
 Enter copies the branch, opens the pull request or a link in the browser, or
 goes to the card.
 

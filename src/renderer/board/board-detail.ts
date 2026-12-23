@@ -80,6 +80,12 @@ export function startOnScreen(
   return step === 1 ? rows.findIndex((row) => row.bottom > top) : rows.findLastIndex((row) => row.top < bottom);
 }
 
+// Whether a row is still past the edge the arrow points at. The arrow then scrolls toward it rather
+// than lighting it, so what lies between, a comment trail or a long description, is read on the way.
+export function pastEdge(row: { top: number; bottom: number }, top: number, bottom: number, step: 1 | -1): boolean {
+  return step === 1 ? row.top >= bottom : row.bottom <= top;
+}
+
 // What the dialog leaves behind: the card to select, and the box the key that closed it asked for on
 // the board. A comment, the branch and the pull request number have their one box there, so `c`, `b`
 // and `r` in here are ways out to it.
@@ -521,6 +527,8 @@ export function openCardDetail(options: CardDetailOptions): CardDetail {
           // Nothing further to walk to: the key falls through to the dialog, which scrolls, so the
           // end of a long note is still reachable past its last link.
           if (next === null) return;
+          // The title is above what scrolls, so no scrolling brings it nearer.
+          if (dialog.contains(stops[next].element) && pastEdge(rows[next], top, bottom, step)) return;
           event.preventDefault();
           light(next);
           stops[next].element.scrollIntoView({ block: 'nearest' });
