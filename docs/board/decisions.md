@@ -561,9 +561,10 @@ is picked.** A sort written into the file, as the old `s` on one column did,
 throws away the order you built with drags and Shift with an arrow, and every
 branch that sorted rewrote every card in the column. Drawn only, a sort costs
 nothing to try and own order is always there to go back to. Under any other
-sort, Shift with Up or Down is refused with a word, since the swap would be
-written and nothing on screen would move. Done and Cancelled always draw the
-newest first: the card wanted there is a recent one.
+sort, Shift with Up or Down and a drag within a column are refused with a word,
+since the new order would be written and nothing on screen would move. Done and
+Cancelled always draw the newest first, the card wanted there being a recent
+one, so a reorder there is refused under every sort.
 
 ## board-decision-16: Done and Cancelled show the last 14 days until you search or filter
 

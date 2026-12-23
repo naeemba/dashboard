@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Board, Card } from '../../shared/board/board';
-import { sortedMoveRefusal, sortedRows, sortFromStored } from './board-sort';
+import { sortedReorderRefusal, sortedRows, sortFromStored } from './board-sort';
 
 const day = (date: number): string => `2026-12-${String(date).padStart(2, '0')}T10:00:00Z`;
 function card(id: string, fields: Partial<Card> = {}): Card {
@@ -44,15 +44,14 @@ describe('sortedRows', () => {
   });
 });
 
-describe('sortedMoveRefusal', () => {
-  it('lets every move through in own order, and sideways under any sort', () => {
-    expect(sortedMoveRefusal(board, { column: 0, card: 0 }, 'own', 'up')).toBeNull();
-    expect(sortedMoveRefusal(board, { column: 0, card: 0 }, 'priority', 'right')).toBeNull();
+describe('sortedReorderRefusal', () => {
+  it('lets a reorder through in own order', () => {
+    expect(sortedReorderRefusal(board, 0, 'own')).toBeNull();
   });
 
-  it("refuses Up and Down where the order drawn is not the file's", () => {
-    expect(sortedMoveRefusal(board, { column: 0, card: 0 }, 'updated', 'down')).toMatch(/Sorted by last changed/);
-    expect(sortedMoveRefusal(board, { column: 1, card: 0 }, 'own', 'up')).toMatch(/Done shows the newest first/);
+  it("refuses a reorder where the order drawn is not the file's", () => {
+    expect(sortedReorderRefusal(board, 0, 'updated')).toMatch(/Sorted by last changed/);
+    expect(sortedReorderRefusal(board, 1, 'own')).toMatch(/Done shows the newest first/);
   });
 });
 

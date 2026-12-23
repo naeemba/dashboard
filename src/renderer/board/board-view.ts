@@ -42,7 +42,7 @@ import {
   WHOLE_BOARD,
   type Showing,
 } from './board-filter';
-import { sortedMoveRefusal } from './board-sort';
+import { sortedReorderRefusal } from './board-sort';
 import { createCardDragging } from './card-dragging';
 import { createCardAim } from './card-aim';
 import { createBoardSaves } from './board-saves';
@@ -178,6 +178,7 @@ export function createBoardView(options: BoardOptions): BoardView {
     busy,
     board: () => state.board,
     visible: () => visible,
+    sort: () => showing.sort,
     grab: selectCard,
     // A drag ends in dragend and no mouseup, so without forgetting the press the card you dragged stays
     // recorded, and the next press that starts off a card and releases over it opens its window —
@@ -796,10 +797,10 @@ export function createBoardView(options: BoardOptions): BoardView {
           // A card in Done moves only by dragging it; done-lock.ts says why.
           const refusal = keyboardMoveRefusal(state.board, state.selection);
           if (refusal !== null) return options.onError(refusal);
-          const sorted = sortedMoveRefusal(state.board, state.selection, showing.sort, action.direction);
-          if (sorted !== null) return options.onNotice(sorted);
           // Up and down trade places with the next card you can see, not one the filter hides.
           if (action.direction === 'up' || action.direction === 'down') {
+            const sorted = sortedReorderRefusal(state.board, state.selection.column, showing.sort);
+            if (sorted !== null) return options.onNotice(sorted);
             const row = reorderRow(visible, state.selection, action.direction);
             return row === null ? undefined : change(dropCard(state.board, state.selection, state.selection.column, row));
           }

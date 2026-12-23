@@ -1,12 +1,11 @@
 import { timeOf } from '../../shared/app/age';
-import { isFinishedColumn, PRIORITIES, type Board, type Card, type Selection } from '../../shared/board/board';
+import { isFinishedColumn, PRIORITIES, type Board, type Card } from '../../shared/board/board';
 
 // The order the board draws its cards in, one for every column (board-decision-15). Only the drawing
 // is sorted: the file keeps the cards in their own order, the one a drag or Shift with an arrow makes,
 // so going back to `own` finds it where you left it.
 export type BoardSort = 'own' | 'priority' | 'updated' | 'created';
 
-// The order the sort menu lists them in.
 export const SORTS: readonly BoardSort[] = ['own', 'priority', 'updated', 'created'];
 
 export const SORT_WORDS: Record<BoardSort, string> = {
@@ -41,13 +40,13 @@ export function sortedRows(board: Board, column: number, rows: readonly number[]
   return [...rows].sort((first, second) => time(second) - time(first) || 0);
 }
 
-// Shift with Up or Down where the drawn order is not the file's: the swap would be written and nothing
-// on screen would move. The refusal says why; null lets the move go ahead.
-export function sortedMoveRefusal(board: Board, selection: Selection, sort: BoardSort, direction: string): string | null {
-  if (direction !== 'up' && direction !== 'down') return null;
-  const column = board.columns[selection.column]?.name ?? '';
-  if (isFinishedColumn(board, selection.column)) return `${column} shows the newest first, so its order is not yours to change`;
-  return sort === 'own' ? null : `Sorted by ${SORT_WORDS[sort]} — S and own order let Shift with Up or Down reorder`;
+// A reorder within a column whose drawn order is not the file's: Shift with Up or Down and a drag
+// within the column both ask, since the new order would be written and nothing on screen would move.
+// The refusal says why; null lets the reorder go ahead.
+export function sortedReorderRefusal(board: Board, column: number, sort: BoardSort): string | null {
+  const name = board.columns[column]?.name ?? '';
+  if (isFinishedColumn(board, column)) return `${name} shows the newest first, so its order is not yours to change`;
+  return sort === 'own' ? null : `Sorted by ${SORT_WORDS[sort]} — S and own order let you reorder a column`;
 }
 
 // The sort as kept in the window's storage. Anything it cannot read is own order.

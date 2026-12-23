@@ -1,14 +1,16 @@
 import { dropCard, selectionOf, type Board, type Card, type Change, type Selection } from '../../shared/board/board';
 import { realRow } from './board-filter';
+import { sortedReorderRefusal, type BoardSort } from './board-sort';
 import { createDropMarker } from '../app/drop-marker';
 
 // What the drag reads off the board it is on, and the moves it hands back. Getters rather than values:
-// the board, the rows the filter keeps and whether it is busy all change between one drag event and
+// the board, the rows the filter keeps, the sort and whether it is busy all change between one drag event and
 // the next.
 export type CardDraggingPorts = {
   busy(): boolean;
   board(): Board;
   visible(): number[][];
+  sort(): BoardSort;
   // Puts the keyboard on the grabbed card, and says whether it could.
   grab(card: Card): boolean;
   // However the drag ended: the view forgets the press and redraws.
@@ -75,6 +77,8 @@ export function createCardDragging(ports: CardDraggingPorts): CardDragging {
     const board = ports.board();
     const at = selectionOf(board, id);
     if (!at) return ports.onNotice('That card belongs to another project — a card stays on the board it was made on');
+    const refusal = at.column === columnIndex ? sortedReorderRefusal(board, columnIndex, ports.sort()) : null;
+    if (refusal !== null) return ports.onNotice(refusal);
     const row = realRow(ports.visible(), columnIndex, dropMarker.rowUnder([...list.children], event.clientY), board.columns[columnIndex].cards.length);
     ports.move(at, dropCard(board, at, columnIndex, row));
   }
