@@ -565,6 +565,9 @@ Agreed on 2026-12-04. README.md was last changed on 2026-11-27, and 2.64 to 2.67
 then without it: the Queues and Feedback tabs, `job run --wait`, the feedback and `docs next-id`
 commands. Nothing at release time asked whether it was still true.
 
+Its start, the last stable tag, is superseded on 2026-12-23 by workflow-decision-21: the last
+release of either kind.
+
 - release.sh, on a bump, reads every commit on main since the last stable tag (a merged pull
   request by its title, its files against main before it) and asks `readmeRefusal` in
   `scripts/release-checks.mjs`. A change is user-facing by its files:
