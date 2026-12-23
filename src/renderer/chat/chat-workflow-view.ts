@@ -31,7 +31,7 @@ export function createWorkflowView(transcript: () => Transcript, stop: (task: Ch
     const phases = document.createElement('div');
     const agents = document.createElement('div');
     agents.className = 'chat-workflow-agents';
-    sheet.append(title, phases, agents);
+    sheet.append(phases, agents);
     // The workflow as last streamed; it stays drawn once it has left the strip, without the stop row.
     let task = opened;
     let live = transcript().tasks.some((each) => each.id === opened.id);
@@ -87,6 +87,7 @@ export function createWorkflowView(transcript: () => Transcript, stop: (task: Ch
     };
     viewerOverlay('chat-agent', sheet, {
       size: 'large',
+      head: title,
       closed: (by) => {
         redraw = null;
         closed(by);

@@ -77,7 +77,6 @@ export function createAgentsView(transcript: () => Transcript, say: Say, back: (
     const title = document.createElement('div');
     title.className = 'chat-agent-title';
     title.textContent = `${taskName(task)} · ${task.kind}`;
-    log.append(title);
     let drawn: DrawnEntry[] = [];
     watchFileLinks(log, (paths, folder) => say.bridge.findChatFiles(say.slot, paths, folder), () => drawn);
     let drawnList: ChatEntry[] = [];
@@ -124,6 +123,7 @@ export function createAgentsView(transcript: () => Transcript, say: Say, back: (
     drawConversation = draw;
     const close = viewerOverlay('chat-agent', log, {
       size: 'large',
+      head: title,
       closed: (by) => {
         drawConversation = null;
         drawn = [];

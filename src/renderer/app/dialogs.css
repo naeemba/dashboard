@@ -29,6 +29,7 @@
   background: var(--surface-overlay);
   box-shadow: var(--shadow);
   overflow: hidden;
+  --dialog-padding-block: 12px;
   /* The frame and its body hold focus so their keys reach them; a ring around either says nothing. */
   outline: none;
 }
@@ -50,7 +51,7 @@
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
-  padding: 12px 20px;
+  padding: var(--dialog-padding-block) 20px;
   outline: none;
 }
 
@@ -95,8 +96,8 @@
   margin: 0 0 8px;
 }
 
-.help-dialog h2:not(.dialog-title),
-.whats-new-dialog h2:not(.dialog-title) {
+.help-dialog .dialog-body h2,
+.whats-new-dialog .dialog-body h2 {
   margin: 18px 0 4px;
   color: var(--text-strong);
   font-size: 13px;
@@ -396,10 +397,15 @@
 
 /* An image in the full frame, centred, no taller than the frame's body (90vh less its padding and
    border); a click on it puts it away. */
+.image-viewer-dialog,
+.pdf-viewer-dialog {
+  --shown-height: calc(90vh - 2 * var(--dialog-padding-block) - 2px);
+}
+
 .image-viewer-dialog img {
   display: block;
   max-width: 100%;
-  max-height: calc(90vh - 26px);
+  max-height: var(--shown-height);
   margin: 0 auto;
   object-fit: contain;
   cursor: zoom-out;
@@ -410,7 +416,7 @@
 .pdf-viewer-dialog iframe {
   display: block;
   width: 100%;
-  height: calc(90vh - 26px);
+  height: var(--shown-height);
   border: 0;
 }
 

@@ -226,12 +226,12 @@
   border-bottom: 1px solid var(--line);
 }
 
-/* In a dialog's body, whose padding a sticky box stops inside of, it rises by that padding to the
-   body's edge (dialogs.css). */
-.dialog-body .doc-viewer-edit {
-  top: -12px;
-  margin: -12px -20px 8px;
-  padding-inline: 20px;
+/* In a dialog it is the title row (viewerOverlay's head), which never scrolls. */
+.dialog-head .doc-viewer-edit {
+  margin: -6px -10px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 6px;
 }
 
 .doc-viewer-edit.highlighted {

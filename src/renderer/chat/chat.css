@@ -667,13 +667,8 @@
   color: var(--muted);
 }
 
-/* Held at the body's top edge: a sticky box stops inside its scroller's padding, so it rises by it. */
+/* The viewer's title row (viewerOverlay's head). */
 .chat-agent-title {
-  position: sticky;
-  top: -12px;
-  margin-top: -12px;
-  padding: 8px 0;
-  background: var(--surface-overlay);
   color: var(--muted);
 }
 

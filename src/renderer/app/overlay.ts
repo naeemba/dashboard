@@ -179,12 +179,14 @@ let closeViewer: (() => void) | null = null;
 // inside is the shown thing's own, so a long read such as /diff's can be selected and copied; the
 // image, which has nothing to select, closes on its own click. A viewer with a row of its own, the doc
 // viewer's Edit, passes `enter` and Enter does that instead. One with keys of its own beyond those,
-// the YAML viewer's folds, passes `keys`, which sees every other key the dialog gets. As large as the
-// window, unless `size` says otherwise. Returns the close.
+// the YAML viewer's folds, passes `keys`, which sees every other key the dialog gets. `head` goes in
+// the title row, which stays in sight while the shown thing scrolls. As large as the window, unless
+// `size` says otherwise. Returns the close.
 export function viewerOverlay(
   name: string, shown: HTMLElement,
-  { closed, enter, keys, size = 'full' }: {
-    closed?: (by: ClosedBy) => void; enter?: () => void; keys?: (event: KeyboardEvent) => void; size?: DialogSize;
+  { closed, enter, keys, head, size = 'full' }: {
+    closed?: (by: ClosedBy) => void; enter?: () => void; keys?: (event: KeyboardEvent) => void;
+    head?: HTMLElement; size?: DialogSize;
   } = {},
 ): () => void {
   const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -195,7 +197,9 @@ export function viewerOverlay(
     previous?.focus();
     closed?.(by);
   }
-  const { dialog, remove } = openOverlay(name, () => close('beside'), { size });
+  const frame = openOverlay(name, () => close('beside'), { size });
+  const { dialog, remove } = frame;
+  if (head !== undefined) frame.head.append(head);
   dialog.append(shown);
   answerKeys(dialog, (key) => (key === 'Enter' && enter !== undefined ? enter() : close()));
   if (keys !== undefined) dialog.addEventListener('keydown', keys);

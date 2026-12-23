@@ -29,7 +29,6 @@ export function dataOverlay(
   const body = document.createElement('pre');
   body.className = 'data-viewer-text';
   const shown = document.createElement('div');
-  shown.append(top);
   if (view.failure !== null) {
     const failure = document.createElement('p');
     failure.className = 'data-viewer-failure';
@@ -107,6 +106,7 @@ export function dataOverlay(
   };
   // With no Edit row and nothing that folds, Enter closes the viewer as Escape does.
   const close = host.show('doc-viewer', shown, {
+    head: top,
     enter: current === null ? undefined : () => (current === 'edit' ? editing() : step('toggle')),
     keys: (event) => {
       if (extra !== undefined && matchesBinding(event, extra.binding)) {
