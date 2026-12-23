@@ -396,7 +396,7 @@
 }
 
 /* An image in the full frame, centred, no taller than the frame's body (90vh less its padding and
-   border); a click on it puts it away. */
+   border); a click anywhere on the body puts it away. */
 .image-viewer-dialog,
 .pdf-viewer-dialog {
   --shown-height: calc(90vh - 2 * var(--dialog-padding-block) - 2px);
@@ -408,6 +408,9 @@
   max-height: var(--shown-height);
   margin: 0 auto;
   object-fit: contain;
+}
+
+.image-viewer-dialog .dialog-body {
   cursor: zoom-out;
 }
 

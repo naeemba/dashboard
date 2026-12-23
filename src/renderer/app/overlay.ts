@@ -120,7 +120,8 @@ export function imageOverlay(source: string): void {
   const image = document.createElement('img');
   image.src = source;
   const close = viewerOverlay('image-viewer', image);
-  image.addEventListener('click', close);
+  // On the body, not the image: a narrow image leaves strips of the full frame beside it.
+  image.parentElement?.addEventListener('click', close);
 }
 
 // A PDF in Chromium's own viewer, on the same sheet and with the same keys; the window turns plugins
