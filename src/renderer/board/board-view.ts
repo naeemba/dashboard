@@ -582,7 +582,7 @@ export function createBoardView(options: BoardOptions): BoardView {
       return section;
     }));
     const bar = filterBar(filter, visible, state.board, resetFilter);
-    element.replaceChildren(milestones.element(state.board, waiting()), ...(bar ? [bar] : []), columns);
+    element.replaceChildren(milestones.element(state.board, shown, waiting()), ...(bar ? [bar] : []), columns);
     element.querySelector(SELECTED_CARD)?.scrollIntoView({ block: 'nearest' });
     options.onChanged();
   }
@@ -863,7 +863,8 @@ export function createBoardView(options: BoardOptions): BoardView {
         case 'board-mark': {
           const card = cardAt(state.board, state.selection);
           if (card && !marked.delete(card.id)) marked.add(card.id);
-          return render();
+          element.querySelector(SELECTED_CARD)?.classList.toggle('marked', card !== undefined && marked.has(card.id));
+          return;
         }
         case 'board-milestone-set': {
           const ids = [...marked].filter((id) => selectionOf(state.board, id) !== null);

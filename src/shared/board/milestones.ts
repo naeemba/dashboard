@@ -1,5 +1,6 @@
 import { allCards, columnNamed, CANCELLED_COLUMN, DONE_COLUMN, REVIEW_COLUMN, TODO_COLUMN, isFinishedColumn, type Board, type Card } from './board';
 import type { Refused } from '../app/bridge';
+import { isRecord } from '../app/is-record';
 
 // A milestone is only a name a card carries (board-decision-13): the board knows nothing of versions,
 // tags or branches. One slash makes a parent and a child, `v3/beta` under `v3` (board-decision-14).
@@ -92,8 +93,9 @@ export function switcherRows(board: Board, closed: readonly string[]): SwitcherR
 
 // The view the board draws: the one remembered while the switcher still offers it, else every card,
 // since a milestone closed or emptied elsewhere must not leave the columns blank with nothing saying why.
-export function shownView(rows: readonly SwitcherRow[], remembered: MilestoneView): MilestoneView {
-  return rows.some((row) => sameView(row.view, remembered)) ? remembered : ALL_CARDS;
+export function shownView(board: Board, closed: readonly string[], remembered: MilestoneView): MilestoneView {
+  if (remembered.kind !== 'named') return remembered;
+  return milestoneNames(board).includes(remembered.name) && !isClosed(remembered.name, closed) ? remembered : ALL_CARDS;
 }
 
 export function nextView(rows: readonly SwitcherRow[], current: MilestoneView): MilestoneView {
@@ -137,9 +139,9 @@ export function statusText(status: MilestoneStatus): string {
 export function viewFromStored(text: string | null): MilestoneView {
   try {
     const value: unknown = JSON.parse(text ?? '');
-    if (typeof value !== 'object' || value === null || !('kind' in value)) return ALL_CARDS;
+    if (!isRecord(value)) return ALL_CARDS;
     if (value.kind === 'unplanned') return UNPLANNED;
-    if (value.kind === 'named' && 'name' in value && typeof value.name === 'string') return { kind: 'named', name: value.name };
+    if (value.kind === 'named' && typeof value.name === 'string') return { kind: 'named', name: value.name };
   } catch {
     // Nothing kept yet, or not ours.
   }

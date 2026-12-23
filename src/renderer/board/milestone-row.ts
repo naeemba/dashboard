@@ -1,8 +1,9 @@
 import type { Board } from '../../shared/board/board';
 import {
-  milestoneStatus, nextView, shownView, statusText, switcherRows, viewFromStored, viewLabel, type MilestoneView, type Waiting,
+  milestoneNames, milestoneStatus, nextView, shownView, statusText, switcherRows, viewFromStored, viewLabel, type MilestoneView, type Waiting,
 } from '../../shared/board/milestones';
-import { nameChoice, nameList, nameOf, switcherList, switcherOutcome, type SwitcherChoice } from './milestone-lists';
+import { nameList, switcherList, type SwitcherChoice } from './milestone-lists';
+import { ranked } from '../../shared/app/fuzzy';
 import { icon } from '../app/icons';
 import { searchOverlay } from '../app/overlay';
 
@@ -19,7 +20,7 @@ export type MilestoneRow = {
   cycle(board: Board): void;
   // The switcher as a list the arrows walk; settles once it closes.
   pick(board: Board): Promise<void>;
-  element(board: Board, waiting: Waiting): HTMLElement;
+  element(board: Board, shown: MilestoneView, waiting: Waiting): HTMLElement;
 };
 
 const VIEW_KEY = 'board-milestone:';
@@ -48,28 +49,26 @@ export function createMilestoneRow(projectPath: string, onPicked: () => void): M
     localStorage.setItem(CLOSED_KEY + projectPath, JSON.stringify(next));
   }
 
-  const view = (board: Board) => shownView(switcherRows(board, closed), remembered);
+  const view = (board: Board) => shownView(board, closed, remembered);
 
   async function pick(board: Board): Promise<void> {
-    const shown = view(board);
+    const list = switcherList(board, view(board), closed);
     const choice = await searchOverlay<SwitcherChoice>({
       name: 'milestone-switcher',
       placeholder: 'Show a milestone',
-      rows: (query) => switcherList(board, shown, closed, query),
+      rows: (query) => ranked(list.rows, (row) => row.name, query),
       empty: 'No milestone matches.',
       glyph: () => 'milestone',
-      opensOn: `show:${JSON.stringify(shown)}`,
+      opensOn: list.current,
     });
     if (choice !== undefined) {
-      const outcome = switcherOutcome(choice, closed);
-      keepClosed(outcome.closed);
-      show(outcome.view);
+      keepClosed(choice.closed);
+      show(choice.view);
     }
     onPicked();
   }
 
-  function element(board: Board, waiting: Waiting): HTMLElement {
-    const shown = view(board);
+  function element(board: Board, shown: MilestoneView, waiting: Waiting): HTMLElement {
     const row = document.createElement('div');
     row.className = 'board-top';
     const left = document.createElement('div');
@@ -104,13 +103,14 @@ export function createMilestoneRow(projectPath: string, onPicked: () => void): M
 // What G and the card window's Milestone row set: a name already on the board, one typed, or none.
 // Undefined when the list is put away without a choice.
 export async function pickMilestoneName(board: Board, current: string | undefined): Promise<{ milestone: string | undefined } | undefined> {
+  const names = milestoneNames(board);
   const choice = await searchOverlay<string>({
     name: 'milestone-picker',
     placeholder: 'Milestone: pick one or type a new name, v3/beta under v3',
-    rows: (query) => nameList(board, current, query),
+    rows: (query) => nameList(names, current, query),
     empty: 'Not a milestone: a name, or a parent and a child as v3/beta',
     glyph: () => 'milestone',
-    opensOn: current === undefined ? undefined : nameChoice(current),
+    opensOn: current,
   });
-  return choice === undefined ? undefined : { milestone: nameOf(choice) };
+  return choice === undefined ? undefined : { milestone: choice === '' ? undefined : choice };
 }

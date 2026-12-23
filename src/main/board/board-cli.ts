@@ -183,16 +183,14 @@ function commentCount(card: Card): string {
 // but Done and Cancelled. Those two hold most of an old board — 283 of 313 lines on this project's —
 // and are the cards nobody listing the board is looking for.
 // `hidden` is how many cards that left out, counted only when it was the default that did.
-function listedColumns(board: Board, words: readonly string[]): { columns: number[]; hidden: number } | { message: string } {
-  const read = readFlags(words, ['column', 'milestone'], ['all']);
-  if ('message' in read) return read;
-  const name = read.flags.get('column');
+function listedColumns(board: Board, flags: Map<string, string>): { columns: number[]; hidden: number } | { message: string } {
+  const name = flags.get('column');
   if (name !== undefined) {
     const column = columnNamed(board, name);
     return column === -1 ? { message: noSuchColumn(board, name) } : { columns: [column], hidden: 0 };
   }
   const every = board.columns.map((_, index) => index);
-  if (read.flags.has('all')) return { columns: every, hidden: 0 };
+  if (flags.has('all')) return { columns: every, hidden: 0 };
   const columns = every.filter((index) => !isFinishedColumn(board, index));
   const shown = columns.reduce((sum, index) => sum + board.columns[index].cards.length, 0);
   return { columns, hidden: board.columns.reduce((sum, column) => sum + column.cards.length, 0) - shown };
@@ -200,10 +198,8 @@ function listedColumns(board: Board, words: readonly string[]): { columns: numbe
 
 // The board with only the cards of the milestone --milestone names, a parent's children among them;
 // the whole board without one.
-function listedMilestone(board: Board, words: readonly string[]): { board: Board } | { message: string } {
-  const read = readFlags(words, ['column', 'milestone'], ['all']);
-  if ('message' in read) return read;
-  const typed = read.flags.get('milestone');
+function listedMilestone(board: Board, flags: Map<string, string>): { board: Board } | { message: string } {
+  const typed = flags.get('milestone');
   if (typed === undefined) return { board };
   const name = milestoneFrom(typed);
   if ('refused' in name) return { message: name.refused };
@@ -306,9 +302,11 @@ export function runBoardCommand(
   }
 
   if (command === 'list') {
-    const milestone = listedMilestone(board, rest);
+    const read = readFlags(rest, ['column', 'milestone'], ['all']);
+    if ('message' in read) return { ok: false, message: read.message };
+    const milestone = listedMilestone(board, read.flags);
     if ('message' in milestone) return { ok: false, message: milestone.message };
-    const listed = listedColumns(milestone.board, rest);
+    const listed = listedColumns(milestone.board, read.flags);
     if ('message' in listed) return { ok: false, message: listed.message };
     return { ok: true, output: formatList(milestone.board, listed.columns, listed.hidden), board: null };
   }

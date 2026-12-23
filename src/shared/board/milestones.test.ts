@@ -68,8 +68,9 @@ describe('the switcher', () => {
   });
 
   it('a remembered milestone the switcher no longer offers shows every card', () => {
-    expect(shownView(switcherRows(board, ['2.85']), named('2.85'))).toEqual(ALL_CARDS);
-    expect(shownView(switcherRows(board, []), named('2.85'))).toEqual(named('2.85'));
+    expect(shownView(board, ['2.85'], named('2.85'))).toEqual(ALL_CARDS);
+    expect(shownView(board, [], named('2.85'))).toEqual(named('2.85'));
+    expect(shownView(board, [], named('gone'))).toEqual(ALL_CARDS);
   });
 
   it('a card picked by the search is shown in its own milestone, or all when that is closed', () => {
