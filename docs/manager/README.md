@@ -251,7 +251,7 @@ page with nothing to walk the arrows scroll it.
 A live block is drawn again on every redraw of the screen from the overview's
 own reads: a milestone's Done of all but Cancelled cards over every open board
 or the one named, the week's usage as the status line says it, the workers but
-each main, the open pull requests the boards' cards name with their checks, and
+each main and editor, the open pull requests the boards' cards name with their checks, and
 the jobs running, waiting and failed. The page's first live milestone and the
 counts are its `$` variables (`$milestone.done`, `$workers.waiting` and so on). A
 reminder draws nothing before its date. A page with errors still draws, with

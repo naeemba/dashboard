@@ -5,7 +5,7 @@ import { failedEnding } from '../../shared/jobs/job-result';
 import type { ListedJob } from '../../shared/jobs/listed-job';
 import { budgetLine, type BudgetReading } from '../../shared/manager/budget-line';
 import type { ManagerRow } from '../../shared/manager/manager';
-import { MAIN_INDEX } from '../../shared/panes/terminals';
+import { isWorker } from '../../shared/panes/terminals';
 import type { PageLive } from '../../shared/pages/page-live';
 
 // What a page's live blocks and `$` variables are drawn from: the manager's own reads, as its list
@@ -42,7 +42,7 @@ export function pageLive(reads: LiveReads): PageLive {
     },
     usage: { used: usage.used, text: usage.text },
     workers: reads.rows.flatMap((row) => row.panes
-      .filter((pane) => pane.index !== MAIN_INDEX)
+      .filter((pane) => isWorker(pane.index))
       .map((pane) => ({ project: row.name, name: pane.name, state: pane.state }))),
     pullRequests: reads.boards.flatMap((entry) => entry.board.columns.flatMap((column) => column.cards).flatMap((card) => {
       const status = entry.pullRequests[card.id]?.status ?? null;

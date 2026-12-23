@@ -10,7 +10,7 @@ const job = (state: ListedJob['state'], ended: string | null, command = 'pnpm te
 
 const now = new Date(2026, 11, 23, 9).getTime();
 const live = pageLive({
-  rows: [{ name: 'dashboard', panes: [{ index: 0, name: 'main', state: 'quiet' }, { index: 1, name: 'terminal 1', state: 'waiting' }] } as unknown as ManagerRow],
+  rows: [{ name: 'dashboard', panes: [{ index: 0, name: 'main', state: 'quiet' }, { index: 1, name: 'terminal 1', state: 'waiting' }, { index: -1, name: 'nvim', state: 'quiet' }] } as unknown as ManagerRow],
   boards: [
     { project: 'dashboard', board: board({ Todo: [card('a', { milestone: 'v2.85', pullRequest: 7 })], Done: [card('b', { milestone: 'v2.85', pullRequest: 6 })], Cancelled: [card('c', { milestone: 'v2.85' })] }), pullRequests: { a: { status: 'failed', url: null }, b: { status: 'merged', url: null } } },
     { project: 'site', board: board({ Todo: [], Done: [card('d', { milestone: 'v2.85' })], Cancelled: [] }), pullRequests: {} },
@@ -27,7 +27,7 @@ describe('pageLive', () => {
     expect(live.milestone('v9', undefined)).toBeNull();
   });
 
-  it('lists the workers but main, and the pull requests not merged', () => {
+  it('lists the workers but main and the editor, and the pull requests not merged', () => {
     expect(live.workers).toEqual([{ project: 'dashboard', name: 'terminal 1', state: 'waiting' }]);
     expect(live.pullRequests).toEqual([{ project: 'dashboard', number: 7, title: 'card a', status: 'checks failed', failing: true }]);
   });
