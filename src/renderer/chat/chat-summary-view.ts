@@ -91,7 +91,6 @@ export function createSummaryView(log: HTMLElement, storageKey: string, liveLine
       const heading = worked.rows.get(key);
       if (row.open || !heading) return;
       const before = row.getBoundingClientRect().top;
-      heading.open = false;
       fold(worked, key, false);
       log.scrollTop += heading.getBoundingClientRect().top - before;
     });

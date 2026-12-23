@@ -23,7 +23,7 @@ the unfold key or a click opens a turn's work in place, and the row folds it aga
 The work unfolds inside one box under its worked row, set in with a rule down its left, a
 subagent's steps and a thinking block's text a level deeper inside their entry; the box ends on a
 `fold the work` row, which the selection walks to and which the unfold key or a click folds from
-the bottom, the worked row landing where it was so the reply sits under the eye. The view key
+the bottom, the worked row landing where that row was so the reply sits under the eye. The view key
 (Alt+V) switches to the full transcript, which draws every entry, and back; the choice is kept per
 screen, by its project and its place there, across a restart, and the selected message, or the one
 at the top of the log, stays where it was on screen, standing in for its folded row when it folds;
