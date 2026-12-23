@@ -10,7 +10,7 @@ branch: base-ui-parts-spacing-tokens-field-row-sele
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-23T19:19:33.080Z
-updatedAt: 2026-12-23T19:39:03.668Z
+updatedAt: 2026-12-23T19:47:58.521Z
 ---
 
 The owner on 2026-12-23, looking at the card window: "elements are stuck together, with no padding … the colors, the behavior … there is no soul, just action and working". The app has no base components. Every screen builds its own inputs, lists and field rows by hand (about 9 files create an `<input>` themselves), and the CSS has no spacing, radius or type-size scale, only colour tokens (`theme-tokens.ts`).
@@ -76,3 +76,7 @@ The four choices, as Linear does them:
 4. Pane header: Linear's is 48px with the title and no line under it. The mockup uses 36px, because panes stack here. Model, mode and usage move inside the message box.
 
 Three things in the pictures are new behaviour or parts, not only looks: number keys in the menu, a menu head you type in to filter, and an on/off switch in settings.
+
+<!-- comment 2026-12-23T19:47:58.521Z -->
+
+The owner approved the second mockup on 2026-12-23, with all six points: priority bars, unlabelled properties column, app frame, 36px pane header, a near-black theme as v3's default, and labelled toolbar buttons with a Display button that will hold field visibility. The new look ships behind an appearance.v3 setting, off by default, which this card adds.
