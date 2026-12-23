@@ -8,11 +8,14 @@ import { expressionInterpreter } from 'vega-interpreter';
 const loader = vega.loader();
 loader.sanitize = () => Promise.reject(new Error('a page chart takes its data inline, as "values"'));
 
-export async function embedChart(element: HTMLElement, spec: object): Promise<void> {
-  const style = getComputedStyle(element);
-  const text = style.getPropertyValue('--text').trim() || style.color;
-  const line = style.getPropertyValue('--line').trim() || text;
-  await embed(element, spec as Parameters<typeof embed>[1], {
+// The theme's own tokens, which the SVG's inline styles resolve as they are painted, so a drawn chart
+// follows a theme change.
+const text = 'var(--text)';
+const line = 'var(--line)';
+
+// Rejects for a spec that is not JSON too, so one broken chart is that chart's error alone.
+export async function embedChart(element: HTMLElement, spec: string): Promise<void> {
+  await embed(element, JSON.parse(spec) as Parameters<typeof embed>[1], {
     ast: true, expr: expressionInterpreter, actions: false, renderer: 'svg', loader,
     config: {
       background: 'transparent',

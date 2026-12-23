@@ -41,9 +41,9 @@ export const NO_LIVE: PageLive = {
 export function liveVariables(live: PageLive, milestone: MilestoneLive | null): Record<string, unknown> {
   return {
     today: live.today,
-    // Null, not 0, for a milestone no card has: a bar over it reads `…`, not 0/100.
+    // Null, not 0, for a milestone no card has or a week with no reading: a figure over it reads `…`.
     milestone: milestone ?? { name: '', done: null, total: null },
-    usage: { used: live.usage.used ?? 0, text: live.usage.text },
+    usage: live.usage,
     workers: {
       total: live.workers.length,
       waiting: live.workers.filter((worker) => worker.state === 'waiting').length,

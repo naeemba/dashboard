@@ -16,15 +16,16 @@ export function pageOrder(files: readonly string[]): string[] {
 // A page's file name, never a path: the tick writes only inside the pages folder.
 export const isPageFile = (file: string): boolean => /^[^/\\]+\.md$/.test(file) && !file.startsWith('.');
 
-// A GFM task item's line, its mark the one group.
-const TASK_LINE = /^(\s*(?:[-*+]|\d+[.)])\s+\[)([ xX])(\])/;
+// A GFM task item's line: any quote marks and outer bullets, the item's own bullet, then its mark.
+// Holds for every item page-schema.ts draws as a task.
+const TASK_LINE = /^((?:[\s>]|(?:[-*+]|\d+[.)])\s)*(?:[-*+]|\d+[.)])\s+\[)([ xX])(\](?:\s|$))/;
 
 // The page with the task item on `line` (zero-based) ticked or unticked. Refused when that line is no
-// longer a task item: the file changed since the screen drew it.
-export function tickLine(text: string, line: number, checked: boolean): string | Refused {
+// longer `drawn`, the line the screen drew: another item may have taken its place.
+export function tickLine(text: string, line: number, drawn: string, checked: boolean): string | Refused {
   const lines = text.split('\n');
   const found = lines[line];
-  if (found === undefined || !TASK_LINE.test(found)) return { refused: 'that item is not on its line any more: the page changed, so it is drawn again' };
+  if (found !== drawn || !TASK_LINE.test(found)) return { refused: 'that item is not on its line any more: the page changed, so it is drawn again' };
   lines[line] = found.replace(TASK_LINE, `$1${checked ? 'x' : ' '}$3`);
   return lines.join('\n');
 }

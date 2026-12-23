@@ -132,7 +132,8 @@ ending on `a pull request already exists`.
 
 `page check <file>` checks a manager page (docs/manager#pages) against the page
 format and prints each Markdoc error as `<file>:<line>: <message>`, exit 1, or
-`<file>: ok`; a bare name is looked for in `~/.dashboard/pages`. It needs no
+`<file>: ok`; a bare name is looked for in `~/.dashboard/pages`, and a
+leading `~/` is the home folder. It needs no
 app: the format is `shared/pages/page-schema.ts`, the same the screen draws with.
 
 `docs next-id <feature> <decision|rule>` prints the next docs id free for a

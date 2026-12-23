@@ -51,14 +51,14 @@ export const LIST_SECTION_ACTIONS: ActionEntry[] = [
     name: 'feedback-filter-reset', description: 'Show every new entry again, the filters off',
     group: 'feedback', scope: 'feedback', action: { kind: 'feedback-filter-reset' }, mac: 'Escape', other: 'Escape',
   },
-  // A page's task items and buttons, in the order the page has them.
+  // A page's task items, links and buttons, in the order the page has them.
   ...(['up', 'down'] as const).map((direction): ActionEntry => ({
-    name: `pages-select-${direction}`, description: `Move to the ${direction === 'up' ? 'previous' : 'next'} task item or button on the page`,
+    name: `pages-select-${direction}`, description: `Move to the ${direction === 'up' ? 'previous' : 'next'} task item, link or button on the page`,
     group: 'pages', scope: 'pages', action: { kind: 'pages-select', direction },
     mac: ARROW_KEYS[direction], other: ARROW_KEYS[direction],
   })),
   {
-    name: 'pages-activate', description: 'Tick or untick the selected item, or press the selected button',
+    name: 'pages-activate', description: 'Tick or untick the selected item, or open the selected link or button',
     group: 'pages', scope: 'pages', action: { kind: 'pages-activate' }, mac: 'Enter', other: 'Enter',
   },
 ];

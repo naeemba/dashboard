@@ -7,24 +7,25 @@ import { action } from '../action';
 
 type PageTickPorts = {
   read(file: string): string | null;
-  write(file: string, text: string): void;
+  // Why it was not written, for a link it will not write through.
+  write(file: string, text: string): Refused | undefined;
 };
 
-type PageTickInput = { file: string; line: number; checked: boolean };
+type PageTickInput = { file: string; line: number; drawn: string; checked: boolean };
 
 export const pageTick = action<PageTickPorts, PageTickInput, { output: string }>('page.tick', {
   words: [],
-  input({ file, line, checked }): PageTickInput | Refused {
+  input({ file, line, drawn, checked }): PageTickInput | Refused {
     if (typeof file !== 'string' || !isPageFile(file)) return { refused: 'no page file was named' };
     if (typeof line !== 'number' || !Number.isInteger(line) || line < 0) return { refused: 'no line of the page was named' };
-    return { file, line, checked: checked === true };
+    if (typeof drawn !== 'string') return { refused: 'the line as it was drawn was not given' };
+    return { file, line, drawn, checked: checked === true };
   },
-  async run(ports, { file, line, checked }) {
+  async run(ports, { file, line, drawn, checked }) {
     const text = ports.read(file);
     if (text === null) return { refused: `${file} is not in the pages folder any more` };
-    const ticked = tickLine(text, line, checked);
+    const ticked = tickLine(text, line, drawn, checked);
     if (typeof ticked !== 'string') return ticked;
-    ports.write(file, ticked);
-    return { output: `${checked ? 'ticked' : 'unticked'} line ${line + 1} of ${file}` };
+    return ports.write(file, ticked) ?? { output: `${checked ? 'ticked' : 'unticked'} line ${line + 1} of ${file}` };
   },
 });

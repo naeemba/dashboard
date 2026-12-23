@@ -2,7 +2,7 @@ import './pages.css';
 import type { Action } from '../../shared/keys/actions';
 import type { DashboardBridge } from '../../shared/app/bridge';
 import type { Mode } from '../../shared/keys/modes';
-import { clampIndex } from '../../shared/app/clamp-index';
+import { clampIndex, heldIndex } from '../../shared/app/clamp-index';
 import { failureText } from '../../shared/errors/failure';
 import { sectionStep } from '../../shared/manager/manager-sections';
 import { askText, pageAction } from './page-actions';
@@ -43,7 +43,7 @@ export type PagesView = {
 const WELCOME: PageFile = { file: GENERAL_FILE, text: WELCOME_PAGE };
 
 // The manager's pages (docs/manager/README.md#pages): one Markdoc file each, drawn by page-schema.ts.
-// The arrows walk its task items and buttons; Enter, or a click, does what one says.
+// The arrows walk its task items, links and buttons; Enter, or a click, does what one says.
 export function createPagesView(options: PagesOptions): PagesView {
   const { bridge } = options;
   const element = document.createElement('div');
@@ -57,7 +57,10 @@ export function createPagesView(options: PagesOptions): PagesView {
 
   // Each tab's page, title, tree and errors, worked out once per read: a draw only fills in live data.
   type Tab = PageFile & { title: string; tree: Node; found: PageError[] };
-  const tabOf = (page: PageFile): Tab => ({ ...page, title: pageTitle(page.file, page.text), tree: parsePage(page.text), found: checkPage(page.text) });
+  const tabOf = (page: PageFile): Tab => {
+    const tree = parsePage(page.text);
+    return { ...page, title: pageTitle(page.file, tree), tree, found: checkPage(tree) };
+  };
   let tabs: Tab[] = [tabOf(WELCOME)];
   let titles = tabs.map((tab) => tab.title);
   // Whether a file is behind the tabs: the welcome page is in none, and has nothing to tick.
@@ -66,6 +69,10 @@ export function createPagesView(options: PagesOptions): PagesView {
   let selected = 0;
   let rows: HTMLElement[] = [];
   let drawn = '';
+  // A tick on its way to the file and back: a second one would be of a line already rewritten.
+  let ticking = false;
+  // The activate key is still down: its repeats are the one press, not a question each.
+  let activateHeld = false;
   let errorsOf: Tab | undefined;
 
   const shown = (): Tab => tabs[index] ?? tabs[0];
@@ -87,17 +94,19 @@ export function createPagesView(options: PagesOptions): PagesView {
   }
 
   // A chart whose spec is the same as one already drawn keeps that drawing: a live block changing beside
-  // it redraws the page's HTML, and a chart drawn again would flash.
-  function mountCharts(previous: Map<string, HTMLElement>): void {
+  // it redraws the page's HTML, and a chart drawn again would flash. Each drawing is taken once, so a
+  // chart the page has twice stays in both places.
+  function mountCharts(previous: HTMLElement[]): void {
     const charts = [...body.querySelectorAll<HTMLElement>('.page-chart')].filter((chart) => {
-      const kept = previous.get(chart.dataset.spec ?? '');
-      if (kept) chart.replaceWith(kept);
-      return kept === undefined;
+      const at = previous.findIndex((each) => each.dataset.spec === chart.dataset.spec);
+      if (at === -1) return true;
+      chart.replaceWith(...previous.splice(at, 1));
+      return false;
     });
     if (charts.length === 0) return;
     void import('./page-chart').then(({ embedChart }) => {
       for (const chart of charts) {
-        embedChart(chart, JSON.parse(chart.dataset.spec ?? '{}') as object).catch((error: unknown) => {
+        embedChart(chart, chart.dataset.spec ?? '').catch((error: unknown) => {
           chart.textContent = `Chart not drawn: ${failureText(error)}`;
         });
       }
@@ -117,11 +126,13 @@ export function createPagesView(options: PagesOptions): PagesView {
     }
     if (html === drawn) return;
     drawn = html;
-    const previous = new Map([...body.querySelectorAll<HTMLElement>('.page-chart')].map((chart) => [chart.dataset.spec ?? '', chart]));
+    const previous = [...body.querySelectorAll<HTMLElement>('.page-chart')];
     // Markdoc escapes every text and attribute, and a page's own HTML is drawn as text (page-schema.ts).
     body.innerHTML = html;
     mountCharts(previous);
     rows = [...body.querySelectorAll<HTMLElement>('[data-action]')];
+    // The arrows are the one way to a row: Tab would put a second selection beside theirs.
+    for (const row of rows) if (row.matches('a, button')) row.tabIndex = -1;
     selected = clampIndex(selected, rows.length - 1);
     paintSelection(false);
   }
@@ -139,14 +150,14 @@ export function createPagesView(options: PagesOptions): PagesView {
 
   async function read(): Promise<void> {
     try {
-      const file = shown().file;
       const pages = await bridge.readPages();
+      // Asked after the read, as the section keys may have moved on meanwhile.
+      const { file } = shown();
       onDisk = pages.length > 0;
       tabs = (onDisk ? pages : [WELCOME]).map(tabOf);
       titles = tabs.map((tab) => tab.title);
       // The same page stays in front as others come and go.
-      const kept = tabs.findIndex((tab) => tab.file === file);
-      index = kept === -1 ? clampIndex(index, tabs.length - 1) : kept;
+      index = heldIndex(tabs.map((tab) => tab.file), file, index);
       draw();
       options.onChanged();
     } catch (error: unknown) {
@@ -161,11 +172,15 @@ export function createPagesView(options: PagesOptions): PagesView {
     const action = pageAction(row.dataset);
     switch (action.kind) {
       case 'tick': {
-        if (!onDisk) return;
-        bridge.tickPage(page.file, action.line, action.checked).then((answer) => {
+        if (!onDisk || ticking) return;
+        ticking = true;
+        const line = page.text.split('\n')[action.line] ?? '';
+        // Read again whatever the answer: a refused tick is of an old page, and the watcher does not
+        // see a write through a link.
+        void bridge.tickPage(page.file, action.line, line, action.checked).then((answer) => {
           if ('refused' in answer) return options.onNotice(answer.refused);
           if (action.ask !== null) options.ask(askText(action.ask, page.file));
-        }, (error: unknown) => options.onError(`${page.file} not ticked: ${failureText(error)}`));
+        }, (error: unknown) => options.onError(`${page.file} not ticked: ${failureText(error)}`)).then(read).finally(() => { ticking = false; });
         return;
       }
       case 'ask':
@@ -185,16 +200,20 @@ export function createPagesView(options: PagesOptions): PagesView {
     }
   }
 
-  // A click selects the row, then does what Enter does there. A link's own click is the window's,
-  // which opens it outside (app-window.ts).
+  // A click selects the row, then does what Enter does there, once for a double click. A link is a row
+  // too: its own click would navigate the window, which refuses it.
   element.addEventListener('click', (event) => {
+    if (event.target instanceof Element && event.target.closest('a')) event.preventDefault();
     const row = event.target instanceof Element ? event.target.closest<HTMLElement>('[data-action]') : null;
     const at = row ? rows.indexOf(row) : -1;
     if (at === -1) return;
     selected = at;
     paintSelection(false);
-    activate();
+    if (event.detail <= 1) activate();
   });
+  const release = (): void => { activateHeld = false; };
+  window.addEventListener('keyup', release, true);
+  window.addEventListener('blur', release);
 
   bridge.onPagesChange(() => void read());
   void read();
@@ -212,7 +231,10 @@ export function createPagesView(options: PagesOptions): PagesView {
     draw,
     focus(entering) {
       element.focus();
-      if (entering) draw();
+      if (!entering) return;
+      draw();
+      // The watch may have missed a change: it stops with its folder and sees no file behind a link.
+      void read();
     },
     runAction(action) {
       if (!isActionOf(action, 'pages')) return;
@@ -222,7 +244,10 @@ export function createPagesView(options: PagesOptions): PagesView {
           if (rows.length === 0) return element.scrollBy({ top: action.direction === 'up' ? -80 : 80 });
           selected = clampIndex(selected + (action.direction === 'up' ? -1 : 1), rows.length - 1);
           return paintSelection(true);
-        case 'pages-activate': return activate();
+        case 'pages-activate':
+          if (activateHeld) return;
+          activateHeld = true;
+          return activate();
         default: return action satisfies never;
       }
     },

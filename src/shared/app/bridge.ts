@@ -298,9 +298,9 @@ export type DashboardBridge = {
   readInk(projectPath: string): Promise<string>;
   writeInk(projectPath: string, text: string): Promise<void>;
   // The manager's pages (~/.dashboard/pages), in tab order; an item ticked on one, by its zero-based
-  // line; and the folder written to by anyone, the agent above all.
+  // line and that line's text as drawn; and the folder written to by anyone, the agent above all.
   readPages(): Promise<PageFile[]>;
-  tickPage(file: string, line: number, checked: boolean): Promise<{ output: string } | Refused>;
+  tickPage(file: string, line: number, drawn: string, checked: boolean): Promise<{ output: string } | Refused>;
   onPagesChange(listener: () => void): void;
   // The settings, and the shell that was resolved from them. One call, because the renderer needs
   // both before it builds a pane and they are decided together.

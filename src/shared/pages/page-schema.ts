@@ -1,4 +1,5 @@
 import Markdoc, { type Config, type Node, type RenderableTreeNode, type Schema, type ValidationError } from '@markdoc/markdoc';
+import { parse as parseYaml } from 'yaml';
 import { failureText } from '../errors/failure';
 import { LIVE_SOURCES, liveBlock, liveVariables, NO_LIVE, progressTag, type LiveSource, type PageLive } from './page-live';
 
@@ -12,17 +13,17 @@ const { Tag } = Markdoc;
 // A GFM task item's mark, `- [ ] ` or `- [x] `, at the start of its first text.
 const TASK_MARK = /^\[([ xX])\](?:\s|$)/;
 
-function firstText(node: Node): Node | undefined {
-  if (node.type === 'text') return node;
-  for (const child of node.children) {
-    const found = firstText(child);
-    if (found) return found;
-  }
-  return undefined;
+// The item's own leading text, on the bullet's line: a mark inside bold, a nested list or on the next
+// line is none that tickLine (page-files.ts) could rewrite.
+function leadingText(node: Node): Node | undefined {
+  const [first] = node.children;
+  const inline = first?.type === 'paragraph' ? first.children[0] : first;
+  if (inline?.type !== 'inline' || inline.lines[0] !== node.lines[0]) return undefined;
+  return inline.children[0]?.type === 'text' ? inline.children[0] : undefined;
 }
 
-export function taskChecked(node: Node): boolean | null {
-  const content = firstText(node)?.attributes.content;
+function taskChecked(node: Node): boolean | null {
+  const content = leadingText(node)?.attributes.content;
   const mark = typeof content === 'string' ? TASK_MARK.exec(content) : null;
   return mark === null ? null : mark[1] !== ' ';
 }
@@ -45,6 +46,7 @@ export function openTarget(open: string): OpenTarget | null {
   if (open.startsWith('page:') && open.length > 'page:'.length) return { page: open.slice('page:'.length) };
   return /^https?:\/\/\S+$/.test(open) ? { url: open } : null;
 }
+
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 function actionButton(label: RenderableTreeNode[], attributes: Record<string, string>): RenderableTreeNode {
@@ -66,7 +68,7 @@ const item: Schema = {
     return new Tag('li', {
       class: checked ? 'page-task checked' : 'page-task',
       'data-action': 'tick',
-      // Zero-based, as Markdoc counts: the line the tick rewrites (task-tick.ts).
+      // Zero-based, as Markdoc counts: the line the tick rewrites (tickLine).
       'data-line': String(node.lines[0]),
       'data-checked': String(checked),
       ...(ask === undefined ? {} : { 'data-ask': ask }),
@@ -94,6 +96,21 @@ const fence: Schema = {
   },
 };
 
+// A link is a row like a button is, with the same targets, so the arrows reach it and Enter opens it.
+const link: Schema = {
+  ...Markdoc.nodes.link,
+  validate(node) {
+    const { href } = node.attributes;
+    return typeof href === 'string' && openTarget(href) === null
+      ? [error('link-open', 'a link goes to an https:// address, page:<name> or project:<name>')]
+      : [];
+  },
+  transform(node, config) {
+    const attributes = node.transformAttributes(config);
+    return new Tag('a', { ...attributes, 'data-action': 'open', 'data-open': String(attributes.href) }, node.transformChildren(config));
+  },
+};
+
 const progress: Schema = {
   selfClosing: true,
   attributes: { value: { type: Number, required: true }, max: { type: Number, default: 100 }, label: { type: String, default: '' } },
@@ -109,7 +126,7 @@ const stat: Schema = {
   transform(node, config) {
     const { label, value } = node.transformAttributes(config);
     return new Tag('div', { class: 'page-stat' }, [
-      new Tag('span', { class: 'page-stat-value' }, [value === undefined ? '…' : String(value)]),
+      new Tag('span', { class: 'page-stat-value' }, [String(value ?? '…')]),
       new Tag('span', { class: 'page-stat-label' }, [String(label)]),
     ]);
   },
@@ -189,7 +206,7 @@ function pageConfig(live: PageLive, ast: Node): Config {
     ? live.milestone(String(milestoneTag.attributes.name ?? ''), milestoneTag.attributes.project as string | undefined)
     : null;
   return {
-    nodes: { item, fence },
+    nodes: { item, fence, link },
     tags: TAGS,
     variables: { ...liveVariables(live, milestone), live },
   };
@@ -198,8 +215,10 @@ function pageConfig(live: PageLive, ast: Node): Config {
 // Markdoc's errors, one-based lines as an editor counts them.
 export type PageError = { line: number; message: string };
 
-export function checkPage(text: string): PageError[] {
-  const ast = Markdoc.parse(text);
+// A page's tree, parsed once per text: its title, its errors and each draw read the same one.
+export const parsePage = (text: string): Node => Markdoc.parse(text);
+
+export function checkPage(ast: Node): PageError[] {
   return Markdoc.validate(ast, pageConfig(NO_LIVE, ast)).map((found) => ({
     line: (found.lines[0] ?? 0) + 1,
     message: found.error.message,
@@ -207,18 +226,23 @@ export function checkPage(text: string): PageError[] {
 }
 
 // The page as HTML: Markdoc escapes every text and attribute, and renders no HTML a page holds.
-// Parsed once per text by the screen (parsePage), drawn again with each draw's live data.
-export const parsePage = (text: string): Node => Markdoc.parse(text);
-
-export function renderPage(page: string | Node, live: PageLive): string {
-  const ast = typeof page === 'string' ? parsePage(page) : page;
+export function renderPage(ast: Node, live: PageLive): string {
   return Markdoc.renderers.html(Markdoc.transform(ast, pageConfig(live, ast)));
 }
 
+// The failsafe schema reads every value as the text it was typed, so `title: 2.80` is not 2.8.
+function frontmatterTitle(frontmatter: unknown): string {
+  if (typeof frontmatter !== 'string') return '';
+  try {
+    const title: unknown = (parseYaml(frontmatter, { schema: 'failsafe', logLevel: 'error' }) as { title?: unknown } | null)?.title;
+    return typeof title === 'string' ? title.trim() : '';
+  } catch {
+    return '';
+  }
+}
+
 // The tab's name: the frontmatter's `title:`, else the file name with its first letter raised.
-export function pageTitle(file: string, text: string): string {
-  const frontmatter = Markdoc.parse(text).attributes.frontmatter;
-  const title = typeof frontmatter === 'string' ? /^title:\s*["']?(.+?)["']?\s*$/m.exec(frontmatter)?.[1] : undefined;
+export function pageTitle(file: string, ast: Node): string {
   const name = file.replace(/\.md$/, '');
-  return title ?? name.charAt(0).toUpperCase() + name.slice(1);
+  return frontmatterTitle(ast.attributes.frontmatter) || name.charAt(0).toUpperCase() + name.slice(1);
 }

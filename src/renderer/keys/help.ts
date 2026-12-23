@@ -78,8 +78,8 @@ export const BLURBS: Record<Mode | ActionGroup, string> = {
     + 'and time; the selected one with its whole command. The open key shows a job\'s log; the '
     + 'withdraw key takes a start out or cancels a job.',
   pages: 'Your pages: Markdoc files in ~/.dashboard/pages, one tab each, General first, drawn again '
-    + 'whenever one is written. The arrows walk task items and buttons; the activate key ticks an item, '
-    + 'writing the file, or presses a button. A question on a tick or a button goes to the manager\'s agent, which builds pages: '
+    + 'whenever one is written. The arrows walk task items, links and buttons; the activate key ticks an item, '
+    + 'writing the file, or opens a link or button. A question on a tick or a button goes to the manager\'s agent, which builds pages: '
     + 'ask it for one.',
   feedback: 'What got in the agents\' way: their feedback and the app\'s refusals and failures, repeats '
     + 'grouped, only new ones until the triage filter walks on. The open key shows an entry whole or its '
@@ -134,7 +134,7 @@ function groupShortcuts(
 
 // The group named after the screen, then whatever that screen takes without a binding. nvim and notes
 // have no group at all, so their lists are only the second half.
-// The manager's seven screens get one more, and only there: `onManagerPage` is the same question
+// The manager's screens get one more, and only there: `onManagerPage` is the same question
 // `hears` asks before firing a manager-page action, asked here so the dialog never lists a key that
 // question would refuse. A project's own board and its own notes are `isSection(mode)` too, and must
 // not get these rows.

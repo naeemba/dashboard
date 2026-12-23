@@ -131,7 +131,7 @@ Neither door holds any of the logic; each only asks.
 
 - **page.tick** (`page:tick`): a manager page's task item ticked or unticked,
   its `[ ]` or `[x]` rewritten on its line in `~/.dashboard/pages/<file>`;
-  refused when that line is no task item any more (docs/manager#pages).
+  refused when that line is not the task item the screen drew (docs/manager#pages).
 - **settings.write** (`settings:write`, launch's host token, a remote join
   saving its address): the settings' one writer. Keeps the change as main's
   live copy with the shell it picks, then writes the file; a pane already

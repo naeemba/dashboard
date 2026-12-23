@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { checkPage, pageTitle, renderPage } from './page-schema';
+import { checkPage as checkTree, pageTitle, parsePage, renderPage as renderTree } from './page-schema';
 import { NO_LIVE, type PageLive } from './page-live';
 import { pageOrder, tickLine, WELCOME_PAGE } from './page-files';
+
+const checkPage = (text: string) => checkTree(parsePage(text));
+const renderPage = (text: string, data: PageLive) => renderTree(parsePage(text), data);
 
 const live: PageLive = {
   today: '2026-12-23',
@@ -50,8 +53,9 @@ title: Plan
       '```',
       '{% live source="milestone" /%}',
       '{% button open="file:///etc" %}x{% /button %}',
+      '[notes](notes.md)',
     ].join('\n\n');
-    expect(checkPage(page).map((found) => found.line)).toEqual([1, 3, 5, 7, 9, 11, 13, 19, 21]);
+    expect(checkPage(page).map((found) => found.line)).toEqual([1, 3, 5, 7, 9, 11, 13, 19, 21, 23]);
   });
 
   it('passes the welcome page', () => {
@@ -81,9 +85,22 @@ describe('renderPage', () => {
     expect(html).toContain('41% of week · under');
   });
 
-  it('says so when no card has the milestone, and before a reading', () => {
-    const html = renderPage('{% live source="milestone" name="v9" /%}\n\n{% progress value=$milestone.done label="x" /%}', NO_LIVE);
-    expect(html).toContain('v9: no card has this milestone');
+  it('says so when no card has the milestone', () => {
+    expect(renderPage('{% live source="milestone" name="v9" /%}', NO_LIVE)).toContain('v9: no card has this milestone');
+  });
+
+  it('draws a figure it does not know yet as …, never null or 0', () => {
+    for (const variable of ['$milestone.done', '$usage.used']) {
+      expect(renderPage(`{% progress value=${variable} label="x" /%}`, NO_LIVE), variable)
+        .toContain('<progress></progress><span class="page-progress-figure">…</span>');
+      expect(renderPage(`{% stat value=${variable} label="x" /%}`, NO_LIVE), variable).toContain('<span class="page-stat-value">…</span>');
+    }
+  });
+
+  it('draws a link as a row that opens, beside the tick of the item it is in', () => {
+    const html = renderPage('- [ ] Land [#727](https://example.com/727)\n', live);
+    expect(html).toContain('data-action="tick"');
+    expect(html).toContain('<a href="https://example.com/727" data-action="open" data-open="https://example.com/727">#727</a>');
   });
 
   it('shows a reminder from its date, not before', () => {
@@ -109,9 +126,18 @@ describe('renderPage', () => {
 });
 
 describe('pageTitle', () => {
-  it('takes the frontmatter title, else the file name', () => {
-    expect(pageTitle('plan.md', '---\ntitle: "v2.85 plan"\n---\n# x')).toBe('v2.85 plan');
-    expect(pageTitle('general.md', '# x')).toBe('General');
+  const titled = (frontmatter: string) => pageTitle('plan.md', parsePage(`---\n${frontmatter}\n---\n# x`));
+
+  it('takes the frontmatter title as YAML reads it, a number as it was typed', () => {
+    expect(titled('title: "v2.85 plan"')).toBe('v2.85 plan');
+    expect(titled('title: Plan # note')).toBe('Plan');
+    expect(titled('title: 2.80')).toBe('2.80');
+  });
+
+  it('falls back to the file name with no title, an empty one, or frontmatter that does not parse', () => {
+    expect(pageTitle('general.md', parsePage('# x'))).toBe('General');
+    expect(titled('title:\nowner: me')).toBe('Plan');
+    expect(titled('title: [')).toBe('Plan');
   });
 });
 
@@ -124,14 +150,30 @@ describe('pageOrder', () => {
 describe('tickLine', () => {
   const text = '# T\n\n- [ ] one\n  * [x] two\n1. [ ] three\n- plain\n';
 
+  const tick = (line: number, checked: boolean) => tickLine(text, line, text.split('\n')[line] ?? '', checked);
+
   it('ticks and unticks the mark on that line alone', () => {
-    expect(tickLine(text, 2, true)).toBe(text.replace('- [ ] one', '- [x] one'));
-    expect(tickLine(text, 3, false)).toBe(text.replace('* [x] two', '* [ ] two'));
-    expect(tickLine(text, 4, true)).toBe(text.replace('1. [ ] three', '1. [x] three'));
+    expect(tick(2, true)).toBe(text.replace('- [ ] one', '- [x] one'));
+    expect(tick(3, false)).toBe(text.replace('* [x] two', '* [ ] two'));
+    expect(tick(4, true)).toBe(text.replace('1. [ ] three', '1. [x] three'));
   });
 
-  it('refuses a line that is no task item any more', () => {
-    expect(tickLine(text, 5, true)).toHaveProperty('refused');
-    expect(tickLine(text, 40, true)).toHaveProperty('refused');
+  it('refuses a line that is no task item', () => {
+    expect(tick(5, true)).toHaveProperty('refused');
+    expect(tick(40, true)).toHaveProperty('refused');
+  });
+
+  it('refuses another task item that took the place of the one drawn', () => {
+    expect(tickLine(text, 2, '- [ ] zero', true)).toHaveProperty('refused');
+  });
+
+  // The schema draws the checkbox and tickLine rewrites the mark: each with its own reading of a task.
+  it.each([
+    ['> - [ ] quoted', 1], ['1. > - [ ] deep', 1], ['- - [ ] twice', 1], ['---\ntitle: x\n---\n\n- [ ] a\n\n  more\n- [x] b', 2],
+    ['- **[ ] bold**', 0], ['- \n  - [ ] nested', 1], ['- \n  [ ] next line', 0], ['- # [ ] heading', 0], ['- [ ]glued', 0],
+  ])('can tick every item drawn with a checkbox: %j', (page, boxes) => {
+    const lines = [...renderPage(page, live).matchAll(/data-line="(\d+)"/g)].map((match) => Number(match[1]));
+    expect(lines).toHaveLength(boxes);
+    for (const line of lines) expect(tickLine(page, line, page.split('\n')[line], true), String(line)).toBeTypeOf('string');
   });
 });

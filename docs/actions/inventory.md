@@ -187,7 +187,7 @@ One row per noun.verb, and what it decides that its callers do not.
 | session.configure | the choice kept for the next start, and the running session moved onto it |
 | session.compact | `idleCompaction`: warm at 50 idle minutes for the timer, cold before a notice; sent before `call` returns, so it is queued ahead of the notice |
 | settings.write | the one writer of settings.json in the app, and the shell it picks; main's own saves pushed to the window, the screen's not echoed |
-| page.tick | one task item's mark rewritten on its line in a page file, refused when that line is no task item; a path out of the pages folder refused |
+| page.tick | one task item's mark rewritten on its line in a page file, refused when that line is not the task item drawn, or the file links into a folder that is not there; a path out of the pages folder refused |
 | settings.adopt | a change on disk that main did not write, taken with its shell and pushed to the window (`adoptedSettings` says which) |
 | settings.cap | a cap in range or none, written with every other line of the file left as it was |
 | settings.pace | a daily share in range or even, written the same way |

@@ -32,6 +32,8 @@ page is drawn as text.
 - Ask on tick: \`- [ ] Land #727 {% ask="What was the result of landing #727?" %}\`.
   When the person ticks it, the question is sent to you, the manager's agent,
   with the page's file named.
+- Link: \`[#727](https://github.com/...)\`, \`[the plan](page:plan)\` or
+  \`[dashboard](project:dashboard)\`. Nothing else opens: a relative path is an error.
 - Chart: a \`\`\`vega-lite fence holding one Vega-Lite JSON spec, its data inline
   as \`"data": {"values": [...]}\`. A \`url\` is refused; the chart takes no
   expressions of its own beyond Vega-Lite's.

@@ -229,7 +229,9 @@ first and the rest by name, named by the frontmatter's `title:` or else the file
 name. No page is forced: with none, General is a short page saying how to ask
 the manager's agent for one, with a button that asks it, and nothing is written.
 A page written anywhere, by the agent, an editor or a tick, is drawn again as
-soon as main's watcher sees the folder change.
+soon as main's watcher sees the folder change, and every page is read again on
+arrival, for what the watcher missed. A page may be a link into a dotfiles repo:
+a tick writes the file it links to.
 
 What a page can hold is the Markdoc tags and nodes in `page-schema.ts`, listed
 for the agent in the `dashboard-pages` skill (docs/skills): Markdown, GFM task
@@ -239,14 +241,14 @@ items (`- [ ]`, `- [x]`), an `{% ask="..." %}` annotation on a task item,
 data inline and may load nothing (its loader refuses every load, and the window
 allows no eval, so it runs through `vega-interpreter`), and no tag runs code.
 
-The arrows walk the page's task items and buttons in order, and the activate
+The arrows walk the page's task items, links and buttons in order, and the activate
 key, Enter, or a click does what one says: a task item is ticked or unticked, its
 `[ ]` rewritten on its line in the file (refused, and the page drawn again, when
-that line is no task item any more); a tick on an item with an `ask` sends the
-question to the manager's main as a prompt, with the page's file named; a button
-or a reminder's Ask sends its text the same way, or opens an open project's page
-(`project:<name>`), another page (`page:<name>`) or an address outside. On a
-page with nothing to walk the arrows scroll it.
+that line is not the one drawn any more), once however long the key is held; a tick on an item with
+an `ask` sends the question to the manager's main as a prompt, with the page's file named; a button
+or a reminder's Ask sends its text the same way; a button or a link opens an open project's page
+(`project:<name>`), another page (`page:<name>`) or an address outside. On a page with nothing to
+walk the arrows scroll it.
 
 A live block is drawn again on every redraw of the screen from the overview's
 own reads: a milestone's Done of all but Cancelled cards over every open board
@@ -254,8 +256,8 @@ or the one named, the week's usage as the status line says it, the workers but
 each main and editor, the open pull requests the boards' cards name with their checks, and
 the jobs running, waiting and failed. The page's first live milestone and the
 counts are its `$` variables (`$milestone.done`, `$workers.waiting` and so on). A
-reminder draws nothing before its date. A page with errors still draws, with
-each error and its line above it; `dashboard page check <file>` prints the same.
+figure not known yet reads `…`. A reminder draws nothing before its date. A page with errors still
+draws, with each error and its line above it; `dashboard page check <file>` prints the same.
 
 ### Queues
 

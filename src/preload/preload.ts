@@ -71,7 +71,7 @@ const bridge: DashboardBridge = {
   readInk: (projectPath) => ipcRenderer.invoke('ink:read', projectPath),
   writeInk: (projectPath, text) => ipcRenderer.invoke('ink:write', projectPath, text),
   readPages: () => ipcRenderer.invoke('pages:read'),
-  tickPage: (file, line, checked) => ipcRenderer.invoke('page:tick', { file, line, checked }),
+  tickPage: (file, line, drawn, checked) => ipcRenderer.invoke('page:tick', { file, line, drawn, checked }),
   onPagesChange: (listener) => ipcRenderer.on('pages:change', () => listener()),
   getSettings: () => ipcRenderer.invoke('settings:read'),
   saveSettings: (settings) => ipcRenderer.invoke('settings:write', settings),
