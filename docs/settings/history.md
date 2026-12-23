@@ -46,3 +46,5 @@ One line per merged change: date and why.
 - 2026-12-23 — built-in themes and a Theme row that lists them, each tried on the whole app as the
   highlight lands on it; the file keeps the theme's name, and a colour map of its own shows as
   Custom
+- 2026-12-23 — `appearance.v3`, off as shipped, draws the app in the new look as its screens move,
+  and Near Black joins the themes as that look's own

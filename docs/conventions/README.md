@@ -2,15 +2,67 @@
 
 Cross-cutting rules every screen outside a terminal is held to: keyboard first,
 `dir="auto"` on every box, `hidden` against the stylesheet, and 600 code lines
-a file. Owns `text-direction.test.ts`, which holds conventions-rule-2,
+a file. Also the base parts and tokens the v3 look is drawn from. Owns
+`src/renderer/parts/`, `text-direction.test.ts`, which holds conventions-rule-2,
 `hidden-rule.test.ts`, which holds conventions-rule-3, and the `max-lines` rule
 in `eslint.config.mjs` and `stylesheet-size.test.ts`, which hold
 conventions-rule-4 for code and stylesheets.
 `CLAUDE.md` carries keyboard first in one line and points at its id here; the
 other three are held by their checks and not repeated there (workflow-decision-8).
 
+## Base parts
+
+The v3 look is built from the parts in `src/renderer/parts/` and moves in a screen at a time, behind
+the `appearance.v3` setting, off as shipped (conventions-decision-1). A screen on the new look uses
+these and builds no control of its own:
+
+| For | Use | From |
+|---|---|---|
+| An action with a name | `baseButton`: `main` for the one a dialog is for, `bare` beside it | `button.ts` |
+| An action everyone knows by its icon | `baseIconButton`; its name is the tooltip | `button.ts` |
+| A property of a thing: column, priority, branch | `fieldRow`; the label is not drawn, only its tooltip | `button.ts` |
+| A choice in a form, its label beside it | `selectControl` | `button.ts` |
+| The menu either of those opens | `chooseOption`, on `anchored-popup.ts` | `select.ts` |
+| A title or a description edited in place | `editableText`, `multiline` for a description | `editable-text.ts` |
+| A small fact on a card or a row | `chip`; pressable only when given something to do | `button.ts` |
+| A priority or a column | `drawGlyph` of `priorityGlyph` or `columnGlyph` | `glyphs.ts` |
+| Arrow keys over the parts of a dialog | `walkParts` | `walk-parts.ts` |
+
+Every pressable part is a `<button>`, so Tab, Enter, Space and the disabled state are the browser's.
+Its states are in `parts.css`: rest, hover (a fill), keyboard focus (a blue ring), open or being
+typed in, and disabled. A box ends as the board's always have: Enter or Escape commits one line,
+Escape commits many, and leaving the box commits either (`text-editor.ts`, which the board's editor
+is too). In a menu a digit takes its row.
+
+The tokens, for the parts and for any layout around them:
+
+- **Spacing** `--space-4` to `--space-32`: 4 and 6 inside a control, 8 and 12 inside a row or a
+  card, 16 to 32 between groups.
+- **Radius** `--radius-key`, `-row`, `-card`, `-popup`, `-panel`, `-composer` and `-round`, each
+  named for what it is on; buttons and chips are round.
+- **Type** `--type-small`, `-row`, `-reading` and `-title`, each with its `-line` height, and
+  `--weight-normal`, `-medium` and `-heavy`.
+- **Elevation** `--elevation-button`, `-popup` and `-dialog`, each with the thin line round it.
+- **Colour** `--base-strong`, `--base-text` and `--base-muted` for text; `--base-frame` under the
+  panels, `--base-raised` for a card, `--base-overlay` for a menu; `--base-line`, `--base-ring`,
+  `--base-hover` and `--base-selected` laid over any of them.
+
+The scales are `parts/tokens.css`. The colours and shadows depend on the theme, dark or light, so
+`baseTokens` in `src/renderer/app/theme-tokens.ts` works them out, and its test holds the text to
+the same contrast as today's tokens under every built-in theme. A moved screen's own CSS sits under
+`html.v3`, the class the setting puts on the page.
+
+To see every part live, turn on the v3 look on the settings screen and press Enter on the row under
+it (`parts-demo.ts`). It is drawn in the theme that is on.
+
 ## Scenarios
 
+- Given the v3 look is off, when the app draws any screen, then it looks as it did before the look
+  existed.
+- Given a field row with the keyboard on it, when you press Enter, then its menu opens on the
+  current value, and closing it puts the keyboard back on the row.
+- Given a menu is open, when you press 3, then its third row is taken.
+- Given a description being typed, when you press Escape, then it is kept and the dialog stays open.
 - Given a list of rows, when you click one, then the selection moves there and it does what Enter
   does there.
 - Given a new text box, when you type a Persian card title, then the caret stays with the text.
