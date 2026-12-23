@@ -139,3 +139,5 @@ One line per merged change: date and why.
   notification, so the reply that ended the turn before folded into the woken turn's work
 - 2026-12-23 — An unfolded turn's work sits in one box under its worked row, ending on a row that
   folds it: its thinking and tool rows read as the reply's neighbours, at the worked row's level
+- 2026-12-23 — Agent SDK 0.3.357 (Claude Code 2.1.357): a Claude screen offers only the models its
+  bundled CLI knows, so Opus 5.6 and Sonnet 5.6 were missing from its `/model` sheet and picker
