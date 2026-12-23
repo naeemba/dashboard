@@ -1,13 +1,16 @@
 ---
 id: a9de8823-0184-4cc4-a3dd-bddee706119c
 title: "Research (v3): what we want, every open wish and what it asks of the architecture"
-column: Todo
-order: 8
+column: Doing
+order: 1
 priority: high
 milestone: v3/alpha
 parent: null
+branch: research-v3-what-we-want-every-open-wish-an
+assignee: Naeem Baghi
+agent: terminal 5
 createdAt: 2026-12-23T20:11:01.639Z
-updatedAt: 2026-12-23T20:11:01.640Z
+updatedAt: 2026-12-23T20:11:21.522Z
 ---
 
 Research only, no code changes. The owner is rethinking the architecture for v3 and first wants everything we want to add in one place. The companion card lists what the app does today.
