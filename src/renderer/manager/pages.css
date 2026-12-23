@@ -41,6 +41,10 @@
   color: var(--blue);
 }
 
+.page-body img {
+  max-width: 100%;
+}
+
 /* A row the arrows walk. */
 .page-body [data-action] {
   cursor: pointer;
