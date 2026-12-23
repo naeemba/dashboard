@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { askText, pageAction } from './page-actions';
+import { askText, pageAction, rowKeys } from './page-actions';
 
 describe('pageAction', () => {
   it('ticks an open item with its question, and unticks a done one without it', () => {
@@ -17,6 +17,21 @@ describe('pageAction', () => {
   it('does nothing for anything else', () => {
     expect(pageAction({ action: 'open', open: 'file:///etc/passwd' })).toEqual({ kind: 'none' });
     expect(pageAction({})).toEqual({ kind: 'none' });
+  });
+});
+
+describe('rowKeys', () => {
+  const land = { data: { action: 'tick', line: '2', checked: 'false' }, text: 'Land #727' };
+
+  it('keeps a row its key as it moves down and is ticked', () => {
+    const before = rowKeys([land]);
+    const after = rowKeys([{ ...land, text: 'Update the changelog' }, { data: { action: 'tick', line: '3', checked: 'true' }, text: 'Land #727 ' }]);
+    expect(after.indexOf(before[0])).toBe(1);
+  });
+
+  it('tells apart two rows that read the same, by what they do or by their order', () => {
+    const keys = rowKeys([{ data: { action: 'ask', ask: 'one' }, text: 'Ask' }, { data: { action: 'ask', ask: 'two' }, text: 'Ask' }, land, land]);
+    expect(new Set(keys).size).toBe(4);
   });
 });
 

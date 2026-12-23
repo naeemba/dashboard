@@ -24,5 +24,17 @@ export function pageAction(data: Readonly<Record<string, string | undefined>>): 
   }
 }
 
+// A key per row that a redraw keeps, for the selection to stay on its row: `text` is the row's own,
+// without its checkbox, and a tick changes neither. Rows alike in all of it are told apart by their order.
+export function rowKeys(rows: readonly { data: Readonly<Record<string, string | undefined>>; text: string }[]): string[] {
+  const seen = new Map<string, number>();
+  return rows.map(({ data, text }) => {
+    const key = JSON.stringify([data.action, data.ask, data.open, text.trim()]);
+    const nth = seen.get(key) ?? 0;
+    seen.set(key, nth + 1);
+    return `${key}${nth}`;
+  });
+}
+
 // The text the manager's agent is sent, the page named so it knows which file to change.
 export const askText = (text: string, file: string): string => `${text}\n\n(Asked from the manager page ~/.dashboard/pages/${file}.)`;

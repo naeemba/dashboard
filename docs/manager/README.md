@@ -248,8 +248,9 @@ key, Enter, or a click does what one says: a task item is ticked or unticked, it
 that line is not the one drawn any more), once however long the key is held; a tick on an item with
 an `ask` sends the question to the manager's main as a prompt, with the page's file named; a button
 or a reminder's Ask sends its text the same way; a button or a link opens an open project's page
-(`project:<name>`), another page (`page:<name>`) or an address outside. On a page with nothing to
-walk the arrows scroll it.
+(`project:<name>`), another page (`page:<name>`) or an address outside. A page drawn
+again keeps the selection on its row, wherever that moved. On a page with nothing to walk the arrows
+scroll it.
 
 A live block is drawn again on every redraw of the screen from the overview's
 own reads: a milestone's Done of all but Cancelled cards over every open board

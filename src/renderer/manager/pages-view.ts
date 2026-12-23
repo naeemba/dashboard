@@ -5,7 +5,7 @@ import type { Mode } from '../../shared/keys/modes';
 import { clampIndex, heldIndex } from '../../shared/app/clamp-index';
 import { failureText } from '../../shared/errors/failure';
 import { sectionStep } from '../../shared/manager/manager-sections';
-import { askText, pageAction } from './page-actions';
+import { askText, pageAction, rowKeys } from './page-actions';
 import { GENERAL_FILE, WELCOME_PAGE, type PageFile } from '../../shared/pages/page-files';
 import type { PageLive } from '../../shared/pages/page-live';
 import { checkPage, pageTitle, parsePage, renderPage, type Page, type PageError } from '../../shared/pages/page-schema';
@@ -41,6 +41,13 @@ export type PagesView = {
 
 const WELCOME: PageFile = { file: GENERAL_FILE, text: WELCOME_PAGE };
 
+// A row's own text: its checkbox changes with a tick, and a list nested in it is of other rows.
+function rowText(row: HTMLElement): string {
+  const own = row.cloneNode(true) as HTMLElement;
+  for (const other of own.querySelectorAll('.page-box, ul, ol')) other.remove();
+  return own.textContent ?? '';
+}
+
 // The manager's pages (docs/manager/README.md#pages): one Markdoc file each, drawn by page-schema.ts.
 // The arrows walk its task items, links and buttons; Enter, or a click, does what one says.
 export function createPagesView(options: PagesOptions): PagesView {
@@ -67,7 +74,9 @@ export function createPagesView(options: PagesOptions): PagesView {
   let index = 0;
   let selected = 0;
   let rows: HTMLElement[] = [];
+  let keys: string[] = [];
   let drawn = '';
+  let drawnFile = '';
   // A tick on its way to the file and back: a second one would be of a line already rewritten.
   let ticking = false;
   // The activate key is still down: its repeats are the one press, not a question each.
@@ -123,6 +132,9 @@ export function createPagesView(options: PagesOptions): PagesView {
       html = '';
       options.onError(`${page.file} not drawn: ${failureText(error)}`);
     }
+    // Another page's rows are no rows of this one, whatever they read.
+    const heldKey = page.file === drawnFile ? keys[selected] : undefined;
+    drawnFile = page.file;
     if (html === drawn) return;
     drawn = html;
     const previous = [...body.querySelectorAll<HTMLElement>('.page-chart')];
@@ -132,7 +144,8 @@ export function createPagesView(options: PagesOptions): PagesView {
     rows = [...body.querySelectorAll<HTMLElement>('[data-action]')];
     // The arrows are the one way to a row: Tab would put a second selection beside theirs.
     for (const row of rows) if (row.matches('a, button')) row.tabIndex = -1;
-    selected = clampIndex(selected, rows.length - 1);
+    keys = rowKeys(rows.map((row) => ({ data: row.dataset, text: rowText(row) })));
+    selected = heldIndex(keys, heldKey, selected);
     paintSelection(false);
   }
 
