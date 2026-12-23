@@ -232,3 +232,6 @@ One line per merged change: date and why.
 - 2026-12-22 — Lint refuses a bare `skipIf(process.platform === 'win32')` or
   `runIf(process.platform !== 'win32')` in a `src/main` test, so the spelling #375, #389 and #674
   each found by review fails before it (workflow-rule-6)
+- 2026-12-23 — The screenshot script picks its own DevTools ports and compositor per run, since
+  with several workers at once it refused on another worktree's ports 9433/9434 and two UI pull
+  requests opened with no pictures

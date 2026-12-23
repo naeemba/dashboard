@@ -127,8 +127,9 @@ app (workflow-rule-1), and pushes them to the orphan branch `screenshots/<name>`
 
     node scripts/performance/screenshot.mjs shots/<state>.png <key> ... --push <card's branch>
 
-It prints the image lines to paste. Its options and what it starts and stops are in
-[performance](../performance/README.md#a-pull-requests-screenshots).
+It prints the image lines to paste. Each run picks its own DevTools ports and compositor, so
+workers in several worktrees take screenshots at the same time. Its options and what it starts and
+stops are in [performance](../performance/README.md#a-pull-requests-screenshots).
 
 ## How to release
 
