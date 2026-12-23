@@ -1,12 +1,15 @@
 ---
 id: 6836b5b6-6d53-43fb-958d-85a9e98e4fb9
 title: "Milestones: a card names one, and the board shows one milestone at a time"
-column: Todo
-order: 8
+column: Doing
+order: 2
 priority: high
 parent: null
+branch: milestones-a-card-names-one-and-the-board-s
+assignee: Naeem Baghi
+agent: terminal 5
 createdAt: 2026-12-22T22:28:05.943Z
-updatedAt: 2026-12-22T23:54:07.206Z
+updatedAt: 2026-12-22T23:54:32.967Z
 ---
 
 Agreed with the user 2026-12-23 after discussion. Problem: a project runs the current version and the next (v3, in steps) at once; the board cannot tell which cards are which, so the user cannot see "how is v3 going" and agents pick up cards from the wrong one.

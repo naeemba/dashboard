@@ -1,12 +1,16 @@
 ---
 id: 6ab90ed2-67ab-414a-8b1a-e489fb63893d
 title: "Drawer: an icon rail that is always there, Explorer first; a click shows or hides that tool's content"
-column: Todo
-order: 5
+column: Review
+order: 1
 priority: high
 parent: null
+branch: drawer-an-icon-rail-that-is-always-there-ex
+pullRequest: 728
+assignee: Naeem Baghi
+agent: terminal 6
 createdAt: 2026-12-22T21:49:44.394Z
-updatedAt: 2026-12-22T23:54:14.782Z
+updatedAt: 2026-12-23T00:02:49.348Z
 ---
 
 User, 2026-12-23: "I want the explorer to be on top of the other items, I want this part of the drawer to be always there, and only the content of each one will hide/show when you click it, when it is set to hide, it should go to icon only."
@@ -24,3 +28,7 @@ Docs: docs/drawer README and a decision entry.
 <!-- comment 2026-12-22T23:54:14.782Z -->
 
 Todo card 3e3dadd0 (main on the left of every project view) is not started. When it lands, the rail stays the leftmost strip, outside main: rail, then main, then the views. Keep that order possible.
+
+<!-- comment 2026-12-23T00:02:49.184Z -->
+
+Pull request #728 opened: Keep the drawer's tool rail on every page, Explorer first https://github.com/naeemba/dashboard/pull/728

@@ -1,0 +1,22 @@
+---
+id: 8be872a3-d138-42f2-8408-7f9163ec5621
+title: "Board top row, right side: search, sort and filter controls; Done shows the last 14 days"
+column: Todo
+order: 8
+priority: high
+parent: null
+createdAt: 2026-12-23T00:00:09.376Z
+updatedAt: 2026-12-23T00:00:09.376Z
+---
+
+Agreed with the user 2026-12-23. The milestones card (6836b5b6) builds the board's top row with only its left side (milestone switcher and status). This fills the right side. The user: "no f, that's important, not visible in the UI" — every control is visible, its key shown on hover and in help.
+
+Want:
+1. Right side of the top row: a search box (/ focuses it), a sort menu, a filter button showing how many filters are on with a reset ✕. Today's filter strip that spans the whole width goes; what it says moves into the button.
+2. Sort: one for the whole board — priority, last changed, created, or own order (drag/Shift+arrows); Done always newest first.
+3. Filter list: quick filters first — `needs me` (Review waiting on the user, a blocked worker, a failed check), `running` (an agent at work on the card), `changed today` — then today's field-by-field filters. Quick filters combine with each other, with field filters and with the milestone shown.
+4. The filter and sort stay per project when you leave the board and come back, until reset.
+5. Done shows only cards finished in the last 14 days; a search or a filter reaches every card, archived ones too. Cancelled the same. (Replaces card f001d852.)
+6. Fits a 15" 1080p laptop at 125–150% scaling (about 1280–1536 px, less with the drawer): sort and filter collapse to icons with counts, then search to an icon; the left side's switcher never hides. Screenshots at 1280, 1536, 1920 px, drawer open and closed, via scripts/performance/screenshot.mjs.
+7. Decisions (which cards a quick filter keeps, the 14-day cut, the collapse steps) in modules with tests.
+Docs: docs/board README, decision entries; help.ts for the keys.
