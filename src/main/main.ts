@@ -182,8 +182,9 @@ const settingsDoors = settingsActions(table, {
     const capChanged = capMoved(settings, next);
     const proxyChanged = proxyMoved(settings.browser.proxy, next.browser.proxy);
     settings = next; shellCommand = shell;
-    // The window's own colour, seen while a resize outruns the page, follows a new theme too.
-    liveWindow()?.setBackgroundColor(windowBackground(next));
+    // The window's own colour, seen while a resize outruns the page, follows a new theme too. Opaque
+    // only: a window made opaque cannot show the see-through colour a new opacity asks for till relaunch.
+    if (!isSeeThrough(next)) liveWindow()?.setBackgroundColor(next.theme.background);
     if (capChanged) workerAnswers.pool.drain();
     if (proxyChanged) browser.useProxy(next.browser.proxy);
   },

@@ -4,7 +4,7 @@ import { keycaps } from '../keys/keycaps';
 import { confirmOverlay, openOverlay, searchOverlay } from '../app/overlay';
 import { markedRows } from '../../shared/app/fuzzy';
 import { THEMES, type BuiltInTheme } from '../../shared/app/themes';
-import { builtInThemeOf } from '../../shared/settings/theme-choice';
+import { builtInThemeOf, withTheme } from '../../shared/settings/theme-choice';
 import {
   bindKey, holderOfBinding, resetAll, resetKeys,
   type Settings,
@@ -195,8 +195,7 @@ export function openSettings(
     // the whole app, unsaved; Enter keeps the highlighted one, and Escape, or anything else that closes
     // the list, paints the live copy back, which is the theme before unless the file moved meanwhile.
     async function pickTheme(): Promise<void> {
-      const before = current();
-      const on = builtInThemeOf(before.theme);
+      const on = builtInThemeOf(current().theme);
       const chosen = await searchOverlay<BuiltInTheme>({
         name: 'theme-picker',
         placeholder: 'Find a theme',
@@ -204,7 +203,8 @@ export function openSettings(
         empty: 'No theme by that name',
         glyph: () => 'sun',
         opensOn: on,
-        highlights: (theme) => preview(theme === undefined ? before : { ...before, theme: { ...theme.colours } }),
+        // From the live copy, so a font changed in the file meanwhile is not painted back out.
+        highlights: (theme) => preview(withTheme(current(), theme)),
       });
       // The list had the keyboard; the settings screen needs it back either way.
       dialog.focus();
@@ -213,7 +213,7 @@ export function openSettings(
         preview(settings);
         return render();
       }
-      commit({ ...settings, theme: { ...chosen.colours } });
+      commit(withTheme(settings, chosen));
     }
 
     function activate(row: SettingsRow): void {
