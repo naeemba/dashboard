@@ -3,6 +3,7 @@ import { timeOf } from '../../shared/app/age';
 import { cardAt, childrenOf, PRIORITIES, type Board, type Card, type Priority, type Selection } from '../../shared/board/board';
 import { clampIndex } from '../../shared/app/clamp-index';
 import type { Direction } from '../../shared/panes/terminals';
+import { ALL_CARDS, inMilestone, type MilestoneView } from '../../shared/board/milestones';
 
 // What the board is narrowed to. Held by the view while you are on the board and dropped when you
 // leave, so nothing here is ever written to the file.
@@ -69,7 +70,7 @@ function inFamily(board: Board, card: Card, wanted: Family): boolean {
 }
 
 function written(card: Card): string {
-  return [card.title, card.notes, card.branch ?? '', ...(card.comments ?? []).map((comment) => comment.body)]
+  return [card.title, card.notes, card.branch ?? '', card.milestone ?? '', ...(card.comments ?? []).map((comment) => comment.body)]
     .join('\n').toLowerCase();
 }
 
@@ -85,11 +86,12 @@ export function cardMatches(board: Board, card: Card, filter: BoardFilter, now: 
     && aged(filter.updated, card.updatedAt, now);
 }
 
-// The real index of every card the filter keeps, column by column. The selection stays a real index,
-// so every operation in board.ts works unchanged; this is what the view draws and steps over.
-export function visibleRows(board: Board, filter: BoardFilter, now: number): number[][] {
+// The real index of every card the filter keeps in the milestone shown, column by column. The
+// selection stays a real index, so every operation in board.ts works unchanged; this is what the view
+// draws and steps over.
+export function visibleRows(board: Board, filter: BoardFilter, now: number, view: MilestoneView = ALL_CARDS): number[][] {
   return board.columns.map((column) => column.cards.flatMap((card, index) => (
-    cardMatches(board, card, filter, now) ? [index] : [])));
+    cardMatches(board, card, filter, now) && inMilestone(card, view) ? [index] : [])));
 }
 
 const PRESENCE_WORDS: Record<Exclude<Presence, 'any'>, string> = { has: 'has', none: 'no' };
@@ -190,14 +192,21 @@ export function sideRow(visible: number[][], selection: Selection, target: numbe
 // renaming, deleting a card the filter hides would be acting on a card you cannot see.
 const CARD_ACTIONS: readonly Action['kind'][] = [
   'board-move', 'board-attach', 'board-detach', 'board-edit', 'board-priority', 'board-delete', 'board-open',
+  'board-mark', 'board-milestone-set',
 ];
 
-// Whether this key would land on a card the filter is hiding. Only happens in a column where the
-// filter keeps nothing, which still selects row 0 — and row 0 is a real card.
+// Whether this key would land on a card the filter or the milestone shown is hiding. Only happens in
+// a column where they keep nothing, which still selects row 0 — and row 0 is a real card.
 export function actsOnHiddenCard(board: Board, visible: number[][], selection: Selection, kind: Action['kind']): boolean {
   return CARD_ACTIONS.includes(kind)
     && cardAt(board, selection) !== undefined
     && !(visible[selection.column] ?? []).includes(selection.card);
+}
+
+// What hides a column actsOnHiddenCard refuses in, so the refusal names the key that shows its cards:
+// the filter when any of them is in the milestone shown, the milestone otherwise.
+export function whatHidesColumn(board: Board, shown: MilestoneView, column: number): 'filter' | 'milestone' {
+  return (board.columns[column]?.cards ?? []).some((card) => inMilestone(card, shown)) ? 'filter' : 'milestone';
 }
 
 // Whether the selected card stays drawn whatever the filter says. While a box is open — or about to
@@ -222,8 +231,9 @@ export function rowsToDraw(
 // so a new reason to keep a card cannot reach one of them alone.
 export function drawnRows(
   board: Board, filter: BoardFilter, now: number, selection: Selection, typing: boolean, changedCardId: string | null,
+  view: MilestoneView = ALL_CARDS,
 ): { visible: number[][]; selection: Selection } {
-  return rowsToDraw(visibleRows(board, filter, now), selection, keepsSelection(board, selection, typing, changedCardId));
+  return rowsToDraw(visibleRows(board, filter, now, view), selection, keepsSelection(board, selection, typing, changedCardId));
 }
 
 // Whether an arrow key can leave every card on screen and only move the highlight: the rows the board

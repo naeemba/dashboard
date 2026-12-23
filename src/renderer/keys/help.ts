@@ -32,9 +32,9 @@ export const BLURBS: Record<Mode | ActionGroup, string> = {
     + 'launch, and kept through a restart. Quit it and Enter starts it again. The scrollback key on the terminals screen sends a '
     + 'pane here as a file in a tab of its own: a copy, so editing it changes nothing in the pane.',
   board: 'The kanban board in .dashboard/board, saved on every change, pushed to main when git '
-    + 'tracks it. Ship hands cards to agents, naming who works each, refusing others\'. '
-    + 'Pull requests move them: open into Review, loops and merges as settings allow, merged into '
-    + 'Done, with glyphs for checks. Only dragging moves Done. Delete cancels, or deletes in Cancelled and Done.',
+    + 'tracks it. The top row shows one milestone\'s cards and its progress. Ship hands cards to agents, '
+    + 'naming who works each. Pull requests move them: open into Review, merged into Done. '
+    + 'Only dragging moves Done. Delete cancels, or deletes in Cancelled and Done.',
   notes: 'Two pages for what is not a card: free text in .dashboard/notes.md and handwriting in '
     + '.dashboard/notes-ink.svg, the project\'s, or for the manager in your home directory. The switch '
     + 'key turns between them. No save key: written a moment after you stop, read only when you '
@@ -56,7 +56,7 @@ export const BLURBS: Record<Mode | ActionGroup, string> = {
     + 'where it prints as it goes. The last line is a guess, and the command and its results '
     + 'are gone on restart.',
   claude: 'Claude Code as a page, a row per turn: what you asked, its work folded, the last answer. '
-    + 'The view key shows everything. The unfold key opens tool calls, reports and job cards. Paste keys '
+    + 'The view key shows everything. The unfold key opens tool calls, reports, job cards and the live line. Paste keys '
     + 'copy a paste box. A slash lists commands, @ files. The task key enters the task panel; the '
     + 'workers key lists workers.',
   sections: 'The manager is seven screens under one strip of names; two of these keys walk it from any '

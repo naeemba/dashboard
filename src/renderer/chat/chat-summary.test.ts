@@ -95,6 +95,11 @@ describe('workedLine', () => {
     const [turn] = turns([asked('go'), said('Thinking aloud.'), said('Done.')]);
     expect(workedLine(turn)).toBe('worked · 1 step');
   });
+
+  it('says a turn under way is working, for as long as it has run so far', () => {
+    const [turn] = turns([asked('go', 0), call('Bash'), said('Looking.', 5_000)]);
+    expect(workedLine(turn, 31_000)).toBe('working 31s · 1 tool');
+  });
 });
 
 describe('walkTo', () => {

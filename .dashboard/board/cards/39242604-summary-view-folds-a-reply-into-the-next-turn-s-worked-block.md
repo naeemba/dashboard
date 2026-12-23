@@ -1,12 +1,15 @@
 ---
 id: 39242604-c138-46c1-ad04-047949fb3213
 title: Summary view folds a reply into the next turn's "worked" block when a notice wakes the agent after it
-column: Todo
-order: 11
+column: Doing
+order: 1
 priority: high
 parent: null
+branch: summary-view-folds-a-reply-into-the-next-tu
+assignee: Naeem Baghi
+agent: terminal 3
 createdAt: 2026-12-23T00:21:52.693Z
-updatedAt: 2026-12-23T00:21:52.693Z
+updatedAt: 2026-12-23T00:23:59.617Z
 ---
 
 User, 2026-12-23, with screenshots of main's Claude screen: main ended a turn with a long reply to the user (the "General as a page the manager's agent writes" message). A background task notification (a `pr land` finishing) then woke main, which ran one tool and wrote a short line. In the summary view the long reply was folded inside the "worked" block and hidden; only the short line showed. "this part that was your message to me, went to the worked and was not visible."

@@ -124,6 +124,12 @@ describe('addBlankCard', () => {
     const start = state(board([]), { column: 0, card: 0 });
     expect(titles(commitTitle(addBlankCard(start, 'new-id'), '   '))).toEqual([[]]);
   });
+  it('plans the card for the milestone shown', () => {
+    const start = state(board(['a'], []), { column: 1, card: 0 });
+    const named = commitTitle(addBlankCard(start, 'new-id', 'v3/beta'), 'Fix it');
+    expect(cardAt(named.board, named.selection)?.milestone).toBe('v3/beta');
+    expect(titles(undoChange(named))).toEqual([['a'], []]);
+  });
 });
 
 describe('commitTitle', () => {

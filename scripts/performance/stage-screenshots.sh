@@ -61,21 +61,21 @@ cat > "$folder/.dashboard/notes.md" <<'EOF'
 EOF
 board acme-shop "Gift cards" --column Backlog --priority low
 board acme-shop "Wishlist" --column Backlog --priority low
-board acme-shop "CSV export of past orders" --column Backlog --priority low
-board acme-shop "Free shipping over 50" --column Todo --priority medium --notes "Show a bar filling up in the cart."
-board acme-shop "Search by category" --column Todo --priority high
+board acme-shop "CSV export of past orders" --column Backlog --milestone 1.5 --priority low
+board acme-shop "Free shipping over 50" --column Todo --milestone v2/beta --priority medium --notes "Show a bar filling up in the cart."
+board acme-shop "Search by category" --column Todo --milestone v2/alpha --priority high
 # A card with a list, code, a branch, a pull request and a comment, for the card's window.
-discount=$(board_command acme-shop add "Discount codes at checkout" --column Doing --priority high --notes "One code per order, never stacked.
+discount=$(board_command acme-shop add "Discount codes at checkout" --column Doing --milestone v2/beta --priority high --notes "One code per order, never stacked.
 
 1. A code is checked in \`applyDiscount()\`, before the total.
 2. An expired code says so beside the box.
 3. The receipt names the code used." | grep -oE '[0-9a-f]{8}-[0-9a-f-]{27}' | head -1)
 board_command acme-shop set "$discount" --branch discount-codes-at-checkout --pull-request 42 >/dev/null
 board_command acme-shop comment "$discount" "Opened #42. The **expired** case still needs a test." >/dev/null
-board acme-shop "Cart keeps items across sessions" --column Doing --priority medium
-board acme-shop "Product images load lazily" --column Review --priority medium
-board acme-shop "Order confirmation email" --column Done --priority medium
-board acme-shop "Stock count on product page" --column Done --priority low
+board acme-shop "Cart keeps items across sessions" --column Doing --milestone v2/alpha --priority medium
+board acme-shop "Product images load lazily" --column Review --milestone v2/beta --priority medium
+board acme-shop "Order confirmation email" --column Done --milestone v2/alpha --priority medium
+board acme-shop "Stock count on product page" --column Done --milestone 1.5 --priority low
 
 folder="$home/projects/weather-api"
 mkdir -p "$folder/src" "$folder/.dashboard"

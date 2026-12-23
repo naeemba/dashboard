@@ -17,6 +17,9 @@ right](docs/screenshots/terminals.png)
   tools", a click or Alt+O unfolds it), and main's last answer in full; Alt+V switches to the full
   transcript and back, remembered per screen, with the same message kept in view.
   Worker reports that arrive together share one row, a line for each, unfolding to the reports.
+  While a job, background task or turn is still going, a live line ends the summary with a turning
+  mark, what it is and how long it has run ("job j3379: pnpm check · running 2m14s"); a click opens
+  its log or task.
   A file path in a message is a link: a click, or Alt+O's letters, opens it in a tab of the
   project's Files view, on the line it names (`main.ts:42`). Alt+Up and Alt+Down walk the
   conversation; Alt+H/J/K/L still move between panes from it, Alt+F still zooms its pane and
@@ -351,13 +354,16 @@ the project you are in through the same code the app does. `node "$DASHBOARD_COM
     node "$DASHBOARD_BOARD" ship 0f6a2c5e
     node "$DASHBOARD_BOARD" comment 0f6a2c5e "what was found"
     node "$DASHBOARD_BOARD" set 0f6a2c5e --title "Fix the resize race on reattach"
+    node "$DASHBOARD_BOARD" set 0f6a2c5e --milestone v3/beta
+    node "$DASHBOARD_BOARD" list --column Todo --milestone v3
 
 Run it with no arguments for the whole usage, or `<command> --help` for one command's. It is the
 only way an agent changes the board: a hook refuses a hand edit of the files. A shipped card's
 column follows its pull request and the app moves it. A worktree with no `.dashboard/` of its own
-works on its checkout's board. An edit of a file in another worktree is refused too, naming the
-agent at work there, if one is, to hand the change to with `pane send`.
-[Board](docs/board/README.md) has the rest.
+works on its checkout's board. A card may name a milestone, `v3/beta` under `v3`, and the board's
+top row shows one milestone's cards at a time with how it goes: M walks them, Shift+M picks. An edit
+of a file in another worktree is refused too, naming the agent at work there, if one is, to hand the
+change to with `pane send`. [Board](docs/board/README.md) has the rest.
 
 The same command carries the rest of what an agent asks the app: `pane`, `pr` (`create`, `wait`,
 `land`), `job`, `browser`, `feedback` and `docs next-id <feature> <decision|rule>`, the next docs

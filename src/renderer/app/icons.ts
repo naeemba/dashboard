@@ -6,7 +6,7 @@ import {
   CloudDrizzle, CloudFog, CloudLightning, CloudRain, CloudSnow, CloudSun, Coins, Columns3, Copy, CornerLeftUp, createElement,
   DollarSign, Droplet, Eye, File, FileArchive, FileBraces, FileCheck, FileCode, FileCog, FileImage, FileKey, FileLock, FilePen,
   FileTerminal, FileText, Folder, FolderOpen, FolderPlus, Funnel, GitBranch, GitPullRequest, Globe, GripVertical, Inbox, Keyboard, LayoutDashboard,
-  Info, ListOrdered, MessageSquare, MessageSquareWarning, NotebookPen, OctagonX, TriangleAlert, PanelLeft, Plug, RefreshCw, Rocket, ScrollText, Settings, Square, SquareCheck, SquareTerminal, Sun,
+  Info, ListOrdered, MessageSquare, Milestone, MessageSquareWarning, NotebookPen, OctagonX, TriangleAlert, PanelLeft, Plug, RefreshCw, Rocket, ScrollText, Settings, Square, SquareCheck, SquareTerminal, Sun,
   Terminal, Trees, User, X,
   type IconNode,
 } from 'lucide';
@@ -63,6 +63,7 @@ const ICONS = {
   grip: GripVertical,
   keyboard: Keyboard,
   log: ScrollText,
+  milestone: Milestone,
   notes: NotebookPen,
   // The feedback section, and its three levels.
   feedback: MessageSquareWarning,

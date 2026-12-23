@@ -61,6 +61,7 @@ const READ_FLAGS = [
 const READ = flag('read', 'once loaded, the page\'s main content as markdown under the answer, as browser_read prints it', 'boolean');
 const PRIORITY = flag('priority', 'priority', 'string', PRIORITIES);
 const NOTES = flag('notes', 'replaces the description');
+const MILESTONE = flag('milestone', 'the milestone it is planned for: 2.85, or v3/beta under v3');
 // What a worker it starts runs on; left out, settings workers.model and workers.effort, and auto mode;
 // settings workers.everyModel replaces the model.
 const CHOICE = [
@@ -77,22 +78,22 @@ const tool = (
 
 export const DASHBOARD_TOOLS: readonly DashboardTool[] = [
   tool('board list', 'Cards on the board, Done and Cancelled left out unless all or column names them', [
-    flag('all', 'every column', 'boolean'), flag('column', 'only this column'), PROJECT]),
+    flag('all', 'every column', 'boolean'), flag('column', 'only this column'), flag('milestone', 'only this milestone\'s cards, a parent\'s children\'s too'), PROJECT]),
   // `id` beside `ids`, as every other card tool takes one: a session called it with `{ "id": … }` and
   // was told show needs a card id (2026-12-07).
   tool('board show', 'Cards in full: description, subtasks, trail; brief for each one\'s list line and the head of its description', [
     { ...CARD, required: false }, { ...word('ids', 'card ids, or any start of each only one card has', 'strings'), required: false },
     flag('brief', 'a few lines a card', 'boolean'), PROJECT]),
   tool('board add', 'Add a card; prints its id, which board_ship and board_move then take: call them after this answers, never in the same batch', [
-    word('title', 'title'), flag('column', 'column, Backlog when left out'), PRIORITY, NOTES, PROJECT]),
+    word('title', 'title'), flag('column', 'column, Backlog when left out'), PRIORITY, NOTES, MILESTONE, PROJECT]),
   tool('board move', 'Move a card; into Ship ships it, into Review starts its review, Cancelled for one not to be done', [
     CARD, word('column', 'column name'), PROJECT]),
   tool('board ship', 'Ship a card to an agent in its own worktree, answering its branch and pane, or queue it while the worker cap is full, its main told the pane when it starts; a ship answers once packages are installed, minutes', [
     CARD, flag('first', 'at the head of the queue, behind any queued review', 'boolean'), flag('after', 'held until this card is Done or Cancelled'), ...CHOICE, PROJECT]),
   tool('board review', 'Start a card\'s review loop', [CARD, PROJECT]),
-  tool('board set', 'Change a card\'s fields; an empty branch, pull-request, assignee or agent clears it', [
+  tool('board set', 'Change a card\'s fields; an empty branch, pull-request, assignee, agent or milestone clears it', [
     CARD, flag('title', 'renames the card'), flag('branch', 'branch'), flag('pull-request', 'pull request number'),
-    flag('assignee', 'the person working it'), flag('agent', 'the agent working it: main or a pane\'s name'), PRIORITY, NOTES, PROJECT]),
+    flag('assignee', 'the person working it'), flag('agent', 'the agent working it: main or a pane\'s name'), PRIORITY, NOTES, MILESTONE, PROJECT]),
   tool('board comment', 'Append to a card\'s trail; the way to record what you found', [CARD, word('text', 'the comment'), PROJECT]),
 
   tool('pane start', 'Start Claude on the task in a worker pane it claims, now, or queued while the worker cap is full; card and worktree answer once packages are installed', [

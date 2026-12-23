@@ -12,6 +12,7 @@ import {
   renameCard,
   setAssignee,
   setBranch,
+  setMilestone,
   setNotes,
   setPullRequest,
   type Board,
@@ -115,8 +116,12 @@ export function undoChange(state: BoardState): BoardState {
   return { ...state, ...state.previous, previous: null, nextChangeIsAutomatic: false };
 }
 
-export function addBlankCard(state: BoardState, id: string): BoardState {
-  return { ...applyChange(state, addCard(state.board, state.selection, id, '')), nextChangeIsAutomatic: true };
+// Under a milestone the board shows, the new card is planned for it, or it would leave the screen
+// the moment its title is written.
+export function addBlankCard(state: BoardState, id: string, milestone?: string): BoardState {
+  const added = addCard(state.board, state.selection, id, '');
+  const planned = milestone === undefined ? added : setMilestone(added.board, [id], milestone, added.selection);
+  return { ...applyChange(state, planned), nextChangeIsAutomatic: true };
 }
 
 // Enter and Escape both commit: what you typed is what you meant. A card left with an empty title is

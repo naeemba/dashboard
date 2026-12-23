@@ -22,7 +22,18 @@ screen, by its project and its place there, across a restart, and the selected m
 at the top of the log, stays where it was on screen, standing in for its folded row when it folds;
 a selected message that new work folds away hands the selection to its worked row. A question main
 waits on is the box over the prompt, so nothing that needs you is ever folded, and the notices a
-turn ends on (the session ended, a limit hit, Stopped) are drawn after its worked row.
+turn ends on (the session ended, a limit hit, Stopped) are drawn after its worked row. A turn still
+under way reads `working 31s`, its time ticking, not a finished `worked`. While anything of the
+agent's is still going, a live line ends the view with a turning mark, what it is and how long it
+has run, and `+N more` when others go beside it: a job one of the screen's calls registered that the
+queue lists waiting or running first (`job j3379: pnpm check · running 2m14s`), since it outlasts
+the turn that registered it, then the task strip's first task in the strip's own words, then the
+turn itself, which a question waiting on you does not count as going. It goes the moment the thing
+ends. A click on it, or the unfold key on it selected, opens what the full view shows for it: the
+job's log, the task as the strip's Enter opens it, or the turn's work unfolded. It ticks once a
+second through the screen's paint gate, the working line over the box with it, and paints again
+after each read of the job queue, so a job a turn registered shows even once the turn has ended; a
+screen out of view is not repainted by either.
 
 A Claude Code conversation drawn as a page rather than a terminal: tables as tables, code
 highlighted with a copy button in each block's corner (the copy key copies the selected entry's
@@ -360,7 +371,10 @@ Folders: `src/main/chat/`, `src/shared/chat/`, `src/renderer/chat/`.
   question; and which notices arrived together), `chat-summary.ts` (the summary view's rows and
   its worked and notices rows' words),
   `chat-summary-view.ts` (the rows laid over the drawn log, the view kept per screen),
-  `chat-selection.ts` (the selected entry or worked row, and the copy, paste and link keys' walks)
+  `chat-live-line.ts` (what the summary view's live line names, and whether anything is still
+  going), `chat-live-line-view.ts` (the line drawn at the log's end, its tick and what opening it
+  does), `chat-selection.ts` (the selected entry or worked row, and the copy, paste and link keys'
+  walks)
 - Around the box: `chat-ask-view.ts`, `chat-menu-view.ts`, `chat-foot-view.ts`,
   `foot-choices.ts`, `chat-status.ts`, `chat-history.ts`, `chat-history-view.ts`, `chat-tasks.ts`,
   `chat-task-strip.ts`, `chat-task-panel.ts`, `short-command.ts`,

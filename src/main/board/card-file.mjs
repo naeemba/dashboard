@@ -112,7 +112,7 @@ function isNewer(candidate, current) {
 
 // The fields every card has today, in the order a reader of the page wants them. A field outside this
 // list (a hand-written one) follows in name order, so the same card always gives the same bytes.
-const FIELD_ORDER = ['id', 'title', 'column', 'order', 'priority', 'parent', 'branch', 'pullRequest', 'assignee', 'agent', 'createdAt', 'updatedAt', 'finishedAt'];
+const FIELD_ORDER = ['id', 'title', 'column', 'order', 'priority', 'milestone', 'parent', 'branch', 'pullRequest', 'assignee', 'agent', 'createdAt', 'updatedAt', 'finishedAt'];
 const BODY_FIELDS = ['notes', 'comments'];
 // lineWidth 0: never fold a long title over two lines. Every other option is yaml's default, pinned by
 // the lockfile; the round trip over this repository's own cards is what notices a version that moves.

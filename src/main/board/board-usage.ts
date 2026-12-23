@@ -6,18 +6,24 @@ import { DEFAULT_TOTAL_WORKER_CAP, DEFAULT_WORKER_CAP } from '../../shared/setti
 // The seeded .dashboard/CLAUDE.md does not quote it: it tells an agent to run the command bare.
 export const USAGE = `board — the Dashboard board of the project you are in
 
-  board list [--all] [--column <name>]
+  board list [--all] [--column <name>] [--milestone <name>]
   board show <id>... [--brief]
-  board add "<title>" [--column <name>] [--priority <level>] [--notes "<text>"]
+  board add "<title>" [--column <name>] [--priority <level>] [--notes "<text>"] [--milestone <name>]
   board move <id> <column>
   board ship <id> [--first] [--after <card id>] [--model <name|alias>] [--effort <level>] [--mode <permission mode>]
   board review <id>
-  board set <id> [--title "<text>"] [--branch <name>] [--pull-request <number>] [--assignee <person>] [--agent <name>] [--priority <level>] [--notes "<text>"]
+  board set <id> [--title "<text>"] [--branch <name>] [--pull-request <number>] [--assignee <person>] [--agent <name>] [--priority <level>] [--notes "<text>"] [--milestone <name>]
   board comment <id> "<text>"
   board guard            a PreToolUse hook: reads its input on stdin, refuses a hand edit of the board
 
 list leaves out Done and Cancelled unless --all or --column names them. An <id> can be any start of
 one that only one card's id begins with, such as its first eight characters.
+
+A milestone is a free name a card is planned for: 2.85, or a parent and a child as v3/beta. An
+empty --milestone clears it. list --milestone <name> lists that milestone's cards, a parent's
+children's too. Asked to start the Todo cards, start those of the milestone named, or of the one
+the person's board shows; when neither is said, ask which: \`board list --column Todo --milestone
+<name>\` lists them.
 
 Levels: ${PRIORITIES.join(', ')}. An empty --branch, --pull-request, --assignee or --agent clears
 the field. A ship or a pane given to a card's agent sets its assignee (this checkout's git user.name)
