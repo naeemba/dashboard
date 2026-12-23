@@ -1,28 +1,30 @@
 name: Release
 
 # A release is cut with scripts/release.sh <bump> (or /release), which dispatches this, or by hand from
-# the Actions tab: Release → Run workflow on main, with the bump. That
-# bumps package.json, adds the CHANGELOG.md section, commits both to main and tags it. Pushing a
-# pre-release tag (v2.42.0-rc.1) whose commit already carries that version builds the same release
-# without touching main, which is how the workflow is tried out (workflow-decision-4).
+# the Actions tab: Release → Run workflow, on main or a maintenance branch (2.x), with the bump. That
+# bumps package.json, adds the CHANGELOG.md section, commits both to that branch and tags it; alpha and
+# beta make a pre-release (workflow-decision-21). Pushing a pre-release tag (v2.42.0-rc.1) whose commit
+# already carries that version builds the same release without touching a branch, which is how the
+# workflow is tried out (workflow-decision-4). The tag a dispatch pushes starts no second run: GitHub
+# starts none for a push made with the workflow's own token.
 on:
   workflow_dispatch:
     inputs:
       bump:
-        description: Which part of the version moves
+        description: Which part of the version moves (alpha and beta on main, only patch on 2.x)
         type: choice
-        options: [patch, minor, major]
+        options: [patch, minor, major, alpha, beta]
         default: minor
   push:
     tags: ['v*-*']
 
-# One release at a time. A dispatch queued behind a running one still checks out the main it was
+# One release at a time. A dispatch queued behind a running one still checks out the commit it was
 # dispatched on, so it bumps to the same version and stops at "Commit and tag the release", which
 # finds that tag already pushed: dispatch again once the first finishes. Release retry re-runs a run
 # here too, only while no other Release run is queued or going (workflow-decision-17).
 concurrency: release
 
-# Actions pinned to a commit: this workflow's token can push to main. GH_TOKEN goes only to the steps
+# Actions pinned to a commit: this workflow's token can push to the branch. GH_TOKEN goes only to the steps
 # that call gh, never to the build's install and make, which run every dependency's scripts.
 permissions:
   contents: write
@@ -47,12 +49,10 @@ jobs:
       - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
       - run: pnpm install --frozen-lockfile --ignore-scripts
       - id: cards
+        env:
+          BUMP: ${{ inputs.bump }}
         run: |
-          # The last release that is not a pre-release, so a release's notes cover every pull request
-          # since the one before it, rc tags included. Only one this commit descends from: a re-run after
-          # the push finds this release's own tag in the clone, on the release commit after this one,
-          # and comparing a release with itself gives empty notes.
-          previous=$(git tag --list 'v*' --sort=-v:refname --merged HEAD | grep -v -- - | head -n 1 || true)
+          previous=$(node scripts/release-checks-step.mjs previous "$BUMP")
           echo "previous=$previous" >> "$GITHUB_OUTPUT"
           cards=$(node scripts/release-notes-step.mjs done-cards "$previous")
           echo "cards=$cards" >> "$GITHUB_OUTPUT"
@@ -81,11 +81,15 @@ jobs:
               echo "::error::Tag $tag points at a commit whose package.json says $version. Bump it to ${tag#v} in that commit first."
               exit 1
             fi
-          elif [ "$GITHUB_REF" != refs/heads/main ]; then
-            echo "::error::Release runs from main; this run was started on $GITHUB_REF_NAME."
-            exit 1
           else
-            tag=$(npm version "$BUMP" --no-git-tag-version)
+            # A tag's ref keeps its refs/tags/, so one named main or 2.x is refused.
+            version=$(node scripts/release-checks-step.mjs next "${GITHUB_REF#refs/heads/}" "$BUMP")
+            case "$version" in
+              "stop "*)
+                echo "::error::${version#stop }"
+                exit 1 ;;
+            esac
+            tag=$(npm version "$version" --no-git-tag-version)
           fi
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           echo "TAG=$tag" >> "$GITHUB_ENV"
@@ -106,14 +110,14 @@ jobs:
         run: |
           # A re-run after the push checks out the same commit and works out the same tag: go straight
           # on to the release. A first attempt that finds the tag is a second dispatch that waited
-          # behind the run which made it. Both checked out the same main, so the attempt number tells
+          # behind the run which made it. Both checked out the same commit, so the attempt number tells
           # them apart, not the SHA.
           if git ls-remote --exit-code --tags origin "refs/tags/$TAG" > /dev/null; then
             if [ "$GITHUB_RUN_ATTEMPT" = 1 ]; then
               echo "::error::$TAG was released by another run while this one waited. Dispatch again to cut the next version."
               exit 1
             fi
-            echo "$TAG is already on main."
+            echo "$TAG is already on $GITHUB_REF_NAME."
             exit 0
           fi
           node scripts/release-notes-step.mjs changelog "$TAG" "$(date -u +%F)" "$RUNNER_TEMP/notes.md"
@@ -122,10 +126,10 @@ jobs:
           git add package.json CHANGELOG.md
           git commit -m "Release $TAG"
           git tag "$TAG"
-          git push --atomic origin HEAD:main "$TAG"
+          git push --atomic origin "HEAD:$GITHUB_REF" "$TAG"
       - name: Create the draft release
         env:
-          PRERELEASE: ${{ github.event_name == 'push' }}
+          PRERELEASE: ${{ contains(steps.version.outputs.tag, '-') }}
         # The notes alone until the publish job writes the whole body.
         run: gh release create "$TAG" --draft --verify-tag --title "$TAG" --notes-file "$RUNNER_TEMP/notes.md" --prerelease="$PRERELEASE"
 
@@ -247,7 +251,11 @@ jobs:
           printf '%s\n' "$NOTES" > "$RUNNER_TEMP/notes.md"
           mapfile -t assets < <(gh release view "$TAG" --json assets --jq '.assets[].name')
           node scripts/release-notes-step.mjs body "$GITHUB_REPOSITORY" "$TAG" "$RUNNER_TEMP/notes.md" "$late" "${assets[@]}" > "$RUNNER_TEMP/body.md"
-          gh release edit "$TAG" --notes-file "$RUNNER_TEMP/body.md" --draft=false
+          # Said each time: left out, GitHub makes whatever was published last the latest, a 2.x patch
+          # over 3.0.0 included, and every stable install reads it as the newest.
+          current=$(gh release view --json tagName --jq .tagName)
+          latest=$(node scripts/release-checks-step.mjs latest "$TAG" "$current")
+          gh release edit "$TAG" --notes-file "$RUNNER_TEMP/body.md" --draft=false --latest="$latest"
           if [ -n "$late" ]; then
             message="$TAG is published without $late, which GitHub gave no runner. Release retry re-runs it."
             echo "::warning::$message"

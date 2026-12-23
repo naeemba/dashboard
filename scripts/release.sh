@@ -1,9 +1,13 @@
 #!/bin/sh
 # Cut a release in one command, then install it here (docs/workflow, "How to release").
 #
-#   scripts/release.sh <major|minor|patch>    dispatch release.yml with the bump, watch it, install it
+#   scripts/release.sh <bump>                 dispatch release.yml with the bump, watch it, install it
 #   scripts/release.sh <bump> --readme-ok     the same, past a README.md the changes since the last tag left alone
 #   scripts/release.sh --resume <run id>      watch a run already started (or finished), install it
+#
+# On main the bump is alpha, beta, major, minor or patch. On a maintenance branch (2.x) it is patch, and
+# the release is published but not installed: this machine may run a newer build from main
+# (workflow-decision-21).
 #
 # It never quits, starts or restarts the running app (workflow-rule-1): rebuild.sh only swaps the
 # installed build, and its last lines tell the agent to ask the person before `dashboard app restart`.
@@ -30,7 +34,7 @@ retry() {
 
 readme_ok=
 case "${1:-}" in
-  major | minor | patch)
+  alpha | beta | major | minor | patch)
     mode=bump bump=$1
     case "${2:-}" in
       '') ;;
@@ -39,7 +43,7 @@ case "${1:-}" in
     esac
     ;;
   --resume) [ -n "${2:-}" ] || stop "--resume takes the run id."; mode=resume run=$2 ;;
-  *) stop "say which part moves: scripts/release.sh <major|minor|patch>, or --resume <run id>." ;;
+  *) stop "say which part moves: scripts/release.sh <alpha|beta|major|minor|patch>, or --resume <run id>." ;;
 esac
 
 # Every refusal before anything is dispatched; scripts/release-checks.mjs says which and why.
@@ -48,17 +52,22 @@ branch=$(git symbolic-ref --quiet --short HEAD || true)
 tree=clean
 [ -z "$(git status --porcelain)" ] || tree=dirty
 head=$(git rev-parse HEAD)
-if [ "$head" = "$(git rev-parse origin/main)" ]; then relation=same
-elif git merge-base --is-ancestor HEAD origin/main; then relation=behind
+# A branch origin has no copy of reads as other; the check refuses its name before it reads this.
+if [ "$head" = "$(git rev-parse --quiet --verify "origin/$branch")" ]; then relation=same
+elif git merge-base --is-ancestor HEAD "origin/$branch" 2>/dev/null; then relation=behind
 else relation=other
 fi
-refusal=$(node scripts/release-checks-step.mjs main "$mode" "$branch" "$tree" "$relation")
+refusal=$(node scripts/release-checks-step.mjs branch "$mode" "$branch" "$tree" "$relation")
 [ -z "$refusal" ] || stop "$refusal"
 
 if [ "$mode" = bump ]; then
+  # Asked by the workflow again, which bumps to the answer; asked here so a refusal starts no run.
+  version=$(node scripts/release-checks-step.mjs next "$branch" "$bump")
+  case "$version" in "stop "*) stop "${version#stop }" ;; esac
+
   # A user-facing change since the last release with README.md left alone (workflow-decision-18).
   if [ -z "$readme_ok" ]; then
-    last=$(git describe --tags --abbrev=0 --match 'v[0-9]*' --exclude '*-*' HEAD)
+    last=$(node scripts/release-checks-step.mjs previous "$bump")
     refusal=$(node scripts/release-checks-step.mjs readme "$last")
     [ -z "$refusal" ] || stop "$refusal"
   fi
@@ -75,14 +84,15 @@ if [ "$mode" = bump ]; then
   case "$outcome" in
     green) ;;
     none) stop "CI has not run on $head yet." ;;
-    *) stop "CI failed on $head (${outcome#failed }). Fix main first." ;;
+    *) stop "CI failed on $head (${outcome#failed }). Fix $branch first." ;;
   esac
 
   # The run this dispatch makes is the first newest run that was not there before. The poll is its own
   # retry, so its reads are not wrapped.
-  newest() { gh run list --workflow release.yml --event workflow_dispatch --limit 1 --json databaseId --jq '.[0].databaseId // ""'; }
+  newest() { gh run list --workflow release.yml --branch "$branch" --event workflow_dispatch --limit 1 --json databaseId --jq '.[0].databaseId // ""'; }
   before=$(retry newest)
-  gh workflow run release.yml --ref main -f bump="$bump" \
+  echo "Releasing v$version from $branch"
+  gh workflow run release.yml --ref "$branch" -f bump="$bump" \
     || stop "the dispatch failed. If a Release run started anyway in the Actions tab, run scripts/release.sh --resume <run id>; otherwise try again."
   for _ in $(seq 30); do
     run=$(newest) || run=
@@ -93,10 +103,12 @@ if [ "$mode" = bump ]; then
 fi
 
 next="lost touch with GitHub on run $run, which may still be going (or the id is wrong). Try again: scripts/release.sh --resume $run."
-read -r url sha <<RUN
-$(retry gh run view "$run" --json url,headSha --jq '"\(.url) \(.headSha)"')
+read -r url sha ran_on <<RUN
+$(retry gh run view "$run" --json url,headSha,headBranch --jq '"\(.url) \(.headSha) \(.headBranch)"')
 RUN
 [ -n "$sha" ] || exit 1
+# A resume from the wrong branch would look for the release there; a pushed tag's run is on the tag.
+[ "$ran_on" = "$branch" ] || stop "run $run ran on $ran_on, not $branch. A release is resumed from the branch it was cut from; a pre-release tag tried out from another is not installed from here."
 echo "Watching $url"
 # Polled rather than `gh run watch`, whose exit status cannot tell a failed run from a dropped
 # connection; a dropped read here is one more retry.
@@ -117,11 +129,23 @@ if [ "$outcome" != green ]; then
 fi
 
 next="run $run finished, but reading its release failed. Try again: scripts/release.sh --resume $run."
-# The release a run made: the first stable tag on main after the commit it ran on. A pre-release tag
-# run's commit is on no stable tag, and is not installed from here.
+# The release a run made: the tag on this branch whose commit is the one right after the commit it ran on.
 retry git fetch --quiet --tags origin
-tag=$(git tag --merged origin/main --contains "$sha" --sort=v:refname 'v*' | sed '/-/d' | head -n 1)
-[ -n "$tag" ] || stop "run $run released no version on main; a pre-release tag run is not installed from here."
+tag=$(git for-each-ref --merged "origin/$branch" --format='%(refname:short) %(parent)' 'refs/tags/v*' | sed -n "s/ $sha\$//p")
+[ -n "$tag" ] || stop "run $run released no version on $branch."
+
+# What the last lines say on either way out.
+release=$(retry gh release view "$tag" --json url --jq .url) || release="the Releases page"
+released() {
+  echo
+  echo "Released $tag: $release"
+  [ -z "$late" ] || echo "Released without $late, which GitHub gave no runner: the Release retry workflow keeps re-running it, and its files join the release when it builds."
+}
+if [ "$branch" != main ]; then
+  released
+  echo "Not installed here: a release from $branch reaches an install through its update check."
+  exit 0
+fi
 
 # The release is out from here on; only the install here is left.
 next="$tag is released, but installing it here failed above. Fix that, then scripts/release.sh --resume $run."
@@ -137,8 +161,5 @@ pnpm test
 # rebuild.sh stops unless the installed build carries this checkout's stamp.
 scripts/rebuild.sh
 
-release=$(retry gh release view "$tag" --json url --jq .url) || release="the Releases page"
-echo
-echo "Released $tag: $release"
-[ -z "$late" ] || echo "Released without $late, which GitHub gave no runner: the Release retry workflow keeps re-running it, and its files join the release when it builds."
+released
 echo "The running app still runs the build before it: ask the person before restarting, as the lines above say."

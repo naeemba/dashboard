@@ -10,7 +10,8 @@ on by the `prepare` script; its decision in `scripts/pre-commit.mjs`, tested bes
 pull request that moves the version (tested beside it; `scripts/version-unchanged-step.mjs` is its
 entry), `scripts/board-unchanged.mjs`, CI's refusal of a pull request that changes the board's files
 (tested beside it; `scripts/board-unchanged-step.mjs` is its entry; workflow-rule-7), both
-comparing with main's merge base from `scripts/main-base.mjs`, the one place that finds it, for
+comparing with main's merge base (a maintenance branch's, for a pull request into one) from
+`scripts/main-base.mjs`, the one place that finds it, for
 `pnpm check` and `pnpm readme` too (tested beside it with a stacked pull request),
 `scripts/command-bundles.mjs`, the refusal of a command bundle that requires electron, asked by CI
 and `scripts/rebuild.sh` (tested beside it; `scripts/command-bundles-step.mjs` is its entry) and the
@@ -131,11 +132,47 @@ It prints the image lines to paste. Each run picks its own DevTools ports and co
 workers in several worktrees take screenshots at the same time. Its options and what it starts and
 stops are in [performance](../performance/README.md#a-pull-requests-screenshots).
 
+## Branches and versions
+
+- `main` carries v3. All new work lands there, and its alphas and betas are tags on it. There is no
+  v3 branch.
+- `2.x` is a maintenance branch cut from `v2.86.0`. It takes only fixes copied from `main`, and is
+  never merged back.
+
+| On | Bump | Makes | GitHub |
+|---|---|---|---|
+| `main` at 2.86.0 | `alpha` | `v3.0.0-alpha.1`, then `alpha.2` and on | pre-release |
+| `main` at an alpha | `beta` | `v3.0.0-beta.1`, then `beta.2` and on | pre-release |
+| `main` at either | `major` | `v3.0.0` | latest |
+| `main` at 3.0.0 | `minor`, `patch` | `v3.1.0`, `v3.0.1` | latest |
+| `2.x` | `patch` | `v2.86.1`, `v2.86.2` and on | latest until 3.0.0 is out |
+
+Any other pairing is refused with the reason (`nextVersion` in `scripts/release-checks.mjs`,
+workflow-decision-21): a patch from `main` while it is at an alpha would release 3.0.0.
+
+### Copy a fix from main to 2.x
+
+Once the fix's pull request is merged into `main`, copy its merge commit onto a branch of `2.x`, in
+a worktree so the checkout stays on `main`:
+
+    git fetch origin
+    git worktree add -b <fix>-2.x ../dashboard-<fix>-2.x origin/2.x
+    cd ../dashboard-<fix>-2.x && pnpm install
+    git cherry-pick -x -m 1 <the merge commit on main>
+    git push -u origin <fix>-2.x
+    gh pr create --base 2.x
+
+`-m 1` copies the whole pull request as one commit, and `-x` names the commit it came from. CI runs
+as on a pull request into `main`, comparing the version and the board with `2.x`: one that merged
+`main` in brings its board and version, and is refused.
+
 ## How to release
 
-    scripts/release.sh minor        # or major, or patch; /release minor in Claude Code runs the same
+    scripts/release.sh alpha        # or beta, major, minor or patch; /release alpha runs the same
 
-Run it on main, clean and equal to `origin/main`; it refuses otherwise and says which. It stops
+Run it on main, or on `2.x` for a patch of it, clean and equal to its copy on origin; it refuses
+otherwise and says which. A release from `2.x` is published but not installed on this machine, which
+may run a newer build from main: an install takes it from its update check. It stops
 too when a pull request merged since the last release tag changed a key or action, a setting, a
 screen or manager tab, the help dialog, a command verb or MCP tool, or the install, and nothing in
 that range touched `README.md`: it lists those pull requests and what made each one user-facing.
@@ -172,6 +209,10 @@ The notes open with "What's new": the titles of the board cards (subtasks left o
 (board-decision-11). GitHub's pull request list follows. The workflow writes them, so they are the
 same whichever way the run was started (workflow-decision-5).
 
+An alpha's or beta's notes start from the release before it, of either kind; a stable release's
+start from the last stable one, so 3.0.0's cover every alpha and beta. A `2.x` patch has no "What's
+new", since the board is on main: its notes are GitHub's list of the pull requests into `2.x`.
+
 ## Scenarios
 
 - Given a code change is done, when the checks pass, then the installed app is left running and the
@@ -206,13 +247,29 @@ same whichever way the run was started (workflow-decision-5).
   `CHANGELOG.md` section (GitHub's generated notes since the last release) are committed to main and
   tagged `vX.Y.Z`, Linux, Windows and macOS (Apple silicon) each build and upload to a draft
   release, and the release is published with one download line per platform and a link to
-  README.md's unsigned first-launch steps. Started from any other branch, it fails and says so.
+  README.md's unsigned first-launch steps. Started from any branch but main and a maintenance
+  branch, it fails and says so.
+- Given main at 2.86.0, when Release runs with `alpha`, again with `alpha`, then `beta`, then
+  `major`, then it tags `v3.0.0-alpha.1`, `v3.0.0-alpha.2`, `v3.0.0-beta.1` and `v3.0.0` on main,
+  the first three as pre-releases that are never GitHub's latest.
+- Given Release runs on `2.x` with `patch`, when it publishes, then the bump and the changelog are
+  committed to `2.x`, main is untouched, and `v2.86.1` is GitHub's latest unless a higher version
+  (3.0.0) already is.
+- Given a late leg of `v2.86.1` that builds after 3.0.0 is out, when its publish job runs again,
+  then 3.0.0 stays GitHub's latest.
+- Given main at 3.0.0-alpha.3, when `scripts/release.sh patch` runs, then it stops before
+  dispatching; so do a minor or patch from main while `2.x` holds that line, and any bump but
+  `patch` on `2.x`.
+- Given `scripts/release.sh patch` on `2.x`, when its run publishes, then it prints the release and
+  installs nothing.
+- Given a pull request into `2.x` after `v2.86.1`, when CI runs, then its version and board are
+  compared with `2.x`'s, so an unmoved version passes; one that merged main in is refused.
 - Given a Linux release build, when the rpm is made, then rpmbuild strips nothing, so the bundled
   Claude binary is byte for byte the SDK's and `--version` answers as Claude Code, not as bare Bun.
   The .deb never strips.
-- Given `scripts/release.sh <bump>` on a branch other than main, with uncommitted changes, behind or
-  ahead of `origin/main`, or with no CI run on that commit or one that failed, when it runs, then it
-  stops before dispatching and says which.
+- Given `scripts/release.sh <bump>` on a branch other than main or a maintenance branch, with
+  uncommitted changes, behind or ahead of `origin/main`, or with no CI run on that commit or one
+  that failed, when it runs, then it stops before dispatching and says which.
 - Given `scripts/release.sh <bump>` with a merged pull request since the last tag that changed
   `src/shared/keys/actions.ts` and no change to `README.md` since that tag, when it runs, then it
   stops before dispatching, lists that pull request with "a key or action", and names

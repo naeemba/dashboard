@@ -638,3 +638,37 @@ requiring electron, so every `dashboard` and `board` call failed; the guard afte
   reads the bundles for `require("electron")` rather than running them, since each command acts
   on the board or the running app when run. No bundle at all fails it, so a wrong folder never
   passes.
+
+## workflow-decision-21: Alphas and betas are cut from main, 2.x patches from 2.x, by one workflow
+
+Agreed on 2026-12-23. `main` carries v3; `2.x`, cut from `v2.86.0`, takes only fixes copied from it.
+[Branches and versions](README.md#branches-and-versions) has the table and the copy.
+
+- **A dispatch, not a pushed tag.** Pushing a `v*-*` tag already built a pre-release
+  (workflow-decision-4), but needs its commit to carry the version, so the script would commit to
+  main itself, past the workflow that is the only place a version moves. `alpha` and `beta` are two
+  more bumps of the same dispatch, with its CI gate, changelog and queue. The pushed tag stays the
+  way to try the workflow out.
+- **The branch it is dispatched on is the one it commits to.** Nothing names `2.x` but the pattern
+  `<number>.x`, so a later `3.x` works by being pushed.
+- **Our own next version, not `npm version`'s.** npm counts pre-releases from 0, and its `patch`
+  turns 3.0.0-alpha.3 into 3.0.0: a habitual `release.sh patch` would have shipped v3. `nextVersion`
+  refuses that, a minor or patch of 2 from main while `2.x` exists, and anything but a patch on
+  `2.x`. The script asks it before the dispatch, the workflow again for the version.
+- **Latest is said on every publish** (`makesLatest`), true only for a stable version not behind
+  GitHub's latest. Left out, GitHub makes whatever is published last the latest: 2.86.2 cut after
+  3.0.0 would be the newest release to every stable install.
+- **A 2.x release is not installed here.** The machine that cuts it may run an alpha, which
+  `rebuild.sh` would replace with 2.86.1.
+- **Release retry is unchanged.** It re-runs a run by its id, on whatever branch that run was, and
+  the publish job it re-runs works out latest again.
+- **CI compares a pull request into `2.x` with `2.x`.** Main's merge base is `v2.86.0` for good, so
+  from 2.86.1 on every such pull request would read as moving the version. Before there is a pull
+  request, `pnpm check` and `pnpm readme` take the nearer of the two (`lineMergeBase`), and so does
+  a stacked pull request (`baseLine`).
+- **Two package versions are written differently** (`forge.package-versions.ts`). The Squirrel maker
+  drops the dot, and `alpha10` sorts before `alpha2` as text, so Windows gets `alpha.02`. rpm orders
+  the maker's `3.0.0.alpha.1` after 3.0.0, so an installed alpha would refuse the release; it gets
+  `3.0.0~alpha.1`, as the .deb already did.
+- A workflow runs from the branch it is dispatched on, so `2.x` cuts its first patch only once this
+  change is copied there.

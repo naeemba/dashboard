@@ -5,8 +5,8 @@
 // With a pull request it reads, as CI does, only the files its own commits change, not its stack's.
 /* global process, console */
 import { spawnSync } from 'node:child_process';
-import { filesChangedAgainstMain, filesChangedSince, mainMergeBase } from './coverage.mjs';
-import { filesCommittedOnlyOnHead } from './main-base.mjs';
+import { filesChangedAgainstMain, filesChangedSince } from './coverage.mjs';
+import { filesCommittedOnlyOnHead, lineMergeBase } from './main-base.mjs';
 import { branchReadmeRefusal } from './release-checks.mjs';
 
 const run = (command, ...args) => spawnSync(command, args, { encoding: 'utf8' });
@@ -22,7 +22,7 @@ const pullRequest = () => {
 // A file put back to the base branch's version is not the branch's own, as in CI's check.
 const ownFiles = (base) => {
   const sinceBase = new Set(filesChangedSince(`origin/${base}`, git));
-  return [...filesCommittedOnlyOnHead([mainMergeBase(git), `origin/${base}`]), ...filesChangedSince('HEAD', git)]
+  return [...filesCommittedOnlyOnHead([lineMergeBase(git), `origin/${base}`]), ...filesChangedSince('HEAD', git)]
     .filter((file) => sinceBase.has(file));
 };
 
