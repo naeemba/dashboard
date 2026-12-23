@@ -2,13 +2,24 @@ import { THEME, type ThemeColour } from './theme';
 
 // The themes the settings screen lists, by the id settings.json names one with. Each palette is from a
 // theme file Ghostty ships (its themes folder), cursor-text as cursorAccent; a row names its file where
-// the two names differ. The shipped theme is first. theme-tokens.test.ts holds each to readable text on
+// the two names differ. Near Black is the app's own. The shipped theme is first. theme-tokens.test.ts holds each to readable text on
 // every surface, which is why Solarized Light is not here: its foreground falls short on its own
 // background.
 export type BuiltInTheme = { id: string; name: string; colours: Record<ThemeColour, string> };
 
 export const THEMES: readonly BuiltInTheme[] = [
   { id: 'default', name: 'Default', colours: THEME },
+  {
+    // The v3 look's own (shippedTheme), its greys measured from Linear's dark theme.
+    id: 'near-black', name: 'Near Black', colours: {
+      background: '#0f1011', foreground: '#f7f8f8', cursor: '#f7f8f8', cursorAccent: '#0f1011',
+      selectionBackground: '#2c2e4a', selectionForeground: '#f7f8f8',
+      black: '#23252a', red: '#eb5757', green: '#4cb782', yellow: '#e2b93b',
+      blue: '#7c89f9', magenta: '#c58fff', cyan: '#4fb8cc', white: '#d0d6e0',
+      brightBlack: '#62666d', brightRed: '#ff7a6b', brightGreen: '#6fd3a0', brightYellow: '#f5d469',
+      brightBlue: '#a5aeff', brightMagenta: '#dab6ff', brightCyan: '#7dd6e6', brightWhite: '#ffffff',
+    },
+  },
   {
     id: 'catppuccin-mocha', name: 'Catppuccin Mocha', colours: {
       background: '#1e1e2e', foreground: '#cdd6f4', cursor: '#f5e0dc', cursorAccent: '#1e1e2e',

@@ -32,10 +32,16 @@ export function themeLabel(colours: Record<string, string>): string {
   return themeChoices(colours).on.name;
 }
 
+// The theme of a look nobody chose a theme for: v3 opens on Near Black, today's look on Default.
+export function shippedTheme(v3: boolean): BuiltInTheme {
+  return (v3 ? THEMES.find((theme) => theme.id === 'near-black') : undefined) ?? THEMES[0];
+}
+
 // What the save writes under `theme`: a built-in's id, else the colours, which withoutShipped thins to
-// the ones that differ from the shipped theme. The shipped theme is the colours too, so choosing it
-// writes an empty map and the next build's default is the one read.
-export function storedTheme(colours: Record<string, string>): string | Record<string, string> {
+// the ones that differ from Default. The look's own theme is an empty map, so the next build's default
+// is the one read, and turning `appearance.v3` over in the file brings that look's theme with it.
+export function storedTheme(colours: Record<string, string>, v3: boolean): string | Record<string, string> {
   const theme = builtInThemeOf(colours);
-  return theme === undefined || theme === THEMES[0] ? colours : theme.id;
+  if (theme === undefined) return colours;
+  return theme === shippedTheme(v3) ? {} : theme.id;
 }

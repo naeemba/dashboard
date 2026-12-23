@@ -30,6 +30,15 @@ describe('settingsRows', () => {
     expect(kinds).toContain('reset-all');
   });
 
+  it('turns the v3 look over with its own theme, and leaves a chosen theme alone', () => {
+    const on = toggled(settings, 'v3');
+    expect(isOn(on, 'v3')).toBe(true);
+    expect(settingsRows(on, 'linux')).toContainEqual({ kind: 'theme', label: 'Theme', value: 'Near Black' });
+    expect(toggled(on, 'v3')).toEqual(settings);
+    const mocha = parseSettings({ theme: 'catppuccin-mocha' }, true);
+    expect(toggled(mocha, 'v3').theme).toEqual(mocha.theme);
+  });
+
   it('heads the colours with the theme\'s name, Custom once a colour is its own', () => {
     expect(rows).toContainEqual({ kind: 'theme', label: 'Theme', value: 'Default' });
     const mocha = parseSettings({ theme: 'catppuccin-mocha' }, true);

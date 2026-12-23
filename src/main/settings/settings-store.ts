@@ -79,7 +79,7 @@ function withFileProxy(written: unknown, file: string): unknown {
 // Answers a refusal (linkWriteTarget's), which the caller shows; a write that fails is swallowed.
 export function writeSettings(file: string, settings: Settings, isMac: boolean): Refused | undefined {
   try {
-    const written = { ...settings, theme: storedTheme(settings.theme) };
+    const written = { ...settings, theme: storedTheme(settings.theme, settings.appearance.v3) };
     return writePrivately(file, serialize(withFileProxy(withoutShipped(written, isMac), file)));
   } catch {
     // The change is live in this run; it just will not survive a restart.

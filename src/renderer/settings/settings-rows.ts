@@ -4,13 +4,20 @@ import {
   TOGGLES, workerCap, type BudgetLimit, type Settings, type ToggleName,
 } from '../../shared/settings/settings';
 import { DEFAULT_JOB_SETTINGS, JOB_SETTING_TAKES, jobSetting, type JobSettingField } from '../../shared/settings/job-settings';
-import { themeLabel } from '../../shared/settings/theme-choice';
+import { builtInThemeOf, shippedTheme, themeLabel } from '../../shared/settings/theme-choice';
 import { AGENT_CAP_TAKES, agentCap, DEFAULT_AGENT_CAPS, type AgentCapField } from '../../shared/settings/agent-caps';
 
 // The settings with one toggle turned over. The section is spread so a field beside the toggle survives.
 export function toggled(settings: Settings, name: ToggleName): Settings {
   const [section, field] = TOGGLES[name];
-  return { ...settings, [section]: { ...settings[section], [field]: !isOn(settings, name) } };
+  const next = { ...settings, [section]: { ...settings[section], [field]: !isOn(settings, name) } };
+  return name === 'v3' ? { ...next, theme: themeForOtherLook(settings) } : next;
+}
+
+// The theme once the look is turned over: the other look's own when this one's is on, else the chosen
+// theme, which stays.
+function themeForOtherLook({ theme, appearance: { v3 } }: Settings): Settings['theme'] {
+  return builtInThemeOf(theme) === shippedTheme(v3) ? { ...shippedTheme(!v3).colours } : theme;
 }
 
 // The budget limit after this one, so Enter on its row walks the cap, the pace and none in turn.
@@ -164,6 +171,8 @@ export function settingsRows(settings: Settings, platform: string): SettingsRow[
       });
     }
   }
+  rows.push({ kind: 'heading', label: 'Appearance' });
+  rows.push(toggleRow(settings, 'v3', 'Draw the app in the new v3 look, not finished yet'));
   rows.push({ kind: 'heading', label: 'Colours' });
   rows.push({ kind: 'theme', label: 'Theme', value: themeLabel(settings.theme) });
   for (const [name, value] of Object.entries(settings.theme)) {
