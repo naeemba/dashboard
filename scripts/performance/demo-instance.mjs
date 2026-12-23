@@ -6,18 +6,18 @@ import { spawn } from 'node:child_process';
 import { copyFileSync, readFileSync, readdirSync } from 'node:fs';
 import { connect as socketConnect } from 'node:net';
 import path from 'node:path';
-import { isDemoProcess, keyEvent, spread } from './calculations.mjs';
+import { debuggerPorts, isDemoProcess, keyEvent, spread } from './calculations.mjs';
 
-// Not 9222 or 9333: the installed app may already be listening on either, and a probe that lands on it
-// is a probe of the running app.
-export const RENDERER_PORT = 9433;
-export const MAIN_PORT = 9434;
+// The running demo's DevTools ports, read off its stderr (debuggerPorts). Chosen by the system per run,
+// never fixed, so demos in other worktrees and the installed app's own ports are never probed.
+let ports = {};
 export const wait = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds));
 const here = path.dirname(new URL(import.meta.url).pathname);
 
 // --- the DevTools protocol -------------------------------------------------------------------------
 
 export async function connect(port, pick = (target) => target.type === 'page' || target.type === 'node') {
+  if (!port) throw new Error('no DevTools port: the demo names it on stderr ("DevTools listening on" for the renderer, "Debugger listening on" for main)');
   const targets = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
   const target = targets.find(pick);
   if (!target) throw new Error(`no target on port ${port}`);
@@ -51,8 +51,8 @@ export async function connect(port, pick = (target) => target.type === 'page' ||
   return { send, evaluate, on, close: () => socket.close() };
 }
 
-export const connectRenderer = () => connect(RENDERER_PORT, (target) => target.type === 'page');
-export const connectMain = () => connect(MAIN_PORT);
+export const connectRenderer = () => connect(ports.renderer, (target) => target.type === 'page');
+export const connectMain = () => connect(ports.main);
 
 // --- the demo instance -----------------------------------------------------------------------------
 
@@ -88,54 +88,56 @@ export async function killDemo(demo, group) {
   }
 }
 
-// The headless compositor launch-demo.sh puts the demo on. One already listening, started by hand as
-// README.md says, is used and left running; otherwise one is started here once per process and stopped
-// when the process emits `exit`; it is unref'd so a script that just ends still reaches that event. A
-// signal outside withInstance that Node handles by default emits no `exit` and leaves it running.
-// Stopping it after each run would let the next run's probe find the old one
-// still exiting (weston answers for some milliseconds after SIGTERM), take it for one started by hand,
-// and launch onto a display that is gone.
-const WAYLAND_SOCKET = 'wl-perf';
+// The headless compositor launch-demo.sh puts the demo on, its socket name returned. One already
+// listening on wl-perf, started by hand as README.md says, is used and left running; otherwise one is
+// started here once per process, on a socket named for this process so a run in another worktree
+// neither uses it nor loses it when this one ends. setpriv's parent-death signal stops it when this
+// process ends however it dies, a default-handled signal included, which emits no `exit`, so none is
+// left behind for good. Stopping it after each run would let the next run's readiness check find the
+// old one on the same socket still exiting (weston answers for some milliseconds after SIGTERM) and
+// launch onto a display that is gone.
 let westonStarted;
 async function ensureWeston() {
-  const socketPath = path.join(process.env.XDG_RUNTIME_DIR ?? '/tmp', WAYLAND_SOCKET);
-  const listening = () => new Promise((resolve) => {
-    const socket = socketConnect(socketPath, () => { socket.end(); resolve(true); });
+  const listening = (name) => new Promise((resolve) => {
+    const socket = socketConnect(path.join(process.env.XDG_RUNTIME_DIR ?? '/tmp', name), () => { socket.end(); resolve(true); });
     socket.on('error', () => resolve(false));
   });
-  if (await listening()) return;
-  const weston = spawn('weston', ['--backend=headless', '--renderer=gl', '--width=1920', '--height=1080', `--socket=${WAYLAND_SOCKET}`, '--idle-time=0'], { stdio: 'ignore' });
-  weston.unref();
-  process.once('exit', () => weston.kill());
-  await retry(async () => { if (!(await listening())) throw new Error('weston did not start'); }, 10000, 100);
+  if (await listening('wl-perf')) return 'wl-perf';
+  const name = `wl-perf-${process.pid}`;
+  spawn('setpriv', ['--pdeathsig', 'SIGTERM', 'weston', '--backend=headless', '--renderer=gl', '--width=1920', '--height=1080', `--socket=${name}`, '--idle-time=0'], { stdio: 'ignore' }).unref();
+  await retry(async () => { if (!(await listening(name))) throw new Error('weston did not start'); }, 10000, 100);
+  return name;
 }
 
 // Starts the demo from the staged folder with the layout and remembered chats given, waits for the
-// window, runs `measure(instance)`, and always tears the whole demo down after, Ctrl+C included. It
-// refuses to start while anything already answers on either of the demo's ports: that would be the
-// instance a run before this one left behind, or another process's inspector on 9434, and every number
-// would be read off it. `launcher` is the script beside this file that runs the demo in the foreground:
+// window, runs `measure(instance)`, and always tears the whole demo down after, Ctrl+C included.
+// `launcher` is the script beside this file that runs the demo in the foreground:
 // stage-screenshots.sh stages its own folder first, so it takes no `session` or `chats` (null).
 export async function withInstance(demo, options, measure) {
   const { launcher = 'launch-demo.sh', session = 'session-5.json', chats = 'chat-sessions-long.json', settle = 15000, onSpawn } = options;
-  const answers = (connection) => connection().then((target) => (target.close(), true), () => false);
-  for (const [port, connection] of [[RENDERER_PORT, connectRenderer], [MAIN_PORT, connectMain]]) {
-    if (await answers(connection)) throw new Error(`something already answers on ${port}; stop it first (an earlier demo run?)`);
-  }
+  ports = {};
   if (session) copyFileSync(path.join(demo, session), path.join(demo, 'userdata', 'session.json'));
   if (chats) copyFileSync(path.join(demo, chats), path.join(demo, 'userdata', 'chat-sessions.json'));
-  await (westonStarted ??= ensureWeston());
+  const display = await (westonStarted ??= ensureWeston());
   let group;
   const interrupted = () => { void killDemo(demo, group).finally(() => process.exit(130)); };
   process.once('SIGINT', interrupted);
   process.once('SIGTERM', interrupted);
   const startedAt = Date.now();
-  const child = spawn(path.join(here, launcher), [demo], { stdio: ['ignore', 'ignore', 'pipe'], detached: true });
+  const child = spawn(path.join(here, launcher), [demo], {
+    stdio: ['ignore', 'ignore', 'pipe'], detached: true, env: { ...process.env, DEMO_WAYLAND_DISPLAY: display },
+  });
   child.unref();
   group = child.pid;
   // The launcher's last words, for the error when it exits before the window opens.
   let errors = '';
-  child.stderr.on('data', (chunk) => { errors = (errors + chunk).slice(-2000); });
+  let heard = '';
+  child.stderr.on('data', (chunk) => {
+    errors = (errors + chunk).slice(-2000);
+    if (ports.main && ports.renderer) return;
+    heard += chunk;
+    ports = debuggerPorts(heard);
+  });
   child.stderr.unref?.();
   const exited = new Promise((resolve, reject) => child.once('exit', (code, signal) => reject(new Error(
     `${launcher} exited with ${code ?? signal} before the window opened${errors ? `:\n${errors.trim()}` : ''}`))));

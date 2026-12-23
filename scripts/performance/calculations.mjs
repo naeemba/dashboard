@@ -1,6 +1,6 @@
-// The parts of the measurements that decide something: which process belongs to the demo, what a chord
-// sends, where a median falls, whose bytes a stretch of the bundle is. Pure, so calculations.test.mjs
-// pins them; demo-instance.mjs and measure.mjs feed them /proc, DevTools and the build.
+// The parts of the measurements that decide something: which process belongs to the demo, which ports it
+// listens on, what a chord sends, where a median falls, whose bytes a stretch of the bundle is. Pure, so
+// calculations.test.mjs pins them; demo-instance.mjs and measure.mjs feed them /proc, DevTools and the build.
 
 // Whether one process is the demo's, given its process group and the NUL-separated contents of its
 // /proc cmdline and environ. Whole entries are compared, never substrings: an unrelated shell whose
@@ -8,6 +8,14 @@
 export function isDemoProcess({ processGroup, commandLine, environment }, { group, home, userData }) {
   if (processGroup === group) return true;
   return commandLine.split('\0').includes(`--user-data-dir=${userData}`) || environment.split('\0').includes(`HOME=${home}`);
+}
+
+// The DevTools ports the demo's Electron chose itself, from its stderr so far: launch-demo.sh passes port
+// 0 for both, so two demos started at once never meet on one port. Node's inspector names main's,
+// Chromium's DevTools the renderer's; each is undefined until its line has arrived.
+export function debuggerPorts(stderr) {
+  const port = (who) => Number(stderr.match(new RegExp(`${who} listening on ws://[^/]+:(\\d+)/`))?.[1]) || undefined;
+  return { main: port('Debugger'), renderer: port('DevTools') };
 }
 
 const KEY_CODES = { Enter: 13, Escape: 27, Tab: 9, ArrowDown: 40, ArrowUp: 38, ArrowLeft: 37, ArrowRight: 39, Backspace: 8 };

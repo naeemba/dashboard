@@ -2,8 +2,8 @@
 // in a new folder, runs it on a headless weston, runs the steps given (keys, typed text, waits), shoots
 // the window under the default theme and Catppuccin Mocha, optionally pushes the pictures to the orphan
 // branch screenshots/<name>, and tears down only what it started. Never the installed app
-// (workflow-rule-1): the demo has its own HOME, user data, compositor and ports, and it refuses to start
-// while anything answers on the demo's ports. docs/performance/README.md has the details.
+// (workflow-rule-1): the demo has its own HOME, user data, compositor and ports, the ports picked per
+// run, so runs in several worktrees go at once. docs/performance/README.md has the details.
 /* global process, console, setTimeout, Buffer, URL */
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
