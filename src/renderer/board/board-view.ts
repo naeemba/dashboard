@@ -10,15 +10,12 @@ import {
   dropCard,
   hasSubtasks,
   isTitle,
-  moveCard,
   moveCardToColumn,
-  moveSelection,
   pullRequestFrom,
   returnFromShip,
   selectionOf,
   setMilestone,
   shipHome,
-  sortColumn,
   type Card,
   type Change,
   type Selection,
@@ -33,17 +30,18 @@ import {
   filterAfterPicking,
   changedCardIdAfter,
   hiddenSelectedCard,
+  cardFacts,
   drawnRows,
-  emptyFilter,
-  isFilterActive,
+  FINISHED_SHOWN_DAYS,
   reorderRow,
   sideRow,
   rowAbove,
   movesHighlightOnly,
-  settleSelection,
   stepSelection,
-  type BoardFilter,
+  WHOLE_BOARD,
+  type Showing,
 } from './board-filter';
+import { sortedMoveRefusal } from './board-sort';
 import { createCardDragging } from './card-dragging';
 import { createCardAim } from './card-aim';
 import { createBoardSaves } from './board-saves';
@@ -79,8 +77,7 @@ import { createMilestoneRow, pickMilestoneName } from './milestone-row';
 import { ALL_CARDS, inMilestone, viewLabel, viewShowing, type MilestoneView, type Waiting } from '../../shared/board/milestones';
 import { confirmOverlay, searchOverlay } from '../app/overlay';
 import { columnIcon, icon } from '../app/icons';
-import { filterBar, sortButton } from './board-toolbar';
-import { openFilterDialog } from './filter-dialog';
+import { createBoardToolbar } from './board-toolbar';
 import { createNewestRead } from '../app/newest-read';
 
 export type BoardOptions = {
@@ -198,10 +195,16 @@ export function createBoardView(options: BoardOptions): BoardView {
   let detail: CardDetail | null = null;
   // The card the next arrival lands on, set by aimAt and spent by open().
   const aim = createCardAim();
-  // What the board is narrowed to. Not kept: arriving on the board starts from every card.
-  let filter: BoardFilter = emptyFilter();
-  // The rows the filter keeps, worked out once per render, which the keys and the drop then read.
+  // The filter and sort, kept per project until reset, and the search box beside them.
+  const toolbar = createBoardToolbar(options.projectPath, {
+    changed: () => { changedCardId = null; render(); },
+    settled: () => { element.focus({ preventScroll: true }); render(); },
+    search: () => openSearch(),
+  });
+  // The rows the filter keeps, in the order drawn, worked out once per render, which the keys and the
+  // drop then read; and what else they were drawn by.
   let visible: number[][] = [];
+  let showing: Showing = WHOLE_BOARD;
   // The card the last change landed on, kept drawn while the selection is on it.
   let changedCardId: string | null = null;
   // The milestone the columns show, worked out once per render, and the cards X has marked for G.
@@ -322,7 +325,7 @@ export function createBoardView(options: BoardOptions): BoardView {
       state = next;
       // Said once the write lands, since a write that lands clears the status bar.
       written = save().then((saved) => {
-        const hidden = saved ? hiddenSelectedCard(state.board, state.selection, filter, Date.now(), editing !== null) : undefined;
+        const hidden = saved ? hiddenSelectedCard(state.board, state.selection, toolbar.filter(), Date.now(), editing !== null, showing.facts) : undefined;
         if (hidden) options.onNotice(`"${hidden.title}" is hidden by the filter — Shift+F shows every card`);
         const away = saved && editing === null ? cardAt(state.board, state.selection) : undefined;
         if (away && !inMilestone(away, shown)) options.onNotice(`"${away.title}" is in ${away.milestone ?? 'unplanned'}, not shown here — Shift+M picks a milestone`);
@@ -493,39 +496,6 @@ export function createBoardView(options: BoardOptions): BoardView {
     });
   }
 
-  // The mouse half of `s`: the selection moves to the column, then `s` runs there. On the manager, the
-  // stacked board's own mousedown has already made this board the active one by the time this lands.
-  function sortColumnAt(columnIndex: number): void {
-    element.focus({ preventScroll: true });
-    if (!busy()) state = { ...state, selection: settleSelection(visible, { column: columnIndex, card: state.selection.card }) };
-    view.runAction({ kind: 'board-sort' });
-  }
-
-  function resetFilter(): void {
-    filter = emptyFilter();
-    changedCardId = null;
-    render();
-    element.focus({ preventScroll: true });
-  }
-
-  // Each edit redraws the board behind the dialog, so you see what a choice keeps as you make it.
-  function openFilter(): void {
-    void openFilterDialog(filter, (next) => {
-      filter = next;
-      changedCardId = null;
-      render();
-    }).then((next) => {
-      filter = next;
-      element.focus({ preventScroll: true });
-      render();
-    });
-  }
-
-  // Narrowed by the filter or by a milestone: the arrows then walk only the cards drawn.
-  function narrowed(): boolean {
-    return isFilterActive(filter) || shown.kind !== 'all';
-  }
-
   // What the status line counts as needing you: a card in Review no pane here reviews, and one whose
   // worker is asking.
   function waiting(): Waiting {
@@ -554,10 +524,12 @@ export function createBoardView(options: BoardOptions): BoardView {
       .filter((entry) => entry.projectPath === options.projectPath)
       .map((entry) => [entry.cardId, entry]));
     shown = milestones.view(state.board);
-    const drawn = drawnRows(state.board, filter, Date.now(), state.selection, editing !== null, changedCardId, shown);
+    const asked = waiting();
+    showing = { view: shown, facts: cardFacts(state.board, asked, [...inFlight.values()], pullRequests), sort: toolbar.sort() };
+    const filter = toolbar.filter();
+    const drawn = drawnRows(state.board, filter, Date.now(), state.selection, editing !== null, changedCardId, showing);
     visible = drawn.visible;
     if (drawn.selection !== state.selection) state = { ...state, selection: drawn.selection };
-    const filtered = narrowed();
     const columns = document.createElement('div');
     columns.className = 'board-columns';
     columns.append(...state.board.columns.map((column, columnIndex) => {
@@ -566,10 +538,10 @@ export function createBoardView(options: BoardOptions): BoardView {
       const heading = document.createElement('h2');
       const count = document.createElement('span');
       count.className = 'board-count';
-      count.textContent = filtered
+      count.textContent = visible[columnIndex].length < column.cards.length
         ? `${visible[columnIndex].length}/${column.cards.length}`
         : String(column.cards.length);
-      heading.append(icon(columnIcon(column.name)), column.name, sortButton(() => sortColumnAt(columnIndex)), count);
+      heading.append(icon(columnIcon(column.name)), column.name, count);
       const list = document.createElement('ul');
       list.append(...visible[columnIndex].map((cardIndex) =>
         renderCard(column.cards[cardIndex], columnIndex === state.selection.column && cardIndex === state.selection.card)));
@@ -577,15 +549,19 @@ export function createBoardView(options: BoardOptions): BoardView {
       if (visible[columnIndex].length === 0) {
         const empty = document.createElement('p');
         empty.className = 'board-empty';
-        empty.textContent = column.cards.length === 0 ? 'n adds a card' : isFilterActive(filter) ? 'No card matches the filter' : `None in ${viewLabel(shown)}`;
+        empty.textContent = column.cards.length === 0 ? 'n adds a card' : {
+          filter: 'No card matches the filter',
+          milestone: `None in ${viewLabel(shown)}`,
+          age: `None finished in the last ${FINISHED_SHOWN_DAYS} days`,
+        }[whatHidesColumn(state.board, filter, shown, columnIndex)];
         section.append(heading, list, empty);
         return section;
       }
       section.append(heading, list);
       return section;
     }));
-    const bar = filterBar(filter, visible, state.board, resetFilter);
-    element.replaceChildren(milestones.element(state.board, shown, waiting()), ...(bar ? [bar] : []), columns);
+    const right = toolbar.element(visible.flat().length, state.board.columns.reduce((sum, column) => sum + column.cards.length, 0));
+    element.replaceChildren(milestones.element(state.board, shown, asked, right), columns);
     element.querySelector(SELECTED_CARD)?.scrollIntoView({ block: 'nearest' });
     options.onChanged();
   }
@@ -595,7 +571,7 @@ export function createBoardView(options: BoardOptions): BoardView {
   // is the full redraw too.
   function moveHighlight(): void {
     const item = element.querySelector(`[data-card-id="${CSS.escape(cardAt(state.board, state.selection)?.id ?? '')}"]`);
-    const drawn = drawnRows(state.board, filter, Date.now(), state.selection, editing !== null, changedCardId, shown);
+    const drawn = drawnRows(state.board, toolbar.filter(), Date.now(), state.selection, editing !== null, changedCardId, showing);
     if (!item || !movesHighlightOnly(visible, drawn, state.selection)) return render();
     element.querySelector(SELECTED_CARD)?.classList.remove('selected');
     item.classList.add('selected');
@@ -718,8 +694,11 @@ export function createBoardView(options: BoardOptions): BoardView {
       if (found) {
         state = { ...state, selection: found };
         const card = cardAt(state.board, found);
-        if (card) filter = filterAfterPicking(state.board, card, filter, Date.now());
+        if (card) toolbar.setFilter(filterAfterPicking(state.board, card, toolbar.filter(), Date.now(), showing.facts));
         if (card) milestones.show(viewShowing(card, shown, milestones.closed()));
+        // Held drawn until you step off it, as a card you just changed is: one finished more than
+        // FINISHED_SHOWN_DAYS ago is reached by the search alone.
+        changedCardId = card?.id ?? null;
       }
       render();
     });
@@ -771,7 +750,6 @@ export function createBoardView(options: BoardOptions): BoardView {
       // them taking the keyboard would drag it to a different project. A project's own board fills its
       // page and has nothing to be scrolled into view, so it costs that screen nothing.
       element.focus({ preventScroll: true });
-      filter = emptyFilter();
       marked.clear();
       await readAgain(true);
       const found = aim.spend(state.board);
@@ -804,37 +782,34 @@ export function createBoardView(options: BoardOptions): BoardView {
     runAction(action: Action): void {
       if (busy()) return sayIfUnread();
       if (actsOnHiddenCard(state.board, visible, state.selection, action.kind)) {
-        return options.onNotice(whatHidesColumn(state.board, shown, state.selection.column) === 'filter'
-          ? 'The filter hides every card in this column — Shift+F shows them again'
-          : `None of this column's cards are ${shown.kind === 'unplanned' ? 'unplanned' : `in ${viewLabel(shown)}`} — M or Shift+M shows another milestone`);
+        return options.onNotice({
+          filter: 'The filter hides every card in this column — Shift+F shows them again',
+          milestone: `None of this column's cards are ${shown.kind === 'unplanned' ? 'unplanned' : `in ${viewLabel(shown)}`} — M or Shift+M shows another milestone`,
+          age: `Nothing here finished in the last ${FINISHED_SHOWN_DAYS} days — / or a filter reaches older cards`,
+        }[whatHidesColumn(state.board, toolbar.filter(), shown, state.selection.column)]);
       }
       if (!isActionOf(action, 'board')) return;
       switch (action.kind) {
-        case 'board-select': {
-          // Without a filter every row is shown, and the arrows keep the rule they always had.
-          const selection = narrowed()
-            ? stepSelection(visible, state.selection, action.direction)
-            : moveSelection(state.board, state.selection, action.direction);
-          state = { ...state, selection };
+        case 'board-select':
+          // Over the rows drawn, in the order drawn. With every row drawn in the file's order this is
+          // the rule the arrows always had.
+          state = { ...state, selection: stepSelection(visible, state.selection, action.direction) };
           return moveHighlight();
-        }
         case 'board-move': {
           // A card in Done moves only by dragging it; done-lock.ts says why.
           const refusal = keyboardMoveRefusal(state.board, state.selection);
           if (refusal !== null) return options.onError(refusal);
+          const sorted = sortedMoveRefusal(state.board, state.selection, showing.sort, action.direction);
+          if (sorted !== null) return options.onNotice(sorted);
           // Up and down trade places with the next card you can see, not one the filter hides.
-          if (narrowed() && (action.direction === 'up' || action.direction === 'down')) {
+          if (action.direction === 'up' || action.direction === 'down') {
             const row = reorderRow(visible, state.selection, action.direction);
             return row === null ? undefined : change(dropCard(state.board, state.selection, state.selection.column, row));
           }
           // Left and right keep the card at its place on screen, where a drag to that spot puts it.
-          if (narrowed()) {
-            const target = state.selection.column + (action.direction === 'right' ? 1 : -1);
-            const row = sideRow(visible, state.selection, target, state.board.columns[target]?.cards.length ?? 0);
-            return moveThenAsk(state.selection, dropCard(state.board, state.selection, target, row));
-          }
-          // The row the card is leaving, which a ship needs: where the card goes back to once it works.
-          return moveThenAsk(state.selection, moveCard(state.board, state.selection, action.direction));
+          const target = state.selection.column + (action.direction === 'right' ? 1 : -1);
+          const row = sideRow(visible, state.selection, target, state.board.columns[target]?.cards.length ?? 0);
+          return moveThenAsk(state.selection, dropCard(state.board, state.selection, target, row));
         }
         case 'board-attach': {
           // The one refusal worth explaining. The others — no card above, nothing selected — are
@@ -848,9 +823,9 @@ export function createBoardView(options: BoardOptions): BoardView {
         case 'board-detach': return change(detachCard(state.board, state.selection));
         case 'board-edit': return startEditing(action.field);
         case 'board-priority': return change(cyclePriority(state.board, state.selection));
-        case 'board-sort': return change(sortColumn(state.board, state.selection));
-        case 'board-filter': return openFilter();
-        case 'board-filter-reset': return resetFilter();
+        case 'board-sort': return void toolbar.pickSort();
+        case 'board-filter': return toolbar.openFilter();
+        case 'board-filter-reset': return toolbar.resetFilter();
         case 'board-add':
           // Set before the blank card is drawn, so the draw keeps it on screen under a filter it does
           // not match and the box opens on it rather than on whatever card the selection settled on.

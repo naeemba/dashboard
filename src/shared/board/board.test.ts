@@ -16,7 +16,6 @@ import {
   renameCard,
   selectionOf,
   setNotes,
-  sortColumn,
   type Board,
   type Priority,
 } from './board';
@@ -129,8 +128,6 @@ function priorityBoard(...priorities: Priority[]): Board {
   };
 }
 
-const order = (result: Board): Priority[] => result.columns[0].cards.map((card) => card.priority);
-
 describe('cyclePriority', () => {
   it('walks all four and wraps back to the top', () => {
     let cycled = priorityBoard('urgent');
@@ -155,37 +152,6 @@ describe('setNotes', () => {
     };
     expect(setNotes(start, { column: 0, card: 0 }, 'new').board.columns[0].cards[0])
       .toEqual({ id: 'x', title: 't', notes: 'new', priority: 'low', parent: null, updatedAt: expect.any(String) });
-  });
-});
-
-describe('sortColumn', () => {
-  it('puts urgent first and low last', () => {
-    const result = sortColumn(priorityBoard('low', 'urgent', 'medium', 'high'), { column: 0, card: 0 });
-    expect(order(result.board)).toEqual(['urgent', 'high', 'medium', 'low']);
-  });
-
-  // Shift+up and Shift+down are the only way to order cards within a priority, so a sort must not
-  // undo that work.
-  it('keeps the order you put equal cards in', () => {
-    const start = priorityBoard('high', 'high', 'urgent');
-    const result = sortColumn(start, { column: 0, card: 0 });
-    expect(result.board.columns[0].cards.map((card) => card.id)).toEqual(['2', '0', '1']);
-  });
-
-  it('follows the selected card to its new row', () => {
-    // Row 0 is the only low card, and sorting sends it to the bottom.
-    const result = sortColumn(priorityBoard('low', 'urgent', 'high'), { column: 0, card: 0 });
-    expect(result.selection).toEqual({ column: 0, card: 2 });
-  });
-
-  it('hands back the same board when the column is already in order', () => {
-    const start = priorityBoard('urgent', 'high', 'low');
-    expect(sortColumn(start, { column: 0, card: 0 }).board).toBe(start);
-  });
-
-  it('does nothing on an empty column, and hands back the same board', () => {
-    const start = board([]);
-    expect(sortColumn(start, { column: 0, card: 0 }).board).toBe(start);
   });
 });
 

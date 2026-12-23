@@ -20,7 +20,8 @@ export type MilestoneRow = {
   cycle(board: Board): void;
   // The switcher as a list the arrows walk; settles once it closes.
   pick(board: Board): Promise<void>;
-  element(board: Board, shown: MilestoneView, waiting: Waiting): HTMLElement;
+  // `right` is the toolbar's side of the row (board-toolbar.ts).
+  element(board: Board, shown: MilestoneView, waiting: Waiting, right: HTMLElement): HTMLElement;
 };
 
 const VIEW_KEY = 'board-milestone:';
@@ -59,7 +60,7 @@ export function createMilestoneRow(projectPath: string, onPicked: () => void): M
     onPicked();
   }
 
-  function element(board: Board, shown: MilestoneView, waiting: Waiting): HTMLElement {
+  function element(board: Board, shown: MilestoneView, waiting: Waiting, right: HTMLElement): HTMLElement {
     const row = document.createElement('div');
     row.className = 'board-top';
     const left = document.createElement('div');
@@ -74,9 +75,6 @@ export function createMilestoneRow(projectPath: string, onPicked: () => void): M
     status.className = 'board-milestone-status';
     status.textContent = statusText(milestoneStatus(board, shown, waiting));
     left.append(switcher, status);
-    // The right side's container, empty until search, sort and filter move into it.
-    const right = document.createElement('div');
-    right.className = 'board-top-right';
     row.append(left, right);
     return row;
   }

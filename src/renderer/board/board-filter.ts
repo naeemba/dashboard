@@ -1,16 +1,26 @@
 import type { Action } from '../../shared/keys/actions';
 import { timeOf } from '../../shared/app/age';
-import { cardAt, childrenOf, PRIORITIES, type Board, type Card, type Priority, type Selection } from '../../shared/board/board';
+import { cardAt, childrenOf, isFinishedColumn, PRIORITIES, type Board, type Card, type Priority, type Selection } from '../../shared/board/board';
 import { clampIndex } from '../../shared/app/clamp-index';
 import type { Direction } from '../../shared/panes/terminals';
-import { ALL_CARDS, inMilestone, type MilestoneView } from '../../shared/board/milestones';
+import { ALL_CARDS, inMilestone, needingYou, type MilestoneView, type Waiting } from '../../shared/board/milestones';
+import type { WorktreeEntry } from '../../shared/app/bridge';
+import type { PullRequestShown } from '../../shared/board/pull-request-status';
+import { finishedStamp, sortedRows, type BoardSort } from './board-sort';
 
-// What the board is narrowed to. Held by the view while you are on the board and dropped when you
-// leave, so nothing here is ever written to the file.
+// What the board is narrowed to. Kept per project in the window's storage until it is reset, so
+// leaving the board and coming back finds it as you left it; never written to the file.
 export type Presence = 'any' | 'has' | 'none';
 export type Family = 'any' | 'top-level' | 'subtasks' | 'parents';
 export type Age = 'any' | 'day' | 'week' | 'month' | 'older';
+// The questions asked most, one toggle each, listed before the fields.
+export type QuickFilter = 'needs-me' | 'running' | 'changed-today';
+export const QUICK_FILTERS: readonly QuickFilter[] = ['needs-me', 'running', 'changed-today'];
+export const QUICK_WORDS: Record<QuickFilter, string> = { 'needs-me': 'needs me', running: 'running', 'changed-today': 'changed today' };
+
 export type BoardFilter = {
+  // Every one on must hold, as every field must.
+  quick: QuickFilter[];
   // Looked for in the title, the description, the comments and the branch.
   text: string;
   // Empty means every priority. A list rather than one level, because "urgent or high" is the
@@ -35,12 +45,12 @@ const WINDOW_DAYS: Record<Exclude<Age, 'any' | 'older'>, number> = { day: 1, wee
 
 export function emptyFilter(): BoardFilter {
   return {
-    text: '', priorities: [], family: 'any', branch: 'any', pullRequest: 'any', comments: 'any',
+    quick: [], text: '', priorities: [], family: 'any', branch: 'any', pullRequest: 'any', comments: 'any',
     created: 'any', updated: 'any',
   };
 }
 
-// Asked of the summary rather than of each field again, so a field the strip would not mention can
+// Asked of the summary rather than of each field again, so a field the button would not mention can
 // never leave the board narrowed with nothing on screen saying so.
 export function isFilterActive(filter: BoardFilter): boolean {
   return filterSummary(filter) !== '';
@@ -74,9 +84,40 @@ function written(card: Card): string {
     .join('\n').toLowerCase();
 }
 
-export function cardMatches(board: Board, card: Card, filter: BoardFilter, now: number): boolean {
+// What a quick filter reads that the file does not hold: which cards wait on you — in Review with no
+// pane reviewing them, worked by a pane asking you something, or with a failed check — and which have
+// an agent in a pane at work on them. Asked of the renderer's records on every draw.
+export type CardFacts = { needsMe: ReadonlySet<string>; running: ReadonlySet<string> };
+export const NO_FACTS: CardFacts = { needsMe: new Set(), running: new Set() };
+
+export function cardFacts(
+  board: Board, waiting: Waiting, entries: readonly WorktreeEntry[], pullRequests: Record<string, PullRequestShown>,
+): CardFacts {
+  const failed = Object.keys(pullRequests).filter((id) => pullRequests[id].status === 'failed');
+  return {
+    needsMe: new Set([...needingYou(board, waiting), ...failed]),
+    running: new Set(entries.filter((entry) => entry.pane !== null).map((entry) => entry.cardId)),
+  };
+}
+
+// Today is since local midnight, the day on your calendar, unlike the age filter's last 24 hours.
+function changedToday(card: Card, now: number): boolean {
+  const changed = timeOf(card.updatedAt);
+  return changed !== undefined && changed >= new Date(now).setHours(0, 0, 0, 0);
+}
+
+function quickMatches(card: Card, quick: QuickFilter, facts: CardFacts, now: number): boolean {
+  switch (quick) {
+    case 'needs-me': return facts.needsMe.has(card.id);
+    case 'running': return facts.running.has(card.id);
+    case 'changed-today': return changedToday(card, now);
+  }
+}
+
+export function cardMatches(board: Board, card: Card, filter: BoardFilter, now: number, facts: CardFacts = NO_FACTS): boolean {
   const text = filter.text.trim().toLowerCase();
-  return (text === '' || written(card).includes(text))
+  return filter.quick.every((quick) => quickMatches(card, quick, facts, now))
+    && (text === '' || written(card).includes(text))
     && (filter.priorities.length === 0 || filter.priorities.includes(card.priority))
     && inFamily(board, card, filter.family)
     && present(filter.branch, card.branch !== undefined)
@@ -86,16 +127,36 @@ export function cardMatches(board: Board, card: Card, filter: BoardFilter, now: 
     && aged(filter.updated, card.updatedAt, now);
 }
 
-// The real index of every card the filter keeps in the milestone shown, column by column. The
-// selection stays a real index, so every operation in board.ts works unchanged; this is what the view
-// draws and steps over.
-export function visibleRows(board: Board, filter: BoardFilter, now: number, view: MilestoneView = ALL_CARDS): number[][] {
-  return board.columns.map((column) => column.cards.flatMap((card, index) => (
-    cardMatches(board, card, filter, now) && inMilestone(card, view) ? [index] : [])));
+// How long Done and Cancelled show a card after it finished, while no filter is on
+// (board-decision-16). Seven hundred finished cards buried the few you came for.
+export const FINISHED_SHOWN_DAYS = 14;
+
+// A card with no stamp is kept: hiding it would be a guess that it is old.
+function finishedRecently(card: Card, now: number): boolean {
+  const finished = timeOf(finishedStamp(card));
+  return finished === undefined || now - finished <= FINISHED_SHOWN_DAYS * DAY;
+}
+
+// Besides the filter, what decides the rows drawn: the milestone shown, the facts a quick filter
+// reads, and the order.
+export type Showing = { view: MilestoneView; facts: CardFacts; sort: BoardSort };
+export const WHOLE_BOARD: Showing = { view: ALL_CARDS, facts: NO_FACTS, sort: 'own' };
+
+// The real index of every card the filter keeps in the milestone shown, column by column, in the
+// file's order. The selection stays a real index, so every operation in board.ts works unchanged; this
+// is what the view draws and steps over. A filter that is on reaches every finished card, however old.
+export function visibleRows(board: Board, filter: BoardFilter, now: number, showing: Showing = WHOLE_BOARD): number[][] {
+  const cut = !isFilterActive(filter);
+  return board.columns.map((column, columnIndex) => {
+    const aged = cut && isFinishedColumn(board, columnIndex);
+    return column.cards.flatMap((card, index) => (
+      cardMatches(board, card, filter, now, showing.facts) && inMilestone(card, showing.view)
+        && (!aged || finishedRecently(card, now)) ? [index] : []));
+  });
 }
 
 const PRESENCE_WORDS: Record<Exclude<Presence, 'any'>, string> = { has: 'has', none: 'no' };
-// The windows in words, for the strip and the dialog alike. `day` is the last 24 hours, not since
+// The windows in words, for the button and the dialog alike. `day` is the last 24 hours, not since
 // midnight, so it is never called today.
 export const AGE_WORDS: Record<Exclude<Age, 'any'>, string> = {
   day: 'in the last day', week: 'in the last 7 days', month: 'in the last 30 days', older: 'over 30 days ago',
@@ -109,11 +170,12 @@ function ageWords(age: Age, verb: string): string {
   return age === 'any' ? '' : `${verb} ${AGE_WORDS[age]}`;
 }
 
-// The strip's sentence: only the fields that narrow anything, in the dialog's order. Empty means the
-// filter keeps every card.
-export function filterSummary(filter: BoardFilter): string {
+// What the filter button says: only the fields that narrow anything, in the dialog's order, one part
+// each, so their number is how many filters are on. None means the filter keeps every card.
+export function filterParts(filter: BoardFilter): string[] {
   const text = filter.text.trim();
   return [
+    ...QUICK_FILTERS.filter((quick) => filter.quick.includes(quick)).map((quick) => QUICK_WORDS[quick]),
     text === '' ? '' : `"${text}"`,
     PRIORITIES.filter((priority) => filter.priorities.includes(priority)).join(', '),
     filter.family === 'any' ? '' : filter.family,
@@ -122,7 +184,38 @@ export function filterSummary(filter: BoardFilter): string {
     presenceWords(filter.comments, 'comments'),
     ageWords(filter.created, 'created'),
     ageWords(filter.updated, 'updated'),
-  ].filter((part) => part !== '').join(' · ');
+  ].filter((part) => part !== '');
+}
+
+export function filterSummary(filter: BoardFilter): string {
+  return filterParts(filter).join(' · ');
+}
+
+// The filter as kept in the window's storage. A field it cannot read is that field's `any`, so a
+// stored filter from before a field existed, or a hand-edited one, still narrows by what it can.
+export function filterFromStored(text: string | null): BoardFilter {
+  const empty = emptyFilter();
+  let read: unknown;
+  try {
+    read = JSON.parse(text ?? 'null');
+  } catch {
+    return empty;
+  }
+  if (typeof read !== 'object' || read === null) return empty;
+  const stored = read as Record<string, unknown>;
+  const listOf = <T>(value: unknown, known: readonly T[]): T[] => (Array.isArray(value) ? known.filter((item) => value.includes(item)) : []);
+  const oneOf = <T>(value: unknown, known: readonly T[], fallback: T): T => known.find((item) => item === value) ?? fallback;
+  return {
+    quick: listOf(stored.quick, QUICK_FILTERS),
+    text: typeof stored.text === 'string' ? stored.text : '',
+    priorities: listOf(stored.priorities, PRIORITIES),
+    family: oneOf(stored.family, FAMILIES, empty.family),
+    branch: oneOf(stored.branch, PRESENCES, empty.branch),
+    pullRequest: oneOf(stored.pullRequest, PRESENCES, empty.pullRequest),
+    comments: oneOf(stored.comments, PRESENCES, empty.comments),
+    created: oneOf(stored.created, AGES, empty.created),
+    updated: oneOf(stored.updated, AGES, empty.updated),
+  };
 }
 
 // A selection on a card the filter hides moves to the first card it keeps in that column. A column
@@ -204,9 +297,10 @@ export function actsOnHiddenCard(board: Board, visible: number[][], selection: S
 }
 
 // What hides a column actsOnHiddenCard refuses in, so the refusal names the key that shows its cards:
-// the filter when any of them is in the milestone shown, the milestone otherwise.
-export function whatHidesColumn(board: Board, shown: MilestoneView, column: number): 'filter' | 'milestone' {
-  return (board.columns[column]?.cards ?? []).some((card) => inMilestone(card, shown)) ? 'filter' : 'milestone';
+// the milestone when none of them is in the one shown, else the filter when one is on, else their age.
+export function whatHidesColumn(board: Board, filter: BoardFilter, shown: MilestoneView, column: number): 'filter' | 'milestone' | 'age' {
+  if (!(board.columns[column]?.cards ?? []).some((card) => inMilestone(card, shown))) return 'milestone';
+  return isFilterActive(filter) ? 'filter' : 'age';
 }
 
 // Whether the selected card stays drawn whatever the filter says. While a box is open — or about to
@@ -229,11 +323,15 @@ export function rowsToDraw(
 // What one render draws: the rows the filter keeps, with the selected card kept among them while
 // keepsSelection says so, and where the selection rests. The redraw and the arrow keys both ask here,
 // so a new reason to keep a card cannot reach one of them alone.
+// Sorted before the selection settles, so it settles on the top card drawn, and again after, so a
+// card kept on screen sits where the sort puts it.
 export function drawnRows(
   board: Board, filter: BoardFilter, now: number, selection: Selection, typing: boolean, changedCardId: string | null,
-  view: MilestoneView = ALL_CARDS,
+  showing: Showing = WHOLE_BOARD,
 ): { visible: number[][]; selection: Selection } {
-  return rowsToDraw(visibleRows(board, filter, now, view), selection, keepsSelection(board, selection, typing, changedCardId));
+  const order = (rows: number[][]) => rows.map((column, index) => sortedRows(board, index, column, showing.sort));
+  const drawn = rowsToDraw(order(visibleRows(board, filter, now, showing)), selection, keepsSelection(board, selection, typing, changedCardId));
+  return { visible: order(drawn.visible), selection: drawn.selection };
 }
 
 // Whether an arrow key can leave every card on screen and only move the highlight: the rows the board
@@ -264,17 +362,17 @@ export function changedCardIdAfter(before: Board, beforeSelection: Selection, af
 // while you are typing into it: `n` opens a blank card no text filter matches, and the warning that
 // counts is the one after Enter, about the title you wrote.
 export function hiddenSelectedCard(
-  board: Board, selection: Selection, filter: BoardFilter, now: number, typing: boolean,
+  board: Board, selection: Selection, filter: BoardFilter, now: number, typing: boolean, facts: CardFacts = NO_FACTS,
 ): Card | undefined {
   if (typing) return undefined;
   const card = cardAt(board, selection);
-  return card && !cardMatches(board, card, filter, now) ? card : undefined;
+  return card && !cardMatches(board, card, filter, now, facts) ? card : undefined;
 }
 
 // The filter once you have picked a card by name in the search. A filter hiding it would settle the
 // selection onto some other card, so it is dropped.
-export function filterAfterPicking(board: Board, card: Card, filter: BoardFilter, now: number): BoardFilter {
-  return cardMatches(board, card, filter, now) ? filter : emptyFilter();
+export function filterAfterPicking(board: Board, card: Card, filter: BoardFilter, now: number, facts: CardFacts = NO_FACTS): BoardFilter {
+  return cardMatches(board, card, filter, now, facts) ? filter : emptyFilter();
 }
 
 // The row of the card above the selection on screen, for Tab to attach to, or -1 when nothing you

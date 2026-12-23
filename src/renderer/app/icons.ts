@@ -6,7 +6,7 @@ import {
   CloudDrizzle, CloudFog, CloudLightning, CloudRain, CloudSnow, CloudSun, Coins, Columns3, Copy, CornerLeftUp, createElement,
   DollarSign, Droplet, Eye, File, FileArchive, FileBraces, FileCheck, FileCode, FileCog, FileImage, FileKey, FileLock, FilePen,
   FileTerminal, FileText, Folder, FolderOpen, FolderPlus, Funnel, GitBranch, GitPullRequest, Globe, GripVertical, Inbox, Keyboard, LayoutDashboard,
-  Info, ListOrdered, MessageSquare, Milestone, MessageSquareWarning, NotebookPen, OctagonX, TriangleAlert, PanelLeft, Plug, RefreshCw, Rocket, ScrollText, Settings, Square, SquareCheck, SquareTerminal, Sun,
+  Info, ListOrdered, MessageSquare, Milestone, MessageSquareWarning, NotebookPen, OctagonX, TriangleAlert, PanelLeft, Plug, RefreshCw, Rocket, ScrollText, Search, Settings, Square, SquareCheck, SquareTerminal, Sun,
   Terminal, Trees, User, X,
   type IconNode,
 } from 'lucide';
@@ -77,6 +77,7 @@ const ICONS = {
   rain: CloudRain,
   refresh: RefreshCw,
   reset: X,
+  search: Search,
   review: Eye,
   settings: Settings,
   ship: Rocket,

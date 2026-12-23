@@ -119,3 +119,7 @@ One line per merged change: date and why.
 - 2026-12-23 — A card names a milestone and the board shows one at a time, with its status in a new
   top row: a project running the next version beside the current one could not tell their cards
   apart, and agents took cards from the wrong one (board-decision-13, board-decision-14)
+- 2026-12-23 — The top row's right side holds the search box, one sort for the whole board and the
+  filter button with quick filters (needs me, running, changed today), kept per project; Done and
+  Cancelled show the last 14 days: 700 finished cards buried the ones you came for, and the filter
+  strip and per-column sort said nothing until used (board-decision-15, board-decision-16)

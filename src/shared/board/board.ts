@@ -2,7 +2,7 @@ import { clampIndex } from '../app/clamp-index';
 import type { Direction } from '../panes/terminals';
 import type { Refused } from '../app/bridge';
 
-// Highest first: this is the order `p` cycles through, and the order a sorted column ends up in.
+// Highest first: this is the order `p` cycles through, and the order a board sorted by priority draws.
 export const PRIORITIES = ['urgent', 'high', 'medium', 'low'] as const;
 export type Priority = typeof PRIORITIES[number];
 // What a new card gets. Every card has one rather than an optional none, so a column can always be
@@ -484,25 +484,6 @@ export function detachCard(board: Board, selection: Selection): Change {
   const card = cardAt(board, selection);
   if (!card || card.parent === null) return { board, selection };
   return editCard(board, selection, { parent: null });
-}
-
-// Sorts the selected column, urgent first. Stable, so cards of equal priority keep the order you put
-// them in with Shift+up and Shift+down — sorting is a thing you ask for, not a rule the column enforces.
-// A column already in order hands back the same board, which is what keeps the undo step and the file
-// alone when the key changed nothing.
-export function sortColumn(board: Board, selection: Selection): Change {
-  const cards = board.columns[selection.column].cards;
-  if (cards.length === 0) return { board, selection };
-  const rank = (card: Card): number => PRIORITIES.indexOf(card.priority);
-  const sorted = [...cards].sort((left, right) => rank(left) - rank(right));
-  if (sorted.every((card, at) => card === cards[at])) return { board, selection };
-  const selected = cards[selection.card];
-  return {
-    board: replaceColumn(board, selection.column, sorted),
-    // The selection follows the card it was on rather than the row, so sorting never moves your cursor
-    // onto someone else's card.
-    selection: { column: selection.column, card: Math.max(0, sorted.indexOf(selected)) },
-  };
 }
 
 export function deleteCard(board: Board, selection: Selection): Change {

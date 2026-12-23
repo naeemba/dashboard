@@ -12,8 +12,8 @@
   outline: none;
 }
 
-/* The top row: the milestone switcher and its status line on the left; the right is kept for search,
-   sort and filter. On a narrow window the status line is cut first, and the switcher never. */
+/* The top row: the milestone switcher and its status line on the left; search, sort and filter on the
+   right. On a narrow window the status line is cut first, and the switcher never. */
 .board-top {
   display: flex;
   align-items: center;
@@ -66,7 +66,7 @@
   padding-left: 28px;
 }
 
-/* The lanes, side by side under the filter strip. */
+/* The lanes, side by side under the top row. */
 .board-columns {
   display: flex;
   flex: 1;
@@ -74,53 +74,66 @@
   min-height: 0;
 }
 
-/* Says the board is narrowed and by what, with the way back. */
-.board-filter-bar {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 6px 10px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  color: var(--muted);
-  font-size: 12px;
+/* The right side: the search box, the sort menu and the filter button, each a control you can see
+   with its key on its tooltip. A narrow row folds sort and filter to their icons and the filter's
+   count first, then the search to its icon; the switcher on the left never hides. */
+.board-top {
+  container-type: inline-size;
 }
 
-.board-filter-summary {
-  min-width: 0;
-  overflow: hidden;
-  color: var(--text-strong);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.board-filter-count {
-  margin-left: auto;
-  white-space: nowrap;
-}
-
-.board-filter-reset {
+.board-control {
   display: inline-flex;
+  flex: none;
   align-items: center;
-  gap: 5px;
-  padding: 2px 8px;
+  gap: 6px;
+  padding: 3px 10px;
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background: none;
   color: var(--muted);
   font: inherit;
+  white-space: nowrap;
   cursor: pointer;
 }
 
+.board-control:hover,
 .board-filter-reset:hover {
   color: var(--text-strong);
   background: var(--hover);
 }
 
-/* The mouse half of `s`, beside the column's name. */
-.board-sort {
+/* A sort other than own order, or a filter that is on, reads as on. */
+.board-control.active {
+  border-color: var(--blue);
+  color: var(--text-strong);
+}
+
+.board-search-box {
+  min-width: 180px;
+}
+
+.board-search-box kbd {
+  margin-left: auto;
+}
+
+.board-filter-button .board-control-label {
+  max-width: 280px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.board-control-count {
+  padding: 0 6px;
+  border-radius: var(--radius);
+  background: var(--blue);
+  color: var(--layer-background);
+  font-weight: 600;
+}
+
+.board-filter-reset {
   display: inline-flex;
-  padding: 2px;
+  flex: none;
+  padding: 4px;
   border: 0;
   border-radius: var(--radius);
   background: none;
@@ -128,9 +141,22 @@
   cursor: pointer;
 }
 
-.board-sort:hover {
-  color: var(--text-strong);
-  background: var(--hover);
+@container (max-width: 1000px) {
+  .board-sort-menu-button .board-control-label,
+  .board-filter-button .board-control-label {
+    display: none;
+  }
+}
+
+@container (max-width: 720px) {
+  .board-search-box {
+    min-width: 0;
+  }
+
+  .board-search-box .board-control-label,
+  .board-search-box kbd {
+    display: none;
+  }
 }
 
 /* A lane: a soft panel the cards sit on, under a heading that names it and counts what is in it. */
@@ -395,9 +421,8 @@ textarea.board-edit {
 .board-top-left[hidden],
 .board-top-right[hidden],
 .board-milestone[hidden],
-.board-filter-bar[hidden],
+.board-control[hidden],
 .board-filter-reset[hidden],
-.board-sort[hidden],
 .board-parent[hidden],
 .board-comments[hidden],
 .board-flight[hidden],

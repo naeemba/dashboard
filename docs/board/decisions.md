@@ -552,3 +552,27 @@ make the switcher a tree to walk for a question nobody asked. The slash is the
 only syntax, typed the same in the app and the command, and the spaces around it
 are tidied so `v3 / beta` is the same milestone as `v3/beta`.
 
+
+## board-decision-15: One sort for the whole board, and it orders the drawing only
+
+**The sort menu (and s) picks one order for every column: own order, priority,
+last changed or created. The file keeps the cards in their own order whatever
+is picked.** A sort written into the file, as the old `s` on one column did,
+throws away the order you built with drags and Shift with an arrow, and every
+branch that sorted rewrote every card in the column. Drawn only, a sort costs
+nothing to try and own order is always there to go back to. Under any other
+sort, Shift with Up or Down is refused with a word, since the swap would be
+written and nothing on screen would move. Done and Cancelled always draw the
+newest first: the card wanted there is a recent one.
+
+## board-decision-16: Done and Cancelled show the last 14 days until you search or filter
+
+**A finished card shows in Done or Cancelled for 14 days after it finished, by
+its last change, the stamp the move into Done set; a card with no date stays.
+A filter that is on, and the search, reach every card, archived ones too.**
+About 700 finished cards buried the few a board is read for. The cut is by age,
+not by the last release, because the board knows nothing of a project's
+releases (board-decision-13). It is a fixed window rather than a key that shows
+everything, since a filter on any field already shows everything it matches,
+and a card the search picks stays drawn until you step off it. Editing a
+finished card brings it back for another 14 days, which is when you want it.

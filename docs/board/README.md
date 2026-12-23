@@ -70,21 +70,20 @@ undo step, or takes it away when one of them has one; `board add` and
 hand-written `milestone: 2.80` as the number 2.8, so a name ending in 0 is quoted by hand.
 
 The board's top row holds, on its left, the milestone switcher and the shown milestone's status
-line; its right side is kept for search, sort and filter. The columns show only the shown
-milestone's cards: each open milestone, a parent with its children under it, then `unplanned`
-and `all`. M shows the next and Shift+M opens them as a list the arrows walk, with each one's
-open cards counted; a click on the switcher opens it too. The status line says how many of the
+line, and on its right search, sort and filter, each with its key on its tooltip. The columns show
+only the shown milestone's cards: each open milestone, a parent with its children under it, then
+`unplanned` and `all`. M shows the next and Shift+M opens them as a list the arrows walk, with each
+one's open cards counted; a click on the switcher opens it too. The status line says how many of the
 milestone's cards are Done of all but Cancelled, how many need you (in Review with no pane here
 reviewing it, or worked by a pane asking you something), and the next card, the top of Todo; a
 parent sums its children. A narrow window cuts the status line, never the switcher. `n` under a
 milestone plans the new card for it, and a card that leaves the shown milestone says so, as does a
-card key in a column with none of its cards. The list
-also closes the shown milestone, which leaves the switcher, its children with a parent, and lists
-the closed ones to reopen; a closed milestone's cards stay under `all`, `/` and `f`, whose text
-matches a milestone's name. A card picked with `/` outside the shown milestone switches to its
-own, or to `all` for a closed one. The view and the closed milestones are this machine's,
-remembered per project in the window's storage, so nothing is added to the project; a remembered
-milestone no longer on the board shows `all`.
+card key in a column with none of its cards. The list also closes the shown milestone, which leaves
+the switcher, its children with a parent, and lists the closed ones to reopen; a closed milestone's
+cards stay under `all`, `/` and `f`, whose text matches a milestone's name. A card picked with `/`
+outside the shown milestone switches to its own, or to `all` for a closed one. The view and the
+closed milestones are this machine's, remembered per project in the window's storage, so nothing is
+added to the project; a remembered milestone no longer on the board shows `all`.
 
 Backlog is where a card waits until somebody picks it; Todo holds only what has
 been picked. Every board gets Backlog in front of Todo, and the board command
@@ -231,21 +230,32 @@ you picked, where every other key works as it always does. Opening it and typing
 nothing is the whole board as one list. Picking a card the filter hides clears
 the filter.
 
-A board too messy to read is filtered instead: f opens a list of every field a
-card has — words in its title, description, trail or branch; its priority;
+A board too messy to read is filtered instead: f, or the filter button, opens a
+list of quick filters and then every field a card has. The quick filters are
+`needs me` (in Review with no pane reviewing it, worked by a pane asking you
+something, or with a failed check), `running` (a pane holds an agent on it) and
+`changed today` (since midnight). Every filter that is on must hold, the quick
+ones with the fields and with the milestone shown. The fields are words in its
+title, description, trail or branch; its priority;
 whether it is a subtask or has them; whether it has a branch, a pull request or
 comments; and when it was written or last changed. The arrows walk the list and
 Left and Right change a field, and the board behind narrows as you choose. Cards
 that do not match are hidden, each heading counts what is shown against what is
-there, and a strip over the columns says what the filter is with a Reset button
-beside it. A card you change so that it no longer matches stays until you move
-off it, so the next key still acts on it, and the status bar says it is hidden.
-The filter is gone when you leave the board. While one is on, the arrows walk
-only the cards you can see and Shift with Up or Down swaps a card with the next
-one shown.
+there, and the filter button says what the filter is, with how many filters are
+on and a ✕ (Shift+F) that resets it. A card you change so that it no longer
+matches stays until you move off it, so the next key still acts on it, and the
+status bar says it is hidden. The filter and the sort are kept per project, in
+the window, until reset. While one is on, the arrows walk only the cards you can
+see and Shift with Up or Down swaps a card with the next one shown.
 
-Each column's heading has a sort button that sorts it by priority, urgent first,
-as s does.
+One sort orders every column: own order, priority (urgent first), last changed or created, newest
+first, picked from the sort menu or with s. It orders the drawing only; the file keeps your own
+order, which a drag or Shift with an arrow makes, and Shift with Up or Down says so rather than
+reorder under another sort (board-decision-15). Done and Cancelled always put the newest first and
+show only the cards that finished in the last 14 days; a filter that is on, and / with the search
+box beside it, reach every finished card, archived ones too, and a card picked there stays drawn
+until you step off it (board-decision-16). A narrow row folds sort and filter to their icons and the
+filter's count, then the search to its icon; the switcher never hides.
 
 The mouse moves a card too: drag one to another column or to another row in its
 own column and it does what Shift with an arrow does, the drop into Ship
