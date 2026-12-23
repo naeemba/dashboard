@@ -10,7 +10,7 @@ pullRequest: 738
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2026-12-23T10:25:29.932Z
-updatedAt: 2026-12-23T14:56:45.226Z
+updatedAt: 2026-12-23T14:57:13.942Z
 finishedAt: 2026-12-23T14:56:45.226Z
 ---
 
@@ -37,5 +37,9 @@ Pull request #738 opened: Manager pages: Markdoc pages with Vega-Lite charts, Ge
 PR #738: converged, ready to merge. Loop ended floor-addressed after 4 rounds: 32 findings fixed, 0 rejected, nothing open. CI passed on head d383d8b3c, no conflict with main. For the user to decide before merging: the card says the old General section's content goes away, but the PR keeps it as a second tab named Overview (manager-decision-10), because the next-thing key and answering, closing and worktree-removal from a row depend on it. The PR leaves its fate to card 4a0750a8. The review loop did not change that.
 
 <!-- comment 2026-12-23T14:56:45.085Z -->
+
+Pull request #738 merged: Manager pages: Markdoc pages with Vega-Lite charts, General first https://github.com/naeemba/dashboard/pull/738
+
+<!-- comment 2026-12-23T14:57:13.863Z -->
 
 Pull request #738 merged: Manager pages: Markdoc pages with Vega-Lite charts, General first https://github.com/naeemba/dashboard/pull/738
