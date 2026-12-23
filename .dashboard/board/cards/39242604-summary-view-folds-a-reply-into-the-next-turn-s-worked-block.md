@@ -1,0 +1,21 @@
+---
+id: 39242604-c138-46c1-ad04-047949fb3213
+title: Summary view folds a reply into the next turn's "worked" block when a notice wakes the agent after it
+column: Todo
+order: 11
+priority: high
+parent: null
+createdAt: 2026-12-23T00:21:52.693Z
+updatedAt: 2026-12-23T00:21:52.693Z
+---
+
+User, 2026-12-23, with screenshots of main's Claude screen: main ended a turn with a long reply to the user (the "General as a page the manager's agent writes" message). A background task notification (a `pr land` finishing) then woke main, which ran one tool and wrote a short line. In the summary view the long reply was folded inside the "worked" block and hidden; only the short line showed. "this part that was your message to me, went to the worked and was not visible."
+
+So chat-turns.ts (and opensTurn/startsTurn in chat-transcript.ts) does not treat a task notification as opening a new turn here, or treats the earlier turn's final text as work once more assistant output follows it.
+
+Want:
+1. Text that ended a turn (the assistant's last message before it stopped) always shows as a reply, never folded as work, whatever follows it.
+2. A task notification, a held-by-the-app notice, or a worker report that wakes the agent opens a new turn in the summary view, as a user message does.
+3. Tests in chat-turns.test.ts for: reply then notification then tool then short reply (both replies shown); several notifications in a row.
+4. /copy and the context popup split turns the same way (#724 shares the rule).
+Docs: the chat feature README's summary-view section.
