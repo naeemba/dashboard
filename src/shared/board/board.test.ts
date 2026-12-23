@@ -8,15 +8,13 @@ import {
   cardById,
   cyclePriority,
   deleteCard,
+  dropCard,
   emptyBoard,
   isCommentBody,
-  moveCard,
-  moveSelection,
   pullRequestFrom,
   renameCard,
   selectionOf,
   setNotes,
-  sortColumn,
   type Board,
   type Priority,
 } from './board';
@@ -27,31 +25,6 @@ describe('emptyBoard', () => {
     expect(emptyBoard().columns.map((column) => column.name))
       .toEqual([BACKLOG_COLUMN, 'Todo', SHIP_COLUMN, 'Doing', REVIEW_COLUMN, 'Done', 'Cancelled']);
     expect(emptyBoard().columns.every((column) => column.cards.length === 0)).toBe(true);
-  });
-});
-
-describe('moveSelection', () => {
-  const three = board(['a', 'b'], ['c'], []);
-
-  it('walks cards within a column and stops at the ends', () => {
-    expect(moveSelection(three, { column: 0, card: 0 }, 'down')).toEqual({ column: 0, card: 1 });
-    expect(moveSelection(three, { column: 0, card: 1 }, 'down')).toEqual({ column: 0, card: 1 });
-    expect(moveSelection(three, { column: 0, card: 0 }, 'up')).toEqual({ column: 0, card: 0 });
-  });
-
-  it('walks columns and stops at the edges', () => {
-    expect(moveSelection(three, { column: 0, card: 0 }, 'right')).toEqual({ column: 1, card: 0 });
-    expect(moveSelection(three, { column: 2, card: 0 }, 'right')).toEqual({ column: 2, card: 0 });
-    expect(moveSelection(three, { column: 0, card: 0 }, 'left')).toEqual({ column: 0, card: 0 });
-  });
-
-  // Moving from the second card of a full column into a shorter one must land on a card that exists.
-  it('clamps the row when the next column is shorter', () => {
-    expect(moveSelection(three, { column: 0, card: 1 }, 'right')).toEqual({ column: 1, card: 0 });
-  });
-
-  it('sits at row zero of an empty column', () => {
-    expect(moveSelection(three, { column: 1, card: 0 }, 'right')).toEqual({ column: 2, card: 0 });
   });
 });
 
@@ -129,8 +102,6 @@ function priorityBoard(...priorities: Priority[]): Board {
   };
 }
 
-const order = (result: Board): Priority[] => result.columns[0].cards.map((card) => card.priority);
-
 describe('cyclePriority', () => {
   it('walks all four and wraps back to the top', () => {
     let cycled = priorityBoard('urgent');
@@ -155,37 +126,6 @@ describe('setNotes', () => {
     };
     expect(setNotes(start, { column: 0, card: 0 }, 'new').board.columns[0].cards[0])
       .toEqual({ id: 'x', title: 't', notes: 'new', priority: 'low', parent: null, updatedAt: expect.any(String) });
-  });
-});
-
-describe('sortColumn', () => {
-  it('puts urgent first and low last', () => {
-    const result = sortColumn(priorityBoard('low', 'urgent', 'medium', 'high'), { column: 0, card: 0 });
-    expect(order(result.board)).toEqual(['urgent', 'high', 'medium', 'low']);
-  });
-
-  // Shift+up and Shift+down are the only way to order cards within a priority, so a sort must not
-  // undo that work.
-  it('keeps the order you put equal cards in', () => {
-    const start = priorityBoard('high', 'high', 'urgent');
-    const result = sortColumn(start, { column: 0, card: 0 });
-    expect(result.board.columns[0].cards.map((card) => card.id)).toEqual(['2', '0', '1']);
-  });
-
-  it('follows the selected card to its new row', () => {
-    // Row 0 is the only low card, and sorting sends it to the bottom.
-    const result = sortColumn(priorityBoard('low', 'urgent', 'high'), { column: 0, card: 0 });
-    expect(result.selection).toEqual({ column: 0, card: 2 });
-  });
-
-  it('hands back the same board when the column is already in order', () => {
-    const start = priorityBoard('urgent', 'high', 'low');
-    expect(sortColumn(start, { column: 0, card: 0 }).board).toBe(start);
-  });
-
-  it('does nothing on an empty column, and hands back the same board', () => {
-    const start = board([]);
-    expect(sortColumn(start, { column: 0, card: 0 }).board).toBe(start);
   });
 });
 
@@ -248,13 +188,13 @@ describe('card timestamps', () => {
 
   it('ages a card that moves to another column', () => {
     vi.setSystemTime(new Date(march));
-    const moved = moveCard(board(['a'], []), first, 'right').board;
+    const moved = dropCard(board(['a'], []), first, 1, 0).board;
     expect(moved.columns[1].cards[0].updatedAt).toBe(march);
   });
 
   // Reordering a list is not touching the work.
   it('does not age a card moved up or down its own column', () => {
-    const moved = moveCard(board(['a', 'b']), first, 'down').board;
+    const moved = dropCard(board(['a', 'b']), first, 0, 2).board;
     expect(moved.columns[0].cards.map((card) => card.updatedAt)).toEqual([undefined, undefined]);
   });
 });

@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { Board, Card, Selection } from '../../shared/board/board';
+import type { WorktreeEntry } from '../../shared/app/bridge';
 import { ALL_CARDS } from '../../shared/board/milestones';
 import {
-  actsOnHiddenCard, whatHidesColumn, cardMatches, changedCardIdAfter, filterAfterPicking, hiddenSelectedCard, drawnRows, keepingRow, keepsSelection, movesHighlightOnly, rowAbove, rowsToDraw, emptyFilter, filterSummary, isFilterActive, realRow, reorderRow, sideRow, settleSelection, stepSelection, visibleRows,
+  actsOnHiddenCard, cardFacts, filterFromStored, filterParts, NO_FACTS, WHOLE_BOARD, whatHidesColumn, cardMatches, changedCardIdAfter, filterAfterPicking, hiddenSelectedCard, drawnRows, keepingRow, keepsSelection, movesHighlightOnly, rowAbove, rowsToDraw, emptyFilter, filterSummary, isFilterActive, realRow, reorderRow, sideRow, settleSelection, stepSelection, visibleRows,
   type BoardFilter,
 } from './board-filter';
 
@@ -218,14 +219,20 @@ describe('actsOnHiddenCard', () => {
 describe('whatHidesColumn', () => {
   const board = boardOf([card({ title: 'checkout bug', milestone: '2.85' }), card({ title: 'login page', milestone: 'v3' })]);
 
-  it('blames the filter when a card in the column is in the milestone shown', () => {
-    expect(whatHidesColumn(board, { kind: 'named', name: 'v3' }, 0)).toBe('filter');
-    expect(whatHidesColumn(board, ALL_CARDS, 0)).toBe('filter');
+  const on = filter({ text: 'nothing' });
+
+  it('blames the filter when one is on and a card in the column is in the milestone shown', () => {
+    expect(whatHidesColumn(board, on, { kind: 'named', name: 'v3' }, 0)).toBe('filter');
+    expect(whatHidesColumn(board, on, ALL_CARDS, 0)).toBe('filter');
   });
 
   it('blames the milestone when no card in the column is in it', () => {
-    expect(whatHidesColumn(board, { kind: 'named', name: 'v4' }, 0)).toBe('milestone');
-    expect(whatHidesColumn(board, { kind: 'unplanned' }, 0)).toBe('milestone');
+    expect(whatHidesColumn(board, on, { kind: 'named', name: 'v4' }, 0)).toBe('milestone');
+    expect(whatHidesColumn(board, emptyFilter(), { kind: 'unplanned' }, 0)).toBe('milestone');
+  });
+
+  it('blames their age when nothing else narrows the column', () => {
+    expect(whatHidesColumn(board, emptyFilter(), ALL_CARDS, 0)).toBe('age');
   });
 });
 
@@ -375,5 +382,115 @@ describe('rowAbove', () => {
   });
   it('is -1 when the selected card is itself hidden', () => {
     expect(rowAbove(visible, { column: 0, card: 2 })).toBe(-1);
+  });
+});
+
+describe('quick filters', () => {
+  const facts = { needsMe: new Set(['waits']), running: new Set(['works', 'waits']) };
+  const quick = (target: Card, on: BoardFilter['quick'], at: number = now): boolean =>
+    cardMatches(boardOf([target]), target, filter({ quick: on }), at, facts);
+
+  it('keeps the cards each one names, and only those', () => {
+    expect(quick(card({ id: 'waits' }), ['needs-me'])).toBe(true);
+    expect(quick(card({ id: 'works' }), ['needs-me'])).toBe(false);
+    expect(quick(card({ id: 'works' }), ['running'])).toBe(true);
+  });
+
+  it('combines with each other and with the fields', () => {
+    expect(quick(card({ id: 'waits' }), ['needs-me', 'running'])).toBe(true);
+    expect(quick(card({ id: 'works' }), ['needs-me', 'running'])).toBe(false);
+    const urgent = card({ id: 'waits', priority: 'urgent' });
+    expect(cardMatches(boardOf([urgent]), urgent, filter({ quick: ['needs-me'], priorities: ['low'] }), now, facts)).toBe(false);
+  });
+
+  it('reads changed today as since local midnight, not the last 24 hours', () => {
+    const evening = new Date(2026, 9, 6, 20).getTime();
+    expect(quick(card({ updatedAt: new Date(2026, 9, 6, 0, 30).toISOString() }), ['changed-today'], evening)).toBe(true);
+    expect(quick(card({ updatedAt: new Date(2026, 9, 5, 23, 30).toISOString() }), ['changed-today'], evening)).toBe(false);
+    expect(quick(card({}), ['changed-today'], evening)).toBe(false);
+  });
+
+  it('counts as a filter that is on, and names itself first', () => {
+    expect(isFilterActive(filter({ quick: ['running'] }))).toBe(true);
+    expect(filterParts(filter({ quick: ['changed-today', 'needs-me'], priorities: ['high'] }))).toEqual(['needs me', 'changed today', 'high']);
+  });
+});
+
+describe('cardFacts', () => {
+  const board: Board = { columns: [
+    { name: 'Doing', cards: [card({ id: 'asking' }), card({ id: 'idle' }), card({ id: 'failing' })] },
+    { name: 'Review', cards: [card({ id: 'waiting' }), card({ id: 'reviewed' })] },
+  ] };
+  const entry = (cardId: string, pane: number | null) => ({ cardId, pane } as WorktreeEntry);
+  const facts = cardFacts(
+    board,
+    { reviewing: new Set(['reviewed']), asking: new Set(['asking']), failing: new Set(['failing']) },
+    [entry('asking', 1), entry('idle', null), entry('reviewed', 2)],
+  );
+
+  it('needs you for Review nobody reviews, a worker asking, and a failed check', () => {
+    expect([...facts.needsMe].sort()).toEqual(['asking', 'failing', 'waiting']);
+  });
+
+  it('runs where a pane holds an agent on the card', () => {
+    expect([...facts.running].sort()).toEqual(['asking', 'reviewed']);
+  });
+});
+
+describe('Done and Cancelled show the last 14 days', () => {
+  const board: Board = { columns: [
+    { name: 'Todo', cards: [card({ id: 'old todo', updatedAt: daysAgo(40) })] },
+    { name: 'Done', cards: [card({ id: 'old', updatedAt: daysAgo(20) }), card({ id: 'recent', updatedAt: daysAgo(3) }), card({ id: 'undated' })] },
+    { name: 'Cancelled', cards: [card({ id: 'gone', createdAt: daysAgo(15) })] },
+  ] };
+
+  it('hides a finished card older than 14 days, and never a card in an open column or one with no date', () => {
+    expect(visibleRows(board, emptyFilter(), now)).toEqual([[0], [1, 2], []]);
+  });
+
+  it('reaches every finished card while a filter is on', () => {
+    expect(visibleRows(board, filter({ priorities: ['medium'] }), now)).toEqual([[0], [0, 1, 2], [0]]);
+  });
+
+  it('draws the newest finished first whatever the sort', () => {
+    const drawn = drawnRows(board, filter({ priorities: ['medium'] }), now, { column: 0, card: 0 }, false, null, WHOLE_BOARD);
+    expect(drawn.visible[1]).toEqual([1, 0, 2]);
+  });
+
+  it('keeps a card picked by the search drawn while the selection is on it', () => {
+    const drawn = drawnRows(board, emptyFilter(), now, { column: 1, card: 0 }, false, 'old', WHOLE_BOARD);
+    expect(drawn.visible[1]).toEqual([1, 0, 2]);
+    expect(drawn.selection).toEqual({ column: 1, card: 0 });
+  });
+});
+
+describe('drawnRows under a sort', () => {
+  const board = boardOf([card({ id: 'a', priority: 'low' }), card({ id: 'b', priority: 'urgent' }), card({ id: 'c', priority: 'low' })]);
+  const byPriority = { ...WHOLE_BOARD, facts: NO_FACTS, sort: 'priority' as const };
+
+  it('settles a hidden selection on the top card drawn', () => {
+    const drawn = drawnRows(board, emptyFilter(), now, { column: 0, card: 5 }, false, null, byPriority);
+    expect(drawn.visible).toEqual([[1, 0, 2]]);
+    expect(drawn.selection).toEqual({ column: 0, card: 1 });
+  });
+
+  it('walks the arrows in the order drawn', () => {
+    const drawn = drawnRows(board, emptyFilter(), now, { column: 0, card: 1 }, false, null, byPriority);
+    expect(stepSelection(drawn.visible, { column: 0, card: 1 }, 'down')).toEqual({ column: 0, card: 0 });
+  });
+});
+
+describe('filterFromStored', () => {
+  it('reads back what was stored', () => {
+    const stored = filter({ quick: ['needs-me'], text: 'x', priorities: ['high'], branch: 'none', updated: 'week' });
+    expect(filterFromStored(JSON.stringify(stored))).toEqual(stored);
+  });
+
+  it('reads what it cannot as every card', () => {
+    expect(filterFromStored(null)).toEqual(emptyFilter());
+    expect(filterFromStored('{oops')).toEqual(emptyFilter());
+    expect(filterFromStored('"text"')).toEqual(emptyFilter());
+    expect(filterFromStored(JSON.stringify({ quick: ['bogus', 'running'], branch: 'maybe', text: 4 })))
+      .toEqual(filter({ quick: ['running'] }));
   });
 });

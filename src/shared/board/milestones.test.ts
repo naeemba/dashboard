@@ -88,19 +88,24 @@ describe('milestoneStatus', () => {
   });
 
   it('a parent sums its children: done of every card but Cancelled, Review no pane reviews and a worker asking', () => {
-    const status = milestoneStatus(board, named('v3'), { reviewing: new Set(['r2']), asking: new Set(['w']) });
+    const status = milestoneStatus(board, named('v3'), { reviewing: new Set(['r2']), asking: new Set(['w']), failing: new Set() });
     expect(status).toMatchObject({ done: 1, total: 6, needsYou: 2 });
     expect(status.next?.id).toBe('t1');
     expect(statusText(status)).toBe('1/6 done · 2 need you · next: t1');
   });
 
+  it('counts a card whose checks failed, the same cards the needs me filter keeps', () => {
+    const status = milestoneStatus(board, named('v3'), { reviewing: new Set(['r1', 'r2']), asking: new Set(), failing: new Set(['w']) });
+    expect(status.needsYou).toBe(1);
+  });
+
   it('a child counts only its own', () => {
-    const status = milestoneStatus(board, named('v3/alpha'), { reviewing: new Set(), asking: new Set() });
+    const status = milestoneStatus(board, named('v3/alpha'), { reviewing: new Set(), asking: new Set(), failing: new Set() });
     expect(statusText(status)).toBe('1/3 done · next: t2');
   });
 
   it('says so when Todo has none of its cards', () => {
-    expect(statusText(milestoneStatus(board, UNPLANNED, { reviewing: new Set(), asking: new Set() }))).toBe('0/1 done · Todo is empty');
+    expect(statusText(milestoneStatus(board, UNPLANNED, { reviewing: new Set(), asking: new Set(), failing: new Set() }))).toBe('0/1 done · Todo is empty');
   });
 });
 

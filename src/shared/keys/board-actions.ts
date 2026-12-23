@@ -58,7 +58,7 @@ export const BOARD_ACTIONS: ActionEntry[] = [
     group: 'board', scope: 'board', action: { kind: 'board-edit', field: 'comment' }, mac: 'C', other: 'C',
   },
   {
-    name: 'board-search', description: 'Find a card by its title, or by something written on it',
+    name: 'board-search', description: 'Find any card by its title or what is written on it, a finished one however old',
     group: 'board', scope: 'board', action: { kind: 'board-search' }, mac: '/', other: '/',
   },
   {
@@ -74,15 +74,15 @@ export const BOARD_ACTIONS: ActionEntry[] = [
     group: 'board', scope: 'board', action: { kind: 'board-priority' }, mac: 'P', other: 'P',
   },
   {
-    name: 'board-sort', description: 'Sort the column, urgent first',
+    name: 'board-sort', description: 'Sort the board: priority, last changed, created or own order',
     group: 'board', scope: 'board', action: { kind: 'board-sort' }, mac: 'S', other: 'S',
   },
   {
-    name: 'board-filter', description: 'Filter the cards by any of their fields',
+    name: 'board-filter', description: 'Filter the cards: needs me, running, changed today, or any field',
     group: 'board', scope: 'board', action: { kind: 'board-filter' }, mac: 'F', other: 'F',
   },
   {
-    name: 'board-filter-reset', description: 'Clear the filter and show every card',
+    name: 'board-filter-reset', description: 'Clear the filter',
     group: 'board', scope: 'board', action: { kind: 'board-filter-reset' }, mac: 'Shift+F', other: 'Shift+F',
   },
   // The milestone the board shows (board-decision-13): M walks the switcher, Shift+M opens it as a list.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_PRIORITY, cardAt, deleteCard, moveCard, renameCard, type Board, type Selection } from '../../shared/board/board';
+import { DEFAULT_PRIORITY, cardAt, deleteCard, dropCard, renameCard, type Board, type Selection } from '../../shared/board/board';
 import {
   addBlankCard,
   applyAutomaticChange,
@@ -52,9 +52,9 @@ describe('applyAutomaticChange', () => {
   const start = state(board(['a'], []), { column: 0, card: 0 });
 
   it('moves the board without spending the undo step', () => {
-    const shipped = applyChange(start, moveCard(start.board, start.selection, 'right'));
+    const shipped = applyChange(start, dropCard(start.board, start.selection, 1, 0));
     expect(titles(shipped)).toEqual([[], ['a']]);
-    const back = applyAutomaticChange(shipped, moveCard(shipped.board, shipped.selection, 'left'));
+    const back = applyAutomaticChange(shipped, dropCard(shipped.board, shipped.selection, 0, 0));
     expect(titles(back)).toEqual([['a'], []]);
     // The step the user's own move left, not the board with the card in the second column.
     expect(back.previous).toBe(shipped.previous);
@@ -63,13 +63,13 @@ describe('applyAutomaticChange', () => {
   // So `u` right after a ship that worked does nothing visible: the board is already where the step
   // points, rather than being dragged back into the column the card was shipped from.
   it('leaves undo pointing at the board the card is already on', () => {
-    const shipped = applyChange(start, moveCard(start.board, start.selection, 'right'));
-    const back = applyAutomaticChange(shipped, moveCard(shipped.board, shipped.selection, 'left'));
+    const shipped = applyChange(start, dropCard(start.board, start.selection, 1, 0));
+    const back = applyAutomaticChange(shipped, dropCard(shipped.board, shipped.selection, 0, 0));
     expect(titles(undoChange(back))).toEqual([['a'], []]);
   });
 
   it('hands back the same state when the operation did nothing', () => {
-    expect(applyAutomaticChange(start, moveCard(start.board, start.selection, 'left'))).toBe(start);
+    expect(applyAutomaticChange(start, dropCard(start.board, start.selection, -1, 0))).toBe(start);
   });
 });
 
@@ -162,7 +162,7 @@ describe('commitTitle', () => {
   // Opening a title to read it and pressing Escape must not spend the undo step on the move made
   // just before it — renameCard builds a fresh board even when the text is identical.
   it('is not a change when the title comes back unchanged', () => {
-    const moved = applyChange(start, moveCard(start.board, start.selection, 'up'));
+    const moved = applyChange(start, dropCard(start.board, start.selection, start.selection.column, start.selection.card - 1));
     const same = commitTitle(moved, 'b');
     expect(same).toBe(moved);
     expect(titles(undoChange(same))).toEqual([['a', 'b']]);
@@ -182,7 +182,7 @@ describe('untrimmed text already on the card', () => {
     }],
   };
   const selection: Selection = { column: 0, card: 1 };
-  const moved = applyChange(state(written, selection), moveCard(written, selection, 'up'));
+  const moved = applyChange(state(written, selection), dropCard(written, selection, selection.column, selection.card - 1));
 
   // Move a card, press `e` to read its description, Escape straight back out: without the trim the
   // file is rewritten and `u` no longer undoes the move.
@@ -235,7 +235,7 @@ describe('showsTheFile', () => {
   // back to a board nobody read — nor take them away from one that was.
   it('survives a change and an undo', () => {
     const read = loadBoard(initialBoardState(), board(['a'], []));
-    const moved = applyChange(read, moveCard(read.board, read.selection, 'right'));
+    const moved = applyChange(read, dropCard(read.board, read.selection, read.selection.column + 1, read.selection.card));
     expect(moved.showsTheFile).toBe(true);
     expect(undoChange(moved).showsTheFile).toBe(true);
     expect(addBlankCard(read, 'new').showsTheFile).toBe(true);

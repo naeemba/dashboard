@@ -1,12 +1,15 @@
 import { PRIORITIES, type Priority } from '../../shared/board/board';
-import { AGE_WORDS, AGES, emptyFilter, FAMILIES, PRESENCES, type BoardFilter } from './board-filter';
+import {
+  AGE_WORDS, AGES, emptyFilter, FAMILIES, PRESENCES, QUICK_FILTERS, QUICK_WORDS, type BoardFilter, type QuickFilter,
+} from './board-filter';
 import { openOverlay } from '../app/overlay';
 import { isModified } from '../keys/shortcuts';
 
 type ChoiceField = 'family' | 'branch' | 'pullRequest' | 'comments' | 'created' | 'updated';
 
-// One line of the dialog. The arrows walk these; what a key does on one depends on its kind.
+// One line of the dialog, the quick filters first. The arrows walk these; what a key does on one depends on its kind.
 export type FilterRow =
+  | { kind: 'quick'; label: string; quick: QuickFilter }
   | { kind: 'text'; label: 'Text' }
   | { kind: 'priority'; label: Priority }
   | { kind: 'choice'; label: string; field: ChoiceField; values: readonly string[] }
@@ -14,6 +17,7 @@ export type FilterRow =
 
 export function filterRows(): FilterRow[] {
   return [
+    ...QUICK_FILTERS.map((quick): FilterRow => ({ kind: 'quick', label: QUICK_WORDS[quick], quick })),
     { kind: 'text', label: 'Text' },
     ...PRIORITIES.map((priority): FilterRow => ({ kind: 'priority', label: priority })),
     { kind: 'choice', label: 'Subtasks', field: 'family', values: FAMILIES },
@@ -28,6 +32,7 @@ export function filterRows(): FilterRow[] {
 
 // The keys each kind of row edits on. The text row is the box's: its keys are typing.
 const ROW_KEYS: Record<FilterRow['kind'], readonly string[]> = {
+  quick: [' ', 'Enter', 'ArrowLeft', 'ArrowRight'],
   text: [],
   priority: [' ', 'Enter', 'ArrowLeft', 'ArrowRight'],
   choice: ['ArrowLeft', 'ArrowRight'],
@@ -40,6 +45,10 @@ export function applyRowKey(filter: BoardFilter, row: FilterRow, key: string): B
   switch (row.kind) {
     case 'text': return filter;
     case 'reset': return emptyFilter();
+    case 'quick': {
+      const on = filter.quick.includes(row.quick);
+      return { ...filter, quick: on ? filter.quick.filter((quick) => quick !== row.quick) : [...filter.quick, row.quick] };
+    }
     case 'priority': {
       const on = filter.priorities.includes(row.label);
       return {
@@ -74,6 +83,7 @@ function rowValue(filter: BoardFilter, row: FilterRow): string {
   switch (row.kind) {
     case 'text': return '';
     case 'reset': return 'clear every field';
+    case 'quick': return filter.quick.includes(row.quick) ? 'on' : 'off';
     case 'priority': return filter.priorities.includes(row.label) ? 'on' : 'off';
     case 'choice': {
       if (row.field !== 'created' && row.field !== 'updated') return filter[row.field];

@@ -1,8 +1,7 @@
 import { clampIndex } from '../app/clamp-index';
-import type { Direction } from '../panes/terminals';
 import type { Refused } from '../app/bridge';
 
-// Highest first: this is the order `p` cycles through, and the order a sorted column ends up in.
+// Highest first: this is the order `p` cycles through, and the order a board sorted by priority draws.
 export const PRIORITIES = ['urgent', 'high', 'medium', 'low'] as const;
 export type Priority = typeof PRIORITIES[number];
 // What a new card gets. Every card has one rather than an optional none, so a column can always be
@@ -124,10 +123,6 @@ export function emptyBoard(): Board {
   return { columns: DEFAULT_COLUMNS.map((name) => ({ name, cards: [] })) };
 }
 
-function lastRow(column: Column | undefined): number {
-  return (column?.cards.length ?? 0) - 1;
-}
-
 // Operations copy rather than mutate so the caller can keep the previous board as its undo step.
 function withColumns(board: Board, columns: Column[]): Board {
   return { ...board, columns };
@@ -227,16 +222,6 @@ export function isFinishedColumn(board: Board, index: number): boolean {
 // The same rule for a caller holding a column's name rather than the board.
 export function isFinishedColumnName(name: string): boolean {
   return isColumnNamed(name, DONE_COLUMN) || isColumnNamed(name, CANCELLED_COLUMN);
-}
-
-export function moveSelection(board: Board, selection: Selection, direction: Direction): Selection {
-  if (direction === 'up' || direction === 'down') {
-    const step = direction === 'down' ? 1 : -1;
-    return { ...selection, card: clampIndex(selection.card + step, lastRow(board.columns[selection.column])) };
-  }
-  const step = direction === 'right' ? 1 : -1;
-  const column = clampIndex(selection.column + step, board.columns.length - 1);
-  return { column, card: clampIndex(selection.card, lastRow(board.columns[column])) };
 }
 
 // Trimmed here rather than by each caller, the same way setNotes holds the one rule about notes. The
@@ -486,25 +471,6 @@ export function detachCard(board: Board, selection: Selection): Change {
   return editCard(board, selection, { parent: null });
 }
 
-// Sorts the selected column, urgent first. Stable, so cards of equal priority keep the order you put
-// them in with Shift+up and Shift+down — sorting is a thing you ask for, not a rule the column enforces.
-// A column already in order hands back the same board, which is what keeps the undo step and the file
-// alone when the key changed nothing.
-export function sortColumn(board: Board, selection: Selection): Change {
-  const cards = board.columns[selection.column].cards;
-  if (cards.length === 0) return { board, selection };
-  const rank = (card: Card): number => PRIORITIES.indexOf(card.priority);
-  const sorted = [...cards].sort((left, right) => rank(left) - rank(right));
-  if (sorted.every((card, at) => card === cards[at])) return { board, selection };
-  const selected = cards[selection.card];
-  return {
-    board: replaceColumn(board, selection.column, sorted),
-    // The selection follows the card it was on rather than the row, so sorting never moves your cursor
-    // onto someone else's card.
-    selection: { column: selection.column, card: Math.max(0, sorted.indexOf(selected)) },
-  };
-}
-
 export function deleteCard(board: Board, selection: Selection): Change {
   const cards = board.columns[selection.column].cards;
   if (cards.length === 0) return { board, selection };
@@ -551,7 +517,7 @@ function placeCard(board: Board, selection: Selection, card: Card, target: numbe
   return { board: withColumns(board, columns), selection: { column: target, card: row } };
 }
 
-// The part moveCard's sideways step and moveCardToColumn both do, the only difference between them
+// The part dropCard's move to another column and moveCardToColumn both do, the only difference between them
 // being which row it lands on.
 //
 // A column is not a field of the card, but Todo to Doing is the change people most want a date for
@@ -559,29 +525,6 @@ function placeCard(board: Board, selection: Selection, card: Card, target: numbe
 // card up and down within its column does not: that is reordering a list, not touching the work.
 function relocateCard(board: Board, selection: Selection, card: Card, target: number, row: number): Change {
   return placeCard(board, selection, { ...card, updatedAt: stamp() }, target, row);
-}
-
-export function moveCard(board: Board, selection: Selection, direction: Direction): Change {
-  const cards = board.columns[selection.column].cards;
-  if (cards.length === 0) return { board, selection };
-  const card = cards[selection.card];
-
-  if (direction === 'up' || direction === 'down') {
-    const target = selection.card + (direction === 'down' ? 1 : -1);
-    if (target < 0 || target >= cards.length) return { board, selection };
-    const reordered = [...cards];
-    reordered[selection.card] = reordered[target];
-    reordered[target] = card;
-    return {
-      board: replaceColumn(board, selection.column, reordered),
-      selection: { column: selection.column, card: target },
-    };
-  }
-
-  // The card keeps its row in the column it arrives at, or goes last if that column is shorter, so a
-  // card sent sideways stays roughly where your eye left it. dropCard is what clamps it, so the rule is
-  // written once: teach the mouse a different landing and the key cannot keep the old one.
-  return dropCard(board, selection, selection.column + (direction === 'right' ? 1 : -1), selection.card);
 }
 
 // The card named by its id, moved to a column — or null when there is nothing to do: no such card, no
@@ -599,8 +542,8 @@ export function moveCardById(board: Board, cardId: string, target: number): Boar
   return moved === board ? null : moved;
 }
 
-// Straight to a column, wherever the card is now. moveCard walks one column at a time, which is what
-// a keystroke means and not what a ship means: the worktree's board has the card wherever the last
+// Straight to a column, wherever the card is now. dropCard lands a card on the row a key or a drag
+// names, which is not what a ship means: the worktree's board has the card wherever the last
 // merge left it, and the ship has to put it in Ship in one go from any of them.
 //
 // It lands last in the column it arrives at rather than keeping its row, because the caller is not a

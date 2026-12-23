@@ -6,9 +6,9 @@ const rows = filterRows();
 const row = (name: string) => rows.find((entry) => entry.label === name)!;
 
 describe('filter rows', () => {
-  it('lists text, four priorities, the choices and reset, in that order', () => {
+  it('lists the quick filters, text, four priorities, the choices and reset, in that order', () => {
     expect(rows.map((entry) => entry.label)).toEqual([
-      'Text', 'urgent', 'high', 'medium', 'low', 'Subtasks', 'Branch', 'Pull request', 'Comments',
+      'needs me', 'running', 'changed today', 'Text', 'urgent', 'high', 'medium', 'low', 'Subtasks', 'Branch', 'Pull request', 'Comments',
       'Created', 'Updated', 'Reset',
     ]);
   });
@@ -18,6 +18,13 @@ describe('filter rows', () => {
     expect(on.priorities).toEqual(['high']);
     expect(applyRowKey(on, row('high'), 'ArrowRight').priorities).toEqual([]);
     expect(applyRowKey(emptyFilter(), row('low'), 'Enter').priorities).toEqual(['low']);
+  });
+
+  it('toggles a quick filter on Space and Enter, beside any other', () => {
+    const one = applyRowKey(emptyFilter(), row('needs me'), ' ');
+    const two = applyRowKey(one, row('running'), 'Enter');
+    expect(two.quick).toEqual(['needs-me', 'running']);
+    expect(applyRowKey(two, row('needs me'), 'ArrowLeft').quick).toEqual(['running']);
   });
 
   it('cycles a choice both ways and wraps', () => {
