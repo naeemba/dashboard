@@ -1,8 +1,8 @@
 ---
 id: e8d72ae4-20f2-4cc4-96e5-50742f696efd
 title: Summary view shows a live line while an agent waits on a job, background task or subagent
-column: Review
-order: 0
+column: Done
+order: 732
 priority: high
 parent: null
 branch: summary-view-shows-a-live-line-while-an-age
@@ -10,7 +10,8 @@ pullRequest: 727
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2026-12-22T23:13:05.103Z
-updatedAt: 2026-12-23T00:22:25.765Z
+updatedAt: 2026-12-23T00:23:47.545Z
+finishedAt: 2026-12-23T00:23:47.545Z
 ---
 
 User, 2026-12-23, with a screenshot of a worker's Claude screen in the summary view: the turn ended with "Job j3379 is now running... I'll pick up again when it finishes", and the screen shows only static text, so "it seems to the eye that there is nothing it is doing, but when you open it, actually you see there is a task running there". The summary view (#707/#718/#723) hides the live state the full transcript and task strip show.
@@ -30,3 +31,7 @@ Pull request #727 opened: Summary view ends on a live line while a job, task or 
 <!-- comment 2026-12-23T00:22:25.765Z -->
 
 Review loop converged, ready to merge: 2 rounds, 5 findings addressed (job-id cache, live-line turn hidden while a question waits, repaint after a queue read, test order, a false comment), none rejected; CI green on head 799283ae0.
+
+<!-- comment 2026-12-23T00:23:47.267Z -->
+
+Pull request #727 merged: Summary view ends on a live line while a job, task or turn goes on https://github.com/naeemba/dashboard/pull/727
