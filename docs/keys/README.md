@@ -114,7 +114,5 @@ Folders: `src/shared/keys/`, `src/renderer/keys/`.
   file link; Alt+Shift+O unfolds the selected entry instead.
 - Given you rebind a mode key, when you press the new key in that mode, then it passes through to
   the pane.
-- Given the command screen with projects marked, when you press Ctrl+Enter, then the command runs in
-  a free or new pane of each.
 - Given the window at 100%, when you press Cmd+= twice and restart, then the app opens at 125%;
   Cmd+0 brings it back to 100%.

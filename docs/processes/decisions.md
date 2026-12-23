@@ -25,7 +25,8 @@ than the rest. Read when the scope starts, in `scope.ts`, the one place every sc
 made: every door names its project (`ScopeRequest.projectPath`), so none can
 start an agent under another project's caps or the defaults.
 
-A manager's task keeps 6G and 8G, the caps every agent had from 2026-11-09:
+The manager's command runner is gone since 2026-12-23, and its `task-*` scopes
+with it. Until then, a manager's task kept 6G and 8G, the caps every agent had from 2026-11-09:
 it is a build or a suite you started, which is what those caps were sized
 for (a single 12G jest run was the one that hurt).
 

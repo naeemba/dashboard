@@ -7,8 +7,7 @@ import { slug } from '../../shared/app/slug';
 // commands; what to call things and what counts as being in the way is here, where a test can pin it.
 //
 // Which pane to take is next door, in pane-reading.ts, with the rest of what a pane can be asked. The
-// command screen and the close ask the same questions of a pane now, and they run in the renderer,
-// which imports only src/shared/.
+// close asks the same questions of a pane.
 
 // How long a branch name may get. Past this the card id on the end pushes it out of what a shell
 // prompt shows, and a branch you cannot read is a branch you check out by mistake.

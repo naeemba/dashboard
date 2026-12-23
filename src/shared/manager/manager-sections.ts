@@ -15,7 +15,6 @@ export const SECTIONS: readonly { name: string; mode: Mode }[] = [
   // What every open project's panes want.
   { name: 'overview', mode: 'manager' },
   { name: 'board', mode: 'board' },
-  { name: 'command', mode: 'command' },
   // Last on purpose. Alt+H and Alt+L walk this order, and putting a fourth name anywhere but the end
   // would move the three that were already there under fingers that know where they are.
   { name: 'notes', mode: 'notes' },

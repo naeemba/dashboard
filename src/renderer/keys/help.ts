@@ -14,7 +14,7 @@ export type Section = { title: string; blurb: string; shortcuts: Shortcut[] };
 
 export const MODE_NAMES: Record<Mode, string> = {
   terminals: 'Terminals', nvim: 'nvim', board: 'Board', notes: 'Notes', browser: 'Browser', files: 'Files',
-  pages: 'Pages', manager: 'Overview', command: 'Command', log: 'Log', queues: 'Queues', feedback: 'Feedback',
+  pages: 'Pages', manager: 'Overview', log: 'Log', queues: 'Queues', feedback: 'Feedback',
 };
 
 // What each screen and each group is, for the person who has not been told: the things that are not
@@ -51,10 +51,6 @@ export const BLURBS: Record<Mode | ActionGroup, string> = {
     + 'queue key unfolds what waits and why. Needs you: what waits (red checks, failed jobs, near-cap '
     + 'panes), oldest first; snooze key hides one awhile. Projects, away line; beside, the selected '
     + 'line\'s detail, where the open key walks a project\'s terminals and worktrees.',
-  command: 'One command, run in the projects you mark. The open key gives each its own process and shows '
-    + 'how it exited and the last line it printed; the other key types it into a free shell in each, '
-    + 'where it prints as it goes. The last line is a guess, and the command and its results '
-    + 'are gone on restart.',
   claude: 'Claude Code as a page, a row per turn: what you asked, its work folded, the last answer. '
     + 'The view key shows everything. The unfold key opens tool calls, reports, job cards and the live line. Paste keys '
     + 'copy a paste box. A slash lists commands, @ files. The task key enters the task panel; the '
@@ -111,7 +107,6 @@ export const UNBOUND_SHORTCUTS: Partial<Record<Mode, Shortcut[]>> = {
     { keys: 'Everything else', action: 'Goes to the web page' },
   ],
   manager: [{ keys: 'A letter, digit or symbol', action: 'Straight to the selected waiting pane' }],
-  command: [{ keys: 'Space', action: 'Mark or unmark the project under the selection' }],
 };
 
 // One group of the action table, each row spelling the whole binding. An action with no key gets no

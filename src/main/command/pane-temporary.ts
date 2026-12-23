@@ -8,7 +8,7 @@ import { paneOfKey } from '../panes/pane-host-protocol';
 // Each pane's own temporary folder, on disk. On Linux /tmp is often a tmpfs: what is written there is
 // memory charged to no pane's scope, so the memory caps never saw jest's 4.6G cache or node's 1.9G
 // compile cache filling it (command-decision-15). Every pane, screen and main is handed TMPDIR, TMP and
-// TEMP pointing here (leasedPaneEnvironment), each job and manager task a folder of its own, and the
+// TEMP pointing here (leasedPaneEnvironment), each job a folder of its own, and the
 // folder goes when what holds it does, so a cache lives as long as the work that built it.
 //
 // A folder is named for its holder's key, the one the pane host keeps a shell by (a pane's project and

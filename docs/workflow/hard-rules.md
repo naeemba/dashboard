@@ -45,10 +45,10 @@ The main process's event wiring and its spawning are exempt — wherever they
 live, not `main.ts` the file. `askingToQuit` has no branch of its own; what
 could break is Electron's plumbing, and a test of that is a test of mocks.
 
-The exemption travels with the code, not the filename. `task-runner.ts` sits
-outside `main.ts` and is still exempt: it spawns a process and hands the lines
-on. But a decision that moves out alongside the wiring is not — which report to
-send when a process ends is `finishedTasks` in `tasks.ts`, tested. `review-flow.ts`
+The exemption travels with the code, not the filename. `spawn-scoped.ts`
+sits outside `main.ts` and is still exempt: it spawns a process and hands it on.
+But a decision that moves out alongside the wiring is not — which scope a process
+runs in is `scopedCommand` in `scope.ts`, tested. `review-flow.ts`
 takes the same ports shape and is not exempt for taking it: the order a ship's
 second half happens in is a decision, and `review-flow.test.ts` pins it.
 

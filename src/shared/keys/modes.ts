@@ -11,7 +11,7 @@ export type ProjectMode = typeof PROJECT_MODES[number];
 
 // The manager's own, which no project has. Each is a screen view of the page's own: screen-view.ts
 // routes a key heard on one to the view of the same name.
-export const MANAGER_MODES = ['pages', 'manager', 'command', 'log', 'queues', 'feedback'] as const;
+export const MANAGER_MODES = ['pages', 'manager', 'log', 'queues', 'feedback'] as const;
 export type ManagerMode = typeof MANAGER_MODES[number];
 
 // A page shows one of these at a time. A project opens as terminals and moves between the first six;

@@ -262,9 +262,9 @@ in a folder for this copy's userData (command-decision-15). On Linux `/tmp` is
 often a tmpfs, whose files are memory no pane's cap counts: jest's cache, node's
 compile cache and tsx's all go where `TMPDIR` says. The folder is held by the
 same project and place as the ports and goes when they do: the pane's close, its
-project's, or the launch's prune of what a crash left. A job and a manager task
-each run in a folder of their own, removed when they end, since a job outlives
-the pane that asked for it and a task has no pane. Windows keeps its own
+project's, or the launch's prune of what a crash left. A job
+runs in a folder of its own, removed when it ends, since it outlives the pane
+that asked for it. Windows keeps its own
 temporary folder, already on disk. Where the cache home can't be written, a
 `~/.cache` left root-owned by an old `sudo` run say, every process keeps the
 temporary folder it inherited.

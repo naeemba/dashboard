@@ -6,7 +6,6 @@ import { createBrowserView, listenForBrowsers, type BrowserView } from '../brows
 import type { DashboardBridge, PaneMark, Project, WorktreeEntry } from '../../shared/app/bridge';
 import { createChatView, type ChatView } from '../chat/chat-view';
 import { createFilesView, type FilesView } from '../drawer/files-view';
-import type { CommandView } from '../manager/command-view';
 import type { LogView } from '../manager/log-view';
 import type { QueuesView } from '../manager/queues-view';
 import type { FeedbackView } from '../manager/feedback-view';
@@ -153,9 +152,7 @@ export type Page = {
   inkShowing: boolean;
   // Only the manager page has one, the way only a project page has a board.
   manager: ManagerView | null;
-  // Only the manager page has these two either — the strip above the sections and the screen one of
-  // them shows.
-  command: CommandView | null;
+  // The strip of names above the manager's screens, its alone too.
   strip: SectionStrip | null;
   // The line along the foot, also the manager's alone.
   markets: MarketsView | null;
@@ -717,7 +714,7 @@ export function createPageBuilder(options: PageOptions): PageBuilder {
     };
     const page: Page = {
       project, element, views, mode: 'terminals', panes: [], focused: MAIN_INDEX, layout: evenLayout(), workers: null, slot, editor: null,
-      editorStarted: false, board: null, notes: null, ink: null, inkShowing: false, manager: null, command: null, strip: null, markets: null, log: null, queues: null, feedback: null, pages: null, chat: null, browser: null, files: null,
+      editorStarted: false, board: null, notes: null, ink: null, inkShowing: false, manager: null, strip: null, markets: null, log: null, queues: null, feedback: null, pages: null, chat: null, browser: null, files: null,
     };
     // Deliberate insurance against one race: the picker only offers folders that exist, so the sole way here
     // is deleting the folder between the dialog closing and the existence check. Then you get this page

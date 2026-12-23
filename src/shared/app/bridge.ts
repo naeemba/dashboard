@@ -13,7 +13,6 @@ import type { Board } from '../board/board';
 import type { ColumnEntry } from '../board/column-entry';
 import type { PullRequestShown } from '../board/pull-request-status';
 import type { MarketName, MarketsSnapshot } from '../markets/markets';
-import type { PaneUse } from '../panes/pane-reading';
 import type { PaneName } from '../panes/close-refusal';
 import type { PaneLayout } from '../panes/pane-arrangement';
 import type { FileTabs } from '../drawer/file-tabs';
@@ -23,7 +22,6 @@ import type { Mode } from '../keys/modes';
 import type { KeyInput } from '../keys/binding';
 import type { BrowserState, BrowserVerb } from '../browser/browser';
 import type { Settings } from '../settings/settings';
-import type { TaskResult } from '../manager/tasks';
 import type { UsageSnapshot } from '../usage/usage';
 import type { BudgetReading } from '../manager/budget-line';
 import type { MemorySnapshot } from '../processes/scope-memory';
@@ -235,15 +233,6 @@ export type DashboardBridge = {
   // screen. Whole list each time rather than a change at a time, so a report that goes missing costs
   // one tick's answer instead of leaving a pane marked as working for the rest of the run.
   reportWorkingPanes(ids: string[]): void;
-  // A project's open terminals as pane-reading.ts reads them, by pane number, the editor left out. Asked of
-  // main because every field is the pty's: what it has in the foreground, and whether it is still
-  // there. pane-reading.ts says what the shape is for and why the screens stopped reading it off the
-  // panes themselves.
-  //
-  // A project main has no slot for answers with nothing. The command screen reads that as a project it
-  // could not reach and names it; the close reads it as nothing to lose and goes ahead, which is what
-  // an empty list means — main holds every shell, so a project it has no slot for has no shells left.
-  readPanes(projectPath: string): Promise<PaneUse[]>;
   // A new worker pane on this page: a shell in the project, or with `claude` a Claude screen there
   // waiting for its first prompt. Answers like openProject, with the list that has it on, or null for a
   // page with no folder.
@@ -340,15 +329,6 @@ export type DashboardBridge = {
   // is where git is asked from when the app holds no record of the worktree. A request worktree.remove
   // cannot read comes back `{ refused }`.
   removeWorktree(worktreePath: string, force: boolean, projectPath: string): Promise<WorktreeRemoval | Refused>;
-  // One command, run in each of these projects at once, each in its own process. Not a pty and not a
-  // pane: a command that borrows a shell throws away whatever was in it.
-  runTask(command: string, projectPaths: string[]): void;
-  // Stop whatever is still going. Every project that was stopped is named back through onTaskUpdate.
-  cancelTasks(): void;
-  // One per project, twice: when it starts and when it finishes. Per project rather than one answer at
-  // the end, because a row still saying `running` beside four that have answered is the point of the
-  // screen.
-  onTaskUpdate(listener: (result: TaskResult) => void): void;
   // What each open project and each pane running an agent has cost in tokens, read out of Claude
   // Code's own session logs. Read once on the way up and then pushed every half minute, the way the
   // worktree records are: the numbers move on their own while nothing on screen does.

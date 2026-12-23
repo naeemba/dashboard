@@ -208,7 +208,7 @@ Folders: `src/main/panes/`, `src/shared/panes/`, `src/renderer/panes/`.
   a ship, a review's start and `pane run --card`/`--in` refuse on), `pane-handovers.ts` (the panes
   whose session a review's start is replacing, which `panePrompt` types nothing into)
 - Shell and process: `shell.ts`, `process-tree.ts`, `shell-directory.ts`,
-  `shell-directory-lookup.ts`, `working-panes.ts`, `free-pane.ts`, `waiting.ts`.
+  `shell-directory-lookup.ts`, `working-panes.ts`, `waiting.ts`.
   A kept shell's pane id as this run numbers it is read by `../workers/own-pane.ts`.
 - Pane host: `pane-host-protocol.ts` (with the older versions' sockets,
   `olderHostSockets`), `host-socket.ts` (shared with the screen host,

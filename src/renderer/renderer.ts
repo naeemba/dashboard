@@ -207,7 +207,6 @@ function statusPage(page: Page): StatusPage {
     boardLabel: page.board?.statusLabel() ?? '', browserLabel: page.browser?.statusLabel() ?? '', filesLabel: page.files?.statusLabel() ?? '',
     hasProjects: projectPages().length > 0,
     managerStatusLabel: page.manager?.statusLabel() ?? '',
-    commandStatusLabel: page.command?.statusLabel() ?? '',
     pickerBinding: bindingName(settings, 'project-picker'),
     pickerDescription: actionByName('project-picker')?.description ?? '',
     worktrees,
@@ -345,11 +344,6 @@ function startEditor(page: Page): void {
 // on every refocus would throw away its undo step each time, since board.open() resets it.
 function focusMode(page: Page, entering: boolean): void {
   if (page.mode === 'manager') page.views.manager?.focus();
-  if (page.mode === 'command' && page.command) {
-    // Re-read on arrival, the way the board is: a project opened since you were last here needs a row.
-    if (entering) page.command.render();
-    page.command.focus();
-  }
   if (page.mode === 'log' && page.log) {
     if (entering) void page.log.open();
     else page.log.focus();
@@ -617,9 +611,8 @@ async function keepSettings(next: Settings): Promise<string | null> {
 function showSettings(): void {
   openSettings(() => settings, bridge.platform, keepSettings).then(() => {
     showPage(activeIndex);
-    // A rebinding changes what two lines of text say: the command screen's hint and the status bar's
-    // picker key. Neither is redrawn by landing back on the page you never left, so ask for both here.
-    pages[activeIndex].command?.render();
+    // A rebinding changes the picker key the status bar names, which landing back on the page you
+    // never left does not redraw.
     renderStatus();
   });
 }
@@ -656,9 +649,9 @@ function apply(action: Action): void {
   const page = pages[activeIndex];
   // The one key aimed at the page rather than at a row: on a project it closes the project you are on.
   // The manager is not a project and has nothing of its own to close, so there it falls through to its
-  // list, where the highlight says which project is meant. Its other three sections — board, command
-  // and notes — have no highlight naming one project, so the key does nothing on them and Ctrl+H still
-  // lists it; keys-decision-2 says why.
+  // list, where the highlight says which project is meant. Its other screens have no
+  // highlight naming one project, so the key does nothing on them and Ctrl+H still lists it;
+  // keys-decision-2 says why.
   if (action.kind === 'project-close' && isProjectPage(page)) return void closeProject(page.slot);
   switch (action.kind) {
     case 'project-last': {
@@ -779,9 +772,9 @@ createNotesWiring({ bridge, activePage });
 // jumps.ts says where each of these lands.
 const { goToPane, jumpToWorktree, jumpToNeed, jumpToCard } = createJumps({ pages: () => pages, showPage, openExternal: (url) => bridge.openExternal(url), openJobLog: (id, log) => showJobLog(bridge, id, log, statusVoices('job-log')) });
 
-// The command screen's lines into the shells, and the manager's answers into a pane; pane-sends.ts.
-const { sendToPanes, answerPane, openWorker } = paneSends({
-  projectPages, readPanes: bridge.readPanes, addPane: bridge.addPane, applyProjects, renderStatus,
+// A worker opened, and the manager's answers into a pane; pane-sends.ts.
+const { answerPane, openWorker } = paneSends({
+  projectPages, addPane: bridge.addPane, applyProjects, renderStatus,
 });
 
 // A pane's output, its exit and whether it is still working; pane-output-wiring.ts.
@@ -796,14 +789,6 @@ createPaneOutputWiring({ bridge, renderStatus });
 // rows are all it has to change, so the list is not rebuilt under someone who is reading it.
 const PANE_REFRESH_MS = 30_000;
 window.setInterval(() => renderStatus(true), PANE_REFRESH_MS);
-
-// Results arrive one project at a time, from whichever run is going. The manager page is built before
-// the first one can land, so there is always a view to hand it to. Found the same way every other
-// listener here finds the manager page — the one page isProjectPage says no to — rather than a second
-// way of asking the same question.
-bridge.onTaskUpdate((result) => {
-  pages.find((page) => !isProjectPage(page))?.command?.update(result);
-});
 
 // Puts back what the last run was left on: the same projects in the same order, each on the view it was
 // showing, with the same pane focused. One at a time, because main hands out a slot per project in the
@@ -857,9 +842,6 @@ async function start(): Promise<void> {
     onClose: closeProject,
     onSection: setMode,
     onBoardWrite: boardWrites.onWrite,
-    runTask: (text, paths) => bridge.runTask(text, paths),
-    runInPanes: (text, paths) => sendToPanes(text, paths),
-    cancelTasks: () => bridge.cancelTasks(),
   });
   builder.addTerminals(manager);
   pagesElement.append(manager.element);

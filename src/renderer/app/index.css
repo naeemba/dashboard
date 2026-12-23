@@ -387,27 +387,18 @@ body *:not(.xterm, .xterm *) {
   max-width: 70ch;
 }
 
-/* The command list is one more of these rows — marker, name, summary pushed to the far end, an
-   optional tail wrapped onto its own line — so it shares every rule below rather than re-deriving
-   the same shape under a different name. */
 .manager-list,
-.command-list {
+.log-list {
   margin: 0;
   padding: 0;
   list-style: none;
-}
-
-/* A command row is a sentence — a project's name and what is waiting in it — so it is capped where
-   prose is. */
-.command-list {
-  max-width: 70ch;
 }
 
 /* A row's shape: how it lays its parts out and the space inside it. border-box so the padding comes
    out of the width instead of being added to it, which is what a stretched `li` inside the list
    already does for nothing. */
 .manager-list li,
-.command-list li {
+.log-list li {
   display: flex;
   box-sizing: border-box;
   padding: 4px 8px;
@@ -416,60 +407,22 @@ body *:not(.xterm, .xterm *) {
 /* Only the rows: the foot and the column names are not something a click or the highlight can land
    on. */
 .manager-list li:not(.manager-group),
-.command-list li {
+.log-list li {
   border-radius: 6px;
   cursor: pointer;
 }
 
-.manager-list li.highlighted,
-.command-list li.highlighted {
+.manager-list li.highlighted {
   background: color-mix(in srgb, var(--foreground) 10%, transparent);
 }
 
-.manager-project .manager-name,
-.command-name {
+.manager-project .manager-name {
   color: var(--text-strong);
   font-weight: 600;
 }
 
-/* The marker is a fixed-width icon slot with its own margin, so a row with no mark lines up with one
-   that has. Nothing may sit between it and the name. */
-.command-mark {
-  display: inline-grid;
-  flex: none;
-  width: 16px;
-  margin-right: 8px;
-  color: var(--muted);
-}
-
-/* The command list's rows carry the last few lines a pane printed under it, wrapped rather than
-   clipped, because the end of the line is where the question mark is. */
-.command-project {
-  flex-wrap: wrap;
-}
-
-.command-tail {
-  flex-basis: 100%;
-  margin: 2px 0 0;
-  padding-left: 24px;
-  font: 12px var(--mono-font);
-  opacity: 0.6;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-
-/* Pushed to the far end of the row by its own margin, with padding of its own so a long project name
-   growing towards it never touches it. */
-.command-summary {
-  flex: 0 0 auto;
-  margin-left: auto;
-  padding-left: 12px;
-}
-
 /* Everything on a row that is not the name or the state you are looking for. */
-.manager-age,
-.command-summary,
-.command-keys {
+.manager-age {
   opacity: 0.6;
 }
 
@@ -524,35 +477,6 @@ body *:not(.xterm, .xterm *) {
   border-bottom-color: var(--blue);
 }
 
-.command-label {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  max-width: 70ch;
-  box-sizing: border-box;
-  padding: 10px 14px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--surface-raised);
-  color: var(--muted);
-}
-
-.command-label.highlighted {
-  border-color: var(--blue);
-  box-shadow: 0 0 0 3px var(--tint);
-}
-
-/* The box sits inside the label, which draws the frame, so the input itself is bare text. */
-.command-input {
-  flex: 1;
-  padding: 0;
-  border: 0;
-  outline: none;
-  background: none;
-  color: var(--text-strong);
-  font: inherit;
-}
-
 /* The log is a flex column so the list scrolls under a filter box that stays put. */
 .view-log {
   display: flex;
@@ -560,10 +484,14 @@ body *:not(.xterm, .xterm *) {
   gap: 8px;
 }
 
-/* The command box grows along its row; in this column the same flex: 1 would stretch it down the page. */
 .log-filter {
   flex: none;
   padding: 4px 8px;
+  border: 0;
+  outline: none;
+  background: none;
+  color: var(--text-strong);
+  font: inherit;
 }
 
 .log-file {
@@ -574,17 +502,10 @@ body *:not(.xterm, .xterm *) {
 }
 
 /* min-height: 0 lets the list shrink below its rows and scroll, rather than pushing the column taller
-   than the page. The command list's prose cap and its room under the box do not apply: a log line is
-   wanted at full width, and the column's gap already spaces it. Two classes so it outranks
-   .command-list's margin, which comes later in this file. */
-.log-list.command-list {
-  margin: 0;
-}
-
+   than the page. */
 .log-list {
   flex: 1;
   min-height: 0;
-  max-width: none;
   overflow-y: auto;
   font-family: var(--mono-font);
   font-size: 12px;
@@ -592,17 +513,16 @@ body *:not(.xterm, .xterm *) {
 
 /* One line each, so a long message does not push the rest of the page off screen; Enter or a click
    opens the whole entry in a popup. The text is a block inside the flex row, since an ellipsis needs
-   a block, with the copy button at the row's end. A line, not the command row's card: a page of
-   entries is the point, and a card each fits fifteen. The command list's highlight still outranks
-   this, so the selected line keeps its tint. */
+   a block, with the copy button at the row's end. */
 .log-list .log-row {
   display: flex;
   align-items: center;
   gap: 6px;
-  margin: 0;
   padding: 2px 8px;
-  border: 0;
-  background: none;
+}
+
+.log-list li.highlighted {
+  background: var(--tint);
 }
 
 .log-text {
@@ -637,25 +557,6 @@ body *:not(.xterm, .xterm *) {
 
 .log-row.level-warn {
   color: var(--yellow);
-}
-
-/* Room under the command box before the project rows start; the rows themselves are styled with
-   .manager-list's above. */
-.command-list {
-  margin: 16px 0;
-}
-
-/* A project in the command list is a card of its own: the output it opens onto belongs inside it. */
-.command-list li {
-  margin-bottom: 6px;
-  padding: 10px 12px;
-  border: 1px solid var(--line);
-  background: var(--surface-raised);
-}
-
-.command-list li.highlighted {
-  border-color: color-mix(in srgb, var(--blue) 50%, transparent);
-  background: var(--tint);
 }
 
 .page.missing {
@@ -805,10 +706,8 @@ body *:not(.xterm, .xterm *) {
 .pane-name[hidden],
 .ink-strip[hidden],
 .ink-canvas[hidden],
-.command-mark[hidden],
 .section-strip[hidden],
 .section-name[hidden],
-.command-label[hidden],
 .log-copy[hidden],
 .view-log[hidden] {
   display: none;

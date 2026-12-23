@@ -196,7 +196,6 @@ describe('hears, on the manager page', () => {
   it('hears a manager-page key on every section the manager has', () => {
     expect(hears('manager-page', 'manager', true)).toBe(true);
     expect(hears('manager-page', 'board', true)).toBe(true);
-    expect(hears('manager-page', 'command', true)).toBe(true);
     expect(hears('manager-page', 'log', true)).toBe(true);
   });
 

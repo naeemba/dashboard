@@ -83,10 +83,6 @@ export type Action =
   | { kind: 'section-move'; direction: 'previous' | 'next' }
   | { kind: 'markets-refresh' }
   | { kind: 'markets-expand' }
-  | { kind: 'command-select'; direction: 'up' | 'down' }
-  | { kind: 'command-open' }
-  | { kind: 'command-run-in-panes' }
-  | { kind: 'command-cancel' }
   | { kind: 'log-select'; direction: 'up' | 'down' }
   | { kind: 'log-open' }
   | { kind: 'log-copy' }
@@ -137,7 +133,7 @@ export type ChatCommand = 'select-up' | 'select-down' | 'unfold' | 'summary' | '
 // same way, matched by drawer-view.ts while it holds the keyboard: Explorer's only on that tool,
 // the drawer's on either.
 export type ActionScope =
-  'global' | 'terminals' | 'board' | 'manager' | 'command' | 'log' | 'queues' | 'feedback' | 'pages' | 'notes' | 'claude' | 'manager-page' | 'ink' | 'browser'
+  'global' | 'terminals' | 'board' | 'manager' | 'log' | 'queues' | 'feedback' | 'pages' | 'notes' | 'claude' | 'manager-page' | 'ink' | 'browser'
   | 'workers' | 'files' | 'explorer' | 'drawer';
 
 // The scopes whose view matches its own keys while it has the keyboard, never the window's lookup.
@@ -174,7 +170,7 @@ export function scopesOverlap(one: ActionScope, other: ActionScope): boolean {
 // Which heading the help dialog and the settings screen list it under. Not the same thing as scope:
 // help and settings answer from everywhere but belong under their own heading rather than Projects.
 export type ActionGroup =
-  'app' | 'modes' | 'projects' | 'terminals' | 'board' | 'notes' | 'manager' | 'command' | 'log' | 'queues' | 'feedback' | 'pages' | 'claude' | 'sections'
+  'app' | 'modes' | 'projects' | 'terminals' | 'board' | 'notes' | 'manager' | 'log' | 'queues' | 'feedback' | 'pages' | 'claude' | 'sections'
   | 'browser' | 'files';
 
 export type ActionEntry = {
@@ -493,7 +489,7 @@ export const ACTIONS: readonly ActionEntry[] = [
   // pair that always works.
   // Their own group, not the manager's: the help dialog prints a screen's keys from the group named
   // after that screen, so in the manager group these two would be listed on the general list and
-  // nowhere else — invisible on the board, the command screen and the notes, which are the places you
+  // nowhere else — invisible on the board and the log, which are the places you
   // most need to know how to get out. helpSections prints this group on every section instead.
   {
     name: 'section-previous', description: 'The section to the left, along the top',
@@ -517,35 +513,7 @@ export const ACTIONS: readonly ActionEntry[] = [
     group: 'sections', scope: 'manager-page',
     action: { kind: 'markets-expand' }, mac: 'Alt+E', other: 'Alt+E',
   },
-  // The command screen. Bare arrows, a bare Enter and Escape, heard on this screen only. Nothing here
-  // is forwarded to a pane — this is not the manager's list — so a bare key costs nothing.
-  // Space is deliberately absent: it has to reach the command box as a space, and the view sends it to
-  // a mark only when the selection has left that box. help.ts lists it under UNBOUND_SHORTCUTS.
-  ...(['up', 'down'] as const).map((direction): ActionEntry => ({
-    name: `command-select-${direction}`, description: `Move the selection ${direction}`,
-    group: 'command', scope: 'command',
-    action: { kind: 'command-select', direction },
-    mac: ARROW_KEYS[direction], other: ARROW_KEYS[direction],
-  })),
-  {
-    name: 'command-open', description: 'Run it, or show what a project printed',
-    group: 'command', scope: 'command', action: { kind: 'command-open' }, mac: 'Enter', other: 'Enter',
-  },
-  // The second way to run it. A modifier rather than a bare key, because every bare key that is not an
-  // arrow or Enter has to reach the command box as a character — this one is pressed with the box
-  // holding the keyboard, which is where you have just finished typing the command.
-  {
-    name: 'command-run-in-panes', description: 'Run it in a free or new worker of each marked project',
-    group: 'command', scope: 'command', action: { kind: 'command-run-in-panes' },
-    mac: 'Cmd+Enter', other: 'Ctrl+Enter',
-  },
-  {
-    name: 'command-cancel', description: 'Stop a run',
-    group: 'command', scope: 'command', action: { kind: 'command-cancel' },
-    mac: 'Escape', other: 'Escape',
-  },
-  // The log section. Bare arrows, a bare Enter and Escape, heard on this screen only, for the command
-  // screen's reason. No bare letter at all: the filter box holds the keyboard and takes every letter,
+  // The log section. Bare arrows, a bare Enter and Escape, heard on this screen only. No bare letter at all: the filter box holds the keyboard and takes every letter,
   // so the copy key is the Claude screen's Alt+C. The entry's popup hears it too.
   ...(['up', 'down'] as const).map((direction): ActionEntry => ({
     name: `log-select-${direction}`, description: `Move the selection ${direction}`,

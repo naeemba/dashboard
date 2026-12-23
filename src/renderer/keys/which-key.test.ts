@@ -94,7 +94,7 @@ describe('whichKeyRows', () => {
   it('names only keys mapShortcut actually answers to', () => {
     const screens: readonly (readonly [Mode, boolean])[] = [
       ['terminals', false], ['board', false],
-      ['manager', true], ['board', true], ['command', true],
+      ['manager', true], ['board', true], ['log', true],
     ];
     for (const [mode, onManagerPage] of screens) {
       for (const held of [ctrl, ctrlShift, cmd, alt]) {
