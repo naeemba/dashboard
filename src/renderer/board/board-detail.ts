@@ -132,8 +132,9 @@ export function openCardDetail(options: CardDetailOptions): CardDetail {
     // What the arrows walk, in the order they appear on screen. Rebuilt by every render.
     // `dragged` is a click that ended a drag, which selects text to copy.
     let stops: { key: string; element: HTMLElement; act(click?: MouseEvent, dragged?: boolean): void }[] = [];
-    // The row the button went down on, by key like the highlight, and where the pointer was.
-    let pressed: { key: string; at: Point } | null = null;
+    // The row the button went down on, by key like the highlight, where the pointer was, and what the
+    // last line has said since.
+    let pressed: { key: string; at: Point; said: string } | null = null;
     let adding = false;
     // The title or the description being typed over in place, with the text its box opened with and
     // where the caret starts, or null.
@@ -161,8 +162,13 @@ export function openCardDetail(options: CardDetailOptions): CardDetail {
 
     // The next row lit, or the next render that is not a write landing, puts the keys back.
     lastLine = (message) => {
-      keysLine.textContent = message || (editing === null ? WINDOW_KEYS : EDITING_KEYS[editing.field]);
+      if (pressed) pressed.said = message;
+      keysLine.textContent = message || keysNow();
     };
+
+    function keysNow(): string {
+      return editing === null ? WINDOW_KEYS : EDITING_KEYS[editing.field];
+    }
 
     function say(message: string): void {
       options.onNotice(message);
@@ -285,12 +291,12 @@ export function openCardDetail(options: CardDetailOptions): CardDetail {
     // counts wherever the row is by then, since closing a tall box moves the rows below it.
     frame.addEventListener('mousedown', (event) => {
       const key = event.button === 0 ? stopUnder(event) : undefined;
-      pressed = key === undefined ? null : { key, at: { x: event.clientX, y: event.clientY } };
+      pressed = key === undefined ? null : { key, at: { x: event.clientX, y: event.clientY }, said: '' };
     });
     // On the sheet, for a frame that shrank away from under the pointer.
     frame.parentElement?.addEventListener('mouseup', (event) => {
       if (event.button !== 0 || pressed === null) return;
-      const { key, at } = pressed;
+      const { key, at, said } = pressed;
       pressed = null;
       const dragged = isDrag(at, { x: event.clientX, y: event.clientY });
       if (dragged && stopUnder(event) !== key) return;
@@ -299,6 +305,9 @@ export function openCardDetail(options: CardDetailOptions): CardDetail {
       event.preventDefault();
       light(index);
       stops[index].act(event, dragged);
+      // The press closed a box whose save has failed since: the reason outlives the row's keys, though
+      // not a word of the row's own.
+      if (said !== '' && keysLine.textContent === keysNow()) lastLine(said);
     });
 
     // A row a click types over: the title or the description.

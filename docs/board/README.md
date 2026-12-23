@@ -554,7 +554,8 @@ board there does not parse, and when it cannot tell which branch on the remote i
 - Given a card's window, when you click in its title and type one letter, then the title gains that
   letter where you clicked; Enter or a click outside saves it and Escape puts it back.
 - Given a card's window and a board folder that cannot be written, when you rename the card there,
-  then the window's last line says `Board not saved` and why, until a save lands.
+  then the window's last line says `Board not saved` and why, until a save lands. Clicking
+  another row to leave the title's box keeps it there too.
 - Given a read of the board failed, when the next one works, then `Board not opened` goes, and a
   refusal or a failed save said since stays.
 - Given a description with a link, when you click the link, then it opens in the browser; a click
