@@ -270,7 +270,9 @@ new", since the board is on main: its notes are GitHub's list of the pull reques
   compared with `2.x`'s, so an unmoved version passes; one that merged main in is refused, also
   once its version and board are put back.
 - Given main at `v3.0.0-beta.1`'s own commit, when `scripts/release.sh major` runs, then it asks for
-  CI on the commit before it, and lists only the user-facing changes since `v3.0.0-beta.1`.
+  CI on the commit before it.
+- Given a key added after `v3.0.0-beta.1` with `README.md` last changed before it, when
+  `scripts/release.sh major` runs, then it stops before dispatching and lists that pull request.
 - Given a Linux release build, when the rpm is made, then rpmbuild strips nothing, so the bundled
   Claude binary is byte for byte the SDK's and `--version` answers as Claude Code, not as bare Bun.
   The .deb never strips.
