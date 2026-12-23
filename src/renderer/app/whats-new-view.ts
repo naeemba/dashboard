@@ -2,7 +2,6 @@ import type { DashboardBridge } from '../../shared/app/bridge';
 import { clampIndex } from '../../shared/app/clamp-index';
 import type { Release } from '../../shared/app/update';
 import { byDate, entriesToShow, pullRequestUrl, shownRecord, whatsNewFooter, type ChangelogEntry } from '../../shared/app/whats-new';
-import { labelled } from './icons';
 import { answerKeys, openOverlay, searchRowElement } from './overlay';
 import { isModified } from '../keys/shortcuts';
 
@@ -28,8 +27,7 @@ function openNotes(bridge: DashboardBridge, title: string, groups: NoteGroup[], 
       resolve();
     }
 
-    const { dialog, remove } = openOverlay('whats-new', close);
-    dialog.append(labelled('h2', 'dialog-title', 'pullRequest', title));
+    const { dialog, remove } = openOverlay('whats-new', close, { size: 'medium', title: ['pullRequest', title], keys: footerText });
     const rows: HTMLElement[] = [];
     const notes = groups.flatMap((group) => group.rows);
 
@@ -37,7 +35,7 @@ function openNotes(bridge: DashboardBridge, title: string, groups: NoteGroup[], 
       rows[selected]?.classList.remove('highlighted');
       selected = clampIndex(index, rows.length - 1);
       rows[selected]?.classList.add('highlighted');
-      // The first row brings the title and its day back into view with it.
+      // The first row brings its day's heading back into view with it.
       if (selected === 0) dialog.scrollTop = 0;
       else rows[selected]?.scrollIntoView({ block: 'nearest' });
     }
@@ -65,10 +63,6 @@ function openNotes(bridge: DashboardBridge, title: string, groups: NoteGroup[], 
       dialog.append(heading, list);
     }
 
-    const footer = document.createElement('p');
-    footer.className = 'help-footer';
-    footer.textContent = footerText;
-    dialog.append(footer);
     select(0);
     dialog.focus();
 

@@ -1,14 +1,5 @@
-/* The worktree dialog's own rules. The two it shares with the picker — the scrolling list and its
-   highlighted row — are in dialogs.css, next to the picker they also style. */
-
-/* Worktrees: the one screen they are removed from. Same shape as the picker — a heading instead of a
-   search box, since there is nothing here to type into. Wider than the picker's default: five columns
-   of text need more room than a name and a path do. */
-.worktrees-dialog {
-  width: min(720px, 92vw);
-  padding: 16px 0 12px;
-  outline: none;
-}
+/* The worktree dialog's own rules; its rows and their highlight are the picker's, in dialogs.css. It is
+   the large frame: five columns of text need more room than a name and a path do. */
 
 /* Five fixed-width columns, project through pane, so the eye can scan one down the dialog instead of
    reading each row as a sentence. Branch takes whatever is left over: it is the one field with no
@@ -54,16 +45,8 @@
   color: var(--text);
 }
 
-.worktrees-keys {
-  margin: 8px 0 0;
-  padding: 12px 20px 0;
-  border-top: 1px solid var(--line);
-  color: var(--muted);
-  font-size: 12px;
-}
-
 .worktrees-empty {
   margin: 0;
-  padding: 8px 20px;
+  padding: 8px 0;
   color: var(--muted);
 }

@@ -30,7 +30,7 @@ export async function showUsage(bridge: DashboardBridge, measures: Measures, anc
   let shown = measures.latest();
   const current = () => (shown = measures.latest() ?? shown);
   await anchoredPopup<never>({
-    name: 'chat-usage', anchor, heading: () => 'Usage · Escape closes',
+    name: 'chat-usage', size: 'medium', anchor, heading: () => 'Usage · Escape closes',
     sections: () => {
       const measure = current();
       return measure ? usageSections(measure, budget, usage, Date.now()).map((section) => ({ title: section.title, rows: section.rows.map(row) })) : [];

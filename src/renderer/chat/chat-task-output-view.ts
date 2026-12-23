@@ -54,6 +54,7 @@ export async function openTaskOutput(task: ChatTask | FinishedTask, ports: Outpu
   let timer: ReturnType<typeof setTimeout> | undefined;
   let open = true;
   viewerOverlay('chat-agent', sheet, {
+    size: 'large',
     closed: (by) => {
       open = false;
       clearTimeout(timer);

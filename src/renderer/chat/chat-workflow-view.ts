@@ -86,6 +86,7 @@ export function createWorkflowView(transcript: () => Transcript, stop: (task: Ch
       draw();
     };
     viewerOverlay('chat-agent', sheet, {
+      size: 'large',
       closed: (by) => {
         redraw = null;
         closed(by);

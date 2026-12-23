@@ -49,14 +49,12 @@ kbd {
   font: 500 11px var(--ui-font);
 }
 
-/* The heading a dialog opens with, an icon beside its name, above a hairline. */
+/* The heading a dialog opens with, in its frame's title row, an icon beside its name. */
 .dialog-title {
   display: flex;
   align-items: center;
   gap: 10px;
-  margin: 0 0 8px;
-  padding: 4px 20px 14px;
-  border-bottom: 1px solid var(--line);
+  margin: 0;
   color: var(--text-strong);
   font-size: 15px;
   font-weight: 600;

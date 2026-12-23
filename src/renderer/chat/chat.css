@@ -634,15 +634,6 @@
   line-height: 1.5;
 }
 
-/* One agent's conversation over the screen (chat-agents-view.ts): a measure wide enough for code, and
-   scrolled by the keys, since the dialog has the keyboard. */
-.chat-agent-dialog {
-  display: block;
-  width: min(92vw, 110ch);
-  padding: 0 14px 12px;
-  overflow-y: auto;
-}
-
 /* A workflow's panel (chat-workflow-view.ts): its phases, one picked, then the picked phase's agents. */
 .chat-workflow-phase,
 .chat-workflow-agent {
@@ -676,9 +667,11 @@
   color: var(--muted);
 }
 
+/* Held at the body's top edge: a sticky box stops inside its scroller's padding, so it rises by it. */
 .chat-agent-title {
   position: sticky;
-  top: 0;
+  top: -12px;
+  margin-top: -12px;
   padding: 8px 0;
   background: var(--surface-overlay);
   color: var(--muted);
@@ -703,7 +696,6 @@
 .chat-attached-image[hidden],
 .chat-spinner[hidden],
 .chat-menu-row[hidden],
-.chat-agent-dialog[hidden],
 .chat-workflow-phase[hidden],
 .chat-workflow-agent[hidden] {
   display: none;

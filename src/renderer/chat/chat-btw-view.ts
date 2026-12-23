@@ -18,19 +18,18 @@ export function askAside(
       resolve();
     }
 
-    const { dialog, remove } = openOverlay('chat-btw', close);
+    const { dialog, remove } = openOverlay('chat-btw', close, {
+      size: 'medium', keys: 'Escape or Enter puts it away · not added to the conversation',
+    });
     const asked = document.createElement('p');
     asked.className = 'confirm-question';
     asked.textContent = question;
     const answer = document.createElement('div');
     answer.className = 'chat-btw-answer';
     answer.textContent = 'Answering…';
-    const keys = document.createElement('p');
-    keys.className = 'confirm-keys';
-    keys.textContent = 'Escape or Enter puts it away · not added to the conversation';
     // The sheet hangs off document.body, outside the screen's own link handler, so it opens its own.
     openLinksOutside(answer, (url) => bridge.openExternal(url));
-    dialog.append(asked, answer, keys);
+    dialog.append(asked, answer);
     dialog.focus();
     answerKeys(dialog, close);
 

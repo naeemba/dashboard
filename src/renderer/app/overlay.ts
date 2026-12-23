@@ -1,4 +1,4 @@
-import { icon, type IconName } from './icons';
+import { icon, labelled, type IconName } from './icons';
 import { clampIndex, heldIndex } from '../../shared/app/clamp-index';
 import { isModified } from '../keys/shortcuts';
 import { markedRuns, type SearchRow } from '../../shared/app/fuzzy';
@@ -10,18 +10,50 @@ export type { ClosedBy };
 // with `-dialog`, so the shape every dialog shares is one CSS rule and not a list to keep in step either.
 const OVERLAY_CLASS = 'overlay';
 
-// Every dialog in this app is the same thing on screen: a dark sheet over the pages with one box
-// centred in it. Only what goes in the box, and what the box answers with, differ — so the sheet is here
-// and each dialog keeps its own contents. `name` is the dialog's own class, on top of the shared one.
-export function openOverlay(name: string, dismiss: () => void): { dialog: HTMLDivElement; remove: () => void } {
+// The widths a dialog comes in (app-decision-3): a question or a short form, a list, a page to read,
+// and a thing shown on its own as large as the window.
+export type DialogSize = 'small' | 'medium' | 'large' | 'full';
+
+export type DialogFrame = {
+  // The body: what the dialog shows goes in here, and it is what scrolls and what holds the keyboard,
+  // so the arrows and the Page keys scroll it.
+  dialog: HTMLDivElement;
+  // The title row over the body, and the key hints under it; each is hidden while empty.
+  head: HTMLDivElement;
+  keys: HTMLParagraphElement;
+  // The box the three sit in, for a popup that places it itself.
+  frame: HTMLDivElement;
+  remove: () => void;
+};
+
+// Every dialog in this app is the same thing on screen: a dark sheet over the pages with one frame in
+// it, a title row, a body that scrolls and a line of key hints, at one of the DialogSize widths. Only
+// what goes in it, and what it answers with, differ — so the frame is here and each dialog keeps its
+// own contents, never its own size or padding. `name` is the dialog's own class, on top of the shared
+// one; `title` fills the title row with an icon and a name.
+export function openOverlay(
+  name: string, dismiss: () => void,
+  { size, title, keys: keysLine = '' }: { size: DialogSize; title?: [IconName, string]; keys?: string },
+): DialogFrame {
   const overlay = document.createElement('div');
   overlay.className = `${OVERLAY_CLASS} ${name}`;
+  const frame = document.createElement('div');
+  frame.className = `${OVERLAY_CLASS}-dialog dialog-${size} ${name}-dialog`;
+  const head = document.createElement('div');
+  head.className = 'dialog-head';
+  if (title) head.append(labelled('h2', 'dialog-title', ...title));
   const dialog = document.createElement('div');
-  dialog.className = `${OVERLAY_CLASS}-dialog ${name}-dialog`;
-  // Not reachable by Tab, but focusable, so the dialog can take the keyboard while it is up. Every
-  // dialog built on this sheet needs it, and one that forgets it is silently unusable by keyboard.
+  dialog.className = 'dialog-body';
+  const keys = document.createElement('p');
+  keys.className = 'dialog-keys';
+  keys.textContent = keysLine;
+  // Not reachable by Tab, but focusable, so the dialog can take the keyboard while it is up. The frame
+  // is too, so a click on its title or keys lands on it and is handed to the body (holdFocus) rather
+  // than dropping the keyboard to the page behind.
   dialog.tabIndex = -1;
-  overlay.append(dialog);
+  frame.tabIndex = -1;
+  frame.append(head, dialog, keys);
+  overlay.append(frame);
   document.body.append(overlay);
 
   // Only the dark margin around the dialog dismisses it. Without the check a click meant to select a name
@@ -34,9 +66,12 @@ export function openOverlay(name: string, dismiss: () => void): { dialog: HTMLDi
   // behind while the sheet stays up, and the Escape meant to cancel the dialog then reaches that
   // pane: the keyboard, as Shift+Tab, a modified key no dialog reads; and code, as a --remote join or
   // a notification click that focuses a pane. A Tab trap on the dialog would stop only the first.
-  const release = holdFocus(overlay, dialog);
+  const release = holdFocus(overlay, frame, dialog);
   return {
     dialog,
+    head,
+    keys,
+    frame,
     remove: () => {
       release();
       overlay.remove();
@@ -67,15 +102,12 @@ export function confirmOverlay(message: string, keysLine: string): Promise<boole
       resolve(answer);
     }
 
-    const { dialog, remove } = openOverlay('confirm', () => close(false));
+    const { dialog, remove } = openOverlay('confirm', () => close(false), { size: 'small', keys: keysLine });
 
     const question = document.createElement('p');
     question.className = 'confirm-question';
     question.textContent = message;
-    const keys = document.createElement('p');
-    keys.className = 'confirm-keys';
-    keys.textContent = keysLine;
-    dialog.append(question, keys);
+    dialog.append(question);
     dialog.focus();
 
     answerKeys(dialog, (key) => close(key === 'Enter'));
@@ -114,7 +146,8 @@ export function pdfOverlay(data: string, show: typeof viewerOverlay = viewerOver
 // Unless it went to a sheet opened over this one, such as an image opened from an agent's
 // conversation: only the topmost sheet holds, or the two would pull the focus back and forth.
 // Returns the way to stop, which closing calls.
-function holdFocus(sheet: HTMLElement, dialog: HTMLElement): () => void {
+// The frame itself is never kept: a click on its title row hands the keyboard back the same way.
+function holdFocus(sheet: HTMLElement, frame: HTMLElement, dialog: HTMLElement): () => void {
   let lastFocused: HTMLElement = dialog;
   function focusBack(event: FocusEvent): void {
     // Stopped in the capture phase, so whatever the focus walked to never runs its own focus
@@ -123,11 +156,11 @@ function holdFocus(sheet: HTMLElement, dialog: HTMLElement): () => void {
     // main) stay quiet because Chromium skips focusin once a focus handler has moved the focus,
     // so the focus() below must stay synchronous: no microtask, timeout or animation frame.
     event.stopImmediatePropagation();
-    (lastFocused.isConnected && dialog.contains(lastFocused) ? lastFocused : dialog).focus();
+    (lastFocused.isConnected && frame.contains(lastFocused) ? lastFocused : dialog).focus();
   }
   function hold(event: FocusEvent): void {
     if (!(event.target instanceof HTMLElement)) return focusBack(event);
-    if (dialog.contains(event.target)) {
+    if (event.target !== frame && frame.contains(event.target)) {
       lastFocused = event.target;
       return;
     }
@@ -146,10 +179,13 @@ let closeViewer: (() => void) | null = null;
 // inside is the shown thing's own, so a long read such as /diff's can be selected and copied; the
 // image, which has nothing to select, closes on its own click. A viewer with a row of its own, the doc
 // viewer's Edit, passes `enter` and Enter does that instead. One with keys of its own beyond those,
-// the YAML viewer's folds, passes `keys`, which sees every other key the dialog gets. Returns the close.
+// the YAML viewer's folds, passes `keys`, which sees every other key the dialog gets. As large as the
+// window, unless `size` says otherwise. Returns the close.
 export function viewerOverlay(
   name: string, shown: HTMLElement,
-  { closed, enter, keys }: { closed?: (by: ClosedBy) => void; enter?: () => void; keys?: (event: KeyboardEvent) => void } = {},
+  { closed, enter, keys, size = 'full' }: {
+    closed?: (by: ClosedBy) => void; enter?: () => void; keys?: (event: KeyboardEvent) => void; size?: DialogSize;
+  } = {},
 ): () => void {
   const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
   function close(by: ClosedBy = 'key'): void {
@@ -159,7 +195,7 @@ export function viewerOverlay(
     previous?.focus();
     closed?.(by);
   }
-  const { dialog, remove } = openOverlay(name, () => close('beside'));
+  const { dialog, remove } = openOverlay(name, () => close('beside'), { size });
   dialog.append(shown);
   answerKeys(dialog, (key) => (key === 'Enter' && enter !== undefined ? enter() : close()));
   if (keys !== undefined) dialog.addEventListener('keydown', keys);
@@ -207,7 +243,7 @@ export function promptOverlay(
       resolve(answer);
     }
 
-    const { dialog, remove } = openOverlay('prompt', () => close(null));
+    const { dialog, remove } = openOverlay('prompt', () => close(null), { size: 'small', keys: keysLine });
 
     const label = document.createElement('p');
     label.className = 'prompt-question';
@@ -220,10 +256,7 @@ export function promptOverlay(
     // Every box you type into carries this: without it a Persian name runs away from the caret, and
     // Home and End go to the opposite ends of what you see.
     input.dir = 'auto';
-    const keys = document.createElement('p');
-    keys.className = 'prompt-keys';
-    keys.textContent = keysLine;
-    dialog.append(label, input, keys);
+    dialog.append(label, input);
     input.focus();
     input.select();
 
@@ -295,7 +328,7 @@ export function searchOverlay<Choice>(options: {
       resolve(choice);
     }
 
-    const { dialog, remove } = openOverlay(options.name, () => finish(undefined));
+    const { dialog, head, remove } = openOverlay(options.name, () => finish(undefined), { size: 'medium' });
     const box = document.createElement('input');
     box.className = 'search-input';
     // A folder or a card with a Persian name is typed right to left, and the box turns round to match.
@@ -303,7 +336,9 @@ export function searchOverlay<Choice>(options: {
     box.placeholder = options.placeholder;
     const list = document.createElement('ul');
     list.className = 'search-list';
-    dialog.append(box, list);
+    // In the title row, so it stays in sight while the list under it scrolls.
+    head.append(box);
+    dialog.append(list);
     box.focus();
 
     function renderRow(row: SearchRow<Choice>, index: number): HTMLElement {

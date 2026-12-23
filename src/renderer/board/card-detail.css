@@ -1,20 +1,5 @@
-/* The card's window (board-detail.ts): an editor's width and most of the window's height, so a long
-   title stays on one line and a card's notes read as a page rather than a column. Still a sheet over the
-   board, a child of the body (browser-rule-1). */
-.overlay.card-detail {
-  padding-top: 5vh;
-}
-
-.card-detail-dialog {
-  width: min(960px, 85vw);
-  max-height: 88vh;
-  padding: 20px 28px;
-  overflow-y: auto;
-}
-
-.card-detail-dialog h2 {
-  margin: 0 0 14px;
-}
+/* The card's window (board-detail.ts) is the large frame, so a long title stays on one line and a
+   card's notes read as a page rather than a column. */
 
 /* Label beside value, the labels as wide as the longest of them. */
 .card-detail-fields {
@@ -83,7 +68,6 @@
   outline: 2px solid var(--tint);
 }
 
-.card-detail-footer,
 .card-detail-empty {
   font-size: 12px;
   color: var(--muted);

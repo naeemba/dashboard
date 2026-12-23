@@ -83,8 +83,7 @@
 
 /* A row of the usage popup: the window, a bar in its colour filled to how much is used (none for a
    row with no percentage), the figure, then when it resets or what else it says, quieter and
-   wrapping. Wider than the context popup, for the budget's sentence. */
-.anchored-dialog.chat-usage-dialog { width: min(540px, calc(100vw - 12px)); }
+   wrapping. Medium rather than small (chat-usage-view.ts), for the budget's sentence. */
 .chat-usage-dialog .anchored-list li {
   display: grid;
   grid-template-columns: 128px 60px 84px minmax(0, 1fr);

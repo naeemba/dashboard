@@ -340,21 +340,6 @@
   margin-top: 2px;
 }
 
-/* The dialog scrolls, as the diff and doc viewers do: the keys that scroll reach it, and a build
-   log's long lines get the width. */
-.queues-log-viewer-dialog {
-  display: block;
-  align-self: center;
-  width: 92vw;
-  max-height: 90vh;
-  padding: 0 14px 4px;
-  overflow-y: auto;
-}
-
-.queues-log-viewer-dialog[hidden] {
-  display: none;
-}
-
 .queues-log {
   margin: 0;
   font-family: var(--mono-font);

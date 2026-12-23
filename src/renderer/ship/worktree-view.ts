@@ -58,15 +58,15 @@ export function openWorktrees(
       resolve();
     }
 
-    const { dialog, remove } = openOverlay('worktrees', finish);
+    const { dialog, head, remove } = openOverlay('worktrees', finish, {
+      size: 'large', keys: 'Enter goes to its pane.  d removes it.  Escape closes.',
+    });
     const heading = document.createElement('h2');
     heading.className = 'dialog-title';
     const list = document.createElement('ul');
     list.className = 'worktrees-list';
-    const keys = document.createElement('p');
-    keys.className = 'worktrees-keys';
-    keys.textContent = 'Enter goes to its pane.  d removes it.  Escape closes.';
-    dialog.append(heading, list, keys);
+    head.append(heading);
+    dialog.append(list);
     dialog.focus();
 
     function render(): void {

@@ -36,3 +36,14 @@ A stack is cut at 2000 characters and a message at 1000, a cause chain at four
 deep (an error that is its own cause would never end). At that size a 5 MB file
 still holds a couple of thousand failures, and twenty-odd frames say where one
 came from.
+
+## app-decision-3: Every dialog is one frame at one of four widths
+
+Each dialog used to set its own width, height, padding and footer: the card search 560px at
+60% of the window, the card 85% wide, help 680px, the filter 420px, the viewers 92%, each footer
+its own class. `openOverlay` now builds the frame (title row, scrolling body, key hints) and
+takes a size, small, medium, large or full; `dialogs.css` holds every size and padding, and a
+dialog's own rules style only what is inside its body. Four widths cover a question, a list, a
+page to read and a thing shown on its own; a fifth is a new row here, never a width in a
+dialog's own rules. The body, not the frame, is what holds the keyboard, so the arrows and Page
+keys scroll it. An image is shown centred in the full frame rather than in a box its own size.

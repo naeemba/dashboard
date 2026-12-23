@@ -123,6 +123,7 @@ export function createAgentsView(transcript: () => Transcript, say: Say, back: (
 
     drawConversation = draw;
     const close = viewerOverlay('chat-agent', log, {
+      size: 'large',
       closed: (by) => {
         drawConversation = null;
         drawn = [];

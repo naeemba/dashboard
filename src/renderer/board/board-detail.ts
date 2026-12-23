@@ -118,7 +118,11 @@ export function openCardDetail(options: CardDetailOptions): CardDetail {
       return selectionOf(board, openedId) ?? options.selection;
     }
 
-    const { dialog, remove } = openOverlay('card-detail', () => close(openedAt(options.board())));
+    const { dialog, head, remove } = openOverlay('card-detail', () => close(openedAt(options.board())), {
+      size: 'large',
+      keys: 'Arrows walk the links, the branch, the pull request and the subtasks; Enter opens,'
+        + ' copies or goes to one. Page keys scroll. n adds a subtask. t renames. c comments. Escape closes.',
+    });
 
     function act(action: CardFieldAction): void {
       if (action.kind === 'open') return options.openLink(action.url);
@@ -193,6 +197,7 @@ export function openCardDetail(options: CardDetailOptions): CardDetail {
       stops = [];
 
       const heading = document.createElement('h2');
+      heading.className = 'dialog-title';
       heading.textContent = card.title;
       heading.dir = 'auto';
 
@@ -200,7 +205,7 @@ export function openCardDetail(options: CardDetailOptions): CardDetail {
       fields.className = 'card-detail-fields';
       fields.append(...cardFields(board, card, options.pullRequest(card.id)).flatMap(fieldRow));
 
-      const parts: HTMLElement[] = [heading, fields];
+      const parts: HTMLElement[] = [fields];
       // The box being typed into, if this render is putting one back on screen.
       let box: HTMLInputElement | null = null;
       if (card.notes !== '') parts.push(section('Notes'), markdown(card.notes, 'notes'));
@@ -293,17 +298,12 @@ export function openCardDetail(options: CardDetailOptions): CardDetail {
         });
       }
 
-      const footer = document.createElement('p');
-      footer.className = 'card-detail-footer';
-      footer.textContent = 'Arrows walk the links, the branch, the pull request and the subtasks; Enter opens,'
-        + ' copies or goes to one. Page keys scroll. n adds a subtask. t renames. c comments. Escape closes.';
-      parts.push(footer);
-
       // A write landing while you are naming a subtask redraws this dialog under you, and
       // replaceChildren throws the box away — so what is half-typed in it is taken out first and put
       // back into the one this render drew.
       const carried = takeEdit(dialog.querySelector<HTMLInputElement>('.card-detail-add'));
 
+      head.replaceChildren(heading);
       dialog.replaceChildren(...parts);
       const lit = stops.find((each) => each.key === highlighted)?.element;
       lit?.classList.add('highlighted');

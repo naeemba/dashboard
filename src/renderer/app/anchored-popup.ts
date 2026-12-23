@@ -1,6 +1,6 @@
 import { heldIndex } from '../../shared/app/clamp-index';
 import { isModified } from '../keys/shortcuts';
-import { answerKeys, openOverlay } from './overlay';
+import { answerKeys, openOverlay, type DialogSize } from './overlay';
 import { placeAbove } from './popup-placement';
 
 // A small list opened from something on screen and drawn just above it rather than in the middle of a
@@ -25,6 +25,8 @@ export type PopupSection<Choice> = { title: string | null; rows: PopupRow<Choice
 export function anchoredPopup<Choice>(options: {
   // The popup's own class, which its parts are named with too.
   name: string;
+  // Small unless its rows need more room.
+  size?: DialogSize;
   anchor: HTMLElement;
   heading: () => string;
   sections: () => PopupSection<Choice>[];
@@ -50,21 +52,19 @@ export function anchoredPopup<Choice>(options: {
       resolve(choice);
     }
 
-    const { dialog, remove } = openOverlay(options.name, () => finish(undefined));
-    dialog.parentElement?.classList.add('anchored-sheet');
-    dialog.classList.add('anchored-dialog');
+    const { dialog, head, frame, remove } = openOverlay(options.name, () => finish(undefined), { size: options.size ?? 'small' });
+    frame.parentElement?.classList.add('anchored-sheet');
+    frame.classList.add('anchored-dialog');
     // Placed once, when it opens: the anchor is part of a row that is rebuilt as it changes, but it
     // stays where it was.
     const place = placeAbove(options.anchor.getBoundingClientRect(), { width: window.innerWidth, height: window.innerHeight });
-    dialog.style.bottom = `${place.bottom}px`;
-    dialog.style.maxHeight = `${place.maxHeight}px`;
-    if (place.left !== null) dialog.style.left = `${place.left}px`;
-    if (place.right !== null) dialog.style.right = `${place.right}px`;
+    frame.style.bottom = `${place.bottom}px`;
+    frame.style.maxHeight = `${place.maxHeight}px`;
+    if (place.left !== null) frame.style.left = `${place.left}px`;
+    if (place.right !== null) frame.style.right = `${place.right}px`;
     const heading = document.createElement('p');
     heading.className = 'anchored-heading';
-    const body = document.createElement('div');
-    body.className = 'anchored-body';
-    dialog.append(heading, body);
+    head.append(heading);
 
     function take(): void {
       const choice = rows()[highlighted]?.choice;
@@ -74,7 +74,7 @@ export function anchoredPopup<Choice>(options: {
     function draw(): void {
       heading.textContent = options.heading();
       let index = 0;
-      body.replaceChildren(...sections.flatMap((section) => {
+      dialog.replaceChildren(...sections.flatMap((section) => {
         const list = document.createElement('ul');
         list.className = 'anchored-list';
         list.append(...section.rows.map((row) => {
@@ -95,7 +95,7 @@ export function anchoredPopup<Choice>(options: {
         title.textContent = section.title;
         return [title, list];
       }));
-      body.querySelectorAll('li')[highlighted]?.scrollIntoView({ block: 'nearest' });
+      dialog.querySelectorAll('li')[highlighted]?.scrollIntoView({ block: 'nearest' });
     }
 
     function read(): void {

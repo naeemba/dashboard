@@ -162,6 +162,23 @@ its own side. `eslint.config.test.ts` pins each of those.
   `stale.ts`, `theme.ts`, `icons.ts`
 - Styles: `index.css`, `app.css`, `chrome.css`, `dialogs.css`
 
+## Dialogs
+
+Every dialog is one frame on a dark sheet, a child of the body (browser-rule-1), built by
+`openOverlay` in `overlay.ts`: a title row, a body that scrolls and holds the keyboard, and a
+line of key hints under it, each row hidden while empty. It comes in four widths, its sizes and
+padding only in `dialogs.css` (app-decision-3):
+
+| Size | Width | Dialogs |
+| --- | --- | --- |
+| small | 440px | confirm, prompt (a pane's or session's name), the board's filter, the popups over the Claude screen's foot |
+| medium | 680px | every search (projects, card search, quick open, `/resume`, history, rewind, MCP, commands, agents, the manager's feedback), settings, help, what's new, updates, `/btw`, the usage popup |
+| large | 960px | the card, worktrees, an agent's conversation, a workflow, a task's output |
+| full | 92% of the window | an image, a PDF, a doc, `/diff`, a job's log |
+
+Each is at most 80% of the window tall (full: 90%), and only the body scrolls, so the title and
+the keys stay in sight. A search puts its box in the title row.
+
 ## One app at a time
 
 The app takes Electron's single-instance lock in `launch-gate.ts`, which
