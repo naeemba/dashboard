@@ -40,8 +40,9 @@ export type Settings = {
   // (landsPullRequest in projects-file.ts).
   review: { autoLoop: boolean; autoMerge: boolean };
   // check: whether the app reads GitHub's newest release on launch and every six hours (docs/updates).
-  // Off, the update key still checks when pressed.
-  updates: { check: boolean };
+  // Off, the update key still checks when pressed. preReleases: the update channel, off for stable:
+  // whether a check offers alphas and betas too.
+  updates: { check: boolean; preReleases: boolean };
   // notify: whether an error on the status bar raises a desktop notification while the window is not
   // in front (docs/errors).
   errors: { notify: boolean };
@@ -92,6 +93,7 @@ export const TOGGLES = {
   autoLoop: ['review', 'autoLoop'],
   autoMerge: ['review', 'autoMerge'],
   updates: ['updates', 'check'],
+  preReleases: ['updates', 'preReleases'],
   errors: ['errors', 'notify'],
   sound: ['notices', 'sound'],
   languageServers: ['workers', 'languageServers'],
@@ -238,7 +240,7 @@ export function defaultSettings(isMac: boolean): Settings {
     host: { port: null, token: '', bind: DEFAULT_HOST_BIND },
     remote: { address: '', token: '' },
     review: { autoLoop: true, autoMerge: false },
-    updates: { check: true },
+    updates: { check: true, preReleases: false },
     errors: { notify: true },
     notices: { sound: true },
     explorer: { showIgnored: true, showHidden: true },
@@ -354,7 +356,7 @@ export function parseSettings(stored: unknown, isMac: boolean): Settings {
       token: typeof storedRemote.token === 'string' ? storedRemote.token : '',
     },
     review: { autoLoop: toggle('autoLoop'), autoMerge: toggle('autoMerge') },
-    updates: { check: toggle('updates') },
+    updates: { check: toggle('updates'), preReleases: toggle('preReleases') },
     errors: { notify: toggle('errors') },
     notices: { sound: toggle('sound') },
     explorer: { showIgnored: toggle('showIgnored'), showHidden: toggle('showHidden') },

@@ -151,7 +151,8 @@ right](docs/screenshots/terminals.png)
   plan window by model with the budget and each project's tokens. [Usage](docs/usage/README.md)
 - **Settings and updates.** Ctrl+, edits every key, the theme, the font and the shell; the window's
   opacity is set in the file. A newer release is named on the status bar and installed with
-  Ctrl+Shift+G. [Settings](docs/settings/README.md), [Updates](docs/updates/README.md)
+  Ctrl+Shift+G; alphas and betas are offered only once the Update channel row in Settings is on.
+  [Settings](docs/settings/README.md), [Updates](docs/updates/README.md)
 
 | Board | Notes |
 |---|---|

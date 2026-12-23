@@ -12,3 +12,6 @@ One line per merged change: date and why.
 - 2026-12-19 — On Linux the app restarts through a shell it spawns, not `app.relaunch()`: 2.78.0's
   restart left the no-new-privileges flag on the app and sudo refused to run in its terminals
   (updates-rule-2)
+- 2026-12-23 — `updates.preReleases`, off: whether a check offers alphas and betas too, and versions
+  ordered alpha.2, alpha.10, beta.1, 3.0.0, since v3's alphas come out beside 2.x's patches
+  (updates-decision-3)

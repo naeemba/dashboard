@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { assetFor, installFolder, isNewer, readRelease, releaseFolderUrl, stagingFolder, updateRefusal } from './release';
+import { assetFor, installFolder, isNewer, isPreRelease, newestRelease, readRelease, releaseFolderUrl, releasesUrl, stagingFolder, updateRefusal } from './release';
 
 const DOWNLOAD = 'https://github.com/naeemba/dashboard/releases/download/v2.45.0';
 const ANSWER = {
@@ -40,6 +40,44 @@ describe('isNewer', () => {
     expect(isNewer('2.44.0', '2.45.0+0123456789ab')).toBe(false);
     expect(isNewer('2.10.0', '2.9.9+unknown')).toBe(true);
     expect(isNewer('3.0.0', 'garbage')).toBe(false);
+  });
+
+  it('orders the pre-releases of a version before it, by number and not by letter', () => {
+    const inOrder = ['2.86.1', '3.0.0-alpha.2', '3.0.0-alpha.10', '3.0.0-beta.1', '3.0.0', '3.0.1'];
+    for (const [index, version] of inOrder.entries()) {
+      for (const [other, running] of inOrder.entries()) {
+        expect(isNewer(version, `${running}+0123456789ab`), `${version} over ${running}`).toBe(index > other);
+      }
+    }
+  });
+});
+
+describe('newestRelease', () => {
+  const tagged = (tag: string) => ({ ...ANSWER, tag_name: tag });
+
+  it('takes the newest of either kind from a list, whatever order GitHub lists it in', () => {
+    const list = [tagged('v2.86.1'), tagged('v3.0.0-alpha.10'), { broken: true }, tagged('v3.0.0-alpha.2')];
+    expect(newestRelease(list)?.version).toBe('3.0.0-alpha.10');
+    expect(newestRelease([...list, tagged('v3.0.0')])?.version).toBe('3.0.0');
+  });
+
+  it('reads GitHub\'s one latest release, and nothing from an answer with none', () => {
+    expect(newestRelease(ANSWER)?.version).toBe('2.45.0');
+    expect(newestRelease([])).toBeNull();
+    expect(newestRelease({ message: 'API rate limit exceeded' })).toBeNull();
+  });
+
+  it('asks for the latest release alone unless pre-releases are on', () => {
+    expect(releasesUrl(false)).toBe('https://api.github.com/repos/naeemba/dashboard/releases/latest');
+    expect(releasesUrl(true)).toBe('https://api.github.com/repos/naeemba/dashboard/releases?per_page=30');
+  });
+});
+
+describe('isPreRelease', () => {
+  it('is an alpha or a beta, never a stable build or one that does not read', () => {
+    expect(isPreRelease('3.0.0-alpha.1+0123456789ab')).toBe(true);
+    expect(isPreRelease('3.0.0+0123456789ab')).toBe(false);
+    expect(isPreRelease('unknown')).toBe(false);
   });
 });
 

@@ -16,7 +16,7 @@ const ANSWER = { tag_name: 'v2.45.0', html_url: 'https://example.com', body: '',
 function held(initial: UpdateState) {
   let state = initial;
   const set = vi.fn((next: UpdateState) => { state = next; });
-  return { state: () => state, set };
+  return { state: () => state, set, preReleases: () => false };
 }
 
 describe('update.check', () => {
@@ -36,6 +36,19 @@ describe('update.check', () => {
     const check = bind(updateCheck, { ...ports, latest: async () => ANSWER, running: '2.44.0+x', refusal });
     await expect(check.call({})).resolves.toEqual({ refused: 'this is a development run' });
     expect(ports.state()).toEqual({ kind: 'none' });
+  });
+
+  it('asks for pre-releases only with the row on, and offers an alpha the next one', async () => {
+    const alpha = { ...ANSWER, tag_name: 'v3.0.0-alpha.2' };
+    const latest = vi.fn(async (preReleases: boolean) => (preReleases ? [ANSWER, alpha] : ANSWER));
+    const ports = { ...held({ kind: 'none' }), latest, running: '3.0.0-alpha.1+x', refusal: () => null };
+    await expect(bind(updateCheck, { ...ports, preReleases: () => true }).call({})).resolves.toEqual({ output: 'v3.0.0-alpha.2 is out' });
+    expect(ports.state()).toMatchObject({ kind: 'available', release: { version: '3.0.0-alpha.2' } });
+    // Off again, the alpha offered is taken back, and the dialog says why rather than "is the newest release".
+    await expect(bind(updateCheck, ports).call({}))
+      .resolves.toEqual({ refused: 'this is a pre-release, and pre-releases are off on the settings screen: only a stable release is looked for' });
+    expect(ports.state()).toEqual({ kind: 'none' });
+    expect(latest.mock.calls).toEqual([[true], [false]]);
   });
 
   it('leaves a downloaded release alone', async () => {
