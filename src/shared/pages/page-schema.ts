@@ -1,4 +1,5 @@
 import Markdoc, { type Config, type Node, type RenderableTreeNode, type Schema, type ValidationError } from '@markdoc/markdoc';
+import { failureText } from '../errors/failure';
 import { LIVE_SOURCES, liveBlock, liveVariables, NO_LIVE, progressTag, type LiveSource, type PageLive } from './page-live';
 
 const { Tag } = Markdoc;
@@ -76,7 +77,7 @@ const fence: Schema = {
         ? []
         : [error('chart-not-object', 'a vega-lite chart is one JSON object')];
     } catch (thrown: unknown) {
-      return [error('chart-not-json', `the vega-lite chart is not JSON: ${thrown instanceof Error ? thrown.message : String(thrown)}`)];
+      return [error('chart-not-json', `the vega-lite chart is not JSON: ${failureText(thrown)}`)];
     }
   },
   transform(node) {

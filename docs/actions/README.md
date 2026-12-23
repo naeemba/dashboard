@@ -191,14 +191,13 @@ not exported unless another file names it, so a new door reaches it only bound,
 through the registry (`exports.test.ts`).
 
 Only card.move, page.tick and settings.write have a channel of their own name
-(`card:move`, `page:tick`, `settings:write`); settings.write's is the one that was there, answering with
-the shell rather than the action's result. The pane and project actions answer
-on the channels and commands that were there before (`pane:add`, `pane:close`,
-`sessions:resume`, `projects:open`, `projects:close`, `pane claim`, `send`,
-`release`, `run`, `project open`, `close`, `focus`), and so do the session
-actions (`chat:reset`, `chat:resume`, `chat:branch`, `chat:rewind`,
-`chat:rename`, `chat:configure`, `sessions:rename`); a screen that needs ship or
-review registers its channel in the same change.
+(`card:move`, `page:tick`, `settings:write`); settings.write's is the one that was there, answering
+with the shell rather than the action's result. The pane and project actions answer on the channels
+and commands that were there before (`pane:add`, `pane:close`, `sessions:resume`, `projects:open`,
+`projects:close`, `pane claim`, `send`, `release`, `run`, `project open`, `close`, `focus`), and so
+do the session actions (`chat:reset`, `chat:resume`, `chat:branch`, `chat:rewind`, `chat:rename`,
+`chat:configure`, `sessions:rename`); a screen that needs ship or review registers its channel in
+the same change.
 
 The board asks card.move only for a move that changed the column
 (`screenMoveEntry` in `column-entry.ts`), in either direction, as the agreed

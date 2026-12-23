@@ -5,7 +5,7 @@ import type { Mode } from '../../shared/keys/modes';
 import { clampIndex } from '../../shared/app/clamp-index';
 import { failureText } from '../../shared/errors/failure';
 import { sectionStep } from '../../shared/manager/manager-sections';
-import { askText, pageAction } from '../../shared/pages/page-actions';
+import { askText, pageAction } from './page-actions';
 import { GENERAL_FILE, WELCOME_PAGE, type PageFile } from '../../shared/pages/page-files';
 import type { PageLive } from '../../shared/pages/page-live';
 import { checkPage, pageTitle, renderPage, type PageError } from '../../shared/pages/page-schema';

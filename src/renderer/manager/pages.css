@@ -169,3 +169,11 @@
 .section-pages {
   display: contents;
 }
+
+.page-box[hidden],
+.page-progress[hidden],
+.page-stat[hidden],
+.page-reminder[hidden],
+.section-pages[hidden] {
+  display: none;
+}

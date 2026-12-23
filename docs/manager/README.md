@@ -324,9 +324,9 @@ Folders: `src/main/manager/`, `src/shared/manager/`, `src/renderer/manager/`.
 - Feedback section: owned by [friction](../friction/README.md)
 - Pages: what a page may hold, its check and its HTML, `shared/pages/page-schema.ts`,
   its live blocks and variables `page-live.ts`, the tick's line rewrite, the
-  tab order and the welcome page `page-files.ts`, what a row does
-  `page-actions.ts`, each tested beside it; the live data from the manager's
-  reads, `pages-live.ts`; the screen, `pages-view.ts` with `pages.css`, a chart
+  tab order and the welcome page `page-files.ts`, each tested beside it; what a
+  row does, `renderer/manager/page-actions.ts`; the live data from the
+  manager's reads, `pages-live.ts`; the screen, `pages-view.ts` with `pages.css`, a chart
   `page-chart.ts`; the strip's page names, `section-strip.ts`. Main's half:
   `main/pages/pages-store.ts` (read, write, watch), `pages-ipc.ts`
   (`pages:read`, `pages:change`), the tick `actions/page/tick.ts` (`page:tick`),
