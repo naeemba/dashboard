@@ -1,3 +1,4 @@
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { ForgeConfig } from '@electron-forge/shared-types';
 import { MakerSquirrel } from '@electron-forge/maker-squirrel';
@@ -36,6 +37,20 @@ const keep = [
   // pnpm installs this one instead on a musl Linux; a path in `keep` that is not there costs nothing.
   `${agentBinary}-musl`,
 ];
+
+// rpmbuild runs strip on every ELF in the package. The Claude binary is a Bun program with the app
+// embedded past what strip keeps: the v2.85.0 rpm's stripped copy answered --version as bare Bun
+// (1.4.6), and SDK 0.3.357's made strip fail the build outright. So the rpm strips nothing, through
+// the library's own spec with the line it already uses for a cross build; the .deb never strips.
+// specTemplate is read by electron-installer-redhat but missing from maker-rpm's types, so the
+// options go in through a variable rather than an object literal.
+const rpmSpec = path.join(__dirname, 'out', 'rpm.spec.ejs');
+const rpmOptions = { bin: 'Dashboard', specTemplate: rpmSpec };
+async function writeRpmSpec() {
+  const upstream = path.join(path.dirname(require.resolve('electron-installer-redhat')), '../resources/spec.ejs');
+  await mkdir(path.dirname(rpmSpec), { recursive: true });
+  await writeFile(rpmSpec, `%global __strip /bin/true\n${await readFile(upstream, 'utf8')}`);
+}
 
 const config: ForgeConfig = {
   packagerConfig: {
@@ -92,13 +107,14 @@ const config: ForgeConfig = {
   // node-pty-built.mjs copies is N-API and loads under Electron as it is. A mac and Linux keep the
   // rebuild they always had — Linux has no prebuilt binary to fall back on.
   rebuildConfig: process.platform === 'win32' ? { onlyModules: [] } : {},
+  hooks: { preMake: writeRpmSpec },
   makers: [
     new MakerSquirrel({}),
     // A zip on Linux too: the release offers one beside the .deb and .rpm.
     new MakerZIP({}, ['darwin', 'linux']),
     // The packaged binary is named for productName, Dashboard; both Linux makers look for the
     // package name, dashboard, unless told.
-    new MakerRpm({ options: { bin: 'Dashboard' } }),
+    new MakerRpm({ options: rpmOptions }),
     new MakerDeb({ options: { bin: 'Dashboard' } }),
   ],
   plugins: [
