@@ -420,8 +420,9 @@ what the code and docs show. The first group is where most decisions are.
 1. **Four places show the queue.** The overview's fold (M7), the Queues section (M11), the workers
    popup (W4) and a page's live jobs block (M9). Two are kept on purpose: the fold cannot withdraw a
    start (manager-decision-8).
-2. **Two manager home screens.** Pages (M9) came first in the strip and the overview moved under
-   More (manager-decision-11). Both can show usage, workers, jobs and pull requests.
+2. **Two manager home screens.** The pages (M9) are tabs of the strip, after terminal and browser,
+   and the overview moved under More (manager-decision-11). Both can show usage, workers, jobs and
+   pull requests.
 3. **Three lists of past conversations.** Sessions (D3), Memory (D4) and `/resume` (C11). The first
    two list what the app started; `/resume` lists what Claude Code has on disk.
 4. **A file opens in two different places.** Click a path in a terminal and it opens in nvim; click
