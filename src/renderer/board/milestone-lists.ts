@@ -34,12 +34,12 @@ export function switcherList(board: Board, shown: MilestoneView, closed: readonl
 
 // What G and the card window's Milestone row offer, each choice the name itself and '' for none: the
 // names the query matches, the card's own marked; the query as a new one when it is a name none of
-// them is; and No milestone, for a card that has one, while nothing is typed.
-export function nameList(names: string[], current: string | undefined, query: string): SearchRow<string>[] {
+// them is; and No milestone, while nothing is typed, when a card the list is for has one.
+export function nameList(names: string[], current: string | undefined, query: string, clearable: boolean): SearchRow<string>[] {
   const typed = milestoneFrom(query);
   const fresh = 'refused' in typed || typed.milestone === undefined || names.includes(typed.milestone)
     ? []
     : [{ name: typed.milestone, detail: 'new milestone', choice: typed.milestone }];
-  const none = query.trim() === '' && current !== undefined ? [{ name: 'No milestone', detail: 'unplanned', choice: '' }] : [];
+  const none = query.trim() === '' && clearable ? [{ name: 'No milestone', detail: 'unplanned', choice: '' }] : [];
   return [...markedRows(names, current, (name) => name, query), ...fresh, ...none];
 }

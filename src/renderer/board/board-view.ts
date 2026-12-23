@@ -28,6 +28,7 @@ import { isActionOf } from '../keys/action-of';
 import { openCardDetail, type CardDetail } from './board-detail';
 import {
   actsOnHiddenCard,
+  whatHidesColumn,
   filterAfterPicking,
   changedCardIdAfter,
   hiddenSelectedCard,
@@ -537,10 +538,14 @@ export function createBoardView(options: BoardOptions): BoardView {
 
   // G: the marked cards still on the board, or the selected one, given the name picked for them.
   function setMilestoneOf(ids: readonly string[], current: string | undefined): void {
-    void pickMilestoneName(state.board, current).then((picked) => {
+    const clearable = ids.some((id) => {
+      const at = selectionOf(state.board, id);
+      return at !== null && cardAt(state.board, at)?.milestone !== undefined;
+    });
+    void pickMilestoneName(state.board, current, clearable).then((picked) => {
       element.focus({ preventScroll: true });
       if (picked === undefined) return render();
-      marked.clear();
+      for (const id of ids) marked.delete(id);
       change(setMilestone(state.board, ids, picked.milestone, state.selection));
       detail?.redraw();
     });
@@ -801,7 +806,9 @@ export function createBoardView(options: BoardOptions): BoardView {
     runAction(action: Action): void {
       if (busy()) return sayIfUnread();
       if (actsOnHiddenCard(state.board, visible, state.selection, action.kind)) {
-        return options.onNotice('The filter hides every card in this column — Shift+F shows them again');
+        return options.onNotice(whatHidesColumn(state.board, filter, Date.now(), state.selection.column) === 'filter'
+          ? 'The filter hides every card in this column — Shift+F shows them again'
+          : `None of this column's cards are in ${viewLabel(shown)} — M or Shift+M shows another milestone`);
       }
       if (!isActionOf(action, 'board')) return;
       switch (action.kind) {

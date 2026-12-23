@@ -64,9 +64,10 @@ v3/beta`, so it reads without the app, and the board knows nothing of versions, 
 milestone is only a name (board-decision-13, board-decision-14). A card with none is unplanned. The
 card window's Milestone row sets it, Enter offering the names already on the board and taking a new
 one typed; X marks cards and G gives every marked card, or the selected one, a name at once, one
-undo step; `board add` and `board set <id> --milestone <name>` set it, an empty name clears it,
-and `board list --milestone <name>` lists one milestone's cards, a parent's children's too. YAML
-reads a hand-written `milestone: 2.80` as the number 2.8, so a name ending in 0 is quoted by hand.
+undo step, or takes it away when one of them has one; `board add` and
+`board set <id> --milestone <name>` set it, an empty name clears it, and
+`board list --milestone <name>` lists one milestone's cards, a parent's children's too. YAML reads a
+hand-written `milestone: 2.80` as the number 2.8, so a name ending in 0 is quoted by hand.
 
 The board's top row holds, on its left, the milestone switcher and the shown milestone's status
 line; its right side is kept for search, sort and filter. The columns show only the shown
@@ -76,7 +77,8 @@ open cards counted; a click on the switcher opens it too. The status line says h
 milestone's cards are Done of all but Cancelled, how many need you (in Review with no pane here
 reviewing it, or worked by a pane asking you something), and the next card, the top of Todo; a
 parent sums its children. A narrow window cuts the status line, never the switcher. `n` under a
-milestone plans the new card for it, and a card that leaves the shown milestone says so. The list
+milestone plans the new card for it, and a card that leaves the shown milestone says so, as does a
+card key in a column with none of its cards. The list
 also closes the shown milestone, which leaves the switcher, its children with a parent, and lists
 the closed ones to reopen; a closed milestone's cards stay under `all`, `/` and `f`, whose text
 matches a milestone's name. A card picked with `/` outside the shown milestone switches to its

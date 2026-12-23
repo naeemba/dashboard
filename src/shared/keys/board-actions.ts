@@ -2,8 +2,7 @@ import type { ActionEntry } from './actions';
 import type { Direction } from '../panes/terminals';
 import { ARROW_KEYS } from './list-section-actions';
 
-// The keys of a board, in a file of their own because actions.ts is at its 600-line ceiling; ACTIONS
-// spreads them in where they were.
+// The keys of a board, in a file of their own because actions.ts is at its 600-line ceiling.
 
 const DIRECTIONS: Direction[] = ['left', 'down', 'up', 'right'];
 

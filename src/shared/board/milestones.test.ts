@@ -3,7 +3,7 @@ import { boardWith } from './test-board';
 import { setMilestone, emptyBoard, type Board } from './board';
 import {
   ALL_CARDS, UNPLANNED, milestoneFrom, milestoneNames, milestoneStatus, nextView, shownView, statusText, storedMilestone,
-  switcherRows, viewFromStored, viewShowing, type MilestoneView,
+  switcherRows, viewFromStored, closedFromStored, viewShowing, type MilestoneView,
 } from './milestones';
 
 // Each card's id is its title; `plan` gives them milestones by id.
@@ -110,5 +110,15 @@ describe('viewFromStored', () => {
     expect(viewFromStored(JSON.stringify(UNPLANNED))).toEqual(UNPLANNED);
     expect(viewFromStored(null)).toEqual(ALL_CARDS);
     expect(viewFromStored('{')).toEqual(ALL_CARDS);
+  });
+});
+
+describe('closedFromStored', () => {
+  it('reads back the names kept, and none for anything else', () => {
+    expect(closedFromStored(JSON.stringify(['v3', '2.85']))).toEqual(['v3', '2.85']);
+    expect(closedFromStored(null)).toEqual([]);
+    expect(closedFromStored(JSON.stringify({ v3: true }))).toEqual([]);
+    expect(closedFromStored(JSON.stringify(['v3', 4, null]))).toEqual(['v3']);
+    expect(closedFromStored('[')).toEqual([]);
   });
 });

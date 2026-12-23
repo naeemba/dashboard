@@ -124,7 +124,6 @@ describe('addBlankCard', () => {
     const start = state(board([]), { column: 0, card: 0 });
     expect(titles(commitTitle(addBlankCard(start, 'new-id'), '   '))).toEqual([[]]);
   });
-  // Under a milestone the board shows, the card is planned for it, and undo still takes it in one step.
   it('plans the card for the milestone shown', () => {
     const start = state(board(['a'], []), { column: 1, card: 0 });
     const named = commitTitle(addBlankCard(start, 'new-id', 'v3/beta'), 'Fix it');

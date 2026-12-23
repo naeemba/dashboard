@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Board, Card, Selection } from '../../shared/board/board';
 import {
-  actsOnHiddenCard, cardMatches, changedCardIdAfter, filterAfterPicking, hiddenSelectedCard, drawnRows, keepingRow, keepsSelection, movesHighlightOnly, rowAbove, rowsToDraw, emptyFilter, filterSummary, isFilterActive, realRow, reorderRow, sideRow, settleSelection, stepSelection, visibleRows,
+  actsOnHiddenCard, whatHidesColumn, cardMatches, changedCardIdAfter, filterAfterPicking, hiddenSelectedCard, drawnRows, keepingRow, keepsSelection, movesHighlightOnly, rowAbove, rowsToDraw, emptyFilter, filterSummary, isFilterActive, realRow, reorderRow, sideRow, settleSelection, stepSelection, visibleRows,
   type BoardFilter,
 } from './board-filter';
 
@@ -211,6 +211,19 @@ describe('actsOnHiddenCard', () => {
 
   it('has nothing to refuse in an empty column', () => {
     expect(actsOnHiddenCard(board, shown, { column: 1, card: 0 }, 'board-delete')).toBe(false);
+  });
+});
+
+describe('whatHidesColumn', () => {
+  const board = boardOf([card({ title: 'alpha' }), card({ title: 'beta' })]);
+
+  it('blames the milestone when no filter is set', () => {
+    expect(whatHidesColumn(board, emptyFilter(), now, 0)).toBe('milestone');
+  });
+
+  it('blames the milestone when the filter keeps a card, and the filter when it keeps none', () => {
+    expect(whatHidesColumn(board, { ...emptyFilter(), text: 'beta' }, now, 0)).toBe('milestone');
+    expect(whatHidesColumn(board, { ...emptyFilter(), text: 'gamma' }, now, 0)).toBe('filter');
   });
 });
 

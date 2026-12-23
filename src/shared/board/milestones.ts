@@ -147,3 +147,13 @@ export function viewFromStored(text: string | null): MilestoneView {
   }
   return ALL_CARDS;
 }
+
+// The closed milestones kept in storage: only the names in it, none when it is not a list of them.
+export function closedFromStored(text: string | null): string[] {
+  try {
+    const value: unknown = JSON.parse(text ?? '[]');
+    return Array.isArray(value) ? value.filter((name): name is string => typeof name === 'string') : [];
+  } catch {
+    return [];
+  }
+}

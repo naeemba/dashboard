@@ -195,12 +195,18 @@ const CARD_ACTIONS: readonly Action['kind'][] = [
   'board-mark', 'board-milestone-set',
 ];
 
-// Whether this key would land on a card the filter is hiding. Only happens in a column where the
-// filter keeps nothing, which still selects row 0 — and row 0 is a real card.
+// Whether this key would land on a card the filter or the milestone shown is hiding. Only happens in
+// a column where they keep nothing, which still selects row 0 — and row 0 is a real card.
 export function actsOnHiddenCard(board: Board, visible: number[][], selection: Selection, kind: Action['kind']): boolean {
   return CARD_ACTIONS.includes(kind)
     && cardAt(board, selection) !== undefined
     && !(visible[selection.column] ?? []).includes(selection.card);
+}
+
+// What hides a column actsOnHiddenCard refuses in, so the refusal names the key that shows its cards:
+// the milestone when the filter keeps any of them, the filter otherwise.
+export function whatHidesColumn(board: Board, filter: BoardFilter, now: number, column: number): 'filter' | 'milestone' {
+  return (board.columns[column]?.cards ?? []).some((card) => cardMatches(board, card, filter, now)) ? 'milestone' : 'filter';
 }
 
 // Whether the selected card stays drawn whatever the filter says. While a box is open — or about to

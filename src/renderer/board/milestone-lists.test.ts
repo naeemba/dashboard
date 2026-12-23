@@ -37,14 +37,19 @@ describe('the name list', () => {
   const names = ['2.85', 'v3', 'v3/beta'];
 
   it('offers the names on the board, and No milestone for a card that has one', () => {
-    expect(nameList(names, '2.85', '').map((row) => [row.name, row.choice])).toEqual([
+    expect(nameList(names, '2.85', '', true).map((row) => [row.name, row.choice])).toEqual([
       ['● 2.85', '2.85'], ['v3', 'v3'], ['v3/beta', 'v3/beta'], ['No milestone', ''],
     ]);
   });
 
   it('offers what is typed as a new name, its spaces tidied, and not one already there', () => {
-    expect(nameList(names, undefined, 'v3 / gamma').map((row) => row.choice)).toEqual(['v3/gamma']);
-    expect(nameList(names, undefined, 'v3/beta').filter((row) => row.detail === 'new milestone')).toEqual([]);
-    expect(nameList(names, undefined, 'a/b/c')).toEqual([]);
+    expect(nameList(names, undefined, 'v3 / gamma', false).map((row) => row.choice)).toEqual(['v3/gamma']);
+    expect(nameList(names, undefined, 'v3/beta', false).filter((row) => row.detail === 'new milestone')).toEqual([]);
+    expect(nameList(names, undefined, 'a/b/c', false)).toEqual([]);
+  });
+
+  it('offers No milestone for marked cards when any of them has one', () => {
+    expect(nameList(names, undefined, '', true).map((row) => row.choice)).toContain('');
+    expect(nameList(names, undefined, '', false).map((row) => row.choice)).not.toContain('');
   });
 });

@@ -1,6 +1,6 @@
 import type { Board } from '../../shared/board/board';
 import {
-  milestoneNames, milestoneStatus, nextView, shownView, statusText, switcherRows, viewFromStored, viewLabel, type MilestoneView, type Waiting,
+  closedFromStored, milestoneNames, milestoneStatus, nextView, shownView, statusText, switcherRows, viewFromStored, viewLabel, type MilestoneView, type Waiting,
 } from '../../shared/board/milestones';
 import { nameList, switcherList, type SwitcherChoice } from './milestone-lists';
 import { ranked } from '../../shared/app/fuzzy';
@@ -26,33 +26,24 @@ export type MilestoneRow = {
 const VIEW_KEY = 'board-milestone:';
 const CLOSED_KEY = 'board-milestones-closed:';
 
-function storedClosed(text: string | null): string[] {
-  try {
-    const value: unknown = JSON.parse(text ?? '[]');
-    return Array.isArray(value) ? value.filter((name): name is string => typeof name === 'string') : [];
-  } catch {
-    return [];
-  }
-}
-
 export function createMilestoneRow(projectPath: string, onPicked: () => void): MilestoneRow {
-  let remembered = viewFromStored(localStorage.getItem(VIEW_KEY + projectPath));
-  let closed = storedClosed(localStorage.getItem(CLOSED_KEY + projectPath));
+  // Read on every call, never copied: the project page and the manager each draw a board for the same
+  // project, and a copy would let a pick on one write back a list the other has since changed.
+  const remembered = () => viewFromStored(localStorage.getItem(VIEW_KEY + projectPath));
+  const closed = () => closedFromStored(localStorage.getItem(CLOSED_KEY + projectPath));
 
   function show(view: MilestoneView): void {
-    remembered = view;
     localStorage.setItem(VIEW_KEY + projectPath, JSON.stringify(view));
   }
 
   function keepClosed(next: string[]): void {
-    closed = next;
     localStorage.setItem(CLOSED_KEY + projectPath, JSON.stringify(next));
   }
 
-  const view = (board: Board) => shownView(board, closed, remembered);
+  const view = (board: Board) => shownView(board, closed(), remembered());
 
   async function pick(board: Board): Promise<void> {
-    const list = switcherList(board, view(board), closed);
+    const list = switcherList(board, view(board), closed());
     const choice = await searchOverlay<SwitcherChoice>({
       name: 'milestone-switcher',
       placeholder: 'Show a milestone',
@@ -92,9 +83,9 @@ export function createMilestoneRow(projectPath: string, onPicked: () => void): M
 
   return {
     view,
-    closed: () => closed,
+    closed,
     show,
-    cycle: (board) => show(nextView(switcherRows(board, closed), view(board))),
+    cycle: (board) => show(nextView(switcherRows(board, closed()), view(board))),
     pick,
     element,
   };
@@ -102,12 +93,12 @@ export function createMilestoneRow(projectPath: string, onPicked: () => void): M
 
 // What G and the card window's Milestone row set: a name already on the board, one typed, or none.
 // Undefined when the list is put away without a choice.
-export async function pickMilestoneName(board: Board, current: string | undefined): Promise<{ milestone: string | undefined } | undefined> {
+export async function pickMilestoneName(board: Board, current: string | undefined, clearable: boolean): Promise<{ milestone: string | undefined } | undefined> {
   const names = milestoneNames(board);
   const choice = await searchOverlay<string>({
     name: 'milestone-picker',
     placeholder: 'Milestone: pick one or type a new name, v3/beta under v3',
-    rows: (query) => nameList(names, current, query),
+    rows: (query) => nameList(names, current, query, clearable),
     empty: 'Not a milestone: a name, or a parent and a child as v3/beta',
     glyph: () => 'milestone',
     opensOn: current,
