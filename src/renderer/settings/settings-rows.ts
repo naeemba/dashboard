@@ -4,6 +4,7 @@ import {
   themeFrom, TOGGLES, workerCap, type BudgetLimit, type Settings, type ToggleName,
 } from '../../shared/settings/settings';
 import { DEFAULT_JOB_SETTINGS, JOB_SETTING_TAKES, jobSetting, type JobSettingField } from '../../shared/settings/job-settings';
+import { heldIndex } from '../../shared/app/clamp-index';
 import { storedTheme, themeLabel } from '../../shared/settings/theme-choice';
 import { AGENT_CAP_TAKES, agentCap, DEFAULT_AGENT_CAPS, type AgentCapField } from '../../shared/settings/agent-caps';
 
@@ -235,6 +236,14 @@ export function settingsRows(settings: Settings, platform: string): SettingsRow[
   rows.push({ kind: 'reset-keys', label: 'Reset every key to its default' });
   rows.push({ kind: 'reset-all', label: 'Reset everything to defaults' });
   return rows;
+}
+
+const rowKey = (row: SettingsRow): string => `${row.kind} ${'name' in row ? row.name : row.label}`;
+
+// Where the selection lands once the rows are rebuilt: on the row it was on, which moves when the v3 row
+// above it brings or takes one, else on the nearest that can be selected.
+export function heldSelection(before: SettingsRow[], selected: number, after: SettingsRow[]): number {
+  return stepSelection(after, heldIndex(after.map(rowKey), rowKey(before[selected]), selected), 0);
 }
 
 // Headings are walked past, not landed on. A step of 0 finds the nearest selectable row at or after

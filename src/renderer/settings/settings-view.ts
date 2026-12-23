@@ -8,7 +8,7 @@ import {
   bindKey, holderOfBinding, resetAll, resetKeys,
   type Settings,
 } from '../../shared/settings/settings';
-import { editedSettings, nextBudgetLimit, settingsRows, stepSelection, toggled, type EditableRow, type SettingsRow } from './settings-rows';
+import { editedSettings, heldSelection, nextBudgetLimit, settingsRows, stepSelection, toggled, type EditableRow, type SettingsRow } from './settings-rows';
 import { openPartsDemo } from '../parts/parts-demo';
 import { caselessKey, chatShadowPartner, isModified } from '../keys/shortcuts';
 
@@ -32,8 +32,13 @@ export function openSettings(
     // Every change starts from the live copy, so saving here never puts back lines the file has moved
     // past since the screen opened (`dashboard budget --cap`, an edit by hand).
     function refresh(): void {
-      settings = current();
+      adopt(current());
+    }
+    function adopt(next: Settings): void {
+      settings = next;
+      const before = rows;
       rows = settingsRows(settings, platform);
+      selected = heldSelection(before, selected, rows);
     }
     let rows = settingsRows(settings, platform);
     let selected = stepSelection(rows, 0, 0);
@@ -51,9 +56,8 @@ export function openSettings(
     const { dialog, keys: footer, remove } = openOverlay('settings', close, { size: 'medium', title: ['settings', 'Settings'] });
 
     function commit(next: Settings): void {
-      settings = next;
+      adopt(next);
       void onChange(settings).then((refusal) => { if (refusal !== null) say(refusal); });
-      rows = settingsRows(settings, platform);
       render();
     }
 
@@ -260,6 +264,8 @@ export function openSettings(
           return close();
         case 'Enter':
           event.preventDefault();
+          // The file may have added or taken a row since the last drawing, and a box opens by position.
+          render();
           return activate(row);
         case 'x':
           if (row.kind !== 'key') return;

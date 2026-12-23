@@ -40,7 +40,7 @@ does, a deleted one is put back by the app's next save, and a file with no host
 token keeps the one the app holds. A save the app makes on its own, as the host a
 `--remote` join remembers, reaches the window the same way, so its next save (a zoom
 key) does not put the old host back. An open settings screen
-starts its next change from the new copy.
+starts its next change from the new copy, the selection still on its row.
 
 The Appearance row (`appearance.v3`, default off) draws the app in the v3 look, whose
 screens move onto it one at a time (conventions-decision-1). Turning it on moves the

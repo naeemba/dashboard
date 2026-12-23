@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  editedSettings, nextBudgetLimit, settingsRows, stepSelection, toggled, withBudgetPercentage, withWorkerCap, type EditableRow,
+  editedSettings, heldSelection, nextBudgetLimit, settingsRows, stepSelection, toggled, withBudgetPercentage, withWorkerCap, type EditableRow,
 } from './settings-rows';
 import { ACTIONS } from '../../shared/keys/actions';
 import { bindKey, DEFAULT_FONT, DEFAULT_WEATHER_PLACE, defaultSettings, isOn, parseSettings } from '../../shared/settings/settings';
@@ -39,6 +39,15 @@ describe('settingsRows', () => {
     expect(toggled(on, 'v3')).toEqual(settings);
     const mocha = parseSettings({ theme: 'catppuccin-mocha' }, true);
     expect(toggled(mocha, 'v3').theme).toEqual(mocha.theme);
+  });
+
+  it('keeps the selection on its row when the v3 look brings or takes one, and on a real row when its own goes', () => {
+    const on = settingsRows(toggled(settings, 'v3'), 'linux');
+    const last = on.length - 1;
+    expect(rows[heldSelection(on, last, rows)]).toEqual(on[last]);
+    expect(on[heldSelection(rows, rows.length - 1, on)]).toEqual(on[last]);
+    const demo = on.findIndex((row) => row.kind === 'base-parts');
+    expect(rows[heldSelection(on, demo, rows)].kind).toBe('theme');
   });
 
   it('heads the colours with the theme\'s name, Custom once a colour is its own', () => {
