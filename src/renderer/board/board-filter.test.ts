@@ -424,9 +424,8 @@ describe('cardFacts', () => {
   const entry = (cardId: string, pane: number | null) => ({ cardId, pane } as WorktreeEntry);
   const facts = cardFacts(
     board,
-    { reviewing: new Set(['reviewed']), asking: new Set(['asking']) },
+    { reviewing: new Set(['reviewed']), asking: new Set(['asking']), failing: new Set(['failing']) },
     [entry('asking', 1), entry('idle', null), entry('reviewed', 2)],
-    { failing: { status: 'failed', url: null }, idle: { status: 'running', url: null } },
   );
 
   it('needs you for Review nobody reviews, a worker asking, and a failed check', () => {

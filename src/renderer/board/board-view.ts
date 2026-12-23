@@ -505,6 +505,7 @@ export function createBoardView(options: BoardOptions): BoardView {
     return {
       reviewing: new Set(entries.filter((entry) => entry.reviewing).map((entry) => entry.cardId)),
       asking: new Set(entries.filter((entry) => !entry.reviewing && entry.pane !== null && asking.has(entry.pane)).map((entry) => entry.cardId)),
+      failing: new Set(Object.keys(pullRequests).filter((id) => pullRequests[id].status === 'failed')),
     };
   }
 
@@ -526,7 +527,7 @@ export function createBoardView(options: BoardOptions): BoardView {
       .map((entry) => [entry.cardId, entry]));
     shown = milestones.view(state.board);
     const asked = waiting();
-    showing = { view: shown, facts: cardFacts(state.board, asked, [...inFlight.values()], pullRequests), sort: toolbar.sort() };
+    showing = { view: shown, facts: cardFacts(state.board, asked, [...inFlight.values()]), sort: toolbar.sort() };
     const filter = toolbar.filter();
     const drawn = drawnRows(state.board, filter, Date.now(), state.selection, editing !== null, changedCardId, showing);
     visible = drawn.visible;

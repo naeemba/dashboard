@@ -6,7 +6,6 @@ import { clampIndex } from '../../shared/app/clamp-index';
 import type { Direction } from '../../shared/panes/terminals';
 import { ALL_CARDS, inMilestone, needingYou, type MilestoneView, type Waiting } from '../../shared/board/milestones';
 import type { WorktreeEntry } from '../../shared/app/bridge';
-import type { PullRequestShown } from '../../shared/board/pull-request-status';
 import { finishedStamp, sortedRows, type BoardSort } from './board-sort';
 
 // What the board is narrowed to. Kept per project in the window's storage until it is reset, so
@@ -91,12 +90,9 @@ function written(card: Card): string {
 export type CardFacts = { needsMe: ReadonlySet<string>; running: ReadonlySet<string> };
 export const NO_FACTS: CardFacts = { needsMe: new Set(), running: new Set() };
 
-export function cardFacts(
-  board: Board, waiting: Waiting, entries: readonly WorktreeEntry[], pullRequests: Record<string, PullRequestShown>,
-): CardFacts {
-  const failed = Object.keys(pullRequests).filter((id) => pullRequests[id].status === 'failed');
+export function cardFacts(board: Board, waiting: Waiting, entries: readonly WorktreeEntry[]): CardFacts {
   return {
-    needsMe: new Set([...needingYou(board, waiting), ...failed]),
+    needsMe: needingYou(board, waiting),
     running: new Set(entries.filter((entry) => entry.pane !== null).map((entry) => entry.cardId)),
   };
 }
@@ -203,19 +199,18 @@ export function filterFromStored(text: string | null): BoardFilter {
     return empty;
   }
   if (!isRecord(read)) return empty;
-  const stored = read;
   const listOf = <T>(value: unknown, known: readonly T[]): T[] => (Array.isArray(value) ? known.filter((item) => value.includes(item)) : []);
   const oneOf = <T>(value: unknown, known: readonly T[], fallback: T): T => known.find((item) => item === value) ?? fallback;
   return {
-    quick: listOf(stored.quick, QUICK_FILTERS),
-    text: typeof stored.text === 'string' ? stored.text : '',
-    priorities: listOf(stored.priorities, PRIORITIES),
-    family: oneOf(stored.family, FAMILIES, empty.family),
-    branch: oneOf(stored.branch, PRESENCES, empty.branch),
-    pullRequest: oneOf(stored.pullRequest, PRESENCES, empty.pullRequest),
-    comments: oneOf(stored.comments, PRESENCES, empty.comments),
-    created: oneOf(stored.created, AGES, empty.created),
-    updated: oneOf(stored.updated, AGES, empty.updated),
+    quick: listOf(read.quick, QUICK_FILTERS),
+    text: typeof read.text === 'string' ? read.text : '',
+    priorities: listOf(read.priorities, PRIORITIES),
+    family: oneOf(read.family, FAMILIES, empty.family),
+    branch: oneOf(read.branch, PRESENCES, empty.branch),
+    pullRequest: oneOf(read.pullRequest, PRESENCES, empty.pullRequest),
+    comments: oneOf(read.comments, PRESENCES, empty.comments),
+    created: oneOf(read.created, AGES, empty.created),
+    updated: oneOf(read.updated, AGES, empty.updated),
   };
 }
 
