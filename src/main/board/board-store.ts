@@ -30,6 +30,7 @@ import {
   type Column,
 } from '../../shared/board/board';
 import { isManagerPath } from '../../shared/manager/manager';
+import { storedMilestone } from '../../shared/board/milestones';
 import type { BoardRead } from '../../shared/app/bridge';
 
 // The board as it was kept until each card got a file of its own: the whole board in one file. Still
@@ -193,6 +194,7 @@ function parseCard(value: unknown, makeId: () => string): Card | null {
     pullRequest: isPullRequestNumber(value.pullRequest) ? value.pullRequest : undefined,
     assignee: optionalText(value.assignee),
     agent: optionalText(value.agent),
+    milestone: storedMilestone(value.milestone),
     comments: parseComments(value.comments),
   };
 }

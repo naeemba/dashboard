@@ -17,6 +17,7 @@ import {
   setAgent,
   setAssignee,
   setBranch,
+  setMilestone,
   setNotes,
   setPriority,
   setPullRequest,
@@ -27,6 +28,7 @@ import {
   type Selection,
 } from '../../shared/board/board';
 import { columnEntry } from '../../shared/board/column-entry';
+import { inMilestone, milestoneFrom } from '../../shared/board/milestones';
 import { readFlagList, readFlagMap } from '../command/flags';
 import { USAGE } from './board-usage';
 
@@ -86,7 +88,7 @@ function noSuchColumn(board: Board, name: string): string {
 
 // What `set` takes, which board-cli.test.ts holds against its usage line, as mcp-tools.test.ts holds
 // that line against the board_set tool: a flag added here reaches the usage and the tool or a test fails.
-export const SET_FLAGS: readonly string[] = ['title', 'branch', 'pull-request', 'assignee', 'agent', 'priority', 'notes'];
+export const SET_FLAGS: readonly string[] = ['title', 'branch', 'pull-request', 'assignee', 'agent', 'priority', 'notes', 'milestone'];
 
 // The fields `add` and `set` share. Each is applied through the same function the board's own keys
 // call, so `updatedAt` moves here exactly as it moves there.
@@ -112,6 +114,12 @@ function withFields(board: Board, selection: Selection, flags: Map<string, strin
   if (agent !== undefined) next = setAgent(next, selection, branchFrom(agent)).board;
   const notes = flags.get('notes');
   if (notes !== undefined) next = setNotes(next, selection, notes).board;
+  const milestone = flags.get('milestone');
+  if (milestone !== undefined) {
+    const read = milestoneFrom(milestone);
+    if ('refused' in read) return { message: read.refused };
+    next = setMilestone(next, [cardAt(next, selection)!.id], read.milestone, selection).board;
+  }
   return { board: next };
 }
 
@@ -176,7 +184,7 @@ function commentCount(card: Card): string {
 // and are the cards nobody listing the board is looking for.
 // `hidden` is how many cards that left out, counted only when it was the default that did.
 function listedColumns(board: Board, words: readonly string[]): { columns: number[]; hidden: number } | { message: string } {
-  const read = readFlags(words, ['column'], ['all']);
+  const read = readFlags(words, ['column', 'milestone'], ['all']);
   if ('message' in read) return read;
   const name = read.flags.get('column');
   if (name !== undefined) {
@@ -190,10 +198,29 @@ function listedColumns(board: Board, words: readonly string[]): { columns: numbe
   return { columns, hidden: board.columns.reduce((sum, column) => sum + column.cards.length, 0) - shown };
 }
 
+// The board with only the cards of the milestone --milestone names, a parent's children among them;
+// the whole board without one.
+function listedMilestone(board: Board, words: readonly string[]): { board: Board } | { message: string } {
+  const read = readFlags(words, ['column', 'milestone'], ['all']);
+  if ('message' in read) return read;
+  const typed = read.flags.get('milestone');
+  if (typed === undefined) return { board };
+  const name = milestoneFrom(typed);
+  if ('refused' in name) return { message: name.refused };
+  if (name.milestone === undefined) return { message: '--milestone needs a name' };
+  const view = { kind: 'named', name: name.milestone } as const;
+  return { board: { ...board, columns: board.columns.map((column) => ({ ...column, cards: column.cards.filter((card) => inMilestone(card, view)) })) } };
+}
+
+// A card's milestone, then its branch, pull request and who works it.
+function cardParts(card: Card): string[] {
+  return [...(card.milestone === undefined ? [] : [card.milestone]), ...workParts(card)];
+}
+
 // The title and, in brackets, its branch, pull request and trail's length: the end of `list`'s line.
 function titleWithParts(card: Card): string {
   const count = commentCount(card);
-  const parts = [...workParts(card), ...(count === '' ? [] : [count])];
+  const parts = [...cardParts(card), ...(count === '' ? [] : [count])];
   return card.title + (parts.length === 0 ? '' : `  (${parts.join(' · ')})`);
 }
 
@@ -221,7 +248,7 @@ export function formatList(board: Board, columns: readonly number[] = board.colu
 // comment recording a diff hunk starts its line `--- a/src/board.ts`, and unindented it would read
 // back as another entry, dated `a/src/board.ts`.
 function formatCard(board: Board, column: string, card: Card): string {
-  const flight = workParts(card);
+  const flight = cardParts(card);
   const subtasks = board.columns.flatMap(({ name, cards }) => cards
     .filter((child) => child.parent === card.id)
     .map((child) => `  ${[name, child.id, child.title].join('  ')}`));
@@ -279,9 +306,11 @@ export function runBoardCommand(
   }
 
   if (command === 'list') {
-    const listed = listedColumns(board, rest);
+    const milestone = listedMilestone(board, rest);
+    if ('message' in milestone) return { ok: false, message: milestone.message };
+    const listed = listedColumns(milestone.board, rest);
     if ('message' in listed) return { ok: false, message: listed.message };
-    return { ok: true, output: formatList(board, listed.columns, listed.hidden), board: null };
+    return { ok: true, output: formatList(milestone.board, listed.columns, listed.hidden), board: null };
   }
 
   if (command === 'add') {
@@ -294,7 +323,7 @@ export function runBoardCommand(
     // The same rule parseCard holds a hand-written card to: a card with no title is not a card, and
     // one written here would be dropped the next time the app read the file.
     if (!isTitle(title)) return { ok: false, message: 'add needs a title' };
-    const read = readFlags(flagArgs, ['column', 'priority', 'notes']);
+    const read = readFlags(flagArgs, ['column', 'priority', 'notes', 'milestone']);
     if ('message' in read) return { ok: false, message: read.message };
     const columnName = read.flags.get('column');
     const column = columnName === undefined ? backlogColumnIndex(board) : columnNamed(board, columnName);
@@ -346,7 +375,7 @@ export function runBoardCommand(
     const card = fields.board.columns[selection.column].cards[selection.card];
     return {
       ok: true,
-      output: [card.title, card.priority, ...workParts(card)].join('  ·  '),
+      output: [card.title, card.priority, ...cardParts(card)].join('  ·  '),
       board: fields.board,
     };
   }

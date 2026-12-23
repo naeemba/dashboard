@@ -47,6 +47,9 @@ export type Card = {
   // the board, and kept when the card lands, so a Done card still says who did it (board-decision-12).
   assignee?: string;
   agent?: string;
+  // The milestone the card is planned for, a free name, `v3/beta` a child of `v3` (milestones.ts), or
+  // absent for an unplanned card.
+  milestone?: string;
   // The card's comment trail, oldest first, or absent when nothing has been said. Absent rather than
   // an empty list, for the same reason createdAt is absent: a board written before this existed reads
   // as no comments, and writing it back does not grow a field it never had.
@@ -314,6 +317,17 @@ export function setAssignee(board: Board, selection: Selection, assignee: string
 
 export function setAgent(board: Board, selection: Selection, agent: string | undefined): Change {
   return editCard(board, selection, { agent });
+}
+
+// Every card named at once, so a milestone given to several marked cards is one undo step. A card
+// already there keeps its updatedAt.
+export function setMilestone(board: Board, ids: readonly string[], milestone: string | undefined, selection: Selection): Change {
+  let next = board;
+  for (const id of ids) {
+    const at = selectionOf(next, id);
+    if (at !== null && cardAt(next, at)?.milestone !== milestone) next = editCard(next, at, { milestone }).board;
+  }
+  return { board: next, selection };
 }
 
 // Who is working the card, as every screen and `board list` say it: `naeemba on terminal 3`, or the
