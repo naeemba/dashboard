@@ -7,7 +7,7 @@ priority: medium
 milestone: v3/alpha
 parent: null
 createdAt: 2026-12-23T19:19:48.452Z
-updatedAt: 2026-12-23T19:22:05.346Z
+updatedAt: 2026-12-23T19:48:06.722Z
 ---
 
 The owner wants to choose which fields show on each card on the board.
@@ -21,3 +21,7 @@ The owner wants to choose which fields show on each card on the board.
 <!-- comment 2026-12-23T19:22:05.346Z -->
 
 The owner confirmed on 2026-12-23: one visibility choice for the whole board.
+
+<!-- comment 2026-12-23T19:48:06.722Z -->
+
+Approved on 2026-12-23: field visibility lives under a labelled Display button on the top row, as Linear does, instead of an eye icon.
