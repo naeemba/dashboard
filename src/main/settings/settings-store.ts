@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { isRecord } from '../../shared/app/is-record';
 import { parseSettings, withoutShipped, type Settings } from '../../shared/settings/settings';
+import { storedTheme } from '../../shared/settings/theme-choice';
 import { linkWriteTarget } from '../app/link-chain';
 import type { Refused } from '../../shared/app/bridge';
 import { readText } from '../app/missing-file';
@@ -76,9 +77,11 @@ function withFileProxy(written: unknown, file: string): unknown {
 // isMac is here rather than at the call site because withoutShipped is not optional: a caller that
 // forgot it would write this build's defaults into the file and freeze them, with nothing failing.
 // Answers a refusal (linkWriteTarget's), which the caller shows; a write that fails is swallowed.
+// A built-in theme goes in by its name, which parseSettings reads back as its colours (storedTheme).
 export function writeSettings(file: string, settings: Settings, isMac: boolean): Refused | undefined {
   try {
-    return writePrivately(file, serialize(withFileProxy(withoutShipped(settings, isMac), file)));
+    const written = { ...settings, theme: storedTheme(settings.theme) };
+    return writePrivately(file, serialize(withFileProxy(withoutShipped(written, isMac), file)));
   } catch {
     // The change is live in this run; it just will not survive a restart.
     return undefined;

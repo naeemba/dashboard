@@ -182,6 +182,8 @@ const settingsDoors = settingsActions(table, {
     const capChanged = capMoved(settings, next);
     const proxyChanged = proxyMoved(settings.browser.proxy, next.browser.proxy);
     settings = next; shellCommand = shell;
+    // The window's own colour, seen while a resize outruns the page, follows a new theme too.
+    liveWindow()?.setBackgroundColor(windowBackground(next));
     if (capChanged) workerAnswers.pool.drain();
     if (proxyChanged) browser.useProxy(next.browser.proxy);
   },

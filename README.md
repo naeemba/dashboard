@@ -290,8 +290,12 @@ than whatever character the keyboard reports for it, so Option+H is Option+H on 
 means no key at all. Delete the file and everything — keys, theme, font, shell — goes back to how it
 shipped.
 
-The theme can be any terminal theme. Text, bars and dialogs are mixed from its background and
-foreground, so one whose black is lighter than its background, as Catppuccin Mocha's is, stays
+The settings screen's Theme row lists the built-in themes: Default, Catppuccin Mocha and Latte,
+GitHub Dark and Light, One Light and Solarized Dark. Walking the list paints the whole app in each,
+Enter keeps it and Escape puts the one before back; the file keeps its name, `"theme":
+"catppuccin-mocha"`. A map of colours instead, `"theme": { "background": "#000000" }`, is laid over
+the shipped theme and shows as Custom. Text, bars and dialogs are mixed from a theme's background
+and foreground, so one whose black is lighter than its background, as Catppuccin Mocha's is, stays
 readable on every screen.
 
 `"opacity": 0.7` in the file lets the desktop show through behind the text, from 0.2 up; it takes

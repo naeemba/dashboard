@@ -1,7 +1,10 @@
 import { actionByName } from '../../shared/keys/actions';
 import { formatBinding, keystrokeOf } from '../../shared/keys/binding';
 import { keycaps } from '../keys/keycaps';
-import { confirmOverlay, openOverlay } from '../app/overlay';
+import { confirmOverlay, openOverlay, searchOverlay } from '../app/overlay';
+import { markedRows } from '../../shared/app/fuzzy';
+import { THEMES, type BuiltInTheme } from '../../shared/app/themes';
+import { builtInThemeOf } from '../../shared/settings/theme-choice';
 import {
   bindKey, holderOfBinding, resetAll, resetKeys,
   type Settings,
@@ -20,6 +23,8 @@ export function openSettings(
   platform: string,
   // Answers the save's refusal, shown on the screen, or null once it is saved.
   onChange: (next: Settings) => Promise<string | null>,
+  // Paints the app in these settings without saving them: the theme list trying a theme on.
+  preview: (next: Settings) => void,
 ): Promise<void> {
   const isMac = platform === 'darwin';
   return new Promise<void>((resolve) => {
@@ -186,7 +191,33 @@ export function openSettings(
       });
     }
 
+    // The built-in themes, the one on now marked and highlighted. Each row the highlight lands on paints
+    // the whole app, unsaved; Enter keeps the highlighted one, and Escape, or anything else that closes
+    // the list, paints the live copy back, which is the theme before unless the file moved meanwhile.
+    async function pickTheme(): Promise<void> {
+      const before = current();
+      const on = builtInThemeOf(before.theme);
+      const chosen = await searchOverlay<BuiltInTheme>({
+        name: 'theme-picker',
+        placeholder: 'Find a theme',
+        rows: (query) => markedRows([...THEMES], on, (theme) => theme.name, query),
+        empty: 'No theme by that name',
+        glyph: () => 'sun',
+        opensOn: on,
+        highlights: (theme) => preview(theme === undefined ? before : { ...before, theme: { ...theme.colours } }),
+      });
+      // The list had the keyboard; the settings screen needs it back either way.
+      dialog.focus();
+      refresh();
+      if (chosen === undefined) {
+        preview(settings);
+        return render();
+      }
+      commit({ ...settings, theme: { ...chosen.colours } });
+    }
+
     function activate(row: SettingsRow): void {
+      if (row.kind === 'theme') return void pickTheme();
       if (row.kind === 'key') {
         armed = row.name;
         return say('');

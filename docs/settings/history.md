@@ -43,3 +43,6 @@ One line per merged change: date and why.
   save wrote its stale copy whole and put back the host joined before
 - 2026-12-21 — `explorer.showIgnored` and `explorer.showHidden`, both on, and their Explorer toggle
   rows: whether the drawer's Explorer lists what git ignores and dot files
+- 2026-12-23 — built-in themes and a Theme row that lists them, each tried on the whole app as the
+  highlight lands on it; the file keeps the theme's name, and a colour map of its own shows as
+  Custom

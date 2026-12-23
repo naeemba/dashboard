@@ -7,6 +7,7 @@ import { DEFAULT_JOB_SETTINGS, parseJobSettings, type JobSettings } from './job-
 import { DEFAULT_AGENT_CAPS, parseAgentCaps, type AgentCaps } from './agent-caps';
 import { isEffort, storedModelOf, type WorkerChoice } from '../workers/worker-choice';
 import { isZoomFactor } from '../app/zoom';
+import { namedThemeColours } from './theme-choice';
 
 // Everything the settings file holds. `keys` always has an entry for every action after parsing, so
 // nothing downstream has to tell "unbound" apart from "not written down yet" — null is the first,
@@ -328,9 +329,11 @@ export function parseSettings(stored: unknown, isMac: boolean): Settings {
       size: typeof storedFont.size === 'number' && isFontSize(String(storedFont.size))
         ? storedFont.size : defaults.font.size,
     },
-    theme: Object.fromEntries(THEME_COLORS.map((name) => [
-      name, isHexColor(storedTheme[name]) ? storedTheme[name] : defaults.theme[name],
-    ])),
+    // A built-in's name, or a map of colours laid over the shipped theme (theme-choice.ts).
+    theme: (typeof raw.theme === 'string' ? namedThemeColours(raw.theme) : undefined)
+      ?? Object.fromEntries(THEME_COLORS.map((name) => [
+        name, isHexColor(storedTheme[name]) ? storedTheme[name] : defaults.theme[name],
+      ])),
     opacity: isWindowOpacity(raw.opacity) ? raw.opacity : defaults.opacity,
     zoom: isZoomFactor(raw.zoom) ? raw.zoom : defaults.zoom,
     keys: Object.fromEntries(bindings.map(({ entry, binding }) => [entry.name, binding])),
@@ -456,8 +459,9 @@ export function resetAll(settings: Settings, isMac: boolean): Settings {
 // added is copied in above and never compared, so this build's default for it is written into the file
 // and frozen — the failure this whole function exists to stop, with every test green.
 // A line is walked as a group only where the file itself holds an object there; anything else is a
-// value, kept unless it matches the default. `"theme": "dark"` is somebody reaching for a feature that
-// is not here — it is left as a value to be read, not replaced by an empty object. A group the file
+// value, kept unless it matches the default. `"theme": "catppuccin-mocha"` is a built-in theme's name,
+// and `"theme": "dark"` somebody reaching for one there is not — either is left as a value to be read,
+// not replaced by an empty object. A group the file
 // never named is not added either, or every launch dirties a settings.json kept in a dotfiles repo.
 // Walking down is the same rule again rather than a second one, so a group that later grows a group of
 // its own is thinned by the rule that already exists instead of falling through it.

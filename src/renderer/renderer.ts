@@ -282,8 +282,7 @@ function saveSession(): void {
 // into every pane's own palette. Both have to move together or the board sits on one background while
 // the shell beside it sits on another.
 //
-// The window's own background is not here. Main paints it before the renderer exists, so it keeps the
-// old colour until the next launch — visible only in the margin around the panes.
+// The window's own background is not here: main sets it from the save (settings `keep` in main.ts).
 function applySettings(loaded: LoadedSettings): void {
   settings = loaded.settings;
   shellCommand = loaded.shellCommand;
@@ -613,7 +612,9 @@ async function keepSettings(next: Settings): Promise<string | null> {
 }
 
 function showSettings(): void {
-  openSettings(() => settings, bridge.platform, keepSettings).then(() => {
+  // The theme list's try-on: the chrome's colours and the panes' palettes, and nothing saved or measured.
+  const preview = (next: Settings) => { publishAppearance(next); restylePanes(next); };
+  openSettings(() => settings, bridge.platform, keepSettings, preview).then(() => {
     showPage(activeIndex);
     // A rebinding changes what two lines of text say: the command screen's hint and the status bar's
     // picker key. Neither is redrawn by landing back on the page you never left, so ask for both here.
