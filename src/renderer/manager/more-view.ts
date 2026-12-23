@@ -1,10 +1,11 @@
-import './feedback-queues.css';
 import type { Action } from '../../shared/keys/actions';
 import type { Mode } from '../../shared/keys/modes';
 import { clampIndex } from '../../shared/app/clamp-index';
 import { MORE_SECTIONS } from '../../shared/manager/manager-sections';
 import { icon, MODE_GLYPHS } from '../app/icons';
 import { isActionOf } from '../keys/action-of';
+import { MODE_NAMES } from '../keys/help';
+import { paragraph } from './queues-view';
 
 export type MoreView = {
   element: HTMLElement;
@@ -21,18 +22,12 @@ export function createMoreView(onOpen: (mode: Mode) => void): MoreView {
   let selected = 0;
   const list = document.createElement('ul');
   list.className = 'queues-list';
-  const rows = MORE_SECTIONS.map(({ name, mode, about }, at) => {
+  const rows = MORE_SECTIONS.map(({ mode, about }, at) => {
     const row = document.createElement('li');
     row.className = 'queues-row';
     const body = document.createElement('div');
     body.className = 'queues-body';
-    const title = document.createElement('p');
-    title.className = 'queues-first';
-    title.textContent = name;
-    const meta = document.createElement('p');
-    meta.className = 'queues-meta';
-    meta.textContent = about;
-    body.append(title, meta);
+    body.append(paragraph('queues-first', MODE_NAMES[mode]), paragraph('queues-meta', about));
     row.append(icon(MODE_GLYPHS[mode]), body);
     row.addEventListener('click', () => {
       select(at);

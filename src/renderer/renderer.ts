@@ -71,6 +71,7 @@ import { leavingTerminals } from '../shared/manager/manager-sections';
 import { actionByName } from '../shared/keys/actions';
 import { reportBoardWrites } from './board/board-writes';
 import { createJumps } from './panes/jumps';
+import { returnsToWebPage } from './keys/web-page-keys';
 import { namePane } from './panes/name-pane';
 import { quickOpen } from './app/quick-open';
 import { editFocusedBox } from './chat/chat-line-editing';
@@ -325,10 +326,10 @@ function setMode(mode: Mode): void {
   whichKey.refresh();
 }
 
-// The manager's strip, a tab or a page along. At an end it stays, without arriving again.
+// The manager's strip, a tab or a page along. At an end it stays, only taking the keyboard back.
 function moveSection(page: Page, direction: 'previous' | 'next'): void {
   const mode = page.pages?.sectionMove(page.mode, direction);
-  if (mode !== undefined && (mode !== page.mode || mode === 'pages')) setMode(mode);
+  return mode ? setMode(mode) : focusMode(page, false);
 }
 
 // nvim, running by the time this returns — started if it has never run, started again if it was quit.
@@ -677,7 +678,7 @@ function apply(action: Action): void {
     case 'terminal-move': {
       const to = neighborPane(openIndices(page), page.focused, action.direction);
       // Only the manager has a strip to step along.
-      const leaving = page.pages ? leavingTerminals(action.direction, to !== page.focused) : null;
+      const leaving = isProjectPage(page) ? null : leavingTerminals(action.direction, to !== page.focused);
       return leaving === null ? focusTerminal(to) : moveSection(page, leaving);
     }
     case 'terminal-add': return addPane(page);
@@ -748,10 +749,12 @@ function pressKey(input: KeyInput): Action | null {
   if (action) apply(action);
   return action;
 }
-// Main gave the window the keyboard to send the key here. A zoom or the manager's foot changes no screen, so it goes back to
-// the web page it was pressed in, as a browser command's does (browser-view.ts).
-const LEAVE_THE_PAGE_SHOWN: readonly (Action['kind'] | undefined)[] = ['window-zoom', 'markets-refresh', 'markets-expand'];
-bridge.onBrowserKey((input) => { if (LEAVE_THE_PAGE_SHOWN.includes(pressKey(input)?.kind)) pages[activeIndex].browser?.focus(); });
+// Main gave the window the keyboard to send the key here. One that changes no screen gives it back to
+// the web page it was pressed in (web-page-keys.ts), as a browser command does (browser-view.ts).
+bridge.onBrowserKey((input) => {
+  const action = pressKey(input);
+  if (action && returnsToWebPage(action, (mode) => pages[activeIndex].views[mode] !== undefined)) pages[activeIndex].browser?.focus();
+});
 // A Files tab key pressed in a PDF's frame, which keeps its keys from this page (app-window.ts).
 bridge.onViewerKey((input) => { if (tabFrameHasKeyboard()) pressKey(input); });
 

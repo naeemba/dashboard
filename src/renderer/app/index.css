@@ -375,10 +375,11 @@ body *:not(.xterm, .xterm *) {
 }
 
 .view-manager:focus,
-.view-command:focus,
 .view-log:focus,
 .view-queues:focus,
-.view-feedback:focus {
+.view-feedback:focus,
+.view-pages:focus,
+.view-more:focus {
   outline: none;
 }
 

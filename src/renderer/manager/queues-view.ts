@@ -30,7 +30,7 @@ export type QueuesView = {
 export const markPiece = (row: QueuesRow): HTMLSpanElement =>
   piece(`queues-mark ${row.mark}${row.mark === 'running' ? ' chat-spinner' : ''}`, JOB_MARKS[row.mark]);
 
-function paragraph(className: string, text = ''): HTMLParagraphElement {
+export function paragraph(className: string, text = ''): HTMLParagraphElement {
   const element = document.createElement('p');
   element.className = className;
   element.textContent = text;

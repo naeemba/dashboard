@@ -114,13 +114,8 @@ export function shipCanTake(pane: PaneReading): boolean {
 //
 // Never main. It is where you talk to the project's session, and a main whose Claude has exited is a
 // shell waiting for Enter to start it again, not a pane going spare.
-//
-// What counts as free is the caller's; shipCanTake above is the ship's.
-export function freePane<Pane extends { index: number; inWorktree: boolean }>(
-  panes: readonly Pane[],
-  isFree: (pane: Pane) => boolean,
-): number | null {
-  const free = panes.filter((pane) => isWorker(pane.index) && isFree(pane));
+export function freePane(panes: readonly PaneReading[]): number | null {
+  const free = panes.filter((pane) => isWorker(pane.index) && shipCanTake(pane));
   return (free.find((pane) => !pane.inWorktree) ?? free[0])?.index ?? null;
 }
 

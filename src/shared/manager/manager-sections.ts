@@ -16,12 +16,12 @@ export const TABS: readonly { name: string; mode: Mode }[] = [
 ];
 
 // What the More tab lists (more-view.ts), in its order, each with what it is for.
-export const MORE_SECTIONS: readonly { name: string; mode: Mode; about: string }[] = [
-  { name: 'Overview', mode: 'manager', about: 'What needs you, and every open project with its workers, cards and pull requests' },
-  { name: 'Board', mode: 'board', about: 'Every open project\'s board, under one of the manager\'s own' },
-  { name: 'Queues', mode: 'queues', about: 'The pane starts and the jobs waiting, running and finished' },
-  { name: 'Feedback', mode: 'feedback', about: 'What got in the agents\' way' },
-  { name: 'Log', mode: 'log', about: 'What the app did and what went wrong' },
+export const MORE_SECTIONS: readonly { mode: Mode; about: string }[] = [
+  { mode: 'manager', about: 'What needs you, and every open project with its workers, cards and pull requests' },
+  { mode: 'board', about: 'Every open project\'s board, under one of the manager\'s own' },
+  { mode: 'queues', about: 'The pane starts and the jobs waiting, running and finished' },
+  { mode: 'feedback', about: 'What got in the agents\' way' },
+  { mode: 'log', about: 'What the app did and what went wrong' },
 ];
 
 // The section this mode is, when it is one More lists.
@@ -40,17 +40,17 @@ const SECTION_MODES: ReadonlySet<string> = new Set([...TABS, ...MORE_SECTIONS]
 export const isSection = (mode: string): boolean => SECTION_MODES.has(mode);
 
 // Where the section keys land. The next page while there is one, else the next tab; walking into the
-// pages from the right lands on the last one. From a section under More, back is More's own list. The
-// strip does not wrap: holding a key to get to the end should stop at the end.
+// pages from the right lands on the last one. From a section under More, back is More's own list. Null
+// at an end: the strip does not wrap, so holding a key to get to the end stops there.
 export function sectionStep(
   mode: Mode, pageIndex: number, pageCount: number, direction: 'previous' | 'next',
-): { mode: Mode; pageIndex: number } {
+): { mode: Mode; pageIndex: number } | null {
   if (moreSection(mode) && direction === 'previous') return { mode: 'more', pageIndex };
   const step = direction === 'next' ? 1 : -1;
   if (mode === 'pages' && pageIndex + step >= 0 && pageIndex + step < pageCount) return { mode, pageIndex: pageIndex + step };
   const at = TABS.findIndex((tab) => tab.mode === tabOf(mode));
   const landed = at === -1 ? undefined : TABS[at + step];
-  if (landed === undefined) return { mode, pageIndex };
+  if (landed === undefined) return null;
   if (landed.mode !== 'pages') return { mode: landed.mode, pageIndex };
   return { mode: 'pages', pageIndex: direction === 'previous' ? pageCount - 1 : 0 };
 }

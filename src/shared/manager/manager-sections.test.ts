@@ -2,15 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { MORE_SECTIONS, TABS, isSection, leavingTerminals, sectionStep, tabOf } from './manager-sections';
 import type { Mode } from '../keys/modes';
 
-// Every place the next key stops at from `mode`, until it stays put.
+// Every place the next key stops at from `mode`, until there is none.
 function walk(mode: Mode, pageCount: number, direction: 'previous' | 'next'): string[] {
   const stops = [];
-  for (let at = { mode, pageIndex: 0 }; ;) {
+  for (let at: ReturnType<typeof sectionStep> = { mode, pageIndex: 0 }; at; at = sectionStep(at.mode, at.pageIndex, pageCount, direction)) {
     stops.push(at.mode === 'pages' ? `page ${at.pageIndex}` : at.mode);
-    const next = sectionStep(at.mode, at.pageIndex, pageCount, direction);
-    if (next.mode === at.mode && next.pageIndex === at.pageIndex) return stops;
-    at = next;
   }
+  return stops;
 }
 
 describe('the manager\'s tabs', () => {
@@ -19,7 +17,7 @@ describe('the manager\'s tabs', () => {
   });
 
   it('keep the rest under More', () => {
-    expect(MORE_SECTIONS.map((section) => section.name)).toEqual(['Overview', 'Board', 'Queues', 'Feedback', 'Log']);
+    expect(MORE_SECTIONS.map((section) => section.mode)).toEqual(['manager', 'board', 'queues', 'feedback', 'log']);
   });
 
   it('are what a mode is under: More for a section it lists, itself for a tab', () => {
@@ -44,11 +42,11 @@ describe('sectionStep', () => {
 
   it('goes back to More from a section it lists, and no further on', () => {
     expect(sectionStep('queues', 0, 2, 'previous')).toEqual({ mode: 'more', pageIndex: 0 });
-    expect(sectionStep('queues', 0, 2, 'next')).toEqual({ mode: 'queues', pageIndex: 0 });
+    expect(sectionStep('queues', 0, 2, 'next')).toBeNull();
   });
 
-  it('leaves a mode the manager has not where it is', () => {
-    expect(sectionStep('nvim', 0, 2, 'next')).toEqual({ mode: 'nvim', pageIndex: 0 });
+  it('goes nowhere from a mode the manager has not', () => {
+    expect(sectionStep('nvim', 0, 2, 'next')).toBeNull();
   });
 });
 
