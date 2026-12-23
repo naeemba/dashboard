@@ -3,7 +3,7 @@ import { formatBinding, keystrokeOf } from '../../shared/keys/binding';
 import { keycaps } from '../keys/keycaps';
 import { confirmOverlay, openOverlay, searchOverlay } from '../app/overlay';
 import { markedRows } from '../../shared/app/fuzzy';
-import { themeChoices, withTheme, type ThemeChoice } from '../../shared/settings/theme-choice';
+import { themeChoices, type ThemeChoice } from '../../shared/settings/theme-choice';
 import {
   bindKey, holderOfBinding, resetAll, resetKeys,
   type Settings,
@@ -22,8 +22,8 @@ export function openSettings(
   platform: string,
   // Answers the save's refusal, shown on the screen, or null once it is saved.
   onChange: (next: Settings) => Promise<string | null>,
-  // Paints the app in these settings without saving them: the theme list trying a theme on.
-  preview: (next: Settings) => void,
+  // Paints the app in this theme without saving it, until null puts the live one back.
+  preview: (theme: Settings['theme'] | null) => void,
 ): Promise<void> {
   const isMac = platform === 'darwin';
   return new Promise<void>((resolve) => {
@@ -202,17 +202,14 @@ export function openSettings(
         empty: 'No theme by that name',
         glyph: () => 'sun',
         opensOn: on,
-        // From the live copy, so a font changed in the file meanwhile is not painted back out.
-        highlights: (theme) => preview(withTheme(current(), theme)),
+        highlights: (theme) => preview(theme?.colours ?? null),
       });
       // The list had the keyboard; the settings screen needs it back either way.
       dialog.focus();
       refresh();
-      if (chosen === undefined) {
-        preview(settings);
-        return render();
-      }
-      commit(withTheme(settings, chosen));
+      preview(null);
+      if (chosen === undefined) return render();
+      commit({ ...settings, theme: { ...chosen.colours } });
     }
 
     function activate(row: SettingsRow): void {

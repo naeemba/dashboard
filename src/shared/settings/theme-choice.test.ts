@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { THEME } from '../app/theme';
 import { THEMES } from '../app/themes';
-import { builtInThemeOf, namedThemeColours, storedTheme, themeChoices, themeLabel, withTheme } from './theme-choice';
+import { builtInThemeOf, namedThemeColours, storedTheme, themeChoices, themeLabel } from './theme-choice';
 import { isHexColor, parseSettings } from './settings';
 
 describe('theme choice', () => {
@@ -36,7 +36,7 @@ describe('theme choice', () => {
     expect(choices.map((choice) => choice.name)).toEqual(['Custom', ...THEMES.map((theme) => theme.name)]);
     // The list finds the row to open on by identity.
     expect(choices[0]).toBe(on);
-    expect(withTheme(parseSettings({ theme: custom }, true), on).theme).toEqual(custom);
+    expect(on.colours).toEqual(custom);
   });
 
   it('stores a built-in by its id, the shipped theme and a custom map as colours', () => {
@@ -44,14 +44,6 @@ describe('theme choice', () => {
     expect(storedTheme({ ...THEME })).toEqual({ ...THEME });
     const custom = { ...THEME, red: '#ff0000' };
     expect(storedTheme(custom)).toBe(custom);
-  });
-
-  it('puts a built-in theme on the settings, or leaves them as they are with none', () => {
-    const settings = parseSettings({ font: { size: 15 } }, true);
-    const dark = withTheme(settings, THEMES.find((theme) => theme.id === 'github-dark'));
-    expect(themeLabel(dark.theme)).toBe('GitHub Dark');
-    expect(dark.font.size).toBe(15);
-    expect(withTheme(settings, undefined)).toBe(settings);
   });
 
   it('parses a name, a hand-written map and a name that is no theme', () => {

@@ -91,6 +91,10 @@ const isMac = bridge.platform === 'darwin';
 // Replaced by the real file in start(), before any pane is built. Held here rather than passed down
 // because a settings change has to reach every pane on every page at once.
 let settings: Settings = defaultSettings(isMac);
+// The theme the settings screen's list is trying on, null while it is closed. Laid over the live settings
+// at every repaint, so a change to settings.json meanwhile does not paint it away.
+let triedTheme: Settings['theme'] | null = null;
+const paintedSettings = (): Settings => ({ ...settings, theme: triedTheme ?? settings.theme });
 // What a dropped path is quoted for. Main decides it — pickShell weighs the settings file, SHELL_COMMAND,
 // SHELL and the platform — and hands the answer back here at launch and again on every save, so this
 // file never holds a second copy of that precedence to get out of step with.
@@ -289,10 +293,10 @@ function applySettings(loaded: LoadedSettings): void {
 }
 
 function applyAppearance(): void {
-  publishAppearance(settings);
+  publishAppearance(paintedSettings());
   // Set at 1 too: Chromium keeps a zoom per origin, and a file that drops the line has to undo it.
   bridge.setZoom(settings.zoom);
-  restylePanes(settings);
+  restylePanes(paintedSettings());
   // The cell size changes with the font, so every pane has to be measured again or the grid keeps the
   // old one and the last row is cut off.
   fitAllPages();
@@ -613,8 +617,7 @@ async function keepSettings(next: Settings): Promise<string | null> {
 
 function showSettings(): void {
   // The theme list's try-on: the chrome's colours and the panes' palettes, and nothing saved or measured.
-  const preview = (next: Settings) => { publishAppearance(next); restylePanes(next); };
-  openSettings(() => settings, bridge.platform, keepSettings, preview).then(() => {
+  openSettings(() => settings, bridge.platform, keepSettings, (theme) => { triedTheme = theme; publishAppearance(paintedSettings()); restylePanes(paintedSettings()); }).then(() => {
     showPage(activeIndex);
     // A rebinding changes what two lines of text say: the command screen's hint and the status bar's
     // picker key. Neither is redrawn by landing back on the page you never left, so ask for both here.

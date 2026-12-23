@@ -1,5 +1,4 @@
 import { THEMES, type BuiltInTheme } from '../app/themes';
-import type { Settings } from './settings';
 
 // settings.json names a built-in theme by its id (`"theme": "catppuccin-mocha"`) or holds a colour map
 // of its own, laid over the shipped theme. Settings carry the colours either way, so every painter reads
@@ -40,9 +39,4 @@ export function themeLabel(colours: Record<string, string>): string {
 export function storedTheme(colours: Record<string, string>): string | Record<string, string> {
   const theme = builtInThemeOf(colours);
   return theme === undefined || theme === THEMES[0] ? colours : theme.id;
-}
-
-// No theme leaves the settings as they are.
-export function withTheme(settings: Settings, theme: ThemeChoice | undefined): Settings {
-  return theme === undefined ? settings : { ...settings, theme: { ...theme.colours } };
 }
