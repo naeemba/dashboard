@@ -68,9 +68,9 @@ export function createFilesView(ports: FilesPorts): FilesView {
   function hostOn(sheet: HTMLElement): ViewerHost {
     return {
       closes: false,
-      show(_name, shown, { enter, keys, closed } = {}) {
+      show(_name, shown, { enter, keys, closed, head } = {}) {
         handlers.get(sheet)?.closed?.('key');
-        sheet.replaceChildren(shown);
+        sheet.replaceChildren(...(head === undefined ? [] : [head]), shown);
         handlers.set(sheet, { enter, keys, closed });
         return () => undefined;
       },

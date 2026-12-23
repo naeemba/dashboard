@@ -1,4 +1,4 @@
-import { icon } from '../app/icons';
+import { labelled } from '../app/icons';
 import { relativeAge } from '../../shared/app/age';
 import { baseName } from '../../shared/app/base-name';
 import { clampIndex } from '../../shared/app/clamp-index';
@@ -58,20 +58,18 @@ export function openWorktrees(
       resolve();
     }
 
-    const { dialog, remove } = openOverlay('worktrees', finish);
-    const heading = document.createElement('h2');
-    heading.className = 'dialog-title';
+    const { dialog, head, remove } = openOverlay('worktrees', finish, {
+      // Large: five columns of text need more room than a name and a path.
+      size: 'large', keys: 'Enter goes to its pane.  d removes it.  Escape closes.',
+    });
     const list = document.createElement('ul');
     list.className = 'worktrees-list';
-    const keys = document.createElement('p');
-    keys.className = 'worktrees-keys';
-    keys.textContent = 'Enter goes to its pane.  d removes it.  Escape closes.';
-    dialog.append(heading, list, keys);
+    dialog.append(list);
     dialog.focus();
 
     function render(): void {
       const entries = worktrees();
-      heading.replaceChildren(icon('worktrees'), `Worktrees (${entries.length})`);
+      head.replaceChildren(labelled('h2', 'dialog-title', 'worktrees', `Worktrees (${entries.length})`));
       highlighted = clampIndex(highlighted, entries.length - 1);
       list.replaceChildren(...orderedWorktrees(entries).map((entry, index) => {
         const item = document.createElement('li');

@@ -92,7 +92,9 @@ export function openFilterDialog(start: BoardFilter, onChange: (filter: BoardFil
   let highlighted = 0;
 
   return new Promise<BoardFilter>((resolve) => {
-    const { dialog, remove } = openOverlay('filter', () => finish());
+    const { dialog, remove } = openOverlay('filter', () => finish(), {
+      size: 'small', title: ['filter', 'Filter the board'], keys: '↑↓ choose · ←→ change · Space toggles · Escape closes',
+    });
     function finish(): void {
       remove();
       resolve(filter);
@@ -106,10 +108,7 @@ export function openFilterDialog(start: BoardFilter, onChange: (filter: BoardFil
     text.value = filter.text;
     const list = document.createElement('ul');
     list.className = 'filter-list';
-    const keys = document.createElement('p');
-    keys.className = 'filter-keys';
-    keys.textContent = '↑↓ choose · ←→ change · Space toggles · Escape closes';
-    dialog.append(list, keys);
+    dialog.append(list);
 
     // Redraws either way: a click that changes nothing still moves the highlight.
     function edit(next: BoardFilter): void {

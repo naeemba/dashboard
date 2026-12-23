@@ -1,6 +1,5 @@
 import { type ActionGroup } from '../../shared/keys/actions';
 import { LOG_FILE_COUNT, LOG_FILE_LIMIT_SHOWN } from '../../shared/app/log-entry';
-import { labelled } from '../app/icons';
 import { keycaps } from './keycaps';
 import { isSection } from '../../shared/manager/manager-sections';
 import { type Mode } from '../../shared/keys/modes';
@@ -179,8 +178,10 @@ export function openHelp(
       resolve();
     }
 
-    const { dialog, remove } = openOverlay('help', close);
-    dialog.append(labelled('h2', 'dialog-title', 'keyboard', 'Keyboard shortcuts'));
+    const helpKey = keys.help ?? 'nothing — the help key is unbound';
+    const { dialog, remove } = openOverlay('help', close, {
+      size: 'medium', title: ['keyboard', 'Keyboard shortcuts'], keys: `${helpKey} opens this. Escape or Enter closes it.`,
+    });
 
     for (const section of helpSections(mode, onManagerPage, keys, isMac)) {
       const heading = document.createElement('h2');
@@ -204,11 +205,6 @@ export function openHelp(
       dialog.append(heading, blurb, list);
     }
 
-    const helpKey = keys.help ?? 'nothing — the help key is unbound';
-    const footer = document.createElement('p');
-    footer.className = 'help-footer';
-    footer.textContent = `${helpKey} opens this. Escape or Enter closes it.`;
-    dialog.append(footer);
     dialog.focus();
 
     dialog.addEventListener('keydown', (event) => {

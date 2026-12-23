@@ -1,6 +1,5 @@
 import { actionByName } from '../../shared/keys/actions';
 import { formatBinding, keystrokeOf } from '../../shared/keys/binding';
-import { labelled } from '../app/icons';
 import { keycaps } from '../keys/keycaps';
 import { confirmOverlay, openOverlay } from '../app/overlay';
 import {
@@ -44,7 +43,7 @@ export function openSettings(
       resolve();
     }
 
-    const { dialog, remove } = openOverlay('settings', close);
+    const { dialog, keys: footer, remove } = openOverlay('settings', close, { size: 'medium', title: ['settings', 'Settings'] });
 
     function commit(next: Settings): void {
       settings = next;
@@ -134,13 +133,11 @@ export function openSettings(
         }
         list.append(item);
       });
-      const footer = document.createElement('p');
-      footer.className = 'settings-footer';
       footer.textContent = message !== '' ? message
         : 'Enter changes the row. x unbinds a key. Escape closes, or backs out of a row waiting '
           + 'for a key. Kept in ~/.config/dashboard/settings.json.';
-      if (message !== '') footer.classList.add('settings-message');
-      dialog.replaceChildren(labelled('h2', 'dialog-title', 'settings', 'Settings'), list, footer);
+      footer.classList.toggle('settings-message', message !== '');
+      dialog.replaceChildren(list);
       list.children[selected]?.scrollIntoView({ block: 'nearest' });
     }
 

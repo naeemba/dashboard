@@ -66,3 +66,5 @@ One line per merged change: date and why.
 - 2026-12-21 — Say when the login shell's PATH has no node: a `.zshrc` that loaded fnm through
   zsh-defer left it off, and the MCP server, the hooks and the commands all failed with nothing
   saying why
+- 2026-12-23 — Every dialog shares one frame: a title row, a scrolling body, a key-hints line, at
+  one of four widths, so no dialog sizes or pads itself

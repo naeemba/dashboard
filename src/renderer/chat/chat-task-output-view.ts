@@ -40,7 +40,7 @@ export async function openTaskOutput(task: ChatTask | FinishedTask, ports: Outpu
   output.className = 'chat-task-output';
   const command = taskCommand(task);
   const commandLine = command ? [Object.assign(document.createElement('pre'), { className: 'chat-task-command', textContent: `$ ${command}` })] : [];
-  sheet.append(title, ...commandLine, output);
+  sheet.append(...commandLine, output);
 
   // A quiet task reads the same each second; only a change is drawn, so the sheet is not laid out again.
   function draw(text: string): void {
@@ -54,6 +54,8 @@ export async function openTaskOutput(task: ChatTask | FinishedTask, ports: Outpu
   let timer: ReturnType<typeof setTimeout> | undefined;
   let open = true;
   viewerOverlay('chat-agent', sheet, {
+    size: 'large',
+    head: title,
     closed: (by) => {
       open = false;
       clearTimeout(timer);

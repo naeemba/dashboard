@@ -35,12 +35,12 @@ export function sheetOverlay(name: string, body: HTMLElement, edit: (() => void)
     return;
   }
   const row = editRow(name, dataKeysLine(false, true, host.closes));
-  shown.append(row, body);
+  shown.append(body);
   const editing = (): void => {
     close();
     edit();
   };
-  const close = host.show('doc-viewer', shown, { enter: editing, closed });
+  const close = host.show('doc-viewer', shown, { enter: editing, closed, head: row });
   row.addEventListener('click', editing);
 }
 

@@ -47,7 +47,7 @@ export function openUpdates(bridge: DashboardBridge, report: (message: string) =
       resolve(after);
     }
 
-    const { dialog, remove } = openOverlay('updates', () => close());
+    const { dialog, head, keys, remove } = openOverlay('updates', () => close(), { size: 'medium' });
 
     function say(text: string): void {
       message = text;
@@ -85,10 +85,9 @@ export function openUpdates(bridge: DashboardBridge, report: (message: string) =
       if (current.kind === 'staged' && bridge.platform === 'darwin') {
         lines.unshift('If macOS will not open the new build, the README\'s Install section says what to click.');
       }
-      const footer = document.createElement('p');
-      footer.className = 'help-footer';
-      footer.textContent = updateFooter(lines);
-      dialog.replaceChildren(labelled('h2', 'dialog-title', 'refresh', updateTitle(current, __BUILD_VERSION__, newest)), list, footer);
+      keys.textContent = updateFooter(lines);
+      head.replaceChildren(labelled('h2', 'dialog-title', 'refresh', updateTitle(current, __BUILD_VERSION__, newest)));
+      dialog.replaceChildren(list);
     }
 
     redraw = render;

@@ -230,22 +230,9 @@
   margin-right: 6px;
 }
 
-/* A doc in the full-screen viewer, as large as the window lets it be like an image, the text kept to
-   a width that reads. The dialog holds the keyboard and scrolls, so the arrows and Page keys scroll
-   the doc; the Edit row stays at the top while it does. */
-.doc-viewer {
-  padding-top: 0;
-}
-
-.doc-viewer-dialog {
-  display: block;
-  align-self: center;
-  width: 92vw;
-  max-height: 90vh;
-  padding: 0 24px 16px;
-  overflow-y: auto;
-}
-
+/* A doc in the full frame or a Files tab, the text kept to a width that reads. The body holds the
+   keyboard and scrolls, so the arrows and Page keys scroll the doc; the Edit row stays at the top while
+   it does. */
 .doc-viewer-edit {
   position: sticky;
   top: 0;
@@ -254,6 +241,14 @@
   border-radius: 0;
   background: var(--surface-overlay);
   border-bottom: 1px solid var(--line);
+}
+
+/* In a dialog it is the title row (viewerOverlay's head), which never scrolls. */
+.dialog-head .doc-viewer-edit {
+  margin: -6px -10px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 6px;
 }
 
 .doc-viewer-edit.highlighted {
@@ -414,7 +409,6 @@
 .drawer-panel[hidden],
 .drawer-row[hidden],
 .doc-viewer-image[hidden],
-.doc-viewer-dialog[hidden],
 .data-line[hidden] {
   display: none;
 }
