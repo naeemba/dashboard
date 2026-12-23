@@ -126,7 +126,7 @@ export function createChatView(options: ChatViewOptions): ChatView {
     turn: () => summary.openWorking(),
   });
   log.append(live, liveLine.element);
-  const summary = createSummaryView(log, `chat-view:${options.projectPath}:${paneFromId(options.paneId).index}`, liveLine.element);
+  const summary = createSummaryView(log, `chat-view:${options.projectPath}:${paneFromId(options.paneId).index}`, liveLine.element, () => keepSelection());
   const drawLive = createLiveBlock(live);
   // The ask box's rows and a digit on a manager row both answer here.
   const answer = (id: string, result: PermissionResult): void => {
@@ -324,7 +324,11 @@ export function createChatView(options: ChatViewOptions): ChatView {
       nearScreen.observe(fresh.element);
     });
     summary.arrange(transcript.entries, drawn);
-    // Work that folds under a selected message takes the selection to its worked row.
+    keepSelection();
+  }
+
+  // Work that folds under a selected message takes the selection to its worked row.
+  function keepSelection(): void {
     const stand = summary.standIn(selection.row());
     if (stand !== selection.row()) selection.pick(stand);
   }

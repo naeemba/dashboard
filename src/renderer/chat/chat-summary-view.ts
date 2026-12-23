@@ -8,11 +8,14 @@ import { noticeLine } from './report-line';
 // of folded work is marked rather than taken out, and each turn's worked row is a <details> placed
 // before its first piece of work, so the unfold key and a click open it as they open a tool call. The
 // notices that opened a turn together are folded the same way, under a row placed before the first.
+// An unfolded turn's work is marked as its box, which ends in a row of its own that folds it again.
 
 const SUMMARY = 'chat-summary';
 const FOLDED = 'chat-folded-work';
 const WORKED = 'chat-worked';
 const NOTICES = 'chat-notices';
+const WORK = 'chat-work';
+const WORK_END = 'chat-work-end';
 
 // The rows of one kind that fold entries, by what names each, and which of them are unfolded.
 type Folds = { rows: Map<ChatEntry, HTMLDetailsElement>; unfolded: WeakSet<ChatEntry>; className: string };
@@ -36,9 +39,13 @@ export type SummaryView = {
 
 // Remembered per screen, by its project and its place there; only the full view is written, so a
 // screen never switched is in the summary view. `liveLine` is the last row while it shows
-// (chat-live-line-view.ts).
-export function createSummaryView(log: HTMLElement, storageKey: string, liveLine: HTMLElement): SummaryView {
+// (chat-live-line-view.ts). `rearranged` hears of a fold or unfold the view made itself, so a selection
+// on a row it took off the screen moves to its stand-in.
+export function createSummaryView(log: HTMLElement, storageKey: string, liveLine: HTMLElement, rearranged: () => void): SummaryView {
   const worked: Folds = { rows: new Map(), unfolded: new WeakSet(), className: WORKED };
+  // Each unfolded turn's end row, by its key, kept while the turn is folded so a selection on it has
+  // the worked row to stand in.
+  const ends = new Map<ChatEntry, HTMLDetailsElement>();
   const gathered: Folds = { rows: new Map(), unfolded: new WeakSet(), className: `${WORKED} ${NOTICES}` };
   // Each folded entry's row, and each row's first drawn entry: what a selection moves to when its row
   // leaves the screen.
@@ -58,18 +65,42 @@ export function createSummaryView(log: HTMLElement, storageKey: string, liveLine
     const row = document.createElement('details');
     row.className = `chat-entry chat-event ${folds.className}`;
     row.append(document.createElement('summary'));
-    row.addEventListener('toggle', () => {
-      if (row.open) folds.unfolded.add(key);
-      else folds.unfolded.delete(key);
-      arrange(last.entries, last.drawn);
-    });
+    row.addEventListener('toggle', () => fold(folds, key, row.open));
     folds.rows.set(key, row);
+    return row;
+  }
+
+  function fold(folds: Folds, key: ChatEntry, open: boolean): void {
+    if (open) folds.unfolded.add(key);
+    else folds.unfolded.delete(key);
+    arrange(last.entries, last.drawn);
+    rearranged();
+  }
+
+  // Drawn open, so the unfold key and a click shut it as they shut the worked row. The worked row lands
+  // where the end row was, so a long box folds with the reply under the eye, not a screen below.
+  function endRow(key: ChatEntry): HTMLDetailsElement {
+    const known = ends.get(key);
+    if (known) return known;
+    const row = document.createElement('details');
+    row.className = `chat-entry chat-event ${WORK_END}`;
+    const words = document.createElement('summary');
+    words.textContent = 'fold the work';
+    row.append(words);
+    row.addEventListener('toggle', () => {
+      const heading = worked.rows.get(key);
+      if (row.open || !heading) return;
+      const before = row.getBoundingClientRect().top;
+      fold(worked, key, false);
+      log.scrollTop += heading.getBoundingClientRect().top - before;
+    });
+    ends.set(key, row);
     return row;
   }
 
   // The row's element with its words: a worked row's counts, or the notices' heading over a line each,
   // written again only when another notice joins the run.
-  function folded(row: Exclude<SummaryRow, { kind: 'entry' }>): { element: HTMLDetailsElement; entries: ChatEntry[] } {
+  function foldedRow(row: Exclude<SummaryRow, { kind: 'entry' | 'end' }>): { element: HTMLDetailsElement; entries: ChatEntry[] } {
     if (row.kind === 'worked') {
       const element = foldRow(worked, turnKey(row.turn));
       element.querySelector('summary')?.replaceChildren(rowWords(row.turn));
@@ -96,20 +127,48 @@ export function createSummaryView(log: HTMLElement, storageKey: string, liveLine
     latest = turns.at(-1) ?? null;
     const summary = summaryRows(drawn.map(({ entry }) => entry), turns, open, (first) => gathered.unfolded.has(first));
     const kept = new Set<HTMLElement>();
+    const inBox = new Set<HTMLElement>();
     standIns = new Map();
-    rows = summary.map((row) => {
-      if (row.kind === 'entry') return elements.get(row.entry) as HTMLElement;
-      const { element, entries: under } = folded(row);
+    rows = [];
+    for (const row of summary) {
+      if (row.kind === 'entry') {
+        const element = elements.get(row.entry) as HTMLElement;
+        if (row.work) inBox.add(element);
+        rows.push(element);
+        continue;
+      }
+      if (row.kind === 'end') {
+        const end = endRow(turnKey(row.turn));
+        end.open = true;
+        const lastWork = rows.at(-1) as HTMLElement;
+        if (end.previousElementSibling !== lastWork) lastWork.after(end);
+        kept.add(end);
+        standIns.set(end, lastWork);
+        rows.push(end);
+        continue;
+      }
+      const { element, entries: under } = foldedRow(row);
       const members = under.flatMap((entry) => elements.get(entry) ?? []);
       element.open = row.open;
       if (element.nextElementSibling !== members[0]) log.insertBefore(element, members[0]);
       standIns.set(element, members[0]);
       for (const each of members) standIns.set(each, element);
+      const end = row.kind === 'worked' ? ends.get(turnKey(row.turn)) : undefined;
+      if (end) standIns.set(end, element);
       kept.add(element);
-      return element;
-    });
+      rows.push(element);
+    }
     const shown = new Set(rows);
-    for (const { element } of drawn) element.classList.toggle(FOLDED, !shown.has(element));
+    for (const { element } of drawn) {
+      element.classList.toggle(FOLDED, !shown.has(element));
+      element.classList.toggle(WORK, inBox.has(element));
+    }
+    for (const [key, end] of ends) {
+      if (kept.has(end)) continue;
+      end.remove();
+      const heading = worked.rows.get(key);
+      if (!heading || !kept.has(heading)) ends.delete(key);
+    }
     for (const folds of [worked, gathered]) {
       for (const [key, element] of folds.rows) {
         if (kept.has(element)) continue;
@@ -164,6 +223,8 @@ export function createSummaryView(log: HTMLElement, storageKey: string, liveLine
         for (const element of folds.rows.values()) element.remove();
         folds.rows.clear();
       }
+      for (const end of ends.values()) end.remove();
+      ends.clear();
       worked.unfolded.delete(OPENING_LESS);
       rows = [];
       standIns = new Map();

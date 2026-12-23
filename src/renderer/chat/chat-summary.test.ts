@@ -15,7 +15,7 @@ const turns = (entries: ChatEntry[]): Turn[] => turnsOf(entries, []) as Turn[];
 const shape = (entries: ChatEntry[], open: (turn: Turn) => boolean, noticesOpen: (first: ChatEntry) => boolean = () => false) =>
   summaryRows(entries, turns(entries), open, noticesOpen).map((row) => {
     if (row.kind === 'entry') return row.entry;
-    return `${row.kind}${row.open ? ' open' : ''}`;
+    return `${row.kind}${'open' in row && row.open ? ' open' : ''}`;
   });
 
 describe('summaryRows', () => {
@@ -29,8 +29,18 @@ describe('summaryRows', () => {
     expect(shape(entries, () => false)).toEqual([prompt, 'worked', landed]);
   });
 
-  it('draws the work under its row once the turn is unfolded', () => {
-    expect(shape(entries, () => true)).toEqual([prompt, 'worked open', looking, bash, landed]);
+  it('draws the work under its row once the turn is unfolded, closed by an end row before the reply', () => {
+    expect(shape(entries, () => true)).toEqual([prompt, 'worked open', looking, bash, 'end', landed]);
+  });
+
+  it('marks only the unfolded turn\'s work as inside its box', () => {
+    const inBox = summaryRows(entries, turns(entries), () => true, () => false)
+      .flatMap((row) => (row.kind === 'entry' && row.work ? [row.entry] : []));
+    expect(inBox).toEqual([looking, bash]);
+  });
+
+  it('ends the box after the last piece of work drawn, even when main\'s last message came before it', () => {
+    expect(shape([prompt, looking, bash], () => true)).toEqual([prompt, looking, 'worked open', bash, 'end']);
   });
 
   it('gives a turn with no work no row', () => {
@@ -48,7 +58,7 @@ describe('summaryRows', () => {
 
   it('leaves out work the screen does not draw, and a turn with none drawn has no row', () => {
     const rows = (drawn: ChatEntry[]) => summaryRows(drawn, turns(entries), () => true, () => true).map((row) => (row.kind === 'entry' ? row.entry : row.kind));
-    expect(rows([prompt, bash, landed])).toEqual([prompt, 'worked', bash, landed]);
+    expect(rows([prompt, bash, landed])).toEqual([prompt, 'worked', bash, 'end', landed]);
     expect(rows([prompt, landed])).toEqual([prompt, landed]);
   });
 

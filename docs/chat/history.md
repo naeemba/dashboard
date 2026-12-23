@@ -137,3 +137,5 @@ One line per merged change: date and why.
 - 2026-12-23 — A turn the session starts by itself on a background task's end opens a turn of its
   own in the summary view, /copy and the context popup: the live stream sends no message for the
   notification, so the reply that ended the turn before folded into the woken turn's work
+- 2026-12-23 — An unfolded turn's work sits in one box under its worked row, ending on a row that
+  folds it: its thinking and tool rows read as the reply's neighbours, at the worked row's level
