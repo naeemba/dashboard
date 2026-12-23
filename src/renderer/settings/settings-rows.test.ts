@@ -33,6 +33,8 @@ describe('settingsRows', () => {
   it('turns the v3 look over with its own theme, and leaves a chosen theme alone', () => {
     const on = toggled(settings, 'v3');
     expect(isOn(on, 'v3')).toBe(true);
+    const demoRows = (shown: typeof settings) => settingsRows(shown, 'linux').filter((row) => row.kind === 'base-parts');
+    expect([demoRows(settings).length, demoRows(on).length]).toEqual([0, 1]);
     expect(settingsRows(on, 'linux')).toContainEqual({ kind: 'theme', label: 'Theme', value: 'Near Black' });
     expect(toggled(on, 'v3')).toEqual(settings);
     const mocha = parseSettings({ theme: 'catppuccin-mocha' }, true);

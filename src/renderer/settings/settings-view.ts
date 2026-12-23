@@ -9,6 +9,7 @@ import {
   type Settings,
 } from '../../shared/settings/settings';
 import { editedSettings, nextBudgetLimit, settingsRows, stepSelection, toggled, type EditableRow, type SettingsRow } from './settings-rows';
+import { openPartsDemo } from '../parts/parts-demo';
 import { caselessKey, chatShadowPartner, isModified } from '../keys/shortcuts';
 
 // Modifier keys pressed on their own are not a binding — you are still on your way to one. Without
@@ -122,7 +123,7 @@ export function openSettings(
             if (index === selected && armed !== null) value.textContent = 'press a key…';
             else value.append(row.binding === null ? 'unbound' : keycaps(row.binding));
             if (row.binding === null) value.classList.add('unbound');
-          } else if (row.kind === 'reset-keys' || row.kind === 'reset-all') {
+          } else if (row.kind === 'base-parts' || row.kind === 'reset-keys' || row.kind === 'reset-all') {
             value.textContent = 'Enter';
           } else if (row.kind === 'host-port' && row.value === '') {
             value.textContent = 'not listening';
@@ -213,6 +214,7 @@ export function openSettings(
 
     function activate(row: SettingsRow): void {
       if (row.kind === 'theme') return void pickTheme();
+      if (row.kind === 'base-parts') return openPartsDemo(() => dialog.focus());
       if (row.kind === 'key') {
         armed = row.name;
         return say('');

@@ -130,6 +130,8 @@ export type SettingsRow =
   | { kind: 'job-setting'; field: JobSettingField; label: string; value: string }
   // One of an agent's scope caps (agent-caps.ts), Linux only.
   | { kind: 'agent-cap'; field: AgentCapField; label: string; value: string }
+  // Opens the base parts' demo.
+  | { kind: 'base-parts'; label: string }
   | { kind: 'reset-keys'; label: string }
   | { kind: 'reset-all'; label: string };
 
@@ -173,6 +175,7 @@ export function settingsRows(settings: Settings, platform: string): SettingsRow[
   }
   rows.push({ kind: 'heading', label: 'Appearance' });
   rows.push(toggleRow(settings, 'v3', 'Draw the app in the new v3 look, not finished yet'));
+  if (settings.appearance.v3) rows.push({ kind: 'base-parts', label: 'See the parts the new look is built from' });
   rows.push({ kind: 'heading', label: 'Colours' });
   rows.push({ kind: 'theme', label: 'Theme', value: themeLabel(settings.theme) });
   for (const [name, value] of Object.entries(settings.theme)) {
