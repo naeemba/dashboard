@@ -7,9 +7,9 @@ import { relativeAge, timeOf } from '../../shared/app/age';
 
 // One card offered by the search, as a row of the same dialog the project picker is: the name is the
 // card's title and choosing it answers with the card's id. Its column and priority are chips beside
-// the title; `detail` is when it last changed, its pull request or else its branch, and — when it was
-// the card's writing rather than its title that matched — the line the query was found in, so the
-// list says why a card is in it. Its description is the preview beside the list.
+// the title; `detail` is — when it was the card's writing rather than its title that matched — the
+// line the query was found in, so the list says why a card is in it, then when it last changed and
+// its pull request or else its branch. Its description is the preview beside the list.
 export type CardRow = SearchRow<string>;
 
 // The columns still in play, in the order the search lists them: the work under way, then what is
@@ -32,8 +32,6 @@ function placedIn(column: Column): Placed[] {
   return column.cards.map((card) => ({ card, column: column.name }));
 }
 
-// Every card, the live ones by LIVE_COLUMNS and each column in its board order, then the finished ones
-// most recently changed first.
 function liveFirst(board: Board): { live: Placed[]; finished: Placed[] } {
   const rank = (name: string) => {
     const at = LIVE_COLUMNS.findIndex((live) => isColumnNamed(name, live));
@@ -52,7 +50,8 @@ function liveFirst(board: Board): { live: Placed[]; finished: Placed[] } {
 
 function cardRow({ card, column }: Placed, now: number, line?: string): CardRow {
   const changed = changedTime(card);
-  const flight = card.pullRequest === undefined ? card.branch : pullRequestLabel(card.pullRequest);
+  const age = changed === undefined ? undefined : relativeAge(changed, now) ?? undefined;
+  const pullRequestOrBranch = card.pullRequest === undefined ? card.branch : pullRequestLabel(card.pullRequest);
   return {
     name: card.title,
     tags: [
@@ -60,9 +59,8 @@ function cardRow({ card, column }: Placed, now: number, line?: string): CardRow 
       // The card window's priority chip, in the colour board.css gives the card's stripe.
       { text: card.priority, className: `card-detail-chip priority-${card.priority}` },
     ],
-    // The age first and the line last: a branch or a line can be long, and the row cuts what is last.
-    detail: [changed === undefined ? undefined : relativeAge(changed, now) ?? undefined, flight, line]
-      .filter((part) => part !== undefined).join(' · '),
+    // The matched line first, since it says why the card is listed; the row cuts what is last.
+    detail: [line, age, pullRequestOrBranch].filter((part) => part !== undefined).join(' · '),
     choice: card.id,
     preview: card.notes === '' ? 'No description.' : card.notes,
   };

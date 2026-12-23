@@ -88,6 +88,24 @@ describe('cardRows', () => {
     expect(rows[0].detail).toBe('node-pty exits during teardown');
   });
 
+  it('leads a mention\'s detail with the matched line, ahead of the age and the branch', () => {
+    const now = Date.parse('2026-12-23T12:00:00Z');
+    const cards = [card('fix the crash', {
+      notes: 'node-pty exits during teardown', branch: 'fix-the-crash', updatedAt: '2026-12-23T10:00:00Z',
+    })];
+    expect(cardRows(board({ Doing: cards }), 'teardown', now)[0].detail)
+      .toBe('node-pty exits during teardown · 2 hours ago · fix-the-crash');
+  });
+
+  it('falls back to when a card was made when it has no change time', () => {
+    const now = Date.parse('2026-12-23T12:00:00Z');
+    const rows = cardRows(board({ Done: [
+      card('older', { updatedAt: '2026-12-01T12:00:00Z' }), card('made', { createdAt: '2026-12-20T12:00:00Z' }),
+    ] }), '', now);
+    expect(rows.map((row) => row.name)).toEqual(['made', 'older']);
+    expect(rows[0].detail).toBe('3 days ago');
+  });
+
   it('finds a card by a word in its trail', () => {
     const cards = [card('fix the crash', { comments: [{ body: 'the binary was in the wrong folder' }] })];
     expect(cardRows(board({ Doing: cards }), 'binary')[0].detail).toBe('the binary was in the wrong folder');
