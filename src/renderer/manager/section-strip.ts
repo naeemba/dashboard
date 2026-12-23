@@ -32,24 +32,26 @@ export function createSectionStrip(onPick: (mode: Mode) => void, pages: StripPag
   };
   const pageNames = document.createElement('span');
   pageNames.className = 'section-pages';
-  let titles = '';
-  const names = STRIP.map((section) => {
+  let titles: string[] = [];
+  const names: { item: HTMLButtonElement; mode: Mode }[] = [];
+  for (const section of STRIP) {
     if (section.mode === 'pages') {
       element.append(pageNames);
-      return null;
+      continue;
     }
     const item = name(section.mode, section.name, () => onPick(section.mode));
     element.append(item);
-    return { item, mode: section.mode };
-  }).filter((each) => each !== null);
+    names.push({ item, mode: section.mode });
+  }
 
   return {
     element,
     render(mode: Mode): void {
       for (const each of names) each.item.classList.toggle('current', each.mode === mode);
+      // The same array until the pages are read again (pages-view.ts).
       const now = pages.titles();
-      if (JSON.stringify(now) !== titles) {
-        titles = JSON.stringify(now);
+      if (now !== titles) {
+        titles = now;
         pageNames.replaceChildren(...now.map((title, index) => name('pages', title, () => {
           pages.show(index);
           onPick('pages');

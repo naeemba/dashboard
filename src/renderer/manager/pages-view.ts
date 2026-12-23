@@ -8,7 +8,8 @@ import { sectionStep } from '../../shared/manager/manager-sections';
 import { askText, pageAction } from './page-actions';
 import { GENERAL_FILE, WELCOME_PAGE, type PageFile } from '../../shared/pages/page-files';
 import type { PageLive } from '../../shared/pages/page-live';
-import { checkPage, pageTitle, renderPage, type PageError } from '../../shared/pages/page-schema';
+import { checkPage, pageTitle, parsePage, renderPage, type PageError } from '../../shared/pages/page-schema';
+import type { Node } from '@markdoc/markdoc';
 import { isActionOf } from '../keys/action-of';
 
 export type PagesOptions = {
@@ -54,33 +55,45 @@ export function createPagesView(options: PagesOptions): PagesView {
   body.className = 'page-body';
   element.append(errors, body);
 
-  let pages: PageFile[] = [];
+  // Each tab's page, title, tree and errors, worked out once per read: a draw only fills in live data.
+  type Tab = PageFile & { title: string; tree: Node; found: PageError[] };
+  const tabOf = (page: PageFile): Tab => ({ ...page, title: pageTitle(page.file, page.text), tree: parsePage(page.text), found: checkPage(page.text) });
+  let tabs: Tab[] = [tabOf(WELCOME)];
+  let titles = tabs.map((tab) => tab.title);
+  // Whether a file is behind the tabs: the welcome page is in none, and has nothing to tick.
+  let onDisk = false;
   let index = 0;
   let selected = 0;
   let rows: HTMLElement[] = [];
   let drawn = '';
-  // Checked once per text, not on every draw.
-  let checked: { text: string; found: PageError[] } = { text: '', found: [] };
+  let errorsOf: Tab | undefined;
 
-  const shown = (): PageFile => pages[index] ?? WELCOME;
+  const shown = (): Tab => tabs[index] ?? tabs[0];
 
   function paintSelection(scroll: boolean): void {
     rows.forEach((row, at) => row.classList.toggle('highlighted', at === selected));
     if (scroll) rows[selected]?.scrollIntoView({ block: 'nearest' });
   }
 
-  function drawErrors(page: PageFile): void {
-    if (checked.text !== page.text) checked = { text: page.text, found: checkPage(page.text) };
-    errors.hidden = checked.found.length === 0;
-    errors.replaceChildren(...checked.found.map((found) => {
+  function drawErrors(page: Tab): void {
+    if (errorsOf === page) return;
+    errorsOf = page;
+    errors.hidden = page.found.length === 0;
+    errors.replaceChildren(...page.found.map((found) => {
       const line = document.createElement('p');
       line.textContent = `${page.file}:${found.line}: ${found.message}`;
       return line;
     }));
   }
 
-  function mountCharts(): void {
-    const charts = [...body.querySelectorAll<HTMLElement>('.page-chart')];
+  // A chart whose spec is the same as one already drawn keeps that drawing: a live block changing beside
+  // it redraws the page's HTML, and a chart drawn again would flash.
+  function mountCharts(previous: Map<string, HTMLElement>): void {
+    const charts = [...body.querySelectorAll<HTMLElement>('.page-chart')].filter((chart) => {
+      const kept = previous.get(chart.dataset.spec ?? '');
+      if (kept) chart.replaceWith(kept);
+      return kept === undefined;
+    });
     if (charts.length === 0) return;
     void import('./page-chart').then(({ embedChart }) => {
       for (const chart of charts) {
@@ -97,27 +110,29 @@ export function createPagesView(options: PagesOptions): PagesView {
     drawErrors(page);
     let html: string;
     try {
-      html = renderPage(page.text, options.live());
+      html = renderPage(page.tree, options.live());
     } catch (error: unknown) {
       html = '';
       options.onError(`${page.file} not drawn: ${failureText(error)}`);
     }
     if (html === drawn) return;
     drawn = html;
+    const previous = new Map([...body.querySelectorAll<HTMLElement>('.page-chart')].map((chart) => [chart.dataset.spec ?? '', chart]));
     // Markdoc escapes every text and attribute, and a page's own HTML is drawn as text (page-schema.ts).
     body.innerHTML = html;
-    mountCharts();
+    mountCharts(previous);
     rows = [...body.querySelectorAll<HTMLElement>('[data-action]')];
     selected = clampIndex(selected, rows.length - 1);
     paintSelection(false);
   }
 
   function show(at: number): void {
-    const next = clampIndex(at, Math.max(pages.length, 1) - 1);
-    if (next !== index) selected = 0;
+    const next = clampIndex(at, tabs.length - 1);
+    if (next !== index) {
+      selected = 0;
+      element.scrollTop = 0;
+    }
     index = next;
-    drawn = '';
-    element.scrollTop = 0;
     draw();
     options.onChanged();
   }
@@ -125,11 +140,13 @@ export function createPagesView(options: PagesOptions): PagesView {
   async function read(): Promise<void> {
     try {
       const file = shown().file;
-      pages = await bridge.readPages();
+      const pages = await bridge.readPages();
+      onDisk = pages.length > 0;
+      tabs = (onDisk ? pages : [WELCOME]).map(tabOf);
+      titles = tabs.map((tab) => tab.title);
       // The same page stays in front as others come and go.
-      const kept = pages.findIndex((page) => page.file === file);
-      index = kept === -1 ? clampIndex(index, Math.max(pages.length, 1) - 1) : kept;
-      drawn = '';
+      const kept = tabs.findIndex((tab) => tab.file === file);
+      index = kept === -1 ? clampIndex(index, tabs.length - 1) : kept;
       draw();
       options.onChanged();
     } catch (error: unknown) {
@@ -144,8 +161,7 @@ export function createPagesView(options: PagesOptions): PagesView {
     const action = pageAction(row.dataset);
     switch (action.kind) {
       case 'tick': {
-        // The welcome page is in no file, and has no task item to tick.
-        if (pages.length === 0) return;
+        if (!onDisk) return;
         bridge.tickPage(page.file, action.line, action.checked).then((answer) => {
           if ('refused' in answer) return options.onNotice(answer.refused);
           if (action.ask !== null) options.ask(askText(action.ask, page.file));
@@ -162,7 +178,7 @@ export function createPagesView(options: PagesOptions): PagesView {
           const refusal = options.openProject(target.project);
           return refusal === '' ? undefined : options.onNotice(refusal);
         }
-        const at = pages.findIndex((each) => each.file === `${target.page}.md`);
+        const at = onDisk ? tabs.findIndex((each) => each.file === `${target.page}.md`) : -1;
         return at === -1 ? options.onNotice(`no page ${target.page}.md in ~/.dashboard/pages`) : show(at);
       }
       case 'none': return;
@@ -185,21 +201,18 @@ export function createPagesView(options: PagesOptions): PagesView {
 
   return {
     element,
-    titles: () => (pages.length === 0 ? [pageTitle(WELCOME.file, WELCOME.text)] : pages.map((page) => pageTitle(page.file, page.text))),
+    titles: () => titles,
     current: () => index,
     show,
     sectionMove(mode, direction) {
-      const step = sectionStep(mode, index, Math.max(pages.length, 1), direction);
+      const step = sectionStep(mode, index, tabs.length, direction);
       if (step.mode === 'pages' && (mode !== 'pages' || step.pageIndex !== index)) show(step.pageIndex);
       return step.mode;
     },
     draw,
     focus(entering) {
       element.focus();
-      if (entering) {
-        drawn = '';
-        draw();
-      }
+      if (entering) draw();
     },
     runAction(action) {
       if (!isActionOf(action, 'pages')) return;

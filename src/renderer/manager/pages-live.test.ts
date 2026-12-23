@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Board, Card } from '../../shared/board/board';
 import type { ListedJob } from '../../shared/jobs/listed-job';
 import type { ManagerRow } from '../../shared/manager/manager';
-import { localDay, pageLive } from './pages-live';
+import { pageLive } from './pages-live';
 
 const card = (id: string, extra: Partial<Card> = {}): Card => ({ id, title: `card ${id}`, notes: '', priority: 'medium', parent: null, ...extra });
 const board = (columns: Record<string, Card[]>): Board => ({ columns: Object.entries(columns).map(([name, cards]) => ({ name, cards })) } as Board);
@@ -27,7 +27,7 @@ describe('pageLive', () => {
     expect(live.milestone('v9', undefined)).toBeNull();
   });
 
-  it('lists the workers but main and the editor, and the pull requests not merged', () => {
+  it('lists the workers but main and the editor, and the pull requests the overview lists', () => {
     expect(live.workers).toEqual([{ project: 'dashboard', name: 'terminal 1', state: 'waiting' }]);
     expect(live.pullRequests).toEqual([{ project: 'dashboard', number: 7, title: 'card a', status: 'checks failed', failing: true }]);
   });
@@ -37,7 +37,6 @@ describe('pageLive', () => {
   });
 
   it('names today in local time', () => {
-    expect(localDay(now)).toBe('2026-12-23');
     expect(live.today).toBe('2026-12-23');
   });
 });

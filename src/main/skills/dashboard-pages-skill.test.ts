@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkPage } from '../../shared/pages/page-schema';
+import { checkPage, PAGE_TAGS } from '../../shared/pages/page-schema';
 import { DASHBOARD_PAGES_SKILL } from './dashboard-pages-skill';
 
 describe('the dashboard-pages skill', () => {
@@ -11,8 +11,8 @@ describe('the dashboard-pages skill', () => {
 
   // Each tag the format lists, written as the skill writes it, is one the check takes.
   it('lists only tags the check takes', () => {
-    const snippets = [...DASHBOARD_PAGES_SKILL.matchAll(/`(\{% (?:live|progress|stat|button|reminder|callout)[^`]*)`/g)].map((match) => match[1]);
-    expect(snippets.length).toBeGreaterThan(6);
+    const snippets = [...DASHBOARD_PAGES_SKILL.matchAll(new RegExp(`\`(\\{% (?:${PAGE_TAGS.join('|')})[^\`]*)\``, 'g'))].map((match) => match[1]);
+    for (const tag of PAGE_TAGS) expect(snippets.some((snippet) => snippet.startsWith(`{% ${tag}`)), tag).toBe(true);
     for (const snippet of snippets) {
       const closed = /\/%\}|\{% \//.test(snippet) ? snippet : `${snippet}x{% /${/\{% (\w+)/.exec(snippet)?.[1]} %}`;
       expect(checkPage(closed), snippet).toEqual([]);

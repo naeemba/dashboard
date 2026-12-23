@@ -37,7 +37,14 @@ function withoutMark(children: RenderableTreeNode[]): RenderableTreeNode[] {
 
 const error = (id: string, message: string): ValidationError => ({ id, level: 'error', message });
 
-const OPEN_TARGET = /^(?:project:.+|page:.+|https?:\/\/\S+)$/;
+export type OpenTarget = { project: string } | { page: string } | { url: string };
+
+// What `open=` names: an open project, another page, or an address outside; null for anything else.
+export function openTarget(open: string): OpenTarget | null {
+  if (open.startsWith('project:') && open.length > 'project:'.length) return { project: open.slice('project:'.length) };
+  if (open.startsWith('page:') && open.length > 'page:'.length) return { page: open.slice('page:'.length) };
+  return /^https?:\/\/\S+$/.test(open) ? { url: open } : null;
+}
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 function actionButton(label: RenderableTreeNode[], attributes: Record<string, string>): RenderableTreeNode {
@@ -121,7 +128,7 @@ const button: Schema = {
   validate(node) {
     const { ask, open } = node.attributes;
     if ((ask === undefined) === (open === undefined)) return [error('button-one-action', 'a button takes ask= or open=, one of the two')];
-    if (open !== undefined && !OPEN_TARGET.test(String(open))) {
+    if (open !== undefined && openTarget(String(open)) === null) {
       return [error('button-open', 'open= is project:<name>, page:<name> or an https:// address')];
     }
     return [];
@@ -168,14 +175,22 @@ const liveTag: Schema = {
   },
 };
 
+const TAGS = { progress, stat, callout, button, reminder, live: liveTag };
+export const PAGE_TAGS = Object.keys(TAGS);
+
+function firstLiveMilestone(ast: Node): Node | undefined {
+  for (const node of ast.walk()) if (node.type === 'tag' && node.tag === 'live' && node.attributes.source === 'milestone') return node;
+  return undefined;
+}
+
 function pageConfig(live: PageLive, ast: Node): Config {
-  const milestoneTag = [...ast.walk()].find((node) => node.type === 'tag' && node.tag === 'live' && node.attributes.source === 'milestone');
+  const milestoneTag = firstLiveMilestone(ast);
   const milestone = milestoneTag
     ? live.milestone(String(milestoneTag.attributes.name ?? ''), milestoneTag.attributes.project as string | undefined)
     : null;
   return {
     nodes: { item, fence },
-    tags: { progress, stat, callout, button, reminder, live: liveTag },
+    tags: TAGS,
     variables: { ...liveVariables(live, milestone), live },
   };
 }
@@ -192,8 +207,11 @@ export function checkPage(text: string): PageError[] {
 }
 
 // The page as HTML: Markdoc escapes every text and attribute, and renders no HTML a page holds.
-export function renderPage(text: string, live: PageLive): string {
-  const ast = Markdoc.parse(text);
+// Parsed once per text by the screen (parsePage), drawn again with each draw's live data.
+export const parsePage = (text: string): Node => Markdoc.parse(text);
+
+export function renderPage(page: string | Node, live: PageLive): string {
+  const ast = typeof page === 'string' ? parsePage(page) : page;
   return Markdoc.renderers.html(Markdoc.transform(ast, pageConfig(live, ast)));
 }
 

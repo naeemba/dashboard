@@ -8,7 +8,7 @@ import { failureLine } from '../command/failure-line';
 // `pages:change` once the folder is written to, by the agent, an editor or a tick.
 export function registerPages(table: Channels, sendToRenderer: (channel: string) => void, log: (line: string) => void): void {
   table.handle('pages:read', () => readPages());
-  registerActions(table, [bind(pageTick, { read: (file) => readPage(file), write: (file, text) => writePage(file, text) })]);
+  registerActions(table, [bind(pageTick, { read: readPage, write: writePage })]);
   try {
     watchPages(() => sendToRenderer('pages:change'));
   } catch (error: unknown) {

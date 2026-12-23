@@ -53,7 +53,7 @@ export function liveVariables(live: PageLive, milestone: MilestoneLive | null): 
       open: live.pullRequests.length,
       failing: live.pullRequests.filter((pullRequest) => pullRequest.failing).length,
     },
-    jobs: { running: live.jobs.running, queued: live.jobs.queued, failed: live.jobs.failed },
+    jobs: live.jobs,
   };
 }
 

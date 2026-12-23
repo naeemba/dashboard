@@ -79,7 +79,7 @@ describe('openPullRequests', () => {
       Review: [card('c', { pullRequest: 5 })],
       Done: [card('d', { pullRequest: 3 })],
     }), pulls);
-    expect(shown).toEqual([{ number: 42, status: 'failed' }, { number: 7, status: null }, { number: 41, status: 'approved' }]);
+    expect(shown.map(({ number, status }) => ({ number, status }))).toEqual([{ number: 42, status: 'failed' }, { number: 7, status: null }, { number: 41, status: 'approved' }]);
   });
 
   it('lists none for a board not read yet', () => {
