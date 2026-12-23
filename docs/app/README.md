@@ -171,7 +171,7 @@ padding only in `dialogs.css` (app-decision-3):
 
 | Size | Width | Dialogs |
 | --- | --- | --- |
-| small | 440px | confirm, prompt (a pane's or session's name), the board's filter, the popups over the Claude screen's foot |
+| small | 440px | confirm, prompt (a pane's or session's name), the board's filter, the workers and context popups over the Claude screen's foot |
 | medium | 680px | every search (projects, card search, quick open, `/resume`, history, rewind, MCP, commands, agents, the manager's feedback), settings, help, what's new, updates, `/btw`, the usage popup |
 | large | 960px | the card, worktrees, an agent's conversation, a workflow, a task's output |
 | full | 92% of the window | an image, a PDF, a doc, `/diff`, a job's log |
