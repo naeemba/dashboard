@@ -1,8 +1,8 @@
 ---
 id: a8c7f3db-8030-44a8-a82e-80972ed73f93
 title: "Base UI parts: spacing tokens, field row, select, editable text, chip, button"
-column: Review
-order: 1
+column: Done
+order: 748
 priority: high
 milestone: v3/alpha
 parent: null
@@ -11,7 +11,8 @@ pullRequest: 744
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-23T19:19:33.080Z
-updatedAt: 2026-12-23T20:28:06.824Z
+updatedAt: 2026-12-23T20:29:12.893Z
+finishedAt: 2026-12-23T20:29:12.893Z
 ---
 
 The owner on 2026-12-23, looking at the card window: "elements are stuck together, with no padding … the colors, the behavior … there is no soul, just action and working". The app has no base components. Every screen builds its own inputs, lists and field rows by hand (about 9 files create an `<input>` themselves), and the CSS has no spacing, radius or type-size scale, only colour tokens (`theme-tokens.ts`).
@@ -93,3 +94,7 @@ Mockup toolbar updated as approved: Search cards, Own order and Filter keep thei
 <!-- comment 2026-12-23T20:28:06.824Z -->
 
 Review loop on #744 converged, ready to merge: 2 rounds, 8 findings fixed, 0 rejected, CI green on 98a54c6b3. No round changed what the card asked for. Still missing: the list of other screens to move that comment #1 asked for is not on the card or in the pull request.
+
+<!-- comment 2026-12-23T20:29:12.749Z -->
+
+Pull request #744 merged: Base parts and tokens for the v3 look, behind appearance.v3 https://github.com/naeemba/dashboard/pull/744
