@@ -10,7 +10,7 @@ branch: base-ui-parts-spacing-tokens-field-row-sele
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-23T19:19:33.080Z
-updatedAt: 2026-12-23T19:22:21.046Z
+updatedAt: 2026-12-23T19:27:23.796Z
 ---
 
 The owner on 2026-12-23, looking at the card window: "elements are stuck together, with no padding … the colors, the behavior … there is no soul, just action and working". The app has no base components. Every screen builds its own inputs, lists and field rows by hand (about 9 files create an `<input>` themselves), and the CSS has no spacing, radius or type-size scale, only colour tokens (`theme-tokens.ts`).
@@ -39,3 +39,24 @@ Docs: a new section in `docs/conventions/` (or the feature the parts land in) sa
 <!-- comment 2026-12-23T19:21:53.106Z -->
 
 The owner decided on 2026-12-23: Linear (linear.app) is the reference look. The scope is the whole app, which is why this sits in v3; it is not limited to the board. So the mockup covers the main screens, not only the card window: board, card window with a menu open, settings, a worker pane's chrome, the manager. Approve that mockup first. The card window then moves in bdc78d58 and the field visibility comes in 73983fd0. At the end, list the other screens still to move, one line each, so main can card them under v3/alpha.
+
+<!-- comment 2026-12-23T19:27:23.796Z -->
+
+Mockup ready, waiting for the owner's approval. No app code is written. The pictures are a standalone page with demo data, drawn in the app's own Default and GitHub Light colours.
+
+All ten pictures: https://github.com/naeemba/dashboard/tree/screenshots/base-parts-mockup
+
+- Card window today: https://github.com/naeemba/dashboard/blob/screenshots/base-parts-mockup/0-card-window-today.png
+- Board: https://github.com/naeemba/dashboard/blob/screenshots/base-parts-mockup/1-board-dark.png (light: https://github.com/naeemba/dashboard/blob/screenshots/base-parts-mockup/8-board-light.png)
+- Card window: https://github.com/naeemba/dashboard/blob/screenshots/base-parts-mockup/2-card-window-dark.png
+- Card window, Column menu open: https://github.com/naeemba/dashboard/blob/screenshots/base-parts-mockup/3-card-window-column-menu-dark.png (light: https://github.com/naeemba/dashboard/blob/screenshots/base-parts-mockup/9-card-window-column-menu-light.png)
+- Settings: https://github.com/naeemba/dashboard/blob/screenshots/base-parts-mockup/4-settings-dark.png
+- Worker panes: https://github.com/naeemba/dashboard/blob/screenshots/base-parts-mockup/5-worker-panes-dark.png
+- Manager: https://github.com/naeemba/dashboard/blob/screenshots/base-parts-mockup/6-manager-dark.png
+- Every part in every state, and the token scales, both themes: https://github.com/naeemba/dashboard/blob/screenshots/base-parts-mockup/7-parts-and-tokens-both-themes.png
+
+Four choices in it change more than spacing, so say yes or no to each:
+1. Priority on a board card becomes small bars, with only urgent in colour. Today it is a coloured stripe down the card's edge, which is easier to spot from across the board.
+2. The card window puts its fields in a column on the right, with title, description, subtasks and comments on the left. Today the fields sit above the description.
+3. The page is one rounded panel on a darker frame, and the title bar, side rail and status bar lose their dividing lines.
+4. Each pane gets a 32px header with its name, card and state. Today the name sits in an 18px frame row, so a terminal pane loses about one line of text.
