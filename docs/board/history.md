@@ -116,3 +116,6 @@ One line per merged change: date and why.
 - 2026-12-22 — A card's pull request opens from its window even when main has not asked gh about
   it since the restart: its address is built from the project's web address and its number, where a
   merged or cancelled card showed `#N · merged` and Enter did nothing
+- 2026-12-23 — The card search says enough to pick a card by: column and priority chips, age, pull
+  request or branch, and a description preview, live cards first where it listed every card in a
+  heap

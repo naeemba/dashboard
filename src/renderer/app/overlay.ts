@@ -278,9 +278,11 @@ export function markedText(text: string, places: number[]): (string | HTMLElemen
   });
 }
 
-// One row of a list on a sheet: its icon, its name, and a dimmer detail after it. The search dialogs'
-// rows and what's new's are this; each caller adds its own highlight and click.
-export function searchRowElement(glyph: IconName, nameText: string, detailText: string, marks?: SearchRow<unknown>['marks']): HTMLLIElement {
+// One row of a list on a sheet: its icon, its name, its chips and a dimmer detail after them. The
+// search dialogs' rows and what's new's are this; each caller adds its own highlight and click.
+export function searchRowElement(
+  glyph: IconName, nameText: string, detailText: string, marks?: SearchRow<unknown>['marks'], tags: SearchRow<unknown>['tags'] = [],
+): HTMLLIElement {
   const item = document.createElement('li');
   const name = document.createElement('span');
   name.className = 'search-name';
@@ -288,7 +290,13 @@ export function searchRowElement(glyph: IconName, nameText: string, detailText: 
   const detail = document.createElement('span');
   detail.className = 'search-detail';
   detail.append(...markedText(detailText, marks?.detail ?? []));
-  item.append(icon(glyph), name, detail);
+  const chips = tags.map(({ text, className }) => {
+    const chip = document.createElement('span');
+    chip.className = `search-tag ${className}`;
+    chip.textContent = text;
+    return chip;
+  });
+  item.append(icon(glyph), name, ...chips, detail);
   return item;
 }
 
@@ -321,6 +329,8 @@ export function searchOverlay<Choice>(options: {
   watch?: (changed: () => void) => () => void;
   // The choice the highlight starts on, the one a setting is on now; the top row when it is not listed.
   opensOn?: Choice;
+  // A pane beside the list showing the highlighted row's preview, in a wider dialog to make the room.
+  preview?: boolean;
 }): Promise<Choice | undefined> {
   let rows: SearchRow<Choice>[] = [];
   let highlighted = 0;
@@ -333,7 +343,7 @@ export function searchOverlay<Choice>(options: {
       resolve(choice);
     }
 
-    const { dialog, head, remove } = openOverlay(options.name, () => finish(undefined), { size: 'medium' });
+    const { dialog, head, remove } = openOverlay(options.name, () => finish(undefined), { size: options.preview ? 'large' : 'medium' });
     const box = document.createElement('input');
     box.className = 'search-input';
     // A folder or a card with a Persian name is typed right to left, and the box turns round to match.
@@ -344,10 +354,17 @@ export function searchOverlay<Choice>(options: {
     // In the title row, so it stays in sight while the list under it scrolls.
     head.append(box);
     dialog.append(list);
+    const preview = document.createElement('div');
+    preview.className = 'search-preview';
+    preview.dir = 'auto';
+    if (options.preview) {
+      dialog.classList.add('search-split');
+      dialog.append(preview);
+    }
     box.focus();
 
     function renderRow(row: SearchRow<Choice>, index: number): HTMLElement {
-      const item = searchRowElement(options.glyph(row), row.name, row.detail, row.marks);
+      const item = searchRowElement(options.glyph(row), row.name, row.detail, row.marks, row.tags);
       if (index === highlighted) item.classList.add('highlighted');
       if (row.className) item.classList.add(row.className);
       item.addEventListener('click', () => finish(row.choice));
@@ -369,6 +386,7 @@ export function searchOverlay<Choice>(options: {
         list.append(said);
       }
       list.children[highlighted]?.scrollIntoView({ block: 'nearest' });
+      preview.textContent = rows[highlighted]?.preview ?? '';
     }
 
     // What has been typed has changed, so the answer has to be asked for again.

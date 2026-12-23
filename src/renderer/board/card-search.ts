@@ -1,11 +1,70 @@
-import type { Board, Card } from '../../shared/board/board';
+import {
+  BACKLOG_COLUMN, DOING_COLUMN, REVIEW_COLUMN, SHIP_COLUMN, TODO_COLUMN,
+  isColumnNamed, isFinishedColumnName, pullRequestLabel, type Board, type Card, type Column,
+} from '../../shared/board/board';
 import { ranked, type SearchRow } from '../../shared/app/fuzzy';
+import { relativeAge, timeOf } from '../../shared/app/age';
 
 // One card offered by the search, as a row of the same dialog the project picker is: the name is the
-// card's title and choosing it answers with the card's id. `detail` is the column the card sits in,
-// and — when it was the card's writing rather than its title that matched — the line the query was
-// found in, so the list says why a card is in it rather than leaving you to open each one and look.
+// card's title and choosing it answers with the card's id. Its column and priority are chips beside
+// the title; `detail` is when it last changed, its pull request or else its branch, and — when it was
+// the card's writing rather than its title that matched — the line the query was found in, so the
+// list says why a card is in it. Its description is the preview beside the list.
 export type CardRow = SearchRow<string>;
+
+// The columns still in play, in the order the search lists them: the work under way, then what is
+// waiting on someone to look, then what is picked and what is not. A column of the board's own that
+// is none of these comes after them, and Done and Cancelled last.
+const LIVE_COLUMNS = [DOING_COLUMN, REVIEW_COLUMN, SHIP_COLUMN, TODO_COLUMN, BACKLOG_COLUMN];
+
+// How many finished cards opening the search lists before anything is typed. A board keeps hundreds in
+// Done, and a list that buries the live cards under them is the heap the search is meant to replace;
+// an older one is a word away.
+export const RECENT_FINISHED = 20;
+
+type Placed = { card: Card; column: string };
+
+function changedTime(card: Card): number | undefined {
+  return timeOf(card.updatedAt) ?? timeOf(card.createdAt);
+}
+
+function placedIn(column: Column): Placed[] {
+  return column.cards.map((card) => ({ card, column: column.name }));
+}
+
+// Every card, the live ones by LIVE_COLUMNS and each column in its board order, then the finished ones
+// most recently changed first.
+function liveFirst(board: Board): { live: Placed[]; finished: Placed[] } {
+  const rank = (name: string) => {
+    const at = LIVE_COLUMNS.findIndex((live) => isColumnNamed(name, live));
+    return at === -1 ? LIVE_COLUMNS.length : at;
+  };
+  const live = board.columns.filter((column) => !isFinishedColumnName(column.name))
+    .sort((one, other) => rank(one.name) - rank(other.name))
+    .flatMap(placedIn);
+  const finished = board.columns.filter((column) => isFinishedColumnName(column.name))
+    .flatMap(placedIn)
+    .sort((one, other) => (changedTime(other.card) ?? 0) - (changedTime(one.card) ?? 0));
+  return { live, finished };
+}
+
+function cardRow({ card, column }: Placed, now: number, line?: string): CardRow {
+  const changed = changedTime(card);
+  const flight = card.pullRequest === undefined ? card.branch : pullRequestLabel(card.pullRequest);
+  return {
+    name: card.title,
+    tags: [
+      { text: column, className: 'search-column' },
+      // board.css colours priority-* the way the card's stripe is.
+      { text: card.priority, className: `search-priority priority-${card.priority}` },
+    ],
+    // The age first and the line last: a branch or a line can be long, and the row cuts what is last.
+    detail: [changed === undefined ? null : relativeAge(changed, now), flight, line]
+      .filter((part) => part !== null && part !== undefined).join(' · '),
+    choice: card.id,
+    preview: card.notes === '' ? 'No description.' : card.notes,
+  };
+}
 
 // A card's writing, line by line: the description first, then the trail oldest first, which is the
 // order both are read in everywhere else.
@@ -24,25 +83,25 @@ function writtenMatch(card: Card, query: string): string | null {
 }
 
 // What the search offers for a query: the cards whose titles match, tightest first, then the cards
-// whose description or trail holds it, in board order.
+// whose description or trail holds it, live cards ahead of finished ones among equals.
 //
 // Titles come first whatever the match was worth. Searching a board is nearly always looking for a
 // card you already know the name of; a card that merely mentions the word is the second question, and
 // putting the two in one ranking would let a loose title match and a solid mention trade places as
 // you type.
 //
-// An empty query offers every card, in board order: ranked keeps its items' order for an empty query
-// and among equal scores. So opening the search and pressing nothing is the board as a list.
-export function cardRows(board: Board, query: string): CardRow[] {
+// An empty query offers every live card and the most recently finished ones, so opening the search
+// and pressing nothing is what is going on, not the whole board.
+export function cardRows(board: Board, query: string, now = Date.now()): CardRow[] {
+  const { live, finished } = liveFirst(board);
   const written = query.trim().toLowerCase();
-  const placed = board.columns.flatMap((column) => column.cards.map((card) => ({ card, column: column.name })));
+  if (written === '') return [...live, ...finished.slice(0, RECENT_FINISHED)].map((placed) => cardRow(placed, now));
+  const placed = [...live, ...finished];
   const titled = ranked(placed, ({ card }) => card.title, query);
-  const titles = titled.map(({ card, column }) => ({ name: card.title, detail: column, choice: card.id }));
-  if (written === '') return titles;
   const matched = new Set(titled.map(({ card }) => card));
-  const mentions = placed.flatMap(({ card, column }) => {
-    const line = matched.has(card) ? null : writtenMatch(card, written);
-    return line === null ? [] : [{ name: card.title, detail: `${column} · ${line}`, choice: card.id }];
+  const mentions = placed.flatMap((each) => {
+    const line = matched.has(each.card) ? null : writtenMatch(each.card, written);
+    return line === null ? [] : [cardRow(each, now, line)];
   });
-  return [...titles, ...mentions];
+  return [...titled.map((each) => cardRow(each, now)), ...mentions];
 }
