@@ -54,4 +54,8 @@ describe('liveLine', () => {
     const line = liveLine(state({ entries: [registration('j7')], jobs: [listed({})], tasks: shell('t1'), turnStarted: STARTED }));
     expect(line).toMatchObject({ more: 2, target: { kind: 'job' } });
   });
+
+  it('names a task before the turn waiting on it', () => {
+    expect(liveLine(state({ tasks: shell('t1'), turnStarted: STARTED }))).toMatchObject({ more: 1, target: { kind: 'task' } });
+  });
 });
