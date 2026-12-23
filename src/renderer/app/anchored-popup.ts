@@ -57,7 +57,7 @@ export function anchoredPopup<Choice>(options: {
     frame.classList.add('anchored-dialog');
     // Placed once, when it opens: the anchor is part of a row that is rebuilt as it changes, but it
     // stays where it was.
-    const place = placeAbove(options.anchor.getBoundingClientRect(), { width: window.innerWidth, height: window.innerHeight });
+    const place = placeAbove(options.anchor.getBoundingClientRect(), { width: window.innerWidth, height: window.innerHeight }, frame.offsetWidth);
     frame.style.bottom = `${place.bottom}px`;
     frame.style.maxHeight = `${place.maxHeight}px`;
     if (place.left !== null) frame.style.left = `${place.left}px`;
