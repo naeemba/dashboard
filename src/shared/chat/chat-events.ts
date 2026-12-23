@@ -75,10 +75,10 @@ export function injectedMessage(origin: unknown, text: string): InjectedMessage 
 // A background task's end as the live stream tells it: a system message, where a saved session holds
 // the notification injectedMessage reads, which this words the same way.
 export function notifiedTask(message: Record<string, unknown>): InjectedMessage {
-  const fields = [['output-file', message.output_file], ['status', message.status]]
-    .map(([tag, value]) => [tag, stringOrEmpty(value).trim()])
+  const fields = ([['output-file', message.output_file], ['status', message.status]] as const)
+    .map(([tag, value]) => [tag, stringOrEmpty(value).trim()] as const)
     .filter(([, value]) => value)
-    .map(([tag, value]) => `${named(String(tag))}: ${value}`);
+    .map(([tag, value]) => `${named(tag)}: ${value}`);
   return { title: stringOrEmpty(message.summary).trim() || TASK_FINISHED, body: fields.join('\n\n') };
 }
 
