@@ -1,5 +1,18 @@
 # Changelog
 
+## v2.85.2 (2026-12-23)
+
+### What's new
+
+- Linux .rpm build fails: rpm's strip rejects the Claude binary bundled with Agent SDK 0.3.357
+- Research: existing formats for agent-built dashboard pages (components, live data, actions), before building manager pages
+
+### What's Changed
+* Stop the rpm build from stripping the bundled Claude binary by @naeemba in https://github.com/naeemba/dashboard/pull/737
+
+
+**Full Changelog**: https://github.com/naeemba/dashboard/compare/v2.85.1...v2.85.2
+
 ## v2.85.1 (2026-12-23)
 
 ### What's new
