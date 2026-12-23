@@ -1,15 +1,16 @@
 ---
 id: 1a7d07a9-ca4d-43c4-8346-b990de17a79f
 title: "Card window: click a field to edit it (title, description, priority, column, milestone, assignee)"
-column: Doing
+column: Review
 order: 0
 priority: medium
 parent: null
 branch: card-window-click-a-field-to-edit-it-title
+pullRequest: 742
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-23T15:51:33.551Z
-updatedAt: 2026-12-23T15:52:10.945Z
+updatedAt: 2026-12-23T16:07:46.183Z
 ---
 
 The owner wants a card's fields editable with the mouse in its window. Today only keys edit them (T, E, B, R, A, C). They agreed this design on 2026-12-23. More fields may become editable later; leave that out of this card.
@@ -39,3 +40,7 @@ These stay as they are: a click on the branch copies it, and a click on the pull
 - Each decision goes in its own module with a test: which row a click or Enter edits, what saves and what cancels.
 - Check the DOM behaviour by hand.
 - Take the PR screenshots with scripts/performance/screenshot.mjs.
+
+<!-- comment 2026-12-23T16:07:46.027Z -->
+
+Pull request #742 opened: Card window: click a field to edit it https://github.com/naeemba/dashboard/pull/742
