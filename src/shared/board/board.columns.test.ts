@@ -9,7 +9,6 @@ import {
   emptyBoard,
   isFinishedColumn,
   isWaitingColumn,
-  moveCard,
   moveCardById,
   moveCardToColumn,
   renameCard,
@@ -301,54 +300,6 @@ describe('dropCard', () => {
   // reached from outside the view too, and a row past the end has to mean the end.
   it('clamps a row past the end of the column it lands in', () => {
     expect(titles(dropCard(board(['a'], ['x']), { column: 0, card: 0 }, 1, 9).board)).toEqual([[], ['x', 'a']]);
-  });
-});
-
-describe('moveCard', () => {
-  it('swaps with the card above or below', () => {
-    const result = moveCard(board(['a', 'b', 'c']), { column: 0, card: 2 }, 'up');
-    expect(titles(result.board)).toEqual([['a', 'c', 'b']]);
-    expect(result.selection).toEqual({ column: 0, card: 1 });
-  });
-
-  it('stays put at the top and the bottom, and hands back the same board', () => {
-    const start = board(['a', 'b']);
-    const up = moveCard(start, { column: 0, card: 0 }, 'up');
-    expect(up).toEqual({ board: start, selection: { column: 0, card: 0 } });
-    expect(up.board).toBe(start);
-    const down = moveCard(start, { column: 0, card: 1 }, 'down');
-    expect(down).toEqual({ board: start, selection: { column: 0, card: 1 } });
-    expect(down.board).toBe(start);
-  });
-
-  // A card sent sideways keeps its row rather than dropping to the bottom of the next column.
-  it('sends a card to the next column at the same row', () => {
-    const result = moveCard(board(['a', 'b', 'c'], ['x', 'y', 'z']), { column: 0, card: 1 }, 'right');
-    expect(titles(result.board)).toEqual([['a', 'c'], ['x', 'b', 'y', 'z']]);
-    expect(result.selection).toEqual({ column: 1, card: 1 });
-  });
-
-  it('lands at the end when the next column is shorter', () => {
-    const result = moveCard(board(['a', 'b', 'c'], ['x']), { column: 0, card: 2 }, 'right');
-    expect(titles(result.board)).toEqual([['a', 'b'], ['x', 'c']]);
-    expect(result.selection).toEqual({ column: 1, card: 1 });
-  });
-
-  it('stays put at the outer columns, and hands back the same board', () => {
-    const start = board(['a'], ['b']);
-    const left = moveCard(start, { column: 0, card: 0 }, 'left');
-    expect(left).toEqual({ board: start, selection: { column: 0, card: 0 } });
-    expect(left.board).toBe(start);
-    const right = moveCard(start, { column: 1, card: 0 }, 'right');
-    expect(right).toEqual({ board: start, selection: { column: 1, card: 0 } });
-    expect(right.board).toBe(start);
-  });
-
-  it('does nothing on an empty column, and hands back the same board', () => {
-    const start = board([], ['a']);
-    const result = moveCard(start, { column: 0, card: 0 }, 'right');
-    expect(result).toEqual({ board: start, selection: { column: 0, card: 0 } });
-    expect(result.board).toBe(start);
   });
 });
 

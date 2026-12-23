@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addCard, addComment, deleteCard, dropCard, moveCard, moveCardToColumn, renameCard, selectionOf, setBranch, type Board, type Card } from './board';
+import { addCard, addComment, deleteCard, dropCard, moveCardToColumn, renameCard, selectionOf, setBranch, type Board, type Card } from './board';
 import { rebaseBoardChange, sameBoard } from './board-merge';
 import { board, titles } from './test-board';
 
@@ -90,14 +90,14 @@ describe('rebaseBoardChange', () => {
   it('keeps a move the command made while the screen moved another card up past it', () => {
     const base = board(['a', 'b'], [], []);
     const latest = moved(base, 'a', 2);
-    const next = moveCard(base, selectionOf(base, 'b')!, 'up').board;
+    const next = dropCard(base, selectionOf(base, 'b')!, 0, 0).board;
     expect(titles(rebaseBoardChange(base, next, latest))).toEqual([['b'], [], ['a']]);
   });
 
   it('keeps a move the command made while the screen moved it down past another card', () => {
     const base = board(['a', 'b'], [], []);
     const latest = moved(base, 'b', 2);
-    const next = moveCard(base, selectionOf(base, 'a')!, 'down').board;
+    const next = dropCard(base, selectionOf(base, 'a')!, 0, 2).board;
     expect(titles(rebaseBoardChange(base, next, latest))).toEqual([['a'], [], ['b']]);
   });
 

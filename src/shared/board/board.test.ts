@@ -8,10 +8,9 @@ import {
   cardById,
   cyclePriority,
   deleteCard,
+  dropCard,
   emptyBoard,
   isCommentBody,
-  moveCard,
-  moveSelection,
   pullRequestFrom,
   renameCard,
   selectionOf,
@@ -26,31 +25,6 @@ describe('emptyBoard', () => {
     expect(emptyBoard().columns.map((column) => column.name))
       .toEqual([BACKLOG_COLUMN, 'Todo', SHIP_COLUMN, 'Doing', REVIEW_COLUMN, 'Done', 'Cancelled']);
     expect(emptyBoard().columns.every((column) => column.cards.length === 0)).toBe(true);
-  });
-});
-
-describe('moveSelection', () => {
-  const three = board(['a', 'b'], ['c'], []);
-
-  it('walks cards within a column and stops at the ends', () => {
-    expect(moveSelection(three, { column: 0, card: 0 }, 'down')).toEqual({ column: 0, card: 1 });
-    expect(moveSelection(three, { column: 0, card: 1 }, 'down')).toEqual({ column: 0, card: 1 });
-    expect(moveSelection(three, { column: 0, card: 0 }, 'up')).toEqual({ column: 0, card: 0 });
-  });
-
-  it('walks columns and stops at the edges', () => {
-    expect(moveSelection(three, { column: 0, card: 0 }, 'right')).toEqual({ column: 1, card: 0 });
-    expect(moveSelection(three, { column: 2, card: 0 }, 'right')).toEqual({ column: 2, card: 0 });
-    expect(moveSelection(three, { column: 0, card: 0 }, 'left')).toEqual({ column: 0, card: 0 });
-  });
-
-  // Moving from the second card of a full column into a shorter one must land on a card that exists.
-  it('clamps the row when the next column is shorter', () => {
-    expect(moveSelection(three, { column: 0, card: 1 }, 'right')).toEqual({ column: 1, card: 0 });
-  });
-
-  it('sits at row zero of an empty column', () => {
-    expect(moveSelection(three, { column: 1, card: 0 }, 'right')).toEqual({ column: 2, card: 0 });
   });
 });
 
@@ -214,13 +188,13 @@ describe('card timestamps', () => {
 
   it('ages a card that moves to another column', () => {
     vi.setSystemTime(new Date(march));
-    const moved = moveCard(board(['a'], []), first, 'right').board;
+    const moved = dropCard(board(['a'], []), first, 1, 0).board;
     expect(moved.columns[1].cards[0].updatedAt).toBe(march);
   });
 
   // Reordering a list is not touching the work.
   it('does not age a card moved up or down its own column', () => {
-    const moved = moveCard(board(['a', 'b']), first, 'down').board;
+    const moved = dropCard(board(['a', 'b']), first, 0, 2).board;
     expect(moved.columns[0].cards.map((card) => card.updatedAt)).toEqual([undefined, undefined]);
   });
 });
