@@ -2,6 +2,7 @@ import {
   attachToCardAbove,
   attachmentRing,
   cardAt,
+  cardById,
   cyclePriority,
   deleteCardAndDescendants,
   descendantsOf,
@@ -538,10 +539,7 @@ export function createBoardView(options: BoardOptions): BoardView {
 
   // G: the marked cards still on the board, or the selected one, given the name picked for them.
   function setMilestoneOf(ids: readonly string[], current: string | undefined): void {
-    const clearable = ids.some((id) => {
-      const at = selectionOf(state.board, id);
-      return at !== null && cardAt(state.board, at)?.milestone !== undefined;
-    });
+    const clearable = ids.some((id) => cardById(state.board, id)?.milestone !== undefined);
     void pickMilestoneName(state.board, current, clearable).then((picked) => {
       element.focus({ preventScroll: true });
       if (picked === undefined) return render();
