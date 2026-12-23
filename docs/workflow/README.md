@@ -207,6 +207,9 @@ same whichever way the run was started (workflow-decision-5).
   tagged `vX.Y.Z`, Linux, Windows and macOS (Apple silicon) each build and upload to a draft
   release, and the release is published with one download line per platform and a link to
   README.md's unsigned first-launch steps. Started from any other branch, it fails and says so.
+- Given a Linux release build, when the rpm is made, then rpmbuild strips nothing, so the bundled
+  Claude binary is byte for byte the SDK's and `--version` answers as Claude Code, not as bare Bun.
+  The .deb never strips.
 - Given `scripts/release.sh <bump>` on a branch other than main, with uncommitted changes, behind or
   ahead of `origin/main`, or with no CI run on that commit or one that failed, when it runs, then it
   stops before dispatching and says which.

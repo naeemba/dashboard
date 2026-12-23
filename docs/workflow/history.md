@@ -235,3 +235,6 @@ One line per merged change: date and why.
 - 2026-12-23 — The screenshot script picks its own DevTools ports and compositor per run, since
   with several workers at once it refused on another worktree's ports 9433/9434 and two UI pull
   requests opened with no pictures
+- 2026-12-23 — The rpm no longer strips its files: strip had cut the bundled Claude binary down to
+  bare Bun in every rpm since the SDK was bundled, and SDK 0.3.357's binary failed the v2.85.1
+  release build outright
