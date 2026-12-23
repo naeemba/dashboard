@@ -1,5 +1,23 @@
 # Changelog
 
+## v2.86.0 (2026-12-23)
+
+### What's new
+
+- Manager pages: Markdoc pages with Vega-Lite charts, General the first, built by the manager's agent
+- Manager tabs: Terminal, Browser, the pages, then More (Queues, Feedback, Log); Command and Notes removed
+- Pick a theme from a list on the settings screen, applied live
+- Card window: click a field to edit it (title, description, priority, column, milestone, assignee)
+
+### What's Changed
+* Manager pages: Markdoc pages with Vega-Lite charts, General first by @naeemba in https://github.com/naeemba/dashboard/pull/738
+* Order the manager's tabs: terminal, browser, pages, More; drop command and notes by @naeemba in https://github.com/naeemba/dashboard/pull/741
+* Pick a theme from a list on the settings screen, applied live by @beny1993 in https://github.com/naeemba/dashboard/pull/739
+* Card window: click a field to edit it by @naeemba in https://github.com/naeemba/dashboard/pull/742
+
+
+**Full Changelog**: https://github.com/naeemba/dashboard/compare/v2.85.2...v2.86.0
+
 ## v2.85.2 (2026-12-23)
 
 ### What's new
