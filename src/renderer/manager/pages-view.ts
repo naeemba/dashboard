@@ -217,10 +217,14 @@ export function createPagesView(options: PagesOptions): PagesView {
   element.addEventListener('click', (event) => {
     if (event.target instanceof Element && event.target.closest('a')) event.preventDefault();
     const row = event.target instanceof Element ? event.target.closest<HTMLElement>('[data-action]') : null;
-    const at = row ? rows.indexOf(row) : -1;
+    if (!row) return;
+    const at = rows.indexOf(row);
     if (at === -1) return;
     selected = at;
     paintSelection(false);
+    // A drag over the row's text to copy it ends in a click too. Text selected elsewhere is no such drag.
+    const selection = window.getSelection();
+    if (selection && !selection.isCollapsed && selection.containsNode(row, true)) return;
     if (event.detail <= 1) activate();
   });
   const release = (): void => { activateHeld = false; };
