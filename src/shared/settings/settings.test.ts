@@ -100,9 +100,15 @@ describe('parseSettings', () => {
   });
 
   it('checks for updates unless the file turns it off', () => {
-    expect(parseSettings({}, false).updates).toEqual({ check: true });
-    expect(parseSettings({ updates: { check: false } }, false).updates).toEqual({ check: false });
-    expect(parseSettings({ updates: { check: 'no' } }, false).updates).toEqual({ check: true });
+    expect(parseSettings({}, false).updates.check).toBe(true);
+    expect(parseSettings({ updates: { check: false } }, false).updates.check).toBe(false);
+    expect(parseSettings({ updates: { check: 'no' } }, false).updates.check).toBe(true);
+  });
+
+  it('updates from stable releases alone unless the file turns pre-releases on', () => {
+    expect(parseSettings({}, false).updates.preReleases).toBe(false);
+    expect(parseSettings({ updates: { preReleases: true } }, false).updates).toEqual({ check: true, preReleases: true });
+    expect(parseSettings({ updates: { preReleases: 'alpha' } }, false).updates.preReleases).toBe(false);
   });
 
   it('gives the defaults for an empty object, a missing file, or rubbish', () => {

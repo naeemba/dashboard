@@ -48,3 +48,5 @@ One line per merged change: date and why.
   Custom
 - 2026-12-23 — `appearance.v3`, off as shipped, draws the app in the new look as its screens move,
   and Near Black joins the themes as that look's own
+- 2026-12-23 — `updates.preReleases`, off, and its Update channel row: whether an update check
+  offers alphas and betas too (updates-decision-3)

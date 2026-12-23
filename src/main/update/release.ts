@@ -8,10 +8,13 @@ import type { Release, ReleaseAsset } from '../../shared/app/update';
 // running app is installed (docs/updates).
 
 // Public, no token: the unauthenticated limit is 60 an hour, and a check every six hours is far under it.
-export const LATEST_RELEASE_URL = 'https://api.github.com/repos/naeemba/dashboard/releases/latest';
+const RELEASES_URL = 'https://api.github.com/repos/naeemba/dashboard/releases';
+// Stable reads the one release GitHub calls latest, never a pre-release. Pre-releases reads the last 30
+// published, which hold the newest of both kinds.
+export const releasesUrl = (preReleases: boolean): string => (preReleases ? `${RELEASES_URL}?per_page=30` : `${RELEASES_URL}/latest`);
 export const CHECK_EVERY_MS = 6 * 60 * 60 * 1000;
 
-const VERSION = /^v?(\d+)\.(\d+)\.(\d+)$/;
+const VERSION = /^v?(\d+)\.(\d+)\.(\d+)(?:-([a-z]+\.\d+))?$/;
 
 function asset(value: unknown): ReleaseAsset | null {
   if (!isRecord(value)) return null;
@@ -32,7 +35,7 @@ export function releaseNotes(body: string): string[] {
   return notes;
 }
 
-// GitHub's latest-release answer, or null for one that is not a release this app cut.
+// One release as GitHub answers it, or null for one that is not a release this app cut.
 export function readRelease(answer: unknown): Release | null {
   if (!isRecord(answer) || typeof answer.tag_name !== 'string' || typeof answer.html_url !== 'string') return null;
   if (!VERSION.test(answer.tag_name)) return null;
@@ -45,21 +48,34 @@ export function readRelease(answer: unknown): Release | null {
   };
 }
 
-function parts(version: string): number[] | null {
-  const match = VERSION.exec(version.split('+')[0]);
-  return match ? match.slice(1).map(Number) : null;
+// The newest release in GitHub's answer, one release or a list of them, or null when it holds none.
+export function newestRelease(answer: unknown): Release | null {
+  const releases = (Array.isArray(answer) ? answer : [answer]).map(readRelease).filter((each) => each !== null);
+  return releases.reduce<Release | null>((newest, each) => (newest === null || isNewer(each.version, newest.version) ? each : newest), null);
 }
+
+type Parts = { numbers: number[]; preRelease: string | undefined };
+
+function parts(version: string): Parts | null {
+  const match = VERSION.exec(version.split('+')[0]);
+  return match ? { numbers: match.slice(1, 4).map(Number), preRelease: match[4] } : null;
+}
+
+// Whether a build is an alpha or a beta.
+export const isPreRelease = (running: string): boolean => parts(running)?.preRelease !== undefined;
 
 // The semver only: `running` is the build stamp, `<version>+<commit>`, and the commit is ignored, so a
 // local build of main ahead of the tag never nags. A version that does not read is never newer.
+// alpha.2 < alpha.10 < beta.1 < the release itself.
 export function isNewer(latest: string, running: string): boolean {
   const next = parts(latest);
   const current = parts(running);
   if (next === null || current === null) return false;
   for (let index = 0; index < 3; index += 1) {
-    if (next[index] !== current[index]) return next[index] > current[index];
+    if (next.numbers[index] !== current.numbers[index]) return next.numbers[index] > current.numbers[index];
   }
-  return false;
+  if (next.preRelease === undefined || current.preRelease === undefined) return next.preRelease === undefined && current.preRelease !== undefined;
+  return next.preRelease.localeCompare(current.preRelease, 'en', { numeric: true }) > 0;
 }
 
 // The download for this machine, as release.yml names it. Windows updates through Squirrel, which reads

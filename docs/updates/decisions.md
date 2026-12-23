@@ -42,3 +42,18 @@ save steps, then the app opens from the new install.
 - **Kept from the automatic restart**: at a launch the person chose, a pane
   host of another build is replaced and every pane comes back
   (panes-decision-3).
+
+## updates-decision-3: The update channel is a toggle, and stable asks GitHub for its latest
+
+Agreed on 2026-12-23, with v3's alphas and betas published beside 2.x's patches
+(workflow-decision-21).
+
+- **Stable by default**, reading `releases/latest` as before. GitHub never
+  answers it with a pre-release, so builds from before the setting are safe too.
+- **Two channels, so one on/off row** (`updates.preReleases`). A third channel
+  would make it a choice.
+- **Pre-releases reads the last 30 releases** and takes the highest version, not
+  the last published: a 2.86.1 cut after alpha.3 is not newer than it.
+- **An alpha with the row off is told so.** "v3.0.0-alpha.1 is the newest
+  release" would be false with alpha.2 out, and nothing would say why it is not
+  offered.

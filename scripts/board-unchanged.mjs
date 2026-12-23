@@ -10,9 +10,10 @@ export const BOARD_PATHSPEC = '.dashboard/board*';
 
 // Why the pull request is refused, or '' when none of the files it changes is the board's. The fix
 // restores the board from the merge-base, not from origin/main: a copy of main's board as of the fetch
-// is still a change, and conflicts the next time main moves one of those cards.
-export function boardRefusal(changedFiles, mainBranch) {
+// is still a change, and conflicts the next time main moves one of those cards. `line` is the branch
+// the pull request is compared with: main, or the maintenance branch it goes into.
+export function boardRefusal(changedFiles, line) {
   const boardFiles = changedFiles.filter((file) => file === BOARD_FILE || file.startsWith(BOARD_FOLDER));
   if (boardFiles.length === 0) return '';
-  return `This pull request changes the board's files: ${boardFiles.join(', ')}. Every board write lands on ${mainBranch} by itself, so a branch's copy is a stale one (workflow-rule-7). Leave the board to ${mainBranch}: git fetch origin && git restore --source="$(git merge-base HEAD origin/${mainBranch})" --staged --worktree -- '${BOARD_PATHSPEC}' && git commit -m "Leave the board to ${mainBranch}"`;
+  return `This pull request changes the board's files: ${boardFiles.join(', ')}. Every board write lands on main by itself, so a branch's copy is a stale one (workflow-rule-7). Leave the board to main: git fetch origin && git restore --source="$(git merge-base HEAD origin/${line})" --staged --worktree -- '${BOARD_PATHSPEC}' && git commit -m "Leave the board to main"`;
 }

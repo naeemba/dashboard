@@ -28,4 +28,10 @@ describe('boardRefusal', () => {
       "This pull request changes the board's files: .dashboard/board/cards/c335c842.json. Every board write lands on main by itself, so a branch's copy is a stale one (workflow-rule-7). Leave the board to main: git fetch origin && git restore --source=\"$(git merge-base HEAD origin/main)\" --staged --worktree -- '.dashboard/board*' && git commit -m \"Leave the board to main\"",
     );
   });
+
+  it('restores from the maintenance branch for a pull request into it, whose board writes still land on main', () => {
+    const refusal = boardRefusal(['.dashboard/board/cards/c335c842.json'], '2.x');
+    expect(refusal).toContain('git merge-base HEAD origin/2.x');
+    expect(refusal).toContain('Every board write lands on main by itself');
+  });
 });

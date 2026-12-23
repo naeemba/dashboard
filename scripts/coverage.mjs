@@ -5,22 +5,20 @@
 // It also holds the list of files the branch changes against main, which `pnpm readme`
 // (scripts/readme-step.mjs) reads too.
 import { label, plural, relativePath } from './check.mjs';
-import { BASE_REFS, mergeBase } from './main-base.mjs';
+import { lineMergeBase } from './main-base.mjs';
 
 // The code a test could cover: the TypeScript and Node scripts under src/ and scripts/, not a test or
 // a declaration.
 export const coveredFile = (file) => /^(src|scripts)\/.+\.(ts|mjs)$/.test(file)
   && !/\.test\.(ts|mjs)$/.test(file) && !file.endsWith('.d.ts');
 
-// The files the branch changes against main, committed or not, untracked ones too, by `git`, which
-// runs git with its arguments and answers spawnSync's result; none when no main is found.
+// The files the branch changes since lineMergeBase, committed or not, untracked ones too, by `git`,
+// which runs git with its arguments and answers spawnSync's result; none when no main is found.
 // `diffArguments` go to `git diff` (`--diff-filter=d`).
 export function filesChangedAgainstMain(git, ...diffArguments) {
-  const base = mainMergeBase(git);
+  const base = lineMergeBase(git);
   return base === undefined ? [] : filesChangedSince(base, git, ...diffArguments);
 }
-
-export const mainMergeBase = (git) => mergeBase(BASE_REFS.map((ref) => git('merge-base', 'HEAD', ref)));
 
 // The files changed since `commit`, committed or not, untracked ones too.
 export const filesChangedSince = (commit, git, ...diffArguments) => [

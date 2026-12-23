@@ -94,7 +94,9 @@ project's `autoMerge` in `~/.dashboard/projects.yaml` wins over this row
 
 The Updates row (`updates.check`, default on) says whether the app reads
 GitHub's newest release on launch and every six hours. Enter turns it over; off,
-the updates key still checks when pressed (docs/updates).
+the updates key still checks when pressed (docs/updates). The Update channel row
+under it (`updates.preReleases`, default off) says whether a check offers alphas
+and betas as well as stable releases.
 
 The Explorer rows (`explorer.showIgnored` and `explorer.showHidden`, both
 default on) say whether the drawer's Explorer lists what git ignores and dot

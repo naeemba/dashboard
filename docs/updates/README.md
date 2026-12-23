@@ -1,7 +1,7 @@
 # Updates
 
 The app tells you a newer release is out and installs it from the UI, with no
-rebuild. There is no website: the source is GitHub's latest-release answer for
+rebuild. There is no website: the source is GitHub's releases of
 `naeemba/dashboard`, public and read without a token.
 
 ## On screen
@@ -80,6 +80,19 @@ another build: quit and open it yourself.
 The settings screen's Updates row (`updates.check`, default on) turns the
 launch and six-hourly check off. The key still checks when pressed.
 
+### Stable and pre-releases
+
+The Update channel row (`updates.preReleases`, default off) says which releases
+a check looks at (updates-decision-3):
+
+- Off, stable: the one release GitHub calls latest, never an alpha or a beta.
+- On, pre-releases: the newest of either kind, so alpha.1 is offered alpha.2,
+  then beta.1, then 3.0.0.
+
+A running alpha with the row off is offered only a stable release newer than it.
+Until there is one the dialog says pre-releases are off, not that the alpha is
+the newest release. The row is read on the next check.
+
 ### Each platform
 
 - **Linux**: `Dashboard-linux-x64-<version>.zip`, unpacked into
@@ -131,6 +144,12 @@ because Electron's `fs` treats an `.asar` as a folder.
   status bar says it is out.
 - Given a local build of the release's own version with another commit, when
   the check runs, then nothing is said.
+- Given pre-releases off and 3.0.0-alpha.1 published after 2.86.0, when the
+  check runs on 2.86.0, then nothing is said.
+- Given pre-releases on, when the check runs on 3.0.0-alpha.2 with alpha.10 out,
+  then alpha.10 is offered; with 3.0.0 out as well, 3.0.0 is.
+- Given 3.0.0-alpha.1 running with pre-releases off, when the key is pressed,
+  then the dialog says they are off on the settings screen.
 - Given the Updates row off, when six hours pass, then GitHub is not asked; when
   the key is pressed, it is.
 - Given Update picked, while the download runs, then the status bar says it is
