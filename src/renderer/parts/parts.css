@@ -83,13 +83,13 @@ button:is(.base-button, .base-chip, .base-field, .base-select, .base-text-rest):
 }
 
 .base-button.main {
-  background: color-mix(in srgb, var(--foreground) 90%, var(--background));
+  background: color-mix(in srgb, var(--base-strong) 90%, var(--background));
   box-shadow: none;
   color: var(--background);
 }
 
 .base-button.main:hover {
-  background: var(--foreground);
+  background: var(--base-strong);
 }
 
 .base-button.bare {
