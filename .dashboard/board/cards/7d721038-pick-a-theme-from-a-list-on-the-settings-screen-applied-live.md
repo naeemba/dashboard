@@ -1,12 +1,15 @@
 ---
 id: 7d721038-fefc-4176-81ee-8c0061ec4b2c
 title: Pick a theme from a list on the settings screen, applied live
-column: Todo
+column: Doing
 order: 0
 priority: medium
 parent: null
+branch: pick-a-theme-from-a-list-on-the-settings-sc
+assignee: benyamin chehrazi
+agent: terminal 3
 createdAt: 2026-12-21T11:41:32.831Z
-updatedAt: 2026-12-21T11:41:32.832Z
+updatedAt: 2026-12-23T11:37:15.633Z
 ---
 
 Today a theme is a raw colour map in settings.json (`theme`, src/shared/settings/settings.ts); changing it means pasting hex colours by hand. `"theme": "dark"` is already recognised as someone reaching for a feature that does not exist (settings.ts:453).
