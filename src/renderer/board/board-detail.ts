@@ -215,7 +215,11 @@ export function openCardDetail(options: CardDetailOptions): CardDetail {
       const change = typed === null ? null : windowEditChange(options.board(), openedId, field, opened, typed);
       if (change && 'board' in change) options.onChange(change);
       render();
-      if (change && 'refused' in change) say(change.refused);
+      if (change && 'refused' in change) {
+        // The click that closed the box would light its row on release, and put the keys over the reason.
+        pressed = null;
+        say(change.refused);
+      }
     }
 
     function editBox(field: WindowField, opened: string): EditBox {
