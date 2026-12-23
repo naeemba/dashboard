@@ -50,9 +50,6 @@ Folder: `scripts/performance/`.
 The installed app is not quit, restarted or probed (workflow-rule-1). The demo
 gets its own HOME, user data, compositor and ports.
 
-Ports 9222 and 9333 are left alone because the installed app can already be
-listening on either. Connecting there reads the real app.
-
 Every `CLAUDE_*` and `DASHBOARD_*` variable is unset so that a demo pane cannot
 reach the session that started it. Every `ANTHROPIC_*` variable is unset too
 (`ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN`, `ANTHROPIC_BASE_URL`). With no
@@ -128,7 +125,7 @@ foreground. It copies your Claude login into the demo's HOME, so the demo's
 main and workers answer for real, and deletes the whole folder, login
 included, when it exits, on Ctrl+C or SIGTERM. Give acme-shop's main a short
 read-only task that starts three workers, then take each picture with DevTools
-`Page.captureScreenshot` on port 9433, pressing keys with `keys()` from
+`Page.captureScreenshot` on the renderer's DevTools port, pressing keys with `keys()` from
 `demo-instance.mjs`. `killDemo` from the same file ends the demo.
 
 ### A pull request's screenshots
