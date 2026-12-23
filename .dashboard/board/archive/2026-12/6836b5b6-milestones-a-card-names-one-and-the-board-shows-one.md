@@ -1,8 +1,8 @@
 ---
 id: 6836b5b6-6d53-43fb-958d-85a9e98e4fb9
 title: "Milestones: a card names one, and the board shows one milestone at a time"
-column: Review
-order: 3
+column: Done
+order: 733
 priority: high
 parent: null
 branch: milestones-a-card-names-one-and-the-board-s
@@ -10,7 +10,8 @@ pullRequest: 730
 assignee: Naeem Baghi
 agent: terminal 5
 createdAt: 2026-12-22T22:28:05.943Z
-updatedAt: 2026-12-23T00:30:11.217Z
+updatedAt: 2026-12-23T00:30:47.476Z
+finishedAt: 2026-12-23T00:30:47.476Z
 ---
 
 Agreed with the user 2026-12-23 after discussion. Problem: a project runs the current version and the next (v3, in steps) at once; the board cannot tell which cards are which, so the user cannot see "how is v3 going" and agents pick up cards from the wrong one.
@@ -40,3 +41,7 @@ Pull request #730 opened: Milestones: a card names one, and the board shows one 
 <!-- comment 2026-12-23T00:30:11.217Z -->
 
 Review loop converged, ready to merge. 2 rounds, 8 findings fixed, none rejected (de67fd04f, d2ec36b17, 00042e55d). CI green on the head commit. Still open from before: no 1280/1536/1920 screenshots yet, because the screenshot script needs ports 9433/9434 and the installed app holds them.
+
+<!-- comment 2026-12-23T00:30:47.303Z -->
+
+Pull request #730 merged: Milestones: a card names one, and the board shows one at a time https://github.com/naeemba/dashboard/pull/730

@@ -116,6 +116,9 @@ One line per merged change: date and why.
 - 2026-12-22 — A card's pull request opens from its window even when main has not asked gh about
   it since the restart: its address is built from the project's web address and its number, where a
   merged or cancelled card showed `#N · merged` and Enter did nothing
+- 2026-12-23 — The card search says enough to pick a card by: column and priority chips, age, pull
+  request or branch, and a description preview, live cards first where it listed every card in a
+  heap
 - 2026-12-23 — A card names a milestone and the board shows one at a time, with its status in a new
   top row: a project running the next version beside the current one could not tell their cards
   apart, and agents took cards from the wrong one (board-decision-13, board-decision-14)

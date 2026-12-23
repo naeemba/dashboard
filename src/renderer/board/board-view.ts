@@ -692,6 +692,7 @@ export function createBoardView(options: BoardOptions): BoardView {
       rows: (query) => cardRows(state.board, query),
       empty: 'No card matches.',
       glyph: () => 'board',
+      preview: true,
     }).then((id) => {
       element.focus();
       const found = id === undefined ? null : selectionOf(state.board, id);

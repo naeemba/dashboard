@@ -1,9 +1,9 @@
 import type { PermissionMode } from '@anthropic-ai/claude-agent-sdk';
 import type { ChatContent, ChatPreferences } from '../app/bridge';
 import { localCommandOutput, shellExchange, typedCommand } from './chat-commands';
-import { notTypedMessage } from './chat-events';
+import { notifiedTask, notTypedMessage, WOKEN, type InjectedMessage } from './chat-events';
 import { rateLimitNotice, retryNotice } from './chat-notices';
-import { applyTaskMessage, messageUsage, withCalls, type AgentUsage, type ChatTasks } from './chat-tasks';
+import { applyTaskMessage, messageUsage, quiet, withCalls, type AgentUsage, type ChatTasks } from './chat-tasks';
 import { finishedAfter, keptConversations, resultUsage, type FinishedTask } from './chat-agents';
 import { hookFailure, runningHook } from './chat-hooks';
 import { isRecord, stringOrEmpty } from '../app/is-record';
@@ -152,6 +152,9 @@ export type Transcript = {
   hook: string | null;
   // Prompts sent while a turn ran, drawn grey under the conversation until the session takes them.
   queued: QueuedPrompt[];
+  // Background tasks that ended while no turn ran, waiting for the init of the turn they woke, which
+  // they open. One the session never acts on, a task stopped from the strip, is dropped at the next init.
+  notified: InjectedMessage[];
   // What Claude guesses you will ask next, sent after a turn's result; null once anything starts the
   // next turn. Drawn in the empty box, and Tab puts it there.
   suggestion: string | null;
@@ -178,7 +181,7 @@ function readingOf(usage: unknown, after: number): Reading | null {
 const UNCOUNTED = { output: 0, reported: 0, streamed: 0, subagents: 0, thinking: false } as const;
 
 export const EMPTY_TRANSCRIPT: Transcript = {
-  entries: [], live: '', busy: false, model: null, version: null, ...UNCOUNTED, started: null, tasks: [], finished: [], agents: {}, hook: null, suggestion: null, queued: [], cache: null, readings: [],
+  entries: [], live: '', busy: false, model: null, version: null, ...UNCOUNTED, started: null, tasks: [], finished: [], agents: {}, hook: null, suggestion: null, queued: [], notified: [], cache: null, readings: [],
 };
 
 // No turn running: nothing streaming, nothing counted.
@@ -484,13 +487,21 @@ export function applyMessage(transcript: Transcript, message: Record<string, unk
       // Every turn opens with an init, the ones the session starts by itself too, after a background
       // task finishes: with no prompt sent, this is what shows Claude working.
       if (message.subtype === 'init') {
-        return { ...transcript, ...underWay(transcript, Date.now()), model: text(message.model) || transcript.model, version: text(message.claude_code_version) || transcript.version };
+        const opening = wokenBy(transcript);
+        const entries = opening.length > 0 ? [...transcript.entries, ...opening] : transcript.entries;
+        return { ...transcript, entries, notified: [], ...underWay(transcript, Date.now()), model: text(message.model) || transcript.model, version: text(message.claude_code_version) || transcript.version };
       }
       if (message.subtype === 'compact_boundary') {
         return { ...transcript, entries: [...transcript.entries, { kind: 'notice', text: 'Conversation compacted.' }] };
       }
       if (message.subtype === 'api_retry') {
         return { ...transcript, entries: [...transcript.entries, { kind: 'notice', text: retryNotice(message) }] };
+      }
+      // A task that ends while no turn runs may wake the session, which live sends no message of the
+      // notification's own: the turn's init draws it as the opening, as the saved notification does on
+      // a resume. One that ends during a turn is told to it there; housekeeping wakes nobody.
+      if (message.subtype === 'task_notification' && !transcript.busy && !quiet(message)) {
+        transcript = { ...transcript, notified: [...transcript.notified, notifiedTask(message)] };
       }
       return withHook(withTasks(transcript, message), message);
     case 'rate_limit_event': {
@@ -518,6 +529,18 @@ function underWay(transcript: Transcript, now: number): Partial<Transcript> {
   return transcript.busy ? {} : { ...UNCOUNTED, started: now, busy: true };
 }
 
+// What opens a turn whose init comes with no turn under way and nothing yet opening it: every prompt
+// the app sends is drawn before the session reads it, a queued one starts its own turn, and a task's
+// end waits for this init, which it opens; with none waiting the session started this one on a message
+// with no notice of its own.
+// Without an opening entry the turn's reply, and the last turn's before it, would fold into one. An
+// empty screen has no turn to fold into, and /clear's init may come after its reset with no prompt.
+function wokenBy(transcript: Transcript): ChatEntry[] {
+  const last = transcript.entries.at(-1);
+  if (transcript.busy || transcript.queued.length > 0 || !last || opensTurn(last)) return [];
+  return (transcript.notified.length > 0 ? transcript.notified : [WOKEN]).map((woke) => ({ kind: 'event', ...woke, startsTurn: true }));
+}
+
 // A prompt taken into a running turn joins it, so its count goes on.
 function joinTurn(transcript: Transcript, content: ChatContent): Transcript {
   const now = Date.now();
@@ -539,7 +562,7 @@ export function applyEvent(transcript: Transcript, event: ChatEvent): Transcript
     // reports their end: the tasks move to the finished list as ended, so an agent's conversation is
     // still listed.
     const finished = [...transcript.tasks.map((task) => ({ ...task, status: 'ended', endedAt: Date.now() })).reverse(), ...transcript.finished];
-    return { ...transcript, ...IDLE, tasks: [], finished, queued: [], entries: [...transcript.entries, { kind: 'notice', text: said }] };
+    return { ...transcript, ...IDLE, tasks: [], finished, queued: [], notified: [], entries: [...transcript.entries, { kind: 'notice', text: said }] };
   }
   return transcript;
 }

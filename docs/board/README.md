@@ -226,9 +226,13 @@ A board too long to read is searched rather than walked: / opens a box over it,
 typing narrows the list to the cards whose titles match and then the cards with
 the word written on them somewhere — in a description or in the trail, with the
 line it was found on beside the title — and Enter puts the selection on the one
-you picked, where every other key works as it always does. Opening it and typing
-nothing is the whole board as one list. Picking a card the filter hides clears
-the filter.
+you picked, where every other key works as it always does. Each row carries the
+card's column and priority as chips, when it last changed, and its pull request
+or else its branch; the highlighted card's description shows beside the list.
+Opening it and typing nothing lists the live cards, Doing, Review, Ship, Todo
+and Backlog in that order, then the 20 most recently changed in Done and
+Cancelled; typing reaches the rest, live cards ahead among equal matches.
+Picking a card the filter hides clears the filter.
 
 A board too messy to read is filtered instead: f, or the filter button, opens a
 list of quick filters and then every field a card has. The quick filters are
