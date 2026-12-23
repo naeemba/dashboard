@@ -587,9 +587,12 @@ finished card brings it back for another 14 days, which is when you want it.
 in place, a click on the column, priority, milestone or who works it opens a
 short list beside it, and Enter on the same row does the same. On the board a
 click still opens the window (board-decision-10).** A click there opened a box
-with the title selected, so a stray key replaced it; here the caret goes where
-you clicked and nothing is selected, so a stray key adds one letter you can see.
-Only t, which asks for that box, selects the title.
+with the title selected, so a stray key replaced it; here nothing is selected, so
+a stray key adds one letter and replaces nothing. In the title the caret goes
+where you clicked. In the description it goes to the end, which can be out of
+sight in a long one: what you click is the rendered text, and a place in it does
+not map back onto the Markdown. Only t, which asks for that box, selects the
+title.
 
 A click outside a box saves, as Enter does in a title and Ctrl+Enter in either;
 Escape cancels. The board's own boxes save on Escape and stay as they are. As a

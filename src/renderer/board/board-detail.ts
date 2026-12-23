@@ -102,7 +102,6 @@ export type CardDetail = {
   say(message: string): void;
 };
 
-// The keys that go out to a box on the board.
 const BOARD_BOXES = { c: 'comment', b: 'branch', r: 'pullRequest' } as const satisfies Record<string, CardDetailEdit>;
 
 const WINDOW_KEYS = 'Arrows walk the rows and links; Enter, or a click, edits, picks, copies or opens one. Page keys scroll.'
@@ -378,7 +377,6 @@ export function openCardDetail(options: CardDetailOptions): CardDetail {
 
       // The box being typed into, if this render is putting one back on screen.
       let box: EditBox | null = null;
-      // The title or the description: the text, or the box over it.
       const editableRow = (field: WindowField, row: () => HTMLElement): HTMLElement => {
         if (editing?.field !== field) return row();
         box = editBox(field, editing.opened);

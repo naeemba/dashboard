@@ -7,7 +7,6 @@ import type { Refused } from '../../shared/app/bridge';
 import type { PickedField } from './card-fields';
 
 // The short lists the card's window opens beside a field, and what a row of one does to the card.
-// card-pick-popup.ts draws them.
 
 // The fields whose list ends in a row for a new name.
 export type TypedField = Extract<PickedField, 'milestone' | 'assignee'>;
