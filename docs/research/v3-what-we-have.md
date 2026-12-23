@@ -485,9 +485,10 @@ what the code and docs show. The first group is where most decisions are.
     recovery: resume, stalls, retries, limits, dead hosts (W7 to W9).
 19. **Landing a pull request (A3).** 333 lines in `pull-request-cli.ts` and 62 that read GitHub
     workflow triggers, around one `gh pr merge`.
-20. **Old formats still read.** Three board layouts (`board.json`, `cards/<id>.json`, `cards/*.md`;
-    `card-file.mjs` says "read forever"), older hosts' messages, the `session` name for `pane`, and
-    the removal of an old skill.
+20. **Old formats still read.** Two board layouts (`board.json` and `cards/<id>.json`, which
+    `card-file.mjs` says is "read forever"; cards are now written as `cards/*.md`, and finished ones
+    as `archive/<YYYY-MM>/*.md`), older hosts' messages, the `session` name for `pane`, and the
+    removal of an old skill.
 21. **Four separate command programs.** `board`, `session`, `dashboard` and `create-task` are built
     apart, though `dashboard` already contains the first two.
 22. **Seven files at or near the 600-line limit.** `renderer.ts` 600, `chat.css` 599,
