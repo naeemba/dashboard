@@ -1,15 +1,16 @@
 ---
 id: e85737b9-cdf9-414f-a007-cddfcab5eeaf
 title: "Manager pages: Markdoc pages with Vega-Lite charts, General the first, built by the manager's agent"
-column: Doing
+column: Review
 order: 0
 priority: high
 parent: null
 branch: manager-pages-markdoc-pages-with-vega-lite
+pullRequest: 738
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2026-12-23T10:25:29.932Z
-updatedAt: 2026-12-23T10:25:59.878Z
+updatedAt: 2026-12-23T11:04:42.841Z
 ---
 
 Agreed with the user 2026-12-23; the format came from research card 79ad12b7 (read its comment #1: the recommendation, the tag list, the example page). The user: "yes markdoc and vega-lite, go for both".
@@ -25,3 +26,7 @@ What to build:
 Out of scope here: the manager's tab order and the More view (its own card, after this one). Keyboard first (conventions-rule-1): tabs and actionable rows reachable by keys; help.ts updated.
 
 Screenshots of a page covering every tag, from scripts/performance/screenshot.mjs, in the PR.
+
+<!-- comment 2026-12-23T11:04:42.679Z -->
+
+Pull request #738 opened: Manager pages: Markdoc pages with Vega-Lite charts, General first https://github.com/naeemba/dashboard/pull/738
