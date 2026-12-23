@@ -9,7 +9,7 @@ parent: null
 branch: research-v3-agent-runtimes-behind-one-inter
 pullRequest: 628
 createdAt: 2026-12-10T17:19:51.427Z
-updatedAt: 2026-12-23T19:13:47.088Z
+updatedAt: 2026-12-23T23:50:10.749Z
 ---
 
 Research only: no code changes. Part of the next major version, with the feature-toggles card 4b19fc41 and the column-workflows research.
@@ -43,3 +43,7 @@ Pull request #628 closed without merging: Research: agent runtimes behind one in
 <!-- comment 2026-12-15T21:14:28.106Z -->
 
 Prior art from T3 Code (MIT, github.com/pingdotgg/t3code): it runs Codex through `codex app-server` JSON-RPC (packages/effect-codex-app-server, apps/server/src/provider/CodexProvider.ts) and Claude through the Agent SDK, behind a ProviderAdapter that declares its capabilities. Its rule is never to emulate a missing permission mode or capability. Full comparison is on card 2150ad2b.
+
+<!-- comment 2026-12-23T23:50:10.749Z -->
+
+Taken further by card 529a58b7 (2026-12-24): any agent for main and workers, Claude on its direct connection and the others over ACP. The study's inventory still helps; its advice to keep main on Claude no longer holds.
