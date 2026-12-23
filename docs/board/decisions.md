@@ -523,3 +523,32 @@ second agent is already working. A force flag on `board ship`: clearing the
 assignee with `a` or `board set --assignee ""` is the same step, and it leaves
 the card saying the name changed. Clearing on landing: Done would forget who
 did each card, for no gain the exemption does not already give.
+
+## board-decision-13: A milestone is only a name a card carries
+
+**A card's milestone is a free name in its header, and nothing else: no list of
+milestones, no dates, no tie to a version, tag or branch. The milestone shown
+and the closed milestones are the app's, per machine, in the window's storage.**
+A project runs the version out and the next one at once, and the board could not
+say which cards were which, so the person could not see how the next one went
+and agents took cards from the wrong one. The board keeps out of the project's
+release process: one project names a milestone after a version, another after a
+phase, and a release script or a tag the board knew of would be one more thing
+to keep in step. A name is readable in the card's Markdown without the app, and
+dropping the app leaves only that line. A milestone is there while a card names
+it, so there is no file of milestones to add, rename or delete. Closing one is
+a view of it, by hand, and its cards stay where they are; keeping the closed
+list and the shown view in the window adds nothing to the project, at the cost
+of each machine closing its own and the board command not knowing which one a
+person's board shows.
+
+## board-decision-14: One slash nests a milestone, one level deep
+
+**`v3/beta` is a child of `v3`; a name with two slashes, or an empty side, is
+refused. A parent shows and counts its children's cards with its own.** A
+version run in steps (alpha, beta, phase 1) is asked about as a whole, how v3
+goes, and step by step. One level answers both; a tree as deep as you like would
+make the switcher a tree to walk for a question nobody asked. The slash is the
+only syntax, typed the same in the app and the command, and the spaces around it
+are tidied so `v3 / beta` is the same milestone as `v3/beta`.
+

@@ -103,7 +103,7 @@ describe('list', () => {
     it('refuses a column that is not there, and a word it does not take', () => {
       expect(output('--column', 'Later')).toContain('no column called Later');
       expect(run(done, 'list', 'everything')).toMatchObject({ ok: false });
-      expect(output('--bogus')).toBe('no --bogus here; this command takes --all, --column');
+      expect(output('--bogus')).toBe('no --bogus here; this command takes --all, --column, --milestone');
       expect(output('--all=yes')).toBe('--all takes no value');
     });
   });
@@ -181,7 +181,7 @@ describe('add', () => {
   // refused as a title that is a flag. It answers the command's own usage now, and writes nothing.
   it('answers a command\'s own usage for --help, and refuses a flag where the title should be', () => {
     for (const help of ['--help', '-h']) {
-      expect(commandHelp(['add', help])).toBe('  board add "<title>" [--column <name>] [--priority <level>] [--notes "<text>"]\n\nboard --help says the rest');
+      expect(commandHelp(['add', help])).toBe('  board add "<title>" [--column <name>] [--priority <level>] [--notes "<text>"] [--milestone <name>]\n\nboard --help says the rest');
     }
     expect(commandHelp(['show', 'card', '--help'])).toMatch(/^ {2}board show <id>\.\.\. \[--brief\]\n/);
     expect(commandHelp(['nope', '--help'])).toBe(null);

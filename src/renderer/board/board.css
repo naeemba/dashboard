@@ -12,6 +12,60 @@
   outline: none;
 }
 
+/* The top row: the milestone switcher and its status line on the left; the right is kept for search,
+   sort and filter. On a narrow window the status line is cut first, and the switcher never. */
+.board-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  font-size: 12px;
+}
+
+.board-top-left {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.board-top-right {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.board-milestone {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: none;
+  color: var(--text-strong);
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.board-milestone-status {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A child milestone in the switcher's list sits under its parent. */
+.search-list li.milestone-child {
+  padding-left: 28px;
+}
+
 /* The lanes, side by side under the filter strip. */
 .board-columns {
   display: flex;
@@ -252,6 +306,13 @@
   box-shadow: 0 0 0 2px var(--tint);
 }
 
+/* Marked with X for G to give a milestone with the others: a dashed edge, which the selection's ring
+   still shows over. */
+.board-card.marked {
+  border-style: dashed;
+  border-color: var(--yellow);
+}
+
 /* Every board has a selection and every board draws it, so on the manager, where several are stacked,
    only the one the keys reach may show it — or five projects all look like the one you are on. It sits
    here rather than with the other .cards rules because it is this rule it turns off: rename .selected
@@ -330,6 +391,10 @@ textarea.board-edit {
 /* Each class above that sets display beats the browser's own [hidden] (conventions-rule-3). */
 .board[hidden],
 .board-columns[hidden],
+.board-top[hidden],
+.board-top-left[hidden],
+.board-top-right[hidden],
+.board-milestone[hidden],
 .board-filter-bar[hidden],
 .board-filter-reset[hidden],
 .board-sort[hidden],

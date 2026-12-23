@@ -1,18 +1,14 @@
 import {
-  assigneeLabel,
   attachToCardAbove,
   attachmentRing,
   cardAt,
   cardById,
-  childColumns,
   cyclePriority,
   deleteCardAndDescendants,
   descendantsOf,
   detachCard,
   dropCard,
   hasSubtasks,
-  isFinishedColumn,
-  isWaitingColumn,
   isTitle,
   moveCard,
   moveCardToColumn,
@@ -20,6 +16,7 @@ import {
   pullRequestFrom,
   returnFromShip,
   selectionOf,
+  setMilestone,
   shipHome,
   sortColumn,
   type Card,
@@ -32,6 +29,7 @@ import { isActionOf } from '../keys/action-of';
 import { openCardDetail, type CardDetail } from './board-detail';
 import {
   actsOnHiddenCard,
+  whatHidesColumn,
   filterAfterPicking,
   changedCardIdAfter,
   hiddenSelectedCard,
@@ -75,14 +73,15 @@ import {
   type BoardState,
 } from './board-state';
 import type { BoardShown, DashboardBridge, WorktreeEntry } from '../../shared/app/bridge';
-import { flightLine } from '../../shared/board/pull-request-status';
 import { cardRows } from './card-search';
+import { cardItem } from './card-item';
+import { createMilestoneRow, pickMilestoneName } from './milestone-row';
+import { ALL_CARDS, inMilestone, viewLabel, viewShowing, type MilestoneView, type Waiting } from '../../shared/board/milestones';
 import { confirmOverlay, searchOverlay } from '../app/overlay';
-import { columnIcon, icon, labelled } from '../app/icons';
+import { columnIcon, icon } from '../app/icons';
 import { filterBar, sortButton } from './board-toolbar';
 import { openFilterDialog } from './filter-dialog';
 import { createNewestRead } from '../app/newest-read';
-import { paneLabel } from '../../shared/panes/terminals';
 
 export type BoardOptions = {
   projectPath: string;
@@ -103,6 +102,9 @@ export type BoardOptions = {
   // worktrees.json in the renderer, so a worktree removed from the Ctrl+Shift+W list cannot leave a
   // card on the board behind it still reading `shipped · <branch> · terminal 3`.
   worktrees(): readonly WorktreeEntry[];
+  // The panes of this project asking you something, for the status line's count of what needs you.
+  // The manager's stacked boards have none to give.
+  askingPanes?(): ReadonlySet<number>;
 };
 
 export type BoardView = {
@@ -202,6 +204,13 @@ export function createBoardView(options: BoardOptions): BoardView {
   let visible: number[][] = [];
   // The card the last change landed on, kept drawn while the selection is on it.
   let changedCardId: string | null = null;
+  // The milestone the columns show, worked out once per render, and the cards X has marked for G.
+  const milestones = createMilestoneRow(options.projectPath, () => {
+    element.focus({ preventScroll: true });
+    render();
+  });
+  let shown: MilestoneView = ALL_CARDS;
+  const marked = new Set<string>();
   const saves = createBoardSaves(
     (base, board) => options.bridge.writeBoard(options.projectPath, base, board),
     state.board,
@@ -315,6 +324,8 @@ export function createBoardView(options: BoardOptions): BoardView {
       written = save().then((saved) => {
         const hidden = saved ? hiddenSelectedCard(state.board, state.selection, filter, Date.now(), editing !== null) : undefined;
         if (hidden) options.onNotice(`"${hidden.title}" is hidden by the filter — Shift+F shows every card`);
+        const away = saved && editing === null ? cardAt(state.board, state.selection) : undefined;
+        if (away && !inMilestone(away, shown)) options.onNotice(`"${away.title}" is in ${away.milestone ?? 'unplanned'}, not shown here — Shift+M picks a milestone`);
         return saved;
       });
     }
@@ -403,88 +414,14 @@ export function createBoardView(options: BoardOptions): BoardView {
   }
 
   function renderCard(card: Card, selected: boolean): HTMLElement {
-    const item = document.createElement('li');
-    // The priority rides on the card as a class so board.css owns which colour each one is.
-    item.className = `board-card priority-${card.priority}${selected ? ' selected' : ''}`;
-    item.dataset.cardId = card.id;
-    // Which piece of work this card belongs to. Invisible from the column otherwise: a subtask is an
-    // ordinary card sitting in an ordinary column, and nothing else on it says so.
-    const parent = card.parent === null ? undefined : cardById(state.board, card.parent);
-    if (parent) {
-      item.append(labelled('p', 'board-parent', 'parent', parent.title));
-    }
-    // What this card has in flight on this machine. Not on the board and not in git: the card's
-    // column on main is about what has merged, so without this a card an agent is working on sits in
-    // Todo looking untouched — and gets shipped a second time.
-    //
-    // A worktree that is reviewing says so. The card is in Review by then, which says the work is
-    // finished; what the badge adds is that a pane on this machine is the thing reviewing it, so the
-    // pull request is not sitting there waiting for you.
-    const flying = inFlight.get(card.id);
-    if (flying) {
-      const pane = flying.pane === null ? 'no pane' : paneLabel(flying.pane);
-      item.append(labelled('p', 'board-shipped', flying.reviewing ? 'review' : 'ship',
-        `${flying.reviewing ? 'reviewing' : 'shipped'} · ${flying.branch} · ${pane}`));
-    }
-    item.append(selected && editing === 'title' ? renderEditor('title', card.title) : card.title);
-    // A description shows on the card rather than behind a keystroke: the point of writing one down is
-    // reading it without asking. A card with none takes no room for it.
-    if (selected && editing === 'notes') {
-      item.append(renderEditor('notes', card.notes));
-    } else if (card.notes !== '') {
-      const notes = document.createElement('p');
-      notes.className = 'board-notes';
-      notes.textContent = card.notes;
-      item.append(notes);
-    }
-    // The trail, as a count. The comments themselves are read in the card's window, which a click on
-    // this line opens at them: a card with a long conversation on it would otherwise be a column of
-    // its own, and the board is meant to be read at a glance. Without this line nothing on the board
-    // says there is anything to open.
-    if (selected && editing === 'comment') {
-      item.append(renderEditor('comment', ''));
-    } else if (card.comments !== undefined) {
-      item.append(labelled('p', 'board-comments', 'comments',
-        card.comments.length === 1 ? '1 comment' : `${card.comments.length} comments`));
-    }
-    // What the card is in flight as: the branch, then the pull request it opened. Both are typed in,
-    // and a card with neither takes no room for them. Without this the board can list a Doing column
-    // and still not say which of those cards has anything on a branch.
-    if (selected && (editing === 'branch' || editing === 'pullRequest')) {
-      // The number goes into the box bare: you type 14, and flightParts is what puts the # back.
-      item.append(renderEditor(editing, String(card[editing] ?? '')));
-    } else {
-      const flight = flightLine(card, pullRequests[card.id]?.status);
-      if (flight !== '') {
-        item.append(labelled('p', 'board-flight', card.pullRequest === undefined ? 'branch' : 'pullRequest', flight));
-      }
-    }
-    // Who is working it: the person whose Dashboard took it and the agent there. The board is shared
-    // through the repository, so this is how one person sees the card the other's agent has.
-    if (selected && editing === 'assignee') {
-      item.append(renderEditor('assignee', card.assignee ?? ''));
-    } else {
-      const assignee = assigneeLabel(card);
-      if (assignee !== undefined) item.append(labelled('p', 'board-assignee', 'assignee', assignee));
-    }
-    // One segment per child, coloured by the column it is in: finished (isFinishedColumn), not started,
-    // or under way.
-    const columns = childColumns(state.board, card.id);
-    if (columns.length > 0) {
-      const finished = new Set(columns.filter((columnIndex) => isFinishedColumn(state.board, columnIndex)));
-      const bar = document.createElement('p');
-      bar.className = 'board-progress';
-      for (const columnIndex of columns) {
-        const segment = document.createElement('span');
-        segment.className = finished.has(columnIndex) ? 'done' : isWaitingColumn(state.board, columnIndex) ? 'waiting' : 'underway';
-        bar.append(segment);
-      }
-      const count = document.createElement('span');
-      count.className = 'board-progress-count';
-      count.textContent = `${columns.filter((columnIndex) => finished.has(columnIndex)).length}/${columns.length}`;
-      bar.append(count);
-      item.append(bar);
-    }
+    const item = cardItem(card, selected, {
+      board: state.board,
+      editing,
+      flying: inFlight.get(card.id),
+      pullRequestStatus: pullRequests[card.id]?.status,
+      editor: renderEditor,
+    });
+    item.classList.toggle('marked', marked.has(card.id));
     dragging.card(item, card);
     // A click moves the selection to the card first and then does what Enter does there — read off
     // mouseup rather than click, because pressing on a card while another card's box is open commits
@@ -584,14 +521,43 @@ export function createBoardView(options: BoardOptions): BoardView {
     });
   }
 
+  // Narrowed by the filter or by a milestone: the arrows then walk only the cards drawn.
+  function narrowed(): boolean {
+    return isFilterActive(filter) || shown.kind !== 'all';
+  }
+
+  // What the status line counts as needing you: a card in Review no pane here reviews, and one whose
+  // worker is asking.
+  function waiting(): Waiting {
+    const asking = options.askingPanes?.() ?? new Set<number>();
+    const entries = [...inFlight.values()];
+    return {
+      reviewing: new Set(entries.filter((entry) => entry.reviewing).map((entry) => entry.cardId)),
+      asking: new Set(entries.filter((entry) => !entry.reviewing && entry.pane !== null && asking.has(entry.pane)).map((entry) => entry.cardId)),
+    };
+  }
+
+  // G: the marked cards still on the board, or the selected one, given the name picked for them.
+  function setMilestoneOf(ids: readonly string[], current: string | undefined): void {
+    const clearable = ids.some((id) => cardById(state.board, id)?.milestone !== undefined);
+    void pickMilestoneName(state.board, current, clearable).then((picked) => {
+      element.focus({ preventScroll: true });
+      if (picked === undefined) return render();
+      for (const id of ids) marked.delete(id);
+      change(setMilestone(state.board, ids, picked.milestone, state.selection));
+      detail?.redraw();
+    });
+  }
+
   function render(): void {
     inFlight = new Map(options.worktrees()
       .filter((entry) => entry.projectPath === options.projectPath)
       .map((entry) => [entry.cardId, entry]));
-    const drawn = drawnRows(state.board, filter, Date.now(), state.selection, editing !== null, changedCardId);
+    shown = milestones.view(state.board);
+    const drawn = drawnRows(state.board, filter, Date.now(), state.selection, editing !== null, changedCardId, shown);
     visible = drawn.visible;
     if (drawn.selection !== state.selection) state = { ...state, selection: drawn.selection };
-    const filtered = isFilterActive(filter);
+    const filtered = narrowed();
     const columns = document.createElement('div');
     columns.className = 'board-columns';
     columns.append(...state.board.columns.map((column, columnIndex) => {
@@ -611,7 +577,7 @@ export function createBoardView(options: BoardOptions): BoardView {
       if (visible[columnIndex].length === 0) {
         const empty = document.createElement('p');
         empty.className = 'board-empty';
-        empty.textContent = column.cards.length === 0 ? 'n adds a card' : 'No card matches the filter';
+        empty.textContent = column.cards.length === 0 ? 'n adds a card' : isFilterActive(filter) ? 'No card matches the filter' : `None in ${viewLabel(shown)}`;
         section.append(heading, list, empty);
         return section;
       }
@@ -619,7 +585,7 @@ export function createBoardView(options: BoardOptions): BoardView {
       return section;
     }));
     const bar = filterBar(filter, visible, state.board, resetFilter);
-    element.replaceChildren(...(bar ? [bar, columns] : [columns]));
+    element.replaceChildren(milestones.element(state.board, shown, waiting()), ...(bar ? [bar] : []), columns);
     element.querySelector(SELECTED_CARD)?.scrollIntoView({ block: 'nearest' });
     options.onChanged();
   }
@@ -629,7 +595,7 @@ export function createBoardView(options: BoardOptions): BoardView {
   // is the full redraw too.
   function moveHighlight(): void {
     const item = element.querySelector(`[data-card-id="${CSS.escape(cardAt(state.board, state.selection)?.id ?? '')}"]`);
-    const drawn = drawnRows(state.board, filter, Date.now(), state.selection, editing !== null, changedCardId);
+    const drawn = drawnRows(state.board, filter, Date.now(), state.selection, editing !== null, changedCardId, shown);
     if (!item || !movesHighlightOnly(visible, drawn, state.selection)) return render();
     element.querySelector(SELECTED_CARD)?.classList.remove('selected');
     item.classList.add('selected');
@@ -753,6 +719,7 @@ export function createBoardView(options: BoardOptions): BoardView {
         state = { ...state, selection: found };
         const card = cardAt(state.board, found);
         if (card) filter = filterAfterPicking(state.board, card, filter, Date.now());
+        if (card) milestones.show(viewShowing(card, shown, milestones.closed()));
       }
       render();
     });
@@ -774,6 +741,7 @@ export function createBoardView(options: BoardOptions): BoardView {
       pullRequest: (id) => pullRequests[id],
       openLink: (url) => options.bridge.openExternal(url),
       onNotice: options.onNotice,
+      pickMilestone: (card) => setMilestoneOf([card.id], card.milestone),
     });
     detail.closed.then(({ selection, edit }) => {
       detail = null;
@@ -804,6 +772,7 @@ export function createBoardView(options: BoardOptions): BoardView {
       // page and has nothing to be scrolled into view, so it costs that screen nothing.
       element.focus({ preventScroll: true });
       filter = emptyFilter();
+      marked.clear();
       await readAgain(true);
       const found = aim.spend(state.board);
       if (found) {
@@ -835,13 +804,15 @@ export function createBoardView(options: BoardOptions): BoardView {
     runAction(action: Action): void {
       if (busy()) return sayIfUnread();
       if (actsOnHiddenCard(state.board, visible, state.selection, action.kind)) {
-        return options.onNotice('The filter hides every card in this column — Shift+F shows them again');
+        return options.onNotice(whatHidesColumn(state.board, shown, state.selection.column) === 'filter'
+          ? 'The filter hides every card in this column — Shift+F shows them again'
+          : `None of this column's cards are ${shown.kind === 'unplanned' ? 'unplanned' : `in ${viewLabel(shown)}`} — M or Shift+M shows another milestone`);
       }
       if (!isActionOf(action, 'board')) return;
       switch (action.kind) {
         case 'board-select': {
           // Without a filter every row is shown, and the arrows keep the rule they always had.
-          const selection = isFilterActive(filter)
+          const selection = narrowed()
             ? stepSelection(visible, state.selection, action.direction)
             : moveSelection(state.board, state.selection, action.direction);
           state = { ...state, selection };
@@ -852,12 +823,12 @@ export function createBoardView(options: BoardOptions): BoardView {
           const refusal = keyboardMoveRefusal(state.board, state.selection);
           if (refusal !== null) return options.onError(refusal);
           // Up and down trade places with the next card you can see, not one the filter hides.
-          if (isFilterActive(filter) && (action.direction === 'up' || action.direction === 'down')) {
+          if (narrowed() && (action.direction === 'up' || action.direction === 'down')) {
             const row = reorderRow(visible, state.selection, action.direction);
             return row === null ? undefined : change(dropCard(state.board, state.selection, state.selection.column, row));
           }
           // Left and right keep the card at its place on screen, where a drag to that spot puts it.
-          if (isFilterActive(filter)) {
+          if (narrowed()) {
             const target = state.selection.column + (action.direction === 'right' ? 1 : -1);
             const row = sideRow(visible, state.selection, target, state.board.columns[target]?.cards.length ?? 0);
             return moveThenAsk(state.selection, dropCard(state.board, state.selection, target, row));
@@ -884,12 +855,28 @@ export function createBoardView(options: BoardOptions): BoardView {
           // Set before the blank card is drawn, so the draw keeps it on screen under a filter it does
           // not match and the box opens on it rather than on whatever card the selection settled on.
           editing = 'title';
-          apply(addBlankCard(state, crypto.randomUUID()));
+          apply(addBlankCard(state, crypto.randomUUID(), shown.kind === 'named' ? shown.name : undefined));
           return startEditing('title');
         case 'board-delete': return confirmDelete();
         case 'board-open': return openDetail();
         case 'board-search': return openSearch();
         case 'board-undo': return void apply(undoChange(state));
+        case 'board-milestone-next':
+          milestones.cycle(state.board);
+          return render();
+        case 'board-milestone-pick': return void milestones.pick(state.board);
+        case 'board-mark': {
+          const card = cardAt(state.board, state.selection);
+          if (card && !marked.delete(card.id)) marked.add(card.id);
+          element.querySelector(SELECTED_CARD)?.classList.toggle('marked', card !== undefined && marked.has(card.id));
+          return;
+        }
+        case 'board-milestone-set': {
+          const ids = [...marked].filter((id) => selectionOf(state.board, id) !== null);
+          const card = cardAt(state.board, state.selection);
+          if (ids.length > 0) return setMilestoneOf(ids, undefined);
+          return card ? setMilestoneOf([card.id], card.milestone) : undefined;
+        }
         default: return action satisfies never;
       }
     },
