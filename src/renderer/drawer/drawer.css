@@ -5,26 +5,25 @@
    root by drawer-edge.ts, held to a share of #pages there and here; the rail's is its buttons'. */
 #pages {
   --drawer-rail-width: 41px;
+  --drawer-left: var(--drawer-rail-width);
 }
 
+#pages:has(> .drawer > .drawer-panel:not([hidden])) {
+  --drawer-left: calc(var(--drawer-rail-width) + var(--drawer-width));
+}
+
+/* No border of its own: one past its width would lie under the page after it. The rail's and the
+   panel's edges are drawn inside their boxes. */
 .drawer {
   position: absolute;
   inset: 0 auto 0 0;
   display: flex;
+  width: var(--drawer-left);
   background: var(--surface-raised);
 }
 
-.drawer:has(> .drawer-panel:not([hidden])) {
-  width: calc(var(--drawer-rail-width) + var(--drawer-width));
-  border-right: 1px solid var(--line);
-}
-
 .drawer ~ .page {
-  left: var(--drawer-rail-width);
-}
-
-.drawer:has(> .drawer-panel:not([hidden])) ~ .page {
-  left: calc(var(--drawer-rail-width) + var(--drawer-width));
+  left: var(--drawer-left);
 }
 
 /* The panel's right edge, dragged to widen or narrow it: inside its box, over its last pixels, as the
@@ -85,6 +84,7 @@
   flex-direction: column;
   min-width: 0;
   padding-right: 5px;
+  box-shadow: inset -1px 0 var(--line);
 }
 
 .drawer-list {
@@ -406,7 +406,6 @@
 .files[hidden],
 .files-tab[hidden],
 .files-sheet[hidden],
-.drawer-tools[hidden],
 .drawer-tool[hidden],
 .drawer-panel[hidden],
 .drawer-row[hidden],

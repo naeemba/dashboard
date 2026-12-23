@@ -62,7 +62,9 @@ describe('drawerToggle', () => {
     expect(drawerToggle(true, 'sessions', 'sessions')).toBe('close');
     expect(drawerToggle(true, 'explorer', null)).toBe('close');
   });
+});
 
+describe('DRAWER_TOOLS', () => {
   it('walks the rail Explorer first, then Sessions, then Memory', () => {
     expect(DRAWER_TOOLS.map((tool) => tool.id)).toEqual(['explorer', 'sessions', 'memory']);
   });
