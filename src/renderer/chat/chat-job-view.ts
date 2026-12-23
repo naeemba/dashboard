@@ -17,7 +17,7 @@ const readers: Array<() => void> = [];
 
 export const whenJobsRead = (redraw: () => void): void => void readers.push(redraw);
 
-// Reads the queue now and again on every jobs:change, then tells every reader, `redraw` the first: once
+// Reads the queue now and again on every jobs:change, then tells every reader, `redraw` among them: once
 // for the window. A read that works clears what a failed one said.
 export function followJobs(bridge: DashboardBridge, onError: (message: string) => void, redraw: () => void): void {
   whenJobsRead(redraw);
