@@ -1,18 +1,13 @@
 import {
-  assigneeLabel,
   attachToCardAbove,
   attachmentRing,
   cardAt,
-  cardById,
-  childColumns,
   cyclePriority,
   deleteCardAndDescendants,
   descendantsOf,
   detachCard,
   dropCard,
   hasSubtasks,
-  isFinishedColumn,
-  isWaitingColumn,
   isTitle,
   moveCard,
   moveCardToColumn,
@@ -75,14 +70,13 @@ import {
   type BoardState,
 } from './board-state';
 import type { BoardShown, DashboardBridge, WorktreeEntry } from '../../shared/app/bridge';
-import { flightLine } from '../../shared/board/pull-request-status';
 import { cardRows } from './card-search';
+import { cardItem } from './card-item';
 import { confirmOverlay, searchOverlay } from '../app/overlay';
-import { columnIcon, icon, labelled } from '../app/icons';
+import { columnIcon, icon } from '../app/icons';
 import { filterBar, sortButton } from './board-toolbar';
 import { openFilterDialog } from './filter-dialog';
 import { createNewestRead } from '../app/newest-read';
-import { paneLabel } from '../../shared/panes/terminals';
 
 export type BoardOptions = {
   projectPath: string;
@@ -403,88 +397,13 @@ export function createBoardView(options: BoardOptions): BoardView {
   }
 
   function renderCard(card: Card, selected: boolean): HTMLElement {
-    const item = document.createElement('li');
-    // The priority rides on the card as a class so board.css owns which colour each one is.
-    item.className = `board-card priority-${card.priority}${selected ? ' selected' : ''}`;
-    item.dataset.cardId = card.id;
-    // Which piece of work this card belongs to. Invisible from the column otherwise: a subtask is an
-    // ordinary card sitting in an ordinary column, and nothing else on it says so.
-    const parent = card.parent === null ? undefined : cardById(state.board, card.parent);
-    if (parent) {
-      item.append(labelled('p', 'board-parent', 'parent', parent.title));
-    }
-    // What this card has in flight on this machine. Not on the board and not in git: the card's
-    // column on main is about what has merged, so without this a card an agent is working on sits in
-    // Todo looking untouched — and gets shipped a second time.
-    //
-    // A worktree that is reviewing says so. The card is in Review by then, which says the work is
-    // finished; what the badge adds is that a pane on this machine is the thing reviewing it, so the
-    // pull request is not sitting there waiting for you.
-    const flying = inFlight.get(card.id);
-    if (flying) {
-      const pane = flying.pane === null ? 'no pane' : paneLabel(flying.pane);
-      item.append(labelled('p', 'board-shipped', flying.reviewing ? 'review' : 'ship',
-        `${flying.reviewing ? 'reviewing' : 'shipped'} · ${flying.branch} · ${pane}`));
-    }
-    item.append(selected && editing === 'title' ? renderEditor('title', card.title) : card.title);
-    // A description shows on the card rather than behind a keystroke: the point of writing one down is
-    // reading it without asking. A card with none takes no room for it.
-    if (selected && editing === 'notes') {
-      item.append(renderEditor('notes', card.notes));
-    } else if (card.notes !== '') {
-      const notes = document.createElement('p');
-      notes.className = 'board-notes';
-      notes.textContent = card.notes;
-      item.append(notes);
-    }
-    // The trail, as a count. The comments themselves are read in the card's window, which a click on
-    // this line opens at them: a card with a long conversation on it would otherwise be a column of
-    // its own, and the board is meant to be read at a glance. Without this line nothing on the board
-    // says there is anything to open.
-    if (selected && editing === 'comment') {
-      item.append(renderEditor('comment', ''));
-    } else if (card.comments !== undefined) {
-      item.append(labelled('p', 'board-comments', 'comments',
-        card.comments.length === 1 ? '1 comment' : `${card.comments.length} comments`));
-    }
-    // What the card is in flight as: the branch, then the pull request it opened. Both are typed in,
-    // and a card with neither takes no room for them. Without this the board can list a Doing column
-    // and still not say which of those cards has anything on a branch.
-    if (selected && (editing === 'branch' || editing === 'pullRequest')) {
-      // The number goes into the box bare: you type 14, and flightParts is what puts the # back.
-      item.append(renderEditor(editing, String(card[editing] ?? '')));
-    } else {
-      const flight = flightLine(card, pullRequests[card.id]?.status);
-      if (flight !== '') {
-        item.append(labelled('p', 'board-flight', card.pullRequest === undefined ? 'branch' : 'pullRequest', flight));
-      }
-    }
-    // Who is working it: the person whose Dashboard took it and the agent there. The board is shared
-    // through the repository, so this is how one person sees the card the other's agent has.
-    if (selected && editing === 'assignee') {
-      item.append(renderEditor('assignee', card.assignee ?? ''));
-    } else {
-      const assignee = assigneeLabel(card);
-      if (assignee !== undefined) item.append(labelled('p', 'board-assignee', 'assignee', assignee));
-    }
-    // One segment per child, coloured by the column it is in: finished (isFinishedColumn), not started,
-    // or under way.
-    const columns = childColumns(state.board, card.id);
-    if (columns.length > 0) {
-      const finished = new Set(columns.filter((columnIndex) => isFinishedColumn(state.board, columnIndex)));
-      const bar = document.createElement('p');
-      bar.className = 'board-progress';
-      for (const columnIndex of columns) {
-        const segment = document.createElement('span');
-        segment.className = finished.has(columnIndex) ? 'done' : isWaitingColumn(state.board, columnIndex) ? 'waiting' : 'underway';
-        bar.append(segment);
-      }
-      const count = document.createElement('span');
-      count.className = 'board-progress-count';
-      count.textContent = `${columns.filter((columnIndex) => finished.has(columnIndex)).length}/${columns.length}`;
-      bar.append(count);
-      item.append(bar);
-    }
+    const item = cardItem(card, selected, {
+      board: state.board,
+      editing,
+      flying: inFlight.get(card.id),
+      pullRequestStatus: pullRequests[card.id]?.status,
+      editor: renderEditor,
+    });
     dragging.card(item, card);
     // A click moves the selection to the card first and then does what Enter does there — read off
     // mouseup rather than click, because pressing on a card while another card's box is open commits
