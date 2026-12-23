@@ -1,12 +1,13 @@
 ---
 id: 79ad12b7-7120-4666-9ec8-2e700b5b6710
 title: "Research: existing formats for agent-built dashboard pages (components, live data, actions), before building manager pages"
-column: Doing
-order: 3
+column: Done
+order: 741
 priority: high
 parent: null
 createdAt: 2026-12-23T00:37:35.601Z
-updatedAt: 2026-12-23T10:25:12.568Z
+updatedAt: 2026-12-23T10:25:21.978Z
+finishedAt: 2026-12-23T10:25:21.978Z
 ---
 
 Agreed shape with the user, 2026-12-23. The manager gets user-defined pages, one tab each, General the first. Each page is a file in ~/.dashboard (the user's own config; they sync it in their dotfiles). The manager's terminal agent, or a person by hand, builds a page from components:
