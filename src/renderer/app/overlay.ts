@@ -413,7 +413,12 @@ export function searchOverlay<Choice>(options: {
       // handed back.
       if (event.key === 'Tab') return event.preventDefault();
       if (isModified(event)) return;
-      switch (event.key) {
+      // Typing after a click elsewhere in the dialog still narrows the list: Chromium delivers the
+      // rest of a keystroke to whatever its keydown focused, so the character lands in the box.
+      const key = event.key;
+      const typed = key.length === 1 || key === 'Backspace' || key === 'Delete';
+      if (typed && event.target !== box) return box.focus();
+      switch (key) {
         case 'Escape': return finish(undefined);
         // Nothing matched means nothing to take, and a dialog that closes on an Enter that chose
         // nothing is a dialog you have to open again.
