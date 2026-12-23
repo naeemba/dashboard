@@ -18,11 +18,12 @@ export function takeEdit(input: EditBox | null): CarriedEdit | null {
 
 // False when the redraw left no box to put it back in, which is the caller's cue that the edit is
 // over. The caret goes back too, or a reload would jump you to the end of what you were typing — and
-// after the value, or it would be clamped to the length of an empty box.
+// after the value, or it would be clamped to the length of an empty box. preventScroll, because the
+// new box's own caret is at its end, and focusing it would scroll a long description there.
 export function putEditBack(input: EditBox | null, carried: CarriedEdit): boolean {
   if (!input) return false;
   input.value = carried.value;
-  input.focus();
+  input.focus({ preventScroll: true });
   input.setSelectionRange(carried.start, carried.end);
   return true;
 }
