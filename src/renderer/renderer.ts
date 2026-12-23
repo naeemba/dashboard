@@ -248,6 +248,8 @@ function renderStatus(rowsOnly = false): void {
     if (rowsOnly) page.manager?.refreshRows(rows);
     else page.manager?.render(rows);
   }
+  // A page's live blocks are filled on every draw; one with nothing new on it changes nothing on screen.
+  if (page.mode === 'pages') page.pages?.draw();
   // The open project is marked the way a tab strip marks one, and a project with a pane ringing its
   // bell is marked again so you can see it from another page.
   tabStrip.render(pages.map((entry, index) => pageTab(entry, index === activeIndex)));
@@ -352,7 +354,7 @@ function focusMode(page: Page, entering: boolean): void {
     if (entering) void page.log.open();
     else page.log.focus();
   }
-  if (page.mode === 'queues' || page.mode === 'feedback') page[page.mode]?.focus(entering);
+  if (page.mode === 'queues' || page.mode === 'feedback' || page.mode === 'pages') page[page.mode]?.focus(entering);
   if (page.mode === 'terminals') {
     // Main's session starts the first time its Claude screen is shown, as nvim does below. Not while
     // a restore lands on each page in turn: only the page it ends on is shown.
@@ -688,7 +690,7 @@ function apply(action: Action): void {
     case 'terminal-paste': return runPaneAction(page, action.kind, panePorts);
     case 'terminal-resize':
     case 'terminal-reorder': return runLayoutAction(page, action, panePorts);
-    case 'section-move': return setMode(nextSectionMode(page.mode, action.direction));
+    case 'section-move': return setMode(page.pages?.sectionMove(page.mode, action.direction) ?? nextSectionMode(page.mode, action.direction));
     case 'markets-refresh': return page.markets?.refresh();
     case 'markets-expand': return page.markets?.toggle();
     case 'chat': return focusedChat(page)?.runCommand(action.command);
@@ -841,7 +843,7 @@ async function start(): Promise<void> {
   // First, and before anything draws: the tab strip is `pages` in order, so this is what puts the
   // manager at the front of it, and renderStatus below has a page to draw.
   const manager = createManagerPage({
-    bridge,
+    bridge, rows: currentManagerRows,
     projects: projectPages,
     worktrees: () => worktrees,
     binding: (actionName) => bindingName(settings, actionName),

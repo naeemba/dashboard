@@ -83,6 +83,7 @@ export function modeLabel(page: StatusPage): string {
   // A list with no box, named for the same reason.
   if (page.mode === 'queues') return 'queues';
   if (page.mode === 'feedback') return 'feedback';
+  if (page.mode === 'pages') return 'pages';
   if (page.mode === 'command') return page.commandStatusLabel;
   if (page.paneCount === 0) return '';
   const label = paneLabel(page.focused, branchOfPane(page.worktrees, page.focusedDirectory), page.focusedName);

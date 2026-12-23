@@ -1,0 +1,171 @@
+/* The manager's pages (docs/manager/README.md#pages): a Markdoc page drawn as a document. Every colour
+   is a theme token, so the default theme and Catppuccin both read. */
+.view-pages {
+  padding: 20px 24px;
+  overflow-y: auto;
+  background: var(--layer-background);
+}
+
+.page-body {
+  max-width: 880px;
+  line-height: 1.5;
+}
+
+.page-body h1,
+.page-body h2,
+.page-body h3 {
+  color: var(--text-strong);
+  margin: 1.2em 0 0.5em;
+}
+
+.page-body h1:first-child {
+  margin-top: 0;
+}
+
+.page-body code,
+.page-body pre {
+  font-family: var(--mono-font);
+}
+
+.page-body table {
+  border-collapse: collapse;
+}
+
+.page-body th,
+.page-body td {
+  border: 1px solid var(--line);
+  padding: 4px 10px;
+}
+
+/* A row the arrows walk: a task item or a button. */
+.page-body [data-action] {
+  cursor: pointer;
+}
+
+.page-body .highlighted {
+  background: color-mix(in srgb, var(--foreground) 10%, transparent);
+  outline: var(--focus-outline);
+}
+
+.page-task {
+  list-style: none;
+  margin-left: -1.2em;
+  padding: 1px 4px;
+  border-radius: 3px;
+}
+
+.page-box {
+  display: inline-block;
+  width: 1.4em;
+  color: var(--blue);
+}
+
+.page-task.checked {
+  color: var(--muted);
+}
+
+.page-task.checked .page-box {
+  color: var(--green);
+}
+
+.page-button {
+  margin: 4px 8px 4px 0;
+  padding: 4px 12px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--surface-raised);
+  color: var(--text);
+  font: inherit;
+}
+
+.page-progress {
+  display: grid;
+  grid-template-columns: minmax(6rem, max-content) minmax(8rem, 24rem) max-content;
+  align-items: center;
+  gap: 10px;
+  margin: 6px 0;
+}
+
+.page-progress progress {
+  width: 100%;
+  height: 8px;
+  accent-color: var(--blue);
+}
+
+.page-progress-figure,
+.page-live-empty,
+.page-live-summary {
+  color: var(--muted);
+}
+
+.page-stat {
+  display: inline-flex;
+  flex-direction: column;
+  min-width: 7rem;
+  margin: 6px 16px 6px 0;
+}
+
+.page-stat-value {
+  font-size: 1.6em;
+  font-weight: 600;
+  color: var(--text-strong);
+}
+
+.page-stat-label {
+  color: var(--muted);
+}
+
+.page-live {
+  margin: 8px 0;
+}
+
+.page-live-list {
+  margin: 4px 0;
+}
+
+.page-callout,
+.page-reminder,
+.page-errors {
+  margin: 10px 0;
+  padding: 8px 12px;
+  border-left: 3px solid var(--blue);
+  background: color-mix(in srgb, var(--blue) 8%, transparent);
+}
+
+.page-callout-tip {
+  border-color: var(--green);
+  background: color-mix(in srgb, var(--green) 8%, transparent);
+}
+
+.page-callout-warning,
+.page-reminder {
+  border-color: var(--yellow);
+  background: color-mix(in srgb, var(--yellow) 10%, transparent);
+}
+
+.page-callout-danger,
+.page-errors {
+  border-color: var(--red);
+  background: color-mix(in srgb, var(--red) 10%, transparent);
+}
+
+.page-errors p {
+  margin: 0;
+  font-family: var(--mono-font);
+}
+
+.page-reminder {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.page-chart {
+  margin: 10px 0;
+}
+
+/* The pages part of the manager strip: its names sit in the strip as if they were the strip's own. */
+.section-pages {
+  display: contents;
+}
