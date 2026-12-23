@@ -343,7 +343,7 @@ export function searchOverlay<Choice>(options: {
       resolve(choice);
     }
 
-    const { dialog, head, remove } = openOverlay(options.name, () => finish(undefined), { size: options.preview ? 'large' : 'medium' });
+    const { dialog, head, frame, remove } = openOverlay(options.name, () => finish(undefined), { size: options.preview ? 'large' : 'medium' });
     const box = document.createElement('input');
     box.className = 'search-input';
     // A folder or a card with a Persian name is typed right to left, and the box turns round to match.
@@ -405,7 +405,9 @@ export function searchOverlay<Choice>(options: {
       highlighted = 0;
       search();
     });
-    box.addEventListener('keydown', (event) => {
+    // On the frame, not the box: a click on the preview or the list's blank space focuses the body,
+    // and the keys still have to reach the dialog from there.
+    frame.addEventListener('keydown', (event) => {
       // Nothing else in the dialog is focusable, so Tab would drop focus into the pane behind the
       // overlay — and so would Shift+Tab, which is why this comes before the modified keys are
       // handed back.
