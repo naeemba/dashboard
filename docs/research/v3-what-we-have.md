@@ -13,7 +13,7 @@ were checked.
 **How to read a row.**
 
 - Keys are the Linux and Windows defaults. A mac mostly has Cmd where these say Ctrl, and Option
-  where they say Alt. Every key can be rebound but the few in part 3, point 13.
+  where they say Alt. Most keys can be rebound; part 3, point 13 lists the ones that cannot.
 - "Command" words follow `dashboard`: `board ship` is `dashboard board ship`. Nearly all of them
   are MCP tools too (`board_ship`), so a row names a tool only where that is not the case.
 - "Automatic" means the app does it by itself.
@@ -212,7 +212,7 @@ Size: settings 870 lines, keys 1,419. Docs: settings, keys.
 | S3 | Set the font, its size and the shell | Settings | `renderer/settings` | |
 | S4 | Make the window see-through | `opacity` in the file | `main/app` | |
 | S5 | Zoom the whole window | Ctrl+=, Ctrl+-, Ctrl+0 | `shared/app/zoom.ts` | |
-| S6 | Rebind any of the 201 actions, and be told of a clash | Settings | `shared/keys` | |
+| S6 | Rebind any of the 201 actions, and be told of a clash | Settings; X there unbinds one | `shared/keys` | |
 | S7 | Read what the current screen is and its keys | Ctrl+H | `renderer/keys` | |
 | S8 | Hold Ctrl or Alt to see what it can start here | Hold the key | `renderer/keys` | |
 | S9 | Reset the keys, or everything | Settings, last two rows | `renderer/settings` | |
@@ -451,9 +451,14 @@ what the code and docs show. The first group is where most decisions are.
 
 ### Nothing points to it, or it does nothing
 
-13. **Keys outside the key table.** F2 and Delete in Sessions, and D in the worktree dialog, are
-    written into the views (`drawer-rows.ts`, `worktree-view.ts`). The settings screen cannot rebind
-    them.
+13. **Keys outside the key table.** These are written into the views, so the settings screen cannot
+    rebind them: N, C, B, R, T, E and A in the open card's window (`board-detail.ts`); F2 and Delete
+    in Sessions (`drawer-rows.ts`); D in the worktree dialog (`worktree-view.ts`); X on the settings
+    screen (`settings-view.ts`); A, which folds everything, in the JSON and YAML viewer
+    (`data-folds.ts`); and Delete and Backspace on a prompt's attachment
+    (`chat-attachment-keys.ts`). Rebind "edit title" from T to Y and Y works on the board, but
+    inside the open card only T does. Arrows, Enter, Escape and the paging keys inside dialogs
+    and lists are fixed too, and are not counted here.
 14. **Keys listed where they do nothing.** On a project's board, help lists three keys that only
     work on the manager's (keys-decision-1). Ctrl+Q is listed on manager screens where it does
     nothing (keys-decision-2).
