@@ -65,11 +65,10 @@ that ignores `scope` just runs the pane unscoped.
 
 ## processes-decision-4: Every pane waits on the check, and a pane's kind is read off its command
 
-Projects at launch, the manager's panes, every session-command answer, every
-Claude screen's session and every manager task wait on `scopes.ready` beside
-the pane host. The check is two probes, plus a
-daemon-reload the first time, tens of milliseconds; not waiting left the panes
-restored at launch unscoped half the time.
+Projects at launch, the manager's panes, every session-command answer and
+every Claude screen's session wait on `scopes.ready` beside the pane host.
+The check is two probes, plus a daemon-reload the first time, tens of milliseconds;
+not waiting left the panes restored at launch unscoped half the time.
 
 Whether a pane is an agent is `runsAnAgent` on its command, the one predicate
 that already says so (pane.dispatch's terminal half is the only thing that gives
@@ -204,7 +203,7 @@ default agent scope (3G/4G) node's default heap already aborts first, near 2G;
 or kills, and grows with a project that raises its caps.
 
 The scope sets it, in `scopedCommand`, because every door (pane, screen or main
-session, manager task, job) starts through it: a flag added per door is one a
+session, job) starts through it: a flag added per door is one a
 new door forgets. `--setenv` rather than the spawn's own environment, so the
 pane host and the Agent SDK's spawn need no change. The flag goes first in
 `NODE_OPTIONS`, since node takes the last of a repeated flag: a heap the asker

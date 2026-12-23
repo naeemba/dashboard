@@ -122,7 +122,7 @@ At launch the app checks once that `systemd-run` is installed and that
 counts: most desktops are). Until it has answered, and for the whole run if it
 says no, every pane starts unscoped, with one warning in the log saying why.
 Every pane waits on the check the way it waits on the pane host, and every
-session and task waits on it too, so nothing started at launch is unscoped for
+session waits on it too, so nothing started at launch is unscoped for
 being early (processes-decision-4).
 
 The same launch writes `agents.slice`, `panes.slice` and `jobs.slice` into
@@ -148,8 +148,8 @@ said why (processes-decision-7).
 
 Every capped scope also gives its node processes a heap that fits it:
 `systemd-run --setenv` starts the command with `--max-old-space-size` at 60% of
-the scope's `MemoryMax` first in `NODE_OPTIONS` (6144M in a job, 4915M in a
-task, 2457M in a default agent), and `DASHBOARD_NODE_HEAP` naming that flag.
+the scope's `MemoryMax` first in `NODE_OPTIONS` (6144M in a job, 2457M
+in a default agent), and `DASHBOARD_NODE_HEAP` naming that flag.
 The environment's own `NODE_OPTIONS` follows it, so a heap the asker set wins;
 an outer scope's flag, named by `DASHBOARD_NODE_HEAP`, is dropped, so a job asked
 from an agent's pane gets the job's heap. `ScopeRequest` makes every door name
@@ -237,8 +237,8 @@ Folders: `src/main/processes/`, `src/main/actions/processes/`.
   stopping a pane's scope, listing and stopping an earlier launch's mains for
   `processes.stop-earlier-mains`, stopping this run's mains at quit
   (`stopMainsNow`), and reading `/proc/self/cgroup` for the unit a main is
-  bound to), `spawn-scoped.ts` (the one spawn a task and the
-  SDK's Claude start through)
+  bound to), `spawn-scoped.ts` (the spawn the SDK's
+  Claude starts through)
 - The stop: `src/main/actions/pane/close.ts` (which unit, and when),
   `src/main/actions/project/close.ts` (every pane's of a closed project),
   `src/main/actions/pane/restart.ts` (a shell started over, by Enter or a
