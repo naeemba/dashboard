@@ -5,7 +5,7 @@
 
 export type CarriedEdit = { value: string; start: number; end: number };
 
-type EditBox = HTMLInputElement | HTMLTextAreaElement;
+export type EditBox = HTMLInputElement | HTMLTextAreaElement;
 
 // What is in the box right now, so the redraw can put it back. The blur handler comes off first: the
 // redraw removes this input, and a browser that fires blur for a removal would commit or cancel what

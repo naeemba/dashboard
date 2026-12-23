@@ -3,11 +3,11 @@ import { promptOverlay } from '../app/overlay';
 import type { Board, Card } from '../../shared/board/board';
 import type { Refused } from '../../shared/app/bridge';
 import type { PickedField } from './card-fields';
-import { cardPickRows, typedPick, type CardPick } from './card-picks';
+import { cardPickRows, typedPick, type CardPick, type TypedField } from './card-picks';
 
 const HEADINGS: Record<PickedField, string> = { column: 'Column', priority: 'Priority', milestone: 'Milestone', assignee: 'Worked by' };
 
-const TYPED: Record<'milestone' | 'assignee', { question: string; placeholder: string }> = {
+const TYPED: Record<TypedField, { question: string; placeholder: string }> = {
   milestone: { question: 'New milestone', placeholder: 'a name, or v3/beta under v3' },
   assignee: { question: 'Who is working it', placeholder: 'a name' },
 };
@@ -36,7 +36,7 @@ export async function pickCardValue(
   });
   if (pick === undefined) return null;
   if (pick.kind === 'value') return { value: pick.value };
-  const { question, placeholder } = TYPED[field === 'milestone' ? 'milestone' : 'assignee'];
+  const { question, placeholder } = TYPED[pick.field];
   const typed = await promptOverlay(question, '', placeholder, 'Enter sets it. Escape leaves it as it was.');
-  return typed === null ? null : typedPick(field, typed);
+  return typed === null ? null : typedPick(pick.field, typed);
 }

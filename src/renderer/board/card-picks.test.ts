@@ -33,7 +33,7 @@ describe('cardPickRows', () => {
 
   it('clears the field from the none row, and asks for a name from the last', () => {
     const card = cardAt(setMilestone(plain, ['one'], 'v3', at).board, at)!;
-    expect(cardPickRows(plain, card, 'milestone').slice(-2).map((row) => row.pick)).toEqual([{ kind: 'value', value: undefined }, { kind: 'typed' }]);
+    expect(cardPickRows(plain, card, 'milestone').slice(-2).map((row) => row.pick)).toEqual([{ kind: 'value', value: undefined }, { kind: 'typed', field: 'milestone' }]);
   });
 });
 

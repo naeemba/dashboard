@@ -20,7 +20,8 @@ import { cardPickChange } from './card-picks';
 import { windowEditChange, windowEditKey, type WindowField } from './card-window-edit';
 import { keyboardMoveRefusal } from './done-lock';
 import { openOverlay } from '../app/overlay';
-import { putEditBack, takeEdit } from '../app/carried-edit';
+import { putEditBack, takeEdit, type EditBox } from '../app/carried-edit';
+import { isDrag, type Point } from '../app/is-drag';
 import { caselessKey, isModified } from '../keys/shortcuts';
 
 export type CardDetailOptions = {
@@ -92,7 +93,8 @@ export type CardDetail = {
   redraw(): void;
 };
 
-type EditBox = HTMLInputElement | HTMLTextAreaElement;
+// The keys that go out to a box on the board.
+const BOARD_BOXES = { c: 'comment', b: 'branch', r: 'pullRequest' } as const satisfies Record<string, CardDetailEdit>;
 
 const WINDOW_KEYS = 'Arrows walk the rows and links; Enter, or a click, edits, picks, copies or opens one. Page keys scroll.'
   + ' n adds a subtask. t, e, a, b, r and c edit as on the board. Escape closes.';
@@ -213,10 +215,14 @@ export function openCardDetail(options: CardDetailOptions): CardDetail {
       return input;
     }
 
+    function goTo(id: string): void {
+      close(selectionOf(options.board(), id) ?? openedAt(options.board()));
+    }
+
     function act(action: CardFieldAction, anchor: HTMLElement): void {
       if (action.kind === 'open') return options.openLink(action.url);
       if (action.kind === 'pick') return void pick(action.field, anchor);
-      if (action.kind === 'go') return close(selectionOf(options.board(), action.id) ?? openedAt(options.board()));
+      if (action.kind === 'go') return goTo(action.id);
       navigator.clipboard.writeText(action.text).then(
         () => say(`Copied ${action.text}`),
         (error: unknown) => say(`Not copied: ${failureText(error)}`),
@@ -250,13 +256,15 @@ export function openCardDetail(options: CardDetailOptions): CardDetail {
     }
 
     // A row a click types over: the title or the description. A click that ends a drag over its text was
-    // selecting it to copy, so it opens nothing.
-    function editable(field: WindowField, element: HTMLElement, caret: (click: MouseEvent) => number | undefined): void {
+    // selecting it to copy, so it opens nothing. Selected text alone does not tell: it outlives a press
+    // on the selected words until after this click.
+    function editable(field: WindowField, element: HTMLElement, caret?: (click: MouseEvent) => number | undefined): void {
       element.classList.add('card-detail-editable');
+      let pressedAt: Point = { x: 0, y: 0 };
+      element.addEventListener('mousedown', (event) => { pressedAt = { x: event.clientX, y: event.clientY }; });
       stop(field, element, (click) => {
-        const selection = getSelection();
-        if (click && selection?.isCollapsed === false && selection.containsNode(element, true)) return;
-        startEditing(field, click && caret(click));
+        if (click && isDrag(pressedAt, { x: click.clientX, y: click.clientY }) && getSelection()?.isCollapsed === false) return;
+        startEditing(field, click && caret?.(click));
       });
     }
 
@@ -273,7 +281,7 @@ export function openCardDetail(options: CardDetailOptions): CardDetail {
     }
 
     function notesRow(card: Card): HTMLElement {
-      const opens = (body: HTMLElement) => editable('notes', body, () => undefined);
+      const opens = (body: HTMLElement) => editable('notes', body);
       if (card.notes !== '') return markdown(card.notes, 'notes', opens);
       const empty = document.createElement('p');
       empty.className = 'card-detail-empty';
@@ -292,7 +300,7 @@ export function openCardDetail(options: CardDetailOptions): CardDetail {
       if (field.action?.kind === 'copy') text.classList.add('card-detail-branch');
       if (field.exact) text.title = localTime(field.exact);
       const { action } = field;
-      if (action) stop(`field:${field.label}`, text, () => act(action, text));
+      if (action) stop(`field:${action.kind === 'pick' ? action.field : field.label}`, text, () => act(action, text));
       value.append(text);
       return [label, value];
     }
@@ -353,7 +361,7 @@ export function openCardDetail(options: CardDetailOptions): CardDetail {
         const at = selectionOf(board, child.id);
         where.textContent = at ? `${board.columns[at.column].name} · ${child.priority}` : child.priority;
         row.append(title, where);
-        stop(`child:${child.id}`, row, () => act({ kind: 'go', id: child.id }, row));
+        stop(`child:${child.id}`, row, () => goTo(child.id));
         return row;
       }));
       parts.push(section('Subtasks'));
@@ -489,14 +497,10 @@ export function openCardDetail(options: CardDetailOptions): CardDetail {
           adding = true;
           return render();
         case 'c':
-          event.preventDefault();
-          return close(openedAt(board), 'comment');
         case 'b':
-          event.preventDefault();
-          return close(openedAt(board), 'branch');
         case 'r':
           event.preventDefault();
-          return close(openedAt(board), 'pullRequest');
+          return close(openedAt(board), BOARD_BOXES[key]);
         // Selected, as `t` on the board opens it: this key asks to retype the title, a click does not.
         case 't':
           event.preventDefault();
@@ -506,7 +510,7 @@ export function openCardDetail(options: CardDetailOptions): CardDetail {
           return startEditing('notes');
         case 'a': {
           event.preventDefault();
-          const row = stops.findIndex((each) => each.key === 'field:Worked by');
+          const row = stops.findIndex((each) => each.key === 'field:assignee');
           light(row);
           return stops[row].act();
         }
