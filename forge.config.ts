@@ -8,6 +8,8 @@ import { MakerRpm } from '@electron-forge/maker-rpm';
 import { VitePlugin } from '@electron-forge/plugin-vite';
 import { FusesPlugin } from '@electron-forge/plugin-fuses';
 import { FuseV1Options, FuseVersion } from '@electron/fuses';
+import { rpmVersion, squirrelVersion } from './forge.package-versions';
+import { version } from './package.json';
 
 const nodePty = '/node_modules/node-pty';
 // The chat pane's SDK and the Claude Code binary it drives, for the platform being built on. The binary
@@ -45,7 +47,7 @@ const keep = [
 // specTemplate is read by electron-installer-redhat but missing from maker-rpm's types, so the
 // options go in through a variable rather than an object literal.
 const rpmSpec = path.join(__dirname, 'out', 'rpm.spec.ejs');
-const rpmOptions = { bin: 'Dashboard', specTemplate: rpmSpec };
+const rpmOptions = { bin: 'Dashboard', specTemplate: rpmSpec, version: rpmVersion(version) };
 async function writeRpmSpec() {
   const upstream = path.join(path.dirname(require.resolve('electron-installer-redhat')), '../resources/spec.ejs');
   await mkdir(path.dirname(rpmSpec), { recursive: true });
@@ -109,7 +111,7 @@ const config: ForgeConfig = {
   rebuildConfig: process.platform === 'win32' ? { onlyModules: [] } : {},
   hooks: { preMake: writeRpmSpec },
   makers: [
-    new MakerSquirrel({}),
+    new MakerSquirrel({ version: squirrelVersion(version) }),
     // A zip on Linux too: the release offers one beside the .deb and .rpm.
     new MakerZIP({}, ['darwin', 'linux']),
     // The packaged binary is named for productName, Dashboard; both Linux makers look for the

@@ -8,7 +8,7 @@ import type { HostReplace } from '../../panes/pane-host-client';
 import type { SessionReply, SessionRequest } from '../../workers/session-cli';
 import { clearQuarantine, download, swapInto, unpack, verifyStaged } from '../../update/install';
 import { relaunchDetached } from '../../update/relaunch';
-import { assetFor, CHECK_EVERY_MS, installFolder, LATEST_RELEASE_URL, releaseFolderUrl, stagingFolder, updateRefusal } from '../../update/release';
+import { assetFor, CHECK_EVERY_MS, installFolder, releaseFolderUrl, releasesUrl, stagingFolder, updateRefusal } from '../../update/release';
 import { bind, isRefused, registerActions } from '../action';
 import { scheduledCheck, updateCheck } from './check';
 import { updateDownload } from './download';
@@ -29,6 +29,8 @@ type UpdateMain = {
   running: string;
   // The settings row: whether the schedule asks GitHub at all. The dialog's check asks anyway.
   enabled(): boolean;
+  // The settings row under it: whether a check offers alphas and betas too.
+  preReleases(): boolean;
   log(draft: LogDraft): void;
   // The pane host of an older build, kept for its shells (panes-decision-3).
   terminals: { older(): boolean; replace(): Promise<HostReplace> };
@@ -60,8 +62,8 @@ type UpdateQuit = {
   requests(otherwise: (request: SessionRequest) => Promise<SessionReply>): (request: SessionRequest) => Promise<SessionReply>;
 };
 
-async function latest(): Promise<unknown> {
-  const response = await fetch(LATEST_RELEASE_URL, {
+async function latest(preReleases: boolean): Promise<unknown> {
+  const response = await fetch(releasesUrl(preReleases), {
     headers: { accept: 'application/vnd.github+json' }, signal: AbortSignal.timeout(CHECK_TIMEOUT_MS),
   });
   if (!response.ok) throw new Error(`GitHub answered ${response.status}`);
@@ -143,7 +145,7 @@ export function updateActions(main: UpdateMain): UpdateQuit {
   let armed: Release | null = null;
   // A machine with no installer is refused by the check, so these never run there.
   const unreachable = (): never => { throw new Error('this machine cannot install a release'); };
-  const check = bind(updateCheck, { ...ports, latest, running: main.running, refusal });
+  const check = bind(updateCheck, { ...ports, latest, preReleases: main.preReleases, running: main.running, refusal });
   const downloadAction = bind(updateDownload, { ...ports, stage: (release) => (installer ?? unreachable()).stage(release) });
   const restart = bind(updateRestart, {
     ...ports,

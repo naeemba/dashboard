@@ -565,6 +565,9 @@ Agreed on 2026-12-04. README.md was last changed on 2026-11-27, and 2.64 to 2.67
 then without it: the Queues and Feedback tabs, `job run --wait`, the feedback and `docs next-id`
 commands. Nothing at release time asked whether it was still true.
 
+Its start, the last stable tag, is superseded on 2026-12-23 by workflow-decision-21: the last
+release of either kind.
+
 - release.sh, on a bump, reads every commit on main since the last stable tag (a merged pull
   request by its title, its files against main before it) and asks `readmeRefusal` in
   `scripts/release-checks.mjs`. A change is user-facing by its files:
@@ -638,3 +641,47 @@ requiring electron, so every `dashboard` and `board` call failed; the guard afte
   reads the bundles for `require("electron")` rather than running them, since each command acts
   on the board or the running app when run. No bundle at all fails it, so a wrong folder never
   passes.
+
+## workflow-decision-21: Alphas and betas are cut from main, 2.x patches from 2.x, by one workflow
+
+Agreed on 2026-12-23. `main` carries v3; `2.x`, cut from `v2.86.0`, takes only fixes copied from it.
+[Branches and versions](README.md#branches-and-versions) has the table and the copy.
+
+- **A dispatch, not a pushed tag.** Pushing a `v*-*` tag already built a pre-release
+  (workflow-decision-4), but needs its commit to carry the version, so the script would commit to
+  main itself, past the workflow that is the only place a version moves. `alpha` and `beta` are two
+  more bumps of the same dispatch, with its CI gate, changelog and queue. The pushed tag stays the
+  way to try the workflow out.
+- **The branch it is dispatched on is the one it commits to.** Nothing names `2.x` but the pattern
+  `<number>.x`, so a later `3.x` works by being pushed.
+- **Our own next version, not `npm version`'s.** npm counts pre-releases from 0, and its `patch`
+  turns 3.0.0-alpha.3 into 3.0.0: a habitual `release.sh patch` would have shipped v3. `nextVersion`
+  refuses that, a minor or patch of 2 from main while `2.x` exists, and anything but a patch on
+  `2.x`. The script asks it before the dispatch, the workflow again for the version.
+- **Latest is said on every publish** (`makesLatest`), true only for a stable version not behind
+  GitHub's latest. Left out, GitHub makes whatever is published last the latest: 2.86.2 cut after
+  3.0.0 would be the newest release to every stable install.
+- **A 2.x release is not installed here.** The machine that cuts it may run an alpha, which
+  `rebuild.sh` would replace with 2.86.1.
+- **Release retry is unchanged.** It re-runs a run by its id, on whatever branch that run was, and
+  the publish job it re-runs works out latest again.
+- **CI compares a pull request into `2.x` with `2.x`.** Main's merge base is `v2.86.0` for good, so
+  from 2.86.1 on every such pull request would read as moving the version. Before there is a pull
+  request, `pnpm check` and `pnpm readme` take the nearer of the two (`lineMergeBase`), and so does
+  a stacked pull request (`baseLine`).
+- **A pull request that merged main into `2.x` is refused for the merge** (`mergedMainRefusal`). The
+  version and board checks alone pass once their printed fixes are run, with v3's code still in it:
+  2.86.1 would ship it to every stable install.
+- **The README check starts from the last release of either kind, whatever the bump**, where
+  workflow-decision-18 said the last stable tag. Each pre-release asked about its own range, and a
+  README.md one of them changed would answer for a key added after the last beta. Only the notes of
+  a stable release go back to the stable one before it.
+- **On a release's own commit, CI is asked about the commit before it** (`releaseCommitsOnTop`). The
+  workflow's token starts no CI run, so beta.1 straight to 3.0.0 would wait for a run that never
+  comes; the two commits differ only in `package.json` and `CHANGELOG.md`.
+- **Two package versions are written differently** (`forge.package-versions.ts`). The Squirrel maker
+  drops the dot, and `alpha10` sorts before `alpha2` as text, so Windows gets `alpha.02`. rpm orders
+  the maker's `3.0.0.alpha.1` after 3.0.0, so an installed alpha would refuse the release; it gets
+  `3.0.0~alpha.1`, as the .deb already did.
+- A workflow runs from the branch it is dispatched on, so `2.x` cuts its first patch only once this
+  change is copied there.

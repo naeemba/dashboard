@@ -1,13 +1,17 @@
 ---
 id: a9de8823-0184-4cc4-a3dd-bddee706119c
 title: "Research (v3): what we want, every open wish and what it asks of the architecture"
-column: Todo
-order: 8
+column: Review
+order: 3
 priority: high
 milestone: v3/alpha
 parent: null
+branch: research-v3-what-we-want-every-open-wish-an
+pullRequest: 746
+assignee: Naeem Baghi
+agent: terminal 5
 createdAt: 2026-12-23T20:11:01.639Z
-updatedAt: 2026-12-23T20:11:01.640Z
+updatedAt: 2026-12-23T20:25:13.690Z
 ---
 
 Research only, no code changes. The owner is rethinking the architecture for v3 and first wants everything we want to add in one place. The companion card lists what the app does today.
@@ -20,3 +24,7 @@ Deliver `docs/research/v3-what-we-want.md`:
 4. **Questions for the owner:** wishes that contradict each other or a recorded decision, and gaps where the direction is unclear. Put the few that shape the architecture first.
 
 Do not invent wishes. An idea of your own goes in a separate short list at the end, marked as yours. Write it for someone reading it top to bottom to make decisions.
+
+<!-- comment 2026-12-23T20:25:13.555Z -->
+
+Pull request #746 opened: docs: every open wish for v3, and what it asks of the architecture https://github.com/naeemba/dashboard/pull/746

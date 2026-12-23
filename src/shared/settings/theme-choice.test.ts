@@ -6,9 +6,10 @@ import { isHexColor, parseSettings } from './settings';
 
 // A row whose colours are listed in another order than the shipped theme's.
 vi.mock('../app/themes', async (original) => {
-  const { THEMES: shipped } = await original<{ THEMES: BuiltInTheme[] }>();
+  const themes = await original<{ THEMES: BuiltInTheme[] }>();
+  const shipped = themes.THEMES;
   const colours = Object.fromEntries(Object.entries(shipped[1].colours).reverse());
-  return { THEMES: [...shipped, { id: 'backwards', name: 'Backwards', colours: { ...colours, red: '#ff0000' } }] };
+  return { ...themes, THEMES: [...shipped, { id: 'backwards', name: 'Backwards', colours: { ...colours, red: '#ff0000' } }] };
 });
 
 describe('theme choice', () => {
@@ -46,11 +47,25 @@ describe('theme choice', () => {
     expect(on.colours).toEqual(custom);
   });
 
-  it('stores a built-in by its id, the shipped theme and a custom map as colours', () => {
-    expect(storedTheme(namedThemeColours('solarized-dark')!)).toBe('solarized-dark');
-    expect(storedTheme({ ...THEME })).toEqual({ ...THEME });
+  it('stores a built-in by its id, the look\'s own theme as an empty map and a custom map as colours', () => {
+    expect(storedTheme(namedThemeColours('solarized-dark')!, false)).toBe('solarized-dark');
     const custom = { ...THEME, red: '#ff0000' };
-    expect(storedTheme(custom)).toBe(custom);
+    expect(storedTheme(custom, false)).toBe(custom);
+    expect(storedTheme({ ...THEME }, false)).toEqual({});
+    expect(storedTheme(namedThemeColours('near-black')!, false)).toBe('near-black');
+    expect(storedTheme(namedThemeColours('near-black')!, true)).toEqual({});
+    expect(storedTheme({ ...THEME }, true)).toBe('default');
+  });
+
+  it('reads no theme as the look\'s own, and keeps a chosen one whatever the look', () => {
+    const themeOf = (theme: unknown, v3: boolean) => parseSettings({ theme, appearance: { v3 } }, true).theme;
+    for (const nothing of [undefined, {}, 'dark']) {
+      expect(themeOf(nothing, false)).toEqual({ ...THEME });
+      expect(themeOf(nothing, true)).toEqual(namedThemeColours('near-black'));
+    }
+    expect(themeOf('default', true)).toEqual({ ...THEME });
+    expect(themeOf('one-light', true)).toEqual(namedThemeColours('one-light'));
+    expect(themeOf({ red: '#ff0000' }, true)).toEqual({ ...THEME, red: '#ff0000' });
   });
 
   // adoptedSettings compares two parses as text, so another order reads as a change to the file.

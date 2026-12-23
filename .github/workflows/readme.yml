@@ -24,7 +24,7 @@ jobs:
       - name: Refuse a user-facing change the README did not follow
         env:
           LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
-          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          BASE_BRANCH: ${{ github.base_ref }}
         run: |
-          refusal=$(node scripts/release-checks-step.mjs readme-pr "$LABELS" "$DEFAULT_BRANCH")
+          refusal=$(node scripts/release-checks-step.mjs readme-pr "$LABELS" "$BASE_BRANCH")
           [ -z "$refusal" ] || { echo "::error file=README.md::$refusal"; exit 1; }

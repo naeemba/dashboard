@@ -1,20 +1,31 @@
 /* global URL */
 import { readFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { git as gitIn, useGitTestEnvironment } from '../src/main/board/create-task-git-fixture';
+import { temporaryFolder } from '../src/main/testing/temporary-folder';
 import {
   README_UNCHANGED,
   branchReadmeRefusal,
+  branchRefusal,
   brokenJobs,
   changesFromLog,
   ciOutcome,
-  mainRefusal,
+  lastReleaseArguments,
+  makesLatest,
   nextAttempt,
+  nextVersion,
   otherRunGoing,
+  previousReleaseArguments,
   pullRequestReadmeRefusal,
   readmeRefusal,
+  releaseCommitsOnTop,
+  releasedTag,
+  releaseTagsArguments,
   runOutcome,
   runnerlessLegs,
 } from './release-checks.mjs';
+
+useGitTestEnvironment();
 
 // `gh run view <id> --attempt 1 --json status,conclusion,attempt,createdAt,jobs` of two releases whose
 // macOS leg GitHub gave no runner. Their publish job failed because of it, as it did before
@@ -26,33 +37,175 @@ const published = (run) => ({
   jobs: run.jobs.map((job) => (job.name === 'publish' ? { ...job, conclusion: 'success' } : job)),
 });
 
-describe('mainRefusal', () => {
+describe('branchRefusal', () => {
   it('lets a bump and a resume through on a clean main equal to origin/main', () => {
-    expect(mainRefusal('bump', 'main', 'clean', 'same')).toBe('');
-    expect(mainRefusal('resume', 'main', 'clean', 'same')).toBe('');
+    expect(branchRefusal('bump', 'main', 'clean', 'same')).toBe('');
+    expect(branchRefusal('resume', 'main', 'clean', 'same')).toBe('');
   });
 
   it('lets a resume through when origin/main is ahead by the release commit', () => {
-    expect(mainRefusal('resume', 'main', 'clean', 'behind')).toBe('');
+    expect(branchRefusal('resume', 'main', 'clean', 'behind')).toBe('');
   });
 
   it('refuses a bump behind origin/main', () => {
-    expect(mainRefusal('bump', 'main', 'clean', 'behind')).toBe('main is not origin/main. Pull or push until they match.');
+    expect(branchRefusal('bump', 'main', 'clean', 'behind')).toBe('main is not origin/main. Pull or push until they match.');
   });
 
   it('refuses either with commits origin/main does not have', () => {
-    expect(mainRefusal('bump', 'main', 'clean', 'other')).toBe('main is not origin/main. Pull or push until they match.');
-    expect(mainRefusal('resume', 'main', 'clean', 'other')).toBe('main has commits origin/main does not. Push or drop them, then resume.');
+    expect(branchRefusal('bump', 'main', 'clean', 'other')).toBe('main is not origin/main. Pull or push until they match.');
+    expect(branchRefusal('resume', 'main', 'clean', 'other')).toBe('main has commits origin/main does not. Push or drop them, then resume.');
   });
 
   it('refuses either on a dirty tree, even when origin/main is only ahead', () => {
-    expect(mainRefusal('resume', 'main', 'dirty', 'behind')).toBe('main has uncommitted changes. Commit or remove them first.');
-    expect(mainRefusal('bump', 'main', 'dirty', 'same')).toBe('main has uncommitted changes. Commit or remove them first.');
+    expect(branchRefusal('resume', 'main', 'dirty', 'behind')).toBe('main has uncommitted changes. Commit or remove them first.');
+    expect(branchRefusal('bump', 'main', 'dirty', 'same')).toBe('main has uncommitted changes. Commit or remove them first.');
   });
 
-  it('refuses either off main', () => {
-    expect(mainRefusal('resume', 'feature', 'clean', 'same')).toBe('check out main first; the release builds main.');
-    expect(mainRefusal('bump', '', 'clean', 'same')).toBe('check out main first; the release builds main.');
+  it('refuses either off main and the maintenance branches', () => {
+    const refusal = 'check out main, or the maintenance branch to patch (2.x), first; a release builds one of those.';
+    expect(branchRefusal('resume', 'feature', 'clean', 'same')).toBe(refusal);
+    expect(branchRefusal('bump', '', 'clean', 'same')).toBe(refusal);
+    expect(branchRefusal('bump', 'fix-2.x', 'clean', 'same')).toBe(refusal);
+  });
+
+  it('takes a maintenance branch by the same rules, against its own copy on origin', () => {
+    expect(branchRefusal('bump', '2.x', 'clean', 'same')).toBe('');
+    expect(branchRefusal('resume', '2.x', 'clean', 'behind')).toBe('');
+    expect(branchRefusal('bump', '2.x', 'clean', 'behind')).toBe('2.x is not origin/2.x. Pull or push until they match.');
+  });
+});
+
+describe('nextVersion', () => {
+  const branches = ['main', '2.x'];
+  const onMain = (current, bump) => nextVersion(current, 'main', bump, branches);
+
+  it('walks the pre-releases of the next major up to it', () => {
+    expect(onMain('2.86.0', 'alpha')).toBe('3.0.0-alpha.1');
+    expect(onMain('3.0.0-alpha.1', 'alpha')).toBe('3.0.0-alpha.2');
+    expect(onMain('3.0.0-alpha.9', 'alpha')).toBe('3.0.0-alpha.10');
+    expect(onMain('3.0.0-alpha.10', 'beta')).toBe('3.0.0-beta.1');
+    expect(onMain('3.0.0-beta.1', 'beta')).toBe('3.0.0-beta.2');
+    expect(onMain('3.0.0-beta.2', 'major')).toBe('3.0.0');
+  });
+
+  it('refuses an alpha after a beta, and a minor or patch that would end the pre-releases', () => {
+    expect(onMain('3.0.0-beta.1', 'alpha')).toBe('stop main is at 3.0.0-beta.1; an alpha would go back behind it.');
+    for (const bump of ['minor', 'patch']) {
+      expect(onMain('3.0.0-alpha.3', bump)).toBe('stop main is at 3.0.0-alpha.3: its next bump is alpha, beta or major, which releases 3.0.0.');
+    }
+  });
+
+  it('refuses a 2.x minor or patch from main once 2.x is a branch, and cuts them there while none is', () => {
+    expect(onMain('2.86.0', 'patch')).toBe("stop 2.x releases the 2 line now: cut a patch from there. main's next bump is alpha, beta or major.");
+    expect(onMain('3.0.0', 'patch')).toBe('3.0.1');
+    expect(onMain('3.0.1', 'minor')).toBe('3.1.0');
+    expect(onMain('3.1.0', 'major')).toBe('4.0.0');
+  });
+
+  it('cuts only patches of its own line from a maintenance branch', () => {
+    expect(nextVersion('2.86.0', '2.x', 'patch', branches)).toBe('2.86.1');
+    expect(nextVersion('2.86.1', '2.x', 'minor', branches)).toBe('stop 2.x takes only fixes, so patch is its one bump.');
+    expect(nextVersion('3.0.0-alpha.1', '2.x', 'patch', branches)).toBe('stop 2.x does not release 3.0.0-alpha.1.');
+    expect(nextVersion('2.86.0', 'refs/tags/2.x', 'patch', branches)).toBe('stop refs/tags/2.x does not release 2.86.0.');
+  });
+
+  it('refuses a version or a bump it does not know', () => {
+    expect(onMain('3.0.0-rc.1', 'major')).toBe('stop package.json says 3.0.0-rc.1, which is no version a release moves on from.');
+    expect(onMain('3.0.0', 'huge')).toBe('stop huge is no bump: major, minor, patch, alpha or beta.');
+  });
+});
+
+// main cuts v2.86.0, two alphas, a beta and 3.0.0 right after it; 2.x, cut from v2.86.0, two patches.
+describe('the release tags of a repository', () => {
+  let folder = '';
+  const git = (...args) => gitIn(folder, ...args);
+  const describeFrom = (name, args) => {
+    git('checkout', '-q', '--detach', name);
+    return git(...args);
+  };
+  const commit = (subject) => git('commit', '-q', '--allow-empty', '-m', subject);
+  // Lightweight tags, as the workflow makes them.
+  const release = (tag) => {
+    commit(`Release ${tag}`);
+    git('tag', tag);
+  };
+
+  beforeAll(() => {
+    folder = temporaryFolder('release-tags-');
+    git('init', '-q', '-b', 'main');
+    release('v2.86.0');
+    git('branch', '2.x');
+    for (const tag of ['v3.0.0-alpha.1', 'v3.0.0-alpha.2', 'v3.0.0-beta.1']) {
+      commit(`work for ${tag}`);
+      release(tag);
+    }
+    release('v3.0.0');
+    git('switch', '-q', '2.x');
+    for (const tag of ['v2.86.1', 'v2.86.2']) {
+      commit(`fix for ${tag}`);
+      release(tag);
+    }
+    for (const branch of ['main', '2.x']) git('update-ref', `refs/remotes/origin/${branch}`, branch);
+  });
+
+  // Each from the commit its run checked out, so the release's own tag, one commit on, is there already
+  // as it is for a re-run.
+  it('start the notes from the release before, a stable one past the pre-releases and each line in its own', () => {
+    expect(describeFrom('v3.0.0-alpha.1~1', previousReleaseArguments('alpha'))).toBe('v2.86.0');
+    expect(describeFrom('v3.0.0-alpha.2~1', previousReleaseArguments('alpha'))).toBe('v3.0.0-alpha.1');
+    expect(describeFrom('v3.0.0-beta.1~1', previousReleaseArguments('beta'))).toBe('v3.0.0-alpha.2');
+    expect(describeFrom('v3.0.0~1', previousReleaseArguments('major'))).toBe('v2.86.0');
+    expect(describeFrom('v2.86.2~1', previousReleaseArguments('patch'))).toBe('v2.86.1');
+    expect(describeFrom('v3.0.0-alpha.2', previousReleaseArguments(''))).toBe('v2.86.0');
+  });
+
+  it('start the README check of a stable release from the last pre-release', () => {
+    expect(describeFrom('v3.0.0~1', lastReleaseArguments)).toBe('v3.0.0-beta.1');
+  });
+
+  it('name the release a run made, not the one on the commit it ran on', () => {
+    const made = (branch, ranOn) => releasedTag(git(...releaseTagsArguments(branch)), git('rev-parse', ranOn));
+    expect(made('main', 'v3.0.0-beta.1')).toBe('v3.0.0');
+    expect(made('main', 'v3.0.0-beta.1~1')).toBe('v3.0.0-beta.1');
+    expect(made('2.x', 'v2.86.2~1')).toBe('v2.86.2');
+    expect(made('main', 'v2.86.2~1')).toBe('');
+    expect(made('main', 'v3.0.0')).toBe('');
+  });
+});
+
+describe('releaseCommitsOnTop', () => {
+  const release = { title: 'Release v3.0.0-beta.1', files: ['CHANGELOG.md', 'package.json'] };
+  const work = { title: '#7 A key', files: ['src/shared/keys/actions.ts'] };
+
+  it('counts the releases CI never ran on, up to the first other commit', () => {
+    expect(releaseCommitsOnTop([work, release])).toBe(0);
+    expect(releaseCommitsOnTop([release, work, release])).toBe(1);
+    expect(releaseCommitsOnTop([release, release, work])).toBe(2);
+    expect(releaseCommitsOnTop([release])).toBe(1);
+  });
+
+  it('leaves a commit CI does run on: other files, a merged pull request, or another subject', () => {
+    expect(releaseCommitsOnTop([{ ...release, files: [...release.files, 'src/main/main.ts'] }])).toBe(0);
+    expect(releaseCommitsOnTop([{ ...release, title: '#8 Release v3.0.0' }])).toBe(0);
+    expect(releaseCommitsOnTop([{ title: 'Bump electron', files: ['package.json'] }])).toBe(0);
+  });
+});
+
+describe('makesLatest', () => {
+  it('leaves the latest release with 2.x until 3.0.0, and with 3.0.0 after it', () => {
+    expect(makesLatest('v2.86.1', 'v2.86.0')).toBe(true);
+    expect(makesLatest('v3.0.0-alpha.1', 'v2.86.1')).toBe(false);
+    expect(makesLatest('v3.0.0', 'v2.86.1')).toBe(true);
+    expect(makesLatest('v2.86.2', 'v3.0.0')).toBe(false);
+  });
+
+  it('compares numbers, keeps the latest on its own re-run, and takes an empty repository', () => {
+    expect(makesLatest('v2.10.0', 'v2.9.9')).toBe(true);
+    expect(makesLatest('v2.86.10', 'v2.86.9')).toBe(true);
+    expect(makesLatest('v2.86.0', 'v2.86.0')).toBe(true);
+    expect(makesLatest('v3.0.0', 'v3.0.1')).toBe(false);
+    expect(makesLatest('v1.0.0', '')).toBe(true);
+    expect(makesLatest('v2.42.0-rc.1', 'v2.41.0')).toBe(false);
   });
 });
 

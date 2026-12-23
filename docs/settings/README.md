@@ -40,11 +40,17 @@ does, a deleted one is put back by the app's next save, and a file with no host
 token keeps the one the app holds. A save the app makes on its own, as the host a
 `--remote` join remembers, reaches the window the same way, so its next save (a zoom
 key) does not put the old host back. An open settings screen
-starts its next change from the new copy.
+starts its next change from the new copy, the selection still on its row.
+
+The Appearance row (`appearance.v3`, default off) draws the app in the v3 look, whose
+screens move onto it one at a time (conventions-decision-1). Turning it on moves the
+theme from Default to Near Black, and off moves it back; any other theme stays.
+While it is on, a row under it opens the look's base parts, live.
 
 The Theme row, first under Colours, names the theme the colours are: a built-in
 one (`src/shared/app/themes.ts`, each palette from a theme file Ghostty ships,
-named on its row where the names differ) or Custom. Enter opens the list of
+named on its row where the names differ, but for Near Black, the app's own) or
+Custom. Enter opens the list of
 built-ins, the one on now marked and highlighted; a map of your own is a Custom
 row at the top while it is on, so Enter straight away keeps it. The arrows walk
 the list, typing narrows it, and each row the highlight lands on paints the
@@ -52,11 +58,13 @@ whole app (chrome and every pane's palette) without saving, with neither
 dialog's sheet dimming or blurring it. A change to the file meanwhile leaves
 the highlighted theme painted. Enter keeps it; Escape paints the one before
 back. The file keeps a built-in by its id, `"theme": "github-light"`, and the
-shipped theme as an empty map; a map of colours is laid over the shipped theme.
+look's own theme as an empty map: Default, or Near Black with v3 on, where Default is
+kept as `"default"`. A map of colours is laid over Default on either look, and one the launch
+tidy empties is written the same way, so it stays Default.
 Settings carry the colours either way, and the name is worked back out of them
 (`src/shared/settings/theme-choice.ts`): colours that match a built-in's exactly
 are that theme, anything else is Custom, so editing one colour row makes the
-theme Custom. An id that is no theme, as `"dark"`, reads as the shipped theme.
+theme Custom. An id that is no theme, as `"dark"`, reads as the look's own theme.
 Solarized Light is left out: its foreground falls short on its own background.
 The system's light or dark setting is not followed.
 
@@ -86,7 +94,9 @@ project's `autoMerge` in `~/.dashboard/projects.yaml` wins over this row
 
 The Updates row (`updates.check`, default on) says whether the app reads
 GitHub's newest release on launch and every six hours. Enter turns it over; off,
-the updates key still checks when pressed (docs/updates).
+the updates key still checks when pressed (docs/updates). The Update channel row
+under it (`updates.preReleases`, default off) says whether a check offers alphas
+and betas as well as stable releases.
 
 The Explorer rows (`explorer.showIgnored` and `explorer.showHidden`, both
 default on) say whether the drawer's Explorer lists what git ignores and dot

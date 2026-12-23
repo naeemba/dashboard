@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { THEME } from '../../shared/app/theme';
 import { THEMES } from '../../shared/app/themes';
-import { contrastRatio, mix, readabilityFailures, themeTokens } from './theme-tokens';
+import { baseTokens, contrastRatio, mix, readabilityFailures, themeTokens } from './theme-tokens';
 
 // Every theme the settings screen lists (themes.ts), named the way the list names it.
 const SHIPPED: [string, Record<string, string>][] = THEMES.map((theme) => [theme.name, theme.colours]);
@@ -26,7 +26,27 @@ describe('theme tokens', () => {
     expect(themeTokens(solarizedLight)['surface-raised']).toBe(mix('#657b83', '#fdf6e3', 0.06));
   });
 
+  it('keeps the v3 frame a visible step under the page on a near-black theme, and black under black', () => {
+    expect(baseTokens({ ...THEME, background: '#0f1011' })['base-frame']).toBe('#0a0a0b');
+    expect(baseTokens(THEME)['base-frame']).toBe('#23272e');
+    expect(baseTokens({ ...THEME, background: '#000000' })['base-frame']).toBe('#000000');
+  });
+
+  it('raises a v3 card to white on a light theme, toward the text on a dark one', () => {
+    expect(baseTokens({ ...THEME, background: '#eff1f5', foreground: '#4c4f69' })['base-raised']).toBe('#ffffff');
+    expect(baseTokens(THEME)['base-raised']).toBe(mix('#ffffff', THEME.background, 0.04));
+  });
+
+  it('takes v3 text past the foreground only where a fill would hide it', () => {
+    const strongUnder = (id: string) => {
+      const { colours } = THEMES.find((theme) => theme.id === id)!;
+      return contrastRatio(baseTokens(colours)['base-strong'], colours.background) / contrastRatio(colours.foreground, colours.background);
+    };
+    expect(strongUnder('solarized-dark')).toBeGreaterThan(1);
+    expect(strongUnder('catppuccin-mocha')).toBeLessThanOrEqual(1);
+  });
+
   it('names a pair that falls short', () => {
-    expect(readabilityFailures({ ...THEME, background: '#808080', foreground: '#999999' })).toContain('text on background 1.39');
+    expect(readabilityFailures({ ...THEME, background: '#808080', foreground: '#999999' })).toEqual(expect.arrayContaining(['text on background 1.39', 'base-text on background 1.39']));
   });
 });

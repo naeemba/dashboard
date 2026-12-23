@@ -502,7 +502,7 @@ table.handle('settings:read', () => ({ settings, shellCommand }));
 // The newest release, checked now and every six hours while the settings row allows it (docs/updates).
 const updates = updateActions({
   table, send: (channel, view) => liveWindow()?.webContents.send(channel, view), running: __BUILD_VERSION__,
-  enabled: () => settings.updates.check, log: (draft) => logStore.log(draft),
+  enabled: () => settings.updates.check, preReleases: () => settings.updates.preReleases, log: (draft) => logStore.log(draft),
   terminals: { older: shellHost.runsOlderBuild, replace: shellHost.replace }, quitUnasked,
 });
 // Whether the terminals run another version, said once the pane host has answered and on each change.

@@ -151,7 +151,8 @@ right](docs/screenshots/terminals.png)
   plan window by model with the budget and each project's tokens. [Usage](docs/usage/README.md)
 - **Settings and updates.** Ctrl+, edits every key, the theme, the font and the shell; the window's
   opacity is set in the file. A newer release is named on the status bar and installed with
-  Ctrl+Shift+G. [Settings](docs/settings/README.md), [Updates](docs/updates/README.md)
+  Ctrl+Shift+G; alphas and betas are offered only once the Update channel row in Settings is on.
+  [Settings](docs/settings/README.md), [Updates](docs/updates/README.md)
 
 | Board | Notes |
 |---|---|
@@ -204,11 +205,12 @@ ends, and on your yes runs `dashboard app restart`, which saves what the next la
 opens the new build, its terminals with it. On a no nothing restarts. On Linux nothing adds a
 launcher: run `~/.local/opt/dashboard/Dashboard`, or point a desktop entry of your own at it.
 
-To cut a release, on main with CI green: `scripts/release.sh minor` (or `major`, `patch`;
-`/release minor` in Claude Code). It runs the Release workflow, waits for it, then installs the new
-version here the way `scripts/rebuild.sh` does. It stops first when a pull request since the
-last release changed a key, a setting, a screen, a command or the install and this README did not
-change: update it, or run again with `--readme-ok`.
+To cut a release, on main with CI green: `scripts/release.sh alpha` (or `beta`, or `major` for the
+stable release; `/release alpha` in Claude Code). It runs the Release workflow, waits for it, then
+installs the new version here the way `scripts/rebuild.sh` does. It stops first when a pull request
+since the last release changed a key, a setting, a screen, a command or the install and this README
+did not change: update it, or run again with `--readme-ok`. A patch of 2.x is cut from the `2.x`
+branch with `scripts/release.sh patch`, and is not installed here.
 [Workflow](docs/workflow/README.md#how-to-release) has the rest.
 
 On a mac, building signs the app with a self-signed certificate named `Dashboard Local` in the login
@@ -294,13 +296,18 @@ than whatever character the keyboard reports for it, so Option+H is Option+H on 
 means no key at all. Delete the file and everything — keys, theme, font, shell — goes back to how it
 shipped.
 
-The settings screen's Theme row lists the built-in themes: Default, Catppuccin Mocha and Latte,
-GitHub Dark and Light, One Light and Solarized Dark. Walking the list paints the whole app in each,
-Enter keeps it and Escape puts the one before back; the file keeps its name, `"theme":
-"catppuccin-mocha"`. A map of colours instead, `"theme": { "background": "#000000" }`, is laid over
-the shipped theme and shows as Custom. Text, bars and dialogs are mixed from a theme's background
-and foreground, so one whose black is lighter than its background, as Catppuccin Mocha's is, stays
-readable on every screen.
+The settings screen's Theme row lists the built-in themes: Default, Near Black, Catppuccin
+Mocha and Latte, GitHub Dark and Light, One Light and Solarized Dark. Walking the list paints the
+whole app in each, Enter keeps it and Escape puts the one before back; the file keeps its name,
+`"theme": "catppuccin-mocha"`. A map of colours instead, `"theme": { "background": "#000000" }`, is
+laid over the Default theme and shows as Custom. Text, bars and dialogs are mixed from a theme's
+background and foreground, so one whose black is lighter than its background, as Catppuccin Mocha's
+is, stays readable on every screen.
+
+The Appearance row, `"appearance": { "v3": true }` in the file, draws the app in its new look, off
+until you turn it on. It is not finished: screens move to it one at a time, and today it brings the
+Near Black theme, unless you chose a theme yourself, and a row that shows the parts it is built
+from.
 
 `"opacity": 0.7` in the file lets the desktop show through behind the text, from 0.2 up; it takes
 effect at the next launch, and on Linux it needs a compositor.

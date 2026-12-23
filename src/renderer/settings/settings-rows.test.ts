@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  editedSettings, nextBudgetLimit, settingsRows, stepSelection, toggled, withBudgetPercentage, withWorkerCap, type EditableRow,
+  editedSettings, heldSelection, nextBudgetLimit, settingsRows, stepSelection, toggled, withBudgetPercentage, withWorkerCap, type EditableRow,
 } from './settings-rows';
 import { ACTIONS } from '../../shared/keys/actions';
 import { bindKey, DEFAULT_FONT, DEFAULT_WEATHER_PLACE, defaultSettings, isOn, parseSettings } from '../../shared/settings/settings';
@@ -28,6 +28,26 @@ describe('settingsRows', () => {
     expect(kinds).toContain('weather-place');
     expect(kinds).toContain('reset-keys');
     expect(kinds).toContain('reset-all');
+  });
+
+  it('turns the v3 look over with its own theme, and leaves a chosen theme alone', () => {
+    const on = toggled(settings, 'v3');
+    expect(isOn(on, 'v3')).toBe(true);
+    const demoRows = (shown: typeof settings) => settingsRows(shown, 'linux').filter((row) => row.kind === 'base-parts');
+    expect([demoRows(settings).length, demoRows(on).length]).toEqual([0, 1]);
+    expect(settingsRows(on, 'linux')).toContainEqual({ kind: 'theme', label: 'Theme', value: 'Near Black' });
+    expect(toggled(on, 'v3')).toEqual(settings);
+    const mocha = parseSettings({ theme: 'catppuccin-mocha' }, true);
+    expect(toggled(mocha, 'v3').theme).toEqual(mocha.theme);
+  });
+
+  it('keeps the selection on its row when the v3 look brings or takes one, and on a real row when its own goes', () => {
+    const on = settingsRows(toggled(settings, 'v3'), 'linux');
+    const last = on.length - 1;
+    expect(rows[heldSelection(on, last, rows)]).toEqual(on[last]);
+    expect(on[heldSelection(rows, rows.length - 1, on)]).toEqual(on[last]);
+    const demo = on.findIndex((row) => row.kind === 'base-parts');
+    expect(rows[heldSelection(on, demo, rows)].kind).toBe('theme');
   });
 
   it('heads the colours with the theme\'s name, Custom once a colour is its own', () => {
@@ -151,6 +171,11 @@ describe('toggled', () => {
     const off = toggled(settings, 'sound');
     expect(off.notices).toEqual({ sound: false });
     expect(settingsRows(off, 'linux')).toContainEqual(expect.objectContaining({ kind: 'toggle', name: 'sound', value: 'off' }));
+  });
+
+  it('turns pre-releases on from its own row, leaving the check on', () => {
+    expect(settingsRows(settings, 'linux')).toContainEqual(expect.objectContaining({ kind: 'toggle', name: 'preReleases', value: 'off' }));
+    expect(toggled(settings, 'preReleases').updates).toEqual({ check: true, preReleases: true });
   });
 
   // A toggle in the workers section keeps the caps beside it.

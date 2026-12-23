@@ -73,7 +73,8 @@ CI enforces it: on a pull request, `scripts/version-unchanged.mjs` compares the
 merge commit's `version` with main's merge base's and fails the run when they
 differ, naming both. A branch behind a release passes, since its merge takes the
 base's number; so does a stacked one that merged a release its base has not.
-Release's own commit goes straight to main, where the step is skipped.
+Release's own commit goes straight to main, where the step is skipped. A pull request into a
+maintenance branch (`2.x`) is compared with that branch's version instead (workflow-decision-21).
 
 ## workflow-rule-4: A test's folder comes from temporaryFolder()
 
