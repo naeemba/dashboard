@@ -4,7 +4,9 @@
    panes are measured again (drawer-view.ts asks). The panel's width, --drawer-width, is set on the
    root by drawer-edge.ts, held to a share of #pages there and here; the rail's is its buttons'. */
 #pages {
-  --drawer-rail-width: 41px;
+  --drawer-tool-size: 32px;
+  /* A tool button, the rail's padding either side of it and its right border. */
+  --drawer-rail-width: calc(var(--drawer-tool-size) + 2 * 4px + 1px);
   --drawer-left: var(--drawer-rail-width);
 }
 
@@ -56,8 +58,8 @@
 .drawer-tool {
   display: grid;
   place-items: center;
-  width: 32px;
-  height: 32px;
+  width: var(--drawer-tool-size);
+  height: var(--drawer-tool-size);
   padding: 0;
   border: 0;
   border-radius: 6px;
