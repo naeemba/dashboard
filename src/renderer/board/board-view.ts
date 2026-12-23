@@ -197,7 +197,6 @@ export function createBoardView(options: BoardOptions): BoardView {
   let detail: CardDetail | null = null;
   // The card the next arrival lands on, set by aimAt and spent by open().
   const aim = createCardAim();
-  // The filter and sort, kept per project until reset, and the search box beside them.
   const toolbar = createBoardToolbar(options.projectPath, {
     changed: () => { changedCardId = null; render(); },
     settled: (filterReset) => {

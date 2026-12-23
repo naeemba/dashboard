@@ -20,6 +20,7 @@
   gap: 12px;
   min-width: 0;
   font-size: 12px;
+  container-type: inline-size;
 }
 
 .board-top-left {
@@ -77,10 +78,6 @@
 /* The right side: the search box, the sort menu and the filter button, each a control you can see
    with its key on its tooltip. A narrow row folds sort and filter to their icons and the filter's
    count first, then the search to its icon; the switcher on the left never hides. */
-.board-top {
-  container-type: inline-size;
-}
-
 .board-control {
   display: inline-flex;
   flex: none;

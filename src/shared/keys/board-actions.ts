@@ -82,7 +82,7 @@ export const BOARD_ACTIONS: ActionEntry[] = [
     group: 'board', scope: 'board', action: { kind: 'board-filter' }, mac: 'F', other: 'F',
   },
   {
-    name: 'board-filter-reset', description: 'Clear the filter and show every card',
+    name: 'board-filter-reset', description: 'Clear the filter',
     group: 'board', scope: 'board', action: { kind: 'board-filter-reset' }, mac: 'Shift+F', other: 'Shift+F',
   },
   // The milestone the board shows (board-decision-13): M walks the switcher, Shift+M opens it as a list.

@@ -1,4 +1,4 @@
-import { emptyFilter, filterFromStored, filterParts, type BoardFilter } from './board-filter';
+import { emptyFilter, filterFromStored, filterParts, filterSummary, type BoardFilter } from './board-filter';
 import { sortFromStored, SORT_WORDS, SORTS, type BoardSort } from './board-sort';
 import { openFilterDialog } from './filter-dialog';
 import { iconButton, iconOnlyButton, type IconName } from '../app/icons';
@@ -17,7 +17,7 @@ export type BoardToolbar = {
   pickSort(): Promise<void>;
   // Drawn from the filter and sort the render already read. `shown` and `total` count the cards
   // drawn and the cards on the board, for the filter's tooltip.
-  element(filter: BoardFilter, sorted: BoardSort, shown: number, total: number): HTMLElement;
+  element(currentFilter: BoardFilter, currentSort: BoardSort, shown: number, total: number): HTMLElement;
 };
 
 export type ToolbarPorts = {
@@ -80,21 +80,21 @@ export function createBoardToolbar(projectPath: string, ports: ToolbarPorts): Bo
     ports.settled(false);
   }
 
-  function element(filter: BoardFilter, sorted: BoardSort, shown: number, total: number): HTMLElement {
+  function element(currentFilter: BoardFilter, currentSort: BoardSort, shown: number, total: number): HTMLElement {
     const right = document.createElement('div');
     right.className = 'board-top-right';
     const search = control('board-search-box', 'search', 'Search cards', 'Search cards (/)', ports.search);
     const key = document.createElement('kbd');
     key.textContent = '/';
     search.append(key);
-    const sortButton = control('board-sort-menu-button', 'sort', SORT_WORDS[sorted], 'Sort the board (S)', () => void pickSort());
-    sortButton.classList.toggle('active', sorted !== 'own');
-    const parts = filterParts(filter);
+    const sortButton = control('board-sort-menu-button', 'sort', SORT_WORDS[currentSort], 'Sort the board (S)', () => void pickSort());
+    sortButton.classList.toggle('active', currentSort !== 'own');
+    const parts = filterParts(currentFilter);
     if (parts.length === 0) {
       right.append(search, sortButton, control('board-filter-button', 'filter', 'Filter', 'Filter the board (F)', openFilter));
       return right;
     }
-    const summary = parts.join(' · ');
+    const summary = filterSummary(currentFilter);
     const filterButton = control('board-filter-button active', 'filter', summary,
       `${summary} — ${shown} of ${total} cards (F changes, Shift+F resets)`, openFilter);
     const count = document.createElement('span');
