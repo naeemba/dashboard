@@ -16,7 +16,7 @@ export const THEMES: readonly BuiltInTheme[] = [
       selectionBackground: '#2c2e4a', selectionForeground: '#f7f8f8',
       black: '#23252a', red: '#eb5757', green: '#4cb782', yellow: '#e2b93b',
       blue: '#7c89f9', magenta: '#c58fff', cyan: '#4fb8cc', white: '#d0d6e0',
-      brightBlack: '#62666d', brightRed: '#ff7a6b', brightGreen: '#6fd3a0', brightYellow: '#f5d469',
+      brightBlack: '#62666d', brightRed: '#ff5a40', brightGreen: '#6fd3a0', brightYellow: '#f5d469',
       brightBlue: '#a5aeff', brightMagenta: '#dab6ff', brightCyan: '#7dd6e6', brightWhite: '#ffffff',
     },
   },
