@@ -114,7 +114,7 @@ export const SEEDED_FILES: Readonly<Record<string, string>> = {
 // a board nobody looks at. Every project the app opens is seeded a board, so its panes always find one.
 // The climb stops at the home directory and never looks inside it, so a `board` command run
 // somewhere under $HOME that is neither a repository nor has a board of its own cannot climb past
-// $HOME into the manager's own .dashboard (dashboard-folder.ts puts its notes and its board there) and
+// $HOME into the manager's own .dashboard (dashboard-folder.ts puts its board there) and
 // write a stray card into it.
 // Called directly on the home directory the loop body never runs and the answer is null;
 // isManagerHomeDirectory below is still asked first, so that case is refused with its own line.
@@ -143,7 +143,7 @@ export function isManagerHomeDirectory(directory: string): boolean {
   return resolve(directory) === homedir();
 }
 
-// Which folder is dashboard-folder.ts's to decide, the same as the notes: the manager's board has no
+// Which folder is dashboard-folder.ts's to decide: the manager's board has no
 // project to sit in and goes in the home directory.
 export function boardPath(projectPath: string): string {
   return dashboardPath(projectPath, BOARD_FILE);

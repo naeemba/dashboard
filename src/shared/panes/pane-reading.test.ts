@@ -77,33 +77,33 @@ function numbered<Pane>(panes: Pane[], from = 1): (Pane & { index: number })[] {
 
 describe('freePane', () => {
   it('takes the lowest worker nothing is running in', () => {
-    expect(freePane(numbered([idle, idle, idle]), shipCanTake)).toBe(1);
-    expect(freePane(numbered([running('npm'), agent, idle]), shipCanTake)).toBe(3);
-    expect(freePane(numbered([idle, running('npm'), idle]), shipCanTake)).toBe(1);
+    expect(freePane(numbered([idle, idle, idle]))).toBe(1);
+    expect(freePane(numbered([running('npm'), agent, idle]))).toBe(3);
+    expect(freePane(numbered([idle, running('npm'), idle]))).toBe(1);
   });
 
   it('answers null when every worker is busy', () => {
-    expect(freePane(numbered([running('npm'), agent, running('nvim')]), shipCanTake)).toBe(null);
+    expect(freePane(numbered([running('npm'), agent, running('nvim')]))).toBe(null);
   });
 
   // Workers close and leave gaps, so the answer is the pane's own number, not where it sat in the list.
   it('answers with the pane number across a gap', () => {
-    expect(freePane([{ ...running('npm'), index: 1 }, { ...idle, index: 4 }], shipCanTake)).toBe(4);
+    expect(freePane([{ ...running('npm'), index: 1 }, { ...idle, index: 4 }])).toBe(4);
   });
 
   // Main is where you talk to the session. With its Claude exited it is a shell at a prompt, which is
   // exactly what every other test here calls free.
   it('never takes main', () => {
-    expect(freePane(numbered([idle], 0), shipCanTake)).toBe(null);
-    expect(freePane(numbered([idle, idle], 0), shipCanTake)).toBe(1);
+    expect(freePane(numbered([idle], 0))).toBe(null);
+    expect(freePane(numbered([idle, idle], 0))).toBe(1);
   });
 
   // The agent has exited and handed the pane back, but its transcript is still on screen and the shell
   // is still standing in the checkout. An empty pane of the project goes first.
   it('takes a pane still standing in a worktree last', () => {
     const finished: PaneReading = { ...idle, command: { args: [], directory: '/work/api.worktrees/one' }, inWorktree: true };
-    expect(freePane(numbered([finished, idle]), shipCanTake)).toBe(2);
-    expect(freePane(numbered([finished, running('npm')]), shipCanTake)).toBe(1);
+    expect(freePane(numbered([finished, idle]))).toBe(2);
+    expect(freePane(numbered([finished, running('npm')]))).toBe(1);
   });
 });
 

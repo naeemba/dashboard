@@ -24,7 +24,6 @@ export type StatusPage = {
   filesLabel: string;
   hasProjects: boolean;
   managerStatusLabel: string;
-  commandStatusLabel: string;
   pickerBinding: string;
   pickerDescription: string;
   worktrees: readonly { worktreePath: string; branch: string }[];
@@ -71,20 +70,11 @@ export function modeLabel(page: StatusPage): string {
   // status bar on that very screen says `nvim` — one pane with two answers.
   if (page.mode === 'nvim') return paneLabel(EDITOR_INDEX, undefined, page.editorName);
   if (page.mode === 'board') return `board · ${page.boardLabel}`;
-  // One box, no selection in it and no key of its own, so there is nothing on that screen for this
-  // end of the bar to follow. Without the branch it would fall through to the pane label below and
-  // name a terminal you are not looking at.
-  if (page.mode === 'notes') return 'notes';
   if (page.mode === 'browser') return `browser · ${page.browserLabel}`;
   if (page.mode === 'files') return `files · ${page.filesLabel}`;
-  // The filter box is the whole of what this screen takes, as the notes box is, so it is named and
-  // nothing more rather than falling through to a pane you are not looking at.
-  if (page.mode === 'log') return 'log';
-  // A list with no box, named for the same reason.
-  if (page.mode === 'queues') return 'queues';
-  if (page.mode === 'feedback') return 'feedback';
-  if (page.mode === 'pages') return 'pages';
-  if (page.mode === 'command') return page.commandStatusLabel;
+  // Every other screen but the terminals has nothing for this end of the bar to follow, so it is named
+  // and nothing more, rather than falling through to a pane you are not looking at.
+  if (page.mode !== 'terminals') return page.mode;
   if (page.paneCount === 0) return '';
   const label = paneLabel(page.focused, branchOfPane(page.worktrees, page.focusedDirectory), page.focusedName);
   // Added rather than folded into paneLabel: that is the one spelling of what a pane is called, and a

@@ -10,7 +10,7 @@ import { isWorker } from '../../shared/panes/terminals';
 
 // One pane: what it is, and what can be read off it. xterm has already laid the bytes out by the time
 // anything here runs, so the escape codes, the redraws and the spinner overwriting itself are all
-// resolved before a line is read — which is why the manager, the bell and the command screen all ask
+// resolved before a line is read — which is why the manager and the bell ask
 // their questions of the screen rather than of the bytes. Lifted out of renderer.ts when that file
 // reached its size ceiling; it is the group in there that needs nothing but a pane.
 
@@ -165,8 +165,7 @@ export function paneTail(terminal: PaneTerminal): string[] {
 // have already glanced at reads as quiet again. working-panes.ts in main is what covers that gap, by
 // keeping a pane working for a while after the last report that named it.
 //
-// This is not the question the command screen and the close ask any more. Theirs is `paneIsBusy` in
-// pane-reading.ts, which says why a screen could never have answered it.
+// The close asks `paneIsBusy` in pane-reading.ts instead, which says why a screen could never answer it.
 //
 // Structural rather than `Pane` so the branch can be tested without building an xterm terminal; a real
 // `Pane` satisfies it.

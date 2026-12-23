@@ -4,7 +4,7 @@ import { MANAGER_PROJECT, MANAGER_SLOT, isManagerPath } from '../../shared/manag
 import type { Project } from '../../shared/app/bridge';
 
 // The manager's terminals: a main session and worker panes like a project's, working in the folder the
-// manager's board and notes already live in, so projects.yaml there is in reach of every one of them.
+// manager's board already lives in, so projects.yaml there is in reach of every one of them.
 // The renderer's page keeps the empty path MANAGER_PROJECT gives it; this is main's half, the folder a
 // shell or a session is started in.
 export const MANAGER_FOLDER = dashboardPath(MANAGER_PROJECT.path);

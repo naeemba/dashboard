@@ -27,22 +27,22 @@ export type LogView = {
 };
 
 // The manager's log section: the newest thousand entries, newest at the top, with a box above them that
-// narrows them the way the command box sits above the command screen. The box has the keyboard, so the
+// narrows them. The box has the keyboard, so the
 // screen's keys are arrows, Enter and Escape and nothing a filter would want to type.
 export function createLogView(options: LogOptions): LogView {
   const element = document.createElement('div');
   element.className = 'view view-log';
   element.tabIndex = -1;
   const input = document.createElement('input');
-  input.className = 'command-input log-filter';
+  input.className = 'log-filter';
   input.type = 'text';
   input.placeholder = 'Filter: error, card, a project name';
-  // Every box you type into carries this; see the command box.
+  // Every box you type into carries this, so a right-to-left word reads its own way.
   input.dir = 'auto';
   const file = document.createElement('p');
   file.className = 'log-file';
   const list = document.createElement('ul');
-  list.className = 'command-list log-list';
+  list.className = 'log-list';
   const empty = document.createElement('p');
   element.append(input, file, list, empty);
   // Cloned into every row; the list's one listener answers it.

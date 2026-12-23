@@ -189,18 +189,13 @@ export function agentResumeArguments(shellCommand: string, session: string, flag
   return asPaneProcess(shellCommand, ['claude', '--resume', session, ...flags.map((flag) => programWord(flag, shellCommand))].join(' '));
 }
 
-// A command run across projects goes through the user's shell, login and interactive, for the same
+// A command the app runs outside a pane goes through the user's shell, login and interactive, for the same
 // reason spelled out above editorArguments: an app launched from the Dock inherits almost no PATH, so
 // `npm` is not found unless the shell's own startup files have run. `-l` is where Homebrew is and `-i`
 // is where fnm, nvm, rbenv, pyenv and mise are, and a command needs both.
 //
-// No `exec`, unlike the panes. Nothing is taking this process over — the shell is the thing whose exit
-// code a row prints, and it has to survive to report it.
-//
-// `-i` with no terminal attached is the one thing here that is new: a shell started interactive
-// without a tty can complain about job control on stderr, and that complaint is then part of the
-// output a row takes its last line from. If it turns out to be, the fix is to prefer the last line of
-// stdout and fall back to stderr only when stdout is empty.
+// No `exec`, unlike the panes: nothing is taking this process over. A shell started interactive without
+// a tty can complain about job control on stderr, so read a command's answer from its stdout.
 export function taskArguments(shellCommand: string, command: string): string[] {
   return isPowerShell(shellCommand) ? ['-Command', command] : ['-lic', command];
 }

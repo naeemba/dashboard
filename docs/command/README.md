@@ -262,9 +262,9 @@ in a folder for this copy's userData (command-decision-15). On Linux `/tmp` is
 often a tmpfs, whose files are memory no pane's cap counts: jest's cache, node's
 compile cache and tsx's all go where `TMPDIR` says. The folder is held by the
 same project and place as the ports and goes when they do: the pane's close, its
-project's, or the launch's prune of what a crash left. A job and a manager task
-each run in a folder of their own, removed when they end, since a job outlives
-the pane that asked for it and a task has no pane. Windows keeps its own
+project's, or the launch's prune of what a crash left. A job
+runs in a folder of its own, removed when it ends, since it outlives the pane
+that asked for it. Windows keeps its own
 temporary folder, already on disk. Where the cache home can't be written, a
 `~/.cache` left root-owned by an old `sudo` run say, every process keeps the
 temporary folder it inherited.
@@ -316,49 +316,6 @@ The app does not edit your files. Copy this into your global `CLAUDE.md`:
     record it:
     `dashboard project set <name> --deploy name=<n>,role=<r>,address=<a>`, `--site <url>`,
     `--aka <name>`.
-
-## On screen
-
-What each screen does, in full. The help dialog keeps only a short
-blurb for it; this is where the rest lives.
-
-One command, run in the projects you mark. Type it once — `npm audit`,
-`npm outdated`, the test suite — and choose how it runs. Enter gives every marked project a process
-of its own and puts the answers side by side: each row shows how its project exited and the last
-line it printed, Enter on a finished row shows the last few lines under it, and Escape stops the
-run. Nothing there touches the shells, so whatever was in them is still there.
-
-The other key types the command into a shell instead — one free pane in each
-marked project, or a new worker where none is free, where it has history, prints
-as it goes and can be taken over mid-run. A free pane is one that has not died
-and has nothing running in it: it is the same question a ship asks before it
-takes a pane, and gets the same answer, so a pane a ship would step around is
-one this will not type into either. An agent, a dev server, a tail, psql, vim —
-all of them hold a pane back. It picks in the ship's order too, which is the
-lowest-numbered free pane, except that a pane still standing in a finished
-card's worktree goes last — otherwise the line runs in that card's checkout
-while an empty prompt of the project sits below it.
-
-The one thing it cannot see is a job you put in the background: run npm run dev
-& and the shell is at its prompt again, so that pane takes the line like any
-other. That last part is unix only, the same way the ship's is: on Windows
-nothing about a pane's foreground can be read, so only a pane a card's agent was
-started in is held back, and a dev server there takes the line like anything
-else.
-
-A project a new worker cannot be opened in is named in the status bar rather
-than quietly missed, and so is one whose folder has gone. Nothing comes back to
-this screen from a run like that — the output is in the pane, on that project's
-page.
-
-The last line is a guess and this screen does not pretend otherwise: a command
-whose final act is to redraw a progress bar shows that bar. Reading `npm audit`
-properly — three high, none moderate — would need a parser per tool, and every
-tool words it differently.
-
-The command you typed lasts while the app is running and is gone on restart, and
-so are the results: a run answers a question you are asking now, and is not a
-record of anything.
 
 ## Files
 

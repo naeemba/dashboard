@@ -1,9 +1,7 @@
 import { chmodSync, mkdirSync, readFileSync } from 'node:fs';
-import { homedir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { dirname } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { DASHBOARD_FOLDER_NAME } from '../app/dashboard-folder';
-import { INK_FILE, inkPath, readInk, writeInk } from './ink-store';
+import { inkPath, readInk, writeInk } from './ink-store';
 import { temporaryFolder } from '../testing/temporary-folder';
 import { posixModesOnly } from '../testing/windows-skips';
 
@@ -22,10 +20,6 @@ describe('the ink file', () => {
     expect(readInk(projectPath)).toBe('<svg/>\n');
     writeInk(projectPath, '');
     expect(readInk(projectPath)).toBe('');
-  });
-
-  it('follows dashboardPath for a page with no project folder behind it', () => {
-    expect(inkPath('')).toBe(join(homedir(), DASHBOARD_FOLDER_NAME, INK_FILE));
   });
 
   it('makes .dashboard on the way, so the first stroke is what creates it', () => {

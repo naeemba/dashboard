@@ -26,7 +26,6 @@ import { launchPaneHost, paneHost } from './panes/pane-host-client';
 import { olderHostSockets, paneHostAddress, renewPipeToken } from './panes/pane-host-protocol';
 import { diesAtQuit, paneShells } from './panes/pane-shells';
 import { pickShell } from '../shared/panes/shell';
-import { registerTasks } from './manager/task-runner';
 import { jobRunner } from './jobs/job-runner';
 import { registerFriction } from './friction/friction-ipc';
 import { recordFriction } from './friction/friction-log';
@@ -94,9 +93,9 @@ import { configFolder, readSettings, settingsFilePath, tidySettingsFile, writeSe
 import { settingsActions } from './actions/settings/settings-actions';
 import { registerPages } from './pages/pages-ipc';
 import { browserActions } from './actions/browser/browser-actions';
+import { runsAProgram, runsAnAgent, type PaneCommand } from '../shared/panes/pane-reading';
 import { capMoved, isSeeThrough, windowBackground, type Settings } from '../shared/settings/settings';
 import { oneAtATime } from './ship/ship';
-import { runsAProgram, runsAnAgent, type PaneCommand, type PaneUse } from '../shared/panes/pane-reading';
 import { usageSweep } from './usage/usage-sweep';
 import { WEEKLY_USAGE_FILE } from './usage/weekly-usage-file';
 import { readText } from './app/missing-file';
@@ -300,25 +299,6 @@ const slotReadings = slotPanes({
   workerScreens: () => workerScreens, agentsAtWork, pausedOn: (id, now) => workerAnswers.pausedOn(id, now), names: () => pane.names(),
 });
 const { slotOfProject, openPanes, paneUsesIn, freePaneIn, agentIn, agentRunsIn, agentWorksIn, openProjects } = slotReadings;
-
-// The other direction, and the one thing only main can answer: the reading of a project's terminals,
-// for the two screens that also have to know what is running in a pane. pane-reading.ts holds what
-// the shape is for and why they stopped reading it off the panes themselves.
-//
-// The reading itself, not an answer made from it, because the two ask different things of it: the pick
-// wants the worktree tie-break, and the refusal wants to name the program it found.
-//
-// `exited` is the one field a reading has no room for, and it is main's too: slot-panes.ts says why.
-//
-// The editor is not in it. It runs nvim for as long as the project is open, so on this reading it is
-// busy from launch — a pane no command could ever land in and a project that could never be closed.
-//
-// A project with no slot here answers with nothing at all, and nothing is the truth: every shell this
-// app has is in this file, so a project main cannot place has none left to run anything.
-table.handle('panes:read', (_screen, projectPath: string): PaneUse[] => {
-  const slot = slotOfProject(projectPath);
-  return slot === -1 ? [] : paneUsesIn(slot);
-});
 
 // A pane whose agent has exited. It goes back to being an ordinary pane: a plain shell, still in the
 // worktree, because that is where the work is. Left alone, Enter would start the agent over instead
@@ -731,11 +711,6 @@ function followPullRequests(slot?: number): void {
 setInterval(() => followPullRequests(), FOLLOW_TIMER_MS).unref();
 registerWorktreeChannels(table, { worktrees, remove: worktree.remove });
 
-// The command screen. What it does with the processes it spawns is task-runner.ts's; what is handed
-// over here is only what this file knows — the way to the renderer, and the shell the settings screen
-// last picked.
-const tasks = registerTasks(table, { send: (result) => sendToRenderer('task:update', result), shellCommand: () => shellCommand, scoped: scopes.whenReady, temporary: leases.temporary });
-
 // The project actions, and the picker's and the close key's door to them (project-actions.ts).
 const project = projectActions({
   ready: async () => { await Promise.all([panesReady, workerScreens.host.ready]); },
@@ -879,8 +854,5 @@ app.on('will-quit', () => {
   // The transcripts this run put in the temp folder go with it, rather than sitting there until
   // something else tidies up.
   dropWrittenFiles();
-  // A task child is spawned detached, in a process group of its own, so it outlives the app unless it
-  // is killed here as well — five `npm test` runs still burning CPU with no window naming them.
-  tasks.stop();
 });
 app.on('window-all-closed', () => app.quit());

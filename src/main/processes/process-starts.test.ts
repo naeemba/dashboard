@@ -15,7 +15,7 @@ const STARTS_PROCESSES = [
   // The scope check's two probes, daemon-reload and stopping a pane's scope at its close; each ends in
   // seconds.
   'src/main/processes/launch-scopes.ts',
-  // The manager's tasks and the Agent SDK's Claude, each command put in its scope before it gets here.
+  // The Agent SDK's Claude, its command put in its scope before it gets here.
   'src/main/processes/spawn-scoped.ts',
   // The app started from the `dashboard` command, which is the app, not an agent.
   'src/main/command/start-app.ts',
@@ -43,8 +43,6 @@ const STARTS = /['"](node:)?child_process['"]|['"]node-pty['"]/;
 // process just as surely as one that names child_process. Each hands it the answer of scopes.scoped or
 // retargeted; a new file is a row here, under the same reason.
 const STARTS_THROUGH_SCOPE = [
-  // The manager's tasks, each command from scopes.scoped.
-  'src/main/manager/task-runner.ts',
   // The Agent SDK's Claude, retargeted into the scope main chose.
   'src/main/chat/claude-process.ts',
 ];

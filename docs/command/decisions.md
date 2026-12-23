@@ -300,7 +300,7 @@ exists to drift. Removal renames the folder aside and deletes it in the backgrou
 gigabytes would hold the main process, and a pane taken again at once gets a fresh folder.
 
 A job gets its own folder, not the asking pane's: it outlives that pane (#497), and a pane's close
-would delete the folder under a running build. A manager task gets one too; it has no pane.
+would delete the folder under a running build.
 
 What follows `TMPDIR`: jest's default `cacheDirectory` (`os.tmpdir()/jest_<uid>`), node's
 `module.enableCompileCache()` default, and tsx's `tsx-<uid>`, each checked against the installed

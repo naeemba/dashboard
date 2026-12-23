@@ -36,8 +36,8 @@ export function closingPanes(uses: readonly PaneUse[], names: readonly PaneName[
 // The refusal, or an empty string when nothing is in the way.
 //
 // A pane stops the close when something is running in it and its shell is still there to lose. That is
-// paneIsBusy, the same reading the command screen picks a free pane by and a ship takes one by, so a
-// pane this app would not type a command into is a pane this will not kill without asking.
+// paneIsBusy, the same reading a ship takes a free pane by, so a pane a ship would step around is a
+// pane this will not kill without asking.
 //
 // The panes in the way are named rather than counted — three names beat a number that only tells you
 // to go and look at a column of them — and each says what was seen running in it, the way a ship's refusal does.

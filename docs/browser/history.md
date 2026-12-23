@@ -121,3 +121,5 @@ One line per merged change: date and why.
   images as a gallery, since a worker's QA page was refused and workers ran a python server for it
 - 2026-12-23 — A tab is made with Electron's `focusOnNavigation` off: every agent's open or link
   followed took the caret out of main's prompt for a moment, given back a turn later
+- 2026-12-23 — The manager's browser gives up the keys along its strip, so they walk off it as off
+  every other tab

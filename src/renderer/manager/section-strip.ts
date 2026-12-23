@@ -1,6 +1,7 @@
 import { iconButton, MODE_GLYPHS } from '../app/icons';
-import { STRIP } from '../../shared/manager/manager-sections';
+import { moreSection, TABS, tabOf } from '../../shared/manager/manager-sections';
 import type { Mode } from '../../shared/keys/modes';
+import { MODE_NAMES } from '../keys/help';
 
 export type SectionStrip = { element: HTMLElement; render(mode: Mode): void };
 
@@ -8,7 +9,7 @@ export type SectionStrip = { element: HTMLElement; render(mode: Mode): void };
 export type StripPages = { titles(): string[]; current(): number; show(index: number): void };
 
 // The names along the top of the manager page. It sits above the views rather than inside one, because
-// it has to be on screen whichever of the four is showing — a strip that vanished with its own
+// it has to be on screen whichever tab is showing — a strip that vanished with its own
 // section would be a strip you could only see from one place.
 //
 // It holds no state. Which section is current is the page's mode, which the renderer already keeps, and
@@ -33,21 +34,26 @@ export function createSectionStrip(onPick: (mode: Mode) => void, pages: StripPag
   const pageNames = document.createElement('span');
   pageNames.className = 'section-pages';
   let titles: string[] = [];
-  const names: { item: HTMLButtonElement; mode: Mode }[] = [];
-  for (const section of STRIP) {
+  const names: { item: HTMLButtonElement; mode: Mode; title: string }[] = [];
+  for (const section of TABS) {
     if (section.mode === 'pages') {
       element.append(pageNames);
       continue;
     }
     const item = name(section.mode, section.name, () => onPick(section.mode));
     element.append(item);
-    names.push({ item, mode: section.mode });
+    names.push({ item, mode: section.mode, title: section.name });
   }
 
   return {
     element,
     render(mode: Mode): void {
-      for (const each of names) each.item.classList.toggle('current', each.mode === mode);
+      const section = moreSection(mode);
+      for (const each of names) {
+        each.item.classList.toggle('current', each.mode === tabOf(mode));
+        // The section open under More has no name of its own along the strip, so More says it.
+        if (each.mode === 'more') each.item.lastElementChild!.textContent = section ? `${each.title} · ${MODE_NAMES[section.mode]}` : each.title;
+      }
       // The same array until the pages are read again (pages-view.ts).
       const now = pages.titles();
       if (now !== titles) {

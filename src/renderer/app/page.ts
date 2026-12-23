@@ -6,13 +6,13 @@ import { createBrowserView, listenForBrowsers, type BrowserView } from '../brows
 import type { DashboardBridge, PaneMark, Project, WorktreeEntry } from '../../shared/app/bridge';
 import { createChatView, type ChatView } from '../chat/chat-view';
 import { createFilesView, type FilesView } from '../drawer/files-view';
-import type { CommandView } from '../manager/command-view';
 import type { LogView } from '../manager/log-view';
 import type { QueuesView } from '../manager/queues-view';
 import type { FeedbackView } from '../manager/feedback-view';
 import type { PagesView } from '../manager/pages-view';
 import { fileLinksIn, webLinksIn } from '../nvim/file-links';
 import type { ManagerView } from '../manager/manager-view';
+import type { MoreView } from '../manager/more-view';
 import type { Mode, ProjectMode } from '../../shared/keys/modes';
 import { createInkView, type InkView } from '../notes/ink-view';
 import { createNotesView, type NotesView } from '../notes/notes-view';
@@ -124,8 +124,8 @@ const BELL_SETTLE_MS = 1000;
 export type Page = {
   project: Project;
   element: HTMLElement;
-  // Only the views this page actually has. A project has five and the manager eight of its own; a dead
-  // project has none, and that is what stops the mode keys switching it to a view that was never
+  // Only the views this page actually has: a project's and the manager's differ, and a dead
+  // project has none, which is what stops the mode keys switching it to a view that was never
   // built.
   views: Partial<Record<Mode, HTMLElement>>;
   mode: Mode;
@@ -142,8 +142,8 @@ export type Page = {
   editor: Pane | null;
   editorStarted: boolean;
   board: BoardView | null;
-  // The page's notes. Null only on a dead project, for the same reason its board is: there is no
-  // folder to keep a notes.md in. The manager has one — its file sits in the home directory instead.
+  // The page's notes. Null on a dead project, for the same reason its board is, and on the manager:
+  // there is no folder to keep a notes.md in.
   notes: NotesView | null;
   // The notes' second page, written by hand, in the same view as the text box and shown instead of it. Null
   // wherever `notes` is.
@@ -153,9 +153,7 @@ export type Page = {
   inkShowing: boolean;
   // Only the manager page has one, the way only a project page has a board.
   manager: ManagerView | null;
-  // Only the manager page has these two either — the strip above the sections and the screen one of
-  // them shows.
-  command: CommandView | null;
+  // The strip of names above the manager's screens, its alone too.
   strip: SectionStrip | null;
   // The line along the foot, also the manager's alone.
   markets: MarketsView | null;
@@ -167,6 +165,8 @@ export type Page = {
   feedback: FeedbackView | null;
   // The manager's pages, the person's own files in ~/.dashboard/pages.
   pages: PagesView | null;
+  // The manager's More tab, the list of its other sections.
+  more: MoreView | null;
   // The Claude screen. Null where the board is: the manager and a dead project have no folder to run
   // a session in.
   chat: ChatView | null;
@@ -717,7 +717,7 @@ export function createPageBuilder(options: PageOptions): PageBuilder {
     };
     const page: Page = {
       project, element, views, mode: 'terminals', panes: [], focused: MAIN_INDEX, layout: evenLayout(), workers: null, slot, editor: null,
-      editorStarted: false, board: null, notes: null, ink: null, inkShowing: false, manager: null, command: null, strip: null, markets: null, log: null, queues: null, feedback: null, pages: null, chat: null, browser: null, files: null,
+      editorStarted: false, board: null, notes: null, ink: null, inkShowing: false, manager: null, strip: null, markets: null, log: null, queues: null, feedback: null, pages: null, more: null, chat: null, browser: null, files: null,
     };
     // Deliberate insurance against one race: the picker only offers folders that exist, so the sole way here
     // is deleting the folder between the dialog closing and the existence check. Then you get this page
@@ -750,7 +750,6 @@ export function createPageBuilder(options: PageOptions): PageBuilder {
     page.notes = createNotesView({
       bridge: options.bridge,
       projectPath: project.path,
-      placeholder: 'Notes for this project. Saved to .dashboard/notes.md as you type.',
       // A slot each, like the board's, so one project's notes never clear another one's failure.
       onError: (message) => options.onError(`notes:${slot}`, message),
     });

@@ -10,12 +10,12 @@ export type PageKey = {
 // Whether a key pressed inside the browser view leaves the page for the window, and as what. A web
 // page has the keyboard to itself, so the window hears nothing it is not handed. It is handed exactly
 // what the window's own lookup would act on in browser mode, asked of that same lookup: the global
-// keys and the browser screen's. The browser mode key passes through to the page, as every mode key
+// keys, the browser screen's, and on the manager's own browser the keys along its strip. The browser mode key passes through to the page, as every mode key
 // does in its own mode (keys-rule-1). Null is the page's key.
-export function leavingKey(input: PageKey, keys: Settings['keys']): KeyInput | null {
+export function leavingKey(input: PageKey, keys: Settings['keys'], onManagerPage: boolean): KeyInput | null {
   if (input.type !== 'keyDown') return null;
   const key = keyInput(input);
-  return mapShortcut(key, keys, 'browser') === null ? null : key;
+  return mapShortcut(key, keys, 'browser', onManagerPage) === null ? null : key;
 }
 
 export function keyInput(input: PageKey): KeyInput {

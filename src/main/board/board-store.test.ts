@@ -564,7 +564,7 @@ describe('seedBoardDirectory', () => {
 describe('the manager\'s own board', () => {
   const manager = MANAGER_PROJECT.path;
 
-  it('is kept in the home directory\'s .dashboard, beside the manager\'s notes', () => {
+  it('is kept in the home directory\'s .dashboard', () => {
     inFakeHome((home) => expect(boardPath(manager)).toBe(join(home, BOARD_FILE_PATH)));
   });
 

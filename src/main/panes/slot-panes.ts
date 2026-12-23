@@ -1,7 +1,7 @@
 import type { OpenProjects, Project } from '../../shared/app/bridge';
 import { MANAGER_SLOT } from '../../shared/manager/manager';
 import { nextPaneIndex } from '../../shared/panes/pane-layout';
-import { freePane, hasAnAgent, shipCanTake, type PaneCommand, type PaneReading, type PaneUse } from '../../shared/panes/pane-reading';
+import { freePane, hasAnAgent, type PaneCommand, type PaneReading, type PaneUse } from '../../shared/panes/pane-reading';
 import { EDITOR_INDEX, terminalId, workersOfSlot } from '../../shared/panes/terminals';
 import type { WorkingPanes } from '../../shared/panes/working-panes';
 import { realPath } from '../app/real-path';
@@ -79,7 +79,7 @@ export function slotPanes(sources: SlotPaneSources) {
   // when every worker is taken: workers are opened as they are needed, so there is always one going.
   // What counts as free is shipCanTake's.
   function freePaneIn(slot: number): number {
-    return freePane(paneReadingsIn(slot), shipCanTake) ?? nextPaneIndex(openPanes(slot));
+    return freePane(paneReadingsIn(slot)) ?? nextPaneIndex(openPanes(slot));
   }
 
   // A worker on a Claude screen runs no command in its pane, whose shell stays a plain one under it.

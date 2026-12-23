@@ -128,23 +128,24 @@ right](docs/screenshots/terminals.png)
   chooser. `browser.proxy` in the settings sends the sites it lists through a proxy; `browser proxy`
   shows, sets and clears it.
   [Browser](docs/browser/README.md)
-- **The manager.** A status line led by the week's usage against the budget cap (its age when the
-  reading is stale), then while they hold Claude's usage limit and the starts a gate holds
-  (`3 starts held: budget`), under it the starts and jobs waiting and running, unfolded with Alt+Q
-  to say why each waits, what needs you across every project (a red pull request, a failed job, a
-  pane near its memory cap among them), longest waiting first, each one snoozed with Z until it
-  changes or for an hour, then a line per project (its workers by state, Todo, Doing and Review
-  counts, open pull requests with their checks, five-hour tokens, its last event; Enter walks its
-  terminals and worktrees in the preview beside the list), what merged,
-  failed, asked and finished while you were away, each walkable to its events, a board of every
-  open project, a command run across projects, its own board, notes and terminals, the log. Its
-  queues section is every project's queued pane starts and the machine's jobs; its feedback section
-  is what the app recorded getting in its agents' way (every guard refusal, every failed command)
-  and what agents sent with `dashboard feedback`, each entry linked to a card or ticked handled, the
-  new ones first. Its first tabs are your own pages: Markdoc files in `~/.dashboard/pages` the
-  manager's agent builds (`dashboard page check` checks one), with task items that tick in the file
-  and ask the agent, Vega-Lite charts, live milestone, usage, worker, pull request and job blocks,
-  reminders and buttons. [Manager](docs/manager/README.md), [Friction](docs/friction/README.md)
+- **The manager.** Its tabs are its own terminals, its own browser, your pages, then More, which
+  lists the rest; Alt+H and Alt+L walk them. The overview, under More, has a status line led by the
+  week's usage against the budget cap (its age when the reading is stale), then while they hold
+  Claude's usage limit and the starts a gate holds (`3 starts held: budget`), under it the starts
+  and jobs waiting and running, unfolded with Alt+Q to say why each waits, what needs you across
+  every project (a red pull request, a failed job, a pane near its memory cap among them), longest
+  waiting first, each one snoozed with Z until it changes or for an hour, then a line per project
+  (its workers by state, Todo, Doing and Review counts, open pull requests with their checks,
+  five-hour tokens, its last event; Enter walks its terminals and worktrees in the preview beside
+  the list), what merged, failed, asked and finished while you were away, each walkable to its
+  events, a board of every open project and its own, and the log. Its queues section is every
+  project's queued pane starts and the machine's jobs; its feedback section is what the app recorded
+  getting in its agents' way (every guard refusal, every failed command) and what agents sent with
+  `dashboard feedback`, each entry linked to a card or ticked handled, the new ones first. Your
+  pages are Markdoc files in `~/.dashboard/pages` the manager's agent builds (`dashboard page check`
+  checks one), with task items that tick in the file and ask the agent, Vega-Lite charts, live
+  milestone, usage, worker, pull request and job blocks, reminders and buttons.
+  [Manager](docs/manager/README.md), [Friction](docs/friction/README.md)
 - **Usage.** Tokens per project and per pane, from Claude Code's own logs: this five-hour window,
   this week and all time. Alt+Q on a Claude screen, or a click on its plan meters, opens every
   plan window by model with the budget and each project's tokens. [Usage](docs/usage/README.md)

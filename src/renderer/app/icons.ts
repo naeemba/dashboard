@@ -4,9 +4,9 @@
 import {
   ArrowDownWideNarrow, ArrowLeft, ArrowRight, Ban, Bitcoin, Bot, Calendar, Check, ChevronDown, ChevronRight, CircleCheck, CircleDashed, CircleDot, Cloud,
   CloudDrizzle, CloudFog, CloudLightning, CloudRain, CloudSnow, CloudSun, Coins, Columns3, Copy, CornerLeftUp, createElement,
-  DollarSign, Droplet, Eye, File, FileArchive, FileBraces, FileCheck, FileCode, FileCog, FileImage, FileKey, FileLock, FilePen,
+  DollarSign, Droplet, Ellipsis, Eye, File, FileArchive, FileBraces, FileCheck, FileCode, FileCog, FileImage, FileKey, FileLock, FilePen,
   FileTerminal, FileText, Folder, FolderOpen, FolderPlus, Funnel, GitBranch, GitPullRequest, Globe, GripVertical, Inbox, Keyboard, LayoutDashboard,
-  Info, ListOrdered, MessageSquare, Milestone, MessageSquareWarning, NotebookPen, OctagonX, TriangleAlert, PanelLeft, Plug, RefreshCw, Rocket, ScrollText, Search, Settings, Square, SquareCheck, SquareTerminal, Sun,
+  Info, ListOrdered, MessageSquare, Milestone, MessageSquareWarning, NotebookPen, OctagonX, TriangleAlert, PanelLeft, Plug, RefreshCw, Rocket, ScrollText, Search, Settings, Sun,
   Terminal, Trees, User, X,
   type IconNode,
 } from 'lucide';
@@ -22,12 +22,10 @@ const ICONS = {
   board: Columns3,
   claude: Bot,
   calendar: Calendar,
-  checked: SquareCheck,
   cloud: Cloud,
   cloudSun: CloudSun,
   collapse: ChevronDown,
   coins: Coins,
-  command: SquareTerminal,
   comments: MessageSquare,
   copied: Check,
   copy: Copy,
@@ -64,6 +62,7 @@ const ICONS = {
   keyboard: Keyboard,
   log: ScrollText,
   milestone: Milestone,
+  more: Ellipsis,
   notes: NotebookPen,
   // The feedback section, and its three levels.
   feedback: MessageSquareWarning,
@@ -87,7 +86,6 @@ const ICONS = {
   sun: Sun,
   terminal: Terminal,
   todo: CircleDashed,
-  unchecked: Square,
   worktrees: Trees,
 } satisfies Record<string, IconNode>;
 
@@ -124,8 +122,8 @@ export function labelled(
 // Each screen's glyph, wherever it is named: the manager's tab and its sections, a project's views.
 // Complete on purpose, so a new mode does not compile until it has one.
 export const MODE_GLYPHS: Record<Mode, IconName> = {
-  terminals: 'terminal', nvim: 'editor', board: 'board', notes: 'notes', manager: 'general', command: 'command',
-  log: 'log', queues: 'queues', feedback: 'feedback', pages: 'fileText', browser: 'globe', files: 'file',
+  terminals: 'terminal', nvim: 'editor', board: 'board', notes: 'notes', manager: 'general',
+  log: 'log', queues: 'queues', feedback: 'feedback', pages: 'fileText', browser: 'globe', files: 'file', more: 'more',
 };
 
 // A button holding an icon and a name, the shape every bar of tabs in the app is built from.

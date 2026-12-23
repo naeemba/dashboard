@@ -304,16 +304,16 @@ describe('holderOfBinding, across overlapping scopes', () => {
     // heard there at once.
     expect(scopesOverlap('manager-page', 'board')).toBe(true);
     expect(scopesOverlap('board', 'manager-page')).toBe(true);
-    // The handwriting page is part of the notes screen, which the manager shows as a section: it is heard
-    // beside the notes keys and the manager's, and beside nothing else's.
+    // The handwriting page is part of the notes screen, which the manager has not: it is heard beside the
+    // notes keys and nothing else's.
     expect(scopesOverlap('ink', 'notes')).toBe(true);
     expect(scopesOverlap('notes', 'ink')).toBe(true);
-    expect(scopesOverlap('ink', 'manager-page')).toBe(true);
+    expect(scopesOverlap('ink', 'manager-page')).toBe(false);
     expect(scopesOverlap('ink', 'global')).toBe(true);
     expect(scopesOverlap('ink', 'board')).toBe(false);
     expect(scopesOverlap('ink', 'terminals')).toBe(false);
     expect(scopesOverlap('ink', 'manager')).toBe(false);
-    expect(scopesOverlap('notes', 'manager-page')).toBe(true);
+    expect(scopesOverlap('notes', 'manager-page')).toBe(false);
     // The drawer's width keys are heard beside Explorer's, in the same drawer, and beside no screen's.
     expect(scopesOverlap('drawer', 'explorer')).toBe(true);
     expect(scopesOverlap('explorer', 'drawer')).toBe(true);

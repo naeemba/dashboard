@@ -1,6 +1,6 @@
 import { constants } from 'node:os';
 import { tailLines } from '../../shared/manager/manager';
-import { printableLines } from '../../shared/manager/tasks';
+import { printableLines } from '../../shared/app/printable-lines';
 import { tail } from '../../shared/workers/done-report';
 import { memoryEnding, withEnding } from '../processes/out-of-memory';
 import type { Probe } from '../processes/scope-support';

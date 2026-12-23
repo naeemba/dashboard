@@ -33,10 +33,9 @@ Its sessions are `main-manager` and `manager-terminal-<n>`. The folder name
 `.dashboard` would have slugged to `main-dashboard`, the name of a checkout
 of this app's own main, and its workers' reports would have gone there.
 
-Terminals is drawn last on the strip but is not a section: there Alt+H and
-Alt+L are the terminals keys' left and right, as on a project, so the
-section keys are not heard in it. The terminals key gets in; the mode keys
-or a click on the strip get out.
+In the terminals Alt+H and Alt+L are the terminals keys' left and right, as on a
+project, so the section keys are not heard there; a move past the last pane goes
+on along the strip instead (manager-decision-11).
 
 The session file has no page for the manager, which has no folder to name
 one by, so its workers' conversations are kept beside the pages, under
@@ -190,6 +189,32 @@ a syntax of the app's own.
 General is the first page, and the list that was the first section is kept as
 the second, named overview, rather than deleted: the next-thing key, answering
 a pane from its row, the close key on a selection and the worktree remove key
-all live in it, and nothing on a page replaces them yet. The tabs card
-(4a0750a8), which orders the manager's tabs and moves sections into More, is
-where it goes or stays.
+all live in it, and nothing on a page replaces them yet. It sits under
+More since the tabs were ordered (manager-decision-11).
+
+## manager-decision-11: Terminal, browser, the pages, then More; command and notes gone
+
+The person uses the manager mostly for its terminals and its browser, never used
+the command and notes sections, and wants the feedback and the log reachable but
+out of the way (2026-12-23, card 4a0750a8). So the strip is terminal, browser,
+the pages, then More. They may want the pages first later: the order is the rows
+of `TABS`, and the keys, the strip and the ends all follow it.
+
+The card names queues, feedback and log for More and says nothing of the overview
+and the board. Both are kept, under More too: the next-thing key, answering a pane
+from its row and removing a worktree live in the overview, and the board key lands
+on the board.
+
+Every tab is walked by the same two keys, so the terminals and the browser, left
+out of the walk before, are in it:
+
+- In the terminals the pane keys keep Alt+H and Alt+L, and step on along the strip
+  only when there is no pane that way. A second pair of keys for the tabs would be
+  one more to learn, and taking the pair would leave no key between main and its
+  workers.
+- In the browser the web page gives up Alt+H, Alt+L, Alt+R and Alt+E, on the
+  manager's browser only. A page that uses one of them as an access key loses it
+  there; a project's browser keeps them all.
+
+More is a tab with a list rather than a menu that floats: a list is walked like
+the queues are, and going back to it needs no key of its own.

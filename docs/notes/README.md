@@ -1,7 +1,7 @@
 # Notes
 
 Two pages per project, beside the board in `.dashboard/`: free text, and
-handwriting. The manager page has the same two, kept in the home directory.
+handwriting.
 
 ## On screen
 
@@ -10,12 +10,11 @@ blurb for it; this is where the rest lives.
 
 One page of free text, kept in .dashboard/notes.md. On a project that folder is
 the project's own, beside the board, so the page commits or is ignored with
-everything else the dashboard keeps about that project. The manager has a page
-too, and it is about no project, so it goes in a .dashboard folder in your home
-directory instead — out of every repository, where a note about none of them
-cannot be committed to one of them by accident.
+everything else the dashboard keeps about that project. The
+manager has none since 2026-12-23; a `~/.dashboard/notes.md` written before
+then is left where it is.
 
-Either way it is for what is not a card: the command you can never remember,
+It is for what is not a card: the command you can never remember,
 what the staging password is, where you had got to on Friday.
 
 There is no save key. What you type is written a moment after you stop typing,
@@ -53,9 +52,9 @@ does nothing here instead.
 ### The handwriting page
 
 The notes screen has a second page, where you write by hand with a mouse, a pen
-or a finger. Ctrl+Shift+H turns between the two, on a project and on the
-manager's notes alike, and each page remembers which one you left it on until
-the app closes; it starts on the text. The text page is exactly as above.
+or a finger. Ctrl+Shift+H turns between the two, and each
+project remembers which one you left it on until the app closes; it starts on the text. The text
+page is exactly as above.
 
 The page is kept in .dashboard/notes-ink.svg, beside notes.md and in the same
 folder for the same reason. It is a real SVG: open it in a browser or on a forge
@@ -105,8 +104,7 @@ Folders: `src/main/notes/`, `src/renderer/notes/`.
   nothing is written over the file.
 - Given the notes box, when you press Tab, then it is the one key the screen
   reads and focus stays in the box.
-- Given the manager page, when you open its notes, then they are kept in the
-  home directory, not in a project.
+- Given the manager page, when you press the notes key, then nothing happens.
 - Given the text page, when you press Ctrl+Shift+H, then the handwriting page
   shows and has the keyboard, and pressing it again returns to the text.
 - Given the handwriting page, when you draw with the pen and stop, then the page

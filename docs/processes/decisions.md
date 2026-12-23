@@ -25,7 +25,8 @@ than the rest. Read when the scope starts, in `scope.ts`, the one place every sc
 made: every door names its project (`ScopeRequest.projectPath`), so none can
 start an agent under another project's caps or the defaults.
 
-A manager's task keeps 6G and 8G, the caps every agent had from 2026-11-09:
+The manager's command runner is gone since 2026-12-23, and its `task-*` scopes
+with it. Until then, a manager's task kept 6G and 8G, the caps every agent had from 2026-11-09:
 it is a build or a suite you started, which is what those caps were sized
 for (a single 12G jest run was the one that hurt).
 
@@ -64,11 +65,10 @@ that ignores `scope` just runs the pane unscoped.
 
 ## processes-decision-4: Every pane waits on the check, and a pane's kind is read off its command
 
-Projects at launch, the manager's panes, every session-command answer, every
-Claude screen's session and every manager task wait on `scopes.ready` beside
-the pane host. The check is two probes, plus a
-daemon-reload the first time, tens of milliseconds; not waiting left the panes
-restored at launch unscoped half the time.
+Projects at launch, the manager's panes, every session-command answer and
+every Claude screen's session wait on `scopes.ready` beside the pane host.
+The check is two probes, plus a daemon-reload the first time, tens of milliseconds;
+not waiting left the panes restored at launch unscoped half the time.
 
 Whether a pane is an agent is `runsAnAgent` on its command, the one predicate
 that already says so (pane.dispatch's terminal half is the only thing that gives
@@ -203,7 +203,7 @@ default agent scope (3G/4G) node's default heap already aborts first, near 2G;
 or kills, and grows with a project that raises its caps.
 
 The scope sets it, in `scopedCommand`, because every door (pane, screen or main
-session, manager task, job) starts through it: a flag added per door is one a
+session, job) starts through it: a flag added per door is one a
 new door forgets. `--setenv` rather than the spawn's own environment, so the
 pane host and the Agent SDK's spawn need no change. The flag goes first in
 `NODE_OPTIONS`, since node takes the last of a repeated flag: a heap the asker

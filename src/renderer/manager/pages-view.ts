@@ -31,8 +31,8 @@ export type PagesView = {
   titles(): string[];
   current(): number;
   show(index: number): void;
-  // Where the section keys go from `mode`, moving between pages first (sectionStep).
-  sectionMove(mode: Mode, direction: 'previous' | 'next'): Mode;
+  // Where the section keys go from `mode`, its page shown when that is one; null at an end (sectionStep).
+  sectionMove(mode: Mode, direction: 'previous' | 'next'): Mode | null;
   // Draws the page again with what the app knows now; nothing changes on screen when nothing did.
   draw(): void;
   focus(entering: boolean): void;
@@ -243,8 +243,8 @@ export function createPagesView(options: PagesOptions): PagesView {
     show,
     sectionMove(mode, direction) {
       const step = sectionStep(mode, index, tabs.length, direction);
-      if (step.mode === 'pages' && (mode !== 'pages' || step.pageIndex !== index)) show(step.pageIndex);
-      return step.mode;
+      if (step?.mode === 'pages') show(step.pageIndex);
+      return step?.mode ?? null;
     },
     draw,
     focus(entering) {

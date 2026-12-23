@@ -49,7 +49,10 @@ page's except two kinds: the keys every screen hears (the mode keys, the project
 keys, help, settings) and the browser's own (address, new tab, close, next and
 previous tab, back, forward, reload). Main takes those off the page and hands
 them to the window, which does what it would have done with the window in front.
-The browser mode key is the page's, as every mode key is in its own mode.
+The browser mode key is the page's, as every mode key is in its own mode. On the manager's
+browser the keys along its strip (Alt+H, Alt+L, Alt+R, Alt+E) are the window's too
+(manager-decision-11). A key that leaves you on the same screen, like Ctrl+9 with three tabs open,
+gives the keyboard back to the page (`src/renderer/keys/web-page-keys.ts`).
 
 The address key puts the keyboard in the address bar with the address selected.
 Enter loads what you typed in the tab on screen; Escape puts the address back and
@@ -424,6 +427,8 @@ The keys are in `src/shared/keys/browser-actions.ts` and
 - Given the page has the keyboard, when you press Ctrl+Shift+B, then the page gets it.
 - Given the page has the keyboard, when you press Ctrl+H, then the help dialog
   is on screen and the page is not; closing it brings the page back with the keyboard.
+- Given three tabs along the top and the page has the keyboard, when you press Ctrl+9, then
+  nothing moves and the next letter you type lands in the page.
 - Given you typed `file:///etc/passwd`, when you press Enter, then nothing loads
   and the status bar says it is not a web page, an image or a folder.
 - Given a worker in `/tmp/qa190` runs `browser open ./gallery.html`, which loads
