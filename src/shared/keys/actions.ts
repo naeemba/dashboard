@@ -68,6 +68,10 @@ export type Action =
   | { kind: 'board-filter' }
   | { kind: 'board-filter-reset' }
   | { kind: 'board-undo' }
+  | { kind: 'board-milestone-next' }
+  | { kind: 'board-milestone-pick' }
+  | { kind: 'board-milestone-set' }
+  | { kind: 'board-mark' }
   | { kind: 'cards-project'; direction: 'previous' | 'next' }
   | { kind: 'manager-select'; direction: Direction }
   | { kind: 'manager-open' }

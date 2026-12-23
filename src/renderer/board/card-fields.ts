@@ -3,8 +3,8 @@ import { PULL_REQUEST_WORDS, type PullRequestShown } from '../../shared/board/pu
 import { relativeAge } from '../../shared/app/age';
 
 // What Enter does on a field the arrows can stop on: copy the branch, open the pull request, go to the
-// parent card.
-export type CardFieldAction = { kind: 'copy'; text: string } | { kind: 'open'; url: string } | { kind: 'go'; id: string };
+// parent card, pick the milestone.
+export type CardFieldAction = { kind: 'copy'; text: string } | { kind: 'open'; url: string } | { kind: 'go'; id: string } | { kind: 'milestone' };
 
 // One labelled line of the card's window. `exact` is the stamp a relative date was read from, shown on
 // hover; `priority` marks the field drawn as a chip in that priority's colour.
@@ -29,6 +29,8 @@ export function cardFields(board: Board, card: Card, pull: PullRequestShown | un
   const fields: (CardField | null)[] = [
     at ? { label: 'Column', text: board.columns[at.column].name } : null,
     { label: 'Priority', text: card.priority, priority: card.priority },
+    // Always drawn, so an unplanned card's row is there for the arrows to stop on and Enter to set.
+    { label: 'Milestone', text: card.milestone ?? 'none', action: { kind: 'milestone' } },
     card.branch === undefined ? null : { label: 'Branch', text: card.branch, action: { kind: 'copy', text: card.branch } },
     card.pullRequest === undefined ? null : {
       label: 'Pull request',

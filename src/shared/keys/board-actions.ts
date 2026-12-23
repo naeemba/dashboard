@@ -86,6 +86,23 @@ export const BOARD_ACTIONS: ActionEntry[] = [
     name: 'board-filter-reset', description: 'Clear the filter and show every card',
     group: 'board', scope: 'board', action: { kind: 'board-filter-reset' }, mac: 'Shift+F', other: 'Shift+F',
   },
+  // The milestone the board shows (board-decision-13): M walks the switcher, Shift+M opens it as a list.
+  {
+    name: 'board-milestone-next', description: 'Show the next milestone\'s cards',
+    group: 'board', scope: 'board', action: { kind: 'board-milestone-next' }, mac: 'M', other: 'M',
+  },
+  {
+    name: 'board-milestone-pick', description: 'Pick the milestone the board shows, or close or reopen one',
+    group: 'board', scope: 'board', action: { kind: 'board-milestone-pick' }, mac: 'Shift+M', other: 'Shift+M',
+  },
+  {
+    name: 'board-mark', description: 'Mark the card, or unmark it, for G to give a milestone with others',
+    group: 'board', scope: 'board', action: { kind: 'board-mark' }, mac: 'X', other: 'X',
+  },
+  {
+    name: 'board-milestone-set', description: 'Give the marked cards, or this one, a milestone',
+    group: 'board', scope: 'board', action: { kind: 'board-milestone-set' }, mac: 'G', other: 'G',
+  },
   {
     name: 'board-undo', description: 'Undo the last board change',
     group: 'board', scope: 'board', action: { kind: 'board-undo' }, mac: 'U', other: 'U',

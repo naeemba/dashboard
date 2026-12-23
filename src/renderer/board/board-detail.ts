@@ -2,6 +2,7 @@ import {
   addChildCard,
   cardAt,
   cardById,
+  type Card,
   childrenOf,
   selectionOf,
   type Board,
@@ -39,6 +40,8 @@ export type CardDetailOptions = {
   // A link, the pull request's included, opens in the browser, never in the window.
   openLink(url: string): void;
   onNotice(message: string): void;
+  // Enter on the Milestone row: the board's own list of names, over this dialog.
+  pickMilestone(card: Card): void;
 };
 
 // Where an arrow moves the highlight among the rows `keys` names: from none, `onScreen` (-1 for none),
@@ -122,6 +125,8 @@ export function openCardDetail(options: CardDetailOptions): CardDetail {
 
     function act(action: CardFieldAction): void {
       if (action.kind === 'open') return options.openLink(action.url);
+      const card = cardById(options.board(), openedId);
+      if (action.kind === 'milestone') return card ? options.pickMilestone(card) : undefined;
       if (action.kind === 'go') return close(selectionOf(options.board(), action.id) ?? openedAt(options.board()));
       navigator.clipboard.writeText(action.text).then(
         () => options.onNotice(`Copied ${action.text}`),
