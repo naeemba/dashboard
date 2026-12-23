@@ -117,7 +117,7 @@ export const DONE_COLUMN = 'Done';
 // because everything that treats Done as finished treats this the same way.
 export const CANCELLED_COLUMN = 'Cancelled';
 
-const DEFAULT_COLUMNS = [BACKLOG_COLUMN, TODO_COLUMN, SHIP_COLUMN, DOING_COLUMN, REVIEW_COLUMN, DONE_COLUMN, CANCELLED_COLUMN];
+export const DEFAULT_COLUMNS = [BACKLOG_COLUMN, TODO_COLUMN, SHIP_COLUMN, DOING_COLUMN, REVIEW_COLUMN, DONE_COLUMN, CANCELLED_COLUMN];
 
 export function emptyBoard(): Board {
   return { columns: DEFAULT_COLUMNS.map((name) => ({ name, cards: [] })) };
