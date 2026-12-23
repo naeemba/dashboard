@@ -1,8 +1,8 @@
 ---
 id: 6ab90ed2-67ab-414a-8b1a-e489fb63893d
 title: "Drawer: an icon rail that is always there, Explorer first; a click shows or hides that tool's content"
-column: Review
-order: 1
+column: Done
+order: 730
 priority: high
 parent: null
 branch: drawer-an-icon-rail-that-is-always-there-ex
@@ -10,7 +10,8 @@ pullRequest: 728
 assignee: Naeem Baghi
 agent: terminal 6
 createdAt: 2026-12-22T21:49:44.394Z
-updatedAt: 2026-12-23T00:15:54.466Z
+updatedAt: 2026-12-23T00:18:47.818Z
+finishedAt: 2026-12-23T00:18:47.818Z
 ---
 
 User, 2026-12-23: "I want the explorer to be on top of the other items, I want this part of the drawer to be always there, and only the content of each one will hide/show when you click it, when it is set to hide, it should go to icon only."
@@ -36,3 +37,7 @@ Pull request #728 opened: Keep the drawer's tool rail on every page, Explorer fi
 <!-- comment 2026-12-23T00:15:54.465Z -->
 
 Review loop converged in 2 rounds, ready to merge. Round 1 fixed 5 threads (the rail kept the last tool lit after its panel hid; help blurb; drawer-width comments; rail width derived in CSS; a test that restated DRAWER_TOOLS), round 2 found nothing new. CI passed on the head commit. Nothing left open.
+
+<!-- comment 2026-12-23T00:18:47.663Z -->
+
+Pull request #728 merged: Keep the drawer's tool rail on every page, Explorer first https://github.com/naeemba/dashboard/pull/728
