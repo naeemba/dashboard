@@ -24,7 +24,8 @@ export type ToolbarPorts = {
   // The filter or sort changed: the board redraws behind whatever is open.
   changed(): void;
   // A dialog closed or a control was clicked: the board takes the keyboard back and redraws.
-  settled(): void;
+  // `filterReset` also lets go of the card the last change kept drawn, as `changed` does.
+  settled(filterReset: boolean): void;
   search(): void;
 };
 
@@ -50,8 +51,7 @@ export function createBoardToolbar(projectPath: string, ports: ToolbarPorts): Bo
 
   function resetFilter(): void {
     setFilter(emptyFilter());
-    ports.changed();
-    ports.settled();
+    ports.settled(true);
   }
 
   // Each edit redraws the board behind the dialog, so you see what a choice keeps as you make it.
@@ -61,7 +61,7 @@ export function createBoardToolbar(projectPath: string, ports: ToolbarPorts): Bo
       ports.changed();
     }).then((next) => {
       setFilter(next);
-      ports.settled();
+      ports.settled(false);
     });
   }
 
@@ -75,9 +75,9 @@ export function createBoardToolbar(projectPath: string, ports: ToolbarPorts): Bo
       glyph: () => 'sort',
       opensOn: current,
     });
+    // A sort hides no card, so the one the search put on screen stays.
     if (choice !== undefined) localStorage.setItem(SORT_KEY + projectPath, choice);
-    ports.changed();
-    ports.settled();
+    ports.settled(false);
   }
 
   function element(filter: BoardFilter, sorted: BoardSort, shown: number, total: number): HTMLElement {

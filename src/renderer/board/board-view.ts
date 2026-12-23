@@ -200,7 +200,11 @@ export function createBoardView(options: BoardOptions): BoardView {
   // The filter and sort, kept per project until reset, and the search box beside them.
   const toolbar = createBoardToolbar(options.projectPath, {
     changed: () => { changedCardId = null; render(); },
-    settled: () => { element.focus({ preventScroll: true }); render(); },
+    settled: (filterReset) => {
+      if (filterReset) changedCardId = null;
+      element.focus({ preventScroll: true });
+      render();
+    },
     search: () => openSearch(),
   });
   // The rows the filter keeps, in the order drawn, worked out once per render, which the keys and the
