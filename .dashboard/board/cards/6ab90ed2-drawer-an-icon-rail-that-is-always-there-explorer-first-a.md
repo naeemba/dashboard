@@ -1,12 +1,15 @@
 ---
 id: 6ab90ed2-67ab-414a-8b1a-e489fb63893d
 title: "Drawer: an icon rail that is always there, Explorer first; a click shows or hides that tool's content"
-column: Todo
-order: 5
+column: Doing
+order: 3
 priority: high
 parent: null
+branch: drawer-an-icon-rail-that-is-always-there-ex
+assignee: Naeem Baghi
+agent: terminal 6
 createdAt: 2026-12-22T21:49:44.394Z
-updatedAt: 2026-12-22T23:54:14.782Z
+updatedAt: 2026-12-22T23:55:58.023Z
 ---
 
 User, 2026-12-23: "I want the explorer to be on top of the other items, I want this part of the drawer to be always there, and only the content of each one will hide/show when you click it, when it is set to hide, it should go to icon only."
