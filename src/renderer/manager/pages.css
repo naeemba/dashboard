@@ -37,7 +37,11 @@
   padding: 4px 10px;
 }
 
-/* A row the arrows walk: a task item or a button. */
+.page-body a {
+  color: var(--blue);
+}
+
+/* A row the arrows walk. */
 .page-body [data-action] {
   cursor: pointer;
 }
