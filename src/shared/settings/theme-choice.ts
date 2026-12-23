@@ -19,8 +19,19 @@ export function builtInThemeOf(colours: Record<string, string>): BuiltInTheme | 
   return THEMES.find((theme) => Object.entries(theme.colours).every(([name, value]) => colours[name]?.toLowerCase() === value));
 }
 
+export type ThemeChoice = { name: string; colours: Record<string, string> };
+
+// What the theme list offers, and which of it is on now. A custom map gets a row while it is on: the
+// list opens on that row, so Enter straight away keeps colours that no other row could give back.
+export function themeChoices(colours: Record<string, string>): { on: ThemeChoice; choices: readonly ThemeChoice[] } {
+  const builtIn = builtInThemeOf(colours);
+  if (builtIn !== undefined) return { on: builtIn, choices: THEMES };
+  const custom = { name: 'Custom', colours };
+  return { on: custom, choices: [custom, ...THEMES] };
+}
+
 export function themeLabel(colours: Record<string, string>): string {
-  return builtInThemeOf(colours)?.name ?? 'Custom';
+  return themeChoices(colours).on.name;
 }
 
 // What the save writes under `theme`: a built-in's id, else the colours, which withoutShipped thins to
@@ -31,8 +42,7 @@ export function storedTheme(colours: Record<string, string>): string | Record<st
   return theme === undefined || theme === THEMES[0] ? colours : theme.id;
 }
 
-// The settings in a built-in theme, the theme list trying one on or keeping it; the settings as they
-// are when there is none, a list that matched nothing or one closed without a choice.
-export function withTheme(settings: Settings, theme: BuiltInTheme | undefined): Settings {
+// No theme leaves the settings as they are.
+export function withTheme(settings: Settings, theme: ThemeChoice | undefined): Settings {
   return theme === undefined ? settings : { ...settings, theme: { ...theme.colours } };
 }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { THEME } from '../app/theme';
 import { THEMES } from '../app/themes';
-import { builtInThemeOf, namedThemeColours, storedTheme, themeLabel, withTheme } from './theme-choice';
+import { builtInThemeOf, namedThemeColours, storedTheme, themeChoices, themeLabel, withTheme } from './theme-choice';
 import { isHexColor, parseSettings } from './settings';
 
 describe('theme choice', () => {
@@ -24,6 +24,19 @@ describe('theme choice', () => {
     expect(themeLabel({ ...latte, background: latte.background.toUpperCase() })).toBe('Catppuccin Latte');
     expect(themeLabel({ ...latte, red: '#ff0000' })).toBe('Custom');
     expect(themeLabel({ ...THEME })).toBe('Default');
+  });
+
+  it('lists the built-ins, with a custom map first and on while it is the theme', () => {
+    const latte = themeChoices(namedThemeColours('catppuccin-latte')!);
+    expect(latte.on.name).toBe('Catppuccin Latte');
+    expect(latte.choices).toEqual(THEMES);
+
+    const custom = { ...THEME, red: '#ff0000' };
+    const { on, choices } = themeChoices(custom);
+    expect(choices.map((choice) => choice.name)).toEqual(['Custom', ...THEMES.map((theme) => theme.name)]);
+    // The list finds the row to open on by identity.
+    expect(choices[0]).toBe(on);
+    expect(withTheme(parseSettings({ theme: custom }, true), on).theme).toEqual(custom);
   });
 
   it('stores a built-in by its id, the shipped theme and a custom map as colours', () => {

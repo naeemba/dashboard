@@ -3,8 +3,7 @@ import { formatBinding, keystrokeOf } from '../../shared/keys/binding';
 import { keycaps } from '../keys/keycaps';
 import { confirmOverlay, openOverlay, searchOverlay } from '../app/overlay';
 import { markedRows } from '../../shared/app/fuzzy';
-import { THEMES, type BuiltInTheme } from '../../shared/app/themes';
-import { builtInThemeOf, withTheme } from '../../shared/settings/theme-choice';
+import { themeChoices, withTheme, type ThemeChoice } from '../../shared/settings/theme-choice';
 import {
   bindKey, holderOfBinding, resetAll, resetKeys,
   type Settings,
@@ -191,15 +190,15 @@ export function openSettings(
       });
     }
 
-    // The built-in themes, the one on now marked and highlighted. Each row the highlight lands on paints
+    // The themes, the one on now marked and highlighted. Each row the highlight lands on paints
     // the whole app, unsaved; Enter keeps the highlighted one, and Escape, or anything else that closes
     // the list, paints the live copy back, which is the theme before unless the file moved meanwhile.
     async function pickTheme(): Promise<void> {
-      const on = builtInThemeOf(current().theme);
-      const chosen = await searchOverlay<BuiltInTheme>({
+      const { on, choices } = themeChoices(current().theme);
+      const chosen = await searchOverlay<ThemeChoice>({
         name: 'theme-picker',
         placeholder: 'Find a theme',
-        rows: (query) => markedRows([...THEMES], on, (theme) => theme.name, query),
+        rows: (query) => markedRows([...choices], on, (theme) => theme.name, query),
         empty: 'No theme by that name',
         glyph: () => 'sun',
         opensOn: on,
