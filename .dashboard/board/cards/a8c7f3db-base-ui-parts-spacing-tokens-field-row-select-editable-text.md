@@ -11,7 +11,7 @@ pullRequest: 744
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-23T19:19:33.080Z
-updatedAt: 2026-12-23T20:06:13.617Z
+updatedAt: 2026-12-23T20:28:06.824Z
 ---
 
 The owner on 2026-12-23, looking at the card window: "elements are stuck together, with no padding … the colors, the behavior … there is no soul, just action and working". The app has no base components. Every screen builds its own inputs, lists and field rows by hand (about 9 files create an `<input>` themselves), and the CSS has no spacing, radius or type-size scale, only colour tokens (`theme-tokens.ts`).
@@ -89,3 +89,7 @@ Pull request #744 opened: Base parts and tokens for the v3 look, behind appearan
 <!-- comment 2026-12-23T20:06:13.617Z -->
 
 Mockup toolbar updated as approved: Search cards, Own order and Filter keep their labels, beside a labelled Display button that will hold field visibility (73983fd0). The eight pictures showing the board are redrawn under the same names on the branch screenshots/base-parts-mockup. The parts, tokens, Near Black theme and appearance.v3 setting are built; docs/conventions/README.md says which part to use for what.
+
+<!-- comment 2026-12-23T20:28:06.824Z -->
+
+Review loop on #744 converged, ready to merge: 2 rounds, 8 findings fixed, 0 rejected, CI green on 98a54c6b3. No round changed what the card asked for. Still missing: the list of other screens to move that comment #1 asked for is not on the card or in the pull request.
