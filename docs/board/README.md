@@ -291,11 +291,12 @@ and opens no box. The column, the priority, the milestone and who is working it
 open a short list just below them, the arrows walking it and Enter picking; the
 milestone's ends in New milestone and the last one's in Someone else, each
 asking for a name. A column picked is a move like a drag's, so Ship ships it,
-and a card in Done says it moves only by dragging. t, e and a do the same from
-the keyboard, t with the title selected, and b, r and c open the branch, pull
-request number and comment boxes on the board. On the board itself a click on a
-card only opens its window, so a stray key after one cannot retype a title
-(board-decision-10).
+and a card in Done says it moves only by dragging. An edit that could not be
+saved says so on the window's last line, as the status bar behind it is dark. t,
+e and a do the same from the keyboard, t with the title selected, and b, r and c
+open the branch, pull request number and comment boxes on the board. On the
+board itself a click on a card only opens its window, so a stray key after one
+cannot retype a title (board-decision-10).
 
 The manager has one of these too, and it is every open project's board at once,
 one under the other, below a board of the manager's own. That first one is for
@@ -552,6 +553,8 @@ board there does not parse, and when it cannot tell which branch on the remote i
   box, from the board or the window.
 - Given a card's window, when you click in its title and type one letter, then the title gains that
   letter where you clicked; Enter or a click outside saves it and Escape puts it back.
+- Given a card's window and a board folder that cannot be written, when you rename the card there,
+  then the window's last line says `Board not saved` and why.
 - Given a description with a link, when you click the link, then it opens in the browser; a click
   anywhere else in the description opens its Markdown in a box.
 - Given a card's window, when you press Enter on Column and pick Ship, then the card ships as if you

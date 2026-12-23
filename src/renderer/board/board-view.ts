@@ -286,7 +286,7 @@ export function createBoardView(options: BoardOptions): BoardView {
     if (wasEditing !== undefined && cardAt(state.board, state.selection)?.id !== wasEditing) editing = null;
     // A write landing while you are here leaves the line alone: a refused ship is written back to its
     // column just as the reason is said.
-    if (fresh || message !== '') options.onError(message);
+    if (fresh || message !== '') sayInWindowToo(message, options.onError);
     render();
     // The card you were typing into is not on the new board, so there is no box to put the text back
     // in. Leaving `editing` set here would take every key on this screen for good.
@@ -316,7 +316,7 @@ export function createBoardView(options: BoardOptions): BoardView {
         return true;
       },
       (error: unknown) => {
-        options.onError(`Board not saved: ${failureText(error)}`);
+        sayInWindowToo(`Board not saved: ${failureText(error)}`, options.onError);
         return false;
       },
     );
@@ -641,24 +641,24 @@ export function createBoardView(options: BoardOptions): BoardView {
     return { ...moved, selection: selectionOf(moved.board, editingId) ?? moved.selection };
   }
 
-  // What main makes of a move, said in the card's window too when it is open, since it may have sent it.
-  function sayMove(message: string, report = options.onNotice): void {
+  // Said on the card's window too when it is open, since the status bar is too dark to read behind it.
+  function sayInWindowToo(message: string, report = options.onNotice): void {
     report(message);
     detail?.say(message);
   }
 
   function askMove(before: Card, landed: Card, home: ShipHome, column: string, from: string, shipping: boolean): void {
-    if (shipping) sayMove(`shipping "${before.title}"…`);
+    if (shipping) sayInWindowToo(`shipping "${before.title}"…`);
     const forgetHome = shipping ? shipsAway.leave(options.projectPath, home) : () => undefined;
     options.bridge.moveCard({ projectPath: options.projectPath, id: before.id, column, from }).then(
       async (answer) => {
         forgetHome();
         // A notice, not a failure, because main has already logged a failed ship as the `ship` entry:
         // through onError the log would hold every failed ship twice.
-        if ('refused' in answer) return sayMove(answer.refused);
+        if ('refused' in answer) return sayInWindowToo(answer.refused);
         // What entering Review started, said; a ship says so by walking the card home. Its first line
         // only: a queued start's second line is the command's hint to main (QUEUED_NEXT in queue.ts).
-        sayMove(answer.ran === 'review' ? answer.started.split('\n')[0] : '');
+        sayInWindowToo(answer.ran === 'review' ? answer.started.split('\n')[0] : '');
         if (answer.ran !== 'ship') return;
         await bringHome({
           read: () => readAgain(false),
@@ -678,7 +678,7 @@ export function createBoardView(options: BoardOptions): BoardView {
       },
       (error: unknown) => {
         forgetHome();
-        sayMove(`move failed: ${failureText(error)}`, options.onError);
+        sayInWindowToo(`move failed: ${failureText(error)}`, options.onError);
       },
     );
   }
