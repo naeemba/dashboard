@@ -1,12 +1,15 @@
 ---
 id: 1a7d07a9-ca4d-43c4-8346-b990de17a79f
 title: "Card window: click a field to edit it (title, description, priority, column, milestone, assignee)"
-column: Todo
-order: 4
+column: Doing
+order: 0
 priority: medium
 parent: null
+branch: card-window-click-a-field-to-edit-it-title
+assignee: Naeem Baghi
+agent: terminal 2
 createdAt: 2026-12-23T15:51:33.551Z
-updatedAt: 2026-12-23T15:51:33.551Z
+updatedAt: 2026-12-23T15:52:10.945Z
 ---
 
 The owner wants a card's fields editable with the mouse in its window. Today only keys edit them (T, E, B, R, A, C). They agreed this design on 2026-12-23. More fields may become editable later; leave that out of this card.
