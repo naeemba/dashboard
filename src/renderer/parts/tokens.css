@@ -32,9 +32,7 @@ html, body {
   --weight-medium: 510;
   --weight-heavy: 590;
 
-  /* Laid over whatever is under them: a rule, a control's edge, the pointer's fill, the row chosen. */
+  /* Laid over whatever is under them: a rule, a control's edge. */
   --base-line: color-mix(in srgb, var(--foreground) 8%, transparent);
   --base-ring: color-mix(in srgb, var(--foreground) 12%, transparent);
-  --base-hover: color-mix(in srgb, var(--foreground) 5%, transparent);
-  --base-selected: color-mix(in srgb, var(--foreground) 9%, transparent);
 }

@@ -37,6 +37,15 @@ describe('theme tokens', () => {
     expect(baseTokens(THEME)['base-raised']).toBe(mix('#ffffff', THEME.background, 0.04));
   });
 
+  it('takes v3 text past the foreground only where a fill would hide it', () => {
+    const strongUnder = (id: string) => {
+      const { colours } = THEMES.find((theme) => theme.id === id)!;
+      return contrastRatio(baseTokens(colours)['base-strong'], colours.background) / contrastRatio(colours.foreground, colours.background);
+    };
+    expect(strongUnder('solarized-dark')).toBeGreaterThan(1);
+    expect(strongUnder('catppuccin-mocha')).toBeLessThanOrEqual(1);
+  });
+
   it('names a pair that falls short', () => {
     expect(readabilityFailures({ ...THEME, background: '#808080', foreground: '#999999' })).toEqual(expect.arrayContaining(['text on background 1.39', 'base-text on background 1.39']));
   });

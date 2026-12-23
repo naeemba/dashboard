@@ -87,6 +87,21 @@ export function themeTokens(theme: Record<string, string>): Record<string, strin
   };
 }
 
+// Laid over whatever is under them: the pointer's fill, the row chosen.
+const FILLS = { 'base-hover': 0.05, 'base-selected': 0.09 };
+
+const filled = (fill: keyof typeof FILLS, foreground: string, surfaces: string[]): string[] => surfaces.map((surface) => mix(foreground, surface, FILLS[fill]));
+
+// The foreground, or the nearest colour past it, toward white on a dark theme and black on a light one,
+// that reads on every one of `surfaces`. Solarized Dark's own reads on no fill a person could see. One
+// short on the page itself is left as the theme has it, as raisedBy leaves it.
+function inkOn(surfaces: string[], theme: Record<string, string>): string {
+  const { background, foreground } = theme;
+  if (contrastRatio(foreground, background) < MINIMUM['base-strong']) return foreground;
+  const end = isDark(theme) ? '#ffffff' : '#000000';
+  return mix(end, foreground, shareWhere(0, 1, (share) => readsOn(surfaces, mix(end, foreground, share), MINIMUM['base-strong'])));
+}
+
 // How far under the page the app's frame sits, in steps of 255. A share of the background instead
 // would leave no edge between the two on a theme this near to black.
 const FRAME_STEPS = 6;
@@ -94,7 +109,7 @@ const FRAME_STEPS = 6;
 // The v3 look's colours and shadows (docs/conventions), published beside today's. Its fixed scales are
 // parts/tokens.css.
 export function baseTokens(theme: Record<string, string>): Record<string, string> {
-  const { background } = theme;
+  const { background, foreground } = theme;
   const dark = isDark(theme);
   const frame = mix(background, '#000000', dark ? Math.max(0, 1 - FRAME_STEPS / Math.max(1, ...channels(background))) : 0.955);
   // On a light theme what is raised is whiter than the page, and its shadow and line set it apart.
@@ -102,14 +117,17 @@ export function baseTokens(theme: Record<string, string>): Record<string, string
   const overlay = dark ? raisedBy(theme, 0.06) : '#ffffff';
   const hovered = raisedBy(theme, 0.11);
   const surfaces = [background, frame, raised, overlay];
+  const pointedAt = [...surfaces, ...filled('base-hover', foreground, surfaces)];
+  const everywhere = [...pointedAt, hovered, ...filled('base-selected', foreground, surfaces)];
+  const inked = { background, foreground: inkOn(everywhere, theme) };
   const [line, drop, dialogDrop] = dark
     ? ['rgb(255 255 255 / 10%)', 'rgb(0 0 0 / 34%)', 'rgb(0 0 0 / 45%)']
     : ['rgb(31 35 40 / 9%)', 'rgb(31 35 40 / 13%)', 'rgb(31 35 40 / 20%)'];
   return {
     // Titles and names, body text, then labels and anything unset.
-    'base-strong': textOn([...surfaces, hovered], theme, 0.97, MINIMUM['base-strong']),
-    'base-text': textOn(surfaces, theme, 0.82, MINIMUM['base-text']),
-    'base-muted': textOn(surfaces, theme, 0.54, MINIMUM['base-muted']),
+    'base-strong': textOn(everywhere, inked, 0.97, MINIMUM['base-strong']),
+    'base-text': textOn(pointedAt, inked, 0.82, MINIMUM['base-text']),
+    'base-muted': textOn(everywhere, inked, 0.54, MINIMUM['base-muted']),
     // What the panels sit on; a panel itself is the theme's background.
     'base-frame': frame,
     // A card, a button, a box being typed into.
@@ -118,6 +136,7 @@ export function baseTokens(theme: Record<string, string>): Record<string, string
     'base-raised-hover': hovered,
     // A menu.
     'base-overlay': overlay,
+    ...Object.fromEntries(Object.entries(FILLS).map(([fill, share]) => [fill, `color-mix(in srgb, ${foreground} ${share * 100}%, transparent)`])),
     'elevation-button': dark ? '0 0.5px 1px 1px rgb(0 0 0 / 14%)' : '0 1px 1px rgb(31 35 40 / 5%)',
     'elevation-popup': `0 0 0 1px ${line}, 0 12px 32px ${drop}`,
     'elevation-dialog': `0 0 0 1px ${line}, 0 16px 64px ${dialogDrop}`,
@@ -128,14 +147,20 @@ export function baseTokens(theme: Record<string, string>): Record<string, string
 // `muted on surface-raised 2.8`.
 export function readabilityFailures(theme: Record<string, string>): string[] {
   const tokens: Record<string, string> = { ...themeTokens(theme), ...baseTokens(theme), background: theme.background };
+  for (const [fill, share] of Object.entries(FILLS)) {
+    for (const surface of BASE_SURFACES) tokens[`${fill} over ${surface}`] = mix(theme.foreground, tokens[surface], share);
+  }
   return LOOKS.flatMap(({ texts, surfaces }) => texts.flatMap((text) => surfaces
     .map((surface) => ({ surface, ratio: contrastRatio(tokens[text], tokens[surface]) }))
     .filter(({ ratio }) => ratio < MINIMUM[text])
     .map(({ surface, ratio }) => `${text} on ${surface} ${ratio.toFixed(2)}`)));
 }
 
+const BASE_SURFACES = ['background', 'base-frame', 'base-raised', 'base-overlay'];
+
 const LOOKS: { texts: (keyof typeof MINIMUM)[]; surfaces: string[] }[] = [
   { texts: ['text-strong', 'text', 'muted'], surfaces: ['background', 'surface-sunken', 'surface-raised', 'surface-overlay'] },
-  { texts: ['base-strong', 'base-text', 'base-muted'], surfaces: ['background', 'base-frame', 'base-raised', 'base-overlay'] },
-  { texts: ['base-strong'], surfaces: ['base-raised-hover'] },
+  { texts: ['base-strong', 'base-text', 'base-muted'], surfaces: [...BASE_SURFACES, ...BASE_SURFACES.map((surface) => `base-hover over ${surface}`)] },
+  // Body text turns strong on these.
+  { texts: ['base-strong', 'base-muted'], surfaces: ['base-raised-hover', ...BASE_SURFACES.map((surface) => `base-selected over ${surface}`)] },
 ];
