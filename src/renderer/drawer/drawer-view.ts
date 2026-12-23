@@ -80,7 +80,7 @@ function fileIcon(name: string): HTMLElement {
   return element;
 }
 
-// How each tool looks in the strip and its panel. Its label and key are DRAWER_TOOLS's.
+// How each tool looks on the rail and in its panel. Its label and key are DRAWER_TOOLS's.
 const TOOL_LOOKS: Record<DrawerToolId, { icon: IconName; filter: string; empty: string; unmatched: string; keys: string }> = {
   sessions: {
     icon: 'claude', filter: 'Filter sessions', empty: 'No sessions started here yet', unmatched: 'No session matches',
@@ -117,10 +117,10 @@ export function createDrawer(ports: DrawerPorts): Drawer {
     toolButton.dataset.tool = tool.id;
     return toolButton;
   });
-  const strip = document.createElement('nav');
-  strip.className = 'drawer-tools';
-  strip.append(...toolButtons);
-  element.append(strip, panel);
+  const rail = document.createElement('nav');
+  rail.className = 'drawer-tools';
+  rail.append(...toolButtons);
+  element.append(rail, panel);
   const stepWidth = addDrawerEdge(element, panel, () => ports.resized());
   // A click anywhere in the drawer, on a row, a heading or empty space, leaves the keyboard in the box,
   // so the arrows, Enter and Escape still work after Load more or a refused resume. A click in the box
@@ -351,6 +351,7 @@ export function createDrawer(ports: DrawerPorts): Drawer {
   function setShown(shown: boolean): void {
     if (panel.hidden !== shown) return;
     panel.hidden = !shown;
+    dress();
     ports.resized();
   }
 
@@ -403,9 +404,11 @@ export function createDrawer(ports: DrawerPorts): Drawer {
     ports.closed();
   }
 
-  // The strip and the panel dressed for the tool now chosen.
+  // The rail and the panel dressed for the tool now chosen; a tool is lit only while its panel shows.
   function dress(): void {
-    for (const toolButton of toolButtons) toolButton.classList.toggle('active', toolButton.dataset.tool === tool);
+    for (const toolButton of toolButtons) {
+      toolButton.classList.toggle('active', toolButton.dataset.tool === tool && !panel.hidden);
+    }
     box.placeholder = TOOL_LOOKS[tool].filter;
     keys.textContent = TOOL_LOOKS[tool].keys;
   }
