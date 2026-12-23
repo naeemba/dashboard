@@ -1,15 +1,16 @@
 ---
 id: 8be872a3-d138-42f2-8408-7f9163ec5621
 title: "Board top row, right side: search, sort and filter controls; Done shows the last 14 days"
-column: Doing
-order: 2
+column: Review
+order: 6
 priority: high
 parent: null
 branch: board-top-row-right-side-search-sort-and-fi
+pullRequest: 733
 assignee: Naeem Baghi
 agent: terminal 5
 createdAt: 2026-12-23T00:00:09.376Z
-updatedAt: 2026-12-23T00:34:45.399Z
+updatedAt: 2026-12-23T00:43:47.602Z
 ---
 
 Agreed with the user 2026-12-23. The milestones card (6836b5b6) builds the board's top row with only its left side (milestone switcher and status). This fills the right side. The user: "no f, that's important, not visible in the UI" — every control is visible, its key shown on hover and in help.
@@ -27,3 +28,7 @@ Docs: docs/board README, decision entries; help.ts for the keys.
 <!-- comment 2026-12-23T00:34:45.398Z -->
 
 Overlap check: #731 (search dialog) shares board-view.ts openSearch, but changes its searchOverlay options; this card changes only the .then (keeping a picked card the 14-day cut hides drawn). Both append to docs/board/README.md (other paragraphs) and history.md. Going on. Reading of item 1: the top row's search box is the / search dialog's visible door (click or / opens it), so #731's dialog stays the one search.
+
+<!-- comment 2026-12-23T00:43:47.271Z -->
+
+Pull request #733 opened: Board top row: search, one sort, filter button with quick filters; Done shows 14 days https://github.com/naeemba/dashboard/pull/733
