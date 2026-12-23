@@ -1,5 +1,6 @@
 import Markdoc, { type Config, type Node, type RenderableTreeNode, type Schema, type ValidationError } from '@markdoc/markdoc';
 import { parse as parseYaml } from 'yaml';
+import { safeImage } from '../app/safe-image';
 import { failureText } from '../errors/failure';
 import { isTaskLine } from './page-files';
 import { LIVE_SOURCES, liveBlock, liveVariables, NO_LIVE, progressTag, type LiveSource, type PageLive } from './page-live';
@@ -124,6 +125,17 @@ const link: Schema = {
   },
 };
 
+// The window loads no image from outside, so any but an inline one would be drawn broken.
+const image: Schema = {
+  ...Markdoc.nodes.image,
+  validate(node) {
+    const { src } = node.attributes;
+    return typeof src === 'string' && safeImage(src) === null
+      ? [error('image-inline', 'an image is inline, data:image/png;base64,... (or jpeg, gif, webp): no address or file is loaded')]
+      : [];
+  },
+};
+
 const progress: Schema = {
   selfClosing: true,
   attributes: { value: { type: Number, required: true }, max: { type: Number, default: 100 }, label: { type: String, default: '' } },
@@ -219,7 +231,7 @@ function pageConfig(live: PageLive, { tree, taskLines }: Page): Config {
     ? live.milestone(String(milestoneTag.attributes.name ?? ''), milestoneTag.attributes.project as string | undefined)
     : null;
   return {
-    nodes: { item, fence, link },
+    nodes: { item, fence, link, image },
     tags: TAGS,
     variables: { ...liveVariables(live, milestone), live, taskLines },
   };

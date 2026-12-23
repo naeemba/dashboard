@@ -58,6 +58,11 @@ title: Plan
     expect(checkPage(page).map((found) => found.line)).toEqual([1, 3, 5, 7, 9, 11, 13, 19, 21, 23]);
   });
 
+  it('takes an inline image, and no other', () => {
+    expect(checkPage('![shot](data:image/png;base64,iVBORw0=)')).toEqual([]);
+    for (const address of ['https://example.com/x.png', 'shot.png']) expect(checkPage(`![shot](${address})`), address).toHaveLength(1);
+  });
+
   it('passes the welcome page', () => {
     expect(checkPage(WELCOME_PAGE)).toEqual([]);
   });
