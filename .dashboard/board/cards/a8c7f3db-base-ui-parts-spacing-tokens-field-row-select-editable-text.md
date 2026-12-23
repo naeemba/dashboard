@@ -1,13 +1,16 @@
 ---
 id: a8c7f3db-8030-44a8-a82e-80972ed73f93
 title: "Base UI parts: spacing tokens, field row, select, editable text, chip, button"
-column: Todo
-order: 4
+column: Doing
+order: 0
 priority: high
 milestone: v3/alpha
 parent: null
+branch: base-ui-parts-spacing-tokens-field-row-sele
+assignee: Naeem Baghi
+agent: terminal 2
 createdAt: 2026-12-23T19:19:33.080Z
-updatedAt: 2026-12-23T19:21:53.106Z
+updatedAt: 2026-12-23T19:22:21.046Z
 ---
 
 The owner on 2026-12-23, looking at the card window: "elements are stuck together, with no padding … the colors, the behavior … there is no soul, just action and working". The app has no base components. Every screen builds its own inputs, lists and field rows by hand (about 9 files create an `<input>` themselves), and the CSS has no spacing, radius or type-size scale, only colour tokens (`theme-tokens.ts`).
