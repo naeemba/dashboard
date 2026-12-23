@@ -190,9 +190,8 @@ export function openSettings(
       });
     }
 
-    // The themes, the one on now marked and highlighted. Each row the highlight lands on paints
-    // the whole app, unsaved; Enter keeps the highlighted one, and Escape, or anything else that closes
-    // the list, paints the live copy back, which is the theme before unless the file moved meanwhile.
+    // However the list closes without a choice, the live copy is painted back: the theme before, unless
+    // the file moved meanwhile.
     async function pickTheme(): Promise<void> {
       const { on, choices } = themeChoices(current().theme);
       const chosen = await searchOverlay<ThemeChoice>({

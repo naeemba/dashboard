@@ -11,6 +11,9 @@ export function paintedSettings(settings: Settings): Settings {
   return { ...settings, theme: triedTheme ?? settings.theme };
 }
 
+// Every colour goes out twice: as a CSS custom property, which index.css styles the chrome from, and
+// into every pane's own palette. Both have to move together or the board sits on one background while
+// the shell beside it sits on another.
 export function paintColours(settings: Settings): void {
   const painted = paintedSettings(settings);
   publishAppearance(painted);

@@ -279,11 +279,6 @@ function saveSession(): void {
   bridge.saveSession(session);
 }
 
-// Every colour goes out twice: as a CSS custom property, which index.css styles the chrome from, and
-// into every pane's own palette. Both have to move together or the board sits on one background while
-// the shell beside it sits on another.
-//
-// The window's own background is not here: main sets it from the save (settings `keep` in main.ts).
 function applySettings(loaded: LoadedSettings): void {
   settings = loaded.settings;
   shellCommand = loaded.shellCommand;
