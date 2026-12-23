@@ -6,7 +6,7 @@ order: 3
 priority: high
 parent: null
 createdAt: 2026-12-23T00:37:35.601Z
-updatedAt: 2026-12-23T00:44:05.979Z
+updatedAt: 2026-12-23T10:25:12.568Z
 ---
 
 Agreed shape with the user, 2026-12-23. The manager gets user-defined pages, one tab each, General the first. Each page is a file in ~/.dashboard (the user's own config; they sync it in their dotfiles). The manager's terminal agent, or a person by hand, builds a page from components:
@@ -110,3 +110,7 @@ Example page (~/.dashboard/pages/v2-85-plan.md):
 
     {% button ask="Draft the release notes for v2.85 from the Done cards." %}Draft release notes{% /button %}
     {% button open="project:dashboard" %}Open dashboard{% /button %}
+
+<!-- comment 2026-12-23T10:25:12.568Z -->
+
+2026-12-23 the user picked both: pages in Markdoc, charts in Vega-Lite ("yes markdoc and vega-lite, go for both"). Build cards follow.
