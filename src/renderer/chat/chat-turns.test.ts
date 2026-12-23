@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import type { ChatEntry } from '../../shared/chat/chat-transcript';
+import { applyEvent, applyMessage, EMPTY_TRANSCRIPT, type ChatEntry } from '../../shared/chat/chat-transcript';
 import type { PermissionAsk } from '../../shared/chat/chat-elicitation';
 import type { JobResult } from '../../shared/jobs/job-result';
 import { doneReport } from '../../shared/workers/done-report';
 import { heldNoticesText } from '../../shared/chat/held-notices';
+import { replyText } from '../../shared/chat/chat-commands';
 import { gatheredNotices, turnsOf, type Turn } from './chat-turns';
 
 const asked = (text: string, at?: number): ChatEntry => ({ kind: 'user', text, images: [], at });
@@ -86,6 +87,45 @@ describe('turnsOf', () => {
   it('puts each open question after the turns as an item of its own', () => {
     expect(turnsOf([asked('go')], [ask]).map((item) => item.kind)).toEqual(['turn', 'ask']);
     expect(turnsOf([], [ask])).toEqual([{ kind: 'ask', ask }]);
+  });
+});
+
+// The live stream as the session sends it: a turn it starts by itself on a background task's end
+// carries no user message, only the task's notification and the new turn's init.
+describe('turnsOf a live conversation a background task wakes', () => {
+  const liveEntries = (messages: Record<string, unknown>[]): ChatEntry[] =>
+    messages.reduce(applyMessage, applyEvent(EMPTY_TRANSCRIPT, { kind: 'prompt', content: [{ type: 'text', text: 'land 728' }], id: 'p' })).entries;
+  const live = (messages: Record<string, unknown>[]): Turn[] => turns(liveEntries(messages));
+  const init = { type: 'system', subtype: 'init' };
+  const result = { type: 'result', subtype: 'success' };
+  const reply = (text: string) => ({ type: 'assistant', parent_tool_use_id: null, message: { content: [{ type: 'text', text }] } });
+  const notified = (summary: string) => ({ type: 'system', subtype: 'task_notification', task_id: summary, status: 'completed', summary, output_file: '/tmp/out' });
+  const bash = [
+    { type: 'assistant', parent_tool_use_id: null, message: { content: [{ type: 'tool_use', id: 'b', name: 'Bash', input: {} }] } },
+    { type: 'user', parent_tool_use_id: null, message: { content: [{ type: 'tool_result', tool_use_id: 'b', content: 'MERGED' }] } },
+  ];
+
+  it('keeps the reply that ended a turn as that turn\'s last message, and the woken turn its own', () => {
+    const entries = liveEntries([init, reply('A long reply.'), result, notified('pr land 728 finished'), init, ...bash, reply('Merged.'), result]);
+    const [asked, woke] = turns(entries);
+    expect(asked.last).toMatchObject({ text: 'A long reply.' });
+    expect(asked.work).toEqual([]);
+    expect(woke.opening).toMatchObject([{ kind: 'event', title: 'pr land 728 finished', startsTurn: true }]);
+    expect(woke.last).toMatchObject({ text: 'Merged.' });
+    expect(woke.counts.commands).toBe(1);
+    expect([replyText(entries, 1), replyText(entries, 2)]).toEqual(['Merged.', 'A long reply.']);
+  });
+
+  it('opens one turn on several notifications that woke the session together', () => {
+    const [, woke] = live([init, reply('Started both.'), result, notified('first'), notified('second'), init, reply('Both done.'), result]);
+    expect(woke.opening.map((entry) => entry.kind === 'event' && entry.title)).toEqual(['first', 'second']);
+    expect(woke.last).toMatchObject({ text: 'Both done.' });
+  });
+
+  it('opens a turn for each wake, one after another', () => {
+    const [, first, second] = live([init, reply('Started.'), result, notified('first'), init, reply('One.'), result, notified('second'), init, reply('Two.'), result]);
+    expect([first.last, second.last]).toMatchObject([{ text: 'One.' }, { text: 'Two.' }]);
+    expect(second.opening).toMatchObject([{ title: 'second' }]);
   });
 });
 

@@ -62,7 +62,7 @@ const hasOutput = (message: Record<string, unknown>): boolean => message.task_ty
 const workflowOf = (message: Record<string, unknown>): WorkflowProgress | null => (message.task_type === 'local_workflow' ? NO_PROGRESS : null);
 
 // A task the strip leaves out: Claude Code's own housekeeping, which it marks as not being activity.
-function quiet(message: Record<string, unknown>): boolean {
+export function quiet(message: Record<string, unknown>): boolean {
   return message.ambient === true || message.skip_transcript === true;
 }
 

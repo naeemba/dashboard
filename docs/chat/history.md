@@ -134,3 +134,6 @@ One line per merged change: date and why.
   every frame: a worker answering in another project made typing in this one lag
 - 2026-12-23 — The summary view ends on a live line while a job, task or turn of the agent's is
   still going, and a turn under way reads working: a worker waiting on its job read as idle
+- 2026-12-23 — A turn the session starts by itself on a background task's end opens a turn of its
+  own in the summary view, /copy and the context popup: the live stream sends no message for the
+  notification, so the reply that ended the turn before folded into the woken turn's work

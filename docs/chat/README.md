@@ -13,7 +13,10 @@ blurb for it; this is where the rest lives.
 It opens on the summary view (chat-decision-23): one row per turn, what you asked (or the
 worker's report that woke main; reports and held notices that woke it together are one row, `3
 notices arrived together` over a line for each, its worker, pane and outcome, that unfolds to the
-notices themselves, each opening to its full report), then a folded row counting the work in
+notices themselves, each opening to its full report; or the background task whose end woke it, a
+`pr land` finishing, named by its summary, or `A message woke the session` for a wake the live
+stream names nowhere, so the reply that ended the turn before stays that turn's last message
+rather than folding into this one's work), then a folded row counting the work in
 between (`worked 6m12s · 23 tools · 2 agents · 1 failed`), then main's last message in full. The
 selection walks the rows;
 the unfold key or a click opens a turn's work in place, and the row folds it again. The view key

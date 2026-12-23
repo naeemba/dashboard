@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { injectedMessage, notTypedMessage, turnUnderWay } from './chat-events';
+import { injectedMessage, notifiedTask, notTypedMessage, turnUnderWay } from './chat-events';
 
 describe('injectedMessage', () => {
   it('leaves a typed message, and one with no origin, as the person\'s own', () => {
@@ -90,5 +90,13 @@ describe('turnUnderWay', () => {
     expect(turnUnderWay(state('idle'))).toBe(false);
     expect(turnUnderWay({ type: 'result', subtype: 'success' })).toBeUndefined();
     expect(turnUnderWay({ type: 'system', subtype: 'init', state: 'running' })).toBeUndefined();
+  });
+});
+
+describe('notifiedTask', () => {
+  it('words a live task notification as its saved one reads, leaving out what it lacks', () => {
+    expect(notifiedTask({ summary: ' Lint failed ', output_file: '/tmp/out', status: 'failed' }))
+      .toEqual({ title: 'Lint failed', body: 'Output file: /tmp/out\n\nStatus: failed' });
+    expect(notifiedTask({ status: 'stopped' })).toEqual({ title: 'A background task finished', body: 'Status: stopped' });
   });
 });
