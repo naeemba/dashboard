@@ -28,13 +28,24 @@ export type LiveState = {
   now: number;
 };
 
+// The ids of the jobs the calls in `entries` registered, kept per entries list: a streamed token leaves
+// the list as it was, so each call's output is read once per new list, not on every paint.
+const registered = new WeakMap<readonly ChatEntry[], ReadonlySet<string>>();
+function registeredIds(entries: readonly ChatEntry[]): ReadonlySet<string> {
+  let ids = registered.get(entries);
+  if (!ids) {
+    ids = new Set(entries.flatMap((entry) => (entry.kind === 'tool' && entry.job === undefined ? registeredBy(entry) ?? [] : [])));
+    registered.set(entries, ids);
+  }
+  return ids;
+}
+
 // The jobs a call on this screen registered that the queue still has waiting or running: a card whose
-// result was typed in has ended. The entries are only read with a job unfinished, since reading each
-// call's output for a registration runs on every paint.
+// result was typed in has ended.
 function waitedJobs(entries: readonly ChatEntry[], jobs: readonly ListedJob[]): ListedJob[] {
   const unfinished = jobs.filter((job) => job.state !== 'done');
   if (unfinished.length === 0) return [];
-  const ids = new Set(entries.flatMap((entry) => (entry.kind === 'tool' && entry.job === undefined ? registeredBy(entry) ?? [] : [])));
+  const ids = registeredIds(entries);
   return unfinished.filter((job) => ids.has(job.id));
 }
 
