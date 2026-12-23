@@ -127,6 +127,8 @@ Size: 7,527 lines, the largest area, in 99 files. Docs: chat.
 | C19 | See a queued job as a live card in the conversation | Automatic | `renderer/chat/chat-job.ts` | |
 | C20 | Read Persian, Arabic and Hebrew right to left | Automatic | `renderer/chat` | |
 | C21 | Have a large idle conversation of main's compacted | Automatic; `main.idleCompactionTokens` in the file | `main/actions/session` | |
+| C22 | See how long the prompt cache stays warm (`warm 42m`, then `cold`) | A Claude screen's foot; the workers popup, Alt+W | `renderer/chat`, `shared/usage` | |
+| C23 | Have Claude in Chrome's tools on every Claude screen, when Claude Code's own config turns them on | Automatic; `claudeInChromeDefaultEnabled` or `CLAUDE_CODE_ENABLE_CFC` | `main/chat/chat-chrome.ts` | |
 
 ### Terminals
 
@@ -145,6 +147,7 @@ Size: panes 2,416 lines, processes 578. Docs: panes, processes.
 | T9 | Quit the app, or have it crash, without ending what runs in the shells; an update does end it | Automatic | `main/panes` (the pane host) | |
 | T10 | Cap each agent's memory and processes, and see what each pane uses (Linux only) | Automatic; settings, two rows | `main/processes` | |
 | T11 | Give each pane its own ports and temporary folder | Automatic | `main/command` | |
+| T12 | See the branch of the worktree the focused pane is in | Status bar | `renderer/app/status.ts` | |
 
 ### Manager and its pages
 
@@ -569,8 +572,8 @@ and seven that only hooks or other commands call: `board guard` (G1), `pane noti
 and the drawer's keys are in the group `projects`.
 
 **Features that are on no list.** These have no key, setting, tool or skill, so they were found from
-the docs and the source: B10, B11, B14, B15, C9, C19, C20, E1, M6, P8, P9, T9, T11, W5, W7, W9, W12,
-W13 and A6. A plan made only from the app's own lists would miss them.
+the docs and the source: B10, B11, B14, B15, C9, C19, C20, C22, C23, E1, M6, P8, P9, T9, T11, T12,
+W5, W7, W9, W12, W13 and A6. A plan made only from the app's own lists would miss them.
 
 **Not checked.** The app was not run for this study, and no usage was measured. Behaviour is as the
 docs and the code say; part 3 lists where the two were found to disagree, but the docs were not
