@@ -143,9 +143,9 @@ page, its shells and its editor go, whatever was in them, its tab goes with it
 and the next tab along takes its place, and the next launch opens without it. It
 refuses while one of that project's workers has anything running in it — an
 agent, a dev server, a tail, vim — and names each pane in the way with what was
-found running in it, the way a refused ship does. That is the same reading the
-command screen picks a free pane by, so a pane it would not type into is a pane
-this will not kill without asking. Main and the editor are not counted: each
+found running in it, the way a refused ship does. That is the same reading a
+ship picks a free pane by, so a pane a ship would step around is a pane this
+will not kill without asking. Main and the editor are not counted: each
 runs for as long as the project is open, and a close that counted them could
 never happen. Main's conversation comes back when the project is opened again.
 Nor is a job you put in the background, which leaves the shell at its prompt. So

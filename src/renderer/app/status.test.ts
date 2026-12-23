@@ -11,7 +11,6 @@ function page(overrides: Partial<StatusPage>): StatusPage {
     filesLabel: '',
     hasProjects: true,
     managerStatusLabel: '',
-    commandStatusLabel: '',
     pickerBinding: '',
     pickerDescription: '',
     worktrees: [],
@@ -37,6 +36,7 @@ describe('modeLabel', () => {
     expect(modeLabel(page({ mode: 'log' }))).toBe('log');
     expect(modeLabel(page({ mode: 'queues' }))).toBe('queues');
     expect(modeLabel(page({ mode: 'feedback' }))).toBe('feedback');
+    expect(modeLabel(page({ mode: 'more' }))).toBe('more');
   });
 
   it('reads the manager label on manager mode', () => {
@@ -72,11 +72,6 @@ describe('modeLabel', () => {
   // pane label and names a terminal you are not looking at.
   it('names notes on the notes screen, rather than a pane behind it', () => {
     expect(modeLabel(page({ mode: 'notes' }))).toBe('notes');
-  });
-
-  it('lets the command screen name what the selection is on', () => {
-    expect(modeLabel(page({ mode: 'command', commandStatusLabel: 'api · marked · exit 0' })))
-      .toBe('api · marked · exit 0');
   });
 
   it('is empty when a project has no panes', () => {

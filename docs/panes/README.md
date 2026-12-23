@@ -12,7 +12,7 @@ What each screen does, in full. The help dialog keeps only a short
 blurb for it; this is where the rest lives.
 
 The project's main session on the left, full height, and its worker panes in a
-list down the right. The manager has the same screen, last along its strip and
+list down the right. The manager has the same screen, first along its strip and
 reached with the terminals key: its main is main-manager, working with its
 workers in ~/.dashboard, where projects.yaml describes every project, and the
 board key or a click on the strip leaves it.
@@ -208,7 +208,7 @@ Folders: `src/main/panes/`, `src/shared/panes/`, `src/renderer/panes/`.
   a ship, a review's start and `pane run --card`/`--in` refuse on), `pane-handovers.ts` (the panes
   whose session a review's start is replacing, which `panePrompt` types nothing into)
 - Shell and process: `shell.ts`, `process-tree.ts`, `shell-directory.ts`,
-  `shell-directory-lookup.ts`, `working-panes.ts`, `free-pane.ts`, `waiting.ts`.
+  `shell-directory-lookup.ts`, `working-panes.ts`, `waiting.ts`.
   A kept shell's pane id as this run numbers it is read by `../workers/own-pane.ts`.
 - Pane host: `pane-host-protocol.ts` (with the older versions' sockets,
   `olderHostSockets`), `host-socket.ts` (shared with the screen host,

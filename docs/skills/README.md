@@ -11,6 +11,7 @@ logs one warning line and costs only that skill. A dev run (`pnpm start`) instal
 | `/adopt-docs` | Moves a repository's docs into the `docs/<feature>/` pattern and opens one pull request | below |
 | `/start-task` | Starts any ticket, a shipped card's included, by proving it, planning it and only then building it | below |
 | `dashboard-browser` | Sends any page read, check or screenshot to the project's browser | [browser](../browser/README.md#the-browser-command) |
+| `dashboard-pages` | Tells the manager's agent the page format, where pages live and how to check one | [manager](../manager/README.md#pages) |
 
 The same launch puts the board guard under `~/.claude/dashboard/` and adds its hook to
 `~/.claude/settings.json` when it is missing, touching nothing else there
@@ -170,13 +171,16 @@ Folders: `src/main/skills/`.
 - The text of `dashboard-browser`, built from the browser tools, the read limit and the browser
   key it names: `dashboard-browser-skill.ts`; `dashboard-browser-skill.test.ts` fails on a tool
   or parameter name in it the server does not have
+- The text of `dashboard-pages`: `dashboard-pages-skill.ts`; `dashboard-pages-skill.test.ts` fails
+  when its example page or a tag it lists does not pass `dashboard page check`
 - Where a skill's folder and its SKILL.md are: `skill-folder.ts`
 - Wired in `main.ts` at `ready`, after the window opens, in the packaged app only
 
 ## Scenarios
 
 - Given an installed app, when it launches, then `~/.claude/skills/adopt-docs/SKILL.md`,
-  `~/.claude/skills/dashboard-browser/SKILL.md`, `~/.claude/skills/start-task/SKILL.md` and the
+  `~/.claude/skills/dashboard-browser/SKILL.md`, `~/.claude/skills/dashboard-pages/SKILL.md`,
+  `~/.claude/skills/start-task/SKILL.md` and the
   three `/create-task` files are written.
 - Given a `~/.claude/skills/work-card/SKILL.md` an earlier build wrote, when the app launches, then
   it and its folder are gone; given a `work-card` skill of the person's own, then it is left.

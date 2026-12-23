@@ -9,14 +9,11 @@ import { SCOPE_RUNNER } from './scope-runner';
 // is made here, so an agent's caps are read here and nowhere else.
 
 // An agent is a Claude the app started (in a pane's terminal, or a session): it goes under
-// agents.slice, capped on its own by its project's caps (agent-caps.ts). A task is one of the manager's
-// commands across projects (builds, tests): under agents.slice, named `task-*` so it reads apart from a
-// session, with the larger caps a build needs. A
-// shell is the user's own pane or the editor: under panes.slice, uncapped. A main is a project's main
+// agents.slice, capped on its own by its project's caps (agent-caps.ts). A shell is the user's own pane or the editor: under panes.slice, uncapped. A main is a project's main
 // session, an agent whose scope also says which launch started it and stops with the app
 // (main-scopes.ts). A job is one heavy run of the job queue (jobs/), under jobs.slice with caps of its
 // own, larger than an agent's: a whole suite or a typecheck is what it is for.
-export type ScopeKind = 'agent' | 'main' | 'task' | 'shell' | 'job';
+export type ScopeKind = 'agent' | 'main' | 'shell' | 'job';
 
 // What a capped scope runs with: an agent's caps (agent-caps.ts), its tasks ceiling optional. The
 // slice's own caps are in its unit file (install-slices.ts), where a drop-in tunes them.
@@ -27,10 +24,6 @@ const JOB_CAPS: Caps = { memoryMaxGigabytes: 10 };
 // The heap every node of a job grows to, on Linux where the job runs in a scope:
 // the job run door names it when it refuses a NODE_OPTIONS.
 export const JOB_HEAP_FLAG = nodeHeapFlag(JOB_CAPS.memoryMaxGigabytes);
-// A task's: the manager's build or test, heavy by design and started by you, keeps what every agent had
-// before agents were boxed for light work (processes-decision-1).
-const TASK_CAPS: Caps = { memoryMaxGigabytes: 8 };
-
 // A figure of gigabytes as systemd reads a size: whole ones as written, a fraction in megabytes.
 const size = (gigabytes: number) => (Number.isInteger(gigabytes) ? `${gigabytes}G` : `${Math.round(gigabytes * 1024)}M`);
 
@@ -38,7 +31,7 @@ const size = (gigabytes: number) => (Number.isInteger(gigabytes) ? `${gigabytes}
 // none.
 function capsOf(request: ScopeRequest, support: ScopeSupport): Caps | null {
   if (request.kind === 'agent' || request.kind === 'main') return support.agentCaps(request.projectPath);
-  return { task: TASK_CAPS, job: JOB_CAPS, shell: null }[request.kind];
+  return { job: JOB_CAPS, shell: null }[request.kind];
 }
 
 // MemorySwapMax=0 and no MemoryHigh: a scope that reaches its cap has its largest process killed
@@ -68,11 +61,11 @@ function workerProperties(kind: ScopeKind, caps: Caps | null): string[] {
   return [`--setenv=VITEST_MAX_WORKERS=${testWorkers(caps.memoryMaxGigabytes)}`];
 }
 
-// The slice every capped agent scope runs under: a worker's, a main's, a task's.
+// The slice every capped agent scope runs under: a worker's, a main's.
 export const AGENTS_SLICE = 'agents.slice';
 
-const SLICES: Record<ScopeKind, string> = { agent: AGENTS_SLICE, main: AGENTS_SLICE, task: AGENTS_SLICE, shell: 'panes.slice', job: 'jobs.slice' };
-const PREFIXES: Record<ScopeKind, string> = { agent: 'agent', main: 'agent', task: 'task', shell: 'pane', job: 'job' };
+const SLICES: Record<ScopeKind, string> = { agent: AGENTS_SLICE, main: AGENTS_SLICE, shell: 'panes.slice', job: 'jobs.slice' };
+const PREFIXES: Record<ScopeKind, string> = { agent: 'agent', main: 'agent', shell: 'pane', job: 'job' };
 
 // What the edge knows: whether scopes work on this machine at all, a fresh random suffix, and
 // whether a unit name is already in use. `main` is what a main's scope carries, once known: its

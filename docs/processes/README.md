@@ -14,8 +14,8 @@ node, vitest, jest, tsc, next) ran in the one scope the desktop launched
 Dashboard into, 15.4G of RAM with no caps, so a 12G jest run swapped the whole
 desktop and nothing could say which session it was.
 
-Now every pane's shell, every Claude the Agent SDK starts and every one of the
-manager's tasks starts in a scope of its own:
+Now every pane's shell and every Claude the Agent SDK starts gets a scope of
+its own:
 
 - An agent's pane (Claude Code run as the pane's command, as pane.dispatch's
   terminal half starts it) runs in `agent-<project>-<pane>-<random>.scope` under
@@ -35,10 +35,6 @@ manager's tasks starts in a scope of its own:
   A main's scope never outlives the app: it is bound to the app's own unit and
   stopped at quit, and a launch stops what an earlier one left before any main
   starts (processes-decision-6).
-- A command the manager runs across projects runs in
-  `task-<project>-<random>.scope` under `agents.slice` with `MemoryMax=8G`, a
-  build's room rather than an agent's: a build or a test
-  suite is what a task is for.
 - A job of the job queue (docs/jobs) runs in
   `job-<project>-<id>-<random>.scope` under `jobs.slice`, with `MemoryMax=10G`
   and `OOMPolicy=continue` of its own (jobs-decision-3), and no swap either.
@@ -69,7 +65,7 @@ screen host answers with: the host keeps each session's unit and sends it in
 the list of sessions it kept, so a session taken up after a restart is known by
 the scope it started in, not the new one main asked for (`unit` on
 `KeptSession`). A host from an older build sends none, and that session's unit
-is unknown. A task's unit is not kept.
+is unknown.
 
 ### Memory readout
 
@@ -126,7 +122,7 @@ At launch the app checks once that `systemd-run` is installed and that
 counts: most desktops are). Until it has answered, and for the whole run if it
 says no, every pane starts unscoped, with one warning in the log saying why.
 Every pane waits on the check the way it waits on the pane host, and every
-session and task waits on it too, so nothing started at launch is unscoped for
+session waits on it too, so nothing started at launch is unscoped for
 being early (processes-decision-4).
 
 The same launch writes `agents.slice`, `panes.slice` and `jobs.slice` into
@@ -140,7 +136,7 @@ then `systemctl --user daemon-reload` (processes-decision-2).
 
 ### Out of memory
 
-Every capped scope (an agent's, a main's, a task's, a job's) runs with
+Every capped scope (an agent's, a main's, a job's) runs with
 `OOMPolicy=continue`: a process that takes the scope to `MemoryMax` is killed
 by the kernel, the largest in the scope, and the rest go on. The scope has no
 swap and no `MemoryHigh`, so the kill comes as the scope reaches its cap,
@@ -152,8 +148,8 @@ said why (processes-decision-7).
 
 Every capped scope also gives its node processes a heap that fits it:
 `systemd-run --setenv` starts the command with `--max-old-space-size` at 60% of
-the scope's `MemoryMax` first in `NODE_OPTIONS` (6144M in a job, 4915M in a
-task, 2457M in a default agent), and `DASHBOARD_NODE_HEAP` naming that flag.
+the scope's `MemoryMax` first in `NODE_OPTIONS` (6144M in a job, 2457M
+in a default agent), and `DASHBOARD_NODE_HEAP` naming that flag.
 The environment's own `NODE_OPTIONS` follows it, so a heap the asker set wins;
 an outer scope's flag, named by `DASHBOARD_NODE_HEAP`, is dropped, so a job asked
 from an agent's pane gets the job's heap. `ScopeRequest` makes every door name
@@ -241,8 +237,8 @@ Folders: `src/main/processes/`, `src/main/actions/processes/`.
   stopping a pane's scope, listing and stopping an earlier launch's mains for
   `processes.stop-earlier-mains`, stopping this run's mains at quit
   (`stopMainsNow`), and reading `/proc/self/cgroup` for the unit a main is
-  bound to), `spawn-scoped.ts` (the one spawn a task and the
-  SDK's Claude start through)
+  bound to), `spawn-scoped.ts` (the spawn the SDK's
+  Claude starts through)
 - The stop: `src/main/actions/pane/close.ts` (which unit, and when),
   `src/main/actions/project/close.ts` (every pane's of a closed project),
   `src/main/actions/pane/restart.ts` (a shell started over, by Enter or a
@@ -294,9 +290,6 @@ Folders: `src/main/processes/`, `src/main/actions/processes/`.
 - Given the same, when a page's Claude screen starts its session, then
   `systemctl --user status 'agent-main-*'` lists the CLI in its scope; a worker
   screen's CLI is in its own `agent-*` scope, started by the screen host.
-- Given the same, when the command screen runs `pnpm test` in three projects,
-  then each runs in a `task-<project>-*.scope` under agents.slice and goes
-  away when it ends.
 - Given three agents each running a test suite, when you run `systemd-cgls
   --user`, then each agent's processes are in its own scope and Dashboard's main
   process is under neither slice.
@@ -346,10 +339,9 @@ Folders: `src/main/processes/`, `src/main/actions/processes/`.
 - A screen host started by an older build ignores the scope main sends with a
   worker screen: that host's sessions run unscoped until it exits, once no app
   is connected and none of its sessions runs.
-- A worker screen's and a task's scope is not stopped by the app: a task's ends
-  with its command, a worker's with its CLI, and what either detached outlives
-  it. A main's is (processes-decision-6), and so, once at launch, is an older
-  build's worker screen in a project named `main`, which has a main's shape.
+- A worker screen's scope is not stopped by the app: it ends with its CLI, and
+  what that detached outlives it. A main's is (processes-decision-6), and so, once at launch, is an
+  older build's worker screen in a project named `main`, which has a main's shape.
 - Only this run's names are checked before one is handed out. A name a previous
   run's pane host still holds collides about once in 36^4 starts of the same
   pane; that pane's `systemd-run` then exits 1 ("already loaded"), and Enter

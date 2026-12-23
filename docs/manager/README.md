@@ -1,9 +1,9 @@
 # Manager
 
-The first tab, which is not a project: every open project in one list with
-what wants you, a queue to the next thing, a board of every open project, a
-command run across projects, its own board and notes, its own terminals, the
-worktree list, the log, and one line along its foot with the date, weather,
+The first tab, which is not a project: its own terminals and browser, the
+person's pages, and under More every open project in one list with what wants
+you, a queue to the next thing, a board of every open project and its own, the
+queues, the feedback and the log, with one line along its foot with the date, weather,
 prices and build version.
 
 ## On screen
@@ -11,11 +11,13 @@ prices and build version.
 What each screen does, in full. The help dialog keeps only a short
 blurb for it; this is where the rest lives.
 
-The first tab, and the only page that is not a project: no folder and no shells,
-so the terminal and nvim keys do nothing here. It is where the window lands when
-nothing was open last time. Seven sections are named along the top — general,
-board, command, notes, log, queues, feedback — and the board and notes keys still come straight
-here to those two.
+The first tab, and the only page that is not a project: it has no folder, so the
+nvim, notes and files keys do nothing here. Along the top are its tabs: terminal,
+browser, the person's pages, General first, then More, which lists the overview,
+the board, the queues, the feedback and the log (manager-decision-11). It is
+where the window lands when nothing was open last time, on its first page. The
+board key still comes straight to its board. The overview is what every project's
+panes want, the list below.
 
 Along the page's foot, in every section, is one line for looking at: today in
 the Gregorian and the Persian calendar with the weather for the place set in
@@ -204,19 +206,71 @@ highlight: there is no project behind this page, so what it takes is the project
 the selection is on. What it takes and what stops it are the same everywhere,
 and the Projects screen, docs/projects/README.md, says both.
 
-### The manager's sections
+### The manager's tabs
 
-The manager is seven screens with one strip of names above them. The previous and
-next section keys walk it, from any of the seven, and a click on a name goes
-there. The names take no keyboard focus: Tab skips them, and a click leaves the
-keyboard on the section it lands on. The arrows are deliberately not
-those keys: on the board they move between cards, and in the notes they move the
-caret. Along the page's foot, one line shows the date, the Persian date, the
-weather, Bitcoin, Tether in toman and gold with their 24h change, each read again
-every half hour. The refresh key reads them all now; the expand key, or a click
-on the line, opens a second line with each price's week, month and year and why a
-source failed. A source keeps its last good numbers until the new ones land.
-docs/markets/README.md has the rest.
+One strip of names runs above every screen: terminal, browser, one per page, then
+More. `TABS` in `manager-sections.ts` is the order, and `MORE_SECTIONS` what More
+lists. The previous and next section keys walk the strip, page by page, from every
+screen, and a click on a name goes there; walking left into the pages lands on the
+last one, and the strip stops at both ends. The browser's web page gives up those
+two keys and the foot's two (Alt+H, Alt+L, Alt+R and Alt+E) on the manager only.
+In the terminals Alt+H and Alt+L move between panes as on a project, and one that
+finds no pane there goes on along the strip: from main with no worker open, or
+from a worker, Alt+L lands on the browser.
+
+More is a list the arrows walk; Enter, or a click, opens a row's screen. While one
+is open the strip says so (`More · Queues`), and the previous section key goes back
+to the list.
+
+The names take no keyboard focus: Tab skips them, and a click leaves the
+keyboard on the screen it lands on. The arrows are deliberately not
+those keys: on the board they move between cards. Along the page's foot, one line shows the date,
+the Persian date, the weather, Bitcoin, Tether in toman and gold with their 24h change, each read
+again every half hour. The refresh key reads them all now; the expand key, or a click on the line,
+opens a second line with each price's week, month and year and why a source failed. A source keeps
+its last good numbers until the new ones land. docs/markets/README.md has the rest.
+
+### Pages
+
+A page is a Markdoc file in `~/.dashboard/pages/<name>.md`, the person's own
+config, synced with their dotfiles; each is a tab of the manager after its browser, `general.md`
+first and the rest by name, named by the frontmatter's `title:` or else the file
+name. No page is forced: with none, General is a short page saying how to ask
+the manager's agent for one, with a button that asks it, and nothing is written.
+A page written anywhere, by the agent, an editor or a tick, is drawn again as
+soon as main's watcher sees the folder change, and every page is read again on
+arrival, for what the watcher missed. A page may be a link into a dotfiles repo:
+a tick writes the file it links to.
+
+What a page can hold is the Markdoc tags and nodes in `page-schema.ts`, listed
+for the agent in the `dashboard-pages` skill (docs/skills): Markdown, GFM task
+items (`- [ ]`, `- [x]`), an `{% ask="..." %}` annotation on a task item (in a list with no
+blank line),
+` ```vega-lite ` charts, and the `live`, `progress`, `stat`, `callout`,
+`reminder` and `button` tags. HTML in a page is drawn as text, an image is
+inline (`data:image/...`) or an error, a file can be neither shown nor linked, a chart takes its
+data inline and may load nothing (its loader refuses every load, and the window
+allows no eval, so it runs through `vega-interpreter`), and no tag runs code.
+
+The arrows walk the page's task items, links and buttons in order, and the activate
+key, Enter, or a click does what one says: a task item is ticked or unticked, its
+`[ ]` rewritten on its line in the file (refused, and the page drawn again, when
+that line is not the one drawn any more), once however long the key is held; a tick on an item with
+an `ask` sends the question to the manager's main as a prompt, with the page's file named; a button
+or a reminder's Ask sends its text the same way; a button or a link opens an open project's page
+(`project:<name>`), another page (`page:<name>`) or an address outside. A page drawn
+again keeps the selection on its row, wherever that moved. Dragging over a row's text
+selects it and ticks nothing; a click on a row works whatever text is selected. On a page with
+nothing to walk the arrows scroll it.
+
+A live block is drawn again on every redraw of the screen from the overview's
+own reads: a milestone's Done of all but Cancelled cards over every open board
+or the one named, the week's usage as the status line says it, the workers but
+each main and editor, the open pull requests the boards' cards name with their checks, and
+the jobs running, waiting and failed. The page's first live milestone and the
+counts are its `$` variables (`$milestone.done`, `$workers.waiting` and so on). A
+figure not known yet reads `…`. A reminder draws nothing before its date. A page with errors still
+draws, with each error and its line above it; `dashboard page check <file>` prints the same.
 
 ### Queues
 
@@ -255,7 +309,7 @@ Folders: `src/main/manager/`, `src/shared/manager/`, `src/renderer/manager/`.
 
 - Page: `manager.ts`, `manager-page.ts`, `manager-view.ts`,
   `manager-panels.ts`, `manager-reads.ts`, `manager-sections.ts`,
-  `section-strip.ts`, `manager.css`
+  `section-strip.ts`, `more-view.ts`, `manager.css`
 - What wants you: `needs-you.ts`; the snooze rule, `snooze.ts`
 - The selected line's preview: `preview.ts` (what it shows, where the arrows
   leave the keyboard, which of a project's panes and worktrees it stays on, the
@@ -272,10 +326,6 @@ Folders: `src/main/manager/`, `src/shared/manager/`, `src/renderer/manager/`.
 - The status line's queue row: `queue-fold.ts` (what it counts and lists, from
   `queues.ts`'s rows), drawn by `queue-fold-view.ts`
 - Boards of every project: `cards.ts`, `cards-view.ts`
-- Command across projects: `command-view.ts`, `tasks.ts`, `task-runner.ts` (each
-  project's run in its own `task-<project>-*.scope` under agents.slice on Linux,
-  docs/processes, with its own `TMPDIR` on disk, removed when the task ends:
-  `command/pane-temporary.ts`)
 - Queues section: `queues-view.ts` draws, styled beside the feedback section in
   `feedback-queues.css`; its groups, the rows' two lines, the command without its `cd`,
   the times, and what Enter and D take, `queues.ts`, tested beside it. The queue is read through the
@@ -283,6 +333,15 @@ Folders: `src/main/manager/`, `src/shared/manager/`, `src/renderer/manager/`.
   the window's one read of them, `followJobs` (`chat/chat-job-view.ts`), over
   main's `jobs:read` and `jobs:change`; a log through `jobs:log`
 - Feedback section: owned by [friction](../friction/README.md)
+- Pages: what a page may hold, its check and its HTML, `shared/pages/page-schema.ts`,
+  its live blocks and variables `page-live.ts`, the tick's line rewrite, the
+  tab order and the welcome page `page-files.ts`, each tested beside it; what a
+  row does, `renderer/manager/page-actions.ts`; the live data from the
+  manager's reads, `pages-live.ts`; the screen, `pages-view.ts` with `pages.css`, a chart
+  `page-chart.ts`; the strip's page names, `section-strip.ts`. Main's half:
+  `main/pages/pages-store.ts` (read, write, watch), `pages-ipc.ts`
+  (`pages:read`, `pages:change`), the tick `actions/page/tick.ts` (`page:tick`),
+  and `dashboard page check`, `pages/page-cli.ts`
 - Log section: `log-view.ts`; what its popup and copy make of an entry,
   `log-popup.ts`, tested against `log-popup.fixture.ts` (scrubbed real lines,
   old and new)
@@ -349,8 +408,11 @@ Folders: `src/main/manager/`, `src/shared/manager/`, `src/renderer/manager/`.
   goes to it.
 - Given the manager's board, when you move a card in a project's board there,
   then that project's `board.json` changes.
-- Given projects are marked, when you run a command, then it runs in a free pane
-  of each marked project.
+- Given the manager's main with no worker open, when you press Alt+L four times with one page
+  written, then you are on the browser, General, More, and still More; Alt+H walks back to the
+  terminals.
+- Given the More tab, when you press Down twice and Enter, then the queues open and the strip reads
+  `More · Queues`; Alt+H goes back to the list.
 - Given the manager page, in any section, when you look at its foot, then the
   line there ends with the version from `package.json` and the commit it was
   built from.

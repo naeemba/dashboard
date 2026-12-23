@@ -1,7 +1,6 @@
 /* The manager page's own look: a status line along the top, the lists and the selected line's
-   preview in two columns under it, and the version at the foot. What a row shares with the command list — its flex,
-   its padding, the highlight — stays in index.css beside the command list, because sharing it is the
-   point.
+   preview in two columns under it, and the version at the foot. What a row shares with the log's
+   list, its flex and its padding, stays in index.css, because sharing it is the point.
 
    Figures keep tabular digits so the columns still line up. What a pane printed stays monospace,
    below, because that is a terminal's screen and was laid out in one. */

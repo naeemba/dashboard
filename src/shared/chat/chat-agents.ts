@@ -2,7 +2,7 @@ import { isRecord, stringOrEmpty as text } from '../app/is-record';
 import { ranked, type SearchRow } from '../app/fuzzy';
 import type { Refused } from '../app/bridge';
 import type { ClosedBy } from '../app/closed-by';
-import { printableLines } from '../manager/tasks';
+import { printableLines } from '../app/printable-lines';
 import { isShellCommand, messageUsage, taskDetail, taskName, taskOrder, type AgentUsage, type ChatTask, type ChatTasks } from './chat-tasks';
 
 // The agents, workflows and background commands that ended this conversation, for the agents key's

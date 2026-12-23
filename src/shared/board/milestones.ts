@@ -124,11 +124,22 @@ export function needingYou(board: Board, waiting: Waiting): Set<string> {
   return new Set([...review.map((card) => card.id).filter((id) => !waiting.reviewing.has(id)), ...waiting.asking, ...waiting.failing]);
 }
 
-export function milestoneStatus(board: Board, view: MilestoneView, waiting: Waiting): MilestoneStatus {
-  const inView = (index: number) => (board.columns[index]?.cards ?? []).filter((card) => inMilestone(card, view));
-  const done = inView(columnNamed(board, DONE_COLUMN)).length;
+const cardsInView = (board: Board, index: number, view: MilestoneView): Card[] =>
+  (board.columns[index]?.cards ?? []).filter((card) => inMilestone(card, view));
+
+// The view's cards Done, and all of them but Cancelled.
+export function milestoneCounts(board: Board, view: MilestoneView): { done: Card[]; counted: Card[] } {
   const cancelled = columnNamed(board, CANCELLED_COLUMN);
-  const counted = board.columns.flatMap((_column, index) => (index === cancelled ? [] : inView(index)));
+  return {
+    done: cardsInView(board, columnNamed(board, DONE_COLUMN), view),
+    counted: board.columns.flatMap((_column, index) => (index === cancelled ? [] : cardsInView(board, index, view))),
+  };
+}
+
+export function milestoneStatus(board: Board, view: MilestoneView, waiting: Waiting): MilestoneStatus {
+  const { done: doneCards, counted } = milestoneCounts(board, view);
+  const done = doneCards.length;
+  const inView = (index: number) => cardsInView(board, index, view);
   const needing = needingYou(board, waiting);
   const needsYou = counted.filter((card) => needing.has(card.id)).length;
   return { done, total: counted.length, needsYou, next: inView(columnNamed(board, TODO_COLUMN))[0] };

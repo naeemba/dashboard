@@ -196,7 +196,6 @@ describe('hears, on the manager page', () => {
   it('hears a manager-page key on every section the manager has', () => {
     expect(hears('manager-page', 'manager', true)).toBe(true);
     expect(hears('manager-page', 'board', true)).toBe(true);
-    expect(hears('manager-page', 'command', true)).toBe(true);
     expect(hears('manager-page', 'log', true)).toBe(true);
   });
 
@@ -258,10 +257,6 @@ describe('the handwriting page', () => {
   it('hears its keys in notes mode, only while the handwriting page is the one showing', () => {
     expect(mapShortcut(p, other, 'notes', false, false, true)).toEqual({ kind: 'ink', command: 'pen' });
     expect(mapShortcut(p, other, 'notes', false, false, false)).toBeNull();
-  });
-
-  it('hears them inside the manager notes section too', () => {
-    expect(mapShortcut(p, other, 'notes', true, false, true)).toEqual({ kind: 'ink', command: 'pen' });
   });
 
   it('never hears them on another screen, whatever the page says', () => {

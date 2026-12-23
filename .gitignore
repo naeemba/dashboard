@@ -99,6 +99,9 @@ out/
 # Vite build output
 dist/
 
+# A pull request's pictures, pushed to a branch of their own (docs/workflow/README.md#screenshots)
+/shots/
+
 # Editor and agent tool caches, which land in every worktree
 .serena/
 .claude/.headroom_wrap_*

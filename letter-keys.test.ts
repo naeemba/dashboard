@@ -29,7 +29,6 @@ const RAW_READS: Record<string, number> = {
   'src/renderer/errors/status-error.ts': 1,
   'src/renderer/keys/help.ts': 2,
   'src/renderer/keys/which-key.ts': 1,
-  'src/renderer/manager/command-view.ts': 1,
   'src/renderer/manager/manager-view.ts': 1,
   'src/renderer/notes/notes-view.ts': 1,
   'src/renderer/settings/settings-view.ts': 2,

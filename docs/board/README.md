@@ -284,7 +284,7 @@ key after one cannot retype a title (board-decision-10).
 
 The manager has one of these too, and it is every open project's board at once,
 one under the other, below a board of the manager's own. That first one is for
-tasks that belong to no one project, and like the manager's notes it is kept in
+tasks that belong to no one project, and it is kept in
 a .dashboard folder in your home directory, out of every repository. It has no
 Ship column, since there is no repository behind it to make a worktree in. The
 same keys and the same writes — each board keeps its own undo — with two more

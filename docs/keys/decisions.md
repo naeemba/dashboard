@@ -14,29 +14,28 @@ and they do nothing.
 Moving them was considered and rejected:
 
 - The two that pick a board do not move. `manager-page` is every section,
-  so Cmd+Up on the general list, the command screen or the notes would swap
+  so Cmd+Up on the overview, the queues or a page would swap
   which board waits behind them, with nothing on screen saying so.
-- Escape does not move. `mode-manager` on `manager-page` puts it on the command
-  screen, where `command-cancel` already holds it, and `actions.test.ts` fails
-  on the clash.
+- Escape does not move. `mode-manager` on `manager-page` puts it on the log
+  screen, where `log-filter-reset` already holds it, and the shipped keys' clash
+  test fails.
 
 Watch for: the next thing that wants Escape on a project's board will not fire,
 and will not say why.
 
-## keys-decision-2: Ctrl+Q does nothing on the manager's board, command or notes screen
+## keys-decision-2: Ctrl+Q does nothing on the manager's screens but the overview
 
 Ctrl+Q is global, so Ctrl+H lists it on every screen, and it closes the
 project whose page you are on. The manager's page is not a project. Its list
-has a highlight, so the key closes the highlighted project. Its board, command
-screen and notes have no highlight naming one project, so there is no project
-the key could mean.
+has a highlight, so the key closes the highlighted project. Its other screens have
+no highlight naming one project, so there is no project the key could mean.
 
-Press Alt+L from the manager's list to its board, then Ctrl+Q. Nothing happens,
+Press Ctrl+B on the manager for its board, then Ctrl+Q. Nothing happens,
 and Ctrl+H still says `Ctrl+Q  Close this project`.
 
 `help.test.ts` cannot catch this. It checks that `mapShortcut` answers to every
 key the dialog names, and `mapShortcut` does answer — with an action nothing on
-those three screens acts on.
+those screens acts on.
 
 ## keys-decision-3: `MODE_KEYS` is gone
 

@@ -27,13 +27,6 @@ describe('scopedCommand', () => {
     });
   });
 
-  it("starts a manager's task under agents.slice with a build's caps, named apart, whatever its project's", () => {
-    const scoped = scopedCommand({ kind: 'task', id: 'shop', projectPath: '/shop', file: '/bin/zsh', args: ['-c', 'pnpm test'], environment: {} }, support(['x9q0']));
-    expect(scoped.unit).toBe('task-shop-x9q0.scope');
-    expect(scoped.args).toEqual(expect.arrayContaining(['--slice=agents.slice', 'MemoryMax=8G']));
-    expect(scoped.args.some((arg) => arg.startsWith('TasksMax'))).toBe(false);
-  });
-
   // The one place an agent's caps are read: a door that starts one names its project, and gets that
   // project's, whichever kind of agent it starts.
   it("gives an agent and a main the caps of the project they work in, a fraction in megabytes", () => {
@@ -54,7 +47,7 @@ describe('scopedCommand', () => {
   // keeps a scope over its share reclaimed on the disk every scope shares, never killed
   // (processes-decision-11); without OOMPolicy=continue the kill stops the whole scope, Claude with it.
   it('kills in every capped scope at its cap, with no high mark and no swap, and the scope outlives the kill', () => {
-    const kinds: ScopeKind[] = ['agent', 'main', 'task', 'job', 'shell'];
+    const kinds: ScopeKind[] = ['agent', 'main', 'job', 'shell'];
     const capped = kinds.map((kind) => scopedCommand({ kind, id: 'shop', ...ZSH }, support(['k4f2'])).args)
       .map((args) => args.slice(0, args.indexOf('--')))
       .filter((options) => options.some((option) => option.startsWith('MemoryMax=')));
@@ -68,8 +61,8 @@ describe('scopedCommand', () => {
   // Every capped door names the environment its process starts with, so none starts node with the
   // default heap, which aborts near 2G whatever the scope allows.
   it("gives every capped scope's node a heap of 60% of its MemoryMax, before the asker's own", () => {
-    const heaps = { agent: 2457, main: 2457, task: 4915, job: 6144 } as const;
-    for (const kind of ['agent', 'main', 'task', 'job'] as const) {
+    const heaps = { agent: 2457, main: 2457, job: 6144 } as const;
+    for (const kind of ['agent', 'main', 'job'] as const) {
       const { args } = scopedCommand({ kind, id: 'x', ...ZSH, environment: { NODE_OPTIONS: '--max-old-space-size=9000' } }, support(['k4f2']));
       expect(args.slice(0, args.indexOf('--'))).toContain(`--setenv=NODE_OPTIONS=--max-old-space-size=${heaps[kind]} --max-old-space-size=9000`);
     }
@@ -82,15 +75,14 @@ describe('scopedCommand', () => {
     expect(shell.args.some((arg) => arg.startsWith('--setenv'))).toBe(false);
   });
 
-  it("sets vitest's workers in an agent's or a main's scope, clears them in a job's and leaves a task's or a shell's", () => {
-    const workers = (kind: 'agent' | 'main' | 'task' | 'job' | 'shell') => {
+  it("sets vitest's workers in an agent's or a main's scope, clears them in a job's and leaves a shell's", () => {
+    const workers = (kind: 'agent' | 'main' | 'job' | 'shell') => {
       const { args } = scopedCommand({ kind, id: 'x', ...ZSH, environment: {} }, support(['k4f2']));
       return args.slice(0, args.indexOf('--')).filter((arg) => arg.startsWith('--setenv=VITEST_MAX_WORKERS='));
     };
     expect(workers('agent')).toEqual(['--setenv=VITEST_MAX_WORKERS=2']);
     expect(workers('main')).toEqual(['--setenv=VITEST_MAX_WORKERS=2']);
     expect(workers('job')).toEqual(['--setenv=VITEST_MAX_WORKERS=']);
-    expect(workers('task')).toEqual([]);
     expect(workers('shell')).toEqual([]);
     // One per 2G of the project's cap: /shop's 6.5G holds 3.
     const shop = scopedCommand({ kind: 'agent', id: 'x', ...ZSH, projectPath: '/shop', environment: {} }, support(['k4f2'])).args;
@@ -110,11 +102,10 @@ describe('scopedCommand', () => {
       .toEqual({ file: ZSH.file, args: ZSH.args, unit: null });
   });
 
-  it('describes an agent so it never reads as an older build\'s main, and never a task or shell', () => {
+  it('describes an agent so it never reads as an older build\'s main, and never a shell', () => {
     const described = { ...support(['k4f2', 'x9q0', 'a1b2']), agentDescription: 'Dashboard agent for /x' };
     const agent = scopedCommand({ kind: 'agent', id: 'main-terminal-2', ...ZSH }, described);
     expect(agent.args.filter((arg) => arg.startsWith('--description'))).toEqual(['--description=Dashboard agent for /x']);
-    expect(scopedCommand({ kind: 'task', id: 'shop', ...ZSH }, described).args.some((arg) => arg.startsWith('--description'))).toBe(false);
     expect(scopedCommand({ kind: 'shell', id: 'shop', ...ZSH }, described).args.some((arg) => arg.startsWith('--description'))).toBe(false);
   });
 
@@ -177,7 +168,6 @@ describe('scopeSlug', () => {
 describe('sliceOf', () => {
   it('reads the slice back off a name this file hands out', () => {
     expect(sliceOf('agent-shop-3-k4f2.scope')).toBe('agents.slice');
-    expect(sliceOf('task-shop-x9q0.scope')).toBe('agents.slice');
     expect(sliceOf('pane-shop-0-a1b2.scope')).toBe('panes.slice');
   });
 

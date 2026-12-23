@@ -74,3 +74,10 @@ One line per merged change: date and why.
 - 2026-12-22 — The queues screen names a job in a worktree under the project's
   projects.yaml `worktrees` folder by its project, as it does one beside it,
   rather than as a path inside the project or another repository's name
+- 2026-12-23 — The manager's first tabs are the person's pages, Markdoc files
+  in ~/.dashboard/pages with Vega-Lite charts, task items that tick in the file
+  and ask the manager's agent, live blocks and buttons, so the agent can build
+  a plan or a report the person reads and acts on; the old first section is
+  named overview
+- 2026-12-23 — The tabs are terminal, browser, the pages, then More, which lists the overview, the
+  board, the queues, the feedback and the log; the command and notes sections, never used, are gone

@@ -41,7 +41,6 @@ const bridge: DashboardBridge = {
   pauseOutput: (id) => ipcRenderer.send('pty:pause', id),
   resumeOutput: (id) => ipcRenderer.send('pty:resume', id),
   reportWorkingPanes: (ids) => ipcRenderer.send('panes:report', ids),
-  readPanes: (projectPath) => ipcRenderer.invoke('panes:read', projectPath),
   addPane: (slot, claude) => ipcRenderer.invoke('pane:add', slot, claude),
   closePane: (slot, index) => ipcRenderer.invoke('pane:close', slot, index),
   onPaneMark: (listener) => ipcRenderer.on('pane:mark', (_event, id, state) => listener(id, state)),
@@ -70,6 +69,9 @@ const bridge: DashboardBridge = {
     ipcRenderer.on('ink:change', (_event, projectPath) => listener(projectPath)),
   readInk: (projectPath) => ipcRenderer.invoke('ink:read', projectPath),
   writeInk: (projectPath, text) => ipcRenderer.invoke('ink:write', projectPath, text),
+  readPages: () => ipcRenderer.invoke('pages:read'),
+  tickPage: (file, line, drawn, checked) => ipcRenderer.invoke('page:tick', { file, line, drawn, checked }),
+  onPagesChange: (listener) => ipcRenderer.on('pages:change', () => listener()),
   getSettings: () => ipcRenderer.invoke('settings:read'),
   saveSettings: (settings) => ipcRenderer.invoke('settings:write', settings),
   onSettingsChange: (listener) => ipcRenderer.on('settings:change', (_event, loaded) => listener(loaded)),
@@ -82,10 +84,6 @@ const bridge: DashboardBridge = {
   scanWorktrees: (projectPaths) => ipcRenderer.invoke('worktree:scan', projectPaths),
   removeWorktree: (worktreePath, force, projectPath) =>
     ipcRenderer.invoke('worktree:remove', worktreePath, force, projectPath),
-  runTask: (command, projectPaths) => ipcRenderer.send('task:run', command, projectPaths),
-  cancelTasks: () => ipcRenderer.send('task:cancel'),
-  onTaskUpdate: (listener) =>
-    ipcRenderer.on('task:update', (_event, result) => listener(result)),
   readUsage: () => ipcRenderer.invoke('usage:read'),
   readBudget: () => ipcRenderer.invoke('budget:read'),
   readMarket: (market) => ipcRenderer.invoke('markets:read', market),

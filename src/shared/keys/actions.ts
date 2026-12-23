@@ -1,5 +1,5 @@
 import { projectPosition } from '../manager/manager';
-import { SECTIONS } from '../manager/manager-sections';
+import { isSection } from '../manager/manager-sections';
 import type { Mode } from './modes';
 import type { Direction } from '../panes/terminals';
 import { BROWSER_ACTIONS, type BrowserCommand } from './browser-actions';
@@ -83,10 +83,6 @@ export type Action =
   | { kind: 'section-move'; direction: 'previous' | 'next' }
   | { kind: 'markets-refresh' }
   | { kind: 'markets-expand' }
-  | { kind: 'command-select'; direction: 'up' | 'down' }
-  | { kind: 'command-open' }
-  | { kind: 'command-run-in-panes' }
-  | { kind: 'command-cancel' }
   | { kind: 'log-select'; direction: 'up' | 'down' }
   | { kind: 'log-open' }
   | { kind: 'log-copy' }
@@ -100,6 +96,10 @@ export type Action =
   | { kind: 'feedback-tick' }
   | { kind: 'feedback-filter'; filter: 'level' | 'kind' | 'project' | 'triage' }
   | { kind: 'feedback-filter-reset' }
+  | { kind: 'pages-select'; direction: 'up' | 'down' }
+  | { kind: 'pages-activate' }
+  | { kind: 'more-select'; direction: 'up' | 'down' }
+  | { kind: 'more-open' }
   | { kind: 'notes-ink-toggle' }
   | { kind: 'ink'; command: InkCommand }
   | { kind: 'chat'; command: ChatCommand }
@@ -120,12 +120,12 @@ export type ChatCommand = 'select-up' | 'select-down' | 'unfold' | 'summary' | '
 // their own screen, so the board's bare `D` never reaches a terminal.
 //
 // `manager-page` is the one that is not a mode: it means any section of the manager, whichever of its
-// seven views is showing. The strip keys need it, because they have to work on all seven and an action
+// views is showing. The strip keys need it, because they have to work on all of them and an action
 // may name only one scope — two rows sharing a binding is what this app already treats as a
 // hand-edited settings file. It cannot be answered from the mode alone, because `board` is a mode the
 // manager shares with every project, so `hears` is told which page you are on.
 //
-// `notes` is a mode, heard on the notes screen of a project and of the manager alike. `ink` is not: it
+// `notes` is a mode, heard on a project's notes screen. `ink` is not: it
 // is the handwriting page of that screen, heard only while that page is the one showing, which only the
 // renderer knows — the same way it alone knows whether the Claude screen holds the keyboard.
 //
@@ -135,13 +135,16 @@ export type ChatCommand = 'select-up' | 'select-down' | 'unfold' | 'summary' | '
 // same way, matched by drawer-view.ts while it holds the keyboard: Explorer's only on that tool,
 // the drawer's on either.
 export type ActionScope =
-  'global' | 'terminals' | 'board' | 'manager' | 'command' | 'log' | 'queues' | 'feedback' | 'notes' | 'claude' | 'manager-page' | 'ink' | 'browser'
+  'global' | 'terminals' | 'board' | 'manager' | 'log' | 'queues' | 'feedback' | 'pages' | 'more' | 'notes' | 'claude' | 'manager-page' | 'ink' | 'browser'
   | 'workers' | 'files' | 'explorer' | 'drawer';
 
 // The scopes whose view matches its own keys while it has the keyboard, never the window's lookup.
 export function isSelfMatched(scope: ActionScope): scope is 'workers' | 'explorer' | 'drawer' {
   return scope === 'workers' || scope === 'explorer' || scope === 'drawer';
 }
+
+// Explorer is one of the drawer's tools, and the handwriting page is part of the notes screen.
+const HEARD_TOGETHER: readonly (readonly ActionScope[])[] = [['drawer', 'explorer'], ['ink', 'notes']];
 
 // Whether two actions can be heard at the same moment, which is the whole of what "these two want the
 // same key" means. Exported because two places ask it and they must not each hold their own idea of
@@ -150,29 +153,18 @@ export function isSelfMatched(scope: ActionScope): scope is 'workers' | 'explore
 // to another one — or warns about a clash that cannot happen.
 //
 // Scopes are not a flat list of equals: `global` is heard everywhere, and `manager-page` covers the
-// seven modes the manager shows.
+// modes the manager shows.
 export function scopesOverlap(one: ActionScope, other: ActionScope): boolean {
   if (one === 'global' || other === 'global' || one === other) return true;
-  // The drawer's keys are heard beside Explorer's, which are the same drawer's on one of its tools.
-  if ((one === 'drawer' && other === 'explorer') || (one === 'explorer' && other === 'drawer')) return true;
-  // The handwriting page is part of the notes screen, which the manager shows as a section too, so it
-  // is heard beside a notes key and a manager-page key, and beside no other screen's.
-  if (one === 'ink' || other === 'ink') {
-    const rest = one === 'ink' ? other : one;
-    return rest === 'notes' || rest === 'manager-page';
-  }
-  // Asked of SECTIONS rather than through isSection, which takes a Mode: a scope is not a mode, and a
-  // cast between the two sets would answer `false` by luck for the next scope that is neither.
-  const covers = (scope: ActionScope): boolean => SECTIONS.some((section) => section.mode === scope);
-  if (one === 'manager-page') return covers(other);
-  if (other === 'manager-page') return covers(one);
-  return false;
+  if (HEARD_TOGETHER.some((pair) => pair.includes(one) && pair.includes(other))) return true;
+  if (one === 'manager-page') return isSection(other);
+  return other === 'manager-page' && isSection(one);
 }
 
 // Which heading the help dialog and the settings screen list it under. Not the same thing as scope:
 // help and settings answer from everywhere but belong under their own heading rather than Projects.
 export type ActionGroup =
-  'app' | 'modes' | 'projects' | 'terminals' | 'board' | 'notes' | 'manager' | 'command' | 'log' | 'queues' | 'feedback' | 'claude' | 'sections'
+  'app' | 'modes' | 'projects' | 'terminals' | 'board' | 'notes' | 'manager' | 'log' | 'queues' | 'feedback' | 'pages' | 'more' | 'claude' | 'sections'
   | 'browser' | 'files';
 
 export type ActionEntry = {
@@ -481,25 +473,24 @@ export const ACTIONS: readonly ActionEntry[] = [
   ...MANAGER_ACTIONS,
   ...NOTES_ACTIONS,
   // The strip along the top of the manager page. manager-page scope, because they have to work on all
-  // seven sections and two of those — board and notes — are modes every project also has, and a
-  // project's own board or notes must not hear these.
+  // its tabs and two of its screens — board and browser — are modes every project also has, and a
+  // project's own must not hear these.
   //
   // Alt+H and Alt+L are the vim directions, the same two letters terminal-move already uses for left
-  // and right. That is not a clash: those are terminals scope and the manager has no terminals.
-  // The arrows are deliberately not bound here. On the board they move between cards and in the notes
-  // they move the caret, and a pair of keys that works on half the sections is worse to learn than one
-  // pair that always works.
+  // and right. That is not a clash: those are terminals scope, where these are not heard, and on
+  // the manager a move past the last pane steps along the strip itself (leavingTerminals).
+  // The arrows are deliberately not bound here. On the board they move between cards, and a pair of
+  // keys that works on half the screens is worse to learn than one pair that always works.
   // Their own group, not the manager's: the help dialog prints a screen's keys from the group named
-  // after that screen, so in the manager group these two would be listed on the general list and
-  // nowhere else — invisible on the board, the command screen and the notes, which are the places you
-  // most need to know how to get out. helpSections prints this group on all seven sections instead.
+  // after that screen, so in the manager group these two would be listed on the overview and
+  // nowhere else. helpSections prints this group on every one of the manager's screens instead.
   {
-    name: 'section-previous', description: 'The section to the left, along the top',
+    name: 'section-previous', description: 'The tab to the left along the top, or back to More from a section it lists',
     group: 'sections', scope: 'manager-page',
     action: { kind: 'section-move', direction: 'previous' }, mac: 'Alt+H', other: 'Alt+H',
   },
   {
-    name: 'section-next', description: 'The section to the right, along the top',
+    name: 'section-next', description: 'The tab to the right along the top',
     group: 'sections', scope: 'manager-page',
     action: { kind: 'section-move', direction: 'next' }, mac: 'Alt+L', other: 'Alt+L',
   },
@@ -515,36 +506,8 @@ export const ACTIONS: readonly ActionEntry[] = [
     group: 'sections', scope: 'manager-page',
     action: { kind: 'markets-expand' }, mac: 'Alt+E', other: 'Alt+E',
   },
-  // The command screen. Bare arrows, a bare Enter and Escape, heard on this screen only. Nothing here
-  // is forwarded to a pane — this is not the manager's list — so a bare key costs nothing.
-  // Space is deliberately absent: it has to reach the command box as a space, and the view sends it to
-  // a mark only when the selection has left that box. help.ts lists it under UNBOUND_SHORTCUTS.
-  ...(['up', 'down'] as const).map((direction): ActionEntry => ({
-    name: `command-select-${direction}`, description: `Move the selection ${direction}`,
-    group: 'command', scope: 'command',
-    action: { kind: 'command-select', direction },
-    mac: ARROW_KEYS[direction], other: ARROW_KEYS[direction],
-  })),
-  {
-    name: 'command-open', description: 'Run it, or show what a project printed',
-    group: 'command', scope: 'command', action: { kind: 'command-open' }, mac: 'Enter', other: 'Enter',
-  },
-  // The second way to run it. A modifier rather than a bare key, because every bare key that is not an
-  // arrow or Enter has to reach the command box as a character — this one is pressed with the box
-  // holding the keyboard, which is where you have just finished typing the command.
-  {
-    name: 'command-run-in-panes', description: 'Run it in a free or new worker of each marked project',
-    group: 'command', scope: 'command', action: { kind: 'command-run-in-panes' },
-    mac: 'Cmd+Enter', other: 'Ctrl+Enter',
-  },
-  {
-    name: 'command-cancel', description: 'Stop a run',
-    group: 'command', scope: 'command', action: { kind: 'command-cancel' },
-    mac: 'Escape', other: 'Escape',
-  },
-  // The log section. Bare arrows, a bare Enter and Escape, heard on this screen only, for the command
-  // screen's reason. No bare letter at all: the filter box holds the keyboard and takes every letter,
-  // so the copy key is the Claude screen's Alt+C. The entry's popup hears it too.
+  // The log section. Bare arrows, a bare Enter and Escape, heard on this screen only. No bare letter at
+  // all: the filter box holds the keyboard and takes every letter, so the copy key is the Claude screen's Alt+C. The entry's popup hears it too.
   ...(['up', 'down'] as const).map((direction): ActionEntry => ({
     name: `log-select-${direction}`, description: `Move the selection ${direction}`,
     group: 'log', scope: 'log', action: { kind: 'log-select', direction },

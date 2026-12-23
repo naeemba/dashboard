@@ -33,3 +33,5 @@ One line per merged change: date and why.
 - 2026-12-22 — The Claude screen's unfold moves from Alt+O to Alt+Shift+O and its new
   conversation from Alt+N to Alt+Shift+N: they hid the file letters and the pane name on main
   and every worker
+- 2026-12-23 — The section keys reach every tab of the manager: its browser gives them up, and a
+  pane move past its last pane goes on along the strip

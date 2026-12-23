@@ -1,4 +1,4 @@
-import { lastPrintableLine } from '../../shared/manager/tasks';
+import { lastPrintableLine } from '../../shared/app/printable-lines';
 import { fileEnd } from '../app/file-end';
 
 // How much of the end of a task's output file is read for its last line.

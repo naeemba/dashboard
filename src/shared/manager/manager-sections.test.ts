@@ -1,42 +1,61 @@
 import { describe, expect, it } from 'vitest';
-import { SECTIONS, nextSectionMode, sectionIndex } from './manager-sections';
+import { MORE_SECTIONS, TABS, isSection, leavingTerminals, sectionStep, tabOf } from './manager-sections';
+import { MANAGER_MODES, type Mode } from '../keys/modes';
 
-describe('SECTIONS', () => {
-  it('is the order the strip prints, general first', () => {
-    expect(SECTIONS.map((section) => section.name)).toEqual(['general', 'board', 'command', 'notes', 'log', 'queues', 'feedback']);
+// Every place the next key stops at from `mode`, until there is none.
+function walk(mode: Mode, pageCount: number, direction: 'previous' | 'next'): string[] {
+  const stops = [];
+  for (let at: ReturnType<typeof sectionStep> = { mode, pageIndex: 0 }; at; at = sectionStep(at.mode, at.pageIndex, pageCount, direction)) {
+    stops.push(at.mode === 'pages' ? `page ${at.pageIndex}` : at.mode);
+  }
+  return stops;
+}
+
+describe('the manager\'s tabs', () => {
+  it('reach every screen the manager has, along the strip or under More', () => {
+    const reached = [...TABS, ...MORE_SECTIONS].map((section) => section.mode);
+    for (const mode of [...MANAGER_MODES, 'board']) expect(reached, mode).toContain(mode);
+  });
+
+  it('are what a mode is under: More for a section it lists, itself for a tab', () => {
+    expect(tabOf('queues')).toBe('more');
+    expect(tabOf('more')).toBe('more');
+    expect(tabOf('browser')).toBe('browser');
   });
 });
 
-describe('sectionIndex', () => {
-  it('finds the section a mode is showing', () => {
-    expect(sectionIndex('manager')).toBe(0);
-    expect(sectionIndex('command')).toBe(2);
-    expect(sectionIndex('notes')).toBe(3);
-  });
-
-  it('answers -1 for a mode that is no section of the manager', () => {
-    expect(sectionIndex('terminals')).toBe(-1);
-    expect(sectionIndex('nvim')).toBe(-1);
+describe('isSection', () => {
+  it('is every manager screen but the terminals, and no other mode', () => {
+    for (const mode of ['browser', 'pages', 'more', 'manager', 'board', 'queues', 'feedback', 'log']) expect(isSection(mode), mode).toBe(true);
+    for (const mode of ['terminals', 'notes', 'nvim', 'files', 'manager-page']) expect(isSection(mode), mode).toBe(false);
   });
 });
 
-describe('nextSectionMode', () => {
-  it('walks right and left along the strip', () => {
-    expect(nextSectionMode('manager', 'next')).toBe('board');
-    expect(nextSectionMode('board', 'next')).toBe('command');
-    expect(nextSectionMode('command', 'next')).toBe('notes');
-    expect(nextSectionMode('notes', 'next')).toBe('log');
-    expect(nextSectionMode('log', 'previous')).toBe('notes');
-    expect(nextSectionMode('notes', 'previous')).toBe('command');
-    expect(nextSectionMode('command', 'previous')).toBe('board');
+describe('sectionStep', () => {
+  it('walks every tab and every page, and does not wrap at either end', () => {
+    expect(walk('terminals', 2, 'next')).toEqual(['terminals', 'browser', 'page 0', 'page 1', 'more']);
+    expect(walk('more', 2, 'previous')).toEqual(['more', 'page 1', 'page 0', 'browser', 'terminals']);
   });
 
-  it('does not wrap at either end', () => {
-    expect(nextSectionMode('manager', 'previous')).toBe('manager');
-    expect(nextSectionMode('feedback', 'next')).toBe('feedback');
+  it('goes back to More from a section it lists, and no further on', () => {
+    expect(sectionStep('queues', 0, 2, 'previous')).toEqual({ mode: 'more', pageIndex: 0 });
+    expect(sectionStep('queues', 0, 2, 'next')).toBeNull();
   });
 
-  it('leaves a mode that is no section of the manager where it is', () => {
-    expect(nextSectionMode('terminals', 'next')).toBe('terminals');
+  it('goes nowhere from a mode the manager has not', () => {
+    expect(sectionStep('nvim', 0, 2, 'next')).toBeNull();
+  });
+});
+
+describe('leavingTerminals', () => {
+  it('steps along the strip when there is no pane left or right', () => {
+    expect(leavingTerminals('left', false)).toBe('previous');
+    expect(leavingTerminals('right', false)).toBe('next');
+  });
+
+  it('stays while a pane took the keyboard, and at the ends of the worker list', () => {
+    expect(leavingTerminals('right', true)).toBeNull();
+    expect(leavingTerminals('down', false)).toBeNull();
+    expect(leavingTerminals('up', false)).toBeNull();
   });
 });
