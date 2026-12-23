@@ -3,6 +3,7 @@ import { dirname, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { adoptedSettings, configFolder, readSettings, settingsFilePath, tidySettingsFile, writeSettings, writeSettingsSection } from './settings-store';
 import { bindKey, defaultSettings } from '../../shared/settings/settings';
+import { namedThemeColours } from '../../shared/settings/theme-choice';
 import { temporaryFolder } from '../testing/temporary-folder';
 import { posixModesOnly } from '../testing/windows-skips';
 
@@ -46,6 +47,19 @@ describe('writeSettings', () => {
     expect(readSettings(path, true)).toEqual(settings);
     // Indented, because the whole point of this file is that a person opens it.
     expect(readFileSync(path, 'utf8')).toContain('\n  "shellCommand"');
+  });
+
+  it('writes a built-in theme by its name and a colour of its own as a colour', () => {
+    const path = file();
+    const mocha = { ...defaultSettings(true), theme: namedThemeColours('catppuccin-mocha')! };
+    writeSettings(path, mocha, true);
+    expect(JSON.parse(readFileSync(path, 'utf8')).theme).toBe('catppuccin-mocha');
+    expect(readSettings(path, true)).toEqual(mocha);
+    writeSettings(path, { ...mocha, theme: { ...mocha.theme, red: '#ff0000' } }, true);
+    expect(JSON.parse(readFileSync(path, 'utf8')).theme.red).toBe('#ff0000');
+    // The shipped theme is the default, so choosing it leaves no colour in the file.
+    writeSettings(path, defaultSettings(true), true);
+    expect(JSON.parse(readFileSync(path, 'utf8')).theme).toEqual({});
   });
 
   it('keeps the file\'s own browser.proxy as typed, even one that does not parse', () => {

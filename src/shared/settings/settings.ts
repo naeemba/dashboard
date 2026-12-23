@@ -7,6 +7,7 @@ import { DEFAULT_JOB_SETTINGS, parseJobSettings, type JobSettings } from './job-
 import { DEFAULT_AGENT_CAPS, parseAgentCaps, type AgentCaps } from './agent-caps';
 import { isEffort, storedModelOf, type WorkerChoice } from '../workers/worker-choice';
 import { isZoomFactor } from '../app/zoom';
+import { namedThemeColours } from './theme-choice';
 
 // Everything the settings file holds. `keys` always has an entry for every action after parsing, so
 // nothing downstream has to tell "unbound" apart from "not written down yet" — null is the first,
@@ -204,6 +205,13 @@ export function windowBackground(settings: Settings): string {
   return `#${alpha}${background.slice(1)}`;
 }
 
+// The colour an open window takes when the settings change. Whether it can show the desktop was settled
+// when it was made, whatever the opacity says now: one made see-through needs its see-through colour
+// back when the opacity returns below 1, and one made opaque cannot show it before a relaunch.
+export function openWindowBackground(settings: Settings, madeSeeThrough: boolean): string {
+  return madeSeeThrough ? windowBackground(settings) : settings.theme.background;
+}
+
 // See-through, xterm's background is cleared so the pane's, see-through with the rest of the window,
 // is the one a terminal shows. Opaque, it is left alone: a clear layer costs a blend on every repaint.
 // xterm still draws reverse video in the opaque colour, so a status line stays readable.
@@ -293,7 +301,7 @@ export function parseSettings(stored: unknown, isMac: boolean): Settings {
   const defaults = defaultSettings(isMac);
   const raw = asRecord(stored);
   const storedKeys = asRecord(raw.keys);
-  const storedTheme = asRecord(raw.theme);
+  const storedTheme = asRecord(typeof raw.theme === 'string' ? namedThemeColours(raw.theme) : raw.theme);
   const storedFont = asRecord(raw.font);
   const storedHost = asRecord(raw.host);
   const storedRemote = asRecord(raw.remote);
@@ -456,8 +464,9 @@ export function resetAll(settings: Settings, isMac: boolean): Settings {
 // added is copied in above and never compared, so this build's default for it is written into the file
 // and frozen — the failure this whole function exists to stop, with every test green.
 // A line is walked as a group only where the file itself holds an object there; anything else is a
-// value, kept unless it matches the default. `"theme": "dark"` is somebody reaching for a feature that
-// is not here — it is left as a value to be read, not replaced by an empty object. A group the file
+// value, kept unless it matches the default. `"theme": "catppuccin-mocha"` is a built-in theme's name,
+// and `"theme": "dark"` somebody reaching for one there is not — either is left as a value to be read,
+// not replaced by an empty object. A group the file
 // never named is not added either, or every launch dirties a settings.json kept in a dotfiles repo.
 // Walking down is the same rule again rather than a second one, so a group that later grows a group of
 // its own is thinned by the rule that already exists instead of falling through it.

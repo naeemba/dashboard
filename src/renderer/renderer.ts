@@ -45,6 +45,7 @@ import type { MemorySnapshot } from '../shared/processes/scope-memory';
 import { bindingName, defaultSettings, type Settings } from '../shared/settings/settings';
 import { openSettings } from './settings/settings-view';
 import { publishAppearance } from './app/appearance';
+import { paintColours, paintedSettings, tryTheme } from './app/painted-theme';
 import { nextZoom } from '../shared/app/zoom';
 import { OVERLAY_SELECTOR, confirmOverlay, sheetOpen, promptOverlay, tabFrameHasKeyboard } from './app/overlay';
 import { waitingNames } from '../shared/panes/waiting';
@@ -59,7 +60,7 @@ import { createPaneOutputWiring } from './panes/pane-output-wiring';
 import { createBoardWiring } from './board/board-wiring';
 import { createNotesWiring } from './notes/notes-wiring';
 import {
-  createPageBuilder, fitPage, focusTerminals, focusedChat, focusedPane, openIndices, restylePanes, showMode, showNotesPage, type Page,
+  createPageBuilder, fitPage, focusTerminals, focusedChat, focusedPane, openIndices, showMode, showNotesPage, type Page,
 } from './app/page';
 import { neighborPane, paneAtPosition, stepPane } from '../shared/panes/pane-layout';
 import { closePane, runLayoutAction, runPaneAction, type PanePorts } from './panes/pane-actions';
@@ -280,22 +281,15 @@ function saveSession(): void {
   bridge.saveSession(session);
 }
 
-// Every colour goes out twice: as a CSS custom property, which index.css styles the chrome from, and
-// into every pane's own palette. Both have to move together or the board sits on one background while
-// the shell beside it sits on another.
-//
-// The window's own background is not here. Main paints it before the renderer exists, so it keeps the
-// old colour until the next launch — visible only in the margin around the panes.
 function applySettings(loaded: LoadedSettings): void {
   settings = loaded.settings;
   shellCommand = loaded.shellCommand;
 }
 
 function applyAppearance(): void {
-  publishAppearance(settings);
+  paintColours(settings);
   // Set at 1 too: Chromium keeps a zoom per origin, and a file that drops the line has to undo it.
   bridge.setZoom(settings.zoom);
-  restylePanes(settings);
   // The cell size changes with the font, so every pane has to be measured again or the grid keeps the
   // old one and the last row is cut off.
   fitAllPages();
@@ -440,7 +434,7 @@ function landOn(index: number): void {
 // life of the window.
 const builder = createPageBuilder({
   bridge,
-  settings: () => settings,
+  settings: () => paintedSettings(settings),
   shellCommand: () => shellCommand,
   onChanged: () => renderStatus(),
   onError: showError,
@@ -616,7 +610,7 @@ async function keepSettings(next: Settings): Promise<string | null> {
 }
 
 function showSettings(): void {
-  openSettings(() => settings, bridge.platform, keepSettings).then(() => {
+  openSettings(() => settings, bridge.platform, keepSettings, (theme) => tryTheme(theme, settings)).then(() => {
     showPage(activeIndex);
     // A rebinding changes the picker key the status bar names, which landing back on the page you
     // never left does not redraw.

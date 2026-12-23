@@ -1,7 +1,9 @@
 import { actionByName } from '../../shared/keys/actions';
 import { formatBinding, keystrokeOf } from '../../shared/keys/binding';
 import { keycaps } from '../keys/keycaps';
-import { confirmOverlay, openOverlay } from '../app/overlay';
+import { confirmOverlay, openOverlay, searchOverlay } from '../app/overlay';
+import { markedRows } from '../../shared/app/fuzzy';
+import { themeChoices, type ThemeChoice } from '../../shared/settings/theme-choice';
 import {
   bindKey, holderOfBinding, resetAll, resetKeys,
   type Settings,
@@ -20,6 +22,8 @@ export function openSettings(
   platform: string,
   // Answers the save's refusal, shown on the screen, or null once it is saved.
   onChange: (next: Settings) => Promise<string | null>,
+  // Paints the app in this theme without saving it, until null puts the live one back.
+  preview: (theme: Settings['theme'] | null) => void,
 ): Promise<void> {
   const isMac = platform === 'darwin';
   return new Promise<void>((resolve) => {
@@ -186,7 +190,29 @@ export function openSettings(
       });
     }
 
+    // However the list closes without a choice, the live copy is painted back: the theme before, unless
+    // the file moved meanwhile.
+    async function pickTheme(): Promise<void> {
+      const { on, choices } = themeChoices(current().theme);
+      const chosen = await searchOverlay<ThemeChoice>({
+        name: 'theme-picker',
+        placeholder: 'Find a theme',
+        rows: (query) => markedRows([...choices], on, (theme) => theme.name, query),
+        empty: 'No theme by that name',
+        glyph: () => 'sun',
+        opensOn: on,
+        highlights: (theme) => preview(theme?.colours ?? null),
+      });
+      // The list had the keyboard; the settings screen needs it back either way.
+      dialog.focus();
+      refresh();
+      preview(null);
+      if (chosen === undefined) return render();
+      commit({ ...settings, theme: { ...chosen.colours } });
+    }
+
     function activate(row: SettingsRow): void {
+      if (row.kind === 'theme') return void pickTheme();
       if (row.kind === 'key') {
         armed = row.name;
         return say('');

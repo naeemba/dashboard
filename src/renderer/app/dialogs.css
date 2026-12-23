@@ -13,6 +13,14 @@
   backdrop-filter: blur(3px);
 }
 
+/* The theme list tries each theme on the whole app, so nothing may dim or blur it: not its own sheet,
+   nor the settings screen's under it. */
+.overlay:has(~ .theme-picker),
+.overlay.theme-picker {
+  background: none;
+  backdrop-filter: none;
+}
+
 /* A thing shown on its own, as large as the window lets it be, starts higher for the room. */
 .overlay:has(> .dialog-full) {
   padding-top: 5vh;

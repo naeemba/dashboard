@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   bindingName, bindKey, capMoved, defaultSettings, holderOfBinding, isFontSize, isHexColor, isPort, isSeeThrough, resetAll, parseSettings, resetKeys,
-  terminalTheme, windowBackground, withoutShipped,
+  openWindowBackground, terminalTheme, windowBackground, withoutShipped,
 } from './settings';
 import { ACTIONS, scopesOverlap } from '../keys/actions';
 import { THEME } from '../app/theme';
@@ -397,6 +397,15 @@ describe('the window opacity', () => {
   it('opens a see-through window on the background at its opacity, an opaque one on the background', () => {
     expect(windowBackground(parseSettings({ opacity: 0.7, theme: { background: '#282c34' } }, false))).toBe('#b3282c34');
     expect(windowBackground(parseSettings({ theme: { background: '#282c34' } }, false))).toBe('#282c34');
+  });
+
+  it('recolours an open window by how it was made, not by the opacity alone', () => {
+    const faint = parseSettings({ opacity: 0.7, theme: { background: '#282c34' } }, false);
+    const solid = parseSettings({ theme: { background: '#282c34' } }, false);
+    expect(openWindowBackground(faint, true)).toBe('#b3282c34');
+    expect(openWindowBackground(solid, true)).toBe('#282c34');
+    expect(openWindowBackground(faint, false)).toBe('#282c34');
+    expect(openWindowBackground(solid, false)).toBe('#282c34');
   });
 
   it('clears the terminal background only when see-through, so the pane behind paints it', () => {

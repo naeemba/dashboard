@@ -94,7 +94,7 @@ import { settingsActions } from './actions/settings/settings-actions';
 import { registerPages } from './pages/pages-ipc';
 import { browserActions } from './actions/browser/browser-actions';
 import { runsAProgram, runsAnAgent, type PaneCommand } from '../shared/panes/pane-reading';
-import { capMoved, isSeeThrough, windowBackground, type Settings } from '../shared/settings/settings';
+import { capMoved, isSeeThrough, openWindowBackground, windowBackground, type Settings } from '../shared/settings/settings';
 import { oneAtATime } from './ship/ship';
 import { usageSweep } from './usage/usage-sweep';
 import { WEEKLY_USAGE_FILE } from './usage/weekly-usage-file';
@@ -118,6 +118,7 @@ const environmentFile = app.isPackaged
 // lines down can hold a message before a window exists — hold now reaches for the bar straight away
 // rather than waiting for a later drain, so this read has to have already run.
 let mainWindow: BrowserWindow;
+let madeSeeThrough = false;
 // Everything a failure costs, and whether the app survives one, is failure.ts's. What is wired here is
 // the bar, the box and the exit, and the two handlers that make it the process's last resort.
 //
@@ -182,6 +183,8 @@ const settingsDoors = settingsActions(table, {
     const capChanged = capMoved(settings, next);
     const proxyChanged = proxyMoved(settings.browser.proxy, next.browser.proxy);
     settings = next; shellCommand = shell;
+    // The window's own colour, seen while a resize outruns the page, follows a new theme too.
+    liveWindow()?.setBackgroundColor(openWindowBackground(next, madeSeeThrough));
     if (capChanged) workerAnswers.pool.drain();
     if (proxyChanged) browser.useProxy(next.browser.proxy);
   },
@@ -792,8 +795,9 @@ function quitUnasked(): void {
 }
 
 function createWindow(): void {
+  madeSeeThrough = isSeeThrough(settings);
   mainWindow = openAppWindow({
-    background: windowBackground(settings), seeThrough: isSeeThrough(settings), zoom: settings.zoom,
+    background: windowBackground(settings), seeThrough: madeSeeThrough, zoom: settings.zoom,
     beforeQuit: quitSteps,
     loaded: () => { failures.drain(); checkReviewLoop(sayReviewLoop); }, shellsDieAtQuit: panes.workDiesAtQuit, editorDiesAtQuit: panes.editorDiesAtQuit, quitCancelled: updates.quitCancelled,
     isBrowserTab: browser.owns, keys: () => settings.keys,

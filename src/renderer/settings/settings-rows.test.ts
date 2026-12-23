@@ -30,6 +30,14 @@ describe('settingsRows', () => {
     expect(kinds).toContain('reset-all');
   });
 
+  it('heads the colours with the theme\'s name, Custom once a colour is its own', () => {
+    expect(rows).toContainEqual({ kind: 'theme', label: 'Theme', value: 'Default' });
+    const mocha = parseSettings({ theme: 'catppuccin-mocha' }, true);
+    expect(settingsRows(mocha, 'linux')).toContainEqual({ kind: 'theme', label: 'Theme', value: 'Catppuccin Mocha' });
+    const edited = editedSettings(mocha, { kind: 'color', name: 'red', label: 'red', value: '' }, '#123456');
+    expect('settings' in edited && settingsRows(edited.settings, 'linux')).toContainEqual({ kind: 'theme', label: 'Theme', value: 'Custom' });
+  });
+
   it('lists the host port and token under a Host heading', () => {
     const hosted = settingsRows(parseSettings({ host: { token: 'abc' } }, false), 'linux');
     expect(hosted).toContainEqual({ kind: 'heading', label: 'Host' });

@@ -331,6 +331,9 @@ export function searchOverlay<Choice>(options: {
   opensOn?: Choice;
   // A pane beside the list showing the highlighted row's preview, in a wider dialog to make the room.
   preview?: boolean;
+  // Told the highlighted row's choice each time the list is drawn, undefined when nothing matched:
+  // for a list that tries each row on as you walk it, the theme picker.
+  highlights?: (choice: Choice | undefined) => void;
 }): Promise<Choice | undefined> {
   let rows: SearchRow<Choice>[] = [];
   let highlighted = 0;
@@ -387,6 +390,7 @@ export function searchOverlay<Choice>(options: {
       }
       list.children[highlighted]?.scrollIntoView({ block: 'nearest' });
       if (preview) preview.textContent = rows[highlighted]?.preview ?? '';
+      options.highlights?.(rows[highlighted]?.choice);
     }
 
     // What has been typed has changed, so the answer has to be asked for again.

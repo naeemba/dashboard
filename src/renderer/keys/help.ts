@@ -85,9 +85,9 @@ export const BLURBS: Record<Mode | ActionGroup, string> = {
     + 'card; the link key ties it to a card, the tick key marks it handled; the filter keys walk triage, '
     + 'level, kind, project.',
   app: 'Hold Ctrl, Cmd or Alt alone to list its keys. '
-    + 'Settings live in ~/.config/dashboard/settings.json, applied live. The worktree list asks before losing unsynced board edits. '
-    + 'What\'s new lists what an update brought. The updates key checks for a release, and offers to replace terminals on another '
-    + 'version. Zoom outlives a restart. Bar messages fade; Escape or a click clears one.',
+    + 'Settings live in ~/.config/dashboard/settings.json, applied live; the theme list previews each. '
+    + 'The worktree list asks before losing unsynced board edits. What\'s new lists updates. The updates key '
+    + 'checks for a release and can replace terminals on another version. Zoom outlives restarts. Bar messages fade; Escape or a click clears one.',
 };
 
 // What a screen does with the keys no binding names, which is why these are written out rather than

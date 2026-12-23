@@ -4,6 +4,7 @@ import {
   TOGGLES, workerCap, type BudgetLimit, type Settings, type ToggleName,
 } from '../../shared/settings/settings';
 import { DEFAULT_JOB_SETTINGS, JOB_SETTING_TAKES, jobSetting, type JobSettingField } from '../../shared/settings/job-settings';
+import { themeLabel } from '../../shared/settings/theme-choice';
 import { AGENT_CAP_TAKES, agentCap, DEFAULT_AGENT_CAPS, type AgentCapField } from '../../shared/settings/agent-caps';
 
 // The settings with one toggle turned over. The section is spread so a field beside the toggle survives.
@@ -104,6 +105,7 @@ function toggleRow(settings: Settings, name: ToggleName, label: string): Setting
 export type SettingsRow =
   | { kind: 'heading'; label: string }
   | { kind: 'key'; name: string; label: string; binding: string | null }
+  | { kind: 'theme'; label: string; value: string }
   | { kind: 'color'; name: string; label: string; value: string }
   | { kind: 'font-name'; label: string; value: string }
   | { kind: 'font-size'; label: string; value: string }
@@ -163,6 +165,7 @@ export function settingsRows(settings: Settings, platform: string): SettingsRow[
     }
   }
   rows.push({ kind: 'heading', label: 'Colours' });
+  rows.push({ kind: 'theme', label: 'Theme', value: themeLabel(settings.theme) });
   for (const [name, value] of Object.entries(settings.theme)) {
     rows.push({ kind: 'color', name, label: name, value });
   }
