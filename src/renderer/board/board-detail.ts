@@ -121,7 +121,10 @@ export function openCardDetail(options: CardDetailOptions): CardDetail {
     // Where that row was, so a row a write removes leaves the arrows near it rather than at the top.
     let highlightedIndex = -1;
     // What the arrows walk, in the order they appear on screen. Rebuilt by every render.
-    let stops: { key: string; element: HTMLElement; act(click?: MouseEvent): void }[] = [];
+    // `selecting` is a click that ended a drag over text, so it was selecting that text to copy.
+    let stops: { key: string; element: HTMLElement; act(click?: MouseEvent, selecting?: boolean): void }[] = [];
+    // The row the button went down on, by key like the highlight, and where the pointer was.
+    let pressed: { key: string; at: Point } | null = null;
     let adding = false;
     // The title or the description being typed over in place, with the text its box opened with and
     // where the caret starts, or null.
@@ -141,7 +144,7 @@ export function openCardDetail(options: CardDetailOptions): CardDetail {
       return selectionOf(board, openedId) ?? options.selection;
     }
 
-    const { dialog, head, keys: keysLine, remove } = openOverlay('card-detail', () => close(openedAt(options.board())), {
+    const { dialog, head, keys: keysLine, frame, remove } = openOverlay('card-detail', () => close(openedAt(options.board())), {
       // Large: a long title stays on one line, and a card's notes read as a page rather than a column.
       size: 'large',
       keys: WINDOW_KEYS,
@@ -240,31 +243,46 @@ export function openCardDetail(options: CardDetailOptions): CardDetail {
       keysLine.textContent = WINDOW_KEYS;
     }
 
-    // A click on a row moves the highlight there, then does what Enter does (conventions-rule-1). The
-    // default is stopped for a link, which would otherwise load its page in place of the app, and the
-    // click with it, or one on a link in the description would also open the description's box.
-    function stop(key: string, element: HTMLElement, onEnter: (click?: MouseEvent) => void): void {
+    function stop(key: string, element: HTMLElement, act: (click?: MouseEvent, selecting?: boolean) => void): void {
       element.classList.add('card-detail-stop');
-      const index = stops.length;
-      stops.push({ key, element, act: onEnter });
-      element.addEventListener('click', (event) => {
-        event.preventDefault();
-        event.stopPropagation();
-        light(index);
-        onEnter(event);
-      });
+      stops.push({ key, element, act });
     }
 
-    // A row a click types over: the title or the description. A click that ends a drag over its text was
-    // selecting it to copy, so it opens nothing. Selected text alone does not tell: it outlives a press
-    // on the selected words until after this click.
+    // The row under the pointer, the last of those holding it, so a link wins over the description
+    // around it. An open box keeps its clicks to itself.
+    function stopUnder({ target }: MouseEvent): string | undefined {
+      if (!(target instanceof Node) || target === openBox) return undefined;
+      return stops.findLast((each) => each.element.contains(target))?.key;
+    }
+
+    // A click on a row moves the highlight there, then does what Enter does (conventions-rule-1). Read
+    // off the press and the release rather than `click`: a press that closes an open box redraws every
+    // row, and the browser sends no click for an element that has gone. A release where the press was
+    // counts wherever the row is by then, since closing a tall box moves the rows below it.
+    frame.addEventListener('mousedown', (event) => {
+      const key = event.button === 0 ? stopUnder(event) : undefined;
+      pressed = key === undefined ? null : { key, at: { x: event.clientX, y: event.clientY } };
+    });
+    // On the sheet, for a frame that shrank away from under the pointer.
+    frame.parentElement?.addEventListener('mouseup', (event) => {
+      if (event.button !== 0 || pressed === null) return;
+      const { key, at } = pressed;
+      pressed = null;
+      const dragged = isDrag(at, { x: event.clientX, y: event.clientY });
+      if (dragged && stopUnder(event) !== key) return;
+      const index = stops.findIndex((each) => each.key === key);
+      if (index < 0) return;
+      event.preventDefault();
+      light(index);
+      // Selected text alone does not tell: it outlives a press on the selected words until after this.
+      stops[index].act(event, dragged && getSelection()?.isCollapsed === false);
+    });
+
+    // A row a click types over: the title or the description.
     function editable(field: WindowField, element: HTMLElement, caret?: (click: MouseEvent) => number | undefined): void {
       element.classList.add('card-detail-editable');
-      let pressedAt: Point = { x: 0, y: 0 };
-      element.addEventListener('mousedown', (event) => { pressedAt = { x: event.clientX, y: event.clientY }; });
-      stop(field, element, (click) => {
-        if (click && isDrag(pressedAt, { x: click.clientX, y: click.clientY }) && getSelection()?.isCollapsed === false) return;
-        startEditing(field, click && caret?.(click));
+      stop(field, element, (click, selecting) => {
+        if (!selecting) startEditing(field, click && caret?.(click));
       });
     }
 
@@ -321,7 +339,11 @@ export function openCardDetail(options: CardDetailOptions): CardDetail {
       body.className = 'chat-text card-detail-markdown';
       body.innerHTML = renderMarkdown(text);
       asRow?.(body);
-      body.querySelectorAll('a').forEach((link, index) => stop(`${key}:link:${index}`, link, () => options.openLink(link.href)));
+      body.querySelectorAll('a').forEach((link, index) => {
+        stop(`${key}:link:${index}`, link, () => options.openLink(link.href));
+        // Its own click would load the page in place of the app.
+        link.addEventListener('click', (event) => event.preventDefault());
+      });
       return body;
     }
 
