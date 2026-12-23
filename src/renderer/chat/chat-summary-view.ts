@@ -144,6 +144,7 @@ export function createSummaryView(log: HTMLElement, storageKey: string, liveLine
         const lastWork = rows.at(-1) as HTMLElement;
         if (end.previousElementSibling !== lastWork) lastWork.after(end);
         kept.add(end);
+        standIns.set(end, lastWork);
         rows.push(end);
         continue;
       }

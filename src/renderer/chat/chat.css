@@ -717,8 +717,10 @@
 }
 
 /* The summary view folds each turn's work into its worked row; the full view has no worked rows
-   (chat-decision-23), nor the live line, its job cards and the task strip saying the same. */
+   (chat-decision-23), nor the live line, its job cards and the task strip saying the same, nor the
+   row that folds an unfolded turn's work. */
 .chat-log:not(.chat-summary) .chat-worked,
+.chat-log:not(.chat-summary) .chat-work-end,
 .chat-log:not(.chat-summary) .chat-live-line,
 .chat-summary .chat-folded-work {
   display: none;
