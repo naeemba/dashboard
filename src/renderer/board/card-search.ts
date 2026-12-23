@@ -39,12 +39,14 @@ function liveFirst(board: Board): { live: Placed[]; finished: Placed[] } {
     const at = LIVE_COLUMNS.findIndex((live) => isColumnNamed(name, live));
     return at === -1 ? LIVE_COLUMNS.length : at;
   };
-  const live = board.columns.filter((column) => !isFinishedColumnName(column.name))
-    .sort((one, other) => rank(one.name) - rank(other.name))
-    .flatMap(placedIn);
-  const finished = board.columns.filter((column) => isFinishedColumnName(column.name))
-    .flatMap(placedIn)
-    .sort((one, other) => (changedTime(other.card) ?? 0) - (changedTime(one.card) ?? 0));
+  const [finishedColumns, liveColumns] = [true, false]
+    .map((finished) => board.columns.filter((column) => isFinishedColumnName(column.name) === finished));
+  const live = liveColumns.sort((one, other) => rank(one.name) - rank(other.name)).flatMap(placedIn);
+  // Each card's time read once, not on every comparison: this runs on every keystroke.
+  const finished = finishedColumns.flatMap(placedIn)
+    .map((placed) => ({ placed, time: changedTime(placed.card) ?? 0 }))
+    .sort((one, other) => other.time - one.time)
+    .map(({ placed }) => placed);
   return { live, finished };
 }
 
@@ -54,13 +56,13 @@ function cardRow({ card, column }: Placed, now: number, line?: string): CardRow 
   return {
     name: card.title,
     tags: [
-      { text: column, className: 'search-column' },
-      // board.css colours priority-* the way the card's stripe is.
-      { text: card.priority, className: `search-priority priority-${card.priority}` },
+      { text: column },
+      // The card window's priority chip, in the colour board.css gives the card's stripe.
+      { text: card.priority, className: `card-detail-chip priority-${card.priority}` },
     ],
     // The age first and the line last: a branch or a line can be long, and the row cuts what is last.
-    detail: [changed === undefined ? null : relativeAge(changed, now), flight, line]
-      .filter((part) => part !== null && part !== undefined).join(' · '),
+    detail: [changed === undefined ? undefined : relativeAge(changed, now) ?? undefined, flight, line]
+      .filter((part) => part !== undefined).join(' · '),
     choice: card.id,
     preview: card.notes === '' ? 'No description.' : card.notes,
   };

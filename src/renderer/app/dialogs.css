@@ -246,15 +246,8 @@
   white-space: nowrap;
 }
 
-/* The priority in its stripe's colour (board.css sets --priority), as the card's window draws it. */
-.search-tag.search-priority {
-  border: 1px solid currentcolor;
-  background: none;
-  color: var(--priority);
-}
-
-/* A title long enough to push its chips off the row is cut instead, and so is a long branch. */
-.card-search .search-name {
+/* A row with chips cuts a long name, and a long detail, rather than pushing the chips off the row. */
+.search-list li:has(.search-tag) .search-name {
   flex: 1 1 auto;
   min-width: 0;
   overflow: hidden;
@@ -262,7 +255,7 @@
   white-space: nowrap;
 }
 
-.card-search .search-detail {
+.search-list li:has(.search-tag) .search-detail {
   flex: 0 1 auto;
   max-width: 35%;
 }

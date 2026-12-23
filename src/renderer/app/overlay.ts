@@ -292,7 +292,7 @@ export function searchRowElement(
   detail.append(...markedText(detailText, marks?.detail ?? []));
   const chips = tags.map(({ text, className }) => {
     const chip = document.createElement('span');
-    chip.className = `search-tag ${className}`;
+    chip.className = `search-tag ${className ?? ''}`;
     chip.textContent = text;
     return chip;
   });
@@ -354,10 +354,10 @@ export function searchOverlay<Choice>(options: {
     // In the title row, so it stays in sight while the list under it scrolls.
     head.append(box);
     dialog.append(list);
-    const preview = document.createElement('div');
-    preview.className = 'search-preview';
-    preview.dir = 'auto';
-    if (options.preview) {
+    const preview = options.preview ? document.createElement('div') : null;
+    if (preview) {
+      preview.className = 'search-preview';
+      preview.dir = 'auto';
       dialog.classList.add('search-split');
       dialog.append(preview);
     }
@@ -386,7 +386,7 @@ export function searchOverlay<Choice>(options: {
         list.append(said);
       }
       list.children[highlighted]?.scrollIntoView({ block: 'nearest' });
-      preview.textContent = rows[highlighted]?.preview ?? '';
+      if (preview) preview.textContent = rows[highlighted]?.preview ?? '';
     }
 
     // What has been typed has changed, so the answer has to be asked for again.
