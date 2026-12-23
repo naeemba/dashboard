@@ -1,0 +1,40 @@
+/* The v3 look's scales (docs/conventions). The colours and shadows that depend on the theme are worked out
+   in theme-tokens.ts (baseTokens); these are the same under every theme, or a share of its foreground. */
+html, body {
+  /* A gap or a padding is one of these, named by its pixels. */
+  --space-4: 4px;
+  --space-6: 6px;
+  --space-8: 8px;
+  --space-12: 12px;
+  --space-16: 16px;
+  --space-20: 20px;
+  --space-24: 24px;
+  --space-32: 32px;
+
+  --radius-key: 4px;
+  --radius-row: 6px;
+  --radius-card: 8px;
+  --radius-popup: 10px;
+  --radius-panel: 12px;
+  --radius-composer: 15px;
+  --radius-round: 999px;
+
+  /* Hints and buttons, a row, a text to read, a screen's title: each with the line it sits on. */
+  --type-small: 12px;
+  --type-row: 13px;
+  --type-reading: 15px;
+  --type-title: 24px;
+  --type-small-line: 17px;
+  --type-row-line: 18px;
+  --type-reading-line: 24px;
+  --type-title-line: 32px;
+  --weight-normal: 400;
+  --weight-medium: 510;
+  --weight-heavy: 590;
+
+  /* Laid over whatever is under them: a rule, a control's edge, the pointer's fill, the row chosen. */
+  --base-line: color-mix(in srgb, var(--foreground) 8%, transparent);
+  --base-ring: color-mix(in srgb, var(--foreground) 12%, transparent);
+  --base-hover: color-mix(in srgb, var(--foreground) 5%, transparent);
+  --base-selected: color-mix(in srgb, var(--foreground) 9%, transparent);
+}
