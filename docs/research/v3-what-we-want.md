@@ -156,7 +156,7 @@ Agents reported these or a doc records them as a known limit. None is on a card,
 | 66 | On Windows worker sessions die with the app, because there is no screen host | workers-decision-6 | |
 | 67 | After a killed screen host, its leftover sessions end only at the next start | `docs/workers/` | |
 | 68 | A Claude started by hand in a shell is not in the drawer, on purpose: it lists only sessions the app started | drawer-decision-1 | |
-| 69 | In the file viewer, a link to another file is plain text; on the manager's page the filter misses unopened folders. That no filter finds git-ignored files is your decision of 2026-12-20 | `docs/drawer/` | |
+| 69 | In the file viewer, a link to another file is plain text; on the manager's page, and in a project without git, the filter misses unopened folders. That no filter finds git-ignored files is your decision of 2026-12-20 | `docs/drawer/` | |
 | 70 | A script named `verify` or `ci` skips the jobs queue, and a job left in a pane's background is not seen as busy | `docs/jobs/` | |
 | 71 | A progress notice fades after 8 seconds while the work goes on, and the bar holds one line | `docs/errors/` | |
 | 72 | The guard misses two PowerShell spellings, left out on purpose | f16e30f0 | |
