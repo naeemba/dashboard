@@ -10,3 +10,4 @@ acts on it.
 | [pane-pool-design.md](pane-pool-design.md) | The design study behind the app-held pane pool of #408 (2026-11-26) |
 | [claude-releases-2026-09-27-to-11-27.md](claude-releases-2026-09-27-to-11-27.md) | Claude Code and Claude app releases, 2026-09-27 to 2026-11-27 |
 | [vercel-board-comparison.md](vercel-board-comparison.md) | Vercel Board compared with this app (2026-11-27) |
+| [v3-what-we-have.md](v3-what-we-have.md) | Every feature of the app and today's architecture, to decide what v3 keeps (2026-12-23) |
