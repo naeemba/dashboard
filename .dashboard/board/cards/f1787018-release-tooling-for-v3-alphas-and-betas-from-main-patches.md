@@ -1,13 +1,17 @@
 ---
 id: f1787018-0ab0-46bb-8cea-e168119261a3
 title: "Release tooling for v3: alphas and betas from main, patches from 2.x, an update channel"
-column: Todo
-order: 7
+column: Review
+order: 0
 priority: high
 milestone: v3/alpha
 parent: null
+branch: release-tooling-for-v3-alphas-and-betas-fro
+pullRequest: 743
+assignee: Naeem Baghi
+agent: terminal 3
 createdAt: 2026-12-23T19:47:49.870Z
-updatedAt: 2026-12-23T19:47:49.870Z
+updatedAt: 2026-12-23T20:04:11.716Z
 ---
 
 The owner decided on 2026-12-23 how v3 is versioned. `main` carries v3: all new work lands there, and alphas and betas are tags on it. `2.x` is a maintenance branch cut from `v2.86.0`; it takes only fixes copied over from `main` and is never merged back. There is no v3 branch.
@@ -26,3 +30,7 @@ The owner decided on 2026-12-23 how v3 is versioned. `main` carries v3: all new 
 - Cutting a real release. Try the script without publishing one, and say in the PR what could not be tried.
 
 Update the release docs in `docs/workflow/` with the branch and tag scheme, and how a fix is copied from `main` to `2.x`.
+
+<!-- comment 2026-12-23T20:04:11.562Z -->
+
+Pull request #743 opened: Cut v3 alphas and betas from main, patches from 2.x, and add an update channel https://github.com/naeemba/dashboard/pull/743
