@@ -717,10 +717,29 @@
 }
 
 /* The summary view folds each turn's work into its worked row; the full view has no worked rows
-   (chat-decision-23). */
+   (chat-decision-23), nor the live line, its job cards and the task strip saying the same. */
 .chat-log:not(.chat-summary) .chat-worked,
+.chat-log:not(.chat-summary) .chat-live-line,
 .chat-summary .chat-folded-work {
   display: none;
+}
+
+/* The summary view's live line (chat-live-line-view.ts): one line, cut to the pane's width, so a glance
+   tells a screen waiting on its job or task from an idle one. */
+.chat-live-line {
+  overflow: hidden;
+  color: var(--muted);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.chat-live-line .chat-spinner {
+  margin-right: 0.5em;
+}
+
+.chat-live-line-more {
+  margin-left: 0.5em;
 }
 
 /* Notices that arrived together: the heading, then a line for each, cut to the pane's width while

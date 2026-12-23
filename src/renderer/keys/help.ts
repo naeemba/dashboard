@@ -56,7 +56,7 @@ export const BLURBS: Record<Mode | ActionGroup, string> = {
     + 'where it prints as it goes. The last line is a guess, and the command and its results '
     + 'are gone on restart.',
   claude: 'Claude Code as a page, a row per turn: what you asked, its work folded, the last answer. '
-    + 'The view key shows everything. The unfold key opens tool calls, reports and job cards. Paste keys '
+    + 'The view key shows everything. The unfold key opens tool calls, reports, job cards and the live line. Paste keys '
     + 'copy a paste box. A slash lists commands, @ files. The task key enters the task panel; the '
     + 'workers key lists workers.',
   sections: 'The manager is seven screens under one strip of names; two of these keys walk it from any '

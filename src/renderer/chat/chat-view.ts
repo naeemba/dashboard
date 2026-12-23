@@ -46,7 +46,8 @@ import { isModified } from '../keys/shortcuts';
 import { sayHandover } from '../nvim/handover';
 import type { PermissionAsk } from '../../shared/chat/chat-elicitation';
 import type { ChatTask } from '../../shared/chat/chat-tasks';
-import { showJobLog } from './chat-job-view';
+import { listedJobs, showJobLog } from './chat-job-view';
+import { createLiveLineView } from './chat-live-line-view';
 
 // The Claude screen: a conversation drawn as HTML over a prompt box, run through the Agent SDK by
 // chat-sessions.ts in main. The keys it answers through the window's lookup are rows in actions.ts and
@@ -119,8 +120,13 @@ export function createChatView(options: ChatViewOptions): ChatView {
   log.className = 'chat-log';
   const live = document.createElement('div');
   live.className = 'chat-entry chat-text chat-live';
-  log.append(live);
-  const summary = createSummaryView(log, `chat-view:${options.projectPath}:${paneFromId(options.paneId).index}`);
+  const liveLine = createLiveLineView(() => render(), {
+    job: (id, file) => showJobLog(bridge, id, file, options),
+    task: (task) => agents.open(task),
+    turn: () => summary.openWorking(),
+  });
+  log.append(live, liveLine.element);
+  const summary = createSummaryView(log, `chat-view:${options.projectPath}:${paneFromId(options.paneId).index}`, liveLine.element);
   const drawLive = createLiveBlock(live);
   // The ask box's rows and a digit on a manager row both answer here.
   const answer = (id: string, result: PermissionResult): void => {
@@ -242,18 +248,15 @@ export function createChatView(options: ChatViewOptions): ChatView {
   });
 
   // While a turn runs, the line over the box says so and counts, as Claude Code's spinner line does.
-  // It ticks once a second on its own, since a long tool call streams nothing to paint by. A question
-  // hides it without stopping the turn's clock, which the transcript keeps.
-  let ticking = 0;
+  // The live line's tick repaints once a second while the turn runs (chat-live-line-view.ts), since a
+  // long tool call streams nothing to paint by, and only on screen. A question hides it without
+  // stopping the turn's clock, which the transcript keeps.
   function drawWorking(): void {
     const started = transcript.started;
     if (turnState() !== 'working' || started === null) {
-      window.clearInterval(ticking);
-      ticking = 0;
       activity.hidden = true;
       return;
     }
-    if (!ticking) ticking = window.setInterval(drawWorking, 1000);
     activity.hidden = false;
     activityText.textContent = workingLine(Math.floor((Date.now() - started) / 1000), turnTokens(transcript), transcript.thinking, transcript.hook);
   }
@@ -276,6 +279,8 @@ export function createChatView(options: ChatViewOptions): ChatView {
     if (transcript.live !== paintedLive && !revealing) reveal();
     drawFoot();
     drawWorking();
+    summary.working(transcript.started);
+    liveLine.draw({ entries: transcript.entries, jobs: listedJobs(), tasks: transcript.tasks, turnStarted: turnState() === 'working' ? transcript.started : null, now: Date.now() });
     const placeholder = transcript.suggestion ?? PLACEHOLDER;
     if (prompt.placeholder !== placeholder) prompt.placeholder = placeholder;
     tasks.render(transcript.tasks, transcript.finished);
@@ -695,6 +700,7 @@ export function createChatView(options: ChatViewOptions): ChatView {
         const chosen = selection.row();
         const fold = chosen ? foldOf(chosen) : null;
         if (fold) fold.open = !fold.open;
+        else if (chosen === liveLine.element) liveLine.open();
       }
       // Escape closes an open command list first, as in Claude Code. Otherwise always sent: this screen
       // may not know of a turn another one started, and interrupting an idle session does nothing.
