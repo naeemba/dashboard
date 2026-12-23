@@ -10,7 +10,7 @@ pullRequest: 741
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2026-12-23T10:25:46.593Z
-updatedAt: 2026-12-23T15:33:14.965Z
+updatedAt: 2026-12-23T15:33:47.519Z
 finishedAt: 2026-12-23T15:33:14.965Z
 ---
 
@@ -33,5 +33,9 @@ Pull request #741 opened: Order the manager's tabs: terminal, browser, pages, Mo
 Converged, ready to merge. #741: 2 review rounds, 6 findings fixed, 0 rejected, CI green on 59d659913. No round changed the card's design. To know before merging: Overview and Board also sit under More, which the card does not name (in the PR before the loop). Not tried by hand: Alt+H and Alt+L, and the round 1 keyboard fix, inside a loaded web page.
 
 <!-- comment 2026-12-23T15:33:14.876Z -->
+
+Pull request #741 merged: Order the manager's tabs: terminal, browser, pages, More; drop command and notes https://github.com/naeemba/dashboard/pull/741
+
+<!-- comment 2026-12-23T15:33:47.373Z -->
 
 Pull request #741 merged: Order the manager's tabs: terminal, browser, pages, More; drop command and notes https://github.com/naeemba/dashboard/pull/741
