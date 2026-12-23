@@ -159,7 +159,7 @@ export function openCardDetail(options: CardDetailOptions): CardDetail {
       keys: WINDOW_KEYS,
     });
 
-    // The next row lit, or the next redraw, puts the keys back.
+    // The next row lit, or the next render that is not a write landing, puts the keys back.
     lastLine = (message) => {
       keysLine.textContent = message || (editing === null ? WINDOW_KEYS : EDITING_KEYS[editing.field]);
     };
@@ -368,14 +368,15 @@ export function openCardDetail(options: CardDetailOptions): CardDetail {
     }
 
     // `reveal` brings the lit row into view. Not for a write landing: it would pull you off the comment
-    // you had scrolled to, back to the row you left.
+    // you had scrolled to, back to the row you left. Nor does a write touch the last line: a refused
+    // ship is written back to its column just as the reason is said there.
     function render(reveal = true): void {
       const board = options.board();
       const card = cardById(board, openedId);
       if (!card) return close(openedAt(board));
       const children = childrenOf(board, card.id);
       stops = [];
-      lastLine('');
+      if (reveal) lastLine('');
 
       // The box being typed into, if this render is putting one back on screen.
       let box: EditBox | null = null;

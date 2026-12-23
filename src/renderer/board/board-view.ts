@@ -284,7 +284,9 @@ export function createBoardView(options: BoardOptions): BoardView {
     // selection on the row it held, which is now the next card down — and a box drawn there would be
     // that card's box with your text in it, so pressing Enter renames a card you never opened.
     if (wasEditing !== undefined && cardAt(state.board, state.selection)?.id !== wasEditing) editing = null;
-    options.onError(message);
+    // A write landing while you are here leaves the line alone: a refused ship is written back to its
+    // column just as the reason is said.
+    if (fresh || message !== '') options.onError(message);
     render();
     // The card you were typing into is not on the new board, so there is no box to put the text back
     // in. Leaving `editing` set here would take every key on this screen for good.
