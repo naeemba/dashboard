@@ -1,5 +1,6 @@
 import type { ChatTask } from '../../shared/chat/chat-tasks';
 import { piece } from './chat-foot-view';
+import { whenJobsRead } from './chat-job-view';
 import { liveLine, type LiveState, type LiveTarget } from './chat-live-line';
 
 // The summary view's live line (chat-live-line.ts) at the log's end: a turning mark, what is going and
@@ -8,9 +9,9 @@ import { liveLine, type LiveState, type LiveTarget } from './chat-live-line';
 // full view does: a job's log, a task as the strip's Enter does, the turn's work unfolded.
 export type LiveLineView = {
   element: HTMLElement;
-  // Drawn on every paint. While anything is going, a turn included, it asks for a paint each second, so
-  // a job the turn registered shows once the queue is read; the screen's paint gate holds that back
-  // while the screen is out of view.
+  // Drawn on every paint. While anything is going, a turn included, it asks for a paint each second;
+  // after every read of the queue it asks for one whether going or not, so a job the turn registered
+  // shows once the queue is read. The screen's paint gate holds both back while it is out of view.
   draw(state: LiveState): void;
   open(): void;
 };
@@ -18,6 +19,13 @@ export type LiveLineView = {
 type Openers = { job(id: string, log: string): void; task(task: ChatTask): void; turn(): void };
 
 const TICK_MS = 1000;
+const JOBS_READ = 'jobs-read';
+
+// After each read of the queue every screen's live line asks for a paint. Found in the page rather
+// than kept in a list, so a closed screen's line goes with its screen.
+whenJobsRead(() => {
+  for (const element of document.querySelectorAll('.chat-live-line')) element.dispatchEvent(new Event(JOBS_READ));
+});
 
 export function createLiveLineView(tick: () => void, openers: Openers): LiveLineView {
   const element = document.createElement('div');
@@ -35,6 +43,7 @@ export function createLiveLineView(tick: () => void, openers: Openers): LiveLine
     if (target?.kind === 'turn') openers.turn();
   }
   element.addEventListener('click', open);
+  element.addEventListener(JOBS_READ, tick);
 
   return {
     element,

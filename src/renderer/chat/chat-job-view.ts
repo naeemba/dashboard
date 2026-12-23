@@ -11,7 +11,8 @@ let listed: readonly ListedJob[] = [];
 
 export const listedJobs = (): readonly ListedJob[] => listed;
 
-// What draws from the list, told after each read: the cards, and the manager's queues screen.
+// What draws from the list, told after each read: the cards, the live lines, and the manager's queues
+// screen.
 const readers: Array<() => void> = [];
 
 export const whenJobsRead = (redraw: () => void): void => void readers.push(redraw);

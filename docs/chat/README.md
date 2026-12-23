@@ -31,8 +31,9 @@ the turn that registered it, then the task strip's first task in the strip's own
 turn itself, which a question waiting on you does not count as going. It goes the moment the thing
 ends. A click on it, or the unfold key on it selected, opens what the full view shows for it: the
 job's log, the task as the strip's Enter opens it, or the turn's work unfolded. It ticks once a
-second through the screen's paint gate, the working line over the box with it, so a screen out of
-view is not repainted by either.
+second through the screen's paint gate, the working line over the box with it, and paints again
+after each read of the job queue, so a job a turn registered shows even once the turn has ended; a
+screen out of view is not repainted by either.
 
 A Claude Code conversation drawn as a page rather than a terminal: tables as tables, code
 highlighted with a copy button in each block's corner (the copy key copies the selected entry's
