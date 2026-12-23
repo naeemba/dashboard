@@ -9,10 +9,12 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { press, retry, wait, withInstance } from './demo-instance.mjs';
-import { MOCHA, parseArguments, rawUrl, shotFiles, treeLines } from './screenshot-plan.mjs';
+import { parseArguments, rawUrl, shotFiles, treeLines } from './screenshot-plan.mjs';
 
 const here = path.dirname(new URL(import.meta.url).pathname);
 const repository = path.resolve(here, '../..');
+// The built-in theme's id, and its background, which says the window has taken it.
+const MOCHA = { id: 'catppuccin-mocha', background: '#1e1e2e' };
 
 let options;
 try { options = parseArguments(process.argv.slice(2)); } catch (error) { console.error(error.message); process.exit(2); }
@@ -43,7 +45,7 @@ try {
     for (const { theme, file } of shots) {
       if (theme === 'mocha') {
         // The app watches its settings folder, so the window re-themes in place, keys and all.
-        writeFileSync(settingsFile, JSON.stringify({ ...JSON.parse(readFileSync(settingsFile, 'utf8')), theme: MOCHA }));
+        writeFileSync(settingsFile, JSON.stringify({ ...JSON.parse(readFileSync(settingsFile, 'utf8')), theme: MOCHA.id }));
         await retry(async () => {
           const background = await page.evaluate(`document.documentElement.style.getPropertyValue('--background')`);
           if (background !== MOCHA.background) throw new Error('the demo did not take the Mocha theme');
