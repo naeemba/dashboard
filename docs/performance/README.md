@@ -67,9 +67,9 @@ session the app started it is a job (by hand, plain `pnpm run package`):
     node "$DASHBOARD_COMMAND" job run -- 'pnpm run package'
 
 `withInstance` starts a headless compositor of its own when none listens on
-`wl-perf`, once per process, and stops it when the process exits. A launcher that exits
-before the window opens fails the run at once, with its exit code and the end
-of its stderr. To keep a compositor across runs, start it by hand; nothing
+`wl-perf`, once per process, and the process's death stops it, however it dies.
+A launcher that exits before the window opens fails the run at once, with its
+exit code and the end of its stderr. To keep a compositor across runs, start it by hand; nothing
 appears on your screen:
 
     weston --backend=headless --renderer=gl --width=1920 --height=1080 --socket=wl-perf --idle-time=0 &

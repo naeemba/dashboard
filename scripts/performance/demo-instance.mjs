@@ -17,6 +17,7 @@ const here = path.dirname(new URL(import.meta.url).pathname);
 // --- the DevTools protocol -------------------------------------------------------------------------
 
 export async function connect(port, pick = (target) => target.type === 'page' || target.type === 'node') {
+  if (!port) throw new Error('no DevTools port: the demo names it on stderr ("DevTools listening on" for the renderer, "Debugger listening on" for main)');
   const targets = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
   const target = targets.find(pick);
   if (!target) throw new Error(`no target on port ${port}`);
@@ -90,12 +91,11 @@ export async function killDemo(demo, group) {
 // The headless compositor launch-demo.sh puts the demo on, its socket name returned. One already
 // listening on wl-perf, started by hand as README.md says, is used and left running; otherwise one is
 // started here once per process, on a socket named for this process so a run in another worktree
-// neither uses it nor loses it when this one ends, and stopped when the process emits `exit`; it is
-// unref'd so a script that just ends still reaches that event. A
-// signal outside withInstance that Node handles by default emits no `exit` and leaves it running.
-// Stopping it after each run would let the next run's probe find the old one
-// still exiting (weston answers for some milliseconds after SIGTERM), take it for one started by hand,
-// and launch onto a display that is gone.
+// neither uses it nor loses it when this one ends. setpriv's parent-death signal stops it when this
+// process ends however it dies, a default-handled signal included, which emits no `exit`, so none is
+// left behind for good. Stopping it after each run would let the next run's readiness check find the
+// old one on the same socket still exiting (weston answers for some milliseconds after SIGTERM) and
+// launch onto a display that is gone.
 let westonStarted;
 async function ensureWeston() {
   const listening = (name) => new Promise((resolve) => {
@@ -104,9 +104,7 @@ async function ensureWeston() {
   });
   if (await listening('wl-perf')) return 'wl-perf';
   const name = `wl-perf-${process.pid}`;
-  const weston = spawn('weston', ['--backend=headless', '--renderer=gl', '--width=1920', '--height=1080', `--socket=${name}`, '--idle-time=0'], { stdio: 'ignore' });
-  weston.unref();
-  process.once('exit', () => weston.kill());
+  spawn('setpriv', ['--pdeathsig', 'SIGTERM', 'weston', '--backend=headless', '--renderer=gl', '--width=1920', '--height=1080', `--socket=${name}`, '--idle-time=0'], { stdio: 'ignore' }).unref();
   await retry(async () => { if (!(await listening(name))) throw new Error('weston did not start'); }, 10000, 100);
   return name;
 }
