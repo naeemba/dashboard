@@ -280,7 +280,7 @@ export function createChatView(options: ChatViewOptions): ChatView {
     drawFoot();
     drawWorking();
     summary.working(transcript.started);
-    liveLine.draw({ entries: transcript.entries, jobs: listedJobs(), tasks: transcript.tasks, turnStarted: transcript.started, now: Date.now() });
+    liveLine.draw({ entries: transcript.entries, jobs: listedJobs(), tasks: transcript.tasks, turnStarted: turnState() === 'working' ? transcript.started : null, now: Date.now() });
     const placeholder = transcript.suggestion ?? PLACEHOLDER;
     if (prompt.placeholder !== placeholder) prompt.placeholder = placeholder;
     tasks.render(transcript.tasks, transcript.finished);

@@ -28,10 +28,11 @@ agent's is still going, a live line ends the view with a turning mark, what it i
 has run, and `+N more` when others go beside it: a job one of the screen's calls registered that the
 queue lists waiting or running first (`job j3379: pnpm check · running 2m14s`), since it outlasts
 the turn that registered it, then the task strip's first task in the strip's own words, then the
-turn itself. It goes the moment the thing ends. A click on it, or the unfold key on it selected,
-opens what the full view shows for it: the job's log, the task as the strip's Enter opens it, or the
-turn's work unfolded. It ticks once a second through the screen's paint gate, the working line over
-the box with it, so a screen out of view is not repainted by either.
+turn itself, which a question waiting on you does not count as going. It goes the moment the thing
+ends. A click on it, or the unfold key on it selected, opens what the full view shows for it: the
+job's log, the task as the strip's Enter opens it, or the turn's work unfolded. It ticks once a
+second through the screen's paint gate, the working line over the box with it, so a screen out of
+view is not repainted by either.
 
 A Claude Code conversation drawn as a page rather than a terminal: tables as tables, code
 highlighted with a copy button in each block's corner (the copy key copies the selected entry's
