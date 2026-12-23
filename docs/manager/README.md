@@ -238,7 +238,7 @@ for the agent in the `dashboard-pages` skill (docs/skills): Markdown, GFM task
 items (`- [ ]`, `- [x]`), an `{% ask="..." %}` annotation on a task item,
 ` ```vega-lite ` charts, and the `live`, `progress`, `stat`, `callout`,
 `reminder` and `button` tags. HTML in a page is drawn as text, an image is
-inline (`data:image/...`) or an error, a chart takes its
+inline (`data:image/...`) or an error, a file can be neither shown nor linked, a chart takes its
 data inline and may load nothing (its loader refuses every load, and the window
 allows no eval, so it runs through `vega-interpreter`), and no tag runs code.
 

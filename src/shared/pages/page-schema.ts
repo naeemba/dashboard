@@ -136,6 +136,21 @@ const image: Schema = {
   },
 };
 
+// An image or link, inline or by reference, whose address the parser refuses never becomes a node: its
+// source stays in the text, a whole base64 string with it.
+const REFUSED_ADDRESS = /\](?:\(|:)\s*<?(?:file|data|javascript|vbscript):/i;
+
+const text: Schema = {
+  ...Markdoc.nodes.text,
+  validate(node, config) {
+    // A fence holds its code as text too.
+    if (config.validation?.parents?.at(-1)?.type === 'fence') return [];
+    return REFUSED_ADDRESS.test(String(node.attributes.content))
+      ? [error('address-refused', 'this address is drawn as text: an image is inline png, jpeg, gif or webp, and a file cannot be shown or linked')]
+      : [];
+  },
+};
+
 const progress: Schema = {
   selfClosing: true,
   attributes: { value: { type: Number, required: true }, max: { type: Number, default: 100 }, label: { type: String, default: '' } },
@@ -231,7 +246,7 @@ function pageConfig(live: PageLive, { tree, taskLines }: Page): Config {
     ? live.milestone(String(milestoneTag.attributes.name ?? ''), milestoneTag.attributes.project as string | undefined)
     : null;
   return {
-    nodes: { item, fence, link, image },
+    nodes: { item, fence, link, image, text },
     tags: TAGS,
     variables: { ...liveVariables(live, milestone), live, taskLines },
   };

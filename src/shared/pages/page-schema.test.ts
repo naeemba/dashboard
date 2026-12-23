@@ -63,6 +63,17 @@ title: Plan
     for (const address of ['https://example.com/x.png', 'shot.png']) expect(checkPage(`![shot](${address})`), address).toHaveLength(1);
   });
 
+  it.each([
+    '![s](data:image/svg+xml;base64,PHN2Zz4=)', '![s](file:///tmp/a.png)', '[log](file:///tmp/a.log)', '[`log`](<file:///tmp/a b.log>)',
+    '![s][shot]\n\n[shot]: data:image/svg+xml;base64,PHN2Zz4=',
+  ])('refuses an address the parser leaves as text: %s', (page) => {
+    expect(checkPage(page)).toHaveLength(1);
+  });
+
+  it('passes such an address shown as code', () => {
+    expect(checkPage('`[log](file:///tmp/a.log)`\n\n```\n[log](file:///tmp/a.log)\n```')).toEqual([]);
+  });
+
   it('passes the welcome page', () => {
     expect(checkPage(WELCOME_PAGE)).toEqual([]);
   });

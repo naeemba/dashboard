@@ -35,7 +35,8 @@ page is drawn as text.
 - Link: \`[#727](https://github.com/...)\`, \`[the plan](page:plan)\` or
   \`[dashboard](project:dashboard)\`. Nothing else opens: a relative path is an error.
 - Image: only inline, \`![shot](data:image/png;base64,...)\` (or jpeg, gif, webp).
-  A web address or a file is an error: link to it instead.
+  A web address is an error: link to it instead. A file cannot be shown or
+  linked.
 - Chart: a \`\`\`vega-lite fence holding one Vega-Lite JSON spec, its data inline
   as \`"data": {"values": [...]}\`. A \`url\` is refused; the chart takes no
   expressions of its own beyond Vega-Lite's.
