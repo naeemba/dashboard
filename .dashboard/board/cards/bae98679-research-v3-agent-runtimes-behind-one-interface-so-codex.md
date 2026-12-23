@@ -4,11 +4,12 @@ title: "Research (v3): agent runtimes behind one interface, so Codex, Gemini or 
 column: Backlog
 order: -1
 priority: high
+milestone: v3/alpha
 parent: null
 branch: research-v3-agent-runtimes-behind-one-inter
 pullRequest: 628
 createdAt: 2026-12-10T17:19:51.427Z
-updatedAt: 2026-12-19T20:19:23.612Z
+updatedAt: 2026-12-23T19:13:47.088Z
 ---
 
 Research only: no code changes. Part of the next major version, with the feature-toggles card 4b19fc41 and the column-workflows research.
