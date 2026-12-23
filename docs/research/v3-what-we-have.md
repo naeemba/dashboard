@@ -571,9 +571,10 @@ and seven that only hooks or other commands call: `board guard` (G1), `pane noti
 **Entries that fit no feature:** none. Two sit oddly: the markets keys are in the group `sections`,
 and the drawer's keys are in the group `projects`.
 
-**Features that are on no list.** These have no key, setting, tool or skill, so they were found from
-the docs and the source: B10, B11, B14, B15, C9, C19, C20, C22, C23, E1, M6, P8, P9, T9, T11, T12,
-W5, W7, W9, W12, W13 and A6. A plan made only from the app's own lists would miss them.
+**Features that are on no list.** None of the app's own keys, settings, tools or skills is matched
+to these, so they were found from the docs and the source: A2, A6, B10, B11, B14, B15, BR3, C9, C19,
+C20, C22, C23, E1, M6, P8, P9, R5, S8, T9, T11, T12, U1, W5, W7, W9, W12 and W13. A plan made only
+from the app's own lists would miss them.
 
 **Not checked.** The app was not run for this study, and no usage was measured. Behaviour is as the
 docs and the code say; part 3 lists where the two were found to disagree, but the docs were not
