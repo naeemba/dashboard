@@ -1,16 +1,17 @@
 ---
 id: 3f4d878c-b319-4cd1-82a1-7830d5103df6
 title: "Research (v3): what we have, every feature of the app and today's architecture"
-column: Doing
-order: 0
+column: Review
+order: 2
 priority: high
 milestone: v3/alpha
 parent: null
 branch: research-v3-what-we-have-every-feature-of-t
+pullRequest: 745
 assignee: Naeem Baghi
 agent: terminal 4
 createdAt: 2026-12-23T20:10:53.802Z
-updatedAt: 2026-12-23T20:11:14.527Z
+updatedAt: 2026-12-23T20:23:13.319Z
 ---
 
 Research only, no code changes. The owner is rethinking the architecture for v3 and first wants one clear picture of everything the app does today. This is not a rewrite plan: list what exists, and leave what to do about it to the owner. The companion card lists what we want to add.
@@ -23,3 +24,7 @@ Deliver `docs/research/v3-what-we-have.md`:
 4. **What looks doubtful:** features that overlap, that nothing points to, or that cost a lot of code for what they do, with the evidence. Observations only, no verdicts.
 
 Write it for someone reading it top to bottom to make decisions: short rows, no file dumps. Cite a file or doc for each claim that is not obvious.
+
+<!-- comment 2026-12-23T20:23:12.032Z -->
+
+Pull request #745 opened: List every feature and today's architecture, for the v3 decisions https://github.com/naeemba/dashboard/pull/745
