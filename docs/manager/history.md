@@ -79,3 +79,5 @@ One line per merged change: date and why.
   and ask the manager's agent, live blocks and buttons, so the agent can build
   a plan or a report the person reads and acts on; the old first section is
   named overview
+- 2026-12-23 — The tabs are terminal, browser, the pages, then More, which lists the overview, the
+  board, the queues, the feedback and the log; the command and notes sections, never used, are gone

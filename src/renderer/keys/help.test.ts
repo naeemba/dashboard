@@ -94,7 +94,7 @@ describe('helpSections', () => {
   it('names only keys mapShortcut actually answers to', () => {
     const cases: readonly (readonly [Mode, boolean])[] = [
       ['terminals', false], ['board', false], ['terminals', true],
-      ['manager', true], ['board', true], ['log', true],
+      ['manager', true], ['board', true], ['log', true], ['more', true], ['browser', true],
     ];
     for (const [mode, onManagerPage] of cases) {
       for (const section of helpSections(mode, onManagerPage, mac, true)) {

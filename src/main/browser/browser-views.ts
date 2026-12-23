@@ -1,5 +1,6 @@
 import { session, WebContentsView, type BrowserWindow, type WebContents } from 'electron';
 import { NO_TABS, type BrowserBounds, type BrowserPlacement, type BrowserState, type BrowserTab, type ViewportSize } from '../../shared/browser/browser';
+import { MANAGER_BROWSER_PATH } from '../../shared/manager/manager';
 import { leavingKey } from './browser-keys';
 import type { Settings } from '../../shared/settings/settings';
 import type { BrowserPorts } from '../actions/browser/browser-ports';
@@ -249,7 +250,7 @@ export function browserViews(main: BrowserViewsMain, page: BrowserPageDoors) {
     // A web page has the keyboard to itself. The keys the window's lookup acts on in browser mode are
     // taken off it and handed to the window, which gets the keyboard back with them.
     contents.on('before-input-event', (event, input) => {
-      const key = leavingKey(input, main.keys());
+      const key = leavingKey(input, main.keys(), projectPath === MANAGER_BROWSER_PATH);
       const window = main.window();
       if (key === null || window === undefined) return;
       event.preventDefault();

@@ -9,6 +9,7 @@ import { jobTails } from './job-tails';
 import { followQueue } from '../chat/chat-workers-view';
 import { whenJobsRead } from '../chat/chat-job-view';
 import { createManagerView } from './manager-view';
+import { createMoreView } from './more-view';
 import { createQueuesView } from './queues-view';
 import { createFeedbackView } from './feedback-view';
 import { createMarketsView } from '../markets/markets-view';
@@ -145,8 +146,7 @@ export function createManagerPage(options: ManagerPageOptions): Page {
     boards: () => cardsProjects(options.projects()).map((page) => page.project),
     onJumpCard: options.onJumpCard,
   });
-  // The manager's own browser, signed in apart from every project's, for its main and its workers. Not
-  // a section, as the terminals are not: Ctrl+Shift+B gets there, and the strip draws it after them.
+  // The manager's own browser, signed in apart from every project's, for its main and its workers.
   const browser = createBrowserView({
     bridge: options.bridge,
     projectPath: MANAGER_BROWSER_PATH,
@@ -186,22 +186,23 @@ export function createManagerPage(options: ManagerPageOptions): Page {
     onError: (message) => options.onError('pages', message),
     onNotice: (message) => options.onNotice('pages', message),
   });
+  const more = createMoreView(options.onSection);
   // Above the views rather than inside one, so it is on screen whichever section is showing.
   const strip = createSectionStrip(options.onSection, pages);
   // Along the page's foot, and on screen whichever section is showing for the same reason the strip is.
   const markets = createMarketsView(options.bridge);
   element.append(
     markets.element, strip.element, pages.element, manager.element, cards.element,
-    log.element, queues.element, feedback.element, browserView,
+    log.element, queues.element, feedback.element, more.element, browserView,
   );
   const page: Page = {
     project: MANAGER_PROJECT, element,
     views: {
       pages: pages.element, manager: manager.element, board: cards.element,
-      log: log.element, queues: queues.element, feedback: feedback.element, browser: browserView,
+      log: log.element, queues: queues.element, feedback: feedback.element, more: more.element, browser: browserView,
     },
     mode: 'manager', panes: [], focused: 0, layout: evenLayout(), slot: MANAGER_SLOT, editor: null, editorStarted: false,
-    board: cards, notes: null, ink: null, inkShowing: false, manager, strip, markets, log, queues, feedback, pages, chat: null, browser, files: null, workers: null,
+    board: cards, notes: null, ink: null, inkShowing: false, manager, strip, markets, log, queues, feedback, pages, more, chat: null, browser, files: null, workers: null,
   };
   // Which view is on screen and which mode the page is in are one fact, and showMode is where they are
   // set together — including here, where the page has not been arrived at yet.

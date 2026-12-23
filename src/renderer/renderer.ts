@@ -67,7 +67,7 @@ import { applyLayout, sessionOf } from './app/apply-layout';
 import { createWhichKeyTracking } from './keys/which-key-tracking';
 import { sayHandover, type HandoverVoices } from './nvim/handover';
 import { screenView } from './keys/screen-view';
-import { nextSectionMode } from '../shared/manager/manager-sections';
+import { leavingTerminals } from '../shared/manager/manager-sections';
 import { actionByName } from '../shared/keys/actions';
 import { reportBoardWrites } from './board/board-writes';
 import { createJumps } from './panes/jumps';
@@ -316,13 +316,19 @@ function chatFocused(page: Page): boolean {
 
 function setMode(mode: Mode): void {
   const page = pages[activeIndex];
-  // A page only switches to a view it has. A dead project has none, and the manager has only the four
-  // sections it was built with, so the keys for a view that was never built do nothing rather than
+  // A page only switches to a view it has. A dead project has none, and the manager has only the
+  // views it was built with, so the keys for a view that was never built do nothing rather than
   // leaving the status bar naming a view that is not on screen.
   if (!page.views[mode]) return;
   showMode(page, mode);
   focusMode(page, true);
   whichKey.refresh();
+}
+
+// The manager's strip, a tab or a page along. At an end it stays, without arriving again.
+function moveSection(page: Page, direction: 'previous' | 'next'): void {
+  const mode = page.pages?.sectionMove(page.mode, direction);
+  if (mode !== undefined && (mode !== page.mode || mode === 'pages')) setMode(mode);
 }
 
 // nvim, running by the time this returns — started if it has never run, started again if it was quit.
@@ -348,7 +354,7 @@ function focusMode(page: Page, entering: boolean): void {
     if (entering) void page.log.open();
     else page.log.focus();
   }
-  if (page.mode === 'queues' || page.mode === 'feedback' || page.mode === 'pages') page[page.mode]?.focus(entering);
+  if (page.mode === 'queues' || page.mode === 'feedback' || page.mode === 'pages' || page.mode === 'more') page[page.mode]?.focus(entering);
   if (page.mode === 'terminals') {
     // Main's session starts the first time its Claude screen is shown, as nvim does below. Not while
     // a restore lands on each page in turn: only the page it ends on is shown.
@@ -668,7 +674,12 @@ function apply(action: Action): void {
     case 'terminal-focus': return focusTerminal(paneAtPosition(openIndices(page), action.index));
     case 'terminal-next': return focusTerminal(stepPane(openIndices(page), page.focused, 1));
     case 'terminal-previous': return focusTerminal(stepPane(openIndices(page), page.focused, -1));
-    case 'terminal-move': return focusTerminal(neighborPane(openIndices(page), page.focused, action.direction));
+    case 'terminal-move': {
+      const to = neighborPane(openIndices(page), page.focused, action.direction);
+      // Only the manager has a strip to step along.
+      const leaving = page.pages ? leavingTerminals(action.direction, to !== page.focused) : null;
+      return leaving === null ? focusTerminal(to) : moveSection(page, leaving);
+    }
     case 'terminal-add': return addPane(page);
     case 'terminal-add-claude': return addPane(page, true);
     case 'terminal-scrollback': return openScrollback(page);
@@ -683,7 +694,7 @@ function apply(action: Action): void {
     case 'terminal-paste': return runPaneAction(page, action.kind, panePorts);
     case 'terminal-resize':
     case 'terminal-reorder': return runLayoutAction(page, action, panePorts);
-    case 'section-move': return setMode(page.pages?.sectionMove(page.mode, action.direction) ?? nextSectionMode(page.mode, action.direction));
+    case 'section-move': return moveSection(page, action.direction);
     case 'markets-refresh': return page.markets?.refresh();
     case 'markets-expand': return page.markets?.toggle();
     case 'chat': return focusedChat(page)?.runCommand(action.command);
@@ -737,9 +748,10 @@ function pressKey(input: KeyInput): Action | null {
   if (action) apply(action);
   return action;
 }
-// Main gave the window the keyboard to send the key here. A zoom changes no screen, so it goes back to
+// Main gave the window the keyboard to send the key here. A zoom or the manager's foot changes no screen, so it goes back to
 // the web page it was pressed in, as a browser command's does (browser-view.ts).
-bridge.onBrowserKey((input) => { if (pressKey(input)?.kind === 'window-zoom') pages[activeIndex].browser?.focus(); });
+const LEAVE_THE_PAGE_SHOWN: readonly (Action['kind'] | undefined)[] = ['window-zoom', 'markets-refresh', 'markets-expand'];
+bridge.onBrowserKey((input) => { if (LEAVE_THE_PAGE_SHOWN.includes(pressKey(input)?.kind)) pages[activeIndex].browser?.focus(); });
 // A Files tab key pressed in a PDF's frame, which keeps its keys from this page (app-window.ts).
 bridge.onViewerKey((input) => { if (tabFrameHasKeyboard()) pressKey(input); });
 

@@ -9,22 +9,27 @@ const press = (code: string, key: string, held: Partial<PageKey> = {}): PageKey 
 
 describe('leavingKey', () => {
   it('hands the window a global key and a browser key', () => {
-    expect(leavingKey(press('KeyB', 'b', { control: true }), keys)).toMatchObject({ code: 'KeyB', ctrlKey: true });
-    expect(leavingKey(press('KeyL', 'l', { control: true }), keys)).toMatchObject({ code: 'KeyL', ctrlKey: true });
+    expect(leavingKey(press('KeyB', 'b', { control: true }), keys, false)).toMatchObject({ code: 'KeyB', ctrlKey: true });
+    expect(leavingKey(press('KeyL', 'l', { control: true }), keys, false)).toMatchObject({ code: 'KeyL', ctrlKey: true });
   });
 
   it('leaves typing and the browser mode key to the page', () => {
-    expect(leavingKey(press('KeyA', 'a'), keys)).toBeNull();
-    expect(leavingKey(press('KeyB', 'B', { control: true, shift: true }), keys)).toBeNull();
+    expect(leavingKey(press('KeyA', 'a'), keys, false)).toBeNull();
+    expect(leavingKey(press('KeyB', 'B', { control: true, shift: true }), keys, false)).toBeNull();
   });
 
   it("leaves another screen's key to the page", () => {
     // The board's bare D, heard only on the board.
-    expect(leavingKey(press('KeyD', 'd'), keys)).toBeNull();
+    expect(leavingKey(press('KeyD', 'd'), keys, false)).toBeNull();
+  });
+
+  it('hands over the keys along the manager\'s strip from its own browser alone', () => {
+    expect(leavingKey(press('KeyL', 'l', { alt: true }), keys, true)).toMatchObject({ code: 'KeyL', altKey: true });
+    expect(leavingKey(press('KeyL', 'l', { alt: true }), keys, false)).toBeNull();
   });
 
   it('hands over the key going down only', () => {
-    expect(leavingKey(press('KeyB', 'b', { control: true, type: 'keyUp' }), keys)).toBeNull();
+    expect(leavingKey(press('KeyB', 'b', { control: true, type: 'keyUp' }), keys, false)).toBeNull();
   });
 });
 

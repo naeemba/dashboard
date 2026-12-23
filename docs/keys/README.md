@@ -14,12 +14,10 @@ blurb for it; this is where the rest lives.
 A project is shown six ways and remembers which one you left it on, so jumping
 to it lands you back in the same view. The six are named along the foot of a
 project's page, the one you are on lit, and a click on a name goes there the way
-its key does. The manager has six sections of its own, named along the top: its
-list of what the panes want, a board of its own above every project's, one
-command run across projects, a page of notes about none of them, what the
-app itself has been doing, and the pane starts and jobs waiting. Two of the six
-mode keys land on a section rather than doing nothing there — the board key and
-the notes key. The browser key lands on the manager's own browser; the files key does nothing there.
+its key does. The manager has tabs of its own, named along the top: its terminals,
+its browser, the person's pages and More, which lists its other screens
+([manager](../manager/README.md)). The terminals, browser and board keys land on the
+manager's own; the nvim, notes and files keys do nothing there.
 
 ### The Claude screen beside the panes
 

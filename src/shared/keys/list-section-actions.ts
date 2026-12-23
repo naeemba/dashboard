@@ -1,7 +1,7 @@
 import type { Direction } from '../panes/terminals';
 import type { ActionEntry } from './actions';
 
-// The keys of the manager's list sections, queues, feedback and the pages, in a file of their own because
+// The keys of the manager's list sections, queues, feedback, the pages and More, in a file of their own because
 // actions.ts is at its 600-line ceiling; ACTIONS spreads them in where they were. Each is heard on its
 // own section only, and no box takes letters on either, so a bare letter is free there.
 
@@ -60,5 +60,15 @@ export const LIST_SECTION_ACTIONS: ActionEntry[] = [
   {
     name: 'pages-activate', description: 'Tick or untick the selected item, or open the selected link or button',
     group: 'pages', scope: 'pages', action: { kind: 'pages-activate' }, mac: 'Enter', other: 'Enter',
+  },
+  // The More tab's rows, the sections with no tab of their own.
+  ...(['up', 'down'] as const).map((direction): ActionEntry => ({
+    name: `more-select-${direction}`, description: `Move the selection ${direction}`,
+    group: 'more', scope: 'more', action: { kind: 'more-select', direction },
+    mac: ARROW_KEYS[direction], other: ARROW_KEYS[direction],
+  })),
+  {
+    name: 'more-open', description: 'Open the selected section',
+    group: 'more', scope: 'more', action: { kind: 'more-open' }, mac: 'Enter', other: 'Enter',
   },
 ];

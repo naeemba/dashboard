@@ -14,7 +14,7 @@ export type Section = { title: string; blurb: string; shortcuts: Shortcut[] };
 
 export const MODE_NAMES: Record<Mode, string> = {
   terminals: 'Terminals', nvim: 'nvim', board: 'Board', notes: 'Notes', browser: 'Browser', files: 'Files',
-  pages: 'Pages', manager: 'Overview', log: 'Log', queues: 'Queues', feedback: 'Feedback',
+  pages: 'Pages', manager: 'Overview', log: 'Log', queues: 'Queues', feedback: 'Feedback', more: 'More',
 };
 
 // What each screen and each group is, for the person who has not been told: the things that are not
@@ -55,13 +55,16 @@ export const BLURBS: Record<Mode | ActionGroup, string> = {
     + 'The view key shows everything. The unfold key opens tool calls, reports, job cards and the live line. Paste keys '
     + 'copy a paste box. A slash lists commands, @ files. The task key enters the task panel; the '
     + 'workers key lists workers.',
-  sections: 'The manager is its pages and seven screens under one strip of names; two of these keys walk it, '
-    + 'page by page, since the arrows belong to the board and the notes. The refresh key reads the foot\'s '
-    + 'date, weather and prices now, not at the next half hour; the expand key shows each price\'s week, '
-    + 'month and year.',
+  sections: 'The manager is tabs: its terminals, its browser, your pages, then More, which lists the '
+    + 'rest. Two of these keys walk them, page by page; from a section under More, back is its list. The '
+    + 'refresh key reads the foot\'s date, weather and prices now; the expand key shows each price\'s '
+    + 'week, month and year.',
+  more: 'The manager\'s other screens, a row each: the overview of what needs you, every board, the '
+    + 'queues, the feedback and the log. The arrows walk them and the open key opens one; the key for the '
+    + 'tab to the left comes back here from it.',
   modes: 'A project is shown six ways and remembers the one you left it on. The six are named along '
-    + 'the foot of its page, and a click on a name goes there. On the manager the board and notes '
-    + 'keys land on its own board and notes sections, and the browser key on its own browser.',
+    + 'the foot of its page, and a click on a name goes there. On the manager the board '
+    + 'and browser keys land on its own, and moving left or right past its last pane goes to the next tab.',
   projects: 'The first tab is the manager; the rest are projects, dragged to reorder. '
     + 'Worker shells outlive a quit or crash in a pane host. The close '
     + 'key takes a project away unless a worker runs. Drawer: a rail of tools, always there; a tool\'s '
@@ -131,7 +134,7 @@ function groupShortcuts(
 // have no group at all, so their lists are only the second half.
 // The manager's screens get one more, and only there: `onManagerPage` is the same question
 // `hears` asks before firing a manager-page action, asked here so the dialog never lists a key that
-// question would refuse. A project's own board and its own notes are `isSection(mode)` too, and must
+// question would refuse. A project's own board and browser are `isSection(mode)` too, and must
 // not get these rows.
 function screenShortcuts(
   mode: Mode, onManagerPage: boolean, keys: Settings['keys'], isMac: boolean,

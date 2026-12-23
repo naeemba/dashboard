@@ -1,5 +1,5 @@
 import { iconButton, MODE_GLYPHS } from '../app/icons';
-import { STRIP } from '../../shared/manager/manager-sections';
+import { moreSection, TABS, tabOf } from '../../shared/manager/manager-sections';
 import type { Mode } from '../../shared/keys/modes';
 
 export type SectionStrip = { element: HTMLElement; render(mode: Mode): void };
@@ -8,7 +8,7 @@ export type SectionStrip = { element: HTMLElement; render(mode: Mode): void };
 export type StripPages = { titles(): string[]; current(): number; show(index: number): void };
 
 // The names along the top of the manager page. It sits above the views rather than inside one, because
-// it has to be on screen whichever of the four is showing — a strip that vanished with its own
+// it has to be on screen whichever tab is showing — a strip that vanished with its own
 // section would be a strip you could only see from one place.
 //
 // It holds no state. Which section is current is the page's mode, which the renderer already keeps, and
@@ -34,7 +34,7 @@ export function createSectionStrip(onPick: (mode: Mode) => void, pages: StripPag
   pageNames.className = 'section-pages';
   let titles: string[] = [];
   const names: { item: HTMLButtonElement; mode: Mode }[] = [];
-  for (const section of STRIP) {
+  for (const section of TABS) {
     if (section.mode === 'pages') {
       element.append(pageNames);
       continue;
@@ -44,10 +44,15 @@ export function createSectionStrip(onPick: (mode: Mode) => void, pages: StripPag
     names.push({ item, mode: section.mode });
   }
 
+  const more = names.find((each) => each.mode === 'more')?.item;
+
   return {
     element,
     render(mode: Mode): void {
-      for (const each of names) each.item.classList.toggle('current', each.mode === mode);
+      for (const each of names) each.item.classList.toggle('current', each.mode === tabOf(mode));
+      // The section open under More has no name of its own along the strip, so More says it.
+      const section = moreSection(mode);
+      if (more?.lastElementChild) more.lastElementChild.textContent = section ? `more · ${section.name}` : 'more';
       // The same array until the pages are read again (pages-view.ts).
       const now = pages.titles();
       if (now !== titles) {

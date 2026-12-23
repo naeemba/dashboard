@@ -12,7 +12,7 @@ What each screen does, in full. The help dialog keeps only a short
 blurb for it; this is where the rest lives.
 
 The project's main session on the left, full height, and its worker panes in a
-list down the right. The manager has the same screen, last along its strip and
+list down the right. The manager has the same screen, first along its strip and
 reached with the terminals key: its main is main-manager, working with its
 workers in ~/.dashboard, where projects.yaml describes every project, and the
 board key or a click on the strip leaves it.

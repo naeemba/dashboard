@@ -1,5 +1,5 @@
 import { projectPosition } from '../manager/manager';
-import { SECTIONS } from '../manager/manager-sections';
+import { isSection } from '../manager/manager-sections';
 import type { Mode } from './modes';
 import type { Direction } from '../panes/terminals';
 import { BROWSER_ACTIONS, type BrowserCommand } from './browser-actions';
@@ -98,6 +98,8 @@ export type Action =
   | { kind: 'feedback-filter-reset' }
   | { kind: 'pages-select'; direction: 'up' | 'down' }
   | { kind: 'pages-activate' }
+  | { kind: 'more-select'; direction: 'up' | 'down' }
+  | { kind: 'more-open' }
   | { kind: 'notes-ink-toggle' }
   | { kind: 'ink'; command: InkCommand }
   | { kind: 'chat'; command: ChatCommand }
@@ -133,7 +135,7 @@ export type ChatCommand = 'select-up' | 'select-down' | 'unfold' | 'summary' | '
 // same way, matched by drawer-view.ts while it holds the keyboard: Explorer's only on that tool,
 // the drawer's on either.
 export type ActionScope =
-  'global' | 'terminals' | 'board' | 'manager' | 'log' | 'queues' | 'feedback' | 'pages' | 'notes' | 'claude' | 'manager-page' | 'ink' | 'browser'
+  'global' | 'terminals' | 'board' | 'manager' | 'log' | 'queues' | 'feedback' | 'pages' | 'more' | 'notes' | 'claude' | 'manager-page' | 'ink' | 'browser'
   | 'workers' | 'files' | 'explorer' | 'drawer';
 
 // The scopes whose view matches its own keys while it has the keyboard, never the window's lookup.
@@ -156,18 +158,14 @@ export function scopesOverlap(one: ActionScope, other: ActionScope): boolean {
   // The handwriting page is part of the notes screen, so it is heard beside a notes key and beside no
   // other screen's.
   if (one === 'ink' || other === 'ink') return (one === 'ink' ? other : one) === 'notes';
-  // Asked of SECTIONS rather than through isSection, which takes a Mode: a scope is not a mode, and a
-  // cast between the two sets would answer `false` by luck for the next scope that is neither.
-  const covers = (scope: ActionScope): boolean => SECTIONS.some((section) => section.mode === scope);
-  if (one === 'manager-page') return covers(other);
-  if (other === 'manager-page') return covers(one);
-  return false;
+  if (one === 'manager-page') return isSection(other);
+  return other === 'manager-page' && isSection(one);
 }
 
 // Which heading the help dialog and the settings screen list it under. Not the same thing as scope:
 // help and settings answer from everywhere but belong under their own heading rather than Projects.
 export type ActionGroup =
-  'app' | 'modes' | 'projects' | 'terminals' | 'board' | 'notes' | 'manager' | 'log' | 'queues' | 'feedback' | 'pages' | 'claude' | 'sections'
+  'app' | 'modes' | 'projects' | 'terminals' | 'board' | 'notes' | 'manager' | 'log' | 'queues' | 'feedback' | 'pages' | 'more' | 'claude' | 'sections'
   | 'browser' | 'files';
 
 export type ActionEntry = {
@@ -476,25 +474,24 @@ export const ACTIONS: readonly ActionEntry[] = [
   ...MANAGER_ACTIONS,
   ...NOTES_ACTIONS,
   // The strip along the top of the manager page. manager-page scope, because they have to work on all
-  // its sections and two of those — board and notes — are modes every project also has, and a
-  // project's own board or notes must not hear these.
+  // its tabs and two of its screens — board and browser — are modes every project also has, and a
+  // project's own must not hear these.
   //
   // Alt+H and Alt+L are the vim directions, the same two letters terminal-move already uses for left
-  // and right. That is not a clash: those are terminals scope and the manager has no terminals.
-  // The arrows are deliberately not bound here. On the board they move between cards and in the notes
-  // they move the caret, and a pair of keys that works on half the sections is worse to learn than one
-  // pair that always works.
+  // and right. That is not a clash: those are terminals scope, where these are not heard, and on
+  // the manager a move past the last pane steps along the strip itself (leavingTerminals).
+  // The arrows are deliberately not bound here. On the board they move between cards, and a pair of
+  // keys that works on half the screens is worse to learn than one pair that always works.
   // Their own group, not the manager's: the help dialog prints a screen's keys from the group named
-  // after that screen, so in the manager group these two would be listed on the general list and
-  // nowhere else — invisible on the board and the log, which are the places you
-  // most need to know how to get out. helpSections prints this group on every section instead.
+  // after that screen, so in the manager group these two would be listed on the overview and
+  // nowhere else. helpSections prints this group on every one of the manager's screens instead.
   {
-    name: 'section-previous', description: 'The section to the left, along the top',
+    name: 'section-previous', description: 'The tab to the left along the top, or back to More from a section it lists',
     group: 'sections', scope: 'manager-page',
     action: { kind: 'section-move', direction: 'previous' }, mac: 'Alt+H', other: 'Alt+H',
   },
   {
-    name: 'section-next', description: 'The section to the right, along the top',
+    name: 'section-next', description: 'The tab to the right along the top',
     group: 'sections', scope: 'manager-page',
     action: { kind: 'section-move', direction: 'next' }, mac: 'Alt+L', other: 'Alt+L',
   },
@@ -510,8 +507,8 @@ export const ACTIONS: readonly ActionEntry[] = [
     group: 'sections', scope: 'manager-page',
     action: { kind: 'markets-expand' }, mac: 'Alt+E', other: 'Alt+E',
   },
-  // The log section. Bare arrows, a bare Enter and Escape, heard on this screen only. No bare letter at all: the filter box holds the keyboard and takes every letter,
-  // so the copy key is the Claude screen's Alt+C. The entry's popup hears it too.
+  // The log section. Bare arrows, a bare Enter and Escape, heard on this screen only. No bare letter at
+  // all: the filter box holds the keyboard and takes every letter, so the copy key is the Claude screen's Alt+C. The entry's popup hears it too.
   ...(['up', 'down'] as const).map((direction): ActionEntry => ({
     name: `log-select-${direction}`, description: `Move the selection ${direction}`,
     group: 'log', scope: 'log', action: { kind: 'log-select', direction },

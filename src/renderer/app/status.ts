@@ -83,6 +83,7 @@ export function modeLabel(page: StatusPage): string {
   if (page.mode === 'queues') return 'queues';
   if (page.mode === 'feedback') return 'feedback';
   if (page.mode === 'pages') return 'pages';
+  if (page.mode === 'more') return 'more';
   if (page.paneCount === 0) return '';
   const label = paneLabel(page.focused, branchOfPane(page.worktrees, page.focusedDirectory), page.focusedName);
   // Added rather than folded into paneLabel: that is the one spelling of what a pane is called, and a

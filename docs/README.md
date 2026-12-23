@@ -34,7 +34,7 @@ lint or CI step that holds it.
 | [notes](notes/README.md) | Text and handwriting notes per project |
 | [browser](browser/README.md) | A web browser per project, as one of its modes: tabs, address bar, its own sign-ins |
 | [drawer](drawer/README.md) | The drawer's tools: the app's Claude sessions, an Explorer of files |
-| [manager](manager/README.md) | The first tab: what wants you, every board, the command runner |
+| [manager](manager/README.md) | The first tab: its terminals, browser and pages, what wants you, every board |
 | [usage](usage/README.md) | Token usage per project and per pane |
 | [markets](markets/README.md) | The date, weather and prices along the manager page's foot |
 | [remote-host](remote-host/README.md) | A second screen connected to another Dashboard's session |

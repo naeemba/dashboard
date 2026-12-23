@@ -1,71 +1,63 @@
-import { clampIndex } from '../app/clamp-index';
+import type { Direction } from '../panes/terminals';
 import type { Mode } from '../keys/modes';
 
-// The named views along the top of the manager page, in the order the strip prints them.
+// The manager's tabs, in the order the strip along its top draws them.
 //
-// This array is the order, and nothing else decides it: the strip draws it, Alt+H and Alt+L walk it,
-// and a fifth section is a fifth row here and a view in the renderer. Which section is showing is
-// asked of the page's mode rather than kept beside it, because the mode and the view on screen are
-// already one fact — a second copy of "which section" is a second thing to keep in step, and it would
-// be the one that goes stale.
-export const SECTIONS: readonly { name: string; mode: Mode }[] = [
+// This array is the order, and nothing else decides it: the strip draws it and the section keys walk
+// it, so putting the pages before the terminal is moving a row. Which tab is showing is asked of the
+// page's mode rather than kept beside it, because the mode and the view on screen are already one fact.
+export const TABS: readonly { name: string; mode: Mode }[] = [
+  { name: 'terminal', mode: 'terminals' },
+  { name: 'browser', mode: 'browser' },
   // The person's pages, General first: the strip draws one name per page here (section-strip.ts), and
-  // the section keys walk them before leaving for the next section.
+  // the section keys walk them before leaving for the next tab.
   { name: 'pages', mode: 'pages' },
-  // What every open project's panes want.
-  { name: 'overview', mode: 'manager' },
-  { name: 'board', mode: 'board' },
-  { name: 'log', mode: 'log' },
-  // And again.
-  { name: 'queues', mode: 'queues' },
-  // And again.
-  { name: 'feedback', mode: 'feedback' },
+  { name: 'more', mode: 'more' },
 ];
 
-// What the strip draws: the sections, then the manager's terminals and its browser. Drawn there so they
-// can be seen and clicked, but not sections: Alt+H and Alt+L are the terminals keys' left and right in
-// that view, as on every project's, and every key but the browser's own is the web page's in the other,
-// so the section keys are not heard there and do not walk into them. Ctrl+T and Ctrl+Shift+B get there,
-// as they do on a project, and the mode keys leave them.
-export const STRIP: readonly { name: string; mode: Mode }[] = [
-  ...SECTIONS, { name: 'terminals', mode: 'terminals' }, { name: 'browser', mode: 'browser' },
+// What the More tab lists (more-view.ts), in its order, each with what it is for.
+export const MORE_SECTIONS: readonly { name: string; mode: Mode; about: string }[] = [
+  { name: 'Overview', mode: 'manager', about: 'What needs you, and every open project with its workers, cards and pull requests' },
+  { name: 'Board', mode: 'board', about: 'Every open project\'s board, under one of the manager\'s own' },
+  { name: 'Queues', mode: 'queues', about: 'The pane starts and the jobs waiting, running and finished' },
+  { name: 'Feedback', mode: 'feedback', about: 'What got in the agents\' way' },
+  { name: 'Log', mode: 'log', about: 'What the app did and what went wrong' },
 ];
 
-// Where this mode sits among the sections, or -1 for one that is not a section — the manager's
-// terminals and browser among them, which the strip draws after the sections. Board is a mode the
-// manager shares with every project, so this alone does not say you are on the manager — the scope of
-// the keys does that, and this only says where they land.
-export function sectionIndex(mode: Mode): number {
-  return SECTIONS.findIndex((section) => section.mode === mode);
-}
+// The section this mode is, when it is one More lists.
+export const moreSection = (mode: Mode) => MORE_SECTIONS.find((section) => section.mode === mode);
 
-// Whether a mode is one of the manager's sections at all, asked wherever the question is only "is it
-// one" rather than "which one" — shortcuts.ts needs it for `manager-page` and help.ts for which rows to
-// print, and each holding its own `sectionIndex(mode) !== -1` is the second copy CLAUDE.md warns about:
-// change what counts as a section here and one of the two keeps the old answer.
-export function isSection(mode: Mode): boolean {
-  return sectionIndex(mode) !== -1;
-}
+// The tab a mode is under: More for the sections it lists.
+export const tabOf = (mode: Mode): Mode => (moreSection(mode) ? 'more' : mode);
 
-// Where Alt+H and Alt+L land. The strip does not wrap: Alt+H on the first section stays on it, the way
-// the manager's own list stops at its last row rather than carrying you back to the top. Holding a key
-// to get to the end should stop at the end.
-export function nextSectionMode(mode: Mode, direction: 'previous' | 'next'): Mode {
-  const index = sectionIndex(mode);
-  if (index === -1) return mode;
-  return SECTIONS[clampIndex(index + (direction === 'next' ? 1 : -1), SECTIONS.length - 1)].mode;
-}
+const SECTION_MODES: ReadonlySet<string> = new Set([...TABS, ...MORE_SECTIONS]
+  .map((section) => section.mode).filter((mode) => mode !== 'terminals'));
 
-// Where the section keys land from the pages section, or into it: the next page while there is one,
-// else the next section as nextSectionMode says; walking in from the right lands on the last page.
+// Whether the manager-page keys are heard on this mode while it is the manager's: on all of its screens
+// but the terminals, whose own left and right are the same Alt+H and Alt+L and step out to the tabs at
+// an edge instead (leavingTerminals). Board and browser are modes every project has too, so this alone
+// does not say you are on the manager. Takes a string because scopesOverlap asks it about a scope.
+export const isSection = (mode: string): boolean => SECTION_MODES.has(mode);
+
+// Where the section keys land. The next page while there is one, else the next tab; walking into the
+// pages from the right lands on the last one. From a section under More, back is More's own list. The
+// strip does not wrap: holding a key to get to the end should stop at the end.
 export function sectionStep(
   mode: Mode, pageIndex: number, pageCount: number, direction: 'previous' | 'next',
 ): { mode: Mode; pageIndex: number } {
-  if (mode === 'pages') {
-    const next = pageIndex + (direction === 'next' ? 1 : -1);
-    if (next >= 0 && next < pageCount) return { mode, pageIndex: next };
-  }
-  const landed = nextSectionMode(mode, direction);
-  if (landed === 'pages' && mode !== 'pages') return { mode: landed, pageIndex: direction === 'previous' ? pageCount - 1 : 0 };
-  return { mode: landed, pageIndex };
+  if (moreSection(mode) && direction === 'previous') return { mode: 'more', pageIndex };
+  const step = direction === 'next' ? 1 : -1;
+  if (mode === 'pages' && pageIndex + step >= 0 && pageIndex + step < pageCount) return { mode, pageIndex: pageIndex + step };
+  const at = TABS.findIndex((tab) => tab.mode === tabOf(mode));
+  const landed = at === -1 ? undefined : TABS[at + step];
+  if (landed === undefined) return { mode, pageIndex };
+  if (landed.mode !== 'pages') return { mode: landed.mode, pageIndex };
+  return { mode: 'pages', pageIndex: direction === 'previous' ? pageCount - 1 : 0 };
+}
+
+// Which way a pane move that found no pane there leaves the manager's terminals along the strip, or
+// null to stay: left and right only, as up and down walk the worker list.
+export function leavingTerminals(direction: Direction, moved: boolean): 'previous' | 'next' | null {
+  if (moved || direction === 'up' || direction === 'down') return null;
+  return direction === 'left' ? 'previous' : 'next';
 }
