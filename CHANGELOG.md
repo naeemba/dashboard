@@ -1,5 +1,33 @@
 # Changelog
 
+## v2.85.0 (2026-12-23)
+
+### What's new
+
+- Drawer: an icon rail that is always there, Explorer first; a click shows or hides that tool's content
+- Dialogs share one frame: the same widths, header, body and key-hint footer
+- Summary view shows a live line while an agent waits on a job, background task or subagent
+- Milestones: a card names one, and the board shows one milestone at a time
+- Summary view folds a reply into the next turn's "worked" block when a notice wakes the agent after it
+- Board search shows enough to pick a card: column, priority, PR, age and a preview
+- screenshot.mjs refuses while another worktree's demo instance holds ports 9433/9434
+- Board top row, right side: search, sort and filter controls; Done shows the last 14 days
+- Summary view: an unfolded turn's work sits inside one box under its "worked" row
+
+### What's Changed
+* Keep the drawer's tool rail on every page, Explorer first by @naeemba in https://github.com/naeemba/dashboard/pull/728
+* Every dialog shares one frame: title row, scrolling body, key hints, four widths by @naeemba in https://github.com/naeemba/dashboard/pull/729
+* Summary view ends on a live line while a job, task or turn goes on by @naeemba in https://github.com/naeemba/dashboard/pull/727
+* Milestones: a card names one, and the board shows one at a time by @naeemba in https://github.com/naeemba/dashboard/pull/730
+* Open a turn where a background task's end wakes the session by @naeemba in https://github.com/naeemba/dashboard/pull/732
+* Board search shows column, priority, age, pull request and a preview by @naeemba in https://github.com/naeemba/dashboard/pull/731
+* Screenshot demo picks its own DevTools ports and compositor per run by @naeemba in https://github.com/naeemba/dashboard/pull/734
+* Board top row: search, one sort, filter button with quick filters; Done shows 14 days by @naeemba in https://github.com/naeemba/dashboard/pull/733
+* Draw an unfolded turn's work in one box under its worked row by @naeemba in https://github.com/naeemba/dashboard/pull/735
+
+
+**Full Changelog**: https://github.com/naeemba/dashboard/compare/v2.84.1...v2.85.0
+
 ## v2.84.1 (2026-12-22)
 
 ### What's new
