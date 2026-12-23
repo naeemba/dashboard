@@ -1,15 +1,16 @@
 ---
 id: 6836b5b6-6d53-43fb-958d-85a9e98e4fb9
 title: "Milestones: a card names one, and the board shows one milestone at a time"
-column: Doing
-order: 2
+column: Review
+order: 3
 priority: high
 parent: null
 branch: milestones-a-card-names-one-and-the-board-s
+pullRequest: 730
 assignee: Naeem Baghi
 agent: terminal 5
 createdAt: 2026-12-22T22:28:05.943Z
-updatedAt: 2026-12-23T00:12:38.140Z
+updatedAt: 2026-12-23T00:12:46.491Z
 ---
 
 Agreed with the user 2026-12-23 after discussion. Problem: a project runs the current version and the next (v3, in steps) at once; the board cannot tell which cards are which, so the user cannot see "how is v3 going" and agents pick up cards from the wrong one.
@@ -31,3 +32,7 @@ User, 2026-12-23: the board gets a top row. Its left side holds the milestone sw
 <!-- comment 2026-12-23T00:12:38.140Z -->
 
 PR #730 opened. No screenshots yet: the screenshot script refuses to run while the installed app holds ports 9433/9434, and I did not stop the app. The PR body has the exact command to run at 1280/1536/1920 once the ports are free. The shown milestone and closed milestones are kept per machine in the window, so `board list` can't tell which milestone the board shows; the usage tells agents to ask.
+
+<!-- comment 2026-12-23T00:12:46.332Z -->
+
+Pull request #730 opened: Milestones: a card names one, and the board shows one at a time https://github.com/naeemba/dashboard/pull/730
