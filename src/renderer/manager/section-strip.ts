@@ -34,7 +34,7 @@ export function createSectionStrip(onPick: (mode: Mode) => void, pages: StripPag
   const pageNames = document.createElement('span');
   pageNames.className = 'section-pages';
   let titles: string[] = [];
-  const names: { item: HTMLButtonElement; mode: Mode }[] = [];
+  const names: { item: HTMLButtonElement; mode: Mode; title: string }[] = [];
   for (const section of TABS) {
     if (section.mode === 'pages') {
       element.append(pageNames);
@@ -42,7 +42,7 @@ export function createSectionStrip(onPick: (mode: Mode) => void, pages: StripPag
     }
     const item = name(section.mode, section.name, () => onPick(section.mode));
     element.append(item);
-    names.push({ item, mode: section.mode });
+    names.push({ item, mode: section.mode, title: section.name });
   }
 
   return {
@@ -52,7 +52,7 @@ export function createSectionStrip(onPick: (mode: Mode) => void, pages: StripPag
       for (const each of names) {
         each.item.classList.toggle('current', each.mode === tabOf(mode));
         // The section open under More has no name of its own along the strip, so More says it.
-        if (each.mode === 'more') each.item.lastElementChild!.textContent = section ? `more · ${MODE_NAMES[section.mode]}` : 'more';
+        if (each.mode === 'more') each.item.lastElementChild!.textContent = section ? `${each.title} · ${MODE_NAMES[section.mode]}` : each.title;
       }
       // The same array until the pages are read again (pages-view.ts).
       const now = pages.titles();
