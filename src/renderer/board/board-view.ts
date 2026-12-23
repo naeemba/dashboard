@@ -46,7 +46,7 @@ import { sortedReorderRefusal } from './board-sort';
 import { createCardDragging } from './card-dragging';
 import { createCardAim } from './card-aim';
 import { createBoardSaves } from './board-saves';
-import { readTakesLine, type LineHolds } from './last-line';
+import { readTakesLine, saveClearsLine, type LineHolds } from './last-line';
 import { cardEditor, MULTILINE, type EditableField } from './card-editor';
 import { putEditBack, takeEdit } from '../app/carried-edit';
 import { bringHome, shipsAway } from '../ship/ships-away';
@@ -313,6 +313,7 @@ export function createBoardView(options: BoardOptions): BoardView {
       // A write that lands clears the failure it replaces; nothing else knows the message is stale.
       (written) => {
         options.onError('');
+        if (saveClearsLine(lineHolds)) detail?.say('');
         lineHolds = 'something else';
         // Main kept a change the screen had not seen — a card the `board` command moved a moment ago.
         // Read it in, unless a newer save is already on its way: that one's answer will.
@@ -321,6 +322,7 @@ export function createBoardView(options: BoardOptions): BoardView {
       },
       (error: unknown) => {
         sayInWindowToo(`Board not saved: ${failureText(error)}`, options.onError);
+        lineHolds = 'failed save';
         return false;
       },
     );
