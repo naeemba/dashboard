@@ -104,6 +104,10 @@
   font-weight: 600;
 }
 
+.dialog-body > h2:first-child {
+  margin-top: 0;
+}
+
 /* The number stays whole beside a title long enough to wrap. */
 .whats-new-dialog .search-detail {
   flex: none;
