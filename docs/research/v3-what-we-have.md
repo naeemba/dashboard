@@ -448,7 +448,8 @@ what the code and docs show. The first group is where most decisions are.
 11. **Handwriting (N2).** About 380 of the notes area's 578 lines. No command or tool reads either
     notes page, so an agent sees them only by opening the file.
 12. **Remote host (H1, H2).** 603 lines, but its cost is wider: every new call has to be sorted into
-    "this machine" or "the host". No browser, and the folder dialog is refused.
+    "this machine" or "the host". The browser is this machine's, so the host's tabs are not seen,
+    and the folder dialog is refused.
 
 ### Nothing points to it, or it does nothing
 
