@@ -10,7 +10,7 @@ pullRequest: 728
 assignee: Naeem Baghi
 agent: terminal 6
 createdAt: 2026-12-22T21:49:44.394Z
-updatedAt: 2026-12-23T00:02:49.348Z
+updatedAt: 2026-12-23T00:15:54.466Z
 ---
 
 User, 2026-12-23: "I want the explorer to be on top of the other items, I want this part of the drawer to be always there, and only the content of each one will hide/show when you click it, when it is set to hide, it should go to icon only."
@@ -32,3 +32,7 @@ Todo card 3e3dadd0 (main on the left of every project view) is not started. When
 <!-- comment 2026-12-23T00:02:49.184Z -->
 
 Pull request #728 opened: Keep the drawer's tool rail on every page, Explorer first https://github.com/naeemba/dashboard/pull/728
+
+<!-- comment 2026-12-23T00:15:54.465Z -->
+
+Review loop converged in 2 rounds, ready to merge. Round 1 fixed 5 threads (the rail kept the last tool lit after its panel hid; help blurb; drawer-width comments; rail width derived in CSS; a test that restated DRAWER_TOOLS), round 2 found nothing new. CI passed on the head commit. Nothing left open.
