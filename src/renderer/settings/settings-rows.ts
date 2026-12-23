@@ -1,16 +1,19 @@
 import { ACTIONS, type ActionGroup } from '../../shared/keys/actions';
 import {
   BUDGET_LIMITS, budgetPercentage, budgetPercentageRefusal, DEFAULT_FONT, DEFAULT_WEATHER_PLACE, isFontSize, isHexColor, isOn, isPort,
-  TOGGLES, workerCap, type BudgetLimit, type Settings, type ToggleName,
+  themeFrom, TOGGLES, workerCap, type BudgetLimit, type Settings, type ToggleName,
 } from '../../shared/settings/settings';
 import { DEFAULT_JOB_SETTINGS, JOB_SETTING_TAKES, jobSetting, type JobSettingField } from '../../shared/settings/job-settings';
-import { themeLabel } from '../../shared/settings/theme-choice';
+import { heldIndex } from '../../shared/app/clamp-index';
+import { storedTheme, themeLabel } from '../../shared/settings/theme-choice';
 import { AGENT_CAP_TAKES, agentCap, DEFAULT_AGENT_CAPS, type AgentCapField } from '../../shared/settings/agent-caps';
 
 // The settings with one toggle turned over. The section is spread so a field beside the toggle survives.
 export function toggled(settings: Settings, name: ToggleName): Settings {
   const [section, field] = TOGGLES[name];
-  return { ...settings, [section]: { ...settings[section], [field]: !isOn(settings, name) } };
+  const next = { ...settings, [section]: { ...settings[section], [field]: !isOn(settings, name) } };
+  // The v3 toggle brings its look's own theme, as the same change made in the file would.
+  return { ...next, theme: themeFrom(storedTheme(settings.theme, settings.appearance.v3), next.appearance.v3) };
 }
 
 // The budget limit after this one, so Enter on its row walks the cap, the pace and none in turn.
@@ -123,6 +126,8 @@ export type SettingsRow =
   | { kind: 'job-setting'; field: JobSettingField; label: string; value: string }
   // One of an agent's scope caps (agent-caps.ts), Linux only.
   | { kind: 'agent-cap'; field: AgentCapField; label: string; value: string }
+  // Opens the base parts' demo.
+  | { kind: 'base-parts'; label: string }
   | { kind: 'reset-keys'; label: string }
   | { kind: 'reset-all'; label: string };
 
@@ -164,6 +169,9 @@ export function settingsRows(settings: Settings, platform: string): SettingsRow[
       });
     }
   }
+  rows.push({ kind: 'heading', label: 'Appearance' });
+  rows.push(toggleRow(settings, 'v3', 'Draw the app in the new v3 look, not finished yet'));
+  if (settings.appearance.v3) rows.push({ kind: 'base-parts', label: 'See the parts the new look is built from' });
   rows.push({ kind: 'heading', label: 'Colours' });
   rows.push({ kind: 'theme', label: 'Theme', value: themeLabel(settings.theme) });
   for (const [name, value] of Object.entries(settings.theme)) {
@@ -229,6 +237,14 @@ export function settingsRows(settings: Settings, platform: string): SettingsRow[
   rows.push({ kind: 'reset-keys', label: 'Reset every key to its default' });
   rows.push({ kind: 'reset-all', label: 'Reset everything to defaults' });
   return rows;
+}
+
+const rowKey = (row: SettingsRow): string => `${row.kind} ${'name' in row ? row.name : row.label}`;
+
+// Where the selection lands once the rows are rebuilt: on the row it was on, which moves when the v3 row
+// above it brings or takes one, else on the nearest that can be selected.
+export function heldSelection(before: SettingsRow[], selected: number, after: SettingsRow[]): number {
+  return stepSelection(after, heldIndex(after.map(rowKey), rowKey(before[selected]), selected), 0);
 }
 
 // Headings are walked past, not landed on. A step of 0 finds the nearest selectable row at or after

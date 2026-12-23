@@ -1,0 +1,56 @@
+import { createElement, type IconNode } from 'lucide';
+import {
+  BACKLOG_COLUMN, CANCELLED_COLUMN, DOING_COLUMN, DONE_COLUMN, REVIEW_COLUMN, SHIP_COLUMN, isColumnNamed, type Priority,
+} from '../../shared/board/board';
+
+// A priority drawn as filling bars and a column as a filling circle, so either is told by its shape
+// and not by its colour alone.
+
+export type Glyph = { colour: 'muted' | 'yellow' | 'green' | 'blue' | 'urgent'; nodes: IconNode };
+
+const BARS: Record<Exclude<Priority, 'urgent'>, number> = { low: 1, medium: 2, high: 3 };
+// What is drawn on a solid shape is cut out of it, in the page's colour.
+const cut = (path: string): IconNode[number] => ['path', { d: path, fill: 'none', stroke: 'var(--background)', 'stroke-width': 1.8, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }];
+
+export function priorityGlyph(priority: Priority): Glyph {
+  if (priority === 'urgent') {
+    return { colour: 'urgent', nodes: [['rect', { x: 1, y: 1, width: 14, height: 14, rx: 3, fill: 'currentColor' }], cut('M8 4.2v4.4M8 11.3v.3')] };
+  }
+  return {
+    colour: 'muted',
+    nodes: [0, 1, 2].map((bar) => ['rect', {
+      x: 1.5 + bar * 5, y: 9 - bar * 3.5, width: 3, height: 5 + bar * 3.5, rx: 1, fill: 'currentColor',
+      opacity: bar < BARS[priority] ? 1 : 0.38,
+    }]),
+  };
+}
+
+const ring = (extra: Record<string, string | number> = {}): IconNode[number] => ['circle', { cx: 8, cy: 8, r: 6.6, fill: 'none', stroke: 'currentColor', 'stroke-width': 1.7, ...extra }];
+// A stroke as wide as its circle's diameter fills it; the dash is how much of the way round it goes.
+const filled = (share: number): IconNode[number] => ['circle', {
+  cx: 8, cy: 8, r: 2, fill: 'none', stroke: 'currentColor', 'stroke-width': 4, 'stroke-dasharray': `${share * 4 * Math.PI} ${4 * Math.PI}`, transform: 'rotate(-90 8 8)',
+}];
+const solid = (path: string): IconNode => [['circle', { cx: 8, cy: 8, r: 7.4, fill: 'currentColor' }], cut(path)];
+
+const COLUMNS: Record<string, Glyph> = {
+  [BACKLOG_COLUMN]: { colour: 'muted', nodes: [ring({ 'stroke-dasharray': '1.6 1.86' })] },
+  [SHIP_COLUMN]: { colour: 'yellow', nodes: [ring(), filled(0.25)] },
+  [DOING_COLUMN]: { colour: 'yellow', nodes: [ring(), filled(0.5)] },
+  [REVIEW_COLUMN]: { colour: 'green', nodes: [ring(), filled(0.75)] },
+  [DONE_COLUMN]: { colour: 'blue', nodes: solid('M5 8.3l2.1 2.1L11 6') },
+  [CANCELLED_COLUMN]: { colour: 'muted', nodes: solid('M5.8 5.8l4.4 4.4M10.2 5.8l-4.4 4.4') },
+};
+
+// Column names are free text: one this list does not know, like Todo, is an empty circle.
+export function columnGlyph(name: string): Glyph {
+  const known = Object.keys(COLUMNS).find((column) => isColumnNamed(column, name));
+  return known === undefined ? { colour: 'muted', nodes: [ring()] } : COLUMNS[known];
+}
+
+// Lucide's own round caps would spill a partly filled circle past its share.
+export function drawGlyph({ colour, nodes }: Glyph): HTMLElement {
+  const drawn = document.createElement('span');
+  drawn.className = `icon base-glyph ${colour}`;
+  drawn.append(createElement(nodes, { viewBox: '0 0 16 16', 'stroke-width': 0, 'stroke-linecap': 'butt', 'aria-hidden': 'true' }));
+  return drawn;
+}

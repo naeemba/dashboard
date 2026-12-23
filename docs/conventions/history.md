@@ -8,3 +8,5 @@ One line per merged change: date and why.
 - 2026-11-09 #263 — Bidi plaintext reaches a worker's Claude screen: only the terminal is left out,
   not the pane (conventions-rule-2)
 - 2026-11-09 #273 — conventions-rule-2 is a test, `text-direction.test.ts`, not two grep counts
+- 2026-12-23 — Base parts and tokens for the v3 look, so a screen stops building its own buttons,
+  lists and boxes with no padding scale (conventions-decision-1)
