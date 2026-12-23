@@ -1,0 +1,66 @@
+import './parts.css';
+import { icon, iconOnlyButton, type IconName } from '../app/icons';
+
+// The v3 look's button, chip, field row and the control a select opens from (docs/conventions says
+// which to use where). Each is a real <button>, so Tab, Enter and Space work and its disabled state is
+// the browser's; walkParts adds the arrows.
+
+type Press = { onPress: () => void; disabled?: boolean };
+
+function pressable(className: string, { onPress, disabled = false }: Press, ...content: (Node | string)[]): HTMLButtonElement {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = className;
+  button.disabled = disabled;
+  button.append(...content);
+  button.addEventListener('click', onPress);
+  return button;
+}
+
+function named(text: string): HTMLElement {
+  const name = document.createElement('span');
+  name.className = 'base-name';
+  name.textContent = text;
+  return name;
+}
+
+// `main` is the one action a dialog is for, `bare` one that shows its fill only under the pointer.
+export type ButtonKind = 'plain' | 'main' | 'bare';
+
+export function baseButton({ text, glyph, kind = 'plain', ...press }: Press & { text: string; glyph?: IconName; kind?: ButtonKind }): HTMLButtonElement {
+  return pressable(`base-button ${kind}`, press, ...(glyph ? [icon(glyph)] : []), named(text));
+}
+
+// `text` is its tooltip and the name a screen reader reads.
+export function baseIconButton({ text, glyph, kind = 'plain', onPress, disabled = false }: Press & { text: string; glyph: IconName; kind?: ButtonKind }): HTMLButtonElement {
+  const button = iconOnlyButton(`base-button icon-only ${kind}`, glyph, text, onPress);
+  button.disabled = disabled;
+  return button;
+}
+
+// A fact beside a name: a milestone, a count. Pressable only when given something to do.
+export function chip(text: string, glyph?: Node, press?: Press): HTMLElement {
+  const content = [...(glyph ? [glyph] : []), named(text)];
+  if (press) return pressable('base-chip', press, ...content);
+  const element = document.createElement('span');
+  element.className = 'base-chip';
+  element.append(...content);
+  return element;
+}
+
+// One property of a thing: its glyph and its value. The label is not drawn, as the glyph says it, but
+// it is the tooltip and what a screen reader reads. A null value shows `unset`, muted.
+export function fieldRow({ label, value, unset, glyph, ...press }: Press & { label: string; value: string | null; unset: string; glyph: Node }): HTMLButtonElement {
+  const row = pressable('base-field', press, glyph, named(value ?? unset));
+  row.classList.toggle('unset', value === null);
+  row.title = label;
+  row.setAttribute('aria-label', `${label}: ${value ?? unset}`);
+  return row;
+}
+
+// The boxed control of a form, a settings row's, where the label stands beside it.
+export function selectControl({ label, value, ...press }: Press & { label: string; value: string }): HTMLButtonElement {
+  const control = pressable('base-select', press, named(value), icon('collapse'));
+  control.setAttribute('aria-label', `${label}: ${value}`);
+  return control;
+}

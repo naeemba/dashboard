@@ -1,0 +1,348 @@
+/* The v3 look's base parts, drawn from its tokens only (tokens.css, baseTokens in theme-tokens.ts). Every
+   class starts with `base-`, so a screen not moved yet is not touched. */
+
+.base-button,
+.base-chip,
+.base-field,
+.base-select,
+.base-text-rest,
+.base-text-box {
+  box-sizing: border-box;
+  margin: 0;
+  border: none;
+  outline: none;
+  background: none;
+  color: var(--base-text);
+  font: var(--weight-normal) var(--type-row)/var(--type-row-line) var(--ui-font);
+  text-align: start;
+}
+
+.base-button .icon svg,
+.base-field .icon svg,
+.base-select .icon svg,
+.base-menu .icon svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* Where the keyboard is: one ring on every part. Drawn over any shadow a part already has. */
+.base-button:focus-visible,
+.base-chip:focus-visible,
+.base-field:focus-visible,
+.base-select:focus-visible,
+.base-text-rest:focus-visible {
+  box-shadow: 0 0 0 1.5px var(--blue);
+}
+
+button:is(.base-button, .base-chip, .base-field, .base-select, .base-text-rest):disabled {
+  opacity: 0.42;
+  pointer-events: none;
+}
+
+.base-name {
+  overflow: hidden;
+  min-width: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Button and icon button */
+.base-button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-6);
+  height: 28px;
+  padding: 0 10px;
+  border-radius: var(--radius-round);
+  background: var(--base-raised);
+  box-shadow: 0 0 0 1px var(--base-ring), var(--elevation-button);
+  font-size: var(--type-small);
+  font-weight: var(--weight-medium);
+}
+
+.base-button.icon-only {
+  width: 28px;
+  padding: 0;
+}
+
+.base-button .icon {
+  color: var(--base-muted);
+}
+
+.base-button:hover {
+  background: color-mix(in srgb, var(--foreground) 11%, var(--background));
+  color: var(--base-strong);
+}
+
+.base-button.main {
+  background: color-mix(in srgb, var(--foreground) 90%, var(--background));
+  box-shadow: none;
+  color: var(--background);
+}
+
+.base-button.main:hover {
+  background: var(--foreground);
+}
+
+.base-button.bare {
+  background: none;
+  box-shadow: none;
+  color: var(--base-muted);
+}
+
+.base-button.bare:hover {
+  background: var(--base-hover);
+  color: var(--base-strong);
+}
+
+/* The two kinds above clear the shadow the ring is drawn with. The gap tells it from a filled button. */
+.base-button:is(.main, .bare):focus-visible {
+  box-shadow: 0 0 0 1.5px var(--background), 0 0 0 3px var(--blue);
+}
+
+/* Chip */
+.base-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  height: 22px;
+  padding: 0 var(--space-8);
+  border-radius: var(--radius-round);
+  box-shadow: 0 0 0 1px var(--base-line);
+  color: var(--base-muted);
+  font-size: var(--type-small);
+}
+
+.base-chip .icon svg {
+  width: 12px;
+  height: 12px;
+}
+
+button.base-chip:hover {
+  background: var(--base-hover);
+  color: var(--base-strong);
+}
+
+/* Field row */
+.base-field {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 32px;
+  margin: 1px 0;
+  padding: 0 var(--space-8);
+  border-radius: var(--radius-row);
+}
+
+.base-field.unset {
+  color: var(--base-muted);
+}
+
+.base-field:hover {
+  background: var(--base-hover);
+  color: var(--base-strong);
+}
+
+.base-field[aria-expanded="true"] {
+  background: var(--base-selected);
+  color: var(--base-strong);
+}
+
+/* Select control, and the menu a field row or a control opens */
+.base-select {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-8);
+  max-width: 100%;
+  height: 30px;
+  padding: 0 11px;
+  border-radius: var(--radius-row);
+  background: var(--base-overlay);
+  box-shadow: 0 0 0 1px var(--base-ring);
+  color: var(--base-strong);
+}
+
+.base-select .icon {
+  color: var(--base-muted);
+}
+
+.base-select:hover,
+.base-select[aria-expanded="true"] {
+  background: color-mix(in srgb, var(--foreground) 11%, var(--background));
+}
+
+.overlay-dialog.base-menu-dialog {
+  width: 252px;
+  border: none;
+  border-radius: var(--radius-popup);
+  background: var(--base-overlay);
+  box-shadow: var(--elevation-popup);
+}
+
+.base-menu .dialog-head {
+  padding: 9px var(--space-12);
+  border-bottom-color: var(--base-line);
+}
+
+.base-menu .anchored-heading {
+  color: var(--base-muted);
+  font-size: var(--type-row);
+  line-height: 17px;
+}
+
+.base-menu .dialog-body {
+  padding: var(--space-4);
+}
+
+.base-menu .anchored-list {
+  margin: 0;
+}
+
+.base-menu .anchored-list li {
+  height: 32px;
+  box-sizing: border-box;
+  padding: 0 var(--space-8);
+  border-radius: var(--radius-row);
+  color: var(--base-text);
+  font-size: var(--type-row);
+}
+
+.base-menu .anchored-list li:hover {
+  background: var(--base-hover);
+}
+
+.base-menu .anchored-list li.highlighted {
+  background: var(--base-selected);
+  color: var(--base-strong);
+}
+
+.base-menu-end {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  margin-left: auto;
+  color: var(--base-muted);
+  font-size: var(--type-small);
+}
+
+.base-menu-end .icon {
+  color: var(--base-strong);
+}
+
+/* Editable text. At rest and while typed in, the words sit in the same place. */
+.base-text-rest,
+.base-text-box {
+  display: block;
+  width: 100%;
+  min-height: 32px;
+  padding: 7px 10px;
+  border-radius: var(--radius-row);
+  color: var(--base-strong);
+}
+
+.base-text-rest {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  cursor: text;
+}
+
+.base-text-rest.unset,
+.base-text-box::placeholder {
+  color: var(--base-muted);
+}
+
+.base-text-rest:hover {
+  background: var(--base-hover);
+}
+
+.base-text-box {
+  background: var(--base-raised);
+  box-shadow: 0 0 0 1px var(--blue);
+  resize: none;
+  field-sizing: content;
+}
+
+.base-text.multiline > * {
+  min-height: 76px;
+  color: var(--base-text);
+  font-size: var(--type-reading);
+  line-height: var(--type-reading-line);
+}
+
+/* A button centres its words down its height; a description starts at the top. */
+.base-text.multiline > .base-text-rest {
+  display: flex;
+  align-items: flex-start;
+}
+
+.base-text.multiline > .base-text-rest.unset {
+  color: var(--base-muted);
+}
+
+/* Priority and column glyphs */
+.base-glyph.muted { color: var(--base-muted); }
+.base-glyph.yellow { color: var(--yellow); }
+.base-glyph.green { color: var(--green); }
+.base-glyph.blue { color: var(--blue); }
+.base-glyph.urgent { color: color-mix(in srgb, var(--brightRed) 85%, var(--brightYellow)); }
+
+/* The demo (parts-demo.ts) */
+.overlay-dialog.base-parts-dialog {
+  border: none;
+  border-radius: var(--radius-panel);
+  background: var(--background);
+  box-shadow: var(--elevation-dialog);
+}
+
+.base-demo {
+  display: grid;
+  grid-template-columns: 1fr 264px;
+  gap: var(--space-32);
+  padding: var(--space-4) 0 var(--space-12);
+}
+
+.base-demo-column {
+  min-width: 0;
+}
+
+.base-demo h3 {
+  margin: var(--space-20) 0 var(--space-8);
+  color: var(--base-muted);
+  font-size: var(--type-small);
+  font-weight: var(--weight-normal);
+}
+
+.base-demo section:first-child h3 {
+  margin-top: 0;
+}
+
+.base-demo-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8);
+  margin-bottom: var(--space-12);
+}
+
+.base-demo-type { color: var(--base-strong); }
+.base-demo-type.title { font: var(--weight-heavy) var(--type-title)/var(--type-title-line) var(--ui-font); }
+.base-demo-type.reading { font: var(--weight-normal) var(--type-reading)/var(--type-reading-line) var(--ui-font); }
+.base-demo-type.row { font: var(--weight-medium) var(--type-row)/var(--type-row-line) var(--ui-font); }
+.base-demo-type.small { font: var(--weight-normal) var(--type-small)/var(--type-small-line) var(--ui-font); }
+
+/* Each class above that sets display beats the browser's own [hidden] (conventions-rule-3). */
+.base-button[hidden],
+.base-chip[hidden],
+.base-field[hidden],
+.base-select[hidden],
+.base-menu-end[hidden],
+.base-text-rest[hidden],
+.base-text-box[hidden],
+.base-demo[hidden],
+.base-demo-row[hidden] {
+  display: none;
+}
