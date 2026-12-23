@@ -490,9 +490,9 @@ what the code and docs show. The first group is where most decisions are.
     the removal of an old skill.
 21. **Four separate command programs.** `board`, `session`, `dashboard` and `create-task` are built
     apart, though `dashboard` already contains the first two.
-22. **Six files at or near the 600-line limit.** `renderer.ts` 600, `chat-view.ts` 598,
-    `board-view.ts` 591, `main.ts` 583, `session-requests.ts` 583, `page.ts` 542. A feature that
-    would take one past 600 has to split it first.
+22. **Seven files at or near the 600-line limit.** `renderer.ts` 600, `chat.css` 599,
+    `chat-view.ts` 598, `board-view.ts` 591, `main.ts` 583, `session-requests.ts` 583, `page.ts`
+    542. A feature that would take one past 600 has to split it first.
 
 ### Docs that disagree with the app
 
