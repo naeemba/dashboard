@@ -10,7 +10,8 @@ export type LiveSource = typeof LIVE_SOURCES[number];
 
 export type MilestoneLive = { name: string; done: number; total: number };
 export type WorkerLive = { project: string; name: string; state: string };
-export type PullRequestLive = { project: string; number: number | null; title: string; status: string };
+// `status` in words, as the card's window says it.
+export type PullRequestLive = { project: string; number: number | null; title: string; status: string; failing: boolean };
 
 export type PageLive = {
   // YYYY-MM-DD, local: the day a reminder is compared with.
@@ -50,7 +51,7 @@ export function liveVariables(live: PageLive, milestone: MilestoneLive | null): 
     },
     prs: {
       open: live.pullRequests.length,
-      failing: live.pullRequests.filter((pullRequest) => pullRequest.status === 'failed').length,
+      failing: live.pullRequests.filter((pullRequest) => pullRequest.failing).length,
     },
     jobs: { running: live.jobs.running, queued: live.jobs.queued, failed: live.jobs.failed },
   };

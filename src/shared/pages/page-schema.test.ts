@@ -8,7 +8,7 @@ const live: PageLive = {
   milestone: (name, project) => (name === 'v2.85' ? { name: project ? `${project} ${name}` : name, done: 7, total: 12 } : null),
   usage: { used: 41, text: '41% of week · under' },
   workers: [{ project: 'dashboard', name: 'terminal 3', state: 'waiting' }],
-  pullRequests: [{ project: 'dashboard', number: 727, title: 'Board top row', status: 'failed' }],
+  pullRequests: [{ project: 'dashboard', number: 727, title: 'Board top row', status: 'checks failed', failing: true }],
   jobs: { running: 1, queued: 2, failed: 0, commands: ['pnpm check'] },
 };
 
@@ -75,7 +75,7 @@ describe('renderPage', () => {
     expect(html).toContain('dashboard v2.85');
     expect(html).toContain('<progress value="7" max="12"></progress><span class="page-progress-figure">7/12 done</span>');
     expect(html).toContain('<span class="page-stat-value">12</span>');
-    expect(html).toContain('#727 Board top row (dashboard) — failed');
+    expect(html).toContain('#727 Board top row (dashboard) — checks failed');
     expect(html).toContain('1 running · 2 waiting · 0 failed');
     expect(html).toContain('dashboard · terminal 3 — waiting');
     expect(html).toContain('41% of week · under');

@@ -9,7 +9,12 @@ import type { Mode } from '../keys/modes';
 // already one fact — a second copy of "which section" is a second thing to keep in step, and it would
 // be the one that goes stale.
 export const SECTIONS: readonly { name: string; mode: Mode }[] = [
-  { name: 'general', mode: 'manager' },
+  // The person's pages, General first: the strip draws one name per page here (section-strip.ts), and
+  // the section keys walk them before leaving for the next section.
+  { name: 'pages', mode: 'pages' },
+  // What every open project's panes want; it was the first section, named general, until the pages
+  // took that place.
+  { name: 'overview', mode: 'manager' },
   { name: 'board', mode: 'board' },
   { name: 'command', mode: 'command' },
   // Last on purpose. Alt+H and Alt+L walk this order, and putting a fourth name anywhere but the end
@@ -55,4 +60,18 @@ export function nextSectionMode(mode: Mode, direction: 'previous' | 'next'): Mod
   const index = sectionIndex(mode);
   if (index === -1) return mode;
   return SECTIONS[clampIndex(index + (direction === 'next' ? 1 : -1), SECTIONS.length - 1)].mode;
+}
+
+// Where the section keys land from the pages section, or into it: the next page while there is one,
+// else the next section as nextSectionMode says; walking in from the right lands on the last page.
+export function sectionStep(
+  mode: Mode, pageIndex: number, pageCount: number, direction: 'previous' | 'next',
+): { mode: Mode; pageIndex: number } {
+  if (mode === 'pages') {
+    const next = pageIndex + (direction === 'next' ? 1 : -1);
+    if (next >= 0 && next < pageCount) return { mode, pageIndex: next };
+  }
+  const landed = nextSectionMode(mode, direction);
+  if (landed === 'pages' && mode !== 'pages') return { mode: landed, pageIndex: direction === 'previous' ? pageCount - 1 : 0 };
+  return { mode: landed, pageIndex };
 }
