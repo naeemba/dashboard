@@ -17,15 +17,18 @@ export function pageOrder(files: readonly string[]): string[] {
 export const isPageFile = (file: string): boolean => /^[^/\\]+\.md$/.test(file) && !file.startsWith('.');
 
 // A GFM task item's line: any quote marks and outer bullets, the item's own bullet, then its mark.
-// Holds for every item page-schema.ts draws as a task.
 const TASK_LINE = /^((?:[\s>]|(?:[-*+]|\d+[.)])\s)*(?:[-*+]|\d+[.)])\s+\[)([ xX])(\](?:\s|$))/;
+
+// Read off the source for the drawing too (page-schema.ts): the parser has already taken the
+// backslash off a `- \[ ]`, which is no task.
+export const isTaskLine = (line: string): boolean => TASK_LINE.test(line);
 
 // The page with the task item on `line` (zero-based) ticked or unticked. Refused when that line is no
 // longer `drawn`, the line the screen drew: another item may have taken its place.
 export function tickLine(text: string, line: number, drawn: string, checked: boolean): string | Refused {
   const lines = text.split('\n');
   const found = lines[line];
-  if (found !== drawn || !TASK_LINE.test(found)) return { refused: 'that item is not on its line any more: the page changed, so it is drawn again' };
+  if (found !== drawn || !isTaskLine(found)) return { refused: 'that item is not on its line any more: the page changed, so it is drawn again' };
   lines[line] = found.replace(TASK_LINE, `$1${checked ? 'x' : ' '}$3`);
   return lines.join('\n');
 }

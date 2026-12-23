@@ -1,6 +1,7 @@
 import Markdoc, { type Config, type Node, type RenderableTreeNode, type Schema, type ValidationError } from '@markdoc/markdoc';
 import { parse as parseYaml } from 'yaml';
 import { failureText } from '../errors/failure';
+import { isTaskLine } from './page-files';
 import { LIVE_SOURCES, liveBlock, liveVariables, NO_LIVE, progressTag, type LiveSource, type PageLive } from './page-live';
 
 const { Tag } = Markdoc;
@@ -13,16 +14,17 @@ const { Tag } = Markdoc;
 // A GFM task item's mark, `- [ ] ` or `- [x] `, at the start of its first text.
 const TASK_MARK = /^\[([ xX])\](?:\s|$)/;
 
-// The item's own leading text, on the bullet's line: a mark inside bold, a nested list or on the next
-// line is none that tickLine (page-files.ts) could rewrite.
+// The item's own leading text: in `- - [ ] x` the mark on the line is the inner item's, not the outer's.
 function leadingText(node: Node): Node | undefined {
   const [first] = node.children;
   const inline = first?.type === 'paragraph' ? first.children[0] : first;
-  if (inline?.type !== 'inline' || inline.lines[0] !== node.lines[0]) return undefined;
-  return inline.children[0]?.type === 'text' ? inline.children[0] : undefined;
+  const text = inline?.type === 'inline' ? inline.children[0] : undefined;
+  return text?.type === 'text' ? text : undefined;
 }
 
-function taskChecked(node: Node): boolean | null {
+// Null for an item that is no task: one tickLine could not rewrite gets no checkbox.
+function taskChecked(node: Node, config: Config): boolean | null {
+  if (!(config.variables?.taskLines as ReadonlySet<number>).has(node.lines[0])) return null;
   const content = leadingText(node)?.attributes.content;
   const mark = typeof content === 'string' ? TASK_MARK.exec(content) : null;
   return mark === null ? null : mark[1] !== ' ';
@@ -55,14 +57,14 @@ function actionButton(label: RenderableTreeNode[], attributes: Record<string, st
 
 const item: Schema = {
   attributes: { ask: { type: String } },
-  validate(node) {
-    return node.attributes.ask !== undefined && taskChecked(node) === null
+  validate(node, config) {
+    return node.attributes.ask !== undefined && taskChecked(node, config) === null
       ? [error('ask-not-task', 'ask= goes on a task item: start the item with [ ] or [x]')]
       : [];
   },
   transform(node, config) {
     const children = node.transformChildren(config);
-    const checked = taskChecked(node);
+    const checked = taskChecked(node, config);
     if (checked === null) return new Tag('li', {}, children);
     const ask = node.attributes.ask as string | undefined;
     return new Tag('li', {
@@ -211,34 +213,40 @@ function firstLiveMilestone(ast: Node): Node | undefined {
   return undefined;
 }
 
-function pageConfig(live: PageLive, ast: Node): Config {
-  const milestoneTag = firstLiveMilestone(ast);
+function pageConfig(live: PageLive, { tree, taskLines }: Page): Config {
+  const milestoneTag = firstLiveMilestone(tree);
   const milestone = milestoneTag
     ? live.milestone(String(milestoneTag.attributes.name ?? ''), milestoneTag.attributes.project as string | undefined)
     : null;
   return {
     nodes: { item, fence, link },
     tags: TAGS,
-    variables: { ...liveVariables(live, milestone), live },
+    variables: { ...liveVariables(live, milestone), live, taskLines },
   };
 }
 
 // Markdoc's errors, one-based lines as an editor counts them.
 export type PageError = { line: number; message: string };
 
-// A page's tree, parsed once per text: its title, its errors and each draw read the same one.
-export const parsePage = (text: string): Node => Markdoc.parse(text);
+// A page parsed once per text: its title, its errors and each draw read the same one. `taskLines` are
+// the zero-based lines tickLine can rewrite.
+export type Page = { tree: Node; taskLines: ReadonlySet<number> };
 
-export function checkPage(ast: Node): PageError[] {
-  return Markdoc.validate(ast, pageConfig(NO_LIVE, ast)).map((found) => ({
+export const parsePage = (text: string): Page => ({
+  tree: Markdoc.parse(text),
+  taskLines: new Set(text.split('\n').flatMap((line, at) => (isTaskLine(line) ? [at] : []))),
+});
+
+export function checkPage(page: Page): PageError[] {
+  return Markdoc.validate(page.tree, pageConfig(NO_LIVE, page)).map((found) => ({
     line: (found.lines[0] ?? 0) + 1,
     message: found.error.message,
   }));
 }
 
 // The page as HTML: Markdoc escapes every text and attribute, and renders no HTML a page holds.
-export function renderPage(ast: Node, live: PageLive): string {
-  return Markdoc.renderers.html(Markdoc.transform(ast, pageConfig(live, ast)));
+export function renderPage(page: Page, live: PageLive): string {
+  return Markdoc.renderers.html(Markdoc.transform(page.tree, pageConfig(live, page)));
 }
 
 // The failsafe schema reads every value as the text it was typed, so `title: 2.80` is not 2.8.
@@ -253,7 +261,7 @@ function frontmatterTitle(frontmatter: unknown): string {
 }
 
 // The tab's name: the frontmatter's `title:`, else the file name with its first letter raised.
-export function pageTitle(file: string, ast: Node): string {
+export function pageTitle(file: string, page: Page): string {
   const name = file.replace(/\.md$/, '');
-  return frontmatterTitle(ast.attributes.frontmatter) || name.charAt(0).toUpperCase() + name.slice(1);
+  return frontmatterTitle(page.tree.attributes.frontmatter) || name.charAt(0).toUpperCase() + name.slice(1);
 }

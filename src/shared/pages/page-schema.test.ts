@@ -174,10 +174,10 @@ describe('tickLine', () => {
     expect(tickLine(text, 2, '- [ ] zero', true)).toHaveProperty('refused');
   });
 
-  // The schema draws the checkbox and tickLine rewrites the mark: each with its own reading of a task.
   it.each([
     ['> - [ ] quoted', 1], ['1. > - [ ] deep', 1], ['- - [ ] twice', 1], ['---\ntitle: x\n---\n\n- [ ] a\n\n  more\n- [x] b', 2],
     ['- **[ ] bold**', 0], ['- \n  - [ ] nested', 1], ['- \n  [ ] next line', 0], ['- # [ ] heading', 0], ['- [ ]glued', 0],
+    ['- \\[ ] escaped', 0], ['- &#91; ] entity', 0],
   ])('can tick every item drawn with a checkbox: %j', (page, boxes) => {
     const lines = [...renderPage(page, live).matchAll(/data-line="(\d+)"/g)].map((match) => Number(match[1]));
     expect(lines).toHaveLength(boxes);

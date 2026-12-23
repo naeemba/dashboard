@@ -8,8 +8,7 @@ import { sectionStep } from '../../shared/manager/manager-sections';
 import { askText, pageAction } from './page-actions';
 import { GENERAL_FILE, WELCOME_PAGE, type PageFile } from '../../shared/pages/page-files';
 import type { PageLive } from '../../shared/pages/page-live';
-import { checkPage, pageTitle, parsePage, renderPage, type PageError } from '../../shared/pages/page-schema';
-import type { Node } from '@markdoc/markdoc';
+import { checkPage, pageTitle, parsePage, renderPage, type Page, type PageError } from '../../shared/pages/page-schema';
 import { isActionOf } from '../keys/action-of';
 
 export type PagesOptions = {
@@ -55,11 +54,11 @@ export function createPagesView(options: PagesOptions): PagesView {
   body.className = 'page-body';
   element.append(errors, body);
 
-  // Each tab's page, title, tree and errors, worked out once per read: a draw only fills in live data.
-  type Tab = PageFile & { title: string; tree: Node; found: PageError[] };
+  // Each tab's file, title, parsed page and errors, worked out once per read: a draw only fills in live data.
+  type Tab = PageFile & { title: string; parsed: Page; found: PageError[] };
   const tabOf = (page: PageFile): Tab => {
-    const tree = parsePage(page.text);
-    return { ...page, title: pageTitle(page.file, tree), tree, found: checkPage(tree) };
+    const parsed = parsePage(page.text);
+    return { ...page, title: pageTitle(page.file, parsed), parsed, found: checkPage(parsed) };
   };
   let tabs: Tab[] = [tabOf(WELCOME)];
   let titles = tabs.map((tab) => tab.title);
@@ -119,7 +118,7 @@ export function createPagesView(options: PagesOptions): PagesView {
     drawErrors(page);
     let html: string;
     try {
-      html = renderPage(page.tree, options.live());
+      html = renderPage(page.parsed, options.live());
     } catch (error: unknown) {
       html = '';
       options.onError(`${page.file} not drawn: ${failureText(error)}`);
