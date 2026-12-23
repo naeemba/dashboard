@@ -1,12 +1,15 @@
 ---
 id: 691b8311-db79-4272-a5a8-a437f135139f
 title: "Summary view: an unfolded turn's work sits inside one box under its \"worked\" row"
-column: Todo
-order: 10
+column: Doing
+order: 5
 priority: medium
 parent: null
+branch: summary-view-an-unfolded-turn-s-work-sits-i
+assignee: Naeem Baghi
+agent: terminal 3
 createdAt: 2026-12-23T00:21:17.467Z
-updatedAt: 2026-12-23T00:21:17.468Z
+updatedAt: 2026-12-23T00:48:06.586Z
 ---
 
 User, 2026-12-23, with a screenshot of a main Claude screen in the summary view: after unfolding "worked 31s · 4 tools", the thinking and tool rows show at the same level as the row they came from, "there is no way to indicate these are the children of worked... an expand button that contains the area wouldn't be better?"
