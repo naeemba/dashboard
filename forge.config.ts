@@ -39,9 +39,9 @@ const keep = [
 ];
 
 // rpmbuild runs strip on every ELF in the package. The Claude binary is a Bun program with the app
-// embedded past what strip keeps: the v2.85.0 rpm's stripped copy answered --version as bare Bun
-// (1.4.6), and SDK 0.3.357's made strip fail the build outright. So the rpm strips nothing, through
-// the library's own spec with the line it already uses for a cross build; the .deb never strips.
+// embedded past what strip keeps, so a stripped copy runs as bare Bun, and some SDK builds make
+// strip fail the build outright. So the rpm strips nothing, through the library's own spec with the
+// line it already uses for a cross build; the .deb never strips.
 // specTemplate is read by electron-installer-redhat but missing from maker-rpm's types, so the
 // options go in through a variable rather than an object literal.
 const rpmSpec = path.join(__dirname, 'out', 'rpm.spec.ejs');
