@@ -1,12 +1,15 @@
 ---
 id: 6b475cc5-cea1-46ca-a32d-b9920ff1054c
 title: "Dialogs share one frame: the same widths, header, body and key-hint footer"
-column: Todo
-order: 4
+column: Doing
+order: 1
 priority: high
 parent: null
+branch: dialogs-share-one-frame-the-same-widths-hea
+assignee: Naeem Baghi
+agent: terminal 4
 createdAt: 2026-12-22T21:49:35.592Z
-updatedAt: 2026-12-22T21:49:35.593Z
+updatedAt: 2026-12-22T23:54:25.852Z
 ---
 
 User, 2026-12-23, with screenshots of the board's card search (/) and an opened card: "the dialogs are not unified and do not have clean sizes, each one is doing its own thing and no wrapper around them, we need to clean up the UI for dialogs and improve them."
