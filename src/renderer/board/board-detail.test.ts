@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { startOnScreen, walkStep } from './board-detail';
+import { pastEdge, startOnScreen, walkStep } from './board-detail';
 
 const keys = ['field:Branch', 'notes:link:0', 'child:a', 'child:b'];
 
@@ -49,5 +49,20 @@ describe('startOnScreen', () => {
 
   it('finds nothing up when every row is below the window', () => {
     expect(startOnScreen(rows.slice(2), 0, 500, -1)).toBe(-1);
+  });
+});
+
+describe('pastEdge', () => {
+  it('scrolls toward a row below on Down and above on Up, until any of it shows', () => {
+    expect(pastEdge({ top: 500, bottom: 540 }, 0, 500, 1)).toBe(true);
+    expect(pastEdge({ top: 480, bottom: 520 }, 0, 500, 1)).toBe(false);
+    expect(pastEdge({ top: -40, bottom: 0 }, 0, 500, -1)).toBe(true);
+    expect(pastEdge({ top: -40, bottom: 10 }, 0, 500, -1)).toBe(false);
+  });
+
+  // Paged away from the lit row: the next one is behind you, and scrolling on would never reach it.
+  it('does not scroll away from a row behind the arrow', () => {
+    expect(pastEdge({ top: -90, bottom: -50 }, 0, 500, 1)).toBe(false);
+    expect(pastEdge({ top: 900, bottom: 940 }, 0, 500, -1)).toBe(false);
   });
 });

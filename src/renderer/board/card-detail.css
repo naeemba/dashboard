@@ -59,10 +59,62 @@
   border-radius: 4px;
 }
 
-/* Where the arrows are: a link, the branch, the pull request, the parent or a subtask. */
+.card-detail-stop:hover {
+  background: var(--hover);
+}
+
+/* A click types over this one, with the caret where the pointer is. */
+.card-detail-editable {
+  cursor: text;
+}
+
+/* Where the arrows are: the title, a field, the description, a link, a subtask or the comment row. */
 .card-detail-stop.highlighted {
   background: var(--tint);
   outline: 2px solid var(--tint);
+}
+
+/* The box over the title or the description. Its margins take back its padding and border, so the
+   text stays where it was and nothing under it moves when it opens. */
+.card-detail-edit {
+  display: block;
+  width: calc(100% + 18px);
+  box-sizing: border-box;
+  margin: -5px -9px;
+  padding: 4px 8px;
+  font: inherit;
+  color: var(--text-strong);
+  background: var(--surface-raised);
+  border: 1px solid var(--blue);
+  border-radius: 4px;
+  outline: none;
+}
+
+/* The heading's own size (.dialog-title), so the caret lands on the letter that was clicked. */
+.card-detail-edit-title {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+/* As tall as the text, so the window scrolls rather than a box inside it. */
+.card-detail-edit-notes {
+  field-sizing: content;
+  min-height: 6em;
+  line-height: 1.55;
+  resize: none;
+}
+
+.card-detail-add-comment {
+  width: max-content;
+  margin: 8px 0 0;
+  padding: 2px 6px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* The list beside a field: narrower than a small dialog, since its rows are a word or two. */
+.card-pick .card-pick-dialog {
+  width: min(280px, 92vw);
 }
 
 .card-detail-empty {
@@ -115,6 +167,7 @@
 
 /* Each class above that sets display beats the browser's own [hidden] (conventions-rule-3). */
 .card-detail-fields[hidden],
-.card-detail-comment[hidden] {
+.card-detail-comment[hidden],
+.card-detail-edit[hidden] {
   display: none;
 }

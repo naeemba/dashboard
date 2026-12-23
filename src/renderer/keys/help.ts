@@ -33,8 +33,8 @@ export const BLURBS: Record<Mode | ActionGroup, string> = {
     + 'pane here as a file in a tab of its own: a copy, so editing it changes nothing in the pane.',
   board: 'The kanban board in .dashboard/board, saved on every change. The top row shows one '
     + 'milestone\'s cards and progress, then search, sort and filter. Done and Cancelled show two weeks; '
-    + 'search and filters reach older. Ship hands cards to agents; pull requests move them into Review '
-    + 'and Done. Only dragging moves Done. Delete cancels, or deletes in Cancelled and Done.',
+    + 'searches reach older. Click any field in the card window to edit. Ship starts agents; pull '
+    + 'requests move cards. Only dragging moves Done. Delete cancels, or deletes in Cancelled and Done.',
   notes: 'Two pages for what is not a card: free text in .dashboard/notes.md and handwriting in '
     + '.dashboard/notes-ink.svg, the project\'s own. The switch '
     + 'key turns between them. No save key: written a moment after you stop, read only when you '

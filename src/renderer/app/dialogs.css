@@ -504,7 +504,7 @@
 }
 
 /* A popup opened from something on screen (anchored-popup.ts): the sheet stays, so a click beside the
-   popup closes it, but clear, and the frame sits where the code placed it, just above what opened it. */
+   popup closes it, but clear, and the frame sits where the code placed it, beside what opened it. */
 .overlay.anchored-sheet {
   padding: 0;
   background: transparent;

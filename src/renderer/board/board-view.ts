@@ -46,6 +46,7 @@ import { sortedReorderRefusal } from './board-sort';
 import { createCardDragging } from './card-dragging';
 import { createCardAim } from './card-aim';
 import { createBoardSaves } from './board-saves';
+import { readTakesLine, saveClearsLine, type LineHolds } from './last-line';
 import { cardEditor, MULTILINE, type EditableField } from './card-editor';
 import { putEditBack, takeEdit } from '../app/carried-edit';
 import { bringHome, shipsAway } from '../ship/ships-away';
@@ -166,6 +167,7 @@ export function createBoardView(options: BoardOptions): BoardView {
   // second, older result then put back a card deleted in between — with `previous` nulled, so undo could
   // not get it back either.
   const reads = createNewestRead<ReadOutcome, boolean>();
+  let lineHolds: LineHolds = 'something else';
   // This project's rows of the record, by card, rebuilt once per render. The badge comes from here
   // rather than from the board, because a card's column on main says what has been merged and says
   // nothing about work under way on a branch. A map rather than a scan per card: renderCard runs for
@@ -284,7 +286,10 @@ export function createBoardView(options: BoardOptions): BoardView {
     // selection on the row it held, which is now the next card down — and a box drawn there would be
     // that card's box with your text in it, so pressing Enter renames a card you never opened.
     if (wasEditing !== undefined && cardAt(state.board, state.selection)?.id !== wasEditing) editing = null;
-    options.onError(message);
+    if (readTakesLine(lineHolds, { fresh, message })) {
+      sayInWindowToo(message, options.onError);
+      if (!readWorked) lineHolds = 'failed read';
+    }
     render();
     // The card you were typing into is not on the new board, so there is no box to put the text back
     // in. Leaving `editing` set here would take every key on this screen for good.
@@ -308,13 +313,16 @@ export function createBoardView(options: BoardOptions): BoardView {
       // A write that lands clears the failure it replaces; nothing else knows the message is stale.
       (written) => {
         options.onError('');
+        if (saveClearsLine(lineHolds)) detail?.say('');
+        lineHolds = 'something else';
         // Main kept a change the screen had not seen — a card the `board` command moved a moment ago.
         // Read it in, unless a newer save is already on its way: that one's answer will.
         if (written !== null && state.board === sent) void readAgain(false);
         return true;
       },
       (error: unknown) => {
-        options.onError(`Board not saved: ${failureText(error)}`);
+        sayInWindowToo(`Board not saved: ${failureText(error)}`, options.onError);
+        lineHolds = 'failed save';
         return false;
       },
     );
@@ -391,7 +399,7 @@ export function createBoardView(options: BoardOptions): BoardView {
     if (!input) return;
     input.focus();
     // A title, a branch and a pull request number are opened to replace, so they come up selected and
-    // one keystroke retypes them, so no click may open one (board-decision-10). A description is
+    // one keystroke retypes them, so no click may open one here (board-decision-10). A description is
     // opened to add a line to, and selecting it would let that keystroke wipe what is already there;
     // a comment box comes up empty, so there is nothing to select either way.
     if (MULTILINE.includes(field)) input.setSelectionRange(input.value.length, input.value.length);
@@ -521,7 +529,6 @@ export function createBoardView(options: BoardOptions): BoardView {
       if (picked === undefined) return render();
       for (const id of ids) marked.delete(id);
       change(setMilestone(state.board, ids, picked.milestone, state.selection));
-      detail?.redraw();
     });
   }
 
@@ -640,18 +647,25 @@ export function createBoardView(options: BoardOptions): BoardView {
     return { ...moved, selection: selectionOf(moved.board, editingId) ?? moved.selection };
   }
 
+  // Said on the card's window too when it is open, since the status bar is too dark to read behind it.
+  function sayInWindowToo(message: string, report = options.onNotice): void {
+    lineHolds = 'something else';
+    report(message);
+    detail?.say(message);
+  }
+
   function askMove(before: Card, landed: Card, home: ShipHome, column: string, from: string, shipping: boolean): void {
-    if (shipping) options.onNotice(`shipping "${before.title}"…`);
+    if (shipping) sayInWindowToo(`shipping "${before.title}"…`);
     const forgetHome = shipping ? shipsAway.leave(options.projectPath, home) : () => undefined;
     options.bridge.moveCard({ projectPath: options.projectPath, id: before.id, column, from }).then(
       async (answer) => {
         forgetHome();
         // A notice, not a failure, because main has already logged a failed ship as the `ship` entry:
         // through onError the log would hold every failed ship twice.
-        if ('refused' in answer) return options.onNotice(answer.refused);
+        if ('refused' in answer) return sayInWindowToo(answer.refused);
         // What entering Review started, said; a ship says so by walking the card home. Its first line
         // only: a queued start's second line is the command's hint to main (QUEUED_NEXT in queue.ts).
-        options.onNotice(answer.ran === 'review' ? answer.started.split('\n')[0] : '');
+        sayInWindowToo(answer.ran === 'review' ? answer.started.split('\n')[0] : '');
         if (answer.ran !== 'ship') return;
         await bringHome({
           read: () => readAgain(false),
@@ -660,7 +674,10 @@ export function createBoardView(options: BoardOptions): BoardView {
           putHome: async () => {
             const moved = movedBack(before, landed, home);
             if (!moved) return false;
-            await apply(applyAutomaticChange(state, moved));
+            const written = apply(applyAutomaticChange(state, moved));
+            // The card's window may be what sent it to Ship, and is then still open on it.
+            detail?.redraw();
+            await written;
             return true;
           },
           announce: () => shipsAway.cameHome(options.projectPath, element),
@@ -668,7 +685,7 @@ export function createBoardView(options: BoardOptions): BoardView {
       },
       (error: unknown) => {
         forgetHome();
-        options.onError(`move failed: ${failureText(error)}`);
+        sayInWindowToo(`move failed: ${failureText(error)}`, options.onError);
       },
     );
   }
@@ -721,17 +738,20 @@ export function createBoardView(options: BoardOptions): BoardView {
       selection: state.selection,
       makeId: () => crypto.randomUUID(),
       onChange: change,
+      onMove: moveThenAsk,
       atComments,
       pullRequest: (id) => pullRequests[id],
       openLink: (url) => options.bridge.openExternal(url),
-      onNotice: options.onNotice,
-      pickMilestone: (card) => setMilestoneOf([card.id], card.milestone),
+      onNotice: (message) => {
+        lineHolds = 'something else';
+        options.onNotice(message);
+      },
     });
     detail.closed.then(({ selection, edit }) => {
       detail = null;
       state = { ...state, selection };
-      // `c` and `t` in the dialog are ways out to these boxes rather than boxes of their own: the trail
-      // and the title are read in there and written here, on the card the dialog was sitting on.
+      // `c`, `b` and `r` in the dialog are ways out to these boxes rather than boxes of their own,
+      // on the card the dialog was sitting on.
       // The card can be gone by the time this runs — a write landed while the dialog was up — and
       // startEditing does nothing without one. Falling through is what puts the keyboard back on the
       // board; skipping it leaves focus on <body> and no key works until you reach for the mouse.

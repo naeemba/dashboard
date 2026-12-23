@@ -88,7 +88,7 @@ export function createMilestoneRow(projectPath: string, onPicked: () => void): M
   };
 }
 
-// What G and the card window's Milestone row set: a name already on the board, one typed, or none.
+// What G sets: a name already on the board, one typed, or none.
 // Undefined when the list is put away without a choice.
 export async function pickMilestoneName(board: Board, current: string | undefined, clearable: boolean): Promise<{ milestone: string | undefined } | undefined> {
   const names = milestoneNames(board);

@@ -24,11 +24,6 @@ export function pageAction(data: Readonly<Record<string, string | undefined>>): 
   }
 }
 
-export type Point = { x: number; y: number };
-
-// Whether a click that ended at `to` was a drag from `from`, past what a hand moves in a plain click.
-export const isDrag = (from: Point, to: Point): boolean => Math.hypot(to.x - from.x, to.y - from.y) > 4;
-
 // A key per row that a redraw keeps, for the selection to stay on its row: `text` is the row's own,
 // without its checkbox, and a tick changes neither. Rows alike in all of it are told apart by their order.
 export function rowKeys(rows: readonly { data: Readonly<Record<string, string | undefined>>; text: string }[]): string[] {

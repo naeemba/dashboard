@@ -32,7 +32,7 @@ export function switcherList(board: Board, shown: MilestoneView, closed: readonl
   return { rows: [...rows, ...closing, ...reopening], current };
 }
 
-// What G and the card window's Milestone row offer, each choice the name itself and '' for none: the
+// What G offers, each choice the name itself and '' for none: the
 // names the query matches, the card's own marked; the query as a new one when it is a name none of
 // them is; and No milestone, while nothing is typed, when a card the list is for has one.
 export function nameList(names: string[], current: string | undefined, query: string, clearable: boolean): SearchRow<string>[] {

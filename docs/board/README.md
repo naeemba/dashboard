@@ -62,8 +62,8 @@ A card can be planned for a milestone, a free name such as `2.85`, where one sla
 and a child: `v3/alpha` and `v3/beta` under `v3`. It is one line in the card's header, `milestone:
 v3/beta`, so it reads without the app, and the board knows nothing of versions, tags or branches: a
 milestone is only a name (board-decision-13, board-decision-14). A card with none is unplanned. The
-card window's Milestone row sets it, Enter offering the names already on the board and taking a new
-one typed; X marks cards and G gives every marked card, or the selected one, a name at once, one
+card window's Milestone row sets it from a list of the names already on the board, with a row for a
+new one; X marks cards and G gives every marked card, or the selected one, a name at once, one
 undo step, or takes it away when one of them has one; `board add` and
 `board set <id> --milestone <name>` set it, an empty name clears it, and
 `board list --milestone <name>` lists one milestone's cards, a parent's children's too. YAML reads a
@@ -270,17 +270,33 @@ click on a card moves the selection onto it and opens it, which is what Enter
 does there: a window an editor wide and most of the screen tall. Under the title
 is a block of labelled fields: the column, the priority as a coloured chip, the
 branch in full, the pull request with its glyph's words (checks running, merged),
-who is working it, the parent card, and when it was created and edited, exact on hover. Then its
-notes, its subtasks, and its comment trail oldest first, each comment with its
+the milestone, who is working it, the parent card, and when it was created and edited, exact on
+hover. Then its notes, its subtasks, and its comment trail oldest first, each comment with its
 time. Notes and comments are drawn as Markdown by the chat's own renderer, so a
 list, a code block, a link or an rtl box reads as it does in the chat. The arrows
-walk the branch, the pull request, the parent, every link and every subtask,
-starting from the one on screen, or the next one past it the way the arrow
-points, and a click lights the one it opens.
+walk the title, the fields, the description, every link, every subtask and Add a
+comment, starting from the one on screen, or the next one past it the way the
+arrow points. While the next row is out of sight, and past the last one, they
+scroll, so a long description or trail is read on the way. A click lights the
+row it lands on and does what Enter does there.
 Enter copies the branch, opens the pull request or a link in the browser, or
-goes to the card; past the last one the arrows scroll, as the Page keys do. t edits
-the title, on the board or in that window; no click opens a title box, so a stray
-key after one cannot retype a title (board-decision-10).
+goes to the card.
+
+In that window the fields are edited where they stand (board-decision-17). The
+title turns into a box with the caret where you clicked and nothing selected;
+the description into one over its Markdown, as tall as the text. Enter saves a
+title, Ctrl+Enter (or Cmd+Enter) either, and so does a click outside; Escape
+cancels, and a blank title is refused. Dragging over the text selects it to copy
+and opens no box. The column, the priority, the milestone and who is working it
+open a short list just below them, the arrows walking it and Enter picking; the
+milestone's ends in New milestone and the last one's in Someone else, each
+asking for a name. A column picked is a move like a drag's, so Ship ships it,
+and a card in Done says it moves only by dragging. An edit that could not be
+saved says so on the window's last line, as the status bar behind it is dark. t,
+e and a do the same from the keyboard, t with the title selected, and b, r and c
+open the branch, pull request number and comment boxes on the board. On the
+board itself a click on a card only opens its window, so a stray key after one
+cannot retype a title (board-decision-10).
 
 The manager has one of these too, and it is every open project's board at once,
 one under the other, below a board of the manager's own. That first one is for
@@ -441,13 +457,14 @@ Folders: `src/main/board/`, `src/shared/board/`, `src/renderer/board/`.
   `create-task-cli-entry.ts` (built by `vite.create-task-cli.config.ts`), `create-task-install.ts`
   (what the app writes under `~/.claude` at launch), each beside its `.test.ts`
 - Screen: `board-view.ts`, `board-detail.ts` (the card's window, its fields from `card-fields.ts`,
-  its styles in `card-detail.css`), `board-toolbar.ts`,
+  its styles in `card-detail.css`), `card-window-edit.ts` (what saves or cancels its boxes),
+  `card-picks.ts` (the lists beside its fields, drawn by `card-pick-popup.ts`), `board-toolbar.ts`,
   `board-state.ts`, `src/renderer/app/drop-row.ts` (which row a pointer names, the
   worker list's and a dragged project tab's too), `card-dragging.ts` (the drag's DOM: grab, line,
   drop), `src/renderer/app/drop-marker.ts` (the line, the worker list's too), `card-aim.ts`,
   `card-editor.ts`, `board-saves.ts` (the screen's saves, one at a time, each beside the board it
-  replays from), `board-wiring.ts` (the board's files written elsewhere, re-read on the page in
-  front)
+  replays from), `last-line.ts` (whose message a read or a save clears), `board-wiring.ts` (the
+  board's files written elsewhere, re-read on the page in front)
 - The delete key: `card-delete.ts`, Cancelled or gone
 - Narrowing: `board-filter.ts`, `filter-dialog.ts`, `card-search.ts`
 - Styles: `board.css`
@@ -534,6 +551,17 @@ board there does not parse, and when it cannot tell which branch on the remote i
 - Given a card, when you click it or press Enter on it, then its window opens and its title is
   as it was; a click on its comment count opens the window at the trail, and t opens its title
   box, from the board or the window.
+- Given a card's window, when you click in its title and type one letter, then the title gains that
+  letter where you clicked; Enter or a click outside saves it and Escape puts it back.
+- Given a card's window and a board folder that cannot be written, when you rename the card there,
+  then the window's last line says `Board not saved` and why, until a save lands. Clicking
+  another row to leave the title's box keeps it there too.
+- Given a read of the board failed, when the next one works, then `Board not opened` goes, and a
+  refusal or a failed save said since stays.
+- Given a description with a link, when you click the link, then it opens in the browser; a click
+  anywhere else in the description opens its Markdown in a box.
+- Given a card's window, when you press Enter on Column and pick Ship, then the card ships as if you
+  had dragged it there.
 - Given a card with a branch and an open pull request, when you open its window, then the branch
   is in full, and the arrows reach the pull request, where Enter opens it in the browser.
 - Given you deleted a card, when you undo, then it comes back where it was.

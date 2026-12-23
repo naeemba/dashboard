@@ -126,3 +126,6 @@ One line per merged change: date and why.
   filter button with quick filters (needs me, running, changed today), kept per project; Done and
   Cancelled show the last 14 days: 700 finished cards buried the ones you came for, and the filter
   strip and per-column sort said nothing until used (board-decision-15, board-decision-16)
+- 2026-12-23 — In a card's window a click or Enter edits the title, description, column, priority,
+  milestone and who works it, where only keys did: the owner wanted the mouse to edit what it can
+  already open (board-decision-17)

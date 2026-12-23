@@ -401,6 +401,9 @@ o, the window's old key, is gone so the window has one key. What it costs: a
 rename is t, not Enter, and the window is one keystroke further from a rename
 than the old box was.
 
+Amended by board-decision-17: in the window a click on the title does edit it,
+with nothing selected. On the board a click still only opens the window.
+
 ## board-decision-11: A card is a Markdown page named for its title, a finished one archived by month
 
 Amends board-decision-1's `cards/<id>.json`. The research, with a source for
@@ -577,3 +580,30 @@ releases (board-decision-13). It is a fixed window rather than a key that shows
 everything, since a filter on any field already shows everything it matches,
 and a card the search picks stays drawn until you step off it. Editing a
 finished card brings it back for another 14 days, which is when you want it.
+
+## board-decision-17: In a card's window a click edits the field it lands on
+
+**In the window a click on the title or the description turns it into a text box
+in place, a click on the column, priority, milestone or who works it opens a
+short list beside it, and Enter on the same row does the same. On the board a
+click still opens the window (board-decision-10).** A click there opened a box
+with the title selected, so a stray key replaced it; here nothing is selected, so
+a stray key adds one letter and replaces nothing. In the title the caret goes
+where you clicked. In the description it goes to the end, which can be out of
+sight in a long one: what you click is the rendered text, and a place in it does
+not map back onto the Markdown. Only t, which asks for that box, selects the
+title.
+
+A click outside a box saves, as Enter does in a title and Ctrl+Enter in either;
+Escape cancels. The board's own boxes save on Escape and stay as they are. As a
+click can save, a blank title is refused rather than dropping the card, and a
+box nothing was typed in writes nothing, so leaving one open over a description
+an agent has just written does not put the old text back.
+`card-window-edit.ts` decides these, with its test.
+
+A column picked from the list is the move a drag makes, Ship and Review
+included. Done keeps its lock (board-decision-3): its Column row says so and
+opens no list. The comment trail stays append-only: its Add a comment row opens
+the board's comment box, as c does. The branch and the pull request number are
+the app's to write, so a click copies one and opens the other, and b and r go
+out to their boxes on the board.

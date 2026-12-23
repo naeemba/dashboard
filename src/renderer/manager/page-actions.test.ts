@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { askText, isDrag, pageAction, rowKeys } from './page-actions';
+import { askText, pageAction, rowKeys } from './page-actions';
 
 describe('pageAction', () => {
   it('ticks an open item with its question, and unticks a done one without it', () => {
@@ -17,14 +17,6 @@ describe('pageAction', () => {
   it('does nothing for anything else', () => {
     expect(pageAction({ action: 'open', open: 'file:///etc/passwd' })).toEqual({ kind: 'none' });
     expect(pageAction({})).toEqual({ kind: 'none' });
-  });
-});
-
-describe('isDrag', () => {
-  it('takes a hand moving a little in a click for no drag, and a move either way for one', () => {
-    expect(isDrag({ x: 100, y: 50 }, { x: 102, y: 48 })).toBe(false);
-    expect(isDrag({ x: 100, y: 50 }, { x: 80, y: 50 })).toBe(true);
-    expect(isDrag({ x: 100, y: 50 }, { x: 100, y: 70 })).toBe(true);
   });
 });
 
