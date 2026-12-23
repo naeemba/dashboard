@@ -30,6 +30,7 @@ export async function showUsage(bridge: DashboardBridge, measures: Measures, anc
   let shown = measures.latest();
   const current = () => (shown = measures.latest() ?? shown);
   await anchoredPopup<never>({
+    // Medium rather than small, for the budget's sentence.
     name: 'chat-usage', size: 'medium', anchor, heading: () => 'Usage · Escape closes',
     sections: () => {
       const measure = current();

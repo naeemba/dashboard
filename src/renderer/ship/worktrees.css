@@ -1,5 +1,4 @@
-/* The worktree dialog's own rules; its rows and their highlight are the picker's, in dialogs.css. It is
-   the large frame: five columns of text need more room than a name and a path do. */
+/* The worktree dialog's own rules; its rows and their highlight are the picker's, in dialogs.css. */
 
 /* Five fixed-width columns, project through pane, so the eye can scan one down the dialog instead of
    reading each row as a sentence. Branch takes whatever is left over: it is the one field with no

@@ -119,6 +119,7 @@ export function openCardDetail(options: CardDetailOptions): CardDetail {
     }
 
     const { dialog, head, remove } = openOverlay('card-detail', () => close(openedAt(options.board())), {
+      // Large: a long title stays on one line, and a card's notes read as a page rather than a column.
       size: 'large',
       keys: 'Arrows walk the links, the branch, the pull request and the subtasks; Enter opens,'
         + ' copies or goes to one. Page keys scroll. n adds a subtask. t renames. c comments. Escape closes.',

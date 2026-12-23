@@ -1,6 +1,3 @@
-/* The card's window (board-detail.ts) is the large frame, so a long title stays on one line and a
-   card's notes read as a page rather than a column. */
-
 /* Label beside value, the labels as wide as the longest of them. */
 .card-detail-fields {
   display: grid;

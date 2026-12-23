@@ -59,6 +59,7 @@ export function openWorktrees(
     }
 
     const { dialog, head, remove } = openOverlay('worktrees', finish, {
+      // Large: five columns of text need more room than a name and a path.
       size: 'large', keys: 'Enter goes to its pane.  d removes it.  Escape closes.',
     });
     const list = document.createElement('ul');
