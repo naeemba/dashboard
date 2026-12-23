@@ -367,7 +367,9 @@ export function openCardDetail(options: CardDetailOptions): CardDetail {
       return body;
     }
 
-    function render(): void {
+    // `reveal` brings the lit row into view. Not for a write landing: it would pull you off the comment
+    // you had scrolled to, back to the row you left.
+    function render(reveal = true): void {
       const board = options.board();
       const card = cardById(board, openedId);
       if (!card) return close(openedAt(board));
@@ -491,7 +493,7 @@ export function openCardDetail(options: CardDetailOptions): CardDetail {
       dialog.replaceChildren(...parts);
       const lit = stops.find((each) => each.key === highlighted)?.element;
       lit?.classList.add('highlighted');
-      lit?.scrollIntoView({ block: 'nearest' });
+      if (reveal) lit?.scrollIntoView({ block: 'nearest' });
       // Once, on the first draw: a redraw from a write landing must not pull you back up the trail.
       if (scrollToComments) dialog.querySelector('.card-detail-comments')?.scrollIntoView({ block: 'start' });
       scrollToComments = false;
@@ -560,7 +562,7 @@ export function openCardDetail(options: CardDetailOptions): CardDetail {
       }
     });
 
-    redraw = render;
+    redraw = () => render(false);
     render();
   });
   return { closed, redraw, say: lastLine };
