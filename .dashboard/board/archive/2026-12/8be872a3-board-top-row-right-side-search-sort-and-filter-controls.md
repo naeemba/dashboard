@@ -1,8 +1,8 @@
 ---
 id: 8be872a3-d138-42f2-8408-7f9163ec5621
 title: "Board top row, right side: search, sort and filter controls; Done shows the last 14 days"
-column: Review
-order: 6
+column: Done
+order: 737
 priority: high
 parent: null
 branch: board-top-row-right-side-search-sort-and-fi
@@ -10,7 +10,8 @@ pullRequest: 733
 assignee: Naeem Baghi
 agent: terminal 5
 createdAt: 2026-12-23T00:00:09.376Z
-updatedAt: 2026-12-23T01:07:39.384Z
+updatedAt: 2026-12-23T01:20:47.068Z
+finishedAt: 2026-12-23T01:20:47.068Z
 ---
 
 Agreed with the user 2026-12-23. The milestones card (6836b5b6) builds the board's top row with only its left side (milestone switcher and status). This fills the right side. The user: "no f, that's important, not visible in the UI" — every control is visible, its key shown on hover and in help.
@@ -40,3 +41,7 @@ No review worktree: uncommitted changes in board-top-row-right-side-search-sort-
 <!-- comment 2026-12-23T01:07:39.384Z -->
 
 Review loop converged, ready to merge. 2 rounds, 10 threads addressed, none rejected, none open. Main merged in at a689a250d to fix a README.md conflict (both texts kept). CI green on a689a250d. The card's scope is unchanged. The reorder refusal under a non-own sort follows item 2.
+
+<!-- comment 2026-12-23T01:20:46.829Z -->
+
+Pull request #733 merged: Board top row: search, one sort, filter button with quick filters; Done shows 14 days https://github.com/naeemba/dashboard/pull/733
