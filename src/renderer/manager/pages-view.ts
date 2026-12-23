@@ -5,7 +5,7 @@ import type { Mode } from '../../shared/keys/modes';
 import { clampIndex, heldIndex } from '../../shared/app/clamp-index';
 import { failureText } from '../../shared/errors/failure';
 import { sectionStep } from '../../shared/manager/manager-sections';
-import { askText, pageAction, rowKeys } from './page-actions';
+import { askText, isDrag, pageAction, rowKeys, type Point } from './page-actions';
 import { GENERAL_FILE, WELCOME_PAGE, type PageFile } from '../../shared/pages/page-files';
 import type { PageLive } from '../../shared/pages/page-live';
 import { checkPage, pageTitle, parsePage, renderPage, type Page, type PageError } from '../../shared/pages/page-schema';
@@ -212,6 +212,8 @@ export function createPagesView(options: PagesOptions): PagesView {
     }
   }
 
+  let pressedAt: Point = { x: 0, y: 0 };
+  element.addEventListener('mousedown', (event) => { pressedAt = { x: event.clientX, y: event.clientY }; });
   // A click selects the row, then does what Enter does there, once for a double click. A link is a row
   // too: its own click would navigate the window, which refuses it.
   element.addEventListener('click', (event) => {
@@ -222,9 +224,9 @@ export function createPagesView(options: PagesOptions): PagesView {
     if (at === -1) return;
     selected = at;
     paintSelection(false);
-    // A drag over the row's text to copy it ends in a click too. Text selected elsewhere is no such drag.
-    const selection = window.getSelection();
-    if (selection && !selection.isCollapsed && selection.containsNode(row, true)) return;
+    // A drag over the row's text to copy it ends in a click too. Selected text alone does not tell: it
+    // outlives a press on a button, and one on the selected words until after this click.
+    if (isDrag(pressedAt, { x: event.clientX, y: event.clientY }) && window.getSelection()?.isCollapsed === false) return;
     if (event.detail <= 1) activate();
   });
   const release = (): void => { activateHeld = false; };

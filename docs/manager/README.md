@@ -250,8 +250,8 @@ an `ask` sends the question to the manager's main as a prompt, with the page's f
 or a reminder's Ask sends its text the same way; a button or a link opens an open project's page
 (`project:<name>`), another page (`page:<name>`) or an address outside. A page drawn
 again keeps the selection on its row, wherever that moved. Dragging over a row's text
-selects it and ticks nothing. On a page with nothing to walk the arrows
-scroll it.
+selects it and ticks nothing; a click on a row works whatever text is selected. On a page with
+nothing to walk the arrows scroll it.
 
 A live block is drawn again on every redraw of the screen from the overview's
 own reads: a milestone's Done of all but Cancelled cards over every open board
