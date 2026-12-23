@@ -467,9 +467,11 @@ what the code and docs show. The first group is where most decisions are.
     `workers.effort`, `workers.everyModel`, `main.idleCompactionTokens`. The tenth, `remote`, is
     saved when you connect. (`zoom` has no row either, but has keys.)
 16. **Unused code: almost none.** Every one of the 132 window calls is used, and no source file is
-    left without a user. Of the exported functions and constants, only `isSelfMatched`,
-    `editsOtherWorktree` and `PAGE_TAGS` are there for tests alone; types and styles were not
-    checked.
+    left without a user. Eight exported functions and constants are there for tests alone. Two read
+    as live review logic and are not: `reviewFinishedAtHead` and `mergeRequestFinishedAtHead`
+    (`review-finished.ts`); the app calls `reviewFinished` and `loopProgressOn`. The others are
+    `isSelfMatched`, `editsOtherWorktree`, `readabilityFailures`, `PAGE_TAGS`, `BLURB_WORD_LIMIT`
+    and `COMMAND_ONLY`. Types and styles were not checked.
 
 ### A lot of code for what it does
 
