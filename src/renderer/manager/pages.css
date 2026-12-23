@@ -69,6 +69,11 @@
   color: var(--blue);
 }
 
+/* A list with a blank line between its items has each one's text in a paragraph: it stays on the box's line. */
+.page-task > .page-box + p {
+  display: inline;
+}
+
 .page-task.checked {
   color: var(--muted);
 }
