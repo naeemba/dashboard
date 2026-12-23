@@ -6,7 +6,7 @@ order: 31
 priority: medium
 parent: null
 createdAt: 2026-12-22T12:58:54.212Z
-updatedAt: 2026-12-22T12:58:54.212Z
+updatedAt: 2026-12-23T20:24:51.490Z
 ---
 
 The shadow this PR takes off Alt+F still hides two pane keys on every Claude screen. Main and every worker are Claude screens, so these two pane actions have no key anywhere a Claude pane holds the keyboard, which breaks conventions-rule-1 the same way Alt+F did:
@@ -18,3 +18,7 @@ Fix: as this PR did for fast mode, give the Claude side of each pair a key of it
 
 Issue: https://github.com/naeemba/dashboard/issues/720
 Review: https://github.com/naeemba/dashboard/pull/719#discussion_r5017467397
+
+<!-- comment 2026-12-23T20:24:51.490Z -->
+
+Done by #722.
