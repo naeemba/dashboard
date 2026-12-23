@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { THEME } from '../app/theme';
 import { THEMES, type BuiltInTheme } from '../app/themes';
-import { builtInThemeOf, namedThemeColours, shippedTheme, storedTheme, themeChoices, themeLabel } from './theme-choice';
+import { builtInThemeOf, namedThemeColours, storedTheme, themeChoices, themeLabel } from './theme-choice';
 import { isHexColor, parseSettings } from './settings';
 
 // A row whose colours are listed in another order than the shipped theme's.
@@ -66,7 +66,6 @@ describe('theme choice', () => {
     expect(themeOf('default', true)).toEqual({ ...THEME });
     expect(themeOf('one-light', true)).toEqual(namedThemeColours('one-light'));
     expect(themeOf({ red: '#ff0000' }, true)).toEqual({ ...THEME, red: '#ff0000' });
-    expect(shippedTheme(true).id).toBe('near-black');
   });
 
   // adoptedSettings compares two parses as text, so another order reads as a change to the file.

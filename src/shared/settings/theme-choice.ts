@@ -1,7 +1,7 @@
 import { NEAR_BLACK, THEMES, type BuiltInTheme } from '../app/themes';
 
 // settings.json names a built-in theme by its id (`"theme": "catppuccin-mocha"`) or holds a colour map
-// of its own, laid over the shipped theme. Settings carry the colours either way, so every painter reads
+// of its own, laid over Default. Settings carry the colours either way, so every painter reads
 // one shape; the name is worked back out of them, never kept beside them, so a file that changes under
 // the app (adoptedSettings parses the live copy again) cannot leave a name and colours that disagree.
 

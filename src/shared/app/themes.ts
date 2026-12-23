@@ -2,9 +2,9 @@ import { THEME, type ThemeColour } from './theme';
 
 // The themes the settings screen lists, by the id settings.json names one with. Each palette is from a
 // theme file Ghostty ships (its themes folder), cursor-text as cursorAccent; a row names its file where
-// the two names differ. Near Black is the app's own. The shipped theme is first. theme-tokens.test.ts holds each to readable text on
-// every surface, which is why Solarized Light is not here: its foreground falls short on its own
-// background.
+// the two names differ. Near Black is the app's own. Default is first. theme-tokens.test.ts holds each
+// to readable text on every surface, which is why Solarized Light is not here: its foreground falls
+// short on its own background.
 export type BuiltInTheme = { id: string; name: string; colours: Record<ThemeColour, string> };
 
 // The v3 look's own (shippedTheme), its greys measured from Linear's dark theme.
