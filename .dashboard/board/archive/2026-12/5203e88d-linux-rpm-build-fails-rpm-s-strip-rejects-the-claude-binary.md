@@ -10,7 +10,7 @@ pullRequest: 737
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2026-12-23T09:58:29.750Z
-updatedAt: 2026-12-23T10:22:12.458Z
+updatedAt: 2026-12-23T10:22:42.789Z
 finishedAt: 2026-12-23T10:22:12.458Z
 ---
 
@@ -32,5 +32,9 @@ Pull request #737 opened: Stop the rpm build from stripping the bundled Claude b
 Review loop converged in 1 round (floor-addressed): one nit fixed in d0d2548df, the incident version numbers dropped from the forge.config.ts strip comment and the docs/workflow README entry. Nothing open; CI green on the head commit. Ready to merge; a patch release follows the merge.
 
 <!-- comment 2026-12-23T10:22:12.357Z -->
+
+Pull request #737 merged: Stop the rpm build from stripping the bundled Claude binary https://github.com/naeemba/dashboard/pull/737
+
+<!-- comment 2026-12-23T10:22:42.632Z -->
 
 Pull request #737 merged: Stop the rpm build from stripping the bundled Claude binary https://github.com/naeemba/dashboard/pull/737
