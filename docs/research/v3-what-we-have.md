@@ -70,7 +70,7 @@ Size: 5,539 lines, the largest area after the Claude screen. Docs: board, ship.
 | B4 | Comment on a card; comments are only ever added | C; `board comment` | `renderer/board` | |
 | B5 | Search every card, sort, and filter | /, S, F, Shift+F | `renderer/board` | |
 | B6 | Plan cards into milestones (`v3/alpha`), show one, close one, set many cards at once | M, Shift+M, X, G; `--milestone` on `board add`, `set`, `list` | `renderer/board`, `shared/board` | |
-| B7 | Cancel a card, delete a cancelled one, undo the last change | D, U | `renderer/board` | |
+| B7 | Cancel a card, delete a cancelled or Done one, undo the last change | D, U | `renderer/board` | |
 | B8 | Ship a card: a branch, a worktree and an agent on it | Move into Ship; `board ship` | `main/ship` | |
 | B9 | Have its pull request reviewed and fixed in a loop, and merged if you allow it | Automatic when the pull request opens; move into Review; `board review` | `main/ship` | |
 | B10 | See the card follow its pull request to Review and Done, with the checks' state on it | Automatic, each minute | `main/board` | |
