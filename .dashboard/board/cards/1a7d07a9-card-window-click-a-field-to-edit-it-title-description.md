@@ -10,7 +10,7 @@ pullRequest: 742
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-23T15:51:33.551Z
-updatedAt: 2026-12-23T16:07:46.183Z
+updatedAt: 2026-12-23T16:57:32.804Z
 ---
 
 The owner wants a card's fields editable with the mouse in its window. Today only keys edit them (T, E, B, R, A, C). They agreed this design on 2026-12-23. More fields may become editable later; leave that out of this card.
@@ -44,3 +44,7 @@ These stay as they are: a click on the branch copies it, and a click on the pull
 <!-- comment 2026-12-23T16:07:46.027Z -->
 
 Pull request #742 opened: Card window: click a field to edit it https://github.com/naeemba/dashboard/pull/742
+
+<!-- comment 2026-12-23T16:57:32.804Z -->
+
+Review loop on #742 finished (floor-addressed): ready to merge. 4 rounds, 19 findings fixed, 0 rejected, nothing left open. CI passed on the head commit 4240a01d9. The last round's three low fixes were accepted by the final check, with no full re-review after them. I did not try the loop's mouse, focus and scroll fixes by hand in the app.
