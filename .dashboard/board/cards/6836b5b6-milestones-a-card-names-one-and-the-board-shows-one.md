@@ -10,7 +10,7 @@ pullRequest: 730
 assignee: Naeem Baghi
 agent: terminal 5
 createdAt: 2026-12-22T22:28:05.943Z
-updatedAt: 2026-12-23T00:12:46.491Z
+updatedAt: 2026-12-23T00:30:11.217Z
 ---
 
 Agreed with the user 2026-12-23 after discussion. Problem: a project runs the current version and the next (v3, in steps) at once; the board cannot tell which cards are which, so the user cannot see "how is v3 going" and agents pick up cards from the wrong one.
@@ -36,3 +36,7 @@ PR #730 opened. No screenshots yet: the screenshot script refuses to run while t
 <!-- comment 2026-12-23T00:12:46.332Z -->
 
 Pull request #730 opened: Milestones: a card names one, and the board shows one at a time https://github.com/naeemba/dashboard/pull/730
+
+<!-- comment 2026-12-23T00:30:11.217Z -->
+
+Review loop converged, ready to merge. 2 rounds, 8 findings fixed, none rejected (de67fd04f, d2ec36b17, 00042e55d). CI green on the head commit. Still open from before: no 1280/1536/1920 screenshots yet, because the screenshot script needs ports 9433/9434 and the installed app holds them.
