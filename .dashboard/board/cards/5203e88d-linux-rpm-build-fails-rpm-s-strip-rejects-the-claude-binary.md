@@ -1,12 +1,15 @@
 ---
 id: 5203e88d-1516-42c5-ab1d-4bf4204c0843
 title: "Linux .rpm build fails: rpm's strip rejects the Claude binary bundled with Agent SDK 0.3.357"
-column: Todo
+column: Doing
 order: 4
 priority: urgent
 parent: null
+branch: linux-rpm-build-fails-rpm-s-strip-rejects-t
+assignee: Naeem Baghi
+agent: terminal 3
 createdAt: 2026-12-23T09:58:29.750Z
-updatedAt: 2026-12-23T09:58:29.750Z
+updatedAt: 2026-12-23T09:58:42.901Z
 ---
 
 The v2.85.1 release (CI run 51302778443) failed in build (linux), so publish refused. `pnpm run make` → maker-rpm → rpmbuild's %install post step runs /usr/bin/strip on every ELF, and it dies on the new bundled Claude Code binary:
