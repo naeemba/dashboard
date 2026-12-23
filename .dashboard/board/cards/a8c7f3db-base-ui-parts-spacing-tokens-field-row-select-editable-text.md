@@ -10,7 +10,7 @@ branch: base-ui-parts-spacing-tokens-field-row-sele
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-23T19:19:33.080Z
-updatedAt: 2026-12-23T19:27:23.796Z
+updatedAt: 2026-12-23T19:39:03.668Z
 ---
 
 The owner on 2026-12-23, looking at the card window: "elements are stuck together, with no padding … the colors, the behavior … there is no soul, just action and working". The app has no base components. Every screen builds its own inputs, lists and field rows by hand (about 9 files create an `<input>` themselves), and the CSS has no spacing, radius or type-size scale, only colour tokens (`theme-tokens.ts`).
@@ -60,3 +60,19 @@ Four choices in it change more than spacing, so say yes or no to each:
 2. The card window puts its fields in a column on the right, with title, description, subtasks and comments on the left. Today the fields sit above the description.
 3. The page is one rounded panel on a darker frame, and the title bar, side rail and status bar lose their dividing lines.
 4. Each pane gets a 32px header with its name, card and state. Today the name sits in an 18px frame row, so a terminal pane loses about one line of text.
+
+<!-- comment 2026-12-23T19:39:03.668Z -->
+
+Second revision of the mockup, redrawn from measurements of Linear. Waiting for the owner. No app code is written, and none of the four choices is taken as approved.
+
+Pictures, same names as before (the first revision is one commit back on the branch): https://github.com/naeemba/dashboard/tree/screenshots/base-parts-mockup
+New: 10-card-window-light.png and 11-settings-light.png.
+Every measurement, and where the first revision drifted: https://github.com/naeemba/dashboard/blob/screenshots/base-parts-mockup/linear-comparison.md
+
+The four choices, as Linear does them:
+1. Priority marks: three small grey bars, dim for the missing ones; only urgent has colour, an orange-red square. No stripe. Columns get Linear's status circle, which fills as work moves on.
+2. Card window: title, text, subtasks and activity on the left; on the right, properties as icon and value with no label. An unset one says so in grey. The worker sits under the person.
+3. App frame: one panel with a 12px corner and a faint line, on a frame only slightly darker. Navigation is grey; only the current item is bright. Linear has no bottom bar; the mockup keeps ours.
+4. Pane header: Linear's is 48px with the title and no line under it. The mockup uses 36px, because panes stack here. Model, mode and usage move inside the message box.
+
+Three things in the pictures are new behaviour or parts, not only looks: number keys in the menu, a menu head you type in to filter, and an on/off switch in settings.
