@@ -1,7 +1,7 @@
 #!/bin/sh
 # Stage and run the demo the README's screenshots are taken from: a HOME of its own with three made-up
 # projects (acme-shop, weather-api, docs-site), each a small git repository with a seeded board and
-# notes, projects.yaml naming them, the demo's session.json restoring all three, and a worker cap of 2
+# notes, the manager's pages (demo-page.mdoc as General), projects.yaml naming them, the demo's session.json restoring all three, and a worker cap of 2
 # so a third start queues. Then launch-demo.sh runs it in the foreground until the demo quits.
 #
 # It copies your Claude login (~/.claude/.credentials.json, the one thing read from your HOME) into
@@ -93,6 +93,11 @@ printf '# Getting started\n' > "$folder/pages/index.md"
 printf -- '- Move the changelog onto its own page.\n' > "$folder/.dashboard/notes.md"
 board docs-site "Search across pages" --column Todo --priority medium
 board docs-site "Dark theme" --column Done --priority low
+
+# The manager's pages: General with every tag a page may hold (docs/manager/README.md#pages), and one more.
+mkdir -p "$home/.dashboard/pages"
+cp "$repo/scripts/performance/demo-page.mdoc" "$home/.dashboard/pages/general.md"
+printf '# Release\n\n- [ ] Tag it\n' > "$home/.dashboard/pages/release.md"
 
 : > "$home/.dashboard/projects.yaml"
 for project in $projects; do

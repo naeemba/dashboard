@@ -173,3 +173,23 @@ mouse's Remove button is gone; the remove key and the worktree dialog remain.
 The keyboard is held on a pane or worktree by its key rather than its text,
 because the line's age changes every half minute.
 
+
+## manager-decision-10: Pages are Markdoc with Vega-Lite charts, and the old first section stays as Overview
+
+The manager's pages are Markdoc files with Vega-Lite charts in a
+` ```vega-lite ` fence, picked by research card 79ad12b7 and the user
+(2026-12-23): Markdoc is Markdown first, holds no code, validates a page
+against the app's own tags with line numbers, and renders to HTML without
+React; Vega-Lite is a declarative JSON spec that runs without eval through
+`vega-interpreter`. MDX, Obsidian's dataviewjs, Evidence, Observable and Quarto
+run code from the page; Adaptive Cards, A2UI and the dashboard configs are JSON
+or YAML with no prose. Every gap (task items, tick-to-ask, live blocks, progress,
+stats, reminders, buttons, callouts) is a Markdoc node, annotation or tag, never
+a syntax of the app's own.
+
+General is the first page, and the list that was the first section is kept as
+the second, named overview, rather than deleted: the next-thing key, answering
+a pane from its row, the close key on a selection and the worktree remove key
+all live in it, and nothing on a page replaces them yet. The tabs card
+(4a0750a8), which orders the manager's tabs and moves sections into More, is
+where it goes or stays.

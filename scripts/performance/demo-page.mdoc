@@ -1,0 +1,50 @@
+---
+title: General
+---
+# v2 beta plan
+
+{% reminder date="2026-01-01" ask="The beta is due: what is left, and do we cut it or move it?" %}
+The beta is due: cut it, or move what is left.
+{% /reminder %}
+
+{% live source="milestone" name="v2/beta" project="acme-shop" /%}
+{% progress value=$milestone.done max=$milestone.total label="Beta cards" /%}
+{% live source="usage" /%}
+
+{% stat label="Merged this week" value=16 /%} {% stat label="Workers" value=$workers.total /%} {% stat label="Jobs running" value=$jobs.running /%}
+
+## Steps
+
+- [x] Card the checkout work
+- [ ] Land the discount codes {% ask="What was the result of landing the discount codes?" %}
+- [ ] Hand-check the cart on a phone {% ask="Did the phone check of the cart pass? What failed?" %}
+
+{% callout type="warning" %}
+Staging deploys Thursday: freeze the cart work Wednesday night.
+{% /callout %}
+
+## Merged per day
+
+```vega-lite
+{
+  "data": {"values": [
+    {"day": "Mon", "merged": 3}, {"day": "Tue", "merged": 5}, {"day": "Wed", "merged": 2},
+    {"day": "Thu", "merged": 6}
+  ]},
+  "mark": {"type": "bar", "color": "#7aa2f7"},
+  "width": 360, "height": 140,
+  "encoding": {
+    "x": {"field": "day", "type": "ordinal", "sort": null, "axis": {"labelAngle": 0}},
+    "y": {"field": "merged", "type": "quantitative"}
+  }
+}
+```
+
+## Workers and pull requests
+
+{% live source="workers" /%}
+{% live source="prs" /%}
+{% live source="jobs" /%}
+
+{% button ask="Draft the release notes for the beta from the Done cards." %}Draft release notes{% /button %}
+{% button open="project:acme-shop" %}Open acme-shop{% /button %}

@@ -13,9 +13,11 @@ blurb for it; this is where the rest lives.
 
 The first tab, and the only page that is not a project: no folder and no shells,
 so the terminal and nvim keys do nothing here. It is where the window lands when
-nothing was open last time. Seven sections are named along the top — general,
-board, command, notes, log, queues, feedback — and the board and notes keys still come straight
-here to those two.
+nothing was open last time, on its first page. The person's pages are named
+along the top, General first, then seven sections — overview, board, command,
+notes, log, queues, feedback — and the board and notes keys still come straight
+here to those two. The overview is what this tab was before the pages: what
+every project's panes want, the list below (manager-decision-10).
 
 Along the page's foot, in every section, is one line for looking at: today in
 the Gregorian and the Persian calendar with the weather for the place set in
@@ -206,9 +208,10 @@ and the Projects screen, docs/projects/README.md, says both.
 
 ### The manager's sections
 
-The manager is seven screens with one strip of names above them. The previous and
-next section keys walk it, from any of the seven, and a click on a name goes
-there. The names take no keyboard focus: Tab skips them, and a click leaves the
+The manager is its pages and seven screens with one strip of names above them.
+The previous and next section keys walk it, page by page and then section by
+section, and a click on a name goes there; walking left into the pages lands on
+the last one. The names take no keyboard focus: Tab skips them, and a click leaves the
 keyboard on the section it lands on. The arrows are deliberately not
 those keys: on the board they move between cards, and in the notes they move the
 caret. Along the page's foot, one line shows the date, the Persian date, the
@@ -217,6 +220,42 @@ every half hour. The refresh key reads them all now; the expand key, or a click
 on the line, opens a second line with each price's week, month and year and why a
 source failed. A source keeps its last good numbers until the new ones land.
 docs/markets/README.md has the rest.
+
+### Pages
+
+A page is a Markdoc file in `~/.dashboard/pages/<name>.md`, the person's own
+config, synced with their dotfiles; each is a tab of the manager, `general.md`
+first and the rest by name, named by the frontmatter's `title:` or else the file
+name. No page is forced: with none, General is a short page saying how to ask
+the manager's agent for one, with a button that asks it, and nothing is written.
+A page written anywhere, by the agent, an editor or a tick, is drawn again as
+soon as main's watcher sees the folder change.
+
+What a page can hold is the Markdoc tags and nodes in `page-schema.ts`, listed
+for the agent in the `dashboard-pages` skill (docs/skills): Markdown, GFM task
+items (`- [ ]`, `- [x]`), an `{% ask="..." %}` annotation on a task item,
+` ```vega-lite ` charts, and the `live`, `progress`, `stat`, `callout`,
+`reminder` and `button` tags. HTML in a page is drawn as text, a chart takes its
+data inline and may load nothing (its loader refuses every load, and the window
+allows no eval, so it runs through `vega-interpreter`), and no tag runs code.
+
+The arrows walk the page's task items and buttons in order, and the activate
+key, Enter, or a click does what one says: a task item is ticked or unticked, its
+`[ ]` rewritten on its line in the file (refused, and the page drawn again, when
+that line is no task item any more); a tick on an item with an `ask` sends the
+question to the manager's main as a prompt, with the page's file named; a button
+or a reminder's Ask sends its text the same way, or opens an open project's page
+(`project:<name>`), another page (`page:<name>`) or an address outside. On a
+page with nothing to walk the arrows scroll it.
+
+A live block is drawn again on every redraw of the screen from the overview's
+own reads: a milestone's Done of all but Cancelled cards over every open board
+or the one named, the week's usage as the status line says it, the workers but
+each main, the open pull requests the boards' cards name with their checks, and
+the jobs running, waiting and failed. The page's first live milestone and the
+counts are its `$` variables (`$milestone.done`, `$workers.waiting` and so on). A
+reminder draws nothing before its date. A page with errors still draws, with
+each error and its line above it; `dashboard page check <file>` prints the same.
 
 ### Queues
 
@@ -283,6 +322,15 @@ Folders: `src/main/manager/`, `src/shared/manager/`, `src/renderer/manager/`.
   the window's one read of them, `followJobs` (`chat/chat-job-view.ts`), over
   main's `jobs:read` and `jobs:change`; a log through `jobs:log`
 - Feedback section: owned by [friction](../friction/README.md)
+- Pages: what a page may hold, its check and its HTML, `shared/pages/page-schema.ts`,
+  its live blocks and variables `page-live.ts`, the tick's line rewrite, the
+  tab order and the welcome page `page-files.ts`, what a row does
+  `page-actions.ts`, each tested beside it; the live data from the manager's
+  reads, `pages-live.ts`; the screen, `pages-view.ts` with `pages.css`, a chart
+  `page-chart.ts`; the strip's page names, `section-strip.ts`. Main's half:
+  `main/pages/pages-store.ts` (read, write, watch), `pages-ipc.ts`
+  (`pages:read`, `pages:change`), the tick `actions/page/tick.ts` (`page:tick`),
+  and `dashboard page check`, `pages/page-cli.ts`
 - Log section: `log-view.ts`; what its popup and copy make of an entry,
   `log-popup.ts`, tested against `log-popup.fixture.ts` (scrubbed real lines,
   old and new)
