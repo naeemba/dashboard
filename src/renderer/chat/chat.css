@@ -759,3 +759,25 @@
 .chat-notices[open] summary span {
   display: none;
 }
+
+/* An unfolded turn's work, one box under its worked row: set in, on a ground of its own and with a
+   rule down its left, so a tool call reads as the turn's and not as the reply's neighbour. The rule
+   is a shadow outside the entry, whose own left border is the selection's; the ground is under
+   :where so a selected entry's own ground still wins. A subagent's steps and a thinking block's text
+   are drawn inside their entry, so they sit in the box a level deeper. */
+:where(.chat-summary) :is(.chat-work, .chat-work-end) {
+  margin: 0 0 0 14px;
+  padding-block: 4px;
+  background: color-mix(in srgb, var(--surface-raised) 60%, transparent);
+  box-shadow: -2px 0 0 var(--line);
+}
+
+.chat-summary .chat-worked[open] {
+  margin-bottom: 0;
+}
+
+/* The box's last row, which folds it from the bottom; the space under it sets the reply apart. */
+.chat-summary .chat-work-end {
+  margin-bottom: 10px;
+  border-bottom-right-radius: var(--radius);
+}

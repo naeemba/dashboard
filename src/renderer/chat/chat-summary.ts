@@ -7,8 +7,11 @@ import { clampIndex } from '../../shared/app/clamp-index';
 // folding the work in between, and main's last message in full. The work unfolds in place; the full
 // view draws every entry. A question main waits on is the ask box's, over the prompt, never folded.
 
-export type SummaryRow = { kind: 'entry'; entry: ChatEntry }
+// `work` marks an entry of an unfolded turn's work, which the view draws inside the turn's box, and
+// `end` is that box's last row, after the turn's last drawn piece of work, folding it from the bottom.
+export type SummaryRow = { kind: 'entry'; entry: ChatEntry; work: boolean }
   | { kind: 'worked'; turn: Turn; open: boolean }
+  | { kind: 'end'; turn: Turn }
   | { kind: 'notices'; notices: NoticeEntry[]; open: boolean };
 
 // The key of the turn before anything opened one; a conversation has at most one. Not its first piece
@@ -33,6 +36,11 @@ export function summaryRows(
   noticesOpen: (first: ChatEntry) => boolean,
 ): SummaryRow[] {
   const holder = new Map(turns.flatMap((turn) => turn.work.map((entry) => [entry, turn] as const)));
+  const lastWork = new Map<Turn, ChatEntry>();
+  for (const entry of drawn) {
+    const turn = holder.get(entry);
+    if (turn) lastWork.set(turn, entry);
+  }
   const runs = turns.flatMap((turn) => gatheredNotices(turn.opening));
   const gathered = new Map<ChatEntry, NoticeEntry[]>(runs.flatMap((notices) => notices.map((entry) => [entry, notices] as const)));
   const rows: SummaryRow[] = [];
@@ -48,7 +56,9 @@ export function summaryRows(
       started.add(notices);
       rows.push({ kind: 'notices', notices, open: noticesOpen(notices[0]) });
     }
-    if ((!turn || open(turn)) && (!notices || noticesOpen(notices[0]))) rows.push({ kind: 'entry', entry });
+    const unfolded = turn !== undefined && open(turn);
+    if ((!turn || unfolded) && (!notices || noticesOpen(notices[0]))) rows.push({ kind: 'entry', entry, work: unfolded });
+    if (unfolded && lastWork.get(turn) === entry) rows.push({ kind: 'end', turn });
   }
   return rows;
 }
