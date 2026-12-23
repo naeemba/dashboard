@@ -1,7 +1,7 @@
 import { isTitle, renameCard, selectionOf, setNotes, type Board, type Change } from '../../shared/board/board';
 import type { Refused } from '../../shared/app/bridge';
 import type { KeyInput } from '../../shared/keys/binding';
-import { isModified } from '../keys/shortcuts';
+import { caselessKey, isModified } from '../keys/shortcuts';
 
 // The boxes a card's window opens in place: what ends one, and what it leaves on the card
 // (board-decision-17). Unlike the board's own boxes, Escape here cancels.
@@ -9,12 +9,13 @@ export type WindowField = 'title' | 'notes';
 
 // What a key does to the open box: null is a key the box keeps, plain Enter in a description among them.
 export function windowEditKey(field: WindowField, input: KeyInput): 'save' | 'cancel' | null {
+  const key = caselessKey(input.key);
   if (!isModified(input)) {
-    if (input.key === 'Escape') return 'cancel';
-    return input.key === 'Enter' && field === 'title' ? 'save' : null;
+    if (key === 'Escape') return 'cancel';
+    return key === 'Enter' && field === 'title' ? 'save' : null;
   }
   const command = (input.ctrlKey || input.metaKey) && !input.shiftKey && !input.altKey;
-  return command && input.key === 'Enter' ? 'save' : null;
+  return command && key === 'Enter' ? 'save' : null;
 }
 
 // What saving the box does to the board as it is now: the same board when nothing was typed. `opened`
