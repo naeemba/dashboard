@@ -1,8 +1,8 @@
 ---
 id: 5203e88d-1516-42c5-ab1d-4bf4204c0843
 title: "Linux .rpm build fails: rpm's strip rejects the Claude binary bundled with Agent SDK 0.3.357"
-column: Review
-order: 0
+column: Done
+order: 740
 priority: urgent
 parent: null
 branch: linux-rpm-build-fails-rpm-s-strip-rejects-t
@@ -10,7 +10,8 @@ pullRequest: 737
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2026-12-23T09:58:29.750Z
-updatedAt: 2026-12-23T10:21:34.537Z
+updatedAt: 2026-12-23T10:22:12.458Z
+finishedAt: 2026-12-23T10:22:12.458Z
 ---
 
 The v2.85.1 release (CI run 51302778443) failed in build (linux), so publish refused. `pnpm run make` → maker-rpm → rpmbuild's %install post step runs /usr/bin/strip on every ELF, and it dies on the new bundled Claude Code binary:
@@ -29,3 +30,7 @@ Pull request #737 opened: Stop the rpm build from stripping the bundled Claude b
 <!-- comment 2026-12-23T10:21:34.537Z -->
 
 Review loop converged in 1 round (floor-addressed): one nit fixed in d0d2548df, the incident version numbers dropped from the forge.config.ts strip comment and the docs/workflow README entry. Nothing open; CI green on the head commit. Ready to merge; a patch release follows the merge.
+
+<!-- comment 2026-12-23T10:22:12.357Z -->
+
+Pull request #737 merged: Stop the rpm build from stripping the bundled Claude binary https://github.com/naeemba/dashboard/pull/737
