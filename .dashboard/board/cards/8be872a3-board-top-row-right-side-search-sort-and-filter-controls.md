@@ -1,12 +1,15 @@
 ---
 id: 8be872a3-d138-42f2-8408-7f9163ec5621
 title: "Board top row, right side: search, sort and filter controls; Done shows the last 14 days"
-column: Todo
-order: 8
+column: Doing
+order: 2
 priority: high
 parent: null
+branch: board-top-row-right-side-search-sort-and-fi
+assignee: Naeem Baghi
+agent: terminal 5
 createdAt: 2026-12-23T00:00:09.376Z
-updatedAt: 2026-12-23T00:00:09.376Z
+updatedAt: 2026-12-23T00:30:55.308Z
 ---
 
 Agreed with the user 2026-12-23. The milestones card (6836b5b6) builds the board's top row with only its left side (milestone switcher and status). This fills the right side. The user: "no f, that's important, not visible in the UI" — every control is visible, its key shown on hover and in help.
