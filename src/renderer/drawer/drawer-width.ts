@@ -1,9 +1,10 @@
-// How wide the drawer is drawn, in pixels, and what its edge and its keys make of it (drawer-decision-12).
-// Numbers in and numbers out.
+// How wide the drawer's panel is drawn, in pixels, and what its edge and its keys make of it
+// (drawer-decision-12). Numbers in and numbers out.
 //
 // One width for the whole app, as open or closed is (drawer-decision-4), kept in the window's own
-// storage across a restart. It never takes more than half the page, nor less than the least: the
-// CSS holds the share too, so a window made narrower later still leaves the page its room.
+// storage across a restart. The panel never takes more than half the page, the rail beside it
+// (drawer-decision-13), nor less than the least: the CSS holds the share too, so a window made
+// narrower later still leaves the page its room.
 export const DRAWER_WIDTH = { start: 380, min: 240, step: 40, maxShare: 0.5 } as const;
 
 export const DRAWER_WIDTH_KEY = 'drawer-width';
