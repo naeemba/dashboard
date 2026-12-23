@@ -1,12 +1,15 @@
 ---
 id: e85737b9-cdf9-414f-a007-cddfcab5eeaf
 title: "Manager pages: Markdoc pages with Vega-Lite charts, General the first, built by the manager's agent"
-column: Todo
-order: 4
+column: Doing
+order: 0
 priority: high
 parent: null
+branch: manager-pages-markdoc-pages-with-vega-lite
+assignee: Naeem Baghi
+agent: terminal 3
 createdAt: 2026-12-23T10:25:29.932Z
-updatedAt: 2026-12-23T10:25:29.932Z
+updatedAt: 2026-12-23T10:25:59.878Z
 ---
 
 Agreed with the user 2026-12-23; the format came from research card 79ad12b7 (read its comment #1: the recommendation, the tag list, the example page). The user: "yes markdoc and vega-lite, go for both".
