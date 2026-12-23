@@ -14,7 +14,7 @@ export type Section = { title: string; blurb: string; shortcuts: Shortcut[] };
 
 export const MODE_NAMES: Record<Mode, string> = {
   terminals: 'Terminals', nvim: 'nvim', board: 'Board', notes: 'Notes', browser: 'Browser', files: 'Files',
-  manager: 'Manager', command: 'Command', log: 'Log', queues: 'Queues', feedback: 'Feedback',
+  pages: 'Pages', manager: 'Overview', command: 'Command', log: 'Log', queues: 'Queues', feedback: 'Feedback',
 };
 
 // What each screen and each group is, for the person who has not been told: the things that are not
@@ -59,10 +59,10 @@ export const BLURBS: Record<Mode | ActionGroup, string> = {
     + 'The view key shows everything. The unfold key opens tool calls, reports, job cards and the live line. Paste keys '
     + 'copy a paste box. A slash lists commands, @ files. The task key enters the task panel; the '
     + 'workers key lists workers.',
-  sections: 'The manager is seven screens under one strip of names; two of these keys walk it from any '
-    + 'of them, since the arrows belong to the board and the notes. Along the foot, the refresh key '
-    + 'reads the date, weather and prices now, not at the next half hour; the expand key shows each '
-    + 'price\'s week, month and year.',
+  sections: 'The manager is its pages and seven screens under one strip of names; two of these keys walk it, '
+    + 'page by page, since the arrows belong to the board and the notes. The refresh key reads the foot\'s '
+    + 'date, weather and prices now, not at the next half hour; the expand key shows each price\'s week, '
+    + 'month and year.',
   modes: 'A project is shown six ways and remembers the one you left it on. The six are named along '
     + 'the foot of its page, and a click on a name goes there. On the manager the board and notes '
     + 'keys land on its own board and notes sections, and the browser key on its own browser.',
@@ -77,6 +77,10 @@ export const BLURBS: Record<Mode | ActionGroup, string> = {
     + 'the machine\'s jobs grouped running, waiting and the last few finished, each by project and worktree '
     + 'and time; the selected one with its whole command. The open key shows a job\'s log; the '
     + 'withdraw key takes a start out or cancels a job.',
+  pages: 'Your pages: Markdoc files in ~/.dashboard/pages, one tab each, General first, drawn again '
+    + 'whenever one is written. The arrows walk task items, links and buttons; the activate key ticks an item, '
+    + 'writing the file, or opens a link or button. A question on a tick or a button goes to the manager\'s agent, which builds pages: '
+    + 'ask it for one.',
   feedback: 'What got in the agents\' way: their feedback and the app\'s refusals and failures, repeats '
     + 'grouped, only new ones until the triage filter walks on. The open key shows an entry whole or its '
     + 'card; the link key ties it to a card, the tick key marks it handled; the filter keys walk triage, '
@@ -130,7 +134,7 @@ function groupShortcuts(
 
 // The group named after the screen, then whatever that screen takes without a binding. nvim and notes
 // have no group at all, so their lists are only the second half.
-// The manager's seven screens get one more, and only there: `onManagerPage` is the same question
+// The manager's screens get one more, and only there: `onManagerPage` is the same question
 // `hears` asks before firing a manager-page action, asked here so the dialog never lists a key that
 // question would refuse. A project's own board and its own notes are `isSection(mode)` too, and must
 // not get these rows.

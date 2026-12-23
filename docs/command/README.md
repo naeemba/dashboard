@@ -130,6 +130,12 @@ asked (counted before it) is done, and a read lost too waits another round inste
 comments. Workers retried `gh pr create` by hand after a 502 that had opened it, five times,
 ending on `a pull request already exists`.
 
+`page check <file>` checks a manager page (docs/manager#pages) against the page
+format and prints each Markdoc error as `<file>:<line>: <message>`, exit 1, or
+`<file>: ok`; a bare name is looked for in `~/.dashboard/pages`, and a
+leading `~/` is the home folder. It needs no
+app: the format is `shared/pages/page-schema.ts`, the same the screen draws with.
+
 `docs next-id <feature> <decision|rule>` prints the next docs id free for a
 feature, such as `board-decision-12`: one past the highest
 `## <feature>-<kind>-<n>` heading under `docs/` on the project's base branch,
@@ -359,6 +365,7 @@ record of anything.
 Folders: `src/main/command/`.
 
 - Which noun, and the usage: `dashboard-cli.ts`, `dashboard-cli.test.ts`
+- `page check`: `main/pages/page-cli.ts`, `page-cli.test.ts`, run by `page-program.ts`
 - The program: `dashboard-cli-entry.ts`, built by `vite.dashboard-cli.config.ts`
 - Which socket, and starting the app when none answers: `reach-app.ts`,
   `reach-app.test.ts`, `start-app.ts`, `start-app.test.ts`

@@ -7,6 +7,7 @@ import { installBoardGuard } from '../board/board-guard-install';
 import { failureLine } from '../command/failure-line';
 import { ADOPT_DOCS_SKILL } from './adopt-docs-skill';
 import { DASHBOARD_BROWSER_SKILL } from './dashboard-browser-skill';
+import { DASHBOARD_PAGES_SKILL } from './dashboard-pages-skill';
 import { skillFile, skillFolder } from './skill-folder';
 import { START_TASK_SKILL } from './start-task-skill';
 
@@ -14,6 +15,7 @@ import { START_TASK_SKILL } from './start-task-skill';
 const TEXT_SKILLS: Record<string, string> = {
   'adopt-docs': ADOPT_DOCS_SKILL,
   'dashboard-browser': DASHBOARD_BROWSER_SKILL,
+  'dashboard-pages': DASHBOARD_PAGES_SKILL,
   'start-task': START_TASK_SKILL,
 };
 

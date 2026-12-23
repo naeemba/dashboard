@@ -141,7 +141,10 @@ right](docs/screenshots/terminals.png)
   queues section is every project's queued pane starts and the machine's jobs; its feedback section
   is what the app recorded getting in its agents' way (every guard refusal, every failed command)
   and what agents sent with `dashboard feedback`, each entry linked to a card or ticked handled, the
-  new ones first. [Manager](docs/manager/README.md), [Friction](docs/friction/README.md)
+  new ones first. Its first tabs are your own pages: Markdoc files in `~/.dashboard/pages` the
+  manager's agent builds (`dashboard page check` checks one), with task items that tick in the file
+  and ask the agent, Vega-Lite charts, live milestone, usage, worker, pull request and job blocks,
+  reminders and buttons. [Manager](docs/manager/README.md), [Friction](docs/friction/README.md)
 - **Usage.** Tokens per project and per pane, from Claude Code's own logs: this five-hour window,
   this week and all time. Alt+Q on a Claude screen, or a click on its plan meters, opens every
   plan window by model with the budget and each project's tokens. [Usage](docs/usage/README.md)

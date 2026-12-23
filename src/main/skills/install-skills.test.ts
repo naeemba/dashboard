@@ -24,6 +24,7 @@ describe('installSkills', () => {
     expect(readFileSync(skillFile(home, 'adopt-docs'), 'utf8')).toMatch(/^---\nname: adopt-docs\n/);
     expect(readFileSync(skillFile(home, 'start-task'), 'utf8')).toMatch(/^---\nname: start-task\n/);
     expect(readFileSync(skillFile(home, 'dashboard-browser'), 'utf8')).toMatch(/^---\nname: dashboard-browser\n/);
+    expect(readFileSync(skillFile(home, 'dashboard-pages'), 'utf8')).toMatch(/^---\nname: dashboard-pages\n/);
     expect(existsSync(createTaskScript(home))).toBe(true);
   });
 

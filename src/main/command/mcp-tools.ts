@@ -198,6 +198,8 @@ export const DASHBOARD_TOOLS: readonly DashboardTool[] = [
     flag('limit', 'how many of the newest to print, 50 unless set', 'number')]),
   tool('feedback link', 'Link friction entries, and every repeat of each, to a card; the card moved to Done, they count as handled', [
     word('entries', 'entry ids, as feedback_list prints them', 'strings'), word('card', 'card id, or any start of it only one card has'), PROJECT]),
+  tool('page check', 'Check a manager page against the page format: each Markdoc error with its line, or ok; run it after writing a page in ~/.dashboard/pages', [
+    word('file', 'the page, a name in ~/.dashboard/pages such as general.md, or a path')]),
   tool('feedback handled', 'Tick friction entries, and every repeat of each, as handled', [word('entries', 'entry ids, as feedback_list prints them', 'strings')]),
 ];
 

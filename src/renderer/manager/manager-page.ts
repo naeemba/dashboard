@@ -23,11 +23,16 @@ import { createSectionStrip } from './section-strip';
 import { removeWorktreeAsking } from '../ship/worktree-removal';
 import type { JumpToWorktree } from '../ship/worktree-view';
 import { evenLayout } from '../../shared/panes/pane-arrangement';
+import type { ManagerRow } from '../../shared/manager/manager';
+import { MAIN_INDEX } from '../../shared/panes/terminals';
+import { listedJobs } from '../chat/chat-job-view';
+import { createPagesView } from './pages-view';
+import { pageLive } from './pages-live';
 
 // The one page with no folder behind it, so none of what page.ts's builder makes: no shells and no
-// editor. It has six views — the list of what every project's panes want, a board of its own above
-// every project's board, the command screen, a page of notes, the app's log, and the pane starts and
-// jobs waiting — and the mode keys for the two it does not have do nothing here.
+// editor. It has the person's pages, then the list of what every project's panes want, a board of its
+// own above every project's board, the command screen, a page of notes, the app's log, the pane starts
+// and jobs waiting, and the feedback — and the mode keys for the two it does not have do nothing here.
 //
 // Its board is a board like any other as far as the renderer is concerned: same field, same mode,
 // same four functions. What is behind it is one real board per open project, and one more over the
@@ -42,6 +47,8 @@ export type ManagerPageOptions = {
   // Handed over like everything else here rather than read off the window, so nothing in this file
   // reaches for a global.
   bridge: DashboardBridge;
+  // Every open project's row as the overview lists it, for the pages' live blocks.
+  rows(): ManagerRow[];
   // Every open project and the page it is on, read on every arrival rather than handed over once, so
   // a project opened since you were last here has a board and a row.
   projects(): readonly CardsPage[];
@@ -197,25 +204,54 @@ export function createManagerPage(options: ManagerPageOptions): Page {
   });
   const browserView = makeView('browser', 'manager');
   browserView.append(browser.element);
+  // The person's pages, General first, their live blocks drawn from the same reads as the overview.
+  // What they ask goes to the manager's main as a prompt, the way a job's result reaches a main.
+  const pages = createPagesView({
+    bridge: options.bridge,
+    live: () => {
+      const rows = options.rows();
+      reads.refresh(rows.map((row) => row.path), rows.flatMap((row) => row.worktrees.map((entry) => entry.worktreePath)));
+      return pageLive({
+        rows,
+        boards: cardsProjects(options.projects()).flatMap(({ project }) => {
+          const board = reads.boardOf(project.path);
+          return board ? [{ project: project.name, board, pullRequests: reads.pullRequestsOf(project.path) }] : [];
+        }),
+        budget: reads.budget(),
+        jobs: listedJobs(),
+        now: Date.now(),
+      });
+    },
+    ask: (text) => options.bridge.chatSend(MANAGER_SLOT, [{ type: 'text', text }]),
+    openProject: (name) => {
+      const found = options.projects().find((entry) => entry.project.name === name);
+      if (!found) return `project ${name} is not open`;
+      options.onJump(found.slot, MAIN_INDEX);
+      return '';
+    },
+    onChanged: () => strip.render(page.mode),
+    onError: (message) => options.onError('pages', message),
+    onNotice: (message) => options.onNotice('pages', message),
+  });
   // Above the views rather than inside one, so it is on screen whichever section is showing.
-  const strip = createSectionStrip(options.onSection);
+  const strip = createSectionStrip(options.onSection, pages);
   // Along the page's foot, and on screen whichever section is showing for the same reason the strip is.
   const markets = createMarketsView(options.bridge);
   element.append(
-    markets.element, strip.element, manager.element, cards.element, command.element,
+    markets.element, strip.element, pages.element, manager.element, cards.element, command.element,
     notesView, log.element, queues.element, feedback.element, browserView,
   );
   const page: Page = {
     project: MANAGER_PROJECT, element,
     views: {
-      manager: manager.element, board: cards.element, command: command.element, notes: notesView,
+      pages: pages.element, manager: manager.element, board: cards.element, command: command.element, notes: notesView,
       log: log.element, queues: queues.element, feedback: feedback.element, browser: browserView,
     },
     mode: 'manager', panes: [], focused: 0, layout: evenLayout(), slot: MANAGER_SLOT, editor: null, editorStarted: false,
-    board: cards, notes, ink, inkShowing: false, manager, command, strip, markets, log, queues, feedback, chat: null, browser, files: null, workers: null,
+    board: cards, notes, ink, inkShowing: false, manager, command, strip, markets, log, queues, feedback, pages, chat: null, browser, files: null, workers: null,
   };
   // Which view is on screen and which mode the page is in are one fact, and showMode is where they are
   // set together — including here, where the page has not been arrived at yet.
-  showMode(page, 'manager');
+  showMode(page, 'pages');
   return page;
 }

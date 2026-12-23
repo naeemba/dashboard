@@ -100,6 +100,8 @@ export type Action =
   | { kind: 'feedback-tick' }
   | { kind: 'feedback-filter'; filter: 'level' | 'kind' | 'project' | 'triage' }
   | { kind: 'feedback-filter-reset' }
+  | { kind: 'pages-select'; direction: 'up' | 'down' }
+  | { kind: 'pages-activate' }
   | { kind: 'notes-ink-toggle' }
   | { kind: 'ink'; command: InkCommand }
   | { kind: 'chat'; command: ChatCommand }
@@ -120,7 +122,7 @@ export type ChatCommand = 'select-up' | 'select-down' | 'unfold' | 'summary' | '
 // their own screen, so the board's bare `D` never reaches a terminal.
 //
 // `manager-page` is the one that is not a mode: it means any section of the manager, whichever of its
-// seven views is showing. The strip keys need it, because they have to work on all seven and an action
+// views is showing. The strip keys need it, because they have to work on all of them and an action
 // may name only one scope — two rows sharing a binding is what this app already treats as a
 // hand-edited settings file. It cannot be answered from the mode alone, because `board` is a mode the
 // manager shares with every project, so `hears` is told which page you are on.
@@ -135,7 +137,7 @@ export type ChatCommand = 'select-up' | 'select-down' | 'unfold' | 'summary' | '
 // same way, matched by drawer-view.ts while it holds the keyboard: Explorer's only on that tool,
 // the drawer's on either.
 export type ActionScope =
-  'global' | 'terminals' | 'board' | 'manager' | 'command' | 'log' | 'queues' | 'feedback' | 'notes' | 'claude' | 'manager-page' | 'ink' | 'browser'
+  'global' | 'terminals' | 'board' | 'manager' | 'command' | 'log' | 'queues' | 'feedback' | 'pages' | 'notes' | 'claude' | 'manager-page' | 'ink' | 'browser'
   | 'workers' | 'files' | 'explorer' | 'drawer';
 
 // The scopes whose view matches its own keys while it has the keyboard, never the window's lookup.
@@ -150,7 +152,7 @@ export function isSelfMatched(scope: ActionScope): scope is 'workers' | 'explore
 // to another one — or warns about a clash that cannot happen.
 //
 // Scopes are not a flat list of equals: `global` is heard everywhere, and `manager-page` covers the
-// seven modes the manager shows.
+// modes the manager shows.
 export function scopesOverlap(one: ActionScope, other: ActionScope): boolean {
   if (one === 'global' || other === 'global' || one === other) return true;
   // The drawer's keys are heard beside Explorer's, which are the same drawer's on one of its tools.
@@ -172,7 +174,7 @@ export function scopesOverlap(one: ActionScope, other: ActionScope): boolean {
 // Which heading the help dialog and the settings screen list it under. Not the same thing as scope:
 // help and settings answer from everywhere but belong under their own heading rather than Projects.
 export type ActionGroup =
-  'app' | 'modes' | 'projects' | 'terminals' | 'board' | 'notes' | 'manager' | 'command' | 'log' | 'queues' | 'feedback' | 'claude' | 'sections'
+  'app' | 'modes' | 'projects' | 'terminals' | 'board' | 'notes' | 'manager' | 'command' | 'log' | 'queues' | 'feedback' | 'pages' | 'claude' | 'sections'
   | 'browser' | 'files';
 
 export type ActionEntry = {
@@ -481,7 +483,7 @@ export const ACTIONS: readonly ActionEntry[] = [
   ...MANAGER_ACTIONS,
   ...NOTES_ACTIONS,
   // The strip along the top of the manager page. manager-page scope, because they have to work on all
-  // seven sections and two of those — board and notes — are modes every project also has, and a
+  // its sections and two of those — board and notes — are modes every project also has, and a
   // project's own board or notes must not hear these.
   //
   // Alt+H and Alt+L are the vim directions, the same two letters terminal-move already uses for left
@@ -492,7 +494,7 @@ export const ACTIONS: readonly ActionEntry[] = [
   // Their own group, not the manager's: the help dialog prints a screen's keys from the group named
   // after that screen, so in the manager group these two would be listed on the general list and
   // nowhere else — invisible on the board, the command screen and the notes, which are the places you
-  // most need to know how to get out. helpSections prints this group on all seven sections instead.
+  // most need to know how to get out. helpSections prints this group on every section instead.
   {
     name: 'section-previous', description: 'The section to the left, along the top',
     group: 'sections', scope: 'manager-page',

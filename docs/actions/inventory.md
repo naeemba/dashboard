@@ -119,6 +119,7 @@ settings, and stays.
 |---|---|---|---|
 | settings.write | settings.write, `actions/settings/write.ts`, bound in `settings-actions.ts`; main's `writeSettings` its `writeFile` port | launch (`keepHostToken`), IPC `settings:write`, IPC `host:connect` (`saveSettings`) | no: the shell is picked again on every write, the join's included |
 | settings.adopt | settings.adopt, `actions/settings/adopt.ts`, bound in `settings-actions.ts` | the watch on the settings folder | no |
+| page.tick | page.tick, `actions/page/tick.ts`, bound in `pages/pages-ipc.ts` | IPC `page:tick` (the pages screen's tick) | no |
 | settings.cap | settings.cap, `actions/settings/budget.ts`, bound in `budget-program.ts`; `writeSettingsSection` its `writeFile` port | `dashboard budget --cap` | no |
 | settings.pace | settings.pace, `actions/settings/budget.ts`, bound in `budget-program.ts`; `writeSettingsSection` its `writeFile` port | `dashboard budget --pace` | no |
 | settings.proxy | settings.proxy, `actions/settings/proxy.ts`, bound in `browser-program.ts`; `writeSettingsSection` its `writeFile` port | `dashboard browser proxy set`, `clear` | no |
@@ -186,6 +187,7 @@ One row per noun.verb, and what it decides that its callers do not.
 | session.configure | the choice kept for the next start, and the running session moved onto it |
 | session.compact | `idleCompaction`: warm at 50 idle minutes for the timer, cold before a notice; sent before `call` returns, so it is queued ahead of the notice |
 | settings.write | the one writer of settings.json in the app, and the shell it picks; main's own saves pushed to the window, the screen's not echoed |
+| page.tick | one task item's mark rewritten on its line in a page file, refused when that line is not the task item drawn, or the file links into a folder that is not there; a path out of the pages folder refused |
 | settings.adopt | a change on disk that main did not write, taken with its shell and pushed to the window (`adoptedSettings` says which) |
 | settings.cap | a cap in range or none, written with every other line of the file left as it was |
 | settings.pace | a daily share in range or even, written the same way |

@@ -58,7 +58,7 @@ export function cardCounts(board: Board | undefined): ColumnCount[] {
   });
 }
 
-export type OpenPullRequest = { number: number; status: PullRequestStatus | null };
+export type OpenPullRequest = { number: number; status: PullRequestStatus | null; title: string };
 
 // Red first, so the one to look at is not the one cut off the row's end, then by number.
 const failedFirst = (pull: OpenPullRequest) => (pull.status === 'failed' ? 0 : 1);
@@ -72,7 +72,7 @@ export function openPullRequests(
     .flatMap((column, index) => (isFinishedColumn(board, index) ? [] : column.cards))
     .flatMap((card) => {
       const status = pulls[card.id]?.status ?? null;
-      return card.pullRequest === undefined || status === 'merged' ? [] : [{ number: card.pullRequest, status }];
+      return card.pullRequest === undefined || status === 'merged' ? [] : [{ number: card.pullRequest, status, title: card.title }];
     })
     .sort((first, second) => failedFirst(first) - failedFirst(second) || first.number - second.number);
 }

@@ -129,6 +129,9 @@ Neither door holds any of the logic; each only asks.
   page's main over `main.idleCompactionTokens` sent `/compact`, warm at 50
   idle minutes or cold ahead of the notice (chat-decision-18).
 
+- **page.tick** (`page:tick`): a manager page's task item ticked or unticked,
+  its `[ ]` or `[x]` rewritten on its line in `~/.dashboard/pages/<file>`;
+  refused when that line is not the task item the screen drew (docs/manager#pages).
 - **settings.write** (`settings:write`, launch's host token, a remote join
   saving its address): the settings' one writer. Keeps the change as main's
   live copy with the shell it picks, then writes the file; a pane already
@@ -187,15 +190,14 @@ rule alone (actions-rule-1, actions-decision-4). An action's parser or run is
 not exported unless another file names it, so a new door reaches it only bound,
 through the registry (`exports.test.ts`).
 
-Only card.move and settings.write have a channel of their own name (`card:move`,
-`settings:write`); settings.write's is the one that was there, answering with
-the shell rather than the action's result. The pane and project actions answer
-on the channels and commands that were there before (`pane:add`, `pane:close`,
-`sessions:resume`, `projects:open`, `projects:close`, `pane claim`, `send`,
-`release`, `run`, `project open`, `close`, `focus`), and so do the session
-actions (`chat:reset`, `chat:resume`, `chat:branch`, `chat:rewind`,
-`chat:rename`, `chat:configure`, `sessions:rename`); a screen that needs ship or
-review registers its channel in the same change.
+Only card.move, page.tick and settings.write have a channel of their own name
+(`card:move`, `page:tick`, `settings:write`); settings.write's is the one that was there, answering
+with the shell rather than the action's result. The pane and project actions answer on the channels
+and commands that were there before (`pane:add`, `pane:close`, `sessions:resume`, `projects:open`,
+`projects:close`, `pane claim`, `send`, `release`, `run`, `project open`, `close`, `focus`), and so
+do the session actions (`chat:reset`, `chat:resume`, `chat:branch`, `chat:rewind`, `chat:rename`,
+`chat:configure`, `sessions:rename`); a screen that needs ship or review registers its channel in
+the same change.
 
 The board asks card.move only for a move that changed the column
 (`screenMoveEntry` in `column-entry.ts`), in either direction, as the agreed
@@ -266,6 +268,7 @@ Folder: `src/main/actions/`.
 - `settings/settings-actions.ts` — main's wiring: settings.write, the screen's `settings:write`, and
   telling the window of main's own saves
 - `settings/write.ts`, `settings/adopt.ts`, `settings/budget.ts`
+- `page/tick.ts`, bound in `main/pages/pages-ipc.ts`
 - `src/shared/board/column-entry.ts` — the transition table
 
 ## Scenarios

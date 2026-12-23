@@ -27,7 +27,8 @@ describe('helpSections', () => {
     expect(titles('board')[0]).toBe('Board');
     expect(titles('nvim')[0]).toBe('nvim');
     expect(titles('terminals')[0]).toBe('Terminals');
-    expect(titles('manager')[0]).toBe('Manager');
+    expect(titles('manager')[0]).toBe('Overview');
+    expect(titles('pages')[0]).toBe('Pages');
   });
 
   it('gives every section a blurb, because a key list teaches the gesture and not the thing', () => {

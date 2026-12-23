@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { renderMarkdown, safeImage, safeLink } from './chat-markdown';
+import { renderMarkdown, safeLink } from './chat-markdown';
 
 describe('renderMarkdown', () => {
   it("swaps an image's address for the data URL carried with it, but not inside code", () => {
@@ -49,18 +49,6 @@ describe('safeLink', () => {
   it('refuses a relative path', () => expect(safeLink('src/main.ts')).toBeNull());
   it('refuses file:', () => expect(safeLink('file:///etc/passwd')).toBeNull());
   it('takes mailto:', () => expect(safeLink('mailto:a@b.c')).toBe('mailto:a@b.c'));
-});
-
-describe('safeImage', () => {
-  it('takes an inline png', () => expect(safeImage('data:image/png;base64,iVBORw0=')).not.toBeNull());
-  it('refuses inline svg, which can carry script', () => {
-    expect(safeImage('data:image/svg+xml;base64,PHN2Zz4=')).toBeNull();
-  });
-  it('refuses a plain http image', () => expect(safeImage('http://example.com/a.png')).toBeNull());
-  it('refuses a web image, which would be fetched unasked', () => {
-    expect(safeImage('https://example.com/a.png?d=secret')).toBeNull();
-  });
-  it('refuses the disk', () => expect(safeImage('file:///Users/me/a.png')).toBeNull());
 });
 
 describe('a paste block in a message', () => {
