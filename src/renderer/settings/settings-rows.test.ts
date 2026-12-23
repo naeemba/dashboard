@@ -153,6 +153,11 @@ describe('toggled', () => {
     expect(settingsRows(off, 'linux')).toContainEqual(expect.objectContaining({ kind: 'toggle', name: 'sound', value: 'off' }));
   });
 
+  it('turns pre-releases on from its own row, leaving the check on', () => {
+    expect(settingsRows(settings, 'linux')).toContainEqual(expect.objectContaining({ kind: 'toggle', name: 'preReleases', value: 'off' }));
+    expect(toggled(settings, 'preReleases').updates).toEqual({ check: true, preReleases: true });
+  });
+
   // A toggle in the workers section keeps the caps beside it.
   it('turns workers\' language servers on and keeps the caps', () => {
     expect(settingsRows(settings, 'linux')).toContainEqual(expect.objectContaining({ kind: 'toggle', name: 'languageServers', value: 'off' }));

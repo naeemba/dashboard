@@ -1,6 +1,6 @@
 import type { Refused } from '../../../shared/app/bridge';
 import type { Release, UpdateState } from '../../../shared/app/update';
-import { isNewer, readRelease } from '../../update/release';
+import { isNewer, isPreRelease, newestRelease } from '../../update/release';
 import { failureText } from '../../../shared/errors/failure';
 import { action } from '../action';
 
@@ -18,8 +18,11 @@ export type UpdateStatePorts = {
 };
 
 type UpdateCheckPorts = UpdateStatePorts & {
-  // GitHub's answer, parsed JSON. Throws when GitHub cannot be reached or answers an error.
-  latest(): Promise<unknown>;
+  // GitHub's answer, parsed JSON: its latest release, or with `preReleases` its last ones of either
+  // kind. Throws when GitHub cannot be reached or answers an error.
+  latest(preReleases: boolean): Promise<unknown>;
+  // The settings row, read on each check: whether alphas and betas are offered too.
+  preReleases(): boolean;
   // This build's stamp, `<version>+<commit>`.
   running: string;
   // Why this machine cannot install `release`, or null when it can.
@@ -36,12 +39,17 @@ export const updateCheck = action<UpdateCheckPorts, Record<string, never>, { out
   async run(ports) {
     const before = onItsWay(ports.state());
     if (before !== null) return before;
-    const release = readRelease(await ports.latest());
+    const preReleases = ports.preReleases();
+    const release = newestRelease(await ports.latest(preReleases));
     const after = onItsWay(ports.state());
     if (after !== null) return after;
     if (release === null) throw new Error('GitHub answered with no release the app could read');
     if (!isNewer(release.version, ports.running)) {
       ports.set({ kind: 'none' });
+      // An alpha with the row off would read as the newest release while the next alpha is out.
+      if (!preReleases && isPreRelease(ports.running)) {
+        return { refused: 'this is a pre-release, and pre-releases are off on the settings screen: only a stable release is looked for' };
+      }
       return { output: `v${ports.running} is the newest release` };
     }
     const refusal = ports.refusal(release);

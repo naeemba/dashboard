@@ -2,7 +2,8 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    # A maintenance branch too: scripts/release.sh asks for a green run on the commit it releases.
+    branches: [main, '[0-9]+.x']
   pull_request:
 
 # Nothing here touches the API, and pnpm install runs onlyBuiltDependencies' scripts straight out of the PR.
@@ -13,7 +14,8 @@ jobs:
   checks:
     runs-on: ubuntu-latest
     env:
-      DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+      # The checks work out from it which of main and 2.x to compare with (baseLine, scripts/main-base.mjs).
+      BASE_BRANCH: ${{ github.base_ref }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -22,14 +24,15 @@ jobs:
           # trees are enough; the one blob read, package.json, is fetched when asked.
           fetch-depth: ${{ github.event_name == 'pull_request' && '0' || '2' }}
           filter: blob:none
-      # workflow-rule-3, before the install; the runner's own node is enough.
-      - name: Refuse a moved version
+      # workflow-rule-3, before the install; the runner's own node is enough. A pull request into 2.x that
+      # merged main is refused here first (workflow-decision-21).
+      - name: Refuse main merged into 2.x, or a moved version
         if: github.event_name == 'pull_request'
-        run: node scripts/version-unchanged-step.mjs "$DEFAULT_BRANCH"
+        run: node scripts/version-unchanged-step.mjs "$BASE_BRANCH"
       # workflow-rule-7: every board write lands on main by itself, so a card file here leaked in.
       - name: Refuse the board's files
         if: github.event_name == 'pull_request'
-        run: node scripts/board-unchanged-step.mjs "$DEFAULT_BRANCH"
+        run: node scripts/board-unchanged-step.mjs "$BASE_BRANCH"
       # Version from packageManager; before setup-node, whose pnpm cache needs it.
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4

@@ -3,6 +3,7 @@
 // branch, whose board and version are main's as of that branch's own last merge of main, so against it
 // the cards and the release main has had since read as the pull request's (workflow-rule-7).
 // The one place main's merge base is found: `pnpm check` and `pnpm readme` (scripts/coverage.mjs) too.
+// For a pull request into a maintenance branch (2.x, workflow-decision-21) that branch stands in for main.
 import { execFileSync, spawnSync } from 'node:child_process';
 
 // What main is: the local main of a worktree is as old as the worktree, so origin's comes first.
@@ -11,6 +12,34 @@ export const BASE_REFS = ['origin/main', 'main'];
 // The merge base, from `git merge-base HEAD <ref>` run for each of BASE_REFS in turn: the first that
 // found one, or undefined when none did.
 export const mergeBase = (results) => results.find(({ status }) => status === 0)?.stdout.trim();
+
+// The other branches a release is cut from: a maintenance branch (`2.x`) takes only fixes copied from
+// main (workflow-decision-21). `git` below runs git with its arguments and answers spawnSync's result,
+// as runGit does in the current folder.
+export const runGit = (...args) => spawnSync('git', args, { encoding: 'utf8' });
+export const isMaintenanceBranch = (branch) => /^\d+\.x$/.test(branch);
+export const maintenanceBranches = (git) =>
+  git('for-each-ref', '--format=%(refname:lstrip=3)', 'refs/remotes/origin').stdout.split('\n').filter(isMaintenanceBranch);
+
+// Main or the maintenance branch a branch was cut from, and the commit it left it at. One off 2.x
+// shares with main only the commit 2.x was cut from, and one off main shares with 2.x at most that, so
+// the nearer is the merge base no other descends from. No base when no main is found.
+function nearestLine(git) {
+  const lines = [
+    { branch: 'main', base: mergeBase(BASE_REFS.map((ref) => git('merge-base', 'HEAD', ref))) },
+    ...maintenanceBranches(git).map((branch) => ({ branch, base: mergeBase([git('merge-base', 'HEAD', `origin/${branch}`)]) })),
+  ].filter(({ base }) => base !== undefined);
+  if (lines.length < 2) return lines[0];
+  const nearest = git('merge-base', '--independent', ...lines.map(({ base }) => base)).stdout.split('\n')[0];
+  return lines.find(({ base }) => base === nearest);
+}
+
+export const lineMergeBase = (git) => nearestLine(git)?.base;
+
+// The branch a pull request into `base` is compared with. One into main or a maintenance branch says
+// so itself; a stacked one's is the line its stack is on.
+export const baseLine = (base, git = runGit) =>
+  base === 'main' || isMaintenanceBranch(base) ? base : (nearestLine(git)?.branch ?? 'main');
 
 const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8' });
 
@@ -23,6 +52,16 @@ function mainBase(mainReference, cwd) {
 }
 
 const namesChanged = (from, cwd) => git(cwd, 'diff', '--name-only', '-z', from, 'HEAD').split('\0').filter(Boolean);
+
+// Why a pull request compared with `line` is refused for the main it carries, or '' when it brings none
+// into a maintenance branch. Asked of the history, not the files: with the version and the board put
+// back, as those checks' messages say, a branch that merged main still holds all of its code.
+export function mergedMainRefusal(line, cwd) {
+  if (line === 'main') return '';
+  const { status } = spawnSync('git', ['merge-base', '--is-ancestor', mainBase('origin/main', cwd), `origin/${line}`], { cwd });
+  if (status === 0) return '';
+  return `This brings main into ${line}, which takes only fixes: cherry-pick the fix onto a branch of ${line} instead (docs/workflow/README.md, "Copy a fix from main to 2.x").`;
+}
 
 export const filesChangedSinceMain = (mainReference, cwd) => namesChanged(mainBase(mainReference, cwd), cwd);
 
