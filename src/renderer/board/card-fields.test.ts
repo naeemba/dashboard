@@ -19,18 +19,21 @@ function ago(days: number): string {
 
 const labels = (fields: { label: string }[]) => fields.map((field) => field.label);
 
+const columnRow = { label: 'Column', text: 'Todo', action: { kind: 'pick', field: 'column' } };
+const priorityRow = { label: 'Priority', text: 'medium', priority: 'medium', action: { kind: 'pick', field: 'priority' } };
+const milestoneRow = (text: string) => ({ label: 'Milestone', text, action: { kind: 'pick', field: 'milestone' } });
+const workerRow = (text: string) => ({ label: 'Worked by', text, action: { kind: 'pick', field: 'assignee' } });
+
 describe('cardFields', () => {
-  it('says the column, the priority and the milestone, none, on a card that carries nothing else', () => {
+  it('draws the four fields a list sets, empty ones too, on a card that carries nothing else', () => {
     expect(cardFields(board(card()), card(), undefined, now)).toEqual([
-      { label: 'Column', text: 'Todo' },
-      { label: 'Priority', text: 'medium', priority: 'medium' },
-      { label: 'Milestone', text: 'none', action: { kind: 'milestone' } },
+      columnRow, priorityRow, milestoneRow('none'), workerRow('no one'),
     ]);
   });
 
   it('names the milestone a card is planned for', () => {
     const planned = card({ milestone: 'v3/beta' });
-    expect(cardFields(board(planned), planned, undefined, now)[2]).toEqual({ label: 'Milestone', text: 'v3/beta', action: { kind: 'milestone' } });
+    expect(cardFields(board(planned), planned, undefined, now)[2]).toEqual(milestoneRow('v3/beta'));
   });
 
   it('copies the branch, opens the pull request and goes to the parent', () => {
@@ -40,6 +43,7 @@ describe('cardFields', () => {
     expect(cardFields(board(parent, child), child, { status: 'running', url }, now).slice(3)).toEqual([
       { label: 'Branch', text: 'fix-the-picker', action: { kind: 'copy', text: 'fix-the-picker' } },
       { label: 'Pull request', text: '#14 · checks running', action: { kind: 'open', url } },
+      workerRow('no one'),
       { label: 'Subtask of', text: 'The manager page', action: { kind: 'go', id: 'p' } },
     ]);
   });
@@ -54,14 +58,14 @@ describe('cardFields', () => {
 
   it('says who is working the card, or the half of it that is known', () => {
     const worked = card({ assignee: 'naeemba', agent: 'terminal 3' });
-    expect(cardFields(board(worked), worked, undefined, now)[3]).toEqual({ label: 'Worked by', text: 'naeemba on terminal 3' });
+    expect(cardFields(board(worked), worked, undefined, now)[3]).toEqual(workerRow('naeemba on terminal 3'));
     const byMain = card({ agent: 'main' });
-    expect(cardFields(board(byMain), byMain, undefined, now)[3]).toEqual({ label: 'Worked by', text: 'main' });
+    expect(cardFields(board(byMain), byMain, undefined, now)[3]).toEqual(workerRow('main'));
   });
 
   it('ages the card both ways, keeping each stamp for the hover', () => {
     const touched = card({ createdAt: ago(30), updatedAt: ago(2) });
-    expect(cardFields(board(touched), touched, undefined, now).slice(3)).toEqual([
+    expect(cardFields(board(touched), touched, undefined, now).slice(4)).toEqual([
       { label: 'Created', text: 'last month', exact: ago(30) },
       { label: 'Edited', text: '2 days ago', exact: ago(2) },
     ]);
@@ -70,12 +74,12 @@ describe('cardFields', () => {
   // Two stamps seconds apart, the way `n` leaves a card it made three days ago.
   it('says only when it was created while nothing has changed since', () => {
     const fresh = card({ createdAt: new Date(now - 3 * DAY - 9000).toISOString(), updatedAt: ago(3) });
-    expect(labels(cardFields(board(fresh), fresh, undefined, now))).toEqual(['Column', 'Priority', 'Milestone', 'Created']);
+    expect(labels(cardFields(board(fresh), fresh, undefined, now))).toEqual(['Column', 'Priority', 'Milestone', 'Worked by', 'Created']);
   });
 
   // A hand-typed date the clock cannot read.
   it('says nothing about a date it cannot read', () => {
     const guessed = card({ createdAt: 'last tuesday' });
-    expect(labels(cardFields(board(guessed), guessed, undefined, now))).toEqual(['Column', 'Priority', 'Milestone']);
+    expect(labels(cardFields(board(guessed), guessed, undefined, now))).toEqual(['Column', 'Priority', 'Milestone', 'Worked by']);
   });
 });

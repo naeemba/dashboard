@@ -14,7 +14,11 @@ import { localTime, relativeAge } from '../../shared/app/age';
 import { failureText } from '../../shared/errors/failure';
 import { clampIndex, heldIndex } from '../../shared/app/clamp-index';
 import { renderMarkdown } from '../chat/chat-markdown';
-import { cardFields, type CardField, type CardFieldAction } from './card-fields';
+import { cardFields, type CardField, type CardFieldAction, type PickedField } from './card-fields';
+import { pickCardValue } from './card-pick-popup';
+import { cardPickChange } from './card-picks';
+import { windowEditChange, windowEditKey, type WindowField } from './card-window-edit';
+import { keyboardMoveRefusal } from './done-lock';
 import { openOverlay } from '../app/overlay';
 import { putEditBack, takeEdit } from '../app/carried-edit';
 import { caselessKey, isModified } from '../keys/shortcuts';
@@ -33,6 +37,9 @@ export type CardDetailOptions = {
   // else — so the dialog hands each change straight out rather than batching them until it closes.
   // This must apply the change before it returns, or the next read sees the board from before it.
   onChange(change: Change): void;
+  // The card sent to another column from the Column row's list: the move a drag makes, ship and review
+  // included, so it goes the way the board's own moves do rather than through onChange.
+  onMove(from: Selection, change: Change): void;
   // Opened from the card's comment count: the trail is what was asked for, so it is what shows first.
   atComments?: boolean;
   // The card's pull request as main last heard of it, asked for again on every render like the board.
@@ -40,8 +47,6 @@ export type CardDetailOptions = {
   // A link, the pull request's included, opens in the browser, never in the window.
   openLink(url: string): void;
   onNotice(message: string): void;
-  // Enter on the Milestone row: the board's own list of names, over this dialog.
-  pickMilestone(card: Card): void;
 };
 
 // Where an arrow moves the highlight among the rows `keys` names: from none, `onScreen` (-1 for none),
@@ -75,10 +80,9 @@ export function startOnScreen(
 }
 
 // What the dialog leaves behind: the card to select, and the box the key that closed it asked for on
-// the board. The trail and the title are read here and written on the board, so `c` and `t` in here
-// are ways out rather than boxes of their own — two boxes committing on different keys is the thing
-// this avoids.
-export type CardDetailEdit = 'comment' | 'title';
+// the board. A comment, the branch and the pull request number have their one box there, so `c`, `b`
+// and `r` in here are ways out to it.
+export type CardDetailEdit = 'comment' | 'branch' | 'pullRequest';
 export type CardDetailClose = { selection: Selection; edit: CardDetailEdit | null };
 
 // `closed` resolves when the dialog goes; `redraw` is how the owner tells it the board underneath has
@@ -86,6 +90,15 @@ export type CardDetailClose = { selection: Selection; edit: CardDetailEdit | nul
 export type CardDetail = {
   closed: Promise<CardDetailClose>;
   redraw(): void;
+};
+
+type EditBox = HTMLInputElement | HTMLTextAreaElement;
+
+const WINDOW_KEYS = 'Arrows walk the rows and links; Enter, or a click, edits, picks, copies or opens one. Page keys scroll.'
+  + ' n adds a subtask. t, e, a, b, r and c edit as on the board. Escape closes.';
+const EDITING_KEYS: Record<WindowField, string> = {
+  title: 'Enter, or a click outside, saves. Escape cancels.',
+  notes: 'Ctrl+Enter, or a click outside, saves. Enter adds a line. Escape cancels.',
 };
 
 // Resolves with the card to select when the dialog closes: the one you opened, or the child you
@@ -106,8 +119,13 @@ export function openCardDetail(options: CardDetailOptions): CardDetail {
     // Where that row was, so a row a write removes leaves the arrows near it rather than at the top.
     let highlightedIndex = -1;
     // What the arrows walk, in the order they appear on screen. Rebuilt by every render.
-    let stops: { key: string; element: HTMLElement; act(): void }[] = [];
+    let stops: { key: string; element: HTMLElement; act(click?: MouseEvent): void }[] = [];
     let adding = false;
+    // The title or the description being typed over in place, with the text its box opened with and
+    // where the caret starts, or null.
+    let editing: { field: WindowField; opened: string; caret: number | 'all' } | null = null;
+    // The box the last render drew, for the subtask, the title or the description.
+    let openBox: EditBox | null = null;
     let scrollToComments = options.atComments === true;
 
     function close(selection: Selection, edit: CardDetailEdit | null = null): void {
@@ -121,21 +139,87 @@ export function openCardDetail(options: CardDetailOptions): CardDetail {
       return selectionOf(board, openedId) ?? options.selection;
     }
 
-    const { dialog, head, remove } = openOverlay('card-detail', () => close(openedAt(options.board())), {
+    const { dialog, head, keys: keysLine, remove } = openOverlay('card-detail', () => close(openedAt(options.board())), {
       // Large: a long title stays on one line, and a card's notes read as a page rather than a column.
       size: 'large',
-      keys: 'Arrows walk the links, the branch, the pull request and the subtasks; Enter opens,'
-        + ' copies or goes to one. Page keys scroll. n adds a subtask. t renames. c comments. Escape closes.',
+      keys: WINDOW_KEYS,
     });
 
-    function act(action: CardFieldAction): void {
-      if (action.kind === 'open') return options.openLink(action.url);
+    // Said on the window's own last line too: the status bar is behind the sheet, too dark to read.
+    // The next row lit, or the next redraw, puts the keys back.
+    function say(message: string): void {
+      options.onNotice(message);
+      keysLine.textContent = message;
+    }
+
+    // The list beside a field. The board is asked for again once it answers, since a write can land
+    // while the list is up; so can one that takes the card away and closes this dialog.
+    async function pick(field: PickedField, anchor: HTMLElement): Promise<void> {
+      const before = options.board();
+      const card = cardById(before, openedId);
+      if (!card) return;
+      const refusal = field === 'column' ? keyboardMoveRefusal(before, openedAt(before)) : null;
+      if (refusal !== null) return say(refusal);
+      const picked = await pickCardValue(before, card, field, anchor);
+      if (!dialog.isConnected) return;
+      const board = options.board();
+      const at = selectionOf(board, openedId);
+      if (picked && 'value' in picked && at) {
+        const change = cardPickChange(board, at, field, picked.value);
+        if (field === 'column') options.onMove(at, change);
+        else options.onChange(change);
+      }
+      render();
+      if (picked && 'refused' in picked) say(picked.refused);
+    }
+
+    function startEditing(field: WindowField, caret?: number | 'all'): void {
       const card = cardById(options.board(), openedId);
-      if (action.kind === 'milestone') return card ? options.pickMilestone(card) : undefined;
+      if (!card) return;
+      const opened = field === 'title' ? card.title : card.notes;
+      editing = { field, opened, caret: caret ?? opened.length };
+      highlighted = field;
+      render();
+    }
+
+    // Null is Escape. Every other way out of the box, a click anywhere beside it included, saves.
+    function endEditing(typed: string | null): void {
+      if (editing === null) return;
+      const { field, opened } = editing;
+      editing = null;
+      const change = typed === null ? null : windowEditChange(options.board(), openedId, field, opened, typed);
+      if (change && 'board' in change) options.onChange(change);
+      render();
+      if (change && 'refused' in change) say(change.refused);
+    }
+
+    function editBox(field: WindowField, opened: string): EditBox {
+      const input = document.createElement(field === 'title' ? 'input' : 'textarea');
+      input.className = `card-detail-edit card-detail-edit-${field}`;
+      input.value = opened;
+      input.dir = 'auto';
+      input.onkeydown = (event) => {
+        const end = windowEditKey(field, event);
+        if (end === null) return;
+        event.preventDefault();
+        // The description's box is inside the dialog, whose own Escape closes the window.
+        event.stopPropagation();
+        endEditing(end === 'save' ? input.value : null);
+      };
+      // Still the active element means the app's window lost the focus, not the box: going to another
+      // app to copy something leaves the box open.
+      input.onblur = () => { if (document.activeElement !== input) endEditing(input.value); };
+      stops.push({ key: field, element: input, act: () => {} });
+      return input;
+    }
+
+    function act(action: CardFieldAction, anchor: HTMLElement): void {
+      if (action.kind === 'open') return options.openLink(action.url);
+      if (action.kind === 'pick') return void pick(action.field, anchor);
       if (action.kind === 'go') return close(selectionOf(options.board(), action.id) ?? openedAt(options.board()));
       navigator.clipboard.writeText(action.text).then(
-        () => options.onNotice(`Copied ${action.text}`),
-        (error: unknown) => options.onNotice(`Not copied: ${failureText(error)}`),
+        () => say(`Copied ${action.text}`),
+        (error: unknown) => say(`Not copied: ${failureText(error)}`),
       );
     }
 
@@ -147,19 +231,55 @@ export function openCardDetail(options: CardDetailOptions): CardDetail {
       stops[index].element.classList.add('highlighted');
       highlighted = stops[index].key;
       highlightedIndex = index;
+      keysLine.textContent = WINDOW_KEYS;
     }
 
     // A click on a row moves the highlight there, then does what Enter does (conventions-rule-1). The
-    // default is stopped for a link, which would otherwise load its page in place of the app.
-    function stop(key: string, element: HTMLElement, onEnter: () => void): void {
+    // default is stopped for a link, which would otherwise load its page in place of the app, and the
+    // click with it, or one on a link in the description would also open the description's box.
+    function stop(key: string, element: HTMLElement, onEnter: (click?: MouseEvent) => void): void {
       element.classList.add('card-detail-stop');
       const index = stops.length;
       stops.push({ key, element, act: onEnter });
       element.addEventListener('click', (event) => {
         event.preventDefault();
+        event.stopPropagation();
         light(index);
-        onEnter();
+        onEnter(event);
       });
+    }
+
+    // A row a click types over: the title or the description. A click that ends a drag over its text was
+    // selecting it to copy, so it opens nothing.
+    function editable(field: WindowField, element: HTMLElement, caret: (click: MouseEvent) => number | undefined): void {
+      element.classList.add('card-detail-editable');
+      stop(field, element, (click) => {
+        const selection = getSelection();
+        if (click && selection?.isCollapsed === false && selection.containsNode(element, true)) return;
+        startEditing(field, click && caret(click));
+      });
+    }
+
+    function titleRow(card: Card): HTMLElement {
+      const heading = document.createElement('h2');
+      heading.className = 'dialog-title';
+      heading.textContent = card.title;
+      heading.dir = 'auto';
+      editable('title', heading, (click) => {
+        const at = document.caretPositionFromPoint(click.clientX, click.clientY);
+        return at?.offsetNode === heading.firstChild ? at?.offset : undefined;
+      });
+      return heading;
+    }
+
+    function notesRow(card: Card): HTMLElement {
+      const opens = (body: HTMLElement) => editable('notes', body, () => undefined);
+      if (card.notes !== '') return markdown(card.notes, 'notes', opens);
+      const empty = document.createElement('p');
+      empty.className = 'card-detail-empty';
+      empty.textContent = 'No description yet. e writes one.';
+      opens(empty);
+      return empty;
     }
 
     function fieldRow(field: CardField): HTMLElement[] {
@@ -172,7 +292,7 @@ export function openCardDetail(options: CardDetailOptions): CardDetail {
       if (field.action?.kind === 'copy') text.classList.add('card-detail-branch');
       if (field.exact) text.title = localTime(field.exact);
       const { action } = field;
-      if (action) stop(`field:${field.label}`, text, () => act(action));
+      if (action) stop(`field:${field.label}`, text, () => act(action, text));
       value.append(text);
       return [label, value];
     }
@@ -187,10 +307,12 @@ export function openCardDetail(options: CardDetailOptions): CardDetail {
 
     // Notes and comments are drawn by the chat's own renderer, so a list, a code block, a link or an
     // rtl box reads here the way it does in the chat, and what it lets through is decided in one place.
-    function markdown(text: string, key: string): HTMLElement {
+    // `asRow` makes the whole of it a row, ahead of the links in it.
+    function markdown(text: string, key: string, asRow?: (body: HTMLElement) => void): HTMLElement {
       const body = document.createElement('div');
       body.className = 'chat-text card-detail-markdown';
       body.innerHTML = renderMarkdown(text);
+      asRow?.(body);
       body.querySelectorAll('a').forEach((link, index) => stop(`${key}:link:${index}`, link, () => options.openLink(link.href)));
       return body;
     }
@@ -201,20 +323,23 @@ export function openCardDetail(options: CardDetailOptions): CardDetail {
       if (!card) return close(openedAt(board));
       const children = childrenOf(board, card.id);
       stops = [];
+      keysLine.textContent = editing === null ? WINDOW_KEYS : EDITING_KEYS[editing.field];
 
-      const heading = document.createElement('h2');
-      heading.className = 'dialog-title';
-      heading.textContent = card.title;
-      heading.dir = 'auto';
+      // The box being typed into, if this render is putting one back on screen.
+      let box: EditBox | null = null;
+      // The title or the description: the text, or the box over it.
+      const editableRow = (field: WindowField, row: () => HTMLElement): HTMLElement => {
+        if (editing?.field !== field) return row();
+        box = editBox(field, editing.opened);
+        return box;
+      };
+      const heading = editableRow('title', () => titleRow(card));
 
       const fields = document.createElement('dl');
       fields.className = 'card-detail-fields';
       fields.append(...cardFields(board, card, options.pullRequest(card.id)).flatMap(fieldRow));
 
-      const parts: HTMLElement[] = [fields];
-      // The box being typed into, if this render is putting one back on screen.
-      let box: HTMLInputElement | null = null;
-      if (card.notes !== '') parts.push(section('Notes'), markdown(card.notes, 'notes'));
+      const parts: HTMLElement[] = [fields, section('Notes'), editableRow('notes', () => notesRow(card))];
 
       const list = document.createElement('ul');
       list.className = 'card-detail-children';
@@ -228,7 +353,7 @@ export function openCardDetail(options: CardDetailOptions): CardDetail {
         const at = selectionOf(board, child.id);
         where.textContent = at ? `${board.columns[at.column].name} · ${child.priority}` : child.priority;
         row.append(title, where);
-        stop(`child:${child.id}`, row, () => act({ kind: 'go', id: child.id }));
+        stop(`child:${child.id}`, row, () => act({ kind: 'go', id: child.id }, row));
         return row;
       }));
       parts.push(section('Subtasks'));
@@ -287,27 +412,31 @@ export function openCardDetail(options: CardDetailOptions): CardDetail {
 
       // The trail, oldest first, so reading down it is reading the card's history in the order it
       // happened. This is the only screen that shows it; the board only says how many there are.
-      if (card.comments !== undefined) {
-        parts.push(section('Comments', 'card-detail-comments'));
-        card.comments.forEach((comment, index) => {
-          const entry = document.createElement('div');
-          entry.className = 'card-detail-comment';
-          const when = document.createElement('span');
-          when.className = 'card-detail-comment-when';
-          // A comment written by hand carries no date, and one the clock cannot read says nothing
-          // rather than "Invalid Date" — the same ruling cardFields makes about a card's own stamps.
-          const age = comment.at === undefined ? null : relativeAge(comment.at);
-          when.textContent = age ?? '';
-          if (age !== null) when.title = localTime(comment.at ?? '');
-          entry.append(when, markdown(comment.body, `comment:${index}`));
-          parts.push(entry);
-        });
-      }
+      parts.push(section('Comments', 'card-detail-comments'));
+      card.comments?.forEach((comment, index) => {
+        const entry = document.createElement('div');
+        entry.className = 'card-detail-comment';
+        const when = document.createElement('span');
+        when.className = 'card-detail-comment-when';
+        // A comment written by hand carries no date, and one the clock cannot read says nothing
+        // rather than "Invalid Date" — the same ruling cardFields makes about a card's own stamps.
+        const age = comment.at === undefined ? null : relativeAge(comment.at);
+        when.textContent = age ?? '';
+        if (age !== null) when.title = localTime(comment.at ?? '');
+        entry.append(when, markdown(comment.body, `comment:${index}`));
+        parts.push(entry);
+      });
+      const comment = document.createElement('p');
+      comment.className = 'card-detail-add-comment';
+      comment.textContent = 'Add a comment';
+      stop('add-comment', comment, () => close(openedAt(options.board()), 'comment'));
+      parts.push(comment);
 
-      // A write landing while you are naming a subtask redraws this dialog under you, and
+      // A write landing while you are typing in a box redraws this dialog under you, and
       // replaceChildren throws the box away — so what is half-typed in it is taken out first and put
       // back into the one this render drew.
-      const carried = takeEdit(dialog.querySelector<HTMLInputElement>('.card-detail-add'));
+      const carried = takeEdit(openBox);
+      openBox = box;
 
       head.replaceChildren(heading);
       dialog.replaceChildren(...parts);
@@ -317,15 +446,18 @@ export function openCardDetail(options: CardDetailOptions): CardDetail {
       // Once, on the first draw: a redraw from a write landing must not pull you back up the trail.
       if (scrollToComments) dialog.querySelector('.card-detail-comments')?.scrollIntoView({ block: 'start' });
       scrollToComments = false;
-      if (!box) return dialog.focus();
-      // Nothing to carry means this is the box `n` just asked for, which comes up empty.
-      if (carried) putEditBack(box, carried);
-      else box.focus();
+      if (!openBox) return dialog.focus();
+      if (carried) return void putEditBack(openBox, carried);
+      // Nothing to carry means the box was asked for just now. preventScroll, so a click halfway down a
+      // long description is not answered with a jump to its caret at the end.
+      openBox.focus({ preventScroll: true });
+      if (editing?.caret === 'all') openBox.select();
+      else if (editing) openBox.setSelectionRange(editing.caret, editing.caret);
     }
 
     dialog.addEventListener('keydown', (event) => {
-      // The input owns every key while a subtask is being named; its own handler ends that.
-      if (adding) return;
+      // An open box owns every key; its own handler ends that.
+      if (adding || editing) return;
       // Nothing else claims a modified key here: renderer.ts hands every key typed inside
       // .card-detail to this dialog, so without this Ctrl+N opens the subtask box instead of nvim.
       if (isModified(event)) return;
@@ -359,9 +491,25 @@ export function openCardDetail(options: CardDetailOptions): CardDetail {
         case 'c':
           event.preventDefault();
           return close(openedAt(board), 'comment');
+        case 'b':
+          event.preventDefault();
+          return close(openedAt(board), 'branch');
+        case 'r':
+          event.preventDefault();
+          return close(openedAt(board), 'pullRequest');
+        // Selected, as `t` on the board opens it: this key asks to retype the title, a click does not.
         case 't':
           event.preventDefault();
-          return close(openedAt(board), 'title');
+          return startEditing('title', 'all');
+        case 'e':
+          event.preventDefault();
+          return startEditing('notes');
+        case 'a': {
+          event.preventDefault();
+          const row = stops.findIndex((each) => each.key === 'field:Worked by');
+          light(row);
+          return stops[row].act();
+        }
       }
     });
 

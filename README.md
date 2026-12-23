@@ -95,10 +95,10 @@ right](docs/screenshots/terminals.png)
   base under it; a failed check is printed as the failing tests, each said to be in the diff or
   not. A card says who works it, the person and their agent, and another person's card is not
   shipped. Agents edit the board only through the `board` command. Enter or a click opens a card's
-  window, with its subtasks and comments; t renames it. / finds a card: the live ones first, each
-  with its column, priority, age and pull request, and its description beside the list. The top
-  row searches, sorts and filters (`needs me`, `running`, `changed today`), and Done shows the last
-  14 days.
+  window, with its subtasks and comments, where a click or Enter on a field edits it. / finds a
+  card: the live ones first, each with its column, priority, age and pull request, and its
+  description beside the list. The top row searches, sorts and filters (`needs me`, `running`,
+  `changed today`), and Done shows the last 14 days.
   [Board](docs/board/README.md), [Ship](docs/ship/README.md)
 - **Notes.** A page of free text and a page of handwriting per project, kept beside the board.
   [Notes](docs/notes/README.md)

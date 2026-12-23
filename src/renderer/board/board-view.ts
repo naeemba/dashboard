@@ -391,7 +391,7 @@ export function createBoardView(options: BoardOptions): BoardView {
     if (!input) return;
     input.focus();
     // A title, a branch and a pull request number are opened to replace, so they come up selected and
-    // one keystroke retypes them, so no click may open one (board-decision-10). A description is
+    // one keystroke retypes them, so no click may open one here (board-decision-10). A description is
     // opened to add a line to, and selecting it would let that keystroke wipe what is already there;
     // a comment box comes up empty, so there is nothing to select either way.
     if (MULTILINE.includes(field)) input.setSelectionRange(input.value.length, input.value.length);
@@ -521,7 +521,6 @@ export function createBoardView(options: BoardOptions): BoardView {
       if (picked === undefined) return render();
       for (const id of ids) marked.delete(id);
       change(setMilestone(state.board, ids, picked.milestone, state.selection));
-      detail?.redraw();
     });
   }
 
@@ -660,7 +659,10 @@ export function createBoardView(options: BoardOptions): BoardView {
           putHome: async () => {
             const moved = movedBack(before, landed, home);
             if (!moved) return false;
-            await apply(applyAutomaticChange(state, moved));
+            const written = apply(applyAutomaticChange(state, moved));
+            // The card's window may be what sent it to Ship, and is then still open on it.
+            detail?.redraw();
+            await written;
             return true;
           },
           announce: () => shipsAway.cameHome(options.projectPath, element),
@@ -721,17 +723,17 @@ export function createBoardView(options: BoardOptions): BoardView {
       selection: state.selection,
       makeId: () => crypto.randomUUID(),
       onChange: change,
+      onMove: moveThenAsk,
       atComments,
       pullRequest: (id) => pullRequests[id],
       openLink: (url) => options.bridge.openExternal(url),
       onNotice: options.onNotice,
-      pickMilestone: (card) => setMilestoneOf([card.id], card.milestone),
     });
     detail.closed.then(({ selection, edit }) => {
       detail = null;
       state = { ...state, selection };
-      // `c` and `t` in the dialog are ways out to these boxes rather than boxes of their own: the trail
-      // and the title are read in there and written here, on the card the dialog was sitting on.
+      // `c`, `b` and `r` in the dialog are ways out to these boxes rather than boxes of their own,
+      // on the card the dialog was sitting on.
       // The card can be gone by the time this runs — a write landed while the dialog was up — and
       // startEditing does nothing without one. Falling through is what puts the keyboard back on the
       // board; skipping it leaves focus on <body> and no key works until you reach for the mouse.
