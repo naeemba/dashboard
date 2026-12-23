@@ -59,7 +59,8 @@ dialog's sheet dimming or blurring it. A change to the file meanwhile leaves
 the highlighted theme painted. Enter keeps it; Escape paints the one before
 back. The file keeps a built-in by its id, `"theme": "github-light"`, and the
 look's own theme as an empty map: Default, or Near Black with v3 on, where Default is
-kept as `"default"`. A map of colours is laid over Default on either look.
+kept as `"default"`. A map of colours is laid over Default on either look, and one the launch
+tidy empties is written the same way, so it stays Default.
 Settings carry the colours either way, and the name is worked back out of them
 (`src/shared/settings/theme-choice.ts`): colours that match a built-in's exactly
 are that theme, anything else is Custom, so editing one colour row makes the

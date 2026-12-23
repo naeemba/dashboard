@@ -100,6 +100,12 @@ export function tidySettingsFile(file: string, isMac: boolean): void {
   try {
     const stored = JSON.parse(readFileSync(file, 'utf8'));
     const tidied = withoutShipped(stored, isMac);
+    // A map holding only Default's colours thins to an empty one, which on the v3 look means Near Black:
+    // written as the save would, the next launch still opens on Default.
+    if (isRecord(tidied) && isRecord(tidied.theme) && Object.keys(tidied.theme).length === 0) {
+      const { theme, appearance } = parseSettings(stored, isMac);
+      tidied.theme = storedTheme(theme, appearance.v3);
+    }
     if (JSON.stringify(tidied) !== JSON.stringify(stored)) writePrivately(file, serialize(tidied));
   } catch {
     // No file, nothing readable in it, or nowhere to write it back. All three mean: leave it alone.
