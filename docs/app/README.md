@@ -260,7 +260,7 @@ Everything else allowed is there because a feature needs it:
 | Directive | Needed by | Without it |
 |---|---|---|
 | `style-src 'unsafe-inline'` | xterm and every view set `style` and add `<style>` | Views and panes draw unstyled |
-| `img-src data:` | Images in a reply or a doc, carried inline (`safeImage`) | Images show broken |
+| `img-src data:` | Images in a reply, a doc or a manager page, carried inline (`safeImage`) | Images show broken |
 | `font-src data:` | The build inlines the smaller font files as `data:` URLs | Those font files are refused |
 | `connect-src data:` | A PDF tile turns its base64 into a Blob with `fetch` | The PDF tile opens nothing |
 | `frame-src blob:` | The PDF viewer is an iframe on that Blob's URL | The PDF viewer opens blank |
