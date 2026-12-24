@@ -28,7 +28,9 @@ const pause = (milliseconds: number): Promise<void> => new Promise((resolve) => 
 const text = (value: string): Fields => ({ type: 'text', text: value });
 const USAGE = { totalTokens: 12, inputTokens: 10, outputTokens: 2 };
 const optionsAt = (mode: string): Fields[] => [{
-  [version === 1 ? 'id' : 'configId']: 'mode', name: 'Mode', category: 'mode', type: 'select', currentValue: mode,
+  [version === 1 ? 'id' : 'configId']: 'mode', name: 'Mode', category: 'mode', type: 'select',
+  // A mode it does not have changes nothing.
+  currentValue: mode === 'default' ? 'default' : 'auto',
   options: [{ value: 'auto', name: 'Auto' }, { value: 'default', name: 'Ask' }],
 }];
 

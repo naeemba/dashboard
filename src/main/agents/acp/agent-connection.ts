@@ -16,6 +16,7 @@ type SessionRequest = {
   folder: string;
   tools?: ToolProgram[];
   // What the session's own options have to be, by id: a recipe's, such as the mode, or a chosen model.
+  // A session that cannot have one is refused.
   options?: Record<string, string | boolean>;
   // Passed to the agent under ACP's `_meta`.
   meta?: Record<string, unknown>;
@@ -193,8 +194,18 @@ export async function connectAgent(child: ChildProcessWithoutNullStreams, { app,
     if (next !== undefined) deliver(session, next.content).then(next.taken, next.reject);
   }
 
+  // A session without an option it has to have is none to work in: one left in "auto" asks no permission.
+  async function setUp(session: Session, answer: Record<string, unknown>, wanted?: Record<string, string | boolean>): Promise<void> {
+    try {
+      await applyAnswer(session, answer, wanted);
+    } catch (error) {
+      await close(session.id).catch(() => undefined);
+      throw error;
+    }
+  }
+
   // What the agent answered to a start or a resume, and then the options that have to be otherwise.
-  async function setUp(session: Session, answer: Record<string, unknown>, wanted: Record<string, string | boolean> = {}): Promise<void> {
+  async function applyAnswer(session: Session, answer: Record<string, unknown>, wanted: Record<string, string | boolean> = {}): Promise<void> {
     if (Array.isArray(answer.availableCommands)) {
       emit(session.id, session.readUpdate({ sessionUpdate: 'available_commands_update', availableCommands: answer.availableCommands }));
     }
@@ -202,13 +213,11 @@ export async function connectAgent(child: ChildProcessWithoutNullStreams, { app,
     if (answer.configOptions == null && answer.modes != null) emit(session.id, { kind: 'extra', name: 'modes', data: answer.modes });
     let options = readOptions(session, answer);
     for (const [id, value] of Object.entries(wanted)) {
-      const offered = options.find((option) => option.id === id);
-      if (offered === undefined) {
-        emit(session.id, { kind: 'notice', severity: 'warning', title: `The agent has no option "${id}"`, description: `It was to be set to "${value}".` });
-      } else if (!('value' in offered) || offered.value !== value) {
-        const change = { sessionId: session.id, configId: id, ...dialect.optionValue(value) };
-        options = await line.request('session/set_config_option', change, (changed) => readOptions(session, isRecord(changed) ? changed : {}));
-      }
+      if (!options.some((option) => option.id === id)) throw new Error(`The agent has no option "${id}", which had to be "${value}"`);
+      if (isSetTo(options, id, value)) continue;
+      const change = { sessionId: session.id, configId: id, ...dialect.optionValue(value) };
+      options = await line.request('session/set_config_option', change, (changed) => readOptions(session, isRecord(changed) ? changed : {}));
+      if (!isSetTo(options, id, value)) throw new Error(`The agent did not set its option "${id}" to "${value}"`);
     }
   }
 
@@ -216,6 +225,21 @@ export async function connectAgent(child: ChildProcessWithoutNullStreams, { app,
     const details = session.readUpdate({ sessionUpdate: 'config_option_update', configOptions: configOptions ?? [] });
     emit(session.id, details);
     return details.kind === 'details' ? details.options ?? [] : [];
+  }
+
+  async function close(id: string): Promise<void> {
+    const session = sessionOf(id);
+    for (const { reject } of session.held.splice(0)) reject(new Error('The session was closed'));
+    withdrawAll(id);
+    if (abilities.close) {
+      await line.request('session/close', { sessionId: id }, () => undefined, (refusal) => {
+        if (refusal.code !== SESSION_NOT_FOUND) throw refusal;
+      });
+    } else if (session.state !== 'idle') {
+      line.notify('session/cancel', { sessionId: id });
+    }
+    if (session.state !== 'idle') emit(id, { kind: 'state', state: 'idle', stopped: 'cancelled' });
+    sessions.delete(id);
   }
 
   const setupParams = ({ folder, tools = [], meta }: SessionRequest): Record<string, unknown> =>
@@ -294,22 +318,12 @@ export async function connectAgent(child: ChildProcessWithoutNullStreams, { app,
       if (!fits) throw new Error('That is no answer to this question');
       settle(question, answer, by);
     },
-    close: async (id) => {
-      const session = sessionOf(id);
-      for (const { reject } of session.held.splice(0)) reject(new Error('The session was closed'));
-      withdrawAll(id);
-      if (abilities.close) {
-        await line.request('session/close', { sessionId: id }, () => undefined, (refusal) => {
-          if (refusal.code !== SESSION_NOT_FOUND) throw refusal;
-        });
-      } else if (session.state !== 'idle') {
-        line.notify('session/cancel', { sessionId: id });
-      }
-      if (session.state !== 'idle') emit(id, { kind: 'state', state: 'idle', stopped: 'cancelled' });
-      sessions.delete(id);
-    },
+    close,
   };
 }
+
+const isSetTo = (options: SessionOption[], id: string, value: string | boolean): boolean =>
+  options.some((option) => option.id === id && 'value' in option && option.value === value);
 
 function permissionOutcome(answer: QuestionAnswer): unknown {
   return { outcome: 'choice' in answer ? { outcome: 'selected', optionId: answer.choice } : { outcome: 'cancelled' } };

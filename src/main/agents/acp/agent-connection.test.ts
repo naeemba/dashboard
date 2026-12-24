@@ -81,10 +81,13 @@ describe.each([1, 2] as const)('an agent of version %i', (version) => {
     await expect(agent.open({ folder: process.cwd(), tools, meta: claude.innerFenceOff })).resolves.toEqual(expect.any(String));
   });
 
-  it('says when it has no such option', async () => {
+  it('refuses a session that cannot have an option it has to have', async () => {
     const { events, agent } = await connected();
-    await agent.open({ folder: process.cwd(), options: { speed: true } });
-    expect(ofKind(events, 'notice')).toEqual([expect.objectContaining({ severity: 'warning', title: 'The agent has no option "speed"' })]);
+    await expect(agent.open({ folder: process.cwd(), options: { speed: true } })).rejects.toThrow('The agent has no option "speed", which had to be "true"');
+    await expect(agent.open({ folder: process.cwd(), options: { mode: 'plan' } })).rejects.toThrow('The agent did not set its option "mode" to "plan"');
+    // Closed at the agent as well: it no longer knows the session.
+    const refused = events.at(-1)?.session ?? '';
+    await expect(agent.resume(refused, { folder: process.cwd() })).rejects.toMatchObject({ code: -32002 });
   });
 
   it('streams a turn, in order and with our time on it', async () => {
@@ -188,7 +191,7 @@ describe.each([1, 2] as const)('an agent of version %i', (version) => {
   it('repeats a kept conversation on resume, a cut command as failed', async () => {
     const { events, listen } = listener();
     const agent = await connectAgent(standIn(version), { app, listen });
-    await agent.resume('kept-session', { folder: process.cwd(), options: claude.options });
+    await agent.resume('kept-session', { folder: process.cwd() });
     const child = events.filter((event) => event.session === 'kept-child');
     expect(child.map(({ record, replayed }) => [record.kind, replayed])).toEqual(version === 2 ? [['message', true], ['history-end', true]] : []);
     const replayed = events.filter((event) => event.replayed && event.session === 'kept-session');
@@ -196,9 +199,8 @@ describe.each([1, 2] as const)('an agent of version %i', (version) => {
     expect(ofKind(replayed, 'tool-call')).toEqual([expect.objectContaining({ id: 'old-call', title: 'sleep 40', status: 'failed' })]);
     expect(replayed.at(-1)?.record).toEqual({ kind: 'history-end' });
     expect(ofKind(replayed, 'history-end')).toHaveLength(1);
-    // The recipe's mode: version 1's agent offers modes in the old way here, which is kept and not set.
+    // Version 1's agent offers modes in the old way here, which is kept and cannot be set.
     expect(ofKind(events, 'extra').map(({ name }) => name)).toEqual(version === 1 ? ['modes'] : []);
-    expect(ofKind(events, 'notice').map(({ title }) => title)).toEqual(version === 1 ? ['The agent has no option "mode"'] : []);
     await agent.send('kept-session', text('hello'));
     await until(() => said(events).includes('agent: Hello there'));
     expect(events.at(-1)?.replayed).toBe(false);

@@ -48,6 +48,9 @@ connects. The app asks it, and never the agent's name (agents-rule-1).
   messages are refused, each session that was busy gets a state `idle` with
   `stopped: 'agent-ended'`, and a notice says why, with its last line of error
   output.
+- A session that cannot have an option it was to have is closed, and `open` or
+  `resume` fails. Claude left in "auto" would answer its own permission
+  questions, so a warning is not enough.
 - An agent that does not say its version within a minute is given up on. The
   caller still has to stop the process.
 
@@ -132,6 +135,10 @@ on Windows too, and put both versions through the same cases.
 
 ## Open questions
 
+- Claude's recipe opens `~/.claude` and closes what is known to run or to be read
+  as instructions. A folder a later version adds is open until somebody lists it.
+  Opening only the folders it writes would be safer, and needs a run inside the
+  sandbox first.
 - An `extra` can name the person's account and plan: Claude sends both with
   each sign-in state. Whoever stores the events decides whether to keep it.
 - `order` counts from 1 in each connection. The runner has to go on from where
