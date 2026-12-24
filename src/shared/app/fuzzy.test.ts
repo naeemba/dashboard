@@ -1,5 +1,14 @@
 import { describe, expect, it, vi } from 'vitest';
-import { fuzzyPlaces, fuzzyScore, markedRuns, ranked } from './fuzzy';
+import { fuzzyPlaces, fuzzyScore, hasEveryWord, markedRuns, ranked } from './fuzzy';
+
+describe('hasEveryWord', () => {
+  it('wants every word somewhere in the text, in any order and any case, and takes an empty query', () => {
+    expect(hasEveryWord('Jobs jobs.memoryGigabytes', 'MEMORY jobs')).toBe(true);
+    expect(hasEveryWord('Jobs jobs.memoryGigabytes', 'jobs font')).toBe(false);
+    expect(hasEveryWord('Jobs', 'jbs')).toBe(false);
+    expect(hasEveryWord('Jobs', '  ')).toBe(true);
+  });
+});
 
 describe('fuzzyScore', () => {
   it('matches letters in order with gaps between them', () => {

@@ -349,73 +349,6 @@
   color: var(--blue);
 }
 
-/* Settings: one row per thing you can change, walked with the arrows; every refusal is said in the
-   keys line, which stays in sight while the list scrolls. */
-.settings-heading {
-  margin: 16px 0 6px;
-  padding: 0 10px;
-  color: var(--muted);
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
-.settings-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 6px 10px;
-  border-radius: 6px;
-}
-
-.settings-row.selected {
-  background: var(--tint);
-}
-
-.settings-label {
-  flex: 1;
-  color: var(--text);
-}
-
-/* Fixed column so every value lines up down the right and the eye can scan one side of it. */
-.settings-value {
-  flex: none;
-  width: 200px;
-  color: var(--text-strong);
-}
-
-.settings-value.unbound {
-  color: var(--muted);
-}
-
-.settings-swatch {
-  display: inline-block;
-  width: 12px;
-  height: 12px;
-  margin-right: 8px;
-  border: 1px solid var(--line);
-  border-radius: 50%;
-  vertical-align: -1px;
-}
-
-/* The row's own text box, sized to the value column so the list does not jump when one opens. */
-.settings-edit {
-  width: 100%;
-  box-sizing: border-box;
-  padding: 2px 8px;
-  border: 1px solid var(--blue);
-  border-radius: 5px;
-  background: var(--surface-raised);
-  font: inherit;
-  color: var(--text-strong);
-  outline: none;
-}
-
-.dialog-keys.settings-message {
-  color: var(--yellow);
-}
-
 /* The board's filter: one row per field, its name on the left and what it is set to on the right.
    The text row holds the box instead of a value. Rows look like the search list's so the two dialogs
    over a board read as one family. */
@@ -534,8 +467,6 @@
 /* Each class above that sets display beats the browser's own [hidden] (conventions-rule-3). */
 .overlay[hidden],
 .overlay-dialog[hidden],
-.settings-row[hidden],
-.settings-swatch[hidden],
 .filter-row[hidden] {
   display: none;
 }

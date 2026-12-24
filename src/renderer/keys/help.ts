@@ -85,7 +85,7 @@ export const BLURBS: Record<Mode | ActionGroup, string> = {
     + 'card; the link key ties it to a card, the tick key marks it handled; the filter keys walk triage, '
     + 'level, kind, project.',
   app: 'Hold Ctrl, Cmd or Alt alone to list its keys. '
-    + 'Settings live in ~/.config/dashboard/settings.json, applied live: themes, the unfinished v3 look. '
+    + 'Settings come in sections, with a search; kept in ~/.config/dashboard/settings.json. '
     + 'The worktree list asks before losing unsynced board edits. What\'s new lists updates. The updates key '
     + 'checks for a release and can replace terminals on another version. Zoom outlives restarts. Bar messages fade; Escape or a click clears one.',
 };

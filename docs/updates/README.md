@@ -77,8 +77,8 @@ On Windows the running app holds its install folder, so `scripts/rebuild.sh`
 stops before the swap. An app from before `dashboard app restart` refuses it as
 another build: quit and open it yourself.
 
-The settings screen's Updates row (`updates.check`, default on) turns the
-launch and six-hourly check off. The key still checks when pressed.
+The settings screen's Check for updates row (`updates.check`, default on) turns
+the launch and six-hourly check off. The key still checks when pressed.
 
 ### Stable and pre-releases
 
@@ -150,8 +150,8 @@ because Electron's `fs` treats an `.asar` as a folder.
   then alpha.10 is offered; with 3.0.0 out as well, 3.0.0 is.
 - Given 3.0.0-alpha.1 running with pre-releases off, when the key is pressed,
   then the dialog says they are off on the settings screen.
-- Given the Updates row off, when six hours pass, then GitHub is not asked; when
-  the key is pressed, it is.
+- Given the Check for updates row off, when six hours pass, then GitHub is not
+  asked; when the key is pressed, it is.
 - Given Update picked, while the download runs, then the status bar says it is
   downloading and that a quit stops it, and an Escape that closes the dialog or
   a click on the bar leaves the line there.

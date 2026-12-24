@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  bindingName, bindKey, capMoved, defaultSettings, holderOfBinding, isFontSize, isHexColor, isPort, isSeeThrough, resetAll, parseSettings, resetKeys,
+  bindingName, bindKey, capMoved, defaultSettings, holderOfBinding, isFontSize, isHexColor, isPort, isSeeThrough, resetAll, parseSettings,
   openWindowBackground, terminalTheme, windowBackground, withoutShipped,
 } from './settings';
 import { ACTIONS, scopesOverlap } from '../keys/actions';
@@ -270,15 +270,6 @@ describe('bindKey', () => {
 
   it('does not empty the action it is binding when it already holds the key', () => {
     expect(bindKey(defaultSettings(true), 'help', 'Ctrl+H').keys.help).toBe('Ctrl+H');
-  });
-});
-
-describe('resetKeys', () => {
-  it('puts every key back and leaves the rest of the settings alone', () => {
-    const changed = { ...bindKey(defaultSettings(true), 'help', null), shellCommand: '/bin/fish' };
-    const reset = resetKeys(changed, true);
-    expect(reset.keys).toEqual(defaultSettings(true).keys);
-    expect(reset.shellCommand).toBe('/bin/fish');
   });
 });
 
