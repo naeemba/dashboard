@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { placePopup, POPUP_GAP } from './popup-placement';
+import { placePopup, POPUP_GAP, roomierSide } from './popup-placement';
 
 const window = { width: 1000, height: 800 };
 
@@ -25,5 +25,12 @@ describe('placePopup', () => {
   it('opens below an anchor high on the screen, as tall as the room under it', () => {
     expect(placePopup({ left: 120, right: 200, top: 100, bottom: 120 }, window, 260, 'below'))
       .toEqual({ top: 120 + POPUP_GAP, bottom: null, left: 120, right: null, maxHeight: 680 - 2 * POPUP_GAP });
+  });
+});
+
+describe('roomierSide', () => {
+  it('opens below in the top half of the window and above in the bottom half', () => {
+    expect(roomierSide({ top: 100, bottom: 132 }, 800)).toBe('below');
+    expect(roomierSide({ top: 700, bottom: 732 }, 800)).toBe('above');
   });
 });

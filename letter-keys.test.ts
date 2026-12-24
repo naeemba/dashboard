@@ -16,7 +16,6 @@ const RAW_READS: Record<string, number> = {
   'src/renderer/app/update-view.ts': 2,
   'src/renderer/app/whats-new-view.ts': 2,
   'src/renderer/board/board-detail.ts': 3,
-  'src/renderer/board/card-editor.ts': 3,
   'src/renderer/board/filter-dialog.ts': 2,
   'src/renderer/browser/browser-view.ts': 4,
   'src/renderer/chat/chat-agents-view.ts': 3,
@@ -31,6 +30,9 @@ const RAW_READS: Record<string, number> = {
   'src/renderer/keys/which-key.ts': 1,
   'src/renderer/manager/manager-view.ts': 1,
   'src/renderer/notes/notes-view.ts': 1,
+  'src/renderer/parts/parts-demo.ts': 1,
+  'src/renderer/parts/text-editor.ts': 2,
+  'src/renderer/parts/walk-parts.ts': 1,
   'src/renderer/settings/settings-view.ts': 2,
 };
 
