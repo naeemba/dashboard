@@ -323,8 +323,12 @@ signed in as the person would not find its sign-in. Antigravity has its own fenc
 - Sending out what it can read, while the network is open.
 - Reaching other servers on the machine's loopback address, if the sandbox shares the host's
   network: a development database with no password, another project's server.
-- Changing its own agent's settings, since it must write in that folder. On a later start with no
-  sandbox those settings would apply.
+- Changing its own agent's settings, since it must write in that folder. Those settings apply on
+  every start with no sandbox, and three of those are routine: the sign-in run, today's Claude
+  connection through stage 2, which reads the same `~/.claude/settings.json`, and the person's own
+  agent in a plain terminal. A hook a worker adds there then runs with the person's full rights, in
+  any project. **Open pick**: the recipe opens only the session and sign-in folders, and the
+  settings file itself stays read-only.
 - Reaching programs through sockets the recipe leaves open, such as the desktop's display or Docker.
   Docker access is as good as no sandbox, so it is a separate yes per project.
 - Anything in a plain terminal the person opens. A terminal can be opened "in the sandbox" on

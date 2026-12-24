@@ -72,7 +72,8 @@ sandbox.
 | Internet | Yes | Yes |
 
 **It does not stop** bad code, a push your sign-in allows, reading most files and sending them out,
-or deleting another local branch.
+deleting another local branch, or changing its own agent's settings, which apply the next time that
+agent starts with no sandbox.
 
 **On Windows there is no sandbox in v3.** Agents still run, marked "not protected". The same goes
 for a Linux that forbids it. Running the app inside WSL may give protection there; we have not
