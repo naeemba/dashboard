@@ -7,7 +7,7 @@ priority: high
 milestone: v3
 parent: null
 createdAt: 2026-12-10T16:13:09.212Z
-updatedAt: 2026-12-24T21:56:11.361Z
+updatedAt: 2026-12-24T22:14:04.084Z
 ---
 
 Goal: the browser can be turned off, as the first feature with a switch. It proves the pattern for the others, which follow in stage 6. Builds on the feature list of the card before this one.
@@ -25,3 +25,7 @@ Tests for the decisions; the screen is checked by hand in a separate copy of the
 Read first: docs/research/v3-plan.md, then parts 2, 3, 6 and 10 of docs/research/v3-plan-details.md. main is v3 now; do not touch the 2.x branch.
 
 Working rules: the person is asleep, so do not stop for a question that has a sensible answer: pick, and list the pick in the pull request. Stop only if the card turns out wrong. Keep the change to this card; a second problem becomes a line in your report. Update the feature docs in the same pull request. Never test against the real userData or the real ~/.dashboard: use a copy of the app with its own folders.
+
+<!-- comment 2026-12-24T22:14:04.084Z -->
+
+From stage 1.4 (#756): a `dashboard-browser` skill written to the person's skills folder by an earlier launch stays on disk, so an agent still reads about the browser with it off. Some agent text also still names the browser, including the warning main gets when a brief names another browser. Both belong to this card. The app may remove only a skill it wrote itself and that is unchanged.
