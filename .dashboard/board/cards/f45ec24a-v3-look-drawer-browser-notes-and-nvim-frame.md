@@ -4,9 +4,10 @@ title: "v3 look: drawer, browser, notes and nvim frame"
 column: Backlog
 order: 45
 priority: low
+milestone: v3
 parent: null
 createdAt: 2026-12-23T20:07:40.340Z
-updatedAt: 2026-12-23T20:07:40.341Z
+updatedAt: 2026-12-24T10:16:37.187Z
 ---
 
 Move these screens onto the base parts and tokens from a8c7f3db (#744), behind `appearance.v3`. With the setting off they look exactly as today.
