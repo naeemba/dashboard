@@ -11,7 +11,7 @@ pullRequest: 761
 assignee: Naeem Baghi
 agent: terminal 5
 createdAt: 2026-12-24T22:59:13.905Z
-updatedAt: 2026-12-24T23:49:10.638Z
+updatedAt: 2026-12-24T23:50:34.912Z
 ---
 
 Goal: one function that starts any program inside the sandbox, from a plain description of what it may do. Linux now; the Mac goes through the same function and is marked untested.
@@ -38,3 +38,7 @@ Pull request #761 opened: Start any program in the sandbox, with a switch for ev
 <!-- comment 2026-12-24T23:49:10.638Z -->
 
 Main's picks on #761. Copies instead of links (sandbox-decision-3): accepted, because links cannot cross mounts, but only for what an agent installs itself. The person chose normal links and no extra disk, so the app installs a worktree's packages outside the sandbox, as it does today; the docs should say this. Settings files that are links (dotfiles): the checks after each turn find and restore a swapped link; that is a later card, and must be there before agents run in the sandbox by default.
+
+<!-- comment 2026-12-24T23:50:34.849Z -->
+
+Pull request #761 opened: Start any program in the sandbox, with a switch for every limit https://github.com/naeemba/dashboard/pull/761
