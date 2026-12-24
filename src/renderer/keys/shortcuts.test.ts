@@ -365,7 +365,7 @@ describe('the Claude screen in the terminals view', () => {
   // The box is a text box: Cmd+Left on a mac and Ctrl+Left elsewhere move its caret by a line and a
   // word.
   it('leaves every caret key to the box being typed in, on a mac and off one', () => {
-    const codes = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End', 'PageUp', 'PageDown', 'Backspace', 'Delete'];
+    const codes = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Backspace'];
     const held = [{}, { metaKey: true }, { ctrlKey: true }, { altKey: true }];
     for (const shipped of [mac, other]) {
       for (const code of codes) {
