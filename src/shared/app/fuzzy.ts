@@ -6,6 +6,13 @@ export function fuzzyScore(text: string, query: string): number | null {
   return places === null ? null : spanOf(places);
 }
 
+// Whether every word of the query is somewhere in the text, whole and in any order, case aside: for a long
+// list of sentences, where letters merely in order would match nearly every row. An empty query matches.
+export function hasEveryWord(text: string, query: string): boolean {
+  const haystack = text.toLowerCase();
+  return query.toLowerCase().split(/\s+/).every((word) => haystack.includes(word));
+}
+
 // The width a match covers, first matched letter to last; 0 for the empty query's match.
 export const spanOf = (places: readonly number[]): number => (places.length === 0 ? 0 : places[places.length - 1] - places[0]);
 
