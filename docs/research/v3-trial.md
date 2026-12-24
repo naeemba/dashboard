@@ -189,37 +189,25 @@ cause was not found.
    it gone a worker's next `git add -A` commits its own empty file. Until then a `.mcp.json` the
    person writes shows in no `git status` and is left out of their commit, so the app tells them
    when the file gets content.
-3. **Agents share no package store, and their installs copy.** pnpm links the files of a project to
-   its store, so one installed file is the same file in the store and in every project that has it.
-   An agent that could not write to another project changed the store, and the other project's
-   package changed with it. Closing the store is not enough: an edit in the agent's own
-   `node_modules` went the same way. It takes three things:
-
-   - *Copying instead of linking*, for every install in the sandbox. With it an edit stayed in its
-     own project.
-   - *A store for each project*, not one for all agents. pnpm checks a store file again only when
-     its date is new. An edited file with an old date was installed into the next project, copying
-     or not.
-   - *Copies of what is already there.* Main works in the person's own folder, whose `node_modules`
-     usually hang on the person's store, and the person's next plain `pnpm add` or `pnpm install
-     --force` links files again. So this is a check on the files, not a thing done once: at each
-     start of main, and whenever an install has changed `node_modules`, look for files with more
-     than one link and put a copy in the place of each. Tried with pnpm 12.30: no links were left,
-     and a plain `pnpm install` afterwards did not bring them back. The search took 0.2 seconds over
-     this project's 33,000 files. The copying runs in a sandbox that may write only `node_modules`,
-     since an agent may be changing the same folder. Until the first check is done, `node_modules`
-     is read-only for main. Between an install by the person and the check after it, main can still
-     change a linked file.
-4. **Claude's own folder is closed, not opened with exceptions.** `~/.claude.json` can hold MCP
+3. **An edit in a shared package store reaches other projects.** pnpm links the files of a project
+   to its store, so one installed file is the same file in the store and in every project that has
+   it. An agent that could not write to another project changed the store, and the other project's
+   package changed with it. An edit in the agent's own `node_modules` went the same way. Preventing
+   it takes a store for each project, copying instead of linking, and copies of what is already
+   linked. **Decided since: not prevented.** Any agent can do this today, and the cure costs disk
+   and time. Agents use the person's own store, with normal links. The checks ran with a store of
+   the agents' own, so stage 2 has to test an install with the person's.
+4. **More of Claude's files hold commands than its settings.** `~/.claude.json` can hold MCP
    servers, and one is a command that runs at every start: a command put there ran at the next
-   start. `.mcp.json` in the project's root is the same kind of file. The checks closed the known
-   settings by name inside an open `~/.claude`, and that misses files which run as code outside the
-   sandbox. Each shell command of a session first reads a file in `shell-snapshots`, so an agent
-   that adds a line there runs it in the session the person has open in a plain terminal. A folder
-   of the person's own, such as `scripts`, is missed too, and a hook in `settings.json` often points
-   there. So agents get a Claude folder of their own through `CLAUDE_CONFIG_DIR`, with read-only
-   copies of the person's settings, and `~/.claude` is not opened at all. Not tried with an agent
-   yet: [open point 4](#open-after-the-trial).
+   start. `.mcp.json` in the project's root is the same kind of file. Both are closed, with the
+   settings.
+
+   Closing files by name misses some. Each shell command of a session first reads a file in
+   `shell-snapshots`, so an agent that adds a line there runs it in the session the person has open
+   in a plain terminal. A folder of the person's own, such as `scripts`, is missed too, and a hook
+   in `settings.json` may point there. A Claude folder of the agents' own would stop this. **Decided
+   since: agents use the person's `~/.claude`**, as in the checks. A folder of their own means a
+   second sign-in, and any agent can do this today.
 5. **The sign-in is opened as a folder, never as a single file.** Claude saves it by moving a new
    file into place. That replaced a link to the sign-in file with a separate copy. If an agent
    renewed its sign-in in such a copy, the person's own would probably stop working.
@@ -324,11 +312,8 @@ start with every session, main's and workers' alike, unless the recipe turns the
 3. **The library's built-in protection follows the wrong folder.** It closes `.git/hooks` and
    similar paths under the folder *the runner* was started in, not the agent's. The runner has to
    list them itself, as the settings below do.
-4. **The sign-in in a Claude folder of the agents' own.** A copy of the person's sign-in is what
-   rule 5 warns about, so the person would sign in a second time, for the app. Whether that works
-   beside the first, and what happens to conversations already in `~/.claude`, is not tried. All
-   agents would still share that folder: a worker could add a line to main's shell snapshot, and it
-   would run with main's wider rights.
+4. **An install with the person's own package store.** The checks used a store of the agents' own
+   (rule 3).
 5. **Submodules.** With `modules` closed, an agent cannot commit inside a submodule or fetch a new
    one. Opening it lets the agent leave a hook for the person's next commit there.
 6. **A repository the agent made, and the person's own terminal** (rule 1). The app cannot add an
@@ -390,14 +375,14 @@ machine. No real container was tried, only a name for an address in Docker's net
 
 Main has the project's folder in place of the worktree. `<git>` is the project's `.git`, `<own>` the
 worker's folder in `<git>/worktrees`. The right column holds the corrections from the rules above.
-Its git, store and network rows, and hiding `/tmp`, were tried with plain commands in the library,
+Its git and network rows, and hiding `/tmp`, were tried with plain commands in the library,
 the rest was not, and no agent has run with it.
 
 | List | As the checks ran | What stage 2 has to use |
 |---|---|---|
-| May write | the worktree; `<git>`; `~/.claude`; the agents' own package store; a temporary folder and a cache folder of its own | A worker: the worktree; `<git>/objects`, `refs`, `logs` and `<own>`, and `<git>/reftable` or `<git>/lfs` where the project uses them. Main: the project's folder with `<git>`. Both: the agents' own Claude folder; a package store for this project; the temporary and cache folders |
-| Closed inside those | `<git>/hooks`, `config`, `config.worktree`; `config.worktree`, `commondir` and `gitdir` in `<own>`; every other `<git>/worktrees/<name>`; the worktree's `.git` file | A worker: `config.worktree`, `commondir`, `gitdir` and `modules` in `<own>`; the worktree's `.git` file. Main: `<git>/hooks`, `config`, `config.worktree`, `commondir`, `info`, and all of `<git>/worktrees` and `<git>/modules`; `node_modules` until its links are copies. Both: the folder `core.hooksPath` names, when git ignores it; the `.git` file of each submodule that is checked out, and the empty folder of each that is not |
-| Closed, Claude's | in `~/.claude`: `settings.json`, `settings.local.json`, `CLAUDE.md`, `keybindings.json`, `agents`, `skills`, `commands`, `hooks`, `plugins`; `~/.claude.json`; the project's `.claude` folder | All of `~/.claude` and `~/.claude.json`, by not opening them; the same names and `.claude.json` in the agents' own Claude folder; the project's `.claude` folder and `.mcp.json` |
+| May write | the worktree; `<git>`; `~/.claude`; the agents' own package store; a temporary folder and a cache folder of its own | A worker: the worktree; `<git>/objects`, `refs`, `logs` and `<own>`, and `<git>/reftable` or `<git>/lfs` where the project uses them. Main: the project's folder with `<git>`. Both: `~/.claude`; the person's own package store; the temporary and cache folders |
+| Closed inside those | `<git>/hooks`, `config`, `config.worktree`; `config.worktree`, `commondir` and `gitdir` in `<own>`; every other `<git>/worktrees/<name>`; the worktree's `.git` file | A worker: `config.worktree`, `commondir`, `gitdir` and `modules` in `<own>`; the worktree's `.git` file. Main: `<git>/hooks`, `config`, `config.worktree`, `commondir`, `info`, and all of `<git>/worktrees` and `<git>/modules`. Both: the folder `core.hooksPath` names, when git ignores it; the `.git` file of each submodule that is checked out, and the empty folder of each that is not |
+| Closed, Claude's | in `~/.claude`: `settings.json`, `settings.local.json`, `CLAUDE.md`, `keybindings.json`, `agents`, `skills`, `commands`, `hooks`, `plugins`; `~/.claude.json`; the project's `.claude` folder | The same, and the project's `.mcp.json` |
 | Hidden | `~/.ssh`, `~/.gnupg`, `~/.aws`, `~/.config/gh`, key rings, the app's own folders, `/run/user/<id>` | The same, all of `/tmp`, and `/run/docker.sock` until the person says yes |
 | Network | `127.0.0.1:<core's port>` on the allowed list; the ask function says yes to the rest, no to loopback | The same, and no to every address of this machine and its containers, in the ask function and in `network.deniedResolvedAddresses` |
 | Other | Unix sockets on; nested namespaces off | The same |
@@ -406,8 +391,7 @@ the rest was not, and no agent has run with it.
 |---|---|
 | `NODE_USE_ENV_PROXY=1` | Node programs get out through the proxy, from Node 22.21 and 24.0 |
 | `XDG_CACHE_HOME`, `TMPDIR` | `node-gyp` and others need a cache folder. The library's own default, `/tmp/claude`, is shared by every agent, and is not there once `/tmp` is hidden |
-| `npm_config_store_dir`, `pnpm_config_store_dir` | The package store for this project. pnpm 10 reads the first name, pnpm 12 only the second: with the first alone it used the default store |
-| `npm_config_package_import_method=copy`, and the same with `pnpm_config_` | Installs copy files instead of linking them. Not in the checks |
+| `npm_config_store_dir`, `pnpm_config_store_dir` | The store of the agents' own, in the checks only. pnpm 10 reads the first name, pnpm 12 only the second: with the first alone it used the default store |
 | `GIT_CONFIG_COUNT` and its pairs | `fetch.prune`, `remote.<name>.prune` for each remote, and `branch.autoSetupMerge` set to false: rule 1. Not in the checks |
 | `COREPACK_HOME` | The package managers already on the machine, read-only |
 

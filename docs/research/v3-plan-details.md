@@ -227,7 +227,7 @@ its process's permissions and that ACP does not sandbox it
 
 | | Worker | Main | Manager |
 |---|---|---|---|
-| May write | Its worktree, its temporary folder, git's shared data, a session and sign-in folder of the agents' own, a package store for the project, its own cache | The same, with the project folder instead, plus folders the person lists | Its own folder and the pages folder |
+| May write | Its worktree, its temporary folder, git's shared data, the agent's session and sign-in folders, the person's package store, its own cache | The same, with the project folder instead, plus folders the person lists | Its own folder and the pages folder |
 | May not write | Everything else, git's hooks and config, other worktrees, submodules' git data | Everything else, git's hooks and config, worktrees' and submodules' git data, the app's records | Any project |
 | Can see other processes | No (Linux). On a Mac it cannot signal them | Same | Same |
 | Network | Open; can be limited to a list | Same | Same |
@@ -253,10 +253,10 @@ paths](v3-trial.md#settings-that-worked)):
 - A file closed by name opens again when something outside replaces it, as `git config` does with
   `.git/config`. So the app writes into the existing file. What the person's own git does while main
   runs is [open in the trial](v3-trial.md#open-after-the-trial) too.
-- Installs in the sandbox copy files, into and out of a store for that project alone. pnpm normally
-  links them, so an edit in one project's `node_modules`, or in a shared store, changes other
-  projects. The person's own installs link too, so at each start of main and after each install the
-  app looks for linked files in `node_modules` and puts copies in their place.
+- Installs use the person's own package store, with pnpm's normal links. An edit in one project's
+  `node_modules` can then change the same package in other projects. A store for each project was
+  considered and left out: it costs disk and time, and any agent can cause this today. The trial ran
+  with a store of the agents' own, so stage 2 tests an install with the person's.
 - The app makes every closed path before the sandbox starts. The library puts a stand-in where one
   is missing, and Claude then refused to resume. `.git/commondir` has to hold a `.`, and a
   submodule that is not checked out has its empty folder closed instead. A file made in the
@@ -383,9 +383,10 @@ run with the person's full rights, in any project. So **an agent changes its set
 person says yes**.
 
 - The recipe lists the agent's settings files, in the home folder and in the project. They are
-  read-only in the sandbox. The sessions and the sign-in are in a folder of the agents' own, never
-  in the one the person's own sessions use: that one also holds files which run as code, such as
-  Claude's shell snapshots, and scripts the person's hooks point at.
+  read-only in the sandbox. The session and sign-in folders stay open, in the person's
+  own `~/.claude` for Claude, as the trial ran. That folder also holds files which run as code, such
+  as Claude's shell snapshots, and scripts the person's hooks may point at. A folder of the agents'
+  own was considered and left out ([rule 4](v3-trial.md#rules-the-trial-added)).
 - To change one, the agent calls the app's verb with the new content. The app shows the person the
   file and the lines that change, and asks. On a yes the app writes it, from outside the sandbox. On
   a no the agent is told so. If the file changed since the question was asked, it asks again.
@@ -404,8 +405,7 @@ person says yes**.
   their recipe is built.
 - For Claude the list includes `~/.claude.json` and the project's `.mcp.json`. They can hold MCP
   servers, which are commands that run at every start. Claude worked with the first read-only; the
-  second was not tried. Its own folder comes from `CLAUDE_CONFIG_DIR`, probably with a second
-  sign-in ([open in the trial](v3-trial.md#open-after-the-trial)).
+  second was not tried.
 
 ### Cards, given those results
 
@@ -454,6 +454,8 @@ signed in as the person would not find its sign-in. Antigravity has its own fenc
 - A card changed without the app that arrives by a merge made on the forge's own page. A worker can
   commit one through git's internals and open the pull request itself; the app's merge verb asks
   first (above), but the forge's page does not. A project that wants that held adds a check in CI.
+- An edit in `node_modules` that reaches other projects through pnpm's links, or a changed script in
+  the open part of `~/.claude` that runs in the person's next session. Any agent can do both today.
 - Sending out what it can read, while the network is open.
 - Reaching other servers on the machine's loopback address, if the sandbox shares the host's
   network: a development database with no password, another project's server. With the library this

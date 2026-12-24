@@ -66,8 +66,8 @@ sandbox.
 
 | | Worker | Main |
 |---|---|---|
-| Can change | Its own worktree, git's shared data, its own sessions and caches | The same, with the project folder and any folders you add |
-| Cannot change | Other projects, other worktrees, your package store and what is linked to it, git's own hooks and settings, its agent's settings, the app's records | Other projects, your package store and what is linked to it, git's own hooks and settings, its agent's settings, the app's records |
+| Can change | Its own worktree, git's shared data, its own sessions and caches, your package store | The same, with the project folder and any folders you add |
+| Cannot change | Other projects, other worktrees, git's own hooks and settings, its agent's settings, the app's records | Other projects, git's own hooks and settings, its agent's settings, the app's records |
 | Can stop the app | No | No |
 | Internet | Yes | Yes |
 
@@ -106,6 +106,11 @@ while an agent works and until the app has checked its turn:
   them too from then on. The app would have to notice and restart main; that is not tried.
 - It can change the stored copy of a file in git's shared data after pushing it. Your next pull, or
   a new worktree, then gets a text that no review showed, and it may be a script you run.
+
+**Agents use your normal `~/.claude` and your normal package store.** So there is no second sign-in
+and no second copy of packages. The price is two accidents that any agent can cause today: an edit
+inside `node_modules` can change the same package in another project, and a changed script in
+`~/.claude` can run the next time you use Claude yourself. Its settings files stay closed.
 
 **On Windows there is no sandbox in v3.** Agents still run, marked "not protected". The same goes
 for a Linux that forbids it, and for an agent that cannot run inside one. Running the app inside WSL
@@ -148,7 +153,7 @@ for those who have them. Fixes for 2.x go out from the `2.x` branch throughout.
 **The trial says go.** Claude ran as main and as a worker in the sandbox on Linux, connected the way
 any other agent will be. It signed in, used our tools, got its worker's report during a turn, was
 refused every write outside it was asked to try, and carried on after a restart. Ways out found
-afterwards need a stricter list of folders, which no agent has run with yet. [The
+afterwards need a stricter list of git's files, which no agent has run with yet. [The
 report](v3-trial.md) has each check and the rules it added.
 
 **Not proven yet:** Antigravity, Codex, Gemini CLI, a model on your own machine, and the Mac. Each
@@ -163,6 +168,7 @@ protected", and what else follows is not decided yet.
 | Main is in a sandbox too, a wider one | Workers only | A confused main could otherwise change another project |
 | No second model that approves commands | A reviewer agent | Simpler; the sandbox covers the main risk |
 | Agents push without a question | A yes per project or per push | Pushing is everyday work, and any tool that pushes for you has the same risk |
+| Agents share your `~/.claude` and package store | A folder and a store of their own | A second sign-in and more disk, against accidents that any agent can cause today |
 | Workers keep git worktrees | A full clone each | Clones cost disk and work, for a rare problem |
 | Example workflows can be added | An empty screen | They show what a workflow can do, and apply to nobody by default |
 | The app asks when a card with a running workflow is moved | The move stops the run | An accidental drag would throw work away |
