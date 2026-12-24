@@ -1,5 +1,16 @@
 # Changelog
 
+## v2.86.1 (2026-12-24)
+
+### What's Changed
+* Cut patches from the 2.x branch, and add an update channel by @naeemba in https://github.com/naeemba/dashboard/pull/752
+* Shared interface parts, behind a setting that is off by @naeemba in https://github.com/naeemba/dashboard/pull/753
+* Settings: sections, a search over every row, and resets by @naeemba in https://github.com/naeemba/dashboard/pull/754
+* The chat box keeps its caret keys, and Up walks history by drawn row by @naeemba in https://github.com/naeemba/dashboard/pull/755
+
+
+**Full Changelog**: https://github.com/naeemba/dashboard/compare/v2.86.0...v2.86.1
+
 ## v2.86.0 (2026-12-23)
 
 ### What's new
