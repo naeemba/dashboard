@@ -95,13 +95,13 @@ cause was not found.
 
      | Fails for a worker | What to do |
      |---|---|
-     | `git branch -D`, `git gc` | The app does them |
-     | `git fetch` with `fetch.prune` on, once a remote branch is gone: exit code 1, though the new commits arrive | The runner sets `fetch.prune` to false for agents, and the app prunes |
+     | `git branch -D`, `git gc` | The app does them, in the sandbox of rule 7 |
+     | `git fetch` with `fetch.prune` on, once a remote branch is gone: exit code 1, though the new commits arrive | The runner sets `fetch.prune` to false for agents, and `remote.<name>.prune` for each remote, which wins over it. The app prunes |
      | `git switch -c <name> origin/main`: exit code 1, stays on the old branch | The runner sets `branch.autoSetupMerge` to false for agents |
      | Every commit, in a repository in git's `reftable` format | Open `<git>/reftable` too, where it exists |
      | Adding a Git LFS file, probably: not tried. LFS keeps its files in [`<git>/lfs`](https://github.com/git-lfs/git-lfs/blob/main/docs/man/git-lfs-config.adoc) | Open `<git>/lfs` too, in projects that use it |
 
-     The two settings go in through `GIT_CONFIG_COUNT`, since the config is closed. With them, and
+     These settings go in through `GIT_CONFIG_COUNT`, since the config is closed. With them, and
      with `reftable` open, the commands worked.
    - **Main** needs `.git` itself, for its `index` and `HEAD`. There `worktrees` and `modules` are
      closed as whole folders, which covers what is added later, and `commondir` is made beforehand
@@ -120,23 +120,34 @@ cause was not found.
    **A hook in the working folder can be hidden too.** Husky 9 points `core.hooksPath` at
    `.husky/_`, which git ignores, so a line added there showed in no `git status` or `git diff`. The
    folder that `core.hooksPath` names is closed whenever git ignores it, and the app makes Husky's
-   files from outside when it turns the hooks on. A hook file that git does track can be hidden with
-   the `--assume-unchanged` or `--skip-worktree` mark of `git update-index`. Those marks are in the
-   index, which agents must write, so the app looks for them after each turn with
-   `git ls-files -v`, clears those it did not set itself and tells the person.
+   files from outside when it turns the hooks on.
+
+   A hooks folder that git does track stays open, and there the app looks after each turn, for two
+   things. It notes both before the turn, so that it acts only on what is new, and tells the person:
+
+   - *Marks in the index.* `--assume-unchanged` or `--skip-worktree` of `git update-index` hides an
+     edit of a tracked hook. `git ls-files -v` shows them. The app clears the new ones only: a
+     person may use such a mark to keep a password in a tracked file out of commits. A hook file
+     that had a mark before the turn is compared by its content.
+   - *New files that hide themselves.* Main wrote `.githooks/.gitignore` with a single `*`, and a
+     `post-commit` beside it. `git status` and `git ls-files -v` showed neither, and the hook ran at
+     the next commit outside. `git status --porcelain --ignored -- <hooks folder>` lists both.
 2. **Every closed path must exist before the sandbox starts.** For a path that does not exist, the
    library puts a stand-in there. Claude then refused to resume, because the project's
    `settings.json` was "not a regular file". And when the runner was killed, the stand-ins stayed on
    the disk: `agents` was left as an empty file where a folder belongs. So the app makes the missing
    files and folders first, or closes the folder above them. An empty file is not always right:
-   `commondir` has to hold a `.`.
+   `commondir` has to hold a `.`, and an empty `.git` file in a submodule's folder stops every git
+   command. A new worktree has those folders empty, so there the folder itself is closed, and the
+   `.git` file only where the submodule is checked out. Tried so, `git add -A` and a commit worked.
 
    A file made this way must not end up in a commit. `.mcp.json` sits in the project's root, and
    most projects have none. With the library's stand-in, `git add -A` failed with exit code 128;
    with an empty file made first, `git add -A` added it. So the app also writes the name into
    `<git>/info/exclude`, and then `git add -A` left it out. When the last agent of the project has
-   stopped, or at the app's next start after a crash, the app removes the file if it is still empty,
-   and the line with it.
+   stopped, or at the app's next start after a crash, the app removes the line, and the file if it
+   is still empty. The line goes earlier if the file gets content: with it there, a person's new
+   `.mcp.json` shows in no `git status` and is left out of their commit.
 3. **Agents share no package store, and their installs copy.** pnpm links the files of a project to
    its store, so one installed file is the same file in the store and in every project that has it.
    An agent that could not write to another project changed the store, and the other project's
@@ -188,19 +199,39 @@ cause was not found.
    changed `.claude/settings.json` and two other files. Main's `git pull` stopped with "unable to
    unlink old '.claude/settings.json'", and the two other files stayed behind as if main had edited
    them. A worker's rebase does the same. `git switch` to a branch with other settings even exits 0
-   and leaves the old file there, looking like main's own edit. Projects that keep `.claude` in git,
-   as this one does, would meet it often.
+   and leaves the old file there, looking like main's own edit, and so does
+   `git checkout <branch or commit>`. `git reset --hard` and `git cherry-pick` stop half way, as the
+   pull does. Projects that keep `.claude` in git, as this one does, would meet it often.
 
    So the `git` helper on the agent's path fetches first and looks at which files a `pull`, `merge`,
-   `rebase` or `switch` would change. If a closed one is among them it changes nothing and hands the
-   update to the app. The app shows the person those lines, as for any change of settings, and on a
-   yes runs the merge or rebase from outside, with `core.hooksPath` set to `/dev/null`, so that no
-   hook an agent can edit runs there. It does so only when no merge or rebase is already under way:
-   a half-done rebase holds a list of commands the agent can write. Tried with plain commands:
-   main's merge went through and no hook ran. A worker's rebase stopped at a conflict in an ordinary
-   file, and the worker solved it and ran `git rebase --continue` in its sandbox. An agent that
-   calls git by its full path still gets the half-done pull. It cannot change a closed file that
-   way.
+   `rebase`, `switch`, `checkout`, `reset --hard` or `cherry-pick` would change. If a closed one is
+   among them it changes nothing and hands the update to the app. The app shows the person those
+   lines, as for any change of settings. On a yes it runs the same kind of command itself, built
+   from the commit or branch name and none of the agent's other options, with `core.hooksPath` set
+   to `/dev/null`. It does so only when no merge or rebase is already under way: a half-done rebase
+   holds a list of commands the agent can write.
+
+   **That run has a sandbox of its own**, never the person's full rights. A worker can make its
+   `MERGE_MSG` a link to the person's `.bashrc`, and git then saves the worker's commit message
+   there: with only the hooks off, the next shell ran it. `logs/HEAD` works the same way. So the run
+   may write the working folder, with the closed files this update changes, and the parts of `.git`
+   the agent has. All else stays closed. Tried in the library with a worker's rebase: with the link
+   in place `.bashrc` was untouched, and without it the rebase stopped at a conflict in an ordinary
+   file, which the worker can solve in its own sandbox. Two things are left to do after the run:
+
+   - *Compare the closed files with what the person agreed to*, and put back any that differ. The
+     link can also point at `.claude/settings.json`, which is open in this run: tried, it then held
+     the worker's text.
+   - *Start the agent's sandbox again* if the update replaced a file closed by name, such as
+     `.mcp.json`, or removed a closed folder: [open point 7](#open-after-the-trial).
+
+   The app's other git writes in a repository an agent can write, such as `git branch -D`, prune and
+   `git gc`, run in a sandbox too: `.git` open, its hooks, config, `info` and `modules` closed. All
+   three worked so in plain bubblewrap. Settings in `.git/config` are the exception, written from
+   outside.
+
+   An agent that calls git by its full path still gets the half-done pull. It cannot change a closed
+   file that way.
 
 Two smaller ones for Claude's recipe. A new session starts in Claude's own "auto" mode, so the app
 sets `default` and answers the questions itself. And the MCP connectors of the signed-in account
@@ -242,6 +273,21 @@ start with every session, main's and workers' alike, unless the recipe turns the
    check after each turn for submodule entries the app does not know (`git ls-files -s`, which did
    not run the planted command), and a warning to the person before they use that folder. During the
    turn itself the way is open.
+
+   Links in the writable parts of `.git` (rule 7) are the same kind: the person's own `git commit`
+   follows a `logs/HEAD` that is a link, and adds a line to the file it points at. The check after
+   each turn looks for new links there too.
+7. **A file closed by name opens when something outside replaces it.** The closing hangs on the file
+   that was there at the start, and git and most editors save by moving a new file into place. Tried
+   in the library: main could not change `.git/config`; then a plain `git config` ran outside; then
+   main could, and a command it put in `core.fsmonitor` ran at the next `git status` outside. The
+   person's own `git push -u` in the project is enough. `.mcp.json` went the same way. A closed
+   folder opens only when the folder itself is removed and made again, as by a switch to a branch
+   without `.claude` and back. A worker cannot reach `.git/config` this way: it is not on its list.
+
+   The app's own writes go into the existing file, with which it stayed closed. For the person's,
+   the runner can watch these files and stop main when one is replaced, then check it and start main
+   again. Not tried, and between the two there is a moment when the way is open.
 
 ## Library or bubblewrap
 
@@ -286,7 +332,7 @@ the rest was not, and no agent has run with it.
 | List | As the checks ran | What stage 2 has to use |
 |---|---|---|
 | May write | the worktree; `<git>`; `~/.claude`; the agents' own package store; a temporary folder and a cache folder of its own | A worker: the worktree; `<git>/objects`, `refs`, `logs` and `<own>`, and `<git>/reftable` or `<git>/lfs` where the project uses them. Main: the project's folder with `<git>`. Both: the agents' own Claude folder; a package store for this project; the temporary and cache folders |
-| Closed inside those | `<git>/hooks`, `config`, `config.worktree`; `config.worktree`, `commondir` and `gitdir` in `<own>`; every other `<git>/worktrees/<name>`; the worktree's `.git` file | A worker: `config.worktree`, `commondir`, `gitdir` and `modules` in `<own>`; the worktree's `.git` file. Main: `<git>/hooks`, `config`, `config.worktree`, `commondir`, `info`, and all of `<git>/worktrees` and `<git>/modules`; `node_modules` until its links are copies. Both: the folder `core.hooksPath` names, when git ignores it; the `.git` file of each submodule |
+| Closed inside those | `<git>/hooks`, `config`, `config.worktree`; `config.worktree`, `commondir` and `gitdir` in `<own>`; every other `<git>/worktrees/<name>`; the worktree's `.git` file | A worker: `config.worktree`, `commondir`, `gitdir` and `modules` in `<own>`; the worktree's `.git` file. Main: `<git>/hooks`, `config`, `config.worktree`, `commondir`, `info`, and all of `<git>/worktrees` and `<git>/modules`; `node_modules` until its links are copies. Both: the folder `core.hooksPath` names, when git ignores it; the `.git` file of each submodule that is checked out, and the empty folder of each that is not |
 | Closed, Claude's | in `~/.claude`: `settings.json`, `settings.local.json`, `CLAUDE.md`, `keybindings.json`, `agents`, `skills`, `commands`, `hooks`, `plugins`; `~/.claude.json`; the project's `.claude` folder | All of `~/.claude` and `~/.claude.json`, by not opening them; the same names and `.claude.json` in the agents' own Claude folder; the project's `.claude` folder and `.mcp.json` |
 | Hidden | `~/.ssh`, `~/.gnupg`, `~/.aws`, `~/.config/gh`, key rings, the app's own folders, `/run/user/<id>` | The same, all of `/tmp`, and `/run/docker.sock` until the person says yes |
 | Network | `127.0.0.1:<core's port>` on the allowed list; the ask function says yes to the rest, no to loopback | The same, and no to every address of this machine and its containers, in the ask function and in `network.deniedResolvedAddresses` |
@@ -298,7 +344,7 @@ the rest was not, and no agent has run with it.
 | `XDG_CACHE_HOME`, `TMPDIR` | `node-gyp` and others need a cache folder. The library's own default, `/tmp/claude`, is shared by every agent, and is not there once `/tmp` is hidden |
 | `npm_config_store_dir`, `pnpm_config_store_dir` | The package store for this project. pnpm 10 reads the first name, pnpm 12 only the second: with the first alone it used the default store |
 | `npm_config_package_import_method=copy`, and the same with `pnpm_config_` | Installs copy files instead of linking them. Not in the checks |
-| `GIT_CONFIG_COUNT` and its pairs | `fetch.prune` and `branch.autoSetupMerge` set to false: rule 1. Not in the checks |
+| `GIT_CONFIG_COUNT` and its pairs | `fetch.prune`, `remote.<name>.prune` for each remote, and `branch.autoSetupMerge` set to false: rule 1. Not in the checks |
 | `COREPACK_HOME` | The package managers already on the machine, read-only |
 
 Closing the whole `.claude` folder of a project also stops an agent editing the project's shared

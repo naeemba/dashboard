@@ -233,7 +233,7 @@ its process's permissions and that ACP does not sandbox it
 | Network | Open; can be limited to a list | Same | Same |
 | Hidden | Folders of keys and passwords in the recipe's list, the desktop's session bus, `/tmp`, Docker's socket until the person says yes for that project | Same | Same |
 
-Five things the trial added to this table ([the exact
+Six things the trial added to this table ([the exact
 paths](v3-trial.md#settings-that-worked)):
 
 - "Git's config" is also `config.worktree`, for main and for each worktree, the files that say where
@@ -242,20 +242,25 @@ paths](v3-trial.md#settings-that-worked)):
   the start misses worktrees added later. So a worker gets only `objects`, `refs`, `logs` and its
   own worktree's folder in `.git`, and main has all of `.git/worktrees` and `.git/modules` closed.
   `reftable` and `lfs` are opened too where the project uses them. The app deletes branches, prunes
-  and runs git's clean-up for workers, and the runner turns off two git settings that would make
-  `git fetch` and `git switch -c` fail there. Agents cannot commit in submodules yet.
+  and runs git's clean-up for workers, in a sandbox, and the runner turns off the git settings that
+  would make `git fetch` and `git switch -c` fail there. Agents cannot commit in submodules yet.
 - An agent can make a repository of its own in its folder and add it as a submodule. A `git status`
   outside the sandbox then runs a command from that repository's config. So the app's own calls skip
   what is inside submodules, or run in the agent's sandbox. For the person's terminal there is only
-  a check after each turn ([open in the trial](v3-trial.md#open-after-the-trial)).
+  a check after each turn ([open in the trial](v3-trial.md#open-after-the-trial)). The same check
+  looks for links an agent put in `.git`, through which git would write to a file elsewhere.
+- A file closed by name opens again when something outside replaces it, as `git config` does with
+  `.git/config`. So the app writes into the existing file. What the person's own git does while main
+  runs is [open in the trial](v3-trial.md#open-after-the-trial) too.
 - Installs in the sandbox copy files, into and out of a store for that project alone. pnpm normally
   links them, so an edit in one project's `node_modules`, or in a shared store, changes other
   projects. The person's own installs link too, so at each start of main and after each install the
   app looks for linked files in `node_modules` and puts copies in their place.
 - The app makes every closed path before the sandbox starts. The library puts a stand-in where one
-  is missing, and Claude then refused to resume. `.git/commondir` has to hold a `.`. One made in the
-  project's root, such as `.mcp.json`, also goes into `.git/info/exclude`, and is removed afterwards
-  if still empty.
+  is missing, and Claude then refused to resume. `.git/commondir` has to hold a `.`, and a
+  submodule that is not checked out has its empty folder closed instead. A file made in the
+  project's root, such as `.mcp.json`, also goes into `.git/info/exclude`. That line goes when the
+  file gets content or the agents have stopped, and the file too if it is still empty.
 - The sign-in is opened as a folder, never as a single file: Claude replaces the file.
 
 **What runs it.** Linux: bubblewrap. Mac: the system's `sandbox-exec`. **Open pick**: use the
@@ -361,9 +366,10 @@ config are read-only for main as well as for workers.
   app makes those files from outside when it turns the hooks on. `.git/info` is closed for main too,
   or a line in its `exclude` file would hide a new hook.
 - **Not stopped:** editing the project's own hook files, such as `.husky/pre-commit`. That shows in
-  `git diff` like any other change, unless the agent marks the file in
-  git's index as unchanged. The app looks for such marks after each turn, clears them and tells the
-  person.
+  `git diff` like any other change, unless the agent marks the file in git's index as unchanged, or
+  adds a hook together with a `.gitignore` that hides both. The app looks for both after each turn
+  and tells the person. It clears only marks that are new since the turn began, since a person may
+  have set some ([rule 1](v3-trial.md#rules-the-trial-added)).
 
 ### An agent's own settings
 
@@ -382,11 +388,13 @@ person says yes**.
   a no the agent is told so. If the file changed since the question was asked, it asks again.
 - The app asks, not the agent: "the person agreed" from an agent is not an answer. With nobody there
   the question waits, and the agent goes on with its other work.
-- A `git pull`, `merge`, `rebase` or `switch` that brings a change to a closed file, such as
-  `.claude/settings.json`, would fail half way. The `git` helper on the path sees it first and hands
-  the update to the app, which asks in the same way and then runs it from outside with git hooks
-  off. An agent solves an ordinary conflict in its sandbox afterwards ([rule
-  7](v3-trial.md#rules-the-trial-added)).
+- A `git pull`, `merge`, `rebase`, `switch`, `checkout`, `reset --hard` or `cherry-pick` that
+  changes a closed file, such as `.claude/settings.json`, would fail half way or leave the old file
+  behind. The `git` helper on the path sees it first and hands the update to the app, which asks in
+  the same way. On a yes the app runs that command with git hooks off, in a sandbox of its own that
+  may write the working folder and the parts of `.git` the agent has. Afterwards it checks that the
+  closed files hold what the person agreed to. An agent solves an ordinary conflict in its own
+  sandbox ([rule 7](v3-trial.md#rules-the-trial-added)).
 - An agent that writes its settings by itself, as when it remembers a choice, is refused. Claude
   does not break: an "always" answer then counts for that session only. Other agents are tried when
   their recipe is built.

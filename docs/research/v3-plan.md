@@ -82,13 +82,20 @@ for example, would also run when you start that agent yourself, with no sandbox.
 you the lines that would change and writes them only when you agree.
 
 **Agents may skip a project's git hooks** with `--no-verify`, for example when an audit on push
-fails and no fix exists yet. They cannot point git at another folder of hooks, or add a hook in a
-folder git ignores. If one hides its edit of a project's hook from `git diff`, the app finds that
-after the turn and tells you. The app turns a project's own hooks on, after asking the person once.
+fails and no fix exists yet. They cannot point git at another folder of hooks, or change a
+folder of hooks that git ignores. If one hides a new or changed hook of the project from git, the
+app finds that after the turn and tells you. The app turns a project's own hooks on, after asking
+the person once.
 
-**One way out is not closed yet.** An agent can make a git repository inside its folder that runs a
-command when you type `git status` there in your own terminal. The app checks for one after each
-turn and warns you.
+**Three ways out are not closed yet**, all through git in your own terminal while an agent works or
+before the app has checked its turn:
+
+- An agent can make a git repository inside its folder that runs a command when you type `git
+  status` there. The app checks for one after each turn and warns you.
+- It can put a link in `.git`, and your next commit then writes to the file the link points at. The
+  same check looks for these.
+- If you change the project's git settings while main runs, as `git push -u` does, main can change
+  them too from then on. The app would have to notice and restart main; that is not tried.
 
 **On Windows there is no sandbox in v3.** Agents still run, marked "not protected". The same goes
 for a Linux that forbids it, and for an agent that cannot run inside one. Running the app inside WSL
