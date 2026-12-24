@@ -333,12 +333,13 @@ export function openSettings(
       if (editor !== null) return;
       if (isModified(event)) return;
       // Nothing else here takes the focus, so Tab would only leave the box for the body.
-      if (event.key === 'Tab') return event.preventDefault();
+      const key = caselessKey(event.key);
+      if (key === 'Tab') return event.preventDefault();
       const at = zone();
       const titles = titlesShown(sections, place);
       const row = selectedRow();
       const first = at === 'sections' ? titles.indexOf(sectionAt(sections, place)) <= 0 : place.row === 0;
-      const step = keyStep(caselessKey(event.key), at, { query: place.query, first, empty: row === undefined });
+      const step = keyStep(key, at, { query: place.query, first, empty: row === undefined });
       if (step === null) return;
       event.preventDefault();
       if (step === 'close') return close();

@@ -75,6 +75,11 @@ describe('searched', () => {
     expect(place.section).toBe('Workers and jobs');
     expect(settingKey(rowsShown(sections, place)[place.row])).toBe('jobs.ceilingMinutes');
   });
+
+  it('put away after finding nothing, goes back to the section that was open', () => {
+    const budget: Place = { ...start, section: 'Budget' };
+    expect(searched(sections, searched(sections, budget, 'zzzz'), '')).toEqual(budget);
+  });
 });
 
 describe('onRow', () => {
