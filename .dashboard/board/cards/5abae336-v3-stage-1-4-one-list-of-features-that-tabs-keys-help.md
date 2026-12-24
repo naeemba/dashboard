@@ -1,16 +1,17 @@
 ---
 id: 5abae336-7d9a-4a32-86df-1515f34be517
 title: "v3 stage 1.4: one list of features that tabs, keys, help, commands and agent tools read"
-column: Doing
-order: 0
+column: Review
+order: 1
 priority: high
 milestone: v3
 parent: null
 branch: v3-stage-1-4-one-list-of-features-that-tabs
+pullRequest: 756
 assignee: Naeem Baghi
 agent: terminal 4
 createdAt: 2026-12-24T21:55:56.277Z
-updatedAt: 2026-12-24T21:56:35.474Z
+updatedAt: 2026-12-24T22:13:46.169Z
 ---
 
 Goal: one list of the app's features, which every door reads. Nothing visible changes; the switch itself is the next card (4b19fc41).
@@ -27,3 +28,7 @@ Part 6 of docs/research/v3-plan-details.md has the shape and the list. A feature
 Read first: docs/research/v3-plan.md, then parts 2, 3, 6 and 10 of docs/research/v3-plan-details.md. main is v3 now; do not touch the 2.x branch.
 
 Working rules: the person is asleep, so do not stop for a question that has a sensible answer: pick, and list the pick in the pull request. Stop only if the card turns out wrong. Keep the change to this card; a second problem becomes a line in your report. Update the feature docs in the same pull request. Never test against the real userData or the real ~/.dashboard: use a copy of the app with its own folders.
+
+<!-- comment 2026-12-24T22:13:46.015Z -->
+
+Pull request #756 opened: One list of the app's features that every door reads https://github.com/naeemba/dashboard/pull/756
