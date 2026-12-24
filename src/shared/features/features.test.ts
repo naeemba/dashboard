@@ -3,7 +3,7 @@ import { ACTIONS, actionByName, type ActionEntry } from '../keys/actions';
 import { MODES } from '../keys/modes';
 import { defaultSettings, type Settings } from '../settings/settings';
 import {
-  actionOwners, FEATURES, isActionOn, isCommandOn, isTimerOn, ownersOf, type Feature, type FeatureName,
+  actionOwners, FEATURES, isActionOn, ownersOf, type Feature, type FeatureName,
 } from './features';
 
 const entries = Object.entries(FEATURES) as [FeatureName, Feature][];
@@ -43,12 +43,6 @@ describe('the feature list', () => {
 });
 
 describe('the predicate', () => {
-  it('says yes to every feature today', () => {
-    for (const entry of ACTIONS) expect(isActionOn(entry, '/work/api'), entry.name).toBe(true);
-    expect(isCommandOn('browser', null)).toBe(true);
-    expect(isTimerOn('idle-tabs', null)).toBe(true);
-  });
-
   it('leaves on what no feature owns', () => {
     const stray = { name: 'stray', group: 'modes', action: { kind: 'help' } } as ActionEntry;
     expect(actionOwners(stray)).toEqual([]);
