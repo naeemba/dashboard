@@ -45,6 +45,7 @@ lint or CI step that holds it.
 | [errors](errors/README.md) | Refusals, failures nothing caught, failures at launch |
 | [processes](processes/README.md) | The systemd scope each pane runs in, and the agents, panes and jobs slices |
 | [jobs](jobs/README.md) | The machine-wide queue of heavy runs, and the guard that sends them there |
+| [agents](agents/README.md) | v3's connection to any coding agent over ACP, in one message format, and the recipes. Not wired to the app yet |
 | [records](records/README.md) | The app's own records in one SQLite file: its layout steps, copies, damage, and the events table |
 | [friction](friction/README.md) | What got in the agents' way: the app's refusals and failures, the agents' feedback, the manager's Feedback section |
 
