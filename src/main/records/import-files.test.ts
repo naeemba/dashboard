@@ -4,6 +4,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import { describe, expect, it } from 'vitest';
 import { parseSession } from '../app/session';
 import { temporaryFolder } from '../testing/temporary-folder';
+import { readSavedTabs } from '../browser/tab-memory';
 import { savedContext } from '../chat/idle-compaction';
 import { savedScreens } from '../workers/screen-workers';
 import { parseSessionIndex } from '../workers/session-index';
@@ -44,6 +45,7 @@ const FILES: Record<string, unknown> = {
     '/work/api': [{ id: SESSION, label: 'api-1', directory: '/work/api', card: null, kind: 'screen', startedAt: 1_798_000_000_000, lastUsedAt: 1_798_100_000_000 }],
   },
   'project-names.json': { '/work/api': 'api', '/clients/api': 'api-2', '/home/me/.dashboard': 'manager' },
+  'browser-tabs.json': { '/work/api': { urls: ['https://a.test/', 'https://b.test/x'], active: 1 }, manager: { urls: ['https://c.test/'], active: null } },
 };
 
 function folder(files: Record<string, unknown> = FILES): string {
@@ -89,6 +91,12 @@ describe('importOldFiles', () => {
     expect(savedScreens(state.value('screen-workers').read())).toEqual(FILES['screen-workers.json']);
     expect(parseSessionIndex(state.rows('session-index').read())).toEqual(FILES['session-index.json']);
     expect(state.rows('project-names').read()).toEqual(FILES['project-names.json']);
+    database.close();
+  });
+
+  it('brings over each project\'s browser tabs', () => {
+    const { state, database } = launch(folder());
+    expect(Object.fromEntries(readSavedTabs(state.rows('browser-tabs').read()))).toEqual(FILES['browser-tabs.json']);
     database.close();
   });
 

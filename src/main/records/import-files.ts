@@ -26,6 +26,7 @@ const OLD_FILES: readonly OldFile[] = [
   { name: 'screen-workers.json', kind: 'screen-workers', holds: 'the workers on a Claude screen', rows: oneValue(Array.isArray) },
   { name: 'session-index.json', kind: 'session-index', holds: 'the list of past sessions', rows: byName },
   { name: 'project-names.json', kind: 'project-names', holds: 'the name each project\'s sessions go by', rows: byName },
+  { name: 'browser-tabs.json', kind: 'browser-tabs', holds: 'the browser\'s open tabs', rows: byName },
 ];
 
 // What became of a file: `skipped` is one not looked at, since the records it was once read into were

@@ -1,12 +1,11 @@
 import type { BrowserState } from '../../shared/browser/browser';
 import { isRecord } from '../../shared/app/is-record';
+import type { KeptRows } from '../records/state';
 
 // Each project's tabs as the next launch reopens them (browser-decision-15): the person's own, in
 // order, and which of them was on screen. An agent's tab is left out: its agent is gone or holds new
 // ids by then, and a tab nobody asked for is clutter. So is a new tab with nothing loaded.
 export type SavedTabs = { urls: string[]; active: number | null };
-
-export const TABS_FILE = 'browser-tabs.json';
 
 export function savedTabs(state: BrowserState): SavedTabs {
   const kept = state.tabs.filter((tab) => tab.holder === 'user' && tab.url !== '' && tab.url !== 'about:blank');
@@ -14,20 +13,13 @@ export function savedTabs(state: BrowserState): SavedTabs {
   return { urls: kept.map((tab) => tab.url), active: active === -1 ? null : active };
 }
 
-// The file as written, each project's entry whole or left out: a hand edit that broke one costs that
-// project its tabs and no other. An address no tab may load is not refused here but by browser.open on
+// The saved tabs, each project's entry whole or left out: one that does not read costs that project its
+// tabs and no other. An address no tab may load is not refused here but by browser.open on
 // the restore, which skips that tab alone: a `data:` page the person held is saved, and must not cost
 // the project its whole list.
-export function readSavedTabs(text: string | null): Map<string, SavedTabs> {
+export function readSavedTabs(rows: Record<string, unknown>): Map<string, SavedTabs> {
   const saved = new Map<string, SavedTabs>();
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(text ?? 'null');
-  } catch {
-    return saved;
-  }
-  if (!isRecord(parsed)) return saved;
-  for (const [projectPath, entry] of Object.entries(parsed)) {
+  for (const [projectPath, entry] of Object.entries(rows)) {
     if (!isRecord(entry) || !Array.isArray(entry.urls)) continue;
     const urls = entry.urls.filter((url): url is string => typeof url === 'string');
     if (urls.length !== entry.urls.length || urls.length === 0) continue;
@@ -38,9 +30,7 @@ export function readSavedTabs(text: string | null): Map<string, SavedTabs> {
 }
 
 export type TabMemoryDoors = {
-  // The file's text, null when there is none; throws when it is there and cannot be read.
-  read(): string | null;
-  write(text: string): void;
+  kept: KeptRows;
   // browser.open of a tab for the person, answering its id, null when refused.
   open(projectPath: string, url: string): Promise<number | null>;
   // browser.switch to that tab.
@@ -58,25 +48,15 @@ export type TabMemoryDoors = {
 export const WRITE_DELAY_MS = 1000;
 
 export function tabMemory(doors: TabMemoryDoors) {
-  // A file there but unreadable is never written over: every project's list in it would go.
-  let saved = new Map<string, SavedTabs>();
+  const saved = readSavedTabs(doors.kept.read());
   let stopped = false;
-  try {
-    saved = readSavedTabs(doors.read());
-  } catch {
-    stopped = true;
-  }
   // A project's restore under way, by the run doing it, or done.
   const phase = new Map<string, symbol | 'restored'>();
   let pending: NodeJS.Timeout | null = null;
 
   function write(): void {
     pending = null;
-    try {
-      doors.write(JSON.stringify(Object.fromEntries(saved), null, 2));
-    } catch {
-      // A full disk or a folder gone: the next change writes the whole file again.
-    }
+    doors.kept.write(Object.fromEntries(saved));
   }
 
   function save(projectPath: string, state: BrowserState): void {
