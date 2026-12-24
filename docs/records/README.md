@@ -44,11 +44,15 @@ in `events.ts` lists the kinds:
 
 | Kind | When | Detail |
 |---|---|---|
-| `card.moved` | A card changes column, by the app or by the `board` command | `from`, `to`, and `by`: `app` or `command` |
+| `card.moved` | A card changes column in an open project | `from`, `to`, and `by`: `app` or `outside` |
+
+`outside` is every move the app did not write itself: the `board` command, a pull
+or a sync that brought in somebody else's, a card file edited by hand. The app
+only sees the files change, so it cannot tell these apart.
 
 It sees the moves the log sees (`board-changes.ts`), so one made while the app
-is closed is in neither. An event that cannot be written is an error in the log;
-what it was about goes on.
+is closed, or in a project that is not open, is in neither. An event that cannot be written is an
+error in the log; what it was about goes on.
 
 ## Adding to it
 

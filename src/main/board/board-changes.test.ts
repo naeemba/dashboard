@@ -19,7 +19,7 @@ describe('boardChanges', () => {
     changes.changed('/work/shop');
     expect(moved).toEqual([
       ['/work/shop', { card: 'a', title: 'Fix login', from: 'Todo', to: 'Doing' }, 'app'],
-      ['/work/shop', { card: 'a', title: 'Fix login', from: 'Doing', to: 'Todo' }, 'command'],
+      ['/work/shop', { card: 'a', title: 'Fix login', from: 'Doing', to: 'Todo' }, 'outside'],
     ]);
   });
   it('logs a move the app wrote, as a card entry', () => {

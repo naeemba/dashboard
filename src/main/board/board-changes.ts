@@ -1,10 +1,12 @@
 import type { Board } from '../../shared/board/board';
 import { cardMoves, moveText, type CardMove } from './card-moves';
+import type { MovedBy } from '../records/events';
 import type { LogDraft } from '../../shared/app/log-entry';
 
 // Card moves, for the log and the app's records (`moved`). The last board each project was read or
 // written with is kept here, and each new one is compared with it: a write from the app is a `card`
-// entry, a change from the `board` command is a `board` one. `peek` is board-store's, handed in so this is tested without a folder.
+// entry, a change from anywhere else is a `board` one. `peek` is board-store's, handed in so this is
+// tested without a folder.
 export type BoardChanges = {
   seen(projectPath: string, board: Board): void;
   wrote(projectPath: string, board: Board, write: () => void): void;
@@ -15,11 +17,11 @@ export type BoardChanges = {
 
 export function boardChanges(
   log: (draft: LogDraft) => void, peek: (projectPath: string) => Board | null,
-  moved: (projectPath: string, move: CardMove, by: 'app' | 'command') => void,
+  moved: (projectPath: string, move: CardMove, by: MovedBy) => void,
 ): BoardChanges {
   const last = new Map<string, Board>();
 
-  function record(projectPath: string, before: Board | undefined, after: Board, by: 'app' | 'command'): void {
+  function record(projectPath: string, before: Board | undefined, after: Board, by: MovedBy): void {
     last.set(projectPath, after);
     if (!before) return;
     for (const move of cardMoves(before, after)) {
@@ -52,7 +54,7 @@ export function boardChanges(
     },
     changed: (projectPath) => {
       const board = peek(projectPath);
-      if (board) record(projectPath, last.get(projectPath), board, 'command');
+      if (board) record(projectPath, last.get(projectPath), board, 'outside');
     },
   };
 }
