@@ -161,8 +161,10 @@ function groupsOf(settings: Settings, platform: string): Record<SectionTitle, Se
 export function settingsSections(settings: Settings, platform: string): SettingsSection[] {
   const groups = groupsOf(settings, platform);
   return SECTION_TITLES.map((title) => {
-    const rows: SettingsRow[] = [{ kind: 'reset-section', section: title, label: `Reset ${title}`, about: 'Put every row in this section back to its default.' }];
-    if (title === 'Advanced') rows.push({ kind: 'reset-all', label: 'Reset everything', about: 'Put every setting and key back to its default. The host token stays.' });
+    const advanced = title === 'Advanced';
+    const about = `Put every row in this section back to its default.${advanced ? ' The host token stays.' : ''}`;
+    const rows: SettingsRow[] = [{ kind: 'reset-section', section: title, label: `Reset ${title}`, about }];
+    if (advanced) rows.push({ kind: 'reset-all', label: 'Reset everything', about: 'Put every setting and key back to its default. The host token stays.' });
     return { title, groups: [...groups[title], { title: 'Reset', rows }] };
   });
 }

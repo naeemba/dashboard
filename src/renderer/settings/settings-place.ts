@@ -10,16 +10,22 @@ export type Place = { query: string; section: SectionTitle; row: number };
 
 export const isSearch = (query: string): boolean => query.trim() !== '';
 
+// What a search finds a row by: its name, its sentence, the line it writes in settings.json and the
+// titles over it. A reset by its name alone, or its sentence would put it first for `section` or `default`.
+function searchText(section: SectionTitle, group: string, row: SettingsRow): string {
+  if (row.kind === 'reset-section' || row.kind === 'reset-all') return row.label;
+  return [section, group, row.label, row.about ?? '', settingKey(row) ?? ''].join(' ');
+}
+
 // The sections on screen: the open one, or with something typed every section with a row that matches,
-// each keeping only those. A row is found by its name, its sentence, the line it writes in settings.json
-// and the titles over it.
+// each keeping only those.
 export function sectionsShown(sections: SettingsSection[], { query, section }: Place): SettingsSection[] {
   if (!isSearch(query)) return sections.filter(({ title }) => title === section);
   return sections.map(({ title, groups }) => ({
     title,
     groups: groups.map((group) => ({
       ...group,
-      rows: group.rows.filter((row) => hasEveryWord([title, group.title, row.label, row.about ?? '', settingKey(row) ?? ''].join(' '), query)),
+      rows: group.rows.filter((row) => hasEveryWord(searchText(title, group.title, row), query)),
     })).filter(({ rows }) => rows.length > 0),
   })).filter(({ groups }) => groups.length > 0);
 }

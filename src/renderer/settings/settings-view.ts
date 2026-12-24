@@ -108,20 +108,22 @@ export function openSettings(
       return bind(name, binding);
     }
 
+    async function confirmed(question: string, keys: string): Promise<boolean> {
+      const yes = await confirmOverlay(question, keys);
+      // The confirmation had the keyboard; the settings screen needs it back either way.
+      dialog.focus();
+      // The file may have moved while the confirmation waited.
+      refresh();
+      if (!yes) say('');
+      return yes;
+    }
+
     // Asked first when the key is another action's, whether it was pressed or is the row's own default.
     async function bind(name: string, binding: string): Promise<void> {
       const taken = holderOfBinding(settings, name, binding);
       if (taken !== null) {
         const takenLabel = actionByName(taken)?.description ?? taken;
-        const yes = await confirmOverlay(
-          `${binding} is already "${takenLabel}".`,
-          'Enter takes the key and leaves that one unbound. Escape cancels.',
-        );
-        // The confirmation had the keyboard; the settings screen needs it back either way.
-        dialog.focus();
-        if (!yes) return say('');
-        // The file may have moved while the confirmation waited.
-        refresh();
+        if (!await confirmed(`${binding} is already "${takenLabel}".`, 'Enter takes the key and leaves that one unbound. Escape cancels.')) return;
       }
       const bound = bindKey(settings, name, binding);
       commit(bound);
@@ -129,6 +131,12 @@ export function openSettings(
       // the screen answers it while it has the keyboard. Said, so the key that loses there is no surprise.
       const partner = chatShadowPartner(name, bound.keys);
       say(partner === undefined ? '' : `${binding} is also "${partner.description}". While the Claude screen has the keyboard, the Claude one answers it.`);
+    }
+
+    // Asked first: nothing undoes it, and the file is saved at once.
+    async function resetMany(row: Extract<SettingsRow, { kind: 'reset-section' | 'reset-all' }>): Promise<void> {
+      if (!await confirmed(`${row.label}? ${row.about}`, 'Enter resets. Escape cancels.')) return;
+      commit(row.kind === 'reset-all' ? resetAll(settings, isMac) : resetSection(settings, row.section, platform));
     }
 
     function valueElement(row: SettingsRow, waiting: boolean): HTMLElement {
@@ -307,8 +315,7 @@ export function openSettings(
         armed = row.name;
         return say('');
       }
-      if (row.kind === 'reset-section') return commit(resetSection(settings, row.section, platform));
-      if (row.kind === 'reset-all') return commit(resetAll(settings, isMac));
+      if (row.kind === 'reset-section' || row.kind === 'reset-all') return void resetMany(row);
       // On or off, so Enter turns it over rather than opening a box.
       if (row.kind === 'toggle') return commit(toggled(settings, row.name));
       if (row.kind === 'budget-limit') return commit(nextBudgetLimit(settings));

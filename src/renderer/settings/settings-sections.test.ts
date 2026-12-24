@@ -85,6 +85,12 @@ describe('resetSection', () => {
     budget: { limit: 'none', weeklyCap: 40 }, host: { port: 7777, token: 'abc' }, workers: { stallMinutes: 5, cap: 1 },
   }, true);
 
+  it('says on Advanced\'s own row that the token stays', () => {
+    const about = (section: string) => rows.find((row) => row.kind === 'reset-section' && row.section === section)?.about;
+    expect(about('Advanced')).toContain('The host token stays.');
+    expect(about('Keys')).not.toContain('token');
+  });
+
   it('puts back every row of the section and nothing else', () => {
     expect(resetSection(changed, 'Keys', 'darwin')).toEqual({ ...changed, keys: settings.keys });
     expect(resetSection(changed, 'Budget', 'darwin')).toEqual({ ...changed, budget: settings.budget });

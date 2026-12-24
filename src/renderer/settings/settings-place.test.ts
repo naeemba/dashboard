@@ -29,6 +29,13 @@ describe('sectionsShown', () => {
     expect(found('keys.help')).toContain('keys.help');
   });
 
+  it('finds a reset by its name, not by the sentence every one of them has', () => {
+    const resets = (query: string) => rowsShown(sections, search(query)).filter(({ kind }) => kind.startsWith('reset-')).map(({ label }) => label);
+    expect([resets('section'), resets('default')]).toEqual([[], []]);
+    expect(resets('reset keys')).toEqual(['Reset Keys']);
+    expect(resets('reset')).toHaveLength(sections.length + 1);
+  });
+
   it('searches every section and leaves out one with no match', () => {
     const titles = sectionsShown(sections, search('claude')).map(({ title }) => title);
     expect(titles).toContain('Keys');
