@@ -302,14 +302,15 @@ start with every session, main's and workers' alike, unless the recipe turns the
 
 ## Open after the trial
 
-1. **How an agent gets the right to push.** Every usual place is hidden: the keys, the key agent's
+1. **How a push leaves the sandbox.** Every usual place is hidden: the keys, the key agent's
    socket, `~/.config/gh`, and the key rings with the desktop's session. So a worker can commit and
    then push to no private or public project on GitHub, by a `git@` address or by HTTPS, and
    `gh pr create` fails as well. The trial did not show it: it pushed only to a local repository,
    and reading a public one needs no sign-in. This is the ordinary end of a card, so stage 2 cannot
-   ship without an answer. To choose: open the key agent or the `gh` sign-in per project after a
-   yes, give the sandbox a token for that one repository, or let the app push from outside with the
-   project's push hook run in the sandbox first.
+   ship without it. Decided since: agents push freely, over SSH and HTTPS, with no question, and the
+   keys stay hidden. The pick for how is that the app pushes from outside, with the project's push
+   hook run in the sandbox first ([point 9](v3-plan-details.md#13-least-sure-of)). That is not tried
+   yet.
 2. **Unix sockets are all or nothing** in the library on Linux. Off, this project's own tests fail.
    On, an agent reaches any socket it can see, so the folders that hold them must be hidden. The
    trial ran with them on and `/run/user/<id>` hidden. Docker's socket is elsewhere,

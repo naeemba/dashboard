@@ -71,11 +71,13 @@ sandbox.
 | Can stop the app | No | No |
 | Internet | Yes | Yes |
 
-**It does not stop** bad code, a push to any branch once an agent may push, reading most files and
-sending them out, or deleting another local branch.
+**It does not stop** bad code, a push to any branch, reading most files and sending them out, or
+deleting another local branch.
 
-**Still to solve: how an agent pushes.** Your keys and your GitHub sign-in are hidden from it, so
-for now it can commit but not push or open a pull request.
+**Agents push freely**, over SSH and HTTPS, and open pull requests. The app never asks about it.
+Your keys and your GitHub sign-in stay hidden: the agent can use them to push, but not read or copy
+them. A project can switch pushing off. How this works inside the sandbox is built and tried in
+stage 2.
 
 **An agent changes its own settings only after you say yes.** A hook in `~/.claude/settings.json`,
 for example, would also run when you start that agent yourself, with no sandbox. So the app shows
@@ -160,6 +162,7 @@ protected", and what else follows is not decided yet.
 | A sandbox around the whole agent | Hooks for each agent | Not every agent has hooks, and a script gets past them |
 | Main is in a sandbox too, a wider one | Workers only | A confused main could otherwise change another project |
 | No second model that approves commands | A reviewer agent | Simpler; the sandbox covers the main risk |
+| Agents push without a question | A yes per project or per push | Pushing is everyday work, and any tool that pushes for you has the same risk |
 | Workers keep git worktrees | A full clone each | Clones cost disk and work, for a rare problem |
 | Example workflows can be added | An empty screen | They show what a workflow can do, and apply to nobody by default |
 | The app asks when a card with a running workflow is moved | The move stops the run | An accidental drag would throw work away |
@@ -168,8 +171,7 @@ protected", and what else follows is not decided yet.
 
 1. **Your agent.** Which would you use, on which system? Is anything you rely on missing?
 2. **The sandbox.** What in your daily work would it break: Docker, a device, a submodule, a folder
-   outside the project? And how should an agent get the right to push: your own sign-in after a yes
-   per project, a token for one repository, or the app pushing for it?
+   outside the project?
 3. **Windows.** Is "runs, but not protected" good enough for you?
 4. **Internet.** The sandbox leaves it open, so package installs work. An agent tricked by a web
    page could then send out files it can read. Would you rather have it closed by default?

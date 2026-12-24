@@ -834,8 +834,9 @@ A machine with no Claude: no program, no `~/.claude`, no subscription.
 8. **Windows.** Row 66 assumes the runner can outlive the app there; that is untested. If anybody
    uses it daily, "not protected" may not be good enough. The next step would be running agents
    inside WSL, which is a Linux.
-9. **How an agent gets the right to push.** The keys, the key agent's socket, `~/.config/gh` and the
-   key rings are all hidden, so a worker can commit but push to no GitHub project, over SSH or
-   HTTPS, nor open a pull request. Not decided: open the key agent or the `gh` sign-in per project
-   after a yes, give the sandbox a token for that one repository, or push from outside with the push
-   hook run in the sandbox first. Stage 2 needs the answer.
+9. **Pushing from the sandbox.** Decided: main and workers push over SSH and HTTPS and open pull
+   requests, with no question, and a project setting can switch that off. The keys, the key agent's
+   socket, `~/.config/gh` and the key rings stay hidden. **Open pick** for how: the `git` helper on
+   the path hands the push to the app. The app runs the project's push hook in the sandbox, unless
+   the agent passed `--no-verify`, and then pushes from outside with hooks off. Pull requests go
+   through the app in the same way. None of this has been tried, and stage 2 cannot ship without it.
