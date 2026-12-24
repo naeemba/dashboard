@@ -3,7 +3,7 @@ import { formatBinding, parseBinding, type KeyInput, type Keystroke } from '../.
 import type { Mode } from '../../shared/keys/modes';
 import type { Settings } from '../../shared/settings/settings';
 import { shortcutRows, type Shortcut } from './shortcut-rows';
-import { chatShadow, hears, isModifierKey, stopsTyping } from './shortcuts';
+import { hears, hiddenOnChat, isModifierKey, stopsTyping } from './shortcuts';
 
 // The modifiers under your fingers with no key pressed yet. A binding is a Keystroke — these four and
 // the key — so this is that same thing half-typed, which is what lets one comparison answer "could the
@@ -66,7 +66,7 @@ export function whichKeyRows(
 ): Shortcut[] {
   return shortcutRows({
     // A terminals key the Claude screen has taken is left out, so no key is offered twice.
-    wants: (entry) => hears(entry.scope, mode, onManagerPage, chatFocused, inkShowing) && !(chatFocused && chatShadow(entry, keys) !== undefined),
+    wants: (entry) => hears(entry.scope, mode, onManagerPage, chatFocused, inkShowing) && !(chatFocused && hiddenOnChat(entry, keys)),
     label: (entry) => remainingKeys(entry, held, keys),
     mode,
     keys,

@@ -32,6 +32,15 @@ pane. Where a rebind makes the two share a key, the screen answers it
 hidden terminals row out, and the settings screen warns. A binding written in
 the settings file keeps its key.
 
+The box is a text box, so it keeps every key one moves its caret, selects or
+deletes with: an arrow, Home, End, Page Up or Down, Backspace or Delete, with
+Shift or not and at most one of Ctrl, Cmd and Alt. Cmd+Left and Right go to the
+line's start and end on a mac, Ctrl+Left and Right jump a word elsewhere, and a
+pane or app key on one of them waits until a shell has the keyboard; Alt+H/J/K/L
+still move between panes from the box. The which-key strip leaves those rows
+out there, and the settings screen says so after a rebind onto one
+(keys-rule-3).
+
 ### Window zoom
 
 Cmd+= (Cmd+Plus too: the zoom-in row takes Shift, `shiftToo`, as does the
@@ -81,7 +90,7 @@ Folders: `src/shared/keys/`, `src/renderer/keys/`.
 - Table and modes: `actions.ts`, `browser-actions.ts` (the browser screen's rows),
   `notes-actions.ts` (the notes screen's), `list-section-actions.ts` (the queues and feedback
   sections' rows), `modes.ts`
-- Keystrokes: `binding.ts`, `shortcuts.ts`, `lookup.ts` (which action a key is,
+- Keystrokes: `binding.ts`, `shortcuts.ts`, `text-edit-keys.ts`, `lookup.ts` (which action a key is,
   shared so main asks it about a web page's keys), `src/main/browser/browser-keys.ts`,
   `keycaps.ts`, `test-key.ts`, `screen-view.ts` (which view answers a key the renderer
   leaves to the screen), `action-of.ts` (a screen's own kinds, for the views' exhaustive
@@ -110,6 +119,9 @@ Folders: `src/shared/keys/`, `src/renderer/keys/`.
   opens; Alt+Shift+N starts a new conversation instead.
 - Given main's Claude screen has the keyboard, when you press Alt+O, then a letter sits over each
   file link; Alt+Shift+O unfolds the selected entry instead.
+- Given main's Claude screen has the keyboard, when you press Cmd+Left on a mac or Ctrl+Left
+  elsewhere, then the box's caret moves to the line's start or a word back; from a shell the same
+  key moves to the previous terminal.
 - Given you rebind a mode key, when you press the new key in that mode, then it passes through to
   the pane.
 - Given the window at 100%, when you press Cmd+= twice and restart, then the app opens at 125%;

@@ -10,7 +10,7 @@ import {
 } from '../../shared/settings/settings';
 import { editedSettings, heldSelection, nextBudgetLimit, settingsRows, stepSelection, toggled, type EditableRow, type SettingsRow } from './settings-rows';
 import { openPartsDemo } from '../parts/parts-demo';
-import { caselessKey, chatShadowPartner, isModified } from '../keys/shortcuts';
+import { boxKeeps, caselessKey, chatShadowPartner, isModified } from '../keys/shortcuts';
 
 // Modifier keys pressed on their own are not a binding — you are still on your way to one. Without
 // this, arming a row and reaching for Ctrl+Shift+K binds Ctrl the moment your finger lands.
@@ -100,7 +100,10 @@ export function openSettings(
       // Not a clash bindKey settles: the Claude screen's key and a terminals key may share one, and
       // the screen answers it while it has the keyboard. Said, so the key that loses there is no surprise.
       const partner = chatShadowPartner(name, bound.keys);
-      say(partner === undefined ? '' : `${binding} is also "${partner.description}". While the Claude screen has the keyboard, the Claude one answers it.`);
+      const entry = actionByName(name);
+      if (partner !== undefined) say(`${binding} is also "${partner.description}". While the Claude screen has the keyboard, the Claude one answers it.`);
+      else if (entry !== undefined && boxKeeps(entry, bound.keys)) say(`While you type in a Claude screen's box, ${binding} moves the caret there instead.`);
+      else say('');
     }
 
     function render(): void {

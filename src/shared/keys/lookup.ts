@@ -1,6 +1,7 @@
 import { ACTIONS, actionByName, type Action, type ActionEntry, type ActionScope } from './actions';
 import { matchesBinding, type KeyInput } from './binding';
 import { isSection } from '../manager/manager-sections';
+import { editsText } from './text-edit-keys';
 import type { Mode } from './modes';
 import type { Settings } from '../settings/settings';
 
@@ -50,6 +51,20 @@ export function chatShadowPartner(name: string, keys: Settings['keys']): ActionE
   return chatShadow(entry, keys);
 }
 
+// A key the Claude screen's box moves its caret or deletes with (text-edit-keys.ts) goes to the box
+// while the screen has the keyboard, whichever other row it is bound to: the box is a text box, and
+// Cmd+Left that switched the pane instead of going to the line's start was a bug (keys-rule-3). The
+// screen's own keys are its choice, so they keep theirs. The settings screen says so after a rebind.
+export function boxKeeps(entry: ActionEntry, keys: Settings['keys']): boolean {
+  return entry.scope !== 'claude' && editsText(keys[entry.name] ?? null);
+}
+
+// Whether a row heard alongside the Claude screen keeps quiet while the screen has the keyboard: the
+// screen's own key, or its box's, has the key. The lookup and the which-key strip both ask this.
+export function hiddenOnChat(entry: ActionEntry, keys: Settings['keys']): boolean {
+  return chatShadow(entry, keys) !== undefined || boxKeeps(entry, keys);
+}
+
 // The key naming the mode you are already in belongs to whatever runs there: Ctrl+N completes a word
 // in nvim, Ctrl+T transposes characters in the shell. You leave a mode by naming a different one.
 // Asked about the action rather than the key, so it holds whatever the mode has been rebound to.
@@ -78,7 +93,7 @@ export function mapShortcut(
   inkShowing = false,
 ): Action | null {
   const heard = (entry: ActionEntry): boolean => hears(entry.scope, mode, onManagerPage, chatFocused, inkShowing)
-    && !(chatFocused && chatShadow(entry, keys) !== undefined);
+    && !(chatFocused && hiddenOnChat(entry, keys));
   // The table order decides a tie. Two actions can only share a key if the file was hand-edited into
   // it — bindKey never leaves two on one — and then the first row wins rather than both firing.
   // A row that takes Shift too (shiftToo) is asked only when nothing has the key as pressed.

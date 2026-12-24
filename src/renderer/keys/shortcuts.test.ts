@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { caselessKey, chatShadow, chatShadowPartner, hears, isBareCharacter, mapShortcut, pressesWalkedToButton } from './shortcuts';
-import { ACTIONS, isSelfMatched, defaultBinding } from '../../shared/keys/actions';
+import { boxKeeps, caselessKey, chatShadow, chatShadowPartner, hears, isBareCharacter, mapShortcut, pressesWalkedToButton } from './shortcuts';
+import { ACTIONS, actionByName, isSelfMatched, defaultBinding } from '../../shared/keys/actions';
 import { parseBinding } from '../../shared/keys/binding';
 import { bindKey, defaultSettings, parseSettings } from '../../shared/settings/settings';
 import { MODES } from '../../shared/keys/modes';
@@ -360,6 +360,33 @@ describe('the Claude screen in the terminals view', () => {
     expect(chatShadowPartner('terminal-name', shadowed)?.name).toBe('claude-new');
     expect(chatShadowPartner('claude-new', shadowed)?.name).toBe('terminal-name');
     expect(chatShadowPartner('claude-model', shadowed)).toBeUndefined();
+  });
+
+  // The box is a text box: Cmd+Left on a mac and Ctrl+Left elsewhere move its caret by a line and a
+  // word, so the pane keys on them used to fire instead and the caret never moved.
+  it('leaves the arrows and Backspace to the box with any one modifier, on a mac and off one', () => {
+    for (const shipped of [mac, other]) {
+      for (const code of ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Backspace']) {
+        for (const held of [{}, { shiftKey: true }, { metaKey: true }, { ctrlKey: true }, { metaKey: true, shiftKey: true }, { ctrlKey: true, shiftKey: true }]) {
+          const action = mapShortcut(key({ code, ...held }), shipped, 'terminals', false, true);
+          expect(action === null || action.kind === 'chat', `${code} ${JSON.stringify(held)}`).toBe(true);
+        }
+      }
+    }
+  });
+
+  it('still switches terminals on Cmd+Left and Right, and Ctrl off a mac, from a shell', () => {
+    expect(mapShortcut(key({ code: 'ArrowRight', metaKey: true }), mac, 'terminals', false, false)).toEqual({ kind: 'terminal-next' });
+    expect(mapShortcut(key({ code: 'ArrowLeft', ctrlKey: true }), other, 'terminals', false, false)).toEqual({ kind: 'terminal-previous' });
+    expect(mapShortcut(key({ code: 'Backspace', metaKey: true }), mac, 'terminals', false, false))
+      .toEqual({ kind: 'terminal-input', data: '\x15' });
+  });
+
+  it('says the box keeps a caret key a terminals row is bound to, and nothing for the Claude screen\'s own', () => {
+    expect(boxKeeps(actionByName('terminal-next')!, mac)).toBe(true);
+    expect(boxKeeps(actionByName('terminal-next')!, other)).toBe(true);
+    expect(boxKeeps(actionByName('terminal-move-down')!, mac)).toBe(false);
+    expect(boxKeeps(actionByName('claude-select-down')!, mac)).toBe(false);
   });
 
   it('finds the shadow a rebind makes', () => {
