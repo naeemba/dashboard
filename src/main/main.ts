@@ -78,6 +78,10 @@ import { workerScreenHost } from './workers/screen-host-client';
 import { channels, registerWithIpc } from './app/channels';
 import { paneExitEntry } from '../shared/app/log-entry';
 import { registerLog } from './app/log-ipc';
+import { errorDetail } from '../shared/app/log-error';
+import { recordsFile } from './records/records-file';
+import { openRecords } from './records/open-records';
+import { eventWriter } from './records/events';
 import { registerWhatsNew } from './app/whats-new-store';
 import { registerProjectFiles, watchProjectBoard } from './app/project-files-ipc';
 import { syncBoard } from './board/board-sync-git';
@@ -142,7 +146,14 @@ const table = channels();
 const logStore = registerLog(table, app.getPath('userData'), sendToRenderer);
 registerWhatsNew(table, app.getPath('userData'));
 registerFriction(table, app.getPath('userData'), sendToRenderer);
-const boardLog = boardChanges((draft) => logStore.log(draft), peekBoard);
+const appWarning = (message: string) => logStore.log({ level: 'warn', kind: 'app', message });
+// Something the person has to know: in the log, and on the bar once there is one.
+const tellPerson = (message: string) => { appWarning(message); failures.hold(message); };
+// The app's own records, held open until the quit. A file it cannot open throws, and the launch stops
+// here with a box naming it, before a project or a pane comes back (records-decision-3).
+const records = openRecords(recordsFile(app.getPath('userData'), app.getPath('home'), process.platform), tellPerson);
+const recordEvent = eventWriter(records, (error) => logStore.log({ level: 'error', kind: 'app', message: `Event not recorded: ${failureText(error)}`, error: errorDetail(error) }));
+const boardLog = boardChanges((draft) => logStore.log(draft), peekBoard, (project, { card, from, to }, by) => recordEvent({ kind: 'card.moved', project, card, detail: { from, to, by } }));
 const boardSync = boardSyncQueue((projectPath) => syncBoard(projectPath), (project, message) => logStore.log({ level: 'warn', kind: 'board', project, message }));
 
 // The .env, then the SSH agent every pane and session reaches git over: launch-environment.ts.
@@ -210,9 +221,7 @@ const paneEnvironment = environmentForPanes(process.env, commands, sessionSocket
 // gh, glab and git find what the login shell ($SHELL) finds, not only what the Dock gave the app; read
 // now, so the first of them seldom waits on it (git.ts). A PATH it answered without node is said in
 // the log and on the bar, once a run: the hooks, the MCP server and the commands all need it.
-const appWarning = (message: string) => logStore.log({ level: 'warn', kind: 'app', message });
-const nodeMissing = (message: string) => { appWarning(message); failures.hold(message); };
-const shellPathRead = warningWithoutNode(loginShellPathRead, process.platform, isExecutableFile, nodeMissing);
+const shellPathRead = warningWithoutNode(loginShellPathRead, process.platform, isExecutableFile, tellPerson);
 runProgramsOn(reportingFallback(shellPathRead, appWarning));
 // Read at each worker's start, so a change in the settings reaches the next one.
 const workerOffNow = () => workerOff(settings.workers, claudeFolder(process.env, app.getPath('home')));
@@ -858,5 +867,7 @@ app.on('will-quit', () => {
   // The transcripts this run put in the temp folder go with it, rather than sitting there until
   // something else tidies up.
   dropWrittenFiles();
+  // Last: what stops above may still move a card.
+  records.close();
 });
 app.on('window-all-closed', () => app.quit());

@@ -7,23 +7,37 @@ const card = { id: 'a', title: 'Fix login' } as never;
 const inTodo: Board = { columns: [{ name: 'Todo', cards: [card] }, { name: 'Doing', cards: [] }] };
 const inDoing: Board = { columns: [{ name: 'Todo', cards: [] }, { name: 'Doing', cards: [card] }] };
 
+const ignored = () => undefined;
+
 describe('boardChanges', () => {
+  it('hands on each move with its card and who made it', () => {
+    const moved: unknown[] = [];
+    let onDisk = inTodo;
+    const changes = boardChanges(ignored, () => onDisk, (...move) => moved.push(move));
+    changes.wrote('/work/shop', inDoing, () => {});
+    onDisk = inTodo;
+    changes.changed('/work/shop');
+    expect(moved).toEqual([
+      ['/work/shop', { card: 'a', title: 'Fix login', from: 'Todo', to: 'Doing' }, 'app'],
+      ['/work/shop', { card: 'a', title: 'Fix login', from: 'Doing', to: 'Todo' }, 'command'],
+    ]);
+  });
   it('logs a move the app wrote, as a card entry', () => {
     const logged: LogDraft[] = [];
-    const changes = boardChanges((draft) => logged.push(draft), () => null);
+    const changes = boardChanges((draft) => logged.push(draft), () => null, ignored);
     changes.seen('/work/shop', inTodo);
     changes.wrote('/work/shop', inDoing, () => {});
     expect(logged).toEqual([{ level: 'info', kind: 'card', project: '/work/shop', message: '"Fix login" Todo → Doing' }]);
   });
   it('reads the file for the first write to a board it never saw', () => {
     const logged: LogDraft[] = [];
-    const changes = boardChanges((draft) => logged.push(draft), () => inTodo);
+    const changes = boardChanges((draft) => logged.push(draft), () => inTodo, ignored);
     changes.wrote('/work/shop', inDoing, () => {});
     expect(logged).toHaveLength(1);
   });
   it('logs nothing and remembers nothing when the write throws', () => {
     const logged: LogDraft[] = [];
-    const changes = boardChanges((draft) => logged.push(draft), () => null);
+    const changes = boardChanges((draft) => logged.push(draft), () => null, ignored);
     changes.seen('/work/shop', inTodo);
     expect(() => changes.wrote('/work/shop', inDoing, () => { throw new Error('EACCES'); })).toThrow('EACCES');
     expect(logged).toEqual([]);
@@ -34,14 +48,14 @@ describe('boardChanges', () => {
   it('reads the file before the write, not after it', () => {
     const logged: LogDraft[] = [];
     let onDisk = inTodo;
-    const changes = boardChanges((draft) => logged.push(draft), () => onDisk);
+    const changes = boardChanges((draft) => logged.push(draft), () => onDisk, ignored);
     changes.wrote('/work/shop', inDoing, () => { onDisk = inDoing; });
     expect(logged).toHaveLength(1);
   });
   it('logs a move the board command made, as a board entry', () => {
     const logged: LogDraft[] = [];
     let onDisk = inTodo;
-    const changes = boardChanges((draft) => logged.push(draft), () => onDisk);
+    const changes = boardChanges((draft) => logged.push(draft), () => onDisk, ignored);
     changes.seen('/work/shop', inTodo);
     onDisk = inDoing;
     changes.changed('/work/shop');
@@ -52,7 +66,7 @@ describe('boardChanges', () => {
   it('logs nothing for a change to a board it never saw, but remembers it', () => {
     const logged: LogDraft[] = [];
     let onDisk = inTodo;
-    const changes = boardChanges((draft) => logged.push(draft), () => onDisk);
+    const changes = boardChanges((draft) => logged.push(draft), () => onDisk, ignored);
     changes.changed('/work/shop');
     onDisk = inDoing;
     changes.changed('/work/shop');
@@ -61,7 +75,7 @@ describe('boardChanges', () => {
   it('answers the board it last saw, reading the disk only for one it never saw', () => {
     let reads = 0;
     let onDisk = inTodo;
-    const changes = boardChanges(() => undefined, () => { reads += 1; return onDisk; });
+    const changes = boardChanges(() => undefined, () => { reads += 1; return onDisk; }, ignored);
     expect(changes.latest('/work/shop')).toBe(inTodo);
     expect(changes.latest('/work/shop')).toBe(inTodo);
     expect(reads).toBe(1);

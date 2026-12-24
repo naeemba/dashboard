@@ -192,7 +192,8 @@ The lock is keyed on the userData folder, so a copy started with its own
 `--user-data-dir` runs beside the installed app. `settings.json` and `.env` are
 not in userData, so such a copy also needs a `HOME` and `XDG_CONFIG_HOME` of
 its own to stay off the app you are using; `scripts/performance/launch-demo.sh`
-sets all three. Without `--user-data-dir`, `pnpm start` while the installed app
+sets all three. The app's records follow the userData folder by themselves
+(records-decision-2). Without `--user-data-dir`, `pnpm start` while the installed app
 is running only focuses the installed app's window, and says so on stderr.
 
 `session.json` and `recents.json` are written through `replaceFile`
