@@ -378,13 +378,11 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     return answered(`started ${workerSessionName(projectPath, index)} in ${id}, in ${directory}${caveats}${neighboursCaveat(neighbours)} ${paneLink(id)}`);
   }
 
-  // `pane start`: its --project read here, where the asker is known, then the pool's.
-  function start(command: Extract<SessionCommand, { kind: 'start' }>, projectPath: string, folder: string | null, asker: Asker): Promise<{ output: string } | Refused> | Refused {
-    const asked = projectAsked(asker, command.project, ports.findProject);
-    if (isRefused(asked)) return asked;
+  // `pane start`: `asked` is its --project's folder, null for the asker's own.
+  function start(command: Extract<SessionCommand, { kind: 'start' }>, projectPath: string, folder: string | null, asked: string | null): Promise<{ output: string } | Refused> | Refused {
     const { project, first, after, prompt, card, worktree, from, as, choice, name } = command;
     return pool.start.call({
-      dispatcherPath: projectPath, projectPath: asked.path ?? projectPath, cardId: card, after, first, returnTo: null,
+      dispatcherPath: projectPath, projectPath: asked ?? projectPath, cardId: card, after, first, returnTo: null,
       work: { kind: 'run', project, prompt, card, worktree, from, folder, as, choice, ...(name === undefined ? {} : { name }) },
     });
   }
@@ -646,16 +644,13 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     // here, before `run` and `start` part.
     const folder = 'folder' in command && command.folder !== null ? path.resolve(request.directory, command.folder) : null;
     // The switch's answer, warned when it handed a worker a brief naming another browser (browser-brief.ts).
-    const answer = async (): Promise<SessionReply> => {
+    const answer = async (asked: string | null): Promise<SessionReply> => {
       switch (command.kind) {
-        case 'claim': {
-          const asked = projectAsked(request, command.project, ports.findProject);
-          return isRefused(asked) ? refused(asked.refused) : sessionReply(await claim.call({ slot, project: command.project }));
-        }
+        case 'claim': return sessionReply(await claim.call({ slot, project: command.project }));
         case 'list': return lines.list(slot, command.all, command.reports);
         case 'send': return await onWorker(command.id, slot, () => send(command.id, slot, projectPath, command.text));
         case 'model': return await onWorker(command.id, slot, () => ports.model(command.id, command.name));
-        case 'start': return sessionReply(await start(command, projectPath, folder, request));
+        case 'start': return sessionReply(await start(command, projectPath, folder, asked));
         case 'queue': return sessionReply(await pool.queue.call({ queueId: command.queueId }));
         case 'unqueue': return sessionReply(await pool.unqueue.call({ queueId: command.queueId, dispatcherPath: projectPath }));
         case 'run': {
@@ -683,7 +678,11 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
       }
     };
     try {
-      return briefWarned(command, await answer());
+      // A --project, a claim's or a start's, read here, where the asker is known.
+      const asked = 'project' in command ? projectAsked(request, command.project, ports.findProject) : { path: null };
+      if (isRefused(asked)) return refused(asked.refused);
+      const reply = await answer(asked.path);
+      return briefWarned(command, reply, ('id' in command ? paneProject(command.id) : asked.path) ?? projectPath);
     } catch (error: unknown) {
       return refused(`session ${command.kind} failed: ${failureText(error)}`);
     } finally {
