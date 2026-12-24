@@ -12,3 +12,6 @@ acts on it.
 | [vercel-board-comparison.md](vercel-board-comparison.md) | Vercel Board compared with this app (2026-11-27) |
 | [v3-what-we-have.md](v3-what-we-have.md) | Every feature of the app and today's architecture, to decide what v3 keeps (2026-12-23) |
 | [v3-what-we-want.md](v3-what-we-want.md) | Every open wish for v3, and what each asks of the architecture (2026-12-23) |
+| [v3-features.md](v3-features.md) | Both lists and the agent design joined, one row per feature (2026-12-24) |
+| [v3-plan.md](v3-plan.md) | The plan for v3, for review: rules, shape, protection, workflows and stages (2026-12-24) |
+| [v3-plan-details.md](v3-plan-details.md) | The technical half of the plan: sources, tests, records, example workflows, feature map (2026-12-24) |

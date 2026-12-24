@@ -1,0 +1,143 @@
+# The plan for v3
+
+2026-12-24. For review: nothing here is built yet. [The details](v3-plan-details.md) hold the
+sources, the test results and the full workflow files; [the feature list](v3-features.md) has all
+246 rows.
+
+If you have ten minutes, read this page and answer [the questions at the
+end](#what-we-would-like-you-to-check).
+
+## Why
+
+Dashboard today is built around Claude Code and one person's way of working. Without a Claude
+subscription it is of little use, and its Ship and Review columns run that person's own scripts. v3
+makes it a workplace for any coding agent, with workflows each person writes. It is not a rewrite:
+every stage ships from `main`.
+
+## The rules it must keep
+
+1. The app works fully for someone with no Claude at all: main, workers and manager.
+2. Agents connect over [ACP](https://agentclientprotocol.com), a shared protocol between apps and
+   coding agents, from the first version. Any agent that speaks it can be used.
+3. No workflow is built in. Workflows belong to the person who writes them.
+4. Nothing depends on a script that exists on one person's machine, such as `/pr-loop`.
+5. The base comes first and the new look last.
+6. The app's own records are in SQLite. Cards stay files in the repository.
+7. When the app closes, queued work waits. Running work finishes, or is stopped if you say so.
+8. You sign in to the agent itself. The app never holds the login.
+9. It is not a rewrite from scratch.
+
+## The shape
+
+```
+      You
+       |
+  +----+-------------------- the window ------------------------+
+  |  main (left)          |  board, files, browser, notes ...   |
+  +----+--------------------------------------------------------+
+       |
+  the app: cards, queue, workflows, messages, limits, its records
+       |
+  the runner: keeps agents and test runs going after a quit
+       |
+  +----+---- a sandbox around each agent ----+
+  | Antigravity   Codex   Claude   OpenCode  |    all connected over ACP
+  +------------------------------------------+
+```
+
+- **The app** makes every decision. When it is closed, nothing new starts.
+- **The runner** is a separate process that holds the agents. It finishes what is running after a
+  quit, then exits. It is not a background service.
+- **Claude** connects over ACP like the others. A second, direct connection adds the extras ACP
+  cannot carry, such as rewinding files. Without it, Claude still works.
+
+## Someone who uses only Gemini
+
+They install the app and pick Antigravity, Google's agent. They sign in with Google in their own
+browser, unless they already have. Main, the workers and the manager all run on it. Their board has
+To do, Doing and Done, and dragging a card only moves it. Claude is just a name in the list of
+agents they could add.
+
+## Protection
+
+Today some guards are Claude hooks: a check runs before a command and can refuse it. Other agents do
+not run those hooks. In v3 the operating system does the job instead, by running each agent in a
+sandbox.
+
+| | Worker | Main |
+|---|---|---|
+| Can change | Its own worktree, git's shared data, its own settings and caches | The same, with the project folder and any folders you add |
+| Cannot change | Other projects, other worktrees, git hooks, the app's records | Other projects, git hooks, the app's records |
+| Can stop the app | No | No |
+| Internet | Yes | Yes |
+
+**It does not stop** bad code, a push your sign-in allows, reading most files and sending them out,
+or deleting another local branch.
+
+**On Windows there is no sandbox in v3.** Agents still run, marked "not protected". The same goes
+for a Linux that forbids it. Running the app inside WSL may give protection there; we have not
+tested it.
+
+## Workflows
+
+A workflow is a list of steps in a file, which you can also edit as a form. A step is an agent, a
+command, a wait or a question to you. Each step says what comes next on pass, fail and question, and
+how often it may repeat. This one runs when a card enters a QA column:
+
+| Step | Who | Pass | Fail | Question |
+|---|---|---|---|---|
+| 1. Try the feature, at most 3 times | An agent, "testing" | step 3 | step 2 | ask me |
+| 2. Fix what it found | The card's own worker | step 1 | ask me | ask me |
+| 3. Move the card to Review | The app | end | ask me | |
+
+- A new board has no workflow. The empty screen offers a few general examples to add, and nothing
+  runs until you add one.
+- Today's Ship and Review become two files of their owner. The details show both.
+- If you move a card while its workflow runs, the app asks whether to stop the run or let it finish.
+  Today it moves the card and the agent carries on.
+- After a restart, a run goes on from the step it was in.
+
+## Stages
+
+| | Stage | At its end you can |
+|---|---|---|
+| 0 | **Trial**, thrown away afterwards | See Antigravity, Codex and Claude each run as main in the sandbox, and decide go or stop |
+| 1 | **Groundwork**: records in SQLite, one list of features | See nothing new; a restart brings everything back |
+| 2 | **Any agent**: main, workers, manager, sandbox, messages (first alpha) | Use the app all day without Claude |
+| 3 | **Claude moves over**, with its extras and limits per provider | Work as today, with one agent screen |
+| 4 | **Main on the left** of every view | Read the board with main beside it |
+| 5 | **Workflows and columns** | Edit your own shipping and review; `/pr-loop` is no longer needed |
+| 6 | **Finish**: switch features off, open wishes and faults (beta) | Turn the browser off and see it leave the screen, keys and agents |
+| 7 | **The new look**, then 3.0 | Use the redesigned app |
+
+Until stage 3 Claude keeps today's connection and guards. Until stage 5 today's Ship and Review stay
+for those who have them. Fixes for 2.x go out from the `2.x` branch throughout.
+
+**The trial can change the plan.** No real agent has run in the sandbox yet; it was tried only on
+Linux with small test repositories. If fewer than two of the three agents work in it, the protection
+part is designed again.
+
+## Settled, and why
+
+| Decision | Instead of | Because |
+|---|---|---|
+| A sandbox around the whole agent | Hooks for each agent | Not every agent has hooks, and a script gets past them |
+| Main is in a sandbox too, a wider one | Workers only | A confused main could otherwise change another project |
+| No second model that approves commands | A reviewer agent | Simpler; the sandbox covers the main risk |
+| Workers keep git worktrees | A full clone each | Clones cost disk and work, for a rare problem |
+| Example workflows can be added | An empty screen | They show what a workflow can do, and apply to nobody by default |
+| The app asks when a card with a running workflow is moved | The move stops the run | An accidental drag would throw work away |
+
+## What we would like you to check
+
+1. **Your agent.** Which would you use, on which system? Is anything you rely on missing?
+2. **The sandbox.** What in your daily work would it break: Docker, a device, a folder outside the
+   project?
+3. **Windows.** Is "runs, but not protected" good enough for you?
+4. **Internet.** The sandbox leaves it open, so package installs work. An agent tricked by a web
+   page could then send out files it can read. Would you rather have it closed by default?
+5. **Changed workflow files.** The app asks before it runs a workflow whose file changed, because a
+   workflow can run any command. Is that right, or a nuisance?
+6. **Your own workflow.** Can you write yours with these four kinds of step? If not, what is
+   missing?
+7. **The order.** Is anything in the wrong stage?
