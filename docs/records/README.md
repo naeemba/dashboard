@@ -74,7 +74,7 @@ shared. `imported_files` says what became of each one:
 - `damaged`: not the JSON 2.x wrote. The bar says which one and what it held,
   and that part starts empty;
 - `skipped`: not looked at, since the records had been damaged and replaced. The
-  bar and the log name the ones that are there.
+  bar and the log name the ones that are there; only the log says in which folder.
 
 A file with a row there is never read again.
 

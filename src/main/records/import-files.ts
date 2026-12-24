@@ -83,6 +83,11 @@ export function importOldFiles(
   if (damaged.length > 0) hear.tell(`Could not be read, so not brought over from the last version: ${damaged.join('; ')}. The files are as they were in ${userData}.`);
   // Says the records were damaged too: it takes the place of openRecords' own message on the bar.
   const skipped = read.filter(({ file, outcome }) => outcome === 'skipped' && existsSync(path.join(userData, file.name))).map(({ file }) => file.name);
-  if (skipped.length > 0) hear.tell(`The app's records were damaged and new ones were started, without your projects and queue. The files 2.x kept them in can be long out of date, so they were not read in: ${skipped.join(', ')}, in ${userData}. The damaged records are beside ${recordsFile}, ending in ${BROKEN_SUFFIX}.`);
+  // The bar cuts a long line off, so where the damaged file is comes before the names, and the folders are
+  // left to the log.
+  if (skipped.length > 0) {
+    hear.tell(`Your records were damaged and new ones started, without your projects and queue. The damaged file is beside ${path.basename(recordsFile)}, ending in ${BROKEN_SUFFIX}. Not read in: ${skipped.join(', ')}.`);
+    hear.log(`Not read in, since 2.x's files can be long out of date: ${skipped.join(', ')}, in ${userData}. The damaged records are beside ${recordsFile}, ending in ${BROKEN_SUFFIX}.`);
+  }
   if (names('imported') !== '') hear.log(`Brought over from ${userData}: ${names('imported')}. Not there: ${names('missing') || 'none'}.`);
 }

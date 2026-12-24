@@ -191,7 +191,7 @@ describe('importOldFiles', () => {
     launch(userData).database.close();
     writeFileSync(path.join(userData, 'dashboard.sqlite'), 'damaged');
     const { database, state, read, told } = launch(userData);
-    expect(told).toEqual([expect.stringMatching(/were damaged.*not read in: session\.json, .*usage-counts\.json/)]);
+    expect(told).toEqual([expect.stringMatching(/were damaged.*beside dashboard\.sqlite, ending in \.broken\. Not read in: session\.json, .*usage-counts\.json/)]);
     expect(state.value('layout').read()).toBeUndefined();
     expect(new Set(Object.values(outcomes(database)))).toEqual(new Set(['skipped']));
     // A file a later version adds to the list is that version's to read, damaged once or not.
@@ -206,8 +206,9 @@ describe('importOldFiles', () => {
   it('says so when it skips files that were never read in, and names only the ones there', () => {
     const userData = folder({ 'session.json': FILES['session.json'] });
     writeFileSync(path.join(userData, 'dashboard.sqlite.broken'), 'damaged');
-    const { database, told, read } = launch(userData);
-    expect(told).toEqual([expect.stringContaining(`not read in: session.json, in ${userData}`)]);
+    const { file, database, told, logged, read } = launch(userData);
+    expect(told).toEqual([expect.stringMatching(/Not read in: session\.json\.$/)]);
+    expect(logged).toEqual([expect.stringContaining(`session.json, in ${userData}. The damaged records are beside ${file},`)]);
     read();
     expect(told).toHaveLength(1);
     database.close();
