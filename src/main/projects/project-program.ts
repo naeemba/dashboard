@@ -5,7 +5,8 @@ import { existingProjects } from '../app/projects';
 import { replaceFile } from '../app/replace-file';
 import { failureLine } from '../command/failure-line';
 import { askNeverStarting, askRunningApp } from '../workers/session-socket';
-import { OPEN_FOLDERS, openFoldersRead, PROJECT_REQUEST, runProjectCommand } from './project-cli';
+import { openFoldersRead, runProjectCommand } from './project-cli';
+import { OPEN_FOLDERS, PROJECT_REQUEST } from './project-words';
 import { knownFolders } from './known-folders';
 import { readProjectsFile } from './projects-file';
 import { setBase } from '../app/base-branch';
@@ -17,8 +18,9 @@ export async function runProjectProgram(commandArguments: readonly string[]): Pr
   try {
     const { text, filePath } = readProjectsFile();
     // Asked without starting the app: one that is not running has nothing open.
-    const open = commandArguments[0] === 'list' ? openFoldersRead(await askNeverStarting([PROJECT_REQUEST, OPEN_FOLDERS], process.cwd())) : [];
-    const answer = runProjectCommand(commandArguments, text, filePath, knownFolders, homedir(), existingProjects(open).map((project) => project.path));
+    const open = commandArguments[0] === 'list' ? openFoldersRead(await askNeverStarting([PROJECT_REQUEST, OPEN_FOLDERS], process.cwd())) : { folders: [] };
+    if (open.unknown !== undefined) process.stderr.write(`cannot tell which projects are open: ${open.unknown}\n`);
+    const answer = runProjectCommand(commandArguments, text, filePath, knownFolders, homedir(), existingProjects(open.folders).map((project) => project.path));
     if ('ask' in answer) return await askRunningApp(answer.ask);
     const lines = answer.ok && answer.output !== '' ? [answer.output] : [];
     if (answer.ok && answer.base !== undefined) {

@@ -2,12 +2,13 @@ import { resolve } from 'node:path';
 import { sessionReply, type BoundAction } from '../actions/action';
 import type { SessionReply, SessionRequest } from '../workers/session-cli';
 import { refused } from '../workers/session-cli';
-import { APP_VERBS, OPEN_FOLDERS, PROJECT_REQUEST } from './project-cli';
+import { APP_VERBS } from './project-cli';
+import { OPEN_FOLDERS, PROJECT_REQUEST } from './project-words';
 
 // The command's door to the project actions: `dashboard project open`, `close` and `focus`, and the open
-// folders `project list` marks. They arrive on the session socket as [PROJECT_REQUEST, verb, folder, name], the folder already found in
-// projects.yaml and ~-expanded by project-cli.ts; anything else is the session command's. Every decision
-// is the action's (src/main/actions/project/).
+// folders `project list` marks. They arrive on the session socket in project-words.ts's words, the
+// folder already found in projects.yaml and ~-expanded by project-cli.ts; anything else is the session
+// command's. Every decision is the action's (src/main/actions/project/).
 
 export type ProjectRequestPorts = {
   // The slot a project folder is open in, or -1.

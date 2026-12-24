@@ -69,7 +69,8 @@ dispatches into, an editor and a kanban board kept in the project's .dashboard/b
 
 pane, board ship and review, a board move into Ship or Review, and project open, close and focus
 need the running app and start it when none answers; every other board verb and move, and project
-list, find, init, add, set and remove, work on files alone; pr needs only gh, docs git and gh or glab, budget, workers and page nothing. Outside a pane the command does not know which project you
+find, init, add, set and remove, work on files alone; project list asks the app what is open and
+never starts it; pr needs only gh, docs git and gh or glab, budget, workers and page nothing. Outside a pane the command does not know which project you
 mean: board uses the folder you are in, or --project <name>; pane claim needs --project; browser
 runs only in a pane, but for browser proxy.`;
 
@@ -89,7 +90,8 @@ which project; run, send and release take the id claim printed. The words after 
 ${SESSION_USAGE}`,
   project: `dashboard project — the projects in ~/.dashboard/projects.yaml, by name
 
-list marks the ones the app had open when it last saved. open, close and focus need the running app.
+list marks the ones the running app has open; with the app closed none is marked. open, close and
+focus need the running app.
 add, set and remove change the file; when you learn a project's deploy, site or other name the file
 lacks, record it with set.
 The words after \`project\` are these:

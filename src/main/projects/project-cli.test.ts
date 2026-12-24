@@ -1,6 +1,8 @@
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { describeProject, NO_APP_DATA_MESSAGE, openFoldersRead, PROJECT_REQUEST, PROJECT_USAGE, runProjectCommand } from './project-cli';
+import { describeProject, NO_APP_DATA_MESSAGE, openFoldersRead, PROJECT_USAGE, runProjectCommand } from './project-cli';
+import { PROJECT_REQUEST } from './project-words';
+import { NOT_RUNNING } from '../command/reach-app';
 import type { KnownFolders } from './known-folders';
 import { readProjects } from './projects-file';
 
@@ -37,11 +39,11 @@ describe('runProjectCommand', () => {
     expect(list('- name: a\n', open)).toEqual({ ok: false, message: 'projects.yaml:1: project a has no path' });
   });
 
-  it('reads no open folder from an app that did not answer, or answered something else', () => {
-    expect(openFoldersRead({ ok: true, output: '["/crm"]' })).toEqual(['/crm']);
-    expect(openFoldersRead({ ok: false, output: 'the app is not running' })).toEqual([]);
-    expect(openFoldersRead({ ok: true, output: '{"open":1}' })).toEqual([]);
-    expect(openFoldersRead({ ok: true, output: 'what' })).toEqual([]);
+  it('reads no open folder from an app that is not running, and says why for one that did not tell', () => {
+    expect(openFoldersRead({ ok: true, output: '["/crm"]' })).toEqual({ folders: ['/crm'] });
+    expect(openFoldersRead({ ok: false, output: NOT_RUNNING })).toEqual({ folders: [] });
+    expect(openFoldersRead({ ok: false, output: 'the app needs a restart' })).toEqual({ folders: [], unknown: 'the app needs a restart' });
+    for (const output of ['{"open":1}', 'what']) expect(openFoldersRead({ ok: true, output })).toEqual({ folders: [], unknown: expect.stringContaining('not a list') });
   });
 
   it('says when the file is missing, empty or broken', () => {

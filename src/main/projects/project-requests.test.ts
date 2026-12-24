@@ -3,7 +3,8 @@ import { describe, expect, it, vi } from 'vitest';
 import type { ClosingPane } from '../../shared/panes/close-refusal';
 import { projectActions, type ProjectActionsMain } from '../actions/project/project-actions';
 import { MAIN_START_MS } from '../actions/project/open';
-import { OPEN_FOLDERS, openFoldersRead, PROJECT_REQUEST } from './project-cli';
+import { openFoldersRead } from './project-cli';
+import { OPEN_FOLDERS, PROJECT_REQUEST } from './project-words';
 import { projectRequests } from './project-requests';
 
 // The command's door and the project actions behind it, on main's ports faked. The actions resolve
@@ -43,7 +44,7 @@ describe('projectRequests', () => {
 
   it('answers the open folders for project list', async () => {
     const { answer } = setup({ '/web': 3, '/api': 4 });
-    expect(openFoldersRead(await answer(OPEN_FOLDERS))).toEqual([path.resolve('/web'), path.resolve('/api')]);
+    expect(openFoldersRead(await answer(OPEN_FOLDERS))).toEqual({ folders: [path.resolve('/web'), path.resolve('/api')] });
   });
 
   it('hands anything that is not a project request to the session command', async () => {

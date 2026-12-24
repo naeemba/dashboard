@@ -1,9 +1,11 @@
 import { resolve } from 'node:path';
 import { baseName } from '../../shared/app/base-name';
 import { readFlagList } from '../command/flags';
+import { NOT_RUNNING } from '../command/reach-app';
 import { parsedJson } from '../app/parsed-json';
 import { wholePath } from '../app/whole-path';
 import { projectNamed } from './project-named';
+import { PROJECT_REQUEST } from './project-words';
 import { firstProjectsFile } from './projects-first';
 import type { KnownFolders } from './known-folders';
 import { findProjects, projectsListed, type Project } from './projects-file';
@@ -42,18 +44,16 @@ export const PROJECT_USAGE = `project — the projects in ~/.dashboard/projects.
 open, close, focus, set and remove take a name or an aka exactly, in any case. add, set and remove
 keep the file's comments and order, and the app adds every project it opens that the file lacks.`;
 
-// The word main's socket tells a project request from a session one by. project-requests.ts reads it.
-export const PROJECT_REQUEST = 'project';
-
 // The verbs the app answers, over the socket; project-requests.ts reads the same list.
 export const APP_VERBS: readonly string[] = ['open', 'close', 'focus'];
 
-// The word that asks the app for the folders it has open, for list, and what it answered: none for an
-// app that is not running or did not answer.
-export const OPEN_FOLDERS = 'open-folders';
-export function openFoldersRead(reply: { ok: boolean; output: string }): string[] {
-  const folders = reply.ok ? parsedJson(reply.output) : undefined;
-  return Array.isArray(folders) ? folders.filter((folder) => typeof folder === 'string') : [];
+// The folders the app answered it has open, for list. An app that is not running has none; one that
+// refused or did not answer may have some, so `unknown` says why they cannot be told.
+export function openFoldersRead(reply: { ok: boolean; output: string }): { folders: string[]; unknown?: string } {
+  if (!reply.ok) return reply.output === NOT_RUNNING ? { folders: [] } : { folders: [], unknown: reply.output };
+  const folders = parsedJson(reply.output);
+  if (!Array.isArray(folders)) return { folders: [], unknown: 'the app answered with something that was not a list of folders' };
+  return { folders: folders.filter((folder) => typeof folder === 'string') };
 }
 
 // `file` is what to write to the file before printing the output: over the file read when there was

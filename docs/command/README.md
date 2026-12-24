@@ -224,9 +224,9 @@ userData folder (`DASHBOARD_USER_DATA`, set in a copy run with
 writes `session-socket` where the command waits for it. Bare `dashboard` with a
 `DASHBOARD_APP` that is gone says so and exits 1.
 
-Every other `board` verb and move, `project list`, `find`, `init`, `add`, `set`
-and `remove` work on
-files and never start it, `pr` needs only gh and `budget` nothing:
+Every other `board` verb and move, `project find`, `init`, `add`, `set` and
+`remove` work on files and never start it, `project list` asks it what is open
+and never starts it either, `pr` needs only gh and `budget` nothing:
 the app already watches each project's `.dashboard` folder. Quitting or
 replacing the app is never the command's, and restarting it only `app restart`'s,
 onto a build installed over it, on the person's yes; it never starts an app.

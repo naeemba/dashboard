@@ -1,10 +1,10 @@
 import { HOOK_VERBS } from '../workers/session-cli';
 import { isRestartRequest } from '../workers/app-handshake';
 
-// Which socket a command asks the app on, starting the app first when none answers. Only commands that
-// need the running app come here (`pane ...`, `project open/close/focus`); the board and the project
-// list work on files and never start it, or a Claude session in another repo listing its cards would
-// make a window pop up.
+// Which socket a command asks the app on, starting the app first when none answers. Only a command that
+// needs the running app may start it (`pane ...`, `project open/close/focus`): `project list` asks what
+// is open without starting it, and the board works on files, or a Claude session in another repo
+// listing its cards would make a window pop up.
 //
 // Starting the app is what the person running the command asked for in that moment; quitting,
 // restarting or replacing it is never this command's.

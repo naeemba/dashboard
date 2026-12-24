@@ -112,7 +112,8 @@ disagree.
 It read `session.json`, and no command can read the records: the app holds
 their lock (records-decision-1). `list` asks the app and never starts it. With
 the app closed nothing is marked open; it used to mark what was open at the last
-save, which was not open either.
+save, which was not open either. An app of another build of the same major version answers it too
+(workers-decision-4), and a reason the app gives for not answering is printed.
 
 `init` needed the open projects only to find their folders, and every project
 opened is at the front of `recents.json`.

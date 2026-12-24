@@ -42,7 +42,7 @@ set <name> --worktrees .worktrees`, or by hand.
 
 | Verb | What it prints |
 |---|---|
-| `project list` | every project, `open` under each the app had open at its last save, then open projects the file does not list |
+| `project list` | every project, `open` under each the running app has open, none with the app closed, then open projects the file does not list |
 | `project find <word>` | the projects whose name or aka match the word, best first, then those whose about contains it |
 | `project init` | writes a first `projects.yaml` from the open and recent projects, name and path each; never over a file that is there |
 | `project add <path> [--name <n>] [--aka a,b] [--site <url>] [--about "<line>"]` | `added <name> in <file>`: a new entry at the end, the name from the folder unless given |
@@ -76,8 +76,9 @@ where every project opened goes to the front, keeps the folders still there, wri
 home from `~`, and names a second folder with the same name `-2`. Before the app has ever run there
 is no such folder, and it refuses and writes nothing, so a later run is not blocked by an empty
 file. `list` asks the running app what is open and never starts it: with the app closed nothing is
-marked open (records-decision-7). With no projects.yaml, `open`, `close`, `focus` and `set --base`
-find a name in `recents.json`.
+marked open (records-decision-7). An app that is running and does not say what is open has its
+reason printed on stderr, over the file's projects unmarked. With no projects.yaml, `open`, `close`,
+`focus` and `set --base` find a name in `recents.json`.
 
 `add`, `set` and `remove` edit the file in place: comments, blank lines and the
 order of the entries stay as they were, and the new text is read back by the
@@ -250,6 +251,10 @@ Folders: `src/main/projects/`.
 - Given new-crm open and listed, and notes open but not listed, when
   `dashboard project list` runs, then new-crm reads `open` and notes is listed after the file's
   projects as `open, not in` the file.
+- Given a build installed over the running app and no restart yet, when `dashboard project list`
+  runs in a terminal outside the panes, then the open projects are still marked `open`.
+- Given an app too busy to answer, when `dashboard project list` runs, then the file's projects are
+  listed unmarked and stderr says it cannot tell which are open, and why.
 - Given `dashboard project close cr`, when no project is named or aka'd `cr`,
   then it is refused naming the near matches and nothing closes.
 - Given a commented projects.yaml, when
