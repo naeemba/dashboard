@@ -1,13 +1,13 @@
 ---
 id: 4b19fc41-b73e-4307-a1c8-3e75b4b37a58
 title: "v3 stage 1.5: turn the browser off in settings, the first feature with a switch"
-column: Backlog
-order: 0
+column: Todo
+order: 11
 priority: high
 milestone: v3
 parent: null
 createdAt: 2026-12-10T16:13:09.212Z
-updatedAt: 2026-12-24T21:56:03.532Z
+updatedAt: 2026-12-24T21:56:11.361Z
 ---
 
 Goal: the browser can be turned off, as the first feature with a switch. It proves the pattern for the others, which follow in stage 6. Builds on the feature list of the card before this one.
