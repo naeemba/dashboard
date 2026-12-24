@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Board } from '../../shared/board/board';
-import { cardMoves } from './card-moves';
+import { cardMoves, moveText } from './card-moves';
 
 function board(columns: Record<string, string[]>): Board {
   return {
@@ -12,8 +12,9 @@ function board(columns: Record<string, string[]>): Board {
 
 describe('cardMoves', () => {
   it('names each card that changed column', () => {
-    expect(cardMoves(board({ Todo: ['a', 'b'], Doing: [] }), board({ Todo: ['b'], Doing: ['a'] })))
-      .toEqual(['"Card a" Todo → Doing']);
+    const moves = cardMoves(board({ Todo: ['a', 'b'], Doing: [] }), board({ Todo: ['b'], Doing: ['a'] }));
+    expect(moves).toEqual([{ card: 'a', title: 'Card a', from: 'Todo', to: 'Doing' }]);
+    expect(moves.map(moveText)).toEqual(['"Card a" Todo → Doing']);
   });
   it('says nothing about a reorder, a new card or a deleted one', () => {
     expect(cardMoves(board({ Todo: ['a', 'b'] }), board({ Todo: ['b', 'a', 'c'] }))).toEqual([]);
