@@ -72,13 +72,13 @@ projects.yaml entry.
 
 `init` reads the app's `recents.json` from its userData folder (the one pane
 shells carry as `DASHBOARD_USER_DATA`, else Electron's default for Dashboard),
-where every project opened goes to the front, keeps the folders still there, writes a path under
-home from `~`, and names a second folder with the same name `-2`. Before the app has ever run there
-is no such folder, and it refuses and writes nothing, so a later run is not blocked by an empty
-file. `list` asks the running app what is open and never starts it: with the app closed nothing is
-marked open (records-decision-7). An app that is running and does not say what is open has its
-reason printed on stderr, over the file's projects unmarked. With no projects.yaml, `open`, `close`,
-`focus` and `set --base` find a name in `recents.json`.
+where every project opened goes to the front and an open one is never dropped, keeps the folders
+still there, writes a path under home from `~`, and names a second folder with the same name `-2`.
+Before the app has ever run there is no such folder, and it refuses and writes nothing, so a later
+run is not blocked by an empty file. `list` asks the running app what is open and never starts it:
+with the app closed nothing is marked open (records-decision-7). An app that is running and does not
+say what is open has its reason printed on stderr, over the file's projects unmarked. With no
+projects.yaml, `open`, `close`, `focus` and `set --base` find a name in `recents.json`.
 
 `add`, `set` and `remove` edit the file in place: comments, blank lines and the
 order of the entries stay as they were, and the new text is read back by the

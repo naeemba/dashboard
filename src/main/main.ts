@@ -452,7 +452,7 @@ function placeProject(projectPath: string): number {
   // rememberRecentPath and listOpenedProject swallow their own failures: the shells are already running,
   // so losing the history entry or the projects.yaml one must not fail the open and strand them on a
   // slot the renderer has no page for.
-  if (!picked.missing) { rememberRecentPath(recentsFile, picked.path); listOpenedProject(picked.path); }
+  if (!picked.missing) { rememberRecentPath(recentsFile, picked.path, openProjectPaths()); listOpenedProject(picked.path); }
   sendToRenderer('projects:change', openProjects());
   return index;
 }
