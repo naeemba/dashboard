@@ -2,7 +2,7 @@ import type { Board } from '../../shared/board/board';
 import { sameBoard } from '../../shared/board/board-merge';
 import { blockingChanges } from '../ship/ship';
 import { namedFiles } from '../../shared/ship/named-files';
-import { cardMoves } from './card-moves';
+import { cardMoves, moveText } from './card-moves';
 
 // Every decision the board's git sync makes. board-sync-git.ts runs the git and touches the files and
 // has no decision in it; docs/board/README.md says what the sync is for (board-decision-5).
@@ -116,7 +116,7 @@ export function damagedBoardRefusal(where: string, files: readonly string[]): st
 export function syncCommitMessage(before: Board, after: Board, reseeded = false): string {
   if (reseeded && sameBoard(before, after)) return 'board: rewrite the .dashboard docs to the current text';
   const moves = cardMoves(before, after);
-  if (moves.length > 0) return `board: ${moves.join('; ')}`;
+  if (moves.length > 0) return `board: ${moves.map(moveText).join('; ')}`;
   const was = new Map(before.columns.flatMap((column) => column.cards.map((card) => [card.id, card] as const)));
   const changed = after.columns.flatMap((column) => column.cards).filter((card) => JSON.stringify(was.get(card.id)) !== JSON.stringify(card));
   const kept = new Set(after.columns.flatMap((column) => column.cards.map((card) => card.id)));

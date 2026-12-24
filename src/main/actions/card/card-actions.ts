@@ -117,9 +117,10 @@ export function cardActions(main: CardActionsMain): CardActions {
   const move = bind(cardMove, {
     read,
     board,
-    // A move from the command is written plainly, so the watcher logs it as the command's, as it did
-    // when the command wrote the file itself.
-    write: (projectPath, board, source) => writeAndSync(projectPath, board, source === 'automatic'),
+    // A move from the command is written plainly, so the watcher reports it as made outside the app, as
+    // it did when the command wrote the file itself. The rest are the app's own: the sweep's moves, and
+    // the undo of a drag to Ship that was refused.
+    write: (projectPath, board, source) => writeAndSync(projectPath, board, source !== 'command'),
     published,
     projectBoard,
     autoLoop: main.autoLoop,

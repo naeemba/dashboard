@@ -15,7 +15,7 @@ export type CardMovePorts = CardIdPorts & {
   // The project's board, without salvage: a move is committed, so a card file that does not parse is
   // refused rather than set aside (readBoard says why).
   read(projectPath: string): { board: Board; brokenFiles: string[] };
-  // `source` says whose write it is, for the move log: the sweep's own moves are not the command's.
+  // `source` says whose write it is, for the move log: only the command's are made outside the app.
   // The write goes to origin behind it, through the board's git sync.
   write(projectPath: string, board: Board, source: MoveSource): void;
   // Settles once every board write to the project so far is on origin, or could not be.

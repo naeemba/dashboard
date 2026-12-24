@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { addCard, columnNamed, emptyBoard, type Board } from '../../../shared/board/board';
 import type { MoveSource } from '../../../shared/board/column-entry';
+import { channels } from '../../app/channels';
+import { writeBoard } from '../../board/board-store';
+import { git, useGitTestEnvironment } from '../../board/create-task-git-fixture';
+import { temporaryFolder } from '../../testing/temporary-folder';
 import { bind } from '../action';
+import { cardActions, type CardActionsMain } from './card-actions';
 import { cardMove, type CardMovePorts } from './move';
 
 const PROJECT = '/work/api';
@@ -163,5 +168,29 @@ describe('card.move', () => {
     expect(cardMove.input({ projectPath: PROJECT, id: 'card', source: 'user' })).toEqual({ refused: 'move needs a card id and a column' });
     expect(cardMove.input({ projectPath: PROJECT, id: '', column: 'Done', source: 'user' })).toEqual({ refused: 'no card id was given' });
     expect(cardMove.input({ projectPath: PROJECT, id: 'card', column: 'Done', source: 'robot' })).toEqual({ refused: 'a move needs a source' });
+  });
+});
+
+// What the watcher then finds in the files is a move made outside the app, unless the app logged it.
+describe('card.move as card-actions.ts writes it', () => {
+  useGitTestEnvironment();
+
+  it('logs the undo of a refused drag to Ship as the app\'s own, and leaves the command\'s move to the watcher', async () => {
+    const projectPath = temporaryFolder('dashboard-card-move-');
+    git(projectPath, 'init', '--quiet');
+    git(projectPath, 'config', 'user.name', 'Benyamin');
+    const board = emptyBoard();
+    board.columns[columnNamed(board, 'Ship')].cards.push({ id: 'card', title: 'Fix login', notes: '', priority: 'medium', parent: null, assignee: 'naeemba' });
+    writeBoard(projectPath, board);
+    const logged: (string | undefined)[] = [];
+    const { actions } = cardActions({
+      table: channels(), worktrees: () => [], autoLoop: () => false, boardSync: { sync: async () => undefined },
+      boardLog: { wrote: (_projectPath: string, next: Board, write: () => void) => { write(); logged.push(columnOf(next)); } },
+    } as unknown as CardActionsMain);
+    const { call } = actions.find((each) => each.name === 'card.move')!;
+    await expect(call({ projectPath, id: 'card', column: 'Ship', from: 'Todo', source: 'user' })).resolves.toHaveProperty('refused');
+    expect(logged).toEqual(['Todo']);
+    await expect(call({ projectPath, id: 'card', column: 'Doing', source: 'command' })).resolves.toMatchObject({ ran: 'nothing' });
+    expect(logged).toEqual(['Todo']);
   });
 });

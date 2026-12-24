@@ -10,7 +10,9 @@ export default defineConfig({
     rollupOptions: {
       // The Agent SDK is ESM that finds and spawns a native binary at runtime, and it is loaded with a
       // dynamic import the first time a chat prompt is sent. Kept a real import, and shipped whole.
-      external: ['node-pty', '@anthropic-ai/claude-agent-sdk'],
+      // node:sqlite is a builtin the bundler does not know on Node 22, which CI builds with: that Node's
+      // builtinModules leaves out the names that exist only with the prefix.
+      external: ['node-pty', '@anthropic-ai/claude-agent-sdk', 'node:sqlite'],
     },
   },
 });
