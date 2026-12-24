@@ -196,7 +196,8 @@ cause was not found.
    it takes a store for each project, copying instead of linking, and copies of what is already
    linked. **Decided since: not prevented.** Any agent can do this today, and the cure costs disk
    and time. Agents use the person's own store, with normal links. The checks ran with a store of
-   the agents' own, so stage 2 has to test an install with the person's.
+   the agents' own, so stage 2 has to test an install with the person's. **Tested in stage 2**: pnpm
+   copies there, so the edit stays ([sandbox-decision-3](../sandbox/decisions.md)).
 4. **More of Claude's files hold commands than its settings.** `~/.claude.json` can hold MCP
    servers, and one is a command that runs at every start: a command put there ran at the next
    start. `.mcp.json` in the project's root is the same kind of file. Both are closed, with the
@@ -380,6 +381,7 @@ the rest was not, and no agent has run with it.
 
 **Decided since:** every limit is a setting, and servers on this machine, `/tmp` and submodules
 start open ([the plan](v3-plan.md#protection)). The right column is the sandbox with every limit on.
+What stage 2 built is in [sandbox](../sandbox/README.md).
 
 | List | As the checks ran | What stage 2 has to use |
 |---|---|---|

@@ -271,6 +271,7 @@ paths](v3-trial.md#settings-that-worked)):
   `node_modules` can then change the same package in other projects. A store for each project was
   considered and left out: it costs disk and time, and any agent can cause this today. The trial ran
   with a store of the agents' own, so stage 2 tests an install with the person's.
+  **Tested**: pnpm copies there ([sandbox-decision-3](../sandbox/decisions.md)).
 - The app makes every closed path before the sandbox starts. The library puts a stand-in where one
   is missing, and Claude then refused to resume. `.git/commondir` has to hold a `.`, and a
   submodule that is not checked out has its empty folder closed instead. A file made in the

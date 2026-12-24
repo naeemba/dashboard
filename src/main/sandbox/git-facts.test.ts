@@ -1,0 +1,59 @@
+import { mkdirSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { realPath } from '../app/real-path';
+import { git, useGitTestEnvironment } from '../board/create-task-git-fixture';
+import { temporaryFolder } from '../testing/temporary-folder';
+import { readGitFacts } from './git-facts';
+
+useGitTestEnvironment();
+
+function repository(): string {
+  const top = path.join(realPath(temporaryFolder('git-facts-')), 'project');
+  git(path.dirname(top), 'init', '--quiet', '-b', 'main', top);
+  mkdirSync(path.join(top, 'tracked'));
+  writeFileSync(path.join(top, 'tracked/pre-commit'), '');
+  writeFileSync(path.join(top, '.gitignore'), '/ignored\n');
+  git(top, 'add', '.');
+  git(top, 'commit', '--quiet', '-m', 'start');
+  return top;
+}
+const facts = (folder: string) => readGitFacts(folder, { withSubmodules: true });
+
+describe('what git keeps where', () => {
+  it('is read from any folder of the repository', async () => {
+    const top = repository();
+    git(top, 'remote', 'add', 'origin', 'nowhere');
+    const shared = path.join(top, '.git');
+    expect(await facts(path.join(top, 'tracked'))).toEqual({ top, shared, own: shared, remotes: ['origin'], submodules: [], unseenHooksFolders: [] });
+  });
+
+  it('is nothing outside a repository, and a failure in a broken one', async () => {
+    const folder = temporaryFolder('git-facts-none-');
+    expect(await facts(folder)).toBeNull();
+    writeFileSync(path.join(folder, '.git'), 'gitdir: gone\n');
+    await expect(facts(folder)).rejects.toThrow();
+  });
+
+  it('names a hooks folder only where no git status shows a change in it', async () => {
+    const top = repository();
+    mkdirSync(path.join(top, 'ignored'));
+    const elsewhere = path.join(path.dirname(top), 'elsewhere');
+    const seen = async (hooksPath: string): Promise<string[]> => {
+      git(top, 'config', 'core.hooksPath', hooksPath);
+      return (await facts(top))?.unseenHooksFolders ?? [];
+    };
+    expect(await seen('ignored')).toEqual([path.join(top, 'ignored')]);
+    expect(await seen('missing')).toEqual([path.join(top, 'missing')]);
+    expect(await seen('.git/custom')).toEqual([path.join(top, '.git/custom')]);
+    expect(await seen(elsewhere)).toEqual([elsewhere]);
+    expect(await seen('tracked')).toEqual([]);
+    expect(await seen('.')).toEqual([]);
+  });
+
+  it('counts a submodule that is not checked out', async () => {
+    const top = repository();
+    git(top, 'update-index', '--add', '--cacheinfo', `160000,${git(top, 'rev-parse', 'HEAD')},module`);
+    expect((await facts(top))?.submodules).toEqual([{ path: path.join(top, 'module'), checkedOut: false }]);
+  });
+});

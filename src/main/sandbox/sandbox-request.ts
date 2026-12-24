@@ -1,0 +1,77 @@
+// What a caller says about a program it wants started in the sandbox: who runs it, where, what its
+// recipe needs, and which limits are on. Nothing here names an agent: that is the recipe's business.
+
+// Every limit is a switch, and `true` always means open. What the app has to ask the person first (an
+// agent's settings, Docker) is `false` here until they said yes.
+export type SandboxSwitches = {
+  // The whole sandbox. Off, the program starts as any other and the answer says it is not protected.
+  sandbox: boolean;
+  // Servers on this machine, both ways: the agent reaches the person's, and the person's browser the agent's.
+  localServers: boolean;
+  // The person's own /tmp and /var/tmp. Closed, the program has empty ones.
+  sharedTemporaryFolder: boolean;
+  submoduleCommits: boolean;
+  pushing: boolean;
+  // Every site, or only these: `example.com`, `*.example.com`, `example.com:443`.
+  internet: 'open' | string[];
+  agentSettings: boolean;
+  // Git's own hooks and settings, which run at the person's next commit with their full rights.
+  gitSettings: boolean;
+  docker: boolean;
+  readableKeys: boolean;
+};
+
+// What a new user starts with: the table under Protection in docs/research/v3-plan.md.
+export const FIRST_SWITCHES: SandboxSwitches = {
+  sandbox: true,
+  localServers: true,
+  sharedTemporaryFolder: true,
+  submoduleCommits: true,
+  pushing: true,
+  internet: 'open',
+  agentSettings: false,
+  gitSettings: false,
+  docker: false,
+  readableKeys: false,
+};
+
+// A file or folder of settings. One that is missing is made before the start: a file with this text,
+// which the agent must be able to read as settings that say nothing.
+export type SettingsPath = { path: string } & ({ kind: 'folder' } | { kind: 'file'; text: string });
+
+// What the sandbox has to know of an agent. A path may start with `~/`.
+export type SandboxRecipe = {
+  // Where it keeps its sessions and its sign-in. Folders, never single files: an agent saves a file by
+  // moving a new one over it, which a file opened by itself refuses.
+  folders: string[];
+  settings: SettingsPath[];
+  // The same inside the project, relative to its folder.
+  projectSettings: SettingsPath[];
+};
+
+export type SandboxRole =
+  | { role: 'worker'; project: string; worktree: string }
+  | { role: 'main'; project: string }
+  | { role: 'manager'; folder: string };
+
+export type SandboxRequest = SandboxRole & {
+  recipe: SandboxRecipe;
+  switches: SandboxSwitches;
+  // More folders it may write: the person's package store, folders they added, the manager's pages.
+  moreFolders: string[];
+  // The app's own folders, which no agent sees.
+  appFolders: string[];
+  // The agent's own cache. With /tmp closed its temporary files go here too.
+  cacheFolder: string;
+  // Where the app notes which closed files it made, so a crash leaves none behind. Hidden like appFolders.
+  recordsFolder: string;
+  // Where the app itself listens, `127.0.0.1:<port>`: reachable with every other local server refused.
+  appAddress?: string;
+  // What the program would start with unprotected.
+  environment: Record<string, string>;
+};
+
+export function workingFolder(role: SandboxRole): string {
+  if (role.role === 'worker') return role.worktree;
+  return role.role === 'main' ? role.project : role.folder;
+}

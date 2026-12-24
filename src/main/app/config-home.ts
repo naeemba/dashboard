@@ -16,3 +16,8 @@ export function configHome(
 export function cacheHome(environment: Readonly<Record<string, string | undefined>>, home: string): string {
   return environment.XDG_CACHE_HOME || path.join(home, '.cache');
 }
+
+// What moves a program's cache base to a folder of its own.
+export function cacheHomeAt(folder: string): Record<string, string> {
+  return { XDG_CACHE_HOME: folder };
+}

@@ -130,7 +130,7 @@ block everyday work starts open. An agent cannot change these switches.
 | The whole sandbox | On | Off, and the agent is marked "not protected" |
 
 Stage 2 builds and tries these. The trial ran with local servers refused, so opening them is new
-work.
+work: [how it was done](../sandbox/decisions.md).
 
 **On Windows there is no sandbox in v3.** Agents still run, marked "not protected". The same goes
 for a Linux that forbids it, and for an agent that cannot run inside one. Running the app inside WSL
