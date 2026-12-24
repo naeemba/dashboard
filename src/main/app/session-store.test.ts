@@ -33,6 +33,16 @@ describe('session:write', () => {
   });
 });
 
+// The first sweep places the sessions before the window has sent its layout. An empty one saved then would
+// bring a crash in the first seconds back with no projects.
+it('leaves the saved layout alone until the window has sent one', () => {
+  const kept = testState().value('layout');
+  kept.write(layout);
+  const sessions = sessionStore(channels(), kept, () => -1, () => undefined, () => undefined);
+  sessions.placed({ byPane: new Map(), takenAt: 0 });
+  expect(kept.read()).toEqual(layout);
+});
+
 describe('session:read', () => {
   it("answers the host window's latest layout, which another screen's never replaces", async () => {
     const { table } = store();
