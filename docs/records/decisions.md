@@ -106,6 +106,8 @@ disagree.
   transaction leaves nothing behind, so the next start does it all again.
 - **Not after damaged records were replaced.** The files are from the day of the
   upgrade; months on, their queue would start work that was finished long ago.
+  Nothing left says whether they were ever read in, so the bar says they were
+  not this time.
 
 ## records-decision-7: `project list` asks the running app what is open
 

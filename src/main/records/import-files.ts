@@ -31,8 +31,7 @@ const OLD_FILES: readonly OldFile[] = [
   { name: 'usage-counts.json', kind: 'usage-counts', holds: 'the token counts, which are being counted again', rows: countsRows },
 ];
 
-// What became of a file: `skipped` is one not looked at, since the records it was once read into were
-// damaged and replaced.
+// What became of a file: `skipped` is one not looked at, since the records were damaged and replaced.
 type Outcome = 'imported' | 'missing' | 'damaged' | 'skipped';
 type Read = { file: OldFile; outcome: Outcome; rows: Rows };
 
@@ -49,9 +48,9 @@ function readOldFile(userData: string, file: OldFile): Read {
 }
 
 // Every one of OLD_FILES not read in yet, read in one transaction with the note that it was. Called
-// before anything reads the state. `tell` hears the damaged ones and `log` what came over. A write that
-// fails throws, and stops the launch as records that cannot be opened do; nothing of it is kept, so the
-// next launch starts it again.
+// before anything reads the state. `tell` hears the damaged and the skipped ones and `log` what came
+// over. A write that fails throws, and stops the launch as records that cannot be opened do; nothing of
+// it is kept, so the next launch starts it again.
 export function importOldFiles(
   database: DatabaseSync, recordsFile: string, userData: string,
   hear: { tell(message: string): void; log(message: string): void },
@@ -59,8 +58,9 @@ export function importOldFiles(
   const done = new Set(database.prepare('SELECT name FROM imported_files').all().map((row) => row.name));
   const pending = OLD_FILES.filter((file) => !done.has(file.name));
   if (pending.length === 0) return;
-  // Records that replaced damaged ones: the files are as old as the first import by now, and a queue
-  // from then would start work that was finished long ago. Only while nothing has been read in: the
+  // Records that replaced damaged ones: the files can be as old as the first import, and a queue from
+  // then would start work that was finished long ago. Or they were never read in, which nothing here can
+  // tell, so the person is told they were not. Only while nothing has been read in: the
   // damaged file stays there for good, and a file a later version adds to the list is still to be read.
   const replaced = done.size === 0 && existsSync(`${recordsFile}${BROKEN_SUFFIX}`);
   const read = pending.map((file): Read => (replaced ? { file, outcome: 'skipped', rows: {} } : readOldFile(userData, file)));
@@ -81,5 +81,8 @@ export function importOldFiles(
   // In one message, since the bar holds one at launch.
   const damaged = read.filter((each) => each.outcome === 'damaged').map(({ file }) => `${file.holds} (${file.name})`);
   if (damaged.length > 0) hear.tell(`Could not be read, so not brought over from the last version: ${damaged.join('; ')}. The files are as they were in ${userData}.`);
+  // Says the records were damaged too: it takes the place of openRecords' own message on the bar.
+  const skipped = read.filter(({ file, outcome }) => outcome === 'skipped' && existsSync(path.join(userData, file.name))).map(({ file }) => file.name);
+  if (skipped.length > 0) hear.tell(`The app's records were damaged and new ones were started, without your projects and queue. The files 2.x kept them in can be long out of date, so they were not read in: ${skipped.join(', ')}, in ${userData}. The damaged records are beside ${recordsFile}, ending in ${BROKEN_SUFFIX}.`);
   if (names('imported') !== '') hear.log(`Brought over from ${userData}: ${names('imported')}. Not there: ${names('missing') || 'none'}.`);
 }

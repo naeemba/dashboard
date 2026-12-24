@@ -190,7 +190,8 @@ describe('importOldFiles', () => {
     const userData = folder();
     launch(userData).database.close();
     writeFileSync(path.join(userData, 'dashboard.sqlite'), 'damaged');
-    const { database, state, read } = launch(userData);
+    const { database, state, read, told } = launch(userData);
+    expect(told).toEqual([expect.stringMatching(/were damaged.*not read in: session\.json, .*usage-counts\.json/)]);
     expect(state.value('layout').read()).toBeUndefined();
     expect(new Set(Object.values(outcomes(database)))).toEqual(new Set(['skipped']));
     // A file a later version adds to the list is that version's to read, damaged once or not.
@@ -198,6 +199,25 @@ describe('importOldFiles', () => {
     read();
     expect(state.rows('project-names').read()).toEqual(FILES['project-names.json']);
     expect(state.value('layout').read()).toBeUndefined();
+    database.close();
+  });
+
+  // The records of a build that kept only events, damaged before this version first started.
+  it('says so when it skips files that were never read in, and names only the ones there', () => {
+    const userData = folder({ 'session.json': FILES['session.json'] });
+    writeFileSync(path.join(userData, 'dashboard.sqlite.broken'), 'damaged');
+    const { database, told, read } = launch(userData);
+    expect(told).toEqual([expect.stringContaining(`not read in: session.json, in ${userData}`)]);
+    read();
+    expect(told).toHaveLength(1);
+    database.close();
+  });
+
+  it('says nothing of skipped files when there are none', () => {
+    const userData = folder({});
+    writeFileSync(path.join(userData, 'dashboard.sqlite.broken'), 'damaged');
+    const { database, told } = launch(userData);
+    expect(told).toEqual([]);
     database.close();
   });
 });

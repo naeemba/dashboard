@@ -73,7 +73,8 @@ shared. `imported_files` says what became of each one:
 - `missing`: not there, which the log says too;
 - `damaged`: not the JSON 2.x wrote. The bar says which one and what it held,
   and that part starts empty;
-- `skipped`: not looked at, since the records had been damaged and replaced.
+- `skipped`: not looked at, since the records had been damaged and replaced. The
+  bar and the log name the ones that are there.
 
 A file with a row there is never read again.
 
@@ -165,7 +166,7 @@ Folder: `src/main/records/`.
 - `state.ts`: the kinds of state, and their reads and writes
 - `import-files.ts`: 2.x's files, read in once
 
-`testState()` in `src/main/testing/kept-state.ts` is the same in memory, for a test.
+`testState()` in `src/main/testing/kept-state.ts` is the same in a file of its own, for a test.
 `main.ts` opens it before it reads a project, and closes it last in the quit.
 
 ## Scenarios
@@ -182,6 +183,8 @@ Folder: `src/main/records/`.
 - Given a file that is not a database, or is cut short, when the app starts,
   then it opens with new records, the bar names the `.broken` file, and that
   file holds the same bytes.
+- Given the records are damaged and `session.json` is in userData, when the app
+  starts, then the window opens empty and the bar says the file was not read in.
 - Given the installed app is running, when a second copy starts with its own
   `--user-data-dir`, then each has its own file and neither waits on the other.
 - Given 2.x left five open projects and a start in the queue, when this version
