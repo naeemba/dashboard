@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { caretParts, historyRows, onEdgeRow, promptHistory, recall, sentPrompts, staleConversations, STASH_KEPT, stashDraft, stashedText } from './chat-history';
+import { caretNeighbours, historyRows, onEdgeRow, promptHistory, recall, sentPrompts, staleConversations, STASH_KEPT, stashDraft, stashedText } from './chat-history';
 
 describe('recall', () => {
   it('walks back from the draft to the oldest prompt and stops there', () => {
@@ -30,13 +30,21 @@ describe('onEdgeRow', () => {
   });
 });
 
-describe('caretParts', () => {
-  it('puts the character after the caret in its mark, so the mark sits on the row it is drawn on', () => {
-    expect(caretParts('aaaa bbbbbbbb', 7)).toEqual({ before: 'aaaa bb', mark: 'b', after: 'bbbbb' });
+describe('caretNeighbours', () => {
+  it('names the characters on both sides of the caret, which a soft wrap draws on two rows', () => {
+    expect(caretNeighbours('aaaa bbbb', 5)).toEqual({ drawn: 'aaaa bbbb', previous: 4, next: 5, last: 8 });
   });
-  it('marks nothing before a newline or at the end', () => {
-    expect(caretParts('one\ntwo', 3)).toEqual({ before: 'one', mark: '', after: '\ntwo' });
-    expect(caretParts('one', 3)).toEqual({ before: 'one', mark: '', after: '' });
+  it('leaves out a newline before the caret, whose row is the one above', () => {
+    expect(caretNeighbours('one\ntwo', 4)).toEqual({ drawn: 'one\ntwo', previous: 4, next: 4, last: 6 });
+    expect(caretNeighbours('one\ntwo', 3)).toEqual({ drawn: 'one\ntwo', previous: 2, next: 3, last: 6 });
+  });
+  it('stays inside the text at either end', () => {
+    expect(caretNeighbours('one', 0)).toEqual({ drawn: 'one', previous: 0, next: 0, last: 2 });
+    expect(caretNeighbours('one', 3)).toEqual({ drawn: 'one', previous: 2, next: 2, last: 2 });
+  });
+  it('draws something to measure in an empty box and on an empty last line', () => {
+    expect(caretNeighbours('', 0)).toEqual({ drawn: '\u200b', previous: 0, next: 0, last: 0 });
+    expect(caretNeighbours('one\n', 4)).toEqual({ drawn: 'one\n\u200b', previous: 4, next: 4, last: 4 });
   });
 });
 
