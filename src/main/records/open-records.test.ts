@@ -75,6 +75,14 @@ describe('openRecords', () => {
     expect(beside(file)).toEqual(['dashboard.sqlite', 'dashboard.sqlite.layout-10', 'dashboard.sqlite.layout-11', 'dashboard.sqlite.layout-9']);
   });
 
+  it('keeps the copy it just made, beside copies from a newer app', () => {
+    const steps = [ONE, TWO, 'CREATE TABLE extra (id TEXT) STRICT;'];
+    const file = written(steps.slice(0, 2));
+    for (const layout of [5, 6, 7]) writeFileSync(`${file}.layout-${layout}`, 'newer');
+    openRecords(file, silent, steps).close();
+    expect(beside(file)).toEqual(['dashboard.sqlite', 'dashboard.sqlite.layout-2', 'dashboard.sqlite.layout-6', 'dashboard.sqlite.layout-7']);
+  });
+
   it('leaves the old file whole when a step fails, the steps before it undone too', () => {
     const file = written([ONE]);
     expect(() => openRecords(file, silent, [ONE, TWO, FAILS])).toThrow(/cannot open its records.*dashboard\.sqlite.*nowhere.*left as it was/s);

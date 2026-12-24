@@ -10,7 +10,7 @@ import { LAYOUT_STEPS } from './layout-steps';
 // is opened once and by the app alone: the lock is held for the whole run, so a second process is
 // refused rather than left to write beside it, and a command asks the app instead.
 
-// The copies kept from before a layout change, the newest layouts first.
+// The copies kept from before a layout change: the one just made, and the newest layouts of the rest.
 const COPIES_KEPT = 3;
 
 // What SQLite keeps beside a file: the log a crash leaves its last writes in, and the undo journal of a
@@ -112,7 +112,8 @@ function keepCopy(database: DatabaseSync, file: string, layout: number): void {
   const layouts = readdirSync(path.dirname(file))
     .filter((name) => name.startsWith(named))
     .map((name) => Number(name.slice(named.length)))
-    .filter(Number.isInteger)
+    // Not the one just made: beside copies from a newer app it would be the oldest, and go.
+    .filter((kept) => Number.isInteger(kept) && kept !== layout)
     .sort((one, other) => other - one);
-  for (const old of layouts.slice(COPIES_KEPT)) rmSync(`${prefix}${old}`);
+  for (const old of layouts.slice(COPIES_KEPT - 1)) rmSync(`${prefix}${old}`);
 }

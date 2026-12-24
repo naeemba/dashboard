@@ -21,8 +21,8 @@ events alone, and nothing on screen reads them.
   order, and the file says how many it has had (`PRAGMA user_version`). A
   launch runs the ones it lacks in one transaction: all of them, or none.
 - **A copy is kept before the layout changes**: `dashboard.sqlite.layout-<n>`
-  beside the file, `<n>` the layout it was at, the newest 3 kept
-  (records-decision-4). To go back, quit the app, delete `dashboard.sqlite` and
+  beside the file, `<n>` the layout it was at. 3 are kept: that one, and the
+  newest of the rest (records-decision-4). To go back, quit the app, delete `dashboard.sqlite` and
   any `dashboard.sqlite-wal` beside it, rename the copy to `dashboard.sqlite`
   and open the older app.
 - **A file from a newer app is refused**, unread and unchanged: a box names the
