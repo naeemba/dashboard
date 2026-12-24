@@ -7,7 +7,7 @@ import { canReset, resetRow, settingKey, shownValue, type SettingsRow } from './
 // What the settings screen lists and where: sections, the side list's entries, each of groups with a
 // divider between them. A new setting is a row in one of these.
 export const SECTION_TITLES = [
-  'Appearance', 'Keys', 'Terminals and shell', 'Workers and jobs', 'Review', 'Explorer', 'Budget', 'Updates', 'Advanced',
+  'Appearance', 'Features', 'Keys', 'Terminals and shell', 'Workers and jobs', 'Review', 'Explorer', 'Budget', 'Updates', 'Advanced',
 ] as const;
 export type SectionTitle = typeof SECTION_TITLES[number];
 
@@ -68,6 +68,13 @@ function groupsOf(settings: Settings, platform: string): Record<SectionTitle, Se
       },
       { title: 'Colours', rows: Object.entries(settings.theme).map(([name, value]) => ({ kind: 'color', name, label: name, value })) },
     ],
+    Features: [{
+      title: 'Features',
+      note: 'A project\'s features entry in projects.yaml wins. An agent running now keeps its tools and instructions until its next session.',
+      rows: [
+        toggle('browser', 'Browser', 'Each project\'s own web browser, for you and its agents. Off, its pages close; your tabs and sign-ins stay.'),
+      ],
+    }],
     Keys: keyGroups(settings),
     'Terminals and shell': [
       {

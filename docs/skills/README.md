@@ -3,8 +3,10 @@
 The Claude Code skills the installed app writes under `~/.claude/skills` at every launch, so an
 upgrade reaches every Claude session on the machine with no step of its own. A file is rewritten
 only when this build's copy differs (`replaceFileIfChanged`), and a skill that cannot be written
-logs one warning line and costs only that skill. A skill of a feature turned off is not written
-([features](../features/README.md)). A dev run (`pnpm start`) installs nothing.
+logs one warning line and costs only that skill. A skill of a feature turned off for every project
+([features](../features/README.md)) is not written, and the copy an earlier launch wrote is removed,
+only while its text is one the app wrote (skills-decision-5); both happen again as the switch turns.
+A dev run (`pnpm start`) installs nothing.
 
 | Skill | What it does | Where it is documented |
 |---|---|---|
@@ -164,6 +166,8 @@ Folders: `src/main/skills/`.
   preamble: `adopt-docs-skill.ts`, `adopt-docs-skill.test.ts`
 - Which skills are installed, the warning lines, and the old `/work-card` removed:
   `install-skills.ts`, `install-skills.test.ts`
+- Which skills a session is started without, their feature being off in its project:
+  `hidden-skills.ts`
 - The text of `/start-task`: `start-task-skill.ts`; `start-task-skill.test.ts` fails when its gate's
   words leave the line a dispatched worker's prompt ends on, or the prompt is not its last text
 - What a ship adds to the prompt: `workPrompt` and its paragraphs in `ship/work-prompt.ts`, pinned
@@ -175,7 +179,8 @@ Folders: `src/main/skills/`.
 - The text of `dashboard-pages`: `dashboard-pages-skill.ts`; `dashboard-pages-skill.test.ts` fails
   when its example page or a tag it lists does not pass `dashboard page check`
 - Where a skill's folder and its SKILL.md are: `skill-folder.ts`
-- Wired in `main.ts` at `ready`, after the window opens, in the packaged app only
+- Run at `ready`, after the window opens, and as a switch turns, in the packaged app only:
+  `refresh-skills.ts`
 
 ## Scenarios
 
@@ -185,6 +190,8 @@ Folders: `src/main/skills/`.
   three `/create-task` files are written.
 - Given a `~/.claude/skills/work-card/SKILL.md` an earlier build wrote, when the app launches, then
   it and its folder are gone; given a `work-card` skill of the person's own, then it is left.
+- Given the browser off for every project, when the app launches or the switch turns, then the
+  `dashboard-browser` skill it wrote is gone; given one you edited, then it is left.
 - Given a launch whose skill files already match this build, when it runs, then no file is
   rewritten.
 - Given a build missing the `/create-task` program, when it launches, then `/adopt-docs` is still
