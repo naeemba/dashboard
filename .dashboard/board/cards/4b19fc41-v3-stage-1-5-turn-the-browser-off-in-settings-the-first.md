@@ -1,0 +1,27 @@
+---
+id: 4b19fc41-b73e-4307-a1c8-3e75b4b37a58
+title: "v3 stage 1.5: turn the browser off in settings, the first feature with a switch"
+column: Backlog
+order: 0
+priority: high
+milestone: v3
+parent: null
+createdAt: 2026-12-10T16:13:09.212Z
+updatedAt: 2026-12-24T21:56:03.532Z
+---
+
+Goal: the browser can be turned off, as the first feature with a switch. It proves the pattern for the others, which follow in stage 6. Builds on the feature list of the card before this one.
+
+- Setting: on or off for the person, and a project may differ. The browser is on for new users.
+- Off: its view, keys, help rows, status items, popups and tools are gone, not greyed out; its timers do not run; the text given to agents does not name it.
+- A command of a feature that is off refuses with one line, 'the browser is turned off for this project', and so does a tool call from a session that started earlier. The predicate lives in one place and the message asks it (errors-rule-1).
+- Data stays, sign-ins included, and is back when it is turned on again.
+- A change counts at once, as the workers' settings do. Where that is not cheap, say what needs a new session.
+- Where to switch: a row in the settings screen, reached and changed by keyboard (conventions-rule-1). Use the app's existing setting rows; the new look comes last.
+- If another feature needs the one turned off, the screen says so first. Build this only as far as the list has such a case today.
+
+Tests for the decisions; the screen is checked by hand in a separate copy of the app, with screenshots in the pull request.
+
+Read first: docs/research/v3-plan.md, then parts 2, 3, 6 and 10 of docs/research/v3-plan-details.md. main is v3 now; do not touch the 2.x branch.
+
+Working rules: the person is asleep, so do not stop for a question that has a sensible answer: pick, and list the pick in the pull request. Stop only if the card turns out wrong. Keep the change to this card; a second problem becomes a line in your report. Update the feature docs in the same pull request. Never test against the real userData or the real ~/.dashboard: use a copy of the app with its own folders.
