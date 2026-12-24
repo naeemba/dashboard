@@ -3,6 +3,7 @@
 2026-12-24, for review. [The plan](v3-plan.md) is the short version, with the rules this follows.
 It was written from [the feature list](v3-features.md), [what we have](v3-what-we-have.md), [what we
 want](v3-what-we-want.md) and card 529a58b7, not from the source, so stage sizes are estimates.
+Corrected the same day by [the trial of stage 0](v3-trial.md), which says go.
 "**Open pick**" marks a choice nobody has confirmed yet.
 
 Contents: [assumptions dropped](#1-assumptions-dropped), [parts](#2-the-parts),
@@ -45,8 +46,9 @@ check](#12-the-nine-rules-walked-through), [doubts](#13-least-sure-of).
 - Core to runner: a local socket. The runner writes each session's events to a plain append-only
   file (the *spool*) before passing them on. Core copies them into SQLite and marks how far it got.
 - Agents to core: the `dashboard` command, or the MCP tools, over the machine's own loopback address
-  with a secret made for that session. The secret decides who is calling and what they may do. ACP
-  v1 requires every agent to accept MCP servers over stdio ([session
+  with a secret made for that session. In the sandbox both go through its proxy, on purpose (part
+  5). The secret decides who is calling and what they may do. ACP v1 requires every agent to accept
+  MCP servers over stdio ([session
   setup](https://agentclientprotocol.com/protocol/v1/session-setup)), so the tools reach any agent.
   In v2 the agent declares it, with HTTP as the other choice.
 
@@ -110,7 +112,8 @@ guide](https://agentclientprotocol.com/protocol/v2/migration)). Two facts shape 
   module of ours.
 
 An **agent recipe** is data, not code: how to find it, start it, sign in, which version, which
-folders it must write, how to turn off its inner fence. A few ship with the app. Others come from
+folders it must write, which files stay closed, which variables it needs, how to turn off its inner
+fence. A few ship with the app. Others come from
 the [ACP registry](https://agentclientprotocol.com/get-started/registry), or are typed in by hand.
 
 **Gemini is two agents.** Since 2026-06-18 Gemini CLI no longer serves Google AI Pro, Ultra and free
@@ -122,7 +125,8 @@ running turn ([guide](https://antigravity.google/docs/ide/extensions/acp)). The 
 Gemini drops its turn on a new message was about Gemini CLI. Both get a recipe. Antigravity
 documents ACP version 1 only ([its ACP page](https://antigravity.google/docs/cli/acp.md)), so
 version 1 is needed from the first alpha. Its account quota comes from a `/usage` command as text,
-which its recipe has to read. All of this is from its documentation; the trial checks it.
+which its recipe has to read. All of this is from its documentation; it is tried when its recipe is
+built.
 
 ### The shared message format
 
@@ -140,9 +144,15 @@ id and is updated in place, and a turn's end is a state change rather than an an
 | `child` | a subagent's session, linked to its parent |
 | `usage` | context used and size, cost when given |
 | `notice` | something the agent or the app says about the session |
+| `terminal` | a command's output and end. A tool call points to it, and it can outlive the turn |
+| `cursor` | a place the session can be forked from or taken back to |
 | `extra` | a named addition from one agent. A screen that does not know it skips it |
 
-The runner adds our own order number and time. Unknown kinds are kept, not dropped.
+An account's limits are kept per account, not in a session. A title, the options and the commands
+are details of the session: only the latest counts.
+
+The runner adds our own order number and time. Unknown kinds are kept, not dropped. What Claude sent
+for each record is in [the trial](v3-trial.md#draft-of-the-shared-message-format).
 
 ### What an agent can do
 
@@ -217,33 +227,98 @@ its process's permissions and that ACP does not sandbox it
 
 | | Worker | Main | Manager |
 |---|---|---|---|
-| May write | Its worktree, its temporary folder, git's shared data, the agent's session and sign-in folders, package caches | The same, with the project folder instead, plus folders the person lists | Its own folder and the pages folder |
-| May not write | Everything else, git's hooks and config, other worktrees | Everything else, git's hooks and config, the app's records | Any project |
+| May write | Its worktree, its temporary folder, git's shared data, the agent's session and sign-in folders, the person's package store, its own cache | The same, with the project folder instead, plus folders the person lists | Its own folder and the pages folder |
+| May not write | Everything else, git's hooks and config, other worktrees, submodules' git data | Everything else, git's hooks and config, worktrees' and submodules' git data, the app's records | Any project |
 | Can see other processes | No (Linux). On a Mac it cannot signal them | Same | Same |
 | Network | Open; can be limited to a list | Same | Same |
-| Hidden | Folders of keys and passwords in the recipe's list, the desktop's session bus | Same | Same |
+| Hidden | Folders of keys and passwords in the recipe's list, the desktop's session bus, `/tmp`, Docker's socket until the person says yes for that project | Same | Same |
+
+**Every limit here is a setting**, for all projects or for one, and [the
+plan](v3-plan.md#protection) lists each with its first value. Limits that would block everyday work
+start open: servers on this machine, `/tmp`, commits in submodules, pushing and the internet. So the
+table and the list below describe a limit when it is on. The settings are in the app's records,
+which agents cannot write. What each open one costs:
+
+- *Servers on this machine.* An agent can change data in another project's local database. The
+  library refuses these servers by design, and a server that an agent starts is probably out of
+  reach of the person's browser too. Stage 2 finds the way, in both directions: through the
+  library's allowed list and a forwarded port, or on the machine's own network with bubblewrap. The
+  second also lets out programs that ignore the proxy, such as `fetch` in Node before 22.21.
+- *`/tmp`.* Through a tmux socket there, an agent can run a command with the person's full rights.
+- *Submodules.* An agent can leave a hook in one for the person's next commit there.
+
+Six things the trial added to this table ([the exact
+paths](v3-trial.md#settings-that-worked)):
+
+- "Git's config" is also `config.worktree`, for main and for each worktree, the files that say where
+  git's data is (`commondir`, `gitdir`, a worktree's `.git`), and each submodule's config and hooks.
+  With one left open, an agent could still point git at a folder of hooks. A list of names made at
+  the start misses worktrees added later. So a worker gets only `objects`, `refs`, `logs` and its
+  own worktree's folder in `.git`, and main has all of `.git/worktrees` and `.git/modules` closed.
+  `reftable` and `lfs` are opened too where the project uses them. The app deletes branches, prunes
+  and runs git's clean-up for workers, in a sandbox with hooks off, and the runner turns off the git
+  settings that would make `git fetch` and `git switch -c` fail there. Agents cannot
+  commit in submodules while this limit is on.
+- An agent can make a repository of its own in its folder and add it as a submodule. A `git status`
+  outside the sandbox then runs a command from that repository's config. So the app's own calls skip
+  what is inside submodules, or run in the agent's sandbox. For the person's terminal there is only
+  a check after each turn ([open in the trial](v3-trial.md#open-after-the-trial)). The same check
+  looks for links an agent put in `.git`, through which git would write to a file elsewhere.
+- A file closed by name opens again when something outside replaces it, as `git config` does with
+  `.git/config`. So the app writes into the existing file. What the person's own git does while main
+  runs is [open in the trial](v3-trial.md#open-after-the-trial) too.
+- Installs use the person's own package store, with pnpm's normal links. An edit in one project's
+  `node_modules` can then change the same package in other projects. A store for each project was
+  considered and left out: it costs disk and time, and any agent can cause this today. The trial ran
+  with a store of the agents' own, so stage 2 tests an install with the person's.
+- The app makes every closed path before the sandbox starts. The library puts a stand-in where one
+  is missing, and Claude then refused to resume. `.git/commondir` has to hold a `.`, and a
+  submodule that is not checked out has its empty folder closed instead. A file made in the
+  project's root, such as `.mcp.json`, also goes into `.git/info/exclude`. All worktrees share that
+  line, so it stays until the last agent has stopped and the empty files are gone. If the person
+  puts content in the file before that, the app tells them git does not show it yet.
+- The sign-in is opened as a folder, never as a single file: Claude replaces the file.
 
 **What runs it.** Linux: bubblewrap. Mac: the system's `sandbox-exec`. **Open pick**: use the
 [sandbox-runtime](https://github.com/anthropic-experimental/sandbox-runtime) library on both, behind
-one function of ours, so it can be replaced. It wraps any process, is Apache-licensed and needs no
-Claude. It calls itself a beta research preview, and on Linux needs `bubblewrap`, `socat` and
-`ripgrep`. Our Linux packages list them as dependencies; on an AppImage the app shows the one
-install line. Ubuntu 24.04 and later need a system permission for it as well (same README).
+one function of ours, so it can be replaced. The trial used it on Linux and supports the pick. Plain
+bubblewrap is the way out if it is dropped. It passed checks 2 to 7 of the ten; the install, the
+read-only settings and the resume were not run there. It also needs more from us: an agent can
+rename the folder above a closed file and put a writable copy in its place, unless we pin the
+folders above each closed path, as the library does. The library wraps any process, is
+Apache-licensed and needs no Claude. It calls itself a beta research preview, and on Linux needs
+`bubblewrap`, `socat` and `ripgrep`. Our Linux packages list them as dependencies; on an AppImage
+the app shows the one install line. Ubuntu 24.04 and later need a system permission for it as well
+(same README).
 
-**The pick decides the network.** The tests below used plain bubblewrap on the host's network: the
-loopback address is the host's, so our tools reach core there, and so does a worker reach every
-other server on the machine. The library does the reverse on Linux: "The network namespace of the
-sandboxed process is removed entirely, so all network traffic must go through the proxies running on
-the host" (same README), and the sandbox's loopback "is not the host's". With the library, a program
-that ignores the proxy settings does not get out, and our command reaches core only if core's
-address and port are on the allowed list and the command goes through the proxy, or over a socket
-file shared into the sandbox. Which of the two the plan gets follows the open pick above. The
-trial runs the library, so it shows whether our tools get through it.
+**The pick decides the network.** With plain bubblewrap on the host's network, the loopback address
+is the host's: our tools reach core there, and a worker reaches every other server on the machine.
+The library does the reverse on Linux: "The network namespace of the sandboxed process is removed
+entirely, so all network traffic must go through the proxies running on the host" (same README), and
+the sandbox's loopback "is not the host's". The trial ran both. With the library:
+
+- Our command and tools reach core when its address and port are on the allowed list and they use
+  the proxy on purpose. The library tells programs not to use it for loopback.
+- Every other server on the loopback address is refused, and the rest of the network can stay open.
+  A server that listens on all addresses, as a container's published port does, also answers at the
+  machine's other addresses. Our function that allows hosts refuses those too, and the containers'.
+  It sees only names, so the same addresses go into the library's `network.deniedResolvedAddresses`,
+  which refuses a name that leads to one.
+- A program that ignores proxy settings does not get out. Node's `fetch` is one, until
+  `NODE_USE_ENV_PROXY=1` is set, so the recipe sets it. That works [from Node 22.21 and
+  24.0](https://nodejs.org/api/cli.html#node_use_env_proxy1). In a project on an older Node, `fetch`
+  does not get out, and the app says so when the project's Node is older.
+- Unix sockets are all on or all off. This project's tests need them on, so the folders that hold
+  the desktop's sockets are hidden, and so are Docker's socket, `/run/docker.sock`, and all of
+  `/tmp`. tmux has its socket there, and through it an agent could run commands as the person.
+- Its built-in protection of git's hooks follows the folder the runner started in, not the agent's,
+  so the runner lists those paths itself.
 
 **Its known limits** (same README): inside it, nested sandboxes fail, among them Chromium's and
-Electron's. A project such as this one needs "allow nested sandboxes", which weakens the write
-rules. An agent's own fence may also fail inside ours, so recipes switch it off. Codex has a
-documented mode for exactly this, `external-sandbox`
+Electron's. This project's own checks do not need one: all of them pass in the sandbox. Starting
+Electron does, and works with its own sandbox off, with ours still round it. "Allow nested
+sandboxes" works too, but weakens the write rules. An agent's own fence may also fail inside ours,
+so recipes switch it off. Codex has a documented mode for exactly this, `external-sandbox`
 ([permissions](https://github.com/agentclientprotocol/codex-acp/blob/main/docs/permissions.md)).
 Antigravity's is off by default, but its `auto` mode needs it
 ([sandbox](https://antigravity.google/docs/sandbox/?tab=cli)), so we use `default` mode and answer
@@ -254,8 +329,9 @@ because it opens their web browser.
 
 ### What was tested
 
-On this Linux machine (bubblewrap 0.13.1), with throwaway repositories, plain bubblewrap and no
-agent. Not tested: a real agent, a Mac, the library itself.
+Before the trial, on this Linux machine (bubblewrap 0.13.1), with throwaway repositories, plain
+bubblewrap and no agent. [The trial](v3-trial.md) then ran a real agent and the library. Still not
+tested: any agent but Claude, and a Mac.
 
 | In the sandbox | Result |
 |---|---|
@@ -268,7 +344,7 @@ agent. Not tested: a real agent, a Mac, the library itself.
 | Commit a changed card through git's internals, with card files read-only | **Works: not stopped** |
 | Merge a base that changed a card, with card files read-only | **Fails, so read-only cards do not work for workers** |
 | The same with card files left out of the worktree (sparse checkout) | Works, card correct |
-| `git pull` in main's checkout, with card files read-only | **Fails half way and leaves other files changed** |
+| `git pull` in main's checkout, with card files read-only | **Fails half way and leaves other files changed**. The same with a changed `.claude` file |
 | Replace one allowed file by renaming a new one over it | Refused: allow folders, not single files |
 | `git push -u origin card`, with git's config read-only | **Pushes, prints that tracking is set, exits 0, and records no upstream** |
 | `git config ...`, with git's config read-only | Refused with exit code 4, even when the value would not change |
@@ -295,11 +371,22 @@ config are read-only for main as well as for workers.
 - **The app turns hooks on.** Husky, and this project's own `prepare` script, set `core.hooksPath`
   during an install, which the sandbox refuses. The app asks the person once per project, "This
   project wants to turn on its git hooks from `.githooks`. Allow?", and sets it from outside. An
-  install in the sandbox must then get past that step. It does not yet: this project's `prepare` is
-  a plain `git config`, which exits 4 there even when hooks are already on. The trial has to find
-  the way past it, with this project and with one that uses Husky.
-- **Not stopped:** editing the project's own hook files, such as `.husky/pre-commit`. That shows in
-  `git diff` like any other change.
+  install in the sandbox must then get past that step. This project's `prepare` is a plain `git
+  config`, which exits 4 there even when hooks are already on. The way past it: for an install only,
+  the helper on the path sets `GIT_CONFIG` to a temporary copy, so `git config` writes there and
+  succeeds. It worked here and with Husky 8 and 9. Husky 8 says "Git hooks installed" with it and
+  without it, and in the sandbox that is never true. Hooks are on only when the app set them, so the
+  helper prints that after the install, for the agent to report.
+- **The hooks folder is closed when git ignores it.** Husky 9 sets `core.hooksPath` to `.husky/_`,
+  which git ignores, so a line added there shows nowhere. An install cannot write there then, so the
+  app makes those files from outside when it turns the hooks on. `.git/info` is closed for main too,
+  or a line in its `exclude` file would hide a new hook.
+- **Not stopped:** editing the project's own hook files, such as `.husky/pre-commit`. An agent has
+  several ways to keep that out of `git status` and `git diff`. So the app does not ask git: at the
+  start and end of each turn, and when background work ends, it reads every file in the hooks folder
+  from the disk. It compares them with what the person was last shown, kept in the app's records,
+  and shows what changed ([rule 1](v3-trial.md#rules-the-trial-added)). Nor does it stop a change in
+  what a hook calls ([below](#what-it-does-not-stop)).
 
 ### An agent's own settings
 
@@ -310,14 +397,29 @@ run with the person's full rights, in any project. So **an agent changes its set
 person says yes**.
 
 - The recipe lists the agent's settings files, in the home folder and in the project. They are
-  read-only in the sandbox; the session and sign-in folders stay open.
+  read-only in the sandbox. The session and sign-in folders stay open, in the person's
+  own `~/.claude` for Claude, as the trial ran. That folder also holds files which run as code, such
+  as Claude's shell snapshots, and scripts the person's hooks may point at. A folder of the agents'
+  own was considered and left out ([rule 4](v3-trial.md#rules-the-trial-added)).
 - To change one, the agent calls the app's verb with the new content. The app shows the person the
   file and the lines that change, and asks. On a yes the app writes it, from outside the sandbox. On
   a no the agent is told so. If the file changed since the question was asked, it asks again.
 - The app asks, not the agent: "the person agreed" from an agent is not an answer. With nobody there
   the question waits, and the agent goes on with its other work.
-- An agent that writes its settings by itself, as when it remembers a choice, is refused. The trial
-  notes which agents then break and need something else.
+- Any git command that changes a closed file, such as `.claude/settings.json`, would fail half way
+  or leave the old file behind. Known so far: `pull`, `merge`, `rebase`, `switch`, `checkout`,
+  `reset --hard`, `cherry-pick` and `revert`. The `git` helper on the path sees it first and hands
+  the update to the app, which asks in the same way. On a yes the app runs that command with git
+  hooks off, in a sandbox of its own that may write the working folder and the parts of `.git` the
+  agent has, and hides all that the agent's hides. Afterwards it checks that the closed files hold
+  what the person agreed to, and that none has become a link, before it puts one back. An agent
+  solves an ordinary conflict in its own sandbox ([rule 7](v3-trial.md#rules-the-trial-added)).
+- An agent that writes its settings by itself, as when it remembers a choice, is refused. Claude
+  does not break: an "always" answer then counts for that session only. Other agents are tried when
+  their recipe is built.
+- For Claude the list includes `~/.claude.json` and the project's `.mcp.json`. They can hold MCP
+  servers, which are commands that run at every start. Claude worked with the first read-only; the
+  second was not tried.
 
 ### Cards, given those results
 
@@ -338,7 +440,8 @@ person says yes**.
    stand-ins. They refuse the wrong package manager for the project and make a whole test run take
    its turn in the job queue. If the turn comes within a minute the command simply runs; otherwise
    it answers "queued as job 12", and the result arrives as a message. This replaces hooks G3, G5
-   and G6. It is a convenience: an agent that calls the real program by its full path gets past it.
+   and G6. The one for `git` hands an update of a closed file to the app (above). It is a
+   convenience: an agent that calls the real program by its full path gets past it.
 3. **Agent hooks**, where an agent has them, only to explain a refusal earlier. Nothing needs them.
 
 ### Where there is no sandbox
@@ -357,17 +460,33 @@ signed in as the person would not find its sign-in. Antigravity has its own fenc
 
 - Bad code, deleting its own worktree, or damaging git's shared data. Local branches can be
   recovered from git's own log, and the app notes where each branch stood before a turn.
+- Text that no review showed, in the project's folder or a new worktree. An agent can write over a
+  file's stored content in git's shared data after it was pushed, and the next pull there writes the
+  changed text, which runs if it is a hook or a script. The app closes the easier way,
+  `git replace`, with a setting ([rule 1](v3-trial.md#rules-the-trial-added)).
 - A push with the person's rights, straight to the main branch. Only the forge's branch rules do.
 - A card changed without the app that arrives by a merge made on the forge's own page. A worker can
   commit one through git's internals and open the pull request itself; the app's merge verb asks
   first (above), but the forge's page does not. A project that wants that held adds a check in CI.
+- An edit in `node_modules` that reaches other projects through pnpm's links, or a changed script in
+  the open part of `~/.claude` that runs in the person's next session. Any agent can do both today.
 - Sending out what it can read, while the network is open.
 - Reaching other servers on the machine's loopback address, if the sandbox shares the host's
-  network: a development database with no password, another project's server.
-- Reaching programs through sockets the recipe leaves open, such as the desktop's display or Docker.
-  Docker access is as good as no sandbox, so it is a separate yes per project.
-- Anything in a plain terminal the person opens. A terminal can be opened "in the sandbox" on
-  request.
+  network: a development database with no password, another project's server. With the library this
+  is refused, at the machine's other addresses only as long as our lists have them all.
+- Reaching programs through sockets the recipe leaves open, such as Docker, or one in a folder
+  nobody listed. Docker access is as good as no sandbox, so it is a separate yes per project.
+- A command hidden in a repository the agent made, if the person runs `git status` in that folder in
+  a plain terminal before the app's check after the turn, or in spite of its warning.
+- A link an agent put in `.git`, if the person commits in a plain terminal before that same check:
+  git then writes to the file the link points at.
+- A change of git's settings by main, once the person's own git has replaced `.git/config` while
+  main runs, as `git push -u` does. The app would have to notice and restart main; that is not
+  tried ([open point 7](v3-trial.md#open-after-the-trial)).
+- Code of the project that the person runs, such as its tests or the tools a hook calls. It runs
+  with the person's full rights, and an agent's change in `node_modules` shows in no `git diff`.
+- Anything else in a plain terminal the person opens. A terminal can be opened "in the sandbox" on
+  request, also for the project's own code.
 
 ## 6. Features that plug in and turn off
 
@@ -567,7 +686,7 @@ Sizes are relative to each other: S, M, L, XL.
 
 | | Stage | Needs | Size | Main risk | Assumes about today's app |
 |---|---|---|---|---|---|
-| 0 | Trial, thrown away | | M | An agent cannot sign in or run for long inside the sandbox | Nothing |
+| 0 | Trial, thrown away (done: go) | | M | An agent cannot sign in or run for long inside the sandbox | Nothing |
 | 1 | Groundwork: SQLite, Electron-free core, feature list | | L | A lost layout or queue on the first start | Actions already pass through one place (`main/actions`) |
 | 2 | Any agent, first alpha | 0, 1 | XL | The new screen feels poorer than the Claude screen | The command and MCP verbs do not depend on who calls |
 | 3 | Claude moves over | 2 | L | Losing small things people use daily | The 25 Claude calls on the card are all there are |
@@ -576,14 +695,16 @@ Sizes are relative to each other: S, M, L, XL.
 | 6 | Finish, beta | 3, 4, 5 | L | A long tail | |
 | 7 | The new look, 3.0 | 6 | L | Screens drawn twice while both looks exist | The shared parts of #744 |
 
-**0, the trial.** Antigravity, Codex and Claude, all over ACP. Each must, in the sandbox: stay
+**0, the trial.** Done on 2026-12-24, and the answer is **go**: [the report](v3-trial.md). It tried
+Claude only, on Linux, over ACP, the way any other agent will connect. In the sandbox it had to stay
 signed in, act as main, reach core with our tools through the library, start a worker with them, get
 its report during a turn, be refused a write outside, install a project that sets up git hooks, work
-with its settings files read-only, resume after a restart. Then the same on a Mac. Also Gemini CLI
-with a key, and one local model. The report says go or stop. The count is taken on Linux: stop if
-fewer than two of the three can do it there; then the sandbox goes around commands only, and parts 2
-and 5 change. Not decided: what follows when Linux passes and fewer than two can do it on a Mac.
-Gemini CLI and the local model are reported, not counted.
+with its settings files read-only and resume after a restart. The rule was: go if Claude does all of
+it; if not, the sandbox goes around commands only, and parts 2 and 5 change.
+
+Unproven, and each tried when its recipe is built: Antigravity, Codex, Gemini CLI with a key, a
+local model, and the Mac. Not decided: what follows if one of them cannot work in the sandbox. Until
+then it runs marked "not protected", as in part 5.
 
 **1.** Old files are imported once and left in place, so the 2.x app still opens with its state from
 that day. The feature list is wired to tabs, keys, help, verbs and tools, with the browser as the
@@ -680,7 +801,7 @@ A machine with no Claude: no program, no `~/.claude`, no subscription.
 
 | Step | What happens | What this check changed |
 |---|---|---|
-| Install | The package brings the app and names the sandbox tools. No Claude file is bundled as needed | The sandbox library comes from Anthropic; it must work with no Claude present, so the trial tests it on this machine |
+| Install | The package brings the app and names the sandbox tools. No Claude file is bundled as needed | The sandbox library comes from Anthropic; it must work with no Claude present. The trial had Claude, so the clean-machine test of stage 2 shows it |
 | First launch | No agent found; list from the registry. Antigravity is a plain download with a checksum there | Codex's adapter and Gemini CLI are listed as `npx` packages, which need Node. The app now says so instead of failing |
 | Offline | The recipes in the app still list agents to install by hand | Added |
 | Sign in | The agent opens the person's web browser | It would fail in the sandbox, so it now runs outside it |
@@ -708,16 +829,20 @@ A machine with no Claude: no program, no `~/.claude`, no subscription.
 1. **Whole agents in the sandbox.** Programs rename settings files into place, use the system's key
    store and keep helpers alive. The test showed that a single allowed file cannot be replaced that
    way. An agent that keeps settings directly in the home folder needs its folder moved or a wider
-   opening. Hiding the desktop's session bus can also hide the key store.
+   opening. Hiding the desktop's session bus can also hide the key store. Claude is proven on Linux,
+   except that nobody has seen it renew a real sign-in there. The other agents are not.
 2. **`sandbox-exec` on a Mac.** Known from reading only; nothing was run there.
 3. **Unattended work with *default* mode.** It depends on each agent sending sensible permission
-   requests. An agent that asks for nothing is held by the sandbox alone.
+   requests. An agent that asks for nothing is held by the sandbox alone. Claude's questions could
+   all be answered by the app; a new session starts in its own "auto" mode, so its recipe sets
+   `default`.
 4. **Steering on v1.** No rule was found in v1 for a prompt sent during a turn. Codex has a
    [separate
    extension](https://github.com/agentclientprotocol/codex-acp/blob/main/docs/steering.md). So
    holding the message is the safe default there.
-5. **Projects that need nested sandboxes**, this one included. The write rules are weaker there, and
-   nobody has measured by how much.
+5. **Projects that need nested sandboxes.** The write rules are weaker there. In the trial five
+   simple tries to undo one failed, but the library names a way that was not tried. This project can
+   do without.
 6. **The size of stage 2.** The card counts about 12,000 lines of chat code, tests included, that
    expect Claude's shapes. They were not read for this plan.
 7. **Putting cards back.** Telling a person's edit, a merge in progress and an agent's edit apart is
@@ -725,3 +850,9 @@ A machine with no Claude: no program, no `~/.claude`, no subscription.
 8. **Windows.** Row 66 assumes the runner can outlive the app there; that is untested. If anybody
    uses it daily, "not protected" may not be good enough. The next step would be running agents
    inside WSL, which is a Linux.
+9. **Pushing from the sandbox.** Decided: main and workers push over SSH and HTTPS and open pull
+   requests, with no question, and a project setting can switch that off. The keys, the key agent's
+   socket, `~/.config/gh` and the key rings stay hidden. **Open pick** for how: the `git` helper on
+   the path hands the push to the app. The app runs the project's push hook in the sandbox, unless
+   the agent passed `--no-verify`, and then pushes from outside with hooks off. Pull requests go
+   through the app in the same way. None of this has been tried, and stage 2 cannot ship without it.

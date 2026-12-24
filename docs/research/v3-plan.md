@@ -1,8 +1,8 @@
 # The plan for v3
 
-2026-12-24. For review: nothing here is built yet. [The details](v3-plan-details.md) hold the
-sources, the test results and the full workflow files; [the feature list](v3-features.md) has all
-246 rows.
+2026-12-24. For review: nothing here is built yet, but [the trial](v3-trial.md) of stage 0 is done.
+[The details](v3-plan-details.md) hold the sources, the test results and the full workflow files;
+[the feature list](v3-features.md) has all 246 rows.
 
 If you have ten minutes, read this page and answer [the questions at the
 end](#what-we-would-like-you-to-check).
@@ -66,21 +66,71 @@ sandbox.
 
 | | Worker | Main |
 |---|---|---|
-| Can change | Its own worktree, git's shared data, its own sessions and caches | The same, with the project folder and any folders you add |
+| Can change | Its own worktree, git's shared data, its own sessions and caches, your package store | The same, with the project folder and any folders you add |
 | Cannot change | Other projects, other worktrees, git's own hooks and settings, its agent's settings, the app's records | Other projects, git's own hooks and settings, its agent's settings, the app's records |
 | Can stop the app | No | No |
 | Internet | Yes | Yes |
 
-**It does not stop** bad code, a push your sign-in allows, reading most files and sending them out,
-or deleting another local branch.
+**It does not stop** bad code, a push to any branch, reading most files and sending them out, or
+deleting another local branch.
+
+**Agents push freely**, over SSH and HTTPS, and open pull requests. The app never asks about it.
+Your keys and your GitHub sign-in stay hidden: the agent can use them to push, but not read or copy
+them. A project can switch pushing off. How this works inside the sandbox is built and tried in
+stage 2.
 
 **An agent changes its own settings only after you say yes.** A hook in `~/.claude/settings.json`,
 for example, would also run when you start that agent yourself, with no sandbox. So the app shows
 you the lines that would change and writes them only when you agree.
 
 **Agents may skip a project's git hooks** with `--no-verify`, for example when an audit on push
-fails and no fix exists yet. They cannot add a hidden hook or point git at another folder of hooks.
-The app turns a project's own hooks on, after asking the person once.
+fails and no fix exists yet. They cannot point git at another folder of hooks, or change a
+folder of hooks that git ignores. If one changes a hook of the project, the app finds that at the
+end of the turn, or at the start of the next one if it happened in between, and shows you the
+change, even when git does not. The app turns a project's own hooks on, after asking the person
+once.
+
+**Code of the project that you run yourself has your full rights**, such as its tests or the tools a
+git hook calls. An agent can change those in `node_modules`, and that shows in no `git diff`. This
+stays open, since an agent has to install packages. To be safe, run them in a terminal that the app
+opens in the sandbox.
+
+**Four ways out are not closed yet**, all through git outside the sandbox. The first two are open
+while an agent works and until the app has checked its turn:
+
+- An agent can make a git repository inside its folder that runs a command when you type `git
+  status` there. The app checks for one after each turn and warns you.
+- It can put a link in `.git`, and your next commit then writes to the file the link points at. The
+  same check looks for these.
+- If you change the project's git settings while main runs, as `git push -u` does, main can change
+  them too from then on. The app would have to notice and restart main; that is not tried.
+- It can change the stored copy of a file in git's shared data after pushing it. Your next pull, or
+  a new worktree, then gets a text that no review showed, and it may be a script you run.
+
+**Agents use your normal `~/.claude` and your normal package store.** So there is no second sign-in
+and no second copy of packages. The price is two accidents that any agent can cause today: an edit
+inside `node_modules` can change the same package in another project, and a changed script in
+`~/.claude` can run the next time you use Claude yourself. Its settings files stay closed.
+
+**Every limit of the sandbox is a switch in the settings**, for all projects or for one. What would
+block everyday work starts open. An agent cannot change these switches.
+
+| Switch | At first | The other way |
+|---|---|---|
+| Servers on your machine, such as a local database | Agents reach them | Refused |
+| `/tmp` | The one you use | An empty one of its own |
+| Commits inside submodules | Allowed | Refused |
+| Pushing and pull requests | Allowed | Refused |
+| Internet | Open | Only the sites you list |
+| Agent settings, also when a `git pull` changes them | The app asks you | Changed without a question |
+| Git's own hooks and settings | Closed | Open |
+| A notice when an agent changes a project's hook | Shown | Not shown |
+| Docker | The app asks once per project | Always or never |
+| Your keys and passwords | Hidden | Readable |
+| The whole sandbox | On | Off, and the agent is marked "not protected" |
+
+Stage 2 builds and tries these. The trial ran with local servers refused, so opening them is new
+work.
 
 **On Windows there is no sandbox in v3.** Agents still run, marked "not protected". The same goes
 for a Linux that forbids it, and for an agent that cannot run inside one. Running the app inside WSL
@@ -108,7 +158,7 @@ how often it may repeat, and may move the card. This one runs when a card enters
 
 | | Stage | At its end you can |
 |---|---|---|
-| 0 | **Trial**, thrown away afterwards | See Antigravity, Codex and Claude each run as main in the sandbox, and decide go or stop |
+| 0 | **Trial**, thrown away afterwards. Done: go | See Claude run as main in the sandbox over ACP, with a worker of its own |
 | 1 | **Groundwork**: records in SQLite, one list of features | See nothing new but an off-switch for the browser; a restart brings everything back |
 | 2 | **Any agent**: main, workers, manager, sandbox, messages (first alpha) | Use the app all day without Claude |
 | 3 | **Claude moves over**, with its extras and limits per provider | Work as today, with one agent screen |
@@ -120,9 +170,15 @@ how often it may repeat, and may move the card. This one runs when a card enters
 Until stage 3 Claude keeps today's connection and guards. Until stage 5 today's Ship and Review stay
 for those who have them. Fixes for 2.x go out from the `2.x` branch throughout.
 
-**The trial can change the plan.** No real agent has run in the sandbox yet; it was tried only on
-Linux with small test repositories. If fewer than two of the three agents work in it on Linux, the
-protection part is designed again. What follows if only the Mac falls short is not decided yet.
+**The trial says go.** Claude ran as main and as a worker in the sandbox on Linux, connected the way
+any other agent will be. It signed in, used our tools, got its worker's report during a turn, was
+refused every write outside it was asked to try, and carried on after a restart. Ways out found
+afterwards need a stricter list of git's files, which no agent has run with yet. [The
+report](v3-trial.md) has each check and the rules it added.
+
+**Not proven yet:** Antigravity, Codex, Gemini CLI, a model on your own machine, and the Mac. Each
+is tried when its recipe is built. If one cannot work in the sandbox, it runs marked "not
+protected", and what else follows is not decided yet.
 
 ## Settled, and why
 
@@ -131,6 +187,9 @@ protection part is designed again. What follows if only the Mac falls short is n
 | A sandbox around the whole agent | Hooks for each agent | Not every agent has hooks, and a script gets past them |
 | Main is in a sandbox too, a wider one | Workers only | A confused main could otherwise change another project |
 | No second model that approves commands | A reviewer agent | Simpler; the sandbox covers the main risk |
+| Agents push without a question | A yes per project or per push | Pushing is everyday work, and any tool that pushes for you has the same risk |
+| Every limit is a switch, open where it would block work | Fixed limits | Projects differ, and an agent that cannot reach the test database is no use |
+| Agents share your `~/.claude` and package store | A folder and a store of their own | A second sign-in and more disk, against accidents that any agent can cause today |
 | Workers keep git worktrees | A full clone each | Clones cost disk and work, for a rare problem |
 | Example workflows can be added | An empty screen | They show what a workflow can do, and apply to nobody by default |
 | The app asks when a card with a running workflow is moved | The move stops the run | An accidental drag would throw work away |
@@ -138,8 +197,8 @@ protection part is designed again. What follows if only the Mac falls short is n
 ## What we would like you to check
 
 1. **Your agent.** Which would you use, on which system? Is anything you rely on missing?
-2. **The sandbox.** What in your daily work would it break: Docker, a device, a folder outside the
-   project?
+2. **The sandbox.** What in your daily work would it break: Docker, a device, a submodule, a folder
+   outside the project?
 3. **Windows.** Is "runs, but not protected" good enough for you?
 4. **Internet.** The sandbox leaves it open, so package installs work. An agent tricked by a web
    page could then send out files it can read. Would you rather have it closed by default?

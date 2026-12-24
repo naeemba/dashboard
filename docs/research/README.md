@@ -15,3 +15,4 @@ acts on it.
 | [v3-features.md](v3-features.md) | Both lists and the agent design joined, one row per feature (2026-12-24) |
 | [v3-plan.md](v3-plan.md) | The plan for v3, for review: rules, shape, protection, workflows and stages (2026-12-24) |
 | [v3-plan-details.md](v3-plan-details.md) | The technical half of the plan: sources, tests, records, example workflows, feature map (2026-12-24) |
+| [v3-trial.md](v3-trial.md) | Stage 0 of v3: Claude over ACP inside the sandbox, ten checks, and go (2026-12-24) |
