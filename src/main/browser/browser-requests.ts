@@ -43,8 +43,8 @@ export function paneIsOpen(ports: Pick<BrowserRequestPorts, 'hasCommand' | 'proj
 export function browserProject(ports: Pick<BrowserRequestPorts, 'projectPath' | 'slotOfProject'>, pane: string, named: string | null): string | Refused {
   if (named !== null) {
     if (ports.slotOfProject(named) === -1) return { refused: `${named} is not open in the app; \`dashboard project open\` it first` };
-    const off = commandRefusal('browser', named);
-    return off === null ? named : { refused: off };
+    const refusal = commandRefusal('browser', named);
+    return refusal === null ? named : { refused: refusal };
   }
   const { slot } = paneFromId(pane);
   if (slot === MANAGER_SLOT) return MANAGER_BROWSER_PATH;
@@ -124,8 +124,8 @@ export function browserRequests(
     if (isRefused(pane)) return refused(pane.refused);
     if (!paneIsOpen(ports, pane)) return refused(notOpen(sent).refused);
     // The command asks the files as it starts; the app holds a change those do not have (a save refused).
-    const off = commandRefusal('browser', paneProject);
-    if (off !== null) return refused(off);
+    const refusal = commandRefusal('browser', paneProject);
+    if (refusal !== null) return refused(refusal);
     // A page that stopped answering, or a tab closed mid-call, is said as what it is.
     return answer(ports, pane, command as BrowserRequest).catch((error: unknown) => refused(failureText(error)));
   };

@@ -37,8 +37,8 @@ export const browserOpen = action<BrowserPorts, OpenInput, Opened>('browser.open
     if (isRefused(url)) return url;
     // Asked here too, the last step before a tab is made: a page's popup and a tab on its way back
     // (tab-memory.ts) come by no other door.
-    const off = commandRefusal('browser', projectPath);
-    if (off !== null) return { refused: off };
+    const refusal = commandRefusal('browser', projectPath);
+    if (refusal !== null) return { refused: refusal };
     const before = ports.browserOf(projectPath);
     const holder = pane ?? before.tabs.find((each) => each.id === opener)?.holder ?? 'user';
     const id = ports.makeView(projectPath, url);
