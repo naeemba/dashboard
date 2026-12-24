@@ -408,11 +408,11 @@ reaches the shell on its own.
 
 On Linux and Windows, the Ctrl modifier used for shortcuts also intercepts Ctrl+[ (Escape in
 terminals and vim) and Ctrl+Left/Right (word movement), making them unavailable inside the shell.
-A Claude screen's box keeps them: there Ctrl+Left/Right jump a word, and Cmd+Left/Right on a mac
-go to the line's start and end, while Option+HJKL still move between panes.
-Ctrl+1..9 belongs to the projects everywhere, so on those platforms Mod+1..5 cannot reach the
-terminals — use Mod+Left/Right or Option+HJKL instead. macOS keeps both, since its shortcuts use
-Cmd.
+A Claude screen's box being typed in keeps Ctrl+Left/Right, which jump a word there (Cmd+Left/Right
+on a mac go to the line's start and end), so from it use Option+HJKL to move between panes;
+Mod+Left/Right still switch terminals from a shell. Ctrl+1..9 belongs to the projects everywhere, so
+on those platforms Mod+1..5 cannot reach the terminals — use Mod+Left/Right or Option+HJKL instead.
+macOS keeps both, since its shortcuts use Cmd.
 
 ## Tests
 

@@ -77,7 +77,8 @@ On Linux its Claude runs in a systemd scope of its own under agents.slice,
 
 The boxes move, select and delete as any text box on the system does: Cmd or
 Alt with an arrow on a mac, Ctrl with one on Linux and Windows, Shift to select,
-and no pane or app key takes those from them (docs/keys, keys-rule-3). The boxes
+and no pane or app key takes those from them; the screen's own Alt+Up and Down
+walk the conversation instead (docs/keys, keys-rule-3). The boxes
 also take the terminal's readline keys: deleting the word before the caret,
 back to the start of the line or on to its end keeps what went, and the yank key
 puts it back; kills one straight after another join into one, the yank-pop key

@@ -32,12 +32,15 @@ pane. Where a rebind makes the two share a key, the screen answers it
 hidden terminals row out, and the settings screen warns. A binding written in
 the settings file keeps its key.
 
-The box is a text box, so it keeps every key one moves its caret, selects or
-deletes with: an arrow, Home, End, Page Up or Down, Backspace or Delete, with
-Shift or not and at most one of Ctrl, Cmd and Alt. Cmd+Left and Right go to the
-line's start and end on a mac, Ctrl+Left and Right jump a word elsewhere, and a
-pane or app key on one of them waits until a shell has the keyboard; Alt+H/J/K/L
-still move between panes from the box. The which-key strip leaves those rows
+The box is a text box, so while it is being typed in it keeps every key one
+moves its caret, selects or deletes with: an arrow, Home, End, Page Up or Down,
+Backspace or Delete, with Shift or not and at most one of Ctrl, Cmd and Alt.
+Cmd+Left and Right go to the line's start and end on a mac, Ctrl+Left and Right
+jump a word elsewhere, and a terminals or global key on one of them fires only
+from a shell, or from the screen while no box of it has the keyboard (an
+attachment or a question's choices); Alt+H/J/K/L still move between panes from
+the box. The screen's own keys keep theirs, so Alt+Up and Down walk the
+conversation, not the box's paragraphs. The which-key strip leaves those rows
 out there, and the settings screen says so after a rebind onto one
 (keys-rule-3).
 
