@@ -18,8 +18,9 @@ export type KeptRows = { read(): Record<string, unknown>; write(rows: Rows): voi
 // A kind that is one value; undefined when it was never written.
 export type KeptValue = { read(): unknown; write(value: unknown): void };
 // Rows as text, for a kind too large to go through JSON on main's thread. `change` leaves alone the
-// rows it does not name.
-export type KeptTexts = { read(): [name: string, value: string][]; change(changed: readonly [name: string, value: string][], gone: readonly string[]): void };
+// rows it does not name, and answers whether it was written: whoever hands it only what changed has to
+// know what is there.
+export type KeptTexts = { read(): [name: string, value: string][]; change(changed: readonly [name: string, value: string][], gone: readonly string[]): boolean };
 
 export type KeptState = {
   rows(kind: RowsKind): KeptRows;
@@ -52,20 +53,22 @@ export function keptState(database: DatabaseSync, failed: (kind: StateKind, erro
 
   const textsOf = (kind: StateKind) => select.all(kind).map((row): [string, string] => [String(row.name), String(row.value)]);
 
-  function write(kind: StateKind, work: () => void): void {
+  function write(kind: StateKind, work: () => void): boolean {
     try {
       inTransaction(database, work);
+      return true;
     } catch (error: unknown) {
       failed(kind, error);
+      return false;
     }
   }
 
   const rows = (kind: StateKind): KeptRows => ({
     read: () => Object.fromEntries(textsOf(kind).map(([name, text]) => [name, JSON.parse(text) as unknown])),
-    write: (next) => write(kind, () => {
+    write: (next) => { write(kind, () => {
       for (const [name, value] of Object.entries(next)) keep.run(kind, name, JSON.stringify(value));
       dropOthers.run(kind, JSON.stringify(Object.keys(next)));
-    }),
+    }); },
   });
 
   return {

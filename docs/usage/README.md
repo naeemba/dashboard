@@ -23,11 +23,12 @@ sweep's open projects and panes, and rejects a sweep whose thread died, so the
 next sweep starts a new one. Each log's counts are a row of the app's
 [records](../records/README.md) (`usage-counts.ts`), saved after a launch's first
 sweep and every ten minutes after it. Only main can open the records, so the
-thread hands back the rows that changed and main writes them. A launch starts from
-them and reads only the logs whose mtime has moved, each one whole: 0.3 s for
-6.3 GB of logs where reading every one took 36 s. A log shorter than what was
-counted forgets its count and is read again from the start. With no counts
-kept, or counts of an older shape, every log is read, as on a first launch.
+thread hands back the rows that changed and main writes them; after a write that fails it is handed
+the rows that are there, and the next save, ten minutes on, writes what they lack. A launch starts
+from them and reads only the logs whose mtime has moved, each one whole: 0.3 s for 6.3 GB of logs
+where reading every one took 36 s. A log shorter than what was counted forgets its count and is read
+again from the start. With no counts kept, or counts of an older shape, every log is read, as on a
+first launch.
 
 ## Scenarios
 

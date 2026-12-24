@@ -14,7 +14,7 @@ describe('usageSweep placeNow', () => {
   // answer of "no sessions anywhere" would be saved over the last reading that knew better.
   it('answers with no reading at all when the process tree is not there', async () => {
     const sweep = usageSweep({
-      counts: { read: () => [], change: () => undefined },
+      counts: { read: () => [], change: () => true },
       panePids: () => new Map([[51152, '0:1']]),
       openProjects: () => [],
       processTree: async () => null,
@@ -34,7 +34,7 @@ describe('usageSweep on its clock', () => {
   it('still places every session while the counting is turned off', async () => {
     const placed = vi.fn();
     const sweep = usageSweep({
-      counts: { read: () => [], change: () => undefined },
+      counts: { read: () => [], change: () => true },
       panePids: () => new Map(),
       openProjects: () => [],
       processTree: async () => '',

@@ -38,6 +38,16 @@ describe('keptState', () => {
     expect(counts.read()).toEqual([['/b', '4'], ['/c', '3']]);
   });
 
+  it('answers whether a change of text rows was written', () => {
+    const { database } = opened();
+    const counts = keptState(database, () => undefined).texts('usage-counts');
+    expect(counts.change([['/a', '1']], [])).toBe(true);
+    database.exec("CREATE TRIGGER full BEFORE INSERT ON state BEGIN SELECT RAISE(ABORT, 'disk is full'); END");
+    expect(counts.change([['/b', '2']], ['/a'])).toBe(false);
+    expect(counts.read()).toEqual([['/a', '1']]);
+    database.close();
+  });
+
   it('writes nothing to disk for a save that says what is there', () => {
     const { database } = opened();
     const layout = stateOf(database).value('layout');

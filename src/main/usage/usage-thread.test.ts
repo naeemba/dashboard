@@ -75,4 +75,20 @@ describe('usageThread', () => {
     expect(asked.map((each) => each.saved)).toEqual([saved, saved, undefined]);
     expect(kept.read()).toEqual([['/a.jsonl', '3']]);
   });
+
+  // A full disk. Not handed them, the thread takes the rows it lost for saved and never sends them again.
+  it('hands the thread the rows that are there after a save that failed', async () => {
+    const kept = testState().texts('usage-counts');
+    kept.change([['/a.jsonl', '1']], []);
+    const asked: SweepRequest[] = [];
+    const answer = { ...ANSWER, counts: { changed: [['/a.jsonl', '3']], gone: [] } };
+    const refusals = [true, false];
+    const sweep = usageThread({ read: kept.read, change: (changed, gone) => !refusals.shift() && kept.change(changed, gone) }, () => {
+      const emitter = Object.assign(new EventEmitter(), { postMessage: (sent: SweepRequest) => { asked.push(sent); emitter.emit('message', answer); } });
+      return emitter;
+    });
+    for (let count = 0; count < 3; count++) await sweep(request);
+    expect(asked.map((each) => each.saved)).toEqual([[['/a.jsonl', '1']], [['/a.jsonl', '1']], undefined]);
+    expect(kept.read()).toEqual([['/a.jsonl', '3']]);
+  });
 });

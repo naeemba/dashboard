@@ -11,7 +11,8 @@ import type { CountsChange, SavedCounts } from './usage-counts';
 
 export type SweepRequest = {
   root: string;
-  // Each log's counts as last saved (usage-counts.ts), until a thread has answered its first sweep.
+  // Each log's counts as last saved (usage-counts.ts), until a thread has answered its first sweep, and
+  // again after a save that failed.
   saved?: SavedCounts;
   now: number;
   projects: { path: string; worktrees: string[] }[];
@@ -67,7 +68,8 @@ function startWorker(): Thread {
 // hands in its own starter.
 export function usageThread(kept: KeptTexts, start: () => Thread = startWorker): (request: Omit<SweepRequest, 'saved'>) => Promise<UsageSnapshot> {
   let thread: Thread | undefined;
-  // Whether the thread has the saved counts: a sweep that threw may not have taken them.
+  // Whether the thread has the saved counts: a sweep that threw may not have taken them, and one whose
+  // save failed takes its own for the saved ones.
   let loaded = false;
   return async (request) => {
     if (thread === undefined) {
@@ -76,8 +78,7 @@ export function usageThread(kept: KeptTexts, start: () => Thread = startWorker):
       thread.once('exit', () => { thread = undefined; });
     }
     const { snapshot, counts } = await requestSweep(thread, loaded ? request : { ...request, saved: kept.read() });
-    loaded = true;
-    if (counts !== null) kept.change(counts.changed, counts.gone);
+    loaded = counts === null || kept.change(counts.changed, counts.gone);
     return snapshot;
   };
 }
