@@ -50,7 +50,7 @@ import { environmentForPanes, keptCommands, paneLeases } from './command/pane-en
 import { temporaryFolders, temporaryRoot } from './command/pane-temporary';
 import { panePortLeases } from './command/pane-ports';
 import { buildChangeNote } from './command/command-surface';
-import { toolsFor } from './command/mcp-tools';
+import { DASHBOARD_TOOLS } from './command/mcp-tools';
 import { isTimerOn, whileOn } from '../shared/features/features';
 import { informationOnly } from './chat/notice-hold';
 import { closeSessionSocket, listenForSessions, sessionSocketPath } from './workers/session-socket';
@@ -581,7 +581,7 @@ table.handle('memory:read', memorySweep({
 // What this build added to the commands since the build this project's main last opened on, held for
 // it as its page opens, for the next message that wakes it (command-surface.ts).
 function tellBuildChange(slot: number, projectPath: string, resumes: boolean): void {
-  const note = buildChangeNote(app.getPath('userData'), projectPath, __BUILD_VERSION__, toolsFor(projectPath), resumes);
+  const note = buildChangeNote(app.getPath('userData'), projectPath, __BUILD_VERSION__, DASHBOARD_TOOLS, resumes);
   if (note !== null) chats.tell(slot, informationOnly(note));
 }
 // Every change to a session, from every door (session-actions.ts).

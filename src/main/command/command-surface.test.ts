@@ -1,9 +1,12 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { off } from '../../shared/testing/features-off';
 import { temporaryFolder } from '../testing/temporary-folder';
 import { addedLines, buildChangeNote, commandSurface } from './command-surface';
 import { DASHBOARD_TOOLS, type DashboardTool } from './mcp-tools';
+
+vi.mock('../../shared/features/is-feature-on', () => import('../../shared/testing/features-off'));
 
 const flag = (name: string) => ({ name, type: 'string' as const, description: `the ${name}`, flag: true, required: false });
 const workers: DashboardTool = { name: 'workers', words: ['workers'], description: 'the workers', parameters: [flag('model'), flag('every-model')], allowed: false };
@@ -42,6 +45,15 @@ describe('buildChangeNote', () => {
     expect(buildChangeNote(userData, '/work/api', '1.1.0', [budget, workers], false)).toBeNull();
     expect(buildChangeNote(userData, '/work/api', '1.1.0', [budget, workers], true)).toBeNull();
     expect(buildChangeNote(userData, '/work/web', '1.1.0', [budget, workers], true)).toBe(note);
+  });
+
+  it('tells nothing of a feature that is off, nor of one turned back on under the same build', () => {
+    const userData = temporaryFolder('command-surface-');
+    buildChangeNote(userData, '/work/api', '1.0.0', [budget], true);
+    off.add('workers');
+    expect(buildChangeNote(userData, '/work/api', '1.1.0', [budget, workers], true)).toBeNull();
+    off.clear();
+    expect(buildChangeNote(userData, '/work/api', '1.1.0', [budget, workers], true)).toBeNull();
   });
 
   it('reads a record that does not parse as none, and writes every tool of this build', () => {

@@ -50,7 +50,7 @@ view.
 | A key pressed (`heardOn`), the rows of the help dialog and the which-key strip (`shortcutRows`) | `isActionOn` |
 | The settings screen's rows, keys included; a group left with none goes | `isSettingOn`, `isActionOn` |
 | `dashboard <noun>` and its usage (`routeDashboardCommand`) | `isCommandOn`, `commandRefusal` |
-| The MCP server's list of tools, and what a new build added (`toolsFor`) | `isCommandOn` |
+| The MCP server's list of tools (`toolsFor`), and what a new build added (`buildChangeNote`) | `isCommandOn` |
 | Main's and a worker's prompt, the MCP server's instructions, the skills installed at launch | `guideLines`, `isGuideOn` |
 | What an optional feature runs on a clock, and each project a clock walks | `whileOn`, `isTimerOn` |
 

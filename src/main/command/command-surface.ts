@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { isRecord } from '../../shared/app/is-record';
 import { replaceFile } from '../app/replace-file';
+import { isCommandOn } from '../../shared/features/features';
 import type { DashboardTool } from './mcp-tools';
 
 // What a running main is told when the app it runs under comes back on another build: the commands and
@@ -56,7 +57,8 @@ export function addedLines(tools: readonly DashboardTool[], before: CommandSurfa
 // The note for the main of the project at `projectPath` as its page opens, or null for nothing added:
 // the same build again, an older one, a project with no record yet (no build before it to compare
 // with), or a main that starts a new conversation (`resumes` false), whose prompt is this build's.
-// The project's record moves to this build whichever it is, so it is told once.
+// The project's record moves to this build whichever it is, so it is told once. It holds every tool of
+// `tools`, those of a feature that is off too, or turning one on would be told as a new build's.
 export function buildChangeNote(
   userData: string, projectPath: string, version: string, tools: readonly DashboardTool[], resumes: boolean,
 ): string | null {
@@ -69,7 +71,7 @@ export function buildChangeNote(
   } catch {
     // Unwritten, the next opening of the page tells main again, which is all it costs.
   }
-  const lines = before === undefined || !resumes ? [] : addedLines(tools, before);
+  const lines = before === undefined || !resumes ? [] : addedLines(tools.filter((tool) => isCommandOn(tool.words[0], projectPath)), before);
   if (lines.length === 0) return null;
   return [`The app is on build ${version} now, which added these commands and options (each is also a dashboard MCP tool):`,
     ...lines.map((line) => `  - ${line}`)].join('\n');
