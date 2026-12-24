@@ -1,12 +1,15 @@
 ---
 id: 20eb9edc-321f-445a-9f0e-017ec55689bc
 title: Redesign the settings screen
-column: Todo
-order: 1
+column: Doing
+order: 0
 priority: medium
 parent: null
+branch: redesign-the-settings-screen
+assignee: benyamin chehrazi
+agent: terminal 2
 createdAt: 2026-12-21T11:41:41.791Z
-updatedAt: 2026-12-24T13:31:03.884Z
+updatedAt: 2026-12-24T13:31:11.077Z
 ---
 
 The settings screen (src/renderer/settings/settings-view.ts, settings-rows.ts; docs/settings/README.md) is one long table: keys, font, shell, colours, weather place, jobs, workers, Explorer show/hide and more in one list.
