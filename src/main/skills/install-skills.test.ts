@@ -69,6 +69,12 @@ describe('installSkills', () => {
     off.add('browser');
     installSkills(home, build(), home);
     expect(readFileSync(skillFile(home, 'dashboard-browser'), 'utf8')).toBe('mine now');
+
+    const fresh = folder();
+    mkdirSync(skillFolder(fresh, 'dashboard-browser'), { recursive: true });
+    writeFileSync(skillFile(fresh, 'dashboard-browser'), 'my own');
+    installSkills(fresh, build(), fresh);
+    expect(readFileSync(skillFile(fresh, 'dashboard-browser'), 'utf8')).toBe('my own');
   });
 
   // skills-decision-4: /start-task took /work-card's place, so the app's old copy goes.
