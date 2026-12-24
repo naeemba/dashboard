@@ -53,8 +53,8 @@ export const BLURBS: Record<Mode | ActionGroup, string> = {
     + 'line\'s detail, where the open key walks a project\'s terminals and worktrees.',
   claude: 'Claude Code as a page, a row per turn: what you asked, its work folded, the last answer. '
     + 'The view key shows everything. The unfold key opens tool calls, reports, job cards and the live line. Paste keys '
-    + 'copy a paste box. A slash lists commands, @ files. The task key enters the task panel; the '
-    + 'workers key lists workers.',
+    + 'copy a paste box. A slash lists commands, @ files. Task and workers keys open their '
+    + 'panels. Caret keys edit the box.',
   sections: 'The manager is tabs: its terminals, its browser, your pages, then More, which lists the '
     + 'rest. Two of these keys walk them, page by page; from a section under More, back is its list. The '
     + 'refresh key reads the foot\'s date, weather and prices now; the expand key shows each price\'s '

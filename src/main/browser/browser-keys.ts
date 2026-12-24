@@ -15,7 +15,8 @@ export type PageKey = {
 export function leavingKey(input: PageKey, keys: Settings['keys'], onManagerPage: boolean): KeyInput | null {
   if (input.type !== 'keyDown') return null;
   const key = keyInput(input);
-  return mapShortcut(key, keys, 'browser', onManagerPage) === null ? null : key;
+  const screen = { keys, mode: 'browser', onManagerPage, chatFocused: false, inkShowing: false, boxTyping: false } as const;
+  return mapShortcut(key, screen) === null ? null : key;
 }
 
 export function keyInput(input: PageKey): KeyInput {

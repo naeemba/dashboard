@@ -7,7 +7,8 @@ import { createAskPanel } from './chat-ask-view';
 import { createAttachments } from './chat-attachments';
 import { completion, footEffort, screenCommand, tabFill, type ChosenEffort, type CommandRow } from '../../shared/chat/chat-commands';
 import { foldOf, PDF_TILE, redrawEntries, pdfTileState, type DrawnEntry } from './chat-entries';
-import { onEdgeLine, recall, sentPrompts, stashDraft, stashedText } from '../../shared/chat/chat-history';
+import { recall, sentPrompts, stashDraft, stashedText } from '../../shared/chat/chat-history';
+import { caretOnEdgeRow } from './chat-box-rows';
 import { showPromptHistory } from './chat-history-view';
 import { createCommandMenu, type MenuRow } from './chat-menu-view';
 import { fileRows, mentionAt, pickMention } from './chat-mentions';
@@ -448,7 +449,7 @@ export function createChatView(options: ChatViewOptions): ChatView {
   }
 
   function walkHistory(direction: -1 | 1): boolean {
-    if (prompt.selectionStart !== prompt.selectionEnd || !onEdgeLine(prompt.value, prompt.selectionStart, direction)) return false;
+    if (prompt.selectionStart !== prompt.selectionEnd || !caretOnEdgeRow(prompt, direction)) return false;
     const walked = [...sentPrompts(transcript.entries), ...stashed];
     const moved = recall(walked.length, recalled, direction);
     if (!moved) return false;

@@ -101,3 +101,20 @@ A change is not done until Ctrl+H would tell the truth about it.
 
 Three board-scope keys and Ctrl+Q are listed on screens where they do nothing.
 That is settled — see keys-decision-1 and keys-decision-2 before changing it.
+
+## keys-rule-3: The Claude screen's box keeps its caret keys
+
+**A key a text box moves its caret, selects or deletes with goes to the Claude screen's box while
+one of the screen's boxes is being typed in, whatever terminals or global key it is also bound to.**
+Those keys are an arrow or Backspace, with Shift or not and with at most one of Ctrl, Cmd and Alt
+(`editsText` in `src/shared/keys/text-edit-keys.ts`); Home, End, Page Up, Page Down and Delete reach
+the box anyway, as `binding.ts` has no name to bind them by. `boxKeeps` in
+`lookup.ts` decides, the lookup and the which-key strip ask it, and `rebind-notice.ts` says so on
+the settings screen after a rebind. `shortcuts.test.ts` presses every one of those keys with each
+modifier, Shift or not, against both platforms' defaults, and holds it.
+
+Before it, Cmd+Left and Right on a mac and Ctrl+Left and Right on Linux and Windows switched the
+pane from the box: the caret never went to the line's start or end on a mac or a word over
+elsewhere, and Cmd+Backspace sent the shell's Ctrl+U instead of deleting the line before the caret.
+Shift with the same keys reached the box, so selecting worked and moving did not. The Claude
+screen's own keys are its choice and keep theirs: Alt+Up and Down walk the conversation.
