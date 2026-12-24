@@ -91,9 +91,9 @@ export type ChatHost = {
   environment: Record<string, string>;
   leases: PaneLeases;
   userData: string;
-  // What the next launch reads back, by project path: each main's conversation, and its context as of
-  // its last turn.
-  saved: { conversations: KeptRows; contexts: KeptRows };
+  // What the next launch reads back, by project path: each main's conversation, its context as of
+  // its last turn, and the notices held for it.
+  saved: { conversations: KeptRows; contexts: KeptRows; notices: KeptRows };
   // What a worker screen starts with off (worker-off.ts).
   workerOff(): WorkerOff;
   // The conversation the main session is running now, for the app's session index: on every init,
@@ -151,7 +151,7 @@ export function registerChatSessions(
   const turns = midTurns();
   const endings = slotEndings();
   // Information-only notices waiting for a message that wakes main to carry them (notice-hold.ts).
-  const holds = noticeHold();
+  const holds = noticeHold(host.saved.notices);
   const remembered = textValues(host.saved.conversations.read());
   // Per project, the message a /rewind of the conversation resumes up to, until the next prompt's
   // turn names the forked conversation. Any change of conversation drops it.
@@ -503,6 +503,7 @@ export function registerChatSessions(
       // What its last turn left, for a notice to one whose cache went cold while the app was closed.
       const context = savedContext(savedContexts[projectPath], opening.resume);
       if (context) contexts.set(slot, context);
+      holds.opened(slot, projectPath);
       return opening.resume !== undefined;
     },
     // What the session actions ask of the page's session (actions/session/session-actions.ts).

@@ -1,5 +1,6 @@
 import type { ChatContent } from '../../shared/app/bridge';
 import { heldNoticesText } from '../../shared/chat/held-notices';
+import type { KeptRows } from '../records/state';
 
 // A notice the app types into a page's main (chat-sessions.ts's tell). Most ask main to act: a
 // worker's report, a job's result, a conflict. One that only says something began or waits is
@@ -18,22 +19,39 @@ export const noticeText = (notice: MainNotice): string => (wakesMain(notice) ? n
 // A slash command must stay the message's first text, or the session reads it as words.
 const isSlashCommand = (content: ChatContent) => content[0]?.type === 'text' && content[0].text.startsWith('/');
 
-export function noticeHold() {
+// What is held is kept by project path as well, so a restart before main is next woken loses none of it.
+export function noticeHold(kept: KeptRows) {
   const held = new Map<number, string[]>();
+  // The project whose main is in each slot. A slot with none (a worker's screen) is held in memory alone.
+  const projects = new Map<number, string>();
+  function set(slot: number, texts: string[]): void {
+    if (texts.length === 0) held.delete(slot);
+    else held.set(slot, texts);
+    const projectPath = projects.get(slot);
+    if (projectPath === undefined) return;
+    const all = kept.read();
+    if (texts.length === 0) delete all[projectPath];
+    else all[projectPath] = texts;
+    kept.write(all);
+  }
   // Every message that carried a slot's held notices, by id, so a withdrawal of any of them (Up, or a
   // worker's report read before its notice) puts back what it carried rather than losing it.
   const carriers = new Map<number, Map<string, string[]>>();
   return {
+    // The page of `projectPath` opened in the slot: what an earlier run still held for its main comes back.
+    opened(slot: number, projectPath: string): void {
+      projects.set(slot, projectPath);
+      const texts = kept.read()[projectPath];
+      if (Array.isArray(texts)) held.set(slot, texts.filter((text) => typeof text === 'string'));
+    },
     hold(slot: number, text: string): void {
-      const texts = held.get(slot);
-      if (texts) texts.push(text);
-      else held.set(slot, [text]);
+      set(slot, [...(held.get(slot) ?? []), text]);
     },
     // `content` sent by `send`, which answers its message id, with the slot's held notices before it.
     carry(slot: number, content: ChatContent, send: (content: ChatContent) => string): string {
       const texts = held.get(slot) ?? [];
       if (texts.length === 0 || isSlashCommand(content)) return send(content);
-      held.delete(slot);
+      set(slot, []);
       const id = send([{ type: 'text', text: heldNoticesText(texts) }, ...content]);
       const slotCarriers = carriers.get(slot) ?? new Map<string, string[]>();
       carriers.set(slot, slotCarriers.set(id, texts));
@@ -43,11 +61,12 @@ export function noticeHold() {
       const texts = carriers.get(slot)?.get(id);
       if (!texts) return;
       carriers.get(slot)?.delete(id);
-      held.set(slot, [...texts, ...(held.get(slot) ?? [])]);
+      set(slot, [...texts, ...(held.get(slot) ?? [])]);
     },
     // The project closed: what was held about it goes with it.
     drop(slot: number): void {
-      held.delete(slot);
+      set(slot, []);
+      projects.delete(slot);
       carriers.delete(slot);
     },
   };
