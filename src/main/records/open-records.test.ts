@@ -2,7 +2,6 @@ import { copyFileSync, existsSync, readdirSync, readFileSync, statSync, writeFil
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { describe, expect, it } from 'vitest';
-import { sourceFiles, codeOf } from '../testing/source-files';
 import { temporaryFolder } from '../testing/temporary-folder';
 import { posixModesOnly } from '../testing/windows-skips';
 import { openRecords } from './open-records';
@@ -169,11 +168,6 @@ describe('openRecords', () => {
     expect(() => openRecords(file, silent, [ONE])).toThrow(/database is locked/);
     expect(beside(file).some((name) => name.includes('broken'))).toBe(false);
     database.close();
-  });
-
-  it('is the only file in src that opens a database, so no command can', () => {
-    const opens = sourceFiles('src').filter((file) => /new DatabaseSync\(/.test(codeOf(file)));
-    expect(opens).toEqual(['src/main/records/open-records.ts']);
   });
 });
 

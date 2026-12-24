@@ -2,6 +2,7 @@ import { mkdirSync, symlinkSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { userDataFolder } from '../command/app-address';
+import { codeOf, sourceFiles } from '../testing/source-files';
 import { temporaryFolder } from '../testing/temporary-folder';
 import { openRecords } from './open-records';
 import { recordsFile } from './records-file';
@@ -43,5 +44,10 @@ describe('recordsFile', () => {
     expect(copy.prepare('SELECT * FROM cards').all()).toEqual([]);
     installed.close();
     copy.close();
+  });
+
+  it('is opened by one file in src, which only the app runs, so no command can', () => {
+    const opens = sourceFiles('src').filter((file) => /new DatabaseSync\(/.test(codeOf(file)));
+    expect(opens).toEqual(['src/main/records/open-records.ts']);
   });
 });
