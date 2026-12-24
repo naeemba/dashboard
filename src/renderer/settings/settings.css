@@ -64,7 +64,7 @@
 }
 
 /* Muted text falls short on the fill of a light theme. */
-[data-zone="rows"] .settings-row.selected :is(.settings-about, .settings-default) {
+[data-zone="rows"] .settings-row.selected :is(.settings-about, .settings-default, .settings-value.unbound) {
   color: var(--text);
 }
 
