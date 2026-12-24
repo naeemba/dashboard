@@ -66,14 +66,17 @@ sandbox.
 
 | | Worker | Main |
 |---|---|---|
-| Can change | Its own worktree, git's shared data, its own settings and caches | The same, with the project folder and any folders you add |
-| Cannot change | Other projects, other worktrees, git's own hooks and settings, the app's records | Other projects, git's own hooks and settings, the app's records |
+| Can change | Its own worktree, git's shared data, its own sessions and caches | The same, with the project folder and any folders you add |
+| Cannot change | Other projects, other worktrees, git's own hooks and settings, its agent's settings, the app's records | Other projects, git's own hooks and settings, its agent's settings, the app's records |
 | Can stop the app | No | No |
 | Internet | Yes | Yes |
 
 **It does not stop** bad code, a push your sign-in allows, reading most files and sending them out,
-deleting another local branch, or changing its own agent's settings, which apply the next time that
-agent starts with no sandbox.
+or deleting another local branch.
+
+**An agent changes its own settings only after you say yes.** A hook in `~/.claude/settings.json`,
+for example, would also run when you start that agent yourself, with no sandbox. So the app shows
+you the lines that would change and writes them only when you agree.
 
 **Agents may skip a project's git hooks** with `--no-verify`, for example when an audit on push
 fails and no fix exists yet. They cannot add a hidden hook or point git at another folder of hooks.

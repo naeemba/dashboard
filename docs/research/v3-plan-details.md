@@ -217,7 +217,7 @@ its process's permissions and that ACP does not sandbox it
 
 | | Worker | Main | Manager |
 |---|---|---|---|
-| May write | Its worktree, its temporary folder, git's shared data, the agent's own folder, package caches | The same, with the project folder instead, plus folders the person lists | Its own folder and the pages folder |
+| May write | Its worktree, its temporary folder, git's shared data, the agent's session and sign-in folders, package caches | The same, with the project folder instead, plus folders the person lists | Its own folder and the pages folder |
 | May not write | Everything else, git's hooks and config, other worktrees | Everything else, git's hooks and config, the app's records | Any project |
 | Can see other processes | No (Linux). On a Mac it cannot signal them | Same | Same |
 | Network | Open; can be limited to a list | Same | Same |
@@ -301,6 +301,24 @@ config are read-only for main as well as for workers.
 - **Not stopped:** editing the project's own hook files, such as `.husky/pre-commit`. That shows in
   `git diff` like any other change.
 
+### An agent's own settings
+
+An agent's settings file can hold hooks, and they apply on every start with no sandbox. Three of
+those are routine: the sign-in run, today's Claude connection through stage 2, which reads the same
+`~/.claude/settings.json`, and the person's own agent in a plain terminal. A hook added there would
+run with the person's full rights, in any project. So **an agent changes its settings only after the
+person says yes**.
+
+- The recipe lists the agent's settings files, in the home folder and in the project. They are
+  read-only in the sandbox; the session and sign-in folders stay open.
+- To change one, the agent calls the app's verb with the new content. The app shows the person the
+  file and the lines that change, and asks. On a yes the app writes it, from outside the sandbox. On
+  a no the agent is told so. If the file changed since the question was asked, it asks again.
+- The app asks, not the agent: "the person agreed" from an agent is not an answer. With nobody there
+  the question waits, and the agent goes on with its other work.
+- An agent that writes its settings by itself, as when it remembers a choice, is refused. The trial
+  notes which agents then break and need something else.
+
 ### Cards, given those results
 
 - A worker's worktree does not contain the card files. It reads cards through the command.
@@ -345,12 +363,6 @@ signed in as the person would not find its sign-in. Antigravity has its own fenc
 - Sending out what it can read, while the network is open.
 - Reaching other servers on the machine's loopback address, if the sandbox shares the host's
   network: a development database with no password, another project's server.
-- Changing its own agent's settings, since it must write in that folder. Those settings apply on
-  every start with no sandbox, and three of those are routine: the sign-in run, today's Claude
-  connection through stage 2, which reads the same `~/.claude/settings.json`, and the person's own
-  agent in a plain terminal. A hook a worker adds there then runs with the person's full rights, in
-  any project. **Open pick**: the recipe opens only the session and sign-in folders, and the
-  settings file itself stays read-only.
 - Reaching programs through sockets the recipe leaves open, such as the desktop's display or Docker.
   Docker access is as good as no sandbox, so it is a separate yes per project.
 - Anything in a plain terminal the person opens. A terminal can be opened "in the sandbox" on
@@ -565,12 +577,12 @@ Sizes are relative to each other: S, M, L, XL.
 
 **0, the trial.** Antigravity, Codex and Claude, all over ACP. Each must, in the sandbox: stay
 signed in, act as main, reach core with our tools through the library, start a worker with them, get
-its report during a turn, be refused a write outside, install a project that sets up git hooks,
-resume after a restart. Then the same on a Mac. Also Gemini CLI with a key, and one local model. The
-report says go or stop. The count is taken on Linux: stop if fewer than two of the three can do it
-there; then the sandbox goes around commands only, and parts 2 and 5 change. Not decided: what
-follows when Linux passes and fewer than two can do it on a Mac. Gemini CLI and the local model are
-reported, not counted.
+its report during a turn, be refused a write outside, install a project that sets up git hooks, work
+with its settings files read-only, resume after a restart. Then the same on a Mac. Also Gemini CLI
+with a key, and one local model. The report says go or stop. The count is taken on Linux: stop if
+fewer than two of the three can do it there; then the sandbox goes around commands only, and parts 2
+and 5 change. Not decided: what follows when Linux passes and fewer than two can do it on a Mac.
+Gemini CLI and the local model are reported, not counted.
 
 **1.** Old files are imported once and left in place, so the 2.x app still opens with its state from
 that day. The feature list is wired to tabs, keys, help, verbs and tools, with the browser as the
