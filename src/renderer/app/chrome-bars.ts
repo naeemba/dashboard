@@ -1,4 +1,5 @@
 import { MODE_NAMES } from '../keys/help';
+import { isViewOn } from '../../shared/features/features';
 import { iconButton, MODE_GLYPHS } from './icons';
 import { PROJECT_MODES, type ProjectMode } from '../../shared/keys/modes';
 import { projectPosition } from '../../shared/manager/manager';
@@ -127,7 +128,7 @@ const TAB_NEED_TITLES: Record<NeedOfYou | 'none', string> = {
 
 // Shown on a project's page only: the manager's own screens are named by its section strip.
 export function createModeSwitch(onPick: (mode: ProjectMode) => void): {
-  element: HTMLElement; render(mode: string, shown: boolean): void;
+  element: HTMLElement; render(mode: string, shown: boolean, project: string): void;
 } {
   const element = document.createElement('nav');
   element.className = 'mode-switch';
@@ -136,9 +137,12 @@ export function createModeSwitch(onPick: (mode: ProjectMode) => void): {
   element.append(...buttons);
   return {
     element,
-    render(mode, shown) {
+    render(mode, shown, project) {
       element.hidden = !shown;
-      buttons.forEach((button, index) => button.classList.toggle('current', PROJECT_MODES[index] === mode));
+      buttons.forEach((button, index) => {
+        button.classList.toggle('current', PROJECT_MODES[index] === mode);
+        button.hidden = !isViewOn(PROJECT_MODES[index], project);
+      });
     },
   };
 }

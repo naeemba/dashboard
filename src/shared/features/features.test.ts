@@ -3,8 +3,7 @@ import { ACTIONS, actionByName, type ActionEntry } from '../keys/actions';
 import { MODES } from '../keys/modes';
 import { defaultSettings, type Settings } from '../settings/settings';
 import {
-  actionOwners, FEATURES, guideOwners, isActionOn, isCommandOn, isTimerOn, settingOwners, timerOwners, viewOwners, whileOn,
-  type Feature, type FeatureName, type GuideName, type TimerName,
+  actionOwners, FEATURES, isActionOn, isCommandOn, isTimerOn, ownersOf, whileOn, type Feature, type FeatureName,
 } from './features';
 
 const entries = Object.entries(FEATURES) as [FeatureName, Feature][];
@@ -12,7 +11,7 @@ const named = (field: 'actions' | 'guides' | 'timers' | 'needs') => entries.flat
 
 describe('the feature list', () => {
   it('gives every view to one feature', () => {
-    for (const mode of MODES) expect(viewOwners(mode), mode).toHaveLength(1);
+    for (const mode of MODES) expect(ownersOf('views', mode), mode).toHaveLength(1);
   });
 
   it('gives every action to one feature', () => {
@@ -20,12 +19,12 @@ describe('the feature list', () => {
   });
 
   it('gives every setting in the file to one feature', () => {
-    for (const key of Object.keys(defaultSettings(false)) as (keyof Settings)[]) expect(settingOwners(key), key).toHaveLength(1);
+    for (const key of Object.keys(defaultSettings(false)) as (keyof Settings)[]) expect(ownersOf('settings', key), key).toHaveLength(1);
   });
 
   it('gives every guide and timer to one feature', () => {
-    for (const guide of named('guides')) expect(guideOwners(guide as GuideName), guide).toHaveLength(1);
-    for (const timer of named('timers')) expect(timerOwners(timer as TimerName), timer).toHaveLength(1);
+    for (const guide of named('guides')) expect(ownersOf('guides', guide), guide).toHaveLength(1);
+    for (const timer of named('timers')) expect(ownersOf('timers', timer), timer).toHaveLength(1);
   });
 
   it('names only actions there are', () => {
@@ -47,7 +46,7 @@ describe('the predicate', () => {
   it('says yes to every feature today', () => {
     for (const entry of ACTIONS) expect(isActionOn(entry, '/work/api'), entry.name).toBe(true);
     expect(isCommandOn('browser', null)).toBe(true);
-    expect(isTimerOn('idle-tabs')).toBe(true);
+    expect(isTimerOn('idle-tabs', null)).toBe(true);
   });
 
   it('leaves on what no feature owns', () => {

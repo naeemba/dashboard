@@ -1,4 +1,5 @@
-import { ACTIONS, type ActionGroup } from '../../shared/keys/actions';
+import { ACTIONS, actionByName, type ActionGroup } from '../../shared/keys/actions';
+import { isActionOn, isSettingOn } from '../../shared/features/features';
 import { defaultSettings, isOn, type BudgetLimit, type Settings, type ToggleName } from '../../shared/settings/settings';
 import { shippedTheme, themeLabel } from '../../shared/settings/theme-choice';
 import { canReset, resetRow, settingKey, shownValue, type SettingsRow } from './settings-rows';
@@ -156,6 +157,20 @@ function groupsOf(settings: Settings, platform: string): Record<SectionTitle, Se
   };
 }
 
+// Whether the feature a row sets is on for any project. The file keeps what a hidden row says.
+function isRowOn(row: SettingsRow): boolean {
+  const action = row.kind === 'key' ? actionByName(row.name) : undefined;
+  if (action !== undefined) return isActionOn(action, null);
+  const key = settingKey(row)?.split('.')[0];
+  return key === undefined || isSettingOn(key as keyof Settings, null);
+}
+
+// The groups with a row left once the features turned off have taken theirs, and those that had none.
+function groupsOn(groups: SettingsGroup[]): SettingsGroup[] {
+  return groups.filter(({ rows }) => rows.length === 0 || rows.some(isRowOn))
+    .map((group) => ({ ...group, rows: group.rows.filter(isRowOn) }));
+}
+
 // Each section ends with its own reset, a row the arrows reach like any other; Advanced also has the one
 // for everything.
 export function settingsSections(settings: Settings, platform: string): SettingsSection[] {
@@ -165,7 +180,7 @@ export function settingsSections(settings: Settings, platform: string): Settings
     const about = `Put every row in this section back to its default.${advanced ? ' The host token stays.' : ''}`;
     const rows: SettingsRow[] = [{ kind: 'reset-section', section: title, label: `Reset ${title}`, about }];
     if (advanced) rows.push({ kind: 'reset-all', label: 'Reset everything', about: 'Put every setting and key back to its default. The host token stays.' });
-    return { title, groups: [...groups[title], { title: 'Reset', rows }] };
+    return { title, groups: [...groupsOn(groups[title]), { title: 'Reset', rows }] };
   });
 }
 

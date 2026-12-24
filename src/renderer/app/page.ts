@@ -15,6 +15,7 @@ import { fileLinksIn, webLinksIn } from '../nvim/file-links';
 import type { ManagerView } from '../manager/manager-view';
 import type { MoreView } from '../manager/more-view';
 import type { KeyScreen } from '../../shared/keys/lookup';
+import { shownView } from '../../shared/features/features';
 import { isProjectPage } from '../../shared/manager/manager';
 import type { Mode, ProjectMode } from '../../shared/keys/modes';
 import { createInkView, type InkView } from '../notes/ink-view';
@@ -200,7 +201,7 @@ export function focusedChat(page: Page): ChatView | undefined {
 export function screenOf(page: Page, keys: Settings['keys']): KeyScreen {
   const chat = page.mode === 'terminals' ? focusedChat(page) : undefined;
   return {
-    keys, mode: page.mode, onManagerPage: !isProjectPage(page),
+    keys, mode: page.mode, onManagerPage: !isProjectPage(page), project: page.project.path,
     chatFocused: chat !== undefined, inkShowing: page.inkShowing, boxTyping: focusedBox(chat?.element) !== null,
   };
 }
@@ -316,7 +317,8 @@ export function typedNames(page: Page): (string | null)[] {
 // The mode and which view is on screen are one fact, so they only ever move together. Restoring a page
 // sets them without arriving at it, and a page is built that way too, which is why this is not simply
 // the top of the renderer's setMode.
-export function showMode(page: Page, mode: Mode): void {
+export function showMode(page: Page, asked: Mode): void {
+  const mode = shownView(asked, page.project.path);
   page.mode = mode;
   for (const [name, view] of Object.entries(page.views)) if (view) view.hidden = name !== mode;
   page.strip?.render(mode);

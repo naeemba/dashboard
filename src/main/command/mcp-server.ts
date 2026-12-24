@@ -1,5 +1,5 @@
 import { failureLine } from './failure-line';
-import { DASHBOARD_TOOLS, inputSchema, MCP_SERVER_NAME, SERVER_INSTRUCTIONS, toolNamed, type DashboardTool } from './mcp-tools';
+import { inputSchema, MCP_SERVER_NAME, serverInstructions, toolNamed, toolsFor, type DashboardTool } from './mcp-tools';
 
 // `dashboard mcp`: the command's verbs as tools, over MCP's stdio transport, one JSON-RPC message a
 // line. Only what Claude Code asks of a tools server is answered: initialize, ping, tools/list and
@@ -34,8 +34,10 @@ export async function callTool(
   return { content: [{ type: 'image', data: await readPicture(text.split('\n')[0]), mimeType: 'image/png' }, { type: 'text', text }], isError: false };
 }
 
+// `project` is the folder of the session's project, null outside one. A tool of a feature turned off is
+// not listed; a session that listed it before still calls it, and its command refuses.
 export async function answer(
-  message: Message, version: string, call: (chosen: DashboardTool, input: Record<string, unknown>) => Promise<ToolResult>,
+  message: Message, version: string, call: (chosen: DashboardTool, input: Record<string, unknown>) => Promise<ToolResult>, project: string | null,
 ): Promise<object | null> {
   if (typeof message.method !== 'string') return failure(message.id, -32600, 'not a request');
   // A notification has no id and wants no answer.
@@ -47,13 +49,13 @@ export async function answer(
         protocolVersion: typeof asked === 'string' ? asked : FALLBACK_PROTOCOL,
         capabilities: { tools: {} },
         serverInfo: { name: MCP_SERVER_NAME, version },
-        instructions: SERVER_INSTRUCTIONS,
+        instructions: serverInstructions(project),
       });
     }
     case 'ping': return reply(message.id, {});
     case 'tools/list':
       return reply(message.id, {
-        tools: DASHBOARD_TOOLS.map((each) => ({ name: each.name, description: each.description, inputSchema: inputSchema(each) })),
+        tools: toolsFor(project).map((each) => ({ name: each.name, description: each.description, inputSchema: inputSchema(each) })),
       });
     case 'tools/call': {
       const name = message.params?.name;
@@ -74,7 +76,7 @@ export async function answer(
 
 // One line in, its answer out. A line that is not JSON is answered as JSON-RPC says, with a null id.
 export async function answerLine(
-  line: string, version: string, call: (chosen: DashboardTool, input: Record<string, unknown>) => Promise<ToolResult>,
+  line: string, version: string, call: (chosen: DashboardTool, input: Record<string, unknown>) => Promise<ToolResult>, project: string | null,
 ): Promise<object | null> {
   if (line.trim() === '') return null;
   let message: unknown;
@@ -84,5 +86,5 @@ export async function answerLine(
     return failure(null, -32700, 'not JSON');
   }
   if (typeof message !== 'object' || message === null) return failure(null, -32600, 'not a request');
-  return answer(message as Message, version, call);
+  return answer(message as Message, version, call, project);
 }

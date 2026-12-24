@@ -1,5 +1,6 @@
 import { ACTIONS, actionByName, type Action, type ActionEntry, type ActionScope } from './actions';
 import { matchesBinding, type KeyInput } from './binding';
+import { isActionOn } from '../features/features';
 import { isSection } from '../manager/manager-sections';
 import { editsText } from './text-edit-keys';
 import type { Mode } from './modes';
@@ -15,6 +16,8 @@ export type KeyScreen = {
   keys: Settings['keys'];
   mode: Mode;
   onManagerPage: boolean;
+  // The project in front, whose features answer; null where nothing knows it (is-feature-on.ts).
+  project: string | null;
   chatFocused: boolean;
   inkShowing: boolean;
   // A box of the Claude screen is being typed in, so it keeps its caret keys (boxKeeps).
@@ -98,7 +101,8 @@ export function matchesShiftToo(entry: ActionEntry, input: KeyInput, binding: st
 // so the strip never offers a key that would not fire.
 export function heardOn(entry: ActionEntry, screen: KeyScreen): boolean {
   return hears(entry.scope, screen.mode, screen.onManagerPage, screen.chatFocused, screen.inkShowing)
-    && !(screen.chatFocused && hiddenOnChat(entry, screen.keys, screen.boxTyping));
+    && !(screen.chatFocused && hiddenOnChat(entry, screen.keys, screen.boxTyping))
+    && isActionOn(entry, screen.project);
 }
 
 export function mapShortcut(input: KeyInput, screen: KeyScreen): Action | null {

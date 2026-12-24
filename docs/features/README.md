@@ -45,14 +45,14 @@ view.
 
 | Door | Asks |
 |---|---|
-| The views at the foot, a restored page, a switch of view (`chrome-bars.ts`, `session.ts`, `setMode`) | `isViewOn` |
+| The names at the foot (`chrome-bars.ts`), and every change of view (`showMode`), which shows the terminals instead | `isViewOn`, `shownView` |
 | The manager's tabs, More's list and the keys along them (`isOnManager`) | `isViewOn` |
-| A key pressed, the which-key strip (`heardOn`), the help dialog | `isActionOn` |
+| A key pressed (`heardOn`), the rows of the help dialog and the which-key strip (`shortcutRows`) | `isActionOn` |
 | The settings screen's rows, keys included; a group left with none goes | `isSettingOn`, `isActionOn` |
 | `dashboard <noun>` and its usage (`routeDashboardCommand`) | `isCommandOn`, `commandRefusal` |
 | The MCP server's list of tools, and what a new build added (`toolsFor`) | `isCommandOn` |
-| Main's and a worker's prompt, the MCP server's instructions, the skills installed at launch | `isGuideOn` |
-| What an optional feature runs on a clock | `whileOn`, `isTimerOn` |
+| Main's and a worker's prompt, the MCP server's instructions, the skills installed at launch | `guideLines`, `isGuideOn` |
+| What an optional feature runs on a clock, and each project a clock walks | `whileOn`, `isTimerOn` |
 
 The project a door asks about is its folder. A door that serves the whole app, such as a timer, an
 installed skill or the settings screen, asks with null, which means on for any project. The
@@ -83,3 +83,13 @@ manager's screens ask with its own path, which no project has.
   the command's usage, and the `/start-task` text.
 - `otherBrowserWarning` still tells main that a worker uses this project's browser. It is given no
   project.
+
+Doors the off-switch of their feature still has to reach, none of them the browser's but the second:
+
+- `node "$DASHBOARD_BOARD"` and `node "$DASHBOARD_SESSION"` run their programs without
+  `routeDashboardCommand`, and `board --project <name>` acts on another project than its pane's. The
+  board guard and the pane hooks share those programs and have to go on working.
+- A skill of a feature that is off is not written, but a copy from an earlier launch stays.
+- With jobs off, the guard still sends a heavy run to the queue (`heavy-runs.ts`), and the review
+  prompt still says to.
+- More's list is read once, when the manager's page is built.

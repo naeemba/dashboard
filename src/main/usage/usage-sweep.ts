@@ -6,6 +6,7 @@ import { usageThread } from './usage-thread';
 import type { SessionPlacement } from '../workers/resume-ledger';
 import { parentProcesses, sessionsByPane } from '../workers/pane-sessions';
 import { projectWorktreeRoots } from '../projects/projects-file';
+import { isTimerOn } from '../../shared/features/features';
 
 // Claude Code's own session logs, read for what each project and each pane has cost. Read-only and
 // offline: nothing is asked of any server and nothing under ~/.claude is written. What the numbers mean
@@ -90,6 +91,8 @@ export function usageSweep(ports: UsageSweepPorts): UsageSweep {
     // It is a `ps` and a folder of small files, a few milliseconds beside the logs.
     const placement = await placeSessions();
     if (placement !== null) ports.placed(placement);
+    // Only the counting is the usage feature's: a restart resumes each pane from the placement above.
+    if (!isTimerOn('token-counts', null)) return;
     const next = await sweep({
       root: claudeLogs,
       countsFile: ports.countsFile,

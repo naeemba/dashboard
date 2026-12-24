@@ -255,7 +255,7 @@ function renderStatus(rowsOnly = false): void {
   // bell is marked again so you can see it from another page.
   tabStrip.render(pages.map((entry, index) => pageTab(entry, index === activeIndex)));
   needsNotice.render(projectPages().flatMap(pageNeeds));
-  modeSwitch.render(page.mode, page.manager === null && !page.project.missing);
+  modeSwitch.render(page.mode, page.manager === null && !page.project.missing, page.project.path);
   addPaneButton.render(showsAddPane(page.mode, page.workers !== null));
   drawer.render();
   statusTerminal.textContent = terminalStatus(statusPage(page), waitingNames([...mainEntry(page), ...namedPanes(page)]));
@@ -589,7 +589,7 @@ function report(task: Promise<void>): void {
 // a page like any other and has its own section in the dialog.
 function showHelp(): void {
   const page = pages[activeIndex];
-  openHelp(page.mode, !isProjectPage(page), settings.keys, isMac)
+  openHelp(screenOf(page, settings.keys), isMac)
     .then(() => showPage(activeIndex));
 }
 

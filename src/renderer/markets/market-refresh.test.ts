@@ -1,7 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { off } from '../../shared/testing/features-off';
 import { createMarketRefresh } from './market-refresh';
 
 const INTERVAL = 1_000;
+
+vi.mock('../../shared/features/is-feature-on', () => import('../../shared/testing/features-off'));
 
 // A read that stays open until the test lets it finish.
 function pendingReads(): {
@@ -59,6 +62,18 @@ describe('createMarketRefresh', () => {
     await vi.advanceTimersByTimeAsync(INTERVAL - 1);
     expect(reads.count()).toBe(0);
     await vi.advanceTimersByTimeAsync(1);
+    expect(reads.count()).toBe(1);
+  });
+
+  it('reads nothing on its clock while the prices are turned off, and again once they are back', async () => {
+    const reads = pendingReads();
+    createMarketRefresh(reads.read, INTERVAL, () => {}).refresh();
+    await reads.finish();
+    off.add('markets');
+    await vi.advanceTimersByTimeAsync(3 * INTERVAL);
+    expect(reads.count()).toBe(0);
+    off.clear();
+    await vi.advanceTimersByTimeAsync(INTERVAL);
     expect(reads.count()).toBe(1);
   });
 

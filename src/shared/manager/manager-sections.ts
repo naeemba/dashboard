@@ -1,5 +1,7 @@
 import type { Direction } from '../panes/terminals';
 import type { Mode } from '../keys/modes';
+import { isViewOn } from '../features/features';
+import { MANAGER_PROJECT } from './manager';
 
 // The manager's tabs, in the order the strip along its top draws them.
 //
@@ -14,6 +16,10 @@ export const TABS: readonly { name: string; mode: Mode }[] = [
   { name: 'pages', mode: 'pages' },
   { name: 'more', mode: 'more' },
 ];
+
+// Whether the manager shows this one of its tabs and sections: asked by the strip, More's list and the
+// section keys, so the keys walk only what is drawn.
+export const isOnManager = ({ mode }: { mode: Mode }): boolean => isViewOn(mode, MANAGER_PROJECT.path);
 
 // What the More tab lists (more-view.ts), in its order, each with what it is for.
 export const MORE_SECTIONS: readonly { mode: Mode; about: string }[] = [
@@ -48,8 +54,9 @@ export function sectionStep(
   if (moreSection(mode) && direction === 'previous') return { mode: 'more', pageIndex };
   const step = direction === 'next' ? 1 : -1;
   if (mode === 'pages' && pageIndex + step >= 0 && pageIndex + step < pageCount) return { mode, pageIndex: pageIndex + step };
-  const at = TABS.findIndex((tab) => tab.mode === tabOf(mode));
-  const landed = at === -1 ? undefined : TABS[at + step];
+  const tabs = TABS.filter(isOnManager);
+  const at = tabs.findIndex((tab) => tab.mode === tabOf(mode));
+  const landed = at === -1 ? undefined : tabs[at + step];
   if (landed === undefined) return null;
   if (landed.mode !== 'pages') return { mode: landed.mode, pageIndex };
   return { mode: 'pages', pageIndex: direction === 'previous' ? pageCount - 1 : 0 };

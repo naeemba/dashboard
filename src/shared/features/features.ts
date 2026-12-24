@@ -90,39 +90,48 @@ export type TimerName = Named<'timers'>;
 
 const ENTRIES = Object.entries(FEATURES) as [FeatureName, Feature][];
 
-const having = (owns: (feature: Feature) => boolean | undefined): FeatureName[] =>
-  ENTRIES.filter(([, feature]) => owns(feature)).map(([name]) => name);
-
 // Who owns a row, which is one feature each: the tests hold that, and a door asks the first.
-export const viewOwners = (mode: Mode): FeatureName[] => having((feature) => feature.views?.includes(mode));
-export const commandOwners = (word: string): FeatureName[] => having((feature) => feature.commands?.includes(word));
-export const settingOwners = (key: keyof Settings): FeatureName[] => having((feature) => feature.settings?.includes(key));
-export const guideOwners = (guide: GuideName): FeatureName[] => having((feature) => feature.guides?.includes(guide));
-export const timerOwners = (timer: TimerName): FeatureName[] => having((feature) => feature.timers?.includes(timer));
+type Owned = 'views' | 'groups' | 'actions' | 'commands' | 'settings' | 'guides' | 'timers';
+export const ownersOf = <Field extends Owned>(field: Field, value: NonNullable<Feature[Field]>[number]): FeatureName[] =>
+  ENTRIES.filter(([, feature]) => (feature[field] as readonly unknown[] | undefined)?.includes(value)).map(([name]) => name);
+
 export function actionOwners(entry: Pick<ActionEntry, 'name' | 'group' | 'action'>): FeatureName[] {
-  const named = having((feature) => feature.actions?.includes(entry.name));
+  const named = ownersOf('actions', entry.name);
   if (named.length > 0) return named;
-  if (entry.action.kind === 'mode-set') return viewOwners(entry.action.mode);
-  return having((feature) => feature.groups?.includes(entry.group));
+  if (entry.action.kind === 'mode-set') return ownersOf('views', entry.action.mode);
+  return ownersOf('groups', entry.group);
 }
 
 // A row nobody owns is on: a gap in the list fails a test, and never takes a key away.
-const isOwnerOn = ([owner]: FeatureName[], project: string | null): boolean => owner === undefined || isFeatureOn(owner, project);
+const isOwnerOn = (owner: FeatureName | undefined, project: string | null): boolean => owner === undefined || isFeatureOn(owner, project);
 
-export const isViewOn = (mode: Mode, project: string | null): boolean => isOwnerOn(viewOwners(mode), project);
-export const isActionOn = (entry: ActionEntry, project: string | null): boolean => isOwnerOn(actionOwners(entry), project);
-export const isCommandOn = (word: string, project: string | null): boolean => isOwnerOn(commandOwners(word), project);
-export const isSettingOn = (key: keyof Settings, project: string | null): boolean => isOwnerOn(settingOwners(key), project);
-export const isGuideOn = (guide: GuideName, project: string | null): boolean => isOwnerOn(guideOwners(guide), project);
+// Kept by row: a key press asks about every key its screen hears.
+const actionOwner = new WeakMap<ActionEntry, { owner: FeatureName | undefined }>();
+export function isActionOn(entry: ActionEntry, project: string | null): boolean {
+  let known = actionOwner.get(entry);
+  if (known === undefined) actionOwner.set(entry, known = { owner: actionOwners(entry)[0] });
+  return isOwnerOn(known.owner, project);
+}
+
+export const isViewOn = (mode: Mode, project: string | null): boolean => isOwnerOn(ownersOf('views', mode)[0], project);
+export const isCommandOn = (word: string, project: string | null): boolean => isOwnerOn(ownersOf('commands', word)[0], project);
+export const isSettingOn = (key: keyof Settings, project: string | null): boolean => isOwnerOn(ownersOf('settings', key)[0], project);
+export const isGuideOn = (guide: GuideName, project: string | null): boolean => isOwnerOn(ownersOf('guides', guide)[0], project);
+export const isTimerOn = (timer: TimerName, project: string | null): boolean => isOwnerOn(ownersOf('timers', timer)[0], project);
+
+// The view a page shows when asked for this one: the terminals, which are always there, for one off.
+export const shownView = (mode: Mode, project: string): Mode => (isViewOn(mode, project) ? mode : 'terminals');
+
+// The lines of a text for agents that are about one feature, none while it is off.
+export const guideLines = (guide: GuideName, project: string | null, ...lines: string[]): string[] => (isGuideOn(guide, project) ? lines : []);
 
 // Why the command answers nothing under this word, or null when it does.
 export function commandRefusal(word: string, project: string | null): string | null {
-  return isCommandOn(word, project) ? null : `the ${commandOwners(word)[0]} is turned off for this project`;
+  return isCommandOn(word, project) ? null : `the ${ownersOf('commands', word)[0]} is turned off for this project`;
 }
 
-export const isTimerOn = (timer: TimerName): boolean => isOwnerOn(timerOwners(timer), null);
-
-// What a clock calls, run only while the feature owning the timer is on, asked at each tick.
+// What a clock calls, run only while the feature owning the timer is on for any project, asked at each
+// tick. One that walks the projects asks isTimerOn about each.
 export function whileOn(timer: TimerName, run: () => void): () => void {
-  return () => { if (isTimerOn(timer)) run(); };
+  return () => { if (isTimerOn(timer, null)) run(); };
 }

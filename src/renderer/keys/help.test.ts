@@ -15,11 +15,11 @@ const mac = defaultSettings(true).keys;
 const SCREENS = Object.keys(MODE_NAMES) as Mode[];
 
 function titles(mode: Mode, onManagerPage = false, keys = mac, isMac = true): string[] {
-  return helpSections(mode, onManagerPage, keys, isMac).map((section) => section.title);
+  return helpSections(keyScreen(keys, { mode, onManagerPage }), isMac).map((section) => section.title);
 }
 
 function rows(mode: Mode, onManagerPage = false, keys = mac, isMac = true) {
-  return helpSections(mode, onManagerPage, keys, isMac).flatMap((section) => section.shortcuts);
+  return helpSections(keyScreen(keys, { mode, onManagerPage }), isMac).flatMap((section) => section.shortcuts);
 }
 
 describe('helpSections', () => {
@@ -33,7 +33,7 @@ describe('helpSections', () => {
 
   it('gives every section a blurb, because a key list teaches the gesture and not the thing', () => {
     for (const mode of SCREENS) {
-      for (const section of helpSections(mode, false, mac, true)) {
+      for (const section of helpSections(keyScreen(mac, { mode }), true)) {
         expect(section.blurb.length, `${mode}: ${section.title}`).toBeGreaterThan(0);
       }
     }
@@ -65,12 +65,12 @@ describe('helpSections', () => {
   // heading reads as a dialog that broke rather than as an answer.
   it('never prints a screen with an empty key list', () => {
     for (const mode of SCREENS) {
-      expect(helpSections(mode, false, mac, true)[0].shortcuts.length, mode).toBeGreaterThan(0);
+      expect(helpSections(keyScreen(mac, { mode }), true)[0].shortcuts.length, mode).toBeGreaterThan(0);
     }
   });
 
   it('says the mode key you are already on is passed through', () => {
-    const modes = helpSections('board', false, mac, true).find((section) => section.title === 'Modes')!;
+    const modes = helpSections(keyScreen(mac, { mode: 'board' }), true).find((section) => section.title === 'Modes')!;
     expect(modes.shortcuts).toContainEqual({ keys: 'Ctrl+T', action: 'Terminals mode' });
     expect(modes.shortcuts.find((shortcut) => shortcut.keys === 'Ctrl+B')?.action)
       .toBe('already here — the screen gets the keystroke');
@@ -97,7 +97,7 @@ describe('helpSections', () => {
       ['manager', true], ['board', true], ['log', true], ['more', true], ['browser', true],
     ];
     for (const [mode, onManagerPage] of cases) {
-      for (const section of helpSections(mode, onManagerPage, mac, true)) {
+      for (const section of helpSections(keyScreen(mac, { mode, onManagerPage }), true)) {
         for (const shortcut of section.shortcuts) {
           // The mode key you are already on is listed precisely because it does nothing here.
           if (shortcut.action.startsWith('already here')) continue;
@@ -186,7 +186,7 @@ describe('helpSections', () => {
 
   it('lists help and settings under their own heading, on every screen', () => {
     for (const mode of SCREENS) {
-      const app = helpSections(mode, false, mac, true).find((section) => section.title === 'Dashboard')!;
+      const app = helpSections(keyScreen(mac, { mode }), true).find((section) => section.title === 'Dashboard')!;
       expect(app.shortcuts).toContainEqual({ keys: 'Ctrl+H', action: 'Open this dialog' });
       expect(app.shortcuts).toContainEqual({ keys: 'Ctrl+,', action: 'Open the settings screen' });
     }

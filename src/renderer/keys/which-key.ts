@@ -60,12 +60,10 @@ function remainingKeys(entry: ActionEntry, held: Held, keys: Settings['keys']): 
 // The rows themselves are built where the help dialog's are, so the two lists cannot come to disagree
 // about when a numbered run may print as a range, or about what a passed-through key says.
 export function whichKeyRows(held: Held, screen: KeyScreen, isMac: boolean): Shortcut[] {
-  const { keys, mode } = screen;
   return shortcutRows({
     wants: (entry) => heardOn(entry, screen),
-    label: (entry) => remainingKeys(entry, held, keys),
-    mode,
-    keys,
+    label: (entry) => remainingKeys(entry, held, screen.keys),
+    screen,
     isMac,
   });
 }

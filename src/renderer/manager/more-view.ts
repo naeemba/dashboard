@@ -1,7 +1,7 @@
 import type { Action } from '../../shared/keys/actions';
 import type { Mode } from '../../shared/keys/modes';
 import { clampIndex } from '../../shared/app/clamp-index';
-import { MORE_SECTIONS } from '../../shared/manager/manager-sections';
+import { isOnManager, MORE_SECTIONS } from '../../shared/manager/manager-sections';
 import { icon, MODE_GLYPHS } from '../app/icons';
 import { isActionOf } from '../keys/action-of';
 import { MODE_NAMES } from '../keys/help';
@@ -22,7 +22,8 @@ export function createMoreView(onOpen: (mode: Mode) => void): MoreView {
   let selected = 0;
   const list = document.createElement('ul');
   list.className = 'queues-list';
-  const rows = MORE_SECTIONS.map(({ mode, about }, at) => {
+  const sections = MORE_SECTIONS.filter(isOnManager);
+  const rows = sections.map(({ mode, about }, at) => {
     const row = document.createElement('li');
     row.className = 'queues-row';
     const body = document.createElement('div');
@@ -52,7 +53,7 @@ export function createMoreView(onOpen: (mode: Mode) => void): MoreView {
       if (!isActionOf(action, 'more')) return;
       switch (action.kind) {
         case 'more-select': return select(selected + (action.direction === 'up' ? -1 : 1));
-        case 'more-open': return onOpen(MORE_SECTIONS[selected].mode);
+        case 'more-open': return onOpen(sections[selected].mode);
         default: return action satisfies never;
       }
     },

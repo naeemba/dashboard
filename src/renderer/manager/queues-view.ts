@@ -10,6 +10,7 @@ import type { ListedJob } from '../../shared/jobs/listed-job';
 import { followQueue } from '../chat/chat-workers-view';
 import { listedJobs, showJobLog, whenJobsRead } from '../chat/chat-job-view';
 import { isActionOf } from '../keys/action-of';
+import { whileOn } from '../../shared/features/features';
 
 export type QueuesOptions = {
   bridge: DashboardBridge;
@@ -116,7 +117,7 @@ export function createQueuesView(options: QueuesOptions): QueuesView {
     const now = Date.now();
     for (const [job, meta] of ticking) meta.textContent = jobMeta(job, now);
   }
-  setInterval(tick, TICK_MS);
+  setInterval(whileOn('queue-clocks', tick), TICK_MS);
 
   function openLog(): void {
     const target = rows[selected]?.target;

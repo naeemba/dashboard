@@ -50,7 +50,8 @@ import { environmentForPanes, keptCommands, paneLeases } from './command/pane-en
 import { temporaryFolders, temporaryRoot } from './command/pane-temporary';
 import { panePortLeases } from './command/pane-ports';
 import { buildChangeNote } from './command/command-surface';
-import { DASHBOARD_TOOLS } from './command/mcp-tools';
+import { toolsFor } from './command/mcp-tools';
+import { isTimerOn, whileOn } from '../shared/features/features';
 import { informationOnly } from './chat/notice-hold';
 import { closeSessionSocket, listenForSessions, sessionSocketPath } from './workers/session-socket';
 import { worktreeActions } from './actions/worktree/worktree-actions';
@@ -348,7 +349,7 @@ const shellLivesIn = shellLiveness({
 // lands on every tick, so no review would start again for the rest of the run: a card whose agent has
 // opened its pull request sits on `shipped · fix-login · terminal 3` forever, with nothing on any
 // screen saying why.
-setInterval(() => {
+setInterval(whileOn('worktrees-and-reviews', () => {
   // Held, not reported, for the same reason the token sweep above is: this tick starts ticking at
   // module scope, before a window has necessarily opened, and a failure here has a known, nameable
   // cost — a worktree list or a review run gone stale — not the unknown one report() is for.
@@ -361,7 +362,7 @@ setInterval(() => {
   // says what that means for the sweep, before and after coming home.
   agentsAtWork.away(remote.current() !== null, Date.now());
   void reviews.run().catch((error: unknown) => failures.hold(`Review check failed: ${failureText(error)}`));
-}, WORKING_REPORT_MS).unref();
+}), WORKING_REPORT_MS).unref();
 
 // A worker's Claude ended on its own: its main told why when it was at work, and a review's agent
 // restarted once before its loop finishes (review-restart.ts).
@@ -580,7 +581,7 @@ table.handle('memory:read', memorySweep({
 // What this build added to the commands since the build this project's main last opened on, held for
 // it as its page opens, for the next message that wakes it (command-surface.ts).
 function tellBuildChange(slot: number, projectPath: string, resumes: boolean): void {
-  const note = buildChangeNote(app.getPath('userData'), projectPath, __BUILD_VERSION__, DASHBOARD_TOOLS, resumes);
+  const note = buildChangeNote(app.getPath('userData'), projectPath, __BUILD_VERSION__, toolsFor(projectPath), resumes);
   if (note !== null) chats.tell(slot, informationOnly(note));
 }
 // Every change to a session, from every door (session-actions.ts).
@@ -709,9 +710,9 @@ const { reviews, pullRequests, start: cardStart, actions: cardActionList, pool: 
 // project of the main it reaches, the manager's for every project, and the board on screen for its own
 // (pull-request-sweep.ts).
 function followPullRequests(slot?: number): void {
-  for (const projectPath of projectsToFollow(slot, projects)) void pullRequests.check(projectPath);
+  for (const projectPath of projectsToFollow(slot, projects).filter((each) => isTimerOn('pull-requests', each))) void pullRequests.check(projectPath);
 }
-setInterval(() => followPullRequests(), FOLLOW_TIMER_MS).unref();
+setInterval(whileOn('pull-requests', () => followPullRequests()), FOLLOW_TIMER_MS).unref();
 registerWorktreeChannels(table, { worktrees, remove: worktree.remove });
 
 // The project actions, and the picker's and the close key's door to them (project-actions.ts).
@@ -751,9 +752,9 @@ const workerAnswers = sessionRequests(sessionRequestPorts({
 }));
 // The stall sweep, which also redraws the workers popup when stallRedraws says (stall.ts).
 const redraws = stallRedraws();
-setInterval(() => {
+setInterval(whileOn('stalls', () => {
   if (redraws(workerAnswers.tellStalls())) sendToRenderer('workers:change');
-}, STALL_SWEEP_MS).unref();
+}), STALL_SWEEP_MS).unref();
 // The workers each main ran, for its status line and workers popup (worker-roster.ts).
 table.handle('workers:read', () => workerAnswers.workers());
 table.handle('pane:limits', () => workerAnswers.limits());

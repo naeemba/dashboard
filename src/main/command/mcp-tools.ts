@@ -3,6 +3,7 @@ import { actionByName, defaultBinding } from '../../shared/keys/actions';
 import { FRICTION_KINDS, FRICTION_LEVELS } from '../../shared/friction/friction-entry';
 import { ID_KINDS } from './docs-cli';
 import { EFFORTS, PERMISSION_MODES } from '../../shared/workers/worker-choice';
+import { guideLines, isCommandOn } from '../../shared/features/features';
 
 // The `dashboard` command's verbs as MCP tools, served by `dashboard mcp` (mcp-server.ts). A tool is
 // the command's words and its typed parameters turned back into them: a call runs the same program
@@ -255,9 +256,7 @@ export const LOAD_BROWSER_TOOLS = `Load the browser_ tools in one ToolSearch cal
 // for: the retro that asked for this found every page check done in Playwright or Claude in Chrome,
 // and one sentence did not change that, so the browser has a when-to-use block of its own and the
 // skill holds the steps (browser-decision-8).
-export const SERVER_INSTRUCTIONS = 'The Dashboard app this session runs in: its board, its worker panes, its projects and its'
-  + ` browser. To land a pull request, ${LAND_IN_BASH}; to wait on its CI without merging, ${WAIT_IN_BASH}.`
-  + '\n\nWHEN TO USE the browser_ tools, instead of Claude in Chrome (mcp__claude-in-chrome__*) or Playwright'
+const BROWSER_GUIDE = 'WHEN TO USE the browser_ tools, instead of Claude in Chrome (mcp__claude-in-chrome__*) or Playwright'
   + ' (mcp__plugin_playwright_*): each project\'s browser keeps its own sign-ins, browser_eval runs code or a script file'
   + ' of any length and prints its answer, or saves a long one to a file, and browser_screenshot answers with the picture.'
   + '\n- reading any web page: a job board, LinkedIn, a company\'s site, docs, an issue or pull request'
@@ -269,6 +268,15 @@ export const SERVER_INSTRUCTIONS = 'The Dashboard app this session runs in: its 
   + ' submit, and never press Submit unless told'
   + `\nRead the dashboard-browser skill first. ${LOAD_BROWSER_TOOLS}`
   + `\n${BROWSER_SIGN_IN} ${CHROME_STAYS}`;
+
+export const serverInstructions = (project: string | null): string => [
+  'The Dashboard app this session runs in: its board, its worker panes, its projects and its'
+    + ` browser. To land a pull request, ${LAND_IN_BASH}; to wait on its CI without merging, ${WAIT_IN_BASH}.`,
+  ...guideLines('web-pages', project, BROWSER_GUIDE),
+].join('\n\n');
+
+// The tools of the features on for the project, which is every session's list of them.
+export const toolsFor = (project: string | null): DashboardTool[] => DASHBOARD_TOOLS.filter((each) => isCommandOn(each.words[0], project));
 
 export function toolNamed(name: string): DashboardTool | undefined {
   return DASHBOARD_TOOLS.find((each) => each.name === name);

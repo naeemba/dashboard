@@ -1,7 +1,7 @@
 import { ACTIONS, defaultBinding, type ActionEntry } from '../../shared/keys/actions';
-import type { Mode } from '../../shared/keys/modes';
+import { isActionOn } from '../../shared/features/features';
 import type { Settings } from '../../shared/settings/settings';
-import { passesThrough } from './shortcuts';
+import { passesThrough, type KeyScreen } from './shortcuts';
 
 // One row of a list of keys: what you press, and what it does. Two screens print such a list — the
 // help dialog and the which-key strip — and this is the shape they both print.
@@ -21,8 +21,7 @@ export type RowSource = {
   // Null is an action with no row: the help dialog will not print a key you cannot press, and the
   // strip will not print one the modifiers you are holding cannot reach.
   label(entry: ActionEntry): string | null;
-  mode: Mode;
-  keys: Settings['keys'];
+  screen: Pick<KeyScreen, 'mode' | 'keys' | 'project'>;
   isMac: boolean;
 };
 
@@ -40,7 +39,7 @@ function familyRow(entries: ActionEntry[], source: RowSource): Shortcut[] {
     .filter((row): row is { entry: ActionEntry; keys: string } => row.keys !== null);
   if (shown.length === 0) return [];
   if (shown.length === entries.length && entries.length > 1
-    && isUntouched(entries, source.keys, source.isMac)) {
+    && isUntouched(entries, source.screen.keys, source.isMac)) {
     return [{
       keys: `${shown[0].keys}…${shown[shown.length - 1].keys}`,
       action: entries[0].familyDescription ?? entries[0].description,
@@ -55,7 +54,7 @@ export function shortcutRows(source: RowSource): Shortcut[] {
   const rows: Shortcut[] = [];
   const families = new Set<string>();
   for (const entry of ACTIONS) {
-    if (!source.wants(entry)) continue;
+    if (!source.wants(entry) || !isActionOn(entry, source.screen.project)) continue;
     if (entry.family !== undefined) {
       if (families.has(entry.family)) continue;
       families.add(entry.family);
@@ -66,7 +65,7 @@ export function shortcutRows(source: RowSource): Shortcut[] {
     if (keys === null) continue;
     // The key naming the mode you are already on is listed too — it is passed through to whatever runs
     // there, and that is worth saying rather than leaving it a mystery.
-    rows.push({ keys, action: passesThrough(entry, source.mode) ? PASSED_THROUGH : entry.description });
+    rows.push({ keys, action: passesThrough(entry, source.screen.mode) ? PASSED_THROUGH : entry.description });
   }
   return rows;
 }

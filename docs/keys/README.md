@@ -2,7 +2,8 @@
 
 Every shortcut is a row in one table, `ACTIONS`: the window's lookup, the
 help dialog (Ctrl+H), the settings screen and the which-key strip all read it.
-A project's views are `PROJECT_MODES`, one mode key each.
+A project's views are `PROJECT_MODES`, one mode key each. Which feature a key or a
+view belongs to is in [features](../features/README.md).
 
 ## On screen
 

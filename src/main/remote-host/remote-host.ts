@@ -3,6 +3,7 @@ import type { Channels } from '../app/channels';
 import { failureText } from '../../shared/errors/failure';
 import type { LogDraft } from '../../shared/app/log-entry';
 import { closeReason, gateFrame } from './host-gate';
+import { whileOn } from '../../shared/features/features';
 import {
   CLOSE_NO_HELLO, HEARTBEAT_MS, HELLO_TIMEOUT_MS, MAX_FRAME_BYTES, decodeFrame, encodeFrame, type Push, type Reply,
 } from './remote-protocol';
@@ -38,12 +39,12 @@ export function startRemoteHost(
   const answered = new WeakSet<WebSocket>();
   let nextScreen = 1;
 
-  const heartbeat = setInterval(() => {
+  const heartbeat = setInterval(whileOn('screen-heartbeat', () => {
     for (const socket of screens.values()) {
       if (!answered.delete(socket)) socket.terminate();
       else socket.ping();
     }
-  }, heartbeatMs);
+  }), heartbeatMs);
   heartbeat.unref();
 
   function push(socket: WebSocket, frame: Push | Reply): void {

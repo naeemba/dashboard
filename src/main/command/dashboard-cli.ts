@@ -10,6 +10,7 @@ import { JOB_USAGE } from '../jobs/job-cli';
 import { FEEDBACK_USAGE } from '../friction/feedback-cli';
 import { APP_USAGE } from './app-cli';
 import { PAGE_USAGE } from '../pages/page-cli';
+import { commandRefusal, isCommandOn } from '../../shared/features/features';
 
 // The `dashboard` command's first word: which program the rest of the words go to, or whether they are
 // the app's own. One command, `dashboard <noun> <verb> ...`, run from any terminal through the launcher
@@ -18,15 +19,15 @@ import { PAGE_USAGE } from '../pages/page-cli';
 // Each noun owns its verbs. The program a noun names parses everything after it, exactly as it did
 // when it was a command of its own, so `dashboard board move <id> Done` and `node "$DASHBOARD_BOARD"
 // move <id> Done` are one parser and cannot drift apart. A new noun is a row in NOUNS, a line in
-// DASHBOARD_USAGE, a row in NOUN_HELP and a branch in the entry; a new verb belongs to its noun's own
-// parser, never here.
+// DASHBOARD_USAGE, a row in NOUN_HELP, a branch in the entry and a word of the feature that owns it
+// (features.ts); a new verb belongs to its noun's own parser, never here.
 //
 // `session` is the old name of `pane`, kept so a skill written against the session command reads
 // the same with `dashboard` in front of it.
 
 export type Noun = 'board' | 'pane' | 'project' | 'pr' | 'docs' | 'budget' | 'workers' | 'browser' | 'job' | 'feedback' | 'page' | 'mcp' | 'app';
 
-const NOUNS = new Map<string, Noun>([
+export const NOUNS = new Map<string, Noun>([
   ['board', 'board'],
   ['pane', 'pane'],
   ['session', 'pane'],
@@ -137,13 +138,25 @@ export type Route =
   | { kind: 'app'; appArguments: string[] }
   | { kind: 'refused'; message: string };
 
-export function routeDashboardCommand(commandArguments: readonly string[]): Route {
+// The usage without the lines of the nouns turned off for the project.
+function usageFor(project: string | null): string {
+  return DASHBOARD_USAGE.split('\n').filter((line) => {
+    const noun = NOUNS.get(/^ {2}dashboard (\S+)/.exec(line)?.[1] ?? '');
+    return noun === undefined || isCommandOn(noun, project);
+  }).join('\n');
+}
+
+// `project` is the folder of the project whose pane it runs in, null outside one. A noun its features
+// have turned off is refused in the one line, its help too.
+export function routeDashboardCommand(commandArguments: readonly string[], project: string | null): Route {
   const [word, ...rest] = commandArguments;
-  if (word === undefined || HELP.has(word)) return { kind: 'help', text: DASHBOARD_USAGE };
+  if (word === undefined || HELP.has(word)) return { kind: 'help', text: usageFor(project) };
   if (word === '--version' && rest.length === 0) return { kind: 'version' };
   if (word.startsWith('--')) return { kind: 'app', appArguments: [...commandArguments] };
   const noun = NOUNS.get(word);
-  if (noun === undefined) return { kind: 'refused', message: `no such noun: ${word}\n\n${DASHBOARD_USAGE}` };
+  if (noun === undefined) return { kind: 'refused', message: `no such noun: ${word}\n\n${usageFor(project)}` };
+  const refusal = commandRefusal(noun, project);
+  if (refusal !== null) return { kind: 'refused', message: refusal };
   if (rest.length === 1 && HELP.has(rest[0])) return { kind: 'help', text: NOUN_HELP[noun] };
   return { kind: 'program', noun, commandArguments: rest };
 }

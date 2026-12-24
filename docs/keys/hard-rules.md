@@ -73,8 +73,9 @@ per file, whatever the keystroke is called (a handler's `(e) => e.key`, a `Keybo
 parameter, `const { key } = event`), and fails a letter matched against one in any file.
 
 A new project view is a row in `PROJECT_MODES`, a row in `ACTIONS`, a view built
-in `page.ts`, a branch in `focusMode`, a branch in `modeLabel`, and a name and
-blurb in `src/renderer/keys/help.ts`.
+in `page.ts`, a branch in `focusMode`, a branch in `modeLabel`, a name and
+blurb in `src/renderer/keys/help.ts`, and a view of a feature in `FEATURES`
+(`docs/features/README.md`), which a test holds.
 
 ## keys-rule-2: The help dialog is part of the change
 
