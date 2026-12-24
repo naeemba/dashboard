@@ -85,6 +85,7 @@ import { openRecords } from './records/open-records';
 import { eventWriter } from './records/events';
 import { importOldFiles } from './records/import-files';
 import { keptState } from './records/state';
+import { registerSnoozes } from './manager/snooze-store';
 import { registerWhatsNew } from './app/whats-new-store';
 import { registerProjectFiles, watchProjectBoard } from './app/project-files-ipc';
 import { syncBoard } from './board/board-sync-git';
@@ -159,6 +160,7 @@ const recordEvent = eventWriter(records, (error) => notRecorded('Event', error))
 // 2.x's files read in, once, before anything below reads the state they held (records-decision-6).
 importOldFiles(records, recordsPath, app.getPath('userData'), { tell: tellPerson, log: (message) => logStore.log({ level: 'info', kind: 'app', message }) });
 const kept = keptState(records, (kind, error) => notRecorded(`State (${kind})`, error));
+registerSnoozes(table, kept.value('snoozes'));
 registerWhatsNew(table, app.getPath('userData'), kept.value('layout').read() !== undefined);
 const boardLog = boardChanges((draft) => logStore.log(draft), peekBoard, (project, { card, from, to }, by) => recordEvent({ kind: 'card.moved', project, card, detail: { from, to, by } }));
 const boardSync = boardSyncQueue((projectPath) => syncBoard(projectPath), (project, message) => logStore.log({ level: 'warn', kind: 'board', project, message }));

@@ -15,6 +15,8 @@ const bridge: DashboardBridge = {
   getPathForFile: (file) => webUtils.getPathForFile(file),
   openExternal: (url) => ipcRenderer.send('link:open', url),
   recordWhatsNew: (current) => ipcRenderer.invoke('whats-new:record', current),
+  readSnoozes: () => ipcRenderer.invoke('snoozes:read'),
+  writeSnoozes: (snoozes) => ipcRenderer.send('snoozes:write', snoozes),
   readUpdate: () => ipcRenderer.invoke('update:read'),
   onUpdateChange: (listener) => ipcRenderer.on('update:change', (_event, state) => listener(state)),
   checkUpdate: () => ipcRenderer.invoke('update:check'),

@@ -181,6 +181,9 @@ export type DashboardBridge = {
   openExternal(url: string): void;
   // The what's-new popup's record: what this build carries in, what the app last showed back.
   recordWhatsNew(current: ShownRecord): Promise<LastShown>;
+  // The manager's snoozed rows, each row's key with when it wakes; undefined when none were ever saved.
+  readSnoozes(): Promise<unknown>;
+  writeSnoozes(snoozes: Record<string, number>): void;
   // The in-app update (docs/updates): the state main holds, pushed on every change, and its actions.
   readUpdate(): Promise<UpdateView>;
   onUpdateChange(listener: (view: UpdateView) => void): void;

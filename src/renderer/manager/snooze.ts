@@ -48,23 +48,27 @@ export function applySnoozes(
 
 // What is kept across a restart: only when each wakes, since a `since` means nothing after one. A pane
 // snooze is left out: the pane is a new process after a restart, and its index another pane's.
-export function storedSnoozes(snoozes: Snoozes): string {
-  return JSON.stringify(Object.fromEntries(Object.entries(snoozes).flatMap(([key, { until }]) => (
+export function storedSnoozes(snoozes: Snoozes): Record<string, number> {
+  return Object.fromEntries(Object.entries(snoozes).flatMap(([key, { until }]) => (
     key.startsWith('pane:') ? [] : [[key, until]]
-  ))));
+  )));
 }
 
 // A stored value that is not this shape, or an entry that is not a time, is no snooze rather than an error.
-export function parseSnoozes(stored: string | null): Snoozes {
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(stored ?? '{}');
-  }
-  catch {
-    return {};
-  }
-  if (!isRecord(parsed)) return {};
-  return Object.fromEntries(Object.entries(parsed).flatMap(([key, until]) => (
+export function parseSnoozes(stored: unknown): Snoozes {
+  if (!isRecord(stored)) return {};
+  return Object.fromEntries(Object.entries(stored).flatMap(([key, until]) => (
     typeof until === 'number' ? [[key, { since: null, until }]] : []
   )));
+}
+
+// The snoozes a launch starts with: what the records hold, or, the first time, what 2.x kept in the
+// window's own storage, as text. Nothing writes that storage any more, so it still holds 2.x's.
+export function snoozesAtLaunch(kept: unknown, storage: string | null): Snoozes {
+  if (kept !== undefined) return parseSnoozes(kept);
+  try {
+    return parseSnoozes(JSON.parse(storage ?? '{}'));
+  } catch {
+    return {};
+  }
 }
