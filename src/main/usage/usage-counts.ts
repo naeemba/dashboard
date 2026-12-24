@@ -1,5 +1,6 @@
 import type { FileUsage } from '../../shared/usage/usage';
 import { isRecord } from '../../shared/app/is-record';
+import { parsedJson } from '../app/parsed-json';
 import { isStale } from '../../shared/app/stale';
 
 // Each log's counts, saved so a launch reads only the logs written since the last run rather than every
@@ -22,12 +23,24 @@ const COUNTS_VERSION = '1';
 export const SAVE_EVERY_MS = 10 * 60_000;
 
 // What the last run counted, or nothing: a first launch and counts from another version both mean every
-// log is read, which is what a launch did before there were saved counts.
+// log is read, which is what a launch did before there were saved counts. A row that is not a log's
+// counts is left out, so that log alone is read again: one taken as it is would fail every sweep.
 export function loadCounts(saved: SavedCounts): Map<string, FileUsage> {
   const counts = new Map(saved);
   if (counts.get(VERSION_ROW) !== COUNTS_VERSION) return new Map();
   counts.delete(VERSION_ROW);
-  return new Map([...counts].map(([log, text]) => [log, JSON.parse(text) as FileUsage]));
+  return new Map([...counts].flatMap(([log, text]): [string, FileUsage][] => {
+    const usage = parsedJson(text);
+    return isFileUsage(usage) ? [[log, usage]] : [];
+  }));
+}
+
+const isCacheUse = (value: unknown): boolean => value === undefined || value === null || (isRecord(value) && typeof value.at === 'number');
+
+function isFileUsage(value: unknown): value is FileUsage {
+  return isRecord(value) && typeof value.size === 'number' && typeof value.allTime === 'number'
+    && typeof value.directory === 'string' && typeof value.session === 'string' && isCacheUse(value.cache)
+    && Array.isArray(value.samples) && value.samples.every((sample) => isRecord(sample) && typeof sample.at === 'number' && typeof sample.tokens === 'number');
 }
 
 export type CountsChange = { changed: SavedCounts; gone: string[] };

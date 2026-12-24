@@ -101,6 +101,15 @@ describe('saved counts', () => {
     expect([...loadCounts(savedOver(other, new Map([['/a.jsonl', usage(2)]])))]).toEqual([['/a.jsonl', usage(2)]]);
   });
 
+  // Taken as it is, one row with no samples fails every sweep, after a restart too.
+  it('leave out a row that is not a log\'s counts, which the next save writes over', () => {
+    const broken = [{ ...usage(1), samples: undefined }, { ...usage(1), size: '1' }, { ...usage(1), allTime: null }, { ...usage(1), samples: [null] }, { ...usage(1), directory: 7 }, { ...usage(1), cache: 7 }, null];
+    const rows: SavedCounts = [['/good.jsonl', JSON.stringify(usage(2))], ...broken.map((each, index): [string, string] => [`/${index}.jsonl`, JSON.stringify(each)]), ['/cut.jsonl', '{"si'], ['version', '1']];
+    expect([...loadCounts(rows)]).toEqual([['/good.jsonl', usage(2)]]);
+    const known = new Map(rows.filter(([name]) => name !== 'version').map(([name]) => [name, usage(2)]));
+    expect(loadCounts(savedOver(rows, known))).toEqual(known);
+  });
+
   it('are written for the logs that moved alone, and not at all when none did', () => {
     const known = new Map([['/a.jsonl', usage(1)], ['/b.jsonl', usage(2, { samples: [{ at: 5, tokens: 2 }] })], ['/c.jsonl', usage(3)]]);
     const saved = savedOver([], known);
