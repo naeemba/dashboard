@@ -1,13 +1,16 @@
 ---
 id: 4b19fc41-b73e-4307-a1c8-3e75b4b37a58
 title: "v3 stage 1.5: turn the browser off in settings, the first feature with a switch"
-column: Todo
-order: 11
+column: Doing
+order: 0
 priority: high
 milestone: v3
 parent: null
+branch: v3-stage-1-5-turn-the-browser-off-in-settin
+assignee: Naeem Baghi
+agent: terminal 2
 createdAt: 2026-12-10T16:13:09.212Z
-updatedAt: 2026-12-24T22:14:04.084Z
+updatedAt: 2026-12-24T22:35:17.240Z
 ---
 
 Goal: the browser can be turned off, as the first feature with a switch. It proves the pattern for the others, which follow in stage 6. Builds on the feature list of the card before this one.
