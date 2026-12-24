@@ -138,7 +138,9 @@ export const guideLines = (guide: GuideName, project: string | null, ...lines: s
 
 // Why the command answers nothing under this word, or null when it does.
 export function commandRefusal(word: string, project: string | null): string | null {
-  return isCommandOn(word, project) ? null : `the ${ownersOf('commands', word)[0]} is turned off for this project`;
+  if (isCommandOn(word, project)) return null;
+  const owner = ownersOf('commands', word)[0];
+  return `the ${owner} ${owner.endsWith('s') ? 'are' : 'is'} turned off${project === null ? '' : ' for this project'}`;
 }
 
 // What a clock calls, run only while the feature owning the timer is on for any project, asked at each

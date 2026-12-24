@@ -43,6 +43,12 @@ describe('a feature turned off', () => {
     expect(routeDashboardCommand(['board', 'list'], '/work/api')).toMatchObject({ kind: 'program', noun: 'board' });
   });
 
+  it('is refused in words that fit its name, and names no project outside one', () => {
+    off.add('jobs').add('browser');
+    expect(routeDashboardCommand(['job', 'list'], '/work/api')).toEqual({ kind: 'refused', message: 'the jobs are turned off for this project' });
+    expect(routeDashboardCommand(['browser', 'tabs'], null)).toEqual({ kind: 'refused', message: 'the browser is turned off' });
+  });
+
   it('has no line in the usage', () => {
     off.add('browser');
     const usage = routeDashboardCommand([], '/work/api') as { text: string };
