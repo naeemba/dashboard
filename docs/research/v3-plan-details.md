@@ -237,8 +237,8 @@ sandboxed process is removed entirely, so all network traffic must go through th
 the host" (same README), and the sandbox's loopback "is not the host's". With the library, a program
 that ignores the proxy settings does not get out, and our command reaches core only if core's
 address and port are on the allowed list and the command goes through the proxy, or over a socket
-file shared into the sandbox. The plan means the library; the trial shows whether our tools get
-through it.
+file shared into the sandbox. Which of the two the plan gets follows the open pick above. The
+trial runs the library, so it shows whether our tools get through it.
 
 **Its known limits** (same README): inside it, nested sandboxes fail, among them Chromium's and
 Electron's. A project such as this one needs "allow nested sandboxes", which weakens the write
@@ -545,9 +545,8 @@ signed in, act as main, reach core with our tools through the library, start a w
 its report during a turn, be refused a write outside, resume after a restart. Then the same on a
 Mac. Also Gemini CLI with a key, and one local model. The report says go or stop. The count is taken
 on Linux: stop if fewer than two of the three can do it there; then the sandbox goes around commands
-only, and parts 2 and 5 change. **Open pick**: a Mac where fewer than two can do it does not stop
-the plan. macOS then ships like Windows, with no sandbox and the mark (part 5). Gemini CLI and the
-local model are reported, not counted.
+only, and parts 2 and 5 change. Not decided: what follows when Linux passes and fewer than two
+can do it on a Mac. Gemini CLI and the local model are reported, not counted.
 
 **1.** Old files are imported once and left in place, so the 2.x app still opens with its state from
 that day. The feature list is wired to tabs, keys, help, verbs and tools, with the browser as the
