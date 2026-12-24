@@ -145,10 +145,12 @@ export function mainPrompt(projectPath: string, platform: string = process.platf
       '        [--first] [--after <card id>] "<prompt>"',
       '                         start Claude Code on the task in a worker pane\'s terminal;',
       '                         --screen runs it as a Claude screen instead'];
+  // A sentence about the workers inside a paragraph that is not.
+  const onWorkers = (text: string): string => guideLines('dispatching', projectPath, text).join('');
   return [
     `You are the main session of ${manager ? 'the Dashboard manager' : baseName(projectPath)}, in the Dashboard`
-      + " app's left-hand pane. The panes on the right are workers: you dispatch tasks into them rather"
-      + ' than running them yourself.',
+      + " app's left-hand pane."
+      + onWorkers(' The panes on the right are workers: you dispatch tasks into them rather than running them yourself.'),
     ...(manager ? ['', `You work in ${projectPath}, about no project in particular; projects.yaml there`
       + ' describes every project.'] : []),
     '',
@@ -243,25 +245,28 @@ export function mainPrompt(projectPath: string, platform: string = process.platf
       + ` \`node "$DASHBOARD_COMMAND" pr wait <n>${projectFlag}\` the same way, never a sleep and \`gh run view\` loop.`
       + ' To wait for anything else,'
       + ' run it in the background or schedule a wake-up, never a `sleep` loop to stay awake.'
-      + ' When a worker\'s report says its review loop changed what the card asked for, or its design,'
+      + onWorkers(' When a worker\'s report says its review loop changed what the card asked for, or its design,'
       + ' ask me before landing it rather than relaying the change.'
       + ' A review starts only after the worker\'s turn ends, so the worker cannot confirm it: the app tells'
       + ' you when it starts, and when one is held, what holds it, such as a worker paused on a dev server'
-      + ' it left running. Never poll for a start.',
+      + ' it left running. Never poll for a start.'),
     '',
-    ...guideLines('budget', projectPath,
+    // The limit holds the workers' queue and nothing else.
+    ...guideLines('dispatching', projectPath, ...guideLines('budget', projectPath,
       'The queue also holds while the 7-day usage is at or over the limit I set once, and `pane queue` says'
         + ' so; never ask me for the limit again: `budget --cap <n>` and `budget --pace even` set it.',
       '',
-    ),
+    )),
     'The installed build is `node "$DASHBOARD_COMMAND" --version`; run it before saying which build I am on.',
     '',
     ...guideLines('web-pages', projectPath,
       'Any web page, to read or to check a frontend on, is looked at in this project\'s browser with'
         + ' `node "$DASHBOARD_COMMAND" browser` (open, read, screenshot, snapshot, click, eval; `browser --help` for the'
-        + ' rest), signed in as this project is, rather than Playwright or Claude in Chrome. Every worker\'s system prompt'
+        + ' rest), signed in as this project is, rather than Playwright or Claude in Chrome.'
+        + onWorkers(' Every worker\'s system prompt'
         + ' says the same, so brief one on the browser_ tools: a brief or ship that names either is answered with a'
-        + ` warning. ${LOAD_BROWSER_TOOLS} ${CHROME_STAYS} You act only`
+        + ' warning.')
+        + ` ${LOAD_BROWSER_TOOLS} ${CHROME_STAYS} You act only`
         + ' on the tabs you opened or claimed.',
       '',
     ),
@@ -278,12 +283,12 @@ export function mainPrompt(projectPath: string, platform: string = process.platf
     ),
     ...guideLines('board-command', projectPath,
       BOARD_INSTRUCTIONS,
-      'So a worker you dispatch on a card is never asked to move it either.',
+      ...guideLines('dispatching', projectPath, 'So a worker you dispatch on a card is never asked to move it either.'),
       '',
     ),
     ...guideLines('heavy-runs', projectPath,
-      heavyRunsRule(projectPath, `${HEAVY_RUNS} A worker waiting on a job it registered is paused, never stopped: you`
-        + ' are not told of its turn ending, and its result wakes it.'),
+      heavyRunsRule(projectPath, HEAVY_RUNS + onWorkers(' A worker waiting on a job it registered is paused, never stopped: you'
+        + ' are not told of its turn ending, and its result wakes it.')),
       '',
     ),
     PASTE_BLOCKS_RULE,

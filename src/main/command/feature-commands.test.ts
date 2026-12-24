@@ -62,5 +62,14 @@ describe('a feature turned off', () => {
       expect(bare, part).not.toContain(part);
     }
     expect(bare).toContain('Other projects:');
+    for (const part of ['you dispatch', 'worker\'s report', 'pane queue', 'Never poll for a start']) {
+      expect(whole, part).toContain(part);
+      expect(bare, part).not.toContain(part);
+    }
+    // Each of these paragraphs is another feature's, with a sentence about workers in it.
+    off.clear();
+    off.add('workers');
+    expect(mainPrompt('/work/api')).toContain('kanban board is changed only');
+    for (const part of ['you dispatch', 'Every worker', 'A worker waiting', 'pane queue']) expect(mainPrompt('/work/api'), part).not.toContain(part);
   });
 });
