@@ -1,0 +1,26 @@
+---
+id: 5abae336-7d9a-4a32-86df-1515f34be517
+title: "v3 stage 1.4: one list of features that tabs, keys, help, commands and agent tools read"
+column: Todo
+order: 10
+priority: high
+milestone: v3
+parent: null
+createdAt: 2026-12-24T21:55:56.277Z
+updatedAt: 2026-12-24T21:55:56.277Z
+---
+
+Goal: one list of the app's features, which every door reads. Nothing visible changes; the switch itself is the next card (4b19fc41).
+
+Part 6 of docs/research/v3-plan-details.md has the shape and the list. A feature is one entry in one list in src/shared: its name, what it needs, and what it owns (views, actions and keys, command nouns, tools, settings, text given to agents, timers).
+
+- Optional: board, workers, workflows, browser, files, notes, editor, manager, jobs, usage, remote host, markets. Cannot be turned off: projects, agents, terminals, settings, keys, errors. List only what exists today: workflows come in stage 5.
+- Doors that must read it: the project views, the key rows in ACTIONS, the help, the command nouns, the MCP tools, the text given to main and workers, timers. Settings rows where they exist.
+- A test fails when a view, an action, a command noun or a tool belongs to no feature, or to two.
+- One predicate, 'is this feature on for this project', which today always says yes. The next card gives it an answer. No check of its own in any door.
+- Keep the existing lists (PROJECT_MODES, ACTIONS and the rest) where they are the right home; a feature points at their rows and does not copy them.
+- It is code in the app, not a plug-in system.
+
+Read first: docs/research/v3-plan.md, then parts 2, 3, 6 and 10 of docs/research/v3-plan-details.md. main is v3 now; do not touch the 2.x branch.
+
+Working rules: the person is asleep, so do not stop for a question that has a sensible answer: pick, and list the pick in the pull request. Stop only if the card turns out wrong. Keep the change to this card; a second problem becomes a line in your report. Update the feature docs in the same pull request. Never test against the real userData or the real ~/.dashboard: use a copy of the app with its own folders.
