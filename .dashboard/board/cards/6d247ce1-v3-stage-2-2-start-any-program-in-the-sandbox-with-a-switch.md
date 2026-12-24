@@ -1,16 +1,17 @@
 ---
 id: 6d247ce1-dd5b-4b4b-bec3-8e7b3b7e0775
 title: "v3 stage 2.2: start any program in the sandbox, with a switch for every limit"
-column: Doing
+column: Review
 order: 3
 priority: high
 milestone: v3
 parent: null
 branch: v3-stage-2-2-start-any-program-in-the-sandb
+pullRequest: 761
 assignee: Naeem Baghi
 agent: terminal 5
 createdAt: 2026-12-24T22:59:13.905Z
-updatedAt: 2026-12-24T22:59:32.832Z
+updatedAt: 2026-12-24T23:48:51.858Z
 ---
 
 Goal: one function that starts any program inside the sandbox, from a plain description of what it may do. Linux now; the Mac goes through the same function and is marked untested.
@@ -29,3 +30,7 @@ Tests: the path lists as pure functions; and real runs of small commands in thro
 Read first: docs/research/v3-plan.md, docs/research/v3-trial.md, and parts 2, 4, 5 and 10 of docs/research/v3-plan-details.md. main is v3 now; do not touch the 2.x branch. The trial code and its recorded results are in ~/.cache/v3-trial (tool/ and evidence/): a throwaway to learn from, not to copy whole. It may hold private paths: nothing from it goes into the repository unread.
 
 Working rules: the person is asleep, so do not stop for a question that has a sensible answer: pick, and list the pick in the pull request. Stop only if the card turns out wrong. Core reads abilities, never an agent name: names live in recipes and connection modules only. The code is not wired to the app yet; the runner card does that. So export only what the tests use now, and import nothing from Electron. Docs go in a new feature folder in the same pull request. Never test against the real userData, ~/.dashboard or ~/.claude settings, and never push to a real remote.
+
+<!-- comment 2026-12-24T23:48:51.649Z -->
+
+Pull request #761 opened: Start any program in the sandbox, with a switch for every limit https://github.com/naeemba/dashboard/pull/761
