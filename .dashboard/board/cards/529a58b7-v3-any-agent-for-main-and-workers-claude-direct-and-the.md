@@ -4,9 +4,10 @@ title: "v3: any agent for main and workers, Claude direct and the others over AC
 column: Backlog
 order: 47
 priority: high
+milestone: v3
 parent: null
 createdAt: 2026-12-23T23:49:59.222Z
-updatedAt: 2026-12-23T23:49:59.223Z
+updatedAt: 2026-12-24T10:16:50.433Z
 ---
 
 Every user picks which AI agent runs main and which runs the workers, by purpose or task: Gemini for research, Codex or Grok for a worker, Gemini on main with Opus on the tasks, or a custom model of their own. Agreed 2026-12-24. Replaces the "main stays on Claude" advice of bae98679's December study.
