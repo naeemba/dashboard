@@ -288,9 +288,11 @@ function applySettings(loaded: LoadedSettings): void {
   takeFeatures(loaded.projectFeatures);
 }
 
-// A sheet over the page keeps the keyboard, and gives it to the page when it closes.
+// A sheet over the page keeps the keyboard, and gives it to the page when it closes. That is no arrival,
+// so the Claude screen put in front is told here that it is shown.
 function takeFeatures(projectFeatures?: LoadedSettings['projectFeatures']): void {
-  if (switchFeatures(settings.features, projectFeatures, pages, pages[activeIndex]) && !sheetOpen()) focusMode(pages[activeIndex], true);
+  if (!switchFeatures(settings.features, projectFeatures, pages, pages[activeIndex])) return;
+  return sheetOpen() ? pages[activeIndex].chat?.shown() : focusMode(pages[activeIndex], true);
 }
 
 function applyAppearance(): void {
