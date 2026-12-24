@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { reportAsk } from '../../shared/workers/done-report';
 import { mainSessionName } from '../workers/dispatch';
-import { START_TASK_SKILL } from './start-task-skill';
+import { startTaskSkill } from './start-task-skill';
+
+const START_TASK_SKILL = startTaskSkill();
 
 describe('the start-task skill', () => {
   it('is typed, never picked by the model, so its description costs no session any context', () => {

@@ -3,7 +3,7 @@ import { stringify } from 'yaml';
 
 // `project init`: a first ~/.dashboard/projects.yaml written from the projects the app has opened,
 // the newest first, so the owner starts from a list rather than a blank file.
-// Only name and path are filled; aka, site, about, deploy, bumpVersion, autoMerge, worktreeSetup, worktrees and agents are the owner's to add. Writing the file,
+// Only name and path are filled; aka, site, about, deploy, bumpVersion, autoMerge, worktreeSetup, worktrees, agents and features are the owner's to add. Writing the file,
 // and never over one that is there, is project-program.ts's job.
 
 const HEADER = `# Every project the manager can be asked about. Written by \`dashboard project init\` from the
@@ -23,6 +23,8 @@ const HEADER = `# Every project the manager can be asked about. Written by \`das
 #   agents:             # an agent's scope caps on Linux; settings.json's agents for any left out
 #     memoryMaxGigabytes: 6
 #     tasksMax: 2048
+#   features:           # a feature on or off in this project; settings.json's features when left out
+#     browser: false
 `;
 
 // A path under home is written from ~/, the way a person would write it, with / between the parts on

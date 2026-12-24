@@ -44,7 +44,7 @@ export const FEATURES = {
   // The app itself is here too: its version, updates and window.
   settings: {
     optional: false, groups: ['app'], commands: ['app', '--version'],
-    settings: ['theme', 'appearance', 'opacity', 'zoom', 'updates'],
+    settings: ['theme', 'appearance', 'opacity', 'zoom', 'updates', 'features'],
   },
   keys: { optional: false, actions: ['help'], settings: ['keys'] },
   errors: { optional: false, commands: ['feedback'], settings: ['errors'] },

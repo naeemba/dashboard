@@ -103,6 +103,7 @@ Still files, in userData:
 | `jobs.json`, `jobs/` | The job queue, and each job's output | A job carries its shell's environment, tokens included, which the records' copies would keep; stage 2 moves jobs to the runner |
 | `friction.log`, `friction.log.1`, `friction-triage.json` | What confused an agent, and what was done about it | Commands write and read them |
 | `dashboard.log`, and `.1` to `.4` | The log | Read when the app will not start |
+| `skills-written.json` | The hash of each skill the app wrote under `~/.claude` | About those files: lost, a skill of a feature turned off can stay until it is written again |
 | `whats-new.json`, `command-surface.json` | The build last shown, and the commands it had | About a build, not a person: lost, a list is shown once more |
 | `session-socket` | Where the running app listens | Commands find the app by it |
 | `commands/` | The command programs panes run | They are programs |
@@ -160,6 +161,8 @@ and what to tell come in as arguments.
 Folder: `src/main/records/`.
 
 - `records-file.ts`: which file is this copy's
+- `app-records.ts`: what the launch calls: the opening, the reading in, then the
+  events and the state
 - `open-records.ts`: the look, the copy, the steps, the putting aside
 - `layout-steps.ts`: the layout
 - `events.ts`: the kinds of event, and the write

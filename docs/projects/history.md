@@ -37,3 +37,5 @@ One line per merged change: date and why.
   two silently
 - 2026-12-25 — `project list` asks the running app what is open, since no command can read the
   records the layout moved to (records-decision-7)
+- 2026-12-25 — A project's `features` turns the browser on or off over the settings
+  (features-decision-3)

@@ -1,9 +1,12 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { off, PROJECT_WITH_ALL } from '../../shared/testing/features-off';
 import { MANAGER_BROWSER_PATH, MANAGER_SLOT } from '../../shared/manager/manager';
 import type { BoundAction } from '../actions/action';
 import { answered } from '../workers/session-cli';
 import { BROWSER_REQUEST } from './browser-cli';
 import { browserProject, browserRequests, paneIsOpen, type BrowserRequestPorts } from './browser-requests';
+
+vi.mock('../../shared/features/is-feature-on', () => import('../../shared/testing/features-off'));
 
 // Each action and read as a record of what it was called with.
 // `landing` is what reads.arrived answers after open and go: '' for a page loaded and nothing asked.
@@ -22,7 +25,7 @@ function fakeDoor(landing: string | { refused: string } = '') {
   const ports: BrowserRequestPorts = {
     hasCommand: (pane) => ['2:1', `${MANAGER_SLOT}:0`].includes(pane),
     projectPath: (slot) => (slot === 2 ? '/work/api' : undefined),
-    slotOfProject: (folder) => ({ '/work/api': 2, '/work/web': 3 } as Record<string, number>)[folder] ?? -1,
+    slotOfProject: (folder) => ({ '/work/api': 2, '/work/web': 3, [PROJECT_WITH_ALL]: 2 } as Record<string, number>)[folder] ?? -1,
     actions: Object.fromEntries(['open', 'claim', 'release', 'close', 'navigate', 'step', 'resize', 'click', 'type', 'press', 'upload', 'eval']
       .map((name) => [name, bound(name)])) as BrowserRequestPorts['actions'],
     reads: {
@@ -52,6 +55,19 @@ describe('browserRequests', () => {
       'open {"projectPath":"/work/web","url":"example.com","pane":"2:1"}',
       'arrived 2:1 7 null',
     ]);
+  });
+
+  // A session that started before the browser was turned off still has the tools.
+  it('refuses every verb with the browser off for the pane\'s project, and one named that has it off', async () => {
+    off.add('browser');
+    const door = fakeDoor();
+    const refused = { ok: false, output: 'the browser is turned off for this project' };
+    for (const command of [{ verb: 'open', url: 'example.com', project: null, read: null }, { verb: 'tabs', project: null }, { verb: 'click', tab: 7, ref: 'e1' }]) {
+      await expect(door.ask('2:1', command)).resolves.toEqual(refused);
+    }
+    await expect(door.ask('2:1', { verb: 'tabs', project: '/work/web' }, PROJECT_WITH_ALL)).resolves.toEqual(refused);
+    await expect(door.ask('2:1', { verb: 'tabs', project: PROJECT_WITH_ALL }, PROJECT_WITH_ALL)).resolves.toMatchObject({ ok: true });
+    expect(door.calls).toEqual([]);
   });
 
   it('answers open and go once their load ends: the page under the line, or the failed load', async () => {

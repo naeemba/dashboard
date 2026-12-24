@@ -14,12 +14,15 @@ import { routeDashboardCommand } from './dashboard-cli';
 import { runPullRequestProgram } from './pull-request-program';
 import { runAppProgram } from './app-program';
 import { runPageProgram } from '../pages/page-program';
+import { loadFeatureSwitches } from '../features/switches';
 import { appStarter, appStartRefusal } from './start-app';
 
 // The file DASHBOARD_COMMAND names and the `dashboard` launcher runs: `dashboard <noun> <verb> ...`.
 // Which noun is dashboard-cli.ts's decision; this only runs the program it names.
 async function run(): Promise<number> {
-  const route = routeDashboardCommand(process.argv.slice(2), process.env.DASHBOARD_PANE_PROJECT || null);
+  const project = process.env.DASHBOARD_PANE_PROJECT || null;
+  loadFeatureSwitches(project);
+  const route = routeDashboardCommand(process.argv.slice(2), project);
   switch (route.kind) {
     case 'help':
       process.stdout.write(`${route.text}\n`);

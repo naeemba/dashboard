@@ -22,7 +22,7 @@ import { browserProxy } from './proxy';
 import { browserClick, browserEval, browserPress, browserResize, browserType, browserUpload } from './page';
 import { browserClose, browserOpen, browserSwitch } from './tabs';
 import { browserFocus, browserHide, browserReset, browserShow } from './view';
-import { isTimerOn, whileOn } from '../../../shared/features/features';
+import { isCommandOn, isTimerOn, whileOn } from '../../../shared/features/features';
 
 // Main's wiring for the browser actions and their doors, out of main.ts, which is at its 600-line
 // ceiling. The screen reaches each through its `browser:<verb>` channel; a page's new window is
@@ -70,6 +70,7 @@ export function browserActions(table: Channels, main: Omit<BrowserViewsMain, 'lo
     show: (projectPath, tab) => switchTab.call({ projectPath, tab }),
     current: (projectPath) => views.ports.browserOf(projectPath),
     joined,
+    isOn: (projectPath) => isCommandOn('browser', projectPath),
   });
   const page = browserPage(views.pages, views.ports.allBrowsers, browserFileFolder(app.getPath('userData')));
   // The folder screenshots were saved in before browser-files/, which nothing clears any more.
@@ -119,6 +120,11 @@ export function browserActions(table: Channels, main: Omit<BrowserViewsMain, 'lo
     owns: views.owns,
     useProxy: (next: BrowserProxy | null): void => void proxy.call({ proxy: next }),
     reset,
+    // The browser was turned off for some projects: their tabs go as a closed project's do, their
+    // sign-ins and the person's list of tabs staying for when it is on again.
+    closeTurnedOff(): void {
+      for (const [projectPath, { tabs }] of views.ports.allBrowsers()) if (tabs.length > 0 && !isCommandOn('browser', projectPath)) void reset.call({ projectPath });
+    },
     // The quit was answered Quit: the tabs the window takes down with it are not closed by the person.
     quitting: memory.stop,
     // Every tab the pane holds back to the user, still open, and its main told which: the pane released,

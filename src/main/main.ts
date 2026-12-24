@@ -52,11 +52,13 @@ import { panePortLeases } from './command/pane-ports';
 import { buildChangeNote } from './command/command-surface';
 import { DASHBOARD_TOOLS } from './command/mcp-tools';
 import { isTimerOn, whileOn } from '../shared/features/features';
+import { featureSwitches } from '../shared/features/is-feature-on';
 import { informationOnly } from './chat/notice-hold';
 import { closeSessionSocket, listenForSessions, sessionSocketPath } from './workers/session-socket';
 import { worktreeActions } from './actions/worktree/worktree-actions';
 import { folderDialogRefusal, keepsScreenCopies, screens, windowHears } from '../shared/remote-host/screens';
-import { installSkills } from './skills/install-skills';
+import { appFeatureSwitches } from './features/switches';
+import { skillRefresh } from './skills/refresh-skills';
 import { launchScopes, stopMainsNow, stopScope } from './processes/launch-scopes';
 import { memorySweep, recordedUnits, userServiceCgroup } from './processes/memory-sweep';
 import { settlePaneDeath } from './panes/dead-agent';
@@ -79,12 +81,7 @@ import { workerScreenHost } from './workers/screen-host-client';
 import { channels, registerWithIpc } from './app/channels';
 import { paneExitEntry } from '../shared/app/log-entry';
 import { registerLog } from './app/log-ipc';
-import { errorDetail } from '../shared/app/log-error';
-import { recordsFile } from './records/records-file';
-import { openRecords } from './records/open-records';
-import { eventWriter } from './records/events';
-import { importOldFiles } from './records/import-files';
-import { keptState } from './records/state';
+import { appRecords } from './records/app-records';
 import { registerSnoozes } from './manager/snooze-store';
 import { registerWhatsNew } from './app/whats-new-store';
 import { registerProjectFiles, watchProjectBoard } from './app/project-files-ipc';
@@ -151,15 +148,9 @@ registerFriction(table, app.getPath('userData'), sendToRenderer);
 const appWarning = (message: string) => logStore.log({ level: 'warn', kind: 'app', message });
 // Something the person has to know: in the log, and on the bar once there is one.
 const tellPerson = (message: string) => { appWarning(message); failures.hold(message); };
-// The app's own records, held open until the quit. A file it cannot open throws, and the launch stops
-// here with a box naming it, before a project or a pane comes back (records-decision-3).
-const recordsPath = recordsFile(app.getPath('userData'), app.getPath('home'), process.platform);
-const records = openRecords(recordsPath, tellPerson);
-const notRecorded = (what: string, error: unknown) => logStore.log({ level: 'error', kind: 'app', message: `${what} not recorded: ${failureText(error)}`, error: errorDetail(error) });
-const recordEvent = eventWriter(records, (error) => notRecorded('Event', error));
-// 2.x's files read in, once, before anything below reads the state they held (records-decision-6).
-importOldFiles(records, recordsPath, app.getPath('userData'), { tell: tellPerson, log: (message) => logStore.log({ level: 'info', kind: 'app', message }) });
-const kept = keptState(records, (kind, error) => notRecorded(`State (${kind})`, error));
+// Stops the launch when it cannot open them (records-decision-3), and reads 2.x's files in before
+// anything below reads the state they held.
+const { database: records, recordEvent, kept } = appRecords({ userData: app.getPath('userData'), home: app.getPath('home'), platform: process.platform }, { tell: tellPerson, log: logStore.log });
 registerSnoozes(table, kept.value('snoozes'));
 registerWhatsNew(table, app.getPath('userData'), kept.value('layout').read() !== undefined);
 const boardLog = boardChanges((draft) => logStore.log(draft), peekBoard, (project, { card, from, to }, by) => recordEvent({ kind: 'card.moved', project, card, detail: { from, to, by } }));
@@ -193,6 +184,12 @@ const isMac = process.platform === 'darwin';
 const shellFor = (chosen: Settings) => pickShell(chosen, process.env, process.platform);
 let settings = readSettings(settingsFile, isMac);
 let shellCommand = shellFor(settings);
+// Which features are on (docs/features). `browser` is made further down: the launch's own write turns none over.
+const refreshFeatures = appFeatureSwitches({
+  person: () => settings.features, openProjects: () => projects.flatMap((project) => project?.path ?? []),
+  changed: () => { browser.closeTurnedOff(); refreshSkills(); }, reread: () => tellSettings(settings, shellCommand),
+});
+const tellSettings = (next: Settings, shell: string): void => liveWindow()?.webContents.send('settings:change', { settings: next, shellCommand: shell, projectFeatures: featureSwitches().projects });
 const settingsDoors = settingsActions(table, {
   file: settingsFile, isMac, current: () => settings, warn: (message) => logStore.log({ level: 'warn', kind: 'app', message }),
   writeFile: (next) => writeSettings(settingsFile, next, isMac),
@@ -202,13 +199,13 @@ const settingsDoors = settingsActions(table, {
   keep(next, shell) {
     const capChanged = capMoved(settings, next);
     const proxyChanged = proxyMoved(settings.browser.proxy, next.browser.proxy);
-    settings = next; shellCommand = shell;
+    settings = next; shellCommand = shell; refreshFeatures();
     // The window's own colour, seen while a resize outruns the page, follows a new theme too.
     liveWindow()?.setBackgroundColor(openWindowBackground(next, madeSeeThrough));
     if (capChanged) workerAnswers.pool.drain();
     if (proxyChanged) browser.useProxy(next.browser.proxy);
   },
-  tell: (next, shell) => liveWindow()?.webContents.send('settings:change', { settings: next, shellCommand: shell }),
+  tell: tellSettings,
 });
 keepHostToken(settings, settingsDoors.save);
 // A file an older build wrote spelled out every shipped key and colour as if they had been chosen, and
@@ -448,6 +445,7 @@ function placeProject(projectPath: string): number {
     holdProjectName(picked.path);
     spawnProject(picked, index);
     watchProjectBoard(boards, boardLog, picked.path);
+    refreshFeatures();
   }
   // rememberRecentPath and listOpenedProject swallow their own failures: the shells are already running,
   // so losing the history entry or the projects.yaml one must not fail the open and strand them on a
@@ -516,7 +514,7 @@ const sessionIndex = sessionIndexStore(kept.rows('session-index'), (id) => worke
 // The resolved shell travels with the settings, because the renderer needs to know which family of
 // shell will receive a dropped path — PowerShell doubles a quote and a POSIX shell escapes it — and
 // `shellCommand: ""` in the file does not say which.
-table.handle('settings:read', () => ({ settings, shellCommand }));
+table.handle('settings:read', () => ({ settings, shellCommand, projectFeatures: featureSwitches().projects }));
 // The newest release, checked now and every six hours while the settings row allows it (docs/updates).
 const updates = updateActions({
   table, send: (channel, view) => liveWindow()?.webContents.send(channel, view), running: __BUILD_VERSION__,
@@ -850,17 +848,15 @@ whenLaunchedAgain(liveWindow, connectAtLaunch(process.argv, () => settings, tabl
 registerWithIpc(table, remote.current);
 const remoteHost = startHost(held);
 
+const refreshSkills = skillRefresh(buildFolder, (message) => logStore.log({ level: 'warn', kind: 'app', message }));
+
 app.on('ready', () => {
   app.setAboutPanelOptions({ applicationVersion: __BUILD_VERSION__ });
   logStore.log({ level: 'info', kind: 'app', message: `started v${__BUILD_VERSION__}` });
   createWindow();
   // After the window, since nothing on screen needs it: /create-task with its program, /adopt-docs
-  // and /start-task, under ~/.claude, refreshed from this build (install-skills.ts). The installed app
-  // only: every Claude session on the machine runs that copy, and a dev run from a half-done branch
-  // would hand them its program.
-  if (app.isPackaged) {
-    for (const notInstalled of installSkills(app.getPath('home'), buildFolder)) logStore.log({ level: 'warn', kind: 'app', message: notInstalled });
-  }
+  // and /start-task, under ~/.claude, refreshed from this build (install-skills.ts).
+  refreshSkills();
 });
 app.on('will-quit', () => {
   remoteHost?.close();

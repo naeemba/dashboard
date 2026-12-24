@@ -58,7 +58,7 @@ dispatches into, an editor and a kanban board kept in the project's .dashboard/b
   dashboard docs <command>      the next docs id free for a feature, past the base branch and open pull requests
   dashboard budget [<flags>]    the 7-day usage against the cap or daily pace you set once; exits 1 at it
   dashboard workers [<flags>]   what the sessions a main starts run on; --model and --effort set the defaults, --every-model puts all on one
-  dashboard browser <command>   open, read, screenshot and click in the project's browser tabs, from a pane
+  dashboard browser <command>   open, read, screenshot and click in the project's browser tabs, from a pane but for browser proxy
   dashboard job <command>       queue a whole test suite, build, typecheck or lint to the app's machine-wide jobs, from a pane
   dashboard feedback <text>     tell the app what got in your way; feedback list reads what agents and the app recorded
   dashboard page check <file>   check a manager page in ~/.dashboard/pages, each Markdoc error on its line
@@ -71,8 +71,7 @@ pane, board ship and review, a board move into Ship or Review, and project open,
 need the running app and start it when none answers; every other board verb and move, and project
 find, init, add, set and remove, work on files alone; project list asks the app what is open and
 never starts it; pr needs only gh, docs git and gh or glab, budget, workers and page nothing. Outside a pane the command does not know which project you
-mean: board uses the folder you are in, or --project <name>; pane claim needs --project; browser
-runs only in a pane, but for browser proxy.`;
+mean: board uses the folder you are in, or --project <name>; pane claim needs --project.`;
 
 const NOUN_HELP: Record<Noun, string> = {
   board: `dashboard board — the kanban board of a project, kept in its .dashboard/board folder
@@ -123,7 +122,7 @@ ${JOB_USAGE}`,
 Every Claude screen the app starts has it as the dashboard server. Each tool runs this command with
 its words, so it answers and refuses as the command does; a screenshot answers with the picture.
 Outside the app: claude mcp add dashboard -- dashboard mcp. board, project, budget and workers work there;
-pane, browser and job need a pane's environment, but browser proxy does not.`,
+pane and job need a pane's environment.`,
   app: `dashboard ${APP_USAGE}`,
 };
 

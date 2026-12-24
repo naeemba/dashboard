@@ -10,12 +10,16 @@ armed so the next keystroke becomes its key.
 What each screen does, in full. The help dialog keeps only a short
 blurb for it; this is where the rest lives.
 
+The Browser row under Features (`features.browser`, default on) turns every project's browser off or
+on, at once. A project's own `features` in projects.yaml wins over it
+([features](../features/README.md#turning-one-off)).
+
 ### The settings screen
 
-A list of sections stands on the left: Appearance (Theme first), Keys, Terminals and shell, Workers
-and jobs, Review, Explorer, Budget, Updates and Advanced (notices, weather, host, reset everything).
-The open one is on the right, its rows in groups with a divider between them. The structure is the
-same with `appearance.v3` on or off.
+A list of sections stands on the left: Appearance (Theme first), Features, Keys, Terminals and
+shell, Workers and jobs, Review, Explorer, Budget, Updates and Advanced (notices, weather, host,
+reset everything). The open one is on the right, its rows in groups with a divider between them. The
+structure is the same with `appearance.v3` on or off.
 
 The search box over both has the keyboard when the screen opens. Every word typed must be in a row's
 name, its sentence, the line it writes in settings.json (`jobs.slots`) or the titles over it. Rows

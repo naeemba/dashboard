@@ -38,6 +38,9 @@ export type TabMemoryDoors = {
   current(projectPath: string): BrowserState;
   // This screen is joined to a host: a project shown is the host's, even at one of our folder paths.
   joined(): boolean;
+  // Whether the project's browser is on. Off, every reopening is refused, and the empty browser left
+  // would be saved over its list.
+  isOn(projectPath: string): boolean;
 };
 
 // A project's tabs come back the first time its browser is on screen, not at launch: a dozen projects
@@ -73,7 +76,7 @@ export function tabMemory(doors: TabMemoryDoors) {
     // Every change to a project's tabs, an action's or the page's own (a link followed).
     saw: save,
     async shown(projectPath: string): Promise<void> {
-      if (doors.joined() || phase.has(projectPath)) return;
+      if (doors.joined() || !doors.isOn(projectPath) || phase.has(projectPath)) return;
       const run = Symbol(projectPath);
       phase.set(projectPath, run);
       const { urls, active } = saved.get(projectPath) ?? { urls: [], active: null };

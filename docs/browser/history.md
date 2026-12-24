@@ -125,3 +125,6 @@ One line per merged change: date and why.
   every other tab
 - 2026-12-25 — Each project's tabs are in the app's records, not `browser-tabs.json`
   (records-decision-5)
+- 2026-12-25 — Your saved tabs come back on a project whose browser has no tab open: it was never
+  counted as on screen, so after a restart they stayed away until an agent opened one
+- 2026-12-25 — The browser can be turned off, its sign-ins and your tabs kept
