@@ -4,9 +4,10 @@ title: "Research (v3): a workflow per board column, so an agent picks up a card 
 column: Backlog
 order: 12
 priority: high
+milestone: v3
 parent: null
 createdAt: 2026-12-10T17:19:59.551Z
-updatedAt: 2026-12-10T17:19:59.551Z
+updatedAt: 2026-12-24T10:16:46.144Z
 ---
 
 Research only: no code changes. Part of the next major version, with agent runtimes research and feature toggles 4b19fc41.
