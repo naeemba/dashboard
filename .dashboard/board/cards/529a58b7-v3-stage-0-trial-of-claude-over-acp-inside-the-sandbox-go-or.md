@@ -1,16 +1,17 @@
 ---
 id: 529a58b7-6507-405e-979e-3893fed26364
 title: "v3 stage 0: trial of Claude over ACP inside the sandbox, go or stop"
-column: Doing
+column: Review
 order: 0
 priority: high
 milestone: v3
 parent: null
 branch: v3-stage-0-trial-of-claude-over-acp-inside
+pullRequest: 750
 assignee: Naeem Baghi
 agent: terminal 4
 createdAt: 2026-12-23T23:49:59.222Z
-updatedAt: 2026-12-24T20:05:30.250Z
+updatedAt: 2026-12-24T20:05:42.219Z
 ---
 
 Stage 0 of v3: a throwaway trial that shows whether a whole agent can work inside the sandbox over ACP. The plan is docs/research/v3-plan.md; the parts under test are 4 (agents), 5 (protection) and 10 (stage 0) of docs/research/v3-plan-details.md. Read those first: they replace the older "Claude direct, the others over ACP" design this card used to hold.
@@ -72,3 +73,7 @@ Also: in-app hook callbacks cannot cross ACP, so done and running marks come fro
 <!-- comment 2026-12-24T20:05:30.250Z -->
 
 Trial done: go. Claude passed all ten checks in the sandbox over ACP on Linux; report in docs/research/v3-trial.md. Open: how a project with a git@ address pushes (keys and key agent are hidden). Not seen: a real sign-in renewal inside the sandbox.
+
+<!-- comment 2026-12-24T20:05:42.026Z -->
+
+Pull request #750 opened: docs: the v3 trial says go: Claude works in the sandbox over ACP https://github.com/naeemba/dashboard/pull/750
