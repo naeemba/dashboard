@@ -1,8 +1,8 @@
 ---
 id: ea840465-b181-48a6-8de7-b5b0a4d5ba37
 title: "v3 stage 1.1: one SQLite file for the app's own records, with layout steps and backups"
-column: Review
-order: 0
+column: Done
+order: 757
 priority: high
 milestone: v3
 parent: null
@@ -11,7 +11,8 @@ pullRequest: 751
 assignee: Naeem Baghi
 agent: terminal 5
 createdAt: 2026-12-24T21:55:33.109Z
-updatedAt: 2026-12-24T22:41:20.084Z
+updatedAt: 2026-12-24T22:42:49.426Z
+finishedAt: 2026-12-24T22:42:49.426Z
 ---
 
 Goal: one SQLite file for the app's own records, ready for the state that card 2 of stage 1 moves in. Nothing visible changes.
@@ -37,3 +38,7 @@ Pull request #751 opened: Keep the app's own records in one SQLite file https://
 <!-- comment 2026-12-24T22:41:20.084Z -->
 
 Converged, ready to merge. The review loop on #751 ran 2 rounds (floor-addressed): 9 findings fixed, 1 rejected as out of scope (main.ts:135, tracked in #757). Nothing is open and CI passed on cd915e14b. One recorded value changed: card.moved events now say by: app or outside, where they said app or command, because a pull or a hand edit was being recorded as the command's move.
+
+<!-- comment 2026-12-24T22:42:49.252Z -->
+
+Pull request #751 merged: Keep the app's own records in one SQLite file https://github.com/naeemba/dashboard/pull/751
