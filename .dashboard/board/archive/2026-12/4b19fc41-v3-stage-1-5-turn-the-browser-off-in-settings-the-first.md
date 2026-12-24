@@ -1,8 +1,8 @@
 ---
 id: 4b19fc41-b73e-4307-a1c8-3e75b4b37a58
 title: "v3 stage 1.5: turn the browser off in settings, the first feature with a switch"
-column: Review
-order: 0
+column: Done
+order: 758
 priority: high
 milestone: v3
 parent: null
@@ -11,7 +11,8 @@ pullRequest: 758
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-10T16:13:09.212Z
-updatedAt: 2026-12-24T23:17:03.558Z
+updatedAt: 2026-12-24T23:17:51.745Z
+finishedAt: 2026-12-24T23:17:51.745Z
 ---
 
 Goal: the browser can be turned off, as the first feature with a switch. It proves the pattern for the others, which follow in stage 6. Builds on the feature list of the card before this one.
@@ -41,3 +42,7 @@ Pull request #758 opened: The browser can be turned off, for you or for one proj
 <!-- comment 2026-12-24T23:17:03.558Z -->
 
 Converged, ready to merge. Two review rounds: 7 findings, all fixed, none open. The windows CI failure was a test writing a home path with forward slashes, fixed in aea02be8d; CI passed on that commit.
+
+<!-- comment 2026-12-24T23:17:51.310Z -->
+
+Pull request #758 merged: The browser can be turned off, for you or for one project https://github.com/naeemba/dashboard/pull/758
