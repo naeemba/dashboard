@@ -27,3 +27,19 @@ The list is code in the app, not a plug-in system: nobody asked for one
 - `review` goes with workers: it is what a shipped card's agent does next.
 - The drawer goes with projects, and its Explorer with files.
 - A core feature's timers are not in the list: they always run.
+## features-decision-3: One map of switches in settings, and one in a project's entry
+
+2026-12-25. Two places for a switch were weighed. A flag among each feature's own settings
+(`browser.on`, as `appearance.v3` is) sits beside its siblings, but each feature then needs its own
+reader, its own line in a project's entry and its own way to the window. One `features` map, the
+same shape in settings.json and in a `projects.yaml` entry, is read once for all of them, so the
+next feature is a name in `SWITCHED_FEATURES`, its default and its row. The map won.
+
+A project's switch is in `~/.dashboard/projects.yaml` with the rest of what the person says about a
+project, not in the project's committed `.dashboard`: whether you want a browser is yours, not
+everyone's who clones it. It is written by hand, as `agents` is; the settings screen has the
+person's switch alone, since none of its rows is a project's.
+
+Each process holds the switches in memory and every door asks them, so no door reads a file. A
+command reads both files as it starts. The app reads them on a change to either, and when a project
+opens.

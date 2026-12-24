@@ -14,8 +14,13 @@
 // app itself, so the skill still says not to quit any running app: another project's is not guarded.
 import { LONG_RUNS, LONGEST_BACKGROUND_RUN } from './background-runs';
 import { HEAVY_RUNS } from '../jobs/job-cli';
+import { guideLines } from '../../shared/features/features';
 
-export const START_TASK_SKILL = `---
+// One file serves every project on the machine, so it names the browser while that is on for any, and
+// says to look for its tools: a project may have it off.
+const browserWords = (text: string): string => guideLines('web-pages', null, text).join('');
+
+export const startTaskSkill = (): string => `---
 name: start-task
 description: Start a ticket (Jira key, Notion link, GitHub or GitLab issue, board card id, or pasted text) by proving it, planning it and only then building it
 argument-hint: <ticket key, link, card id or text>
@@ -161,19 +166,18 @@ the build starts on their go.
   commits that say what changed and why, until the red test, or every test in
   the spec table, passes.
 - Before changing a function that already exists, ask what calls it.
-- In a Dashboard session, the board, pane, project and browser commands are
-  also tools of the \`dashboard\` MCP server (\`mcp__dashboard__board_show\`,
-  \`board_comment\`, \`browser_screenshot\`): call the tool where there is one.
-  Any page you read, check or screenshot goes through the project's browser:
-  the \`browser_\` tools, whose screenshot answers with the picture and whose
-  \`browser_eval\` runs code or a script file in the page, or \`node
-  "$DASHBOARD_COMMAND" browser --help\`. Screenshots of the project's own app,
-  for a change to what it shows, come the way its \`CLAUDE.md\` or workflow docs
+- In a Dashboard session, the board, pane and project commands are also tools of
+  the \`dashboard\` MCP server (\`mcp__dashboard__board_show\`,
+  \`board_comment\`): call the tool where there is one.${browserWords(`
+  When it has the \`browser_\` tools, any page you read, check or screenshot goes
+  through them, the project's own browser: \`browser_screenshot\` answers with
+  the picture, \`browser_eval\` runs code or a script file in the page, and
+  \`node "$DASHBOARD_COMMAND" browser --help\` has the rest.`)}
+  Screenshots of the project's own app, for a change to what it shows, come the way its \`CLAUDE.md\` or workflow docs
   name, when they name one, never from the running app.
 - When your prompt carries the project's preview recipe and the change alters
-  what its app shows, run the app by the recipe and look at the change in the
-  project's browser before you open the pull request, and say in its body what
-  you saw. A review may run in this worktree after you: leave what the recipe
+  what its app shows, run the app by the recipe and look at the change
+  before you open the pull request, and say in its body what you saw. A review may run in this worktree after you: leave what the recipe
   copied in, and anything it says to keep running; stop the server as below.
 - When the project keeps its docs in \`docs/<feature>/\`:
   - update a feature's docs there by grep: \`grep -n\` its \`README.md\` for

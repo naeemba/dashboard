@@ -1,5 +1,6 @@
 import type { Refused } from '../../shared/app/bridge';
 import { isRecord } from '../../shared/app/is-record';
+import { commandRefusal } from '../../shared/features/features';
 import { failureText } from '../../shared/errors/failure';
 import { MANAGER_BROWSER_PATH, MANAGER_SLOT } from '../../shared/manager/manager';
 import { MAIN_INDEX, paneFromId } from '../../shared/panes/terminals';
@@ -40,7 +41,11 @@ export function paneIsOpen(ports: Pick<BrowserRequestPorts, 'hasCommand' | 'proj
 // The project whose browser a pane's open and tabs mean: the one named with --project, else the
 // pane's own. The manager's panes and its main have the manager's browser.
 export function browserProject(ports: Pick<BrowserRequestPorts, 'projectPath' | 'slotOfProject'>, pane: string, named: string | null): string | Refused {
-  if (named !== null) return ports.slotOfProject(named) === -1 ? { refused: `${named} is not open in the app; \`dashboard project open\` it first` } : named;
+  if (named !== null) {
+    if (ports.slotOfProject(named) === -1) return { refused: `${named} is not open in the app; \`dashboard project open\` it first` };
+    const off = commandRefusal('browser', named);
+    return off === null ? named : { refused: off };
+  }
   const { slot } = paneFromId(pane);
   if (slot === MANAGER_SLOT) return MANAGER_BROWSER_PATH;
   return pageFolder(ports, slot);
@@ -118,6 +123,9 @@ export function browserRequests(
     const pane = livePane(ports, sent, paneProject);
     if (isRefused(pane)) return refused(pane.refused);
     if (!paneIsOpen(ports, pane)) return refused(notOpen(sent).refused);
+    // The command asks the files as it starts; the app holds a change those do not have (a save refused).
+    const off = commandRefusal('browser', paneProject);
+    if (off !== null) return refused(off);
     // A page that stopped answering, or a tab closed mid-call, is said as what it is.
     return answer(ports, pane, command as BrowserRequest).catch((error: unknown) => refused(failureText(error)));
   };

@@ -56,3 +56,17 @@ line, the report line every dispatched worker is handed; the prompt is the skill
 same words inside a ticket are never read as a main. `/start-task` is user-invoked, so its
 description costs no session context. Each launch removes the `/work-card` an earlier build wrote,
 and only that. (2026-12-18)
+## skills-decision-5: A skill is removed only while its text is one the app wrote
+
+2026-12-25. A skill of a feature turned off stayed on disk from an earlier launch, so every agent
+went on reading about it. The app removes its file, but the folder is the person's and they may have
+edited the copy there, or have a skill of their own under the name.
+
+So each skill written has its text's hash kept in userData's `skills-written.json`, and a file goes
+only when its text is this build's or has that hash. A marker line in the skill was turned down: an
+edited copy still carries it. A copy older than the record, with the feature off before this build
+ever launched with it on, is left.
+
+The folder serves every session on the machine, so the file stays while the feature is on for any
+project. A session in a project it is off for is started with `skillOverrides` setting that skill to
+`off`; one started outside the app reads it still.

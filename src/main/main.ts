@@ -52,10 +52,12 @@ import { panePortLeases } from './command/pane-ports';
 import { buildChangeNote } from './command/command-surface';
 import { DASHBOARD_TOOLS } from './command/mcp-tools';
 import { isTimerOn, whileOn } from '../shared/features/features';
+import { featureSwitches } from '../shared/features/is-feature-on';
 import { informationOnly } from './chat/notice-hold';
 import { closeSessionSocket, listenForSessions, sessionSocketPath } from './workers/session-socket';
 import { worktreeActions } from './actions/worktree/worktree-actions';
 import { folderDialogRefusal, keepsScreenCopies, screens, windowHears } from '../shared/remote-host/screens';
+import { appFeatureSwitches } from './features/switches';
 import { installSkills } from './skills/install-skills';
 import { launchScopes, stopMainsNow, stopScope } from './processes/launch-scopes';
 import { memorySweep, recordedUnits, userServiceCgroup } from './processes/memory-sweep';
@@ -174,6 +176,12 @@ const isMac = process.platform === 'darwin';
 const shellFor = (chosen: Settings) => pickShell(chosen, process.env, process.platform);
 let settings = readSettings(settingsFile, isMac);
 let shellCommand = shellFor(settings);
+// Which features are on (docs/features). `browser` is made further down: the launch's own write turns none over.
+const refreshFeatures = appFeatureSwitches({
+  person: () => settings.features, openProjects: () => projects.flatMap((project) => project?.path ?? []),
+  changed: () => { browser.closeTurnedOff(); refreshSkills(); }, reread: () => tellSettings(settings, shellCommand),
+});
+const tellSettings = (next: Settings, shell: string): void => liveWindow()?.webContents.send('settings:change', { settings: next, shellCommand: shell, projectFeatures: featureSwitches().projects });
 const settingsDoors = settingsActions(table, {
   file: settingsFile, isMac, current: () => settings, warn: (message) => logStore.log({ level: 'warn', kind: 'app', message }),
   writeFile: (next) => writeSettings(settingsFile, next, isMac),
@@ -183,13 +191,13 @@ const settingsDoors = settingsActions(table, {
   keep(next, shell) {
     const capChanged = capMoved(settings, next);
     const proxyChanged = proxyMoved(settings.browser.proxy, next.browser.proxy);
-    settings = next; shellCommand = shell;
+    settings = next; shellCommand = shell; refreshFeatures();
     // The window's own colour, seen while a resize outruns the page, follows a new theme too.
     liveWindow()?.setBackgroundColor(openWindowBackground(next, madeSeeThrough));
     if (capChanged) workerAnswers.pool.drain();
     if (proxyChanged) browser.useProxy(next.browser.proxy);
   },
-  tell: (next, shell) => liveWindow()?.webContents.send('settings:change', { settings: next, shellCommand: shell }),
+  tell: tellSettings,
 });
 keepHostToken(settings, settingsDoors.save);
 // A file an older build wrote spelled out every shipped key and colour as if they had been chosen, and
@@ -431,6 +439,7 @@ function placeProject(projectPath: string): number {
     holdProjectName(picked.path);
     spawnProject(picked, index);
     watchProjectBoard(boards, boardLog, picked.path);
+    if (refreshFeatures()) tellSettings(settings, shellCommand);
   }
   // rememberRecentPath and listOpenedProject swallow their own failures: the shells are already running,
   // so losing the history entry or the projects.yaml one must not fail the open and strand them on a
@@ -499,7 +508,7 @@ const sessionIndex = sessionIndexStore(path.join(app.getPath('userData'), 'sessi
 // The resolved shell travels with the settings, because the renderer needs to know which family of
 // shell will receive a dropped path — PowerShell doubles a quote and a POSIX shell escapes it — and
 // `shellCommand: ""` in the file does not say which.
-table.handle('settings:read', () => ({ settings, shellCommand }));
+table.handle('settings:read', () => ({ settings, shellCommand, projectFeatures: featureSwitches().projects }));
 // The newest release, checked now and every six hours while the settings row allows it (docs/updates).
 const updates = updateActions({
   table, send: (channel, view) => liveWindow()?.webContents.send(channel, view), running: __BUILD_VERSION__,
@@ -833,6 +842,11 @@ whenLaunchedAgain(liveWindow, connectAtLaunch(process.argv, () => settings, tabl
 registerWithIpc(table, remote.current);
 const remoteHost = startHost(held);
 
+function refreshSkills(): void {
+  if (!app.isPackaged) return;
+  for (const failed of installSkills(app.getPath('home'), buildFolder, app.getPath('userData'))) logStore.log({ level: 'warn', kind: 'app', message: failed });
+}
+
 app.on('ready', () => {
   app.setAboutPanelOptions({ applicationVersion: __BUILD_VERSION__ });
   logStore.log({ level: 'info', kind: 'app', message: `started v${__BUILD_VERSION__}` });
@@ -841,9 +855,7 @@ app.on('ready', () => {
   // and /start-task, under ~/.claude, refreshed from this build (install-skills.ts). The installed app
   // only: every Claude session on the machine runs that copy, and a dev run from a half-done branch
   // would hand them its program.
-  if (app.isPackaged) {
-    for (const notInstalled of installSkills(app.getPath('home'), buildFolder)) logStore.log({ level: 'warn', kind: 'app', message: notInstalled });
-  }
+  refreshSkills();
 });
 app.on('will-quit', () => {
   remoteHost?.close();

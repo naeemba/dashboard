@@ -1,6 +1,7 @@
 import type { Refused } from '../../../shared/app/bridge';
 import { stringOrEmpty } from '../../../shared/app/is-record';
 import { isRefused, action } from '../action';
+import { commandRefusal } from '../../../shared/features/features';
 import { addressUrl } from '../../browser/address';
 import { activeTab, namedTab, steppedTab, wholeNumber, withoutTab, withTab } from '../../browser/browser-tabs';
 import type { BrowserPorts } from './browser-ports';
@@ -34,6 +35,10 @@ export const browserOpen = action<BrowserPorts, OpenInput, Opened>('browser.open
   async run(ports, { projectPath, url: asked, pane, opener }) {
     const url = await loadable(ports, asked);
     if (isRefused(url)) return url;
+    // Asked here too, the last step before a tab is made: a page's popup and a tab on its way back
+    // (tab-memory.ts) come by no other door.
+    const off = commandRefusal('browser', projectPath);
+    if (off !== null) return { refused: off };
     const before = ports.browserOf(projectPath);
     const holder = pane ?? before.tabs.find((each) => each.id === opener)?.holder ?? 'user';
     const id = ports.makeView(projectPath, url);

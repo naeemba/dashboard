@@ -60,7 +60,7 @@ describe('walking', () => {
   });
 
   it('opens the next section on its first row, and stops at the ends', () => {
-    expect(stepSection(sections, { ...start, row: 3 }, 1)).toEqual({ query: '', section: 'Keys', row: 0 });
+    expect(stepSection(sections, { ...start, row: 3 }, 1)).toEqual({ query: '', section: 'Features', row: 0 });
     expect(stepSection(sections, start, -1).section).toBe('Appearance');
     expect(stepSection(sections, { ...start, section: 'Advanced' }, 1).section).toBe('Advanced');
   });

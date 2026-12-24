@@ -47,6 +47,7 @@ import { openSettings } from './settings/settings-view';
 import { publishAppearance } from './app/appearance';
 import { paintColours, paintedSettings, tryTheme } from './app/painted-theme';
 import { nextZoom } from '../shared/app/zoom';
+import { switchFeatures } from './app/feature-pages';
 import { OVERLAY_SELECTOR, confirmOverlay, sheetOpen, promptOverlay, tabFrameHasKeyboard } from './app/overlay';
 import { waitingNames } from '../shared/panes/waiting';
 import {
@@ -284,6 +285,12 @@ function saveSession(): void {
 function applySettings(loaded: LoadedSettings): void {
   settings = loaded.settings;
   shellCommand = loaded.shellCommand;
+  takeFeatures(loaded.projectFeatures);
+}
+
+// A sheet over the page keeps the keyboard, and gives it to the page when it closes.
+function takeFeatures(projectFeatures?: LoadedSettings['projectFeatures']): void {
+  if (switchFeatures(settings.features, projectFeatures, pages, pages[activeIndex]) && !sheetOpen()) focusMode(pages[activeIndex], true);
 }
 
 function applyAppearance(): void {
@@ -597,6 +604,7 @@ function showHelp(): void {
 // saved, else the refusal.
 async function keepSettings(next: Settings): Promise<string | null> {
   settings = next;
+  takeFeatures();
   applyAppearance();
   const shell = await bridge.saveSettings(next);
   if (typeof shell !== 'string') return shell.refused;

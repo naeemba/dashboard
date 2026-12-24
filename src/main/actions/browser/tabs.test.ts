@@ -1,7 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { off } from '../../../shared/testing/features-off';
 import { bind } from '../action';
 import { fakePorts } from './browser-fixture';
 import { browserClose, browserOpen, browserSwitch } from './tabs';
+
+vi.mock('../../../shared/features/is-feature-on', () => import('../../../shared/testing/features-off'));
 
 const tab = (id: number, url = 'about:blank') => ({ id, url, title: '', holder: 'user' });
 const project = '/work/api';
@@ -13,6 +16,14 @@ describe('browser.open', () => {
       .resolves.toEqual({ output: 'opened tab 11', tab: 11 });
     expect(ports.done).toEqual(['make 11 https://example.com in /work/api']);
     expect(ports.browsers.get(project)).toEqual({ tabs: [tab(11, 'https://example.com')], active: 11 });
+  });
+
+  it('makes no tab once the browser is turned off, a popup or one on its way back included', async () => {
+    off.add('browser');
+    const ports = fakePorts();
+    await expect(bind(browserOpen, ports).call({ projectPath: project, url: 'example.com' }))
+      .resolves.toEqual({ refused: 'the browser is turned off for this project' });
+    expect(ports.done).toEqual([]);
   });
 
   it('opens an agent\'s tab held by its pane, behind the one on screen', async () => {

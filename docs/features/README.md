@@ -2,14 +2,19 @@
 
 The app's features as one list, `FEATURES`: what each is called, whether it can be turned off,
 what it needs, and what it owns. Every door reads it, so a feature is turned off in one place.
-Nothing can be turned off yet: `isFeatureOn` says yes to everything.
+The browser is the first with a switch ([Turning one off](#turning-one-off)); every other feature
+is always on.
 
 ## Files
 
-Folder: `src/shared/features/`.
+Folders: `src/shared/features/`, `src/main/features/`.
 
 - The list, who owns what, and the questions the doors ask: `features.ts`, `features.test.ts`
-- The answer, on or off for a project: `is-feature-on.ts`
+- The answer, on or off for a project, from the switches its process holds: `is-feature-on.ts`
+- Which features have a switch, and how the person's and a project's word combine:
+  `feature-switches.ts`, `feature-switches.test.ts`
+- Where main and the commands read the switches, and when: `src/main/features/switches.ts`,
+  `switches.test.ts`; the window's, and pages leaving a view: `src/renderer/app/feature-pages.ts`
 - The nouns and tools held to the list, and main's doors with a feature off:
   `src/main/command/feature-commands.test.ts`
 - The screen's doors with a feature off: `src/renderer/keys/feature-doors.test.ts`
@@ -40,6 +45,37 @@ An entry points at rows and copies none: views by mode, keys by action group or 
 by their first word, which their MCP tools share, settings by their top-level key. A key an entry
 names is that feature's, whatever group it is listed under; one that opens a view goes with the
 view.
+
+## Turning one off
+
+`SWITCHED_FEATURES` names the features with a switch, today `browser` alone. The person's word is
+the feature's row under Features in the settings screen (`features.browser` in settings.json,
+default on). A project's own is `features` in its `projects.yaml` entry, written by hand, and wins
+over the person's either way:
+
+    - name: crm
+      path: ~/ghq/crm
+      features:
+        browser: false
+
+A change to either file counts as soon as it is saved. What is cheap to take down goes at once:
+
+- the view, its name at the foot, its keys, its help and settings rows (the row that turns it on
+  stays); a page on the view goes to its terminals;
+- its clocks, and what each feature closes itself: the browser's tabs
+  ([browser](../browser/README.md#turned-off));
+- its commands and tool calls, a running session's included, refused with `the browser is turned
+  off for this project` (`commandRefusal`, the one place the sentence and its condition are).
+
+What needs a new session: an agent running at the time keeps the tools its session listed, the
+prompt it was started with and its skills. A call it makes is refused all the same.
+
+A door that serves the whole app stays while any project has the feature on, so a project's `true`
+over the person's `false` keeps the skill on disk. A session in a project with it off is started
+with that skill hidden (`hidden-skills.ts`, skills-decision-5).
+
+No optional feature needs the browser, so its row says nothing of others; `features.test.ts` fails
+on a feature with a switch that another needs, whose row has to say so first.
 
 ## The doors
 
@@ -73,25 +109,26 @@ path, so one answer reaches every door.
   `features.test.ts` fails naming it.
 - Given a new noun in `NOUNS` that no entry lists, when the tests run, then
   `feature-commands.test.ts` fails naming it.
-- Given the browser off for a project (only a test can say so today), when an agent there runs
+- Given the browser off for a project, when an agent there runs
   `dashboard browser tabs`, then it is refused with `the browser is turned off for this project`.
 - Given usage off, when the usage sweep's clock ticks, then no log is read, and where each session
   is is still saved, which is what a restart resumes from.
+- Given the Browser row turned off with a project on its browser, then the page shows its
+  terminals, no browser is named along its foot, and Ctrl+Shift+B does nothing.
+- Given the row off and one project's `features: { browser: true }`, then only that project has it.
+- Given a `projects.yaml` that stops reading halfway through an edit, then each project keeps the
+  switches it had.
 
 ## Open questions
 
-- Prose that names a feature in passing is not split by feature: the help blurbs (`shown six
-  ways`), the first sentence of the MCP server's instructions, the `mcp` noun's help, the end of
-  the command's usage, and the `/start-task` text.
-- `otherBrowserWarning` still tells main that a worker uses this project's browser. It is given no
-  project.
+- Prose that names a feature in passing is split for the browser only: the help blurbs, the MCP
+  server's instructions, the command's usage and the `/start-task` text still name the others.
 
-Doors the off-switch of their feature still has to reach, none of them the browser's but the second:
+Doors the off-switch of their feature still has to reach, none of them the browser's:
 
 - `node "$DASHBOARD_BOARD"` and `node "$DASHBOARD_SESSION"` run their programs without
   `routeDashboardCommand`, and `board --project <name>` acts on another project than its pane's. The
   board guard and the pane hooks share those programs and have to go on working.
-- A skill of a feature that is off is not written, but a copy from an earlier launch stays.
 - With jobs off, the guard still sends a heavy run to the queue (`heavy-runs.ts`), and the review
   prompt still says to.
 - More's list is read once, when the manager's page is built.

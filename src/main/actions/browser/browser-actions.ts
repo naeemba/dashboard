@@ -23,7 +23,7 @@ import { browserProxy } from './proxy';
 import { browserClick, browserEval, browserPress, browserResize, browserType, browserUpload } from './page';
 import { browserClose, browserOpen, browserSwitch } from './tabs';
 import { browserFocus, browserHide, browserReset, browserShow } from './view';
-import { isTimerOn, whileOn } from '../../../shared/features/features';
+import { isCommandOn, isTimerOn, whileOn } from '../../../shared/features/features';
 
 // Main's wiring for the browser actions and their doors, out of main.ts, which is at its 600-line
 // ceiling. The screen reaches each through its `browser:<verb>` channel; a page's new window is
@@ -85,7 +85,8 @@ export function browserActions(table: Channels, main: Omit<BrowserViewsMain, 'lo
   };
   const place: BrowserPorts['place'] = (placed) => {
     views.ports.place(placed);
-    if (placed !== null) void memory.shown(placed.projectPath);
+    // Turned off, every reopening is refused, and the empty browser left would be saved over the list.
+    if (placed !== null && isCommandOn('browser', placed.projectPath)) void memory.shown(placed.projectPath);
   };
   const ports: BrowserPorts = {
     ...views.ports, ...page.ports, isFile, serveLocal: local.serve, keep, place, leaving: memory.letGo, tellMain: asking.tellMain, mainOf: asking.mainOf,
@@ -121,6 +122,11 @@ export function browserActions(table: Channels, main: Omit<BrowserViewsMain, 'lo
     owns: views.owns,
     useProxy: (next: BrowserProxy | null): void => void proxy.call({ proxy: next }),
     reset,
+    // The browser was turned off for some projects: their tabs go as a closed project's do, their
+    // sign-ins and the person's list of tabs staying for when it is on again.
+    closeTurnedOff(): void {
+      for (const [projectPath, { tabs }] of views.ports.allBrowsers()) if (tabs.length > 0 && !isCommandOn('browser', projectPath)) void reset.call({ projectPath });
+    },
     // The quit was answered Quit: the tabs the window takes down with it are not closed by the person.
     quitting: memory.stop,
     // Every tab the pane holds back to the user, still open, and its main told which: the pane released,

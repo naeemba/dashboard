@@ -6,6 +6,7 @@ import { MANAGER_FOLDER } from '../manager/manager-terminals';
 import { defaultPaneKind } from './pane-kind';
 import { BOARD_GUARD_HOOKS, WORKER_GUARD_HOOKS } from '../board/board-guard';
 import { reportAsk } from '../../shared/workers/done-report';
+import { hidingSkills } from '../skills/hidden-skills';
 import { LONGEST_BACKGROUND_RUN } from '../skills/background-runs';
 import { browserFileReadRule } from '../browser/browser-files';
 import { allowedToolRules, CHROME_STAYS, LOAD_BROWSER_TOOLS } from '../command/mcp-tools';
@@ -174,7 +175,7 @@ export function mainPrompt(projectPath: string, platform: string = process.platf
       + ' you would one of mine, and when it is done SendMessage that main what came of it.',
     '',
     'Every command below except pr land, pr wait, budget --cap and budget --pace is also a tool of the dashboard MCP server, named for its words'
-      + ' (mcp__dashboard__pane_start, board_ship, browser_screenshot) and taking them as parameters: call the'
+      + ` (mcp__dashboard__pane_start, board_ship${guideLines('web-pages', projectPath, ', browser_screenshot').join('')}) and taking them as parameters: call the`
       + ' tool where there is one.',
     '',
     ...guideLines('dispatching', projectPath,
@@ -341,7 +342,7 @@ export function workerPrompt(prompt: string, dispatcherPath: string): string {
 // What a worker runs under, started or resumed: the mode, model and effort main chose (auto mode when
 // it chose none), its hooks and the worker instructions for its project.
 function workerFlags(id: string, projectPath: string, directory: string, userData: string, off: WorkerOff, choice: WorkerChoice): string[] {
-  return [...choiceArguments(choice), '--settings', workerSettings(id, userData, off), '--append-system-prompt', workerInstructions(projectPath, directory)];
+  return [...choiceArguments(choice), '--settings', workerSettings(id, userData, hidingSkills(off, projectPath)), '--append-system-prompt', workerInstructions(projectPath, directory)];
 }
 
 // The prompt is the argument, never typed into a session already running: what a live prompt box

@@ -13,7 +13,8 @@ blurb for it; this is where the rest lives.
 ### Modes
 
 A project is shown six ways and remembers which one you left it on, so jumping
-to it lands you back in the same view. The six are named along the foot of a
+to it lands you back in the same view. The six, less the browser where it is
+turned off ([features](../features/README.md#turning-one-off)), are named along the foot of a
 project's page, the one you are on lit, and a click on a name goes there the way
 its key does. The manager has tabs of its own, named along the top: its terminals,
 its browser, the person's pages and More, which lists its other screens

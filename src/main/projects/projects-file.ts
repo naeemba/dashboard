@@ -7,6 +7,7 @@ import { readText } from '../app/missing-file';
 import { wholePath } from '../app/whole-path';
 import { realPath } from '../app/real-path';
 import { worktreeRoots, worktreesRefusal, worktreesRoot } from '../ship/worktree-roots';
+import { SWITCHED_FEATURES, type FeatureChoices, type FeatureSwitches } from '../../shared/features/feature-switches';
 import { AGENT_CAP_FIELDS, AGENT_CAP_TAKES, agentCap, RETIRED_AGENT_CAP_FIELD, type AgentCaps } from '../../shared/settings/agent-caps';
 
 // ~/.dashboard/projects.yaml: every project the manager can be asked about, one entry each, written
@@ -30,6 +31,8 @@ import { AGENT_CAP_FIELDS, AGENT_CAP_TAKES, agentCap, RETIRED_AGENT_CAP_FIELD, t
 //     worktrees: .worktrees
 //     agents:
 //       memoryMaxGigabytes: 6
+//     features:
+//       browser: false
 //
 // name and path are required, the rest optional. bumpVersion, false when left out, says whether a
 // shipped card bumps the project's version (projects-decision-1). autoMerge, null when left out, says
@@ -39,7 +42,8 @@ import { AGENT_CAP_FIELDS, AGENT_CAP_TAKES, agentCap, RETIRED_AGENT_CAP_FIELD, t
 // the project's worktrees, in place of `<project>.worktrees` beside it (worktreesFor,
 // projects-decision-3). agents,
 // any of settings.json's `agents` fields, caps the project's agents' scopes over those settings
-// (agentCapsFor, processes-decision-1). A key the reader does not know is a problem rather
+// (agentCapsFor, processes-decision-1). features turns a feature on or off for the project over
+// settings.json's `features` (projectFeatures). A key the reader does not know is a problem rather
 // than ignored, so a misspelt `alias:` is said out loud instead of quietly matching nothing.
 
 export type Deploy = { name: string; role: string; address: string };
@@ -60,11 +64,13 @@ export type Project = {
   worktrees: string;
   // Only the fields the entry gives; settings.json's `agents` gives the rest.
   agents: Partial<AgentCaps>;
+  // Only the features the entry names; settings.json's `features` gives the rest.
+  features: Partial<FeatureChoices>;
 };
 
 export type ProjectsRead = { ok: true; projects: Project[] } | { ok: false; problems: string[] };
 
-const PROJECT_KEYS = ['name', 'aka', 'path', 'site', 'about', 'deploy', 'bumpVersion', 'autoMerge', 'worktreeSetup', 'worktrees', 'agents'];
+const PROJECT_KEYS = ['name', 'aka', 'path', 'site', 'about', 'deploy', 'bumpVersion', 'autoMerge', 'worktreeSetup', 'worktrees', 'agents', 'features'];
 const DEPLOY_KEYS = ['name', 'role', 'address'];
 
 type Fields = Map<string, { value: unknown; line: number }>;
@@ -171,6 +177,18 @@ export function readProjects(text: string, fileName = 'projects.yaml', home = ho
     }));
   };
 
+  // An optional map of features, each true or false.
+  const choices = (found: Fields): Partial<FeatureChoices> => {
+    const field = found.get('features');
+    if (field === undefined || isEmpty(field.value)) return {};
+    const named = fields(field.value, SWITCHED_FEATURES, 'features');
+    if (named === null) return {};
+    return Object.fromEntries(SWITCHED_FEATURES.flatMap((name) => {
+      const chosen = flag(named, name);
+      return chosen === null ? [] : [[name, chosen]];
+    }));
+  };
+
   const projects: Project[] = [];
   const owner = new Map<string, { project: string; line: number }>();
   for (const entry of root.items) {
@@ -205,7 +223,7 @@ export function readProjects(text: string, fileName = 'projects.yaml', home = ho
     projects.push({
       name, aka, path, deploy, site: optional(found, 'site') ?? '', about: optional(found, 'about') ?? '',
       bumpVersion: flag(found, 'bumpVersion') ?? false, autoMerge: flag(found, 'autoMerge'), worktreeSetup: optional(found, 'worktreeSetup') ?? '',
-      worktrees, agents: caps(found),
+      worktrees, agents: caps(found), features: choices(found),
     });
   }
   return problems.length > 0 ? { ok: false, problems } : { ok: true, projects };
@@ -243,15 +261,21 @@ export function landsPullRequest(read: () => string | null, folder: string, home
 // read or cannot be read. `read` is readProjectsFile's text, taken as a function so a read that throws
 // answers here rather than failing the caller.
 function entryOf(read: () => string | null, folder: string, home: string, realPath: (folder: string) => string): Project | undefined | 'unreadable' {
+  const entries = entriesOf(read);
+  return entries === 'unreadable' ? entries : listedFolder(entries, folder, home, realPath);
+}
+
+// Every entry, none for no file.
+function entriesOf(read: () => string | null): Project[] | 'unreadable' {
   let text: string | null;
   try {
     text = read();
   } catch {
     return 'unreadable';
   }
-  if (text === null) return undefined;
+  if (text === null) return [];
   const listed = projectsListed(text, 'projects.yaml');
-  return listed.ok ? listedFolder(listed.projects, folder, home, realPath) : 'unreadable';
+  return listed.ok ? listed.projects : 'unreadable';
 }
 
 // The command a worktree made in the folder's project runs in place of the frozen install: its entry's
@@ -289,6 +313,26 @@ export function agentCapsFor(read: () => string | null, folder: string, home: st
   return entry === 'unreadable' ? settings : { ...settings, ...entry?.agents };
 }
 
+// What each project says of the features over settings.json's own, by folder: each listed one's as its
+// entry writes the path and as it really is, and each of `asked`, folders a door asks with, that is a
+// listed one by a third path. Null for a file that does not read or cannot be read, so the caller
+// keeps what it last knew rather than turning back on what the file said is off.
+export function projectFeatures(read: () => string | null, asked: readonly string[], home: string, realPath: (folder: string) => string): FeatureSwitches['projects'] | null {
+  const entries = entriesOf(read);
+  if (entries === 'unreadable') return null;
+  const choosing = entries.filter(({ features }) => Object.keys(features).length > 0);
+  return Object.fromEntries([
+    ...choosing.flatMap(({ path, features }) => {
+      const whole = wholePath(path, home) ?? path;
+      return [[whole, features], [realPath(whole), features]];
+    }),
+    ...asked.flatMap((folder) => {
+      const entry = listedFolder(choosing, folder, home, realPath);
+      return entry === undefined ? [] : [[folder, entry.features]];
+    }),
+  ]);
+}
+
 // The projects a word finds, best first. Name and every aka are fuzzy-matched each on its own, so a
 // word cannot match by picking letters out of two fields at once. About is a sentence, where almost
 // any short word's letters turn up in order, so it matches only when it contains the word, after
@@ -309,9 +353,11 @@ export function projectsListed(text: string | null, filePath: string): { ok: tru
   return read.ok ? read : { ok: false, message: read.problems.join('\n') };
 }
 
+export const projectsFilePath = (): string => dashboardPath(MANAGER_PROJECT.path, 'projects.yaml');
+
 // ~/.dashboard/projects.yaml's text, or null when there is none. The `project` command and
 // projectNamedInFile both read it here. A file that cannot be read for any other reason throws.
 export function readProjectsFile(): { text: string | null; filePath: string } {
-  const filePath = dashboardPath(MANAGER_PROJECT.path, 'projects.yaml');
+  const filePath = projectsFilePath();
   return { text: readText(filePath), filePath };
 }

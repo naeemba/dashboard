@@ -21,6 +21,7 @@ import type { LogDraft, LogEntry, LogRead } from './log-entry';
 import type { Mode } from '../keys/modes';
 import type { KeyInput } from '../keys/binding';
 import type { BrowserState, BrowserVerb } from '../browser/browser';
+import type { FeatureSwitches } from '../features/feature-switches';
 import type { Settings } from '../settings/settings';
 import type { UsageSnapshot } from '../usage/usage';
 import type { BudgetReading } from '../manager/budget-line';
@@ -155,7 +156,8 @@ export type ProjectOpen = { index: number; open: OpenProjects } | { refused: str
 export type ProjectClose = { slot: number; name: string; names: PaneName[]; onlyCheck: boolean };
 
 // The settings and the shell main resolved from them, as it answers a read and pushes a change.
-export type LoadedSettings = { settings: Settings; shellCommand: string };
+// `projectFeatures` is what a project of this machine's says of a feature over the settings' own.
+export type LoadedSettings = { settings: Settings; shellCommand: string; projectFeatures: FeatureSwitches['projects'] };
 
 // A path in a Claude screen's message found as a file.
 export type ChatFile = { file: string };
