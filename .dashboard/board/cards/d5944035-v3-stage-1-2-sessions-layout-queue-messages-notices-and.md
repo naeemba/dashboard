@@ -7,7 +7,7 @@ priority: high
 milestone: v3
 parent: null
 createdAt: 2026-12-24T21:55:41.129Z
-updatedAt: 2026-12-24T21:55:41.130Z
+updatedAt: 2026-12-24T22:12:28.364Z
 ---
 
 Goal: the app's own state lives in the SQLite file from card 1, so a restart brings everything back. It is a real migration of the person's daily state: losing a layout or the queue on the first start is the main risk.
@@ -27,3 +27,7 @@ Tests: import from real-shaped 2.86 files, a second start, a missing and a damag
 Read first: docs/research/v3-plan.md, then parts 2, 3, 6 and 10 of docs/research/v3-plan-details.md. main is v3 now; do not touch the 2.x branch.
 
 Working rules: the person is asleep, so do not stop for a question that has a sensible answer: pick, and list the pick in the pull request. Stop only if the card turns out wrong. Keep the change to this card; a second problem becomes a line in your report. Update the feature docs in the same pull request. Never test against the real userData or the real ~/.dashboard: use a copy of the app with its own folders.
+
+<!-- comment 2026-12-24T22:12:28.364Z -->
+
+From stage 1.1 (#751): `pnpm start` without `--user-data-dir` opens the person's real records. A layout step run that way makes the installed app refuse the file, so run this branch only on a copy with its own folders. Records that cannot be opened stop the launch with a box; that pick stands, so an import that fails must not leave the file in that state.
