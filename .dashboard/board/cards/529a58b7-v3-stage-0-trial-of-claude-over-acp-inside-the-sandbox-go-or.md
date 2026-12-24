@@ -10,7 +10,7 @@ branch: v3-stage-0-trial-of-claude-over-acp-inside
 assignee: Naeem Baghi
 agent: terminal 4
 createdAt: 2026-12-23T23:49:59.222Z
-updatedAt: 2026-12-24T19:39:45.565Z
+updatedAt: 2026-12-24T20:05:30.250Z
 ---
 
 Stage 0 of v3: a throwaway trial that shows whether a whole agent can work inside the sandbox over ACP. The plan is docs/research/v3-plan.md; the parts under test are 4 (agents), 5 (protection) and 10 (stage 0) of docs/research/v3-plan-details.md. Read those first: they replace the older "Claude direct, the others over ACP" design this card used to hold.
@@ -68,3 +68,7 @@ Work on both Claude and Codex (16): query (start, resume), listSessions, getSess
 | backgroundTasks (move a running task to the background) | no | no |
 
 Also: in-app hook callbacks cannot cross ACP, so done and running marks come from the agent's state updates, and guards stay command hooks. "Retrying after an API error" is not a standard message, and no route was found for showing the running hook. Possible rebuilds: /btw as a temporary forked session, file rewind through git.
+
+<!-- comment 2026-12-24T20:05:30.250Z -->
+
+Trial done: go. Claude passed all ten checks in the sandbox over ACP on Linux; report in docs/research/v3-trial.md. Open: how a project with a git@ address pushes (keys and key agent are hidden). Not seen: a real sign-in renewal inside the sandbox.
