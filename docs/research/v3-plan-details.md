@@ -443,7 +443,7 @@ steps:
     pass: allowed
     fail: address
   allowed:
-    ask: "Checks pass and the review is clean. Merge it?"
+    ask: "Checks pass and nothing must change. Merge it?"
     answers: { merge: merge, not yet: end }
   merge:
     run: dashboard pr merge --commit-that-was-checked
