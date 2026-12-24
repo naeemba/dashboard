@@ -233,6 +233,20 @@ its process's permissions and that ACP does not sandbox it
 | Network | Open; can be limited to a list | Same | Same |
 | Hidden | Folders of keys and passwords in the recipe's list, the desktop's session bus, `/tmp`, Docker's socket until the person says yes for that project | Same | Same |
 
+**Every limit here is a setting**, for all projects or for one, and [the
+plan](v3-plan.md#protection) lists each with its first value. Limits that would block everyday work
+start open: servers on this machine, `/tmp`, commits in submodules, pushing and the internet. So the
+table and the list below describe a limit when it is on. The settings are in the app's records,
+which agents cannot write. What each open one costs:
+
+- *Servers on this machine.* An agent can change data in another project's local database. The
+  library refuses these servers by design, and a server that an agent starts is probably out of
+  reach of the person's browser too. Stage 2 finds the way, in both directions: through the
+  library's allowed list and a forwarded port, or on the machine's own network with bubblewrap. The
+  second also lets out programs that ignore the proxy, such as `fetch` in Node before 22.21.
+- *`/tmp`.* Through a tmux socket there, an agent can run a command with the person's full rights.
+- *Submodules.* An agent can leave a hook in one for the person's next commit there.
+
 Six things the trial added to this table ([the exact
 paths](v3-trial.md#settings-that-worked)):
 
@@ -243,8 +257,8 @@ paths](v3-trial.md#settings-that-worked)):
   own worktree's folder in `.git`, and main has all of `.git/worktrees` and `.git/modules` closed.
   `reftable` and `lfs` are opened too where the project uses them. The app deletes branches, prunes
   and runs git's clean-up for workers, in a sandbox with hooks off, and the runner turns off the git
-  settings that would make `git fetch` and `git switch -c` fail there. Agents cannot commit in
-  submodules yet.
+  settings that would make `git fetch` and `git switch -c` fail there. Agents cannot
+  commit in submodules while this limit is on.
 - An agent can make a repository of its own in its folder and add it as a submodule. A `git status`
   outside the sandbox then runs a command from that repository's config. So the app's own calls skip
   what is inside submodules, or run in the agent's sandbox. For the person's terminal there is only

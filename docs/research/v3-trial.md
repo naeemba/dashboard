@@ -378,6 +378,9 @@ worker's folder in `<git>/worktrees`. The right column holds the corrections fro
 Its git and network rows, and hiding `/tmp`, were tried with plain commands in the library,
 the rest was not, and no agent has run with it.
 
+**Decided since:** every limit is a setting, and servers on this machine, `/tmp` and submodules
+start open ([the plan](v3-plan.md#protection)). The right column is the sandbox with every limit on.
+
 | List | As the checks ran | What stage 2 has to use |
 |---|---|---|
 | May write | the worktree; `<git>`; `~/.claude`; the agents' own package store; a temporary folder and a cache folder of its own | A worker: the worktree; `<git>/objects`, `refs`, `logs` and `<own>`, and `<git>/reftable` or `<git>/lfs` where the project uses them. Main: the project's folder with `<git>`. Both: `~/.claude`; the person's own package store; the temporary and cache folders |

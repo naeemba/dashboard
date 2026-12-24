@@ -112,6 +112,26 @@ and no second copy of packages. The price is two accidents that any agent can ca
 inside `node_modules` can change the same package in another project, and a changed script in
 `~/.claude` can run the next time you use Claude yourself. Its settings files stay closed.
 
+**Every limit of the sandbox is a switch in the settings**, for all projects or for one. What would
+block everyday work starts open. An agent cannot change these switches.
+
+| Switch | At first | The other way |
+|---|---|---|
+| Servers on your machine, such as a local database | Agents reach them | Refused |
+| `/tmp` | The one you use | An empty one of its own |
+| Commits inside submodules | Allowed | Refused |
+| Pushing and pull requests | Allowed | Refused |
+| Internet | Open | Only the sites you list |
+| Agent settings, also when a `git pull` changes them | The app asks you | Changed without a question |
+| Git's own hooks and settings | Closed | Open |
+| A notice when an agent changes a project's hook | Shown | Not shown |
+| Docker | The app asks once per project | Always or never |
+| Your keys and passwords | Hidden | Readable |
+| The whole sandbox | On | Off, and the agent is marked "not protected" |
+
+Stage 2 builds and tries these. The trial ran with local servers refused, so opening them is new
+work.
+
 **On Windows there is no sandbox in v3.** Agents still run, marked "not protected". The same goes
 for a Linux that forbids it, and for an agent that cannot run inside one. Running the app inside WSL
 may give protection there; we have not tested it.
@@ -168,6 +188,7 @@ protected", and what else follows is not decided yet.
 | Main is in a sandbox too, a wider one | Workers only | A confused main could otherwise change another project |
 | No second model that approves commands | A reviewer agent | Simpler; the sandbox covers the main risk |
 | Agents push without a question | A yes per project or per push | Pushing is everyday work, and any tool that pushes for you has the same risk |
+| Every limit is a switch, open where it would block work | Fixed limits | Projects differ, and an agent that cannot reach the test database is no use |
 | Agents share your `~/.claude` and package store | A folder and a store of their own | A second sign-in and more disk, against accidents that any agent can cause today |
 | Workers keep git worktrees | A full clone each | Clones cost disk and work, for a rare problem |
 | Example workflows can be added | An empty screen | They show what a workflow can do, and apply to nobody by default |
