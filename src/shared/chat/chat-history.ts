@@ -22,10 +22,20 @@ export function recall(sent: number, at: number | null, direction: -1 | 1): { at
   return { at: at + 1 < sent ? at + 1 : null };
 }
 
-// Up is history only from the box's first line and Down only from its last, so a prompt of several
-// lines can still be walked with the arrows.
-export function onEdgeLine(text: string, caret: number, direction: -1 | 1): boolean {
-  return direction === -1 ? !text.slice(0, caret).includes('\n') : !text.slice(caret).includes('\n');
+// Up is history only from the box's top row and Down only from its bottom one, as the box shows them,
+// so a long prompt that wraps can still be walked with the arrows. Counting lines by newline took a
+// wrapped paragraph for one line, and Up on its third row swapped the draft for an old prompt.
+// The view measures three heights of the box: holding the text up to the caret's row (caretRowText),
+// holding one row, and holding all of it.
+export function onEdgeRow(direction: -1 | 1, upToCaret: number, oneRow: number, all: number): boolean {
+  return direction === -1 ? upToCaret <= oneRow : upToCaret >= all;
+}
+
+// The text whose height ends on the caret's row. The character after the caret goes in too: at a soft
+// wrap the caret shows at the start of the next row, which the text before it alone does not reach.
+export function caretRowText(text: string, caret: number): string {
+  const next = text.charAt(caret);
+  return text.slice(0, next === '' || next === '\n' ? caret : caret + 1);
 }
 
 // The prompts sent in this conversation, oldest first, what Up walks back through. A command run with

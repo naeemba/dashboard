@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { historyRows, onEdgeLine, promptHistory, recall, sentPrompts, staleConversations, STASH_KEPT, stashDraft, stashedText } from './chat-history';
+import { caretRowText, historyRows, onEdgeRow, promptHistory, recall, sentPrompts, staleConversations, STASH_KEPT, stashDraft, stashedText } from './chat-history';
 
 describe('recall', () => {
   it('walks back from the draft to the oldest prompt and stops there', () => {
@@ -15,12 +15,29 @@ describe('recall', () => {
   it('has nothing to recall before anything was sent', () => expect(recall(0, null, -1)).toBeNull());
 });
 
-describe('onEdgeLine', () => {
-  it('takes Up only on the first line and Down only on the last', () => {
-    expect(onEdgeLine('one\ntwo', 2, -1)).toBe(true);
-    expect(onEdgeLine('one\ntwo', 5, -1)).toBe(false);
-    expect(onEdgeLine('one\ntwo', 5, 1)).toBe(true);
-    expect(onEdgeLine('one\ntwo', 2, 1)).toBe(false);
+describe('onEdgeRow', () => {
+  const row = 20;
+  it('takes Up only from the top row and Down only from the bottom one', () => {
+    expect(onEdgeRow(-1, row, row, 3 * row)).toBe(true);
+    expect(onEdgeRow(-1, 2 * row, row, 3 * row)).toBe(false);
+    expect(onEdgeRow(1, 3 * row, row, 3 * row)).toBe(true);
+    expect(onEdgeRow(1, 2 * row, row, 3 * row)).toBe(false);
+  });
+
+  // One paragraph wrapped over three rows has no newline in it: the caret on the third row is not on
+  // the top one, though no line ends before it.
+  it('leaves Up to the caret on a wrapped row below the top one', () => {
+    expect(onEdgeRow(-1, 3 * row, row, 3 * row)).toBe(false);
+  });
+});
+
+describe('caretRowText', () => {
+  it('takes the character after the caret, so a caret at a soft wrap counts on the row it shows on', () => {
+    expect(caretRowText('one two', 3)).toBe('one ');
+  });
+  it('stops at the caret before a newline and at the end', () => {
+    expect(caretRowText('one\ntwo', 3)).toBe('one');
+    expect(caretRowText('one', 3)).toBe('one');
   });
 });
 

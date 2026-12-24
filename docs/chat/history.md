@@ -141,3 +141,5 @@ One line per merged change: date and why.
   folds it: its thinking and tool rows read as the reply's neighbours, at the worked row's level
 - 2026-12-23 — Agent SDK 0.3.357 (Claude Code 2.1.357): a Claude screen offers only the models its
   bundled CLI knows, so Opus 5.6 and Sonnet 5.6 were missing from its `/model` sheet and picker
+- 2026-12-24 — Up and Down walk the prompts sent from the box's top and bottom rows as it draws
+  them: a long prompt that wrapped had no newline, so Up on its third row recalled an old prompt
