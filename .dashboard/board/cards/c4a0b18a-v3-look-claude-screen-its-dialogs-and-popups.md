@@ -4,9 +4,10 @@ title: "v3 look: Claude screen, its dialogs and popups"
 column: Backlog
 order: 43
 priority: high
+milestone: v3
 parent: null
 createdAt: 2026-12-23T20:07:25.408Z
-updatedAt: 2026-12-23T20:07:25.408Z
+updatedAt: 2026-12-24T10:16:28.757Z
 ---
 
 Move these screens onto the base parts and tokens from a8c7f3db (#744), behind `appearance.v3`. With the setting off they look exactly as today.

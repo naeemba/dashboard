@@ -1,15 +1,50 @@
 # Settings
 
-One file, one table, one screen: `settings.json` beside the `.env` main reads,
-holding the key bindings, font size and shell, and edited from the settings
-screen where a row is armed and the next keystroke becomes its key.
+One file, one screen: `settings.json` beside the `.env` main reads, holding the
+key bindings, theme, font, shell and the rest, and edited from the settings
+screen: sections down the left, a search over every row, and a key row that is
+armed so the next keystroke becomes its key.
 
 ## On screen
 
 What each screen does, in full. The help dialog keeps only a short
 blurb for it; this is where the rest lives.
 
-### Settings, host and worktree list
+### The settings screen
+
+A list of sections stands on the left: Appearance (Theme first), Keys, Terminals and shell, Workers
+and jobs, Review, Explorer, Budget, Updates and Advanced (notices, weather, host, reset everything).
+The open one is on the right, its rows in groups with a divider between them. The structure is the
+same with `appearance.v3` on or off.
+
+The search box over both has the keyboard when the screen opens. Every word typed must be in a row's
+name, its sentence, the line it writes in settings.json (`jobs.slots`) or the titles over it. Rows
+that match, from every section, are shown under their section's name, and the side list keeps only
+those sections. A reset row is found by its name alone. Escape puts the search away and opens the
+section of the row you were on, still on it; deleting what you typed goes back to the section that
+was open.
+
+| Where | Key | Does |
+|---|---|---|
+| The box | Down, Enter | On to the sections, or to the rows a search found |
+| The sections | Up, Down | Opens the one above or below; in a search, goes to its first match |
+| The sections | Right, Enter | On to its rows |
+| The rows | Up, Down, Page keys | Walk them |
+| The rows | Enter | Changes the row: a list, a box to type in, on or off, or a key to press |
+| The rows | `r` | Puts the row's default back |
+| The rows | `x` | Unbinds a key |
+| The rows | Left | Back to the sections |
+| Either list | `/`, or Up from the top | Back to the box |
+| Anywhere | Escape | Puts a search away, then closes the screen |
+
+A click on a row does what Enter does there, and one on a section opens it. A row that is not as
+shipped shows its default under its value; the keys line names the selected row's line in the file
+and its default either way. Each section ends with a row that resets it whole, and it and Reset
+everything ask first. A key that another action holds is asked about before it moves, `r` on a key
+row included. The host token has no default and no reset touches it. Colours have one only in a map
+of your own; a built-in theme's are the theme's, and Theme's own reset brings back the look's.
+
+### Keys, the file and the host
 
 There is a second way to find a key, for when you know you are reaching for one
 and not which. Hold Ctrl, Cmd or Alt without pressing anything else and a panel
@@ -19,7 +54,7 @@ list narrows to what that one reaches; let it go and the list widens again.
 Press the key and it does the thing, as though the panel had never been there.
 Shift on its own does not open it — Shift is how you write a capital.
 
-Every key the settings screen lists can be changed, and so can the colours, the
+Every key the settings screen lists can be changed, and so can the theme, the
 font, the shell and the place the manager's weather is for. They are kept in
 ~/.config/dashboard/settings.json (`$XDG_CONFIG_HOME/dashboard/settings.json` when that is set),
 in the same folder as the installed app's `.env`, so moving one moves both. You can also edit the
@@ -42,12 +77,12 @@ token keeps the one the app holds. A save the app makes on its own, as the host 
 key) does not put the old host back. An open settings screen
 starts its next change from the new copy, the selection still on its row.
 
-The Appearance row (`appearance.v3`, default off) draws the app in the v3 look, whose
+The New look row under Appearance (`appearance.v3`, default off) draws the app in the v3 look, whose
 screens move onto it one at a time (conventions-decision-1). Turning it on moves the
 theme from Default to Near Black, and off moves it back; any other theme stays.
 While it is on, a row under it opens the look's base parts, live.
 
-The Theme row, first under Colours, names the theme the colours are: a built-in
+The Theme row, first under Appearance, names the theme the colours are: a built-in
 one (`src/shared/app/themes.ts`, each palette from a theme file Ghostty ships,
 named on its row where the names differ, but for Near Black, the app's own) or
 Custom. Enter opens the list of
@@ -81,7 +116,7 @@ brighter text. `theme-tokens.test.ts` holds every text colour to 4.5:1 (muted
 text to 3:1) on every surface, under every built-in theme. The accent colours (`blue`, `yellow`,
 `red`, ...) are still used by name.
 
-The Review row (`review.autoLoop`, default on) says whether a shipped card whose
+The Review loop row (`review.autoLoop`, default on) says whether a shipped card whose
 pull request opens starts its review loop by itself. Enter turns it over. Off,
 the card waits in Review until you move it into Review or run
 `dashboard board review <id>` (docs/actions).
@@ -92,7 +127,7 @@ the review stops there and reports to the project's main, and you merge. A
 project's `autoMerge` in `~/.dashboard/projects.yaml` wins over this row
 (ship-decision-1, [projects](../projects/README.md)).
 
-The Updates row (`updates.check`, default on) says whether the app reads
+The Check for updates row (`updates.check`, default on) says whether the app reads
 GitHub's newest release on launch and every six hours. Enter turns it over; off,
 the updates key still checks when pressed (docs/updates). The Update channel row
 under it (`updates.preReleases`, default off) says whether a check offers alphas
@@ -106,9 +141,9 @@ The Errors row (`errors.notify`, default on) says whether an error on the status
 bar raises a desktop notification while the window is not in front. Enter turns
 it over (docs/errors).
 
-The Notices row (`notices.sound`, default on) says whether a pane, worker or
-main newly needing you plays a short sound with the notice at the right end of
-the title row. Enter turns it over (docs/panes).
+The Sound row, under Advanced's Notices (`notices.sound`, default on), says whether a pane, worker
+or main newly needing you plays a short sound with the notice at the right end of the title row.
+Enter turns it over (docs/panes).
 
 `browser.idleMinutes` (default 30, written in the file by hand only, `null` for
 never) is how long a main's browser tab goes unused before that main is asked
@@ -144,11 +179,12 @@ no hook before it is shown stalled and main is told (docs/workers,
 workers-decision-13); any number above 0, written in settings.json by hand.
 `workers.languageServers` (default off) is whether a worker starts Claude
 Code's language-server plugins, its tsserver among them; main always does
-(docs/workers, workers-decision-17). The Workers section's toggle row.
+(docs/workers, workers-decision-17). The Language servers row, in the Workers
+group under Workers and jobs.
 `workers.extras` (default off) is whether a worker starts the claude.ai
 connectors, the skills synced from claude.ai and the Playwright and
 product-tracking plugins; main always does (docs/workers, workers-decision-20).
-The toggle row below it.
+The Connectors and extras row below it.
 `workers.model` and `workers.effort` (default none, Claude Code's own) are what a
 worker main starts runs on when its `pane start`, `pane run` or `board ship`
 names no `--model` or `--effort` (docs/workers); a model's name or alias, and
@@ -180,7 +216,7 @@ threads it may run (docs/processes, processes-decision-1 and 11). A project's
 `agents` entry in projects.yaml wins field by field. On the screen they are the
 two Agents rows, empty for the default; a change applies to the next agent
 started, never to one running. An `agents.memoryHighGigabytes` left from before
-is ignored. Off Linux the heading says
+is ignored. Off Linux a note under the Agents heading says
 there is no cap and the job queue is the only limit (processes-decision-9).
 
 The window's opacity (`opacity`, default 1) is written in the file by hand only:
@@ -228,9 +264,13 @@ the pull request it came from may still be open.
 Folders: `src/main/settings/`, `src/shared/settings/`, `src/renderer/settings/`.
 
 - `settings.ts`, `settings-store.ts` (`configFolder`, the one folder settings.json and the packaged
-  `.env` are in), `settings-rows.ts`, `settings-view.ts`,
-  `rebind-notice.ts` (what the screen says after a rebind when the Claude screen or its box answers
-  that key first);
+  `.env` are in)
+- the screen: `settings-sections.ts`, what each section lists and what is shipped;
+  `settings-place.ts`, the search, the walking and what each key does; `settings-view.ts` and
+  `settings.css`, the drawing. A new setting is a row in `settings-sections.ts`
+- `rebind-notice.ts`: what the screen says after a rebind when the Claude screen or its box answers
+  that key first;
+- `settings-rows.ts`: a row's kinds, its line in the file and its reset;
   what a row's typed box makes of the settings, or the sentence refusing it, is
   `editedSettings` in `settings-rows.ts`
 - the app's writes go through settings.write and `budget --cap`'s and `--pace`'s
@@ -242,6 +282,14 @@ Folders: `src/main/settings/`, `src/shared/settings/`, `src/renderer/settings/`.
 
 - Given a row is armed, when you press a key with modifiers, then that keystroke
   becomes the binding.
+- Given the settings screen opens, when you type `ceiling`, then only the Longest job row is left,
+  under Workers and jobs, and Down, Enter opens its box.
+- Given a search, when you press Escape, then the screen stays, on that row in its own section.
+- Given a section open, when you type a search and delete it again, then that section is open.
+- Given a section's reset row, when you press Enter, then nothing changes until you press Enter on
+  the question too.
+- Given a key row that is not as shipped, when you press `r` and another action holds the default,
+  then you are asked before it takes the key.
 - Given a setting left at its shipped default, when the file is saved, then the line is left out.
 - Given an old file holding a shipped default, when the app launches, then the
   launch tidy removes the line.

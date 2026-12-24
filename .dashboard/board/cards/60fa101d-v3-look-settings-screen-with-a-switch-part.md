@@ -4,9 +4,10 @@ title: "v3 look: settings screen, with a switch part"
 column: Backlog
 order: 41
 priority: medium
+milestone: v3
 parent: null
 createdAt: 2026-12-23T20:07:10.122Z
-updatedAt: 2026-12-23T20:07:10.123Z
+updatedAt: 2026-12-24T10:16:20.400Z
 ---
 
 Move these screens onto the base parts and tokens from a8c7f3db (#744), behind `appearance.v3`. With the setting off they look exactly as today.

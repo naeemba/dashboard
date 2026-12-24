@@ -1,6 +1,7 @@
 import type { ShipRequest, ShipResult, WorktreeRemoval } from './bridge';
 import { paneLabel } from '../panes/terminals';
 import { failureText } from '../errors/failure';
+import { hasEveryWord } from './fuzzy';
 import { isRecord } from './is-record';
 import { errorDetail, type LogError } from './log-error';
 
@@ -147,8 +148,8 @@ export function needsRotation(currentSize: number, appendSize: number, limit: nu
 
 // Every word of the query, anywhere in the row as it reads. `error ship` is the failed ships.
 export function matchesLogFilter(entry: LogEntry, query: string): boolean {
-  const text = [entry.level, entry.kind, entry.project ?? '', entry.message].join(' ').toLowerCase();
-  return query.toLowerCase().split(/\s+/).filter((word) => word !== '').every((word) => text.includes(word));
+  const text = [entry.level, entry.kind, entry.project ?? '', entry.message].join(' ');
+  return hasEveryWord(text, query);
 }
 
 function inProject(project: string | undefined): { project?: string } {

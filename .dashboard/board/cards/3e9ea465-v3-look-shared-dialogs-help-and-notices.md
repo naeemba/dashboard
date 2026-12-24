@@ -4,9 +4,10 @@ title: "v3 look: shared dialogs, help and notices"
 column: Backlog
 order: 42
 priority: medium
+milestone: v3
 parent: null
 createdAt: 2026-12-23T20:07:17.951Z
-updatedAt: 2026-12-23T20:07:17.951Z
+updatedAt: 2026-12-24T10:16:24.478Z
 ---
 
 Move these screens onto the base parts and tokens from a8c7f3db (#744), behind `appearance.v3`. With the setting off they look exactly as today.

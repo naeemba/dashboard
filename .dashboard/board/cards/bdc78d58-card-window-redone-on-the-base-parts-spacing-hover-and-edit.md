@@ -4,9 +4,10 @@ title: "Card window redone on the base parts: spacing, hover and edit states, st
 column: Todo
 order: 5
 priority: high
+milestone: v3
 parent: null
 createdAt: 2026-12-23T19:19:41.009Z
-updatedAt: 2026-12-23T19:19:41.009Z
+updatedAt: 2026-12-24T11:48:18.973Z
 ---
 
 Builds on the card "Base UI parts: spacing tokens, field row, select, editable text, chip, button". Rebuild the card window (`board-detail.ts`, `card-detail.css`, `card-fields.ts`, `card-pick-popup.ts`) and the board's popups on those parts, following the mockup the owner approved there.

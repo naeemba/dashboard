@@ -71,7 +71,7 @@ right](docs/screenshots/terminals.png)
   in the app is named by its folder. A pane, worker or main that needs you (a question, a
   permission, a finished worker's report) plays a short sound once and is named at the right end of
   the title row; a click, or Ctrl+Shift+J, goes there, and its project's tab carries a red dot
-  while it asks or a green one once a worker is done. The settings' Notices row turns the sound off.
+  while it asks or a green one once a worker is done. The settings' Sound row turns the sound off.
   [Workers](docs/workers/README.md), [Processes](docs/processes/README.md)
 - **Jobs.** Every whole test suite, build, typecheck or lint an agent would run goes through one
   queue for the machine: a hook stops it in the agent's own call, `dashboard job run -- '<command>'`
@@ -149,10 +149,11 @@ right](docs/screenshots/terminals.png)
 - **Usage.** Tokens per project and per pane, from Claude Code's own logs: this five-hour window,
   this week and all time. Alt+Q on a Claude screen, or a click on its plan meters, opens every
   plan window by model with the budget and each project's tokens. [Usage](docs/usage/README.md)
-- **Settings and updates.** Ctrl+, edits every key, the theme, the font and the shell; the window's
-  opacity is set in the file. A newer release is named on the status bar and installed with
-  Ctrl+Shift+G; alphas and betas are offered only once the Update channel row in Settings is on.
-  [Settings](docs/settings/README.md), [Updates](docs/updates/README.md)
+- **Settings and updates.** Ctrl+, edits every key, the theme, the font and the shell, in sections
+  with a search over every row; the window's opacity is set in the file. A newer release is named on
+  the status bar and installed with Ctrl+Shift+G; alphas and betas are offered only once the Update
+  channel row in Settings is on. [Settings](docs/settings/README.md),
+  [Updates](docs/updates/README.md)
 
 | Board | Notes |
 |---|---|
@@ -284,12 +285,14 @@ card or a conversation wider still, and an image, a PDF or a doc takes most of t
 ## Settings
 
 Ctrl+, opens a settings screen for every key, the theme, the font, the shell and the place the
-weather on the manager's foot line reads. It writes to `~/.config/dashboard/settings.json` (or
-`$XDG_CONFIG_HOME/dashboard/settings.json`), which you can also edit by hand. Every field is
-optional — leave one out and it falls back to what the app ships with. The file holds only what you
-changed; anything you left alone follows the app's default, including when that default moves. The
-app tidies the file each time it starts, so a line you write that already matches the default is
-taken out again.
+weather on the manager's foot line reads. Type to search every row by its name, what it does or its
+line in the file, or walk the sections down the left. A changed row shows its default, `r` puts it
+back, and each section ends with a row that resets it. The screen writes to
+`~/.config/dashboard/settings.json` (or `$XDG_CONFIG_HOME/dashboard/settings.json`), which you can
+also edit by hand. Every field is optional — leave one out and it falls back to what the app ships
+with. The file holds only what you changed; anything you left alone follows the app's default,
+including when that default moves. The app tidies the file each time it starts, so a line you write
+that already matches the default is taken out again.
 
 A key binding is written the way you would say it, `Ctrl+Shift+K`, matching the physical key rather
 than whatever character the keyboard reports for it, so Option+H is Option+H on any layout. `null`
@@ -304,7 +307,7 @@ laid over the Default theme and shows as Custom. Text, bars and dialogs are mixe
 background and foreground, so one whose black is lighter than its background, as Catppuccin Mocha's
 is, stays readable on every screen.
 
-The Appearance row, `"appearance": { "v3": true }` in the file, draws the app in its new look, off
+The New look row, `"appearance": { "v3": true }` in the file, draws the app in its new look, off
 until you turn it on. It is not finished: screens move to it one at a time, and today it brings the
 Near Black theme, unless you chose a theme yourself, and a row that shows the parts it is built
 from.
@@ -319,7 +322,7 @@ screen says when and why. `0` turns it off.
 ## Second screen
 
 One Dashboard can show another's session. On the machine that holds the work, open the settings
-screen and set a port in the Host section, in the row labelled `Port (next launch)`; the port is
+screen and set a port under Advanced, in the Host group's `Port` row; the port is
 read at the next launch. Copy the token from the `Token` row under it. On the other machine, open
 the project list (Ctrl+S) and choose Connect to a host, then type `address:port` and paste the
 token. From then on that window is a second screen of the first: the same shells, boards and notes,
