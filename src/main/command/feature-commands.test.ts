@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { off, PROJECT_WITH_ALL } from '../../shared/testing/features-off';
-import { FEATURES, ownersOf, type Feature } from '../../shared/features/features';
+import { askedProject, FEATURES, ownersOf, type Feature } from '../../shared/features/features';
+import { MANAGER_BROWSER_PATH, MANAGER_PROJECT } from '../../shared/manager/manager';
+import { MANAGER_FOLDER } from '../manager/manager-terminals';
 import { mainPrompt, workerInstructions } from '../workers/dispatch';
 import { NOUNS, routeDashboardCommand } from './dashboard-cli';
 import { answerLine } from './mcp-server';
@@ -20,6 +22,13 @@ describe('the feature list and the command', () => {
   it('names only words the command or a tool has', () => {
     const words = new Set<string>([...NOUNS.values(), ...DASHBOARD_TOOLS.map((tool) => tool.words[0])]);
     for (const feature of Object.values(FEATURES) as Feature[]) for (const word of feature.commands ?? []) expect(words, word).toContain(word);
+  });
+});
+
+describe('the project a door asks about', () => {
+  it('is one for the manager, by whichever of its names, and the folder as given for a project', () => {
+    for (const name of [MANAGER_PROJECT.path, MANAGER_BROWSER_PATH, MANAGER_FOLDER]) expect(askedProject(name), name).toBe(MANAGER_PROJECT.path);
+    for (const name of ['/work/api', '/work/manager', null]) expect(askedProject(name)).toBe(name);
   });
 });
 

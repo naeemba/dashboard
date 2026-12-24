@@ -56,7 +56,9 @@ view.
 
 The project a door asks about is its folder. A door that serves the whole app, such as a timer, an
 installed skill or the settings screen, asks with null, which means on for any project. The
-manager's screens ask with its own path, which no project has.
+manager's screens ask with its empty path, its browser with `manager`, and main's side (its prompt,
+its commands, the MCP server) with `~/.dashboard`. `askedProject` turns all three into the empty
+path, so one answer reaches every door.
 
 ## Adding to it
 

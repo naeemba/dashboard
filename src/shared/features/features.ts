@@ -1,5 +1,7 @@
 import type { ActionEntry, ActionGroup } from '../keys/actions';
 import { MANAGER_MODES, type Mode } from '../keys/modes';
+import { baseName } from '../app/base-name';
+import { MANAGER_BROWSER_PATH, MANAGER_PROJECT } from '../manager/manager';
 import type { Settings } from '../settings/settings';
 import { isFeatureOn } from './is-feature-on';
 
@@ -102,8 +104,17 @@ export function actionOwners(entry: Pick<ActionEntry, 'name' | 'group' | 'action
   return ownersOf('groups', entry.group);
 }
 
+// The manager goes by three names: its page's empty path, what its browser is filed under, and the
+// folder its sessions run in, ~/.dashboard, known here by its last part since the renderer cannot ask
+// for the home folder. A project is never itself a .dashboard folder. All three get one answer.
+export function askedProject(project: string | null): string | null {
+  if (project === null) return null;
+  return project === MANAGER_BROWSER_PATH || baseName(project) === '.dashboard' ? MANAGER_PROJECT.path : project;
+}
+
 // A row nobody owns is on: a gap in the list fails a test, and never takes a key away.
-const isOwnerOn = (owner: FeatureName | undefined, project: string | null): boolean => owner === undefined || isFeatureOn(owner, project);
+const isOwnerOn = (owner: FeatureName | undefined, project: string | null): boolean =>
+  owner === undefined || isFeatureOn(owner, askedProject(project));
 
 // Kept by row: a key press asks about every key its screen hears.
 const actionOwner = new WeakMap<ActionEntry, { owner: FeatureName | undefined }>();
