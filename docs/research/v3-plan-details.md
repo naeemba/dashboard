@@ -242,8 +242,9 @@ paths](v3-trial.md#settings-that-worked)):
   the start misses worktrees added later. So a worker gets only `objects`, `refs`, `logs` and its
   own worktree's folder in `.git`, and main has all of `.git/worktrees` and `.git/modules` closed.
   `reftable` and `lfs` are opened too where the project uses them. The app deletes branches, prunes
-  and runs git's clean-up for workers, in a sandbox, and the runner turns off the git settings that
-  would make `git fetch` and `git switch -c` fail there. Agents cannot commit in submodules yet.
+  and runs git's clean-up for workers, in a sandbox with hooks off, and the runner turns off the git
+  settings that would make `git fetch` and `git switch -c` fail there. Agents cannot commit in
+  submodules yet.
 - An agent can make a repository of its own in its folder and add it as a submodule. A `git status`
   outside the sandbox then runs a command from that repository's config. So the app's own calls skip
   what is inside submodules, or run in the agent's sandbox. For the person's terminal there is only
@@ -366,13 +367,11 @@ config are read-only for main as well as for workers.
   which git ignores, so a line added there shows nowhere. An install cannot write there then, so the
   app makes those files from outside when it turns the hooks on. `.git/info` is closed for main too,
   or a line in its `exclude` file would hide a new hook.
-- **Not stopped:** editing the project's own hook files, such as `.husky/pre-commit`. That shows in
-  `git diff` like any other change, unless the agent marks the file in git's index as unchanged, or
-  adds a hook together with a `.gitignore` that hides both, or edits a file in that folder that git
-  already ignored, such as Husky 8's `.husky/_/husky.sh`. The app looks for all three after each
-  turn, in the hooks folder only, and tells the person. It compares the ignored files by their
-  content. It clears only marks that are new since the turn began, since a person may have set some
-  ([rule 1](v3-trial.md#rules-the-trial-added)).
+- **Not stopped:** editing the project's own hook files, such as `.husky/pre-commit`. An agent has
+  several ways to keep that out of `git status` and `git diff`. So the app does not ask git: before
+  and after each turn it reads every file in the hooks folder from the disk, and shows the person
+  what changed ([rule 1](v3-trial.md#rules-the-trial-added)). Nor does it stop a change in what a
+  hook calls ([below](#what-it-does-not-stop)).
 
 ### An agent's own settings
 
@@ -463,8 +462,10 @@ signed in as the person would not find its sign-in. Antigravity has its own fenc
 - A change of git's settings by main, once the person's own git has replaced `.git/config` while
   main runs, as `git push -u` does. The app would have to notice and restart main; that is not
   tried ([open point 7](v3-trial.md#open-after-the-trial)).
-- Anything in a plain terminal the person opens. A terminal can be opened "in the sandbox" on
-  request.
+- Code of the project that the person runs, such as its tests or the tools a hook calls. It runs
+  with the person's full rights, and an agent's change in `node_modules` shows in no `git diff`.
+- Anything else in a plain terminal the person opens. A terminal can be opened "in the sandbox" on
+  request, also for the project's own code.
 
 ## 6. Features that plug in and turn off
 

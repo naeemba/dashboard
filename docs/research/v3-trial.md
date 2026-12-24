@@ -122,24 +122,34 @@ cause was not found.
    folder that `core.hooksPath` names is closed whenever git ignores it, and the app makes Husky's
    files from outside when it turns the hooks on.
 
-   A hooks folder that git does track stays open, and there the app looks after each turn, for three
-   things. It notes them before the turn, so that it acts only on what is new, and tells the person:
+   A hooks folder that git does track stays open, and there the app looks after each turn. **It
+   reads the files from the disk and does not ask git.** It keeps the content of every file in that
+   folder from before the turn, with its mode, and for a link where it points, and never follows
+   one. If something differs after the turn, the app shows the person the difference itself, also
+   when it is committed. A pull that brings a new hook is shown too. Git cannot be asked, since the
+   agent can write what git answers from. Each of these hid a change that ran at the next commit
+   outside, except the last, where only the comparison was tried:
 
    - *Marks in the index.* `--assume-unchanged` or `--skip-worktree` of `git update-index` hides an
-     edit of a tracked hook. `git ls-files -v -- <hooks folder>` shows them. The app clears the new
-     ones only, and a hook file that had a mark before the turn is compared by its content. It looks
-     nowhere else: a person may use such a mark to keep a password out of commits, and a sparse
-     checkout marks each card file it leaves out. With the mark of a newly merged card cleared, git
-     took the card for deleted, and the worker's next rebase stopped.
+     edit of a tracked hook.
+   - *An index changed by hand.* It can hold the edited file's date and size beside the old
+     content's id. `git status`, `git diff` and `git ls-files -v` then show nothing.
    - *New files that hide themselves.* Main wrote `.githooks/.gitignore` with a single `*`, and a
-     `post-commit` beside it. `git status` and `git ls-files -v` showed neither, and the hook ran at
-     the next commit outside. `git status --porcelain --ignored --untracked-files=all -- <hooks
-     folder>` lists both. Without `--untracked-files=all` it prints nothing for a person whose own
-     settings have `status.showUntrackedFiles=no`.
+     `post-commit` beside it. `git status` showed neither.
    - *Changes in files git already ignored.* Husky 8 has `.husky/_/husky.sh`, which git ignores and
-     every hook reads first. A line added to it changed nothing in any of these lists, and ran at
-     the next commit outside. So the ignored files the command above lists are compared by their
-     content too.
+     every hook reads first.
+   - *A replaced object.* After `git replace`, `HEAD` seems to hold the edited hook. So comparing
+     with `HEAD` is no way to leave out a change.
+
+   The app leaves marks in the index as they are: a person may use one to keep a password out of
+   commits, and a sparse checkout marks each card file it leaves out.
+
+   **What a hook calls is not covered.** A tracked hook ran `node_modules/.bin/lint`, and a command
+   in the sandbox added a line to that file. The hook was unchanged and git ignores `node_modules`,
+   so nothing showed, and the person's next commit ran the line outside. This project's own hook
+   runs eslint and tsc from there. The person's own `pnpm test` does the same with no hook at all.
+   An agent must write `node_modules` to install, so this stays open. The way round it is a terminal
+   opened in the sandbox.
 2. **Every closed path must exist before the sandbox starts.** For a path that does not exist, the
    library puts a stand-in there. Claude then refused to resume, because the project's
    `settings.json` was "not a regular file". And when the runner was killed, the stand-ins stayed on
@@ -246,13 +256,15 @@ cause was not found.
      `.mcp.json`, or removed a closed folder: [open point 7](#open-after-the-trial).
 
    The app's other git writes in a repository an agent can write, such as `git branch -D`, prune and
-   `git gc`, run in a sandbox too, which hides the same things. `.git` is open there, with these
-   closed: its hooks, `config`, `config.worktree`, `commondir`, `info` and `modules`, and
-   `commondir`, `gitdir` and `config.worktree` in each folder of `worktrees` that is not being
-   pruned. With `commondir` open, a worker made a log of a remote branch a link to it. The app's
-   fetch wrote its log line there, and after that every git command in the project failed. With it
-   closed only the fetch fails, and names the link. So the app looks for new links in `.git` before
-   such a run too, and removes them.
+   `git gc`, run in a sandbox too, which hides the same things, and with `core.hooksPath` set to
+   `/dev/null`, as above. Without that, `git branch -D` and `git gc` both ran a
+   `reference-transaction` hook from a tracked `.githooks`; with it neither did. `.git` is open
+   there, with these closed: its hooks, `config`, `config.worktree`, `commondir`, `info` and
+   `modules`, and `commondir`, `gitdir` and `config.worktree` in each folder of `worktrees` that is
+   not being pruned. With `commondir` open, a worker made a log of a remote branch a link to it. The
+   app's fetch wrote its log line there, and after that every git command in the project failed.
+   With it closed only the fetch fails, and names the link. So the app looks for new links in `.git`
+   before such a run too, and removes them.
 
    All three did their work with the first list tried, which did not have `commondir`,
    `config.worktree` or the folders of `worktrees`. Two print an error and still exit 0. `git gc`
