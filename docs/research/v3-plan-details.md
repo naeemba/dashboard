@@ -327,6 +327,8 @@ person says yes**.
   version restored, with a notice: "A card was edited by hand. Keep the edit?" A person who edited
   it presses one key. This works on every system and with every agent.
 - When a branch is published through the app, a changed card on it is refused.
+- When a pull request that changes cards is merged through the app, the app shows the person those
+  changes and merges only on a yes.
 
 ### The other layers
 
@@ -356,10 +358,9 @@ signed in as the person would not find its sign-in. Antigravity has its own fenc
 - Bad code, deleting its own worktree, or damaging git's shared data. Local branches can be
   recovered from git's own log, and the app notes where each branch stood before a turn.
 - A push with the person's rights, straight to the main branch. Only the forge's branch rules do.
-- A card changed without the app, by a worker that commits it through git's internals and opens the
-  pull request itself instead of through the publish verb. The change arrives with the merge and
-  matches a commit, so the watcher keeps it. **Open pick**: the app's merge verb, or a check in CI,
-  refuses a pull request from a worker's branch that touches card files.
+- A card changed without the app that arrives by a merge made on the forge's own page. A worker can
+  commit one through git's internals and open the pull request itself; the app's merge verb asks
+  first (above), but the forge's page does not. A project that wants that held adds a check in CI.
 - Sending out what it can read, while the network is open.
 - Reaching other servers on the machine's loopback address, if the sandbox shares the host's
   network: a development database with no password, another project's server.
