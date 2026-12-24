@@ -11,7 +11,7 @@ pullRequest: 759
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2026-12-24T21:55:41.129Z
-updatedAt: 2026-12-24T23:17:20.195Z
+updatedAt: 2026-12-24T23:53:58.454Z
 ---
 
 Goal: the app's own state lives in the SQLite file from card 1, so a restart brings everything back. It is a real migration of the person's daily state: losing a layout or the queue on the first start is the main risk.
@@ -43,3 +43,7 @@ Pull request #759 opened: Keep the app's state in its records file, read in once
 <!-- comment 2026-12-24T23:17:20.130Z -->
 
 Pull request #759 opened: Keep the app's state in its records file, read in once from 2.x's files https://github.com/naeemba/dashboard/pull/759
+
+<!-- comment 2026-12-24T23:53:58.454Z -->
+
+Review loop on #759: converged, ready to merge. 2 rounds, 10 findings fixed, 0 rejected, nothing open. Main then conflicted in 3 files and was merged in (4956e3aa5). That merge also moved the records setup out of main.ts into src/main/records/app-records.ts, since main.ts had passed 600 lines, and reads the new skills-written.json through record-file.ts. No review round read this merge, and the app was not started on it. pnpm check and CI pass on 4956e3aa5.
