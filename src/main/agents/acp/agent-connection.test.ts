@@ -1,6 +1,7 @@
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
+import { once } from 'node:events';
 import { fileURLToPath } from 'node:url';
-import { afterAll, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { isToolCallRunning, type AgentEvent, type AgentRecord, type Content, type SessionState } from '../../../shared/agents/agent-record';
 import { until } from '../../../shared/testing/until';
 import { claude } from '../recipes/claude';
@@ -10,14 +11,21 @@ const STAND_IN = fileURLToPath(new URL('../../testing/stand-in-agent.ts', import
 const app = { name: 'dashboard', version: '3.0.0' };
 const text = (value: string): Content[] => [{ type: 'text', text: value }];
 
-// Each test has an agent of its own, a process, so they run a few at a time. Killed at the end and not
-// after each test, which would take the agents of the tests beside it.
-const children: ChildProcessWithoutNullStreams[] = [];
-afterAll(() => { for (const child of children) child.kill(); });
+// Each test has an agent of its own, a process of some 80 MB. One at a time, and gone before the next
+// test starts: side by side, or kept to the end of the file, they fill the memory of a busy machine.
+let child: ChildProcessWithoutNullStreams | undefined;
+afterEach(async () => {
+  const ending = child;
+  child = undefined;
+  if (ending === undefined || ending.exitCode !== null || ending.signalCode !== null) return;
+  const gone = once(ending, 'exit');
+  ending.kill('SIGKILL');
+  await gone;
+});
 
 function standIn(version: number, greeting?: string): ChildProcessWithoutNullStreams {
-  const child = spawn(process.execPath, [STAND_IN, String(version), ...(greeting === undefined ? [] : [greeting])]);
-  children.push(child);
+  if (child !== undefined) throw new Error('A test starts one agent');
+  child = spawn(process.execPath, [STAND_IN, String(version), ...(greeting === undefined ? [] : [greeting])]);
   return child;
 }
 
@@ -47,7 +55,7 @@ function said(events: AgentEvent[]): string[] {
 
 const openQuestion = (events: AgentEvent[]) => ofKind(events, 'question').find((question) => 'asks' in question);
 
-describe.concurrent.each([1, 2] as const)('an agent of version %i', (version) => {
+describe.each([1, 2] as const)('an agent of version %i', (version) => {
   async function connected(): Promise<{ agent: AgentConnection; session: string; events: AgentEvent[]; child: ChildProcessWithoutNullStreams }> {
     const { events, listen } = listener();
     const child = standIn(version);
@@ -281,7 +289,7 @@ describe.concurrent.each([1, 2] as const)('an agent of version %i', (version) =>
   });
 });
 
-describe.concurrent('a greeting', () => {
+describe('a greeting', () => {
   const greet = (greeting: string, patienceMs?: number): Promise<AgentConnection> => connectAgent(standIn(2, greeting), { app, listen: () => undefined, patienceMs });
 
   it('that never comes is waited for so long', async () => {
