@@ -1,8 +1,8 @@
 ---
 id: 529a58b7-6507-405e-979e-3893fed26364
 title: "v3 stage 0: trial of Claude over ACP inside the sandbox, go or stop"
-column: Review
-order: 0
+column: Done
+order: 755
 priority: high
 milestone: v3
 parent: null
@@ -11,7 +11,8 @@ pullRequest: 750
 assignee: Naeem Baghi
 agent: terminal 4
 createdAt: 2026-12-23T23:49:59.222Z
-updatedAt: 2026-12-24T21:14:26.431Z
+updatedAt: 2026-12-24T21:39:46.820Z
+finishedAt: 2026-12-24T21:39:46.820Z
 ---
 
 Stage 0 of v3: a throwaway trial that shows whether a whole agent can work inside the sandbox over ACP. The plan is docs/research/v3-plan.md; the parts under test are 4 (agents), 5 (protection) and 10 (stage 0) of docs/research/v3-plan-details.md. Read those first: they replace the older "Claude direct, the others over ACP" design this card used to hold.
@@ -81,3 +82,7 @@ Pull request #750 opened: docs: the v3 trial says go: Claude works in the sandbo
 <!-- comment 2026-12-24T21:14:26.430Z -->
 
 Review loop on #750 done, ready to merge: 6 rounds (the limit), 39 findings fixed, 0 rejected, final check accepted the last two fixes, CI green on b3e643c06. No full review followed round 6. Two round 6 threads are fixed but still marked open on GitHub. The loop tightened the sandbox design well past what the trial ran: no agent has run with the corrected settings yet. Still to decide before stage 2 ships: how an agent gets the right to push. Four ways out through git stay open and are listed in v3-plan.md.
+
+<!-- comment 2026-12-24T21:39:46.653Z -->
+
+Pull request #750 merged: docs: the v3 trial says go: Claude works in the sandbox over ACP https://github.com/naeemba/dashboard/pull/750
