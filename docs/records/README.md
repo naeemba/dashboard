@@ -47,8 +47,9 @@ in `events.ts` lists the kinds:
 | `card.moved` | A card changes column in an open project | `from`, `to`, and `by`: `app` or `outside` |
 
 `outside` is every move the app did not write itself: the `board` command, a pull
-or a sync that brought in somebody else's, a card file edited by hand. The app
-only sees the files change, so it cannot tell these apart.
+or a sync that brought in somebody else's, a card file edited by hand. The
+`board` command's moves are counted as outside even with the app running, when
+the app writes the file for it.
 
 It sees the moves the log sees (`board-changes.ts`), so one made while the app
 is closed, or in a project that is not open, is in neither. An event that cannot be written is an
