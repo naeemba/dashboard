@@ -242,7 +242,7 @@ after every act and the agent never sees the frames line it would print. Focus i
 a change is told by as its own field, not cut from the line's text, since the tree lists it before
 `required`. (2026-12-06)
 
-## browser-decision-15: Your own tabs come back on the project's first show, saved in userData
+## browser-decision-15: Your own tabs come back on the project's first show, saved in the app's records
 
 Only the tabs you hold are saved: an agent's tab reopened after a restart has no agent on it, or
 an agent that knows it by an id gone with the restart, and would be clutter; a blank new tab is
@@ -251,9 +251,8 @@ and browser.switch, not at launch, where a dozen projects would each load every 
 then nothing is written for the project, so an agent's tab opened first does not write over the
 list waiting to come back. The list is written a second after a change, an action's or a link
 followed, so a crash or a kill loses a second at most and a single-page site's burst of addresses is
-one write; a change that leaves it the same (a title) writes nothing, and a file there but
-unreadable is never written over. It is
-kept in userData's `browser-tabs.json`, keyed by folder path beside the sign-ins' partitions, not
+one write; a change that leaves it the same (a title) writes nothing. It is
+kept in the app's records (records-decision-5), keyed by folder path, not
 in the project's `.dashboard`: that folder is committed, and an address with a token in it does not
 belong in a repository, nor a write on every click in the working tree. Closing the project or
 joining a host (browser.reset) leaves the list as it was, so the project's next open brings its

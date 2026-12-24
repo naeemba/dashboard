@@ -59,7 +59,7 @@ A plan, an agent's prompt or an MCP tool's arguments do not fit one line, so
 their rows take no digit and they are answered on the screen. A single
 question with one pick allows nothing beyond the answer, and stays one key.
 
-## manager-decision-4: A snooze wakes on its need's own clock, kept by the window
+## manager-decision-4: A snooze wakes on its need's own clock, kept in the app's records
 
 The snooze key hides a Needs you row until its `since` moves or an hour
 passes (`snooze.ts`). `since` is the one stamp every kind of need already
@@ -80,10 +80,11 @@ change made while the app was closed is the one it misses. A snooze whose
 need is not listed is kept until its hour is up, since the boards and pull
 requests are read after launch.
 
-The snoozes live in the window's `localStorage`, which outlives a restart,
-rather than a file main writes: nothing in main or the `dashboard` command
-reads them, and a file would have cost a channel, an action and a store for a
-choice about one screen. A second screen keeps its own.
+The snoozes are in the app's records (records-decision-5), through a channel of
+their own: a file per kind of state was too much for a choice about one screen,
+a row beside the rest is not. They were in the window's `localStorage` before
+2026-12-25, which only the window can read, so the window hands those over the
+first time it finds none in the records. A second screen keeps its own.
 
 ## manager-decision-5: A project's row is a fleet line, not its panes' alerts
 

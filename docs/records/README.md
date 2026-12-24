@@ -4,9 +4,9 @@ The app's own records, in one SQLite file: what the app has to remember that is
 no card, no setting and no note. Cards stay files in the project
 (`docs/board`), and a card's file is the truth about the card.
 
-Stage 1 of [the v3 plan](../research/v3-plan-details.md) moves the sessions,
-the layout, the queue, the messages and the usage here. For now it holds the
-events alone, and nothing on screen reads them.
+It holds the open projects and their layout, the queue, the sessions, the
+notices held for a main, the browser's tabs, the snoozes, the token counts, and
+a table of events.
 
 ## What it does
 
@@ -34,6 +34,98 @@ events alone, and nothing on screen reads them.
   starts a new one, and the status bar and the log say where the old one is.
   If the new one cannot be made either, the box says where the old one is.
   The whole file is checked at each launch, 51 ms for 100 MB.
+
+## State
+
+The `state` table holds what a restart brings back. A row is a `kind`, a `name`
+within it (a project's path, a log's path, or empty for a kind with one value)
+and the value as JSON (records-decision-5). `keptState` in `state.ts` hands each
+store its own kind, and the store checks what it reads: a value it cannot use
+costs that value.
+
+| Kind | What it holds | Written |
+|---|---|---|
+| `layout` | The open projects in order, each one's view, panes, names and file tabs | When it changes |
+| `pane-queue` | The starts waiting for a slot | On every change |
+| `main-conversations` | The conversation each project's main was in | When it changes |
+| `main-contexts` | How full each main's conversation was | At the end of its turn |
+| `held-notices` | The information-only notices waiting for the next one that wakes a main | On every change |
+| `screen-workers` | The workers on a Claude screen | When it changes |
+| `session-index` | The drawer's list of past sessions | When a row changes |
+| `project-names` | The name each project's sessions go by | When one is given |
+| `browser-tabs` | Your tabs in each project's browser | A second after a change |
+| `snoozes` | The Needs you rows you snoozed | On every change |
+| `usage-counts` | Each session log's token counts | After the first sweep, then every ten minutes |
+
+A write is done when the call returns, so a crash loses what was not written
+yet and nothing else. One that fails (a full disk) is an error in the log, and
+the app goes on with what it holds in memory.
+
+## The first start after 2.x
+
+2.x kept each of these in a JSON file in userData. The first start reads them
+in, in one transaction, before anything looks at the state
+(`import-files.ts`, records-decision-6). The files stay as they were, so a 2.x
+app opened later has its state from that day; what the two do after that is not
+shared. `imported_files` says what became of each one:
+
+- `imported`: read in, and named in the log;
+- `missing`: not there, which the log says too;
+- `damaged`: not the JSON 2.x wrote. The bar says which one and what it held,
+  and that part starts empty;
+- `skipped`: not looked at, since the records had been damaged and replaced.
+
+A file with a row there is never read again.
+
+## Every file the app writes
+
+Read in once and left as it was, in userData:
+
+| File | Its kind now |
+|---|---|
+| `session.json` | `layout` |
+| `pane-queue.json` | `pane-queue` |
+| `chat-sessions.json` | `main-conversations` |
+| `main-contexts.json` | `main-contexts` |
+| `screen-workers.json` | `screen-workers` |
+| `session-index.json` | `session-index` |
+| `project-names.json` | `project-names` |
+| `browser-tabs.json` | `browser-tabs` |
+| `usage-counts.json` | `usage-counts` |
+
+Still files, in userData:
+
+| File | What for | Why it stays |
+|---|---|---|
+| `recents.json` | The projects opened before | Commands find a project's name in it with the app closed |
+| `worktrees.json` | The worktrees the app made | The guard hook and `dashboard feedback` name the worktree by it, the app open or not |
+| `jobs.json`, `jobs/` | The job queue, and each job's output | A job carries its shell's environment, tokens included, which the records' copies would keep; stage 2 moves jobs to the runner |
+| `friction.log`, `friction.log.1`, `friction-triage.json` | What confused an agent, and what was done about it | Commands write and read them |
+| `dashboard.log`, and `.1` to `.4` | The log | Read when the app will not start |
+| `whats-new.json`, `command-surface.json` | The build last shown, and the commands it had | About a build, not a person: lost, a list is shown once more |
+| `session-socket` | Where the running app listens | Commands find the app by it |
+| `commands/` | The command programs panes run | They are programs |
+| `pane-host/`, `screen-host/` | The sockets, ids and token of the processes that keep panes through a restart | Those processes and the app find each other by them |
+| `browser-files/`, `updates/` | Screenshots and long answers an agent reads, an update being fetched | Agents open them by path |
+| `Partitions/`, `Local Storage/`, `Preferences` and the rest | Electron's own: sign-ins, caches | Electron's to write |
+
+`Local Storage/` also holds the window's own choices: the board's filter and
+sort, the drawer's width, which milestones are folded. Losing one costs a key
+press, and main never needs it.
+
+Still files, elsewhere:
+
+| File | What for | Why it stays |
+|---|---|---|
+| `~/.dashboard/projects.yaml`, `pages/`, `discussions/`, `research/` | The list of projects, the manager's pages and what agents write for them | You and agents edit them |
+| `<project>/.dashboard/` | Cards, notes, ink | In git with the project |
+| `~/.config/dashboard/settings.json`, `.env` | Settings and secrets | You edit them |
+| `~/.config/dashboard/pane-ports.json` | Which pane has which ports | Every copy of the app shares it |
+| `~/.cache/dashboard/` | The heavy-run claim, temporary files | Shared by commands and copies |
+| `~/.claude/usage-7d.json` | The usage limits as last read | The terminal's status line writes it too, and `dashboard budget` reads it |
+
+Messages between sessions are in no file: a report not yet handed to its main
+at a quit is lost, as in 2.x. Their mailbox is stage 2's.
 
 ## Events
 
@@ -70,7 +162,10 @@ Folder: `src/main/records/`.
 - `open-records.ts`: the look, the copy, the steps, the putting aside
 - `layout-steps.ts`: the layout
 - `events.ts`: the kinds of event, and the write
+- `state.ts`: the kinds of state, and their reads and writes
+- `import-files.ts`: 2.x's files, read in once
 
+`testState()` in `src/main/testing/kept-state.ts` is the same in memory, for a test.
 `main.ts` opens it before it reads a project, and closes it last in the quit.
 
 ## Scenarios
@@ -89,11 +184,23 @@ Folder: `src/main/records/`.
   file holds the same bytes.
 - Given the installed app is running, when a second copy starts with its own
   `--user-data-dir`, then each has its own file and neither waits on the other.
+- Given 2.x left five open projects and a start in the queue, when this version
+  first starts, then the five are open as they were, the start is queued, and
+  the old files hold the same bytes.
+- Given the app is killed after a project was closed, when it starts again, then
+  that project is still closed: the old `session.json` is not read again.
+- Given `pane-queue.json` is cut short, when this version first starts, then the
+  projects come back, the queue is empty, and the bar names the file.
+- Given the disk is full on the first start, when the old files are read in,
+  then a box says so, the app exits with nothing brought over, and the next
+  start tries again.
 - Given a card is dragged from Todo to Doing, when the events are read, then
   the last one is `card.moved` with that card's id.
 
 ## Open questions
 
+- Until stage 2's mailbox, a report queued behind a main's turn is lost when the
+  app quits.
 - The events grow for ever. A card moved 50 times a day is about 3 MB a year, so
   nothing prunes them yet; a step that does has to drop the trigger first.
 - The bar holds one message at launch, so one held after `were damaged`

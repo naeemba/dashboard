@@ -123,3 +123,5 @@ One line per merged change: date and why.
   followed took the caret out of main's prompt for a moment, given back a turn later
 - 2026-12-23 — The manager's browser gives up the keys along its strip, so they walk off it as off
   every other tab
+- 2026-12-25 — Each project's tabs are in the app's records, not `browser-tabs.json`
+  (records-decision-5)

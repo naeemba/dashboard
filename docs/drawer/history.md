@@ -46,3 +46,4 @@
 - 2026-12-23 — The tool strip is a rail on every page, always there, Explorer on top, and a tool's
   icon or key shows or hides only its panel: the drawer took no room while closed, so its tools were
   out of sight until it opened
+- 2026-12-25 — The session index is in the app's records, a row per project (records-decision-5)

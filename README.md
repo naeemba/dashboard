@@ -243,11 +243,12 @@ The installed app reads `$XDG_CONFIG_HOME/dashboard/.env` (falling back to
 
 The window opens on the projects the last run was left on — the same order, each on the view it was
 showing, with the same pane focused and the panes sized and ordered as you left them (drag the
-lines between panes to resize them, a worker's grip to move it); the layout lives in `session.json`
-under the app's data directory, next to `recents.json`. A project whose folder has since gone away
-comes back once as a dead tab and is then forgotten, so it costs you the tab on one launch rather
-than every launch. With nothing saved the window opens empty. Ctrl+S lists the projects you opened
-before and offers a folder dialog for a new one.
+lines between panes to resize them, a worker's grip to move it); the layout lives in
+`~/.dashboard/dashboard.sqlite` with the queue, the session list and the token counts, read in once
+from the files a 2.x version left, which stay as they were (`docs/records/README.md`). A project
+whose folder has since gone away comes back once as a dead tab and is then forgotten, so it costs
+you the tab on one launch rather than every launch. With nothing saved the window opens empty.
+Ctrl+S lists the projects you opened before and offers a folder dialog for a new one.
 
 Closing the window asks first, because it kills every shell in every project and there is no getting
 a long-running task back. Cancel is the default, so Enter and Escape both mean "I hit that by

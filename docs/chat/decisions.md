@@ -34,14 +34,14 @@ dispatched in this run had main running already, since main dispatched it. One t
 a restart has not, so a page whose main dispatched a worker that came back starts its session at
 open (`chat-start.ts`). That is the dispatcher's page, which is another page than the worker's when
 the pane was claimed with `--project`: the worker SendMessages the main that dispatched it.
-`session.json` keeps the dispatcher's path with the worker's mark, since nothing else that survives
-a restart knows it.
+The saved layout keeps the dispatcher's path with the worker's mark, since nothing else that
+survives a restart knows it.
 
 A started session is not stopped when idle. It may have background tasks or a worker still to
 report, and nothing here knows when both are over. Launch is what cost the memory; a session you
 opened stays until the project closes.
 
-The app keeps the conversation's id per project in `chat-sessions.json` in the app's data folder,
+The app keeps the conversation's id per project in its records (records-decision-5),
 never in `.dashboard/`, since a conversation is personal and the board is tracked. The id is the one
 each turn's `init` message reports, not one the app picks: `/clear` moves the session to a new
 conversation with a new id, and only `init` says which. The next launch reads it back with
@@ -403,7 +403,7 @@ from the warm rule.
   context; the next reply writes 36k to 66k in place of the whole context.
 - **Cold**: the app closed or the machine asleep at the 50-minute mark. The notice about to be told
   is queued behind the compaction, $1.52 against $2.81 to rewrite a 351k context after 1.8 hours.
-  Each main's context is saved at the end of its turn (`main-contexts.json` in the app's folder) and
+  Each main's context is saved at the end of its turn (in the app's records) and
   read when its project opens, so a cache that went cold while the app was closed counts too. A
   main that is busy is left alone here too: its own turn rewrites the cache before the notice
   runs. A compaction counts as nothing cached until the next reply, and a `/clear` as no context,

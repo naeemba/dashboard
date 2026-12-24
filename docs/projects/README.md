@@ -70,15 +70,14 @@ was gone is not open: `open` revives it once the folder is back, as the picker d
 found by its real path, so a folder opened through a symlink is the same project as its
 projects.yaml entry.
 
-`init` reads the app's own `session.json` (the projects open at its last save)
-and `recents.json` from its userData folder (the one pane shells carry as
-`DASHBOARD_USER_DATA`, else Electron's default for Dashboard), keeps the folders
-still there, writes a path under home from `~`, and names a second folder with
-the same name `-2`. Before the app has ever run there is no such folder, and it
-refuses and writes nothing, so a later run is not blocked by an empty file.
-`list` reads the same `session.json` for what is open and never starts the app,
-and with no file so do `open`, `close`, `focus` and `set --base`, with
-`recents.json`.
+`init` reads the app's `recents.json` from its userData folder (the one pane
+shells carry as `DASHBOARD_USER_DATA`, else Electron's default for Dashboard),
+where every project opened goes to the front, keeps the folders still there, writes a path under
+home from `~`, and names a second folder with the same name `-2`. Before the app has ever run there
+is no such folder, and it refuses and writes nothing, so a later run is not blocked by an empty
+file. `list` asks the running app what is open and never starts it: with the app closed nothing is
+marked open (records-decision-7). With no projects.yaml, `open`, `close`, `focus` and `set --base`
+find a name in `recents.json`.
 
 `add`, `set` and `remove` edit the file in place: comments, blank lines and the
 order of the entries stay as they were, and the new text is read back by the

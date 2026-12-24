@@ -228,7 +228,7 @@ is where the person is looking.
 ## panes-decision-4: A worker's place is kept beside its number and drawn as a flex order
 
 The workers' order is a list of pane numbers on the page's `layout`
-(`src/shared/panes/pane-arrangement.ts`), saved in `session.json` with the
+(`src/shared/panes/pane-arrangement.ts`), saved in the layout with the
 split and the heights. A pane is never renumbered for a move: its terminal id,
 its typed name and its resumed conversation are all keyed by its number.
 

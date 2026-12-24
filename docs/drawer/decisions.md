@@ -18,13 +18,13 @@ conversation is reported from the session's own lifecycle: every init reports
 its id (a resume of the remembered one included), and a `/clear` or the end of
 the session reports none. Its first init adds its row; the SDK's own `sessionId`
 option would add nothing the index does not already have.
-The index is `session-index.json` in the app's user data, keyed by project path,
+The index is in the app's records (records-decision-5), keyed by project path,
 because sessions are one person's and `board.json` is tracked. Labels are
 `<project>-<n>`; F2 renames one.
 
 **Last used** moves when the drawer resumes a session, and when the token sweep
 finds it running (a pane's, or main's while its session runs) and its last use
-is five minutes old: moving it every half-minute sweep would rewrite the file
+is five minutes old: moving it every half-minute sweep would write the row
 for an age no row can show. Main's init leaves an existing row alone.
 
 **A resume is always a new worker pane**, so it is never typed into a busy one.
@@ -32,7 +32,7 @@ It is refused while the conversation runs anywhere the app can see — a pane, b
 the sweep's reading, or the Claude screen — because two Claudes on one
 conversation each write their own turns into it. On the Claude screen means the
 conversation its session runs now, or the one it will resume on the next
-prompt (`chat-sessions.json`, read at launch and kept as it changes). Main
+prompt (kept in the records, read at launch and written as it changes). Main
 resumes that one without asking, and two windows leave it running nowhere yet:
 between a project opening and its session's init, while the SDK loads, and
 after main's session ended (a crash, say) and was not restarted, when the next
@@ -338,7 +338,7 @@ file there, or bring its tab forward when it is open; a link's line is scrolled
 to and marked. The manager's page has no Files view and keeps the viewer over
 the page, with no Edit row, as before.
 
-**Each project keeps its own tabs** in session.json beside its mode: the files
+**Each project keeps its own tabs** in the saved layout beside its mode: the files
 open, the one in front, each tab's scroll in pixels, and the last twenty closed
 for the reopen key (`file-tabs.ts`, `parseFileTabs` in main's `session.ts`). A
 new tab opens beside the one in front, as a browser's does; a closed one hands

@@ -373,8 +373,9 @@ Folders: `src/main/chat/`, `src/shared/chat/`, `src/renderer/chat/`.
   or a worker screen's own), `mid-turns.ts` (which slots are mid-turn, the refusal's state),
   `slot-endings.ts` (a prompt held behind the slot's last session's end), `resume-failure.ts`
   (whether a failure before init forgets the conversation), `notice-hold.ts` (which notices wake
-  main, and the information-only ones held for the next that does; `held-notices.ts` in shared
-  builds their block), `src/main/actions/session/chat-rename.ts` (what /rename renames)
+  main, and the information-only ones held for the next that does, through a restart too;
+  `held-notices.ts` in shared builds their block), `src/main/actions/session/chat-rename.ts` (what
+  /rename renames)
 - What is drawn: `chat-view.ts`, `chat-entries.ts`, `chat-markdown.ts`,
   `chat-tools.ts`, `chat-diff.ts`, `chat-events.ts`, `chat-fold.ts`,
   `chat-tags.ts`, `chat-reveal.ts`, `chat-paint-gate.ts`, `chat-live-view.ts`, `chat-live-cut.ts`,
@@ -447,7 +448,7 @@ Folders: `src/main/chat/`, `src/shared/chat/`, `src/renderer/chat/`.
   and any pending question is given up on: a tool call is declined, a server
   form cancelled.
 - Given the app restarts, when you send the next prompt, then the project's
-  conversation is resumed from `chat-sessions.json`.
+  conversation is resumed from the app's [records](../records/README.md).
 - Given the app launches with five projects, when you have shown none of their
   Claude screens, then no project runs a `claude` CLI; showing one starts that
   page's session and its status line fills in, and a page one of main's workers

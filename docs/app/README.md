@@ -196,7 +196,7 @@ sets all three. The app's records follow the userData folder by themselves
 (records-decision-2). Without `--user-data-dir`, `pnpm start` while the installed app
 is running only focuses the installed app's window, and says so on stderr.
 
-`session.json` and `recents.json` are written through `replaceFile`
+`recents.json`, like every file the app replaces whole, is written through `replaceFile`
 (`replace-file.ts`), a temporary file flushed to disk and renamed over the old
 one, so a crash or a power cut mid-write leaves the old file or the new one,
 never half of one. The temporary file has a new name on every write, so two
@@ -338,8 +338,8 @@ on Windows `localhost` bound to `::1` alone while the window asked
   opens and the running window comes to the front.
 - Given the app is running, when it is launched again with `--user-data-dir` on
   another folder, then that copy runs on its own.
-- Given the app is killed while it writes `session.json`, when it next launches,
-  then it opens the projects of the last whole write.
+- Given the app is killed while it saves the layout, when it next launches, then
+  it opens the projects of the last whole save.
 - Given a reply carries markup that gets past the markdown renderer, when it is
   drawn, then no script in it runs.
 - Given a build merged two pull requests since the one the app last ran, when it

@@ -26,7 +26,7 @@ Folders: `src/main/drawer/`, `src/renderer/drawer/`, `src/shared/drawer/`.
 - Lists and resume: `drawer-files.ts` (the Explorer's folders, quick open's
   files, the viewer's read), `drawer-ipc.ts`, `drawer.ts`
 - The Files view: `file-tabs.ts` (tabs opened, closed, walked, read back from
-  session.json), `files-view.ts`, its keys in `src/shared/keys/files-actions.ts`
+  the saved layout), `files-view.ts`, its keys in `src/shared/keys/files-actions.ts`
 - The width: `drawer-width.ts` (kept, held to a least and a share of the page,
   stepped), `drawer-edge.ts` (the edge dragged, the keys, the width drawn and
   kept); the drag itself is `src/renderer/app/pointer-drag.ts`, the pane edges' too
