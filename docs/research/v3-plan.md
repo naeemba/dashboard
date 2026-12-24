@@ -102,12 +102,12 @@ how often it may repeat, and may move the card. This one runs when a card enters
 | | Stage | At its end you can |
 |---|---|---|
 | 0 | **Trial**, thrown away afterwards | See Antigravity, Codex and Claude each run as main in the sandbox, and decide go or stop |
-| 1 | **Groundwork**: records in SQLite, one list of features | See nothing new; a restart brings everything back |
+| 1 | **Groundwork**: records in SQLite, one list of features | See nothing new but an off-switch for the browser; a restart brings everything back |
 | 2 | **Any agent**: main, workers, manager, sandbox, messages (first alpha) | Use the app all day without Claude |
 | 3 | **Claude moves over**, with its extras and limits per provider | Work as today, with one agent screen |
 | 4 | **Main on the left** of every view | Read the board with main beside it |
 | 5 | **Workflows and columns** | Edit your own shipping and review; `/pr-loop` is no longer needed |
-| 6 | **Finish**: switch features off, open wishes and faults (beta) | Turn the browser off and see it leave the screen, keys and agents |
+| 6 | **Finish**: switch features off, open wishes and faults (beta) | Turn any feature off, not only the browser, and see it leave the screen, keys and agents |
 | 7 | **The new look**, then 3.0 | Use the redesigned app |
 
 Until stage 3 Claude keeps today's connection and guards. Until stage 5 today's Ship and Review stay
