@@ -117,6 +117,19 @@ cause was not found.
    or it could be pointed at such a repository. The person's own terminal is [open point
    6](#open-after-the-trial).
 
+   **What git writes into other folders can be changed**, since `objects` and `refs` are open. A
+   worker commits and pushes a harmless edit of a file, then swaps the stored content under it. The
+   review on the forge shows the harmless text, and a pull in the project's folder, or a new
+   worktree, writes the other one. `git diff` shows nothing and `git status` only that the file is
+   modified. Tried with plain git, there are two ways:
+
+   - *`git replace`.* With `core.useReplaceRefs` set to false in the project's `.git/config`, the
+     pull and the new worktree got the harmless text. The app sets it from outside, so it counts in
+     the person's terminal too. A project that uses replacements of its own loses them.
+   - *Writing over the object's file in `objects`.* The setting does not help, and this stays open.
+     `git fsck` reported the file ("hash-path mismatch"). Whether the app can run that before each
+     merge and new worktree, and what it costs in a large repository, is not tried.
+
    **A hook in the working folder can be hidden too.** Husky 9 points `core.hooksPath` at
    `.husky/_`, which git ignores, so a line added there showed in no `git status` or `git diff`. The
    folder that `core.hooksPath` names is closed whenever git ignores it, and the app makes Husky's

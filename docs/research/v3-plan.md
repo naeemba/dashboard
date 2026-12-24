@@ -93,8 +93,8 @@ git hook calls. An agent can change those in `node_modules`, and that shows in n
 stays open, since an agent has to install packages. To be safe, run them in a terminal that the app
 opens in the sandbox.
 
-**Three ways out are not closed yet**, all through git in your own terminal while an agent works or
-before the app has checked its turn:
+**Four ways out are not closed yet**, all through git outside the sandbox. The first two are open
+while an agent works and until the app has checked its turn:
 
 - An agent can make a git repository inside its folder that runs a command when you type `git
   status` there. The app checks for one after each turn and warns you.
@@ -102,6 +102,8 @@ before the app has checked its turn:
   same check looks for these.
 - If you change the project's git settings while main runs, as `git push -u` does, main can change
   them too from then on. The app would have to notice and restart main; that is not tried.
+- It can change the stored copy of a file in git's shared data after pushing it. Your next pull, or
+  a new worktree, then gets a text that no review showed, and it may be a script you run.
 
 **On Windows there is no sandbox in v3.** Agents still run, marked "not protected". The same goes
 for a Linux that forbids it, and for an agent that cannot run inside one. Running the app inside WSL

@@ -446,6 +446,10 @@ signed in as the person would not find its sign-in. Antigravity has its own fenc
 
 - Bad code, deleting its own worktree, or damaging git's shared data. Local branches can be
   recovered from git's own log, and the app notes where each branch stood before a turn.
+- Text that no review showed, in the project's folder or a new worktree. An agent can write over a
+  file's stored content in git's shared data after it was pushed, and the next pull there writes the
+  changed text, which runs if it is a hook or a script. The app closes the easier way,
+  `git replace`, with a setting ([rule 1](v3-trial.md#rules-the-trial-added)).
 - A push with the person's rights, straight to the main branch. Only the forge's branch rules do.
 - A card changed without the app that arrives by a merge made on the forge's own page. A worker can
   commit one through git's internals and open the pull request itself; the app's merge verb asks
