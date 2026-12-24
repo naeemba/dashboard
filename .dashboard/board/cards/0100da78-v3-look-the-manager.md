@@ -4,9 +4,10 @@ title: "v3 look: the manager"
 column: Backlog
 order: 44
 priority: medium
+milestone: v3
 parent: null
 createdAt: 2026-12-23T20:07:32.861Z
-updatedAt: 2026-12-23T20:07:32.862Z
+updatedAt: 2026-12-24T10:16:32.855Z
 ---
 
 Move these screens onto the base parts and tokens from a8c7f3db (#744), behind `appearance.v3`. With the setting off they look exactly as today.
