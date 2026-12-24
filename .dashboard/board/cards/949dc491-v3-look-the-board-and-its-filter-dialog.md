@@ -4,7 +4,6 @@ title: "v3 look: the board and its filter dialog"
 column: Backlog
 order: 40
 priority: high
-milestone: v3/alpha
 parent: null
 createdAt: 2026-12-23T20:07:02.350Z
 updatedAt: 2026-12-23T20:07:02.350Z

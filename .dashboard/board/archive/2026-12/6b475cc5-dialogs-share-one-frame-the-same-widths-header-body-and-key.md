@@ -7,8 +7,6 @@ priority: high
 parent: null
 branch: dialogs-share-one-frame-the-same-widths-hea
 pullRequest: 729
-assignee: Naeem Baghi
-agent: terminal 4
 createdAt: 2026-12-22T21:49:35.592Z
 updatedAt: 2026-12-23T00:22:47.565Z
 finishedAt: 2026-12-23T00:22:47.565Z

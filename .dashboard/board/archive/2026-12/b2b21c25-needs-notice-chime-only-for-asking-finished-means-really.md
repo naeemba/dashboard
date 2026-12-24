@@ -7,8 +7,6 @@ priority: medium
 parent: null
 branch: needs-notice-chime-only-for-asking-finished
 pullRequest: 699
-assignee: Naeem Baghi
-agent: terminal 2
 createdAt: 2026-12-22T10:25:44.114Z
 updatedAt: 2026-12-22T11:06:02.743Z
 finishedAt: 2026-12-22T11:05:46.954Z

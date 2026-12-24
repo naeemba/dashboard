@@ -7,8 +7,6 @@ priority: medium
 parent: null
 branch: copy-and-the-context-popup-split-turns-at-a
 pullRequest: 724
-assignee: Naeem Baghi
-agent: terminal 2
 createdAt: 2026-12-22T11:38:06.348Z
 updatedAt: 2026-12-22T14:02:26.285Z
 finishedAt: 2026-12-22T14:01:47.990Z

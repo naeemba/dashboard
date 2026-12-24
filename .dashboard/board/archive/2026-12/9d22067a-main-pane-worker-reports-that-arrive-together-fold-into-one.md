@@ -7,8 +7,6 @@ priority: medium
 parent: null
 branch: main-pane-worker-reports-that-arrive-togeth
 pullRequest: 723
-assignee: Naeem Baghi
-agent: terminal 2
 createdAt: 2026-12-22T11:21:04.148Z
 updatedAt: 2026-12-22T13:44:29.776Z
 finishedAt: 2026-12-22T13:43:47.619Z

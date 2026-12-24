@@ -7,8 +7,6 @@ priority: high
 parent: null
 branch: alt-f-toggles-fast-mode-instead-of-zooming
 pullRequest: 719
-assignee: Naeem Baghi
-agent: terminal 3
 createdAt: 2026-12-21T14:07:16.383Z
 updatedAt: 2026-12-22T13:09:29.947Z
 finishedAt: 2026-12-22T13:08:54.653Z

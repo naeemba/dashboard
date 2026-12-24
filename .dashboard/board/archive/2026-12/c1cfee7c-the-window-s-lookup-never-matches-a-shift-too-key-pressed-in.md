@@ -7,8 +7,6 @@ priority: medium
 parent: null
 branch: the-window-s-lookup-never-matches-a-shift-t
 pullRequest: 711
-assignee: Naeem Baghi
-agent: terminal 3
 createdAt: 2026-12-22T12:18:06.729Z
 updatedAt: 2026-12-22T12:48:29.361Z
 finishedAt: 2026-12-22T12:47:59.930Z

@@ -7,8 +7,6 @@ priority: low
 parent: null
 branch: a-card-s-pull-request-opens-even-when-main
 pullRequest: 714
-assignee: Naeem Baghi
-agent: terminal 7
 createdAt: 2026-12-20T18:54:14.942Z
 updatedAt: 2026-12-22T13:01:49.027Z
 finishedAt: 2026-12-22T13:01:26.684Z

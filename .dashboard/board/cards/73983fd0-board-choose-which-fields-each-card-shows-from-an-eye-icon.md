@@ -4,7 +4,6 @@ title: "Board: choose which fields each card shows, from an eye icon on the top 
 column: Todo
 order: 6
 priority: medium
-milestone: v3/alpha
 parent: null
 createdAt: 2026-12-23T19:19:48.452Z
 updatedAt: 2026-12-23T19:48:06.722Z

@@ -7,8 +7,6 @@ priority: medium
 parent: null
 branch: keys-alt-n-and-alt-o-on-a-claude-screen-sha
 pullRequest: 722
-assignee: Naeem Baghi
-agent: terminal 5
 createdAt: 2026-12-22T13:08:08.860Z
 updatedAt: 2026-12-22T13:21:51.096Z
 finishedAt: 2026-12-22T13:21:26.754Z

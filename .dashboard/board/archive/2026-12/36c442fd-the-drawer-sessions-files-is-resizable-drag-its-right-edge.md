@@ -7,8 +7,6 @@ priority: medium
 parent: null
 branch: the-drawer-sessions-files-is-resizable-drag
 pullRequest: 704
-assignee: benyamin chehrazi
-agent: terminal 3
 createdAt: 2026-12-22T10:38:22.897Z
 updatedAt: 2026-12-22T12:37:25.461Z
 finishedAt: 2026-12-22T12:37:25.461Z

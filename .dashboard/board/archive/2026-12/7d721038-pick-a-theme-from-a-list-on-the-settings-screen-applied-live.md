@@ -7,8 +7,6 @@ priority: medium
 parent: null
 branch: pick-a-theme-from-a-list-on-the-settings-sc
 pullRequest: 739
-assignee: benyamin chehrazi
-agent: terminal 3
 createdAt: 2026-12-21T11:41:32.831Z
 updatedAt: 2026-12-23T15:42:13.892Z
 finishedAt: 2026-12-23T15:41:45.957Z

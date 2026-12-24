@@ -7,8 +7,6 @@ priority: low
 parent: null
 branch: queues-screen-names-a-job-in-a-project-s-co
 pullRequest: 715
-assignee: Naeem Baghi
-agent: terminal 8
 createdAt: 2026-12-21T22:20:47.083Z
 updatedAt: 2026-12-22T13:10:27.561Z
 finishedAt: 2026-12-22T13:09:50.685Z

@@ -7,8 +7,6 @@ priority: medium
 parent: null
 branch: the-project-browser-opens-local-files-an-ht
 pullRequest: 693
-assignee: benyamin chehrazi
-agent: terminal 2
 createdAt: 2026-12-21T15:33:55.791Z
 updatedAt: 2026-12-21T22:35:05.787Z
 finishedAt: 2026-12-21T22:35:00.843Z

@@ -7,8 +7,6 @@ priority: medium
 parent: null
 branch: card-window-click-a-field-to-edit-it-title
 pullRequest: 742
-assignee: Naeem Baghi
-agent: terminal 2
 createdAt: 2026-12-23T15:51:33.551Z
 updatedAt: 2026-12-23T16:58:46.510Z
 finishedAt: 2026-12-23T16:58:46.510Z

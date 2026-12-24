@@ -7,8 +7,6 @@ priority: low
 parent: null
 branch: lint-hold-workflow-rule-6-s-windows-skip-sp
 pullRequest: 721
-assignee: Naeem Baghi
-agent: terminal 4
 createdAt: 2026-12-22T12:47:34.085Z
 updatedAt: 2026-12-22T13:23:49.200Z
 finishedAt: 2026-12-22T13:23:26.784Z

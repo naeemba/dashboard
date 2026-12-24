@@ -7,8 +7,6 @@ priority: medium
 parent: null
 branch: main-pane-a-tested-module-splits-the-conver
 pullRequest: 707
-assignee: Naeem Baghi
-agent: terminal 2
 createdAt: 2026-12-22T11:20:48.536Z
 updatedAt: 2026-12-22T12:31:26.789Z
 finishedAt: 2026-12-22T12:31:26.789Z

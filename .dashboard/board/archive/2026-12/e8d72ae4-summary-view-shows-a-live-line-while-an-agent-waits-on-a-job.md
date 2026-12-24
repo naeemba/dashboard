@@ -7,8 +7,6 @@ priority: high
 parent: null
 branch: summary-view-shows-a-live-line-while-an-age
 pullRequest: 727
-assignee: Naeem Baghi
-agent: terminal 3
 createdAt: 2026-12-22T23:13:05.103Z
 updatedAt: 2026-12-23T00:23:47.545Z
 finishedAt: 2026-12-23T00:23:47.545Z

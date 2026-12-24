@@ -4,12 +4,9 @@ title: "Research (v3): what we want, every open wish and what it asks of the arc
 column: Done
 order: 751
 priority: high
-milestone: v3/alpha
 parent: null
 branch: research-v3-what-we-want-every-open-wish-an
 pullRequest: 746
-assignee: Naeem Baghi
-agent: terminal 5
 createdAt: 2026-12-23T20:11:01.639Z
 updatedAt: 2026-12-23T20:51:11.036Z
 finishedAt: 2026-12-23T20:51:11.036Z

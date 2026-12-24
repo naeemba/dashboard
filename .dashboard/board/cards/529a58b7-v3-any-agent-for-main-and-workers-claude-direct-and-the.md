@@ -4,7 +4,6 @@ title: "v3: any agent for main and workers, Claude direct and the others over AC
 column: Backlog
 order: 47
 priority: high
-milestone: v3/alpha
 parent: null
 createdAt: 2026-12-23T23:49:59.222Z
 updatedAt: 2026-12-23T23:49:59.223Z

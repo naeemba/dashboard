@@ -7,8 +7,6 @@ priority: low
 parent: null
 branch: project-open-refuses-a-folder-name-two-know
 pullRequest: 713
-assignee: Naeem Baghi
-agent: terminal 5
 createdAt: 2026-12-21T14:53:56.224Z
 updatedAt: 2026-12-22T12:57:26.640Z
 finishedAt: 2026-12-22T12:56:48.837Z

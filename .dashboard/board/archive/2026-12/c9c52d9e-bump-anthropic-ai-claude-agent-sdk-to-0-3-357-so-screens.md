@@ -7,8 +7,6 @@ priority: high
 parent: null
 branch: bump-anthropic-ai-claude-agent-sdk-to-0-3-3
 pullRequest: 736
-assignee: Naeem Baghi
-agent: terminal 3
 createdAt: 2026-12-23T09:33:15.244Z
 updatedAt: 2026-12-23T09:47:42.289Z
 finishedAt: 2026-12-23T09:47:42.289Z

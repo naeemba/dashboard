@@ -7,8 +7,6 @@ priority: high
 parent: null
 branch: summary-view-folds-a-reply-into-the-next-tu
 pullRequest: 732
-assignee: Naeem Baghi
-agent: terminal 3
 createdAt: 2026-12-23T00:21:52.693Z
 updatedAt: 2026-12-23T00:47:49.426Z
 finishedAt: 2026-12-23T00:47:49.426Z

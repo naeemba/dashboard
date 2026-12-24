@@ -7,8 +7,6 @@ priority: medium
 parent: null
 branch: manager-the-status-line-shows-the-usage-lim
 pullRequest: 702
-assignee: Naeem Baghi
-agent: terminal 3
 createdAt: 2026-12-21T15:26:56.850Z
 updatedAt: 2026-12-22T11:03:05.817Z
 finishedAt: 2026-12-22T11:02:49.222Z

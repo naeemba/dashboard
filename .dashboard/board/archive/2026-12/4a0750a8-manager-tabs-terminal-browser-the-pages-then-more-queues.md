@@ -7,8 +7,6 @@ priority: medium
 parent: null
 branch: manager-tabs-terminal-browser-the-pages-the
 pullRequest: 741
-assignee: Naeem Baghi
-agent: terminal 3
 createdAt: 2026-12-23T10:25:46.593Z
 updatedAt: 2026-12-23T15:33:47.519Z
 finishedAt: 2026-12-23T15:33:14.965Z

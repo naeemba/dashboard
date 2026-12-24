@@ -7,8 +7,6 @@ priority: high
 parent: null
 branch: typing-in-main-s-claude-screen-loses-focus
 pullRequest: 725
-assignee: Naeem Baghi
-agent: terminal 2
 createdAt: 2026-12-22T21:58:18.098Z
 updatedAt: 2026-12-22T22:37:28.078Z
 finishedAt: 2026-12-22T22:37:28.078Z

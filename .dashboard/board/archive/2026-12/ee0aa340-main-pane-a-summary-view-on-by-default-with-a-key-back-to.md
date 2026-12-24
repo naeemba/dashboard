@@ -7,8 +7,6 @@ priority: medium
 parent: null
 branch: main-pane-a-summary-view-on-by-default-with
 pullRequest: 718
-assignee: Naeem Baghi
-agent: terminal 2
 createdAt: 2026-12-22T11:20:56.151Z
 updatedAt: 2026-12-22T13:17:47.680Z
 finishedAt: 2026-12-22T13:17:26.158Z

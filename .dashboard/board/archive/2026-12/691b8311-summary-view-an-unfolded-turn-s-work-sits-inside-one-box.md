@@ -7,8 +7,6 @@ priority: medium
 parent: null
 branch: summary-view-an-unfolded-turn-s-work-sits-i
 pullRequest: 735
-assignee: Naeem Baghi
-agent: terminal 3
 createdAt: 2026-12-23T00:21:17.467Z
 updatedAt: 2026-12-23T01:20:48.670Z
 finishedAt: 2026-12-23T01:20:48.670Z

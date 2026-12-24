@@ -4,12 +4,9 @@ title: "Research (v3): what we have, every feature of the app and today's archit
 column: Done
 order: 750
 priority: high
-milestone: v3/alpha
 parent: null
 branch: research-v3-what-we-have-every-feature-of-t
 pullRequest: 745
-assignee: Naeem Baghi
-agent: terminal 4
 createdAt: 2026-12-23T20:10:53.802Z
 updatedAt: 2026-12-23T20:39:13.476Z
 finishedAt: 2026-12-23T20:39:13.476Z

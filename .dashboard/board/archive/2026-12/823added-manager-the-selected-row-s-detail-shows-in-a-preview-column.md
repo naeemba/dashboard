@@ -7,8 +7,6 @@ priority: medium
 parent: null
 branch: manager-the-selected-row-s-detail-shows-in
 pullRequest: 703
-assignee: Naeem Baghi
-agent: terminal 5
 createdAt: 2026-12-21T15:27:13.411Z
 updatedAt: 2026-12-22T11:41:24.672Z
 finishedAt: 2026-12-22T11:40:44.660Z

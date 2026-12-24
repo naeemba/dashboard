@@ -4,12 +4,9 @@ title: "Release tooling for v3: alphas and betas from main, patches from 2.x, an
 column: Done
 order: 749
 priority: high
-milestone: v3/alpha
 parent: null
 branch: release-tooling-for-v3-alphas-and-betas-fro
 pullRequest: 743
-assignee: Naeem Baghi
-agent: terminal 3
 createdAt: 2026-12-23T19:47:49.870Z
 updatedAt: 2026-12-23T20:39:11.687Z
 finishedAt: 2026-12-23T20:39:11.687Z

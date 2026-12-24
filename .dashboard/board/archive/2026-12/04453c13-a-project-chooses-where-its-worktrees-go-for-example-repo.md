@@ -7,8 +7,6 @@ priority: medium
 parent: null
 branch: a-project-chooses-where-its-worktrees-go-fo
 pullRequest: 696
-assignee: benyamin chehrazi
-agent: terminal 4
 createdAt: 2026-12-21T17:10:14.206Z
 updatedAt: 2026-12-21T22:39:05.498Z
 finishedAt: 2026-12-21T22:39:00.891Z

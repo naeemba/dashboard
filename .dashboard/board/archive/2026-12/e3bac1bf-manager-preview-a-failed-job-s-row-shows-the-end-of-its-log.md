@@ -7,8 +7,6 @@ priority: medium
 parent: null
 branch: manager-preview-a-failed-job-s-row-shows-th
 pullRequest: 716
-assignee: Naeem Baghi
-agent: terminal 9
 createdAt: 2026-12-22T11:33:35.034Z
 updatedAt: 2026-12-22T13:03:28.103Z
 finishedAt: 2026-12-22T13:02:50.411Z

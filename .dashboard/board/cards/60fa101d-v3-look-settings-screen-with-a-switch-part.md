@@ -4,7 +4,6 @@ title: "v3 look: settings screen, with a switch part"
 column: Backlog
 order: 41
 priority: medium
-milestone: v3/alpha
 parent: null
 createdAt: 2026-12-23T20:07:10.122Z
 updatedAt: 2026-12-23T20:07:10.123Z

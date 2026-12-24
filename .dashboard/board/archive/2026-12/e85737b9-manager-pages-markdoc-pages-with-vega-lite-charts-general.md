@@ -7,8 +7,6 @@ priority: high
 parent: null
 branch: manager-pages-markdoc-pages-with-vega-lite
 pullRequest: 738
-assignee: Naeem Baghi
-agent: terminal 3
 createdAt: 2026-12-23T10:25:29.932Z
 updatedAt: 2026-12-23T14:57:13.942Z
 finishedAt: 2026-12-23T14:56:45.226Z

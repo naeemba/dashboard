@@ -7,8 +7,6 @@ priority: medium
 parent: null
 branch: manager-the-status-line-folds-in-the-queue
 pullRequest: 706
-assignee: Naeem Baghi
-agent: terminal 3
 createdAt: 2026-12-21T15:27:40.627Z
 updatedAt: 2026-12-22T11:32:06.256Z
 finishedAt: 2026-12-22T11:31:49.008Z

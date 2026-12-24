@@ -4,12 +4,9 @@ title: "Base UI parts: spacing tokens, field row, select, editable text, chip, b
 column: Done
 order: 748
 priority: high
-milestone: v3/alpha
 parent: null
 branch: base-ui-parts-spacing-tokens-field-row-sele
 pullRequest: 744
-assignee: Naeem Baghi
-agent: terminal 2
 createdAt: 2026-12-23T19:19:33.080Z
 updatedAt: 2026-12-23T20:29:12.893Z
 finishedAt: 2026-12-23T20:29:12.893Z

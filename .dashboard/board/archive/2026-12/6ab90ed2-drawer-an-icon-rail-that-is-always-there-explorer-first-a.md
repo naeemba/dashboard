@@ -7,8 +7,6 @@ priority: high
 parent: null
 branch: drawer-an-icon-rail-that-is-always-there-ex
 pullRequest: 728
-assignee: Naeem Baghi
-agent: terminal 6
 createdAt: 2026-12-22T21:49:44.394Z
 updatedAt: 2026-12-23T00:18:47.818Z
 finishedAt: 2026-12-23T00:18:47.818Z

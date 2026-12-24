@@ -7,8 +7,6 @@ priority: medium
 parent: null
 branch: screenshot-mjs-refuses-while-another-worktr
 pullRequest: 734
-assignee: Naeem Baghi
-agent: terminal 8
 createdAt: 2026-12-23T00:03:13.519Z
 updatedAt: 2026-12-23T01:04:49.137Z
 finishedAt: 2026-12-23T01:04:49.137Z

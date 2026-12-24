@@ -4,7 +4,6 @@ title: "v3 look: drawer, browser, notes and nvim frame"
 column: Backlog
 order: 45
 priority: low
-milestone: v3/alpha
 parent: null
 createdAt: 2026-12-23T20:07:40.340Z
 updatedAt: 2026-12-23T20:07:40.341Z

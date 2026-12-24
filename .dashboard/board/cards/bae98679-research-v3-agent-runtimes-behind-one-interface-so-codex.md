@@ -4,7 +4,6 @@ title: "Research (v3): agent runtimes behind one interface, so Codex, Gemini or 
 column: Backlog
 order: -1
 priority: high
-milestone: v3/alpha
 parent: null
 branch: research-v3-agent-runtimes-behind-one-inter
 pullRequest: 628

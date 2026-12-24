@@ -7,8 +7,6 @@ priority: medium
 parent: null
 branch: a-gone-session-can-be-removed-from-the-draw
 pullRequest: 705
-assignee: benyamin chehrazi
-agent: terminal 4
 createdAt: 2026-12-21T17:34:51.549Z
 updatedAt: 2026-12-22T12:28:26.405Z
 finishedAt: 2026-12-22T12:27:47.075Z

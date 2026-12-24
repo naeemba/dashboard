@@ -4,7 +4,6 @@ title: "v3 look: shared dialogs, help and notices"
 column: Backlog
 order: 42
 priority: medium
-milestone: v3/alpha
 parent: null
 createdAt: 2026-12-23T20:07:17.951Z
 updatedAt: 2026-12-23T20:07:17.951Z

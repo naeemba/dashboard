@@ -7,8 +7,6 @@ priority: urgent
 parent: null
 branch: linux-rpm-build-fails-rpm-s-strip-rejects-t
 pullRequest: 737
-assignee: Naeem Baghi
-agent: terminal 3
 createdAt: 2026-12-23T09:58:29.750Z
 updatedAt: 2026-12-23T10:22:42.789Z
 finishedAt: 2026-12-23T10:22:12.458Z

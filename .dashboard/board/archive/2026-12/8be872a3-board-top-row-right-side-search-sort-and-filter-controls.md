@@ -7,8 +7,6 @@ priority: high
 parent: null
 branch: board-top-row-right-side-search-sort-and-fi
 pullRequest: 733
-assignee: Naeem Baghi
-agent: terminal 5
 createdAt: 2026-12-23T00:00:09.376Z
 updatedAt: 2026-12-23T01:20:47.068Z
 finishedAt: 2026-12-23T01:20:47.068Z

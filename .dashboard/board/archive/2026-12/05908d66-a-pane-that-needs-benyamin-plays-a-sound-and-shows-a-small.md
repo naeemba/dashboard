@@ -7,8 +7,6 @@ priority: medium
 parent: null
 branch: a-pane-that-needs-benyamin-plays-a-sound-an
 pullRequest: 697
-assignee: benyamin chehrazi
-agent: terminal 5
 createdAt: 2026-12-21T13:42:36.377Z
 updatedAt: 2026-12-21T22:33:08.923Z
 finishedAt: 2026-12-21T22:33:03.060Z

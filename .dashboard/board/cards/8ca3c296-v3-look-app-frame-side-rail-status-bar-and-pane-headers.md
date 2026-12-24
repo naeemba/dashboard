@@ -4,7 +4,6 @@ title: "v3 look: app frame, side rail, status bar and pane headers"
 column: Backlog
 order: 39
 priority: high
-milestone: v3/alpha
 parent: null
 createdAt: 2026-12-23T20:06:53.811Z
 updatedAt: 2026-12-23T20:06:53.812Z

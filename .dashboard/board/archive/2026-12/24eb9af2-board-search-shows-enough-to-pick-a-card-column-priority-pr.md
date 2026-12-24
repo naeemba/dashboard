@@ -7,8 +7,6 @@ priority: high
 parent: null
 branch: board-search-shows-enough-to-pick-a-card-co
 pullRequest: 731
-assignee: Naeem Baghi
-agent: terminal 4
 createdAt: 2026-12-22T21:50:01.898Z
 updatedAt: 2026-12-23T00:52:48.470Z
 finishedAt: 2026-12-23T00:52:48.470Z

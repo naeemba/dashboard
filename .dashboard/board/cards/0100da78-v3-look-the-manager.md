@@ -4,7 +4,6 @@ title: "v3 look: the manager"
 column: Backlog
 order: 44
 priority: medium
-milestone: v3/alpha
 parent: null
 createdAt: 2026-12-23T20:07:32.861Z
 updatedAt: 2026-12-23T20:07:32.862Z

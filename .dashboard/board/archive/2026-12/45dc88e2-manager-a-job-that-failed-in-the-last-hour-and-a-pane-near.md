@@ -7,8 +7,6 @@ priority: medium
 parent: null
 branch: manager-a-job-that-failed-in-the-last-hour
 pullRequest: 701
-assignee: Naeem Baghi
-agent: terminal 4
 createdAt: 2026-12-21T15:27:04.528Z
 updatedAt: 2026-12-22T11:24:02.927Z
 finishedAt: 2026-12-22T11:23:46.047Z

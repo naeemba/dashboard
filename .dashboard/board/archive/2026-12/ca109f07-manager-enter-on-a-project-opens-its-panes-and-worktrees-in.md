@@ -7,8 +7,6 @@ priority: medium
 parent: null
 branch: manager-enter-on-a-project-opens-its-panes
 pullRequest: 708
-assignee: Naeem Baghi
-agent: terminal 3
 createdAt: 2026-12-21T15:27:22.221Z
 updatedAt: 2026-12-22T12:16:42.480Z
 finishedAt: 2026-12-22T12:16:28.699Z

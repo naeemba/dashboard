@@ -4,7 +4,6 @@ title: "v3 look: Claude screen, its dialogs and popups"
 column: Backlog
 order: 43
 priority: high
-milestone: v3/alpha
 parent: null
 createdAt: 2026-12-23T20:07:25.408Z
 updatedAt: 2026-12-23T20:07:25.408Z

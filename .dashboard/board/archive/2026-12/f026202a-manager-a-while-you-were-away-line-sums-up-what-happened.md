@@ -7,8 +7,6 @@ priority: medium
 parent: null
 branch: manager-a-while-you-were-away-line-sums-up
 pullRequest: 700
-assignee: Naeem Baghi
-agent: terminal 6
 createdAt: 2026-12-21T15:27:31.336Z
 updatedAt: 2026-12-22T11:14:06.431Z
 finishedAt: 2026-12-22T11:14:04.927Z

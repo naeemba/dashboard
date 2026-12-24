@@ -4,7 +4,6 @@ title: "Card window redone on the base parts: spacing, hover and edit states, st
 column: Todo
 order: 5
 priority: high
-milestone: v3/alpha
 parent: null
 createdAt: 2026-12-23T19:19:41.009Z
 updatedAt: 2026-12-23T19:19:41.009Z

@@ -7,8 +7,6 @@ priority: medium
 parent: null
 branch: sessions-in-the-drawer-show-each-session-s
 pullRequest: 698
-assignee: benyamin chehrazi
-agent: terminal 6
 createdAt: 2026-12-21T13:42:41.696Z
 updatedAt: 2026-12-21T22:47:05.140Z
 finishedAt: 2026-12-21T22:47:01.025Z

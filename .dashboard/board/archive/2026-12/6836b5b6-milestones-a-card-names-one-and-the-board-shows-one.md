@@ -7,8 +7,6 @@ priority: high
 parent: null
 branch: milestones-a-card-names-one-and-the-board-s
 pullRequest: 730
-assignee: Naeem Baghi
-agent: terminal 5
 createdAt: 2026-12-22T22:28:05.943Z
 updatedAt: 2026-12-23T00:30:47.476Z
 finishedAt: 2026-12-23T00:30:47.476Z

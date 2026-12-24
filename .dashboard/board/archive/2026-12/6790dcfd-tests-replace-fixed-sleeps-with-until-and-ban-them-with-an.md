@@ -7,8 +7,6 @@ priority: medium
 parent: null
 branch: tests-replace-fixed-sleeps-with-until-and-b
 pullRequest: 717
-assignee: Naeem Baghi
-agent: terminal 6
 createdAt: 2026-12-22T12:32:09.727Z
 updatedAt: 2026-12-22T13:09:28.896Z
 finishedAt: 2026-12-22T13:08:52.796Z

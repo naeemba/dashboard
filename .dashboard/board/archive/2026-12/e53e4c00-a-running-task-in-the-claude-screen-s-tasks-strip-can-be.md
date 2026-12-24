@@ -7,8 +7,6 @@ priority: medium
 parent: null
 branch: a-running-task-in-the-claude-screen-s-tasks
 pullRequest: 694
-assignee: benyamin chehrazi
-agent: terminal 3
 createdAt: 2026-12-21T15:40:33.136Z
 updatedAt: 2026-12-21T22:29:06.729Z
 finishedAt: 2026-12-21T22:29:01.690Z

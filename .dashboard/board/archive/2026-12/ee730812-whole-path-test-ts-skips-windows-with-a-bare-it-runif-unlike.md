@@ -7,8 +7,6 @@ priority: low
 parent: null
 branch: whole-path-test-ts-skips-windows-with-a-bar
 pullRequest: 710
-assignee: Naeem Baghi
-agent: terminal 4
 createdAt: 2026-12-20T18:48:25.408Z
 updatedAt: 2026-12-22T12:48:27.897Z
 finishedAt: 2026-12-22T12:47:57.688Z
