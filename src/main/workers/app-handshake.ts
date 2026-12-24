@@ -41,9 +41,9 @@ export function unacceptedLine(milliseconds: number): string {
 // install main runs `pane list` and `pane release` before anyone restarts, and refusing them lost it
 // every pane until the restart. Their words are a verb and a pane id or two flags, or for status the
 // verb alone, an old parser refuses a flag it does not know, and a wrong answer to a read changes
-// nothing (workers-decision-4). What `project list` asks is such a read, two words long. `job list` too, whose request is the one JSON object it has always been:
-// after a rebuild the agent lists the running workers and jobs for the person to weigh a restart
-// against (updates-decision-2).
+// nothing (workers-decision-4). What `project list` asks is such a read, two words long. `job list` too,
+// whose request is the one JSON object it has always been: after a rebuild the agent lists the running
+// workers and jobs for the person to weigh a restart against (updates-decision-2).
 const ACROSS_BUILDS = ['list', 'report', 'status', 'release'];
 const readAcrossBuilds = (commandArguments: readonly string[]): boolean => ACROSS_BUILDS.includes(commandArguments[0]) || isJobListRequest(commandArguments) || isOpenFoldersRequest(commandArguments);
 const major = (version: string) => version.split('.')[0];

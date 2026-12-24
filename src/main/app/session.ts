@@ -33,8 +33,8 @@ function isPaneIndex(value: unknown): value is number {
 }
 
 // A page is worth restoring only if it says which project it is. Everything else has a sane answer —
-// the view a project opens as, the pane it opens on — so a layout
-// saved by an older version costs you a detail rather than the whole layout.
+// the view a project opens as, the pane it opens on — so a layout saved by
+// an older version costs you a detail rather than the whole layout.
 function toSessionPage(stored: unknown): SavedPage | null {
   // Destructuring anything that is not an object gives undefined fields, which the path check below
   // already rejects, so the only shape worth guarding against here is the one that would throw.

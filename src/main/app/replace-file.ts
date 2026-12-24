@@ -17,8 +17,8 @@ export const TEMPORARY_SUFFIX = '.tmp';
 // before the bytes, and the next launch finds the new name on an empty file. The flush runs on main's
 // thread and is chosen over speed on purpose: on a disk busy with a build in another pane it can hold
 // main for tens of milliseconds or more, during which no IPC is answered and no pty output relayed. The
-// notes save after each pause in typing, so that is where a
-// stall would show; making this async would push that onto every caller.
+// notes save after each pause in typing, so that is where a stall would show; making this async would
+// push that onto every caller.
 //
 // The temporary name is new on every write, so two writers in two processes (a board's card files have the
 // app and the `board` command, board-rule-1) each rename a whole file of their own and the last rename wins.
