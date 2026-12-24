@@ -1,4 +1,4 @@
-import { closeSync, existsSync, mkdirSync, openSync, readdirSync, renameSync, rmSync } from 'node:fs';
+import { closeSync, existsSync, mkdirSync, openSync, readdirSync, renameSync, rmSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { failureText } from '../../shared/errors/failure';
@@ -25,15 +25,17 @@ const DAMAGE_CODES = [11, 26];
 const LOCK_WAIT_MS = 2000;
 
 // The database, at the newest layout. A damaged file is put aside, a new one started, and `tell` hears
-// where the old one went. Anything else in the way throws with a message for a person, the file as it
-// was: main lets it stop the launch (records-decision-3).
+// where the old one went. Anything else in the way throws with a message for a person, which says where
+// the file is now: main lets it stop the launch (records-decision-3).
 export function openRecords(file: string, tell: (message: string) => void, steps: readonly string[] = LAYOUT_STEPS): DatabaseSync {
+  let aside: string | undefined;
   try {
     mkdirSync(path.dirname(file), { recursive: true });
     makePrivate(file);
     let layout = readLayout(file, steps.length);
     if (layout === 'damaged') {
-      tell(`The app's own records were damaged. They are kept at ${putAside(file)}, and new ones were started.`);
+      aside = putAside(file);
+      tell(`The app's own records were damaged. They are kept at ${aside}, and new ones were started.`);
       makePrivate(file);
       layout = 0;
     }
@@ -42,7 +44,9 @@ export function openRecords(file: string, tell: (message: string) => void, steps
     }
     return openAtNewest(file, layout, steps);
   } catch (error: unknown) {
-    throw new Error(`Dashboard cannot open its records, ${file}: ${failureText(error)}. The file was left as it was.`, { cause: error });
+    // What `tell` heard is held for a bar this launch never draws, so the box has to say it.
+    const kept = aside === undefined ? 'The file was left as it was.' : `The damaged file is kept at ${aside}.`;
+    throw new Error(`Dashboard cannot open its records, ${file}: ${failureText(error)}. ${kept}`, { cause: error });
   }
 }
 
@@ -76,8 +80,15 @@ function readLayout(file: string, newest: number): number | 'damaged' {
 
 function putAside(file: string): string {
   const aside = setAsidePath(file);
-  // The file itself last: stopped part way, the next launch still finds a damaged file and moves the rest.
-  for (const suffix of [...COMPANIONS, '']) if (existsSync(file + suffix)) renameSync(file + suffix, aside + suffix);
+  for (const suffix of COMPANIONS) {
+    if (!existsSync(file + suffix)) continue;
+    // An empty one is what the look at a damaged file made, and would replace the real log where a
+    // launch before this one died after moving it.
+    if (statSync(file + suffix).size === 0) rmSync(file + suffix);
+    else renameSync(file + suffix, aside + suffix);
+  }
+  // Last: stopped part way, the next launch still finds a damaged file and moves the rest.
+  renameSync(file, aside);
   return aside;
 }
 

@@ -1,4 +1,4 @@
-import { copyFileSync, existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, readdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { describe, expect, it } from 'vitest';
@@ -168,6 +168,27 @@ describe('openRecords', () => {
     expect(readFileSync(`${file}.broken`, 'utf8')).toBe('damaged');
     expect(readFileSync(`${file}.2.broken`, 'utf8')).toBe('damaged again');
     database.close();
+  });
+
+  it('keeps the log a launch that died part way had already put aside', () => {
+    const { file, database } = crashed([ONE]);
+    const log = readFileSync(`${file}-wal`);
+    renameSync(`${file}-wal`, `${file}.broken-wal`);
+    // The header stays whole, so the look opens it as a file on a log and makes a new one.
+    writeFileSync(file, readFileSync(file).fill(255, 4096));
+    openRecords(file, () => undefined, [ONE]).close();
+    expect(existsSync(`${file}.broken`)).toBe(true);
+    expect(readFileSync(`${file}.broken-wal`)).toEqual(log);
+    database.close();
+  });
+
+  it('says where the damaged file is when the new one cannot be made', () => {
+    const file = newFile();
+    openRecords(file, silent, [ONE]).close();
+    writeFileSync(file, 'damaged');
+    const open = () => openRecords(file, () => undefined, [FAILS]);
+    expect(open).toThrow(`The damaged file is kept at ${file}.broken.`);
+    expect(readFileSync(`${file}.broken`, 'utf8')).toBe('damaged');
   });
 
   it('is the only one with the file open, and says so to a second', () => {

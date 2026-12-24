@@ -32,6 +32,7 @@ events alone, and nothing on screen reads them.
 - **A damaged file is put aside**, never deleted: it becomes
   `dashboard.sqlite.broken` (`.2.broken` and on when that is taken), the app
   starts a new one, and the status bar and the log say where the old one is.
+  If the new one cannot be made either, the box says where the old one is.
   The whole file is checked at each launch, 51 ms for 100 MB.
 
 ## Events
