@@ -259,8 +259,9 @@ paths](v3-trial.md#settings-that-worked)):
 - The app makes every closed path before the sandbox starts. The library puts a stand-in where one
   is missing, and Claude then refused to resume. `.git/commondir` has to hold a `.`, and a
   submodule that is not checked out has its empty folder closed instead. A file made in the
-  project's root, such as `.mcp.json`, also goes into `.git/info/exclude`. That line goes when the
-  file gets content or the agents have stopped, and the file too if it is still empty.
+  project's root, such as `.mcp.json`, also goes into `.git/info/exclude`. All worktrees share that
+  line, so it stays until the last agent has stopped and the empty files are gone. If the person
+  puts content in the file before that, the app tells them git does not show it yet.
 - The sign-in is opened as a folder, never as a single file: Claude replaces the file.
 
 **What runs it.** Linux: bubblewrap. Mac: the system's `sandbox-exec`. **Open pick**: use the
@@ -367,9 +368,11 @@ config are read-only for main as well as for workers.
   or a line in its `exclude` file would hide a new hook.
 - **Not stopped:** editing the project's own hook files, such as `.husky/pre-commit`. That shows in
   `git diff` like any other change, unless the agent marks the file in git's index as unchanged, or
-  adds a hook together with a `.gitignore` that hides both. The app looks for both after each turn
-  and tells the person. It clears only marks that are new since the turn began, since a person may
-  have set some ([rule 1](v3-trial.md#rules-the-trial-added)).
+  adds a hook together with a `.gitignore` that hides both, or edits a file in that folder that git
+  already ignored, such as Husky 8's `.husky/_/husky.sh`. The app looks for all three after each
+  turn, in the hooks folder only, and tells the person. It compares the ignored files by their
+  content. It clears only marks that are new since the turn began, since a person may have set some
+  ([rule 1](v3-trial.md#rules-the-trial-added)).
 
 ### An agent's own settings
 
@@ -388,13 +391,14 @@ person says yes**.
   a no the agent is told so. If the file changed since the question was asked, it asks again.
 - The app asks, not the agent: "the person agreed" from an agent is not an answer. With nobody there
   the question waits, and the agent goes on with its other work.
-- A `git pull`, `merge`, `rebase`, `switch`, `checkout`, `reset --hard` or `cherry-pick` that
-  changes a closed file, such as `.claude/settings.json`, would fail half way or leave the old file
-  behind. The `git` helper on the path sees it first and hands the update to the app, which asks in
-  the same way. On a yes the app runs that command with git hooks off, in a sandbox of its own that
-  may write the working folder and the parts of `.git` the agent has. Afterwards it checks that the
-  closed files hold what the person agreed to. An agent solves an ordinary conflict in its own
-  sandbox ([rule 7](v3-trial.md#rules-the-trial-added)).
+- Any git command that changes a closed file, such as `.claude/settings.json`, would fail half way
+  or leave the old file behind. Known so far: `pull`, `merge`, `rebase`, `switch`, `checkout`,
+  `reset --hard`, `cherry-pick` and `revert`. The `git` helper on the path sees it first and hands
+  the update to the app, which asks in the same way. On a yes the app runs that command with git
+  hooks off, in a sandbox of its own that may write the working folder and the parts of `.git` the
+  agent has, and hides all that the agent's hides. Afterwards it checks that the closed files hold
+  what the person agreed to, and that none has become a link, before it puts one back. An agent
+  solves an ordinary conflict in its own sandbox ([rule 7](v3-trial.md#rules-the-trial-added)).
 - An agent that writes its settings by itself, as when it remembers a choice, is refused. Claude
   does not break: an "always" answer then counts for that session only. Other agents are tried when
   their recipe is built.
@@ -454,6 +458,11 @@ signed in as the person would not find its sign-in. Antigravity has its own fenc
   nobody listed. Docker access is as good as no sandbox, so it is a separate yes per project.
 - A command hidden in a repository the agent made, if the person runs `git status` in that folder in
   a plain terminal before the app's check after the turn, or in spite of its warning.
+- A link an agent put in `.git`, if the person commits in a plain terminal before that same check:
+  git then writes to the file the link points at.
+- A change of git's settings by main, once the person's own git has replaced `.git/config` while
+  main runs, as `git push -u` does. The app would have to notice and restart main; that is not
+  tried ([open point 7](v3-trial.md#open-after-the-trial)).
 - Anything in a plain terminal the person opens. A terminal can be opened "in the sandbox" on
   request.
 

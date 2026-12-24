@@ -4,7 +4,7 @@
 details](v3-plan-details.md). The code was a throwaway and is not in this repository.
 
 **Go.** Claude did all ten checks inside the sandbox, over ACP, on Linux. No settled decision of the
-plan has to change. Seven rules had to be added, and six things are still open; both lists are
+plan has to change. Seven rules had to be added, and seven things are still open; both lists are
 below. The settings the checks ran with still left ways out, found afterwards with plain commands.
 The [settings](#settings-that-worked) list both: what ran, and what stage 2 has to use.
 
@@ -122,16 +122,24 @@ cause was not found.
    folder that `core.hooksPath` names is closed whenever git ignores it, and the app makes Husky's
    files from outside when it turns the hooks on.
 
-   A hooks folder that git does track stays open, and there the app looks after each turn, for two
-   things. It notes both before the turn, so that it acts only on what is new, and tells the person:
+   A hooks folder that git does track stays open, and there the app looks after each turn, for three
+   things. It notes them before the turn, so that it acts only on what is new, and tells the person:
 
    - *Marks in the index.* `--assume-unchanged` or `--skip-worktree` of `git update-index` hides an
-     edit of a tracked hook. `git ls-files -v` shows them. The app clears the new ones only: a
-     person may use such a mark to keep a password in a tracked file out of commits. A hook file
-     that had a mark before the turn is compared by its content.
+     edit of a tracked hook. `git ls-files -v -- <hooks folder>` shows them. The app clears the new
+     ones only, and a hook file that had a mark before the turn is compared by its content. It looks
+     nowhere else: a person may use such a mark to keep a password out of commits, and a sparse
+     checkout marks each card file it leaves out. With the mark of a newly merged card cleared, git
+     took the card for deleted, and the worker's next rebase stopped.
    - *New files that hide themselves.* Main wrote `.githooks/.gitignore` with a single `*`, and a
      `post-commit` beside it. `git status` and `git ls-files -v` showed neither, and the hook ran at
-     the next commit outside. `git status --porcelain --ignored -- <hooks folder>` lists both.
+     the next commit outside. `git status --porcelain --ignored --untracked-files=all -- <hooks
+     folder>` lists both. Without `--untracked-files=all` it prints nothing for a person whose own
+     settings have `status.showUntrackedFiles=no`.
+   - *Changes in files git already ignored.* Husky 8 has `.husky/_/husky.sh`, which git ignores and
+     every hook reads first. A line added to it changed nothing in any of these lists, and ran at
+     the next commit outside. So the ignored files the command above lists are compared by their
+     content too.
 2. **Every closed path must exist before the sandbox starts.** For a path that does not exist, the
    library puts a stand-in there. Claude then refused to resume, because the project's
    `settings.json` was "not a regular file". And when the runner was killed, the stand-ins stayed on
@@ -145,9 +153,11 @@ cause was not found.
    most projects have none. With the library's stand-in, `git add -A` failed with exit code 128;
    with an empty file made first, `git add -A` added it. So the app also writes the name into
    `<git>/info/exclude`, and then `git add -A` left it out. When the last agent of the project has
-   stopped, or at the app's next start after a crash, the app removes the line, and the file if it
-   is still empty. The line goes earlier if the file gets content: with it there, a person's new
-   `.mcp.json` shows in no `git status` and is left out of their commit.
+   stopped, or at the app's next start after a crash, the app removes the file from each worktree
+   where it is still empty, and then the line. Not earlier: all worktrees share that line, and with
+   it gone a worker's next `git add -A` commits its own empty file. Until then a `.mcp.json` the
+   person writes shows in no `git status` and is left out of their commit, so the app tells them
+   when the file gets content.
 3. **Agents share no package store, and their installs copy.** pnpm links the files of a project to
    its store, so one installed file is the same file in the store and in every project that has it.
    An agent that could not write to another project changed the store, and the other project's
@@ -200,35 +210,55 @@ cause was not found.
    unlink old '.claude/settings.json'", and the two other files stayed behind as if main had edited
    them. A worker's rebase does the same. `git switch` to a branch with other settings even exits 0
    and leaves the old file there, looking like main's own edit, and so does
-   `git checkout <branch or commit>`. `git reset --hard` and `git cherry-pick` stop half way, as the
-   pull does. Projects that keep `.claude` in git, as this one does, would meet it often.
+   `git checkout <branch or commit>`. `git reset --hard`, `git cherry-pick` and `git revert` stop
+   half way, as the pull does. Projects that keep `.claude` in git, as this one does, would meet it
+   often.
 
-   So the `git` helper on the agent's path fetches first and looks at which files a `pull`, `merge`,
-   `rebase`, `switch`, `checkout`, `reset --hard` or `cherry-pick` would change. If a closed one is
-   among them it changes nothing and hands the update to the app. The app shows the person those
-   lines, as for any change of settings. On a yes it runs the same kind of command itself, built
-   from the commit or branch name and none of the agent's other options, with `core.hooksPath` set
-   to `/dev/null`. It does so only when no merge or rebase is already under way: a half-done rebase
-   holds a list of commands the agent can write.
+   So the `git` helper on the agent's path looks for any git command that would change a closed
+   file. Known so far: `pull`, `merge`, `rebase`, `switch`, `checkout`, `reset --hard`,
+   `cherry-pick` and `revert`. It fetches first where the command does, and looks at which files
+   would change. If a closed one is among them it changes nothing and hands the update to the app.
+   The app shows the person those lines, as for any change of settings. On a yes it runs the same
+   kind of command itself, built from the commit or branch name and none of the agent's other
+   options, with `core.hooksPath` set to `/dev/null`, and `switch` and `checkout` with `-q`. It does
+   so only when no merge or rebase is already under way: a half-done rebase holds a list of commands
+   the agent can write.
 
    **That run has a sandbox of its own**, never the person's full rights. A worker can make its
    `MERGE_MSG` a link to the person's `.bashrc`, and git then saves the worker's commit message
    there: with only the hooks off, the next shell ran it. `logs/HEAD` works the same way. So the run
    may write the working folder, with the closed files this update changes, and the parts of `.git`
-   the agent has. All else stays closed. Tried in the library with a worker's rebase: with the link
-   in place `.bashrc` was untouched, and without it the rebase stopped at a conflict in an ordinary
-   file, which the worker can solve in its own sandbox. Two things are left to do after the run:
+   the agent has. All else stays closed, and it hides all that the agent's sandbox hides: the keys,
+   all of `/tmp`, Docker's socket. An agent's command can still run in it. Without `-q`, `switch`
+   and `checkout` list the local changes at their end, and for that look into a repository the agent
+   made (rule 1). That ran its command, which got out through a tmux socket. With `-q` it did not.
+   Tried in the library with a worker's rebase: with the link in place `.bashrc` was untouched, and
+   without it the rebase stopped at a conflict in an ordinary file, which the worker can solve in
+   its own sandbox. Two things are left to do after the run:
 
    - *Compare the closed files with what the person agreed to*, and put back any that differ. The
      link can also point at `.claude/settings.json`, which is open in this run: tried, it then held
-     the worker's text.
+     the worker's text. The closed file can itself have become a link, to the person's `.bashrc` for
+     example, and putting it back would then overwrite that. So the app first checks that neither
+     the file nor a folder above it is a link the person did not agree to. It removes such a link
+     and never writes through it.
    - *Start the agent's sandbox again* if the update replaced a file closed by name, such as
      `.mcp.json`, or removed a closed folder: [open point 7](#open-after-the-trial).
 
    The app's other git writes in a repository an agent can write, such as `git branch -D`, prune and
-   `git gc`, run in a sandbox too: `.git` open, its hooks, config, `info` and `modules` closed. All
-   three worked so in plain bubblewrap. Settings in `.git/config` are the exception, written from
-   outside.
+   `git gc`, run in a sandbox too, which hides the same things. `.git` is open there, with these
+   closed: its hooks, `config`, `config.worktree`, `commondir`, `info` and `modules`, and
+   `commondir`, `gitdir` and `config.worktree` in each folder of `worktrees` that is not being
+   pruned. With `commondir` open, a worker made a log of a remote branch a link to it. The app's
+   fetch wrote its log line there, and after that every git command in the project failed. With it
+   closed only the fetch fails, and names the link. So the app looks for new links in `.git` before
+   such a run too, and removes them.
+
+   All three did their work with the first list tried, which did not have `commondir`,
+   `config.worktree` or the folders of `worktrees`. Two print an error and still exit 0. `git gc`
+   cannot write `info/refs`, which does no harm. `git branch -D` leaves the branch's section in
+   `.git/config`, so a later branch of the same name would start with the old upstream. The app
+   takes that section out itself. Settings in `.git/config` are the exception, written from outside.
 
    An agent that calls git by its full path still gets the half-done pull. It cannot change a closed
    file that way.
