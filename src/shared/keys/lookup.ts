@@ -52,17 +52,18 @@ export function chatShadowPartner(name: string, keys: Settings['keys']): ActionE
 }
 
 // A key the Claude screen's box moves its caret or deletes with (text-edit-keys.ts) goes to the box
-// while the screen has the keyboard, whichever other row it is bound to: the box is a text box, and
-// Cmd+Left that switched the pane instead of going to the line's start was a bug (keys-rule-3). The
-// screen's own keys are its choice, so they keep theirs. The settings screen says so after a rebind.
+// while a box of the screen has the keyboard, whichever row heard beside it, a terminals or global
+// one, it is also bound to: the box is a text box, and Cmd+Left that switched the pane instead of
+// going to the line's start was a bug (keys-rule-3). The screen's own keys are its choice, so they keep
+// theirs. The lookup, the which-key strip and the settings screen's note all ask this.
 export function boxKeeps(entry: ActionEntry, keys: Settings['keys']): boolean {
-  return entry.scope !== 'claude' && editsText(keys[entry.name] ?? null);
+  return (entry.scope === 'terminals' || entry.scope === 'global') && editsText(keys[entry.name] ?? null);
 }
 
 // Whether a row heard alongside the Claude screen keeps quiet while the screen has the keyboard: the
-// screen's own key, or its box's, has the key. The lookup and the which-key strip both ask this.
-export function hiddenOnChat(entry: ActionEntry, keys: Settings['keys']): boolean {
-  return chatShadow(entry, keys) !== undefined || boxKeeps(entry, keys);
+// screen's own key has the key, or, while one of its boxes is being typed in, the box does.
+export function hiddenOnChat(entry: ActionEntry, keys: Settings['keys'], boxTyping: boolean): boolean {
+  return chatShadow(entry, keys) !== undefined || (boxTyping && boxKeeps(entry, keys));
 }
 
 // The key naming the mode you are already in belongs to whatever runs there: Ctrl+N completes a word
@@ -91,9 +92,10 @@ export function mapShortcut(
   onManagerPage = false,
   chatFocused = false,
   inkShowing = false,
+  boxTyping = false,
 ): Action | null {
   const heard = (entry: ActionEntry): boolean => hears(entry.scope, mode, onManagerPage, chatFocused, inkShowing)
-    && !(chatFocused && hiddenOnChat(entry, keys));
+    && !(chatFocused && hiddenOnChat(entry, keys, boxTyping));
   // The table order decides a tie. Two actions can only share a key if the file was hand-edited into
   // it — bindKey never leaves two on one — and then the first row wins rather than both firing.
   // A row that takes Shift too (shiftToo) is asked only when nothing has the key as pressed.

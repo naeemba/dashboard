@@ -192,6 +192,15 @@ export function focusedChat(page: Page): ChatView | undefined {
   return mainHasKeyboard(page) ? page.chat ?? undefined : focusedPane(page)?.screen;
 }
 
+// A Claude screen on the terminals view has the keyboard and one of its boxes, the prompt or a
+// question's answer, is the element being typed in, so it keeps its caret keys (lookup.ts, boxKeeps).
+// Not any text box: xterm's own textarea has the keyboard in a shell, whose pane keys stay as they are.
+export function chatBoxTyping(page: Page): boolean {
+  const chat = page.mode === 'terminals' ? focusedChat(page) : undefined;
+  const box = document.activeElement;
+  return chat !== undefined && (box instanceof HTMLTextAreaElement || box instanceof HTMLInputElement) && chat.element.contains(box);
+}
+
 // A worker folded to its name, or opened again. The workers left open share the room, so every pane
 // is measured again. A folded pane takes no keyboard: if the page named it, by key or by its button,
 // the keyboard goes to main. Asked of page.focused rather than document.activeElement, which the

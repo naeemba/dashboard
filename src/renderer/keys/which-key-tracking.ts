@@ -11,6 +11,8 @@ export type WhichKeyScreen = {
   onManagerPage: boolean;
   chatFocused: boolean;
   inkShowing: boolean;
+  // A box of the Claude screen is being typed in, so it keeps its caret keys (lookup.ts, boxKeeps).
+  boxTyping: boolean;
 };
 
 export type WhichKeyTracking = {
@@ -38,8 +40,8 @@ export function createWhichKeyTracking(screen: () => WhichKeyScreen, isMac: bool
   // modifier is still down. So this is called wherever the screen changes, beside renderStatus.
   function refresh(): void {
     if (!held) return;
-    const { keys, mode, onManagerPage, chatFocused, inkShowing } = screen();
-    whichKey.show(whichKeyRows(held, keys, mode, onManagerPage, isMac, chatFocused, inkShowing));
+    const { keys, mode, onManagerPage, chatFocused, inkShowing, boxTyping } = screen();
+    whichKey.show(whichKeyRows(held, keys, mode, onManagerPage, isMac, chatFocused, inkShowing, boxTyping));
   }
 
   // Every press and release, whether the strip is up or not: adding Shift to a held Ctrl is a different

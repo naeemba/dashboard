@@ -60,7 +60,7 @@ import { createPaneOutputWiring } from './panes/pane-output-wiring';
 import { createBoardWiring } from './board/board-wiring';
 import { createNotesWiring } from './notes/notes-wiring';
 import {
-  createPageBuilder, fitPage, focusTerminals, focusedChat, focusedPane, openIndices, showMode, showNotesPage, type Page,
+  chatBoxTyping, createPageBuilder, fitPage, focusTerminals, focusedChat, focusedPane, openIndices, showMode, showNotesPage, type Page,
 } from './app/page';
 import { neighborPane, paneAtPosition, stepPane } from '../shared/panes/pane-layout';
 import { closePane, runLayoutAction, runPaneAction, type PanePorts } from './panes/pane-actions';
@@ -709,7 +709,7 @@ function apply(action: Action): void {
 // keeps what it is showing.
 const whichKey = createWhichKeyTracking(() => {
   const page = pages[activeIndex];
-  return { keys: settings.keys, mode: page.mode, onManagerPage: !isProjectPage(page), chatFocused: chatFocused(page), inkShowing: page.inkShowing };
+  return { keys: settings.keys, mode: page.mode, onManagerPage: !isProjectPage(page), chatFocused: chatFocused(page), inkShowing: page.inkShowing, boxTyping: chatBoxTyping(page) };
 }, isMac);
 
 // A modifier let go of behind the app's back — Cmd+Tab away with Ctrl down — never reaches the keyup
@@ -739,7 +739,7 @@ window.addEventListener('keydown', (event) => {
 // What a key does on the screen in front, whether the window had it or a web page did (browser-keys.ts).
 function pressKey(input: KeyInput): Action | null {
   const page = pages[activeIndex];
-  const action = mapShortcut(input, settings.keys, page.mode, !isProjectPage(page), chatFocused(page), page.inkShowing);
+  const action = mapShortcut(input, settings.keys, page.mode, !isProjectPage(page), chatFocused(page), page.inkShowing, chatBoxTyping(page));
   if (action) apply(action);
   return action;
 }

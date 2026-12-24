@@ -62,11 +62,11 @@ function remainingKeys(entry: ActionEntry, held: Held, keys: Settings['keys']): 
 // about when a numbered run may print as a range, or about what a passed-through key says.
 export function whichKeyRows(
   held: Held, keys: Settings['keys'], mode: Mode, onManagerPage: boolean, isMac: boolean, chatFocused = false,
-  inkShowing = false,
+  inkShowing = false, boxTyping = false,
 ): Shortcut[] {
   return shortcutRows({
-    // A terminals key the Claude screen has taken is left out, so no key is offered twice.
-    wants: (entry) => hears(entry.scope, mode, onManagerPage, chatFocused, inkShowing) && !(chatFocused && hiddenOnChat(entry, keys)),
+    // A key the Claude screen or its box has taken is left out, so no key is offered that would not fire.
+    wants: (entry) => hears(entry.scope, mode, onManagerPage, chatFocused, inkShowing) && !(chatFocused && hiddenOnChat(entry, keys, boxTyping)),
     label: (entry) => remainingKeys(entry, held, keys),
     mode,
     keys,
