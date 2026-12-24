@@ -1,9 +1,9 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { ACTIONS, actionByName, type ActionEntry } from '../keys/actions';
 import { MODES } from '../keys/modes';
 import { defaultSettings, type Settings } from '../settings/settings';
 import {
-  actionOwners, FEATURES, isActionOn, isCommandOn, isTimerOn, ownersOf, whileOn, type Feature, type FeatureName,
+  actionOwners, FEATURES, isActionOn, isCommandOn, isTimerOn, ownersOf, type Feature, type FeatureName,
 } from './features';
 
 const entries = Object.entries(FEATURES) as [FeatureName, Feature][];
@@ -53,11 +53,5 @@ describe('the predicate', () => {
     const stray = { name: 'stray', group: 'modes', action: { kind: 'help' } } as ActionEntry;
     expect(actionOwners(stray)).toEqual([]);
     expect(isActionOn(stray, null)).toBe(true);
-  });
-
-  it('runs what a timer calls', () => {
-    const run = vi.fn();
-    whileOn('stalls', run)();
-    expect(run).toHaveBeenCalledOnce();
   });
 });

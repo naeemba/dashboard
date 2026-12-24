@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { off, PROJECT_WITH_ALL } from '../../shared/testing/features-off';
-import { askedProject, FEATURES, ownersOf, type Feature } from '../../shared/features/features';
+import { askedProject, FEATURES, ownersOf, whileOn, type Feature } from '../../shared/features/features';
 import { MANAGER_BROWSER_PATH, MANAGER_PROJECT } from '../../shared/manager/manager';
 import { MANAGER_FOLDER } from '../manager/manager-terminals';
 import { mainPrompt, workerInstructions } from '../workers/dispatch';
@@ -56,6 +56,17 @@ describe('a feature turned off', () => {
     const answer = await answerLine(JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' }), 'v', () => Promise.reject(new Error('not called')), '/work/api') as { result: { tools: { name: string }[] } };
     const names = answer.result.tools.map((tool) => tool.name);
     expect(names).toEqual(DASHBOARD_TOOLS.map((tool) => tool.name).filter((name) => !name.startsWith('browser_')));
+  });
+
+  it('has what its timers call skipped, until it is on again', () => {
+    const run = vi.fn();
+    const tick = whileOn('stalls', run);
+    off.add('workers');
+    tick();
+    expect(run).not.toHaveBeenCalled();
+    off.clear();
+    tick();
+    expect(run).toHaveBeenCalledOnce();
   });
 
   it('has its part left out of what agents are told', () => {
