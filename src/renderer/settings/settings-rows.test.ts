@@ -264,14 +264,15 @@ describe('resetRow', () => {
     const mocha = parseSettings({ appearance: { v3: true }, theme: 'catppuccin-mocha' }, true);
     expect(settingsRows(resetRow(mocha, rowAt(mocha, 'theme'), true), 'linux')).toContainEqual(expect.objectContaining({ kind: 'theme', value: 'Near Black' }));
     expect(resetRow(mocha, rowAt(mocha, 'theme.red'), true)).toBe(mocha);
+    expect(canReset(mocha, rowAt(mocha, 'theme.red'))).toBe(false);
     const own = parseSettings({ theme: { red: '#123456', blue: '#abcdef' } }, true);
     expect(resetRow(own, rowAt(own, 'theme.red'), true).theme).toEqual({ ...settings.theme, blue: '#abcdef' });
   });
 
   it('leaves the host token, and has nothing to put back on a row that only does something', () => {
     const hosted = parseSettings({ host: { token: 'abc' } }, true);
-    expect(canReset(rowAt(hosted, 'host.token'))).toBe(false);
+    expect(canReset(hosted, rowAt(hosted, 'host.token'))).toBe(false);
     expect(resetRow(hosted, rowAt(hosted, 'host.token'), true)).toBe(hosted);
-    expect(canReset({ kind: 'reset-all', label: '' })).toBe(false);
+    expect(canReset(hosted, { kind: 'reset-all', label: '' })).toBe(false);
   });
 });

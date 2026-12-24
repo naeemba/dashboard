@@ -103,7 +103,7 @@ export function keyStep(key: string, zone: Zone, { query, first, empty }: { quer
 const HINTS: Record<Zone, string> = {
   box: 'Type to search every setting. Enter or Down goes on to the list. Escape clears the search, then closes.',
   sections: 'Up and Down open a section, Enter or Right goes to its rows. / searches, Escape closes.',
-  rows: 'Enter changes the row, r puts its default back. Left goes to the sections, / searches, Escape closes.',
+  rows: 'Enter changes the row. Left goes to the sections, / searches, Escape closes.',
 };
 
 // The keys line: what works where the keyboard is, and on a row its line in the file and its default.
@@ -111,5 +111,5 @@ export function keysLine(zone: Zone, row: SettingsRow | undefined, shipped: Read
   if (zone !== 'rows' || row === undefined) return `${HINTS[zone]} Kept in ~/.config/dashboard/settings.json.`;
   const key = settingKey(row);
   const named = key === null ? '' : `${key}${shipped.has(key) ? `, default ${shipped.get(key)}` : ''}. `;
-  return `${named}${row.kind === 'key' ? 'x unbinds the key. ' : ''}${HINTS.rows}`;
+  return `${named}${row.kind === 'key' ? 'x unbinds the key. ' : ''}${key !== null && shipped.has(key) ? 'r puts its default back. ' : ''}${HINTS.rows}`;
 }

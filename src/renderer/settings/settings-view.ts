@@ -54,6 +54,8 @@ export function openSettings(
     let armed: string | null = null;
     let message = '';
     let editor: HTMLInputElement | null = null;
+    // Ends the open text box as Enter would, false when what was typed is refused; null while none is open.
+    let endEdit: (() => boolean) | null = null;
 
     function close(): void {
       remove();
@@ -156,12 +158,14 @@ export function openSettings(
       const selected = index === place.row;
       item.classList.toggle('selected', selected);
       item.append(label, valueElement(row, changedFrom, selected && armed !== null));
-      item.addEventListener('click', () => {
-        // The click is in this row's own box.
-        if (editor !== null) return;
+      item.addEventListener('click', (event) => {
+        // In this row's own box, or beside one whose refusal is on screen to be read.
+        if (event.target === editor || endEdit?.() === false) return;
         refresh();
         go(onRow(sections, place, row), 'rows');
-        activate(row);
+        // As it is now: the file may have moved since this was drawn, and taken the row with it.
+        const live = selectedRow();
+        if (live?.kind === row.kind && settingKey(live) === settingKey(row)) activate(live);
       });
       return item;
     }
@@ -186,7 +190,9 @@ export function openSettings(
       titles.append(...titlesShown(sections, place).map((title) => {
         const item = textElement('li', 'settings-section', title);
         item.classList.toggle('selected', title === current);
-        item.addEventListener('click', () => go(openSection(sections, place, title), 'rows'));
+        item.addEventListener('click', () => {
+          if (endEdit?.() !== false) go(openSection(sections, place, title), 'rows');
+        });
         return item;
       }));
       side.replaceChildren(titles);
@@ -243,14 +249,17 @@ export function openSettings(
       // Setting editor to null first, and moving the focus change to the very end, is what keeps this
       // safe to call twice: dialog.focus() fires this same input's blur synchronously, and the blur
       // listener below only re-enters finish while editor still points at the input it belongs to.
-      function finish(): void {
+      function finish(next: HTMLElement = dialog): boolean {
         refresh();
         editor = null;
+        endEdit = null;
         const answer = editedSettings(settings, row, input.value);
         if ('refused' in answer) say(answer.refused);
         else commit(answer.settings);
-        dialog.focus();
+        next.focus();
+        return !('refused' in answer);
       }
+      endEdit = () => finish();
 
       input.addEventListener('keydown', (event) => {
         // A dialog has focus, so no pane can hear this anyway, and Cmd+Enter is not a commit.
@@ -265,8 +274,9 @@ export function openSettings(
       // Guarded the same way the board guards its own editors: dialog.focus() inside finish moves focus
       // off this input, which fires this listener before finish has returned. Without the check that
       // re-entry runs the whole commit a second time for one keystroke.
-      input.addEventListener('blur', () => {
-        if (editor === input) finish();
+      input.addEventListener('blur', (event) => {
+        // A click on the search box gets it; anything else leaves the keyboard on the rows.
+        if (editor === input) finish(event.relatedTarget === box ? box : dialog);
       });
     }
 
@@ -311,7 +321,7 @@ export function openSettings(
     }
 
     function putBack(row: SettingsRow): void {
-      if (!canReset(row)) return say('This row has no default to go back to.');
+      if (!canReset(settings, row)) return say(row.kind === 'color' ? 'This colour is the theme\'s own. Reset the Theme row instead.' : 'This row has no default to go back to.');
       const reset = resetRow(settings, row, isMac);
       const binding = row.kind === 'key' ? reset.keys[row.name] : null;
       if (row.kind === 'key' && binding !== null) return void bind(row.name, binding);
@@ -365,7 +375,14 @@ export function openSettings(
     }
     box.addEventListener('input', () => search(box.value));
     box.addEventListener('focus', () => {
-      if (editor === null) go(place, 'box');
+      armed = null;
+      onSections = false;
+      render();
+    });
+    // A press on the lists takes the focus from neither box: blank space does nothing, and a row or a
+    // section answers its click, which a redraw on blur would have taken from under the pointer.
+    dialog.addEventListener('mousedown', (event) => {
+      if (event.target !== editor) event.preventDefault();
     });
 
     // The box has the keyboard from the start, which also takes it off the page behind, so the window

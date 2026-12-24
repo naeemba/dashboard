@@ -134,7 +134,7 @@ describe('keysLine', () => {
   const row = (key: string) => rowsOf(sections).find((each) => settingKey(each) === key);
 
   it('names the selected row\'s line in the file and its default', () => {
-    expect(keysLine('rows', row('jobs.slots'), shipped)).toMatch(/^jobs\.slots, default 2\. Enter/);
+    expect(keysLine('rows', row('jobs.slots'), shipped)).toMatch(/^jobs\.slots, default 2\. r puts its default back\. Enter/);
     expect(keysLine('rows', row('keys.help'), shipped)).toContain('x unbinds');
     expect(keysLine('rows', row('theme.red'), shipped)).toMatch(/^theme\.red\. Enter/);
     expect(keysLine('rows', rowsOf(sections).find((each) => each.kind === 'reset-all'), shipped)).toMatch(/^Enter/);

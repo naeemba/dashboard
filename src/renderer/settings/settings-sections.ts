@@ -1,7 +1,7 @@
 import { ACTIONS, type ActionGroup } from '../../shared/keys/actions';
 import { defaultSettings, isOn, type BudgetLimit, type Settings, type ToggleName } from '../../shared/settings/settings';
-import { builtInThemeOf, shippedTheme, themeLabel } from '../../shared/settings/theme-choice';
-import { resetRow, settingKey, shownValue, type SettingsRow } from './settings-rows';
+import { shippedTheme, themeLabel } from '../../shared/settings/theme-choice';
+import { canReset, resetRow, settingKey, shownValue, type SettingsRow } from './settings-rows';
 
 // What the settings screen lists and where: sections, the side list's entries, each of groups with a
 // divider between them. A new setting is a row in one of these.
@@ -175,15 +175,13 @@ export function resetSection(settings: Settings, title: string, platform: string
 }
 
 // What each setting reads as shipped, by its key, drawn by the same rows so the two are worded alike.
-// The host token has no default. A built-in theme's colours are the theme's, so the colour rows have one
-// only in a map of your own.
+// Only the rows that can go back to one (canReset).
 export function shippedValues(settings: Settings, platform: string): Map<string, string> {
   const shipped = defaultSettings(platform === 'darwin');
   const look = { ...shipped, theme: shippedTheme(settings.appearance.v3).colours };
-  const ownColours = builtInThemeOf(settings.theme) === undefined;
   return new Map(rowsOf(settingsSections(look, platform)).flatMap((row) => {
     const key = settingKey(row);
-    if (key === null || row.kind === 'host-token' || (row.kind === 'color' && !ownColours)) return [];
+    if (key === null || !canReset(settings, row)) return [];
     return [[key, row.kind === 'color' ? shipped.theme[row.name] : shownValue(row)]];
   }));
 }
