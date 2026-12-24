@@ -27,7 +27,7 @@ export function boardChanges(
     for (const move of cardMoves(before, after)) {
       log(by === 'app'
         ? { level: 'info', kind: 'card', project: projectPath, message: moveText(move) }
-        : { level: 'info', kind: 'board', project: projectPath, message: `board command moved ${moveText(move)}` });
+        : { level: 'info', kind: 'board', project: projectPath, message: `moved outside the app: ${moveText(move)}` });
       moved(projectPath, move, by);
     }
   }

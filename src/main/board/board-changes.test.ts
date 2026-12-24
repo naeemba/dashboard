@@ -52,7 +52,7 @@ describe('boardChanges', () => {
     changes.wrote('/work/shop', inDoing, () => { onDisk = inDoing; });
     expect(logged).toHaveLength(1);
   });
-  it('logs a move the board command made, as a board entry', () => {
+  it('logs a move made outside the app, as a board entry', () => {
     const logged: LogDraft[] = [];
     let onDisk = inTodo;
     const changes = boardChanges((draft) => logged.push(draft), () => onDisk, ignored);
@@ -60,7 +60,7 @@ describe('boardChanges', () => {
     onDisk = inDoing;
     changes.changed('/work/shop');
     expect(logged).toEqual([{
-      level: 'info', kind: 'board', project: '/work/shop', message: 'board command moved "Fix login" Todo → Doing',
+      level: 'info', kind: 'board', project: '/work/shop', message: 'moved outside the app: "Fix login" Todo → Doing',
     }]);
   });
   it('logs nothing for a change to a board it never saw, but remembers it', () => {
