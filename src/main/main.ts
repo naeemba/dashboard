@@ -448,7 +448,7 @@ function placeProject(projectPath: string): number {
     holdProjectName(picked.path);
     spawnProject(picked, index);
     watchProjectBoard(boards, boardLog, picked.path);
-    if (refreshFeatures()) tellSettings(settings, shellCommand);
+    refreshFeatures();
   }
   // rememberRecentPath and listOpenedProject swallow their own failures: the shells are already running,
   // so losing the history entry or the projects.yaml one must not fail the open and strand them on a

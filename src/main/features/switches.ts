@@ -28,25 +28,26 @@ export function loadFeatureSwitches(project: string | null): void {
   setFeatureSwitches({ person, projects: anyChooses() ? readProjectFeatures(project === null ? [] : [project]) ?? {} : {} });
 }
 
-// The app's: answers the refresh to call when the settings or the open projects may have moved, which
-// says whether a switch did. `changed` runs what a switch turned over takes down or puts back; `reread`
-// is a change that came from projects.yaml, which the window has not heard of.
+// The app's: answers the refresh to call when the settings or the open projects may have moved.
+// `changed` runs what a switch turned over takes down or puts back; `reread` is a project's own switch
+// moved, whoever asked for the refresh, which the window hears of no other way. The person's it has
+// already: told again, a save it has since made over would be put back.
 export function appFeatureSwitches(main: {
   person(): FeatureChoices; openProjects(): readonly string[]; changed(): void; reread(): void;
-}): () => boolean {
+}): () => void {
   setFeatureSwitches({ person: main.person(), projects: readProjectFeatures([]) ?? {} });
-  function refresh(): boolean {
+  function refresh(): void {
     const kept = featureSwitches();
     // A file that stops reading leaves what its entries last said.
     const next = { person: main.person(), projects: readProjectFeatures(main.openProjects()) ?? kept.projects };
-    if (JSON.stringify(next) === JSON.stringify(kept)) return false;
+    if (JSON.stringify(next) === JSON.stringify(kept)) return;
     setFeatureSwitches(next);
     main.changed();
-    return true;
+    if (JSON.stringify(next.projects) !== JSON.stringify(kept.projects)) main.reread();
   }
   const file = projectsFilePath();
   try {
-    watchFolder(path.dirname(file), (name) => name === path.basename(file), () => { if (refresh()) main.reread(); });
+    watchFolder(path.dirname(file), (name) => name === path.basename(file), refresh);
   } catch {
     // No folder to watch: the next change of the settings, or the next launch, reads the file.
   }

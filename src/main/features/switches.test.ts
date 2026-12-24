@@ -62,25 +62,29 @@ describe('appFeatureSwitches', () => {
   });
 
   it('says once that a switch moved, after every door has it', () => {
-    const { person, changed, refresh } = app();
-    expect(refresh()).toBe(false);
+    const { person, changed, reread, refresh } = app();
+    refresh();
     expect(changed).not.toHaveBeenCalled();
     person.browser = false;
     changed.mockImplementation(() => expect(isFeatureOn('browser', '/work/api')).toBe(false));
-    expect(refresh()).toBe(true);
-    expect(refresh()).toBe(false);
+    refresh();
+    refresh();
     expect(changed).toHaveBeenCalledOnce();
+    expect(reread).not.toHaveBeenCalled();
   });
 
   it('keeps what a project last said while its file does not read, and drops it with the file', () => {
     writeFileSync(projectsFile(), entry('false'));
-    const { refresh } = app();
+    const { refresh, reread } = app();
     expect(featureSwitches().projects).toEqual({ '/work/api': { browser: false } });
     writeFileSync(projectsFile(), entry('maybe'));
-    expect(refresh()).toBe(false);
+    refresh();
+    expect(reread).not.toHaveBeenCalled();
     expect(isFeatureOn('browser', '/work/api')).toBe(false);
     rmSync(projectsFile());
-    expect(refresh()).toBe(true);
+    // A refresh no watch asked for has the window told too.
+    refresh();
+    expect(reread).toHaveBeenCalledOnce();
     expect(isFeatureOn('browser', '/work/api')).toBe(true);
   });
 });
