@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { ClosingPane } from '../../shared/panes/close-refusal';
 import { projectActions, type ProjectActionsMain } from '../actions/project/project-actions';
 import { MAIN_START_MS } from '../actions/project/open';
-import { PROJECT_REQUEST } from './project-cli';
+import { OPEN_FOLDERS, openFoldersRead, PROJECT_REQUEST } from './project-cli';
 import { projectRequests } from './project-requests';
 
 // The command's door and the project actions behind it, on main's ports faked. The actions resolve
@@ -27,7 +27,7 @@ function setup(written: Record<string, number>, panes: ClosingPane[] = [idle(1)]
     land: vi.fn(),
   } satisfies ProjectActionsMain;
   const otherwise = vi.fn(async () => ({ ok: true, output: 'session' }));
-  const door = projectRequests({ slotOf: ports.slotOf, ...projectActions(ports) }, otherwise);
+  const door = projectRequests({ slotOf: ports.slotOf, openFolders: () => Object.keys(open), ...projectActions(ports) }, otherwise);
   const answer = (...words: string[]) => door({ directory: '/anywhere', args: [PROJECT_REQUEST, ...words] });
   return { ports, otherwise, door, answer };
 }
@@ -39,6 +39,11 @@ describe('projectRequests', () => {
     expect(ports.land).toHaveBeenCalledWith('3:0');
     await expect(answer('focus', '/api', 'api')).resolves.toEqual({ ok: false, output: 'api is not open' });
     expect(ports.land).toHaveBeenCalledOnce();
+  });
+
+  it('answers the open folders for project list', async () => {
+    const { answer } = setup({ '/web': 3, '/api': 4 });
+    expect(openFoldersRead(await answer(OPEN_FOLDERS))).toEqual([path.resolve('/web'), path.resolve('/api')]);
   });
 
   it('hands anything that is not a project request to the session command', async () => {

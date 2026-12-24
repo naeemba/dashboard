@@ -1,36 +1,35 @@
-import { existsSync } from 'node:fs';
-import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { channels } from './channels';
 import { PROJECT_MODES } from '../../shared/keys/modes';
 import { LOCAL_SCREEN } from '../../shared/remote-host/screens';
 import { sessionStore } from './session-store';
-import { writeSession } from './session';
 import { MANAGER_SLOT } from '../../shared/manager/manager';
 import { MANAGER_FOLDER } from '../manager/manager-terminals';
+import { testState } from '../testing/kept-state';
 import { temporaryFolder } from '../testing/temporary-folder';
 
 const layout = { pages: [{ path: '/code/api', mode: PROJECT_MODES[0], focused: 0, names: [null] }], activeIndex: 0 };
 
 function store() {
-  const directory = temporaryFolder('session-store-');
-  const file = path.join(directory, 'session.json');
+  const kept = testState().value('layout');
   const table = channels();
-  const sessions = sessionStore(table, file, (projectPath) => (projectPath === '/code/api' ? 2 : -1), () => undefined, () => undefined);
-  return { table, file, sessions };
+  const sessions = sessionStore(table, kept, (projectPath) => (projectPath === '/code/api' ? 2 : -1), () => undefined, () => undefined);
+  return { table, kept, sessions };
 }
 
 describe('session:write', () => {
-  it("leaves the file alone for another screen's layout", () => {
-    const { table, file } = store();
+  it("saves nothing for another screen's layout", () => {
+    const { table, kept } = store();
     table.dispatch('couch', 'session:write', [layout]);
-    expect(existsSync(file)).toBe(false);
+    expect(kept.read()).toBeUndefined();
   });
 
-  it("writes the host window's layout", () => {
-    const { table, file } = store();
+  it("saves the host window's layout, which the next launch puts back", async () => {
+    const { table, kept } = store();
     table.dispatch(LOCAL_SCREEN, 'session:write', [layout]);
-    expect(existsSync(file)).toBe(true);
+    const next = channels();
+    sessionStore(next, kept, () => -1, () => undefined, () => undefined);
+    expect(await next.invoke(LOCAL_SCREEN, 'session:read', [])).toMatchObject({ pages: [{ path: '/code/api', focused: 0 }], activeIndex: 0 });
   });
 });
 
@@ -48,10 +47,10 @@ describe('session:read', () => {
 describe('the manager\'s workers', () => {
   it('are owed to the manager\'s folder after a restart', () => {
     const directory = temporaryFolder('session-store-');
-    const file = path.join(directory, 'session.json');
+    const kept = testState().value('layout');
     const conversation = { session: 'ccaaf965-c864-48db-8044-30bf27d93087', directory, dispatched: true, dispatcher: MANAGER_FOLDER };
-    writeSession(file, { pages: [], activeIndex: 0, manager: [null, conversation] });
-    const sessions = sessionStore(channels(), file, () => -1, () => undefined, () => undefined);
+    kept.write({ pages: [], activeIndex: 0, manager: [null, conversation] });
+    const sessions = sessionStore(channels(), kept, () => -1, () => undefined, () => undefined);
     expect(sessions.owedResumes(MANAGER_FOLDER)).toEqual([1]);
     expect(sessions.takeResume(MANAGER_FOLDER, 1, `${MANAGER_SLOT}:1`)).toEqual(conversation);
   });

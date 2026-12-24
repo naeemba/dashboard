@@ -7,7 +7,7 @@ import { setTypedName, showMode, typedNames, type Page } from './page';
 // Out of renderer.ts, which is at its 600-line ceiling: what the session file is written from, and the
 // restore's last step.
 
-// The layout as session.json keeps it, from the project pages and the page in front.
+// The layout as it is saved, from the project pages and the page in front.
 export function sessionOf(projectPages: readonly Page[], active: Page): Session {
   // A project whose folder went away is not written back. It stays on screen for this run — nothing
   // closes a page — but the next launch starts without it, instead of reopening the same dead tab and

@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { describeProject, NO_APP_DATA_MESSAGE, PROJECT_REQUEST, PROJECT_USAGE, runProjectCommand } from './project-cli';
+import { describeProject, NO_APP_DATA_MESSAGE, openFoldersRead, PROJECT_REQUEST, PROJECT_USAGE, runProjectCommand } from './project-cli';
 import type { KnownFolders } from './known-folders';
 import { initialPaths } from './projects-first';
 import { readProjects } from './projects-file';
@@ -27,7 +27,7 @@ describe('runProjectCommand', () => {
     expect(run(['find', 'zzz'])).toEqual({ ok: false, message: 'no project matches zzz' });
   });
 
-  // What the app had open at its last save, read from its own files: list never starts the app.
+  // What the running app answers it has open: list never starts it.
   it('marks the projects the app has open, and lists open ones the file does not', () => {
     const open = () => ({ open: ['/crm', '/home/me/notes'], recent: [] });
     expect(run(['list'], FILE, open)).toEqual({
@@ -36,6 +36,13 @@ describe('runProjectCommand', () => {
     });
     expect(run(['list'], null, open)).toMatchObject({ ok: true, output: expect.stringContaining('notes\n  path: /home/me/notes') });
     expect(run(['list'], '- name: a\n', open)).toEqual({ ok: false, message: 'projects.yaml:1: project a has no path' });
+  });
+
+  it('reads no open folder from an app that did not answer, or answered something else', () => {
+    expect(openFoldersRead({ ok: true, output: '["/crm"]' })).toEqual(['/crm']);
+    expect(openFoldersRead({ ok: false, output: 'the app is not running' })).toEqual([]);
+    expect(openFoldersRead({ ok: true, output: '{"open":1}' })).toEqual([]);
+    expect(openFoldersRead({ ok: true, output: 'what' })).toEqual([]);
   });
 
   it('says when the file is missing, empty or broken', () => {

@@ -47,6 +47,19 @@ export const PROJECT_REQUEST = 'project';
 // The verbs the app answers, over the socket; project-requests.ts reads the same list.
 export const APP_VERBS: readonly string[] = ['open', 'close', 'focus'];
 
+// The word that asks the app for the folders it has open, for list, and what it answered: none for an
+// app that is not running or did not answer.
+export const OPEN_FOLDERS = 'open-folders';
+export function openFoldersRead(reply: { ok: boolean; output: string }): string[] {
+  if (!reply.ok) return [];
+  try {
+    const folders: unknown = JSON.parse(reply.output);
+    return Array.isArray(folders) ? folders.filter((folder) => typeof folder === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
 // `file` is what to write to the file before printing the output: over the file read when there was
 // one, and never over one when there was not (init, or add with no file yet). `ask`, from open close and focus, is what to ask the
 // app: [PROJECT_REQUEST, verb, folder, name].
@@ -191,8 +204,8 @@ function projectEdit(
   return { ok: true, file: result.text, output: `${done} ${result.name} in ${filePath}`, base };
 }
 
-// `project list`: the file's projects, each marked open when the app had it open at its last save, then
-// the open ones the file does not list, under their folder's name. With a project open, an absent file
+// `project list`: the file's projects, each marked open when the running app has it open, then the open
+// ones the file does not list, under their folder's name. With a project open, an absent file
 // still leaves something to list.
 function projectList(listed: ReturnType<typeof projectsListed>, open: readonly string[], home: string, filePath: string): ProjectAnswer {
   const fileProjects = (listed.ok ? listed.projects : []).map((project) => ({ project, folder: wholePath(project.path, home) }));

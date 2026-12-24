@@ -230,6 +230,17 @@ describe('LAYOUT_STEPS', () => {
           BEGIN SELECT RAISE(ABORT, 'events are only added to'); END;
         CREATE TRIGGER events_never_removed BEFORE DELETE ON events
           BEGIN SELECT RAISE(ABORT, 'events are only added to'); END;",
+        "CREATE TABLE state (
+          kind TEXT NOT NULL,
+          name TEXT NOT NULL,
+          value TEXT NOT NULL CHECK (json_valid(value)),
+          PRIMARY KEY (kind, name)
+        ) STRICT;
+        CREATE TABLE imported_files (
+          name TEXT PRIMARY KEY,
+          time TEXT NOT NULL,
+          outcome TEXT NOT NULL
+        ) STRICT;",
       ]
     `);
   });

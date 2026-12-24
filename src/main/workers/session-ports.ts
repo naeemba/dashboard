@@ -36,7 +36,7 @@ export type SessionPorts = {
   directoryOf(id: string): string | undefined;
   // The path of the page whose main dispatched the worker in the pane now, or undefined when it holds
   // none of main's: one a session run started, or one resumed at launch because the pane held one when
-  // the app quit, its dispatcher read back from session.json. Main clears it the moment that stops
+  // the app quit, its dispatcher read back from the saved layout. Main clears it the moment that stops
   // being true — the agent exits, something else is started in the pane, or the pane closes — so
   // release never kills what somebody else put there afterwards.
   dispatcherOf(id: string): string | undefined;

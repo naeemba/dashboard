@@ -1,8 +1,7 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Channels } from './channels';
 import { replaceFile } from './replace-file';
-import { SESSION_FILE } from './session';
 import { parseShownRecord, recordMovesForward, type LastShown, type ShownRecord } from '../../shared/app/whats-new';
 
 const WHATS_NEW_FILE = 'whats-new.json';
@@ -13,12 +12,10 @@ const WHATS_NEW_FILE = 'whats-new.json';
 // main's thread, mid-launch. A client channel (remote-protocol.ts): it is this install's, not a
 // joined host's.
 //
-// Whether the folder was used before is read here, at registration, before the window opens: the
-// launch's own restore writes session.json before the renderer asks, so asking then reads every first
-// install as an old one.
-export function registerWhatsNew(table: Channels, userData: string): void {
+// `history` is whether this copy was used before, read before the window opens: the launch's own restore
+// saves a layout before the renderer asks, so asking then reads every first install as an old one.
+export function registerWhatsNew(table: Channels, userData: string, history: boolean): void {
   const file = join(userData, WHATS_NEW_FILE);
-  const history = existsSync(join(userData, SESSION_FILE));
   table.handle('whats-new:record', (_screen, current: ShownRecord): LastShown => {
     let shown: ShownRecord | null = null;
     try {

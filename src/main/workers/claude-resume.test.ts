@@ -175,7 +175,7 @@ describe('mainResume', () => {
     expect(mainResume(conversation(ID, '/mnt/data/api'), '/work/api', real)).toEqual({ session: ID });
   });
 
-  // A session.json from before main held a card's agent in the first pane.
+  // A layout saved before main held a card's agent in the first pane.
   it('hands a conversation from anywhere else to a worker rather than to main', () => {
     const inWorktree = conversation(ID, '/work/api.worktrees/fix-login');
     expect(mainResume(inWorktree, '/work/api', asGiven)).toEqual({ worker: inWorktree });

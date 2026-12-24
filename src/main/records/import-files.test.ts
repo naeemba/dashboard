@@ -1,0 +1,138 @@
+import { copyFileSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+import type { DatabaseSync } from 'node:sqlite';
+import { describe, expect, it } from 'vitest';
+import { parseSession } from '../app/session';
+import { temporaryFolder } from '../testing/temporary-folder';
+import { importOldFiles } from './import-files';
+import { openRecords } from './open-records';
+import { keptState } from './state';
+
+// 2.86's files, each in the shape that build writes it.
+const SESSION = 'ccaaf965-c864-48db-8044-30bf27d93087';
+const FILES: Record<string, unknown> = {
+  'session.json': {
+    pages: [{
+      path: '/work/api', mode: 'board', focused: 1, names: [null, 'server'],
+      layout: { split: 0.5, order: [1], weights: [1, null] }, files: { tabs: [], active: 0, closed: [] },
+      claude: [null, { session: SESSION, directory: '/work/api', dispatched: true, dispatcher: '/work/api', name: 'fix it' }],
+    }, { path: '/work/web', mode: 'terminals', focused: 0, names: [], layout: null, files: null, claude: [] }],
+    activeIndex: 1, manager: [null],
+  },
+};
+
+function folder(files: Record<string, unknown> = FILES): string {
+  const userData = temporaryFolder('import-');
+  for (const [name, content] of Object.entries(files)) writeFileSync(path.join(userData, name), typeof content === 'string' ? content : JSON.stringify(content));
+  return userData;
+}
+
+// A launch on the folder: the records opened, the files read in, and what was said.
+function launch(userData: string) {
+  const file = path.join(userData, 'dashboard.sqlite');
+  const told: string[] = [];
+  const logged: string[] = [];
+  const database = openRecords(file, () => undefined);
+  const read = () => importOldFiles(database, file, userData, { tell: (message) => told.push(message), log: (message) => logged.push(message) });
+  read();
+  return { file, database, told, logged, read, state: keptState(database, (_kind, error) => { throw error; }) };
+}
+
+const outcomes = (database: DatabaseSync) => Object.fromEntries(database.prepare('SELECT name, outcome FROM imported_files').all().map((row) => [row.name, row.outcome]));
+
+describe('importOldFiles', () => {
+  it('brings over the open projects with their layout', () => {
+    const { state, database } = launch(folder());
+    const layout = parseSession(state.value('layout').read());
+    expect(layout).toEqual(parseSession(FILES['session.json']));
+    expect(layout.pages.map((page) => page.path)).toEqual(['/work/api', '/work/web']);
+    expect(layout.pages[0]?.claude[1]).toMatchObject({ session: SESSION, dispatcher: '/work/api' });
+    database.close();
+  });
+
+  it('leaves every file as it was, for a 2.x app opened after', () => {
+    const userData = folder();
+    const before = Object.keys(FILES).map((name) => [readFileSync(path.join(userData, name), 'utf8'), statSync(path.join(userData, name)).mtimeMs]);
+    launch(userData).database.close();
+    expect(Object.keys(FILES).map((name) => [readFileSync(path.join(userData, name), 'utf8'), statSync(path.join(userData, name)).mtimeMs])).toEqual(before);
+  });
+
+  it('does not read them again on a second start, whatever they say by then', () => {
+    const userData = folder();
+    const first = launch(userData);
+    first.state.value('layout').write({ pages: [{ path: '/work/new' }], activeIndex: 0 });
+    first.database.close();
+    // A 2.x app opened in between.
+    writeFileSync(path.join(userData, 'session.json'), JSON.stringify({ pages: [{ path: '/work/old' }] }));
+    const second = launch(userData);
+    expect(parseSession(second.state.value('layout').read()).pages.map((page) => page.path)).toEqual(['/work/new']);
+    expect([second.told, second.logged]).toEqual([[], []]);
+    second.database.close();
+  });
+
+  it('says nothing on a computer that never ran 2.x, and does not look again', () => {
+    const { database, told, logged } = launch(folder({}));
+    expect([told, logged]).toEqual([[], []]);
+    expect(new Set(Object.values(outcomes(database)))).toEqual(new Set(['missing']));
+    database.close();
+  });
+
+  it.each(Object.keys(FILES))('starts without a damaged %s, says so once, and brings over the rest', (damaged) => {
+    for (const content of ['{"pages": [{"pa', '7']) {
+      const userData = folder({ ...FILES, [damaged]: content });
+      const { database, told, state } = launch(userData);
+      expect(told).toEqual([expect.stringContaining(`(${damaged})`)]);
+      expect(outcomes(database)).toEqual({ ...Object.fromEntries(Object.keys(FILES).map((name) => [name, 'imported'])), [damaged]: 'damaged' });
+      if (damaged === 'session.json') expect(state.value('layout').read()).toBeUndefined();
+      database.close();
+      const again = launch(userData);
+      expect(again.told).toEqual([]);
+      again.database.close();
+    }
+  });
+
+  // A full disk. The records open on the next start, and nothing in them says the files were read.
+  it('keeps nothing of an import that fails, and starts it again on the next launch', () => {
+    const userData = folder();
+    const file = path.join(userData, 'dashboard.sqlite');
+    const full = openRecords(file, () => undefined);
+    full.exec("CREATE TRIGGER full BEFORE INSERT ON imported_files BEGIN SELECT RAISE(ABORT, 'disk is full'); END");
+    expect(() => importOldFiles(full, file, userData, { tell: () => undefined, log: () => undefined }))
+      .toThrow(/cannot bring your open projects.*disk is full.*next start tries again/s);
+    expect(full.prepare('SELECT * FROM state').all()).toEqual([]);
+    expect(full.prepare('SELECT * FROM imported_files').all()).toEqual([]);
+    full.exec('DROP TRIGGER full');
+    full.close();
+    const { database, state } = launch(userData);
+    expect(parseSession(state.value('layout').read()).pages).toHaveLength(2);
+    database.close();
+  });
+
+  it('has what it brought over after the app is killed before it closes', () => {
+    const { file, database } = launch(folder());
+    const after = openRecords(copied(file), () => undefined);
+    expect(parseSession(keptState(after, () => undefined).value('layout').read()).pages).toHaveLength(2);
+    expect(outcomes(after)).toEqual(outcomes(database));
+    after.close();
+    database.close();
+  });
+
+  // Months later: the queue in the old files would start work that was finished long ago.
+  it('does not go back to the old files when the records were damaged and replaced', () => {
+    const userData = folder();
+    launch(userData).database.close();
+    writeFileSync(path.join(userData, 'dashboard.sqlite'), 'damaged');
+    const { database, state } = launch(userData);
+    expect(state.value('layout').read()).toBeUndefined();
+    expect(new Set(Object.values(outcomes(database)))).toEqual(new Set(['skipped']));
+    database.close();
+  });
+});
+
+// The records with their log, as a kill leaves them, in a folder of their own.
+function copied(file: string): string {
+  const copy = path.join(temporaryFolder('import-'), 'dashboard.sqlite');
+  copyFileSync(file, copy);
+  copyFileSync(`${file}-wal`, `${copy}-wal`);
+  return copy;
+}

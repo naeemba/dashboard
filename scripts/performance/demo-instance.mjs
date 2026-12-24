@@ -3,7 +3,7 @@
 // docs/performance/README.md says how the demo is staged and why it never touches the installed app.
 /* global process, fetch, WebSocket, setTimeout, URL */
 import { spawn } from 'node:child_process';
-import { copyFileSync, readFileSync, readdirSync } from 'node:fs';
+import { copyFileSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { connect as socketConnect } from 'node:net';
 import path from 'node:path';
 import { debuggerPorts, isDemoProcess, keyEvent, spread } from './calculations.mjs';
@@ -116,6 +116,9 @@ async function ensureWeston() {
 export async function withInstance(demo, options, measure) {
   const { launcher = 'launch-demo.sh', session = 'session-5.json', chats = 'chat-sessions-long.json', settle = 15000, onSpawn } = options;
   ports = {};
+  // The app reads these two files in once (records-decision-6), so a run after the first starts on new
+  // records, or it would come up on the layout the run before it left.
+  if (session || chats) for (const file of readdirSync(path.join(demo, 'userdata'))) if (file.startsWith('dashboard.sqlite')) rmSync(path.join(demo, 'userdata', file));
   if (session) copyFileSync(path.join(demo, session), path.join(demo, 'userdata', 'session.json'));
   if (chats) copyFileSync(path.join(demo, chats), path.join(demo, 'userdata', 'chat-sessions.json'));
   const display = await (westonStarted ??= ensureWeston());

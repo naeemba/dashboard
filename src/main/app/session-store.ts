@@ -3,19 +3,20 @@ import { existsSync } from 'node:fs';
 import { LOCAL_SCREEN } from '../../shared/remote-host/screens';
 import { sessionToWrite, type PaneConversation } from '../workers/claude-resume';
 import { resumeLedger, type SessionPlacement } from '../workers/resume-ledger';
-import { readSession, writeSession } from './session';
+import type { KeptValue } from '../records/state';
+import { parseSession } from './session';
 import type { Session } from '../../shared/app/bridge';
 import { paneFromId, terminalId } from '../../shared/panes/terminals';
 import { MANAGER_SLOT } from '../../shared/manager/manager';
 import { MANAGER_FOLDER } from '../manager/manager-terminals';
 
-// session.json, read once at launch and written by main alone. The renderer sends the layout whenever it
-// changes, as it always has; main writes it with which Claude Code conversation each pane is running,
-// which only main can see. Two writers of one file would each wipe the other's half.
+// The open projects and their layout, read from the records once at launch and written by main alone. The
+// renderer sends the layout whenever it changes; main writes it with which Claude Code conversation each
+// pane is running, which only main can see. Two writers of it would each wipe the other's half.
 //
 // Main-process wiring, out of main.ts because main had reached its 600-line ceiling. Every decision it
 // makes is tested where it lives: what a pane is owed and what it counts as running is resume-ledger.ts's,
-// when to write is sessionToWrite's in claude-resume.ts, and the file's shape is session.ts's.
+// when to write is sessionToWrite's in claude-resume.ts, and its shape is session.ts's.
 
 type ClaudeSessions = {
   // The conversation a pane being spawned should resume, or null. Asked once per pane per launch: the
@@ -34,17 +35,17 @@ type ClaudeSessions = {
   hasKeyboard(id: string): boolean;
   // A couch that left: its last layout no longer keeps a pane's keyboard.
   forgetScreen(screen: string): void;
-  // Whether session.json named the project when this launch read it (pane.reap).
+  // Whether the saved layout named the project when this launch read it (pane.reap).
   launchedWith(projectPath: string): boolean;
 };
 
 // `dispatcherOf` is main's record of the panes holding its workers and whose main dispatched each, and
 // `nameOf` what main called each, saved so a restart knows them again.
 export function sessionStore(
-  table: Channels, file: string, slotOf: (projectPath: string) => number, dispatcherOf: (id: string) => string | undefined,
+  table: Channels, kept: KeptValue, slotOf: (projectPath: string) => number, dispatcherOf: (id: string) => string | undefined,
   nameOf: (id: string) => string | undefined,
 ): ClaudeSessions {
-  const saved = readSession(file);
+  const saved = parseSession(kept.read());
   // The manager's restore asks for its panes by the folder they run in.
   const ledger = resumeLedger([...saved.pages, { path: MANAGER_FOLDER, claude: saved.manager }], existsSync);
   let layout: Session | null = null;
@@ -56,7 +57,7 @@ export function sessionStore(
     const next = sessionToWrite(layout, slotOf, ledger.held(), dispatcherOf, lastWritten, nameOf);
     if (next === null) return;
     lastWritten = next.encoded;
-    writeSession(file, next.session);
+    kept.write(next.session);
   }
 
   // The layout the window last sent, once it has sent one. The window asks again when it comes back
@@ -65,7 +66,7 @@ export function sessionStore(
   table.handle('session:read', () => layout ?? saved);
   table.on('session:write', (screen, next: Session) => {
     screenLayouts.set(screen, next);
-    // A couch layout must not overwrite the desk's: the file is the host window's.
+    // A couch layout must not overwrite the desk's: what is saved is the host window's.
     if (screen !== LOCAL_SCREEN) return;
     layout = next;
     write();

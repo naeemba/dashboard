@@ -2,16 +2,17 @@ import { resolve } from 'node:path';
 import { sessionReply, type BoundAction } from '../actions/action';
 import type { SessionReply, SessionRequest } from '../workers/session-cli';
 import { refused } from '../workers/session-cli';
-import { APP_VERBS, PROJECT_REQUEST } from './project-cli';
+import { APP_VERBS, OPEN_FOLDERS, PROJECT_REQUEST } from './project-cli';
 
-// The command's door to the project actions: `dashboard project open`, `close` and `focus`. They arrive
-// on the session socket as [PROJECT_REQUEST, verb, folder, name], the folder already found in
+// The command's door to the project actions: `dashboard project open`, `close` and `focus`, and the open
+// folders `project list` marks. They arrive on the session socket as [PROJECT_REQUEST, verb, folder, name], the folder already found in
 // projects.yaml and ~-expanded by project-cli.ts; anything else is the session command's. Every decision
 // is the action's (src/main/actions/project/).
 
 export type ProjectRequestPorts = {
   // The slot a project folder is open in, or -1.
   slotOf(projectPath: string): number;
+  openFolders(): string[];
   open: BoundAction;
   close: BoundAction;
   focus: BoundAction;
@@ -24,6 +25,7 @@ export function projectRequests(
   return async (request) => {
     const [word, verb, folder, name] = request.args;
     if (word !== PROJECT_REQUEST) return otherwise(request);
+    if (verb === OPEN_FOLDERS) return { ok: true, output: JSON.stringify(ports.openFolders()) };
     if (verb === undefined || !APP_VERBS.includes(verb) || folder === undefined || name === undefined) {
       return refused('the project request was not one the app could read');
     }

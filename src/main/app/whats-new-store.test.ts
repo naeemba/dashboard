@@ -3,15 +3,13 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { channels } from './channels';
 import { LOCAL_SCREEN } from '../../shared/remote-host/screens';
-import { SESSION_FILE } from './session';
 import { registerWhatsNew } from './whats-new-store';
 import { temporaryFolder } from '../testing/temporary-folder';
 
-function store(session = false) {
+function store(history = false) {
   const userData = temporaryFolder('whats-new-store-');
-  if (session) writeFileSync(path.join(userData, SESSION_FILE), '{}');
   const table = channels();
-  registerWhatsNew(table, userData);
+  registerWhatsNew(table, userData, history);
   const record = (commit: string) => table.invoke(LOCAL_SCREEN, 'whats-new:record', [{ newest: { commit, time: '2026-11-06T12:00:00Z' } }]);
   const shownFor = (commit: string) => ({ newest: { commit, time: '2026-11-06T12:00:00Z' } });
   return { userData, record, shownFor };
@@ -24,15 +22,9 @@ describe('whats-new:record', () => {
     expect(await record('two')).toEqual({ shown: shownFor('one'), history: false });
   });
 
-  it('says a folder with a saved session has history', async () => {
+  it('says a copy with a saved layout has history', async () => {
     const { record } = store(true);
     expect(await record('one')).toEqual({ shown: null, history: true });
-  });
-
-  it('reads history before the launch writes its first session, so a first install stays one', async () => {
-    const { userData, record } = store();
-    writeFileSync(path.join(userData, SESSION_FILE), '{}');
-    expect(await record('one')).toEqual({ shown: null, history: false });
   });
 
   it('reads a record that does not parse as none, and writes over it', async () => {

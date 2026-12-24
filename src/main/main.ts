@@ -83,11 +83,12 @@ import { errorDetail } from '../shared/app/log-error';
 import { recordsFile } from './records/records-file';
 import { openRecords } from './records/open-records';
 import { eventWriter } from './records/events';
+import { importOldFiles } from './records/import-files';
+import { keptState } from './records/state';
 import { registerWhatsNew } from './app/whats-new-store';
 import { registerProjectFiles, watchProjectBoard } from './app/project-files-ipc';
 import { syncBoard } from './board/board-sync-git';
 import { boardSyncQueue } from './board/board-sync-queue';
-import { SESSION_FILE } from './app/session';
 import { sessionIndexStore } from './workers/session-index-store';
 import { registerDrawer } from './drawer/drawer-ipc';
 import { sessionStore } from './app/session-store';
@@ -145,15 +146,20 @@ process.on('uncaughtException', (error: unknown) => failures.report(error));
 process.on('unhandledRejection', (error: unknown) => failures.report(error));
 const table = channels();
 const logStore = registerLog(table, app.getPath('userData'), sendToRenderer);
-registerWhatsNew(table, app.getPath('userData'));
 registerFriction(table, app.getPath('userData'), sendToRenderer);
 const appWarning = (message: string) => logStore.log({ level: 'warn', kind: 'app', message });
 // Something the person has to know: in the log, and on the bar once there is one.
 const tellPerson = (message: string) => { appWarning(message); failures.hold(message); };
 // The app's own records, held open until the quit. A file it cannot open throws, and the launch stops
 // here with a box naming it, before a project or a pane comes back (records-decision-3).
-const records = openRecords(recordsFile(app.getPath('userData'), app.getPath('home'), process.platform), tellPerson);
-const recordEvent = eventWriter(records, (error) => logStore.log({ level: 'error', kind: 'app', message: `Event not recorded: ${failureText(error)}`, error: errorDetail(error) }));
+const recordsPath = recordsFile(app.getPath('userData'), app.getPath('home'), process.platform);
+const records = openRecords(recordsPath, tellPerson);
+const notRecorded = (what: string, error: unknown) => logStore.log({ level: 'error', kind: 'app', message: `${what} not recorded: ${failureText(error)}`, error: errorDetail(error) });
+const recordEvent = eventWriter(records, (error) => notRecorded('Event', error));
+// 2.x's files read in, once, before anything below reads the state they held (records-decision-6).
+importOldFiles(records, recordsPath, app.getPath('userData'), { tell: tellPerson, log: (message) => logStore.log({ level: 'info', kind: 'app', message }) });
+const kept = keptState(records, (kind, error) => notRecorded(`State (${kind})`, error));
+registerWhatsNew(table, app.getPath('userData'), kept.value('layout').read() !== undefined);
 const boardLog = boardChanges((draft) => logStore.log(draft), peekBoard, (project, { card, from, to }, by) => recordEvent({ kind: 'card.moved', project, card, detail: { from, to, by } }));
 const boardSync = boardSyncQueue((projectPath) => syncBoard(projectPath), (project, message) => logStore.log({ level: 'warn', kind: 'board', project, message }));
 
@@ -418,7 +424,7 @@ function startMainsWaitedOn(): void {
   for (const slot of [MANAGER_SLOT, ...projects.keys()]) session.start.call({ slot, from: 'restart' }).catch(() => undefined);
 }
 
-// The panes main's worker is in now, which the `session` command may release and session.json marks so
+// The panes main's worker is in now, which the `session` command may release and the saved layout marks so
 // a restart knows them again. A pane leaves the set when its agent exits, anything else starts in it, or
 // it closes, so release never kills what somebody else put there afterwards. Each names the path of the
 // page whose main dispatched it, the one it reports to.
@@ -502,7 +508,7 @@ table.handle('budget:read', () => ({ reading: readText(WEEKLY_USAGE_FILE), budge
 
 // Read once at startup and written back whenever the layout changes or a pane's Claude session does,
 // so a crash loses at most the change you were making, or half a minute of sessions.
-const claudeSessions = sessionStore(table, path.join(app.getPath('userData'), SESSION_FILE), slotOfProject, (id) => mainsWorkers.get(id), (id) => pane.nameOf(id));
+const claudeSessions = sessionStore(table, kept.value('layout'), slotOfProject, (id) => mainsWorkers.get(id), (id) => pane.nameOf(id));
 // Every Claude the app starts, by project, for the drawer to list and resume.
 const sessionIndex = sessionIndexStore(path.join(app.getPath('userData'), 'session-index.json'), (id) => workerScreens.paneRunning(id));
 // The resolved shell travels with the settings, because the renderer needs to know which family of
@@ -771,7 +777,7 @@ table.handle('workers:queue', () => workerAnswers.queued());
 table.handle('workers:unqueue', (_screen, slot: number, queueId: string) => workerAnswers.unqueue(slot, queueId));
 // The manager's queues screen withdraws any project's start as you (pane.unqueue's source 'user').
 registerActions(table, [workerAnswers.pool.unqueue]);
-const answerSession = updates.requests(jobRequests({ slotOfProject, queue: jobs }, browser.requests(projectRequests({ slotOf: slotOfProject, ...project }, actionRequests(cardActionList, workerAnswers)))));
+const answerSession = updates.requests(jobRequests({ slotOfProject, queue: jobs }, browser.requests(projectRequests({ slotOf: slotOfProject, openFolders: openProjectPaths, ...project }, actionRequests(cardActionList, workerAnswers)))));
 // Every answer waits for the pane host: a pane the command opens or runs in before it has said what it
 // kept would get a fresh shell over one it already has. They wait on the scope check too (panesReady),
 // so no pane starts unscoped for being early. project.open waits for the screen host as well.

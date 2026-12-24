@@ -3,8 +3,8 @@ import { homedir } from 'node:os';
 import { dirname } from 'node:path';
 import { replaceFile } from '../app/replace-file';
 import { failureLine } from '../command/failure-line';
-import { askRunningApp } from '../workers/session-socket';
-import { runProjectCommand } from './project-cli';
+import { askNeverStarting, askRunningApp } from '../workers/session-socket';
+import { OPEN_FOLDERS, openFoldersRead, PROJECT_REQUEST, runProjectCommand } from './project-cli';
 import { knownFolders } from './known-folders';
 import { readProjectsFile } from './projects-file';
 import { setBase } from '../app/base-branch';
@@ -15,7 +15,9 @@ import { setBase } from '../app/base-branch';
 export async function runProjectProgram(commandArguments: readonly string[]): Promise<number> {
   try {
     const { text, filePath } = readProjectsFile();
-    const answer = runProjectCommand(commandArguments, text, filePath, knownFolders, homedir());
+    // Asked without starting the app: one that is not running has nothing open.
+    const open = commandArguments[0] === 'list' ? openFoldersRead(await askNeverStarting([PROJECT_REQUEST, OPEN_FOLDERS], process.cwd())) : [];
+    const answer = runProjectCommand(commandArguments, text, filePath, () => knownFolders(open), homedir());
     if ('ask' in answer) return await askRunningApp(answer.ask);
     const lines = answer.ok && answer.output !== '' ? [answer.output] : [];
     if (answer.ok && answer.base !== undefined) {

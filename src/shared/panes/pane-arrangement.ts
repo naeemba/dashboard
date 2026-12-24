@@ -167,7 +167,7 @@ export function resizeLayout(layout: PaneLayout, order: readonly number[], folde
   return { ...layout, weights: withWeights(layout.weights, [[focused, grown], [partner, given]]) };
 }
 
-// A layout as session.json holds it, which an older version or a hand edit may have left in any shape:
+// A layout as it was saved, which an older version or a hand edit may have left in any shape:
 // whatever is not a sound value is the even one, so a bad field costs that field and nothing else.
 export function parseLayout(stored: unknown): PaneLayout {
   const { split, order, weights } = (stored ?? {}) as { split?: unknown; order?: unknown; weights?: unknown };

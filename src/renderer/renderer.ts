@@ -806,7 +806,7 @@ async function restore(session: Session): Promise<void> {
       try {
         await openProject(entry.path);
       } catch (error: unknown) {
-        // Said out loud, because the save below rewrites session.json without this project: grant the
+        // Said out loud, because the save below rewrites the saved layout without this project: grant the
         // folder back next week and it is not in the layout any more. Last failure wins the span, which
         // is the difference between "it is gone" and "it is gone and I have no idea why".
         showError('start', `Failed to open ${entry.path}: ${failureText(error)}`);
