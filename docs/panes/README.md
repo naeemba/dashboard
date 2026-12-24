@@ -154,7 +154,7 @@ went and came back plays again. Main asking while its screen is in front of you
 is neither named nor sounded. The project's tab carries the red dot while
 anything on it asks and a still green one while only a finished worker waits to
 be read, with the same words as a tooltip. A worker getting back to work clears
-its bell as well as its frame. The Notices row in settings (`notices.sound`)
+its bell as well as its frame. The Sound row in settings (`notices.sound`)
 turns the sound off; the notice stays.
 
 The scrollback key takes you to the nvim screen with the pane you are looking at

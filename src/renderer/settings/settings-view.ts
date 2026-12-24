@@ -1,14 +1,16 @@
+import './settings.css';
 import { actionByName } from '../../shared/keys/actions';
 import { formatBinding, keystrokeOf } from '../../shared/keys/binding';
 import { keycaps } from '../keys/keycaps';
 import { confirmOverlay, openOverlay, searchOverlay } from '../app/overlay';
 import { markedRows } from '../../shared/app/fuzzy';
 import { themeChoices, type ThemeChoice } from '../../shared/settings/theme-choice';
+import { bindKey, holderOfBinding, resetAll, type Settings } from '../../shared/settings/settings';
+import { canReset, editedSettings, nextBudgetLimit, resetRow, settingKey, shownValue, toggled, type EditableRow, type SettingsRow } from './settings-rows';
 import {
-  bindKey, holderOfBinding, resetAll, resetKeys,
-  type Settings,
-} from '../../shared/settings/settings';
-import { editedSettings, heldSelection, nextBudgetLimit, settingsRows, stepSelection, toggled, type EditableRow, type SettingsRow } from './settings-rows';
+  keysLine, keyStep, onRow, openSection, putAway, rowsShown, searched, sectionAt, sectionsShown, stepRow, stepSection, titlesShown, type Place, type Zone,
+} from './settings-place';
+import { changedFrom, resetSection, settingsSections, shippedValues, type SettingsGroup } from './settings-sections';
 import { openPartsDemo } from '../parts/parts-demo';
 import { caselessKey, chatShadowPartner, isModified } from '../keys/shortcuts';
 
@@ -19,7 +21,7 @@ const MODIFIER_CODES = /^(Control|Shift|Alt|Meta)(Left|Right)$/;
 export function openSettings(
   // The window's live copy, which a change to settings.json made while the screen is open replaces.
   current: () => Settings,
-  // The app's platform: the Mac's keys and defaults, and whether an agent's caps apply (settingsRows).
+  // The app's platform: the Mac's keys and defaults, and whether an agent's caps apply (settingsSections).
   platform: string,
   // Answers the save's refusal, shown on the screen, or null once it is saved.
   onChange: (next: Settings) => Promise<string | null>,
@@ -36,24 +38,45 @@ export function openSettings(
     }
     function adopt(next: Settings): void {
       settings = next;
-      const before = rows;
-      rows = settingsRows(settings, platform);
-      selected = heldSelection(before, selected, rows);
+      const row = selectedRow();
+      sections = settingsSections(settings, platform);
+      shipped = shippedValues(settings, platform);
+      place = onRow(sections, place, row);
     }
-    let rows = settingsRows(settings, platform);
-    let selected = stepSelection(rows, 0, 0);
+    let sections = settingsSections(settings, platform);
+    let shipped = shippedValues(settings, platform);
+    let place: Place = { query: '', section: 'Appearance', row: 0 };
+    // Whether the side list has the keyboard rather than the rows. The box has it when it has the focus.
+    let onSections = false;
+    const selectedRow = (): SettingsRow | undefined => rowsShown(sections, place)[place.row];
     // The row waiting for a keystroke, or null. While a row is armed this screen reads modified keys,
     // which every other dialog refuses to do — reading them is the whole job. keys-rule-1 in docs/keys/hard-rules.md names it.
     let armed: string | null = null;
     let message = '';
     let editor: HTMLInputElement | null = null;
+    // Ends the open text box as Enter would, false when what was typed is refused; null while none is open.
+    let endEdit: (() => boolean) | null = null;
 
     function close(): void {
       remove();
       resolve();
     }
 
-    const { dialog, keys: footer, remove } = openOverlay('settings', close, { size: 'medium', title: ['settings', 'Settings'] });
+    const { dialog, head, frame, keys: footer, remove } = openOverlay('settings', close, { size: 'large', title: ['settings', 'Settings'] });
+    const box = document.createElement('input');
+    box.className = 'search-input';
+    box.dir = 'auto';
+    box.placeholder = 'Search settings';
+    head.append(box);
+    const side = document.createElement('nav');
+    side.className = 'settings-side';
+    const pane = document.createElement('div');
+    pane.className = 'settings-pane';
+    dialog.classList.add('settings-split');
+    dialog.append(side, pane);
+    // The selected row as last drawn, where a box opens.
+    const selectedItem = (): Element | null => pane.querySelector('.settings-row.selected');
+    const zone = (): Zone => (document.activeElement === box ? 'box' : onSections ? 'sections' : 'rows');
 
     function commit(next: Settings): void {
       adopt(next);
@@ -82,18 +105,25 @@ export function openSettings(
       armed = null;
       const binding = formatBinding(keystrokeOf(event));
       if (binding === null) return say('That key has no written form, so it cannot be bound.');
+      return bind(name, binding);
+    }
+
+    async function confirmed(question: string, keys: string): Promise<boolean> {
+      const yes = await confirmOverlay(question, keys);
+      // The confirmation had the keyboard; the settings screen needs it back either way.
+      dialog.focus();
+      // The file may have moved while the confirmation waited.
+      refresh();
+      if (!yes) say('');
+      return yes;
+    }
+
+    // Asked first when the key is another action's, whether it was pressed or is the row's own default.
+    async function bind(name: string, binding: string): Promise<void> {
       const taken = holderOfBinding(settings, name, binding);
       if (taken !== null) {
         const takenLabel = actionByName(taken)?.description ?? taken;
-        const yes = await confirmOverlay(
-          `${binding} is already "${takenLabel}".`,
-          'Enter takes the key and leaves that one unbound. Escape cancels.',
-        );
-        // The confirmation had the keyboard; the settings screen needs it back either way.
-        dialog.focus();
-        if (!yes) return say('');
-        // The file may have moved while the confirmation waited.
-        refresh();
+        if (!await confirmed(`${binding} is already "${takenLabel}".`, 'Enter takes the key and leaves that one unbound. Escape cancels.')) return;
       }
       const bound = bindKey(settings, name, binding);
       commit(bound);
@@ -103,51 +133,110 @@ export function openSettings(
       say(partner === undefined ? '' : `${binding} is also "${partner.description}". While the Claude screen has the keyboard, the Claude one answers it.`);
     }
 
-    function render(): void {
-      const list = document.createElement('ul');
-      list.className = 'settings-list';
-      rows.forEach((row, index) => {
-        const item = document.createElement('li');
-        item.className = row.kind === 'heading' ? 'settings-heading' : 'settings-row';
-        if (index === selected) item.classList.add('selected');
-        if (row.kind === 'heading') {
-          item.textContent = row.label;
-        } else {
-          const label = document.createElement('span');
-          label.className = 'settings-label';
-          label.textContent = row.label;
-          const value = document.createElement('span');
-          value.className = 'settings-value';
-          if (row.kind === 'color') {
-            const swatch = document.createElement('span');
-            swatch.className = 'settings-swatch';
-            swatch.style.background = row.value;
-            value.append(swatch, document.createTextNode(row.value));
-          } else if (row.kind === 'key') {
-            if (index === selected && armed !== null) value.textContent = 'press a key…';
-            else value.append(row.binding === null ? 'unbound' : keycaps(row.binding));
-            if (row.binding === null) value.classList.add('unbound');
-          } else if (row.kind === 'base-parts' || row.kind === 'reset-keys' || row.kind === 'reset-all') {
-            value.textContent = 'Enter';
-          } else if (row.kind === 'host-port' && row.value === '') {
-            value.textContent = 'not listening';
-          } else if (row.kind === 'budget-percentage' && row.value === '') {
-            value.textContent = row.empty;
-          } else if (row.kind === 'worker-cap' && row.value === '') {
-            value.textContent = 'no cap';
-          } else {
-            value.textContent = row.value === '' ? 'from the environment' : row.value;
-          }
-          item.append(label, value);
-        }
-        list.append(item);
+    // Asked first: nothing undoes it, and the file is saved at once.
+    async function resetMany(row: Extract<SettingsRow, { kind: 'reset-section' | 'reset-all' }>): Promise<void> {
+      if (!await confirmed(`${row.label}? ${row.about}`, 'Enter resets. Escape cancels.')) return;
+      commit(row.kind === 'reset-all' ? resetAll(settings, isMac) : resetSection(settings, row.section, platform));
+    }
+
+    function valueElement(row: SettingsRow, waiting: boolean): HTMLElement {
+      const value = document.createElement('span');
+      value.className = 'settings-value';
+      if (row.kind === 'color') {
+        const swatch = document.createElement('span');
+        swatch.className = 'settings-swatch';
+        swatch.style.background = row.value;
+        value.append(swatch);
+      }
+      if (waiting) value.append('press a key…');
+      else if (row.kind === 'key' && row.binding !== null) value.append(keycaps(row.binding));
+      else value.append(shownValue(row));
+      if (row.kind === 'key' && row.binding === null) value.classList.add('unbound');
+      const usual = changedFrom(row, shipped);
+      if (usual !== null) value.append(textElement('span', 'settings-default', `default ${usual}`));
+      return value;
+    }
+
+    function rowElement(row: SettingsRow, index: number): HTMLElement {
+      const item = document.createElement('li');
+      item.className = 'settings-row';
+      const label = textElement('span', 'settings-label', row.label);
+      if (row.about !== undefined) label.append(textElement('span', 'settings-about', row.about));
+      const selected = index === place.row;
+      item.classList.toggle('selected', selected);
+      item.append(label, valueElement(row, selected && armed !== null));
+      item.addEventListener('click', (event) => {
+        // In this row's own box, or beside one whose refusal is on screen to be read.
+        if (event.target === editor || endEdit?.() === false) return;
+        refresh();
+        go(onRow(sections, place, row), 'rows');
+        // As it is now: the file may have moved since this was drawn, and taken the row with it.
+        const live = selectedRow();
+        if (live?.kind === row.kind && settingKey(live) === settingKey(row)) activate(live);
       });
+      return item;
+    }
+
+    // `start` is the place of its first row among all those shown.
+    function groupElement(group: SettingsGroup, title: string, start: number): HTMLElement {
+      const element = document.createElement('section');
+      element.className = 'settings-group';
+      // A section of one group carries its name already.
+      if (group.title !== title) element.append(textElement('h3', 'settings-heading', group.title));
+      if (group.note !== undefined) element.append(textElement('p', 'settings-note', group.note));
+      const list = document.createElement('ul');
+      list.append(...group.rows.map((row, index) => rowElement(row, start + index)));
+      element.append(list);
+      return element;
+    }
+
+    function render(): void {
+      const at = zone();
+      const current = sectionAt(sections, place);
+      const titles = document.createElement('ul');
+      titles.append(...titlesShown(sections, place).map((title) => {
+        const item = textElement('li', 'settings-section', title);
+        item.classList.toggle('selected', title === current);
+        item.addEventListener('click', () => {
+          if (endEdit?.() !== false) go(openSection(sections, place, title), 'rows');
+        });
+        return item;
+      }));
+      side.replaceChildren(titles);
+
+      let start = 0;
+      const drawn = sectionsShown(sections, place).map(({ title, groups }) => {
+        const section = document.createElement('section');
+        section.append(textElement('h2', 'settings-title', title));
+        for (const group of groups) {
+          section.append(groupElement(group, title, start));
+          start += group.rows.length;
+        }
+        return section;
+      });
+      pane.replaceChildren(...drawn);
+      if (drawn.length === 0) pane.append(textElement('p', 'settings-note', 'No setting matches that search.'));
+
+      dialog.dataset.zone = at;
       footer.textContent = message !== '' ? message
-        : 'Enter changes the row. x unbinds a key. Escape closes, or backs out of a row waiting '
-          + 'for a key. Kept in ~/.config/dashboard/settings.json.';
+        : armed !== null ? 'Press the key for this row. Escape backs out.' : keysLine(at, selectedRow(), shipped);
       footer.classList.toggle('settings-message', message !== '');
-      dialog.replaceChildren(list);
-      list.children[selected]?.scrollIntoView({ block: 'nearest' });
+      // The first row under a heading brings the heading back into sight, and the top row the title too.
+      if (place.row === 0) pane.scrollTop = 0;
+      const item = selectedItem();
+      if (item?.previousElementSibling === null) item.closest('.settings-group')?.firstElementChild?.scrollIntoView({ block: 'nearest' });
+      item?.scrollIntoView({ block: 'nearest' });
+    }
+
+    // Every move of the selection or the keyboard, which puts away what the last change said and a row
+    // waiting for a key.
+    function go(next: Place, to: Zone): void {
+      place = next;
+      armed = null;
+      message = '';
+      onSections = to === 'sections';
+      (to === 'box' ? box : dialog).focus();
+      render();
     }
 
     // Enter opens a box in the row, Escape commits — the same gesture `t` makes on a card title.
@@ -160,22 +249,24 @@ export function openSettings(
       input.dir = 'auto';
       editor = input;
       // Replaces the value in the row that is already on screen, so nothing moves under your hand.
-      const item = dialog.querySelectorAll('.settings-row, .settings-heading')[selected];
-      item?.querySelector('.settings-value')?.replaceChildren(input);
+      selectedItem()?.querySelector('.settings-value')?.replaceChildren(input);
       input.focus();
       input.select();
 
       // Setting editor to null first, and moving the focus change to the very end, is what keeps this
       // safe to call twice: dialog.focus() fires this same input's blur synchronously, and the blur
       // listener below only re-enters finish while editor still points at the input it belongs to.
-      function finish(): void {
+      function finish(next: HTMLElement = dialog): boolean {
         refresh();
         editor = null;
+        endEdit = null;
         const answer = editedSettings(settings, row, input.value);
         if ('refused' in answer) say(answer.refused);
         else commit(answer.settings);
-        dialog.focus();
+        next.focus();
+        return !('refused' in answer);
       }
+      endEdit = () => finish();
 
       input.addEventListener('keydown', (event) => {
         // A dialog has focus, so no pane can hear this anyway, and Cmd+Enter is not a commit.
@@ -190,8 +281,9 @@ export function openSettings(
       // Guarded the same way the board guards its own editors: dialog.focus() inside finish moves focus
       // off this input, which fires this listener before finish has returned. Without the check that
       // re-entry runs the whole commit a second time for one keystroke.
-      input.addEventListener('blur', () => {
-        if (editor === input) finish();
+      input.addEventListener('blur', (event) => {
+        // A click on the search box gets it; anything else leaves the keyboard on the rows.
+        if (editor === input) finish(event.relatedTarget === box ? box : dialog);
       });
     }
 
@@ -223,9 +315,7 @@ export function openSettings(
         armed = row.name;
         return say('');
       }
-      if (row.kind === 'reset-keys') return commit(resetKeys(settings, isMac));
-      if (row.kind === 'reset-all') return commit(resetAll(settings, isMac));
-      if (row.kind === 'heading') return;
+      if (row.kind === 'reset-section' || row.kind === 'reset-all') return void resetMany(row);
       // On or off, so Enter turns it over rather than opening a box.
       if (row.kind === 'toggle') return commit(toggled(settings, row.name));
       if (row.kind === 'budget-limit') return commit(nextBudgetLimit(settings));
@@ -236,7 +326,16 @@ export function openSettings(
       startEditing(row);
     }
 
-    dialog.addEventListener('keydown', (event) => {
+    function putBack(row: SettingsRow): void {
+      if (!canReset(settings, row)) return say(row.kind === 'color' ? 'This colour is the theme\'s own. Reset the Theme row instead.' : 'This row has no default to go back to.');
+      const reset = resetRow(settings, row, isMac);
+      const binding = row.kind === 'key' ? reset.keys[row.name] : null;
+      if (row.kind === 'key' && binding !== null) return void bind(row.name, binding);
+      commit(reset);
+    }
+
+    // On the frame, not the body: the box in the title row is walked out of with the same keys.
+    frame.addEventListener('keydown', (event) => {
       refresh();
       // The one deliberate exception to "check isModified first". A row waiting for a key has to read
       // Ctrl, Cmd, Alt and Shift, or those are the only keys you could never bind.
@@ -249,36 +348,58 @@ export function openSettings(
       // The text box owns every key while a colour or the shell is being typed; its own handler ends it.
       if (editor !== null) return;
       if (isModified(event)) return;
-      const row = rows[selected];
-      switch (caselessKey(event.key)) {
-        case 'ArrowDown':
-          event.preventDefault();
-          selected = stepSelection(rows, selected, 1);
-          return render();
-        case 'ArrowUp':
-          event.preventDefault();
-          selected = stepSelection(rows, selected, -1);
-          return render();
-        case 'Escape':
-          event.preventDefault();
-          return close();
-        case 'Enter':
-          event.preventDefault();
-          // The file may have added or taken a row since the last drawing, and a box opens by position.
-          render();
-          return activate(row);
-        case 'x':
-          if (row.kind !== 'key') return;
-          event.preventDefault();
-          return commit(bindKey(settings, row.name, null));
-        default:
-          return;
+      // Nothing else here takes the focus, so Tab would only leave the box for the body.
+      const key = caselessKey(event.key);
+      if (key === 'Tab') return event.preventDefault();
+      const at = zone();
+      const titles = titlesShown(sections, place);
+      const row = selectedRow();
+      const first = at === 'sections' ? titles.indexOf(sectionAt(sections, place)) <= 0 : place.row === 0;
+      const step = keyStep(key, at, { query: place.query, first, empty: row === undefined });
+      if (step === null) return;
+      event.preventDefault();
+      if (step === 'close') return close();
+      if (step === 'clear') return search(putAway(sections, place));
+      if (typeof step === 'object') {
+        if ('to' in step) return go(place, step.to);
+        return at === 'sections' ? go(stepSection(sections, place, step.step), at) : go(stepRow(sections, place, step.step), at);
       }
+      if (row === undefined) return;
+      message = '';
+      if (step === 'reset') return putBack(row);
+      if (step === 'unbind') return row.kind === 'key' ? commit(bindKey(settings, row.name, null)) : undefined;
+      // The file may have added or taken a row since the last drawing, and a box opens in the item drawn.
+      render();
+      activate(row);
     });
 
-    render();
-    // openOverlay already made the dialog focusable; this is what takes the keyboard off the page
-    // behind it, so the window listener never sees a keystroke meant for this screen.
-    dialog.focus();
+    function search(next: Place): void {
+      place = next;
+      if (box.value !== place.query) box.value = place.query;
+      message = '';
+      render();
+    }
+    box.addEventListener('input', () => search(searched(place, box.value)));
+    box.addEventListener('focus', () => {
+      armed = null;
+      onSections = false;
+      render();
+    });
+    // A press on the lists takes the focus from neither box: blank space does nothing, and a row or a
+    // section answers its click, which a redraw on blur would have taken from under the pointer.
+    dialog.addEventListener('mousedown', (event) => {
+      if (event.target !== editor) event.preventDefault();
+    });
+
+    // The box has the keyboard from the start, which also takes it off the page behind, so the window
+    // listener never sees a keystroke meant for this screen.
+    go(place, 'box');
   });
+}
+
+function textElement(tag: 'span' | 'h2' | 'h3' | 'p' | 'li', className: string, text: string): HTMLElement {
+  const element = document.createElement(tag);
+  element.className = className;
+  element.textContent = text;
+  return element;
 }

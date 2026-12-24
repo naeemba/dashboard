@@ -183,8 +183,8 @@ to the desktop under contention, and the job queue's slots keep heavy runs few
 
 A mac has no cgroups (`taskpolicy` lowers priority only, and `RLIMIT_RSS` is
 ignored), and Windows' Job Objects need a native helper around ConPTY. So off
-Linux there is no box, and the settings screen's Agents heading says the job
-queue is the only limit there.
+Linux there is no box, and a note under the settings screen's Agents heading
+says the job queue is the only limit there.
 
 ## processes-decision-10: Node's heap is 75% of its scope's MemoryHigh, set by the scope
 
