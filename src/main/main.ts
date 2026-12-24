@@ -130,7 +130,7 @@ let madeSeeThrough = false;
 const failures = failureReporter({
   say: (message) => {
     // The window, plus the one question only this sender asks: a message sent to a page that has not
-    // run its listeners yet lands nowhere at all, so it waits for did-finish-load instead.
+    // run its listeners yet lands nowhere at all, so it waits for the page to stop loading instead.
     const window = liveWindow();
     if (!window || window.webContents.isLoading()) return false;
     window.webContents.send('failure:show', message);

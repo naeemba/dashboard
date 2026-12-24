@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { sourceFiles, codeOf } from '../testing/source-files';
 import { temporaryFolder } from '../testing/temporary-folder';
 import { posixModesOnly } from '../testing/windows-skips';
-import { COPIES_KEPT, openRecords } from './open-records';
+import { openRecords } from './open-records';
 import { LAYOUT_STEPS } from './layout-steps';
 
 const ONE = 'CREATE TABLE cards (id TEXT) STRICT;';
@@ -73,7 +73,6 @@ describe('openRecords', () => {
     const steps = [ONE, ...Array.from({ length: 11 }, (_, index) => `CREATE TABLE extra_${index} (id TEXT) STRICT;`)];
     const file = newFile();
     for (let layout = 1; layout <= steps.length; layout += 1) openRecords(file, silent, steps.slice(0, layout)).close();
-    expect(COPIES_KEPT).toBe(3);
     expect(beside(file)).toEqual(['dashboard.sqlite', 'dashboard.sqlite.layout-10', 'dashboard.sqlite.layout-11', 'dashboard.sqlite.layout-9']);
   });
 

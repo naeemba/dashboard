@@ -11,7 +11,7 @@ import { LAYOUT_STEPS } from './layout-steps';
 // refused rather than left to write beside it, and a command asks the app instead.
 
 // The copies kept from before a layout change, the newest layouts first.
-export const COPIES_KEPT = 3;
+const COPIES_KEPT = 3;
 
 // What SQLite keeps beside a file: the log a crash leaves its last writes in, and the undo journal of a
 // file not yet on that log. Either belongs to its own file only, and one left beside a new file under
@@ -108,10 +108,10 @@ function keepCopy(database: DatabaseSync, file: string, layout: number): void {
   makePrivate(temporary);
   database.prepare('VACUUM INTO ?').run(temporary);
   renameSync(temporary, copy);
+  const named = path.basename(prefix);
   const layouts = readdirSync(path.dirname(file))
-    .map((name) => path.join(path.dirname(file), name))
-    .filter((each) => each.startsWith(prefix))
-    .map((each) => Number(each.slice(prefix.length)))
+    .filter((name) => name.startsWith(named))
+    .map((name) => Number(name.slice(named.length)))
     .filter(Number.isInteger)
     .sort((one, other) => other - one);
   for (const old of layouts.slice(COPIES_KEPT)) rmSync(`${prefix}${old}`);

@@ -19,13 +19,14 @@ export function boardChanges(
 ): BoardChanges {
   const last = new Map<string, Board>();
 
-  // `prefix` says who moved it: nothing for the app, `board command moved ` for the command.
-  function record(projectPath: string, before: Board | undefined, after: Board, kind: 'card' | 'board', prefix: string): void {
+  function record(projectPath: string, before: Board | undefined, after: Board, by: 'app' | 'command'): void {
     last.set(projectPath, after);
     if (!before) return;
     for (const move of cardMoves(before, after)) {
-      log({ level: 'info', kind, project: projectPath, message: `${prefix}${moveText(move)}` });
-      moved(projectPath, move, kind === 'card' ? 'app' : 'command');
+      log(by === 'app'
+        ? { level: 'info', kind: 'card', project: projectPath, message: moveText(move) }
+        : { level: 'info', kind: 'board', project: projectPath, message: `board command moved ${moveText(move)}` });
+      moved(projectPath, move, by);
     }
   }
 
@@ -39,7 +40,7 @@ export function boardChanges(
     wrote: (projectPath, board, write) => {
       const before = last.get(projectPath) ?? peek(projectPath) ?? undefined;
       write();
-      record(projectPath, before, board, 'card', '');
+      record(projectPath, before, board, 'app');
     },
     // Read from disk once and kept: every change after it comes through `wrote` or `changed`.
     latest(projectPath) {
@@ -51,7 +52,7 @@ export function boardChanges(
     },
     changed: (projectPath) => {
       const board = peek(projectPath);
-      if (board) record(projectPath, last.get(projectPath), board, 'board', 'board command moved ');
+      if (board) record(projectPath, last.get(projectPath), board, 'command');
     },
   };
 }
