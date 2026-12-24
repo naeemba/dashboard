@@ -1,5 +1,13 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { NO_USAGE } from '../../shared/usage/usage';
+import { off } from '../../shared/testing/features-off';
+import { until } from '../../shared/testing/until';
 import { usageSweep } from './usage-sweep';
+
+const count = vi.hoisted(() => vi.fn());
+vi.mock('../../shared/features/is-feature-on', () => import('../../shared/testing/features-off'));
+vi.mock('./usage-thread', () => ({ usageThread: () => count }));
+count.mockResolvedValue(NO_USAGE);
 
 describe('usageSweep placeNow', () => {
   // `ps` timed out or is missing. With no tree every claude started at a prompt has no pane, and an
@@ -15,5 +23,32 @@ describe('usageSweep placeNow', () => {
       sweepFailed: () => undefined,
     });
     expect(await sweep.placeNow()).toBeNull();
+  });
+});
+
+describe('usageSweep on its clock', () => {
+  beforeEach(() => { vi.useFakeTimers(); });
+  afterEach(() => { vi.useRealTimers(); });
+
+  // A restart resumes each pane's conversation from where the sweep placed it, tokens counted or not.
+  it('still places every session while the counting is turned off', async () => {
+    const placed = vi.fn();
+    const sweep = usageSweep({
+      countsFile: '/counts.json',
+      panePids: () => new Map(),
+      openProjects: () => [],
+      processTree: async () => '',
+      publish: () => undefined,
+      placed,
+      sweepFailed: (error) => { throw error; },
+    });
+    off.add('usage');
+    sweep.start();
+    await vi.advanceTimersByTimeAsync(3_000);
+    await until(() => placed.mock.calls.length === 1);
+    expect(count).not.toHaveBeenCalled();
+    off.clear();
+    await vi.advanceTimersByTimeAsync(30_000);
+    await until(() => count.mock.calls.length === 1);
   });
 });

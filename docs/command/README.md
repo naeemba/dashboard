@@ -505,7 +505,8 @@ Folders: `src/main/command/`.
   `project-cli.ts`), never to `dashboard-cli.ts`.
 - A new verb is a row in `DASHBOARD_TOOLS` in `mcp-tools.ts` too, or a line in `COMMAND_ONLY`
   saying why it has no tool; `mcp-tools.test.ts` fails on one in neither.
-- A new noun is a row in `NOUNS` and a line in `DASHBOARD_USAGE` in `dashboard-cli.ts`, a branch in
+- A new noun is a row in `NOUNS` and a line in `DASHBOARD_USAGE` in `dashboard-cli.ts`, a word of
+  the feature that owns it in `FEATURES` ([features](../features/README.md)), a branch in
   `dashboard-cli-entry.ts`, and a program module beside its feature, like `board-program.ts`. The
   built file needs no packaging change: every `*-cli-entry.js` is unpacked.
 

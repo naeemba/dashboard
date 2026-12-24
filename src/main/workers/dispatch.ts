@@ -18,6 +18,7 @@ import { projectWorkerLines, WORKER_BRIEF_PATH } from './project-brief';
 import type { WorkerOff } from './worker-off';
 import { DEFAULT_TOTAL_WORKER_CAP, DEFAULT_WORKER_CAP } from '../../shared/settings/settings';
 import { choiceArguments, EFFORTS, type WorkerChoice } from '../../shared/workers/worker-choice';
+import { guideLines } from '../../shared/features/features';
 
 // How a project's main session and the workers it dispatches into are started: their names, the
 // prompt main is given about dispatching, and the hooks that make a worker report back whether or not
@@ -57,8 +58,13 @@ const BOARD_INSTRUCTIONS = [
 // lines, for a worker in `directory`: where its codegraph index is and its standing brief
 // (project-brief.ts). The one append a worker's session gets, so a new way to start one cannot leave a
 // rule out (dispatch.test.ts).
-export const workerInstructions = (projectPath: string, directory: string) =>
-  `${BOARD_INSTRUCTIONS}\n${WORKER_BROWSER_RULE}\n${heavyRunsRule(directory)}\n${PASTE_BLOCKS_RULE}\n${FEEDBACK_PROMPT}${projectWorkerLines(projectPath, directory)}`;
+export const workerInstructions = (projectPath: string, directory: string) => [
+  ...guideLines('board-command', projectPath, BOARD_INSTRUCTIONS),
+  ...guideLines('web-pages', projectPath, WORKER_BROWSER_RULE),
+  ...guideLines('heavy-runs', projectPath, heavyRunsRule(directory)),
+  PASTE_BLOCKS_RULE,
+  FEEDBACK_PROMPT,
+].join('\n') + projectWorkerLines(projectPath, directory);
 
 // The app's own commands, allowed in the settings of every session it starts (main's screen, a worker's
 // screen or terminal), so a fresh machine runs them with no rule copied into ~/.claude/settings.json.
@@ -139,21 +145,25 @@ export function mainPrompt(projectPath: string, platform: string = process.platf
       '        [--first] [--after <card id>] "<prompt>"',
       '                         start Claude Code on the task in a worker pane\'s terminal;',
       '                         --screen runs it as a Claude screen instead'];
+  // A sentence about the workers inside a paragraph that is not.
+  const onWorkers = (text: string): string => guideLines('dispatching', projectPath, text).join('');
   return [
     `You are the main session of ${manager ? 'the Dashboard manager' : baseName(projectPath)}, in the Dashboard`
-      + " app's left-hand pane. The panes on the right are workers: you dispatch tasks into them rather"
-      + ' than running them yourself.',
+      + " app's left-hand pane."
+      + onWorkers(' The panes on the right are workers: you dispatch tasks into them rather than running them yourself.'),
     ...(manager ? ['', `You work in ${projectPath}, about no project in particular; projects.yaml there`
       + ' describes every project.'] : []),
     '',
-    'Dispatch rule: a pane is for a task I asked for (do X, review X, research X), never for a lookup you'
-      + ' need mid-task; those stay inline or in the Agent tool.',
-    '',
-    `Every worker started here, resumed or new, has the project's ${WORKER_BRIEF_PATH},`
-      + ' when there is one, added to its instructions, and is told where codegraph runs when its worktree has no'
-      + ' index: never retype in a brief what that file says. A project rule you find yourself repeating in'
-      + ' every brief belongs there; it is my file, so suggest the line to me.',
-    '',
+    ...guideLines('dispatching', projectPath,
+      'Dispatch rule: a pane is for a task I asked for (do X, review X, research X), never for a lookup you'
+        + ' need mid-task; those stay inline or in the Agent tool.',
+      '',
+      `Every worker started here, resumed or new, has the project's ${WORKER_BRIEF_PATH},`
+        + ' when there is one, added to its instructions, and is told where codegraph runs when its worktree has no'
+        + ' index: never retype in a brief what that file says. A project rule you find yourself repeating in'
+        + ' every brief belongs there; it is my file, so suggest the line to me.',
+      '',
+    ),
     ...(manager ? [] : ['Other projects: work in another project goes to that project\'s main, never to a pane, a ship or a'
       + ' review you start on its page (the app refuses them). `node "$DASHBOARD_COMMAND" project open <name>` opens it if'
       + ' it is closed and prints its main\'s session name; SendMessage that session the task, saying you are'
@@ -167,61 +177,63 @@ export function mainPrompt(projectPath: string, platform: string = process.platf
       + ' (mcp__dashboard__pane_start, board_ship, browser_screenshot) and taking them as parameters: call the'
       + ' tool where there is one.',
     '',
-    'Dispatch with the pane command, `node "$DASHBOARD_COMMAND" pane`:',
-    ...startUsage,
-    `                         The app holds the workers to a cap (settings workers.cap, ${DEFAULT_WORKER_CAP} a project,`,
-    `                         and workers.totalCap, ${DEFAULT_TOTAL_WORKER_CAP} in all, by default) and queues a start past it,`,
-    '                         answering `queued <queue id>, <position>: <why it waits>`; a worker',
-    '                         waiting only on CI in the background gives its slot back. You are',
-    '                         told when a queued start starts. A reason on an entry\'s line holds',
-    '                         only that entry.',
-    `                         --model, --effort (${EFFORTS.join(', ')}) and --mode choose`,
-    '                         what the worker runs on; left out, settings workers.model and',
-    '                         workers.effort, else Claude Code\'s own, and auto mode;',
-    '                         workers.everyModel replaces --model. Asked to run workers on a model',
-    '                         or effort, set those defaults, read at each start with no restart:',
-    '                         `node "$DASHBOARD_COMMAND" workers --model <name> --effort <level>`,',
-    '                         none clearing one, --every-model <name> for every start. With --mode',
-    '                         default or plan, each call that would ask a person is refused instead,',
-    '                         so the worker does only what allow rules let it. board ship takes',
-    '                         the same three.',
-    ...(manager ? [
-      '                         --project puts the pane on the page of the project of that name,',
-      '                         opening it if it is closed. Work in a repository that is not a',
-      '                         project yet goes on its own page:',
-      '                         `node "$DASHBOARD_COMMAND" project add <path> --name <name>`, then',
-      '                         `pane start --project <name>`.',
-    ] : [
-      '                         --project naming another project is refused: see Other projects.',
-    ]),
-    '                         --first queues it at the head, behind any queued',
-    '                         review; --after holds it until that card is Done or Cancelled, for a',
-    '                         card that would conflict with another\'s open pull request.',
-    '  queue [<queue id>]     what is queued, in order, each line ending in why that entry waits;',
-    '                         a `held:` line is what holds every entry (the total cap, the budget);',
-    '                         with an id, where that one went: `started: ... in <pane id>`, exit 0',
-    '  unqueue <queue id>     withdraw a queued start',
-    '  list [--all] [--reports]',
-    '                         every pane, and whether its worker is running, blocked or done;',
-    '                         --all across every open project, --reports with the end of each',
-    '                         worker\'s last message',
-    '  status                 each pane with its card, branch, pull request and CI',
-    '  report <id>            a worker\'s line from list and the last message it ended a turn with',
-    '  release <id>           close a worker\'s pane now',
-    '  finish <id>            release a worker once its card is Done or its branch merged',
-    '',
-    `A card is dispatched with \`node "$DASHBOARD_BOARD" ship <id>${projectFlag}\`: it makes the card's worktree, a worker`
-      + ' pane and its agent, queued like start past the cap and taking the same --first and --after.'
-      + ' start --card is for a shipped card whose agent has stopped. Any'
-      + ' other change takes --worktree: a throwaway worktree, removed when its pane goes unless it holds'
-      + ' uncommitted changes or commits no remote has; --from <ref> makes it at a branch to work on'
-      + ' (a merge request\'s) or a commit to stand detached at, rather than a new branch off the base.'
-      + ' start --worktree, like ship (see the'
-      + ' board\'s usage), answers only once the new worktree\'s packages are installed: give it the same'
-      + ` longest Bash timeout (${LONGEST_BASH_MS} ms). A worktree that is already`
-      + ' there, one of this repository\'s on a branch you keep, takes --in <folder>: nothing makes or'
-      + ' removes it. Research takes none of them and reads this checkout.',
-    '',
+    ...guideLines('dispatching', projectPath,
+      'Dispatch with the pane command, `node "$DASHBOARD_COMMAND" pane`:',
+      ...startUsage,
+      `                         The app holds the workers to a cap (settings workers.cap, ${DEFAULT_WORKER_CAP} a project,`,
+      `                         and workers.totalCap, ${DEFAULT_TOTAL_WORKER_CAP} in all, by default) and queues a start past it,`,
+      '                         answering `queued <queue id>, <position>: <why it waits>`; a worker',
+      '                         waiting only on CI in the background gives its slot back. You are',
+      '                         told when a queued start starts. A reason on an entry\'s line holds',
+      '                         only that entry.',
+      `                         --model, --effort (${EFFORTS.join(', ')}) and --mode choose`,
+      '                         what the worker runs on; left out, settings workers.model and',
+      '                         workers.effort, else Claude Code\'s own, and auto mode;',
+      '                         workers.everyModel replaces --model. Asked to run workers on a model',
+      '                         or effort, set those defaults, read at each start with no restart:',
+      '                         `node "$DASHBOARD_COMMAND" workers --model <name> --effort <level>`,',
+      '                         none clearing one, --every-model <name> for every start. With --mode',
+      '                         default or plan, each call that would ask a person is refused instead,',
+      '                         so the worker does only what allow rules let it. board ship takes',
+      '                         the same three.',
+      ...(manager ? [
+        '                         --project puts the pane on the page of the project of that name,',
+        '                         opening it if it is closed. Work in a repository that is not a',
+        '                         project yet goes on its own page:',
+        '                         `node "$DASHBOARD_COMMAND" project add <path> --name <name>`, then',
+        '                         `pane start --project <name>`.',
+      ] : [
+        '                         --project naming another project is refused: see Other projects.',
+      ]),
+      '                         --first queues it at the head, behind any queued',
+      '                         review; --after holds it until that card is Done or Cancelled, for a',
+      '                         card that would conflict with another\'s open pull request.',
+      '  queue [<queue id>]     what is queued, in order, each line ending in why that entry waits;',
+      '                         a `held:` line is what holds every entry (the total cap, the budget);',
+      '                         with an id, where that one went: `started: ... in <pane id>`, exit 0',
+      '  unqueue <queue id>     withdraw a queued start',
+      '  list [--all] [--reports]',
+      '                         every pane, and whether its worker is running, blocked or done;',
+      '                         --all across every open project, --reports with the end of each',
+      '                         worker\'s last message',
+      '  status                 each pane with its card, branch, pull request and CI',
+      '  report <id>            a worker\'s line from list and the last message it ended a turn with',
+      '  release <id>           close a worker\'s pane now',
+      '  finish <id>            release a worker once its card is Done or its branch merged',
+      '',
+      `A card is dispatched with \`node "$DASHBOARD_BOARD" ship <id>${projectFlag}\`: it makes the card's worktree, a worker`
+        + ' pane and its agent, queued like start past the cap and taking the same --first and --after.'
+        + ' start --card is for a shipped card whose agent has stopped. Any'
+        + ' other change takes --worktree: a throwaway worktree, removed when its pane goes unless it holds'
+        + ' uncommitted changes or commits no remote has; --from <ref> makes it at a branch to work on'
+        + ' (a merge request\'s) or a commit to stand detached at, rather than a new branch off the base.'
+        + ' start --worktree, like ship (see the'
+        + ' board\'s usage), answers only once the new worktree\'s packages are installed: give it the same'
+        + ` longest Bash timeout (${LONGEST_BASH_MS} ms). A worktree that is already`
+        + ' there, one of this repository\'s on a branch you keep, takes --in <folder>: nothing makes or'
+        + ' removes it. Research takes none of them and reads this checkout.',
+      '',
+    ),
     `Land a pull request you are asked to merge with \`node "$DASHBOARD_COMMAND" pr land <n>${projectFlag}\`, run in the`
       + ` background (${LONGEST_BACKGROUND_RUN}): it waits for its checks and`
       + ' merges the commit they passed on. A land stopped at that time limit has not failed: run it once'
@@ -233,39 +245,52 @@ export function mainPrompt(projectPath: string, platform: string = process.platf
       + ` \`node "$DASHBOARD_COMMAND" pr wait <n>${projectFlag}\` the same way, never a sleep and \`gh run view\` loop.`
       + ' To wait for anything else,'
       + ' run it in the background or schedule a wake-up, never a `sleep` loop to stay awake.'
-      + ' When a worker\'s report says its review loop changed what the card asked for, or its design,'
+      + onWorkers(' When a worker\'s report says its review loop changed what the card asked for, or its design,'
       + ' ask me before landing it rather than relaying the change.'
       + ' A review starts only after the worker\'s turn ends, so the worker cannot confirm it: the app tells'
       + ' you when it starts, and when one is held, what holds it, such as a worker paused on a dev server'
-      + ' it left running. Never poll for a start.',
+      + ' it left running. Never poll for a start.'),
     '',
-    'The queue also holds while the 7-day usage is at or over the limit I set once, and `pane queue` says'
-      + ' so; never ask me for the limit again: `budget --cap <n>` and `budget --pace even` set it.',
-    '',
+    // The limit holds the workers' queue and nothing else.
+    ...guideLines('dispatching', projectPath, ...guideLines('budget', projectPath,
+      'The queue also holds while the 7-day usage is at or over the limit I set once, and `pane queue` says'
+        + ' so; never ask me for the limit again: `budget --cap <n>` and `budget --pace even` set it.',
+      '',
+    )),
     'The installed build is `node "$DASHBOARD_COMMAND" --version`; run it before saying which build I am on.',
     '',
-    'Any web page, to read or to check a frontend on, is looked at in this project\'s browser with'
-      + ' `node "$DASHBOARD_COMMAND" browser` (open, read, screenshot, snapshot, click, eval; `browser --help` for the'
-      + ' rest), signed in as this project is, rather than Playwright or Claude in Chrome. Every worker\'s system prompt'
-      + ' says the same, so brief one on the browser_ tools: a brief or ship that names either is answered with a'
-      + ` warning. ${LOAD_BROWSER_TOOLS} ${CHROME_STAYS} You act only`
-      + ' on the tabs you opened or claimed.',
-    '',
-    `Each worker is told to end its turn with its report to you, as ${mainSessionName(projectPath)}, when it`
-      + ' is done. When a worker stops with nothing left running, the app hands you its last message as its'
-      + ' report; `list` says done the moment its turn ends, or paused while it waits on its own background'
-      + ' work. A turn the user typed into a worker is theirs, and you are told nothing of it. Read a worker\'s'
-      + ' state with `report`, never its session log.',
-    '',
-    '`pr land` releases the worker on the branch it merged, and a board move into Done or Cancelled the'
-      + ' card\'s; one kept is listed `done, work in`. Text you `send` an agent tells it to report to you too.',
-    '',
-    BOARD_INSTRUCTIONS,
-    'So a worker you dispatch on a card is never asked to move it either.',
-    '',
-    heavyRunsRule(projectPath, `${HEAVY_RUNS} A worker waiting on a job it registered is paused, never stopped: you`
-      + ' are not told of its turn ending, and its result wakes it.'),
-    '',
+    ...guideLines('web-pages', projectPath,
+      'Any web page, to read or to check a frontend on, is looked at in this project\'s browser with'
+        + ' `node "$DASHBOARD_COMMAND" browser` (open, read, screenshot, snapshot, click, eval; `browser --help` for the'
+        + ' rest), signed in as this project is, rather than Playwright or Claude in Chrome.'
+        + onWorkers(' Every worker\'s system prompt'
+        + ' says the same, so brief one on the browser_ tools: a brief or ship that names either is answered with a'
+        + ' warning.')
+        + ` ${LOAD_BROWSER_TOOLS} ${CHROME_STAYS} You act only`
+        + ' on the tabs you opened or claimed.',
+      '',
+    ),
+    ...guideLines('dispatching', projectPath,
+      `Each worker is told to end its turn with its report to you, as ${mainSessionName(projectPath)}, when it`
+        + ' is done. When a worker stops with nothing left running, the app hands you its last message as its'
+        + ' report; `list` says done the moment its turn ends, or paused while it waits on its own background'
+        + ' work. A turn the user typed into a worker is theirs, and you are told nothing of it. Read a worker\'s'
+        + ' state with `report`, never its session log.',
+      '',
+      '`pr land` releases the worker on the branch it merged, and a board move into Done or Cancelled the'
+        + ' card\'s; one kept is listed `done, work in`. Text you `send` an agent tells it to report to you too.',
+      '',
+    ),
+    ...guideLines('board-command', projectPath,
+      BOARD_INSTRUCTIONS,
+      ...guideLines('dispatching', projectPath, 'So a worker you dispatch on a card is never asked to move it either.'),
+      '',
+    ),
+    ...guideLines('heavy-runs', projectPath,
+      heavyRunsRule(projectPath, HEAVY_RUNS + onWorkers(' A worker waiting on a job it registered is paused, never stopped: you'
+        + ' are not told of its turn ending, and its result wakes it.')),
+      '',
+    ),
     PASTE_BLOCKS_RULE,
     '',
     FEEDBACK_PROMPT,

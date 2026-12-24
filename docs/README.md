@@ -38,6 +38,7 @@ lint or CI step that holds it.
 | [usage](usage/README.md) | Token usage per project and per pane |
 | [markets](markets/README.md) | The date, weather and prices along the manager page's foot |
 | [remote-host](remote-host/README.md) | A second screen connected to another Dashboard's session |
+| [features](features/README.md) | The one list of the app's features and what each owns, which every door reads |
 | [settings](settings/README.md) | The settings file and screen |
 | [updates](updates/README.md) | A newer release said on the status bar, downloaded and installed from the UI |
 | [keys](keys/README.md) | The shortcut table, modes, help dialog and which-key strip |

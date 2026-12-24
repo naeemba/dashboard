@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DASHBOARD_TOOLS, SERVER_INSTRUCTIONS, toolNamed } from '../command/mcp-tools';
+import { DASHBOARD_TOOLS, serverInstructions, toolNamed } from '../command/mcp-tools';
 import { reviewPrompt } from '../ship/review';
 import { mainPrompt } from '../workers/dispatch';
 import { DASHBOARD_BROWSER_SKILL } from './dashboard-browser-skill';
@@ -18,7 +18,7 @@ describe('the dashboard-browser skill', () => {
   });
 
   it('names only tools the server has, in the skill and the server instructions', () => {
-    for (const name of toolNames(DASHBOARD_BROWSER_SKILL + SERVER_INSTRUCTIONS)) expect(known).toContain(name);
+    for (const name of toolNames(DASHBOARD_BROWSER_SKILL + serverInstructions(null))) expect(known).toContain(name);
   });
 
   // A step's backticked words that are not tool names, such as `max-tokens`, are parameters of a
@@ -42,6 +42,6 @@ describe('the dashboard-browser skill', () => {
 
   it('names the browser mode key it and the server send a sign-in to', () => {
     expect(DASHBOARD_BROWSER_SKILL).toContain('(Ctrl+Shift+B by default)');
-    expect(SERVER_INSTRUCTIONS).toContain('(Ctrl+Shift+B by default)');
+    expect(serverInstructions(null)).toContain('(Ctrl+Shift+B by default)');
   });
 });

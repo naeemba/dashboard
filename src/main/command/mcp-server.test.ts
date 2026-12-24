@@ -7,12 +7,12 @@ const line = (message: object) => JSON.stringify(message);
 
 describe('answerLine', () => {
   it('answers initialize in the protocol version asked, with the tools capability', async () => {
-    expect(await answerLine(line({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-03-26' } }), '2.53.0+abc', never))
+    expect(await answerLine(line({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-03-26' } }), '2.53.0+abc', never, null))
       .toMatchObject({ id: 1, result: { protocolVersion: '2025-03-26', capabilities: { tools: {} }, serverInfo: { name: 'dashboard', version: '2.53.0+abc' } } });
   });
 
   it('lists every tool with its schema', async () => {
-    const answer = await answerLine(line({ jsonrpc: '2.0', id: 2, method: 'tools/list' }), 'v', never) as { result: { tools: { name: string; inputSchema: object }[] } };
+    const answer = await answerLine(line({ jsonrpc: '2.0', id: 2, method: 'tools/list' }), 'v', never, null) as { result: { tools: { name: string; inputSchema: object }[] } };
     expect(answer.result.tools.map((each) => each.name)).toEqual(DASHBOARD_TOOLS.map((each) => each.name));
     expect(answer.result.tools[0].inputSchema).toMatchObject({ type: 'object' });
   });
@@ -20,7 +20,7 @@ describe('answerLine', () => {
   it('calls the tool named with its arguments', async () => {
     const seen: unknown[] = [];
     const answer = await answerLine(line({ jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'board_show', arguments: { ids: ['ab'] } } }), 'v',
-      async (chosen, input) => { seen.push(chosen.name, input); return { content: [{ type: 'text', text: 'card' }], isError: false }; });
+      async (chosen, input) => { seen.push(chosen.name, input); return { content: [{ type: 'text', text: 'card' }], isError: false }; }, null);
     expect(seen).toEqual(['board_show', { ids: ['ab'] }]);
     expect(answer).toEqual({ jsonrpc: '2.0', id: 3, result: { content: [{ type: 'text', text: 'card' }], isError: false } });
   });
@@ -28,17 +28,17 @@ describe('answerLine', () => {
   // An unanswered call holds the session until it gives up on the server.
   it('answers a call that throws as a tool error', async () => {
     const answer = await answerLine(line({ jsonrpc: '2.0', id: 4, method: 'tools/call', params: { name: 'version' } }), 'v',
-      () => Promise.reject(Object.assign(new Error('ENOENT: no such file'), { code: 'ENOENT' })));
+      () => Promise.reject(Object.assign(new Error('ENOENT: no such file'), { code: 'ENOENT' })), null);
     expect(answer).toMatchObject({ id: 4, result: { isError: true, content: [{ type: 'text', text: 'ENOENT: no such file' }] } });
   });
 
   it('refuses an unknown tool or method, and leaves a notification and a blank line unanswered', async () => {
-    expect(await answerLine(line({ jsonrpc: '2.0', id: 5, method: 'tools/call', params: { name: 'nope' } }), 'v', never))
+    expect(await answerLine(line({ jsonrpc: '2.0', id: 5, method: 'tools/call', params: { name: 'nope' } }), 'v', never, null))
       .toMatchObject({ id: 5, error: { code: -32602 } });
-    expect(await answerLine(line({ jsonrpc: '2.0', id: 6, method: 'resources/list' }), 'v', never)).toMatchObject({ id: 6, error: { code: -32601 } });
-    expect(await answerLine(line({ jsonrpc: '2.0', method: 'notifications/initialized' }), 'v', never)).toBeNull();
-    expect(await answerLine('', 'v', never)).toBeNull();
-    expect(await answerLine('{not json', 'v', never)).toMatchObject({ id: null, error: { code: -32700 } });
+    expect(await answerLine(line({ jsonrpc: '2.0', id: 6, method: 'resources/list' }), 'v', never, null)).toMatchObject({ id: 6, error: { code: -32601 } });
+    expect(await answerLine(line({ jsonrpc: '2.0', method: 'notifications/initialized' }), 'v', never, null)).toBeNull();
+    expect(await answerLine('', 'v', never, null)).toBeNull();
+    expect(await answerLine('{not json', 'v', never, null)).toMatchObject({ id: null, error: { code: -32700 } });
   });
 });
 

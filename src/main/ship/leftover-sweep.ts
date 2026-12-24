@@ -15,6 +15,7 @@ import { WORK_STATUS, workChanges } from './ship';
 import { listWorktrees } from './worktree-scan';
 import { boardNotOnOrigin } from './board-on-origin';
 import { projectWorktreeRoots } from '../projects/projects-file';
+import { whileOn } from '../../shared/features/features';
 
 // Main's wiring for the leftover sweep (leftover-worktrees.ts): a minute after launch, once the
 // projects have opened, then every half hour. Spawning only; every decision is next door.
@@ -66,7 +67,7 @@ export function startLeftoverSweep(main: {
       return !isRefused(removal) && removal.ok;
     },
   });
-  const run = () => sweep().catch(() => undefined);
+  const run = whileOn('leftover-worktrees', () => void sweep().catch(() => undefined));
   setTimeout(run, FIRST_MS).unref();
   setInterval(run, EVERY_MS).unref();
 }

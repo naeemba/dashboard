@@ -3,7 +3,8 @@
 The Claude Code skills the installed app writes under `~/.claude/skills` at every launch, so an
 upgrade reaches every Claude session on the machine with no step of its own. A file is rewritten
 only when this build's copy differs (`replaceFileIfChanged`), and a skill that cannot be written
-logs one warning line and costs only that skill. A dev run (`pnpm start`) installs nothing.
+logs one warning line and costs only that skill. A skill of a feature turned off is not written
+([features](../features/README.md)). A dev run (`pnpm start`) installs nothing.
 
 | Skill | What it does | Where it is documented |
 |---|---|---|

@@ -23,6 +23,7 @@ import { browserProxy } from './proxy';
 import { browserClick, browserEval, browserPress, browserResize, browserType, browserUpload } from './page';
 import { browserClose, browserOpen, browserSwitch } from './tabs';
 import { browserFocus, browserHide, browserReset, browserShow } from './view';
+import { isTimerOn, whileOn } from '../../../shared/features/features';
 
 // Main's wiring for the browser actions and their doors, out of main.ts, which is at its 600-line
 // ceiling. The screen reaches each through its `browser:<verb>` channel; a page's new window is
@@ -90,11 +91,12 @@ export function browserActions(table: Channels, main: Omit<BrowserViewsMain, 'lo
     ...views.ports, ...page.ports, isFile, serveLocal: local.serve, keep, place, leaving: memory.letGo, tellMain: asking.tellMain, mainOf: asking.mainOf,
   };
   // An agent that does not answer keeps its tab: a question is asked once and nothing closes on a timer.
-  setInterval(() => {
+  setInterval(whileOn('idle-tabs', () => {
     const minutes = asking.idleMinutes();
-    const questions = clock.due(views.ports.allBrowsers(), Date.now(), views.shown(), minutes);
+    const browsers = new Map([...views.ports.allBrowsers()].filter(([project]) => isTimerOn('idle-tabs', project)));
+    const questions = clock.due(browsers, Date.now(), views.shown(), minutes);
     for (const { main: slot, tabs } of questions) asking.tellMain(slot, idleQuestion(tabs, minutes ?? 0));
-  }, SWEEP_MS).unref();
+  }), SWEEP_MS).unref();
   // Each change to the settings' proxy main keeps; a session's first tab gives it the proxy at launch.
   const proxy = bind(browserProxy, ports);
   const open = bind(browserOpen, ports);

@@ -1,10 +1,13 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { off } from '../../shared/testing/features-off';
 import { createTaskScript } from '../board/create-task-install';
 import { installSkills } from './install-skills';
 import { skillFile, skillFolder } from './skill-folder';
 import { temporaryFolder } from '../testing/temporary-folder';
+
+vi.mock('../../shared/features/is-feature-on', () => import('../../shared/testing/features-off'));
 
 function folder(): string {
   return temporaryFolder('install-skills-');
@@ -26,6 +29,15 @@ describe('installSkills', () => {
     expect(readFileSync(skillFile(home, 'dashboard-browser'), 'utf8')).toMatch(/^---\nname: dashboard-browser\n/);
     expect(readFileSync(skillFile(home, 'dashboard-pages'), 'utf8')).toMatch(/^---\nname: dashboard-pages\n/);
     expect(existsSync(createTaskScript(home))).toBe(true);
+  });
+
+  it('writes no skill of a feature turned off, and the rest', () => {
+    off.add('browser').add('board');
+    const home = folder();
+    expect(installSkills(home, build())).toEqual([]);
+    expect(existsSync(skillFile(home, 'dashboard-browser'))).toBe(false);
+    expect(existsSync(createTaskScript(home))).toBe(false);
+    expect(existsSync(skillFile(home, 'start-task'))).toBe(true);
   });
 
   // skills-decision-4: /start-task took /work-card's place, so the app's old copy goes.

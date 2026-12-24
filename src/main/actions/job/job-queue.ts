@@ -10,6 +10,7 @@ import type { ListedJob } from '../../../shared/jobs/listed-job';
 import { listedJobs, listText, nextJob, registeredText, sameJob, trimmed, type Job, type JobAsker, type MachineReading } from '../../jobs/jobs';
 import { appFailed, CANCELLED_BY_YOU, endedText, ran, resultText } from '../../../shared/jobs/job-result';
 import type { FrictionDraft } from '../../../shared/friction/friction-entry';
+import { whileOn } from '../../../shared/features/features';
 import { action, bind, isRefused, type BoundAction } from '../action';
 import { isFilledText } from '../input';
 
@@ -372,7 +373,7 @@ export function jobQueue(saved: SavedJobs, main: JobQueuePorts): JobQueue {
         else end(ports, job.id, writtenExit(job));
       }
       drain(ports);
-      setInterval(() => { if (ports.state.jobs.some((job) => job.state === 'queued')) drain(ports); }, LOOK_EVERY_MS).unref();
+      setInterval(whileOn('job-queue', () => { if (ports.state.jobs.some((job) => job.state === 'queued')) drain(ports); }), LOOK_EVERY_MS).unref();
     },
   };
 }

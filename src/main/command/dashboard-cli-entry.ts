@@ -19,7 +19,7 @@ import { appStarter, appStartRefusal } from './start-app';
 // The file DASHBOARD_COMMAND names and the `dashboard` launcher runs: `dashboard <noun> <verb> ...`.
 // Which noun is dashboard-cli.ts's decision; this only runs the program it names.
 async function run(): Promise<number> {
-  const route = routeDashboardCommand(process.argv.slice(2));
+  const route = routeDashboardCommand(process.argv.slice(2), process.env.DASHBOARD_PANE_PROJECT || null);
   switch (route.kind) {
     case 'help':
       process.stdout.write(`${route.text}\n`);

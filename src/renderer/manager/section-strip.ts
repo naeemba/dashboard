@@ -1,5 +1,5 @@
 import { iconButton, MODE_GLYPHS } from '../app/icons';
-import { moreSection, TABS, tabOf } from '../../shared/manager/manager-sections';
+import { isOnManager, moreSection, TABS, tabOf } from '../../shared/manager/manager-sections';
 import type { Mode } from '../../shared/keys/modes';
 import { MODE_NAMES } from '../keys/help';
 
@@ -50,6 +50,7 @@ export function createSectionStrip(onPick: (mode: Mode) => void, pages: StripPag
     render(mode: Mode): void {
       const section = moreSection(mode);
       for (const each of names) {
+        each.item.hidden = !isOnManager(each);
         each.item.classList.toggle('current', each.mode === tabOf(mode));
         // The section open under More has no name of its own along the strip, so More says it.
         if (each.mode === 'more') each.item.lastElementChild!.textContent = section ? `${each.title} · ${MODE_NAMES[section.mode]}` : each.title;

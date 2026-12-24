@@ -25,7 +25,7 @@ export function serveMcp(): Promise<number> {
     // Calls answer in the order they finish, as JSON-RPC lets them: a ship waiting on an install
     // does not hold up a board read.
     const answered = answerLine(line, __BUILD_VERSION__, (chosen, input) =>
-      callTool(chosen, toolArguments(chosen, input), runCommand, async (file) => (await readFile(file)).toString('base64')))
+      callTool(chosen, toolArguments(chosen, input), runCommand, async (file) => (await readFile(file)).toString('base64')), process.env.DASHBOARD_PANE_PROJECT || null)
       .then((answer) => { if (answer !== null) process.stdout.write(`${JSON.stringify(answer)}\n`); })
       .finally(() => pending.delete(answered));
     pending.add(answered);

@@ -11,6 +11,7 @@ import type { FrictionDraft } from '../../../shared/friction/friction-entry';
 import { budgetNotices, type BudgetHeld } from '../../workers/budget-hold';
 import { isLimitHold } from '../../workers/usage-limit';
 import type { HoldKind } from '../../../shared/workers/worker-roster';
+import { whileOn } from '../../../shared/features/features';
 import { informationOnly, noticeText, type MainNotice } from '../../chat/notice-hold';
 
 // The app-held pane pool (workers-decision-11): every start of new work, from `pane start`, a ship
@@ -417,7 +418,7 @@ export function panePool(saved: SavedQueue, main: Omit<PaneQueuePorts, 'pool'>):
     ready() {
       if (ports.pool.ready) return;
       ports.pool.ready = true;
-      setInterval(drain, DRAIN_EVERY_MS).unref();
+      setInterval(whileOn('worker-queue', drain), DRAIN_EVERY_MS).unref();
       drain();
     },
   };

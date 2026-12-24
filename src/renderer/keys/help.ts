@@ -4,9 +4,8 @@ import { keycaps } from './keycaps';
 import { isSection } from '../../shared/manager/manager-sections';
 import { type Mode } from '../../shared/keys/modes';
 import { openOverlay } from '../app/overlay';
-import type { Settings } from '../../shared/settings/settings';
 import { shortcutRows, type Shortcut } from './shortcut-rows';
-import { isModified } from './shortcuts';
+import { isModified, type KeyScreen } from './shortcuts';
 
 // The blurb says what the screen is; the shortcuts say how to work it. A key list on its own teaches
 // someone the gestures and not the thing they are gestures for.
@@ -118,14 +117,11 @@ export const UNBOUND_SHORTCUTS: Partial<Record<Mode, Shortcut[]>> = {
 // `group` takes a Mode as well, because screenShortcuts asks for the group named after the screen you
 // are on and nvim and notes are screens with no group: no action has either, so the list comes back
 // empty and their keys are printed from UNBOUND_SHORTCUTS instead.
-function groupShortcuts(
-  group: ActionGroup | Mode, mode: Mode, keys: Settings['keys'], isMac: boolean,
-): Shortcut[] {
+function groupShortcuts(group: ActionGroup | Mode, screen: KeyScreen, isMac: boolean): Shortcut[] {
   return shortcutRows({
     wants: (entry) => entry.group === group,
-    label: (entry) => keys[entry.name] ?? null,
-    mode,
-    keys,
+    label: (entry) => screen.keys[entry.name] ?? null,
+    screen,
     isMac,
   });
 }
@@ -136,56 +132,52 @@ function groupShortcuts(
 // `hears` asks before firing a manager-page action, asked here so the dialog never lists a key that
 // question would refuse. A project's own board and browser are `isSection(mode)` too, and must
 // not get these rows.
-function screenShortcuts(
-  mode: Mode, onManagerPage: boolean, keys: Settings['keys'], isMac: boolean,
-): Shortcut[] {
+function screenShortcuts(screen: KeyScreen, isMac: boolean): Shortcut[] {
+  const { mode, onManagerPage } = screen;
   return [
-    ...groupShortcuts(mode, mode, keys, isMac),
-    ...(onManagerPage && isSection(mode) ? groupShortcuts('sections', mode, keys, isMac) : []),
+    ...groupShortcuts(mode, screen, isMac),
+    ...(onManagerPage && isSection(mode) ? groupShortcuts('sections', screen, isMac) : []),
     ...UNBOUND_SHORTCUTS[mode] ?? [],
   ];
 }
 
 // The screen you are on comes first: it is what you pressed the help key to ask about. The keys that
 // answer from everywhere follow, since they are the ones you already half know.
-export function helpSections(
-  mode: Mode, onManagerPage: boolean, keys: Settings['keys'], isMac: boolean,
-): Section[] {
-  const screen: Section = {
+export function helpSections(screen: KeyScreen, isMac: boolean): Section[] {
+  const { mode } = screen;
+  const first: Section = {
     title: MODE_NAMES[mode],
     blurb: BLURBS[mode],
-    shortcuts: screenShortcuts(mode, onManagerPage, keys, isMac),
+    shortcuts: screenShortcuts(screen, isMac),
   };
   // Main on a terminals view, a project's or the manager's, is the Claude screen, whose keys answer
   // while it has the keyboard.
   const main: Section[] = mode === 'terminals'
-    ? [{ title: 'Claude', blurb: BLURBS.claude, shortcuts: groupShortcuts('claude', mode, keys, isMac) }]
+    ? [{ title: 'Claude', blurb: BLURBS.claude, shortcuts: groupShortcuts('claude', screen, isMac) }]
     : [];
   const rest: readonly ('modes' | 'projects' | 'app')[] = ['modes', 'projects', 'app'];
-  return [screen, ...main, ...rest.map((group) => ({
+  return [first, ...main, ...rest.map((group) => ({
     title: { modes: 'Modes', projects: 'Projects', app: 'Dashboard' }[group],
     blurb: BLURBS[group],
-    shortcuts: groupShortcuts(group, mode, keys, isMac),
+    shortcuts: groupShortcuts(group, screen, isMac),
   }))];
 }
 
 // Read-only, so there is nothing to walk over: Escape or Enter closes it and the arrows scroll a list
 // too long for the dialog.
-export function openHelp(
-  mode: Mode, onManagerPage: boolean, keys: Settings['keys'], isMac: boolean,
-): Promise<void> {
+export function openHelp(screen: KeyScreen, isMac: boolean): Promise<void> {
   return new Promise<void>((resolve) => {
     function close(): void {
       remove();
       resolve();
     }
 
-    const helpKey = keys.help ?? 'nothing — the help key is unbound';
+    const helpKey = screen.keys.help ?? 'nothing — the help key is unbound';
     const { dialog, remove } = openOverlay('help', close, {
       size: 'medium', title: ['keyboard', 'Keyboard shortcuts'], keys: `${helpKey} opens this. Escape or Enter closes it.`,
     });
 
-    for (const section of helpSections(mode, onManagerPage, keys, isMac)) {
+    for (const section of helpSections(screen, isMac)) {
       const heading = document.createElement('h2');
       heading.textContent = section.title;
       const blurb = document.createElement('p');
