@@ -4,6 +4,7 @@ import {
 } from '../../shared/settings/settings';
 import { DEFAULT_JOB_SETTINGS, JOB_SETTING_TAKES, jobSetting, type JobSettingField } from '../../shared/settings/job-settings';
 import { builtInThemeOf, shippedTheme, storedTheme } from '../../shared/settings/theme-choice';
+import type { SectionTitle } from './settings-sections';
 import { AGENT_CAP_TAKES, agentCap, DEFAULT_AGENT_CAPS, type AgentCapField } from '../../shared/settings/agent-caps';
 
 // The settings with one toggle turned over. The section is spread so a field beside the toggle survives.
@@ -119,7 +120,7 @@ export type SettingsRow = { label: string; about?: string } & (
   | { kind: 'agent-cap'; field: AgentCapField; value: string }
   // Opens the base parts' demo.
   | { kind: 'base-parts' }
-  | { kind: 'reset-section'; section: string }
+  | { kind: 'reset-section'; section: SectionTitle }
   | { kind: 'reset-all' }
 );
 

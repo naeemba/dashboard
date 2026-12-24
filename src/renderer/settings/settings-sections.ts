@@ -169,7 +169,7 @@ export function settingsSections(settings: Settings, platform: string): Settings
 
 export const rowsOf = (sections: SettingsSection[]): SettingsRow[] => sections.flatMap(({ groups }) => groups.flatMap(({ rows }) => rows));
 
-export function resetSection(settings: Settings, title: string, platform: string): Settings {
+export function resetSection(settings: Settings, title: SectionTitle, platform: string): Settings {
   const section = settingsSections(settings, platform).filter((each) => each.title === title);
   return rowsOf(section).reduce((next, row) => resetRow(next, row, platform === 'darwin'), settings);
 }
@@ -184,4 +184,10 @@ export function shippedValues(settings: Settings, platform: string): Map<string,
     if (key === null || !canReset(settings, row)) return [];
     return [[key, row.kind === 'color' ? shipped.theme[row.name] : shownValue(row)]];
   }));
+}
+
+// The default of a row that is not as shipped, null for one that is or that has none.
+export function changedFrom(row: SettingsRow, shipped: ReadonlyMap<string, string>): string | null {
+  const usual = shipped.get(settingKey(row) ?? '');
+  return usual === undefined || usual === shownValue(row) ? null : usual;
 }

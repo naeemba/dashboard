@@ -10,7 +10,7 @@ import { canReset, editedSettings, nextBudgetLimit, resetRow, settingKey, shownV
 import {
   keysLine, keyStep, onRow, openSection, rowsShown, searched, sectionAt, sectionsShown, stepRow, stepSection, titlesShown, type Place, type Zone,
 } from './settings-place';
-import { resetSection, settingsSections, shippedValues, type SettingsGroup } from './settings-sections';
+import { changedFrom, resetSection, settingsSections, shippedValues, type SettingsGroup } from './settings-sections';
 import { openPartsDemo } from '../parts/parts-demo';
 import { caselessKey, chatShadowPartner, isModified } from '../keys/shortcuts';
 
@@ -21,7 +21,7 @@ const MODIFIER_CODES = /^(Control|Shift|Alt|Meta)(Left|Right)$/;
 export function openSettings(
   // The window's live copy, which a change to settings.json made while the screen is open replaces.
   current: () => Settings,
-  // The app's platform: the Mac's keys and defaults, and whether an agent's caps apply (settingsRows).
+  // The app's platform: the Mac's keys and defaults, and whether an agent's caps apply (settingsSections).
   platform: string,
   // Answers the save's refusal, shown on the screen, or null once it is saved.
   onChange: (next: Settings) => Promise<string | null>,
@@ -131,7 +131,7 @@ export function openSettings(
       say(partner === undefined ? '' : `${binding} is also "${partner.description}". While the Claude screen has the keyboard, the Claude one answers it.`);
     }
 
-    function valueElement(row: SettingsRow, changedFrom: string | null, waiting: boolean): HTMLElement {
+    function valueElement(row: SettingsRow, waiting: boolean): HTMLElement {
       const value = document.createElement('span');
       value.className = 'settings-value';
       if (row.kind === 'color') {
@@ -144,7 +144,8 @@ export function openSettings(
       else if (row.kind === 'key' && row.binding !== null) value.append(keycaps(row.binding));
       else value.append(shownValue(row));
       if (row.kind === 'key' && row.binding === null) value.classList.add('unbound');
-      if (changedFrom !== null) value.append(textElement('span', 'settings-default', `default ${changedFrom}`));
+      const usual = changedFrom(row, shipped);
+      if (usual !== null) value.append(textElement('span', 'settings-default', `default ${usual}`));
       return value;
     }
 
@@ -153,11 +154,9 @@ export function openSettings(
       item.className = 'settings-row';
       const label = textElement('span', 'settings-label', row.label);
       if (row.about !== undefined) label.append(textElement('span', 'settings-about', row.about));
-      const usual = shipped.get(settingKey(row) ?? '');
-      const changedFrom = usual === undefined || usual === shownValue(row) ? null : usual;
       const selected = index === place.row;
       item.classList.toggle('selected', selected);
-      item.append(label, valueElement(row, changedFrom, selected && armed !== null));
+      item.append(label, valueElement(row, selected && armed !== null));
       item.addEventListener('click', (event) => {
         // In this row's own box, or beside one whose refusal is on screen to be read.
         if (event.target === editor || endEdit?.() === false) return;

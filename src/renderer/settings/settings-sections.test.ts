@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { defaultSettings, parseSettings } from '../../shared/settings/settings';
-import { settingKey, shownValue } from './settings-rows';
-import { resetSection, rowsOf, SECTION_TITLES, settingsSections, shippedValues } from './settings-sections';
+import { ACTIONS } from '../../shared/keys/actions';
+import { bindKey, defaultSettings, parseSettings, type Settings } from '../../shared/settings/settings';
+import { editedSettings, settingKey, type SettingsRow } from './settings-rows';
+import { changedFrom, resetSection, rowsOf, SECTION_TITLES, settingsSections, shippedValues } from './settings-sections';
 
+const rowsListed = (from: Settings, platform: string): SettingsRow[] => rowsOf(settingsSections(from, platform));
 const settings = defaultSettings(true);
+const rows = rowsListed(settings, 'linux');
 
 describe('settingsSections', () => {
   it('lists the sections in the side list\'s order, Theme first', () => {
@@ -18,6 +21,61 @@ describe('settingsSections', () => {
       expect(last[0]).toMatchObject({ kind: 'reset-section', section: section.title });
       expect(last.some(({ kind }) => kind === 'reset-all')).toBe(section.title === 'Advanced');
     }
+  });
+
+  it('lists every action, bound or not, unlike the help dialog', () => {
+    const unbound = rowsListed(bindKey(settings, 'help', null), 'linux');
+    const keyRows = unbound.filter((row) => row.kind === 'key');
+    const named = keyRows.map((row) => row.name);
+    // Set, not list: the screen groups its rows in its own order, which is not the table's.
+    expect(new Set(named)).toEqual(new Set(ACTIONS.map((entry) => entry.name)));
+    expect(named).toHaveLength(ACTIONS.length);
+    expect(keyRows.find((row) => row.name === 'help')?.binding).toBeNull();
+  });
+
+  it('lists every colour, the font, the shell, the weather place and the resets', () => {
+    const kinds = rows.map((row) => row.kind);
+    expect(rows.filter((row) => row.kind === 'color')).toHaveLength(Object.keys(settings.theme).length);
+    expect(kinds).toContain('font-name');
+    expect(kinds).toContain('font-size');
+    expect(kinds).toContain('shell');
+    expect(kinds).toContain('weather-place');
+    expect(kinds).toContain('reset-section');
+    expect(kinds).toContain('reset-all');
+  });
+
+  it('names the theme the colours are, Custom once a colour is its own', () => {
+    expect(rows).toContainEqual(expect.objectContaining({ kind: 'theme', value: 'Default' }));
+    const mocha = parseSettings({ theme: 'catppuccin-mocha' }, true);
+    expect(rowsListed(mocha, 'linux')).toContainEqual(expect.objectContaining({ kind: 'theme', value: 'Catppuccin Mocha' }));
+    const edited = editedSettings(mocha, { kind: 'color', name: 'red', label: 'red', value: '' }, '#123456');
+    expect('settings' in edited && rowsListed(edited.settings, 'linux')).toContainEqual(expect.objectContaining({ kind: 'theme', value: 'Custom' }));
+  });
+
+  it('lists the host port and token', () => {
+    const hosted = rowsListed(parseSettings({ host: { token: 'abc' } }, false), 'linux');
+    expect(hosted).toContainEqual(expect.objectContaining({ kind: 'host-port', value: '' }));
+    expect(hosted).toContainEqual(expect.objectContaining({ kind: 'host-token', value: 'abc' }));
+    const listening = rowsListed(parseSettings({ host: { port: 7777 } }, false), 'linux');
+    expect(listening).toContainEqual(expect.objectContaining({ kind: 'host-port', value: '7777' }));
+  });
+
+  it('lists the weekly cap, empty when none is set', () => {
+    const row = { kind: 'budget-percentage', field: 'weeklyCap', noun: 'cap', empty: 'not set' };
+    expect(rowsListed(parseSettings({}, false), 'linux')).toContainEqual(expect.objectContaining({ ...row, value: '' }));
+    expect(rowsListed(parseSettings({ budget: { weeklyCap: 74 } }, false), 'linux')).toContainEqual(expect.objectContaining({ ...row, value: '74' }));
+  });
+
+  it('lists the cap per project and the total, empty for none', () => {
+    const project = { kind: 'worker-cap', field: 'cap' };
+    const total = { kind: 'worker-cap', field: 'totalCap' };
+    expect(rowsListed(parseSettings({}, false), 'linux')).toEqual(expect.arrayContaining([expect.objectContaining({ ...project, value: '4' }), expect.objectContaining({ ...total, value: '8' })]));
+    expect(rowsListed(parseSettings({ workers: { totalCap: 'none' } }, false), 'linux')).toContainEqual(expect.objectContaining({ ...total, value: '' }));
+  });
+
+  it('says off Linux that no cap holds an agent and the job queue is the only limit', () => {
+    const agents = settingsSections(settings, 'darwin').flatMap(({ groups }) => groups).find(({ title }) => title === 'Agents');
+    expect(agents).toEqual({ title: 'Agents', note: 'No memory cap on this system. The job queue is the only limit.', rows: [] });
   });
 });
 
@@ -52,16 +110,22 @@ describe('shippedValues', () => {
     expect(shippedValues(parseSettings({ theme: 'catppuccin-mocha' }, true), 'darwin').has('theme.red')).toBe(false);
     expect(shippedValues(parseSettings({ theme: { red: '#123456' } }, true), 'darwin').get('theme.red')).toBe(settings.theme.red);
   });
+});
 
-  it('differs from no row of a fresh install, on either system', () => {
+describe('changedFrom', () => {
+  it('is null on every row of a fresh install, on either system', () => {
     for (const platform of ['darwin', 'linux']) {
       const fresh = defaultSettings(platform === 'darwin');
       const shipped = shippedValues(fresh, platform);
-      const changed = rowsOf(settingsSections(fresh, platform)).filter((row) => {
-        const usual = shipped.get(settingKey(row) ?? '');
-        return usual !== undefined && usual !== shownValue(row);
-      });
-      expect(changed).toEqual([]);
+      expect(rowsOf(settingsSections(fresh, platform)).filter((row) => changedFrom(row, shipped) !== null)).toEqual([]);
     }
+  });
+
+  it('is the default of a row that is not as shipped, and null beside it', () => {
+    const changed = parseSettings({ font: { size: 20 }, keys: { help: null }, host: { token: 'abc' } }, true);
+    const shipped = shippedValues(changed, 'darwin');
+    const listed = rowsListed(changed, 'darwin');
+    const from = (key: string) => changedFrom(listed.find((row) => settingKey(row) === key)!, shipped);
+    expect(['font.size', 'keys.help', 'font.name', 'host.token'].map(from)).toEqual(['13', settings.keys.help, null, null]);
   });
 });
