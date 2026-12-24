@@ -37,7 +37,7 @@ export type BrowserView = {
 };
 
 // Every browser screen, by its project, for main's pushes and for the placement.
-const screens = new Map<string, { receive(state: BrowserState): void; hasTabs(): boolean; spot(): BrowserSpot }>();
+const screens = new Map<string, { receive(state: BrowserState): void; spot(): BrowserSpot }>();
 
 function tabName(tab: BrowserTab): string {
   return tab.title.trim() || (tab.url === 'about:blank' ? 'New tab' : tab.url);
@@ -213,10 +213,11 @@ export function createBrowserView(options: BrowserOptions): BrowserView {
   }
   screens.set(projectPath, {
     receive,
-    hasTabs: () => state.tabs.length > 0,
     spot() {
-      const { x, y, width, height } = page.getBoundingClientRect();
-      return { projectPath, onScreen: page.checkVisibility({ visibilityProperty: true }), bounds: { x, y, width, height } };
+      // Only the browser on screen is measured, so none in front costs no layout.
+      const onScreen = page.checkVisibility({ visibilityProperty: true });
+      const { x, y, width, height } = onScreen ? page.getBoundingClientRect() : new DOMRect();
+      return { projectPath, onScreen, bounds: { x, y, width, height } };
     },
   });
   resized.observe(page);
@@ -240,7 +241,9 @@ export function createBrowserView(options: BrowserOptions): BrowserView {
   // Main closes a project's tabs when this machine closes it, but a host's project, or one of ours
   // left behind on joining a host, goes from this screen without main hearing: the page says so.
   function reset(): void {
-    void bridge.browser('reset', { projectPath }).catch(() => undefined);
+    // Said again after: a screen still in front is shown to main anew, which is what brings the
+    // saved tabs back (tab-memory.ts).
+    void bridge.browser('reset', { projectPath }).then(() => { said = ''; queue(); }, () => undefined);
   }
 
   return {
@@ -290,10 +293,9 @@ function queue(): void {
 
 function sync(): void {
   queued = false;
-  // Only a screen with a tab can have a page to draw, so with none open nothing is measured.
-  const withTabs = [...screens.values()].filter((screen) => screen.hasTabs());
-  const placed = withTabs.length === 0 ? null : browserPlacement(
-    withTabs.map((screen) => screen.spot()),
+  // A screen with no tab is placed too: being shown is what reopens a project's saved tabs.
+  const placed = browserPlacement(
+    [...screens.values()].map((screen) => screen.spot()),
     [...document.body.children].map((layer) => ({ id: layer.id, drawn: layer.checkVisibility({ visibilityProperty: true }) })),
   );
   const saying = JSON.stringify(placed);
