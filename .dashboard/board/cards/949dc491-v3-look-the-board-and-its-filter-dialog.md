@@ -4,9 +4,10 @@ title: "v3 look: the board and its filter dialog"
 column: Backlog
 order: 40
 priority: high
+milestone: v3
 parent: null
 createdAt: 2026-12-23T20:07:02.350Z
-updatedAt: 2026-12-23T20:07:02.350Z
+updatedAt: 2026-12-24T10:16:16.101Z
 ---
 
 Move these screens onto the base parts and tokens from a8c7f3db (#744), behind `appearance.v3`. With the setting off they look exactly as today.
