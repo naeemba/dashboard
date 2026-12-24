@@ -87,7 +87,6 @@ describe('searched', () => {
 });
 
 describe('putAway', () => {
-
   it('opens the section of the row it was on, still on it', () => {
     const place = putAway(sections, typed(start, 'ceilingMinutes'));
     expect(place.section).toBe('Workers and jobs');
