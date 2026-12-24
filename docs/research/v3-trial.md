@@ -122,13 +122,21 @@ cause was not found.
    folder that `core.hooksPath` names is closed whenever git ignores it, and the app makes Husky's
    files from outside when it turns the hooks on.
 
-   A hooks folder that git does track stays open, and there the app looks after each turn. **It
-   reads the files from the disk and does not ask git.** It keeps the content of every file in that
-   folder from before the turn, with its mode, and for a link where it points, and never follows
-   one. If something differs after the turn, the app shows the person the difference itself, also
-   when it is committed. A pull that brings a new hook is shown too. Git cannot be asked, since the
-   agent can write what git answers from. Each of these hid a change that ran at the next commit
-   outside, except the last, where only the comparison was tried:
+   A hooks folder that git does track stays open, and there the app looks at the start and the end
+   of each turn. **It reads the files from the disk and does not ask git.** It compares them with
+   what the person was last shown, or at first with what was there before any agent started: the
+   content of every file in that folder, with its mode, and for a link where it points. It never
+   follows one. If something differs, the app shows the person the difference itself, also when it
+   is committed. A pull that brings a new hook is shown too.
+
+   What was last shown is kept in the app's records, which agents cannot write, and is replaced only
+   once the difference has been shown. A command left in the background can outlive its turn, and
+   the app can be quit during one. If each turn started from what is on the disk, a line added to a
+   hook between two turns would count as old, and nobody would be told. The app also looks when
+   background work ends. Until the next look, such a line is there and not yet shown.
+
+   Git cannot be asked, since the agent can write what git answers from. Each of these hid a change
+   that ran at the next commit outside, except the last, where only the comparison was tried:
 
    - *Marks in the index.* `--assume-unchanged` or `--skip-worktree` of `git update-index` hides an
      edit of a tracked hook.

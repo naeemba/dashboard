@@ -83,9 +83,10 @@ you the lines that would change and writes them only when you agree.
 
 **Agents may skip a project's git hooks** with `--no-verify`, for example when an audit on push
 fails and no fix exists yet. They cannot point git at another folder of hooks, or change a
-folder of hooks that git ignores. If one changes a hook of the project, the app finds that after the
-turn and shows you the change, even when git does not. The app turns a project's own hooks on, after
-asking the person once.
+folder of hooks that git ignores. If one changes a hook of the project, the app finds that at the
+end of the turn, or at the start of the next one if it happened in between, and shows you the
+change, even when git does not. The app turns a project's own hooks on, after asking the person
+once.
 
 **Code of the project that you run yourself has your full rights**, such as its tests or the tools a
 git hook calls. An agent can change those in `node_modules`, and that shows in no `git diff`. This

@@ -368,10 +368,11 @@ config are read-only for main as well as for workers.
   app makes those files from outside when it turns the hooks on. `.git/info` is closed for main too,
   or a line in its `exclude` file would hide a new hook.
 - **Not stopped:** editing the project's own hook files, such as `.husky/pre-commit`. An agent has
-  several ways to keep that out of `git status` and `git diff`. So the app does not ask git: before
-  and after each turn it reads every file in the hooks folder from the disk, and shows the person
-  what changed ([rule 1](v3-trial.md#rules-the-trial-added)). Nor does it stop a change in what a
-  hook calls ([below](#what-it-does-not-stop)).
+  several ways to keep that out of `git status` and `git diff`. So the app does not ask git: at the
+  start and end of each turn, and when background work ends, it reads every file in the hooks folder
+  from the disk. It compares them with what the person was last shown, kept in the app's records,
+  and shows what changed ([rule 1](v3-trial.md#rules-the-trial-added)). Nor does it stop a change in
+  what a hook calls ([below](#what-it-does-not-stop)).
 
 ### An agent's own settings
 
