@@ -238,3 +238,6 @@ One line per merged change: date and why.
 - 2026-12-23 — The rpm no longer strips its files: strip had cut the bundled Claude binary down to
   bare Bun in every rpm since the SDK was bundled, and SDK 0.3.357's binary failed the v2.85.1
   release build outright
+- 2026-12-23 — release.sh and the Release workflow cut alphas and betas from main and patches from
+  `2.x`, and say which release is GitHub's latest: v3 is on main while 2.86 still takes fixes
+  (workflow-decision-21)

@@ -220,6 +220,7 @@ export function settingsRows(settings: Settings, platform: string): SettingsRow[
   rows.push(toggleRow(settings, 'showHidden', 'List dot files, slanted'));
   rows.push({ kind: 'heading', label: 'Updates' });
   rows.push(toggleRow(settings, 'updates', 'Check for a newer release on launch and every six hours'));
+  rows.push(toggleRow(settings, 'preReleases', 'Update channel: offer pre-releases (alphas and betas) as well as stable releases'));
   rows.push({ kind: 'heading', label: 'Errors' });
   rows.push(toggleRow(settings, 'errors', 'Raise a desktop notification for an error while the window is away'));
   rows.push({ kind: 'heading', label: 'Notices' });

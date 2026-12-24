@@ -151,7 +151,8 @@ right](docs/screenshots/terminals.png)
   plan window by model with the budget and each project's tokens. [Usage](docs/usage/README.md)
 - **Settings and updates.** Ctrl+, edits every key, the theme, the font and the shell; the window's
   opacity is set in the file. A newer release is named on the status bar and installed with
-  Ctrl+Shift+G. [Settings](docs/settings/README.md), [Updates](docs/updates/README.md)
+  Ctrl+Shift+G; alphas and betas are offered only once the Update channel row in Settings is on.
+  [Settings](docs/settings/README.md), [Updates](docs/updates/README.md)
 
 | Board | Notes |
 |---|---|
@@ -204,11 +205,12 @@ ends, and on your yes runs `dashboard app restart`, which saves what the next la
 opens the new build, its terminals with it. On a no nothing restarts. On Linux nothing adds a
 launcher: run `~/.local/opt/dashboard/Dashboard`, or point a desktop entry of your own at it.
 
-To cut a release, on main with CI green: `scripts/release.sh minor` (or `major`, `patch`;
-`/release minor` in Claude Code). It runs the Release workflow, waits for it, then installs the new
-version here the way `scripts/rebuild.sh` does. It stops first when a pull request since the
-last release changed a key, a setting, a screen, a command or the install and this README did not
-change: update it, or run again with `--readme-ok`.
+To cut a release, on main with CI green: `scripts/release.sh alpha` (or `beta`, or `major` for the
+stable release; `/release alpha` in Claude Code). It runs the Release workflow, waits for it, then
+installs the new version here the way `scripts/rebuild.sh` does. It stops first when a pull request
+since the last release changed a key, a setting, a screen, a command or the install and this README
+did not change: update it, or run again with `--readme-ok`. A patch of 2.x is cut from the `2.x`
+branch with `scripts/release.sh patch`, and is not installed here.
 [Workflow](docs/workflow/README.md#how-to-release) has the rest.
 
 On a mac, building signs the app with a self-signed certificate named `Dashboard Local` in the login
