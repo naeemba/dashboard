@@ -1,0 +1,29 @@
+---
+id: d5944035-bb5a-495f-850d-7ea9a8f0a65d
+title: "v3 stage 1.2: sessions, layout, queue, messages, notices and usage move into SQLite, imported once"
+column: Todo
+order: 8
+priority: high
+milestone: v3
+parent: null
+createdAt: 2026-12-24T21:55:41.129Z
+updatedAt: 2026-12-24T21:55:41.130Z
+---
+
+Goal: the app's own state lives in the SQLite file from card 1, so a restart brings everything back. It is a real migration of the person's daily state: losing a layout or the queue on the first start is the main risk.
+
+Start with an inventory of every file the app writes for itself in userData, ~/.dashboard and ~/.config/dashboard, and what each is for. Put the table in the docs. Then move: open sessions and pages with their layout, the queue, messages and reports, held notices and snoozes, usage readings and counts, the session index. Decide the rest file by file and say why.
+
+Stay files: cards, workflows, projects.yaml, settings.json, notes, manager pages. Also stay files: anything a short-lived command or another copy of the app reads while the app is closed, such as the socket pointer and pane-ports.json, unless you give them a way that works.
+
+- Import once, in one transaction, on the first start. The old files are read and left in place, unchanged, so a 2.x app still opens with its state from that day. A second start does not import again.
+- An old file that is missing or damaged costs only its own part, with a notice, never the start of the app.
+- Write as often as the files were written; a crash loses no more than today.
+- Every reader of a moved file is found and moved (known-folders.ts reads the session file from the command, for one). No second copy that can disagree.
+- Work in steps with a commit per kind of state. If the whole is too big to review as one pull request, do sessions, layout and queue here, and report the rest as a follow-up.
+
+Tests: import from real-shaped 2.86 files, a second start, a missing and a damaged file, a crash between write and close. Then try a restart by hand in a separate copy of the app with its own folders.
+
+Read first: docs/research/v3-plan.md, then parts 2, 3, 6 and 10 of docs/research/v3-plan-details.md. main is v3 now; do not touch the 2.x branch.
+
+Working rules: the person is asleep, so do not stop for a question that has a sensible answer: pick, and list the pick in the pull request. Stop only if the card turns out wrong. Keep the change to this card; a second problem becomes a line in your report. Update the feature docs in the same pull request. Never test against the real userData or the real ~/.dashboard: use a copy of the app with its own folders.
