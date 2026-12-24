@@ -1,13 +1,16 @@
 ---
 id: 5abae336-7d9a-4a32-86df-1515f34be517
 title: "v3 stage 1.4: one list of features that tabs, keys, help, commands and agent tools read"
-column: Todo
-order: 10
+column: Doing
+order: 0
 priority: high
 milestone: v3
 parent: null
+branch: v3-stage-1-4-one-list-of-features-that-tabs
+assignee: Naeem Baghi
+agent: terminal 4
 createdAt: 2026-12-24T21:55:56.277Z
-updatedAt: 2026-12-24T21:55:56.277Z
+updatedAt: 2026-12-24T21:56:35.474Z
 ---
 
 Goal: one list of the app's features, which every door reads. Nothing visible changes; the switch itself is the next card (4b19fc41).

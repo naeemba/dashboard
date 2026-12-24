@@ -1,13 +1,16 @@
 ---
 id: ea840465-b181-48a6-8de7-b5b0a4d5ba37
 title: "v3 stage 1.1: one SQLite file for the app's own records, with layout steps and backups"
-column: Todo
-order: 7
+column: Doing
+order: 1
 priority: high
 milestone: v3
 parent: null
+branch: v3-stage-1-1-one-sqlite-file-for-the-app-s
+assignee: Naeem Baghi
+agent: terminal 5
 createdAt: 2026-12-24T21:55:33.109Z
-updatedAt: 2026-12-24T21:55:33.118Z
+updatedAt: 2026-12-24T21:56:41.857Z
 ---
 
 Goal: one SQLite file for the app's own records, ready for the state that card 2 of stage 1 moves in. Nothing visible changes.
