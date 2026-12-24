@@ -5,6 +5,7 @@ import { isRecord } from '../../shared/app/is-record';
 import { failureText } from '../../shared/errors/failure';
 import { orMissing } from '../app/missing-file';
 import { BROKEN_SUFFIX } from '../app/set-aside';
+import { countsRows } from '../usage/usage-counts';
 import { inTransaction, ONE_VALUE, type Rows, type StateKind } from './state';
 
 // 2.x kept its state in JSON files in userData. Each is read into the records once and left as it was,
@@ -27,6 +28,7 @@ const OLD_FILES: readonly OldFile[] = [
   { name: 'session-index.json', kind: 'session-index', holds: 'the list of past sessions', rows: byName },
   { name: 'project-names.json', kind: 'project-names', holds: 'the name each project\'s sessions go by', rows: byName },
   { name: 'browser-tabs.json', kind: 'browser-tabs', holds: 'the browser\'s open tabs', rows: byName },
+  { name: 'usage-counts.json', kind: 'usage-counts', holds: 'the token counts, which are being counted again', rows: countsRows },
 ];
 
 // What became of a file: `skipped` is one not looked at, since the records it was once read into were

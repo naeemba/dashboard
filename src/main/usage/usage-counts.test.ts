@@ -1,7 +1,7 @@
 import { appendFile, mkdir, utimes, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { countsSchedule, loadCounts, saveCounts, SAVE_EVERY_MS } from './usage-counts';
+import { countsChange, countsRows, countsSchedule, loadCounts, SAVE_EVERY_MS, type SavedCounts } from './usage-counts';
 import { sweepUsage } from './usage-store';
 import { totalsOf, type FileUsage } from '../../shared/usage/usage';
 import { temporaryFolder } from '../testing/temporary-folder';
@@ -12,6 +12,15 @@ function reply(tokens: number, at: number = NOW): string {
   return `${JSON.stringify({
     cwd: '/work/api', timestamp: new Date(at).toISOString(), message: { usage: { input_tokens: tokens } },
   })}\n`;
+}
+
+// The rows as a save of `known` leaves them, over the ones there before.
+function savedOver(rows: SavedCounts, known: ReadonlyMap<string, FileUsage>): SavedCounts {
+  const change = countsChange(rows)(known);
+  const next = new Map(rows);
+  for (const [log, text] of change?.changed ?? []) next.set(log, text);
+  for (const log of change?.gone ?? []) next.delete(log);
+  return [...next];
 }
 
 describe('saved counts', () => {
@@ -27,8 +36,7 @@ describe('saved counts', () => {
     await writeFile(log('b/subagents/agent.jsonl'), reply(7));
     await writeFile(log('rewritten.jsonl'), reply(30) + reply(30));
     await writeFile(log('half.jsonl'), reply(3) + reply(4).slice(0, 20));
-    const counts = path.join(folder, 'usage-counts.json');
-    saveCounts(counts, await sweepUsage(root, new Map(), NOW));
+    const counts = savedOver([], await sweepUsage(root, new Map(), NOW));
 
     // Between the two runs: one log appended to, one rewritten to the same length, one new, one the
     // rest of its last line, one deleted.
@@ -69,8 +77,7 @@ describe('saved counts', () => {
     const known = await sweepUsage(root, new Map(), NOW);
     await writeFile(file, reply(4).slice(0, 20));
     expect(totalsOf((await sweepUsage(root, known, NOW)).values(), NOW).allTime).toBe(0);
-    const counts = path.join(folder, 'usage-counts.json');
-    saveCounts(counts, known);
+    const counts = savedOver([], known);
     expect(totalsOf((await sweepUsage(root, new Map(), NOW, loadCounts(counts))).values(), NOW).allTime).toBe(0);
   });
 
@@ -87,16 +94,37 @@ describe('saved counts', () => {
     expect(schedule.dueToSave(NOW + SAVE_EVERY_MS)).toBe(true);
   });
 
-  it('are nothing when the file is missing, damaged or from another version', async () => {
-    const folder = temporaryFolder('usage-counts-');
-    const file = path.join(folder, 'usage-counts.json');
-    expect(loadCounts(file).size).toBe(0);
-    const entry: [string, FileUsage] = ['/a.jsonl', { size: 1, directory: '', session: 'a', allTime: 1, samples: [] }];
-    saveCounts(file, new Map([entry]));
-    expect(loadCounts(file).size).toBe(1);
-    await writeFile(file, '{"version": 1, "files": [["/a.js');
-    expect(loadCounts(file).size).toBe(0);
-    await writeFile(file, JSON.stringify({ version: 0, files: [entry] }));
-    expect(loadCounts(file).size).toBe(0);
+  const usage = (allTime: number, more: Partial<FileUsage> = {}): FileUsage => ({ size: allTime, modified: 1, directory: '', session: 'a', allTime, samples: [], ...more });
+
+  it('are nothing when none were saved, or another version saved them', () => {
+    expect(loadCounts([]).size).toBe(0);
+    const rows = savedOver([], new Map([['/a.jsonl', usage(1)]]));
+    expect(loadCounts(rows).size).toBe(1);
+    const other: SavedCounts = [...rows.filter(([name]) => name !== 'version'), ['/gone.jsonl', '{}'], ['version', '0']];
+    expect(loadCounts(other).size).toBe(0);
+    // The save after it is this version's, with nothing of the other's left.
+    expect([...loadCounts(savedOver(other, new Map([['/a.jsonl', usage(2)]])))]).toEqual([['/a.jsonl', usage(2)]]);
+  });
+
+  it('are written for the logs that moved alone, and not at all when none did', () => {
+    const known = new Map([['/a.jsonl', usage(1)], ['/b.jsonl', usage(2, { samples: [{ at: 5, tokens: 2 }] })], ['/c.jsonl', usage(3)]]);
+    const change = countsChange(savedOver([], known));
+    expect(change(known)).toBeNull();
+    known.set('/a.jsonl', usage(4));
+    // Fallen out of the week, with nothing written to the log.
+    known.set('/b.jsonl', usage(2));
+    known.delete('/c.jsonl');
+    const next = change(known);
+    expect(next?.changed.map(([name]) => name)).toEqual(['/a.jsonl', '/b.jsonl', 'version']);
+    expect(next?.gone).toEqual(['/c.jsonl']);
+    expect(change(known)).toBeNull();
+  });
+
+  it('are read from 2.x\'s file as the rows they are saved as', () => {
+    const rows = countsRows({ version: 1, files: [['/a.jsonl', usage(1)], ['/b.jsonl']] });
+    const saved = Object.entries(rows ?? {}).map(([name, value]): [string, string] => [name, JSON.stringify(value)]);
+    expect([...loadCounts(saved)]).toEqual([['/a.jsonl', usage(1)]]);
+    expect(countsRows({ files: [] })).toBeNull();
+    expect(countsRows([])).toBeNull();
   });
 });

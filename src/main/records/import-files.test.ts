@@ -6,6 +6,7 @@ import { parseSession } from '../app/session';
 import { temporaryFolder } from '../testing/temporary-folder';
 import { readSavedTabs } from '../browser/tab-memory';
 import { savedContext } from '../chat/idle-compaction';
+import { loadCounts } from '../usage/usage-counts';
 import { savedScreens } from '../workers/screen-workers';
 import { parseSessionIndex } from '../workers/session-index';
 import { parseQueue } from '../workers/pane-queue-store';
@@ -46,6 +47,12 @@ const FILES: Record<string, unknown> = {
   },
   'project-names.json': { '/work/api': 'api', '/clients/api': 'api-2', '/home/me/.dashboard': 'manager' },
   'browser-tabs.json': { '/work/api': { urls: ['https://a.test/', 'https://b.test/x'], active: 1 }, manager: { urls: ['https://c.test/'], active: null } },
+  'usage-counts.json': {
+    version: 1,
+    files: [['/home/me/.claude/projects/-work-api/a.jsonl', {
+      size: 2048, modified: 1_798_100_000_000.25, directory: '/work/api', session: SESSION, allTime: 512, samples: [{ at: 1_798_100_000_000, tokens: 512 }], cache: null,
+    }]],
+  },
 };
 
 function folder(files: Record<string, unknown> = FILES): string {
@@ -100,6 +107,12 @@ describe('importOldFiles', () => {
     database.close();
   });
 
+  it('brings over the token counts, so the first launch does not read every log again', () => {
+    const { state, database } = launch(folder());
+    expect([...loadCounts(state.texts('usage-counts').read())]).toEqual((FILES['usage-counts.json'] as { files: unknown[] }).files);
+    database.close();
+  });
+
   it('leaves every file as it was, for a 2.x app opened after', () => {
     const userData = folder();
     const before = Object.keys(FILES).map((name) => [readFileSync(path.join(userData, name), 'utf8'), statSync(path.join(userData, name)).mtimeMs]);
@@ -128,17 +141,21 @@ describe('importOldFiles', () => {
   });
 
   it.each(Object.keys(FILES))('starts without a damaged %s, says so once, and brings over the rest', (damaged) => {
-    for (const content of ['{"pages": [{"pa', '7']) {
-      const userData = folder({ ...FILES, [damaged]: content });
-      const { database, told, state } = launch(userData);
-      expect(told).toEqual([expect.stringContaining(`(${damaged})`)]);
-      expect(outcomes(database)).toEqual({ ...Object.fromEntries(Object.keys(FILES).map((name) => [name, 'imported'])), [damaged]: 'damaged' });
-      if (damaged === 'session.json') expect(state.value('layout').read()).toBeUndefined();
-      database.close();
-      const again = launch(userData);
-      expect(again.told).toEqual([]);
-      again.database.close();
-    }
+    const userData = folder({ ...FILES, [damaged]: '{"pages": [{"pa' });
+    const { database, told, read } = launch(userData);
+    expect(told).toEqual([expect.stringContaining(`(${damaged})`)]);
+    expect(outcomes(database)).toEqual({ ...Object.fromEntries(Object.keys(FILES).map((name) => [name, 'imported'])), [damaged]: 'damaged' });
+    read();
+    expect(told).toHaveLength(1);
+    database.close();
+  });
+
+  it('names every damaged file in one message, JSON of another shape included', () => {
+    const { database, told, state } = launch(folder(Object.fromEntries(Object.keys(FILES).map((name) => [name, '7']))));
+    expect(told).toHaveLength(1);
+    for (const name of Object.keys(FILES)) expect(told[0]).toContain(`(${name})`);
+    expect(state.value('layout').read()).toBeUndefined();
+    database.close();
   });
 
   // A full disk. The records open on the next start, and nothing in them says the files were read.
