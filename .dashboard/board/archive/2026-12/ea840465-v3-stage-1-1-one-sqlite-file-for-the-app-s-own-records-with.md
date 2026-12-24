@@ -11,7 +11,7 @@ pullRequest: 751
 assignee: Naeem Baghi
 agent: terminal 5
 createdAt: 2026-12-24T21:55:33.109Z
-updatedAt: 2026-12-24T22:42:49.426Z
+updatedAt: 2026-12-24T22:44:08.111Z
 finishedAt: 2026-12-24T22:42:49.426Z
 ---
 
@@ -40,5 +40,9 @@ Pull request #751 opened: Keep the app's own records in one SQLite file https://
 Converged, ready to merge. The review loop on #751 ran 2 rounds (floor-addressed): 9 findings fixed, 1 rejected as out of scope (main.ts:135, tracked in #757). Nothing is open and CI passed on cd915e14b. One recorded value changed: card.moved events now say by: app or outside, where they said app or command, because a pull or a hand edit was being recorded as the command's move.
 
 <!-- comment 2026-12-24T22:42:49.252Z -->
+
+Pull request #751 merged: Keep the app's own records in one SQLite file https://github.com/naeemba/dashboard/pull/751
+
+<!-- comment 2026-12-24T22:44:08.041Z -->
 
 Pull request #751 merged: Keep the app's own records in one SQLite file https://github.com/naeemba/dashboard/pull/751
