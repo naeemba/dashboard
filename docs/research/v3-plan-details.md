@@ -284,8 +284,8 @@ agent. Not tested: a real agent, a Mac, the library itself.
 ### Where there is no sandbox
 
 Windows, a Linux without the permission, or an agent that breaks inside. The worker **still runs**.
-The person sees once, per project: "This agent is not fenced. It can change any file you can." The
-pane carries a mark. Cards are still put back, verbs still refuse, helpers still work, and the
+The person sees once, per project: "This agent is not protected. It can change any file you can."
+The pane carries a mark. Cards are still put back, verbs still refuse, helpers still work, and the
 agent's own fence is turned on if it has one.
 
 Why no sandbox on Windows: the library's Windows support is alpha, needs an administrator's yes, and
@@ -299,8 +299,8 @@ signed in as the person would not find its sign-in. Antigravity has its own fenc
   recovered from git's own log, and the app notes where each branch stood before a turn.
 - A push with the person's rights, straight to the main branch. Only the forge's branch rules do.
 - Sending out what it can read, while the network is open.
-- Changing its own agent's settings, since it must write in that folder. On an unfenced later start
-  those settings would apply.
+- Changing its own agent's settings, since it must write in that folder. On a later start with no
+  sandbox those settings would apply.
 - Reaching programs through sockets the recipe leaves open, such as the desktop's display or Docker.
   Docker access is as good as no sandbox, so it is a separate yes per project.
 - Anything in a plain terminal the person opens. A terminal can be opened "in the sandbox" on
@@ -657,5 +657,5 @@ A machine with no Claude: no program, no `~/.claude`, no subscription.
 7. **Putting cards back.** Telling a person's edit, a merge in progress and an agent's edit apart is
    the kind of rule that has odd cases.
 8. **Windows.** Row 66 assumes the runner can outlive the app there; that is untested. If anybody
-   uses it daily, "not fenced" may not be good enough. The next step would be running agents inside
-   WSL, which is a Linux.
+   uses it daily, "not protected" may not be good enough. The next step would be running agents
+   inside WSL, which is a Linux.
