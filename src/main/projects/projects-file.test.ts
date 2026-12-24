@@ -226,7 +226,7 @@ describe('projectFeatures', () => {
 
   it('is what each entry says, by the path it is written at and the folder it really is', () => {
     expect(projectFeatures(() => file, [], '/home/me', real)).toEqual({
-      '/a': { browser: false }, '/disk/a': { browser: false }, '/home/me/b': { browser: true },
+      '/a': { browser: false }, '/disk/a': { browser: false }, [path.join('/home/me', 'b')]: { browser: true },
     });
   });
 
