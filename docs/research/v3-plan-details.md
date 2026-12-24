@@ -218,7 +218,7 @@ its process's permissions and that ACP does not sandbox it
 | | Worker | Main | Manager |
 |---|---|---|---|
 | May write | Its worktree, its temporary folder, git's shared data, the agent's own folder, package caches | The same, with the project folder instead, plus folders the person lists | Its own folder and the pages folder |
-| May not write | Everything else, git hooks and config, other worktrees | Everything else, git hooks in the project folder, the app's records | Any project |
+| May not write | Everything else, git hooks and config, other worktrees | Everything else, the app's records | Any project |
 | Can see other processes | No (Linux). On a Mac it cannot signal them | Same | Same |
 | Network | Open; can be limited to a list | Same | Same |
 | Hidden | Folders of keys and passwords in the recipe's list, the desktop's session bus | Same | Same |
@@ -262,7 +262,6 @@ agent. Not tested: a real agent, a Mac, the library itself.
 | Write and commit in its own worktree | Works |
 | Write in the project's checkout, a card there, or the home folder | Refused |
 | Add a git hook; kill a process outside | Refused |
-| Add a git hook with the project folder writable, as for main | Refused; a commit there still works |
 | Start a command through the desktop's service manager | Refused |
 | Reach a server on the loopback address | Works |
 | Move the local `main` branch | **Works: not stopped** |
