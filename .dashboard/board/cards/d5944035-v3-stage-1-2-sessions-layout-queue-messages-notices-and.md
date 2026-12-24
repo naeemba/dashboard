@@ -1,13 +1,16 @@
 ---
 id: d5944035-bb5a-495f-850d-7ea9a8f0a65d
 title: "v3 stage 1.2: sessions, layout, queue, messages, notices and usage move into SQLite, imported once"
-column: Todo
-order: 8
+column: Doing
+order: 1
 priority: high
 milestone: v3
 parent: null
+branch: v3-stage-1-2-sessions-layout-queue-messages
+assignee: Naeem Baghi
+agent: terminal 3
 createdAt: 2026-12-24T21:55:41.129Z
-updatedAt: 2026-12-24T22:12:28.364Z
+updatedAt: 2026-12-24T22:42:57.252Z
 ---
 
 Goal: the app's own state lives in the SQLite file from card 1, so a restart brings everything back. It is a real migration of the person's daily state: losing a layout or the queue on the first start is the main risk.
