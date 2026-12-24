@@ -3,6 +3,7 @@
 2026-12-24, for review. [The plan](v3-plan.md) is the short version, with the rules this follows.
 It was written from [the feature list](v3-features.md), [what we have](v3-what-we-have.md), [what we
 want](v3-what-we-want.md) and card 529a58b7, not from the source, so stage sizes are estimates.
+Corrected the same day by [the trial of stage 0](v3-trial.md), which says go.
 "**Open pick**" marks a choice nobody has confirmed yet.
 
 Contents: [assumptions dropped](#1-assumptions-dropped), [parts](#2-the-parts),
@@ -45,8 +46,9 @@ check](#12-the-nine-rules-walked-through), [doubts](#13-least-sure-of).
 - Core to runner: a local socket. The runner writes each session's events to a plain append-only
   file (the *spool*) before passing them on. Core copies them into SQLite and marks how far it got.
 - Agents to core: the `dashboard` command, or the MCP tools, over the machine's own loopback address
-  with a secret made for that session. The secret decides who is calling and what they may do. ACP
-  v1 requires every agent to accept MCP servers over stdio ([session
+  with a secret made for that session. In the sandbox both go through its proxy, on purpose (part
+  5). The secret decides who is calling and what they may do. ACP v1 requires every agent to accept
+  MCP servers over stdio ([session
   setup](https://agentclientprotocol.com/protocol/v1/session-setup)), so the tools reach any agent.
   In v2 the agent declares it, with HTTP as the other choice.
 
@@ -110,7 +112,8 @@ guide](https://agentclientprotocol.com/protocol/v2/migration)). Two facts shape 
   module of ours.
 
 An **agent recipe** is data, not code: how to find it, start it, sign in, which version, which
-folders it must write, how to turn off its inner fence. A few ship with the app. Others come from
+folders it must write, which files stay closed, which variables it needs, how to turn off its inner
+fence. A few ship with the app. Others come from
 the [ACP registry](https://agentclientprotocol.com/get-started/registry), or are typed in by hand.
 
 **Gemini is two agents.** Since 2026-06-18 Gemini CLI no longer serves Google AI Pro, Ultra and free
@@ -122,7 +125,8 @@ running turn ([guide](https://antigravity.google/docs/ide/extensions/acp)). The 
 Gemini drops its turn on a new message was about Gemini CLI. Both get a recipe. Antigravity
 documents ACP version 1 only ([its ACP page](https://antigravity.google/docs/cli/acp.md)), so
 version 1 is needed from the first alpha. Its account quota comes from a `/usage` command as text,
-which its recipe has to read. All of this is from its documentation; the trial checks it.
+which its recipe has to read. All of this is from its documentation; it is tried when its recipe is
+built.
 
 ### The shared message format
 
@@ -140,9 +144,15 @@ id and is updated in place, and a turn's end is a state change rather than an an
 | `child` | a subagent's session, linked to its parent |
 | `usage` | context used and size, cost when given |
 | `notice` | something the agent or the app says about the session |
+| `terminal` | a command's output and end. A tool call points to it, and it can outlive the turn |
+| `cursor` | a place the session can be forked from or taken back to |
 | `extra` | a named addition from one agent. A screen that does not know it skips it |
 
-The runner adds our own order number and time. Unknown kinds are kept, not dropped.
+An account's limits are kept per account, not in a session. A title, the options and the commands
+are details of the session: only the latest counts.
+
+The runner adds our own order number and time. Unknown kinds are kept, not dropped. What Claude sent
+for each record is in [the trial](v3-trial.md#draft-of-the-shared-message-format).
 
 ### What an agent can do
 
@@ -217,33 +227,53 @@ its process's permissions and that ACP does not sandbox it
 
 | | Worker | Main | Manager |
 |---|---|---|---|
-| May write | Its worktree, its temporary folder, git's shared data, the agent's session and sign-in folders, package caches | The same, with the project folder instead, plus folders the person lists | Its own folder and the pages folder |
+| May write | Its worktree, its temporary folder, git's shared data, the agent's session and sign-in folders, package stores and caches of the agents' own | The same, with the project folder instead, plus folders the person lists | Its own folder and the pages folder |
 | May not write | Everything else, git's hooks and config, other worktrees | Everything else, git's hooks and config, the app's records | Any project |
 | Can see other processes | No (Linux). On a Mac it cannot signal them | Same | Same |
 | Network | Open; can be limited to a list | Same | Same |
 | Hidden | Folders of keys and passwords in the recipe's list, the desktop's session bus | Same | Same |
 
+Four things the trial added to this table:
+
+- "Git's config" is also `config.worktree`, for main and for each worktree, and the files that say
+  where a worktree's git data is. With only `.git/config` closed, an agent could still point git at
+  a folder of hooks.
+- The package store is not the person's. pnpm links a project's files to its store, so an agent that
+  could write there changed an installed package in a project it could not write to.
+- The app makes every closed path before the sandbox starts. The library puts a stand-in where one
+  is missing, and Claude then refused to resume.
+- The sign-in is opened as a folder, never as a single file: Claude replaces the file.
+
 **What runs it.** Linux: bubblewrap. Mac: the system's `sandbox-exec`. **Open pick**: use the
 [sandbox-runtime](https://github.com/anthropic-experimental/sandbox-runtime) library on both, behind
-one function of ours, so it can be replaced. It wraps any process, is Apache-licensed and needs no
-Claude. It calls itself a beta research preview, and on Linux needs `bubblewrap`, `socat` and
-`ripgrep`. Our Linux packages list them as dependencies; on an AppImage the app shows the one
-install line. Ubuntu 24.04 and later need a system permission for it as well (same README).
+one function of ours, so it can be replaced. The trial used it on Linux and supports the pick; plain
+bubblewrap passed the same checks and is the way out if it is dropped. It wraps any process, is
+Apache-licensed and needs no Claude. It calls itself a beta research preview, and on Linux needs
+`bubblewrap`, `socat` and `ripgrep`. Our Linux packages list them as dependencies; on an AppImage
+the app shows the one install line. Ubuntu 24.04 and later need a system permission for it as well
+(same README).
 
-**The pick decides the network.** The tests below used plain bubblewrap on the host's network: the
-loopback address is the host's, so our tools reach core there, and so does a worker reach every
-other server on the machine. The library does the reverse on Linux: "The network namespace of the
-sandboxed process is removed entirely, so all network traffic must go through the proxies running on
-the host" (same README), and the sandbox's loopback "is not the host's". With the library, a program
-that ignores the proxy settings does not get out, and our command reaches core only if core's
-address and port are on the allowed list and the command goes through the proxy, or over a socket
-file shared into the sandbox. Which of the two the plan gets follows the open pick above. The
-trial runs the library, so it shows whether our tools get through it.
+**The pick decides the network.** With plain bubblewrap on the host's network, the loopback address
+is the host's: our tools reach core there, and a worker reaches every other server on the machine.
+The library does the reverse on Linux: "The network namespace of the sandboxed process is removed
+entirely, so all network traffic must go through the proxies running on the host" (same README), and
+the sandbox's loopback "is not the host's". The trial ran both. With the library:
+
+- Our command and tools reach core when its address and port are on the allowed list and they use
+  the proxy on purpose. The library tells programs not to use it for loopback.
+- Every other server on the loopback address is refused, and the rest of the network can stay open.
+- A program that ignores proxy settings does not get out. Node's `fetch` is one, until
+  `NODE_USE_ENV_PROXY=1` is set, so the recipe sets it.
+- Unix sockets are all on or all off. This project's tests need them on, so the folders that hold
+  the desktop's sockets are hidden.
+- Its built-in protection of git's hooks follows the folder the runner started in, not the agent's,
+  so the runner lists those paths itself.
 
 **Its known limits** (same README): inside it, nested sandboxes fail, among them Chromium's and
-Electron's. A project such as this one needs "allow nested sandboxes", which weakens the write
-rules. An agent's own fence may also fail inside ours, so recipes switch it off. Codex has a
-documented mode for exactly this, `external-sandbox`
+Electron's. This project's own checks do not need one: all of them pass in the sandbox. Starting
+Electron does, and works with its own sandbox off, with ours still round it. "Allow nested
+sandboxes" works too, but weakens the write rules. An agent's own fence may also fail inside ours,
+so recipes switch it off. Codex has a documented mode for exactly this, `external-sandbox`
 ([permissions](https://github.com/agentclientprotocol/codex-acp/blob/main/docs/permissions.md)).
 Antigravity's is off by default, but its `auto` mode needs it
 ([sandbox](https://antigravity.google/docs/sandbox/?tab=cli)), so we use `default` mode and answer
@@ -254,8 +284,9 @@ because it opens their web browser.
 
 ### What was tested
 
-On this Linux machine (bubblewrap 0.13.1), with throwaway repositories, plain bubblewrap and no
-agent. Not tested: a real agent, a Mac, the library itself.
+Before the trial, on this Linux machine (bubblewrap 0.13.1), with throwaway repositories, plain
+bubblewrap and no agent. [The trial](v3-trial.md) then ran a real agent and the library. Still not
+tested: any agent but Claude, and a Mac.
 
 | In the sandbox | Result |
 |---|---|
@@ -295,9 +326,11 @@ config are read-only for main as well as for workers.
 - **The app turns hooks on.** Husky, and this project's own `prepare` script, set `core.hooksPath`
   during an install, which the sandbox refuses. The app asks the person once per project, "This
   project wants to turn on its git hooks from `.githooks`. Allow?", and sets it from outside. An
-  install in the sandbox must then get past that step. It does not yet: this project's `prepare` is
-  a plain `git config`, which exits 4 there even when hooks are already on. The trial has to find
-  the way past it, with this project and with one that uses Husky.
+  install in the sandbox must then get past that step. This project's `prepare` is a plain `git
+  config`, which exits 4 there even when hooks are already on. The way past it: for an install only,
+  the helper on the path sets `GIT_CONFIG` to a temporary copy, so `git config` writes there and
+  succeeds. It worked here and with Husky 8 and 9. Husky passes without it too, but version 8 then
+  says its hooks are installed when they are not.
 - **Not stopped:** editing the project's own hook files, such as `.husky/pre-commit`. That shows in
   `git diff` like any other change.
 
@@ -316,8 +349,11 @@ person says yes**.
   a no the agent is told so. If the file changed since the question was asked, it asks again.
 - The app asks, not the agent: "the person agreed" from an agent is not an answer. With nobody there
   the question waits, and the agent goes on with its other work.
-- An agent that writes its settings by itself, as when it remembers a choice, is refused. The trial
-  notes which agents then break and need something else.
+- An agent that writes its settings by itself, as when it remembers a choice, is refused. Claude
+  does not break: an "always" answer then counts for that session only. Other agents are tried when
+  their recipe is built.
+- For Claude the list includes `~/.claude.json`. It can hold MCP servers, which are commands that
+  run at every start, and Claude worked with it read-only.
 
 ### Cards, given those results
 
@@ -567,7 +603,7 @@ Sizes are relative to each other: S, M, L, XL.
 
 | | Stage | Needs | Size | Main risk | Assumes about today's app |
 |---|---|---|---|---|---|
-| 0 | Trial, thrown away | | M | An agent cannot sign in or run for long inside the sandbox | Nothing |
+| 0 | Trial, thrown away (done: go) | | M | An agent cannot sign in or run for long inside the sandbox | Nothing |
 | 1 | Groundwork: SQLite, Electron-free core, feature list | | L | A lost layout or queue on the first start | Actions already pass through one place (`main/actions`) |
 | 2 | Any agent, first alpha | 0, 1 | XL | The new screen feels poorer than the Claude screen | The command and MCP verbs do not depend on who calls |
 | 3 | Claude moves over | 2 | L | Losing small things people use daily | The 25 Claude calls on the card are all there are |
@@ -576,14 +612,16 @@ Sizes are relative to each other: S, M, L, XL.
 | 6 | Finish, beta | 3, 4, 5 | L | A long tail | |
 | 7 | The new look, 3.0 | 6 | L | Screens drawn twice while both looks exist | The shared parts of #744 |
 
-**0, the trial.** Antigravity, Codex and Claude, all over ACP. Each must, in the sandbox: stay
+**0, the trial.** Done on 2026-12-24, and the answer is **go**: [the report](v3-trial.md). It tried
+Claude only, on Linux, over ACP, the way any other agent will connect. In the sandbox it had to stay
 signed in, act as main, reach core with our tools through the library, start a worker with them, get
 its report during a turn, be refused a write outside, install a project that sets up git hooks, work
-with its settings files read-only, resume after a restart. Then the same on a Mac. Also Gemini CLI
-with a key, and one local model. The report says go or stop. The count is taken on Linux: stop if
-fewer than two of the three can do it there; then the sandbox goes around commands only, and parts 2
-and 5 change. Not decided: what follows when Linux passes and fewer than two can do it on a Mac.
-Gemini CLI and the local model are reported, not counted.
+with its settings files read-only and resume after a restart. The rule was: go if Claude does all of
+it; if not, the sandbox goes around commands only, and parts 2 and 5 change.
+
+Unproven, and each tried when its recipe is built: Antigravity, Codex, Gemini CLI with a key, a
+local model, and the Mac. Not decided: what follows if one of them cannot work in the sandbox. Until
+then it runs marked "not protected", as in part 5.
 
 **1.** Old files are imported once and left in place, so the 2.x app still opens with its state from
 that day. The feature list is wired to tabs, keys, help, verbs and tools, with the browser as the
@@ -680,7 +718,7 @@ A machine with no Claude: no program, no `~/.claude`, no subscription.
 
 | Step | What happens | What this check changed |
 |---|---|---|
-| Install | The package brings the app and names the sandbox tools. No Claude file is bundled as needed | The sandbox library comes from Anthropic; it must work with no Claude present, so the trial tests it on this machine |
+| Install | The package brings the app and names the sandbox tools. No Claude file is bundled as needed | The sandbox library comes from Anthropic; it must work with no Claude present. The trial had Claude, so the clean-machine test of stage 2 shows it |
 | First launch | No agent found; list from the registry. Antigravity is a plain download with a checksum there | Codex's adapter and Gemini CLI are listed as `npx` packages, which need Node. The app now says so instead of failing |
 | Offline | The recipes in the app still list agents to install by hand | Added |
 | Sign in | The agent opens the person's web browser | It would fail in the sandbox, so it now runs outside it |
@@ -708,16 +746,20 @@ A machine with no Claude: no program, no `~/.claude`, no subscription.
 1. **Whole agents in the sandbox.** Programs rename settings files into place, use the system's key
    store and keep helpers alive. The test showed that a single allowed file cannot be replaced that
    way. An agent that keeps settings directly in the home folder needs its folder moved or a wider
-   opening. Hiding the desktop's session bus can also hide the key store.
+   opening. Hiding the desktop's session bus can also hide the key store. Claude is proven on Linux,
+   except that nobody has seen it renew a real sign-in there. The other agents are not.
 2. **`sandbox-exec` on a Mac.** Known from reading only; nothing was run there.
 3. **Unattended work with *default* mode.** It depends on each agent sending sensible permission
-   requests. An agent that asks for nothing is held by the sandbox alone.
+   requests. An agent that asks for nothing is held by the sandbox alone. Claude's questions could
+   all be answered by the app; a new session starts in its own "auto" mode, so its recipe sets
+   `default`.
 4. **Steering on v1.** No rule was found in v1 for a prompt sent during a turn. Codex has a
    [separate
    extension](https://github.com/agentclientprotocol/codex-acp/blob/main/docs/steering.md). So
    holding the message is the safe default there.
-5. **Projects that need nested sandboxes**, this one included. The write rules are weaker there, and
-   nobody has measured by how much.
+5. **Projects that need nested sandboxes.** The write rules are weaker there. In the trial five
+   simple tries to undo one failed, but the library names a way that was not tried. This project can
+   do without.
 6. **The size of stage 2.** The card counts about 12,000 lines of chat code, tests included, that
    expect Claude's shapes. They were not read for this plan.
 7. **Putting cards back.** Telling a person's edit, a merge in progress and an agent's edit apart is
@@ -725,3 +767,7 @@ A machine with no Claude: no program, no `~/.claude`, no subscription.
 8. **Windows.** Row 66 assumes the runner can outlive the app there; that is untested. If anybody
    uses it daily, "not protected" may not be good enough. The next step would be running agents
    inside WSL, which is a Linux.
+9. **Pushing over SSH.** The keys folder and the key agent's socket are both hidden, so a project
+   with a `git@` address has no key to push with. Not decided: open the key agent per project after
+   a yes, ask for an HTTPS address, or push from outside the sandbox, where the push hook would run
+   too.

@@ -1,8 +1,8 @@
 # The plan for v3
 
-2026-12-24. For review: nothing here is built yet. [The details](v3-plan-details.md) hold the
-sources, the test results and the full workflow files; [the feature list](v3-features.md) has all
-246 rows.
+2026-12-24. For review: nothing here is built yet, but [the trial](v3-trial.md) of stage 0 is done.
+[The details](v3-plan-details.md) hold the sources, the test results and the full workflow files;
+[the feature list](v3-features.md) has all 246 rows.
 
 If you have ten minutes, read this page and answer [the questions at the
 end](#what-we-would-like-you-to-check).
@@ -67,7 +67,7 @@ sandbox.
 | | Worker | Main |
 |---|---|---|
 | Can change | Its own worktree, git's shared data, its own sessions and caches | The same, with the project folder and any folders you add |
-| Cannot change | Other projects, other worktrees, git's own hooks and settings, its agent's settings, the app's records | Other projects, git's own hooks and settings, its agent's settings, the app's records |
+| Cannot change | Other projects, other worktrees, your package store, git's own hooks and settings, its agent's settings, the app's records | Other projects, your package store, git's own hooks and settings, its agent's settings, the app's records |
 | Can stop the app | No | No |
 | Internet | Yes | Yes |
 
@@ -108,7 +108,7 @@ how often it may repeat, and may move the card. This one runs when a card enters
 
 | | Stage | At its end you can |
 |---|---|---|
-| 0 | **Trial**, thrown away afterwards | See Antigravity, Codex and Claude each run as main in the sandbox, and decide go or stop |
+| 0 | **Trial**, thrown away afterwards. Done: go | See Claude run as main in the sandbox over ACP, with a worker of its own |
 | 1 | **Groundwork**: records in SQLite, one list of features | See nothing new but an off-switch for the browser; a restart brings everything back |
 | 2 | **Any agent**: main, workers, manager, sandbox, messages (first alpha) | Use the app all day without Claude |
 | 3 | **Claude moves over**, with its extras and limits per provider | Work as today, with one agent screen |
@@ -120,9 +120,14 @@ how often it may repeat, and may move the card. This one runs when a card enters
 Until stage 3 Claude keeps today's connection and guards. Until stage 5 today's Ship and Review stay
 for those who have them. Fixes for 2.x go out from the `2.x` branch throughout.
 
-**The trial can change the plan.** No real agent has run in the sandbox yet; it was tried only on
-Linux with small test repositories. If fewer than two of the three agents work in it on Linux, the
-protection part is designed again. What follows if only the Mac falls short is not decided yet.
+**The trial says go.** Claude ran as main and as a worker in the sandbox on Linux, connected the way
+any other agent will be. It signed in, used our tools, got its worker's report during a turn, was
+refused every write outside, and carried on after a restart. [The report](v3-trial.md) has each
+check and the rules it added.
+
+**Not proven yet:** Antigravity, Codex, Gemini CLI, a model on your own machine, and the Mac. Each
+is tried when its recipe is built. If one cannot work in the sandbox, it runs marked "not
+protected", and what else follows is not decided yet.
 
 ## Settled, and why
 
