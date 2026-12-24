@@ -270,6 +270,13 @@ agent. Not tested: a real agent, a Mac, the library itself.
 | The same with card files left out of the worktree (sparse checkout) | Works, card correct |
 | `git pull` in main's checkout, with card files read-only | **Fails half way and leaves other files changed** |
 | Replace one allowed file by renaming a new one over it | Refused: allow folders, not single files |
+| `git push -u origin card`, with git's config read-only | **Pushes, prints that tracking is set, exits 0, and records no upstream** |
+| `git config ...`, with git's config read-only | Refused |
+
+**The upstream, given that result.** A later plain `git push` or `git pull` in that worktree fails
+with "no upstream", and anything that reads the upstream to tell whether a branch is published is
+told it is not. So the app's publish verb records the upstream itself, from outside the sandbox, and
+the app reads "published" from its own record.
 
 ### Cards, given those results
 
