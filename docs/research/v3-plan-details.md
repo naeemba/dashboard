@@ -587,7 +587,7 @@ planned.
 | | AG13 | The owner's review workflow | 5 |
 | | AG15, AG16 | Fork where declared; git snapshots | 6 |
 | New look | 7 to 11, 13, 15 to 17 | Window | 7 |
-| Projects and window | P1 to P9, 74 | Core and shell. P9 gains its two choices with the runner, in stage 2 | 1 |
+| Projects and window | P1 to P9, 74 | Core and shell. P9 gains its two choices with the runner, in stage 2. P7's version bump leaves the app (part 1), and its auto-merge becomes the review workflow's `allowed` step, in stage 5 | 1 |
 | | 12 | Frame | 4 |
 | | 3 | Feature list | 1, 6 |
 | | 5 | Events table from stage 1, the timeline later | 6 |
