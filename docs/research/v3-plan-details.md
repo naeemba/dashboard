@@ -227,27 +227,37 @@ its process's permissions and that ACP does not sandbox it
 
 | | Worker | Main | Manager |
 |---|---|---|---|
-| May write | Its worktree, its temporary folder, git's shared data, the agent's session and sign-in folders, package stores and caches of the agents' own | The same, with the project folder instead, plus folders the person lists | Its own folder and the pages folder |
-| May not write | Everything else, git's hooks and config, other worktrees | Everything else, git's hooks and config, the app's records | Any project |
+| May write | Its worktree, its temporary folder, git's shared data, a session and sign-in folder of the agents' own, a package store for the project, its own cache | The same, with the project folder instead, plus folders the person lists | Its own folder and the pages folder |
+| May not write | Everything else, git's hooks and config, other worktrees, submodules' git data | Everything else, git's hooks and config, worktrees' and submodules' git data, the app's records | Any project |
 | Can see other processes | No (Linux). On a Mac it cannot signal them | Same | Same |
 | Network | Open; can be limited to a list | Same | Same |
-| Hidden | Folders of keys and passwords in the recipe's list, the desktop's session bus | Same | Same |
+| Hidden | Folders of keys and passwords in the recipe's list, the desktop's session bus, Docker's socket until the person says yes for that project | Same | Same |
 
-Four things the trial added to this table:
+Four things the trial added to this table ([the exact
+paths](v3-trial.md#settings-that-worked)):
 
-- "Git's config" is also `config.worktree`, for main and for each worktree, and the files that say
-  where a worktree's git data is. With only `.git/config` closed, an agent could still point git at
-  a folder of hooks.
-- The package store is not the person's. pnpm links a project's files to its store, so an agent that
-  could write there changed an installed package in a project it could not write to.
+- "Git's config" is also `config.worktree`, for main and for each worktree, the files that say where
+  git's data is (`commondir`, `gitdir`, a worktree's `.git`), and each submodule's config and hooks.
+  With one left open, an agent could still point git at a folder of hooks. A list of names made at
+  the start misses worktrees added later. So a worker gets only `objects`, `refs`, `logs` and its
+  own worktree's folder in `.git`, and main has all of `.git/worktrees` and `.git/modules` closed.
+  The app deletes branches and runs git's clean-up for workers. Agents cannot commit in submodules
+  yet.
+- Installs in the sandbox copy files, into and out of a store for that project alone. pnpm normally
+  links them, so an edit in one project's `node_modules`, or in a shared store, changes other
+  projects. The person's existing `node_modules` are read-only for main until installed again as
+  copies.
 - The app makes every closed path before the sandbox starts. The library puts a stand-in where one
-  is missing, and Claude then refused to resume.
+  is missing, and Claude then refused to resume. `.git/commondir` has to hold a `.`.
 - The sign-in is opened as a folder, never as a single file: Claude replaces the file.
 
 **What runs it.** Linux: bubblewrap. Mac: the system's `sandbox-exec`. **Open pick**: use the
 [sandbox-runtime](https://github.com/anthropic-experimental/sandbox-runtime) library on both, behind
-one function of ours, so it can be replaced. The trial used it on Linux and supports the pick; plain
-bubblewrap passed the same checks and is the way out if it is dropped. It wraps any process, is
+one function of ours, so it can be replaced. The trial used it on Linux and supports the pick. Plain
+bubblewrap is the way out if it is dropped. It passed checks 2 to 7 of the ten; the install, the
+read-only settings and the resume were not run there. It also needs more from us: an agent can
+rename the folder above a closed file and put a writable copy in its place, unless we pin the
+folders above each closed path, as the library does. The library wraps any process, is
 Apache-licensed and needs no Claude. It calls itself a beta research preview, and on Linux needs
 `bubblewrap`, `socat` and `ripgrep`. Our Linux packages list them as dependencies; on an AppImage
 the app shows the one install line. Ubuntu 24.04 and later need a system permission for it as well
@@ -262,10 +272,14 @@ the sandbox's loopback "is not the host's". The trial ran both. With the library
 - Our command and tools reach core when its address and port are on the allowed list and they use
   the proxy on purpose. The library tells programs not to use it for loopback.
 - Every other server on the loopback address is refused, and the rest of the network can stay open.
+  A server that listens on all addresses, as a container's published port does, also answers at the
+  machine's other addresses. Our function that allows hosts refuses those too, and the containers'.
 - A program that ignores proxy settings does not get out. Node's `fetch` is one, until
-  `NODE_USE_ENV_PROXY=1` is set, so the recipe sets it.
+  `NODE_USE_ENV_PROXY=1` is set, so the recipe sets it. That works [from Node 22.21 and
+  24.0](https://nodejs.org/api/cli.html#node_use_env_proxy1). In a project on an older Node, `fetch`
+  does not get out, and the app says so when the project's Node is older.
 - Unix sockets are all on or all off. This project's tests need them on, so the folders that hold
-  the desktop's sockets are hidden.
+  the desktop's sockets are hidden, and so is Docker's socket, `/run/docker.sock`.
 - Its built-in protection of git's hooks follows the folder the runner started in, not the agent's,
   so the runner lists those paths itself.
 
@@ -329,8 +343,9 @@ config are read-only for main as well as for workers.
   install in the sandbox must then get past that step. This project's `prepare` is a plain `git
   config`, which exits 4 there even when hooks are already on. The way past it: for an install only,
   the helper on the path sets `GIT_CONFIG` to a temporary copy, so `git config` writes there and
-  succeeds. It worked here and with Husky 8 and 9. Husky passes without it too, but version 8 then
-  says its hooks are installed when they are not.
+  succeeds. It worked here and with Husky 8 and 9. Husky 8 says "Git hooks installed" with it and
+  without it, and in the sandbox that is never true. Hooks are on only when the app set them, so the
+  helper prints that after the install, for the agent to report.
 - **Not stopped:** editing the project's own hook files, such as `.husky/pre-commit`. That shows in
   `git diff` like any other change.
 
@@ -343,7 +358,9 @@ run with the person's full rights, in any project. So **an agent changes its set
 person says yes**.
 
 - The recipe lists the agent's settings files, in the home folder and in the project. They are
-  read-only in the sandbox; the session and sign-in folders stay open.
+  read-only in the sandbox. The sessions and the sign-in are in a folder of the agents' own, never
+  in the one the person's own sessions use: that one also holds files which run as code, such as
+  Claude's shell snapshots, and scripts the person's hooks point at.
 - To change one, the agent calls the app's verb with the new content. The app shows the person the
   file and the lines that change, and asks. On a yes the app writes it, from outside the sandbox. On
   a no the agent is told so. If the file changed since the question was asked, it asks again.
@@ -352,8 +369,10 @@ person says yes**.
 - An agent that writes its settings by itself, as when it remembers a choice, is refused. Claude
   does not break: an "always" answer then counts for that session only. Other agents are tried when
   their recipe is built.
-- For Claude the list includes `~/.claude.json`. It can hold MCP servers, which are commands that
-  run at every start, and Claude worked with it read-only.
+- For Claude the list includes `~/.claude.json` and the project's `.mcp.json`. They can hold MCP
+  servers, which are commands that run at every start. Claude worked with the first read-only; the
+  second was not tried. Its own folder comes from `CLAUDE_CONFIG_DIR`, probably with a second
+  sign-in ([open in the trial](v3-trial.md#open-after-the-trial)).
 
 ### Cards, given those results
 
@@ -399,7 +418,8 @@ signed in as the person would not find its sign-in. Antigravity has its own fenc
   first (above), but the forge's page does not. A project that wants that held adds a check in CI.
 - Sending out what it can read, while the network is open.
 - Reaching other servers on the machine's loopback address, if the sandbox shares the host's
-  network: a development database with no password, another project's server.
+  network: a development database with no password, another project's server. With the library this
+  is refused, at the machine's other addresses only as long as our function knows them all.
 - Reaching programs through sockets the recipe leaves open, such as the desktop's display or Docker.
   Docker access is as good as no sandbox, so it is a separate yes per project.
 - Anything in a plain terminal the person opens. A terminal can be opened "in the sandbox" on
@@ -767,7 +787,8 @@ A machine with no Claude: no program, no `~/.claude`, no subscription.
 8. **Windows.** Row 66 assumes the runner can outlive the app there; that is untested. If anybody
    uses it daily, "not protected" may not be good enough. The next step would be running agents
    inside WSL, which is a Linux.
-9. **Pushing over SSH.** The keys folder and the key agent's socket are both hidden, so a project
-   with a `git@` address has no key to push with. Not decided: open the key agent per project after
-   a yes, ask for an HTTPS address, or push from outside the sandbox, where the push hook would run
-   too.
+9. **How an agent gets the right to push.** The keys, the key agent's socket, `~/.config/gh` and the
+   key rings are all hidden, so a worker can commit but push to no GitHub project, over SSH or
+   HTTPS, nor open a pull request. Not decided: open the key agent or the `gh` sign-in per project
+   after a yes, give the sandbox a token for that one repository, or push from outside with the push
+   hook run in the sandbox first. Stage 2 needs the answer.

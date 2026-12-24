@@ -67,12 +67,15 @@ sandbox.
 | | Worker | Main |
 |---|---|---|
 | Can change | Its own worktree, git's shared data, its own sessions and caches | The same, with the project folder and any folders you add |
-| Cannot change | Other projects, other worktrees, your package store, git's own hooks and settings, its agent's settings, the app's records | Other projects, your package store, git's own hooks and settings, its agent's settings, the app's records |
+| Cannot change | Other projects, other worktrees, your package store and what is linked to it, git's own hooks and settings, its agent's settings, the app's records | Other projects, your package store and what is linked to it, git's own hooks and settings, its agent's settings, the app's records |
 | Can stop the app | No | No |
 | Internet | Yes | Yes |
 
-**It does not stop** bad code, a push your sign-in allows, reading most files and sending them out,
-or deleting another local branch.
+**It does not stop** bad code, a push to any branch once an agent may push, reading most files and
+sending them out, or deleting another local branch.
+
+**Still to solve: how an agent pushes.** Your keys and your GitHub sign-in are hidden from it, so
+for now it can commit but not push or open a pull request.
 
 **An agent changes its own settings only after you say yes.** A hook in `~/.claude/settings.json`,
 for example, would also run when you start that agent yourself, with no sandbox. So the app shows
@@ -122,8 +125,9 @@ for those who have them. Fixes for 2.x go out from the `2.x` branch throughout.
 
 **The trial says go.** Claude ran as main and as a worker in the sandbox on Linux, connected the way
 any other agent will be. It signed in, used our tools, got its worker's report during a turn, was
-refused every write outside, and carried on after a restart. [The report](v3-trial.md) has each
-check and the rules it added.
+refused every write outside it was asked to try, and carried on after a restart. Ways out found
+afterwards need a stricter list of folders, which no agent has run with yet. [The
+report](v3-trial.md) has each check and the rules it added.
 
 **Not proven yet:** Antigravity, Codex, Gemini CLI, a model on your own machine, and the Mac. Each
 is tried when its recipe is built. If one cannot work in the sandbox, it runs marked "not
@@ -143,8 +147,9 @@ protected", and what else follows is not decided yet.
 ## What we would like you to check
 
 1. **Your agent.** Which would you use, on which system? Is anything you rely on missing?
-2. **The sandbox.** What in your daily work would it break: Docker, a device, a folder outside the
-   project?
+2. **The sandbox.** What in your daily work would it break: Docker, a device, a submodule, a folder
+   outside the project? And how should an agent get the right to push: your own sign-in after a yes
+   per project, a token for one repository, or the app pushing for it?
 3. **Windows.** Is "runs, but not protected" good enough for you?
 4. **Internet.** The sandbox leaves it open, so package installs work. An agent tricked by a web
    page could then send out files it can read. Would you rather have it closed by default?
