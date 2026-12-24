@@ -217,6 +217,10 @@ when one is written as a range, and a new exact hold below adds its name there.
   changelog: the chat code reaches SDK methods its types leave out
   (`cancelAsyncMessage`, `askSideQuestion`), so a caret range would let a
   release that drops them in with tests still green.
+- `@agentclientprotocol/sdk` stays on 2.15.0 exactly, the version the tested
+  Claude adapter is built with. Its version 2 of ACP is a preview, and any
+  release of the kit may change it (agents-rule-2). A bump runs the tests in
+  `src/main/agents/` and one real run with Claude (docs/agents/README.md).
 - `@xterm/xterm` stays on 6.0.0 exactly: `src/renderer/panes/paused-selection.ts`
   reaches its private render service. A bump checks those fields still exist
   and reruns `measure.mjs streams` (docs/performance/), since a rename turns the
