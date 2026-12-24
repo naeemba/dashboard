@@ -37,6 +37,8 @@ const STARTS_PROCESSES = [
 ];
 
 // Any quoted mention, so a dynamic import, a require or double quotes cannot slip past.
+// An `import type` is gone when the code runs, so it starts nothing.
+const TYPE_IMPORT = /^import type [^;]*;/gm;
 const STARTS = /['"](node:)?child_process['"]|['"]node-pty['"]/;
 
 // spawn-scoped.ts takes any command shaped like a scoped one, so a file that imports it starts a
@@ -51,7 +53,7 @@ const IMPORTS_SPAWN_SCOPED = /from ['"][./]*(processes\/)?spawn-scoped['"]/;
 
 describe('what starts a process', () => {
   it('is only the files allowed to, each for its reason', () => {
-    const starting = sourceFiles('src').filter((file) => STARTS.test(codeOf(file)));
+    const starting = sourceFiles('src').filter((file) => STARTS.test(codeOf(file).replace(TYPE_IMPORT, '')));
     expect(starting.sort()).toEqual(STARTS_PROCESSES.sort());
   });
 
