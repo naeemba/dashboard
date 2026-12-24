@@ -83,13 +83,12 @@ may give protection there; we have not tested it.
 
 A workflow is a list of steps in a file, which you can also edit as a form. A step is an agent, a
 command, a wait or a question to you. Each step says what comes next on pass, fail and question, and
-how often it may repeat. This one runs when a card enters a QA column:
+how often it may repeat, and may move the card. This one runs when a card enters a QA column:
 
 | Step | Who | Pass | Fail | Question |
 |---|---|---|---|---|
-| 1. Try the feature, at most 3 times | An agent, "testing" | step 3 | step 2 | ask me |
+| 1. Try the feature, at most 3 times | An agent, "testing" | move the card to Review, end | step 2 | ask me |
 | 2. Fix what it found | The card's own worker | step 1 | ask me | ask me |
-| 3. Move the card to Review | The app | end | ask me | |
 
 - A new board has no workflow. The empty screen offers a few general examples to add, and nothing
   runs until you add one.
