@@ -1,0 +1,174 @@
+/* The settings screen: the sections down the left, the open one's rows on the right, a divider between
+   its groups. Scales from parts/tokens.css, colours from today's dialogs, which the box round it is. */
+
+.dialog-body.settings-split {
+  display: grid;
+  grid-template-columns: 180px minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  /* Fixed, or the frame grows and shrinks with each section and each letter typed. */
+  height: 64vh;
+  padding: 0;
+  overflow: hidden;
+}
+
+.settings-dialog .search-input {
+  margin-top: var(--space-12);
+}
+
+.settings-side,
+.settings-pane {
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--space-12);
+}
+
+.settings-side {
+  border-right: 1px solid var(--line);
+}
+
+.settings-side ul,
+.settings-pane ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.settings-section {
+  margin: 1px 0;
+  padding: var(--space-6) var(--space-8);
+  border-radius: var(--radius-row);
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.settings-section.selected {
+  color: var(--text-strong);
+}
+
+.settings-section:hover,
+.settings-row:hover {
+  background: var(--hover);
+}
+
+/* The keyboard is in one of the two lists or in the box over them. The fill is in the list that has it,
+   and a thin ring keeps the place in the other. */
+.settings-section.selected,
+.settings-row.selected {
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+[data-zone="sections"] .settings-section.selected,
+[data-zone="rows"] .settings-row.selected {
+  background: var(--tint);
+  box-shadow: none;
+}
+
+/* Muted text falls short on the fill of a light theme. */
+[data-zone="rows"] .settings-row.selected :is(.settings-about, .settings-default) {
+  color: var(--text);
+}
+
+.settings-pane > section + section {
+  margin-top: var(--space-32);
+}
+
+.settings-title {
+  margin: var(--space-4) 0 var(--space-12);
+  padding: 0 var(--space-12);
+  color: var(--text-strong);
+  font-size: var(--type-reading);
+  font-weight: var(--weight-heavy);
+  line-height: var(--type-reading-line);
+}
+
+.settings-group + .settings-group {
+  margin-top: var(--space-12);
+  padding-top: var(--space-12);
+  border-top: 1px solid var(--line);
+}
+
+.settings-heading {
+  margin: var(--space-4) 0 var(--space-6);
+  padding: 0 var(--space-12);
+  color: var(--muted);
+  font-size: var(--type-small);
+  font-weight: var(--weight-heavy);
+}
+
+.settings-note {
+  margin: 0;
+  padding: var(--space-6) var(--space-12);
+  color: var(--muted);
+}
+
+.settings-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  padding: var(--space-6) var(--space-12);
+  border-radius: var(--radius-row);
+  cursor: pointer;
+}
+
+.settings-label {
+  flex: 1;
+  min-width: 0;
+  color: var(--text);
+}
+
+.settings-about,
+.settings-default {
+  display: block;
+  color: var(--muted);
+  font-size: var(--type-small);
+  line-height: var(--type-small-line);
+}
+
+/* Fixed column so every value lines up down the right and the eye can scan one side of it. */
+.settings-value {
+  flex: none;
+  width: 200px;
+  color: var(--text-strong);
+  /* The host token is one word of 43 letters. */
+  overflow-wrap: anywhere;
+}
+
+.settings-value.unbound {
+  color: var(--muted);
+}
+
+.settings-swatch {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-right: var(--space-8);
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  vertical-align: -1px;
+}
+
+/* The row's own text box, sized to the value column so the list does not jump when one opens. */
+.settings-edit {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 2px var(--space-8);
+  border: 1px solid var(--blue);
+  border-radius: var(--radius-row);
+  background: var(--surface-raised);
+  font: inherit;
+  color: var(--text-strong);
+  outline: none;
+}
+
+.dialog-keys.settings-message {
+  color: var(--yellow);
+}
+
+/* Each class above that sets display beats the browser's own [hidden] (conventions-rule-3). */
+.dialog-body.settings-split[hidden],
+.settings-row[hidden],
+.settings-about[hidden],
+.settings-default[hidden],
+.settings-swatch[hidden] {
+  display: none;
+}

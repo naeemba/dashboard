@@ -1,11 +1,9 @@
-import { ACTIONS, type ActionGroup } from '../../shared/keys/actions';
 import {
-  BUDGET_LIMITS, budgetPercentage, budgetPercentageRefusal, DEFAULT_FONT, DEFAULT_WEATHER_PLACE, isFontSize, isHexColor, isOn, isPort,
-  themeFrom, TOGGLES, workerCap, type BudgetLimit, type Settings, type ToggleName,
+  bindKey, BUDGET_LIMITS, budgetPercentage, budgetPercentageRefusal, DEFAULT_FONT, DEFAULT_WEATHER_PLACE, defaultSettings, isFontSize,
+  isHexColor, isOn, isPort, themeFrom, TOGGLES, workerCap, type Settings, type ToggleName,
 } from '../../shared/settings/settings';
 import { DEFAULT_JOB_SETTINGS, JOB_SETTING_TAKES, jobSetting, type JobSettingField } from '../../shared/settings/job-settings';
-import { heldIndex } from '../../shared/app/clamp-index';
-import { storedTheme, themeLabel } from '../../shared/settings/theme-choice';
+import { builtInThemeOf, shippedTheme, storedTheme } from '../../shared/settings/theme-choice';
 import { AGENT_CAP_TAKES, agentCap, DEFAULT_AGENT_CAPS, type AgentCapField } from '../../shared/settings/agent-caps';
 
 // The settings with one toggle turned over. The section is spread so a field beside the toggle survives.
@@ -97,164 +95,86 @@ export function editedSettings(settings: Settings, row: EditableRow, typed: stri
   }
 }
 
-const LIMIT_NAMES: Record<BudgetLimit, string> = { cap: 'the weekly cap', pace: 'the daily pace', none: 'no limit' };
-
-function toggleRow(settings: Settings, name: ToggleName, label: string): SettingsRow {
-  return { kind: 'toggle', name, label, value: isOn(settings, name) ? 'on' : 'off' };
-}
-
-// One line of the settings screen. Headings are printed and walked past; everything else can be
-// selected and changed. Kept apart from the view so the walking is testable without a browser.
-export type SettingsRow =
-  | { kind: 'heading'; label: string }
-  | { kind: 'key'; name: string; label: string; binding: string | null }
-  | { kind: 'theme'; label: string; value: string }
-  | { kind: 'color'; name: string; label: string; value: string }
-  | { kind: 'font-name'; label: string; value: string }
-  | { kind: 'font-size'; label: string; value: string }
-  | { kind: 'shell'; label: string; value: string }
-  | { kind: 'weather-place'; label: string; value: string }
-  | { kind: 'host-port'; label: string; value: string }
-  | { kind: 'host-token'; label: string; value: string }
-  | { kind: 'budget-limit'; label: string; value: string }
+// One line of the settings screen that can be selected and changed. `about` is the sentence under its
+// name; a key and a colour need none.
+export type SettingsRow = { label: string; about?: string } & (
+  | { kind: 'key'; name: string; binding: string | null }
+  | { kind: 'theme'; value: string }
+  | { kind: 'color'; name: string; value: string }
+  | { kind: 'font-name'; value: string }
+  | { kind: 'font-size'; value: string }
+  | { kind: 'shell'; value: string }
+  | { kind: 'weather-place'; value: string }
+  | { kind: 'host-port'; value: string }
+  | { kind: 'host-token'; value: string }
+  | { kind: 'budget-limit'; value: string }
   // The weekly cap and the daily pace: a percentage, or empty for what `empty` names.
-  | { kind: 'budget-percentage'; field: 'weeklyCap' | 'dailyShare'; noun: string; empty: string; label: string; value: string }
-  | { kind: 'toggle'; name: ToggleName; label: string; value: string }
+  | { kind: 'budget-percentage'; field: 'weeklyCap' | 'dailyShare'; noun: string; empty: string; value: string }
+  | { kind: 'toggle'; name: ToggleName; value: string }
   // workers.cap or workers.totalCap: a whole number, or empty for no cap.
-  | { kind: 'worker-cap'; field: WorkerCapField; label: string; value: string }
+  | { kind: 'worker-cap'; field: WorkerCapField; value: string }
   // One of the job queue's gate figures (job-settings.ts).
-  | { kind: 'job-setting'; field: JobSettingField; label: string; value: string }
+  | { kind: 'job-setting'; field: JobSettingField; value: string }
   // One of an agent's scope caps (agent-caps.ts), Linux only.
-  | { kind: 'agent-cap'; field: AgentCapField; label: string; value: string }
+  | { kind: 'agent-cap'; field: AgentCapField; value: string }
   // Opens the base parts' demo.
-  | { kind: 'base-parts'; label: string }
-  | { kind: 'reset-keys'; label: string }
-  | { kind: 'reset-all'; label: string };
+  | { kind: 'base-parts' }
+  | { kind: 'reset-section'; section: string }
+  | { kind: 'reset-all' }
+);
 
-const GROUP_TITLES: Record<ActionGroup, string> = {
-  app: 'Dashboard',
-  modes: 'Modes',
-  projects: 'Projects',
-  terminals: 'Terminals',
-  board: 'Board',
-  notes: 'Notes',
-  manager: 'Manager',
-  sections: 'Sections',
-  log: 'Log',
-  queues: 'Queues',
-  feedback: 'Feedback',
-  pages: 'Pages',
-  more: 'More',
-  claude: 'Claude',
-  browser: 'Browser',
-  files: 'Files',
-};
-
-const GROUP_ORDER: ActionGroup[] = [
-  'app', 'modes', 'projects', 'pages', 'manager', 'sections', 'more', 'log', 'queues', 'feedback', 'terminals', 'board', 'notes', 'browser', 'files', 'claude',
-];
-
-// `platform` is the app's: an agent's caps are a systemd scope's, so off Linux the Agents heading says
-// there are none and the job queue is the only limit (processes-decision-9).
-export function settingsRows(settings: Settings, platform: string): SettingsRow[] {
-  const rows: SettingsRow[] = [];
-  for (const group of GROUP_ORDER) {
-    rows.push({ kind: 'heading', label: GROUP_TITLES[group] });
-    // Every action, bound or not. The help dialog leaves out the unbound ones because you cannot press
-    // them; this is the screen where you give one a key, so it has to show them.
-    for (const entry of ACTIONS) {
-      if (entry.group !== group) continue;
-      rows.push({
-        kind: 'key', name: entry.name, label: entry.description, binding: settings.keys[entry.name],
-      });
-    }
+// The line of settings.json a row writes, as the docs spell it; null for a row that only does something.
+export function settingKey(row: SettingsRow): string | null {
+  switch (row.kind) {
+    case 'key': return `keys.${row.name}`;
+    case 'theme': return 'theme';
+    case 'color': return `theme.${row.name}`;
+    case 'font-name': return 'font.name';
+    case 'font-size': return 'font.size';
+    case 'shell': return 'shellCommand';
+    case 'weather-place': return 'weatherPlace';
+    case 'host-port': return 'host.port';
+    case 'host-token': return 'host.token';
+    case 'budget-limit': return 'budget.limit';
+    case 'budget-percentage': return `budget.${row.field}`;
+    case 'toggle': return TOGGLES[row.name].join('.');
+    case 'worker-cap': return `workers.${row.field}`;
+    case 'job-setting': return `jobs.${row.field}`;
+    case 'agent-cap': return `agents.${row.field}`;
+    case 'base-parts':
+    case 'reset-section':
+    case 'reset-all': return null;
   }
-  rows.push({ kind: 'heading', label: 'Appearance' });
-  rows.push(toggleRow(settings, 'v3', 'Draw the app in the new v3 look, not finished yet'));
-  if (settings.appearance.v3) rows.push({ kind: 'base-parts', label: 'See the parts the new look is built from' });
-  rows.push({ kind: 'heading', label: 'Colours' });
-  rows.push({ kind: 'theme', label: 'Theme', value: themeLabel(settings.theme) });
-  for (const [name, value] of Object.entries(settings.theme)) {
-    rows.push({ kind: 'color', name, label: name, value });
-  }
-  rows.push({ kind: 'heading', label: 'Font' });
-  rows.push({ kind: 'font-name', label: 'Font', value: settings.font.name });
-  rows.push({ kind: 'font-size', label: 'Size', value: String(settings.font.size) });
-  rows.push({ kind: 'heading', label: 'Shell' });
-  rows.push({
-    kind: 'shell', label: 'Shell command', value: settings.shellCommand,
-  });
-  rows.push({ kind: 'heading', label: 'Weather' });
-  rows.push({ kind: 'weather-place', label: 'Place', value: settings.weatherPlace });
-  rows.push({ kind: 'heading', label: 'Host' });
-  // Read once at launch, so a change here waits for the next one.
-  rows.push({
-    kind: 'host-port', label: 'Port (next launch)', value: settings.host.port === null ? '' : String(settings.host.port),
-  });
-  rows.push({ kind: 'host-token', label: 'Token', value: settings.host.token });
-  rows.push({ kind: 'heading', label: 'Review' });
-  rows.push(toggleRow(settings, 'autoLoop', 'Start the review loop when a pull request opens'));
-  rows.push(toggleRow(settings, 'autoMerge', 'Merge the pull request once the loop and CI are green'));
-  rows.push({ kind: 'heading', label: 'Budget' });
-  const { limit, weeklyCap, dailyShare } = settings.budget;
-  rows.push({ kind: 'budget-limit', label: 'Hold the 7-day usage to', value: LIMIT_NAMES[limit] });
-  rows.push({
-    kind: 'budget-percentage', field: 'weeklyCap', noun: 'cap', empty: 'not set',
-    label: 'Weekly cap, % of the 7-day usage', value: String(weeklyCap ?? ''),
-  });
-  rows.push({
-    kind: 'budget-percentage', field: 'dailyShare', noun: 'daily share', empty: 'a seventh of the week',
-    label: 'Daily pace, % a day since the weekly reset', value: String(dailyShare ?? ''),
-  });
-  rows.push({ kind: 'heading', label: 'Workers' });
-  rows.push({ kind: 'worker-cap', field: 'cap', label: 'Main\'s workers running at once, in one project', value: String(settings.workers.cap ?? '') });
-  rows.push({ kind: 'worker-cap', field: 'totalCap', label: 'Main\'s workers running at once, across the app', value: String(settings.workers.totalCap ?? '') });
-  rows.push(toggleRow(settings, 'languageServers', 'Start Claude Code\'s language servers in workers (main always does)'));
-  rows.push(toggleRow(settings, 'extras', 'Start claude.ai connectors, synced skills, Playwright and product-tracking in workers (main always does)'));
-  rows.push({ kind: 'heading', label: 'Jobs' });
-  rows.push({ kind: 'job-setting', field: 'slots', label: 'Heavy runs at once on the machine', value: String(settings.jobs.slots) });
-  rows.push({ kind: 'job-setting', field: 'loadPerCore', label: 'Start another only under this load per core', value: String(settings.jobs.loadPerCore) });
-  rows.push({ kind: 'job-setting', field: 'memoryGigabytes', label: 'And with this many gigabytes of memory available', value: String(settings.jobs.memoryGigabytes) });
-  rows.push({ kind: 'job-setting', field: 'ceilingMinutes', label: 'Stop a job still running after this many minutes', value: String(settings.jobs.ceilingMinutes) });
-  if (platform === 'linux') {
-    rows.push({ kind: 'heading', label: 'Agents (a project\'s agents entry in projects.yaml wins)' });
-    rows.push({ kind: 'agent-cap', field: 'memoryMaxGigabytes', label: 'Gigabytes at which its largest process is killed', value: String(settings.agents.memoryMaxGigabytes) });
-    rows.push({ kind: 'agent-cap', field: 'tasksMax', label: 'Processes and threads it may run', value: String(settings.agents.tasksMax) });
-  } else {
-    rows.push({ kind: 'heading', label: 'Agents: no memory cap on this system; the job queue is the only limit' });
-  }
-  rows.push({ kind: 'heading', label: 'Explorer' });
-  rows.push(toggleRow(settings, 'showIgnored', 'List the files git ignores, dimmed'));
-  rows.push(toggleRow(settings, 'showHidden', 'List dot files, slanted'));
-  rows.push({ kind: 'heading', label: 'Updates' });
-  rows.push(toggleRow(settings, 'updates', 'Check for a newer release on launch and every six hours'));
-  rows.push(toggleRow(settings, 'preReleases', 'Update channel: offer pre-releases (alphas and betas) as well as stable releases'));
-  rows.push({ kind: 'heading', label: 'Errors' });
-  rows.push(toggleRow(settings, 'errors', 'Raise a desktop notification for an error while the window is away'));
-  rows.push({ kind: 'heading', label: 'Notices' });
-  rows.push(toggleRow(settings, 'sound', 'Play a sound when a pane, a worker or main newly needs you'));
-  rows.push({ kind: 'heading', label: 'Reset' });
-  rows.push({ kind: 'reset-keys', label: 'Reset every key to its default' });
-  rows.push({ kind: 'reset-all', label: 'Reset everything to defaults' });
-  return rows;
 }
 
-const rowKey = (row: SettingsRow): string => `${row.kind} ${'name' in row ? row.name : row.label}`;
-
-// Where the selection lands once the rows are rebuilt: on the row it was on, which moves when the v3 row
-// above it brings or takes one, else on the nearest that can be selected.
-export function heldSelection(before: SettingsRow[], selected: number, after: SettingsRow[]): number {
-  return stepSelection(after, heldIndex(after.map(rowKey), rowKey(before[selected]), selected), 0);
+// What a row says it is set to, an empty value in words.
+export function shownValue(row: SettingsRow): string {
+  if (row.kind === 'key') return row.binding ?? 'unbound';
+  if (!('value' in row)) return 'Enter';
+  if (row.value !== '') return row.value;
+  switch (row.kind) {
+    case 'host-port': return 'not listening';
+    case 'budget-percentage': return row.empty;
+    case 'worker-cap': return 'no cap';
+    default: return 'from the environment';
+  }
 }
 
-// Headings are walked past, not landed on. A step of 0 finds the nearest selectable row at or after
-// the index, which is how the screen opens on the first real row rather than on a heading.
-export function stepSelection(rows: SettingsRow[], index: number, step: number): number {
-  const forward = step >= 0;
-  for (let at = index + step; at >= 0 && at < rows.length; at += forward ? 1 : -1) {
-    if (rows[at].kind !== 'heading') return at;
-  }
-  // Nothing further that way: stay put. A list this long is easier to keep your place in when the top
-  // and the bottom are ends rather than a loop back round.
-  return index;
+// Whether a row has a shipped value to go back to. The host token has none: it is made once and pairs
+// this app with another, as resetAll's keeping it says.
+export const canReset = (row: SettingsRow): boolean => settingKey(row) !== null && row.kind !== 'host-token';
+
+// The settings with one row back at what this build ships. A built-in theme's colours are the theme's,
+// so a colour row goes back only in a map of your own, which is laid over Default.
+export function resetRow(settings: Settings, row: SettingsRow, isMac: boolean): Settings {
+  const shipped = defaultSettings(isMac);
+  if (!canReset(row)) return settings;
+  if (row.kind === 'key') return bindKey(settings, row.name, shipped.keys[row.name]);
+  if (row.kind === 'toggle') return isOn(settings, row.name) === isOn(shipped, row.name) ? settings : toggled(settings, row.name);
+  if (row.kind === 'theme') return { ...settings, theme: { ...shippedTheme(settings.appearance.v3).colours } };
+  if (row.kind === 'color' && builtInThemeOf(settings.theme) !== undefined) return settings;
+  const [section, field] = settingKey(row)!.split('.') as [keyof Settings, string?];
+  if (field === undefined) return { ...settings, [section]: shipped[section] };
+  const group = (from: Settings) => from[section] as Record<string, unknown>;
+  return { ...settings, [section]: { ...group(settings), [field]: group(shipped)[field] } };
 }

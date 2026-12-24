@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
-  editedSettings, heldSelection, nextBudgetLimit, settingsRows, stepSelection, toggled, withBudgetPercentage, withWorkerCap, type EditableRow,
+  canReset, editedSettings, nextBudgetLimit, resetRow, settingKey, shownValue, toggled, withBudgetPercentage, withWorkerCap, type EditableRow, type SettingsRow,
 } from './settings-rows';
+import { rowsOf, settingsSections } from './settings-sections';
 import { ACTIONS } from '../../shared/keys/actions';
-import { bindKey, DEFAULT_FONT, DEFAULT_WEATHER_PLACE, defaultSettings, isOn, parseSettings } from '../../shared/settings/settings';
+import { bindKey, DEFAULT_FONT, DEFAULT_WEATHER_PLACE, defaultSettings, isOn, parseSettings, type Settings } from '../../shared/settings/settings';
 
+const settingsRows = (from: Settings, platform: string): SettingsRow[] => rowsOf(settingsSections(from, platform));
 const settings = defaultSettings(true);
 const rows = settingsRows(settings, 'linux');
 
@@ -19,14 +21,14 @@ describe('settingsRows', () => {
     expect(keyRows.find((row) => row.name === 'help')?.binding).toBeNull();
   });
 
-  it('lists every colour, the font, the shell, the weather place and the two resets', () => {
+  it('lists every colour, the font, the shell, the weather place and the resets', () => {
     const kinds = rows.map((row) => row.kind);
     expect(rows.filter((row) => row.kind === 'color')).toHaveLength(Object.keys(settings.theme).length);
     expect(kinds).toContain('font-name');
     expect(kinds).toContain('font-size');
     expect(kinds).toContain('shell');
     expect(kinds).toContain('weather-place');
-    expect(kinds).toContain('reset-keys');
+    expect(kinds).toContain('reset-section');
     expect(kinds).toContain('reset-all');
   });
 
@@ -35,50 +37,39 @@ describe('settingsRows', () => {
     expect(isOn(on, 'v3')).toBe(true);
     const demoRows = (shown: typeof settings) => settingsRows(shown, 'linux').filter((row) => row.kind === 'base-parts');
     expect([demoRows(settings).length, demoRows(on).length]).toEqual([0, 1]);
-    expect(settingsRows(on, 'linux')).toContainEqual({ kind: 'theme', label: 'Theme', value: 'Near Black' });
+    expect(settingsRows(on, 'linux')).toContainEqual(expect.objectContaining({ kind: 'theme', value: 'Near Black' }));
     expect(toggled(on, 'v3')).toEqual(settings);
     const mocha = parseSettings({ theme: 'catppuccin-mocha' }, true);
     expect(toggled(mocha, 'v3').theme).toEqual(mocha.theme);
   });
 
-  it('keeps the selection on its row when the v3 look brings or takes one, and on a real row when its own goes', () => {
-    const on = settingsRows(toggled(settings, 'v3'), 'linux');
-    const last = on.length - 1;
-    expect(rows[heldSelection(on, last, rows)]).toEqual(on[last]);
-    expect(on[heldSelection(rows, rows.length - 1, on)]).toEqual(on[last]);
-    const demo = on.findIndex((row) => row.kind === 'base-parts');
-    expect(rows[heldSelection(on, demo, rows)].kind).toBe('theme');
-  });
-
-  it('heads the colours with the theme\'s name, Custom once a colour is its own', () => {
-    expect(rows).toContainEqual({ kind: 'theme', label: 'Theme', value: 'Default' });
+  it('names the theme the colours are, Custom once a colour is its own', () => {
+    expect(rows).toContainEqual(expect.objectContaining({ kind: 'theme', value: 'Default' }));
     const mocha = parseSettings({ theme: 'catppuccin-mocha' }, true);
-    expect(settingsRows(mocha, 'linux')).toContainEqual({ kind: 'theme', label: 'Theme', value: 'Catppuccin Mocha' });
+    expect(settingsRows(mocha, 'linux')).toContainEqual(expect.objectContaining({ kind: 'theme', value: 'Catppuccin Mocha' }));
     const edited = editedSettings(mocha, { kind: 'color', name: 'red', label: 'red', value: '' }, '#123456');
-    expect('settings' in edited && settingsRows(edited.settings, 'linux')).toContainEqual({ kind: 'theme', label: 'Theme', value: 'Custom' });
+    expect('settings' in edited && settingsRows(edited.settings, 'linux')).toContainEqual(expect.objectContaining({ kind: 'theme', value: 'Custom' }));
   });
 
-  it('lists the host port and token under a Host heading', () => {
+  it('lists the host port and token', () => {
     const hosted = settingsRows(parseSettings({ host: { token: 'abc' } }, false), 'linux');
-    expect(hosted).toContainEqual({ kind: 'heading', label: 'Host' });
-    expect(hosted).toContainEqual({ kind: 'host-port', label: 'Port (next launch)', value: '' });
-    expect(hosted).toContainEqual({ kind: 'host-token', label: 'Token', value: 'abc' });
+    expect(hosted).toContainEqual(expect.objectContaining({ kind: 'host-port', value: '' }));
+    expect(hosted).toContainEqual(expect.objectContaining({ kind: 'host-token', value: 'abc' }));
     const listening = settingsRows(parseSettings({ host: { port: 7777 } }, false), 'linux');
-    expect(listening).toContainEqual({ kind: 'host-port', label: 'Port (next launch)', value: '7777' });
+    expect(listening).toContainEqual(expect.objectContaining({ kind: 'host-port', value: '7777' }));
   });
 
-  it('lists the weekly cap under a Budget heading, empty when none is set', () => {
-    const label = 'Weekly cap, % of the 7-day usage';
-    const row = { kind: 'budget-percentage', field: 'weeklyCap', noun: 'cap', empty: 'not set', label };
-    expect(settingsRows(parseSettings({}, false), 'linux')).toContainEqual({ ...row, value: '' });
-    expect(settingsRows(parseSettings({ budget: { weeklyCap: 74 } }, false), 'linux')).toContainEqual({ ...row, value: '74' });
+  it('lists the weekly cap, empty when none is set', () => {
+    const row = { kind: 'budget-percentage', field: 'weeklyCap', noun: 'cap', empty: 'not set' };
+    expect(settingsRows(parseSettings({}, false), 'linux')).toContainEqual(expect.objectContaining({ ...row, value: '' }));
+    expect(settingsRows(parseSettings({ budget: { weeklyCap: 74 } }, false), 'linux')).toContainEqual(expect.objectContaining({ ...row, value: '74' }));
   });
 
   it('lists the cap per project and the total, empty for none, and takes a whole number from 1 or empty', () => {
-    const project = { kind: 'worker-cap', field: 'cap', label: 'Main\'s workers running at once, in one project' };
-    const total = { kind: 'worker-cap', field: 'totalCap', label: 'Main\'s workers running at once, across the app' };
-    expect(settingsRows(parseSettings({}, false), 'linux')).toEqual(expect.arrayContaining([{ ...project, value: '4' }, { ...total, value: '8' }]));
-    expect(settingsRows(parseSettings({ workers: { totalCap: 'none' } }, false), 'linux')).toContainEqual({ ...total, value: '' });
+    const project = { kind: 'worker-cap', field: 'cap' };
+    const total = { kind: 'worker-cap', field: 'totalCap' };
+    expect(settingsRows(parseSettings({}, false), 'linux')).toEqual(expect.arrayContaining([expect.objectContaining({ ...project, value: '4' }), expect.objectContaining({ ...total, value: '8' })]));
+    expect(settingsRows(parseSettings({ workers: { totalCap: 'none' } }, false), 'linux')).toContainEqual(expect.objectContaining({ ...total, value: '' }));
     const settings = parseSettings({ workers: { stallMinutes: 5 } }, false);
     expect(withWorkerCap(settings, 'cap', '2')?.workers).toEqual({ cap: 2, totalCap: 8, stallMinutes: 5, languageServers: false, extras: false, model: null, effort: null, everyModel: null });
     expect(withWorkerCap(settings, 'totalCap', '')?.workers).toEqual({ cap: 4, totalCap: null, stallMinutes: 5, languageServers: false, extras: false, model: null, effort: null, everyModel: null });
@@ -88,7 +79,7 @@ describe('settingsRows', () => {
   it('names the limit that applies, and Enter walks the cap, the pace and none in turn', () => {
     const limitRow = (settings: ReturnType<typeof parseSettings>) => settingsRows(settings, 'linux').find((row) => row.kind === 'budget-limit');
     let settings = parseSettings({ budget: { weeklyCap: 74 } }, false);
-    expect(limitRow(settings)).toEqual({ kind: 'budget-limit', label: 'Hold the 7-day usage to', value: 'the weekly cap' });
+    expect(limitRow(settings)).toMatchObject({ kind: 'budget-limit', value: 'the weekly cap' });
     const walked = [];
     for (let step = 0; step < 3; step += 1) {
       settings = nextBudgetLimit(settings);
@@ -103,58 +94,6 @@ describe('settingsRows', () => {
     expect(withBudgetPercentage(settings, 'weeklyCap', 60).budget).toMatchObject({ limit: 'cap', weeklyCap: 60 });
     expect(withBudgetPercentage(settings, 'dailyShare', 15).budget).toMatchObject({ limit: 'pace', dailyShare: 15 });
     expect(withBudgetPercentage(settings, 'weeklyCap', null).budget).toMatchObject({ limit: 'none', weeklyCap: null });
-  });
-
-  it('opens with a heading, and headings are not selectable', () => {
-    expect(rows[0].kind).toBe('heading');
-    expect(stepSelection(rows, 0, 0)).toBe(1);
-  });
-});
-
-describe('stepSelection', () => {
-  it('skips a heading in both directions', () => {
-    // Found from the rows rather than written as a literal index: the row counts shift the moment
-    // anyone adds an action to a group, and a test pinned to "index 4" would stop meaning anything
-    // the day that happens without anyone noticing.
-    const headingIndex = rows.findIndex((row, index) => (
-      row.kind === 'heading' && index > 0 && rows[index - 1].kind !== 'heading'
-      && index + 1 < rows.length && rows[index + 1].kind !== 'heading'
-    ));
-    expect(headingIndex).toBeGreaterThan(-1);
-    const before = headingIndex - 1;
-    const after = headingIndex + 1;
-    expect(stepSelection(rows, before, 1)).toBe(after);
-    expect(stepSelection(rows, after, -1)).toBe(before);
-  });
-
-  it('never lands on a heading, walking the whole list either way', () => {
-    // One hop can pass by luck even with the skip removed, if the row it happens to land on is not a
-    // heading anyway. Walking every stop from one end to the other is what actually shows the loop
-    // keeps going past a heading rather than landing on it, and that it eventually stops moving.
-    function walk(direction: 1 | -1): number[] {
-      const start = direction === 1 ? stepSelection(rows, 0, 0) : stepSelection(rows, rows.length - 1, 0);
-      const visited = [start];
-      let at = start;
-      for (;;) {
-        const next = stepSelection(rows, at, direction);
-        if (next === at) break;
-        visited.push(next);
-        at = next;
-      }
-      return visited;
-    }
-
-    const forward = walk(1);
-    const backward = walk(-1);
-    for (const index of forward) expect(rows[index].kind).not.toBe('heading');
-    // Walked from the other end, the same stops come back in reverse.
-    expect([...backward].reverse()).toEqual(forward);
-  });
-
-  it('stops at the ends rather than wrapping, so a long list has a top and a bottom', () => {
-    expect(stepSelection(rows, 1, -1)).toBe(1);
-    const last = stepSelection(rows, rows.length - 1, 0);
-    expect(stepSelection(rows, last, 1)).toBe(last);
   });
 });
 
@@ -251,10 +190,10 @@ describe('editedSettings', () => {
   // The job queue's gate: read at its next look, so a change holds or frees the next start at once.
   it('sets a job gate figure, empty for its default, and refuses one out of range', () => {
     expect(storedRows.filter((row) => row.kind === 'job-setting').map((row) => [row.label, row.value])).toEqual([
-      ['Heavy runs at once on the machine', '2'],
-      ['Start another only under this load per core', '1'],
-      ['And with this many gigabytes of memory available', '6'],
-      ['Stop a job still running after this many minutes', '60'],
+      ['Jobs at once', '2'],
+      ['Load per core', '1'],
+      ['Free memory, in gigabytes', '6'],
+      ['Longest job, in minutes', '60'],
     ]);
     expect(edited(rowOf('job-setting', 'slots'), '3')).toMatchObject({ settings: { jobs: { slots: 3, loadPerCore: 1, memoryGigabytes: 6, ceilingMinutes: 60 } } });
     expect(edited(rowOf('job-setting', 'loadPerCore'), '0.75')).toMatchObject({ settings: { jobs: { loadPerCore: 0.75 } } });
@@ -265,8 +204,8 @@ describe('editedSettings', () => {
   // An agent's scope caps: read when a scope starts, so a change reaches the next agent started.
   it('sets an agent cap, empty for its default, and refuses one out of range', () => {
     expect(storedRows.filter((row) => row.kind === 'agent-cap').map((row) => [row.label, row.value])).toEqual([
-      ['Gigabytes at which its largest process is killed', '4'],
-      ['Processes and threads it may run', '1024'],
+      ['Memory of an agent, in gigabytes', '4'],
+      ['Processes of an agent', '1024'],
     ]);
     expect(edited(rowOf('agent-cap', 'memoryMaxGigabytes'), '5.5')).toMatchObject({ settings: { agents: { memoryMaxGigabytes: 5.5, tasksMax: 1024 } } });
     expect(edited(rowOf('agent-cap', 'tasksMax'), '')).toMatchObject({ settings: { agents: { tasksMax: 1024 } } });
@@ -277,8 +216,62 @@ describe('editedSettings', () => {
   });
 
   it('says off Linux that no cap holds an agent and the job queue is the only limit', () => {
-    const elsewhere = settingsRows(stored, 'darwin');
-    expect(elsewhere.filter((row) => row.kind === 'agent-cap')).toEqual([]);
-    expect(elsewhere).toContainEqual({ kind: 'heading', label: 'Agents: no memory cap on this system; the job queue is the only limit' });
+    const agents = settingsSections(stored, 'darwin').flatMap(({ groups }) => groups).find(({ title }) => title === 'Agents');
+    expect(agents).toEqual({ title: 'Agents', note: 'No memory cap on this system. The job queue is the only limit.', rows: [] });
+  });
+});
+
+describe('settingKey', () => {
+  // The line a row names is the line its default is read from and searched by, so a wrong one would
+  // reset something else.
+  it('names a setting that exists for every row that has one, and none twice', () => {
+    const keys = rows.map(settingKey).filter((key) => key !== null);
+    expect(new Set(keys).size).toBe(keys.length);
+    for (const key of keys) {
+      const value = key.split('.').reduce<unknown>((from, field) => (from as Record<string, unknown>)[field], settings);
+      expect(value, key).not.toBeUndefined();
+    }
+  });
+});
+
+describe('shownValue', () => {
+  it('says an empty value in words', () => {
+    const empty = settingsRows(parseSettings({ workers: { cap: 'none' }, keys: { help: null } }, true), 'linux');
+    const shown = (key: string) => shownValue(empty.find((row) => settingKey(row) === key)!);
+    expect(['host.port', 'budget.weeklyCap', 'budget.dailyShare', 'workers.cap', 'shellCommand', 'keys.help', 'font.size'].map(shown))
+      .toEqual(['not listening', 'not set', 'a seventh of the week', 'no cap', 'from the environment', 'unbound', '13']);
+    expect(shownValue(empty.find((row) => row.kind === 'reset-all')!)).toBe('Enter');
+  });
+});
+
+describe('resetRow', () => {
+  const rowAt = (from: Settings, key: string) => settingsRows(from, 'linux').find((row) => settingKey(row) === key)!;
+
+  it('puts one setting back and leaves the one beside it', () => {
+    const changed = parseSettings({ font: { name: 'Fira Code', size: 20 }, shellCommand: '/bin/fish', review: { autoLoop: false, autoMerge: true } }, true);
+    expect(resetRow(changed, rowAt(changed, 'font.size'), true).font).toEqual({ name: 'Fira Code', size: DEFAULT_FONT.size });
+    expect(resetRow(changed, rowAt(changed, 'shellCommand'), true).shellCommand).toBe('');
+    expect(resetRow(changed, rowAt(changed, 'review.autoMerge'), true).review).toEqual({ autoLoop: false, autoMerge: false });
+    expect(resetRow(settings, rowAt(settings, 'review.autoMerge'), true)).toBe(settings);
+  });
+
+  it('puts a key back on its own platform\'s default', () => {
+    const changed = bindKey(settings, 'help', 'F9');
+    expect(resetRow(changed, rowAt(changed, 'keys.help'), true).keys).toEqual(settings.keys);
+  });
+
+  it('takes the look\'s own theme back, and a colour only in a map of your own', () => {
+    const mocha = parseSettings({ appearance: { v3: true }, theme: 'catppuccin-mocha' }, true);
+    expect(settingsRows(resetRow(mocha, rowAt(mocha, 'theme'), true), 'linux')).toContainEqual(expect.objectContaining({ kind: 'theme', value: 'Near Black' }));
+    expect(resetRow(mocha, rowAt(mocha, 'theme.red'), true)).toBe(mocha);
+    const own = parseSettings({ theme: { red: '#123456', blue: '#abcdef' } }, true);
+    expect(resetRow(own, rowAt(own, 'theme.red'), true).theme).toEqual({ ...settings.theme, blue: '#abcdef' });
+  });
+
+  it('leaves the host token, and has nothing to put back on a row that only does something', () => {
+    const hosted = parseSettings({ host: { token: 'abc' } }, true);
+    expect(canReset(rowAt(hosted, 'host.token'))).toBe(false);
+    expect(resetRow(hosted, rowAt(hosted, 'host.token'), true)).toBe(hosted);
+    expect(canReset({ kind: 'reset-all', label: '' })).toBe(false);
   });
 });

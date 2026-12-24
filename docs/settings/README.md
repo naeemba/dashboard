@@ -1,15 +1,48 @@
 # Settings
 
-One file, one table, one screen: `settings.json` beside the `.env` main reads,
-holding the key bindings, font size and shell, and edited from the settings
-screen where a row is armed and the next keystroke becomes its key.
+One file, one screen: `settings.json` beside the `.env` main reads, holding the
+key bindings, theme, font, shell and the rest, and edited from the settings
+screen: sections down the left, a search over every row, and a key row that is
+armed so the next keystroke becomes its key.
 
 ## On screen
 
 What each screen does, in full. The help dialog keeps only a short
 blurb for it; this is where the rest lives.
 
-### Settings, host and worktree list
+### The settings screen
+
+A list of sections stands on the left: Appearance (Theme first), Keys, Terminals and shell, Workers
+and jobs, Review, Explorer, Budget, Updates and Advanced (notices, weather, host, reset everything).
+The open one is on the right, its rows in groups with a divider between them. The structure is the
+same with `appearance.v3` on or off.
+
+The search box over both has the keyboard when the screen opens. Every word typed must be in a row's
+name, its sentence, the line it writes in settings.json (`jobs.slots`) or the titles over it. Rows
+that match, from every section, are shown under their section's name, and the side list keeps only
+those sections. Putting the search away opens the section of the row you were on, still on it.
+
+| Where | Key | Does |
+|---|---|---|
+| The box | Down, Enter | On to the sections, or to the rows a search found |
+| The sections | Up, Down | Opens the one above or below; in a search, goes to its first match |
+| The sections | Right, Enter | On to its rows |
+| The rows | Up, Down, Page keys | Walk them |
+| The rows | Enter | Changes the row: a list, a box to type in, on or off, or a key to press |
+| The rows | `r` | Puts the row's default back |
+| The rows | `x` | Unbinds a key |
+| The rows | Left | Back to the sections |
+| Either list | `/`, or Up from the top | Back to the box |
+| Anywhere | Escape | Puts a search away, then closes the screen |
+
+A click on a row does what Enter does there, and one on a section opens it. A row that is not as
+shipped shows its default under its value; the keys line names the selected row's line in the file
+and its default either way. Each section ends with a row that resets it whole. A key that another
+action holds is asked about before it moves, `r` on a key row included. The host token has no
+default and no reset touches it. Colours have one only in a map of your own; a built-in theme's are
+the theme's, and Theme's own reset brings back the look's.
+
+### Keys, the file and the host
 
 There is a second way to find a key, for when you know you are reaching for one
 and not which. Hold Ctrl, Cmd or Alt without pressing anything else and a panel
@@ -19,7 +52,7 @@ list narrows to what that one reaches; let it go and the list widens again.
 Press the key and it does the thing, as though the panel had never been there.
 Shift on its own does not open it — Shift is how you write a capital.
 
-Every key the settings screen lists can be changed, and so can the colours, the
+Every key the settings screen lists can be changed, and so can the theme, the
 font, the shell and the place the manager's weather is for. They are kept in
 ~/.config/dashboard/settings.json (`$XDG_CONFIG_HOME/dashboard/settings.json` when that is set),
 in the same folder as the installed app's `.env`, so moving one moves both. You can also edit the
@@ -42,12 +75,12 @@ token keeps the one the app holds. A save the app makes on its own, as the host 
 key) does not put the old host back. An open settings screen
 starts its next change from the new copy, the selection still on its row.
 
-The Appearance row (`appearance.v3`, default off) draws the app in the v3 look, whose
+The New look row under Appearance (`appearance.v3`, default off) draws the app in the v3 look, whose
 screens move onto it one at a time (conventions-decision-1). Turning it on moves the
 theme from Default to Near Black, and off moves it back; any other theme stays.
 While it is on, a row under it opens the look's base parts, live.
 
-The Theme row, first under Colours, names the theme the colours are: a built-in
+The Theme row, first under Appearance, names the theme the colours are: a built-in
 one (`src/shared/app/themes.ts`, each palette from a theme file Ghostty ships,
 named on its row where the names differ, but for Near Black, the app's own) or
 Custom. Enter opens the list of
@@ -228,7 +261,11 @@ the pull request it came from may still be open.
 Folders: `src/main/settings/`, `src/shared/settings/`, `src/renderer/settings/`.
 
 - `settings.ts`, `settings-store.ts` (`configFolder`, the one folder settings.json and the packaged
-  `.env` are in), `settings-rows.ts`, `settings-view.ts`;
+  `.env` are in)
+- the screen: `settings-sections.ts`, what each section lists and what is shipped;
+  `settings-place.ts`, the search, the walking and what each key does; `settings-view.ts` and
+  `settings.css`, the drawing. A new setting is a row in `settings-sections.ts`
+- `settings-rows.ts`: a row's kinds, its line in the file and its reset;
   what a row's typed box makes of the settings, or the sentence refusing it, is
   `editedSettings` in `settings-rows.ts`
 - the app's writes go through settings.write and `budget --cap`'s and `--pace`'s
@@ -240,6 +277,11 @@ Folders: `src/main/settings/`, `src/shared/settings/`, `src/renderer/settings/`.
 
 - Given a row is armed, when you press a key with modifiers, then that keystroke
   becomes the binding.
+- Given the settings screen opens, when you type `ceiling`, then only the Longest job row is left,
+  under Workers and jobs, and Down, Enter opens its box.
+- Given a search, when you press Escape, then the screen stays, on that row in its own section.
+- Given a key row that is not as shipped, when you press `r` and another action holds the default,
+  then you are asked before it takes the key.
 - Given a setting left at its shipped default, when the file is saved, then the line is left out.
 - Given an old file holding a shipped default, when the app launches, then the
   launch tidy removes the line.

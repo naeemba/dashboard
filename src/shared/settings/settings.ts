@@ -456,10 +456,6 @@ export function bindingName(settings: Settings, name: string): string {
   return settings.keys[name] ?? 'Nothing';
 }
 
-export function resetKeys(settings: Settings, isMac: boolean): Settings {
-  return { ...settings, keys: defaultSettings(isMac).keys };
-}
-
 // Every preference back to what this build ships. The host token and the remembered host stay: they are
 // pairings with another machine, not preferences, and wiping the token would lock out the screen that
 // holds the old one with no explanation. browser.proxy stays too: the app never writes it and a save
