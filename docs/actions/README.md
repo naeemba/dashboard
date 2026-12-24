@@ -212,7 +212,7 @@ and starts nothing.
 
 ## The setting
 
-`review.autoLoop` in settings.json, the Review row on the settings screen,
+`review.autoLoop` in settings.json, the Review loop row on the settings screen,
 default on. Off, a card whose pull request opens is moved into Review by the
 sweep and waits; a move into Review by hand or `dashboard board review <id>`
 starts its loop.
