@@ -11,7 +11,7 @@ pullRequest: 750
 assignee: Naeem Baghi
 agent: terminal 4
 createdAt: 2026-12-23T23:49:59.222Z
-updatedAt: 2026-12-24T21:39:46.820Z
+updatedAt: 2026-12-24T22:13:17.042Z
 finishedAt: 2026-12-24T21:39:46.820Z
 ---
 
@@ -84,5 +84,9 @@ Pull request #750 opened: docs: the v3 trial says go: Claude works in the sandbo
 Review loop on #750 done, ready to merge: 6 rounds (the limit), 39 findings fixed, 0 rejected, final check accepted the last two fixes, CI green on b3e643c06. No full review followed round 6. Two round 6 threads are fixed but still marked open on GitHub. The loop tightened the sandbox design well past what the trial ran: no agent has run with the corrected settings yet. Still to decide before stage 2 ships: how an agent gets the right to push. Four ways out through git stay open and are listed in v3-plan.md.
 
 <!-- comment 2026-12-24T21:39:46.653Z -->
+
+Pull request #750 merged: docs: the v3 trial says go: Claude works in the sandbox over ACP https://github.com/naeemba/dashboard/pull/750
+
+<!-- comment 2026-12-24T22:13:16.923Z -->
 
 Pull request #750 merged: docs: the v3 trial says go: Claude works in the sandbox over ACP https://github.com/naeemba/dashboard/pull/750
