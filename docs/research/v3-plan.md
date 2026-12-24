@@ -76,8 +76,8 @@ deleting another local branch, or changing its own agent's settings, which apply
 agent starts with no sandbox.
 
 **On Windows there is no sandbox in v3.** Agents still run, marked "not protected". The same goes
-for a Linux that forbids it. Running the app inside WSL may give protection there; we have not
-tested it.
+for a Linux that forbids it, and for an agent that cannot run inside one. Running the app inside WSL
+may give protection there; we have not tested it.
 
 ## Workflows
 
