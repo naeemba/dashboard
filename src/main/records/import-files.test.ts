@@ -4,6 +4,9 @@ import type { DatabaseSync } from 'node:sqlite';
 import { describe, expect, it } from 'vitest';
 import { parseSession } from '../app/session';
 import { temporaryFolder } from '../testing/temporary-folder';
+import { savedContext } from '../chat/idle-compaction';
+import { savedScreens } from '../workers/screen-workers';
+import { parseSessionIndex } from '../workers/session-index';
 import { parseQueue } from '../workers/pane-queue-store';
 import { importOldFiles } from './import-files';
 import { openRecords } from './open-records';
@@ -11,6 +14,7 @@ import { keptState } from './state';
 
 // 2.86's files, each in the shape that build writes it.
 const SESSION = 'ccaaf965-c864-48db-8044-30bf27d93087';
+const CHOICE = { model: null, effort: null, mode: null };
 const FILES: Record<string, unknown> = {
   'session.json': {
     pages: [{
@@ -24,12 +28,22 @@ const FILES: Record<string, unknown> = {
     next: 7,
     entries: [{
       id: 'q5', dispatcherPath: '/work/api', projectPath: '/work/api', cardId: 'a1', after: null, returnTo: { from: 'Todo', into: 'Ship' },
-      queuedAt: '2026-12-24T12:00:00.000Z', work: { kind: 'ship', title: 'Fix it', choice: { model: null, effort: null, mode: null } },
+      queuedAt: '2026-12-24T12:00:00.000Z', work: { kind: 'ship', title: 'Fix it', choice: CHOICE },
     }, {
       id: 'q6', dispatcherPath: '/work/web', projectPath: '/work/api', cardId: null, after: 'a1', returnTo: null, queuedAt: '2026-12-24T12:01:00.000Z',
       work: { kind: 'run', project: 'api', prompt: 'then this', card: null, worktree: true, folder: null, as: 'screen', choice: { model: 'opus', effort: null, mode: null } },
     }],
   },
+  'chat-sessions.json': { '/work/api': SESSION, '/home/me/.dashboard': '1f0d9b4e-5a43-4b0f-9b53-1c2d3e4f5a6b' },
+  'main-contexts.json': { '/work/api': { tokens: 84_213, cache: { at: 1_798_100_000_000, tier: '1h' }, conversation: SESSION } },
+  'screen-workers.json': [{
+    projectPath: '/work/api', index: 2, directory: '/work/api.worktrees/fix-it', session: SESSION, name: 'api-terminal-3',
+    dispatcherPath: '/work/api', cardId: 'a1', started: true, choice: CHOICE, taskName: 'fix it',
+  }],
+  'session-index.json': {
+    '/work/api': [{ id: SESSION, label: 'api-1', directory: '/work/api', card: null, kind: 'screen', startedAt: 1_798_000_000_000, lastUsedAt: 1_798_100_000_000 }],
+  },
+  'project-names.json': { '/work/api': 'api', '/clients/api': 'api-2', '/home/me/.dashboard': 'manager' },
 };
 
 function folder(files: Record<string, unknown> = FILES): string {
@@ -65,6 +79,16 @@ describe('importOldFiles', () => {
     const { state, database } = launch(folder());
     const queue = parseQueue(state.value('pane-queue').read());
     expect(queue).toEqual(FILES['pane-queue.json']);
+    database.close();
+  });
+
+  it('brings over the sessions: what each main was in, the workers on a screen, the list and the names', () => {
+    const { state, database } = launch(folder());
+    expect(state.rows('main-conversations').read()).toEqual(FILES['chat-sessions.json']);
+    expect(savedContext(state.rows('main-contexts').read()['/work/api'], SESSION)).toEqual({ tokens: 84_213, cache: { at: 1_798_100_000_000, tier: '1h' } });
+    expect(savedScreens(state.value('screen-workers').read())).toEqual(FILES['screen-workers.json']);
+    expect(parseSessionIndex(state.rows('session-index').read())).toEqual(FILES['session-index.json']);
+    expect(state.rows('project-names').read()).toEqual(FILES['project-names.json']);
     database.close();
   });
 

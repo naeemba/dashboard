@@ -16,9 +16,16 @@ type OldFile = { name: string; kind: StateKind; holds: string; rows(stored: unkn
 
 const oneValue = (holds: (stored: unknown) => boolean) => (stored: unknown): Rows | null => (holds(stored) ? { [ONE_VALUE]: stored } : null);
 
+const byName = (stored: unknown): Rows | null => (isRecord(stored) ? stored : null);
+
 const OLD_FILES: readonly OldFile[] = [
   { name: 'session.json', kind: 'layout', holds: 'the open projects and their layout', rows: oneValue((stored) => isRecord(stored) && Array.isArray(stored.pages)) },
   { name: 'pane-queue.json', kind: 'pane-queue', holds: 'the starts waiting in the queue', rows: oneValue((stored) => isRecord(stored) && Array.isArray(stored.entries)) },
+  { name: 'chat-sessions.json', kind: 'main-conversations', holds: 'the conversation each project was in', rows: byName },
+  { name: 'main-contexts.json', kind: 'main-contexts', holds: 'how full each conversation was', rows: byName },
+  { name: 'screen-workers.json', kind: 'screen-workers', holds: 'the workers on a Claude screen', rows: oneValue(Array.isArray) },
+  { name: 'session-index.json', kind: 'session-index', holds: 'the list of past sessions', rows: byName },
+  { name: 'project-names.json', kind: 'project-names', holds: 'the name each project\'s sessions go by', rows: byName },
 ];
 
 // What became of a file: `skipped` is one not looked at, since the records it was once read into were

@@ -4,7 +4,7 @@ import type { ScreenSession } from './chat-sessions';
 
 // One slot's conversation, read at one moment: what the session opens on, what is running, and who may
 // move it. This is the one place a page's main and a worker screen differ here. A page's main keeps
-// its conversation per project (chat-sessions.json) and holds a /rewind's cut until the next prompt.
+// its conversation per project and holds a /rewind's cut until the next prompt.
 // A worker screen keeps its own id (screen-workers.ts), never main's, though a worker in the project
 // folder shares that folder with main. Reading main's for a worker would have /rename on a worker
 // screen rename main's conversation.

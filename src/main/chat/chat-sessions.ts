@@ -8,8 +8,6 @@ import type { HookTold } from '../workers/session-cli';
 import type { StopWaiting } from '../../shared/workers/worker-roster';
 import { loginShellSearchPath } from '../app/shell-path';
 import { randomUUID } from 'node:crypto';
-import { replaceFile } from '../app/replace-file';
-import path from 'node:path';
 import type { ChatContent, ChatPreferences } from '../../shared/app/bridge';
 import type { Channels } from '../app/channels';
 import { conversationChange, reportedPreferences, type ChatEvent } from '../../shared/chat/chat-transcript';
@@ -27,7 +25,8 @@ import { withLastLine } from './task-output-tail';
 import { MAIN_INDEX, paneFromId, terminalId } from '../../shared/panes/terminals';
 import { leasedPaneEnvironment, type PaneLeases } from '../command/pane-environment';
 import { MCP_SERVER_NAME, mcpServerConfiguration } from '../command/mcp-tools';
-import { readRecord, readStringRecord } from '../app/string-record-file';
+import { textValues } from '../../shared/app/is-record';
+import type { KeptRows } from '../records/state';
 import { claudeExecutable, scopedQuery } from './claude-process';
 import type { ScopedCommand, ScopeRequest } from '../processes/scope';
 import { inputQueue, type InputQueue } from './input-queue';
@@ -53,8 +52,8 @@ import { COMPACTION_INSTRUCTIONS, contextAfter, contextToSave, contextWhileCompa
 // SendMessage has somewhere to arrive. The renderer draws; everything here is the session and the
 // questions it is waiting on.
 //
-// A conversation outlives the app by its id. The app keeps the id the session reports per project in
-// chat-sessions.json; the next launch resumes that id when the project opens and reads its history
+// A conversation outlives the app by its id. The app keeps the id the session reports per project
+// (ChatHost's `saved`); the next launch resumes that id when the project opens and reads its history
 // back for the screen to draw. /resume lists the older ones.
 
 // A worker pane's Claude screen (pane run, the default off Windows), run here under a key of its own beside the pages'
@@ -92,6 +91,9 @@ export type ChatHost = {
   environment: Record<string, string>;
   leases: PaneLeases;
   userData: string;
+  // What the next launch reads back, by project path: each main's conversation, and its context as of
+  // its last turn.
+  saved: { conversations: KeptRows; contexts: KeptRows };
   // What a worker screen starts with off (worker-off.ts).
   workerOff(): WorkerOff;
   // The conversation the main session is running now, for the app's session index: on every init,
@@ -150,29 +152,23 @@ export function registerChatSessions(
   const endings = slotEndings();
   // Information-only notices waiting for a message that wakes main to carry them (notice-hold.ts).
   const holds = noticeHold();
-  const file = path.join(host.userData, 'chat-sessions.json');
-  const remembered = readStringRecord(file);
+  const remembered = textValues(host.saved.conversations.read());
   // Per project, the message a /rewind of the conversation resumes up to, until the next prompt's
   // turn names the forked conversation. Any change of conversation drops it.
   // ponytail: kept in memory, so an app restart before that prompt resumes the whole conversation.
   const rewound = new Map<string, string>();
   const reporters = conversationReporter<Session>();
   // Each page's main context as its last reply left it, for session.compact, and each project's as
-  // of its main's last turn, kept on disk for the next launch.
+  // of its main's last turn, kept for the next launch.
   const contexts = new Map<number, MainContext>();
-  const contextFile = path.join(host.userData, 'main-contexts.json');
-  const savedContexts = readRecord(contextFile);
+  const savedContexts = host.saved.contexts.read();
   for (const [projectPath, id] of Object.entries(remembered)) host.remembered(projectPath, id);
 
   function remember(projectPath: string, id: string | undefined): void {
     rewound.delete(projectPath);
     if (id === undefined) delete remembered[projectPath];
     else remembered[projectPath] = id;
-    try {
-      replaceFile(file, JSON.stringify(remembered, null, 2));
-    } catch {
-      // ponytail: a write that fails costs the resume on the next launch and nothing else.
-    }
+    host.saved.conversations.write(remembered);
     host.remembered(projectPath, id);
   }
 
@@ -320,11 +316,7 @@ export function registerChatSessions(
             const saved = worker ? undefined : contextToSave(contexts.get(slot), remembered[projectPath]);
             if (saved) {
               savedContexts[projectPath] = saved;
-              try {
-                replaceFile(contextFile, JSON.stringify(savedContexts));
-              } catch {
-                // ponytail: a write that fails costs the compaction before the next launch's first notice.
-              }
+              host.saved.contexts.write(savedContexts);
             }
           }
           if (midTurn !== undefined) {

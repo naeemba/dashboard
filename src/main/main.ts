@@ -179,7 +179,7 @@ const projectIn = (slot: number): Project | undefined => projectInSlot(projects,
 // The recently opened projects live next to the app's other per-user state.
 const recentsFile = path.join(app.getPath('userData'), RECENTS_FILE);
 const worktreesFile = path.join(app.getPath('userData'), 'worktrees.json');
-readProjectNames(path.join(app.getPath('userData'), 'project-names.json'));
+readProjectNames(kept.rows('project-names'));
 // The record as this launch starts it, every pane cleared; worktree-record-at-launch.ts says why, and
 // stops the launch on a record it cannot read.
 const { entries: recordAtLaunch, panes: agentPanesBeforeLaunch } = worktreeRecordAtLaunch(worktreesFile);
@@ -510,7 +510,7 @@ table.handle('budget:read', () => ({ reading: readText(WEEKLY_USAGE_FILE), budge
 // so a crash loses at most the change you were making, or half a minute of sessions.
 const claudeSessions = sessionStore(table, kept.value('layout'), slotOfProject, (id) => mainsWorkers.get(id), (id) => pane.nameOf(id));
 // Every Claude the app starts, by project, for the drawer to list and resume.
-const sessionIndex = sessionIndexStore(path.join(app.getPath('userData'), 'session-index.json'), (id) => workerScreens.paneRunning(id));
+const sessionIndex = sessionIndexStore(kept.rows('session-index'), (id) => workerScreens.paneRunning(id));
 // The resolved shell travels with the settings, because the renderer needs to know which family of
 // shell will receive a dropped path — PowerShell doubles a quote and a POSIX shell escapes it — and
 // `shellCommand: ""` in the file does not say which.
@@ -532,7 +532,7 @@ registerPaneChannels(table, {
 // screen and which project a slot holds.
 const workerScreens = screenWorkers({
   // The screen host runs their sessions, so they outlive this process too (workers-decision-6).
-  file: path.join(app.getPath('userData'), 'screen-workers.json'), changed: () => panesChanged(), newSession: sessionIndex.launched, ranAs: sessionIndex.ranAs, host: workerScreenHost(app.getPath('userData'), buildFolder, app.getPath('home')),
+  kept: kept.value('screen-workers'), changed: () => panesChanged(), newSession: sessionIndex.launched, ranAs: sessionIndex.ranAs, host: workerScreenHost(app.getPath('userData'), buildFolder, app.getPath('home')),
   tell: (key, text) => chats.tell(key, text), stop: (key) => chats.stop(key), start: (key) => { session.start.call({ slot: key, from: 'kept' }).catch(() => undefined); }, notify: (id, state, waiting, told) => workerAnswers.notify(id, state, waiting, told), ended: agentEndedAtWork, turnOver: (id) => workerAnswers.turnOver(id),
 });
 // Every change to a pane, from every door: every agent a pane starts, of every kind (workers-decision-8),
@@ -558,7 +558,7 @@ registerDrawer(table, {
 });
 const chats = registerChatSessions(table, {
   send: (slot, event) => { sendToRenderer('chat:receive', slot, event); workerScreens.observe(slot, event); },
-  projectPath: (slot) => workerScreens.directoryOf(slot) ?? projectIn(slot)?.path, worker: workerScreens.session, hosted: workerScreens.host.query, kept: workerScreens.host.kept, environment: paneEnvironment, leases, userData: app.getPath('userData'), workerOff: workerOffNow, scoped: scopes.whenReady,
+  projectPath: (slot) => workerScreens.directoryOf(slot) ?? projectIn(slot)?.path, worker: workerScreens.session, hosted: workerScreens.host.query, kept: workerScreens.host.kept, environment: paneEnvironment, leases, userData: app.getPath('userData'), saved: { conversations: kept.rows('main-conversations'), contexts: kept.rows('main-contexts') }, workerOff: workerOffNow, scoped: scopes.whenReady,
   conversation: sessionIndex.mainIs, remembered: sessionIndex.mainRemembers, runningInPane: sessionIndex.inPane,
   // Called only once a session runs, by which time the session command's answers are set up below.
   heard: (slot, sender) => { workerAnswers.heard(slot, sender); followPullRequests(slot); },

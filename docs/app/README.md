@@ -130,7 +130,7 @@ its own side. `eslint.config.test.ts` pins each of those.
   read at launch), `node-on-path.ts` and its test (whether `node` is on the PATH the shell answered,
   asked once a run; when it is not, the log and the status bar say so)
 - Atomic write, and a write skipped when the bytes match (`replaceFileIfChanged`): `replace-file.ts`
-- A JSON file of string values read as empty when broken: `string-record-file.ts`
+- A JSON object file read as empty when broken: `record-file.ts`
 - A read that answers null for a missing file and throws every other failure: `missing-file.ts`
 - Whether a path names one place (`~`, `~/…`, absolute on this machine): `whole-path.ts`, asked by a
   pane's printed path, projects.yaml, the picker and a browser upload; its test fails a second `~/`

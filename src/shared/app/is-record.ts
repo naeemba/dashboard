@@ -8,3 +8,8 @@ export function isRecord(value: unknown): value is Record<string, unknown> {
 export function stringOrEmpty(value: unknown): string {
   return typeof value === 'string' ? value : '';
 }
+
+// A record's text values, the rest left out.
+export function textValues(record: Record<string, unknown>): Record<string, string> {
+  return Object.fromEntries(Object.entries(record).filter((entry): entry is [string, string] => typeof entry[1] === 'string'));
+}
