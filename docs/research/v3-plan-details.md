@@ -218,7 +218,7 @@ its process's permissions and that ACP does not sandbox it
 | | Worker | Main | Manager |
 |---|---|---|---|
 | May write | Its worktree, its temporary folder, git's shared data, the agent's own folder, package caches | The same, with the project folder instead, plus folders the person lists | Its own folder and the pages folder |
-| May not write | Everything else, git hooks and config, other worktrees | Everything else, the app's records | Any project |
+| May not write | Everything else, git's hooks and config, other worktrees | Everything else, git's hooks and config, the app's records | Any project |
 | Can see other processes | No (Linux). On a Mac it cannot signal them | Same | Same |
 | Network | Open; can be limited to a list | Same | Same |
 | Hidden | Folders of keys and passwords in the recipe's list, the desktop's session bus | Same | Same |
@@ -271,12 +271,35 @@ agent. Not tested: a real agent, a Mac, the library itself.
 | `git pull` in main's checkout, with card files read-only | **Fails half way and leaves other files changed** |
 | Replace one allowed file by renaming a new one over it | Refused: allow folders, not single files |
 | `git push -u origin card`, with git's config read-only | **Pushes, prints that tracking is set, exits 0, and records no upstream** |
-| `git config ...`, with git's config read-only | Refused |
+| `git config ...`, with git's config read-only | Refused with exit code 4, even when the value would not change |
+| `git commit` and `git push` with `--no-verify`, past hooks that fail | Works |
 
 **The upstream, given that result.** A later plain `git push` or `git pull` in that worktree fails
 with "no upstream", and anything that reads the upstream to tell whether a branch is published is
 told it is not. So the app's publish verb records the upstream itself, from outside the sandbox, and
 the app reads "published" from its own record.
+
+### Git hooks
+
+A hook planted in `.git/hooks`, or a changed `core.hooksPath`, never shows in `git diff`, and it
+would run with the person's full rights at their next commit in a plain terminal. So git's hooks and
+config are read-only for main as well as for workers.
+
+- **Skipping is allowed.** `git commit --no-verify` and `git push --no-verify` change no setting, so
+  they work in the sandbox, for main and workers. An audit on push can fail with no fix released
+  yet, and that must not stop the work. The app's publish verb takes the same option. The agent says
+  in its report which hook it skipped and why; CI still runs its own checks.
+- **Hooks run in the sandbox.** An agent's commit or push runs the project's hooks beside the agent,
+  never outside: a worker can edit `.githooks/pre-push`. What the app does outside is record the
+  upstream, which runs no hook.
+- **The app turns hooks on.** Husky, and this project's own `prepare` script, set `core.hooksPath`
+  during an install, which the sandbox refuses. The app asks the person once per project, "This
+  project wants to turn on its git hooks from `.githooks`. Allow?", and sets it from outside. An
+  install in the sandbox must then get past that step. It does not yet: this project's `prepare` is
+  a plain `git config`, which exits 4 there even when hooks are already on. The trial has to find
+  the way past it, with this project and with one that uses Husky.
+- **Not stopped:** editing the project's own hook files, such as `.husky/pre-commit`. That shows in
+  `git diff` like any other change.
 
 ### Cards, given those results
 
@@ -542,11 +565,12 @@ Sizes are relative to each other: S, M, L, XL.
 
 **0, the trial.** Antigravity, Codex and Claude, all over ACP. Each must, in the sandbox: stay
 signed in, act as main, reach core with our tools through the library, start a worker with them, get
-its report during a turn, be refused a write outside, resume after a restart. Then the same on a
-Mac. Also Gemini CLI with a key, and one local model. The report says go or stop. The count is taken
-on Linux: stop if fewer than two of the three can do it there; then the sandbox goes around commands
-only, and parts 2 and 5 change. Not decided: what follows when Linux passes and fewer than two
-can do it on a Mac. Gemini CLI and the local model are reported, not counted.
+its report during a turn, be refused a write outside, install a project that sets up git hooks,
+resume after a restart. Then the same on a Mac. Also Gemini CLI with a key, and one local model. The
+report says go or stop. The count is taken on Linux: stop if fewer than two of the three can do it
+there; then the sandbox goes around commands only, and parts 2 and 5 change. Not decided: what
+follows when Linux passes and fewer than two can do it on a Mac. Gemini CLI and the local model are
+reported, not counted.
 
 **1.** Old files are imported once and left in place, so the 2.x app still opens with its state from
 that day. The feature list is wired to tabs, keys, help, verbs and tools, with the browser as the

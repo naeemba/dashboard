@@ -67,13 +67,17 @@ sandbox.
 | | Worker | Main |
 |---|---|---|
 | Can change | Its own worktree, git's shared data, its own settings and caches | The same, with the project folder and any folders you add |
-| Cannot change | Other projects, other worktrees, git hooks, the app's records | Other projects, git hooks, the app's records |
+| Cannot change | Other projects, other worktrees, git's own hooks and settings, the app's records | Other projects, git's own hooks and settings, the app's records |
 | Can stop the app | No | No |
 | Internet | Yes | Yes |
 
 **It does not stop** bad code, a push your sign-in allows, reading most files and sending them out,
 deleting another local branch, or changing its own agent's settings, which apply the next time that
 agent starts with no sandbox.
+
+**Agents may skip a project's git hooks** with `--no-verify`, for example when an audit on push
+fails and no fix exists yet. They cannot add a hidden hook or point git at another folder of hooks.
+The app turns a project's own hooks on, after asking the person once.
 
 **On Windows there is no sandbox in v3.** Agents still run, marked "not protected". The same goes
 for a Linux that forbids it, and for an agent that cannot run inside one. Running the app inside WSL
