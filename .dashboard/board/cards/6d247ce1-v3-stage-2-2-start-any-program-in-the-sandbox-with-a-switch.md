@@ -1,13 +1,16 @@
 ---
 id: 6d247ce1-dd5b-4b4b-bec3-8e7b3b7e0775
 title: "v3 stage 2.2: start any program in the sandbox, with a switch for every limit"
-column: Todo
-order: 11
+column: Doing
+order: 3
 priority: high
 milestone: v3
 parent: null
+branch: v3-stage-2-2-start-any-program-in-the-sandb
+assignee: Naeem Baghi
+agent: terminal 5
 createdAt: 2026-12-24T22:59:13.905Z
-updatedAt: 2026-12-24T22:59:13.905Z
+updatedAt: 2026-12-24T22:59:32.832Z
 ---
 
 Goal: one function that starts any program inside the sandbox, from a plain description of what it may do. Linux now; the Mac goes through the same function and is marked untested.
