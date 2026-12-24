@@ -56,6 +56,7 @@ line, the report line every dispatched worker is handed; the prompt is the skill
 same words inside a ticket are never read as a main. `/start-task` is user-invoked, so its
 description costs no session context. Each launch removes the `/work-card` an earlier build wrote,
 and only that. (2026-12-18)
+
 ## skills-decision-5: A skill is removed only while its text is one the app wrote
 
 2026-12-25. A skill of a feature turned off stayed on disk from an earlier launch, so every agent

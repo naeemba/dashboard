@@ -27,6 +27,7 @@ The list is code in the app, not a plug-in system: nobody asked for one
 - `review` goes with workers: it is what a shipped card's agent does next.
 - The drawer goes with projects, and its Explorer with files.
 - A core feature's timers are not in the list: they always run.
+
 ## features-decision-3: One map of switches in settings, and one in a project's entry
 
 2026-12-25. Two places for a switch were weighed. A flag among each feature's own settings
