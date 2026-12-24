@@ -47,7 +47,7 @@ view.
 |---|---|
 | The names at the foot (`chrome-bars.ts`), and every change of view (`showMode`), which shows the terminals instead | `isViewOn`, `shownView` |
 | The manager's tabs, More's list and the keys along them (`isOnManager`) | `isViewOn` |
-| A key pressed (`heardOn`), the rows of the help dialog and the which-key strip (`shortcutRows`) | `isActionOn` |
+| A key pressed (`heardOn`; the drawer matches its own, see Open questions), the rows of the help dialog and the which-key strip (`shortcutRows`) | `isActionOn` |
 | The settings screen's rows, keys included; a group left with none goes | `isSettingOn`, `isActionOn` |
 | `dashboard <noun>` and its usage (`routeDashboardCommand`) | `isCommandOn`, `commandRefusal` |
 | The MCP server's list of tools (`toolsFor`), and what a new build added (`buildChangeNote`) | `isCommandOn` |
@@ -95,3 +95,9 @@ Doors the off-switch of their feature still has to reach, none of them the brows
 - With jobs off, the guard still sends a heavy run to the queue (`heavy-runs.ts`), and the review
   prompt still says to.
 - More's list is read once, when the manager's page is built.
+- With files off, the drawer still draws the Explorer button on its rail and hears Explorer's keys
+  while it has the keyboard: `drawer-view.ts` matches them itself, not through `heardOn`.
+- With remote-host off, only the heartbeat stops. `startHost` still listens on the port, so a
+  screen can join, and one that drops off is not noticed.
+- With markets off, only the later reads stop. `createMarketsView` still draws the line and reads
+  each price once at launch, so those stay on screen and go stale.
