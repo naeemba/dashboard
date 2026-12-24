@@ -544,8 +544,11 @@ Sizes are relative to each other: S, M, L, XL.
 **0, the trial.** Antigravity, Codex and Claude, all over ACP. Each must, in the sandbox: stay
 signed in, act as main, reach core with our tools through the library, start a worker with them, get
 its report during a turn, be refused a write outside, resume after a restart. Then the same on a
-Mac. Also Gemini CLI with a key, and one local model. The report says go or stop. Stop if fewer than
-two of the three can do it; then the sandbox goes around commands only, and parts 2 and 5 change.
+Mac. Also Gemini CLI with a key, and one local model. The report says go or stop. The count is taken
+on Linux: stop if fewer than two of the three can do it there; then the sandbox goes around commands
+only, and parts 2 and 5 change. **Open pick**: a Mac where fewer than two can do it does not stop
+the plan. macOS then ships like Windows, with no sandbox and the mark (part 5). Gemini CLI and the
+local model are reported, not counted.
 
 **1.** Old files are imported once and left in place, so the 2.x app still opens with its state from
 that day. The feature list is wired to tabs, keys, help, verbs and tools, with the browser as the

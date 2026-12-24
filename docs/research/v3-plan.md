@@ -115,8 +115,9 @@ Until stage 3 Claude keeps today's connection and guards. Until stage 5 today's 
 for those who have them. Fixes for 2.x go out from the `2.x` branch throughout.
 
 **The trial can change the plan.** No real agent has run in the sandbox yet; it was tried only on
-Linux with small test repositories. If fewer than two of the three agents work in it, the protection
-part is designed again.
+Linux with small test repositories. If fewer than two of the three agents work in it on Linux, the
+protection part is designed again. If only the Mac falls short, macOS ships without the sandbox,
+marked like Windows.
 
 ## Settled, and why
 
