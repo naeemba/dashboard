@@ -8,7 +8,7 @@ parent: null
 branch: fix/27ea51eb-chat-box-arrow-keys
 pullRequest: 747
 createdAt: 2026-12-24T09:43:27.679Z
-updatedAt: 2026-12-24T19:55:43.863Z
+updatedAt: 2026-12-24T21:12:54.284Z
 finishedAt: 2026-12-24T19:55:43.863Z
 ---
 
@@ -23,5 +23,9 @@ Audit and plan: https://claude.ai/artifact/Q97BpbBhvSQ6MtjCG6mfuQ . Waiting on t
 Pull request #747 opened: fix(keys): the Claude screen's box keeps its caret keys, and Up walks history by drawn row https://github.com/naeemba/dashboard/pull/747
 
 <!-- comment 2026-12-24T19:55:43.682Z -->
+
+Pull request #747 merged: fix(keys): the Claude screen's box keeps its caret keys, and Up walks history by drawn row https://github.com/naeemba/dashboard/pull/747
+
+<!-- comment 2026-12-24T21:12:54.152Z -->
 
 Pull request #747 merged: fix(keys): the Claude screen's box keeps its caret keys, and Up walks history by drawn row https://github.com/naeemba/dashboard/pull/747

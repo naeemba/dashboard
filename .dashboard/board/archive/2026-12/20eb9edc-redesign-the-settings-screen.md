@@ -2,7 +2,7 @@
 id: 20eb9edc-321f-445a-9f0e-017ec55689bc
 title: Redesign the settings screen
 column: Done
-order: 752
+order: 754
 priority: medium
 parent: null
 branch: redesign-the-settings-screen
@@ -10,7 +10,7 @@ pullRequest: 748
 assignee: benyamin chehrazi
 agent: terminal 2
 createdAt: 2026-12-21T11:41:41.791Z
-updatedAt: 2026-12-24T19:44:45.625Z
+updatedAt: 2026-12-24T21:34:55.842Z
 finishedAt: 2026-12-24T19:44:45.625Z
 ---
 
@@ -36,5 +36,9 @@ Benyamin's specifics (2026-12-24): the screen is not searchable and has no divid
 Pull request #748 opened: Settings: sections, a search over every row, and resets https://github.com/naeemba/dashboard/pull/748
 
 <!-- comment 2026-12-24T19:44:45.479Z -->
+
+Pull request #748 merged: Settings: sections, a search over every row, and resets https://github.com/naeemba/dashboard/pull/748
+
+<!-- comment 2026-12-24T21:34:55.753Z -->
 
 Pull request #748 merged: Settings: sections, a search over every row, and resets https://github.com/naeemba/dashboard/pull/748
