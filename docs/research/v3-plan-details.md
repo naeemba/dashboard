@@ -339,7 +339,7 @@ system for strangers; nobody asked for that.
 |---|---|
 | Starts when | a card enters a column; a pull request opens; a check fails, a comment or a conflict arrives; a time; by hand |
 | Place | the card's worktree, made if missing; a new worktree; the checkout, read only |
-| Step: `agent` | a profile, a task, a new session or the card's own worker, may it write |
+| Step: `agent` | a purpose, whose rule gives the profile (part 4), a task, a new session or the card's own worker, may it write |
 | Step: `run` | a command, in the sandbox; `takes-a-turn` sends it through the job queue |
 | Step: `wait` | for checks, a merge, a time |
 | Step: `ask` | a question to the person, with choices |
