@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { defaultSettings } from '../../shared/settings/settings';
 import {
-  keysLine, keyStep, onRow, openSection, rowsShown, searched, sectionAt, sectionsShown, stepRow, stepSection, titlesShown, type Place,
+  keysLine, keyStep, onRow, openSection, putAway, rowsShown, searched, sectionAt, sectionsShown, stepRow, stepSection, titlesShown, type Place,
 } from './settings-place';
 import { settingKey, toggled } from './settings-rows';
 import { rowsOf, settingsSections, shippedValues } from './settings-sections';
@@ -9,7 +9,9 @@ import { rowsOf, settingsSections, shippedValues } from './settings-sections';
 const settings = defaultSettings(true);
 const sections = settingsSections(settings, 'darwin');
 const start: Place = { query: '', section: 'Appearance', row: 0 };
-const search = (query: string): Place => searched(sections, start, query);
+const search = (query: string): Place => searched(start, query);
+// As the box does it: one search a letter.
+const typed = (from: Place, text: string): Place => [...text].reduce((place, letter) => searched(place, place.query + letter), from);
 const found = (query: string) => rowsShown(sections, search(query)).map(settingKey);
 
 describe('sectionsShown', () => {
@@ -67,18 +69,27 @@ describe('walking', () => {
 
 describe('searched', () => {
   it('selects the first match of each new search', () => {
-    expect(searched(sections, { ...start, row: 5 }, 'font').row).toBe(0);
+    expect(searched({ ...start, row: 5 }, 'font').row).toBe(0);
   });
 
-  it('put away, opens the section of the row it was on, still on it', () => {
-    const place = searched(sections, search('ceilingMinutes'), '');
+  it('deleted letter by letter, goes back to the section that was open', () => {
+    const budget: Place = { ...start, section: 'Budget' };
+    const deleted = ['ceilin', 'ceil', 'c', ''].reduce(searched, typed(budget, 'ceiling'));
+    expect(deleted).toEqual(budget);
+  });
+});
+
+describe('putAway', () => {
+
+  it('opens the section of the row it was on, still on it', () => {
+    const place = putAway(sections, typed(start, 'ceilingMinutes'));
     expect(place.section).toBe('Workers and jobs');
     expect(settingKey(rowsShown(sections, place)[place.row])).toBe('jobs.ceilingMinutes');
   });
 
-  it('put away after finding nothing, goes back to the section that was open', () => {
+  it('after finding nothing, goes back to the section that was open', () => {
     const budget: Place = { ...start, section: 'Budget' };
-    expect(searched(sections, searched(sections, budget, 'zzzz'), '')).toEqual(budget);
+    for (const query of ['zzzz', 'opacity']) expect(putAway(sections, typed(budget, query))).toEqual(budget);
   });
 });
 

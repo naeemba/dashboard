@@ -8,7 +8,7 @@ import { themeChoices, type ThemeChoice } from '../../shared/settings/theme-choi
 import { bindKey, holderOfBinding, resetAll, type Settings } from '../../shared/settings/settings';
 import { canReset, editedSettings, nextBudgetLimit, resetRow, settingKey, shownValue, toggled, type EditableRow, type SettingsRow } from './settings-rows';
 import {
-  keysLine, keyStep, onRow, openSection, rowsShown, searched, sectionAt, sectionsShown, stepRow, stepSection, titlesShown, type Place, type Zone,
+  keysLine, keyStep, onRow, openSection, putAway, rowsShown, searched, sectionAt, sectionsShown, stepRow, stepSection, titlesShown, type Place, type Zone,
 } from './settings-place';
 import { changedFrom, resetSection, settingsSections, shippedValues, type SettingsGroup } from './settings-sections';
 import { openPartsDemo } from '../parts/parts-demo';
@@ -352,7 +352,7 @@ export function openSettings(
       if (step === null) return;
       event.preventDefault();
       if (step === 'close') return close();
-      if (step === 'clear') return search('');
+      if (step === 'clear') return search(putAway(sections, place));
       if (typeof step === 'object') {
         if ('to' in step) return go(place, step.to);
         return at === 'sections' ? go(stepSection(sections, place, step.step), at) : go(stepRow(sections, place, step.step), at);
@@ -366,13 +366,13 @@ export function openSettings(
       activate(row);
     });
 
-    function search(query: string): void {
-      place = searched(sections, place, query);
-      if (box.value !== query) box.value = query;
+    function search(next: Place): void {
+      place = next;
+      if (box.value !== place.query) box.value = place.query;
       message = '';
       render();
     }
-    box.addEventListener('input', () => search(box.value));
+    box.addEventListener('input', () => search(searched(place, box.value)));
     box.addEventListener('focus', () => {
       armed = null;
       onSections = false;

@@ -64,11 +64,14 @@ export function stepSection(sections: SettingsSection[], place: Place, step: num
   return openSection(sections, place, titles[clampIndex(titles.indexOf(sectionAt(sections, place)) + step, titles.length - 1)]);
 }
 
-// Something else typed. Each new search selects its first match; putting it away opens the section of
-// the row selected, still on that row, so a search is a way to get somewhere.
-export function searched(sections: SettingsSection[], place: Place, query: string): Place {
-  const next = { query, section: sectionAt(sections, place), row: 0 };
-  return isSearch(query) ? next : onRow(sections, next, rowsShown(sections, place)[place.row]);
+// Something else typed. Each new search selects its first match and leaves the open section alone: the
+// first letters match rows nobody was looking for, and deleting them all goes back to that section.
+export const searched = (place: Place, query: string): Place => ({ ...place, query, row: 0 });
+
+// The search put away, on the row it had selected in that row's own section, so a search is a way to get
+// somewhere. One that found nothing goes back to the section that was open.
+export function putAway(sections: SettingsSection[], place: Place): Place {
+  return onRow(sections, { ...place, query: '', section: sectionAt(sections, place) }, rowsShown(sections, place)[place.row]);
 }
 
 // Where the keyboard is.
