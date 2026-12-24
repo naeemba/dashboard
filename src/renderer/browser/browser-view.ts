@@ -242,8 +242,8 @@ export function createBrowserView(options: BrowserOptions): BrowserView {
   // left behind on joining a host, goes from this screen without main hearing: the page says so.
   function reset(): void {
     // Said again after: a screen still in front is shown to main anew, which is what brings the
-    // saved tabs back (tab-memory.ts).
-    void bridge.browser('reset', { projectPath }).then(() => { said = ''; queue(); }, () => undefined);
+    // saved tabs back (tab-memory.ts). A hide is not: it would raise the window (browser-rule-4).
+    void bridge.browser('reset', { projectPath }).then(() => { if (said !== 'null') said = ''; queue(); }, () => undefined);
   }
 
   return {
