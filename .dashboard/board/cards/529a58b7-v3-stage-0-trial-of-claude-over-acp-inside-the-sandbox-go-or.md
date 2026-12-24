@@ -1,13 +1,16 @@
 ---
 id: 529a58b7-6507-405e-979e-3893fed26364
 title: "v3 stage 0: trial of Claude over ACP inside the sandbox, go or stop"
-column: Backlog
-order: 47
+column: Doing
+order: 0
 priority: high
 milestone: v3
 parent: null
+branch: v3-stage-0-trial-of-claude-over-acp-inside
+assignee: Naeem Baghi
+agent: terminal 4
 createdAt: 2026-12-23T23:49:59.222Z
-updatedAt: 2026-12-24T19:39:34.731Z
+updatedAt: 2026-12-24T19:39:45.565Z
 ---
 
 Stage 0 of v3: a throwaway trial that shows whether a whole agent can work inside the sandbox over ACP. The plan is docs/research/v3-plan.md; the parts under test are 4 (agents), 5 (protection) and 10 (stage 0) of docs/research/v3-plan-details.md. Read those first: they replace the older "Claude direct, the others over ACP" design this card used to hold.
