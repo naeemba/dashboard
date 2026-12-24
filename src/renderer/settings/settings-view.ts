@@ -98,8 +98,6 @@ export function openSettings(
       }
       const bound = bindKey(settings, name, binding);
       commit(bound);
-      // Not a clash bindKey settles: the Claude screen's key and a terminals key may share one, and
-      // the screen answers it while it has the keyboard. Said, so the key that loses there is no surprise.
       say(rebindNotice(name, binding, bound.keys));
     }
 

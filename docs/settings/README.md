@@ -228,7 +228,9 @@ the pull request it came from may still be open.
 Folders: `src/main/settings/`, `src/shared/settings/`, `src/renderer/settings/`.
 
 - `settings.ts`, `settings-store.ts` (`configFolder`, the one folder settings.json and the packaged
-  `.env` are in), `settings-rows.ts`, `settings-view.ts`;
+  `.env` are in), `settings-rows.ts`, `settings-view.ts`,
+  `rebind-notice.ts` (what the screen says after a rebind when the Claude screen or its box answers
+  that key first);
   what a row's typed box makes of the settings, or the sentence refusing it, is
   `editedSettings` in `settings-rows.ts`
 - the app's writes go through settings.write and `budget --cap`'s and `--pace`'s
