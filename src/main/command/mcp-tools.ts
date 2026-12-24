@@ -3,7 +3,7 @@ import { actionByName, defaultBinding } from '../../shared/keys/actions';
 import { FRICTION_KINDS, FRICTION_LEVELS } from '../../shared/friction/friction-entry';
 import { ID_KINDS } from './docs-cli';
 import { EFFORTS, PERMISSION_MODES } from '../../shared/workers/worker-choice';
-import { guideLines, isCommandOn } from '../../shared/features/features';
+import { guideLines, isCommandOn, isGuideOn } from '../../shared/features/features';
 
 // The `dashboard` command's verbs as MCP tools, served by `dashboard mcp` (mcp-server.ts). A tool is
 // the command's words and its typed parameters turned back into them: a call runs the same program
@@ -270,8 +270,8 @@ const BROWSER_GUIDE = 'WHEN TO USE the browser_ tools, instead of Claude in Chro
   + `\n${BROWSER_SIGN_IN} ${CHROME_STAYS}`;
 
 export const serverInstructions = (project: string | null): string => [
-  'The Dashboard app this session runs in: its board, its worker panes, its projects and its'
-    + ` browser. To land a pull request, ${LAND_IN_BASH}; to wait on its CI without merging, ${WAIT_IN_BASH}.`,
+  `The Dashboard app this session runs in: its board, its worker panes${isGuideOn('web-pages', project) ? ', its projects and its browser' : ' and its projects'}.`
+    + ` To land a pull request, ${LAND_IN_BASH}; to wait on its CI without merging, ${WAIT_IN_BASH}.`,
   ...guideLines('web-pages', project, BROWSER_GUIDE),
 ].join('\n\n');
 

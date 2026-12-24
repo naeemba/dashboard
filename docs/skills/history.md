@@ -62,3 +62,4 @@ One line per merged change: date and why.
   card, pasted text) by proving it and planning it before building it, and replaces `/work-card`:
   a shipped card starts on it, with what only a worker needs in the app's prompt, after two skills
   drifted while sharing their method
+- 2026-12-25 — A skill of a feature turned off is removed from disk, if unedited (skills-decision-5)

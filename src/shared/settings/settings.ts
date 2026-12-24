@@ -6,6 +6,7 @@ import { parseProxy, type BrowserProxy } from '../browser/proxy';
 import { DEFAULT_JOB_SETTINGS, parseJobSettings, type JobSettings } from './job-settings';
 import { DEFAULT_AGENT_CAPS, parseAgentCaps, type AgentCaps } from './agent-caps';
 import { isEffort, storedModelOf, type WorkerChoice } from '../workers/worker-choice';
+import { ALL_ON, type FeatureChoices } from '../features/feature-switches';
 import { isZoomFactor } from '../app/zoom';
 import { namedThemeColours, shippedTheme } from './theme-choice';
 
@@ -83,6 +84,8 @@ export type Settings = {
   // idleCompactionTokens: the context over which a page's main idle 50 minutes, or cold before a
   // notice, is compacted (chat-decision-18), 0 never, by hand only.
   main: { idleCompactionTokens: number };
+  // Which features are on, a project's entry in projects.yaml over it (feature-switches.ts).
+  features: FeatureChoices;
   // The job queue's slots and the machine a further job waits for (job-settings.ts).
   jobs: JobSettings;
   // What one agent's scope may hold on Linux, a project's entry in projects.yaml over it (agent-caps.ts).
@@ -93,6 +96,7 @@ export type Settings = {
 // parseSettings and turned over by the settings screen's Enter.
 export const TOGGLES = {
   v3: ['appearance', 'v3'],
+  browser: ['features', 'browser'],
   autoLoop: ['review', 'autoLoop'],
   autoMerge: ['review', 'autoMerge'],
   updates: ['updates', 'check'],
@@ -252,6 +256,7 @@ export function defaultSettings(isMac: boolean): Settings {
     browser: { idleMinutes: 30, proxy: null },
     workers: { cap: DEFAULT_WORKER_CAP, totalCap: DEFAULT_TOTAL_WORKER_CAP, stallMinutes: DEFAULT_STALL_MINUTES, languageServers: false, extras: false, model: null, effort: null, everyModel: null },
     main: { idleCompactionTokens: DEFAULT_IDLE_COMPACTION_TOKENS },
+    features: { ...ALL_ON.person },
     jobs: { ...DEFAULT_JOB_SETTINGS },
     agents: { ...DEFAULT_AGENT_CAPS },
   };
@@ -396,6 +401,7 @@ export function parseSettings(stored: unknown, isMac: boolean): Settings {
     main: {
       idleCompactionTokens: typeof idleCompactionTokens === 'number' && idleCompactionTokens >= 0 ? idleCompactionTokens : defaults.main.idleCompactionTokens,
     },
+    features: { browser: toggle('browser') },
     jobs: parseJobSettings(asRecord(raw.jobs)),
     agents: parseAgentCaps(asRecord(raw.agents)),
   }, new Set(bindings.filter(({ written }) => written).map(({ entry }) => entry.name)));

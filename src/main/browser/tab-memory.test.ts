@@ -46,7 +46,7 @@ describe('readSavedTabs', () => {
 });
 
 // A memory over a file held in a string and a browser of the tabs it opened.
-function memory(file: string | null | Error, joined = () => false) {
+function memory(file: string | null | Error, joined = () => false, isOn = () => true) {
   const written: string[] = [];
   const browsers = new Map<string, BrowserState>();
   let id = 10;
@@ -66,6 +66,7 @@ function memory(file: string | null | Error, joined = () => false) {
     },
     current: (projectPath) => browsers.get(projectPath) ?? NO_TABS,
     joined,
+    isOn,
   });
   const last = () => {
     vi.advanceTimersByTime(WRITE_DELAY_MS);
@@ -163,6 +164,7 @@ describe('tabMemory', () => {
       show: async () => undefined,
       current: () => NO_TABS,
       joined: () => false,
+      isOn: () => true,
     });
     await remembered.shown('/work/api');
     remembered.saw('/work/api', { tabs: [tab(1, 'https://a.test/')], active: 1 });
@@ -188,6 +190,7 @@ describe('tabMemory', () => {
       show: async () => undefined,
       current: () => NO_TABS,
       joined: () => false,
+      isOn: () => true,
     });
     await remembered.shown('/work/api');
     remembered.stop();
@@ -214,6 +217,7 @@ describe('tabMemory', () => {
       show: async () => undefined,
       current: () => NO_TABS,
       joined: () => false,
+      isOn: () => true,
     });
     await remembered.shown('/work/api');
     await again;
@@ -229,6 +233,18 @@ describe('tabMemory', () => {
     expect(browsers.get('/work/api')).toBeUndefined();
     expect(written).toEqual([]);
     joined = false;
+    await remembered.shown('/work/api');
+    expect(browsers.get('/work/api')?.tabs.map((each) => each.url)).toEqual(['https://a.test/', 'https://b.test/']);
+  });
+
+  it('keeps the list of a project whose browser is off, and reopens it once on', async () => {
+    let on = false;
+    const { remembered, browsers, written } = memory(SAVED, () => false, () => on);
+    await remembered.shown('/work/api');
+    remembered.stop();
+    expect(browsers.get('/work/api')).toBeUndefined();
+    expect(written).toEqual([]);
+    on = true;
     await remembered.shown('/work/api');
     expect(browsers.get('/work/api')?.tabs.map((each) => each.url)).toEqual(['https://a.test/', 'https://b.test/']);
   });

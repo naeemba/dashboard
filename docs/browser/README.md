@@ -106,6 +106,18 @@ by an agent puts its text where `wl-paste` reads it. A click lands at the
 element's middle, so a copy that never happens is first a click that hit
 something drawn over the button.
 
+### Turned off
+
+The Browser row under Features in the settings, or `features: { browser: false }` in a project's
+projects.yaml entry, turns it off
+([features](../features/README.md#turning-one-off)). The tabs close as they do when the project
+closes: the sign-ins and your own list of tabs stay on disk, and the tabs open again, signed in, the
+first time the browser is on screen after it is turned back on. An agent's tab does not come back.
+With it off, a worker's brief that names Playwright is still warned of when workers get no plugins,
+and one that names Claude in Chrome is not: there is no other browser to send it to.
+
+### The proxy
+
 Every site goes direct unless `browser.proxy` in the settings file lists its
 host; a listed one goes through that proxy, in every project's browser
 (browser-decision-11):

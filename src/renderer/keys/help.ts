@@ -54,16 +54,16 @@ export const BLURBS: Record<Mode | ActionGroup, string> = {
     + 'The view key shows everything. The unfold key opens tool calls, reports, job cards and the live line. Paste keys '
     + 'copy a paste box. A slash lists commands, @ files. Task and workers keys open their '
     + 'panels. Caret keys edit the box.',
-  sections: 'The manager is tabs: its terminals, its browser, your pages, then More, which lists the '
+  sections: 'The manager is tabs, named along its top: its terminals first, your pages, then More, which lists the '
     + 'rest. Two of these keys walk them, page by page; from a section under More, back is its list. The '
     + 'refresh key reads the foot\'s date, weather and prices now; the expand key shows each price\'s '
     + 'week, month and year.',
   more: 'The manager\'s other screens, a row each: the overview of what needs you, every board, the '
     + 'queues, the feedback and the log. The arrows walk them and the open key opens one; the key for the '
     + 'tab to the left comes back here from it.',
-  modes: 'A project is shown six ways and remembers the one you left it on. The six are named along '
-    + 'the foot of its page, and a click on a name goes there. On the manager the board '
-    + 'and browser keys land on its own, and moving left or right past its last pane goes to the next tab.',
+  modes: 'A project remembers the view you left it on. Its views are named along '
+    + 'the foot of its page, and a click on a name goes there. On the manager a view\'s '
+    + 'key lands on its own, where it has one, and moving left or right past its last pane goes to the next tab.',
   projects: 'The first tab is the manager; the rest are projects, dragged to reorder. '
     + 'Worker shells outlive a quit or crash in a pane host. The close '
     + 'key takes a project away unless a worker runs. Drawer: a rail of tools, always there; a tool\'s '

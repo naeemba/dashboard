@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { agentCapsFor, bumpsVersion, findProjects, landsPullRequest, worktreesFor, worktreeSetupFor, readProjects, type Project } from './projects-file';
+import { agentCapsFor, bumpsVersion, findProjects, landsPullRequest, projectFeatures, worktreesFor, worktreeSetupFor, readProjects, type Project } from './projects-file';
 
 const FILE = `- name: new-crm
   aka: [crm]
@@ -36,7 +36,7 @@ describe('readProjects', () => {
         { name: 'new-raxel', role: 'test', address: 'https://test.example.com' },
         { name: 'armytech', role: 'production', address: 'https://armytech.example.com' },
       ],
-      bumpVersion: false, autoMerge: null, worktreeSetup: '', worktrees: '', agents: {},
+      bumpVersion: false, autoMerge: null, worktreeSetup: '', worktrees: '', agents: {}, features: {},
     });
     expect(screensaver).toMatchObject({ site: '', deploy: [] });
   });
@@ -75,7 +75,7 @@ describe('readProjects', () => {
   aka: [A]
 `);
     expect(read).toEqual({ ok: false, problems: [
-      'projects.yaml:3: project has no field "alias" (it takes name, aka, path, site, about, deploy, bumpVersion, autoMerge, worktreeSetup, worktrees, agents)',
+      'projects.yaml:3: project has no field "alias" (it takes name, aka, path, site, about, deploy, bumpVersion, autoMerge, worktreeSetup, worktrees, agents, features)',
       'projects.yaml:4: project has no name',
       'projects.yaml:5: aka must be a list of names, like aka: [mandala]',
       'projects.yaml:9: deploy has no role',
@@ -217,6 +217,34 @@ describe('landsPullRequest', () => {
     expect(landsPullRequest(() => entry('  autoMerge: maybe\n'), '/a', '/home/me', same, true)).toBe(false);
     const denied = () => { throw Object.assign(new Error('EACCES'), { code: 'EACCES' }); };
     expect(landsPullRequest(denied, '/a', '/home/me', same, true)).toBe(false);
+  });
+});
+
+describe('projectFeatures', () => {
+  const real = (folder: string) => ({ '/a': '/disk/a', '/link/a': '/disk/a' }[folder] ?? folder);
+  const file = '- name: a\n  path: /a\n  features:\n    browser: false\n- name: b\n  path: ~/b\n  features:\n    browser: true\n- name: c\n  path: /c\n';
+
+  it('is what each entry says, by the path it is written at and the folder it really is', () => {
+    expect(projectFeatures(() => file, [], '/home/me', real)).toEqual({
+      '/a': { browser: false }, '/disk/a': { browser: false }, [path.join('/home/me', 'b')]: { browser: true },
+    });
+  });
+
+  it('answers a project opened by another path to a listed folder, and none that says nothing', () => {
+    expect(projectFeatures(() => file, ['/link/a', '/c', '/elsewhere'], '/home/me', real)).toMatchObject({ '/link/a': { browser: false } });
+    expect(Object.keys(projectFeatures(() => file, ['/c', '/elsewhere'], '/home/me', real) ?? {})).not.toContain('/c');
+  });
+
+  it('is nothing with no file, and unknown, not nothing, for one that does not read', () => {
+    expect(projectFeatures(() => null, [], '/home/me', real)).toEqual({});
+    expect(projectFeatures(() => '- name: a\n  path: /a\n  features:\n    browser: maybe\n', [], '/home/me', real)).toBeNull();
+    expect(projectFeatures(() => { throw new Error('EACCES'); }, [], '/home/me', real)).toBeNull();
+  });
+
+  it('refuses a feature with no switch and a value that is no yes or no', () => {
+    expect(readProjects('- name: a\n  path: /a\n  features:\n    board: false\n    browser: maybe\n')).toEqual({ ok: false, problems: [
+      'projects.yaml:4: features has no field "board" (it takes browser)', 'projects.yaml:5: browser must be true or false',
+    ] });
   });
 });
 

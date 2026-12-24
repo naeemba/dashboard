@@ -80,8 +80,10 @@ export function openSettings(
     const zone = (): Zone => (document.activeElement === box ? 'box' : onSections ? 'sections' : 'rows');
 
     function commit(next: Settings): void {
+      // Taken by the window first: a feature turned off here takes its rows with it (isRowOn).
+      const saved = onChange(next);
       adopt(next);
-      void onChange(settings).then((refusal) => { if (refusal !== null) say(refusal); });
+      void saved.then((refusal) => { if (refusal !== null) say(refusal); });
       render();
     }
 

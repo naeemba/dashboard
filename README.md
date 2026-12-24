@@ -126,7 +126,8 @@ right](docs/screenshots/terminals.png)
   scope of its own, `--until` waits on it, `--timeout` bounds the waits and the script, up to 120
   seconds, and an answer prints inline up to 10,000 characters; `upload` answers a button's file
   chooser. `browser.proxy` in the settings sends the sites it lists through a proxy; `browser proxy`
-  shows, sets and clears it.
+  shows, sets and clears it. The Browser row under Features in the settings turns it off, your tabs
+  and sign-ins kept, and `features` in a project's projects.yaml entry differs for one project.
   [Browser](docs/browser/README.md)
 - **The manager.** Its tabs are its own terminals, its own browser, your pages, then More, which
   lists the rest; Alt+H and Alt+L walk them. The overview, under More, has a status line led by the
@@ -149,11 +150,11 @@ right](docs/screenshots/terminals.png)
 - **Usage.** Tokens per project and per pane, from Claude Code's own logs: this five-hour window,
   this week and all time. Alt+Q on a Claude screen, or a click on its plan meters, opens every
   plan window by model with the budget and each project's tokens. [Usage](docs/usage/README.md)
-- **Settings and updates.** Ctrl+, edits every key, the theme, the font and the shell, in sections
-  with a search over every row; the window's opacity is set in the file. A newer release is named on
-  the status bar and installed with Ctrl+Shift+G; alphas and betas are offered only once the Update
-  channel row in Settings is on. [Settings](docs/settings/README.md),
-  [Updates](docs/updates/README.md)
+- **Settings and updates.** Ctrl+, edits every key, the theme, the font and the shell and turns the
+  browser off or on, in sections with a search over every row; the window's opacity is set in the
+  file. A newer release is named on the status bar and installed with Ctrl+Shift+G; alphas and betas
+  are offered only once the Update channel row in Settings is on.
+  [Settings](docs/settings/README.md), [Updates](docs/updates/README.md)
 
 | Board | Notes |
 |---|---|

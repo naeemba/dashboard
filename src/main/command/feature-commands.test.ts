@@ -3,6 +3,7 @@ import { off, PROJECT_WITH_ALL } from '../../shared/testing/features-off';
 import { askedProject, FEATURES, ownersOf, whileOn, type Feature } from '../../shared/features/features';
 import { MANAGER_BROWSER_PATH, MANAGER_PROJECT } from '../../shared/manager/manager';
 import { MANAGER_FOLDER } from '../manager/manager-terminals';
+import { hidingSkills } from '../skills/hidden-skills';
 import { mainPrompt, workerInstructions } from '../workers/dispatch';
 import { NOUNS, routeDashboardCommand } from './dashboard-cli';
 import { answerLine } from './mcp-server';
@@ -32,7 +33,7 @@ describe('the project a door asks about', () => {
   });
 });
 
-// Each door asked with a feature off, which nothing in the app can turn off yet: it reads the list.
+// Each door asked with a feature off: it reads the list.
 describe('a feature turned off', () => {
   it('has its noun refused in one line, for that project alone', () => {
     off.add('browser');
@@ -64,6 +65,14 @@ describe('a feature turned off', () => {
     expect(names).toEqual(DASHBOARD_TOOLS.map((tool) => tool.name).filter((name) => !name.startsWith('browser_')));
   });
 
+  it('has its skill hidden from a session of that project, beside what a worker has off already', () => {
+    const settings = { skillOverrides: { extra: 'off' as const } };
+    expect(hidingSkills(settings, '/work/api')).toBe(settings);
+    off.add('browser');
+    expect(hidingSkills(settings, '/work/api')).toEqual({ skillOverrides: { extra: 'off', 'dashboard-browser': 'off' } });
+    expect(hidingSkills(settings, PROJECT_WITH_ALL)).toBe(settings);
+  });
+
   it('has what its timers call skipped, until it is on again', () => {
     const run = vi.fn();
     const tick = whileOn('stalls', run);
@@ -80,7 +89,8 @@ describe('a feature turned off', () => {
     for (const text of told()) expect(text).toContain('ToolSearch call: select:mcp__dashboard__browser_open');
     const whole = mainPrompt('/work/api');
     off.add('browser');
-    for (const text of told()) expect(text).not.toContain('ToolSearch');
+    for (const text of told()) expect(text).not.toMatch(/browser|ToolSearch/i);
+    for (const words of [[], ['mcp', '--help']]) expect((routeDashboardCommand(words, '/work/api') as { text: string }).text, words.join(' ')).not.toMatch(/browser/i);
     off.add('board').add('workers').add('jobs').add('usage');
     const bare = mainPrompt('/work/api');
     for (const part of ['kanban board is changed only', 'Dispatch rule', 'job run', 'budget --cap <n>']) {

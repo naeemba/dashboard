@@ -6,7 +6,7 @@ import { defaultSettings } from '../../shared/settings/settings';
 import { actionByName } from '../../shared/keys/actions';
 import { key, keyScreen } from '../../shared/keys/test-key';
 import { rowsOf, settingsSections } from '../settings/settings-sections';
-import { helpSections } from './help';
+import { BLURBS, helpSections } from './help';
 import { mapShortcut } from './shortcuts';
 import { whichKeyRows } from './which-key';
 
@@ -16,7 +16,7 @@ const settings = defaultSettings(false);
 const { keys } = settings;
 const openBrowser = key({ code: 'KeyB', ctrlKey: true, shiftKey: true });
 
-// Each door asked with a feature off, which nothing in the app can turn off yet: it reads the list.
+// Each door asked with a feature off: it reads the list.
 describe('a feature turned off', () => {
   it('has its keys unheard, for that project alone', () => {
     const on = { kind: 'mode-set', mode: 'browser' };
@@ -44,6 +44,16 @@ describe('a feature turned off', () => {
     off.add('browser');
     expect(listed('/work/api')).toBe(0);
     expect(listed(PROJECT_WITH_ALL)).toBe(2);
+  });
+
+  it('is named in no blurb of another screen, which are not split by feature', () => {
+    for (const [name, blurb] of Object.entries(BLURBS)) if (name !== 'browser') expect(blurb, name).not.toMatch(/browser/i);
+  });
+
+  it('keeps the row that turns it on again, and only that', () => {
+    off.add('browser');
+    const rows = rowsOf(settingsSections(settings, 'linux')).filter((row) => /browser/i.test(row.label) && !row.label.startsWith('Follow'));
+    expect(rows.map((row) => row.kind === 'toggle' && row.name)).toEqual(['browser']);
   });
 
   it('has its rows out of the settings screen, and a group left empty with them', () => {

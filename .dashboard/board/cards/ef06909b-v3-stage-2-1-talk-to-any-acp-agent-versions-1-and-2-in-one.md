@@ -1,13 +1,16 @@
 ---
 id: ef06909b-404c-4d63-bf85-4f415ac6a119
 title: "v3 stage 2.1: talk to any ACP agent, versions 1 and 2, in one shared message format"
-column: Todo
-order: 10
+column: Doing
+order: 2
 priority: high
 milestone: v3
 parent: null
+branch: v3-stage-2-1-talk-to-any-acp-agent-versions
+assignee: Naeem Baghi
+agent: terminal 4
 createdAt: 2026-12-24T22:59:06.315Z
-updatedAt: 2026-12-24T22:59:06.315Z
+updatedAt: 2026-12-24T22:59:26.545Z
 ---
 
 Goal: the app can talk to any ACP agent and gets one shared message format back. This is the base for running the app with no Claude at all.
