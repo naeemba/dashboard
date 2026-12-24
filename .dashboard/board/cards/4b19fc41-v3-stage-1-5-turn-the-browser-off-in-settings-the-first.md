@@ -1,16 +1,17 @@
 ---
 id: 4b19fc41-b73e-4307-a1c8-3e75b4b37a58
 title: "v3 stage 1.5: turn the browser off in settings, the first feature with a switch"
-column: Doing
+column: Review
 order: 0
 priority: high
 milestone: v3
 parent: null
 branch: v3-stage-1-5-turn-the-browser-off-in-settin
+pullRequest: 758
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-10T16:13:09.212Z
-updatedAt: 2026-12-24T22:35:17.240Z
+updatedAt: 2026-12-24T22:58:54.442Z
 ---
 
 Goal: the browser can be turned off, as the first feature with a switch. It proves the pattern for the others, which follow in stage 6. Builds on the feature list of the card before this one.
@@ -32,3 +33,7 @@ Working rules: the person is asleep, so do not stop for a question that has a se
 <!-- comment 2026-12-24T22:14:04.084Z -->
 
 From stage 1.4 (#756): a `dashboard-browser` skill written to the person's skills folder by an earlier launch stays on disk, so an agent still reads about the browser with it off. Some agent text also still names the browser, including the warning main gets when a brief names another browser. Both belong to this card. The app may remove only a skill it wrote itself and that is unchanged.
+
+<!-- comment 2026-12-24T22:58:54.217Z -->
+
+Pull request #758 opened: The browser can be turned off, for you or for one project https://github.com/naeemba/dashboard/pull/758
