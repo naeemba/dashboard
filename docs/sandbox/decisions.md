@@ -50,17 +50,21 @@ What it costs:
 - Every server on this machine and in its containers is open, not those of one project.
 - Abstract Unix sockets are open too, as they belong to the network and not to a folder.
 
-## sandbox-decision-3: Packages come from the person's store as copies, not links
+## sandbox-decision-3: What an agent installs itself is copied from the store, not linked
 
 2026-12-25. The plan said agents install from the person's own store with pnpm's normal links, and
 accepted that an edit in one `node_modules` then changes other projects. Tried with a store another
 project was linked to: the install works, and pnpm copies. Each open folder is a mount of its own,
 and a hard link cannot cross one, even on one disk.
 
-- Better than the plan: an edit in what an agent installed stays in its worktree. Packages that were
-  linked before, by an install outside, are still shared.
-- Worse: a full install takes its whole size on the disk for each worktree, 759 MB for this project.
-  A file system that shares copied blocks (btrfs, xfs) may take less; not tried.
+This stands only for packages an agent installs itself. The app installs a new worktree's packages
+outside the sandbox, as it does today, with normal links, so a worktree does not cost a full copy.
+
+- Better than the plan: an edit in what an agent installed stays in its worktree. Packages the app
+  installed are linked, so an edit in one of those still reaches the store and other projects.
+- Worse: what an agent installs takes its whole size on the disk. Only an agent that installs
+  everything again pays for all of it, 759 MB for this project. A file system that shares
+  copied blocks (btrfs, xfs) may take less; not tried.
 
 Opening one folder above both the store and the worktrees might bring the links back, but it opens
 every project in it.

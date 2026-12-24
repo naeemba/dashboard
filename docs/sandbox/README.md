@@ -94,14 +94,17 @@ no other project's program relies on it: an agent's own settings are shared by a
 - With the internet limited to a list, a listed site answers and another does not.
 - Bubblewrap is not installed: nothing starts, and the answer names it.
 - The app is killed while an agent runs: the next launch takes the made files away.
-- An install takes packages from the person's store, and an edit in `node_modules` stays there.
+- An agent's own install copies packages from the person's store, and an edit in one of them stays
+  in its worktree. The app installs a new worktree's packages outside, with links
+  (sandbox-decision-3).
 
 ## Known gaps
 
 - **A closed file that is a link can be swapped.** The sandbox cannot hold a link in place, so an
   agent can move a file of its own over it. A person whose agent settings are links into a dotfiles
   folder has this: the agent replaces `settings.json` with one that has a hook, and the next agent
-  started outside runs it. The start says so in its notes.
+  started outside runs it. The start says so in its notes. The check after each turn will find a
+  swapped link and put it back; it is needed before agents run in the sandbox by default.
 - **A list of sites and open local servers do not go together well.** Local servers then answer only
   programs that use the proxy for them, and the browser does not reach the agent's. A note says so.
 - **A push needs a sign-in**, which is hidden with the keys. Until the app pushes from outside, a
@@ -126,14 +129,17 @@ Left out of this part on purpose:
 - Pushes made by the app, from outside, with the person's sign-in.
 - The check of the project's hooks at the start and the end of a turn.
 - The checks after a turn: a repository an agent made and added as a submodule, a link in `.git`, a
-  closed file replaced or a link swapped, and `.git/config` replaced from outside, which opens it
+  closed file replaced, and `.git/config` replaced from outside, which opens it
   until the next start.
+- In the same check, a settings link the agent swapped, found and put back. **Needed before agents
+  run in the sandbox by default.**
 - Telling the person when a file made for them, such as `.mcp.json`, gets content.
 
 For the runner:
 
 - Build `sandbox-runtime-worker.mts` as a file of its own, with the library beside it, unpacked.
 - Start from a folder that is no project: the library closes some paths under it by itself.
+- Install a new worktree's packages outside the sandbox, as today, before the agent starts.
 - Call `removeClosedPathsLeftBehind` at launch, and pass the person's package store in
   `moreFolders`.
 - The settings' rows, the questions to the person, and a try on a Mac.
