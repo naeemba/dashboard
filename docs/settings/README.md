@@ -20,7 +20,9 @@ same with `appearance.v3` on or off.
 The search box over both has the keyboard when the screen opens. Every word typed must be in a row's
 name, its sentence, the line it writes in settings.json (`jobs.slots`) or the titles over it. Rows
 that match, from every section, are shown under their section's name, and the side list keeps only
-those sections. Putting the search away opens the section of the row you were on, still on it.
+those sections. A reset row is found by its name alone. Escape puts the search away and opens the
+section of the row you were on, still on it; deleting what you typed goes back to the section that
+was open.
 
 | Where | Key | Does |
 |---|---|---|
@@ -37,10 +39,10 @@ those sections. Putting the search away opens the section of the row you were on
 
 A click on a row does what Enter does there, and one on a section opens it. A row that is not as
 shipped shows its default under its value; the keys line names the selected row's line in the file
-and its default either way. Each section ends with a row that resets it whole. A key that another
-action holds is asked about before it moves, `r` on a key row included. The host token has no
-default and no reset touches it. Colours have one only in a map of your own; a built-in theme's are
-the theme's, and Theme's own reset brings back the look's.
+and its default either way. Each section ends with a row that resets it whole, and it and Reset
+everything ask first. A key that another action holds is asked about before it moves, `r` on a key
+row included. The host token has no default and no reset touches it. Colours have one only in a map
+of your own; a built-in theme's are the theme's, and Theme's own reset brings back the look's.
 
 ### Keys, the file and the host
 
@@ -114,7 +116,7 @@ brighter text. `theme-tokens.test.ts` holds every text colour to 4.5:1 (muted
 text to 3:1) on every surface, under every built-in theme. The accent colours (`blue`, `yellow`,
 `red`, ...) are still used by name.
 
-The Review row (`review.autoLoop`, default on) says whether a shipped card whose
+The Review loop row (`review.autoLoop`, default on) says whether a shipped card whose
 pull request opens starts its review loop by itself. Enter turns it over. Off,
 the card waits in Review until you move it into Review or run
 `dashboard board review <id>` (docs/actions).
@@ -125,7 +127,7 @@ the review stops there and reports to the project's main, and you merge. A
 project's `autoMerge` in `~/.dashboard/projects.yaml` wins over this row
 (ship-decision-1, [projects](../projects/README.md)).
 
-The Updates row (`updates.check`, default on) says whether the app reads
+The Check for updates row (`updates.check`, default on) says whether the app reads
 GitHub's newest release on launch and every six hours. Enter turns it over; off,
 the updates key still checks when pressed (docs/updates). The Update channel row
 under it (`updates.preReleases`, default off) says whether a check offers alphas
@@ -139,9 +141,9 @@ The Errors row (`errors.notify`, default on) says whether an error on the status
 bar raises a desktop notification while the window is not in front. Enter turns
 it over (docs/errors).
 
-The Notices row (`notices.sound`, default on) says whether a pane, worker or
-main newly needing you plays a short sound with the notice at the right end of
-the title row. Enter turns it over (docs/panes).
+The Sound row, under Advanced's Notices (`notices.sound`, default on), says whether a pane, worker
+or main newly needing you plays a short sound with the notice at the right end of the title row.
+Enter turns it over (docs/panes).
 
 `browser.idleMinutes` (default 30, written in the file by hand only, `null` for
 never) is how long a main's browser tab goes unused before that main is asked
@@ -177,11 +179,12 @@ no hook before it is shown stalled and main is told (docs/workers,
 workers-decision-13); any number above 0, written in settings.json by hand.
 `workers.languageServers` (default off) is whether a worker starts Claude
 Code's language-server plugins, its tsserver among them; main always does
-(docs/workers, workers-decision-17). The Workers section's toggle row.
+(docs/workers, workers-decision-17). The Language servers row, in the Workers
+group under Workers and jobs.
 `workers.extras` (default off) is whether a worker starts the claude.ai
 connectors, the skills synced from claude.ai and the Playwright and
 product-tracking plugins; main always does (docs/workers, workers-decision-20).
-The toggle row below it.
+The Connectors and extras row below it.
 `workers.model` and `workers.effort` (default none, Claude Code's own) are what a
 worker main starts runs on when its `pane start`, `pane run` or `board ship`
 names no `--model` or `--effort` (docs/workers); a model's name or alias, and
@@ -213,7 +216,7 @@ threads it may run (docs/processes, processes-decision-1 and 11). A project's
 `agents` entry in projects.yaml wins field by field. On the screen they are the
 two Agents rows, empty for the default; a change applies to the next agent
 started, never to one running. An `agents.memoryHighGigabytes` left from before
-is ignored. Off Linux the heading says
+is ignored. Off Linux a note under the Agents heading says
 there is no cap and the job queue is the only limit (processes-decision-9).
 
 The window's opacity (`opacity`, default 1) is written in the file by hand only:
@@ -280,6 +283,9 @@ Folders: `src/main/settings/`, `src/shared/settings/`, `src/renderer/settings/`.
 - Given the settings screen opens, when you type `ceiling`, then only the Longest job row is left,
   under Workers and jobs, and Down, Enter opens its box.
 - Given a search, when you press Escape, then the screen stays, on that row in its own section.
+- Given a section open, when you type a search and delete it again, then that section is open.
+- Given a section's reset row, when you press Enter, then nothing changes until you press Enter on
+  the question too.
 - Given a key row that is not as shipped, when you press `r` and another action holds the default,
   then you are asked before it takes the key.
 - Given a setting left at its shipped default, when the file is saved, then the line is left out.

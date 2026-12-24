@@ -71,7 +71,7 @@ right](docs/screenshots/terminals.png)
   in the app is named by its folder. A pane, worker or main that needs you (a question, a
   permission, a finished worker's report) plays a short sound once and is named at the right end of
   the title row; a click, or Ctrl+Shift+J, goes there, and its project's tab carries a red dot
-  while it asks or a green one once a worker is done. The settings' Notices row turns the sound off.
+  while it asks or a green one once a worker is done. The settings' Sound row turns the sound off.
   [Workers](docs/workers/README.md), [Processes](docs/processes/README.md)
 - **Jobs.** Every whole test suite, build, typecheck or lint an agent would run goes through one
   queue for the machine: a hook stops it in the agent's own call, `dashboard job run -- '<command>'`
@@ -307,7 +307,7 @@ laid over the Default theme and shows as Custom. Text, bars and dialogs are mixe
 background and foreground, so one whose black is lighter than its background, as Catppuccin Mocha's
 is, stays readable on every screen.
 
-The Appearance row, `"appearance": { "v3": true }` in the file, draws the app in its new look, off
+The New look row, `"appearance": { "v3": true }` in the file, draws the app in its new look, off
 until you turn it on. It is not finished: screens move to it one at a time, and today it brings the
 Near Black theme, unless you chose a theme yourself, and a row that shows the parts it is built
 from.

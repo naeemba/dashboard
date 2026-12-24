@@ -52,4 +52,4 @@ One line per merged change: date and why.
   offers alphas and betas too (updates-decision-3)
 - 2026-12-24 — The settings screen has sections with a side list, dividers and a search over every
   row, in place of one list of nearly 300; each row shows its default when changed, with a reset per
-  row and per section
+  row and per section (settings-decision-1, 2, 3)
