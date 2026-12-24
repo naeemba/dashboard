@@ -75,7 +75,11 @@ is not in the app's environment, so the screen goes by the config. Every screen 
 On Linux its Claude runs in a systemd scope of its own under agents.slice,
 `agent-main-<project>-<random>.scope` (docs/processes).
 
-The boxes take the terminal's readline keys: deleting the word before the caret,
+The boxes move, select and delete as any text box on the system does: Cmd or
+Alt with an arrow on a mac, Ctrl with one on Linux and Windows, Shift to select,
+and no pane or app key takes those from them; the screen's own Alt+Up and Down
+walk the conversation instead (docs/keys, keys-rule-3). The boxes
+also take the terminal's readline keys: deleting the word before the caret,
 back to the start of the line or on to its end keeps what went, and the yank key
 puts it back; kills one straight after another join into one, the yank-pop key
 straight after a yank swaps it for the kill before, and undo takes any of them
@@ -102,13 +106,14 @@ that way shows as a [PDF File] tile with its name, and so does one Claude
 reads, once its Read call is unfolded; a click or the image key opens it in the
 built-in PDF viewer, Escape puts it away, and one missing or over 5 MB says so
 on the tile. A file link to a PDF opens it in its Files tab, in the same viewer
-under the same limit (docs/drawer). Up and Down on the box's first or last line bring back the
-prompts sent before, the stash key empties the box and Up brings the draft back first (the last 10
-stashed), and the history key searches every prompt sent in the project's 20 most recent
-conversations, the terminal's too, and puts the one picked in the box. After a turn Claude may
-suggest what you will ask next: it shows grey in the empty box, Tab puts it there to edit or send,
-and typing anything else replaces it. The editor key opens what is in the box in the project's nvim;
-save it there and come back, and the box holds what you saved.
+under the same limit (docs/drawer). Up and Down on the box's top or bottom row, as it draws
+them, so a long prompt that wraps still walks row by row, bring back the prompts sent before, the
+stash key empties the box and Up brings the draft back first (the last 10 stashed), and the history
+key searches every prompt sent in the project's 20 most recent conversations, the terminal's too,
+and puts the one picked in the box. After a turn Claude may suggest what you will ask next: it shows
+grey in the empty box, Tab puts it there to edit or send, and typing anything else replaces it. The
+editor key opens what is in the box in the project's nvim; save it there and come back, and the box
+holds what you saved.
 
 A slash opens the list of commands, the same ones claude has in a pane: its own,
 your skills and the project's. The arrows walk it, Tab fills the box with the
@@ -383,22 +388,19 @@ Folders: `src/main/chat/`, `src/shared/chat/`, `src/renderer/chat/`.
   does), `chat-selection.ts` (the selected entry or worked row, and the copy, paste and link keys'
   walks)
 - Around the box: `chat-ask-view.ts`, `chat-menu-view.ts`, `chat-foot-view.ts`,
-  `foot-choices.ts`, `chat-status.ts`, `chat-history.ts`, `chat-history-view.ts`, `chat-tasks.ts`,
-  `chat-task-strip.ts`, `chat-task-panel.ts`, `short-command.ts`,
-  `chat-task-commands.ts`, `chat-agents.ts`,
-  `chat-agents-view.ts`, `task-output-tail.ts`, `chat-mentions.ts`, `chat-rewind.ts`,
-  `chat-rewind-view.ts`, `chat-screen-commands.ts`, `chat-screen-dispatch.ts`,
-  `chat-attachments.ts`, `chat-attachment-keys.ts`, `chat-line-editing.ts`,
-  `chat-mcp.ts`, `chat-mcp-view.ts`, `chat-queue.ts`,
-  `chat-queue-view.ts`, `chat-btw-view.ts`, `chat-hooks.ts`, `chat-export.ts`,
+  `foot-choices.ts`, `chat-status.ts`, `chat-history.ts`, `chat-box-rows.ts`,
+  `chat-history-view.ts`, `chat-tasks.ts`, `chat-task-strip.ts`, `chat-task-panel.ts`,
+  `short-command.ts`, `chat-task-commands.ts`, `chat-agents.ts`, `chat-agents-view.ts`,
+  `task-output-tail.ts`, `chat-mentions.ts`, `chat-rewind.ts`, `chat-rewind-view.ts`,
+  `chat-screen-commands.ts`, `chat-screen-dispatch.ts`, `chat-attachments.ts`,
+  `chat-attachment-keys.ts`, `chat-line-editing.ts`, `chat-mcp.ts`, `chat-mcp-view.ts`,
+  `chat-queue.ts`, `chat-queue-view.ts`, `chat-btw-view.ts`, `chat-hooks.ts`, `chat-export.ts`,
   `chat-export-view.ts`, `chat-workers-view.ts`, `chat-pane-links.ts`, `chat-file-links.ts`,
-  `chat-context.ts`, `chat-context-levels.ts`, `chat-context-view.ts`,
-  `chat-usage.ts` (the usage popup's rows, with `chat-usage.test.ts`),
-  `chat-usage-view.ts`, `src/shared/settings/budget-cap.ts` (the cap the
-  budget command holds to, shared with the popup),
-  `chat-measure-refresh.ts` (with `src/renderer/app/single-flight.ts`),
-  `chat-first-show.ts`, `chat-cache-clock.ts` (the rule is
-  `src/shared/usage/cache-warmth.ts`); the popup it opens is
+  `chat-context.ts`, `chat-context-levels.ts`, `chat-context-view.ts`, `chat-usage.ts` (the usage
+  popup's rows, with `chat-usage.test.ts`), `chat-usage-view.ts`,
+  `src/shared/settings/budget-cap.ts` (the cap the budget command holds to, shared with the popup),
+  `chat-measure-refresh.ts` (with `src/renderer/app/single-flight.ts`), `chat-first-show.ts`,
+  `chat-cache-clock.ts` (the rule is `src/shared/usage/cache-warmth.ts`); the popup it opens is
   `src/renderer/app/anchored-popup.ts` with `popup-placement.ts`
 - Styles: `chat.css`; the foot row and its context and usage popups in
   `chat-foot.css`

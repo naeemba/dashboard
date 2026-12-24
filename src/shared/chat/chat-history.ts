@@ -22,10 +22,24 @@ export function recall(sent: number, at: number | null, direction: -1 | 1): { at
   return { at: at + 1 < sent ? at + 1 : null };
 }
 
-// Up is history only from the box's first line and Down only from its last, so a prompt of several
-// lines can still be walked with the arrows.
-export function onEdgeLine(text: string, caret: number, direction: -1 | 1): boolean {
-  return direction === -1 ? !text.slice(0, caret).includes('\n') : !text.slice(caret).includes('\n');
+// Up is history only from the box's top row and Down only from its bottom one, as the box draws them,
+// so a long prompt that wraps can still be walked with the arrows.
+// The tops are of characters in a copy of the box (chat-box-rows.ts): the first, the caret's, the last.
+export function onEdgeRow(direction: -1 | 1, caretTop: number, firstTop: number, lastTop: number): boolean {
+  return direction === -1 ? caretTop <= firstTop : caretTop >= lastTop;
+}
+
+// The characters whose rows say where the caret is, as offsets into the text that copy draws. At a soft
+// wrap one offset is both the end of the upper row and the start of the lower one: `previous`, before
+// the caret, is on the upper row and `next`, after it, on the lower. A newline before the caret ends a
+// row the caret is not on, so `next` stands for both there. Empty text, or an empty last line, holds
+// no character to measure, so the copy draws a zero-width space in it.
+export function caretNeighbours(text: string, caret: number): { drawn: string; previous: number; next: number; last: number } {
+  const drawn = text === '' || text.endsWith('\n') ? `${text}\u200b` : text;
+  const last = drawn.length - 1;
+  const next = Math.min(caret, last);
+  const previous = caret > 0 && text.charAt(caret - 1) !== '\n' ? caret - 1 : next;
+  return { drawn, previous, next, last };
 }
 
 // The prompts sent in this conversation, oldest first, what Up walks back through. A command run with

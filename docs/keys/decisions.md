@@ -82,3 +82,14 @@ app already takes shell keys this way: Ctrl+S, Ctrl+O and Ctrl+Q are global.
 
 keys-rule-1 does not cover it: that rule is about the key naming the mode you
 are in, and Ctrl+P names no mode.
+
+## keys-decision-7: The box keeps its caret keys; the pane keys stay on Cmd and Ctrl with an arrow
+
+Cmd+Left and Right on a mac, Ctrl off one, switch terminals and are also how a text box moves its
+caret by a line or a word. Two ways out were weighed on 2026-12-24 (card 27ea51eb): the Claude
+screen's box wins while it is typed in (keys-rule-3), or the pane keys move to Cmd+Alt with an arrow
+everywhere, as iTerm2 and Warp have them. The user chose the first.
+
+Moving the pane keys would change a default every shell user has learnt, and Ctrl+Alt with an arrow
+switches workspaces on GNOME, so off a mac the new key would often never reach the app. Keeping them
+costs only the Claude screens: from a box being typed in, Alt+H/J/K/L move between panes instead.
