@@ -6,8 +6,10 @@ Settled questions. Read the entry before re-litigating it.
 
 The picker dialogs rank by letters in order (`ranked`), which suits a short name. A settings row is
 searched by its name, its sentence, its line in the file and the titles over it, and in a text that
-long nearly any few letters turn up in order: `font` finds 2 of the 262 rows on Linux by whole words
-and 66 by letters. So the search uses `hasEveryWord`, as the log's filter does.
+long nearly any few letters turn up in order: of the 262 rows on Linux, `font` is in the text of 2
+and its letters are in order in 65. So the search uses `hasEveryWord`, as the log's filter does:
+each typed word must appear somewhere in the text, inside a longer word too, so `ceil` finds
+`ceilingMinutes` and the list narrows as a word is typed.
 
 ## settings-decision-2: One section at a time, not one long page
 

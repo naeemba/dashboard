@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { fuzzyPlaces, fuzzyScore, hasEveryWord, markedRuns, ranked } from './fuzzy';
 
 describe('hasEveryWord', () => {
-  it('wants every word whole, in any order and any case, and takes an empty query', () => {
+  it('wants every word somewhere in the text, in any order and any case, and takes an empty query', () => {
     expect(hasEveryWord('Jobs jobs.memoryGigabytes', 'MEMORY jobs')).toBe(true);
     expect(hasEveryWord('Jobs jobs.memoryGigabytes', 'jobs font')).toBe(false);
     expect(hasEveryWord('Jobs', 'jbs')).toBe(false);
