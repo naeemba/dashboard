@@ -1,0 +1,97 @@
+import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
+import { EventEmitter } from 'node:events';
+import { PassThrough } from 'node:stream';
+import { describe, expect, it } from 'vitest';
+import type { AgentEvent } from '../../../shared/agents/agent-record';
+import { until } from '../../../shared/testing/until';
+import { connectAgent, type AgentConnection } from './agent-connection';
+
+// Agents that can do less than the stand-in, or answer worse than the kit lets it. Each is a few
+// answers over streams, and no process.
+type Asked = { id?: number; method: string; params: Record<string, unknown> };
+type Reply = { result: unknown } | { error: unknown } | undefined;
+
+async function connected(version: 1 | 2, reply: (asked: Asked) => Reply) {
+  const [stdin, stdout, stderr] = [new PassThrough(), new PassThrough(), new PassThrough()];
+  const child = Object.assign(new EventEmitter(), { stdin, stdout, stderr, pid: 1 }) as unknown as ChildProcessWithoutNullStreams;
+  const asked: Asked[] = [];
+  const events: AgentEvent[] = [];
+  const say = (message: object): void => { stdout.write(`${JSON.stringify(message)}\n`); };
+  stdin.setEncoding('utf8').on('data', (line: string) => {
+    const message = JSON.parse(line) as Asked;
+    asked.push(message);
+    const answer = message.method === 'initialize' ? { result: { protocolVersion: version } } : reply(message);
+    if (message.id !== undefined && answer !== undefined) say({ id: message.id, ...answer });
+  });
+  const agent: AgentConnection = await connectAgent(child, { app: { name: 'dashboard', version: '3' }, listen: (event) => { events.push(event); } });
+  return { agent, asked, events, say, methods: () => asked.map(({ method }) => method) };
+}
+
+const opened = ({ method }: Asked): Reply => (method === 'session/new' ? { result: { sessionId: 's' } } : undefined);
+const words = [{ type: 'text' as const, text: 'hello' }];
+
+describe('an agent that can do less', () => {
+  it('has a turn cancelled when it cannot close the session', async () => {
+    const { agent, methods, events } = await connected(1, opened);
+    await agent.open({ folder: '/' });
+    await agent.send('s', words);
+    await agent.close('s');
+    expect(methods().at(-1)).toBe('session/cancel');
+    expect(events.at(-1)?.record).toEqual({ kind: 'state', state: 'idle', stopped: 'cancelled' });
+  });
+
+  it('is not asked to go on with a session when it cannot', async () => {
+    const { agent, methods } = await connected(1, () => undefined);
+    await expect(agent.resume('s', { folder: '/' })).rejects.toThrow('cannot go on with an earlier session');
+    expect(methods()).toEqual(['initialize']);
+  });
+
+  it('that is not there is said to be so', async () => {
+    const missing = spawn('/no/such/agent');
+    await expect(connectAgent(missing, { app: { name: 'dashboard', version: '3' }, listen: () => undefined })).rejects.toThrow('ENOENT');
+  });
+});
+
+describe('an agent that answers badly', () => {
+  it('starts a session and does not say which', async () => {
+    const { agent } = await connected(2, () => ({ result: {} }));
+    await expect(agent.open({ folder: '/' })).rejects.toThrow('did not say which');
+  });
+
+  it('refuses with no reason', async () => {
+    const { agent } = await connected(2, () => ({ error: 'no' }));
+    await expect(agent.open({ folder: '/' })).rejects.toMatchObject({ name: 'AgentRefusal', code: 0, message: 'The agent gave no reason' });
+  });
+
+  it('will not close a session', async () => {
+    const { agent } = await connected(2, (asked) => opened(asked) ?? { error: { code: -32603, message: 'Busy' } });
+    await agent.open({ folder: '/' });
+    await expect(agent.close('s')).rejects.toThrow('Busy');
+  });
+
+  it('ends a turn with an answer that says nothing', async () => {
+    const { agent, events } = await connected(1, (asked) => opened(asked) ?? { result: null });
+    await agent.open({ folder: '/' });
+    await agent.send('s', words);
+    await until(() => events.at(-1)?.record.kind === 'state' && events.length > 3);
+    expect(events.at(-1)?.record).toEqual({ kind: 'state', state: 'idle' });
+  });
+
+  it.each([1, 2] as const)('has a switch set in the words of version %i', async (version) => {
+    const name = version === 1 ? 'id' : 'configId';
+    const fast = (currentValue: boolean) => ({ configOptions: [{ [name]: 'fast', name: 'Fast', type: 'boolean', currentValue }] });
+    const { agent, asked } = await connected(version, ({ method }) => ({ result: method === 'session/new' ? { sessionId: 's', ...fast(false) } : fast(true) }));
+    await agent.open({ folder: '/', options: { fast: true } });
+    expect(asked.at(-1)).toMatchObject({ method: 'session/set_config_option', params: { configId: 'fast', type: 'boolean', value: true } });
+  });
+
+  it('sends a request and a word with no session', async () => {
+    const { events, say, asked } = await connected(2, () => undefined);
+    say({ method: 'note' });
+    say({ id: 7, method: 'favor' });
+    await until(() => asked.length === 2);
+    expect(events.map(({ session, record }) => [session, record])).toEqual([
+      [null, { kind: 'extra', name: 'note', data: undefined }], [null, { kind: 'extra', name: 'favor', data: undefined }],
+    ]);
+  });
+});
