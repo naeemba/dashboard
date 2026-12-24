@@ -4,7 +4,7 @@ import { readText } from '../app/missing-file';
 import { replaceFile } from '../app/replace-file';
 import type { Job, JobAsker } from './jobs';
 
-// jobs.json in the app's user data, beside pane-queue.json: the job queue, written on every change, so a
+// jobs.json in the app's user data: the job queue, written on every change, so a
 // restart keeps what waits and what runs, and a job's result still reaches its pane after one. Read
 // once at launch. Written private: a job's environment is the asking call's, tokens and all.
 

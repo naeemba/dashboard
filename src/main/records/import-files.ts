@@ -18,6 +18,7 @@ const oneValue = (holds: (stored: unknown) => boolean) => (stored: unknown): Row
 
 const OLD_FILES: readonly OldFile[] = [
   { name: 'session.json', kind: 'layout', holds: 'the open projects and their layout', rows: oneValue((stored) => isRecord(stored) && Array.isArray(stored.pages)) },
+  { name: 'pane-queue.json', kind: 'pane-queue', holds: 'the starts waiting in the queue', rows: oneValue((stored) => isRecord(stored) && Array.isArray(stored.entries)) },
 ];
 
 // What became of a file: `skipped` is one not looked at, since the records it was once read into were

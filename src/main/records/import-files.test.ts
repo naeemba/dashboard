@@ -4,6 +4,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import { describe, expect, it } from 'vitest';
 import { parseSession } from '../app/session';
 import { temporaryFolder } from '../testing/temporary-folder';
+import { parseQueue } from '../workers/pane-queue-store';
 import { importOldFiles } from './import-files';
 import { openRecords } from './open-records';
 import { keptState } from './state';
@@ -18,6 +19,16 @@ const FILES: Record<string, unknown> = {
       claude: [null, { session: SESSION, directory: '/work/api', dispatched: true, dispatcher: '/work/api', name: 'fix it' }],
     }, { path: '/work/web', mode: 'terminals', focused: 0, names: [], layout: null, files: null, claude: [] }],
     activeIndex: 1, manager: [null],
+  },
+  'pane-queue.json': {
+    next: 7,
+    entries: [{
+      id: 'q5', dispatcherPath: '/work/api', projectPath: '/work/api', cardId: 'a1', after: null, returnTo: { from: 'Todo', into: 'Ship' },
+      queuedAt: '2026-12-24T12:00:00.000Z', work: { kind: 'ship', title: 'Fix it', choice: { model: null, effort: null, mode: null } },
+    }, {
+      id: 'q6', dispatcherPath: '/work/web', projectPath: '/work/api', cardId: null, after: 'a1', returnTo: null, queuedAt: '2026-12-24T12:01:00.000Z',
+      work: { kind: 'run', project: 'api', prompt: 'then this', card: null, worktree: true, folder: null, as: 'screen', choice: { model: 'opus', effort: null, mode: null } },
+    }],
   },
 };
 
@@ -47,6 +58,13 @@ describe('importOldFiles', () => {
     expect(layout).toEqual(parseSession(FILES['session.json']));
     expect(layout.pages.map((page) => page.path)).toEqual(['/work/api', '/work/web']);
     expect(layout.pages[0]?.claude[1]).toMatchObject({ session: SESSION, dispatcher: '/work/api' });
+    database.close();
+  });
+
+  it('brings over every start waiting in the queue, in its order', () => {
+    const { state, database } = launch(folder());
+    const queue = parseQueue(state.value('pane-queue').read());
+    expect(queue).toEqual(FILES['pane-queue.json']);
     database.close();
   });
 
