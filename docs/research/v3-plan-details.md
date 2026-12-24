@@ -656,6 +656,6 @@ A machine with no Claude: no program, no `~/.claude`, no subscription.
    expect Claude's shapes. They were not read for this plan.
 7. **Putting cards back.** Telling a person's edit, a merge in progress and an agent's edit apart is
    the kind of rule that has odd cases.
-8. **Windows.** Row 66 assumes the runner can outlive the app there; That is untested. If anybody
+8. **Windows.** Row 66 assumes the runner can outlive the app there; that is untested. If anybody
    uses it daily, "not fenced" may not be good enough. The next step would be running agents inside
    WSL, which is a Linux.
