@@ -74,8 +74,9 @@ export function boxKeeps(entry: ActionEntry, keys: Settings['keys']): boolean {
 
 // Whether a row heard alongside the Claude screen keeps quiet while the screen has the keyboard: the
 // screen's own key has the key, or, while one of its boxes is being typed in, the box does.
-function hiddenOnChat(entry: ActionEntry, keys: Settings['keys'], boxTyping: boolean): boolean {
-  return chatShadow(entry, keys) !== undefined || (boxTyping && boxKeeps(entry, keys));
+function hiddenOnChat(entry: ActionEntry, { keys, boxTyping, project }: KeyScreen): boolean {
+  const shadow = chatShadow(entry, keys);
+  return (shadow !== undefined && isActionOn(shadow, project)) || (boxTyping && boxKeeps(entry, keys));
 }
 
 // The key naming the mode you are already in belongs to whatever runs there: Ctrl+N completes a word
@@ -101,7 +102,7 @@ export function matchesShiftToo(entry: ActionEntry, input: KeyInput, binding: st
 // so the strip never offers a key that would not fire.
 export function heardOn(entry: ActionEntry, screen: KeyScreen): boolean {
   return hears(entry.scope, screen.mode, screen.onManagerPage, screen.chatFocused, screen.inkShowing)
-    && !(screen.chatFocused && hiddenOnChat(entry, screen.keys, screen.boxTyping))
+    && !(screen.chatFocused && hiddenOnChat(entry, screen))
     && isActionOn(entry, screen.project);
 }
 

@@ -3,6 +3,7 @@ import { off, PROJECT_WITH_ALL } from '../../shared/testing/features-off';
 import { shownView } from '../../shared/features/features';
 import { sectionStep } from '../../shared/manager/manager-sections';
 import { defaultSettings } from '../../shared/settings/settings';
+import { actionByName } from '../../shared/keys/actions';
 import { key, keyScreen } from '../../shared/keys/test-key';
 import { rowsOf, settingsSections } from '../settings/settings-sections';
 import { helpSections } from './help';
@@ -23,6 +24,14 @@ describe('a feature turned off', () => {
     off.add('browser');
     expect(mapShortcut(openBrowser, keyScreen(keys, { project: '/work/api' }))).toBeNull();
     expect(mapShortcut(openBrowser, keyScreen(keys, { project: PROJECT_WITH_ALL }))).toEqual(on);
+  });
+
+  it('hides no terminals key sharing a binding with one of its Claude keys', () => {
+    const shared = { ...keys, 'claude-usage': 'alt+q', 'terminal-name': 'alt+q' };
+    const pressed = () => mapShortcut(key({ code: 'KeyQ', altKey: true }), keyScreen(shared, { mode: 'terminals', chatFocused: true, project: '/work/api' }));
+    expect(pressed()).toEqual(actionByName('claude-usage')?.action);
+    off.add('usage');
+    expect(pressed()).toEqual(actionByName('terminal-name')?.action);
   });
 
   it('has its keys out of the help and the which-key strip', () => {
