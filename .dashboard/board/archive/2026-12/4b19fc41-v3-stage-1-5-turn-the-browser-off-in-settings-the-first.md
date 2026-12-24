@@ -11,7 +11,7 @@ pullRequest: 758
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-10T16:13:09.212Z
-updatedAt: 2026-12-24T23:17:51.745Z
+updatedAt: 2026-12-24T23:18:52.994Z
 finishedAt: 2026-12-24T23:17:51.745Z
 ---
 
@@ -44,5 +44,13 @@ Pull request #758 opened: The browser can be turned off, for you or for one proj
 Converged, ready to merge. Two review rounds: 7 findings, all fixed, none open. The windows CI failure was a test writing a home path with forward slashes, fixed in aea02be8d; CI passed on that commit.
 
 <!-- comment 2026-12-24T23:17:51.310Z -->
+
+Pull request #758 merged: The browser can be turned off, for you or for one project https://github.com/naeemba/dashboard/pull/758
+
+<!-- comment 2026-12-24T23:01:44.597Z -->
+
+Pull request #758 opened: The browser can be turned off, for you or for one project https://github.com/naeemba/dashboard/pull/758
+
+<!-- comment 2026-12-24T23:18:52.933Z -->
 
 Pull request #758 merged: The browser can be turned off, for you or for one project https://github.com/naeemba/dashboard/pull/758

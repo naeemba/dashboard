@@ -11,7 +11,7 @@ pullRequest: 759
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2026-12-24T21:55:41.129Z
-updatedAt: 2026-12-24T23:07:49.419Z
+updatedAt: 2026-12-24T23:17:20.195Z
 ---
 
 Goal: the app's own state lives in the SQLite file from card 1, so a restart brings everything back. It is a real migration of the person's daily state: losing a layout or the queue on the first start is the main risk.
@@ -37,5 +37,9 @@ Working rules: the person is asleep, so do not stop for a question that has a se
 From stage 1.1 (#751): `pnpm start` without `--user-data-dir` opens the person's real records. A layout step run that way makes the installed app refuse the file, so run this branch only on a copy with its own folders. Records that cannot be opened stop the launch with a box; that pick stands, so an import that fails must not leave the file in that state.
 
 <!-- comment 2026-12-24T23:07:49.209Z -->
+
+Pull request #759 opened: Keep the app's state in its records file, read in once from 2.x's files https://github.com/naeemba/dashboard/pull/759
+
+<!-- comment 2026-12-24T23:17:20.130Z -->
 
 Pull request #759 opened: Keep the app's state in its records file, read in once from 2.x's files https://github.com/naeemba/dashboard/pull/759
