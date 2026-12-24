@@ -83,10 +83,16 @@ function killRange(text: string, caret: number, edit: LineEdit): [number, number
 // One ring for the whole window, as the terminal keeps one per process.
 let ring = EMPTY_RING;
 
-// The key acts on whichever box of the screen has the keyboard: the prompt, or a question's answer box.
-export function editFocusedBox(screen: HTMLElement | undefined, edit: LineEdit): void {
+// The box of the screen that has the keyboard: the prompt, or a question's answer box. Null for a shell
+// too, whose xterm has a textarea of its own.
+export function focusedBox(screen: HTMLElement | undefined): HTMLTextAreaElement | HTMLInputElement | null {
   const box = document.activeElement;
-  if (!(box instanceof HTMLTextAreaElement || box instanceof HTMLInputElement) || !screen?.contains(box)) return;
+  return (box instanceof HTMLTextAreaElement || box instanceof HTMLInputElement) && screen?.contains(box) ? box : null;
+}
+
+export function editFocusedBox(screen: HTMLElement | undefined, edit: LineEdit): void {
+  const box = focusedBox(screen);
+  if (box === null) return;
   const planned = planLineEdit(ring, { value: box.value, start: box.selectionStart ?? 0, end: box.selectionEnd ?? 0 }, edit);
   if (!planned.change) return;
   box.setSelectionRange(planned.change.from, planned.change.to);

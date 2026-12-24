@@ -1,9 +1,8 @@
 import type { ActionEntry } from '../../shared/keys/actions';
 import { formatBinding, parseBinding, type KeyInput, type Keystroke } from '../../shared/keys/binding';
-import type { Mode } from '../../shared/keys/modes';
 import type { Settings } from '../../shared/settings/settings';
 import { shortcutRows, type Shortcut } from './shortcut-rows';
-import { hears, hiddenOnChat, isModifierKey, stopsTyping } from './shortcuts';
+import { heardOn, isModifierKey, stopsTyping, type KeyScreen } from './shortcuts';
 
 // The modifiers under your fingers with no key pressed yet. A binding is a Keystroke — these four and
 // the key — so this is that same thing half-typed, which is what lets one comparison answer "could the
@@ -53,20 +52,17 @@ function remainingKeys(entry: ActionEntry, held: Held, keys: Settings['keys']): 
   });
 }
 
-// Every key the modifiers you are holding can still reach, on the screen you are on. `hears` is the
+// Every key the modifiers you are holding can still reach, on the screen you are on. `heardOn` is the
 // same question the window's lookup asks before it fires a key, asked here so the strip never offers
 // one that would do nothing: the board's bare D is not on this list while you hold Ctrl, and the
 // manager's section keys are not on it from a project's own board.
 //
 // The rows themselves are built where the help dialog's are, so the two lists cannot come to disagree
 // about when a numbered run may print as a range, or about what a passed-through key says.
-export function whichKeyRows(
-  held: Held, keys: Settings['keys'], mode: Mode, onManagerPage: boolean, isMac: boolean, chatFocused = false,
-  inkShowing = false, boxTyping = false,
-): Shortcut[] {
+export function whichKeyRows(held: Held, screen: KeyScreen, isMac: boolean): Shortcut[] {
+  const { keys, mode } = screen;
   return shortcutRows({
-    // A key the Claude screen or its box has taken is left out, so no key is offered that would not fire.
-    wants: (entry) => hears(entry.scope, mode, onManagerPage, chatFocused, inkShowing) && !(chatFocused && hiddenOnChat(entry, keys, boxTyping)),
+    wants: (entry) => heardOn(entry, screen),
     label: (entry) => remainingKeys(entry, held, keys),
     mode,
     keys,

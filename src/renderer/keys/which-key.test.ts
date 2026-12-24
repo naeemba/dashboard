@@ -4,7 +4,7 @@ import type { Mode } from '../../shared/keys/modes';
 import { PASSED_THROUGH } from './shortcut-rows';
 import { bindKey, defaultSettings } from '../../shared/settings/settings';
 import { mapShortcut } from './shortcuts';
-import { key } from '../../shared/keys/test-key';
+import { key, keyScreen } from '../../shared/keys/test-key';
 import { heldPrefix, whichKeyRows, whichKeyStep, type Held } from './which-key';
 
 const mac = defaultSettings(true).keys;
@@ -15,7 +15,7 @@ const alt: Held = { ctrl: false, meta: false, alt: true, shift: false };
 const noDialog = () => false;
 
 function rowFor(action: string, held: Held, keys = mac, mode: 'terminals' | 'board' | 'manager' = 'terminals') {
-  return whichKeyRows(held, keys, mode, false, true).find((row) => row.action === action);
+  return whichKeyRows(held, keyScreen(keys, { mode }), true).find((row) => row.action === action);
 }
 
 describe('heldPrefix', () => {
@@ -41,10 +41,17 @@ describe('heldPrefix', () => {
 describe('whichKeyRows', () => {
   it('lists a key the Claude screen shares with the terminals once, as the screen\'s, while it has the keyboard', () => {
     const rebound = bindKey(defaultSettings(true), 'claude-new', 'Alt+N').keys;
-    const rows = whichKeyRows(alt, rebound, 'terminals', false, true, true);
+    const rows = whichKeyRows(alt, keyScreen(rebound, { chatFocused: true }), true);
     expect(rows.some((row) => row.action === 'Start a new conversation')).toBe(true);
     expect(rows.some((row) => row.action === 'Name this pane')).toBe(false);
-    expect(whichKeyRows(alt, rebound, 'terminals', false, true).some((row) => row.action === 'Name this pane')).toBe(true);
+    expect(whichKeyRows(alt, keyScreen(rebound), true).some((row) => row.action === 'Name this pane')).toBe(true);
+  });
+
+  it('leaves out a pane key the Claude screen\'s box keeps while it is typed in', () => {
+    const offersNext = (boxTyping: boolean): boolean => whichKeyRows(cmd, keyScreen(mac, { chatFocused: true, boxTyping }), true)
+      .some((row) => row.action === 'Next terminal');
+    expect(offersNext(true)).toBe(false);
+    expect(offersNext(false)).toBe(true);
   });
 
   it('names only what is left to press', () => {
@@ -79,12 +86,12 @@ describe('whichKeyRows', () => {
     const other = defaultSettings(false).keys;
     // Clearing the line ships unbound off macOS, where Ctrl+U already reaches the shell on its own.
     expect(other['terminal-clear-line']).toBeNull();
-    expect(whichKeyRows(cmd, other, 'terminals', false, false)
+    expect(whichKeyRows(cmd, keyScreen(other), false)
       .some((row) => row.action === "Clear the shell's current line")).toBe(false);
   });
 
   it('comes back empty when nothing on this screen starts with what is held', () => {
-    expect(whichKeyRows(alt, mac, 'board', false, true)).toEqual([]);
+    expect(whichKeyRows(alt, keyScreen(mac, { mode: 'board' }), true)).toEqual([]);
   });
 
   // The same check help.test.ts makes on the dialog, and the strip needs it more: the dialog prints the
@@ -98,7 +105,7 @@ describe('whichKeyRows', () => {
     ];
     for (const [mode, onManagerPage] of screens) {
       for (const held of [ctrl, ctrlShift, cmd, alt]) {
-        for (const row of whichKeyRows(held, mac, mode, onManagerPage, true)) {
+        for (const row of whichKeyRows(held, keyScreen(mac, { mode, onManagerPage }), true)) {
           // The mode key you are already on is listed precisely because it does nothing here.
           if (row.action === PASSED_THROUGH) continue;
           // A collapsed family names its first and last key; both ends must work.
@@ -112,7 +119,7 @@ describe('whichKeyRows', () => {
               altKey: stroke.alt || held.alt,
               shiftKey: stroke.shift || held.shift,
             });
-            expect(mapShortcut(pressed, mac, mode, onManagerPage), `${mode}: ${text}`).not.toBeNull();
+            expect(mapShortcut(pressed, keyScreen(mac, { mode, onManagerPage })), `${mode}: ${text}`).not.toBeNull();
           }
         }
       }

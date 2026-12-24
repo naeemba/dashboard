@@ -4,7 +4,7 @@ import { ACTIONS, actionByName, isSelfMatched, defaultBinding } from '../../shar
 import { parseBinding } from '../../shared/keys/binding';
 import { bindKey, defaultSettings, parseSettings } from '../../shared/settings/settings';
 import { MODES } from '../../shared/keys/modes';
-import { key } from '../../shared/keys/test-key';
+import { key, keyScreen } from '../../shared/keys/test-key';
 import { matchesShiftToo } from '../../shared/keys/lookup';
 import { DRAWER_ACTIONS } from '../../shared/keys/drawer-actions';
 
@@ -14,142 +14,142 @@ const other = defaultSettings(false).keys;
 describe('mapShortcut', () => {
   it('zooms in on Cmd+= and on Cmd+Plus, the same key with Shift, but only zoom in takes Shift', () => {
     const zoomIn = { kind: 'window-zoom', direction: 'in' };
-    expect(mapShortcut(key({ code: 'Equal', metaKey: true }), mac)).toEqual(zoomIn);
-    expect(mapShortcut(key({ code: 'Equal', metaKey: true, shiftKey: true }), mac)).toEqual(zoomIn);
-    expect(mapShortcut(key({ code: 'Minus', metaKey: true, shiftKey: true }), mac)).toBeNull();
+    expect(mapShortcut(key({ code: 'Equal', metaKey: true }), keyScreen(mac))).toEqual(zoomIn);
+    expect(mapShortcut(key({ code: 'Equal', metaKey: true, shiftKey: true }), keyScreen(mac))).toEqual(zoomIn);
+    expect(mapShortcut(key({ code: 'Minus', metaKey: true, shiftKey: true }), keyScreen(mac))).toBeNull();
   });
 
   it('grows a pane on Alt+Shift+= given a keystroke whose fields live on its prototype, as a KeyboardEvent has them', () => {
     const fields = key({ code: 'Equal', altKey: true, shiftKey: true });
-    expect(mapShortcut(Object.create(fields) as typeof fields, mac)).toEqual({ kind: 'terminal-resize', step: 1 });
+    expect(mapShortcut(Object.create(fields) as typeof fields, keyScreen(mac))).toEqual({ kind: 'terminal-resize', step: 1 });
   });
 
   it('leaves a Shift keystroke to a row bound to it before the Shift-tolerant one', () => {
     const keys = { ...mac, help: 'Cmd+Shift+=' };
-    expect(mapShortcut(key({ code: 'Equal', metaKey: true, shiftKey: true }), keys)).toEqual({ kind: 'help' });
+    expect(mapShortcut(key({ code: 'Equal', metaKey: true, shiftKey: true }), keyScreen(keys))).toEqual({ kind: 'help' });
   });
 
   it('cycles projects, with the platform its own default decided', () => {
-    expect(mapShortcut(key({ code: 'BracketRight', metaKey: true }), mac))
+    expect(mapShortcut(key({ code: 'BracketRight', metaKey: true }), keyScreen(mac)))
       .toEqual({ kind: 'project-next' });
-    expect(mapShortcut(key({ code: 'BracketLeft', ctrlKey: true }), other))
+    expect(mapShortcut(key({ code: 'BracketLeft', ctrlKey: true }), keyScreen(other)))
       .toEqual({ kind: 'project-previous' });
     // The other platform's key is not bound here, so it does nothing rather than doing both.
-    expect(mapShortcut(key({ code: 'BracketRight', ctrlKey: true }), mac)).toBeNull();
+    expect(mapShortcut(key({ code: 'BracketRight', ctrlKey: true }), keyScreen(mac))).toBeNull();
   });
 
   it('reads the physical digit, whatever character Shift made of it', () => {
-    expect(mapShortcut(key({ code: 'Digit3', key: '3', ctrlKey: true }), mac))
+    expect(mapShortcut(key({ code: 'Digit3', key: '3', ctrlKey: true }), keyScreen(mac)))
       .toEqual({ kind: 'project-jump', index: 2 });
-    expect(mapShortcut(key({ code: 'Digit3', key: '#', ctrlKey: true, shiftKey: true }), mac))
+    expect(mapShortcut(key({ code: 'Digit3', key: '#', ctrlKey: true, shiftKey: true }), keyScreen(mac)))
       .toEqual({ kind: 'project-move', index: 2 });
   });
 
   it('focuses a pane by number on macOS only, and only in terminals mode', () => {
-    expect(mapShortcut(key({ code: 'Digit1', metaKey: true }), mac, 'terminals'))
+    expect(mapShortcut(key({ code: 'Digit1', metaKey: true }), keyScreen(mac)))
       .toEqual({ kind: 'terminal-focus', index: 0 });
-    expect(mapShortcut(key({ code: 'Digit1', metaKey: true }), mac, 'board')).toBeNull();
-    expect(mapShortcut(key({ code: 'Digit1', metaKey: true }), other, 'terminals')).toBeNull();
+    expect(mapShortcut(key({ code: 'Digit1', metaKey: true }), keyScreen(mac, { mode: 'board' }))).toBeNull();
+    expect(mapShortcut(key({ code: 'Digit1', metaKey: true }), keyScreen(other))).toBeNull();
   });
 
   it('moves between panes on Option+HJKL, whatever character Option made of the key', () => {
-    expect(mapShortcut(key({ code: 'KeyH', key: '˙', altKey: true }), mac, 'terminals'))
+    expect(mapShortcut(key({ code: 'KeyH', key: '˙', altKey: true }), keyScreen(mac)))
       .toEqual({ kind: 'terminal-move', direction: 'left' });
-    expect(mapShortcut(key({ code: 'KeyH', key: '˙', altKey: true }), mac, 'nvim')).toBeNull();
+    expect(mapShortcut(key({ code: 'KeyH', key: '˙', altKey: true }), keyScreen(mac, { mode: 'nvim' }))).toBeNull();
   });
 
   // The screen whose keys you cannot remember is the screen you are looking at.
   it('opens help and settings from every mode', () => {
     for (const mode of MODES) {
-      expect(mapShortcut(key({ code: 'KeyH', ctrlKey: true }), mac, mode)).toEqual({ kind: 'help' });
-      expect(mapShortcut(key({ code: 'Comma', ctrlKey: true }), mac, mode)).toEqual({ kind: 'settings' });
+      expect(mapShortcut(key({ code: 'KeyH', ctrlKey: true }), keyScreen(mac, { mode }))).toEqual({ kind: 'help' });
+      expect(mapShortcut(key({ code: 'Comma', ctrlKey: true }), keyScreen(mac, { mode }))).toEqual({ kind: 'settings' });
     }
   });
 
   // Ctrl+W is backward-kill-word in bash, zsh and vim's insert mode, and the worktree list is global
   // scope, so binding the bare key would take it from every pane on every screen.
   it('leaves the bare Ctrl+W to the shell and opens the worktree list on Shift', () => {
-    expect(mapShortcut(key({ code: 'KeyW', ctrlKey: true }), mac, 'terminals')).toBeNull();
-    expect(mapShortcut(key({ code: 'KeyW', ctrlKey: true }), other, 'terminals')).toBeNull();
-    expect(mapShortcut(key({ code: 'KeyW', ctrlKey: true, shiftKey: true }), mac, 'terminals'))
+    expect(mapShortcut(key({ code: 'KeyW', ctrlKey: true }), keyScreen(mac))).toBeNull();
+    expect(mapShortcut(key({ code: 'KeyW', ctrlKey: true }), keyScreen(other))).toBeNull();
+    expect(mapShortcut(key({ code: 'KeyW', ctrlKey: true, shiftKey: true }), keyScreen(mac)))
       .toEqual({ kind: 'worktrees' });
   });
 
   // Ctrl+N is nvim's autocomplete and Ctrl+T is the shell's transpose. You leave a mode by naming a
   // different one.
   it('passes the mode key you are already on through to the screen', () => {
-    expect(mapShortcut(key({ code: 'KeyN', ctrlKey: true }), mac, 'nvim')).toBeNull();
-    expect(mapShortcut(key({ code: 'KeyN', ctrlKey: true }), mac, 'board'))
+    expect(mapShortcut(key({ code: 'KeyN', ctrlKey: true }), keyScreen(mac, { mode: 'nvim' }))).toBeNull();
+    expect(mapShortcut(key({ code: 'KeyN', ctrlKey: true }), keyScreen(mac, { mode: 'board' })))
       .toEqual({ kind: 'mode-set', mode: 'nvim' });
     // Shift is what keeps Ctrl+Shift+N off nvim's autocomplete, so it is a different binding from the
     // one above and passes through on its own screen rather than on nvim's.
-    expect(mapShortcut(key({ code: 'KeyN', ctrlKey: true, shiftKey: true }), mac, 'board'))
+    expect(mapShortcut(key({ code: 'KeyN', ctrlKey: true, shiftKey: true }), keyScreen(mac, { mode: 'board' })))
       .toEqual({ kind: 'mode-set', mode: 'notes' });
-    expect(mapShortcut(key({ code: 'KeyN', ctrlKey: true, shiftKey: true }), mac, 'notes')).toBeNull();
-    expect(mapShortcut(key({ code: 'KeyN', ctrlKey: true }), mac, 'notes'))
+    expect(mapShortcut(key({ code: 'KeyN', ctrlKey: true, shiftKey: true }), keyScreen(mac, { mode: 'notes' }))).toBeNull();
+    expect(mapShortcut(key({ code: 'KeyN', ctrlKey: true }), keyScreen(mac, { mode: 'notes' })))
       .toEqual({ kind: 'mode-set', mode: 'nvim' });
   });
 
   it('keeps the board keys on the board, so a bare D never reaches a shell', () => {
-    expect(mapShortcut(key({ code: 'KeyD' }), mac, 'board')).toEqual({ kind: 'board-delete' });
-    expect(mapShortcut(key({ code: 'KeyD' }), mac, 'terminals')).toBeNull();
-    expect(mapShortcut(key({ code: 'ArrowUp' }), mac, 'board'))
+    expect(mapShortcut(key({ code: 'KeyD' }), keyScreen(mac, { mode: 'board' }))).toEqual({ kind: 'board-delete' });
+    expect(mapShortcut(key({ code: 'KeyD' }), keyScreen(mac))).toBeNull();
+    expect(mapShortcut(key({ code: 'ArrowUp' }), keyScreen(mac, { mode: 'board' })))
       .toEqual({ kind: 'board-select', direction: 'up' });
-    expect(mapShortcut(key({ code: 'ArrowUp', shiftKey: true }), mac, 'board'))
+    expect(mapShortcut(key({ code: 'ArrowUp', shiftKey: true }), keyScreen(mac, { mode: 'board' })))
       .toEqual({ kind: 'board-move', direction: 'up' });
-    expect(mapShortcut(key({ code: 'ArrowUp' }), mac, 'terminals')).toBeNull();
+    expect(mapShortcut(key({ code: 'ArrowUp' }), keyScreen(mac))).toBeNull();
   });
 
   it('opens the filter on F and clears it on Shift+F, on the board only', () => {
-    expect(mapShortcut(key({ code: 'KeyF' }), mac, 'board')).toEqual({ kind: 'board-filter' });
-    expect(mapShortcut(key({ code: 'KeyF', shiftKey: true }), mac, 'board')).toEqual({ kind: 'board-filter-reset' });
-    expect(mapShortcut(key({ code: 'KeyF' }), mac, 'terminals')).toBeNull();
+    expect(mapShortcut(key({ code: 'KeyF' }), keyScreen(mac, { mode: 'board' }))).toEqual({ kind: 'board-filter' });
+    expect(mapShortcut(key({ code: 'KeyF', shiftKey: true }), keyScreen(mac, { mode: 'board' }))).toEqual({ kind: 'board-filter-reset' });
+    expect(mapShortcut(key({ code: 'KeyF' }), keyScreen(mac))).toBeNull();
   });
 
   it('follows a rebinding, and the pass-through rule follows it too', () => {
     const rebound = bindKey(defaultSettings(true), 'mode-nvim', 'Ctrl+J').keys;
-    expect(mapShortcut(key({ code: 'KeyN', ctrlKey: true }), rebound, 'board')).toBeNull();
-    expect(mapShortcut(key({ code: 'KeyJ', ctrlKey: true }), rebound, 'board'))
+    expect(mapShortcut(key({ code: 'KeyN', ctrlKey: true }), keyScreen(rebound, { mode: 'board' }))).toBeNull();
+    expect(mapShortcut(key({ code: 'KeyJ', ctrlKey: true }), keyScreen(rebound, { mode: 'board' })))
       .toEqual({ kind: 'mode-set', mode: 'nvim' });
-    expect(mapShortcut(key({ code: 'KeyJ', ctrlKey: true }), rebound, 'nvim')).toBeNull();
+    expect(mapShortcut(key({ code: 'KeyJ', ctrlKey: true }), keyScreen(rebound, { mode: 'nvim' }))).toBeNull();
   });
 
   it('never fires an action with no key', () => {
     const unbound = bindKey(defaultSettings(true), 'help', null).keys;
-    expect(mapShortcut(key({ code: 'KeyH', ctrlKey: true }), unbound, 'board')).toBeNull();
+    expect(mapShortcut(key({ code: 'KeyH', ctrlKey: true }), keyScreen(unbound, { mode: 'board' }))).toBeNull();
   });
 
   // A binding names an exact keystroke. Loosen it and a modifier held along the way fires the same
   // action as the plain keystroke, which is another way of saying two shortcuts can never share a key.
   it('requires the exact modifiers a binding names, with none extra', () => {
-    expect(mapShortcut(key({ code: 'Backspace', metaKey: true }), mac, 'terminals'))
+    expect(mapShortcut(key({ code: 'Backspace', metaKey: true }), keyScreen(mac)))
       .toEqual({ kind: 'terminal-input', data: '\x15' });
-    expect(mapShortcut(key({ code: 'Backspace', metaKey: true, ctrlKey: true }), mac, 'terminals')).toBeNull();
-    expect(mapShortcut(key({ code: 'KeyS', ctrlKey: true }), mac)).toEqual({ kind: 'project-picker' });
-    expect(mapShortcut(key({ code: 'KeyS', ctrlKey: true, altKey: true }), mac)).toBeNull();
-    expect(mapShortcut(key({ code: 'KeyS', ctrlKey: true, metaKey: true }), mac)).toBeNull();
+    expect(mapShortcut(key({ code: 'Backspace', metaKey: true, ctrlKey: true }), keyScreen(mac))).toBeNull();
+    expect(mapShortcut(key({ code: 'KeyS', ctrlKey: true }), keyScreen(mac))).toEqual({ kind: 'project-picker' });
+    expect(mapShortcut(key({ code: 'KeyS', ctrlKey: true, altKey: true }), keyScreen(mac))).toBeNull();
+    expect(mapShortcut(key({ code: 'KeyS', ctrlKey: true, metaKey: true }), keyScreen(mac))).toBeNull();
   });
 
   it('leaves an unbound combination alone, so copy, paste and the window switcher still work', () => {
-    expect(mapShortcut(key({ code: 'KeyC', metaKey: true }), mac)).toBeNull();
-    expect(mapShortcut(key({ code: 'KeyV', metaKey: true }), mac)).toBeNull();
-    expect(mapShortcut(key({ code: 'BracketRight', metaKey: true, altKey: true }), mac)).toBeNull();
-    expect(mapShortcut(key({ code: 'KeyH', ctrlKey: true, shiftKey: true }), mac)).toBeNull();
-    expect(mapShortcut(key({ code: 'KeyB', altKey: true }), mac, 'terminals')).toBeNull();
+    expect(mapShortcut(key({ code: 'KeyC', metaKey: true }), keyScreen(mac))).toBeNull();
+    expect(mapShortcut(key({ code: 'KeyV', metaKey: true }), keyScreen(mac))).toBeNull();
+    expect(mapShortcut(key({ code: 'BracketRight', metaKey: true, altKey: true }), keyScreen(mac))).toBeNull();
+    expect(mapShortcut(key({ code: 'KeyH', ctrlKey: true, shiftKey: true }), keyScreen(mac))).toBeNull();
+    expect(mapShortcut(key({ code: 'KeyB', altKey: true }), keyScreen(mac))).toBeNull();
   });
 
   it('opens the project list and goes back to the last project from every mode', () => {
     for (const mode of MODES) {
-      expect(mapShortcut(key({ code: 'KeyS', ctrlKey: true }), mac, mode)).toEqual({ kind: 'project-picker' });
-      expect(mapShortcut(key({ code: 'KeyO', ctrlKey: true }), mac, mode)).toEqual({ kind: 'project-last' });
+      expect(mapShortcut(key({ code: 'KeyS', ctrlKey: true }), keyScreen(mac, { mode }))).toEqual({ kind: 'project-picker' });
+      expect(mapShortcut(key({ code: 'KeyO', ctrlKey: true }), keyScreen(mac, { mode }))).toEqual({ kind: 'project-last' });
     }
   });
 
   it('keeps terminal-scoped actions off the screens that have no panes', () => {
     for (const mode of MODES.filter((mode) => mode !== 'terminals')) {
-      expect(mapShortcut(key({ code: 'ArrowRight', metaKey: true }), mac, mode)).toBeNull();
-      expect(mapShortcut(key({ code: 'ArrowLeft', metaKey: true }), mac, mode)).toBeNull();
-      expect(mapShortcut(key({ code: 'Backspace', metaKey: true }), mac, mode)).toBeNull();
+      expect(mapShortcut(key({ code: 'ArrowRight', metaKey: true }), keyScreen(mac, { mode }))).toBeNull();
+      expect(mapShortcut(key({ code: 'ArrowLeft', metaKey: true }), keyScreen(mac, { mode }))).toBeNull();
+      expect(mapShortcut(key({ code: 'Backspace', metaKey: true }), keyScreen(mac, { mode }))).toBeNull();
     }
   });
 });
@@ -233,7 +233,7 @@ describe('every shipped default reaches its own action', () => {
         // The workers popup and the drawer's Explorer match their own keys; the window's lookup never
         // hears them, so a bare D still types into the Claude screen's prompt.
         if (isSelfMatched(entry.scope)) {
-          expect(mapShortcut(pressed, keys, 'terminals', false, true), entry.name).not.toEqual(entry.action);
+          expect(mapShortcut(pressed, keyScreen(keys, { chatFocused: true })), entry.name).not.toEqual(entry.action);
           continue;
         }
         // manager-page is not a mode: it is every section of the manager. Driven from its first section,
@@ -243,7 +243,7 @@ describe('every shipped default reaches its own action', () => {
         const mode = entry.scope === 'manager-page' ? 'manager'
           : entry.scope === 'claude' ? 'terminals' : entry.scope === 'ink' ? 'notes' : entry.scope;
         const onManagerPage = entry.scope === 'manager-page';
-        expect(mapShortcut(pressed, keys, mode, onManagerPage, entry.scope === 'claude', entry.scope === 'ink'), entry.name)
+        expect(mapShortcut(pressed, keyScreen(keys, { mode, onManagerPage, chatFocused: entry.scope === 'claude', inkShowing: entry.scope === 'ink' })), entry.name)
           .toEqual(entry.action);
       }
     }
@@ -255,8 +255,8 @@ describe('the handwriting page', () => {
   const toggle = key({ key: 'H', code: 'KeyH', ctrlKey: true, shiftKey: true });
 
   it('hears its keys in notes mode, only while the handwriting page is the one showing', () => {
-    expect(mapShortcut(p, other, 'notes', false, false, true)).toEqual({ kind: 'ink', command: 'pen' });
-    expect(mapShortcut(p, other, 'notes', false, false, false)).toBeNull();
+    expect(mapShortcut(p, keyScreen(other, { mode: 'notes', inkShowing: true }))).toEqual({ kind: 'ink', command: 'pen' });
+    expect(mapShortcut(p, keyScreen(other, { mode: 'notes' }))).toBeNull();
   });
 
   it('never hears them on another screen, whatever the page says', () => {
@@ -267,9 +267,9 @@ describe('the handwriting page', () => {
   });
 
   it('hears the toggle on both pages of the notes, and nowhere else', () => {
-    expect(mapShortcut(toggle, other, 'notes', false, false, false)).toEqual({ kind: 'notes-ink-toggle' });
-    expect(mapShortcut(toggle, other, 'notes', false, false, true)).toEqual({ kind: 'notes-ink-toggle' });
-    expect(mapShortcut(toggle, other, 'board', false)).toBeNull();
+    expect(mapShortcut(toggle, keyScreen(other, { mode: 'notes' }))).toEqual({ kind: 'notes-ink-toggle' });
+    expect(mapShortcut(toggle, keyScreen(other, { mode: 'notes', inkShowing: true }))).toEqual({ kind: 'notes-ink-toggle' });
+    expect(mapShortcut(toggle, keyScreen(other, { mode: 'board' }))).toBeNull();
   });
 });
 
@@ -306,8 +306,8 @@ describe('the Claude screen in the terminals view', () => {
   const alt = (code: string) => key({ code, altKey: true });
 
   it('answers a key it shares with the terminals while it has the keyboard, and leaves it to them otherwise', () => {
-    expect(mapShortcut(alt('KeyN'), shadowed, 'terminals', false, true)).toEqual({ kind: 'chat', command: 'new' });
-    expect(mapShortcut(alt('KeyN'), shadowed, 'terminals', false, false)).toEqual({ kind: 'terminal-name' });
+    expect(mapShortcut(alt('KeyN'), keyScreen(shadowed, { chatFocused: true }))).toEqual({ kind: 'chat', command: 'new' });
+    expect(mapShortcut(alt('KeyN'), keyScreen(shadowed))).toEqual({ kind: 'terminal-name' });
   });
 
   // Main and every worker are Claude screens, so a shipped shadow leaves a pane key no pane hears.
@@ -318,34 +318,34 @@ describe('the Claude screen in the terminals view', () => {
   });
 
   it('names the pane on Alt+N from it, and starts a new conversation on Alt+Shift+N', () => {
-    expect(mapShortcut(alt('KeyN'), keys, 'terminals', false, true)).toEqual({ kind: 'terminal-name' });
-    expect(mapShortcut(key({ code: 'KeyN', altKey: true, shiftKey: true }), keys, 'terminals', false, true))
+    expect(mapShortcut(alt('KeyN'), keyScreen(keys, { chatFocused: true }))).toEqual({ kind: 'terminal-name' });
+    expect(mapShortcut(key({ code: 'KeyN', altKey: true, shiftKey: true }), keyScreen(keys, { chatFocused: true })))
       .toEqual({ kind: 'chat', command: 'new' });
   });
 
   it('puts the file letters up on Alt+O from it, and unfolds the selection on Alt+Shift+O', () => {
-    expect(mapShortcut(alt('KeyO'), keys, 'terminals', false, true)).toEqual({ kind: 'terminal-file-hints' });
-    expect(mapShortcut(key({ code: 'KeyO', altKey: true, shiftKey: true }), keys, 'terminals', false, true))
+    expect(mapShortcut(alt('KeyO'), keyScreen(keys, { chatFocused: true }))).toEqual({ kind: 'terminal-file-hints' });
+    expect(mapShortcut(key({ code: 'KeyO', altKey: true, shiftKey: true }), keyScreen(keys, { chatFocused: true })))
       .toEqual({ kind: 'chat', command: 'unfold' });
   });
 
   it('still moves to the workers from it', () => {
-    expect(mapShortcut(alt('KeyL'), keys, 'terminals', false, true)).toEqual({ kind: 'terminal-move', direction: 'right' });
+    expect(mapShortcut(alt('KeyL'), keyScreen(keys, { chatFocused: true }))).toEqual({ kind: 'terminal-move', direction: 'right' });
   });
 
   // Main and every worker are Claude screens, so a shadow on Alt+J/K left no key to the pane below.
   it('moves between panes on Alt+J and K from it, and walks the conversation on Alt+Up and Down', () => {
-    expect(mapShortcut(alt('KeyJ'), keys, 'terminals', false, true)).toEqual({ kind: 'terminal-move', direction: 'down' });
-    expect(mapShortcut(alt('KeyK'), keys, 'terminals', false, true)).toEqual({ kind: 'terminal-move', direction: 'up' });
-    expect(mapShortcut(alt('ArrowDown'), keys, 'terminals', false, true)).toEqual({ kind: 'chat', command: 'select-down' });
-    expect(mapShortcut(alt('ArrowUp'), keys, 'terminals', false, true)).toEqual({ kind: 'chat', command: 'select-up' });
+    expect(mapShortcut(alt('KeyJ'), keyScreen(keys, { chatFocused: true }))).toEqual({ kind: 'terminal-move', direction: 'down' });
+    expect(mapShortcut(alt('KeyK'), keyScreen(keys, { chatFocused: true }))).toEqual({ kind: 'terminal-move', direction: 'up' });
+    expect(mapShortcut(alt('ArrowDown'), keyScreen(keys, { chatFocused: true }))).toEqual({ kind: 'chat', command: 'select-down' });
+    expect(mapShortcut(alt('ArrowUp'), keyScreen(keys, { chatFocused: true }))).toEqual({ kind: 'chat', command: 'select-up' });
     expect(chatShadowPartner('terminal-move-down', keys)).toBeUndefined();
   });
 
   // Main and every worker are Claude screens, so a Claude key on Alt+F would leave no key that zooms one.
   it('zooms the pane on Alt+F from it, and turns fast mode on or off on Alt+Shift+F', () => {
-    expect(mapShortcut(alt('KeyF'), keys, 'terminals', false, true)).toEqual({ kind: 'terminal-zoom' });
-    expect(mapShortcut(key({ code: 'KeyF', altKey: true, shiftKey: true }), keys, 'terminals', false, true))
+    expect(mapShortcut(alt('KeyF'), keyScreen(keys, { chatFocused: true }))).toEqual({ kind: 'terminal-zoom' });
+    expect(mapShortcut(key({ code: 'KeyF', altKey: true, shiftKey: true }), keyScreen(keys, { chatFocused: true })))
       .toEqual({ kind: 'chat', command: 'fast' });
     expect(chatShadowPartner('terminal-zoom', keys)).toBeUndefined();
   });
@@ -353,7 +353,7 @@ describe('the Claude screen in the terminals view', () => {
   it('keeps a selection key the settings file rebound', () => {
     const written = parseSettings({ keys: { 'claude-select-down': 'Alt+J' } }, false).keys;
     expect(written['claude-select-down']).toBe('Alt+J');
-    expect(mapShortcut(alt('KeyJ'), written, 'terminals', false, true)).toEqual({ kind: 'chat', command: 'select-down' });
+    expect(mapShortcut(alt('KeyJ'), keyScreen(written, { chatFocused: true }))).toEqual({ kind: 'chat', command: 'select-down' });
   });
 
   it('names the other half of a shadow from either side, and nothing where there is none', () => {
@@ -363,7 +363,7 @@ describe('the Claude screen in the terminals view', () => {
   });
 
   // The box is a text box: Cmd+Left on a mac and Ctrl+Left elsewhere move its caret by a line and a
-  // word, so the pane keys on them used to fire instead and the caret never moved.
+  // word.
   it('leaves every caret key to the box being typed in, on a mac and off one', () => {
     const codes = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End', 'PageUp', 'PageDown', 'Backspace', 'Delete'];
     const held = [{}, { metaKey: true }, { ctrlKey: true }, { altKey: true }];
@@ -371,7 +371,7 @@ describe('the Claude screen in the terminals view', () => {
       for (const code of codes) {
         for (const modifier of held) {
           for (const shiftKey of [false, true]) {
-            const action = mapShortcut(key({ code, shiftKey, ...modifier }), shipped, 'terminals', false, true, false, true);
+            const action = mapShortcut(key({ code, shiftKey, ...modifier }), keyScreen(shipped, { chatFocused: true, boxTyping: true }));
             expect(action === null || action.kind === 'chat', `${code} ${JSON.stringify(modifier)} shift ${shiftKey}`).toBe(true);
           }
         }
@@ -380,16 +380,16 @@ describe('the Claude screen in the terminals view', () => {
   });
 
   it('still switches terminals on Cmd+Left and Right, and Ctrl off a mac, from a shell', () => {
-    expect(mapShortcut(key({ code: 'ArrowRight', metaKey: true }), mac, 'terminals', false, false)).toEqual({ kind: 'terminal-next' });
-    expect(mapShortcut(key({ code: 'ArrowLeft', ctrlKey: true }), other, 'terminals', false, false)).toEqual({ kind: 'terminal-previous' });
-    expect(mapShortcut(key({ code: 'Backspace', metaKey: true }), mac, 'terminals', false, false))
+    expect(mapShortcut(key({ code: 'ArrowRight', metaKey: true }), keyScreen(mac))).toEqual({ kind: 'terminal-next' });
+    expect(mapShortcut(key({ code: 'ArrowLeft', ctrlKey: true }), keyScreen(other))).toEqual({ kind: 'terminal-previous' });
+    expect(mapShortcut(key({ code: 'Backspace', metaKey: true }), keyScreen(mac)))
       .toEqual({ kind: 'terminal-input', data: '\x15' });
   });
 
   // An attachment thumbnail or a question's choices can hold the keyboard with no box being typed
   // in: there no caret moves, so the key is the pane's again.
   it('switches terminals from a Claude screen whose box is not being typed in', () => {
-    expect(mapShortcut(key({ code: 'ArrowRight', metaKey: true }), mac, 'terminals', false, true, false, false)).toEqual({ kind: 'terminal-next' });
+    expect(mapShortcut(key({ code: 'ArrowRight', metaKey: true }), keyScreen(mac, { chatFocused: true }))).toEqual({ kind: 'terminal-next' });
   });
 
   it('says the box keeps a caret key a terminals or global row is bound to, and nothing for any other scope', () => {
@@ -403,7 +403,7 @@ describe('the Claude screen in the terminals view', () => {
   it('finds the shadow a rebind makes', () => {
     const rebound = bindKey(defaultSettings(false), 'terminal-add', 'Alt+M').keys;
     expect(chatShadowPartner('terminal-add', rebound)?.name).toBe('claude-model');
-    expect(mapShortcut(alt('KeyM'), rebound, 'terminals', false, true)).toEqual({ kind: 'chat', command: 'model' });
+    expect(mapShortcut(alt('KeyM'), keyScreen(rebound, { chatFocused: true }))).toEqual({ kind: 'chat', command: 'model' });
   });
 });
 

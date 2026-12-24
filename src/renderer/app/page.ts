@@ -4,6 +4,7 @@ import { FitAddon } from '@xterm/addon-fit';
 import { createBoardView, type BoardView } from '../board/board-view';
 import { createBrowserView, listenForBrowsers, type BrowserView } from '../browser/browser-view';
 import type { DashboardBridge, PaneMark, Project, WorktreeEntry } from '../../shared/app/bridge';
+import { focusedBox } from '../chat/chat-line-editing';
 import { createChatView, type ChatView } from '../chat/chat-view';
 import { createFilesView, type FilesView } from '../drawer/files-view';
 import type { LogView } from '../manager/log-view';
@@ -13,6 +14,8 @@ import type { PagesView } from '../manager/pages-view';
 import { fileLinksIn, webLinksIn } from '../nvim/file-links';
 import type { ManagerView } from '../manager/manager-view';
 import type { MoreView } from '../manager/more-view';
+import type { KeyScreen } from '../../shared/keys/lookup';
+import { isProjectPage } from '../../shared/manager/manager';
 import type { Mode, ProjectMode } from '../../shared/keys/modes';
 import { createInkView, type InkView } from '../notes/ink-view';
 import { createNotesView, type NotesView } from '../notes/notes-view';
@@ -192,13 +195,14 @@ export function focusedChat(page: Page): ChatView | undefined {
   return mainHasKeyboard(page) ? page.chat ?? undefined : focusedPane(page)?.screen;
 }
 
-// A Claude screen on the terminals view has the keyboard and one of its boxes, the prompt or a
-// question's answer, is the element being typed in, so it keeps its caret keys (lookup.ts, boxKeeps).
-// Not any text box: xterm's own textarea has the keyboard in a shell, whose pane keys stay as they are.
-export function chatBoxTyping(page: Page): boolean {
+// What a key pressed on the page is looked up by. A Claude screen's keys are heard while it holds the
+// terminals view's keyboard, and its box keeps the caret keys while it is typed in (keys-rule-3).
+export function screenOf(page: Page, keys: Settings['keys']): KeyScreen {
   const chat = page.mode === 'terminals' ? focusedChat(page) : undefined;
-  const box = document.activeElement;
-  return chat !== undefined && (box instanceof HTMLTextAreaElement || box instanceof HTMLInputElement) && chat.element.contains(box);
+  return {
+    keys, mode: page.mode, onManagerPage: !isProjectPage(page),
+    chatFocused: chat !== undefined, inkShowing: page.inkShowing, boxTyping: focusedBox(chat?.element) !== null,
+  };
 }
 
 // A worker folded to its name, or opened again. The workers left open share the room, so every pane

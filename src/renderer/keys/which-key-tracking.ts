@@ -1,19 +1,7 @@
 import { OVERLAY_SELECTOR } from '../app/overlay';
-import type { Mode } from '../../shared/keys/modes';
-import type { Settings } from '../../shared/settings/settings';
+import type { KeyScreen } from './shortcuts';
 import { whichKeyRows, whichKeyStep, type Held } from './which-key';
 import { createWhichKey } from './which-key-view';
-
-// The screen the strip lists keys for, read fresh each time it is drawn.
-export type WhichKeyScreen = {
-  keys: Settings['keys'];
-  mode: Mode;
-  onManagerPage: boolean;
-  chatFocused: boolean;
-  inkShowing: boolean;
-  // A box of the Claude screen is being typed in, so it keeps its caret keys (lookup.ts, boxKeeps).
-  boxTyping: boolean;
-};
 
 export type WhichKeyTracking = {
   hide(): void;
@@ -21,7 +9,8 @@ export type WhichKeyTracking = {
   refresh(): void;
 };
 
-export function createWhichKeyTracking(screen: () => WhichKeyScreen, isMac: boolean): WhichKeyTracking {
+// `screen` is read fresh each time the strip is drawn.
+export function createWhichKeyTracking(screen: () => KeyScreen, isMac: boolean): WhichKeyTracking {
   const whichKey = createWhichKey();
   // The modifiers the strip last answered, null while it is down. which-key.ts decides what each
   // keystroke does to it; this is only where the answer is kept.
@@ -40,8 +29,7 @@ export function createWhichKeyTracking(screen: () => WhichKeyScreen, isMac: bool
   // modifier is still down. So this is called wherever the screen changes, beside renderStatus.
   function refresh(): void {
     if (!held) return;
-    const { keys, mode, onManagerPage, chatFocused, inkShowing, boxTyping } = screen();
-    whichKey.show(whichKeyRows(held, keys, mode, onManagerPage, isMac, chatFocused, inkShowing, boxTyping));
+    whichKey.show(whichKeyRows(held, screen(), isMac));
   }
 
   // Every press and release, whether the strip is up or not: adding Shift to a held Ctrl is a different

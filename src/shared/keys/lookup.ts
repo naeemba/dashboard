@@ -9,6 +9,18 @@ import type { Settings } from '../settings/settings';
 // re-exports it, so main asks the same lookup about a key pressed inside the browser view
 // (browser-keys.ts): one table decides a key whether the window or a web page had it.
 
+// The screen a key is pressed on, and what has the keyboard there. Every field is required, so a new
+// one is a type error wherever a key is looked up.
+export type KeyScreen = {
+  keys: Settings['keys'];
+  mode: Mode;
+  onManagerPage: boolean;
+  chatFocused: boolean;
+  inkShowing: boolean;
+  // A box of the Claude screen is being typed in, so it keeps its caret keys (boxKeeps).
+  boxTyping: boolean;
+};
+
 // `global` is heard on every screen, including while a shell has the keyboard. A scope named after a
 // mode is heard only on that screen, which is what lets the board keep a bare D that a terminal never
 // sees. `manager-page` is the exception that needs more than the mode: the manager shows screens
@@ -51,18 +63,15 @@ export function chatShadowPartner(name: string, keys: Settings['keys']): ActionE
   return chatShadow(entry, keys);
 }
 
-// A key the Claude screen's box moves its caret or deletes with (text-edit-keys.ts) goes to the box
-// while a box of the screen has the keyboard, whichever row heard beside it, a terminals or global
-// one, it is also bound to: the box is a text box, and Cmd+Left that switched the pane instead of
-// going to the line's start was a bug (keys-rule-3). The screen's own keys are its choice, so they keep
-// theirs. The lookup, the which-key strip and the settings screen's note all ask this.
+// The box is a text box, so its caret keys beat the terminals and global rows heard beside it
+// (keys-rule-3). The screen's own keys are its choice and keep theirs.
 export function boxKeeps(entry: ActionEntry, keys: Settings['keys']): boolean {
   return (entry.scope === 'terminals' || entry.scope === 'global') && editsText(keys[entry.name] ?? null);
 }
 
 // Whether a row heard alongside the Claude screen keeps quiet while the screen has the keyboard: the
 // screen's own key has the key, or, while one of its boxes is being typed in, the box does.
-export function hiddenOnChat(entry: ActionEntry, keys: Settings['keys'], boxTyping: boolean): boolean {
+function hiddenOnChat(entry: ActionEntry, keys: Settings['keys'], boxTyping: boolean): boolean {
   return chatShadow(entry, keys) !== undefined || (boxTyping && boxKeeps(entry, keys));
 }
 
@@ -85,22 +94,20 @@ export function matchesShiftToo(entry: ActionEntry, input: KeyInput, binding: st
     && matchesBinding({ key: input.key, code: input.code, metaKey: input.metaKey, ctrlKey: input.ctrlKey, altKey: input.altKey, shiftKey: false }, binding);
 }
 
-export function mapShortcut(
-  input: KeyInput,
-  keys: Settings['keys'],
-  mode: Mode = 'terminals',
-  onManagerPage = false,
-  chatFocused = false,
-  inkShowing = false,
-  boxTyping = false,
-): Action | null {
-  const heard = (entry: ActionEntry): boolean => hears(entry.scope, mode, onManagerPage, chatFocused, inkShowing)
-    && !(chatFocused && hiddenOnChat(entry, keys, boxTyping));
+// Whether the screen you are on answers this row's key. The lookup and the which-key strip both ask it,
+// so the strip never offers a key that would not fire.
+export function heardOn(entry: ActionEntry, screen: KeyScreen): boolean {
+  return hears(entry.scope, screen.mode, screen.onManagerPage, screen.chatFocused, screen.inkShowing)
+    && !(screen.chatFocused && hiddenOnChat(entry, screen.keys, screen.boxTyping));
+}
+
+export function mapShortcut(input: KeyInput, screen: KeyScreen): Action | null {
+  const { keys, mode } = screen;
   // The table order decides a tie. Two actions can only share a key if the file was hand-edited into
   // it — bindKey never leaves two on one — and then the first row wins rather than both firing.
   // A row that takes Shift too (shiftToo) is asked only when nothing has the key as pressed.
-  const entry = ACTIONS.find((each) => heard(each) && matchesBinding(input, keys[each.name] ?? null))
-    ?? ACTIONS.find((each) => heard(each) && matchesShiftToo(each, input, keys[each.name] ?? null));
+  const entry = ACTIONS.find((each) => heardOn(each, screen) && matchesBinding(input, keys[each.name] ?? null))
+    ?? ACTIONS.find((each) => heardOn(each, screen) && matchesShiftToo(each, input, keys[each.name] ?? null));
   if (entry === undefined || passesThrough(entry, mode)) return null;
   return entry.action;
 }

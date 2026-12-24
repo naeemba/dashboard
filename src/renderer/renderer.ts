@@ -60,7 +60,7 @@ import { createPaneOutputWiring } from './panes/pane-output-wiring';
 import { createBoardWiring } from './board/board-wiring';
 import { createNotesWiring } from './notes/notes-wiring';
 import {
-  chatBoxTyping, createPageBuilder, fitPage, focusTerminals, focusedChat, focusedPane, openIndices, showMode, showNotesPage, type Page,
+  createPageBuilder, fitPage, focusTerminals, focusedChat, focusedPane, openIndices, screenOf, showMode, showNotesPage, type Page,
 } from './app/page';
 import { neighborPane, paneAtPosition, stepPane } from '../shared/panes/pane-layout';
 import { closePane, runLayoutAction, runPaneAction, type PanePorts } from './panes/pane-actions';
@@ -302,11 +302,6 @@ function focusTerminal(index: number | undefined): void {
   if (index !== undefined && openIndices(page).includes(index)) page.focused = index;
   focusTerminals(page);
   renderStatus();
-}
-
-// A Claude screen, main's or a worker's, holds the keyboard on the terminals view: its keys are heard there.
-function chatFocused(page: Page): boolean {
-  return page.mode === 'terminals' && focusedChat(page) !== undefined;
 }
 
 function setMode(mode: Mode): void {
@@ -707,10 +702,7 @@ function apply(action: Action): void {
 
 // The which-key strip, built here so it lands in the document where it always has. which-key-tracking.ts
 // keeps what it is showing.
-const whichKey = createWhichKeyTracking(() => {
-  const page = pages[activeIndex];
-  return { keys: settings.keys, mode: page.mode, onManagerPage: !isProjectPage(page), chatFocused: chatFocused(page), inkShowing: page.inkShowing, boxTyping: chatBoxTyping(page) };
-}, isMac);
+const whichKey = createWhichKeyTracking(() => screenOf(pages[activeIndex], settings.keys), isMac);
 
 // A modifier let go of behind the app's back — Cmd+Tab away with Ctrl down — never reaches the keyup
 // listener, so the panel would sit there over a window nobody is typing into.
@@ -738,8 +730,7 @@ window.addEventListener('keydown', (event) => {
 
 // What a key does on the screen in front, whether the window had it or a web page did (browser-keys.ts).
 function pressKey(input: KeyInput): Action | null {
-  const page = pages[activeIndex];
-  const action = mapShortcut(input, settings.keys, page.mode, !isProjectPage(page), chatFocused(page), page.inkShowing, chatBoxTyping(page));
+  const action = mapShortcut(input, screenOf(pages[activeIndex], settings.keys));
   if (action) apply(action);
   return action;
 }
