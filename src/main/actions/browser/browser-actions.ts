@@ -72,6 +72,7 @@ export function browserActions(table: Channels, main: Omit<BrowserViewsMain, 'lo
     show: (projectPath, tab) => switchTab.call({ projectPath, tab }),
     current: (projectPath) => views.ports.browserOf(projectPath),
     joined,
+    isOn: (projectPath) => isCommandOn('browser', projectPath),
   });
   const page = browserPage(views.pages, views.ports.allBrowsers, browserFileFolder(app.getPath('userData')));
   // The folder screenshots were saved in before browser-files/, which nothing clears any more.
@@ -85,8 +86,7 @@ export function browserActions(table: Channels, main: Omit<BrowserViewsMain, 'lo
   };
   const place: BrowserPorts['place'] = (placed) => {
     views.ports.place(placed);
-    // Turned off, every reopening is refused, and the empty browser left would be saved over the list.
-    if (placed !== null && isCommandOn('browser', placed.projectPath)) void memory.shown(placed.projectPath);
+    if (placed !== null) void memory.shown(placed.projectPath);
   };
   const ports: BrowserPorts = {
     ...views.ports, ...page.ports, isFile, serveLocal: local.serve, keep, place, leaving: memory.letGo, tellMain: asking.tellMain, mainOf: asking.mainOf,
