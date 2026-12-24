@@ -4,7 +4,7 @@ import { drawArrangement } from '../panes/pane-arrangement-view';
 import { fitPanes } from '../panes/pane';
 import { setTypedName, showMode, typedNames, type Page } from './page';
 
-// Out of renderer.ts, which is at its 600-line ceiling: what the session file is written from, and the
+// Out of renderer.ts, which is at its 600-line ceiling: what the saved layout is written from, and the
 // restore's last step.
 
 // The layout as it is saved, from the project pages and the page in front.

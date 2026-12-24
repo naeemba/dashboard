@@ -1,7 +1,7 @@
 import type { Channels } from './channels';
 import { existsSync } from 'node:fs';
 import { LOCAL_SCREEN } from '../../shared/remote-host/screens';
-import { sessionToWrite, type PaneConversation } from '../workers/claude-resume';
+import { withClaude, type PaneConversation } from '../workers/claude-resume';
 import { resumeLedger, type SessionPlacement } from '../workers/resume-ledger';
 import type { KeptValue } from '../records/state';
 import { parseSession } from './session';
@@ -16,7 +16,7 @@ import { MANAGER_FOLDER } from '../manager/manager-terminals';
 //
 // Main-process wiring, out of main.ts because main had reached its 600-line ceiling. Every decision it
 // makes is tested where it lives: what a pane is owed and what it counts as running is resume-ledger.ts's,
-// when to write is sessionToWrite's in claude-resume.ts, and its shape is session.ts's.
+// what is saved of each pane is withClaude's in claude-resume.ts, and its shape is session.ts's.
 
 type ClaudeSessions = {
   // The conversation a pane being spawned should resume, or null. Asked once per pane per launch: the
@@ -51,13 +51,11 @@ export function sessionStore(
   let layout: Session | null = null;
   // Every screen's latest layout, the host window's and each couch's, for hasKeyboard alone.
   const screenLayouts = new Map<string, Session>();
-  let lastWritten = '';
 
+  // Nothing until the renderer has sent a layout: the first sweep can run before it, and saving no pages
+  // would bring a crash during startup back to an empty window.
   function write(): void {
-    const next = sessionToWrite(layout, slotOf, ledger.held(), dispatcherOf, lastWritten, nameOf);
-    if (next === null) return;
-    lastWritten = next.encoded;
-    kept.write(next.session);
+    if (layout !== null) kept.write(withClaude(layout, slotOf, ledger.held(), dispatcherOf, nameOf));
   }
 
   // The layout the window last sent, once it has sent one. The window asks again when it comes back

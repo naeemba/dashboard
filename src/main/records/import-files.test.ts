@@ -1,8 +1,9 @@
-import { copyFileSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { readFileSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
 import { describe, expect, it } from 'vitest';
 import { parseSession } from '../app/session';
+import { copyAsKilled } from '../testing/kept-state';
 import { temporaryFolder } from '../testing/temporary-folder';
 import { readSavedTabs } from '../browser/tab-memory';
 import { savedContext } from '../chat/idle-compaction';
@@ -177,7 +178,7 @@ describe('importOldFiles', () => {
 
   it('has what it brought over after the app is killed before it closes', () => {
     const { file, database } = launch(folder());
-    const after = openRecords(copied(file), () => undefined);
+    const after = openRecords(copyAsKilled(file), () => undefined);
     expect(parseSession(keptState(after, () => undefined).value('layout').read()).pages).toHaveLength(2);
     expect(outcomes(after)).toEqual(outcomes(database));
     after.close();
@@ -189,17 +190,14 @@ describe('importOldFiles', () => {
     const userData = folder();
     launch(userData).database.close();
     writeFileSync(path.join(userData, 'dashboard.sqlite'), 'damaged');
-    const { database, state } = launch(userData);
+    const { database, state, read } = launch(userData);
     expect(state.value('layout').read()).toBeUndefined();
     expect(new Set(Object.values(outcomes(database)))).toEqual(new Set(['skipped']));
+    // A file a later version adds to the list is that version's to read, damaged once or not.
+    database.exec("DELETE FROM imported_files WHERE name = 'project-names.json'");
+    read();
+    expect(state.rows('project-names').read()).toEqual(FILES['project-names.json']);
+    expect(state.value('layout').read()).toBeUndefined();
     database.close();
   });
 });
-
-// The records with their log, as a kill leaves them, in a folder of their own.
-function copied(file: string): string {
-  const copy = path.join(temporaryFolder('import-'), 'dashboard.sqlite');
-  copyFileSync(file, copy);
-  copyFileSync(`${file}-wal`, `${copy}-wal`);
-  return copy;
-}

@@ -2,6 +2,7 @@ import { copyFileSync, existsSync, readdirSync, readFileSync, renameSync, statSy
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { describe, expect, it } from 'vitest';
+import { copyAsKilled } from '../testing/kept-state';
 import { temporaryFolder } from '../testing/temporary-folder';
 import { posixModesOnly } from '../testing/windows-skips';
 import { openRecords } from './open-records';
@@ -204,12 +205,9 @@ describe('openRecords', () => {
 // connection, which is what a kill leaves. The connection is the caller's to close.
 function crashed(steps: readonly string[]): { file: string; database: DatabaseSync } {
   const source = path.join(temporaryFolder('records-'), 'source.sqlite');
-  const file = path.join(temporaryFolder('records-'), 'dashboard.sqlite');
   const database = new DatabaseSync(source);
   database.exec(`PRAGMA journal_mode = WAL; ${steps.join('')} PRAGMA user_version = ${steps.length}; PRAGMA wal_checkpoint(TRUNCATE); INSERT INTO cards (id) VALUES ('late');`);
-  copyFileSync(source, file);
-  copyFileSync(`${source}-wal`, `${file}-wal`);
-  return { file, database };
+  return { file: copyAsKilled(source), database };
 }
 
 // A step that has shipped has run on people's files and never runs there again, so an edit to it

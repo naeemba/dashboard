@@ -1,7 +1,7 @@
 import { parentPort } from 'node:worker_threads';
 import { snapshotOf, type FileUsage } from '../../shared/usage/usage';
 import { sweepUsage } from './usage-store';
-import { countsChange, countsSchedule, loadCounts, type CountsChange } from './usage-counts';
+import { countsChange, loadCounts, saveSchedule } from './usage-counts';
 import type { SweepReply, SweepRequest } from './usage-thread';
 
 // The usage sweep's own thread. A first sweep with nothing saved reads every Claude Code log there has
@@ -15,18 +15,16 @@ import type { SweepReply, SweepRequest } from './usage-thread';
 // sweep of a launch starts from the ones it kept, so it reads only the logs written since the last run.
 
 const known = new Map<string, FileUsage>();
-const schedule = countsSchedule();
-let changeSince: ((counts: typeof known) => CountsChange | null) | undefined;
+const saveDue = saveSchedule();
+let changeSince = countsChange([], new Map());
 
 parentPort?.on('message', async (request: SweepRequest) => {
   let reply: SweepReply;
   try {
-    const saved = request.saved ?? [];
-    const lastRun = schedule.toLoad() ? loadCounts(saved) : undefined;
-    changeSince ??= countsChange(saved);
+    const lastRun = request.saved && loadCounts(request.saved);
+    if (request.saved && lastRun) changeSince = countsChange(request.saved, lastRun);
     await sweepUsage(request.root, known, request.now, lastRun);
-    schedule.swept();
-    const counts = schedule.dueToSave(request.now) ? changeSince(known) : null;
+    const counts = saveDue(request.now) ? changeSince(known) : null;
     reply = { snapshot: snapshotOf(known.values(), request.projects, request.paneSessions, request.now), counts };
   } catch (error) {
     reply = { error };

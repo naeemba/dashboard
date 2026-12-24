@@ -32,22 +32,24 @@ export function loadCounts(saved: SavedCounts): Map<string, FileUsage> {
 
 export type CountsChange = { changed: SavedCounts; gone: string[] };
 
+// A log's counts moved when this did. Not the text, which is megabytes: counts move only with the log,
+// but for the samples that fall out of the windows as days pass.
+const markOf = ({ size, modified, samples }: FileUsage): string => `${size} ${modified} ${samples.length}`;
+
 // What to write of the counts now: the logs whose counts are not as last saved, and the saved ones
 // whose log is gone. Null when that is nothing, which is every save of an app left open with no session
-// running.
-export function countsChange(saved: SavedCounts): (known: ReadonlyMap<string, FileUsage>) => CountsChange | null {
-  // Not the text, which is megabytes: counts move only with the log, but for the samples that fall out
-  // of the windows as days pass.
-  const mark = ({ size, modified, samples }: FileUsage) => `${size} ${modified} ${samples.length}`;
-  let marks = new Map([...loadCounts(saved)].map(([log, usage]) => [log, mark(usage)]));
+// running. `lastRun` is `saved` as loadCounts read it.
+export function countsChange(saved: SavedCounts, lastRun: ReadonlyMap<string, FileUsage>): (known: ReadonlyMap<string, FileUsage>) => CountsChange | null {
   // Every row there, a different version's included, so those go with the first save.
-  let rows = saved.map(([name]) => name);
+  let marks = new Map(saved.filter(([name]) => name !== VERSION_ROW).map(([name]) => {
+    const usage = lastRun.get(name);
+    return [name, usage === undefined ? '' : markOf(usage)];
+  }));
   return (known) => {
-    const next = new Map([...known].map(([log, usage]) => [log, mark(usage)]));
+    const next = new Map([...known].map(([log, usage]) => [log, markOf(usage)]));
     const changed: SavedCounts = [...known].filter(([log]) => marks.get(log) !== next.get(log)).map(([log, usage]) => [log, JSON.stringify(usage)]);
-    const gone = [...rows].filter((name) => name !== VERSION_ROW && !known.has(name));
+    const gone = [...marks.keys()].filter((name) => !known.has(name));
     marks = next;
-    rows = [...known.keys()];
     if (changed.length > 0) changed.push([VERSION_ROW, COUNTS_VERSION]);
     return changed.length === 0 && gone.length === 0 ? null : { changed, gone };
   };
@@ -60,19 +62,14 @@ export function countsRows(stored: unknown): Record<string, unknown> | null {
   return { ...Object.fromEntries(files), [VERSION_ROW]: stored.version };
 }
 
-// When the thread loads and saves: loaded for the first sweep that succeeds and never again, saved
-// after that sweep and then once every SAVE_EVERY_MS. A save that is due counts as done whether or not
-// it then fails, so a disk that refuses is asked again in ten minutes, not every sweep.
-export function countsSchedule(): { toLoad(): boolean; swept(): void; dueToSave(now: number): boolean } {
-  let swept = false;
+// Whether a save is due after a sweep: the first, then once every SAVE_EVERY_MS. One that is due counts
+// as done whether or not it then fails, so a disk that refuses is asked again in ten minutes, not every
+// sweep.
+export function saveSchedule(): (now: number) => boolean {
   let lastSaved: number | undefined;
-  return {
-    toLoad: () => !swept,
-    swept: () => { swept = true; },
-    dueToSave(now) {
-      if (!isStale(lastSaved, now, SAVE_EVERY_MS)) return false;
-      lastSaved = now;
-      return true;
-    },
+  return (now) => {
+    if (!isStale(lastSaved, now, SAVE_EVERY_MS)) return false;
+    lastSaved = now;
+    return true;
   };
 }

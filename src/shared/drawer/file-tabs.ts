@@ -57,7 +57,7 @@ function toTabs(stored: unknown): FileTab[] {
 }
 
 // The saved layout's entry read back: a tab that is not whole is dropped, and an `active` that names no tab
-// lands on the first, so a file edited by hand or written before the view existed opens on what it can.
+// lands on the first, so a layout saved wrong or before the view existed opens on what it can.
 export function parseFileTabs(stored: unknown): FileTabs {
   const { tabs, active, closed } = (stored ?? {}) as { tabs?: unknown; active?: unknown; closed?: unknown };
   const open = toTabs(tabs);

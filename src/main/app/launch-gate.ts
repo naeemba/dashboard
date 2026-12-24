@@ -9,8 +9,9 @@ if (started) app.quit();
 
 // One app per userData folder. A second copy on the same folder would share recents.json,
 // worktrees.json and jobs.json with the first, and whichever wrote last would win, and it would find the
-// records locked. The lock is Electron's, and Electron keys it on the userData folder, so a copy started with its own
-// `--user-data-dir` (the performance demo) takes a lock of its own and runs beside the installed app.
+// records locked. The lock is Electron's, and Electron keys it on the userData folder, so a copy started
+// with its own `--user-data-dir` (the performance demo) takes a lock of its own and runs beside the
+// installed app.
 // settings.json is not in userData (settings-store.ts) and such a copy still shares it, which is why the
 // demo also runs with a HOME of its own.
 // app.exit, not app.quit: quit waits for the event loop, and main.ts would run in the meantime. The line

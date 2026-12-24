@@ -1,9 +1,10 @@
 import { resolve } from 'node:path';
 import { baseName } from '../../shared/app/base-name';
 import { readFlagList } from '../command/flags';
+import { parsedJson } from '../app/parsed-json';
 import { wholePath } from '../app/whole-path';
 import { projectNamed } from './project-named';
-import { firstProjectsFile, initialPaths } from './projects-first';
+import { firstProjectsFile } from './projects-first';
 import type { KnownFolders } from './known-folders';
 import { findProjects, projectsListed, type Project } from './projects-file';
 import { realPath as realFolder } from '../app/real-path';
@@ -51,13 +52,8 @@ export const APP_VERBS: readonly string[] = ['open', 'close', 'focus'];
 // app that is not running or did not answer.
 export const OPEN_FOLDERS = 'open-folders';
 export function openFoldersRead(reply: { ok: boolean; output: string }): string[] {
-  if (!reply.ok) return [];
-  try {
-    const folders: unknown = JSON.parse(reply.output);
-    return Array.isArray(folders) ? folders.filter((folder) => typeof folder === 'string') : [];
-  } catch {
-    return [];
-  }
+  const folders = reply.ok ? parsedJson(reply.output) : undefined;
+  return Array.isArray(folders) ? folders.filter((folder) => typeof folder === 'string') : [];
 }
 
 // `file` is what to write to the file before printing the output: over the file read when there was
@@ -75,13 +71,14 @@ export type ProjectAnswer =
 
 export const NO_APP_DATA_MESSAGE = 'init reads the open and recent projects from the app\'s userData folder, which does not exist yet; open the app once first';
 
-// `text` is the file's contents, or null when there is no file. `knownFolders` is the app's open and
-// recent folders, for init, list, and finding a name while there is no file; asked for only once
-// nothing refuses. `home` is what a leading ~ means, to every verb that reads a path.
+// `text` is the file's contents, or null when there is no file. `knownFolders` is the folders the
+// app has opened, for init and finding a name while there is no file; asked for only once nothing
+// refuses. `home` is what a leading ~ means, to every verb that reads a path. `open` is what the
+// running app has open, for list.
 // `realPath` is where a folder really is, for add to find a folder listed under another path.
 export function runProjectCommand(
   commandArguments: readonly string[], text: string | null, filePath: string, knownFolders: () => KnownFolders, home: string,
-  realPath: (folder: string) => string = realFolder,
+  open: readonly string[] = [], realPath: (folder: string) => string = realFolder,
 ): ProjectAnswer {
   const [verb, ...rest] = commandArguments;
   if (verb === 'init') return projectInit(rest, text, knownFolders, home, filePath);
@@ -101,7 +98,7 @@ export function runProjectCommand(
   const listed = projectsListed(text, filePath);
   // An absent file still leaves the open projects to list; a broken one is refused, or every project
   // in it would vanish and the open ones would read as not in the file.
-  if (verb === 'list') return text !== null && !listed.ok ? listed : projectList(listed, knownFolders()?.open ?? [], home, filePath);
+  if (verb === 'list') return text !== null && !listed.ok ? listed : projectList(listed, open, home, filePath);
   if (!listed.ok) return listed;
 
   const projects = findProjects(listed.projects, word);
@@ -118,7 +115,7 @@ function projectInit(words: readonly string[], text: string | null, knownFolders
   if (text !== null) return { ok: false, message: `${filePath} already exists; init never overwrites it` };
   const folders = knownFolders();
   if (folders === null) return { ok: false, message: NO_APP_DATA_MESSAGE };
-  const { file, count } = firstProjectsFile(initialPaths(folders), home);
+  const { file, count } = firstProjectsFile(folders, home);
   return { ok: true, file, output: `wrote ${filePath} with ${count} project${count === 1 ? '' : 's'}; add aka, site, about and deploy with "dashboard project set" or by hand` };
 }
 

@@ -1,9 +1,8 @@
-import { copyFileSync, existsSync } from 'node:fs';
 import path from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
 import { describe, expect, it } from 'vitest';
 import { failureText } from '../../shared/errors/failure';
-import { testState } from '../testing/kept-state';
+import { copyAsKilled, testState } from '../testing/kept-state';
 import { temporaryFolder } from '../testing/temporary-folder';
 import { openRecords } from './open-records';
 import { inTransaction, keptState } from './state';
@@ -12,13 +11,7 @@ const refuse = (message: string) => { throw new Error(message); };
 const opened = (file = path.join(temporaryFolder('state-'), 'dashboard.sqlite')) => ({ file, database: openRecords(file, refuse) });
 const stateOf = (database: DatabaseSync) => keptState(database, (_kind, error) => { throw error; });
 
-// The records as a kill leaves them: copied from under the app that has them open, the log beside them.
-function killed(file: string): DatabaseSync {
-  const copy = path.join(temporaryFolder('state-'), 'dashboard.sqlite');
-  copyFileSync(file, copy);
-  if (existsSync(`${file}-wal`)) copyFileSync(`${file}-wal`, `${copy}-wal`);
-  return openRecords(copy, refuse);
-}
+const killed = (file: string): DatabaseSync => openRecords(copyAsKilled(file), refuse);
 
 describe('keptState', () => {
   it('reads back one value, and undefined for one never written', () => {

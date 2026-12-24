@@ -4,8 +4,11 @@ import type { DatabaseSync } from 'node:sqlite';
 // kind's shape, and what a row that does not read costs, is its own module's: what comes back is only
 // known to be JSON (records-decision-5).
 
-export type StateKind = 'layout' | 'main-conversations' | 'main-contexts' | 'held-notices' | 'screen-workers'
-  | 'session-index' | 'project-names' | 'pane-queue' | 'browser-tabs' | 'snoozes' | 'usage-counts';
+// Which door a kind goes through is part of what it is: one opened as a value would drop its rows.
+type ValueKind = 'layout' | 'pane-queue' | 'screen-workers' | 'snoozes';
+type RowsKind = 'main-conversations' | 'main-contexts' | 'held-notices' | 'session-index' | 'project-names' | 'browser-tabs';
+type TextsKind = 'usage-counts';
+export type StateKind = ValueKind | RowsKind | TextsKind;
 
 export type Rows = Readonly<Record<string, unknown>>;
 
@@ -19,9 +22,9 @@ export type KeptValue = { read(): unknown; write(value: unknown): void };
 export type KeptTexts = { read(): [name: string, value: string][]; change(changed: readonly [name: string, value: string][], gone: readonly string[]): void };
 
 export type KeptState = {
-  rows(kind: StateKind): KeptRows;
-  value(kind: StateKind): KeptValue;
-  texts(kind: StateKind): KeptTexts;
+  rows(kind: RowsKind): KeptRows;
+  value(kind: ValueKind): KeptValue;
+  texts(kind: TextsKind): KeptTexts;
 };
 
 // Runs `work` as one transaction: all of it, or none and the error thrown.
@@ -40,7 +43,7 @@ export function inTransaction(database: DatabaseSync, work: () => void): void {
 // A write that fails is told to `failed` and dropped: what it was about goes on in this run, and the
 // next launch has the row as it was before.
 export function keptState(database: DatabaseSync, failed: (kind: StateKind, error: unknown) => void): KeptState {
-  const select = database.prepare('SELECT name, value FROM state WHERE kind = ? ORDER BY rowid');
+  const select = database.prepare('SELECT name, value FROM state WHERE kind = ?');
   // Only where the value differs, so a save with nothing new in it touches no disk.
   const keep = database.prepare(`INSERT INTO state (kind, name, value) VALUES (?, ?, ?)
     ON CONFLICT (kind, name) DO UPDATE SET value = excluded.value WHERE value IS NOT excluded.value`);

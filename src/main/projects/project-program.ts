@@ -1,6 +1,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname } from 'node:path';
+import { existingProjects } from '../app/projects';
 import { replaceFile } from '../app/replace-file';
 import { failureLine } from '../command/failure-line';
 import { askNeverStarting, askRunningApp } from '../workers/session-socket';
@@ -17,7 +18,7 @@ export async function runProjectProgram(commandArguments: readonly string[]): Pr
     const { text, filePath } = readProjectsFile();
     // Asked without starting the app: one that is not running has nothing open.
     const open = commandArguments[0] === 'list' ? openFoldersRead(await askNeverStarting([PROJECT_REQUEST, OPEN_FOLDERS], process.cwd())) : [];
-    const answer = runProjectCommand(commandArguments, text, filePath, () => knownFolders(open), homedir());
+    const answer = runProjectCommand(commandArguments, text, filePath, knownFolders, homedir(), existingProjects(open).map((project) => project.path));
     if ('ask' in answer) return await askRunningApp(answer.ask);
     const lines = answer.ok && answer.output !== '' ? [answer.output] : [];
     if (answer.ok && answer.base !== undefined) {

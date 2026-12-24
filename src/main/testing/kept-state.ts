@@ -1,3 +1,4 @@
+import { copyFileSync, existsSync } from 'node:fs';
 import path from 'node:path';
 import { afterAll } from 'vitest';
 import { openRecords } from '../records/open-records';
@@ -19,4 +20,13 @@ export function testState(): KeptState {
   const database = openRecords(path.join(temporaryFolder('state-'), 'dashboard.sqlite'), fail);
   open.push(database);
   return keptState(database, (_kind, error) => fail(error));
+}
+
+// The records as a kill leaves them, in a folder of their own: copied from under the connection that
+// has them open, the log beside them. Answers the copy's path.
+export function copyAsKilled(file: string): string {
+  const copy = path.join(temporaryFolder('killed-'), 'dashboard.sqlite');
+  copyFileSync(file, copy);
+  if (existsSync(`${file}-wal`)) copyFileSync(`${file}-wal`, `${copy}-wal`);
+  return copy;
 }

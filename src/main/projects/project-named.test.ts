@@ -4,7 +4,7 @@ import type { KnownFolders } from './known-folders';
 import { projectNamed } from './project-named';
 
 const FILE = '- name: new-crm\n  aka: [crm]\n  path: ~/Workspace/new-crm\n- name: new-shop\n  path: /shop\n- name: screensaver\n  aka: [mandala]\n  path: /screensaver\n';
-const KNOWN: KnownFolders = { open: ['/home/me/dashboard', '/work/api'], recent: ['/home/me/insta', '/old/api'] };
+const KNOWN: KnownFolders = ['/home/me/dashboard', '/work/api', '/home/me/insta', '/old/api'];
 const named = (word: string, text: string | null = FILE, known: KnownFolders = KNOWN) => projectNamed(text, 'projects.yaml', word, '/home/me', () => known);
 
 describe('projectNamed', () => {
@@ -34,7 +34,7 @@ describe('projectNamed', () => {
   });
 
   it('with a file, never looks among the open and recent folders', () => {
-    expect(named('dashboard', FILE, { open: ['/home/me/dashboard'], recent: [] })).toMatchObject({ ok: false, message: expect.stringContaining('no project is called dashboard') });
+    expect(named('dashboard', FILE, ['/home/me/dashboard'])).toMatchObject({ ok: false, message: expect.stringContaining('no project is called dashboard') });
   });
 
   it('with no file, finds an open or recent folder by the name init would give it, in any case', () => {
@@ -46,13 +46,13 @@ describe('projectNamed', () => {
   it('with no file, refuses a word two folders could be called, listing both and how to name one', () => {
     expect(named('API', null)).toEqual({ ok: false, message: 'API could be more than one open or recent project: /work/api, /old/api; name one by its path, or run "dashboard project init" and name it there' });
     // init calls /old/api api-2, the name /x/api-2's own folder already has.
-    expect(named('api-2', null, { open: ['/work/api', '/old/api', '/x/api-2'], recent: [] })).toMatchObject({ ok: false, message: expect.stringContaining('/old/api, /x/api-2;') });
+    expect(named('api-2', null, ['/work/api', '/old/api', '/x/api-2'])).toMatchObject({ ok: false, message: expect.stringContaining('/old/api, /x/api-2;') });
   });
 
   it('with no file, finds an open or recent folder by its path, ~ and a trailing separator included', () => {
     const dashboard = path.resolve('/home/me/dashboard');
     const api = path.resolve('/work/api');
-    const folders = { open: [dashboard, api], recent: [] };
+    const folders = [dashboard, api];
     expect(named('/work/api', null, folders)).toEqual({ ok: true, name: 'api', path: api });
     expect(named('/work/api/', null, folders)).toEqual({ ok: true, name: 'api', path: api });
     expect(named('~/dashboard', null, folders)).toEqual({ ok: true, name: 'dashboard', path: dashboard });

@@ -21,18 +21,19 @@ const isSlashCommand = (content: ChatContent) => content[0]?.type === 'text' && 
 
 // What is held is kept by project path as well, so a restart before main is next woken loses none of it.
 export function noticeHold(kept: KeptRows) {
+  const saved = kept.read();
   const held = new Map<number, string[]>();
   // The project whose main is in each slot. A slot with none (a worker's screen) is held in memory alone.
   const projects = new Map<number, string>();
   function set(slot: number, texts: string[]): void {
+    if (texts.length === 0 && !held.has(slot)) return;
     if (texts.length === 0) held.delete(slot);
     else held.set(slot, texts);
     const projectPath = projects.get(slot);
     if (projectPath === undefined) return;
-    const all = kept.read();
-    if (texts.length === 0) delete all[projectPath];
-    else all[projectPath] = texts;
-    kept.write(all);
+    if (texts.length === 0) delete saved[projectPath];
+    else saved[projectPath] = texts;
+    kept.write(saved);
   }
   // Every message that carried a slot's held notices, by id, so a withdrawal of any of them (Up, or a
   // worker's report read before its notice) puts back what it carried rather than losing it.
@@ -41,7 +42,7 @@ export function noticeHold(kept: KeptRows) {
     // The page of `projectPath` opened in the slot: what an earlier run still held for its main comes back.
     opened(slot: number, projectPath: string): void {
       projects.set(slot, projectPath);
-      const texts = kept.read()[projectPath];
+      const texts = saved[projectPath];
       if (Array.isArray(texts)) held.set(slot, texts.filter((text) => typeof text === 'string'));
     },
     hold(slot: number, text: string): void {

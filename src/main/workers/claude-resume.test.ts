@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  agentToResume, isPaneConversation, mainResume, resumable, sessionToWrite, withClaude, workerDispatcher,
+  agentToResume, isPaneConversation, mainResume, resumable, withClaude, workerDispatcher,
   type PaneConversation,
 } from './claude-resume';
 import type { WorktreeEntry } from '../../shared/app/bridge';
@@ -97,24 +97,6 @@ describe('withClaude', () => {
 
   it('gives a page whose project has no slot no sessions rather than throwing', () => {
     expect(withClaude(layout, () => -1, new Map(), none, none).pages[0].claude).toEqual([]);
-  });
-});
-
-describe('sessionToWrite', () => {
-  const layout = { activeIndex: 0, pages: [{ path: '/work/api', mode: 'terminals' as const, focused: 0, names: [], layout: evenLayout() }] };
-  const slotOf = (): number => 0;
-  const held = new Map([['0:1', conversation(ID)]]);
-
-  // The first sweep can run before the renderer has sent anything: writing then would save no pages,
-  // and a crash during startup would come back to an empty window.
-  it('writes nothing before the renderer has sent a layout', () => {
-    expect(sessionToWrite(null, slotOf, held, none, '', none)).toBeNull();
-  });
-
-  it('writes nothing when the file would say what the last write said', () => {
-    const first = sessionToWrite(layout, slotOf, held, none, '', none);
-    expect(first?.session).toEqual(withClaude(layout, slotOf, held, none, none));
-    expect(sessionToWrite(layout, slotOf, held, none, first?.encoded ?? '', none)).toBeNull();
   });
 });
 

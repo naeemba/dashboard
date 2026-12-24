@@ -74,23 +74,6 @@ export function withClaude(
   };
 }
 
-// What the saved layout should now say, or null when nothing is to be written. Nothing until the renderer
-// has sent a layout: before that there is no list of pages to put the sessions on, and writing the
-// saved file back would be writing yesterday. A write that says what the last one said is skipped too.
-export function sessionToWrite(
-  layout: Session | null,
-  slotOf: (projectPath: string) => number,
-  held: ReadonlyMap<string, PaneConversation>,
-  dispatcherOf: (id: string) => string | undefined,
-  lastWritten: string,
-  nameOf: (id: string) => string | undefined,
-): { session: SavedSession; encoded: string } | null {
-  if (layout === null) return null;
-  const session = withClaude(layout, slotOf, held, dispatcherOf, nameOf);
-  const encoded = JSON.stringify(session);
-  return encoded === lastWritten ? null : { session, encoded };
-}
-
 // A conversation is resumed only from a folder that is still there. A worktree removed while the app
 // was closed would only print "No conversation found", so that pane gets the plain shell at the project
 // instead.

@@ -4,7 +4,7 @@ import type { SavedPage } from '../app/session';
 // What a launch owes each pane, and what each pane counts as running when the layout is saved.
 // claude-resume.ts holds the rules one pane at a time; this holds them across a run: which saved
 // conversations are still to be handed out, which panes were resumed and when, and which reading of the
-// panes is the latest. session-store.ts is the file and the channels around it.
+// panes is the latest. session-store.ts is what is kept and the channels around it.
 
 // How long after a pane is resumed it keeps its saved session without a reading behind it. A resumed
 // Claude takes a moment to write ~/.claude/sessions/<pid>.json and the first sweep runs three seconds

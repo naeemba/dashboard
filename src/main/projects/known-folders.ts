@@ -3,21 +3,15 @@ import { join } from 'node:path';
 import { existingProjects, readRecentPaths, RECENTS_FILE } from '../app/projects';
 import { appUserDataFolder } from '../command/app-address';
 
-// The folders the app has open and has opened, each one still there; null when the app's userData
-// folder does not exist: the app has never run as this user.
-export type KnownFolders = { open: string[]; recent: string[] } | null;
+// The folders the app has opened, the newest first and each still there, for `project init` to start
+// from and a name to be found among while there is no projects.yaml. They are a file in the app's
+// userData folder (app-address.ts says which), read with the app closed too. Every project opened goes
+// to its front, so the open ones lead it: no command can read the records the layout is in
+// (records-decision-7). Null when the folder does not exist: the app has never run as this user.
+export type KnownFolders = string[] | null;
 
-// The folders `project init` starts from, `project list` marks open and a name is found among while
-// there is no projects.yaml. The recent ones are a file in the app's userData folder (app-address.ts
-// says which), read with the app closed too; every project opened goes to the front of it, so the open
-// ones are in it as well. `open` is the running app's own answer, which only list needs: no command
-// can read the records the layout is in (records-decision-7).
-export function knownFolders(open: readonly string[] = []): KnownFolders {
+export function knownFolders(): KnownFolders {
   const userData = appUserDataFolder();
   if (!existsSync(userData)) return null;
-  const stillThere = (paths: readonly string[]) => existingProjects(paths).map((project) => project.path);
-  return {
-    open: stillThere(open),
-    recent: stillThere(readRecentPaths(join(userData, RECENTS_FILE))),
-  };
+  return existingProjects(readRecentPaths(join(userData, RECENTS_FILE))).map((project) => project.path);
 }

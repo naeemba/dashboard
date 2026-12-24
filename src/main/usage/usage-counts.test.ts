@@ -1,7 +1,7 @@
 import { appendFile, mkdir, utimes, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { countsChange, countsRows, countsSchedule, loadCounts, SAVE_EVERY_MS, type SavedCounts } from './usage-counts';
+import { countsChange, countsRows, loadCounts, SAVE_EVERY_MS, saveSchedule, type SavedCounts } from './usage-counts';
 import { sweepUsage } from './usage-store';
 import { totalsOf, type FileUsage } from '../../shared/usage/usage';
 import { temporaryFolder } from '../testing/temporary-folder';
@@ -16,7 +16,7 @@ function reply(tokens: number, at: number = NOW): string {
 
 // The rows as a save of `known` leaves them, over the ones there before.
 function savedOver(rows: SavedCounts, known: ReadonlyMap<string, FileUsage>): SavedCounts {
-  const change = countsChange(rows)(known);
+  const change = countsChange(rows, loadCounts(rows))(known);
   const next = new Map(rows);
   for (const [log, text] of change?.changed ?? []) next.set(log, text);
   for (const log of change?.gone ?? []) next.delete(log);
@@ -81,17 +81,12 @@ describe('saved counts', () => {
     expect(totalsOf((await sweepUsage(root, new Map(), NOW, loadCounts(counts))).values(), NOW).allTime).toBe(0);
   });
 
-  it('load for the first sweep that succeeds, and save then and every SAVE_EVERY_MS after', () => {
-    const schedule = countsSchedule();
-    expect(schedule.toLoad()).toBe(true);
-    // A first sweep that threw never reached swept(), so the next one still loads.
-    expect(schedule.toLoad()).toBe(true);
-    schedule.swept();
-    expect(schedule.toLoad()).toBe(false);
-    expect(schedule.dueToSave(NOW)).toBe(true);
+  it('are saved after the first sweep and every SAVE_EVERY_MS after', () => {
+    const saveDue = saveSchedule();
+    expect(saveDue(NOW)).toBe(true);
     // Due once: a save that then failed is not asked for again on the next sweep.
-    expect(schedule.dueToSave(NOW + 30_000)).toBe(false);
-    expect(schedule.dueToSave(NOW + SAVE_EVERY_MS)).toBe(true);
+    expect(saveDue(NOW + 30_000)).toBe(false);
+    expect(saveDue(NOW + SAVE_EVERY_MS)).toBe(true);
   });
 
   const usage = (allTime: number, more: Partial<FileUsage> = {}): FileUsage => ({ size: allTime, modified: 1, directory: '', session: 'a', allTime, samples: [], ...more });
@@ -108,7 +103,8 @@ describe('saved counts', () => {
 
   it('are written for the logs that moved alone, and not at all when none did', () => {
     const known = new Map([['/a.jsonl', usage(1)], ['/b.jsonl', usage(2, { samples: [{ at: 5, tokens: 2 }] })], ['/c.jsonl', usage(3)]]);
-    const change = countsChange(savedOver([], known));
+    const saved = savedOver([], known);
+    const change = countsChange(saved, loadCounts(saved));
     expect(change(known)).toBeNull();
     known.set('/a.jsonl', usage(4));
     // Fallen out of the week, with nothing written to the log.

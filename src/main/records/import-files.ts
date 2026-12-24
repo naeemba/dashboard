@@ -1,9 +1,9 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import path from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
 import { isRecord } from '../../shared/app/is-record';
 import { failureText } from '../../shared/errors/failure';
-import { orMissing } from '../app/missing-file';
+import { readText } from '../app/missing-file';
 import { BROKEN_SUFFIX } from '../app/set-aside';
 import { countsRows } from '../usage/usage-counts';
 import { inTransaction, ONE_VALUE, type Rows, type StateKind } from './state';
@@ -38,7 +38,7 @@ type Read = { file: OldFile; outcome: Outcome; rows: Rows };
 
 function readOldFile(userData: string, file: OldFile): Read {
   try {
-    const text = orMissing(() => readFileSync(path.join(userData, file.name), 'utf8'));
+    const text = readText(path.join(userData, file.name));
     if (text === null) return { file, outcome: 'missing', rows: {} };
     const rows = file.rows(JSON.parse(text));
     if (rows !== null) return { file, outcome: 'imported', rows };
@@ -48,20 +48,21 @@ function readOldFile(userData: string, file: OldFile): Read {
   return { file, outcome: 'damaged', rows: {} };
 }
 
-// Every file of `files` not read in yet, read in one transaction with the note that it was. Called
+// Every one of OLD_FILES not read in yet, read in one transaction with the note that it was. Called
 // before anything reads the state. `tell` hears the damaged ones and `log` what came over. A write that
 // fails throws, and stops the launch as records that cannot be opened do; nothing of it is kept, so the
 // next launch starts it again.
 export function importOldFiles(
   database: DatabaseSync, recordsFile: string, userData: string,
-  hear: { tell(message: string): void; log(message: string): void }, files: readonly OldFile[] = OLD_FILES,
+  hear: { tell(message: string): void; log(message: string): void },
 ): void {
   const done = new Set(database.prepare('SELECT name FROM imported_files').all().map((row) => row.name));
-  const pending = files.filter((file) => !done.has(file.name));
+  const pending = OLD_FILES.filter((file) => !done.has(file.name));
   if (pending.length === 0) return;
   // Records that replaced damaged ones: the files are as old as the first import by now, and a queue
-  // from then would start work that was finished long ago.
-  const replaced = existsSync(`${recordsFile}${BROKEN_SUFFIX}`);
+  // from then would start work that was finished long ago. Only while nothing has been read in: the
+  // damaged file stays there for good, and a file a later version adds to the list is still to be read.
+  const replaced = done.size === 0 && existsSync(`${recordsFile}${BROKEN_SUFFIX}`);
   const read = pending.map((file): Read => (replaced ? { file, outcome: 'skipped', rows: {} } : readOldFile(userData, file)));
   const time = new Date().toISOString();
   try {

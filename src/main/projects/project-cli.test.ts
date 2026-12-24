@@ -2,14 +2,13 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { describeProject, NO_APP_DATA_MESSAGE, openFoldersRead, PROJECT_REQUEST, PROJECT_USAGE, runProjectCommand } from './project-cli';
 import type { KnownFolders } from './known-folders';
-import { initialPaths } from './projects-first';
 import { readProjects } from './projects-file';
 
 const FILE = '- name: new-crm\n  aka: [crm]\n  path: /crm\n- name: screensaver\n  aka: [mandala]\n  path: /screensaver\n';
 const HOME = path.resolve('/home/me');
 const NO_FOLDERS = () => { throw new Error('asked for the folders'); };
 const run = (words: string[], text: string | null = FILE, folders: () => KnownFolders = NO_FOLDERS) => runProjectCommand(words, text, 'projects.yaml', folders, HOME);
-const NONE_OPEN = () => null;
+const list = (text: string | null, open: string[] = []) => runProjectCommand(['list'], text, 'projects.yaml', NO_FOLDERS, HOME, open);
 const init = (text: string | null, folders: () => KnownFolders, words: string[] = []) => runProjectCommand(['init', ...words], text, 'projects.yaml', folders, HOME);
 
 describe('runProjectCommand', () => {
@@ -22,20 +21,20 @@ describe('runProjectCommand', () => {
   });
 
   it('lists every project and finds by word', () => {
-    expect(run(['list'], FILE, NONE_OPEN)).toEqual({ ok: true, output: 'new-crm (aka crm)\n  path: /crm\n\nscreensaver (aka mandala)\n  path: /screensaver' });
+    expect(list(FILE)).toEqual({ ok: true, output: 'new-crm (aka crm)\n  path: /crm\n\nscreensaver (aka mandala)\n  path: /screensaver' });
     expect(run(['find', 'mandala'])).toEqual({ ok: true, output: 'screensaver (aka mandala)\n  path: /screensaver' });
     expect(run(['find', 'zzz'])).toEqual({ ok: false, message: 'no project matches zzz' });
   });
 
   // What the running app answers it has open: list never starts it.
   it('marks the projects the app has open, and lists open ones the file does not', () => {
-    const open = () => ({ open: ['/crm', '/home/me/notes'], recent: [] });
-    expect(run(['list'], FILE, open)).toEqual({
+    const open = ['/crm', '/home/me/notes'];
+    expect(list(FILE, open)).toEqual({
       ok: true,
       output: 'new-crm (aka crm)\n  path: /crm\n  open\n\nscreensaver (aka mandala)\n  path: /screensaver\n\nnotes\n  path: /home/me/notes\n  open, not in projects.yaml',
     });
-    expect(run(['list'], null, open)).toMatchObject({ ok: true, output: expect.stringContaining('notes\n  path: /home/me/notes') });
-    expect(run(['list'], '- name: a\n', open)).toEqual({ ok: false, message: 'projects.yaml:1: project a has no path' });
+    expect(list(null, open)).toMatchObject({ ok: true, output: expect.stringContaining('notes\n  path: /home/me/notes') });
+    expect(list('- name: a\n', open)).toEqual({ ok: false, message: 'projects.yaml:1: project a has no path' });
   });
 
   it('reads no open folder from an app that did not answer, or answered something else', () => {
@@ -46,9 +45,9 @@ describe('runProjectCommand', () => {
   });
 
   it('says when the file is missing, empty or broken', () => {
-    expect(run(['list'], null, NONE_OPEN)).toEqual({ ok: false, message: 'projects.yaml does not exist yet; "dashboard project init" writes a first one from the open and recent projects' });
-    expect(run(['list'], '', NONE_OPEN)).toEqual({ ok: false, message: 'projects.yaml lists no projects' });
-    expect(run(['list'], '- name: a\n', NONE_OPEN)).toEqual({ ok: false, message: 'projects.yaml:1: project a has no path' });
+    expect(list(null)).toEqual({ ok: false, message: 'projects.yaml does not exist yet; "dashboard project init" writes a first one from the open and recent projects' });
+    expect(list('')).toEqual({ ok: false, message: 'projects.yaml lists no projects' });
+    expect(list('- name: a\n')).toEqual({ ok: false, message: 'projects.yaml:1: project a has no path' });
   });
 });
 
@@ -67,7 +66,7 @@ describe('project open, close and focus', () => {
 
   // A new install has no projects.yaml until init runs; its open projects are still found by name.
   it('with no file, asks the app for an open project by its folder name, and refuses one nobody has open', () => {
-    const open = () => ({ open: ['/home/me/notes'], recent: [] });
+    const open = () => ['/home/me/notes'];
     expect(run(['open', 'notes'], null, open)).toEqual({ ok: true, ask: [PROJECT_REQUEST, 'open', '/home/me/notes', 'notes'] });
     expect(run(['open', 'crm'], null, open)).toEqual({ ok: false, message: 'projects.yaml does not exist yet; "dashboard project init" writes a first one from the open and recent projects' });
   });
@@ -75,7 +74,7 @@ describe('project open, close and focus', () => {
 
 describe('project init', () => {
   it('writes from the known folders, and never over a file that is there', () => {
-    expect(init(null, () => ({ open: [path.join(HOME, 'crm')], recent: [path.join(HOME, 'crm')] }))).toEqual({ ok: true, file: expect.stringContaining(`path: ~/crm`), output: 'wrote projects.yaml with 1 project; add aka, site, about and deploy with "dashboard project set" or by hand' });
+    expect(init(null, () => [path.join(HOME, 'crm')])).toEqual({ ok: true, file: expect.stringContaining(`path: ~/crm`), output: 'wrote projects.yaml with 1 project; add aka, site, about and deploy with "dashboard project set" or by hand' });
     expect(init('', NO_FOLDERS)).toEqual({ ok: false, message: 'projects.yaml already exists; init never overwrites it' });
     expect(init(null, NO_FOLDERS, ['now'])).toEqual({ ok: false, message: `init takes no words\n\n${PROJECT_USAGE}` });
   });
@@ -83,14 +82,10 @@ describe('project init', () => {
   it('refuses before the app has ever run rather than write a file with no projects', () => {
     expect(init(null, () => null)).toEqual({ ok: false, message: NO_APP_DATA_MESSAGE });
   });
-
-  it('lists the open folders before the recent ones', () => {
-    expect(initialPaths({ open: ['/open'], recent: ['/recent'] })).toEqual(['/open', '/recent']);
-  });
 });
 
 describe('project add, set and remove', () => {
-  const edit = (words: string[], text: string | null = FILE) => runProjectCommand(words, text, 'projects.yaml', NO_FOLDERS, HOME, (folder) => folder);
+  const edit = (words: string[], text: string | null = FILE) => runProjectCommand(words, text, 'projects.yaml', NO_FOLDERS, HOME, [], (folder) => folder);
   const written = (words: string[], text: string | null = FILE) => {
     const answer = edit(words, text);
     if (!answer.ok || !('file' in answer) || answer.file === undefined) throw new Error(JSON.stringify(answer));
@@ -122,7 +117,7 @@ describe('project add, set and remove', () => {
     expect(edit(['set', 'crm', '--site', 'x', '--base', 'develop'])).toMatchObject({ ok: true, output: 'changed new-crm in projects.yaml', file: expect.stringContaining('site: x'), base: { folder: '/crm', value: 'develop' } });
     expect(edit(['set', 'crm', '--base', ' '])).toEqual({ ok: false, message: '--base needs a branch name' });
     expect(edit(['set', 'nobody', '--base', 'develop'])).toMatchObject({ ok: false, message: expect.stringContaining('no project is called nobody') });
-    expect(run(['set', 'notes', '--base', 'main'], null, () => ({ open: ['/home/me/notes'], recent: [] }))).toEqual({ ok: true, output: '', base: { folder: '/home/me/notes', value: 'main' } });
+    expect(run(['set', 'notes', '--base', 'main'], null, () => ['/home/me/notes'])).toEqual({ ok: true, output: '', base: { folder: '/home/me/notes', value: 'main' } });
   });
 
   it('refuses a set with nothing to set and flags it does not take', () => {

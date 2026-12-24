@@ -359,7 +359,7 @@ async function usageSweep(root) {
     firstSweepSeconds: first.seconds, firstSweepCpuSeconds: first.cpuSeconds,
     longestHoldMs: Math.round(longest), laterSweepMs: Math.round(later.seconds * 1000),
   });
-  const counts = countsChange([])(known)?.changed ?? [];
+  const counts = countsChange([], new Map())(known)?.changed ?? [];
   const launched = await timed(() => sweepUsage(root, new Map(), Date.now(), loadCounts(counts)));
   print('usage-sweep-launch', {
     savedSweepSeconds: launched.seconds, savedSweepCpuSeconds: launched.cpuSeconds,
