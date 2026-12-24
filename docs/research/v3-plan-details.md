@@ -230,6 +230,16 @@ Claude. It calls itself a beta research preview, and on Linux needs `bubblewrap`
 `ripgrep`. Our Linux packages list them as dependencies; on an AppImage the app shows the one
 install line. Ubuntu 24.04 and later need a system permission for it as well (same README).
 
+**The pick decides the network.** The tests below used plain bubblewrap on the host's network: the
+loopback address is the host's, so our tools reach core there, and so does a worker reach every
+other server on the machine. The library does the reverse on Linux: "The network namespace of the
+sandboxed process is removed entirely, so all network traffic must go through the proxies running on
+the host" (same README), and the sandbox's loopback "is not the host's". With the library, a program
+that ignores the proxy settings does not get out, and our command reaches core only if core's
+address and port are on the allowed list and the command goes through the proxy, or over a socket
+file shared into the sandbox. The plan means the library; the trial shows whether our tools get
+through it.
+
 **Its known limits** (same README): inside it, nested sandboxes fail, among them Chromium's and
 Electron's. A project such as this one needs "allow nested sandboxes", which weakens the write
 rules. An agent's own fence may also fail inside ours, so recipes switch it off. Codex has a
@@ -299,6 +309,8 @@ signed in as the person would not find its sign-in. Antigravity has its own fenc
   recovered from git's own log, and the app notes where each branch stood before a turn.
 - A push with the person's rights, straight to the main branch. Only the forge's branch rules do.
 - Sending out what it can read, while the network is open.
+- Reaching other servers on the machine's loopback address, if the sandbox shares the host's
+  network: a development database with no password, another project's server.
 - Changing its own agent's settings, since it must write in that folder. On a later start with no
   sandbox those settings would apply.
 - Reaching programs through sockets the recipe leaves open, such as the desktop's display or Docker.
@@ -514,10 +526,10 @@ Sizes are relative to each other: S, M, L, XL.
 | 7 | The new look, 3.0 | 6 | L | Screens drawn twice while both looks exist | The shared parts of #744 |
 
 **0, the trial.** Antigravity, Codex and Claude, all over ACP. Each must, in the sandbox: stay
-signed in, act as main, start a worker with our tools, get its report during a turn, be refused a
-write outside, resume after a restart. Then the same on a Mac. Also Gemini CLI with a key, and one
-local model. The report says go or stop. Stop if fewer than two of the three can do it; then the
-sandbox goes around commands only, and parts 2 and 5 change.
+signed in, act as main, reach core with our tools through the library, start a worker with them, get
+its report during a turn, be refused a write outside, resume after a restart. Then the same on a
+Mac. Also Gemini CLI with a key, and one local model. The report says go or stop. Stop if fewer than
+two of the three can do it; then the sandbox goes around commands only, and parts 2 and 5 change.
 
 **1.** Old files are imported once and left in place, so the 2.x app still opens with its state from
 that day. The feature list is wired to tabs, keys, help, verbs and tools, with the browser as the
