@@ -148,8 +148,10 @@ export function openAppWindow(options: AppWindowOptions): BrowserWindow {
     });
   });
   // What went wrong before there was a bar to say it on. After the load, not before: a message sent to
-  // a page that has not run its listeners yet lands nowhere.
-  window.webContents.on('did-finish-load', () => options.loaded());
+  // a page that has not run its listeners yet lands nowhere. At did-finish-load itself isLoading() is
+  // still true, and the bar's sender refuses while it is, so what was held would be dropped; the stop
+  // follows it. Not every stop, since a PDF opened in a frame ends in one too.
+  window.webContents.on('did-finish-load', () => window.webContents.once('did-stop-loading', () => options.loaded()));
   // The window never leaves the app's own page. A stray link followed in it would replace every page
   // and pane on screen, with no way back, and hand the preload's bridge to whatever site it named.
   // windowMayNavigate says why the dev server's own reload is the one exception.

@@ -27,3 +27,7 @@ One line per merged change: date and why.
   output, not a refusal. They now ask `pageFolder` and say `NO_PROJECT_FOLDER`
   (projects/page-folder.ts), each keeping its own fallback, and a test fails a new reader
   of the folder that decides by it (errors-rule-1)
+- 2026-12-25 — A message held while the app starts reaches the bar: it was sent
+  as the page finished loading, when `isLoading()` is still true, so the sender
+  refused it and it was dropped. A `.env` that would not load, or a login shell
+  without node, was said in the log at most
