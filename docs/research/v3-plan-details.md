@@ -490,7 +490,7 @@ two general ones. Nothing runs until a person adds one, and from then on it is t
 | ACP v2's model as our format | Claude's shapes; the smallest common set | The first bends every agent to Claude, the second loses what most have |
 | Agent abilities checked ahead | Try and handle the failure | "You press Rewind and get an error" |
 | A runner per app build, with a spool | One daemon | A daemon is a background service, and must understand every version |
-| Core inside the app's process, free of Electron | A separate server now | Nobody asked for it yet. The lint rule keeps row 6 possible |
+| Core inside the app's process, free of Electron | A separate server now | Nobody asked for it yet. A lint rule that keeps Electron imports out of core keeps row 6 possible |
 | Cards in files, all else in SQLite | Everything in SQLite, or run state in files | Rule 6; and run state in git would conflict between computers |
 | Worktrees stay | A private clone per worker | A clone would protect other branches, but costs disk, and the person's own git would not see the work until fetched |
 | No reviewer model for commands | A chosen model that approves what leaves the sandbox | Discussed and left out: more to build, and it only sees what an agent asks about |
