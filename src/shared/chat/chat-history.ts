@@ -22,20 +22,21 @@ export function recall(sent: number, at: number | null, direction: -1 | 1): { at
   return { at: at + 1 < sent ? at + 1 : null };
 }
 
-// Up is history only from the box's top row and Down only from its bottom one, as the box shows them,
+// Up is history only from the box's top row and Down only from its bottom one, as the box draws them,
 // so a long prompt that wraps can still be walked with the arrows. Counting lines by newline took a
 // wrapped paragraph for one line, and Up on its third row swapped the draft for an old prompt.
-// The view measures three heights of the box: holding the text up to the caret's row (caretRowText),
-// holding one row, and holding all of it.
-export function onEdgeRow(direction: -1 | 1, upToCaret: number, oneRow: number, all: number): boolean {
-  return direction === -1 ? upToCaret <= oneRow : upToCaret >= all;
+// The tops are of three marks in a copy of the box (chat-box-rows.ts): the start, the caret, the end.
+export function onEdgeRow(direction: -1 | 1, caretTop: number, firstTop: number, lastTop: number): boolean {
+  return direction === -1 ? caretTop <= firstTop : caretTop >= lastTop;
 }
 
-// The text whose height ends on the caret's row. The character after the caret goes in too: at a soft
-// wrap the caret shows at the start of the next row, which the text before it alone does not reach.
-export function caretRowText(text: string, caret: number): string {
+// The text split around the caret for that copy. The caret's mark holds the character after it, so it
+// lands on the row that character is drawn on: at a soft wrap, and inside a word the box moved whole
+// to the next row, that is the row the caret shows on. Before a newline or at the end it holds none.
+export function caretParts(text: string, caret: number): { before: string; mark: string; after: string } {
   const next = text.charAt(caret);
-  return text.slice(0, next === '' || next === '\n' ? caret : caret + 1);
+  const mark = next === '\n' ? '' : next;
+  return { before: text.slice(0, caret), mark, after: text.slice(caret + mark.length) };
 }
 
 // The prompts sent in this conversation, oldest first, what Up walks back through. A command run with

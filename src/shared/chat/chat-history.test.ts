@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { caretRowText, historyRows, onEdgeRow, promptHistory, recall, sentPrompts, staleConversations, STASH_KEPT, stashDraft, stashedText } from './chat-history';
+import { caretParts, historyRows, onEdgeRow, promptHistory, recall, sentPrompts, staleConversations, STASH_KEPT, stashDraft, stashedText } from './chat-history';
 
 describe('recall', () => {
   it('walks back from the draft to the oldest prompt and stops there', () => {
@@ -16,28 +16,27 @@ describe('recall', () => {
 });
 
 describe('onEdgeRow', () => {
-  const row = 20;
   it('takes Up only from the top row and Down only from the bottom one', () => {
-    expect(onEdgeRow(-1, row, row, 3 * row)).toBe(true);
-    expect(onEdgeRow(-1, 2 * row, row, 3 * row)).toBe(false);
-    expect(onEdgeRow(1, 3 * row, row, 3 * row)).toBe(true);
-    expect(onEdgeRow(1, 2 * row, row, 3 * row)).toBe(false);
+    expect(onEdgeRow(-1, 0, 0, 40)).toBe(true);
+    expect(onEdgeRow(-1, 20, 0, 40)).toBe(false);
+    expect(onEdgeRow(1, 40, 0, 40)).toBe(true);
+    expect(onEdgeRow(1, 20, 0, 40)).toBe(false);
   });
 
   // One paragraph wrapped over three rows has no newline in it: the caret on the third row is not on
   // the top one, though no line ends before it.
   it('leaves Up to the caret on a wrapped row below the top one', () => {
-    expect(onEdgeRow(-1, 3 * row, row, 3 * row)).toBe(false);
+    expect(onEdgeRow(-1, 40, 0, 40)).toBe(false);
   });
 });
 
-describe('caretRowText', () => {
-  it('takes the character after the caret, so a caret at a soft wrap counts on the row it shows on', () => {
-    expect(caretRowText('one two', 3)).toBe('one ');
+describe('caretParts', () => {
+  it('puts the character after the caret in its mark, so the mark sits on the row it is drawn on', () => {
+    expect(caretParts('aaaa bbbbbbbb', 7)).toEqual({ before: 'aaaa bb', mark: 'b', after: 'bbbbb' });
   });
-  it('stops at the caret before a newline and at the end', () => {
-    expect(caretRowText('one\ntwo', 3)).toBe('one');
-    expect(caretRowText('one', 3)).toBe('one');
+  it('marks nothing before a newline or at the end', () => {
+    expect(caretParts('one\ntwo', 3)).toEqual({ before: 'one', mark: '', after: '\ntwo' });
+    expect(caretParts('one', 3)).toEqual({ before: 'one', mark: '', after: '' });
   });
 });
 
