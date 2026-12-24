@@ -1,8 +1,8 @@
 ---
 id: 20eb9edc-321f-445a-9f0e-017ec55689bc
 title: Redesign the settings screen
-column: Review
-order: 1
+column: Done
+order: 752
 priority: medium
 parent: null
 branch: redesign-the-settings-screen
@@ -10,7 +10,8 @@ pullRequest: 748
 assignee: benyamin chehrazi
 agent: terminal 2
 createdAt: 2026-12-21T11:41:41.791Z
-updatedAt: 2026-12-24T13:58:53.779Z
+updatedAt: 2026-12-24T19:44:45.625Z
+finishedAt: 2026-12-24T19:44:45.625Z
 ---
 
 The settings screen (src/renderer/settings/settings-view.ts, settings-rows.ts; docs/settings/README.md) is one long table: keys, font, shell, colours, weather place, jobs, workers, Explorer show/hide and more in one list.
@@ -33,3 +34,7 @@ Benyamin's specifics (2026-12-24): the screen is not searchable and has no divid
 <!-- comment 2026-12-24T13:58:53.700Z -->
 
 Pull request #748 opened: Settings: sections, a search over every row, and resets https://github.com/naeemba/dashboard/pull/748
+
+<!-- comment 2026-12-24T19:44:45.479Z -->
+
+Pull request #748 merged: Settings: sections, a search over every row, and resets https://github.com/naeemba/dashboard/pull/748
