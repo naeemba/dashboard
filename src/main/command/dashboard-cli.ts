@@ -138,7 +138,7 @@ export type Route =
   | { kind: 'app'; appArguments: string[] }
   | { kind: 'refused'; message: string };
 
-// The usage without the lines of the nouns turned off for the project.
+// A noun's line is known by its two-space indent, so each has to stay on one line.
 function usageFor(project: string | null): string {
   return DASHBOARD_USAGE.split('\n').filter((line) => {
     const noun = NOUNS.get(/^ {2}dashboard (\S+)/.exec(line)?.[1] ?? '');

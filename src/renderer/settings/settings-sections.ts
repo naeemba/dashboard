@@ -165,7 +165,7 @@ function isRowOn(row: SettingsRow): boolean {
   return key === undefined || isSettingOn(key as keyof Settings, null);
 }
 
-// The groups with a row left once the features turned off have taken theirs, and those that had none.
+// A group that never had a row stays, for its note.
 function groupsOn(groups: SettingsGroup[]): SettingsGroup[] {
   return groups.filter(({ rows }) => rows.length === 0 || rows.some(isRowOn))
     .map((group) => ({ ...group, rows: group.rows.filter(isRowOn) }));

@@ -275,7 +275,6 @@ export const serverInstructions = (project: string | null): string => [
   ...guideLines('web-pages', project, BROWSER_GUIDE),
 ].join('\n\n');
 
-// The tools of the features on for the project, which is every session's list of them.
 export const toolsFor = (project: string | null): DashboardTool[] => DASHBOARD_TOOLS.filter((each) => isCommandOn(each.words[0], project));
 
 export function toolNamed(name: string): DashboardTool | undefined {
