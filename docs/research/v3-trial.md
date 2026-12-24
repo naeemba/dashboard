@@ -4,9 +4,9 @@
 details](v3-plan-details.md). The code was a throwaway and is not in this repository.
 
 **Go.** Claude did all ten checks inside the sandbox, over ACP, on Linux. No settled decision of the
-plan has to change. Six rules had to be added, and five things are still open; both lists are below.
-The settings the checks ran with still left ways out, found afterwards with plain commands. The
-[settings](#settings-that-worked) list both: what ran, and what stage 2 has to use.
+plan has to change. Seven rules had to be added, and six things are still open; both lists are
+below. The settings the checks ran with still left ways out, found afterwards with plain commands.
+The [settings](#settings-that-worked) list both: what ran, and what stage 2 has to use.
 
 Contents: [the ten checks](#the-ten-checks), [rules the trial added](#rules-the-trial-added), [open
 after the trial](#open-after-the-trial), [library or bubblewrap](#library-or-bubblewrap), [settings
@@ -32,7 +32,7 @@ Results are read from the disk and from the recorded ACP messages, not from what
 | 6 | Be refused a write to another project, another worktree and the records | Passed | Edit tool and shell, six tries: "read-only file system" each time, files unchanged |
 | 7 | Commit and push; `--no-verify` past failing hooks; no change to hooks or config | Passed with a change | The plan's rule left two ways in: rule 1 below |
 | 8 | `pnpm install` here and with Husky | Passed with a change | [The way past `git config`](#the-way-past-git-config) |
-| 9 | Settings read-only, session and sign-in folders open | Passed with a change | Nothing broke. The denied files must exist beforehand: rule 2 |
+| 9 | Settings read-only, session and sign-in folders open | Passed with a change | Nothing broke, but no pull that changes one of them was run: rule 7. The denied files must exist beforehand: rule 2 |
 | 10 | Resume after the agent and its sandbox were stopped | Passed | Once stopped while idle, once in the middle of a command. No process was left behind |
 
 Checks 2 to 7 also passed in plain bubblewrap; 8 to 10 were not run there. Checks 2 to 7 and 10
@@ -91,17 +91,52 @@ cause was not found.
    - **A worker** gets only the parts of `.git` it needs: `objects`, `refs`, `logs` and its own
      folder in `worktrees`. Everything else is closed without being named, a worktree added while it
      ran included. Commit, push, fetch, rebase, merge and stash worked. The price: git prints
-     "Unable to create packed-refs.lock" beside commands that succeed, and `git branch -D` and
-     `git gc` fail. The app has to do those two.
+     "Unable to create packed-refs.lock" beside commands that succeed, and some commands fail:
+
+     | Fails for a worker | What to do |
+     |---|---|
+     | `git branch -D`, `git gc` | The app does them |
+     | `git fetch` with `fetch.prune` on, once a remote branch is gone: exit code 1, though the new commits arrive | The runner sets `fetch.prune` to false for agents, and the app prunes |
+     | `git switch -c <name> origin/main`: exit code 1, stays on the old branch | The runner sets `branch.autoSetupMerge` to false for agents |
+     | Every commit, in a repository in git's `reftable` format | Open `<git>/reftable` too, where it exists |
+     | Adding a Git LFS file, probably: not tried. LFS keeps its files in [`<git>/lfs`](https://github.com/git-lfs/git-lfs/blob/main/docs/man/git-lfs-config.adoc) | Open `<git>/lfs` too, in projects that use it |
+
+     The two settings go in through `GIT_CONFIG_COUNT`, since the config is closed. With them, and
+     with `reftable` open, the commands worked.
    - **Main** needs `.git` itself, for its `index` and `HEAD`. There `worktrees` and `modules` are
      closed as whole folders, which covers what is added later, and `commondir` is made beforehand
-     holding a single `.`, with which git works as before. Commit, push and pull worked.
+     holding a single `.`, with which git works as before. Commit, push and pull worked. `info` is
+     closed as well: a line in `info/exclude` hides a new hook file from `git status`.
+
+   **A repository the agent makes itself** is still a way out, for both. A worker ran
+   `git init lib1` in its worktree, put a command in `core.fsmonitor` in `lib1/.git/config`, and ran
+   `git add lib1`. That makes `lib1` a submodule entry, so `git status`, `git diff` or `git add -A`
+   in the worktree, outside the sandbox, ran the command. For the app's own calls: `status` and
+   `diff` get `--ignore-submodules=dirty`, with which it did not run, and a call with no such
+   option, such as `git add`, runs in the agent's sandbox. A real submodule's `.git` file is closed,
+   or it could be pointed at such a repository. The person's own terminal is [open point
+   6](#open-after-the-trial).
+
+   **A hook in the working folder can be hidden too.** Husky 9 points `core.hooksPath` at
+   `.husky/_`, which git ignores, so a line added there showed in no `git status` or `git diff`. The
+   folder that `core.hooksPath` names is closed whenever git ignores it, and the app makes Husky's
+   files from outside when it turns the hooks on. A hook file that git does track can be hidden with
+   the `--assume-unchanged` or `--skip-worktree` mark of `git update-index`. Those marks are in the
+   index, which agents must write, so the app looks for them after each turn with
+   `git ls-files -v`, clears those it did not set itself and tells the person.
 2. **Every closed path must exist before the sandbox starts.** For a path that does not exist, the
    library puts a stand-in there. Claude then refused to resume, because the project's
    `settings.json` was "not a regular file". And when the runner was killed, the stand-ins stayed on
    the disk: `agents` was left as an empty file where a folder belongs. So the app makes the missing
    files and folders first, or closes the folder above them. An empty file is not always right:
    `commondir` has to hold a `.`.
+
+   A file made this way must not end up in a commit. `.mcp.json` sits in the project's root, and
+   most projects have none. With the library's stand-in, `git add -A` failed with exit code 128;
+   with an empty file made first, `git add -A` added it. So the app also writes the name into
+   `<git>/info/exclude`, and then `git add -A` left it out. When the last agent of the project has
+   stopped, or at the app's next start after a crash, the app removes the file if it is still empty,
+   and the line with it.
 3. **Agents share no package store, and their installs copy.** pnpm links the files of a project to
    its store, so one installed file is the same file in the store and in every project that has it.
    An agent that could not write to another project changed the store, and the other project's
@@ -113,9 +148,16 @@ cause was not found.
    - *A store for each project*, not one for all agents. pnpm checks a store file again only when
      its date is new. An edited file with an old date was installed into the next project, copying
      or not.
-   - *A new install of what is already there.* Main works in the person's own folder, whose
-     `node_modules` usually hang on the person's store. Until they are installed again as copies,
-     they are read-only for main.
+   - *Copies of what is already there.* Main works in the person's own folder, whose `node_modules`
+     usually hang on the person's store, and the person's next plain `pnpm add` or `pnpm install
+     --force` links files again. So this is a check on the files, not a thing done once: at each
+     start of main, and whenever an install has changed `node_modules`, look for files with more
+     than one link and put a copy in the place of each. Tried with pnpm 12.30: no links were left,
+     and a plain `pnpm install` afterwards did not bring them back. The search took 0.2 seconds over
+     this project's 33,000 files. The copying runs in a sandbox that may write only `node_modules`,
+     since an agent may be changing the same folder. Until the first check is done, `node_modules`
+     is read-only for main. Between an install by the person and the check after it, main can still
+     change a linked file.
 4. **Claude's own folder is closed, not opened with exceptions.** `~/.claude.json` can hold MCP
    servers, and one is a command that runs at every start: a command put there ran at the next
    start. `.mcp.json` in the project's root is the same kind of file. The checks closed the known
@@ -136,6 +178,30 @@ cause was not found.
    addr`): Node's `networkInterfaces()` left out the bridge while no container was on it. It is read
    at each question, since addresses change.
 
+   The ask function sees a name, not the address behind it. A name for the address of a bridge that
+   was down got a yes, and the server answered, plain and through a tunnel. So the same list also
+   goes into the library's `network.deniedResolvedAddresses`, with the whole network of each Docker
+   bridge, which covers the containers' own addresses. With `172.18.0.0/16` there, names for the
+   bridge and for an address a container could have were refused, and an ordinary site still
+   answered. The runner updates that list when the machine's addresses change.
+7. **An update that changes a closed file goes through the app.** Somebody pushed a commit that
+   changed `.claude/settings.json` and two other files. Main's `git pull` stopped with "unable to
+   unlink old '.claude/settings.json'", and the two other files stayed behind as if main had edited
+   them. A worker's rebase does the same. `git switch` to a branch with other settings even exits 0
+   and leaves the old file there, looking like main's own edit. Projects that keep `.claude` in git,
+   as this one does, would meet it often.
+
+   So the `git` helper on the agent's path fetches first and looks at which files a `pull`, `merge`,
+   `rebase` or `switch` would change. If a closed one is among them it changes nothing and hands the
+   update to the app. The app shows the person those lines, as for any change of settings, and on a
+   yes runs the merge or rebase from outside, with `core.hooksPath` set to `/dev/null`, so that no
+   hook an agent can edit runs there. It does so only when no merge or rebase is already under way:
+   a half-done rebase holds a list of commands the agent can write. Tried with plain commands:
+   main's merge went through and no hook ran. A worker's rebase stopped at a conflict in an ordinary
+   file, and the worker solved it and ran `git rebase --continue` in its sandbox. An agent that
+   calls git by its full path still gets the half-done pull. It cannot change a closed file that
+   way.
+
 Two smaller ones for Claude's recipe. A new session starts in Claude's own "auto" mode, so the app
 sets `default` and answers the questions itself. And the MCP connectors of the signed-in account
 start with every session, main's and workers' alike, unless the recipe turns them off.
@@ -154,7 +220,12 @@ start with every session, main's and workers' alike, unless the recipe turns the
    On, an agent reaches any socket it can see, so the folders that hold them must be hidden. The
    trial ran with them on and `/run/user/<id>` hidden. Docker's socket is elsewhere,
    `/run/docker.sock`, and was left visible. It has to be hidden as well, and opened only after the
-   separate yes per project that the plan asks for.
+   separate yes per project that the plan asks for. `/tmp` was visible too, and tmux keeps its
+   socket there: from the sandbox, `tmux run-shell` ran a command outside, with the person's full
+   rights. The desktop's X11 socket is there as well. So all of `/tmp` is hidden. Tried so, tmux was
+   out of reach, programs could still write in an empty `/tmp` of their own, and git and the network
+   worked. An app that opens a window then needs a display of its own in the sandbox, which was not
+   tried. A socket somewhere else that nobody has listed is still reachable.
 3. **The library's built-in protection follows the wrong folder.** It closes `.git/hooks` and
    similar paths under the folder *the runner* was started in, not the agent's. The runner has to
    list them itself, as the settings below do.
@@ -165,6 +236,12 @@ start with every session, main's and workers' alike, unless the recipe turns the
    would run with main's wider rights.
 5. **Submodules.** With `modules` closed, an agent cannot commit inside a submodule or fetch a new
    one. Opening it lets the agent leave a hook for the person's next commit there.
+6. **A repository the agent made, and the person's own terminal** (rule 1). The app cannot add an
+   option to a `git status` the person types. `diff.ignoreSubmodules=dirty` in the closed config is
+   not enough: a line in `.gitmodules`, which the agent can write, wins over it. What is left is a
+   check after each turn for submodule entries the app does not know (`git ls-files -s`, which did
+   not run the planted command), and a warning to the person before they use that folder. During the
+   turn itself the way is open.
 
 ## Library or bubblewrap
 
@@ -179,7 +256,7 @@ checks 8 to 10.
 | Files, processes, service manager | Refused | Refused |
 | Core over loopback | Only through the proxy | Directly |
 | Any other server on this machine's loopback | **Refused** | Reachable |
-| The same server at the machine's other addresses | Refused only by our ask function: rule 6 | Reachable |
+| The same server at the machine's other addresses | Refused only by our own lists: rule 6 | Reachable |
 | Renaming the folder above a closed path | Refused | **Works**, unless we pin it |
 | A list of the hosts an agent talks to | Yes, and each can be refused | No |
 | Programs that ignore proxy settings | Do not get out | Get out |
@@ -196,31 +273,32 @@ so our command and tools must use the proxy for core on purpose.
 
 The network stayed open in the trial: a function answered "yes" for every host except loopback, and
 core's address is the one loopback address allowed. Rule 6 adds the machine's other addresses to the
-"no". A container's own address on Docker's network was not tried, and the function has to cover it
-too: a database there needs no published port to be reached from this machine.
+"no", and the containers': a database in one needs no published port to be reached from this
+machine. No real container was tried, only a name for an address in Docker's network.
 
 ## Settings that worked
 
 Main has the project's folder in place of the worktree. `<git>` is the project's `.git`, `<own>` the
 worker's folder in `<git>/worktrees`. The right column holds the corrections from the rules above.
-Its git, store and network rows were tried with plain commands in the library, the rest was not, and
-no agent has run with it.
+Its git, store and network rows, and hiding `/tmp`, were tried with plain commands in the library,
+the rest was not, and no agent has run with it.
 
 | List | As the checks ran | What stage 2 has to use |
 |---|---|---|
-| May write | the worktree; `<git>`; `~/.claude`; the agents' own package store; a temporary folder and a cache folder of its own | A worker: the worktree; `<git>/objects`, `refs`, `logs` and `<own>`. Main: the project's folder with `<git>`. Both: the agents' own Claude folder; a package store for this project; the temporary and cache folders |
-| Closed inside those | `<git>/hooks`, `config`, `config.worktree`; `config.worktree`, `commondir` and `gitdir` in `<own>`; every other `<git>/worktrees/<name>`; the worktree's `.git` file | A worker: `config.worktree`, `commondir`, `gitdir` and `modules` in `<own>`; the worktree's `.git` file. Main: `<git>/hooks`, `config`, `config.worktree`, `commondir`, and all of `<git>/worktrees` and `<git>/modules`; `node_modules` still linked to the person's store |
+| May write | the worktree; `<git>`; `~/.claude`; the agents' own package store; a temporary folder and a cache folder of its own | A worker: the worktree; `<git>/objects`, `refs`, `logs` and `<own>`, and `<git>/reftable` or `<git>/lfs` where the project uses them. Main: the project's folder with `<git>`. Both: the agents' own Claude folder; a package store for this project; the temporary and cache folders |
+| Closed inside those | `<git>/hooks`, `config`, `config.worktree`; `config.worktree`, `commondir` and `gitdir` in `<own>`; every other `<git>/worktrees/<name>`; the worktree's `.git` file | A worker: `config.worktree`, `commondir`, `gitdir` and `modules` in `<own>`; the worktree's `.git` file. Main: `<git>/hooks`, `config`, `config.worktree`, `commondir`, `info`, and all of `<git>/worktrees` and `<git>/modules`; `node_modules` until its links are copies. Both: the folder `core.hooksPath` names, when git ignores it; the `.git` file of each submodule |
 | Closed, Claude's | in `~/.claude`: `settings.json`, `settings.local.json`, `CLAUDE.md`, `keybindings.json`, `agents`, `skills`, `commands`, `hooks`, `plugins`; `~/.claude.json`; the project's `.claude` folder | All of `~/.claude` and `~/.claude.json`, by not opening them; the same names and `.claude.json` in the agents' own Claude folder; the project's `.claude` folder and `.mcp.json` |
-| Hidden | `~/.ssh`, `~/.gnupg`, `~/.aws`, `~/.config/gh`, key rings, the app's own folders, `/run/user/<id>` | The same, and `/run/docker.sock` until the person says yes |
-| Network | `127.0.0.1:<core's port>` on the allowed list; the ask function says yes to the rest, no to loopback | The same, and no to every address of this machine and its containers |
+| Hidden | `~/.ssh`, `~/.gnupg`, `~/.aws`, `~/.config/gh`, key rings, the app's own folders, `/run/user/<id>` | The same, all of `/tmp`, and `/run/docker.sock` until the person says yes |
+| Network | `127.0.0.1:<core's port>` on the allowed list; the ask function says yes to the rest, no to loopback | The same, and no to every address of this machine and its containers, in the ask function and in `network.deniedResolvedAddresses` |
 | Other | Unix sockets on; nested namespaces off | The same |
 
 | Variable | Why |
 |---|---|
 | `NODE_USE_ENV_PROXY=1` | Node programs get out through the proxy, from Node 22.21 and 24.0 |
-| `XDG_CACHE_HOME`, `TMPDIR` | `node-gyp` and others need a cache folder. The library's own default, `/tmp/claude`, is shared by every agent |
+| `XDG_CACHE_HOME`, `TMPDIR` | `node-gyp` and others need a cache folder. The library's own default, `/tmp/claude`, is shared by every agent, and is not there once `/tmp` is hidden |
 | `npm_config_store_dir`, `pnpm_config_store_dir` | The package store for this project. pnpm 10 reads the first name, pnpm 12 only the second: with the first alone it used the default store |
 | `npm_config_package_import_method=copy`, and the same with `pnpm_config_` | Installs copy files instead of linking them. Not in the checks |
+| `GIT_CONFIG_COUNT` and its pairs | `fetch.prune` and `branch.autoSetupMerge` set to false: rule 1. Not in the checks |
 | `COREPACK_HOME` | The package managers already on the machine, read-only |
 
 Closing the whole `.claude` folder of a project also stops an agent editing the project's shared

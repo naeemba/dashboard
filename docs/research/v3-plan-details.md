@@ -231,9 +231,9 @@ its process's permissions and that ACP does not sandbox it
 | May not write | Everything else, git's hooks and config, other worktrees, submodules' git data | Everything else, git's hooks and config, worktrees' and submodules' git data, the app's records | Any project |
 | Can see other processes | No (Linux). On a Mac it cannot signal them | Same | Same |
 | Network | Open; can be limited to a list | Same | Same |
-| Hidden | Folders of keys and passwords in the recipe's list, the desktop's session bus, Docker's socket until the person says yes for that project | Same | Same |
+| Hidden | Folders of keys and passwords in the recipe's list, the desktop's session bus, `/tmp`, Docker's socket until the person says yes for that project | Same | Same |
 
-Four things the trial added to this table ([the exact
+Five things the trial added to this table ([the exact
 paths](v3-trial.md#settings-that-worked)):
 
 - "Git's config" is also `config.worktree`, for main and for each worktree, the files that say where
@@ -241,14 +241,21 @@ paths](v3-trial.md#settings-that-worked)):
   With one left open, an agent could still point git at a folder of hooks. A list of names made at
   the start misses worktrees added later. So a worker gets only `objects`, `refs`, `logs` and its
   own worktree's folder in `.git`, and main has all of `.git/worktrees` and `.git/modules` closed.
-  The app deletes branches and runs git's clean-up for workers. Agents cannot commit in submodules
-  yet.
+  `reftable` and `lfs` are opened too where the project uses them. The app deletes branches, prunes
+  and runs git's clean-up for workers, and the runner turns off two git settings that would make
+  `git fetch` and `git switch -c` fail there. Agents cannot commit in submodules yet.
+- An agent can make a repository of its own in its folder and add it as a submodule. A `git status`
+  outside the sandbox then runs a command from that repository's config. So the app's own calls skip
+  what is inside submodules, or run in the agent's sandbox. For the person's terminal there is only
+  a check after each turn ([open in the trial](v3-trial.md#open-after-the-trial)).
 - Installs in the sandbox copy files, into and out of a store for that project alone. pnpm normally
   links them, so an edit in one project's `node_modules`, or in a shared store, changes other
-  projects. The person's existing `node_modules` are read-only for main until installed again as
-  copies.
+  projects. The person's own installs link too, so at each start of main and after each install the
+  app looks for linked files in `node_modules` and puts copies in their place.
 - The app makes every closed path before the sandbox starts. The library puts a stand-in where one
-  is missing, and Claude then refused to resume. `.git/commondir` has to hold a `.`.
+  is missing, and Claude then refused to resume. `.git/commondir` has to hold a `.`. One made in the
+  project's root, such as `.mcp.json`, also goes into `.git/info/exclude`, and is removed afterwards
+  if still empty.
 - The sign-in is opened as a folder, never as a single file: Claude replaces the file.
 
 **What runs it.** Linux: bubblewrap. Mac: the system's `sandbox-exec`. **Open pick**: use the
@@ -274,12 +281,15 @@ the sandbox's loopback "is not the host's". The trial ran both. With the library
 - Every other server on the loopback address is refused, and the rest of the network can stay open.
   A server that listens on all addresses, as a container's published port does, also answers at the
   machine's other addresses. Our function that allows hosts refuses those too, and the containers'.
+  It sees only names, so the same addresses go into the library's `network.deniedResolvedAddresses`,
+  which refuses a name that leads to one.
 - A program that ignores proxy settings does not get out. Node's `fetch` is one, until
   `NODE_USE_ENV_PROXY=1` is set, so the recipe sets it. That works [from Node 22.21 and
   24.0](https://nodejs.org/api/cli.html#node_use_env_proxy1). In a project on an older Node, `fetch`
   does not get out, and the app says so when the project's Node is older.
 - Unix sockets are all on or all off. This project's tests need them on, so the folders that hold
-  the desktop's sockets are hidden, and so is Docker's socket, `/run/docker.sock`.
+  the desktop's sockets are hidden, and so are Docker's socket, `/run/docker.sock`, and all of
+  `/tmp`. tmux has its socket there, and through it an agent could run commands as the person.
 - Its built-in protection of git's hooks follows the folder the runner started in, not the agent's,
   so the runner lists those paths itself.
 
@@ -313,7 +323,7 @@ tested: any agent but Claude, and a Mac.
 | Commit a changed card through git's internals, with card files read-only | **Works: not stopped** |
 | Merge a base that changed a card, with card files read-only | **Fails, so read-only cards do not work for workers** |
 | The same with card files left out of the worktree (sparse checkout) | Works, card correct |
-| `git pull` in main's checkout, with card files read-only | **Fails half way and leaves other files changed** |
+| `git pull` in main's checkout, with card files read-only | **Fails half way and leaves other files changed**. The same with a changed `.claude` file |
 | Replace one allowed file by renaming a new one over it | Refused: allow folders, not single files |
 | `git push -u origin card`, with git's config read-only | **Pushes, prints that tracking is set, exits 0, and records no upstream** |
 | `git config ...`, with git's config read-only | Refused with exit code 4, even when the value would not change |
@@ -346,8 +356,14 @@ config are read-only for main as well as for workers.
   succeeds. It worked here and with Husky 8 and 9. Husky 8 says "Git hooks installed" with it and
   without it, and in the sandbox that is never true. Hooks are on only when the app set them, so the
   helper prints that after the install, for the agent to report.
+- **The hooks folder is closed when git ignores it.** Husky 9 sets `core.hooksPath` to `.husky/_`,
+  which git ignores, so a line added there shows nowhere. An install cannot write there then, so the
+  app makes those files from outside when it turns the hooks on. `.git/info` is closed for main too,
+  or a line in its `exclude` file would hide a new hook.
 - **Not stopped:** editing the project's own hook files, such as `.husky/pre-commit`. That shows in
-  `git diff` like any other change.
+  `git diff` like any other change, unless the agent marks the file in
+  git's index as unchanged. The app looks for such marks after each turn, clears them and tells the
+  person.
 
 ### An agent's own settings
 
@@ -366,6 +382,11 @@ person says yes**.
   a no the agent is told so. If the file changed since the question was asked, it asks again.
 - The app asks, not the agent: "the person agreed" from an agent is not an answer. With nobody there
   the question waits, and the agent goes on with its other work.
+- A `git pull`, `merge`, `rebase` or `switch` that brings a change to a closed file, such as
+  `.claude/settings.json`, would fail half way. The `git` helper on the path sees it first and hands
+  the update to the app, which asks in the same way and then runs it from outside with git hooks
+  off. An agent solves an ordinary conflict in its sandbox afterwards ([rule
+  7](v3-trial.md#rules-the-trial-added)).
 - An agent that writes its settings by itself, as when it remembers a choice, is refused. Claude
   does not break: an "always" answer then counts for that session only. Other agents are tried when
   their recipe is built.
@@ -393,7 +414,8 @@ person says yes**.
    stand-ins. They refuse the wrong package manager for the project and make a whole test run take
    its turn in the job queue. If the turn comes within a minute the command simply runs; otherwise
    it answers "queued as job 12", and the result arrives as a message. This replaces hooks G3, G5
-   and G6. It is a convenience: an agent that calls the real program by its full path gets past it.
+   and G6. The one for `git` hands an update of a closed file to the app (above). It is a
+   convenience: an agent that calls the real program by its full path gets past it.
 3. **Agent hooks**, where an agent has them, only to explain a refusal earlier. Nothing needs them.
 
 ### Where there is no sandbox
@@ -419,9 +441,11 @@ signed in as the person would not find its sign-in. Antigravity has its own fenc
 - Sending out what it can read, while the network is open.
 - Reaching other servers on the machine's loopback address, if the sandbox shares the host's
   network: a development database with no password, another project's server. With the library this
-  is refused, at the machine's other addresses only as long as our function knows them all.
-- Reaching programs through sockets the recipe leaves open, such as the desktop's display or Docker.
-  Docker access is as good as no sandbox, so it is a separate yes per project.
+  is refused, at the machine's other addresses only as long as our lists have them all.
+- Reaching programs through sockets the recipe leaves open, such as Docker, or one in a folder
+  nobody listed. Docker access is as good as no sandbox, so it is a separate yes per project.
+- A command hidden in a repository the agent made, if the person runs `git status` in that folder in
+  a plain terminal before the app's check after the turn, or in spite of its warning.
 - Anything in a plain terminal the person opens. A terminal can be opened "in the sandbox" on
   request.
 
