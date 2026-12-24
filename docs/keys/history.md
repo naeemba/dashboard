@@ -35,3 +35,5 @@ One line per merged change: date and why.
   and every worker
 - 2026-12-23 — The section keys reach every tab of the manager: its browser gives them up, and a
   pane move past its last pane goes on along the strip
+- 2026-12-24 — The Claude screen's box keeps its caret keys: Cmd+Left/Right on a mac and
+  Ctrl+Left/Right elsewhere switched the pane from it, and Cmd+Backspace sent Ctrl+U (keys-rule-3)

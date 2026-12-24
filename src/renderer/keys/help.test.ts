@@ -6,7 +6,7 @@ import { ACTIONS, isSelfMatched, actionByName } from '../../shared/keys/actions'
 import { parseBinding } from '../../shared/keys/binding';
 import { isSection } from '../../shared/manager/manager-sections';
 import { bindKey, defaultSettings } from '../../shared/settings/settings';
-import { key } from '../../shared/keys/test-key';
+import { key, keyScreen } from '../../shared/keys/test-key';
 import type { Mode } from '../../shared/keys/modes';
 
 const mac = defaultSettings(true).keys;
@@ -123,7 +123,7 @@ describe('helpSections', () => {
             const chatFocused = section.title === 'Claude';
             // The notes screen lists the handwriting page's keys too, heard while that page is showing.
             const inkShowing = mode === 'notes';
-            expect(mapShortcut(pressed, mac, mode, onManagerPage, chatFocused, inkShowing), `${mode}: ${text}`)
+            expect(mapShortcut(pressed, keyScreen(mac, { mode, onManagerPage, chatFocused, inkShowing })), `${mode}: ${text}`)
               .not.toBeNull();
           }
         }
@@ -146,7 +146,7 @@ describe('helpSections', () => {
           altKey: stroke.alt,
           shiftKey: stroke.shift,
         });
-        expect(mapShortcut(pressed, mac, mode, true), `${mode}: ${shortcut.keys}`).toBeNull();
+        expect(mapShortcut(pressed, keyScreen(mac, { mode, onManagerPage: true })), `${mode}: ${shortcut.keys}`).toBeNull();
       }
     }
   });

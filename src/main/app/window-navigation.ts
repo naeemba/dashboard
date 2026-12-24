@@ -64,6 +64,7 @@ export function viewerKey(
   if (dismissesViewer(input)) return 'dismiss';
   if (input.type !== 'keyDown' || contents.isBrowserTab) return null;
   const key = keyInput(input);
-  if (mapShortcut(key, keys, 'files')?.kind !== 'files') return null;
+  const screen = { keys, mode: 'files', onManagerPage: false, chatFocused: false, inkShowing: false, boxTyping: false } as const;
+  if (mapShortcut(key, screen)?.kind !== 'files') return null;
   return { forward: key, cancel: !contents.isWindowContents };
 }

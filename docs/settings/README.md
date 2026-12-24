@@ -268,6 +268,8 @@ Folders: `src/main/settings/`, `src/shared/settings/`, `src/renderer/settings/`.
 - the screen: `settings-sections.ts`, what each section lists and what is shipped;
   `settings-place.ts`, the search, the walking and what each key does; `settings-view.ts` and
   `settings.css`, the drawing. A new setting is a row in `settings-sections.ts`
+- `rebind-notice.ts`: what the screen says after a rebind when the Claude screen or its box answers
+  that key first;
 - `settings-rows.ts`: a row's kinds, its line in the file and its reset;
   what a row's typed box makes of the settings, or the sentence refusing it, is
   `editedSettings` in `settings-rows.ts`
