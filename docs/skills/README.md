@@ -179,7 +179,8 @@ Folders: `src/main/skills/`.
 - The text of `dashboard-pages`: `dashboard-pages-skill.ts`; `dashboard-pages-skill.test.ts` fails
   when its example page or a tag it lists does not pass `dashboard page check`
 - Where a skill's folder and its SKILL.md are: `skill-folder.ts`
-- Wired in `main.ts` at `ready`, after the window opens, in the packaged app only
+- Run at `ready`, after the window opens, and as a switch turns, in the packaged app only:
+  `refresh-skills.ts`
 
 ## Scenarios
 

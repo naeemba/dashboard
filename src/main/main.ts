@@ -58,7 +58,7 @@ import { closeSessionSocket, listenForSessions, sessionSocketPath } from './work
 import { worktreeActions } from './actions/worktree/worktree-actions';
 import { folderDialogRefusal, keepsScreenCopies, screens, windowHears } from '../shared/remote-host/screens';
 import { appFeatureSwitches } from './features/switches';
-import { installSkills } from './skills/install-skills';
+import { skillRefresh } from './skills/refresh-skills';
 import { launchScopes, stopMainsNow, stopScope } from './processes/launch-scopes';
 import { memorySweep, recordedUnits, userServiceCgroup } from './processes/memory-sweep';
 import { settlePaneDeath } from './panes/dead-agent';
@@ -851,19 +851,14 @@ whenLaunchedAgain(liveWindow, connectAtLaunch(process.argv, () => settings, tabl
 registerWithIpc(table, remote.current);
 const remoteHost = startHost(held);
 
-function refreshSkills(): void {
-  if (!app.isPackaged) return;
-  for (const failed of installSkills(app.getPath('home'), buildFolder, app.getPath('userData'))) logStore.log({ level: 'warn', kind: 'app', message: failed });
-}
+const refreshSkills = skillRefresh(buildFolder, (message) => logStore.log({ level: 'warn', kind: 'app', message }));
 
 app.on('ready', () => {
   app.setAboutPanelOptions({ applicationVersion: __BUILD_VERSION__ });
   logStore.log({ level: 'info', kind: 'app', message: `started v${__BUILD_VERSION__}` });
   createWindow();
   // After the window, since nothing on screen needs it: /create-task with its program, /adopt-docs
-  // and /start-task, under ~/.claude, refreshed from this build (install-skills.ts). The installed app
-  // only: every Claude session on the machine runs that copy, and a dev run from a half-done branch
-  // would hand them its program.
+  // and /start-task, under ~/.claude, refreshed from this build (install-skills.ts).
   refreshSkills();
 });
 app.on('will-quit', () => {
