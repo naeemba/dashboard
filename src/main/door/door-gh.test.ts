@@ -48,6 +48,13 @@ describeInSandbox('gh from the sandbox', () => {
     expect(output.split('\n').filter((line) => !line.startsWith('kept') && line.includes('-token'))).toEqual([]);
   });
 
+  it('takes a token kept in a variable only to the project\'s own forge', async () => {
+    const { run } = await agentShell(makeGhWorld(), helper, 'worker', { more: { environment: { GH_ENTERPRISE_TOKEN: 'the-token' } } });
+    const { output } = await run('gh pr view 7 -R elsewhere.test/a/b');
+    expect(output).toContain('host elsewhere.test');
+    expect(output).not.toContain('the-token');
+  });
+
   it('refuses what would show the sign-in or run a program, and a file closed to the agent', async () => {
     const world = makeGhWorld();
     const { run } = await agentShell(world, helper, 'worker');
