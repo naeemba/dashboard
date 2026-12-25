@@ -22,7 +22,10 @@ export function recordReader(dialect: AcpDialect): (update: Record<string, unkno
   };
   return (update) => {
     const record = read(update);
-    return isRecord(update._meta) ? { ...record, meta: update._meta } : record;
+    const { _meta: meta } = update;
+    // A null clears what was attached only in version 2, and not on a chunk: elsewhere it means nothing.
+    const clears = meta === null && dialect.version === 2 && !('append' in record);
+    return isRecord(meta) || clears ? { ...record, meta } : record;
   };
 }
 
@@ -114,7 +117,7 @@ function recordOf(update: Version2Update, outputs: Map<string, StringDecoder>): 
     }
     case 'cursor_update': {
       const { cursorId, anchor, capabilities } = update as kit.CursorUpdate;
-      return given({ kind: 'cursor', id: cursorId, at: anchor ? anchorOf(anchor) : undefined, fork: capabilities?.fork != null, rewind: capabilities?.rewind != null });
+      return given({ kind: 'cursor', id: cursorId, at: anchor ? anchorOf(anchor) : undefined, ...(capabilities !== undefined && { fork: capabilities?.fork != null, rewind: capabilities?.rewind != null }) });
     }
     case 'session_rewound':
       return { kind: 'cursor', id: (update as kit.SessionRewound).cursorId, rewound: true };
@@ -137,6 +140,11 @@ function recordOf(update: Version2Update, outputs: Map<string, StringDecoder>): 
 // Leaves out what the agent left out, so an absent field stays "unchanged" when the record is written as JSON or merged.
 function given<const Fields extends object>(fields: Fields): Fields {
   return Object.fromEntries(Object.entries(fields).filter(([, value]) => value !== undefined)) as Fields;
+}
+
+// The same where a null says no more than leaving the field out.
+function known<Fields extends object>(fields: Fields): { [Field in keyof Fields]?: NonNullable<Fields[Field]> } {
+  return Object.fromEntries(Object.entries(fields).filter(([, value]) => value != null)) as { [Field in keyof Fields]?: NonNullable<Fields[Field]> };
 }
 
 const replaced = <Item, Ours>(content: Item[] | null | undefined, ours: (item: Item) => Ours): { content?: Ours[] } =>
@@ -224,9 +232,9 @@ function tokensOf(usage: kit.Usage): TokenCount {
   });
 }
 
-function anchorOf({ type, ...ids }: kit.CursorAnchor): { type: string; id: string } {
-  const { messageId, toolCallId, compactionId } = ids as Record<string, unknown>;
-  return { type, id: String(messageId ?? toolCallId ?? compactionId ?? '') };
+function anchorOf({ type, ...fields }: kit.CursorAnchor): { type: string; id: string; position: string } {
+  const { messageId, toolCallId, compactionId, position } = fields as Record<string, unknown>;
+  return { type, id: String(messageId ?? toolCallId ?? compactionId ?? ''), position: String(position ?? '') };
 }
 
 function sessionOption(option: kit.SessionConfigOption): SessionOption {
@@ -244,13 +252,14 @@ function sessionOption(option: kit.SessionConfigOption): SessionOption {
 
 // The question, without the id we give it.
 export function permissionQuestion({ title, description, subject, options }: Version2Permission) {
-  const about = (subject ?? {}) as { type?: string; toolCall?: kit.ToolCallUpdate; toolCallId?: string; command?: string };
+  const about = (subject ?? {}) as { type?: string; toolCall?: kit.ToolCallUpdate; toolCallId?: string; command?: string; cwd?: string };
   return given({
     asks: 'permission' as const,
     title,
     description: description ?? undefined,
     toolCall: about.toolCall?.toolCallId ?? about.toolCallId ?? undefined,
     command: about.command,
+    folder: about.cwd,
     choices: options.map(({ optionId, name, kind }) => ({ id: optionId, name, effect: kind })),
   });
 }
@@ -266,12 +275,11 @@ export function quotaRecord(params: unknown): AgentRecord {
     const { pools } = params as kit.QuotaStatusUpdateNotification;
     return {
       kind: 'quota',
-      limits: pools.map(({ poolId, label, state, meters }) => given({
-        id: poolId, label: label ?? undefined, state: state ?? undefined,
-        meters: meters.map((meter) => given({
-          id: meter.meterId, label: meter.label ?? undefined, usedPercent: meter.usedPercent ?? undefined,
-          resetsAt: meter.resetsAt ?? undefined, status: meter.status ?? undefined,
-        })),
+      limits: pools.map(({ poolId, label, description, url, state, meters }) => ({
+        ...known({ label, description, url, state }),
+        id: poolId,
+        meters: meters.map(({ meterId, label, usedPercent, used, limit, remaining, unit, window, resetsAt, status }) =>
+          ({ ...known({ label, usedPercent, used, limit, remaining, unit, window, resetsAt, status }), id: meterId })),
       })),
     };
   } catch {

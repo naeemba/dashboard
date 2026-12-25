@@ -32,8 +32,10 @@ export type AgentRecord = (
   | HistoryEndRecord
   | ExtraRecord
 ) & {
-  // What the agent attached under ACP's `_meta`, unread. Core never looks here: it differs by agent.
-  meta?: Record<string, unknown>;
+  // What the agent attached under ACP's `_meta`, unread. Core never looks here: it differs by agent. On a
+  // record with an id, or one of usage or details, it changes only the keys it names, and one that is
+  // null is removed.
+  meta?: Record<string, unknown> | null;
 };
 
 // `other` is a kind this app does not know, whole.
@@ -129,10 +131,13 @@ export type TokenCount = {
 type QuestionRecord = { kind: 'question'; id: string } & (
   | {
       asks: 'permission';
+      // Empty when the agent named the call and no more: show the title of `toolCall`.
       title: string;
       description?: string;
       toolCall?: string;
       command?: string;
+      // Where the command would run.
+      folder?: string;
       // `effect` is allow_once, allow_always, reject_once, reject_always, or a word of the agent's own.
       choices: { id: string; name: string; effect: string }[];
     }
@@ -141,6 +146,7 @@ type QuestionRecord = { kind: 'question'; id: string } & (
   // `agent`: it no longer needs one, or it ended.
   | { answer: QuestionAnswer; by: 'person' | 'app' | 'agent' }
 );
+// `declined` is for a form. A no to a permission is a choice that rejects; `cancelled` can stop the turn.
 export type QuestionAnswer =
   | { choice: string }
   | { values: Record<string, unknown> }
@@ -168,16 +174,35 @@ type QuotaRecord = {
   limits: {
     id: string;
     label?: string;
+    description?: string;
+    // The page where the person sees or changes the limits.
+    url?: string;
     state?: string;
-    meters: { id: string; label?: string; usedPercent?: number; resetsAt?: string; status?: string }[];
+    meters: QuotaMeter[];
   }[];
+};
+// An agent sends what it knows: a balance has `remaining` and no `usedPercent`.
+type QuotaMeter = {
+  id: string;
+  label?: string;
+  usedPercent?: number;
+  used?: number;
+  limit?: number;
+  remaining?: number;
+  // Of the three above: a currency such as USD, or a word such as requests.
+  unit?: string;
+  // How long the limit counts, as an ISO 8601 duration such as PT5H.
+  window?: string;
+  resetsAt?: string;
+  status?: string;
 };
 
 type NoticeRecord = { kind: 'notice'; severity: string; title: string; description?: string };
 
 // A place the session can be forked from or taken back to.
 type CursorRecord = { kind: 'cursor'; id: string } & (
-  | { at?: { type: string; id: string }; fork: boolean; rewind: boolean }
+  // `position`: `before` or `after` the thing it is at. A new cursor can do neither until it says so.
+  | { at?: { type: string; id: string; position: string }; fork?: boolean; rewind?: boolean }
   // The session was taken back to it: what came after is no longer part of the conversation.
   | { rewound: true }
 );

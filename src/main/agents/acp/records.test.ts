@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { isToolCallRunning, type AgentRecord } from '../../../shared/agents/agent-record';
-import { recordReader, quotaRecord } from './records';
+import { permissionQuestion, quotaRecord, recordReader } from './records';
 import { version1 } from './version-1';
 import { version2 } from './version-2';
 
@@ -54,13 +54,16 @@ describe('an update of version 2', () => {
     ['a cost taken back', { sessionUpdate: 'usage_update', cost: null }, { kind: 'usage', cost: null }],
     ['a notice', { sessionUpdate: 'notice', severity: 'warning', title: 'Slow', description: null }, { kind: 'notice', severity: 'warning', title: 'Slow' }],
     ['a subagent', { sessionUpdate: 'subagent_update', sessionId: 's', title: 'Look', state: { state: 'requires_action' } }, { kind: 'child', id: 's', title: 'Look', state: 'needs-you' }],
-    ['a place to go back to', { sessionUpdate: 'cursor_update', cursorId: 'x', anchor: { type: 'user_message', messageId: 'm' }, capabilities: { rewind: {} } }, { kind: 'cursor', id: 'x', at: { type: 'user_message', id: 'm' }, fork: false, rewind: true }],
-    ['a place with no more to it', { sessionUpdate: 'cursor_update', cursorId: 'x' }, { kind: 'cursor', id: 'x', fork: false, rewind: false }],
+    ['a place to go back to', { sessionUpdate: 'cursor_update', cursorId: 'x', anchor: { type: 'user_message', messageId: 'm', position: 'before' }, capabilities: { rewind: {} } }, { kind: 'cursor', id: 'x', at: { type: 'user_message', id: 'm', position: 'before' }, fork: false, rewind: true }],
+    ['a place with no more to it', { sessionUpdate: 'cursor_update', cursorId: 'x' }, { kind: 'cursor', id: 'x' }],
+    ['a place that can do nothing any more', { sessionUpdate: 'cursor_update', cursorId: 'x', capabilities: null }, { kind: 'cursor', id: 'x', fork: false, rewind: false }],
     ['a session taken back', { sessionUpdate: 'session_rewound', cursorId: 'x' }, { kind: 'cursor', id: 'x', rewound: true }],
     ['a title', { sessionUpdate: 'session_info_update', title: 'Lynx' }, { kind: 'details', title: 'Lynx' }],
     ['the commands', { sessionUpdate: 'available_commands_update', availableCommands: [{ type: 'command', name: 'context', description: 'Show it', input: null }] }, { kind: 'details', commands: [{ type: 'command', name: 'context', description: 'Show it' }] }],
     ['the end of a replay', { sessionUpdate: 'replay_complete' }, { kind: 'history-end' }],
     ['what the agent attached', { sessionUpdate: 'replay_complete', _meta: { origin: 'x' } }, { kind: 'history-end', meta: { origin: 'x' } }],
+    ['what it attached, taken away', { sessionUpdate: 'agent_message', messageId: 'm', _meta: null }, { kind: 'message', id: 'm', who: 'agent', meta: null }],
+    ['a chunk with nothing attached', { sessionUpdate: 'agent_message_chunk', messageId: 'm', content: { type: 'text', text: 'x' }, _meta: null }, { kind: 'message', id: 'm', who: 'agent', append: [{ type: 'text', text: 'x' }] }],
   ])('%s', (_, update, record) => {
     expect(reader()(update)).toEqual(record);
   });
@@ -96,6 +99,22 @@ describe('an update of version 2', () => {
     expect(reader()(update)).toEqual({ kind: 'extra', name: String(update.sessionUpdate), data: update });
   });
 
+  it('tells a balance, and why a pool is closed', () => {
+    const pools = [{
+      poolId: 'credit', label: null, description: 'No card on file', url: 'https://example.com/usage', state: 'unavailable',
+      meters: [{ meterId: 'balance', usedPercent: null, remaining: 12.5, unit: 'USD' }, { meterId: 'hours', used: 3, limit: 10, unit: 'requests', window: 'PT5H' }],
+    }];
+    expect(quotaRecord({ pools })).toEqual({ kind: 'quota', limits: [{
+      id: 'credit', description: 'No card on file', url: 'https://example.com/usage', state: 'unavailable',
+      meters: [{ id: 'balance', remaining: 12.5, unit: 'USD' }, { id: 'hours', used: 3, limit: 10, unit: 'requests', window: 'PT5H' }],
+    }] });
+  });
+
+  it('asks about a command with the folder it would run in', () => {
+    const subject = { type: 'command' as const, command: 'rm -rf build', cwd: '/work' };
+    expect(permissionQuestion({ sessionId: 's', title: 'Remove?', subject, options: [] })).toEqual({ asks: 'permission', title: 'Remove?', command: 'rm -rf build', folder: '/work', choices: [] });
+  });
+
   it('keeps limits it cannot read', () => {
     expect(quotaRecord({ pools: 'none' })).toEqual({ kind: 'extra', name: 'quota/status_update', data: { pools: 'none' } });
   });
@@ -105,6 +124,7 @@ describe('an update of version 1', () => {
   it.each<[string, Update, AgentRecord]>([
     ['a new call, with no state', { sessionUpdate: 'tool_call', toolCallId: 'c', title: 'ls' }, { kind: 'tool-call', id: 'c', title: 'ls', status: 'pending' }],
     ['a null, which clears nothing', { sessionUpdate: 'tool_call_update', toolCallId: 'c', title: null, content: null, status: 'failed' }, { kind: 'tool-call', id: 'c', status: 'failed' }],
+    ['a null attached, which clears nothing', { sessionUpdate: 'tool_call_update', toolCallId: 'c', _meta: null }, { kind: 'tool-call', id: 'c' }],
     [
       'the texts of a change',
       { sessionUpdate: 'tool_call_update', toolCallId: 'c', content: [{ type: 'diff', path: '/a', oldText: 'x', newText: 'y' }, { type: 'diff', path: '/b', newText: 'z' }] },
