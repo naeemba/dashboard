@@ -29,3 +29,6 @@ One line per merged change: date and why.
 - 2026-12-25 — An agent is asked what it has in the sandbox, by the runner: a command that an agent
   had put behind OpenCode's sign-in ran with the person's full rights when the app asked OpenCode
   for its models (agents-decision-14)
+- 2026-12-26 — OpenCode's agents get their own session database (`OPENCODE_DB`) and the person's
+  `opencode.db` is held read-only: an active account an agent wrote there ran a command from its
+  server at the person's next start (agents-decision-15)

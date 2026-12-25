@@ -171,8 +171,9 @@ kill in that scope since the call started gets a note beside its result:
 killed at this pane's cap (`4G`, its `memory.max`) when the scope's
 `memory.events` counts an `oom`, under the cap with the agents' shared memory
 full when it counts none, and neither when the file cannot be read; then what
-the job queue takes or what else holds less. A run the guard
-knows is heavy never gets here: it is refused before it starts. And the
+the job queue takes or what else holds less, with no word of the queue while jobs
+is turned off. While jobs is on, a run the guard knows is heavy never gets
+here: it is refused before it starts. Off, it runs in the pane and can. And the
 memory sweep reads each agent scope's `memory.events` beside its
 `memory.current`: a rise in `oom_kill` since the last sweep tells that
 project's main which pane, which scope and, when `oom` rose with it, which

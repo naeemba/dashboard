@@ -1,6 +1,6 @@
 import { writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { repositoryAt, sshPlace, type Repository } from './address';
+import { forgeName, repositoryAt, sshPlace, type Repository } from './address';
 import type { DoorReply } from './door-protocol';
 import type { ForgeRun, MayMerge } from './forge-command';
 import type { OutsideRepository } from './outside-repository';
@@ -30,9 +30,12 @@ export const hostOfToken = (environment: Record<string, string>, variables: stri
 // `git@work:owner/name`, where the person's ssh settings say what `work` is.
 async function onForge(address: string, repository: Pick<OutsideRepository, 'folder' | 'environment'>): Promise<Repository | null> {
   const found = repositoryAt(address);
-  if (found === null || found.host.includes('.') || sshPlace(address) === null) return found;
-  const answer = await answerOf('ssh', ['-G', found.host], { cwd: repository.folder, environment: repository.environment }).catch(() => '');
-  return { ...found, host: /^hostname (.+)$/m.exec(answer)?.[1].toLowerCase() ?? found.host };
+  return found === null || found.host.includes('.') || sshPlace(address) === null ? found : { ...found, host: await sshNameOf(found.host, repository) };
+}
+// The host the person's ssh settings give a name.
+export async function sshNameOf(host: string, { folder, environment }: Pick<OutsideRepository, 'folder' | 'environment'>): Promise<string> {
+  const answer = await answerOf('ssh', ['-G', host], { cwd: folder, environment }).catch(() => '');
+  return forgeName(/^hostname (.+)$/m.exec(answer)?.[1] ?? host);
 }
 
 export type ForgeRemotes = {
@@ -51,8 +54,9 @@ export type ForgeRemotes = {
 export async function repositoriesOf(repository: Pick<OutsideRepository, 'remotes' | 'setting' | 'addresses' | 'folder' | 'environment'>, { first, isHere, named, tokenHost, takesToken }: ForgeRemotes): Promise<{ base: Repository | null; pushedTo: Repository | null; own: Repository[]; leftOut: Repository[] }> {
   const rank = (remote: string): number => (first.includes(remote) ? first.indexOf(remote) : first.length);
   const remotes = [...repository.remotes].sort((one, other) => rank(one) - rank(other));
+  const addresses = await repository.addresses();
   const led = await Promise.all(remotes.map(async (remote) => {
-    const [address] = await repository.addresses(remote, { isPush: true });
+    const address = addresses.find((one) => one.remote === remote && one.isPush)?.address;
     return { remote, at: address === undefined ? null : await onForge(address, repository) };
   }));
   const isOn = (host: string | undefined, at: Repository): boolean => host !== undefined && at.host === hostOf(host);

@@ -7,6 +7,7 @@ import { temporaryFolder } from '../testing/temporary-folder';
 import { posixCommandsOnly } from '../testing/windows-skips';
 import { together } from './closed-files';
 import { frame, frames, type Frame } from './frames';
+import { sshWords } from './helper-remote';
 import { configText, onlyAsked } from './outside-repository';
 import { personAsked } from './person-asked';
 import { answerOf, type Caller } from './run-outside';
@@ -34,12 +35,20 @@ const hash = 'a'.repeat(40);
 describe('what git may say to its helper for http', () => {
   it.each([
     ['capabilities', 'pass'], ['option progress true', 'pass'], ['option pushcert true', 'unsupported'], ['list', 'reads'], ['list for-push', 'writes'],
-    [`push +${hash}:refs/heads/one`, 'writes'], ['push :refs/heads/one', 'writes'], ['stateless-connect git-upload-pack', 'reads'],
+    [`option cas refs/heads/one:${hash}`, 'pass'], [`option cas "refs/heads/caf\\303\\251:${hash}"`, 'pass'], [`option cas "refs/heads/a\\"b:${hash}"`, 'pass'], [`push +${hash}:refs/heads/one`, 'writes'], ['push :refs/heads/one', 'writes'], ['stateless-connect git-upload-pack', 'reads'],
   ])('%s', (line, said) => expect(httpLine(line)).toBe(said));
 
-  it.each(['get https://forge/file /home/person/.bashrc', `push refs/heads/one:refs/heads/one`, `fetch ${hash} refs/heads/one`, 'stateless-connect git-upload-archive', 'connect git-receive-pack'])(
+  it.each(['option cas refs/heads/one:abcd', `option cas refs/heads/one:abcd:${hash}`, `push ${hash}:refs/heads/one:refs/heads/two`, 'option cas refs/heads/one:HEAD^{/secret}', 'option cas "refs/heads/one:abcd"', `option cas "refs/heads/one\\072HEAD:${hash}"`, `option cas "refs/heads/one\\\\303:${hash}"`, `option cas "refs/heads/one:${hash}"x`, 'get https://forge/file /home/person/.bashrc', `push refs/heads/one:refs/heads/one`, `fetch ${hash} refs/heads/one`, 'stateless-connect git-upload-archive', 'connect git-receive-pack'])(
     '%s is refused', (line) => expect(httpLine(line)).toHaveProperty('refused'),
   );
+});
+
+describe('what git gives to ssh', () => {
+  it.each([
+    [['-o', 'SendEnv=GIT_PROTOCOL', '-p', '2222', 'git@forge', 'git-upload-pack \'/a/it\'\\\'\'s\'\\!\'b\''], { at: { host: 'git@forge', port: '2222', path: '/a/it\'s!b' }, service: 'git-upload-pack' }],
+    [['-4', 'forge', 'git-receive-pack \'~a/b\''], { at: { host: 'forge', port: null, path: '~a/b' }, service: 'git-receive-pack' }],
+    [['-G', 'forge'], null], [['forge', 'id'], null], [['forge', 'git-upload-pack \'a\'', 'more'], null],
+  ])('%j', (words, expected) => expect(sshWords(words)).toEqual(expected));
 });
 
 describe('settings for the repository outside', () => {

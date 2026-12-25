@@ -130,3 +130,5 @@ One line per merged change: date and why.
   milestone and who works it, where only keys did: the owner wanted the mouse to edit what it can
   already open (board-decision-17)
 - 2026-12-25 — A worker of the runner comments on its own card, through the app
+- 2026-12-26 — `$DASHBOARD_BOARD` is refused with the board off, as `dashboard board` is; its guard
+  still answers

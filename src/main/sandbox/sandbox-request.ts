@@ -69,6 +69,9 @@ export type SandboxRecipe = {
   settings: SettingsPath[];
   // The same inside the project, relative to its folder.
   projectSettings: SettingsPath[];
+  // Files inside `folders` closed read-only whatever the switches say: the agent's data store that could
+  // run a command at the person's next start, which it writes elsewhere instead (agents-decision-15).
+  held?: SettingsPath[];
 };
 
 export type SandboxRole =

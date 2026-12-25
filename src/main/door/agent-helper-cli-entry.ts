@@ -5,10 +5,10 @@ import { put } from './closed-files';
 import { factsIn, type DoorFacts } from './door-protocol';
 import { runForgeHelper } from './helper-forge';
 import { runGit } from './helper-git';
-import { runRemote } from './helper-remote';
+import { runHttp, runSsh } from './helper-remote';
 import { realGit } from './real-git';
 
-// The one program behind `git`, `gh`, `glab` and git's remote helper on the path of an agent in the sandbox. Run as
+// The one program behind `git`, `gh`, `glab` and what git starts for a connection, for an agent in the sandbox. Run as
 // `node agent-helper-cli-entry.js <the door's folder> <which> <words>` by the scripts door.ts writes.
 const [door, which, ...words] = process.argv.slice(2);
 
@@ -33,11 +33,12 @@ async function run(): Promise<number> {
   if (which === 'put') return putThem(door);
   const facts = JSON.parse(readFileSync(factsIn(door), 'utf8')) as DoorFacts;
   if (which === 'gh' || which === 'glab') return runForgeHelper(which, door, facts, words);
-  return which === 'git' ? runGit(door, facts, words) : runRemote(door, words, realGit(facts.git, []));
+  if (which === 'ssh') return runSsh(door, words, realGit(facts.git, []));
+  return which === 'git' ? runGit(door, facts, words) : runHttp(door, facts, words, realGit(facts.git, []));
 }
 
 // Whoever read this has enough: git closes its helper's output once there is nothing to push.
-process.stdout.on('error', () => process.exit(which === 'remote' ? 0 : 1));
+process.stdout.on('error', () => process.exit(which === 'http' || which === 'ssh' ? 0 : 1));
 run().then((code) => process.exit(code), (error: unknown) => {
   process.stderr.write(`${which === 'gh' || which === 'glab' ? which : 'git'}: ${failureText(error)}\n`);
   process.exit(1);

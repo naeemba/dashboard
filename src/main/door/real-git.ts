@@ -12,6 +12,14 @@ export type RealGit = {
   run(words: string[]): Promise<number>;
 };
 
+// A program in the place of this one: with its input and output, and the signals it gets.
+export const runHere = (program: string, words: string[]): Promise<number> => new Promise((resolve, reject) => {
+  const child = spawn(program, words, { stdio: 'inherit' });
+  for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) process.on(signal, () => { child.kill(signal); });
+  child.once('error', reject);
+  child.once('exit', (code, signal) => resolve(code ?? 128 + constants.signals[signal ?? 'SIGTERM']));
+});
+
 export function realGit(program: string, before: string[]): RealGit {
   const ask = (words: string[]): string => execFileSync(program, [...before, ...words], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 64 * 1024 * 1024 });
   return {
@@ -23,12 +31,7 @@ export function realGit(program: string, before: string[]): RealGit {
         return null;
       }
     },
-    run: (words) => new Promise((resolve, reject) => {
-      const child = spawn(program, [...before, ...words], { stdio: 'inherit' });
-      for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) process.on(signal, () => { child.kill(signal); });
-      child.once('error', reject);
-      child.once('exit', (code, signal) => resolve(code ?? 128 + constants.signals[signal ?? 'SIGTERM']));
-    }),
+    run: (words) => runHere(program, [...before, ...words]),
   };
 }
 

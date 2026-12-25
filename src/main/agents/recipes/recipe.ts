@@ -25,6 +25,10 @@ export type AgentRecipe = {
   // Its settings and whatever else of its own runs as code, named the same way. Read-only, inside `folders`
   // as well. A missing one is made for the run, so a file says what an empty one of its kind holds.
   closed: SettingsPath[];
+  // Files inside `folders` the agent may never write, whatever the settings switch says: data the agent
+  // keeps that could run a command at the person's own next start of it (agents-decision-15). Given a
+  // database of its own in `variables`, the agent needs none of these, so they stay read-only always.
+  held?: SettingsPath[];
   variables: Record<string, string>;
   // What a session of it sets for the programs it starts, and the one that is there in all of them. An agent
   // that gets them looks started inside that session, and its own is not saved.

@@ -1,10 +1,13 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   drawerFollows, drawerKey, drawerRows, drawerToggle, fileTree, filterHighlight, isDotted, landedHighlight, refreshDraws, revealedFolders, rowIndexOf, rowKey, rowLook,
-  listsSessions, memoryDetail, rowName, sessionDetail, showsNotice, showsRemove, toggledFolders, treeStep,
+  listsSessions, memoryDetail, rowName, sessionDetail, showsNotice, showsRemove, toggledFolders, toolShown, toolsOn, treeStep,
   type DrawerKeyFlags, type DrawerRow,
 } from './drawer-rows';
 import type { ListedSession } from '../../shared/drawer/drawer';
+import { off } from '../../shared/testing/features-off';
+
+vi.mock('../../shared/features/is-feature-on', () => import('../../shared/testing/features-off'));
 
 const PROJECT = '/work/dashboard';
 const session = (label: string, directory = PROJECT): ListedSession => ({
@@ -12,6 +15,17 @@ const session = (label: string, directory = PROJECT): ListedSession => ({
 });
 const files = [{ path: '/work/dashboard/README.md', name: 'README.md' }, { path: '/x', name: 'docs/decisions.md' }];
 const none = new Set<string>();
+
+describe('toolsOn', () => {
+  it('leaves Explorer out with Files turned off, and the drawer on the next tool', () => {
+    expect(toolsOn(PROJECT)).toEqual(['explorer', 'sessions', 'memory']);
+    expect(toolShown('explorer', PROJECT)).toBe('explorer');
+    off.add('files');
+    expect(toolsOn(PROJECT)).toEqual(['sessions', 'memory']);
+    expect(toolShown('explorer', PROJECT)).toBe('sessions');
+    expect(toolShown('memory', PROJECT)).toBe('memory');
+  });
+});
 
 describe('drawerRows', () => {
   it('lists the files on Explorer, and the sessions then Load more on Sessions', () => {

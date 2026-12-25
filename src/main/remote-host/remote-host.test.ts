@@ -107,6 +107,32 @@ describe('startRemoteHost', () => {
     expect(wired.left).toEqual(wired.joined);
   });
 
+  // Its feature turned off with the app running: what a screen says on its way out counts for nothing.
+  it('hears nothing once closed, from a screen or from a socket yet to say hello, and each screen leaves at once', async () => {
+    const port = await freePort();
+    const wired = hosted();
+    let wrote = 0;
+    wired.ports.table.handle('board:write', () => { wrote += 1; });
+    host = startRemoteHost(port, '127.0.0.1', wired.ports);
+    const open = async () => {
+      const socket = new WebSocket(`ws://127.0.0.1:${port}`);
+      await new Promise((resolve) => socket.on('open', resolve));
+      return socket;
+    };
+    const hello = encodeFrame({ id: 1, channel: 'host:join', args: ['good', '1'] });
+    const [screen, silent] = [await open(), await open()];
+    screen.send(hello);
+    await until(() => wired.joined.length === 1);
+    const gone = [screen, silent].map((socket) => new Promise((resolve) => socket.on('close', resolve)));
+    // Sent before the close reaches them, so both frames are on their way in as the host closes.
+    screen.send(encodeFrame({ id: 2, channel: 'board:write', args: [] }));
+    silent.send(hello);
+    host.close();
+    expect(wired.left).toEqual(wired.joined);
+    await Promise.all(gone);
+    expect({ wrote, joined: wired.joined.length, left: wired.left.length }).toEqual({ wrote: 0, joined: 1, left: 1 });
+  });
+
   it('puts a port it cannot open on the status bar', async () => {
     const port = await freePort();
     const first = hosted();

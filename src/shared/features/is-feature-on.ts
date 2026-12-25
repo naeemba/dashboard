@@ -1,4 +1,4 @@
-import type { FeatureName } from './features';
+import type { FeatureName } from './feature-list';
 import { ALL_ON, isSwitchedOn, type FeatureSwitches } from './feature-switches';
 
 // The switches as this process last heard them: main and the window at each change, a command as it

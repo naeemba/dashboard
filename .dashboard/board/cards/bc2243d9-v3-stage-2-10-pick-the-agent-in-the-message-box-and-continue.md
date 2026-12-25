@@ -7,7 +7,7 @@ priority: high
 milestone: v3
 parent: null
 createdAt: 2026-12-25T09:37:49.750Z
-updatedAt: 2026-12-25T17:22:58.864Z
+updatedAt: 2026-12-25T21:47:01.975Z
 ---
 
 The second half of 12673ece (stage 2.9). Start it once that is merged and a second agent's recipe is in the app: with only Claude's, nobody can see it.
@@ -22,3 +22,7 @@ See Profiles and rules in docs/research/v3-plan-details.md. Test only with stand
 <!-- comment 2026-12-25T17:22:58.864Z -->
 
 From #782: with no model named, OpenCode sends the project's text to a free model its makers host, even with the person's own key set. The app must never start it that way unasked: picking OpenCode has to end on a named model, and a start without one is refused with what to do. Holds for the first launch too.
+
+<!-- comment 2026-12-25T21:47:01.975Z -->
+
+OpenCode's recipe is in (#782), so there is a second agent. The welcome screen (99f36655) chooses an agent and a named model too: share its list of agents and models and what it says about where the code goes, rather than a second one.

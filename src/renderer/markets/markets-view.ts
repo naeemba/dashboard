@@ -3,6 +3,8 @@ import './markets.css';
 import type { DashboardBridge } from '../../shared/app/bridge';
 import { icon, type IconName } from '../app/icons';
 import type { ThemeColour } from '../../shared/app/theme';
+import { isTimerOn } from '../../shared/features/features';
+import { MANAGER_PROJECT } from '../../shared/manager/manager';
 import {
   formatChange, settle, type Forecast, type Quote, type Reading, type WeatherWord,
 } from '../../shared/markets/markets';
@@ -36,7 +38,11 @@ function persianDate(now: Date): string {
   return `${parts.weekday} ${parts.day} ${parts.month} ${parts.year}`;
 }
 
-export type MarketsView = { element: HTMLElement; refresh(): void; toggle(): void };
+export type MarketsView = {
+  element: HTMLElement; refresh(): void; toggle(): void;
+  // Shown and read, or neither, as its feature is on: asked at launch and at each change of the switches.
+  follow(): void;
+};
 
 type Child = string | HTMLElement;
 // What one source draws: its piece of the foot line, and its piece of the expanded line.
@@ -150,6 +156,15 @@ export function createMarketsView(bridge: DashboardBridge): MarketsView {
   // nothing to say draws them, and the weather's `—`, with no mark.
   const refreshAll = (): void => refreshes.forEach((refresh) => refresh());
   drawDate({ ok: false, message: '' });
-  refreshAll();
-  return { element, refresh: refreshAll, toggle };
+  // Nothing is read until the settings have said whether it is on.
+  element.hidden = true;
+  return {
+    element, refresh: refreshAll, toggle,
+    follow() {
+      const isOn = isTimerOn('market-prices', MANAGER_PROJECT.path);
+      if (isOn === !element.hidden) return;
+      element.hidden = !isOn;
+      if (isOn) refreshAll();
+    },
+  };
 }

@@ -53,3 +53,5 @@
   meant leaving the app (drawer-decision-14)
 - 2026-12-25 — The width's maths and its dragged edge moved to `edge-size.ts` and `resize-edge.ts`,
   for the terminal panel to share
+- 2026-12-26 — Explorer's button and its keys go with the Files feature, and a file link then opens
+  over the page

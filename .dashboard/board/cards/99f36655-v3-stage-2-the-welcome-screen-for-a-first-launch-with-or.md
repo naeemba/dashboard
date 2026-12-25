@@ -1,13 +1,16 @@
 ---
 id: 99f36655-6604-4b7c-8529-217946edfc92
 title: "v3 stage 2: the welcome screen, for a first launch with or without Claude"
-column: Todo
-order: 7
+column: Doing
+order: 1
 priority: high
 milestone: v3
 parent: null
+branch: v3-stage-2-the-welcome-screen-for-a-first-l
+assignee: Naeem Baghi
+agent: terminal 7
 createdAt: 2026-12-25T21:10:03.811Z
-updatedAt: 2026-12-25T21:10:03.811Z
+updatedAt: 2026-12-25T21:10:17.772Z
 ---
 
 Build the welcome screen from the approved mockup: ~/Documents/dashboard-v3/welcome-screen/ on this machine (welcome-screen.html, the PNGs, source/). It is the first launch of stage 2 in docs/research/v3-plan-details.md. Read the mockup and its source first; it holds the words, the spacing and the keys.
