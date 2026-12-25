@@ -273,8 +273,11 @@ session's lines in the records (agents-decision-11). What is its own:
   An agent that never opened its session, not installed for example, has the
   reason over the box, and the next message starts a new one. `pane list` says
   of the pane what it said before: `done`, `blocked` on a question, or `paused`
-  while its agent is still there with work in the background. Main hears only of
-  a turn that ended while the app was closed.
+  while its agent is still there with work in the background. `pane report` has
+  its last message, and a worker you typed into last is still yours. Main hears
+  of a turn that ended while the app was closed, and once of a paused worker
+  whose agent went, as the work it waited on went with it. The 30 minutes of a
+  pause that goes on count from the restart.
 - **Mail** from another session or the app goes to it like a message of yours, and
   counts as delivered once the agent has it. What it did not get goes again once
   an agent runs there, each message once, and until then the reason the last start

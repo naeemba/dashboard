@@ -87,9 +87,12 @@ export type SessionAnswers = ((request: SessionRequest) => Promise<SessionReply>
   // The pane's turn ended by its program's own word, a turn stopped with Escape among them, which runs
   // no Stop hook: neither the stall sweep nor the watchdog reads its silence until its next hook.
   turnOver(id: string): void;
-  // A restart brought the pane back with its worker's turn over since before it, which main heard of then.
-  // Without this the pane has no word of its own and reads as at work. `waiting` is what still runs of it.
-  atRest(id: string, waiting: StopWaiting): void;
+  // A restart brought the pane back: whether the last words typed into it were yours.
+  typedBefore(id: string, isTyped: boolean): void;
+  // A restart brought the pane back with its worker's turn over since before it. Main heard of a finished
+  // one then. A pause it is told of only at its ceiling, and that clock died with the app, so it starts
+  // again. Without this the pane has no word of its own and reads as at work. `waiting` is what still runs.
+  atRest(id: string, waiting: StopWaiting, lastMessage: string): void;
   // What the pane's last stop waits on, as `pane list` says it, while worker-roster.ts's pausedAtWork
   // holds for it, else null: the review sweep counts a pause as working and names what it waits on.
   pausedOn(id: string, now: number): string | null;
@@ -718,9 +721,13 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     notify,
     ended,
     turnOver: (id: string) => stalls.over(id),
-    atRest(id: string, waiting: StopWaiting) {
+    typedBefore: prompts.restore,
+    atRest(id: string, left: StopWaiting, lastMessage: string) {
       if (states.has(id)) return;
-      states.set(id, { state: 'done', waiting: withJobs(waiting, ports.jobsWaiting(id)), since: Date.now() });
+      const waiting = withJobs(left, ports.jobsWaiting(id));
+      states.set(id, { state: 'done', waiting, since: Date.now() });
+      if (lastMessage !== '') lastMessages.set(id, lastMessage);
+      if (mainsWorker(id) && isPaused(waiting)) notices.state(id, 'done', waiting);
       setTimeout(pool.drain, STOP_SETTLE_MS).unref();
     },
     worktreeHeld,

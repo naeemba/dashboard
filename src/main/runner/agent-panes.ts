@@ -1,6 +1,6 @@
 import type { AgentPanePush, AgentPaneRead, AgentPaneState, Refused, WorkerState } from '../../shared/app/bridge';
 import type { StopWaiting } from '../../shared/workers/worker-roster';
-import { isAtWork } from '../../shared/agents/agent-record';
+import { isAtWork, type StateRecord } from '../../shared/agents/agent-record';
 import type { SessionLine } from '../../shared/agents/session-line';
 import { isRecord } from '../../shared/app/is-record';
 import { terminalId, paneFromId } from '../../shared/panes/terminals';
@@ -33,6 +33,11 @@ type Kept = {
   startedBy?: string;
   // Its turn's end is still to be told: the app can be closed when it comes.
   isAtWork?: boolean;
+  // Its last turn left work in the background, which main has not heard of. A restart ends that work with the
+  // agent, and no later turn tells it.
+  isPaused?: boolean;
+  // Whether what it was given last is the person's own words.
+  isTyped?: boolean;
 };
 
 // A worker's task, the page whose main it is on the books of, and the agent that hears its report in place
@@ -41,7 +46,7 @@ export type AgentWork = { prompt: string; dispatcherPath: string; taskName: stri
 
 export type AgentPanePorts = {
   kept: KeptValue;
-  store: Pick<AgentStore, 'session' | 'lines' | 'openQuestions' | 'leftRunning'>;
+  store: Pick<AgentStore, 'session' | 'lines' | 'openQuestions' | 'lastState'>;
   actions: Pick<AgentActions, 'open' | 'send' | 'stop' | 'cancel' | 'choose'>;
   // Settled once the records have what was said while the app was away.
   ready: Promise<void>;
@@ -55,8 +60,10 @@ export type AgentPanePorts = {
   notify(id: string, state: WorkerState, waiting?: StopWaiting, told?: HookTold): void;
   // Its turn ended by the person's stop, which nobody is told of, and by an error.
   turnOver(id: string): void;
-  // Its turn was over before the app restarted, and that was told then.
-  atRest(id: string, waiting: StopWaiting): void;
+  // After a restart: whether the last words to it were the person's. Before anything else is told of it.
+  typedBefore(id: string, isTyped: boolean): void;
+  // Its turn was over before the app restarted. A finished one was told then, and a pause was not.
+  atRest(id: string, waiting: StopWaiting, lastMessage: string): void;
   ended(id: string, why: string): void;
 };
 
@@ -67,6 +74,7 @@ const isKept = (value: unknown): value is Kept => isRecord(value) && typeof valu
 
 const NOT_STARTED = 'The agent has not started. Your first message starts it.';
 const NOT_RUNNING = 'its agent no longer runs';
+const WORK_LOST = 'its agent no longer runs, nor the work it had left in the background';
 const NOT_A_PANE: Refused = { refused: 'No agent is in this pane' };
 
 // How often an agent in the middle of a turn is said to be alive: a stall is counted in minutes.
@@ -85,6 +93,8 @@ export function agentPanes(ports: AgentPanePorts) {
   const undelivered = new Map<string, string>();
   // The panes a text for their agent is on its way to, once for each.
   const telling: Kept[] = [];
+  // Brought back, not told of yet, and given no text and no new session since.
+  const untold = new Set<Kept>();
 
   const save = (): void => ports.kept.write([...live.values(), ...waiting]);
   const paneOf = (session: string): string | undefined => [...live].find(([, kept]) => kept.session === session)?.[0];
@@ -124,25 +134,30 @@ export function agentPanes(ports: AgentPanePorts) {
   // it goes on, and taken for one it would call off the `continue` that is to follow (turn-failures.ts).
   const stopping = new Set<string>();
 
+  function markAtWork(kept: Kept): void {
+    if (kept.isAtWork === true) return;
+    kept.isAtWork = true;
+    kept.isPaused = false;
+    save();
+  }
+
   const signs = new Map<string, number>();
   function atWork(id: string, told?: HookTold): void {
     const kept = live.get(id);
     if (kept === undefined || stopping.has(id)) return;
     signs.set(id, Date.now());
-    if (kept.isAtWork !== true) {
-      kept.isAtWork = true;
-      save();
-    }
+    markAtWork(kept);
     ports.notify(id, 'running', undefined, told);
     // A sign that names no call says that none runs (stall.ts), and a quiet command would pass for an agent that hangs.
     for (const toolStarted of runningIn(callsOf(id, kept.session))) ports.notify(id, 'running', undefined, { toolStarted });
   }
   // Whether there was a turn to end.
-  function endWork(id: string): boolean {
+  function endWork(id: string, isPaused = false): boolean {
     stopping.delete(id);
     const kept = live.get(id);
     if (kept?.isAtWork !== true) return false;
     kept.isAtWork = false;
+    kept.isPaused = isPaused;
     save();
     return true;
   }
@@ -150,11 +165,23 @@ export function agentPanes(ports: AgentPanePorts) {
     if (endWork(id)) ports.ended(id, why);
   }
   // `until`: the line that ended the turn. A message that waited for that end is in the records after it.
-  function tellDone(id: string, session: string, background?: readonly unknown[], until = Infinity): void {
-    if (!endWork(id)) return;
-    // ponytail: reads the whole conversation, about 80 ms at 30,000 lines; ask the store for the last turn if that shows.
-    const said = lastMessage(joinedLines(store.lines(session, 0).filter(({ order }) => order <= until)), store.session(session)?.agentSession);
+  // ponytail: reads the whole conversation, about 80 ms at 30,000 lines; ask the store for the last turn if that shows.
+  const lastSaid = (session: string, until = Infinity): string =>
+    lastMessage(joinedLines(store.lines(session, 0).filter(({ order }) => order <= until)), store.session(session)?.agentSession);
+  function tellDone(id: string, session: string, background?: readonly unknown[], until?: number): void {
+    if (!endWork(id, background !== undefined && background.length > 0)) return;
+    const said = lastSaid(session, until);
     ports.notify(id, 'done', background && { background: background.length, scheduled: 0 }, said === '' ? {} : { lastMessage: said });
+  }
+
+  function tellEnd(id: string, session: string, { error, stopped, background }: StateRecord, until?: number): void {
+    if (error !== undefined) failed(id, error);
+    else if (stopped !== 'cancelled') {
+      // It ended by itself after all, so the `continue` that was to follow its stop is called off.
+      if (stopping.delete(id)) atWork(id);
+      tellDone(id, session, background, until);
+    }
+    else if (endWork(id)) ports.turnOver(id);
   }
 
   // What the lines say of the turn. A subagent's own state is not the session's.
@@ -165,16 +192,8 @@ export function agentPanes(ports: AgentPanePorts) {
       if (line.kind === 'closed') {
         if (line.reason !== 'question') failed(id, line.detail ?? `the agent ended (${line.reason})`);
       } else if (line.kind === 'event' && line.record.kind === 'state' && line.session === own) {
-        const { state, stopped, error, background } = line.record;
-        if (state === 'running') atWork(id);
-        else if (state !== 'idle') continue;
-        else if (error !== undefined) failed(id, error);
-        else if (stopped !== 'cancelled') {
-          // It ended by itself after all, so the `continue` that was to follow its stop is called off.
-          if (stopping.delete(id)) atWork(id);
-          tellDone(id, session, background, line.order);
-        }
-        else if (endWork(id)) ports.turnOver(id);
+        if (line.record.state === 'running') atWork(id);
+        else if (line.record.state === 'idle') tellEnd(id, session, line.record, line.order);
       }
     }
     const isAsked = lines.some((line) => line.kind === 'event' && line.record.kind === 'question');
@@ -203,6 +222,7 @@ export function agentPanes(ports: AgentPanePorts) {
 
   // Puts a new session in the pane.
   function begin(id: string, kept: Kept): Promise<Refused | null> {
+    untold.delete(kept);
     kept.session = ports.newId();
     save();
     return open(id, kept);
@@ -250,6 +270,12 @@ export function agentPanes(ports: AgentPanePorts) {
   // It is at work from here, so one that cannot start is told of. `told` says whose words they are.
   async function give(id: string, content: unknown, told: HookTold, isForWhoever = false): Promise<Refused | null> {
     stopping.delete(id);
+    const kept = live.get(id);
+    if (kept !== undefined) {
+      untold.delete(kept);
+      kept.isTyped = told.handed !== true;
+      save();
+    }
     atWork(id, told);
     const refused = await sendTo(id, content, isForWhoever);
     if (refused !== null) failed(id, refused.refused);
@@ -259,13 +285,30 @@ export function agentPanes(ports: AgentPanePorts) {
   const hand = (id: string, text: string): Promise<Refused | null> => give(id, [{ type: 'text', text }], { promptSource: 'sdk', handed: true }, true);
 
   // What a pane that is back does now, as the app has heard nothing of it since its restart.
-  function tellBack(id: string, session: string): void {
+  function tellBack(id: string, kept: Kept, isGiven: boolean): void {
+    const { session } = kept;
     const stored = store.session(session);
+    ports.typedBefore(id, kept.isTyped === true);
     if (isAtWork(stored?.state) && store.openQuestions(session).length > 0) return ports.notify(id, 'blocked');
-    if (isInTurn(session)) return;
-    if (live.get(id)?.isAtWork !== true) return ports.atRest(id, { background: stored?.state === 'idle' ? store.leftRunning(session) : 0, scheduled: 0 });
-    if (stored?.state === 'interrupted' || stored === undefined) failed(id, stored?.reason ?? NOT_RUNNING);
-    else tellDone(id, session);
+    if (isInTurn(session)) return atWork(id);
+    // Its turn is still to begin, so the end in the records is not that turn's.
+    if (isGiven) return;
+    const isRunning = stored !== undefined && stored.state !== 'interrupted' && stored.state !== 'closed';
+    const last = store.lastState(session);
+    const end = last?.state === 'idle' ? last : undefined;
+    if (kept.isAtWork !== true || (end?.stopped === 'cancelled' && end.error === undefined)) {
+      endWork(id);
+      const left = end?.error === undefined && (isRunning || kept.isPaused === true) ? end?.background?.length ?? 0 : 0;
+      ports.atRest(id, { background: left, scheduled: 0 }, lastSaid(session));
+    }
+    else if (end !== undefined) tellEnd(id, session, end);
+    else if (isRunning) tellDone(id, session);
+    else failed(id, stored?.reason ?? NOT_RUNNING);
+    // After what the turn came to, which this is told with.
+    if (kept.isPaused !== true || isRunning) return;
+    kept.isPaused = false;
+    save();
+    ports.ended(id, WORK_LOST);
   }
 
   function drop(id: string): void {
@@ -386,22 +429,31 @@ export function agentPanes(ports: AgentPanePorts) {
     // The project opened in `slot`: its panes, back on the sessions they had. An agent starts again when it is
     // told something.
     comeBack(slot: number, projectPath: string): { index: number; directory: string; session: string; dispatcherPath: string | null; taskName: string | null }[] {
-      const back = waiting.filter((kept) => kept.projectPath === projectPath);
+      const back = waiting.filter((kept) => kept.projectPath === projectPath).map((kept) => ({ ...kept }));
       waiting = waiting.filter((kept) => kept.projectPath !== projectPath);
-      for (const kept of back) live.set(terminalId(slot, kept.index), { ...kept });
+      for (const kept of back) {
+        live.set(terminalId(slot, kept.index), kept);
+        untold.add(kept);
+      }
       // Once its pane is open again and the records have what was said meanwhile.
-      void ports.ready.then(() => {
-        for (const { index, session } of back) {
-          const id = terminalId(slot, index);
-          if (live.get(id)?.session === session) tellBack(id, session);
-        }
-      });
+      void ports.ready.then(() => back.forEach((kept) => {
+        const id = terminalId(slot, kept.index);
+        const isGiven = !untold.delete(kept);
+        if (live.get(id) === kept) tellBack(id, kept, isGiven);
+      }));
       return back.map(({ index, directory, session, worker }) => ({ index, directory, session, dispatcherPath: worker?.dispatcherPath ?? null, taskName: worker?.taskName ?? null }));
     },
     // What the records have since (agentStore's follower).
     said(session: string, lines: SessionLine[]): void {
       const id = paneOf(session);
-      if (id === undefined) return;
+      if (id === undefined) {
+        // Its project is not open yet, and main has heard nothing of this turn (tellBack).
+        const kept = waiting.find((each) => each.session === session);
+        const own = store.session(session)?.agentSession;
+        const isBegun = lines.some((line) => line.kind === 'event' && line.record.kind === 'state' && line.record.state === 'running' && line.session === own);
+        if (kept !== undefined && isBegun) markAtWork(kept);
+        return;
+      }
       ports.push(id, { kind: 'lines', session, lines });
       follow(id, session, lines);
       // One on its way gives the rest once it is through. Given here as well, an agent that ends each time it

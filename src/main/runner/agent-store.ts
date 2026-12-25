@@ -1,5 +1,5 @@
 import type { DatabaseSync } from 'node:sqlite';
-import type { AgentRecord, NoticeRecord, Question, SessionState } from '../../shared/agents/agent-record';
+import type { AgentRecord, NoticeRecord, Question, SessionState, StateRecord } from '../../shared/agents/agent-record';
 import type { ClosedReason, Protection, SessionLine } from '../../shared/agents/session-line';
 import { inTransaction } from '../records/state';
 import { FIRST_SWITCHES, type SandboxSwitches } from '../sandbox/sandbox-request';
@@ -51,8 +51,8 @@ export type AgentStore = {
   copy(file: string, place?: SpoolPlace): SpoolPlace | undefined;
   session(id: string): StoredSession | undefined;
   sessions(): StoredSession[];
-  // How much the agent said it left in the background when its state last changed, in its last run.
-  leftRunning(id: string): number;
+  // The last word on the session's own state in its last run, and none before that run's first turn.
+  lastState(id: string): StateRecord | undefined;
   // The lines after `number`, in order.
   lines(session: string, number: number): SessionLine[];
   // Those of the session's last run that nobody answered.
@@ -83,7 +83,7 @@ export function agentStore(database: DatabaseSync, found: (session: SpoolHeader,
   const inLastRun = "session = :session AND number > (SELECT coalesce(max(number), 0) FROM agent_events WHERE session = :session AND event ->> '$.kind' = 'opened')";
   const asked = database.prepare(`SELECT event ->> '$.record' AS record FROM agent_events
     WHERE ${inLastRun} AND event ->> '$.record.kind' = 'question' ORDER BY number`);
-  const left = database.prepare(`SELECT json_array_length(event, '$.record.background') AS count FROM agent_events
+  const ownState = database.prepare(`SELECT event ->> '$.record' AS record FROM agent_events
     WHERE ${inLastRun} AND event ->> '$.record.kind' = 'state' AND event ->> '$.session' = :agentSession ORDER BY number DESC LIMIT 1`);
   // The text alone leaves the database: a message can hold megabytes of pictures.
   const prompts = database.prepare(`SELECT session, (
@@ -139,7 +139,10 @@ export function agentStore(database: DatabaseSync, found: (session: SpoolHeader,
     session,
     sessions: () => all.all().map(sessionOf),
     lines: (id, number) => read.all(id, number).map((row) => ({ order: Number(row.number), time: String(row.time), ...JSON.parse(String(row.event)) as object }) as SessionLine),
-    leftRunning: (id) => Number(left.get({ session: id, agentSession: session(id)?.agentSession ?? null })?.count ?? 0),
+    lastState(id) {
+      const row = ownState.get({ session: id, agentSession: session(id)?.agentSession ?? null });
+      return row === undefined ? undefined : JSON.parse(String(row.record)) as StateRecord;
+    },
     openQuestions(id) {
       const open = new Map<string, Question>();
       for (const row of asked.all({ session: id })) {

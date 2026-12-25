@@ -86,18 +86,18 @@ describe('the copying of a spool', () => {
     database.close();
   });
 
-  it('counts what the last turn left in the background, until the agent is started again', () => {
+  it('has how the last turn ended, until the agent is started again', () => {
     const { store, database, file } = records();
     const spool = createSpool(file, HEADER, 0);
     const idle = (session: string, background?: { type: string; id: string }[]) => spool.append({ kind: 'event', session, record: { kind: 'state', state: 'idle', background } });
-    const left = () => { store.copy(file); return store.leftRunning('one'); };
+    const last = () => { store.copy(file); return store.lastState('one'); };
     spool.append({ kind: 'opened', session: 'theirs', protection: PROTECTED });
-    expect(left()).toBe(0);
+    expect(last()).toBeUndefined();
     idle('theirs', [{ type: 'terminal', id: 't' }]);
     idle('a subagent');
-    expect(left()).toBe(1);
+    expect(last()).toEqual({ kind: 'state', state: 'idle', background: [{ type: 'terminal', id: 't' }] });
     spool.append({ kind: 'opened', session: 'theirs', protection: PROTECTED });
-    expect(left()).toBe(0);
+    expect(last()).toBeUndefined();
     spool.close();
     database.close();
   });
