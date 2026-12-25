@@ -39,6 +39,11 @@ app writes its path to `session-socket` in its userData folder, 0600, removed at
 quit. A fixed path would let a second build take over the first's socket; the
 file only names one, and reaching it still takes the 0700 folder.
 
+Since 2026-12-25 that folder is made in `sockets` in userData, and no longer in the
+temporary folder: an agent in the sandbox may see `/tmp`, and one that outlived the
+app would find the next launch's socket there. Where the path is too long for a socket
+it is still the temporary folder.
+
 ## command-decision-5: `pr land` is a command, and not allowed unasked
 
 Managers kept the land steps in a `/tmp` script (land.sh ran 130 times in one

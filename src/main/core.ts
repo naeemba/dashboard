@@ -50,7 +50,7 @@ import { DASHBOARD_TOOLS } from './command/mcp-tools';
 import { isTimerOn, whileOn } from '../shared/features/features';
 import { featureSwitches } from '../shared/features/is-feature-on';
 import { informationOnly } from './chat/notice-hold';
-import { closeSessionSocket, listenForSessions, sessionSocketPath } from './workers/session-socket';
+import { closeSessionSocket, listenForSessions, sessionSocketPath, socketsFolder } from './workers/session-socket';
 import { worktreeActions } from './actions/worktree/worktree-actions';
 import { folderDialogRefusal, keepsScreenCopies, screens, windowHears } from '../shared/remote-host/screens';
 import { appFeatureSwitches } from './features/switches';
@@ -231,7 +231,7 @@ export function startCore(ports: CorePorts) {
   // why the socket is this run's own.
   const buildFolder = unpacked(path.join(paths.app, '.vite', 'build'));
   const commands = keptCommands(buildFolder, path.join(userData, 'commands'), (message) => logStore.log({ level: 'warn', kind: 'app', message }));
-  const sessionSocket = sessionSocketPath(process.platform, temporary, process.pid);
+  const sessionSocket = sessionSocketPath(process.platform, socketsFolder(process.platform, userData, temporary), process.pid);
   const paneEnvironment = environmentForPanes(process.env, commands, sessionSocket, userData, packaged ? process.execPath : null);
   // gh, glab and git find what the login shell ($SHELL) finds, not only what the Dock gave the app; read
   // now, so the first of them seldom waits on it (git.ts). A PATH it answered without node is said in

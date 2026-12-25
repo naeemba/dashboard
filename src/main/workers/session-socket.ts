@@ -1,4 +1,4 @@
-import { chmodSync, mkdtempSync, rmSync } from 'node:fs';
+import { chmodSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import net from 'node:net';
 import path from 'node:path';
 import { failureText } from '../../shared/errors/failure';
@@ -13,8 +13,21 @@ import { ACCEPTANCE_TIMEOUT, ACCEPTED, awaitAcceptance, unacceptedLine, versionR
 // the panes and their ptys are main's, so it has to ask: one request in, one answer out, over a socket
 // only this user can reach. The board command needs none of this — its file is the whole of its state.
 
+// Where sessionSocketPath makes its folder: in the app's userData, which the sandbox hides whole. An agent
+// that outlived the app would see the next launch's in the temporary folder, and through it start a Claude
+// with no sandbox. What a crash left goes: only one app at a time has a userData folder (openRecords). A
+// path too long for a socket (104 bytes on a mac) leaves the temporary folder, whose is hidden from the
+// agents started after it.
+export function socketsFolder(platform: string, userData: string, temporary: string): string {
+  const folder = path.join(userData, 'sockets');
+  if (platform === 'win32' || Buffer.byteLength(path.join(folder, 'dashboard-XXXXXX', 'session.sock')) > 100) return temporary;
+  rmSync(folder, { recursive: true, force: true });
+  mkdirSync(folder, { recursive: true, mode: 0o700 });
+  return folder;
+}
+
 // In a folder of its own that only this user can enter, made fresh each launch: anyone who can reach
-// the socket can start Claude in your panes, and the temporary folder is shared with every user on
+// the socket can start Claude in your panes, and a temporary folder is shared with every user on
 // Linux. Fresh also means a second Dashboard — a development build beside the installed one — never
 // takes over the other's, and every pane's environment names the one that opened it. Windows has no
 // socket files; a named pipe, named after the process, is the same thing there.
