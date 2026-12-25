@@ -119,3 +119,23 @@ sends without a question, so neither may take the place of the other.
 A project is loosened in settings.json, under its folder. The cost: a rule in
 projects.yaml may name any profile the person wrote for every project, a loose one
 too. One meant for a single project belongs under that project.
+
+## agents-decision-10: A short text at the start, and guides on demand
+
+2026-12-25. An agent is told its place in a few lines, and reads the rest with `dashboard guide`.
+Skills copied into each agent's home were the other way: each agent has its own folder and form for
+them, some have none, and the copies stay behind.
+
+- The guides do not send the reader to `dashboard <noun> --help`. Those usages are written for
+  today's sessions, and speak of Claude's hooks and its Bash tool.
+- A command is named only to a session it works for. An agent told of a command that always fails
+  tries it, looks for a way round it, and tells the person the app is broken.
+- Without a system level the text goes ahead of the first message, as a part of its own, and not as
+  a message before it: that would be a turn with nothing to do, paid for at each start. An agent of
+  version 2 repeats our message, so the connection takes that part out again.
+- Only the main agent is told to write on the board. For a worker that is a choice, and the sandbox
+  does not hold it: where git tracks the board, a worker's `board add` is a commit on the remote's
+  default branch, and nobody is asked. What a worker found is in its report, and the main agent
+  decides what goes on a card. A worker does the same in every project this way, and nothing of an
+  unfinished task is on the default branch.
+- `append` and never `override`: the agent's own instructions say how its tools work.

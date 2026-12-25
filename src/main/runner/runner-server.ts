@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { failureText } from '../../shared/errors/failure';
 import type { AgentEvent, Content, QuestionAnswer, SessionState } from '../../shared/agents/agent-record';
 import { answerRefusal, connectAgent, type AgentConnection } from '../agents/acp/agent-connection';
+import { instructionText } from '../agents/instructions/instruction-parts';
 import type { Asked } from '../door/person-asked';
 import { workingFolder } from '../sandbox/sandbox-request';
 import { isTimeToLook } from './look-time';
@@ -290,7 +291,8 @@ export function runnerServer({ folder, start: startAgent, app, idle, stopScope, 
       // The app may have gone while the agent came up.
       settle();
       const { resume, options, model, effort, meta } = start;
-      const request = { folder: workingFolder(start.sandbox), options, model, effort, meta };
+      const instructions = instructionText(start.instructions, { ...connection.abilities, sandbox: started.protection.isProtected });
+      const request = { folder: workingFolder(start.sandbox), options, model, effort, meta, instructions };
       if (resume !== undefined) await inTime(held, connection.resume(resume.session, request));
       const session = resume?.session ?? await inTime(held, connection.open(request));
       if (held.closing !== undefined) throw new Error(NOT_RUNNING);

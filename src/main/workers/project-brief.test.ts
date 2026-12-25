@@ -1,9 +1,12 @@
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { temporaryFolder } from '../testing/temporary-folder';
-import { previewRecipe, projectWorkerLines, RECIPE_LIMIT } from './project-brief';
+import { fileLinksOnly } from '../testing/windows-skips';
+import { previewRecipe, projectBrief, projectWorkerLines, RECIPE_LIMIT } from './project-brief';
 import { mainPrompt, workerInstructions } from './dispatch';
+
+afterEach(() => { vi.unstubAllEnvs(); });
 
 describe('projectWorkerLines', () => {
   it('says nothing for a project with no brief and no codegraph index', () => {
@@ -22,6 +25,71 @@ describe('projectWorkerLines', () => {
     expect(lines).toContain(`This project's standing brief, from .dashboard/worker-brief.md in ${project}:`);
     expect(lines).toContain('The shell is zsh: brace variables before a colon.');
     expect(workerInstructions(project, worktree)).toContain('The shell is zsh: brace variables before a colon.');
+  });
+
+  // A sandboxed main can write the folder, and the app that reads it is outside the sandbox.
+  fileLinksOnly('follows no link out of the project, of the file or of its folder', () => {
+    const outside = temporaryFolder('project-brief-outside-');
+    writeFileSync(path.join(outside, 'worker-brief.md'), 'the key\n');
+    const [byFile, byFolder] = [temporaryFolder('project-brief-'), temporaryFolder('project-brief-')];
+    mkdirSync(path.join(byFile, '.dashboard'));
+    symlinkSync(path.join(outside, 'worker-brief.md'), path.join(byFile, '.dashboard', 'worker-brief.md'));
+    symlinkSync(outside, path.join(byFolder, '.dashboard'));
+    for (const project of [byFile, byFolder]) {
+      expect(projectWorkerLines(project, project)).toMatch(/worker-brief\.md in .*:\n\(The app could not read it/);
+      expect(projectWorkerLines(project, project)).not.toContain('the key');
+    }
+  });
+
+  fileLinksOnly('follows a link that stays in the project', () => {
+    const project = temporaryFolder('project-brief-');
+    mkdirSync(path.join(project, '.dashboard'));
+    writeFileSync(path.join(project, 'AGENTS.md'), 'Use pnpm.\n');
+    symlinkSync('../AGENTS.md', path.join(project, '.dashboard', 'worker-brief.md'));
+    symlinkSync('../AGENTS.md', path.join(project, '.dashboard', 'preview.md'));
+    expect(projectWorkerLines(project, project)).toMatch(/Use pnpm\.$/);
+    expect(previewRecipe(project)).toMatch(/Use pnpm\.$/);
+  });
+
+  // The sandbox hides them from the agent that makes the link, and the app that reads it is outside.
+  fileLinksOnly('follows no link in a project that holds the person\'s keys, and still reads a brief that is no link', () => {
+    const [home, dotfiles] = [temporaryFolder('project-brief-home-'), temporaryFolder('project-brief-dotfiles-')];
+    vi.stubEnv('HOME', home);
+    vi.stubEnv('XDG_CONFIG_HOME', path.join(home, '.config'));
+    mkdirSync(path.join(dotfiles, 'ssh'));
+    symlinkSync(path.join(dotfiles, 'ssh'), path.join(home, '.ssh'));
+    mkdirSync(path.join(home, '.config', 'gh'), { recursive: true });
+    for (const [project, key] of [[home, '.config/gh/key'], [path.join(home, '.config'), 'gh/key'], [dotfiles, 'ssh/key']]) {
+      const brief = path.join(project, '.dashboard', 'worker-brief.md');
+      mkdirSync(path.dirname(brief));
+      writeFileSync(path.join(project, key), 'the key\n');
+      symlinkSync(path.join('..', key), brief);
+      expect(projectBrief(project)).toMatch(/:\n\(The app could not read it/);
+      rmSync(brief);
+      writeFileSync(brief, 'Use pnpm.\n');
+      expect(projectBrief(project)).toMatch(/Use pnpm\.$/);
+    }
+  });
+
+  it('says that a folder stands in the place of the brief', () => {
+    const project = temporaryFolder('project-brief-');
+    mkdirSync(path.join(project, '.dashboard', 'worker-brief.md'), { recursive: true });
+    expect(projectBrief(project)).toMatch(/:\n\(The app could not read it/);
+  });
+
+  // As when the main checkout is on a branch without the file.
+  fileLinksOnly('says that a brief leads to nothing', () => {
+    const project = temporaryFolder('project-brief-');
+    mkdirSync(path.join(project, '.dashboard'));
+    symlinkSync('../docs/worker-brief.md', path.join(project, '.dashboard', 'worker-brief.md'));
+    expect(projectBrief(project)).toMatch(/:\n\(The app could not read it/);
+  });
+
+  it('says that a brief is too large, and hands on none of it', () => {
+    const project = temporaryFolder('project-brief-');
+    mkdirSync(path.join(project, '.dashboard'));
+    writeFileSync(path.join(project, '.dashboard', 'worker-brief.md'), 'x'.repeat(256 * 1024 + 1));
+    expect(projectWorkerLines(project, project)).toMatch(/:\n\(The app could not read it/);
   });
 
   it('leaves out a brief file that holds only blank lines', () => {

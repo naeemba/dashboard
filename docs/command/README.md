@@ -21,6 +21,7 @@ its own verbs; this feature only picks the program.
 | `message` | the `message` program ([messages](../messages/README.md)) | send <session> "<text>", from a session only |
 | `feedback` | the `feedback` program ([friction](../friction/README.md)) | [--level] <text>, list [--since] [--level] [--kind] [--project] |
 | `profile` | the `profile` program ([agents](../agents/README.md#profiles-and-rules)) | list, which <purpose> [--profile]; both with `--project` |
+| `guide` | the `guide` program ([agents](../agents/README.md#instructions-and-guides)) | none, or a topic |
 | `app` | the `app` program, here (`app-cli.ts`, `app-program.ts`) | restart: onto a build installed over the app, only on the person's yes ([updates](../updates/README.md#after-a-rebuild)) |
 
 `agent` is a noun left out of the usage: a way to try agents over ACP while they have no screen
@@ -233,10 +234,10 @@ writes `session-socket` where the command waits for it. Bare `dashboard` with a
 
 Every other `board` verb and move, `project find`, `init`, `add`, `set` and
 `remove` work on files and never start it, `project list` asks it what is open
-and never starts it either, `pr` needs only gh and `budget` and
-`profile` nothing: the app already watches each project's `.dashboard` folder. Quitting or
-replacing the app is never the command's, and restarting it only `app restart`'s,
-onto a build installed over it, on the person's yes; it never starts an app.
+and never starts it either, `pr` needs only gh and `budget`,
+`profile` and `guide` nothing: the app already watches each project's `.dashboard` folder. Quitting
+or replacing the app is never the command's, and restarting it only `app restart`'s, onto a build
+installed over it, on the person's yes; it never starts an app.
 
 ## Outside a pane
 
