@@ -16,7 +16,7 @@ export async function runSandboxedJob(file: string, runtimeFile: string): Promis
   rmSync(file);
   // The sandbox's sockets go in the temporary folder, and a socket's path has about 100 characters: the job's own
   // folder can be longer. The command gets the agent's folder, from its sandbox.
-  delete process.env.TMPDIR;
+  for (const name of ['TMPDIR', 'TMP', 'TEMP']) delete process.env[name];
   // The sandbox's library closes paths of its own in the folder the process stands in.
   process.chdir(sandbox.recordsFolder);
   const started = await startInSandbox(
