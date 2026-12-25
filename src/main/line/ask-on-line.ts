@@ -1,7 +1,7 @@
 import http from 'node:http';
 import net from 'node:net';
 import tls from 'node:tls';
-import { askOver } from '../workers/session-socket';
+import { askOver } from '../workers/ask-over';
 import { refused, type SessionReply, type SessionRequest } from '../workers/session-cli';
 import { LINE_HOST, LINE_TLS, type LineEnd } from './line-words';
 
@@ -35,7 +35,9 @@ const throughProxy = (port: number, proxy: string): Promise<net.Socket | null> =
 });
 
 // `proxy` is HTTP_PROXY's value. With a network of its own, the sandbox leaves nothing else to go through.
-export async function askOnLine({ port, session, secret }: LineEnd, request: SessionRequest, proxy: string | undefined): Promise<SessionReply> {
+export async function askOnLine(end: LineEnd | null, request: SessionRequest, proxy: string | undefined): Promise<SessionReply> {
+  if (end === null) return refused(APP_IS_CLOSED);
+  const { port, session, secret } = end;
   const socket = await direct(port) ?? (proxy ? await throughProxy(port, proxy) : null);
   if (socket === null) return refused(APP_IS_CLOSED);
   const connection = tls.connect({

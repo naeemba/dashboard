@@ -104,7 +104,9 @@ export type ToolCall = { id: string; name: string; about: string };
 export type SessionRequest = { directory: string; args: readonly string[]; version?: string; paneProject?: string; pane?: string; asker?: AskingAgent };
 // recorded: the refusal is already in the friction log, written by the queue (job-requests.ts), so the
 // heavy-run guard that asked leaves it there; an app from before it never says so.
-export type SessionReply = { ok: boolean; output: string; recorded?: true };
+// file: a file the output names that the asker cannot see, for the command to write where it runs
+// (browser-line.ts). Its content is in base64.
+export type SessionReply = { ok: boolean; output: string; recorded?: true; file?: { path: string; content: string } };
 
 export const answered = (output: string): SessionReply => ({ ok: true, output });
 export const refused = (output: string): SessionReply => ({ ok: false, output });

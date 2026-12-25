@@ -1,7 +1,7 @@
 import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { openDoor, type Door } from '../door/door';
-import type { ScopedCommand } from '../processes/scope';
+import { UNSCOPED } from '../processes/scope';
 import { FIRST_SWITCHES, type SandboxRequest } from '../sandbox/sandbox-request';
 import { startInSandbox, type SandboxStart } from '../sandbox/start-in-sandbox';
 import type { TurnCheck } from '../sandbox/turn-check';
@@ -24,8 +24,6 @@ export type StartedAgent = Pick<Exclude<SandboxStart, { refused: string }>, 'pro
   door?: Door;
 };
 export type StartAgent = (start: AgentStart) => Promise<StartedAgent | { refused: string }>;
-
-const UNSCOPED: ScopedCommand = { file: '', args: [], unit: null };
 
 // Why this machine starts nothing in the sandbox, or null when it does.
 async function machineRefusal(folder: string, runtimeFile: string): Promise<string | null> {

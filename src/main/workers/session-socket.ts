@@ -7,7 +7,10 @@ import { canConnect } from '../app/can-connect';
 import { appUserDataFolder, clearSocketPointer, readSocketPointer } from '../command/app-address';
 import { mayStartApp, reachApp } from '../command/reach-app';
 import { appStarter } from '../command/start-app';
-import { ACCEPTANCE_TIMEOUT, ACCEPTED, awaitAcceptance, unacceptedLine, versionRefusal } from './app-handshake';
+import { ACCEPTANCE_TIMEOUT, ACCEPTED, versionRefusal } from './app-handshake';
+import { askOver, REQUEST_END } from './ask-over';
+import { askOnLine } from '../line/ask-on-line';
+import { lineEnd, LINE_VARIABLE } from '../line/line-words';
 
 // The `session` command's way into the running app. A pane's command is a separate node process and
 // the panes and their ptys are main's, so it has to ask: one request in, one answer out, over a socket
@@ -51,12 +54,6 @@ export function closeSessionSocket(server: net.Server, platform: string, userDat
   const folder = sessionSocketFolder(platform, socketPath);
   if (folder !== null) rmSync(folder, { recursive: true, force: true });
 }
-
-// What ends a request: one line. JSON.stringify writes a newline inside a string as `\n`, so the first
-// real one is the end of the request. Not the command closing its side, which is what said it before:
-// a Windows named pipe does not stay half open, so closing one side closed both, and the answer was
-// written into a pipe nobody was reading — every `pane` command came back with an empty reply.
-const REQUEST_END = '\n';
 
 type Answer = (request: SessionRequest) => Promise<SessionReply>;
 
@@ -140,8 +137,14 @@ export function listenForSessions(
 // printed, the exit code back. `older` is the same request in an older app's words, sent instead when
 // the app refuses this one's words: a notify whose hook grew words an app from before them does not
 // take (workers-decision-4).
-export async function askRunningApp(commandArguments: readonly string[], older: readonly string[] = commandArguments): Promise<number> {
-  const reply = await runningAppReply(commandArguments, process.cwd(), older, mayStartApp(commandArguments));
+export const askRunningApp = (commandArguments: readonly string[], older: readonly string[] = commandArguments): Promise<number> =>
+  runningAppReply(commandArguments, process.cwd(), older, mayStartApp(commandArguments)).then(printed);
+
+// The same for a command that has something to do with the answer before it is printed.
+export const askThen = (commandArguments: readonly string[], answered: (reply: SessionReply) => SessionReply): Promise<number> =>
+  runningAppReply(commandArguments, process.cwd(), commandArguments, mayStartApp(commandArguments)).then((reply) => printed(answered(reply)));
+
+function printed(reply: SessionReply): number {
   if (reply.output !== '') (reply.ok ? process.stdout : process.stderr).write(`${reply.output}\n`);
   return reply.ok ? 0 : 1;
 }
@@ -149,6 +152,9 @@ export async function askRunningApp(commandArguments: readonly string[], older: 
 // The app's answer to the words, asked from `directory`. Which app, and starting it when none answers
 // and `mayStart` allows, is reach-app.ts's; not reaching one is a refusal saying so.
 async function runningAppReply(commandArguments: readonly string[], directory: string, older: readonly string[], mayStart: boolean): Promise<SessionReply> {
+  // The sandbox hides the socket, and an app started in there would run in the sandbox itself.
+  const line = process.env[LINE_VARIABLE];
+  if (line !== undefined) return askOnLine(lineEnd(line), { directory, args: commandArguments, version: __BUILD_VERSION__ }, process.env.HTTP_PROXY);
   const userData = appUserDataFolder();
   const reached = await reachApp({
     paneSocket: process.env.DASHBOARD_SOCKET,
@@ -209,25 +215,4 @@ export const askNeverStarting = (words: readonly string[], directory: string): P
 export function askApp(socketPath: string, request: SessionRequest, acceptanceTimeout = ACCEPTANCE_TIMEOUT): Promise<SessionReply> {
   const connection = net.connect(socketPath);
   return askOver(connection, 'connect', request, acceptanceTimeout);
-}
-
-// The same over any connection. `ready` is the event that says it can be written to.
-export function askOver(connection: net.Socket, ready: 'connect' | 'secureConnect', request: SessionRequest, acceptanceTimeout = ACCEPTANCE_TIMEOUT): Promise<SessionReply> {
-  return new Promise((resolve) => {
-    let text = '';
-    connection.once(ready, () => connection.write(JSON.stringify(request) + REQUEST_END));
-    awaitAcceptance(connection, acceptanceTimeout, () => resolve({ ok: false, output: unacceptedLine(acceptanceTimeout) }));
-    connection.setEncoding('utf8');
-    connection.on('data', (chunk: string) => { text += chunk; });
-    connection.on('end', () => {
-      try {
-        resolve(JSON.parse(text) as SessionReply);
-      } catch {
-        resolve({ ok: false, output: 'the app answered with something that was not a reply' });
-      }
-    });
-    connection.on('error', (error) => {
-      resolve({ ok: false, output: `the running Dashboard stopped answering: ${failureText(error)}` });
-    });
-  });
 }
