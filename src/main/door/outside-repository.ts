@@ -15,6 +15,8 @@ export type OutsidePlace = {
   // The agent's folder, and the project's git folder by where it really is.
   folder: string;
   gitFolder: string;
+  // The git folder whose objects are read here, when it is not the project's: a submodule has its own.
+  objectsOf?: string;
   // The git settings are open to the agent, so only the remotes' addresses are taken from them.
   isGitOpen: boolean;
   environment: Record<string, string>;
@@ -23,20 +25,24 @@ export type OutsidePlace = {
 };
 
 type Entry = { key: string; value: string | null };
+// `remote` is null for a submodule. Its address is the one in the project's config, where `git submodule init`
+// writes it and an agent cannot.
+export type ProjectAddress = { remote: string | null; address: string; isPush: boolean };
 export type OutsideRepository = {
   folder: string;
   environment: Record<string, string>;
   // The last value of a setting, as git takes it.
   setting(key: string): string | undefined;
-  // Where git goes for a remote, after the person's `insteadOf`. None for a remote there is not.
-  addresses(remote: string, way: { isPush: boolean }): Promise<string[]>;
+  // Where git goes for the project, after the person's `insteadOf`.
+  addresses(): Promise<ProjectAddress[]>;
   remotes: string[];
   remove(): void;
 };
 
-const ADDRESS = /^remote\..+\.(url|pushurl)$/;
+const SUBMODULE = /^submodule\..+\.url$/;
+const ADDRESS = /^(remote\..+\.(url|pushurl)|submodule\..+\.url)$/;
 // How to sign in and reach the forge. `remote.<name>.vcs` and `receivepack` name programs of no use here.
-const SIGN_IN = /^(core\.(sshcommand|askpass|gitproxy)$|ssh\.|credential\.|http\.|url\.|protocol\.|remote\.pushdefault$|remote\..+\.(url|pushurl|proxy|proxyauthmethod|promisor|partialclonefilter)$)/;
+const SIGN_IN = /^(core\.(sshcommand|askpass|gitproxy)$|ssh\.|credential\.|http\.|url\.|protocol\.|remote\.pushdefault$|remote\..+\.(proxy|proxyauthmethod|promisor|partialclonefilter)$)/;
 // Already followed where git lists them.
 const INCLUDES = /^include(if)?\./;
 
@@ -54,7 +60,7 @@ async function trustedSettings({ folder, gitFolder, isGitOpen, environment }: Ou
     if (scope === 'system' || scope === 'global') {
       if (!INCLUDES.test(one.key)) settings.push(one);
     } else if (scope === 'local' && realPlace(path.resolve(folder, origin.replace(/^file:/, ''))) === path.join(gitFolder, 'config')) {
-      if ((isGitOpen ? ADDRESS : SIGN_IN).test(one.key)) settings.push(one);
+      if (ADDRESS.test(one.key) || (!isGitOpen && SIGN_IN.test(one.key))) settings.push(one);
       if (one.key === 'extensions.objectformat') objectFormat = one.value;
     }
   }
@@ -85,16 +91,29 @@ function copyShallow(gitFolder: string, folder: string): void {
   if (lstatSync(file, { throwIfNoEntry: false })?.isFile()) copyFileSync(file, path.join(folder, 'shallow'));
 }
 
+// A submodule is asked for as one more remote, under a name git gives none, and only here: `gh` runs in the
+// repository too, and would take it for one of the project's.
+const AS_REMOTE = 'submodule:';
+async function addressesIn(submodules: string[], place: { cwd: string; environment: Record<string, string> }): Promise<ProjectAddress[]> {
+  const added = submodules.flatMap((address, at): [string, string][] => [[`GIT_CONFIG_KEY_${at}`, `remote.${AS_REMOTE}${at}.url`], [`GIT_CONFIG_VALUE_${at}`, address]]);
+  const environment = { ...place.environment, ...Object.fromEntries(added), GIT_CONFIG_COUNT: String(submodules.length) };
+  return (await answerOf('git', ['remote', '-v'], { ...place, environment })).split('\n').flatMap((line) => {
+    const [, name, address, way] = /^(.+?)\t(.*) \((fetch|push)\)/.exec(line) ?? [];
+    return name === undefined ? [] : [{ remote: name.startsWith(AS_REMOTE) ? null : name, address, isPush: way === 'push' }];
+  });
+}
+
 export async function outsideRepository(place: OutsidePlace): Promise<OutsideRepository> {
   const { settings, objectFormat } = await trustedSettings(place);
+  const { objectsOf = place.gitFolder } = place;
   const folder = mkdtempSync(path.join(place.own, `outside-${process.pid}-`));
   const environment = { ...place.environment, GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: '/dev/null', GIT_DIR: folder };
   const remove = (): void => rmSync(folder, { recursive: true, force: true });
   try {
     for (const name of ['objects/info', 'refs']) mkdirSync(path.join(folder, name), { recursive: true });
     writeFileSync(path.join(folder, 'HEAD'), 'ref: refs/heads/none\n');
-    writeFileSync(path.join(folder, 'objects/info/alternates'), `${path.join(place.gitFolder, 'objects')}\n`);
-    copyShallow(place.gitFolder, folder);
+    writeFileSync(path.join(folder, 'objects/info/alternates'), `${path.join(objectsOf, 'objects')}\n`);
+    copyShallow(objectsOf, folder);
     // The last wins: no hook of the person's own settings runs either.
     writeFileSync(path.join(folder, 'config'), configText([
       { key: 'core.repositoryformatversion', value: objectFormat === null ? '0' : '1' }, { key: 'core.bare', value: 'true' },
@@ -109,7 +128,6 @@ export async function outsideRepository(place: OutsidePlace): Promise<OutsideRep
     folder, environment, remove,
     remotes: [...new Set(settings.flatMap(({ key }) => /^remote\.(.+)\.(?:url|pushurl)$/.exec(key)?.[1] ?? []))],
     setting: (key) => settings.findLast((one) => one.key === key)?.value ?? undefined,
-    addresses: (remote, { isPush }) => answerOf('git', ['remote', 'get-url', '--all', ...(isPush ? ['--push'] : []), '--', remote], { cwd: folder, environment })
-      .then((answer) => answer.split('\n').filter(Boolean), () => []),
+    addresses: () => addressesIn(settings.flatMap(({ key, value }) => (SUBMODULE.test(key) && value !== null ? [value] : [])), { cwd: folder, environment }),
   };
 }

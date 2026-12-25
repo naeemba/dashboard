@@ -36,7 +36,8 @@ Folder: `src/main/sandbox/`.
 - The way out for a push, `gh` and an update of closed files, in `src/main/door/`
   ([the door](#the-door)):
   - Outside: `door.ts`, what a request may ask in `door-protocol.ts`, the pieces on the socket in
-    `frames.ts`, git's connections in `transport.ts`, the empty repository they are made from in
+    `frames.ts`, git's connections in `transport.ts`, which repositories they may go to in
+    `reach.ts`, the ssh to use in `ssh-program.ts`, the empty repository they are made from in
     `outside-repository.ts`, addresses in `address.ts`, the upstream in `upstream.ts`, `gh` in
     `gh-outside.ts` and `glab-outside.ts` with their lists in `gh-command.ts`, `glab-command.ts` and
     `graphql.ts`, what the two share in `forge-outside.ts` and `forge-command.ts`, the secrets in
@@ -45,8 +46,9 @@ Folder: `src/main/sandbox/`.
   - Inside, one bundle (`agent-helper-cli-entry.ts`, `vite.agent-helper.config.ts`):
     `helper-git.ts`, `helper-remote.ts`, `helper-forge.ts`, `git-words.ts`, `real-git.ts`,
     `call-app.ts`
-  - Tests: `door-push.test.ts`, `door-gh.test.ts`, `door-glab.test.ts` and `door-update.test.ts`
-    against the real sandbox (`door-fixture.ts`), `door-parts.test.ts`, and one beside each list
+  - Tests: `door-push.test.ts`, `door-clone.test.ts`, `door-gh.test.ts`, `door-glab.test.ts` and
+    `door-update.test.ts` against the real sandbox (`door-fixture.ts`), `door-parts.test.ts`, and
+    one beside each list
 - Real starts, in throwaway repositories: `sandbox-fixture.ts`, `sandbox-switches.test.ts` (each
   switch both ways), `package-store.test.ts` (an install)
 
@@ -229,24 +231,37 @@ An agent without the sandbox has the person's full rights, and nothing is looked
 ## The door
 
 A push needs the person's sign-in, which is hidden from the agent. So the runner opens a door for
-each agent it starts in the sandbox: a socket and four small programs (`git`, `gh`, `glab`
-and `git-remote-dashboard`) in a folder that only this agent sees, cannot write, and has first on
-its `PATH`. It is the runner's, so all of it works with the app closed. An agent in no repository
-has none, and without a sandbox git, `gh` and `glab` work by themselves.
+each agent it starts in the sandbox: a socket and three small programs (`git`, `gh` and `glab`)
+in a folder that only this agent sees, cannot write, and has first on its `PATH`. It is the
+runner's, so all of it works with the app closed. An agent in no repository has none, and without a
+sandbox git, `gh` and `glab` work by themselves.
 
 An agent can speak to the socket without the programs. So whatever they say is only the agent's
 word, and every check that counts is made outside.
 
 **Pushing and fetching.** The agent's own git runs in the sandbox and does all of the work: hooks,
-`--no-verify`, options, output and exit code are git's own. Only its connection to the remote is
-made outside, for `git push`, `fetch`, `pull`, `ls-remote` and `remote`, over SSH and HTTPS
-(sandbox-decision-5). Outside:
+`--no-verify`, options, output and exit code are git's own. Only its connection to a server is
+made outside, over SSH and HTTPS (sandbox-decision-5). The `git` on the agent's `PATH` puts two
+helpers in the place of what git starts for one: `GIT_SSH_COMMAND`, and `GIT_EXEC_PATH`, a folder
+with links to git's own programs and ours for HTTPS. Every git it starts has them too, so a clone,
+`git submodule`, an alias and an address typed by hand go the same way (sandbox-decision-10).
+Outside:
 
-- The remote's address has to be the one in the project's closed git config, after the person's own
-  `insteadOf`. An address the agent typed or set with `-c` is refused.
-- git runs in an empty repository made for that one command, with no hooks, and only the project's
-  objects to read. Of the settings it gets the person's own and, from the project's config file, the
-  ones about signing in. Nothing an agent can write is read as a setting.
+- **A push** goes only to an address in the project's closed git config, after the person's own
+  `insteadOf`: a remote's, or a submodule's (`submodule.<name>.url`, which `git submodule init`
+  writes). An address the agent typed or set with `-c` is refused, unless it is one of those.
+- **A read** goes there too, and to any repository on a server the project has a remote on. With a
+  remote on `forge.example`, by either way, that is `https://forge.example` and
+  `git@forge.example`. Another port, another user of ssh and plain `http://` count only when a
+  remote has them. A remote at an SSH alias (`git@github.com-work:owner/name`) counts for the host
+  the person's ssh settings give it.
+- For any other server the helper starts the ssh or HTTPS program git meant, in the sandbox and with
+  no sign-in: a public repository elsewhere is cloned as ever. An `-c core.sshCommand` is not seen
+  there; `GIT_SSH_COMMAND` and the config's are.
+- git runs in an empty repository made for that one command, with no hooks, and only the objects
+  of the project, or of the submodule or clone in its folder that a push is from, to read. Of the
+  settings it gets the person's own and, from the project's config file, the ones about signing in.
+  Nothing an agent can write is read as a setting.
 - For SSH, `git-upload-pack` or `git-receive-pack` with the path is all that is run on the remote.
   For HTTPS, `git remote-https` runs, and hears only the lines it needs for a fetch or a push.
 - git's `store` helper for passwords is asked and never told to save: it replaces its file, and one
@@ -392,6 +407,11 @@ With `agentSettings` open nothing is asked.
   is on the remote, and nobody was asked. `cat ~/.ssh/id_ed25519` finds nothing.
 - An agent runs `git push` with pushing off: "Pushing is switched off for this agent, so nothing
   left this machine."
+- An agent runs `git clone git@github.com:owner/private.git` in a project whose remote is on GitHub:
+  it is there, and `git fetch` in it works later too. A commit pushed from it is refused: "is no
+  remote or submodule in the project's git settings, so an agent does not push there."
+- A worker commits in a submodule the person has set up and runs `git push` there: the branch is on
+  the submodule's remote.
 - An agent runs `gh pr comment 7 --body-file ~/.ssh/id_ed25519`: the file cannot be read, and
   nothing is posted.
 - An agent runs `glab mr create --title ... --description ...` and then `glab ci status --wait`: the
@@ -450,19 +470,18 @@ With `agentSettings` open nothing is asked.
   when the internet is open: the ranges are read again only when a site not listed is asked about.
   Found by reading, not tried.
 - **What does not go through the door**, and fails where a sign-in is needed:
-  - git started by its full path, through an alias, or by a program that puts another `git` first
-    on the `PATH`, as a shell's start file can;
-  - a clone, and a fetch from an address typed by hand. The door knows only addresses in the
-    project's closed config. It would take a second rule, reading from any repository on a host the
-    project has a remote on, `git clone` given the helper for the remote it is about to make, and
-    the same for every later fetch in the new clone, whose config is the agent's own;
-  - a submodule's own remotes. The same second rule, as their addresses are in files the agent may
-    write, and a way in for the git that `git submodule` starts, which is not the one on the `PATH`;
+  - git started by its full path, or by a program that puts another `git` first on the `PATH`, as a
+    shell's start file can;
+  - an address with a `%`, a `?` or a `-` as a whole part in it, unless a remote or a submodule has
+    that very one: git and the app could read its host two ways, or it is no repository;
   - Git LFS, whose push hook signs in by itself. It speaks HTTP of its own and never asks git for a
     connection, so it takes a request of its own: the app runs `git lfs push` and `fetch` outside
     for objects named by their hash;
   - a server that speaks only git's old protocol over HTTPS;
   - `gh pr create --fill`, which reads commits: the agent gives `--title` and `--body`.
+- **A submodule the person never set up** (`git submodule init`) is not in the closed config. `git
+  submodule update --init` fails on writing it there, and nothing is pushed to it. It is read with
+  its address on the command line, which the agents' guide says how to do.
 - **`glab`**: a GitLab that answers ssh under another name than its web pages, with the remote over
   ssh, is asked at the wrong name. A file is not attached (`--attach`), and `ci lint` is not run. A
   number of a project (`projects/12`) is refused for a change, as it does not say whose it is. A

@@ -26,6 +26,7 @@ export async function buildHelper(): Promise<string> {
   return path.join(outDir, 'agent-helper-cli-entry.js');
 }
 
+export const COMMIT = 'echo two > two.txt && git add two.txt && git commit -q -m two';
 export const SSH_ADDRESS = 'git@forge.test:owner/project.git';
 
 export const script = (file: string, text: string): void => {
@@ -35,7 +36,7 @@ export const script = (file: string, text: string): void => {
 
 export type ForgeWorld = World & { sshCalls(): string[]; programs: string };
 
-// The world of the sandbox's tests, with its remote behind ssh.
+// The world of the sandbox's tests, with its remote behind ssh, and what addForgeRepository adds.
 export function makeForgeWorld(): ForgeWorld {
   const world = makeWorld();
   const programs = path.join(world.base, 'programs');
@@ -45,11 +46,25 @@ export function makeForgeWorld(): ForgeWorld {
   script(path.join(programs, 'ssh'), `cat ${world.home}/.ssh/id_test >/dev/null || { echo 'Permission denied (publickey).' >&2; exit 255; }
 echo "$*" >> ${log}
 for last do :; done
-exec \${last%% *} ${world.remote}
+name=\${last##*/}; name=\${name%\\'}
+[ "$name" = project.git ] && exec \${last%% *} ${world.remote}
+exec \${last%% *} ${world.base}/owner/$name
 `);
   write(path.join(world.home, '.gitconfig'), `[user]\n\tname = person\n\temail = person@example.com\n[core]\n\tsshCommand = ${path.join(programs, 'ssh')}\n`);
   git(world.project, 'remote', 'set-url', 'origin', SSH_ADDRESS);
   return { ...world, programs, sshCalls: () => readFileSync(log, 'utf8').split('\n').filter(Boolean) };
+}
+
+// Another repository of the person's on the same forge, with one commit.
+export function addForgeRepository({ base }: World, name: string): string {
+  const repository = path.join(base, `owner/${name}.git`);
+  git(base, 'init', '--quiet', '--bare', '-b', 'main', repository);
+  git(repository, 'config', 'http.receivepack', 'true');
+  const checkout = path.join(base, `owner/${name}`);
+  git(base, 'clone', '--quiet', repository, checkout);
+  git(checkout, 'commit', '--quiet', '--allow-empty', '-m', `start of ${name}`);
+  git(checkout, 'push', '--quiet', 'origin', 'HEAD:main');
+  return repository;
 }
 
 const servers: Server[] = [];
