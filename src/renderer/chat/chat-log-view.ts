@@ -46,7 +46,8 @@ export type LogView = {
   forgetSelection(): void;
   selectEntry(index: number): void;
   clear(): void;
-  // The keys about the conversation. False for one that is not.
+  // The keys about the conversation. False for one that is not. Every key of the screen comes here first,
+  // so the whole screen is up to date for the ones that are not too.
   runCommand(command: ChatCommand, attachments: HTMLElement): boolean;
 };
 
@@ -128,6 +129,11 @@ export function createLogView(options: LogViewOptions): LogView {
     else paints.request();
   }
 
+  // A key acts on the rows drawn, the task panel's too, and a screen out of view has not drawn the newest.
+  function paintOwed(): void {
+    if (!inView) options.paint();
+  }
+
   // Work that folds under a selected message takes the selection to its worked row.
   function keepSelection(): void {
     const stand = summary.standIn(selection.row());
@@ -177,7 +183,10 @@ export function createLogView(options: LogViewOptions): LogView {
     keepEnd,
     toEnd() { log.scrollTop = log.scrollHeight; },
     forgetSelection: () => selection.forget(),
-    selectEntry: (index) => selection.select(index),
+    selectEntry(index) {
+      paintOwed();
+      selection.select(index);
+    },
     clear() {
       for (const entry of drawn) entry.element.remove();
       summary.clear();
@@ -188,6 +197,7 @@ export function createLogView(options: LogViewOptions): LogView {
       selection.forget();
     },
     runCommand(command, attachments) {
+      paintOwed();
       if (command === 'select-up') selection.walk(-1);
       else if (command === 'select-down') selection.walk(1);
       else if (command === 'summary') {
