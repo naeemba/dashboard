@@ -8,9 +8,9 @@ import { digestFile, MOST_READ, readFolder, readLimit, type ReadLimit } from './
 // A project's own hook files, read from the disk. Git is not asked what changed: an agent can write what
 // it answers from (rule 1 of docs/research/v3-trial.md).
 
-// `is` is for the person. `text` is what a difference is drawn from, where there is one. `isFolder`: a
-// folder that cannot be opened, in place of the files in it.
-type HookFile = { is: string; hash?: string; text?: string; isFolder?: true };
+// `is` is for the person. `text` is what a difference is drawn from, where there is one.
+// `isClosedFolder` stands in place of the files in it.
+type HookFile = { is: string; hash?: string; text?: string; isClosedFolder?: true };
 // By path from the working tree's top folder.
 export type HookFiles = Record<string, HookFile>;
 
@@ -59,7 +59,7 @@ export async function readHookFiles(named: string | null, top: string, gitFolder
       return;
     }
     const entries = readFolder(file);
-    if (entries === null) found.push([path.relative(top, file), { is: 'a folder that cannot be opened, so what is in it is not known', isFolder: true }]);
+    if (entries === null) found.push([path.relative(top, file), { is: 'a folder that cannot be opened, so what is in it is not known', isClosedFolder: true }]);
     for (const { name } of entries ?? []) list(path.join(file, name));
   };
   if (named !== null) foldersOf(named, top, gitFolder).forEach(list);
@@ -76,7 +76,7 @@ export async function readHookFiles(named: string | null, top: string, gitFolder
 // The hooks as they are now, with those in a folder that cannot be opened as they were last seen: nobody
 // knows that they are gone, and their next change is compared with that.
 export function withHidden(before: HookFiles, now: HookFiles): HookFiles {
-  const folders = Object.keys(now).filter((name) => now[name].isFolder);
+  const folders = Object.keys(now).filter((name) => now[name].isClosedFolder);
   const hidden = Object.entries(before).filter(([name]) => folders.some((folder) => name !== folder && isInside(name, folder)));
   return { ...Object.fromEntries(hidden), ...now };
 }
@@ -101,7 +101,7 @@ export const lineLimit = (): ReadLimit => ({ left: MOST_LINES_IN_ALL });
 // `limit`: of the lines of one notice, which takes what is shown here from it.
 export function hookDifference(name: string, before: HookFile | undefined, now: HookFile | undefined, isKnown: boolean, limit: ReadLimit): string {
   if (now === undefined) return `${name} is gone.`;
-  if (now.isFolder) return `${name} is ${now.is}.`;
+  if (now.isClosedFolder) return `${name} is ${now.is}.`;
   const head = before === undefined
     ? isKnown ? `${name} changed, and this worktree has no earlier version to compare with: ${now.is}.` : `${name} is new: ${now.is}.`
     : before.is === now.is ? `${name} changed.` : `${name} changed: it was ${before.is}, and is now ${now.is}.`;

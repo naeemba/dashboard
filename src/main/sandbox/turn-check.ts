@@ -71,9 +71,9 @@ function lookAtHooks(shown: LastShown, git: Git, { hooks }: Asked, tell: Tell): 
   const now = withHidden(tree.hooks, hooks);
   const changed = [...new Set([...Object.keys(tree.hooks), ...Object.keys(now)])].filter((name) => stateOf(tree.hooks[name]) !== stateOf(now[name]))
     // A folder that can be opened again is no news: what is in it is.
-    .filter((name) => now[name] !== undefined || !tree.hooks[name].isFolder);
+    .filter((name) => now[name] !== undefined || !tree.hooks[name].isClosedFolder);
   // Such a folder is never the one that was seen before, as what is in it is not known.
-  const unseen = changed.filter((name) => now[name]?.isFolder || !entryOf(repository.hooks, name)?.includes(stateOf(now[name])));
+  const unseen = changed.filter((name) => now[name]?.isClosedFolder || !entryOf(repository.hooks, name)?.includes(stateOf(now[name])));
   const isKnown = (name: string): boolean => (entryOf(repository.hooks, name) ?? []).some((state) => state !== stateOf(undefined));
   const limit = lineLimit();
   if (unseen.length > 0 && !tell({
