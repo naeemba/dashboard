@@ -84,6 +84,15 @@ function otherKeys(home: string, environment: Record<string, string>): string[] 
 }
 const PUSH_VARIABLES = ['SSH_AUTH_SOCK', 'SSH_AGENT_PID', 'GH_TOKEN', 'GITHUB_TOKEN', 'GH_ENTERPRISE_TOKEN', 'GITHUB_ENTERPRISE_TOKEN', 'GITLAB_TOKEN'];
 const OTHER_VARIABLES = ['AWS_ACCESS_KEY_ID', 'AWS_SECRET_ACCESS_KEY', 'AWS_SESSION_TOKEN', 'NPM_TOKEN', 'NODE_AUTH_TOKEN'];
+// The ones the program gets of those it would start with unprotected.
+export function agentVariables(environment: Record<string, string>, switches: SandboxRequest['switches']): Record<string, string> {
+  const dropped = new Set([
+    ...(hidesPushKeys(switches) ? PUSH_VARIABLES : []),
+    ...(switches.readableKeys ? [] : OTHER_VARIABLES),
+    ...(switches.docker ? [] : ['DOCKER_HOST']),
+  ]);
+  return Object.fromEntries(Object.entries(environment).filter(([name]) => !dropped.has(name)));
+}
 
 export const TEMPORARY_FOLDERS = ['/tmp', '/var/tmp'];
 
@@ -189,11 +198,6 @@ export function sandboxRules(request: SandboxRequest, { home, userId, git }: Mac
 
   const keysAreHidden = hidesPushKeys(switches);
   const sshAgent = environment.SSH_AUTH_SOCK === undefined ? [] : [environment.SSH_AUTH_SOCK];
-  const droppedVariables = new Set([
-    ...(keysAreHidden ? PUSH_VARIABLES : []),
-    ...(switches.readableKeys ? [] : OTHER_VARIABLES),
-    ...(switches.docker ? [] : ['DOCKER_HOST']),
-  ]);
   const temporaryFolder = switches.sharedTemporaryFolder ? environment.TMPDIR ?? '/tmp' : path.join(cacheFolder, 'tmp');
   const foldersToMake = [...recipe.folders, cacheFolder, temporaryFolder];
 
@@ -228,14 +232,16 @@ export function sandboxRules(request: SandboxRequest, { home, userId, git }: Mac
       ...(switches.sharedTemporaryFolder ? [] : TEMPORARY_FOLDERS),
     ],
     shown: [
+      ...(request.helpers === undefined ? [] : [request.helpers]),
       ...(switches.docker ? docker : []),
       // GPG signs through its agent, which answers for SSH keys too: a push could sign in with it.
       ...(keysAreHidden ? [] : [...sshAgent, path.join(runtimeFolder, 'gnupg')]),
     ],
     network,
     environment: {
-      ...Object.fromEntries(Object.entries(environment).filter(([name]) => !droppedVariables.has(name))),
+      ...agentVariables(environment, switches),
       ...gitEnvironment(git, request),
+      ...(request.helpers === undefined ? {} : { PATH: [request.helpers, environment.PATH].filter(Boolean).join(path.delimiter) }),
       ...temporaryEnvironment(temporaryFolder),
       ...cacheHomeAt(cacheFolder),
       // corepack keeps the package managers it fetched in the cache folder, which just moved.

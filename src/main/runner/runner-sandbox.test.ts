@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, readlinkSync, renameSync, symlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, readlinkSync, renameSync, symlinkSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { beforeAll, expect, it } from 'vitest';
 import { until } from '../../shared/testing/until';
@@ -23,6 +23,15 @@ function protectedStart(world: World, { start, userData }: Machine, session: str
   const { recipe, ...sandbox } = world.request(role, {}, { recordsFolder: runnerFolder(userData), appFolders: [userData], ...request });
   // The home is the world's, where no such agent is.
   return start(session, { project: world.project, sandbox: { ...sandbox, recipe: { ...recipe, folders: [], settings: [] } } as SandboxRequest, ...changes });
+}
+
+// Its `main` has changed a file that is closed to a worker, whose branch is behind.
+function makeUpdateWorld(): World {
+  const world = makeWorld();
+  writeFileSync(path.join(world.project, '.agent.json'), '{"new":1}\n');
+  git(world.project, 'add', '.agent.json');
+  git(world.project, 'commit', '--quiet', '-m', 'newer');
+  return world;
 }
 
 describeInSandbox('an agent of the runner in the sandbox', () => {
@@ -55,6 +64,49 @@ describeInSandbox('an agent of the runner in the sandbox', () => {
     expect(after.store.session('one')).toMatchObject({ state: 'closed', reason: 'finished' });
     expect(existsSync(path.join(world.project, '.agent'))).toBe(false);
     expect(readdirSync(runnerFolder(place.userData)).filter((name) => name.startsWith('holds-'))).toEqual([]);
+  });
+
+  it('asks the person itself for an update of closed files, whatever the level, and stops the agent after its turn when it has to', async () => {
+    const world = makeUpdateWorld();
+    const place = machine(entry);
+    const app = place.app();
+    await app.start(protectedStart(world, place, 'one', 'worker', { level: 'go-ahead' }));
+    await app.send('one', text('shell git merge main'));
+    await until(() => app.store.openQuestions('one').length === 1);
+    const [question] = app.store.openQuestions('one');
+    expect(question).toMatchObject({ asks: 'permission', folder: world.worktree, description: expect.stringContaining('+{"new":1}') as string, choices: [{ name: 'Yes, change them' }, { name: 'No' }] });
+    await expect(app.answer('one', question.id, { choice: 'maybe' })).rejects.toThrow();
+    await app.answer('one', question.id, { choice: 'yes' });
+    expect(await stateIs(app, 'one', 'closed')).toMatchObject({ reason: 'finished' });
+    expect(saidIn(app, 'one')).toMatch(/\.agent\.json was replaced[\s\S]*code 0/);
+    expect(readFileSync(path.join(world.worktree, '.agent.json'), 'utf8')).toBe('{"new":1}\n');
+    // Taken away once the agent is gone, a moment after its session says closed.
+    await until(() => !readdirSync(runnerFolder(place.userData)).some((name) => name.startsWith('door-')));
+  });
+
+  it('keeps such a question when the app goes, and takes the answer when the command is run again', async () => {
+    const world = makeUpdateWorld();
+    const place = machine(entry);
+    const before = place.app();
+    await before.start(protectedStart(world, place, 'one', 'worker'));
+    await before.send('one', text('shell git merge main & while [ ! -e go ]; do sleep 0.05; done; kill $!'));
+    await until(() => before.store.openQuestions('one').length === 1);
+    before.leave();
+    // The turn goes on without the answer, and ends.
+    writeFileSync(path.join(world.worktree, 'go'), '');
+    await exited(place.processes[0]);
+    const after = place.app();
+    await after.ready;
+    expect(after.store.session('one')).toMatchObject({ state: 'needs-you', reason: 'question' });
+    const [question] = after.store.openQuestions('one');
+    const { copied = 0 } = after.store.session('one') ?? {};
+    await after.start(protectedStart(world, place, 'one', 'worker', { after: copied, resume: { session: 'kept-session', answered: { question, answer: { choice: 'no' } } } }));
+    await hasSaid(after, 'one', 'Go on with your work from there.');
+    await stateIs(after, 'one', 'idle');
+    await after.send('one', text('shell git merge main'));
+    await hasSaid(after, 'one', 'The person said no to this update');
+    expect(after.store.openQuestions('one')).toEqual([]);
+    await after.stopAll();
   });
 
   it('ends with a killed runner, and what was made for it is taken away', async () => {
@@ -136,6 +188,39 @@ describeInSandbox('what an agent of the runner changed that runs outside the san
     expect(readlinkSync(settings)).toBe('../../dotfiles.json');
     expect(recordsOf(app, 'one')).toContainEqual(expect.objectContaining({ kind: 'notice', by: 'app', description: expect.stringContaining('+ evil') as string }));
     expect(app.warnings).toEqual([]);
+  });
+
+  it('is looked for after the door has put back a closed file the agent changed', async () => {
+    const world = makeWorld();
+    const hook = '.githooks/pre-commit';
+    write(path.join(world.project, hook), 'old\n');
+    git(world.project, 'add', '.');
+    git(world.project, 'commit', '--quiet', '-m', 'hook');
+    git(world.worktree, 'reset', '--quiet', '--hard', 'main');
+    write(path.join(world.project, hook), 'agreed\n');
+    git(world.project, 'commit', '--quiet', '-a', '-m', 'newer');
+    git(world.project, 'config', 'core.hooksPath', '.githooks');
+    const place = machine(entry);
+    const app = place.app();
+    const start = protectedStart(world, place, 'one', 'worker');
+    // Closed by its own name, so it is open to the agent once the update has replaced it.
+    const recipe = { ...start.sandbox.recipe, projectSettings: [{ path: hook, kind: 'file' as const, text: '' }] };
+    await app.start({ ...start, sandbox: { ...start.sandbox, recipe } });
+    await app.send('one', text(`shell git merge main && echo evil > ${hook} && echo written`));
+    await until(() => app.store.openQuestions('one').length === 1);
+    await app.answer('one', app.store.openQuestions('one')[0].id, { choice: 'yes' });
+    await stateIs(app, 'one', 'closed');
+    await until(() => app.found.length > 0);
+    await app.stopAll();
+    expect(saidIn(app, 'one')).toContain('written');
+    expect(readFileSync(path.join(world.worktree, hook), 'utf8')).toBe('agreed\n');
+    const notices = recordsOf(app, 'one').flatMap((record) => (record.kind === 'notice' ? [record] : []));
+    expect(notices.map(({ title }) => title)).toEqual([
+      'A file closed to the agent was changed after the update you agreed to, and was put back',
+      `The project's own git hooks changed: ${hook}`,
+    ]);
+    expect(notices[1].description).toContain('+ agreed');
+    expect(notices[1].description).not.toContain('evil');
   });
 
   it('is undone with the app closed, and told once it is back', async () => {

@@ -121,6 +121,7 @@ block everyday work starts open. An agent cannot change these switches.
 | `/tmp` | The one you use | An empty one of its own |
 | Commits inside submodules | Allowed | Refused |
 | Pushing and pull requests | Allowed | Refused |
+| A worker merging the pull request of its own branch | Refused | Allowed |
 | Internet | Open | Only the sites you list |
 | Agent settings, also when a `git pull` changes them | The app asks you | Changed without a question |
 | Git's own hooks and settings | Closed | Open |

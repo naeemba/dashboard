@@ -9,3 +9,6 @@
 - 2026-12-25 — After each turn the app puts back a settings link an agent swapped, and tells of
   changed hooks, a planted repository and links in git's folder. These run or write outside the
   sandbox, so agents could not run in it by default before (sandbox-decision-4)
+- 2026-12-25 — Agents push, fetch and use `gh` from the sandbox with the keys hidden, and the person
+  is asked before an update changes `.claude` or `.mcp.json`. Before, a worker could commit and not
+  deliver (sandbox-decision-5, sandbox-decision-6)

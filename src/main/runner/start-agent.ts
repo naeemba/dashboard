@@ -1,5 +1,6 @@
 import { mkdirSync } from 'node:fs';
 import path from 'node:path';
+import { openDoor, type Door } from '../door/door';
 import type { ScopedCommand } from '../processes/scope';
 import { FIRST_SWITCHES, type SandboxRequest } from '../sandbox/sandbox-request';
 import { startInSandbox, type SandboxStart } from '../sandbox/start-in-sandbox';
@@ -18,6 +19,8 @@ export type StartedAgent = Pick<Exclude<SandboxStart, { refused: string }>, 'pro
   // None without a sandbox: such an agent has the person's full rights, and there is no outside.
   look?: TurnCheck['look'];
   release?: TurnCheck['release'];
+  // Its way out of the sandbox, for a push. None without a sandbox, where git and gh work by themselves.
+  door?: Door;
 };
 export type StartAgent = (start: AgentStart) => Promise<StartedAgent | { refused: string }>;
 
@@ -38,16 +41,28 @@ async function machineRefusal(folder: string, runtimeFile: string): Promise<stri
   return null;
 }
 
-export function agentStarter(folder: string, runtimeFile: string): StartAgent {
+// The files node runs: the sandbox's thread, and the helpers on the agent's path.
+type Files = { runtimeFile: string; helperFile: string };
+
+export function agentStarter(folder: string, { runtimeFile, helperFile }: Files): StartAgent {
   // A try that could not be made says nothing about the machine, so every refusal stands.
   const machine = machineRefusal(folder, runtimeFile).catch(() => null);
   return async ({ sandbox, program, scope }) => {
     const refusal = await machine;
-    const started = await startInSandbox(sandbox, program, { runtimeFile, scope });
-    if (!('refused' in started)) {
+    const door = sandbox.switches.sandbox && refusal === null ? await openDoor(sandbox, { own: folder, helperFile, runtimeFile }) : null;
+    const started = await startInSandbox(door === null ? sandbox : { ...sandbox, helpers: door.folder }, program, { runtimeFile, scope })
+      .catch((error: unknown) => {
+        door?.close();
+        throw error;
+      });
+    if ('refused' in started) door?.close();
+    else {
       const { process, ended } = started;
-      if (!started.isProtected) return { process, ended, protection: { isProtected: false, reason: started.reason } };
-      return { process, ended, protection: { isProtected: true, notes: started.notes }, look: started.look, release: started.release };
+      const close = (): void => void door?.close();
+      ended.then(close, close);
+      const agent = { process, ended, ...(door !== null && { door }) };
+      if (!started.isProtected) return { ...agent, protection: { isProtected: false, reason: started.reason } };
+      return { ...agent, protection: { isProtected: true, notes: started.notes }, look: started.look, release: started.release };
     }
     if (started.refused !== refusal) return started;
     const open = await startInSandbox({ ...sandbox, switches: { ...sandbox.switches, sandbox: false } }, program, { runtimeFile, scope });

@@ -160,8 +160,8 @@ the rules say since: a session started with pushing closed keeps it closed.
 | `go-ahead` | Answered with "allow once" by the app, in the sandbox only | |
 | `read-only` | The same | The project, git and the package store are read only; pushing, the shared `/tmp` and Docker are closed |
 
-A form always goes to the person. Without a sandbox `go-ahead` asks as `ask`
-does, and `read-only` does not start.
+A form always goes to the person, and so does a question of the app's own. Without a sandbox
+`go-ahead` asks as `ask` does, and `read-only` does not start.
 
 **The sandbox.** Every agent starts in it with its profile's switches
 ([sandbox](../sandbox/README.md)). Where this machine has none, the session runs
@@ -183,6 +183,13 @@ ends, when a command or a subagent in the background ends, and when the agent is
 finds is a `notice` in the session, marked `by: 'app'`. The app also says it on the status bar,
 several things found together in one line, with the whole text in its log, since no screen shows a
 session yet. Found with the app closed, it is told at the next launch.
+
+**The door.** For each agent in the sandbox the runner holds [the
+door](../sandbox/README.md#the-door), through which it pushes and runs `gh`. When an update would
+change a file closed to the agent, the question in its session is the app's (its id begins with
+`app-`), and the agent may go on with other work meanwhile. Left open when the app has gone, it is
+kept like any other, and its answer counts until the agent runs that command again. After an update
+that opened a file to it, the agent is stopped once its turn ends, and a message starts it again.
 
 ### Trying it
 
@@ -339,7 +346,8 @@ which models it has, whether the person is signed in and how its limit stands
   `app-agents.ts`, with `found-on-bar.ts` for the status bar. Both: `runner-protocol.ts`
 - The actions `src/main/actions/agent/agent-actions.ts`, and the command:
   `agent-cli.ts`, `agent-program.ts`, `agent-requests.ts`
-- Its bundles: `vite.runner.config.ts`, `vite.sandbox-runtime.config.ts`
+- Its bundles: `vite.runner.config.ts`, `vite.sandbox-runtime.config.ts`, and
+  `vite.agent-helper.config.ts` for the programs behind the door
 - Its tests, against real processes: `runner.test.ts`, `runner-sandbox.test.ts`,
   `runner-fixture.ts`
 - What holds the rules: `src/main/agents/agent-names.test.ts`

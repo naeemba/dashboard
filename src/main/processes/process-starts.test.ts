@@ -39,12 +39,19 @@ const STARTS_PROCESSES = [
   'src/main/sandbox/sandbox-runtime-worker.mts',
   // The runner and its stand-in agents, for the tests.
   'src/main/runner/runner-fixture.ts',
-  // The tests' stand-in agent, whose shell is one short command of a test's.
-  'src/main/testing/stand-in-agent.ts',
   // Any agent asked what it has before a start, with no message, and stopped at its answer or after 30 seconds.
   'src/main/agents/profiles/agent-offer.ts',
   // The tests' look for bubblewrap.
   'src/main/sandbox/sandbox-fixture.ts',
+  'src/main/door/door-fixture.ts',
+  // Git's connection to a remote, `gh`, and git's questions about a repository, for an agent in the sandbox:
+  // each ends with the command that asked for it, or with the agent.
+  'src/main/door/run-outside.ts',
+  // The real git and `gh` behind the helpers on an agent's path. They start in its sandbox, which is in its
+  // scope.
+  'src/main/door/real-git.ts',
+  // The stand-in agent's `shell`, in the sandbox of the test that says it.
+  'src/main/testing/stand-in-agent.ts',
 ];
 
 // Any quoted mention, so a dynamic import, a require or double quotes cannot slip past.

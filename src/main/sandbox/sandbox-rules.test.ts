@@ -39,6 +39,14 @@ describe('the paths of a start', () => {
     expect(names(rules.mayWrite)).toEqual(['/home/me/.agent', '/home/me/cache', '/home/me/cache/tmp']);
   });
 
+  it('shows the app\'s own programs for the agent, first on its path and never to be written', () => {
+    const rules = rulesFor({}, { helpers: '/home/me/records/door-1' });
+    expect(names(rules.shown)).toContain('/home/me/records/door-1');
+    expect(rules.environment.PATH).toBe(['/home/me/records/door-1', '/bin'].join(path.delimiter));
+    expect(names(rules.mayWrite)).not.toContain('/home/me/records/door-1');
+    expect(rulesFor().environment.PATH).toBe('/bin');
+  });
+
   it('gives main the whole .git but its hooks and settings', () => {
     const rules = rulesFor({}, main);
     expect(names(rules.mayWrite).slice(0, 2)).toEqual(['/code/project', '/code/project/.git']);

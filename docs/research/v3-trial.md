@@ -266,6 +266,9 @@ cause was not found.
    - *Start the agent's sandbox again* if the update replaced a file closed by name, such as
      `.mcp.json`, or removed a closed folder: [open point 7](#open-after-the-trial).
 
+   **Built since** ([the door](../sandbox/README.md#the-door)). A file both sides changed is refused
+   and left to the person.
+
    The app's other git writes in a repository an agent can write, such as `git branch -D`, prune and
    `git gc`, run in a sandbox too, which hides the same things, and with `core.hooksPath` set to
    `/dev/null`, as above. Without that, `git branch -D` and `git gc` both ran a
@@ -299,8 +302,8 @@ start with every session, main's and workers' alike, unless the recipe turns the
    and reading a public one needs no sign-in. This is the ordinary end of a card, so stage 2 cannot
    ship without it. Decided since: agents push freely, over SSH and HTTPS, with no question, and the
    keys stay hidden. The pick for how is that the app pushes from outside, with the project's push
-   hook run in the sandbox first ([point 9](v3-plan-details.md#13-least-sure-of)). That is not tried
-   yet.
+   hook run in the sandbox first ([point 9](v3-plan-details.md#13-least-sure-of)). **Built since**
+   ([the door](../sandbox/README.md#the-door)).
 2. **Unix sockets are all or nothing** in the library on Linux. Off, this project's own tests fail.
    On, an agent reaches any socket it can see, so the folders that hold them must be hidden. The
    trial ran with them on and `/run/user/<id>` hidden. Docker's socket is elsewhere,
