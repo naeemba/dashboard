@@ -109,7 +109,7 @@ export function createChatView(options: ChatViewOptions): ChatView {
   const element = document.createElement('div');
   element.className = 'chat';
   const log = createLogView({
-    viewKey: `chat-view:${options.projectPath}:${paneFromId(options.paneId).index}`, paint, openPdf,
+    viewKey: `chat-view:${options.projectPath}:${paneFromId(options.paneId).index}`, screen: element, paint, openPdf,
     openJobLog: (id, file) => showJobLog(bridge, id, file, options), openTask: (task) => agents.open(task), onNotice: options.onNotice,
   });
   // The ask box's rows and a digit on a manager row both answer here.

@@ -355,8 +355,9 @@ fine, but only the part near the screen is drawn properly at any moment, so fast
 scrolling shows plain text for a moment first. A log left at its end stays
 there: a reply that arrives while the screen is out of sight, under another page
 or view, is in view when you come back, and one scrolled up stays where it was.
-A screen out of sight draws nothing until it is back, so another project's
-worker answering costs the screen you type in nothing (`chat-paint-gate.ts`).
+A screen out of sight (under another page or view, folded, or scrolled out of
+the worker column) draws nothing until it is back, so a worker answering there
+costs the screen you type in nothing (`chat-paint-gate.ts`).
 
 ## Files
 

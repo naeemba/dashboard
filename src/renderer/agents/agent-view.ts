@@ -47,7 +47,7 @@ export function createAgentView(options: ChatViewOptions): ChatView {
   let sending = 0;
 
   const log = createLogView({
-    viewKey: `agent-view:${options.projectPath}:${paneFromId(paneId).index}`, paint, onNotice: options.onNotice, openTask: () => undefined,
+    viewKey: `agent-view:${options.projectPath}:${paneFromId(paneId).index}`, screen: element, paint, onNotice: options.onNotice, openTask: () => undefined,
     openPdf: (tile) => openTilePdf(bridge, slot, tile, options.onError), openJobLog: (id, file) => showJobLog(bridge, id, file, options),
   });
   const ask = createAgentAsk(answer);
