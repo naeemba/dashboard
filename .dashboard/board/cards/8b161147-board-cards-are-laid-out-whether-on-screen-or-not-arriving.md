@@ -1,12 +1,15 @@
 ---
 id: 8b161147-e425-483a-887e-a46db948ebc6
 title: "Board cards are laid out whether on screen or not: arriving on a board freezes, and the drawer or a window resize relayouts every hidden board"
-column: Backlog
-order: 34
+column: Doing
+order: 5
 priority: high
 parent: null
+branch: board-cards-are-laid-out-whether-on-screen
+assignee: Naeem Baghi
+agent: terminal 8
 createdAt: 2026-12-23T00:45:58.318Z
-updatedAt: 2026-12-23T00:45:58.319Z
+updatedAt: 2026-12-25T21:58:37.202Z
 ---
 
 Performance review 2026-12-23 (v2.84.1 build 0272c4bc, includes #725), demo instance, headless weston with a fake seat, 712-card board in each of 5 projects (644 cards in Done), 4 workers streaming 200 lines/s on alpha.
