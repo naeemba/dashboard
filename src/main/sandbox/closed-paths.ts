@@ -1,7 +1,7 @@
-import { existsSync, lstatSync, mkdirSync, readFileSync, rmdirSync, unlinkSync, writeFileSync } from 'node:fs';
+import { lstatSync, mkdirSync, readFileSync, rmdirSync, unlinkSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { readText } from '../app/missing-file';
-import { realPath } from '../app/real-path';
+import { realPlace } from '../app/real-path';
 import { replaceFile } from '../app/replace-file';
 import { isInside } from '../panes/shell-directory';
 import { excludeWith } from '../ship/worktree-roots';
@@ -32,12 +32,6 @@ const writeRecord = (recordsFolder: string, record: Made[]): void => replaceFile
 
 function present(file: string): boolean {
   return lstatSync(file, { throwIfNoEntry: false }) !== undefined;
-}
-
-// Where a path really is, links followed as far as it exists.
-export function realPlace(file: string): string {
-  const parent = path.dirname(file);
-  return parent === file || existsSync(file) ? realPath(file) : path.join(realPlace(parent), path.basename(file));
 }
 
 // The ones the program could write otherwise. A hooks folder can be anywhere: `/dev/null` turns hooks

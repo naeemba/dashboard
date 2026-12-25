@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { git, gitMessage } from '../app/git';
-import { realPlace } from './closed-paths';
+import { realPlace } from '../app/real-path';
 import { isInside } from '../panes/shell-directory';
 import type { GitFacts } from './sandbox-rules';
 
