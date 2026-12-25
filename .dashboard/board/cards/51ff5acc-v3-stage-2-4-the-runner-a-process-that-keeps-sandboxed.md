@@ -1,13 +1,16 @@
 ---
 id: 51ff5acc-9c66-4cb5-8a39-38ec61fe4c0d
 title: "v3 stage 2.4: the runner, a process that keeps sandboxed agents working while the app is closed"
-column: Todo
-order: 11
+column: Doing
+order: 1
 priority: high
 milestone: v3
 parent: null
+branch: v3-stage-2-4-the-runner-a-process-that-keep
+assignee: Naeem Baghi
+agent: terminal 3
 createdAt: 2026-12-24T23:49:02.315Z
-updatedAt: 2026-12-25T01:16:29.092Z
+updatedAt: 2026-12-25T01:17:07.707Z
 ---
 
 Goal: a real agent runs inside the sandbox, over ACP, in a process that outlives the window. It joins stage 2.1 (the connection, docs/agents) and 2.2 (the sandbox, docs/sandbox). Both must be in main: if 2.1 is not yet, merge its branch in and say so in the pull request.
