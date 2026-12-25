@@ -91,6 +91,21 @@ describe('an agent that answers badly', () => {
     expect(methods().at(-1)).toBe('session/close');
   });
 
+  it('names a child again after the history of that child', async () => {
+    const { agent, asked, events, say } = await connected(2, () => undefined);
+    const resumed = agent.resume('s', { folder: '/' });
+    await until(() => asked.length === 2);
+    const update = (sessionId: string, fields: object): void => say({ method: 'session/update', params: { sessionId, update: fields } });
+    update('s', { sessionUpdate: 'subagent_update', sessionId: 'child' });
+    update('child', { sessionUpdate: 'replay_complete' });
+    update('s', { sessionUpdate: 'subagent_update', sessionId: 'child', state: { state: 'idle' } });
+    update('child', { sessionUpdate: 'agent_message', messageId: 'm' });
+    update('s', { sessionUpdate: 'replay_complete' });
+    say({ id: asked[1].id, result: {} });
+    await resumed;
+    expect(events.filter(({ session }) => session === 'child').map(({ record, replayed }) => [record.kind, replayed])).toEqual([['history-end', true], ['message', false]]);
+  });
+
   it('has something left running that prints after its end', async () => {
     const { child, events, say } = await connected(1, () => undefined);
     child.emit('close', 0, null);

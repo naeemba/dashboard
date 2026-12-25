@@ -52,12 +52,15 @@ type Session = {
   // What it goes back to once its open questions are answered. Work left in the background can ask one
   // when no turn runs, and nothing would say `idle` after that.
   stateBeforeQuestion: SessionState;
-  // The session whose resume is repeating this one's history: itself, or its parent.
-  replayOf?: string;
+  // Set while a resume repeats its history: its own, or its parent's.
+  replay?: Replay;
   readUpdate(update: Record<string, unknown>): AgentRecord;
   // Messages for after the turn, for an agent that takes none during it.
   held: { content: Content[]; taken(): void; reject(error: Error): void }[];
 };
+// One resume, shared by its session and that one's children. A child can be named again after its history
+// ended, as its parent repeats its state.
+type Replay = { ended: Set<string> };
 type Question = { id: string; session: string | null; request: IncomingRequest; choices?: string[] };
 
 const PATIENCE_MS = 60_000;
@@ -76,9 +79,12 @@ export async function connectAgent(child: ChildProcessWithoutNullStreams, { app,
     const known = session === null ? undefined : sessions.get(session);
     if (known !== undefined && record.kind === 'state') known.state = record.state;
     // A replay that names a child repeats the child's history as well.
-    if (known?.replayOf !== undefined && record.kind === 'child') sessionOf(record.id).replayOf = known.replayOf;
-    listen({ order: ++order, time: new Date().toISOString(), session, replayed: known?.replayOf !== undefined, record });
-    if (known !== undefined && record.kind === 'history-end') known.replayOf = undefined;
+    if (known?.replay !== undefined && record.kind === 'child' && !known.replay.ended.has(record.id)) sessionOf(record.id).replay = known.replay;
+    listen({ order: ++order, time: new Date().toISOString(), session, replayed: known?.replay !== undefined, record });
+    if (known !== undefined && record.kind === 'history-end') {
+      known.replay?.ended.add(known.id);
+      known.replay = undefined;
+    }
   }
 
   // Made at the first word of it: a child session is only ever heard of, never opened.
@@ -116,7 +122,7 @@ export async function connectAgent(child: ChildProcessWithoutNullStreams, { app,
       gone = new Error(`The agent ended (${reason})`);
       for (const question of [...questions.values()]) settle(question, { none: 'cancelled' }, 'agent');
       for (const session of sessions.values()) {
-        session.replayOf = undefined;
+        session.replay = undefined;
         for (const { reject } of session.held.splice(0)) reject(gone);
         if (session.state !== 'idle') emit(session.id, { kind: 'state', state: 'idle', stopped: 'agent-ended', error: reason });
       }
@@ -304,11 +310,12 @@ export async function connectAgent(child: ChildProcessWithoutNullStreams, { app,
     resume: async (id, request) => {
       if (!abilities.resume) throw new Error('This agent cannot go on with an earlier session');
       const session = sessionOf(id);
-      if (abilities.replay) session.replayOf = id;
+      const replay: Replay = { ended: new Set() };
+      if (abilities.replay) session.replay = replay;
       const { method, params } = dialect.resume(abilities.replay);
       const answer = await line.request(method, { sessionId: id, ...params, ...setupParams(request) }, (resumed) => {
         // Version 2 has marked the end of the history by now. In version 1 this answer is the mark.
-        for (const replayed of [...sessions.values()]) if (replayed.replayOf === id) emit(replayed.id, { kind: 'history-end' });
+        for (const replayed of [...sessions.values()]) if (replayed.replay === replay) emit(replayed.id, { kind: 'history-end' });
         return isRecord(resumed) ? resumed : {};
       }, (refusal) => {
         sessions.delete(id);
