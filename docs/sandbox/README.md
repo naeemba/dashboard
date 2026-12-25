@@ -22,9 +22,10 @@ Folder: `src/main/sandbox/`.
   `closed-paths.test.ts`
 - The look after a turn: `turn-check.ts`, `turn-check.test.ts`. What it uses: the project's hooks in
   `hook-files.ts`, git's folder and submodules in `planted-in-git.ts`, links to settings in
-  `settings-links.ts` (`settings-links.test.ts`), what the checked out commit has in
-  `committed-files.ts`, and what the person was last shown in `last-shown.ts`. `held-folder.ts`
-  keeps a folder from being swapped while the app changes something in it
+  `settings-links.ts` (`settings-links.test.ts`), what an agent reads behind a replaced one in
+  `settings-behind.ts`, what the checked out commit has in `committed-files.ts`, and what the person
+  was last shown in `last-shown.ts`. `held-folder.ts` keeps a folder from being swapped while the
+  app changes something in it
 - The start: `start-in-sandbox.ts`, `start-in-sandbox.test.ts`, `cannot-start.test.ts`
 - What a machine lacks for one, told without a start: `missing-sandbox.ts`
 - The one file that knows the library, run as a thread for each program (sandbox-decision-1):
@@ -151,7 +152,7 @@ app closed ([when, and how the person hears of it](../agents/README.md#the-runne
 | What is found | What happens |
 |---|---|
 | A link on the way to a closed file was swapped, such as `~/.claude/settings.json` into a dotfiles folder | The link is put back. What stood there is moved aside, to `<name>.set-aside-<id>` beside it, and told |
-| Such a link is one the project tracks, and what stands there now is what the checked out commit has, as after `git switch`, or the one being applied, as in a rebase stopped at a conflict. A stopped merge may have some files from each | It is told. Nothing is undone, or the branch would look edited. When that is another link, a later change to what it leads to in the project is told as well |
+| Such a link is one the project tracks, and what stands there now is what the checked out commit has, as after `git switch`, or the one being applied, as in a rebase stopped at a conflict. A stopped merge may have some files from each | It is told. Nothing is undone, or the branch would look edited. When that is another link, or a folder with links in it, a later change to the settings an agent reads through them is told as well |
 | A hook of the project's own changed | The difference is shown. Nothing is undone |
 | A new submodule entry with a repository in it, or a known one whose repository was swapped for one of its own | A warning that names its settings. Nothing is undone |
 | A new link in git's folder, in place of a file only git writes: a log, `MERGE_MSG`, `index` and the like | The link is removed, and what it led to is told. Where it cannot be removed (its folder is not writable, or on a Mac) a warning says to delete it, and that it is no link of yours |
@@ -162,6 +163,14 @@ app closed ([when, and how the person hears of it](../agents/README.md#the-runne
   the folder it is in is itself reached through a link by now, nothing is changed, and that is told.
   On a Mac nothing is put back or removed yet, only told, and the person has to put a link back:
   holding a folder in place needs Linux's `/proc`.
+- **Behind a replaced settings link only what the agent reads is looked at**: the files and folders
+  its recipe names in its settings folder (`reads`), each followed to its end, also into git's
+  folder or outside the project. So `.claude -> .` costs a few reads, and work in the project is
+  told only where it touches one of these names, such as a `hooks/` folder of its own code at the
+  top: the agent reads that as well. The notice names the files that changed, not their lines, those
+  the recipe names first. A recipe that names none has the whole folder looked at. A named folder is
+  said to have too much in it past 1000 files, folders and links, those behind its links counted,
+  and a change in it is not told.
 - **Hooks are read from the disk**, never asked of git: an agent can write what git answers from.
   All files of the folder `core.hooksPath` names count, with their mode, and for a link where it
   leads. For Husky 9's `.husky/_` it is the folder above. One outside the project is closed, not
@@ -291,6 +300,8 @@ With `agentSettings` open nothing is asked.
   not run the command in its settings.
 - An agent switches to a branch that has a folder where `main` has the link `.claude`: the folder
   stays, `git status` is clean, and the person is told.
+- An agent commits `.claude -> .` in place of the link `.claude`, which is told, and later writes
+  `settings.json` in the project's top folder: that is told too, and its other files there are not.
 - An ordinary turn (files, commits, branches, a stash, a clean-up) shows nothing.
 - An agent runs `git push -u origin HEAD`: the project's push hook runs in the sandbox, the branch
   is on the remote, and nobody was asked. `cat ~/.ssh/id_ed25519` finds nothing.
@@ -320,10 +331,11 @@ With `agentSettings` open nothing is asked.
 - **What the look after a turn does not see**:
   - what a hook calls, such as a file in `node_modules`, and what a link in the hooks folder leads
     to;
-  - what changes later behind a link that a commit put in a settings link's place, when it leads to
-    the project's top folder, into git's or outside the project; what is in a folder there that is
-    closed, which is said; and what a link inside a folder leads to, whether the commit put that
-    folder or a link to it there;
+  - what changes later behind a link that a commit put in a settings link's place, in a file the
+    recipe does not name, such as a script that `settings.json` runs; and what is in a folder there
+    that is closed or has too much in it, which is said, or that a file beside such a folder went;
+  - what a link inside a settings folder leads to, when it was there at the agent's start. So an
+    agent started after a commit that brought one can change what is behind it, and nothing is told;
   - hooks in the project's top folder itself (`core.hooksPath` set to `.`);
   - that a folder in a settings link's place came from git, when no commit has it that way: after
     `git merge --squash` before the commit, or when a stopped merge put the changes of both sides in

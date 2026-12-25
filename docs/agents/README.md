@@ -244,10 +244,10 @@ why it took the profile it did. Then there are `send`, `answer`, `cancel`, `stop
 
 A recipe is what an agent's name stands for, as data: how to find it, start it
 and sign in, the version it was tried with, the folders it writes, the files
-that stay closed, its variables, the options a session starts with, and how to
-turn off its own sandbox. It also names what a session of the agent sets for its
-programs, so an app started inside one does not hand that on. One is written only after its agent
-has been run (agents-decision-3), so there is one.
+that stay closed and what it reads in a folder of them, its variables, the
+options a session starts with, and how to turn off its own sandbox. It also names what a session of
+the agent sets for its programs, so an app started inside one does not hand that on. One is written
+only after its agent has been run (agents-decision-3), so there is one.
 
 ### Claude
 

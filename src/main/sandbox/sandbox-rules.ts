@@ -33,8 +33,8 @@ export type MachineFacts = {
 
 // A path the program may read and not write. A missing one is made first: the library's stand-in for a
 // missing path is a device file, which an agent refuses to read and a killed app leaves behind. One
-// with no `made` is known to be there.
-export type ClosedPath = { path: string; made?: { kind: 'folder' } | { kind: 'file'; text: string } };
+// with no `made` is known to be there. `reads` is the recipe's (SettingsPath).
+export type ClosedPath = { path: string; made?: { kind: 'folder'; reads?: string[] } | { kind: 'file'; text: string } };
 
 export type NetworkRules =
   // The machine's own network: no list of hosts can be held, and every program works.

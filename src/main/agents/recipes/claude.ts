@@ -2,7 +2,11 @@ import type { SettingsPath } from '../../sandbox/sandbox-request';
 import type { AgentRecipe } from './recipe';
 
 const file = (path: string, text: string): SettingsPath => ({ path, kind: 'file', text });
-const folder = (path: string): SettingsPath => ({ path, kind: 'folder' });
+const folder = (path: string, reads?: string[]): SettingsPath => ({ path, kind: 'folder', reads });
+
+// Folders of settings, the person's own and a project's. The last three are read by the person's own
+// sessions, outside any sandbox, and were not tried in the trial.
+const FOLDERS = ['agents', 'skills', 'commands', 'hooks', 'plugins', 'rules', 'workflows', 'output-styles'];
 
 // Run in the trial (docs/research/v3-trial.md), and again through this connection
 // (docs/agents/README.md#claude).
@@ -17,12 +21,11 @@ export const claude: AgentRecipe = {
   folders: ['~/.claude'],
   closed: [
     file('~/.claude/settings.json', '{}\n'), file('~/.claude/settings.local.json', '{}\n'), file('~/.claude/CLAUDE.md', ''), file('~/.claude/keybindings.json', '{"bindings":[]}\n'),
-    ...['agents', 'skills', 'commands', 'hooks', 'plugins'].map((name) => folder(`~/.claude/${name}`)),
-    // Read by the person's own sessions, outside any sandbox. Not tried in the trial.
-    ...['rules', 'workflows', 'output-styles'].map((name) => folder(`~/.claude/${name}`)),
+    ...FOLDERS.map((name) => folder(`~/.claude/${name}`)),
     // Both can hold MCP servers, which are commands run at every start.
     file('~/.claude.json', '{}\n'), file('.mcp.json', '{"mcpServers":{}}\n'),
-    folder('.claude'),
+    // The names are those in the program of Claude Code 2.1.355.
+    folder('.claude', ['settings.json', 'settings.local.json', 'scheduled_tasks.json', 'CLAUDE.md', 'AGENTS.md', 'loop.md', ...FOLDERS, 'agent-memory', 'agent-memory-local']),
   ],
   variables: {
     DISABLE_AUTOUPDATER: '1',
