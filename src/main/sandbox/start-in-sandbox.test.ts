@@ -110,6 +110,19 @@ describeInSandbox('a program in the sandbox', () => {
     expect(readlinkSync(link)).toBe('../linked.git');
   });
 
+  it('tells of a file the agent wrote behind a link that was in its closed settings folder', async () => {
+    const world = makeWorld();
+    const folder = path.join(world.worktree, '.agent');
+    mkdirSync(folder);
+    symlinkSync('../notes/x.json', path.join(folder, 'settings.json'));
+    const agent = await start(world, world.request('worker'), 'sh', '-c', 'mkdir notes && echo mine > .agent/settings.json; rm -f .agent/settings.json; echo mine > notes/x.json');
+    await agent.ended;
+    expect(readlinkSync(path.join(folder, 'settings.json'))).toBe('../notes/x.json');
+    const found: string[] = [];
+    if (agent.isProtected) await agent.look(({ title }) => { found.push(title); return true; });
+    expect(found).toEqual([`What links in ${folder} lead to changed`]);
+  });
+
   it('lets a read-only agent read the project, keep its own session, and write nothing else', async () => {
     const world = makeWorld();
     for (const role of ['main', 'worker'] as const) {

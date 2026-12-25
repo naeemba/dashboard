@@ -7,6 +7,7 @@ import { changedNames, hookDifference, lineLimit, readHookFiles, stateOf, withHi
 import { changeLastShown, entryOf, readLastShown, type LastShown } from './last-shown';
 import { CANNOT_OPEN, isGone, isNewRepository, isSurelyPlanted, linksInGit, removeLink, submoduleState, type ListedFolders, type SubmoduleState } from './planted-in-git';
 import type { ClosedPath, GitFacts } from './sandbox-rules';
+import { watchSettingsFolders } from './settings-folders';
 import type { FilesBehind } from './settings-behind';
 import { checkLink, holdLinks, tellBehind, type Found } from './settings-links';
 
@@ -19,6 +20,7 @@ type CheckOptions = {
   // Null for an agent that works in no repository.
   git: Git | null;
   closed: ClosedPath[];
+  settingsFolders: ClosedPath[];
   mayWrite: string[];
   hookNotice: boolean;
 };
@@ -27,6 +29,8 @@ type CheckOptions = {
 // a link put back or removed leaves nothing to find.
 type Tell = (found: Found) => boolean;
 export type TurnCheck = {
+  // What no look can see, from the start on.
+  notes: string[];
   // Never rejects: a look that fails is told as well.
   look(tell: Tell): Promise<void>;
   // After the last look: until then another agent's start could take a swapped link for the person's.
@@ -127,7 +131,7 @@ function lookAtLinks(shown: LastShown, git: Git, places: { open: string[]; close
   })) for (const [folder, target] of unopened) known[folder] = target;
 }
 
-export async function turnCheck({ recordsFolder, git, closed, mayWrite, hookNotice }: CheckOptions): Promise<TurnCheck> {
+export async function turnCheck({ recordsFolder, git, closed, settingsFolders, mayWrite, hookNotice }: CheckOptions): Promise<TurnCheck> {
   if (git !== null) {
     // Hooks can be large, and nothing of a working tree seen before is noted again.
     const isNew = readLastShown(recordsFolder).workingTrees[git.top] === undefined;
@@ -137,6 +141,10 @@ export async function turnCheck({ recordsFolder, git, closed, mayWrite, hookNoti
   // What this agent may write of the git folder, as the sandbox has it.
   const places = { open: git === null ? [] : mayWrite.filter((folder) => isInside(folder, git.shared)), closed: closed.map((one) => one.path) };
   const held = await holdLinks(recordsFolder, { closed, mayWrite, git });
+  const settings = await watchSettingsFolders({ settingsFolders, closed, mayWrite, links: held.links, top: git?.top }).catch((error: unknown) => {
+    held.release();
+    throw error;
+  });
   // What stays as it is for many turns, by what it is about: told when it is new.
   const told = new Map<string, string>();
   // What was told of behind each link that was left.
@@ -162,6 +170,7 @@ export async function turnCheck({ recordsFolder, git, closed, mayWrite, hookNoti
     }
   };
   return {
+    notes: settings.notes,
     async look(tell) {
       // By what each says without the random name of a file that could not be written (`replaceFile`).
       const failures = new Map<string, string>();
@@ -191,6 +200,8 @@ export async function turnCheck({ recordsFolder, git, closed, mayWrite, hookNoti
         toldBehind.delete(link.path);
         if (found !== null) tell(found);
       });
+      // The notice of a link that was left covers what is behind it.
+      for (const folder of settings.watched) if (!folder.links.some((link) => told.has(link))) await attempt(() => folder.look(tell));
       // A worktree can go before the last look.
       if (git !== null && existsSync(git.top)) {
         await attempt(() => change(tell, (shown, tellOnce) => lookAtLinks(shown, git, places, tellOnce, tell)));

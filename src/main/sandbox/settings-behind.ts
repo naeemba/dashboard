@@ -1,4 +1,4 @@
-import { access, constants, opendir } from 'node:fs/promises';
+import { access, constants, opendir, readdir } from 'node:fs/promises';
 import path from 'node:path';
 import { followed, realPlace } from '../app/real-path';
 import { isInside } from '../panes/shell-directory';
@@ -6,16 +6,19 @@ import { CLOSED_FOLDER, readFiles, type HookFile } from './hook-files';
 import { entryOf } from './last-shown';
 import { statsOf } from './ordinary-file';
 
-// What an agent reads behind a settings link that a commit replaced, each link followed to its end wherever
-// that is. Only the names its recipe has are looked for, so that a link to the project's top folder, or to
-// one with a great many files, costs a few reads and does not tell of ordinary work.
+// What an agent reads behind a settings link that a commit replaced, or behind the links in a closed settings
+// folder (settings-folders.ts), each link followed to its end wherever that is. Only the names its recipe has
+// are looked for, so that a link to the project's top folder, or to one with a great many files, costs a few
+// reads and does not tell of ordinary work.
 
 // Of one folder the agent reads, with what is under it: a link in it can lead to the whole disk. Each folder
 // and link counts, as each is a read.
 export const MOST_ENTRIES = 1000;
 
-// `places`: all that was looked at, also what is not there.
-type Listed = { files: { file: string; size: number }[]; closed: string[]; places: Set<string>; links: [string, string][]; isTooMuch: boolean };
+// `isOut`: where a change is to be told. `isHeld`: what is closed to the agent, so only links count there.
+export type Reach = { isOut: (place: string) => boolean; isHeld: (place: string) => boolean };
+
+type Listed = { files: { file: string; size: number }[]; closed: string[]; links: [string, string][]; leadsOut: boolean; isTooMuch: boolean };
 
 // `foundBy`: which of the `reads` it was found by, as its name does not say which link led to it.
 type FileBehind = HookFile & { foundBy: string[] };
@@ -27,28 +30,42 @@ export type LookBehind = { files: FilesBehind; order: string[]; leadsOut: boolea
 const linkTo = (end: string): HookFile => ({ is: `a link to ${end}` });
 
 // Each entry is awaited, as the runner holds every agent.
-async function listed(start: string): Promise<Listed> {
-  const found: Listed = { files: [], closed: [], places: new Set([start]), links: [], isTooMuch: false };
+async function listed(start: string, { isOut, isHeld }: Reach): Promise<Listed> {
+  const found: Listed = { files: [], closed: [], links: [], leadsOut: isOut(start), isTooMuch: false };
+  // All that is looked at, also what is not there, and which of it is not held.
+  const places = new Set([start]);
+  const open = new Set(isHeld(start) ? [] : [start]);
   // Also those added on the way.
-  for (const place of found.places) {
+  for (const place of places) {
+    const isOpen = open.has(place);
     const stats = statsOf(place);
     if (stats === undefined) continue;
     if (stats !== null && !stats.isDirectory()) {
-      found.files.push({ file: place, size: stats.size });
+      if (isOpen) found.files.push({ file: place, size: stats.size });
       continue;
     }
     try {
-      await access(place, constants.R_OK | constants.X_OK);
-      for await (const entry of await opendir(place)) {
+      if (isOpen) await access(place, constants.R_OK | constants.X_OK);
+      // A held one is read to its end, where all at once is much faster.
+      for await (const entry of isOpen ? await opendir(place) : await readdir(place, { withFileTypes: true })) {
         const next = path.join(place, entry.name);
-        const end = entry.isSymbolicLink() ? followed(next).place : next;
+        // The person's own can have thousands, and none of them counts.
+        if (!isOpen && !entry.isSymbolicLink()) {
+          if (!entry.isFile()) places.add(next);
+          continue;
+        }
+        const { place: end, links } = entry.isSymbolicLink() ? followed(next) : { place: next, links: [] };
+        places.add(end);
+        if (!isOpen && [end, ...links].every(isHeld)) continue;
         if (end !== next) found.links.push([next, end]);
-        found.places.add(end);
-        if (found.places.size + found.links.length > MOST_ENTRIES) return { ...found, isTooMuch: true };
+        // A link on the way that leads back in can be made to lead elsewhere.
+        found.leadsOut ||= [end, ...links].some(isOut);
+        if (!isHeld(end)) open.add(end);
+        if (open.size + found.links.length > MOST_ENTRIES) return { ...found, isTooMuch: true };
       }
     } catch {
       // Not one that went just now.
-      if (statsOf(place) !== undefined) found.closed.push(place);
+      if (isOpen && statsOf(place) !== undefined) found.closed.push(place);
     }
   }
   return found;
@@ -57,8 +74,10 @@ async function listed(start: string): Promise<Listed> {
 // Of what stands at `link` itself nothing is answered, as a commit has that. Null when nothing leads out of
 // it. Each further link counts by itself, and so does where `link` ends: either can be made to lead to a file
 // that is read there already, under another name.
-export async function readBehind(link: string, reads: string[], top: string): Promise<LookBehind | null> {
-  const isOut = (place: string): boolean => !isInside(place, link);
+export async function readBehind(
+  link: string, reads: string[], top: string, reach: Reach = { isOut: (place) => !isInside(place, link), isHeld: () => false },
+): Promise<LookBehind | null> {
+  const { isOut } = reach;
   const nameOf = (place: string): string => (isInside(place, top) ? path.relative(top, place) || top : place);
   const end = realPlace(link);
   const files = new Map<string, number>();
@@ -75,11 +94,11 @@ export async function readBehind(link: string, reads: string[], top: string): Pr
       if (file !== undefined) answer.set(name, file);
       foundBy.set(name, [...foundBy.get(name) ?? [], read]);
     };
-    const { place } = followed(read);
+    const { place, links } = followed(read);
     named.push(nameOf(read), nameOf(place));
     if (place !== path.join(end, path.relative(link, read))) note(read, linkTo(nameOf(place)));
-    const found = await listed(place);
-    leadsOut ||= [...found.places].some(isOut);
+    const found = await listed(place, reach);
+    leadsOut ||= found.leadsOut || links.some(isOut);
     if (found.isTooMuch) {
       note(place, { is: `a folder with too much in it or behind its links to look at, so a change ${isOut(place) ? 'in it' : 'behind a link in it'} is not told`, isClosedFolder: true });
       isUnsure = true;

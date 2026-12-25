@@ -123,3 +123,20 @@ A worker does not merge at first. Main does, in this app's way of working, and n
 workers' logs needs it. Every limit has a switch, so this one has `workerMerging`: open, a worker
 merges the pull request of its own branch. The app reads that branch before the agent runs, since
 the one it is on later is only its word. A number is refused, as it does not say whose it is.
+
+## sandbox-decision-8: What a link in a settings folder leads to is told, not closed, and compared with the start
+
+2026-12-25. A project can track `.claude/settings.json -> ../notes/x.json`. The folder is closed,
+and `notes/x.json` is not. It could be closed too, as the end of a link in the folder's own place
+is. But such a link often leads to ordinary work: skills that a project keeps in a folder of its own
+and links into `.claude`. Closed, an agent asked to edit a skill is refused, and git stops at each
+branch that changes one. A file that is not there yet cannot be closed either. So a change is told,
+as with hooks.
+
+The price: until the turn ends the person may start an agent outside the sandbox that reads it.
+
+It is compared with what was there when this agent started, and not with `last-shown.json` as
+sandbox-decision-4 has it for hooks. What is looked at depends on what the agent may write: a
+read-only agent, or one of another recipe, looks at less in the same folder, and would tell all the
+rest as gone. So two agents that run in one folder each tell a change, and one made right before the
+runner was killed is not told.
