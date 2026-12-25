@@ -131,9 +131,9 @@ starts new work in a runner of its own. The quit asks which it shall be when
 agents are at work: "Let 2 running finish", or "Stop everything". A restart for
 an update lets them finish.
 
-**Starting and stopping.** An agent has three minutes to open its session, not
-counting what the person takes over a question it asks meanwhile, and can be
-stopped before that. A message or an answer to a session that is being stopped
+**Starting and stopping.** An agent has three minutes to open its session, and can be
+stopped before that. When it asks something meanwhile, the three minutes start again
+after the answer. A message or an answer to a session that is being stopped
 waits until its agent is gone, and then starts it again.
 
 **When it ends badly.** An agent that dies, or a killed runner and every agent in

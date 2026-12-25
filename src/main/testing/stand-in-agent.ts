@@ -1,6 +1,7 @@
 // An agent with no model and no sign-in, for tests: `node stand-in-agent.ts <1|2> [greeting]`, spoken to
 // over stdin and stdout like a real one. The first word of a prompt picks what it does (SCRIPT), and
-// the greeting `asks` has version 2 ask something while it opens a session. It is built on the protocol's
+// the greeting `asks` has version 2 ask something while it opens a session, and take a while after the
+// answer. It is built on the protocol's
 // own kit, which refuses a request of ours that breaks the protocol.
 //
 // Run by plain node, which only takes the types out, so it imports nothing of ours.
@@ -217,7 +218,10 @@ function serveVersion2(): kit2.AgentApp {
     }))
     .onRequest('session/new', async ({ client }) => {
       const sessionId = added(randomUUID());
-      if (greeting === 'asks') await askColor(clientOf(client), sessionId);
+      if (greeting === 'asks') {
+        await askColor(clientOf(client), sessionId);
+        await pause(600);
+      }
       return { sessionId, configOptions: optionsAt('auto') as never, availableCommands: [{ type: 'command', name: 'context', description: 'Show it' }] };
     })
     .onRequest('session/resume', async ({ params, client }) => {

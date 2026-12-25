@@ -36,6 +36,8 @@ type Held = {
   // Messages the agent has not taken yet. One of them can start a turn after this one.
   sending: number;
   questions: Map<string, Question>;
+  // While it opens its session: starts its time for that again, or stops it while a question is open.
+  timeOpening?: () => void;
   // Why it is being stopped. Nothing it says from then on is written: it would tell the stop as an answer
   // or an end of the agent's own.
   closing?: ClosedReason;
@@ -154,6 +156,7 @@ export function runnerServer({ folder, start: startAgent, app, idle, stopScope, 
         // The connection takes an answer once it has told the question, which it is doing now.
         queueMicrotask(() => decide(held, record));
       } else held.questions.delete(record.id);
+      held.timeOpening?.();
     }
     if (record.kind === 'state' && isLeaving()) queueMicrotask(settle);
   }
@@ -169,16 +172,20 @@ export function runnerServer({ folder, start: startAgent, app, idle, stopScope, 
     if (isLeaving()) close(held, 'question');
   }
 
-  // What the person takes over a question asked meanwhile does not count.
+  // What the person takes over a question asked meanwhile does not count: the time starts again after it.
   async function inTime<Answer>(held: Held, opening: Promise<Answer>): Promise<Answer> {
     let timer: NodeJS.Timeout | undefined;
     const tooLate = new Promise<never>((_, reject) => {
-      const wait = (): void => {
-        timer = setTimeout(() => (held.questions.size > 0 ? wait() : reject(new Error(`The agent did not open the session in ${openLimitMs / 1000} s`))), openLimitMs);
+      held.timeOpening = () => {
+        clearTimeout(timer);
+        if (held.questions.size === 0) timer = setTimeout(() => reject(new Error(`The agent did not open the session in ${openLimitMs / 1000} s`)), openLimitMs);
       };
-      wait();
+      held.timeOpening();
     });
-    return Promise.race([opening, tooLate]).finally(() => clearTimeout(timer));
+    return Promise.race([opening, tooLate]).finally(() => {
+      clearTimeout(timer);
+      delete held.timeOpening;
+    });
   }
 
   async function begin(start: AgentStart): Promise<void> {
