@@ -42,4 +42,9 @@ describe('pane.comment', () => {
     expect(await comment.call({ slot: 2, root: '/work/api.new', text: '' })).toHaveProperty('refused');
     expect(done).toEqual([]);
   });
+
+  it('starts nobody for a page that has closed', async () => {
+    const { comment } = commenter({ projectPath: () => undefined });
+    expect(await comment.call({ slot: 2, root: '/work/api.new', text: 'why?', start: true })).toHaveProperty('refused');
+  });
 });

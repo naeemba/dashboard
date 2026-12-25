@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseDiff } from './changes';
+import { parseDiff } from '../../shared/drawer/changes';
 import { commentsMessage, keptComments, linesPlace, lineSpan, parseComments, SENT_KEPT, unsentIn, type LineComment } from './line-comments';
 
 const comment = (over: Partial<LineComment> = {}): LineComment => ({

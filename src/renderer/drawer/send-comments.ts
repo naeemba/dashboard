@@ -1,5 +1,5 @@
 import type { DashboardBridge, OpenProjects } from '../../shared/app/bridge';
-import { commentsMessage, unsentIn } from '../../shared/drawer/line-comments';
+import { commentsMessage, unsentIn } from './line-comments';
 import { failureText } from '../../shared/errors/failure';
 import { paneFromId, paneLabel } from '../../shared/panes/terminals';
 import { confirmOverlay } from '../app/overlay';

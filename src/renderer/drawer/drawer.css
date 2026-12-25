@@ -565,6 +565,9 @@
 .drawer-panel[hidden],
 .drawer-row[hidden],
 .doc-viewer-image[hidden],
-.data-line[hidden] {
+.data-line[hidden],
+.drawer-change[hidden],
+.diff-comment[hidden],
+.diff-comment-box[hidden] {
   display: none;
 }

@@ -1,7 +1,7 @@
 import { escapeHtml } from '../../shared/app/escape-html';
 import { parseDiff, type Hunk } from '../../shared/drawer/changes';
 import { fileLanguage } from '../../shared/drawer/drawer';
-import { lineSpan, unsentIn, type LineComment } from '../../shared/drawer/line-comments';
+import { lineSpan, unsentIn, type LineComment } from './line-comments';
 import { icon } from '../app/icons';
 import { highlightCode } from '../chat/chat-markdown';
 import { isModified } from '../keys/shortcuts';

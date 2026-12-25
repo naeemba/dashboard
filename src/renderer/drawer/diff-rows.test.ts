@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parseDiff } from '../../shared/drawer/changes';
-import type { LineComment } from '../../shared/drawer/line-comments';
+import type { LineComment } from './line-comments';
 import { chosenLines, commentHere, diffKey, diffKeysLine, diffRows, firstRow, lineNow, stepHunk, stepRow, type DiffRow } from './diff-rows';
 
 const hunks = parseDiff(['@@ -1,7 +1,7 @@', ' one', '-two', '+2', ' three', ' four', '-five', ' six', '+seven', ' eight', '@@ -20,2 +20,3 @@', ' twenty', '+new', ' last'].join('\n'));

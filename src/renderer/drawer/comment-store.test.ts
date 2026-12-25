@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { LineComment } from '../../shared/drawer/line-comments';
+import type { LineComment } from './line-comments';
 import { commentStore } from './comment-store';
 
 const comment = (id: string): LineComment => ({ id, root: '/w', name: 'a.ts', side: 'after', from: 1, to: 1, quote: ['+a'], text: id });

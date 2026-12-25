@@ -2,7 +2,7 @@ import {
   changeTotals, type BranchChanges, type BranchPullRequest, type ChangedFile, type ChangeStatus, type ExplorerPlace,
 } from '../../shared/drawer/changes';
 import type { FileEntry } from '../../shared/drawer/drawer';
-import { lineSpan, unsentIn, type LineComment } from '../../shared/drawer/line-comments';
+import { lineSpan, unsentIn, type LineComment } from './line-comments';
 import { PULL_REQUEST_GLYPHS, PULL_REQUEST_WORDS } from '../../shared/board/pull-request-status';
 import { drawerRows, rowEntry, type DrawerRow, type ExplorerShows } from './drawer-rows';
 

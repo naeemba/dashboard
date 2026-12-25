@@ -1,5 +1,5 @@
 import type { DiffLine, Hunk } from '../../shared/drawer/changes';
-import { linesPlace, type LineComment } from '../../shared/drawer/line-comments';
+import { linesPlace, type LineComment } from './line-comments';
 import { caselessKey } from '../keys/shortcuts';
 
 // A file's diff as the rows its viewer draws and the keys walk (drawer-decision-14). diff-viewer.ts puts

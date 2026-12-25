@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ChangedFile, ExplorerPlace } from '../../shared/drawer/changes';
-import type { LineComment } from '../../shared/drawer/line-comments';
+import type { LineComment } from './line-comments';
 import { drawerKey, rowKey, rowName, type DrawerRow } from './drawer-rows';
 import {
   commentRowText, explorerRows, firstTreeRow, headRows, isHeadRow, openChanged, placeAfterFocus, placeAtOpen, rowChange, type BranchView,

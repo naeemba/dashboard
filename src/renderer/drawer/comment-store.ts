@@ -1,4 +1,4 @@
-import { keptComments, parseComments, type LineComment } from '../../shared/drawer/line-comments';
+import { keptComments, parseComments, type LineComment } from './line-comments';
 
 // The comments on branches' diffs, one list for the window, which the diff viewer writes and Explorer
 // lists. Kept in the window's own storage across a restart, as the drawer's width is: nothing in main

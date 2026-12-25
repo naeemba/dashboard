@@ -5,7 +5,7 @@ import { clampIndex } from '../../shared/app/clamp-index';
 import type { DrawerToolId, FileEntry, ListedSession, SessionList, SessionRecord } from '../../shared/drawer/drawer';
 import { isManagerPath } from '../../shared/manager/manager';
 import type { Settings } from '../../shared/settings/settings';
-import type { LineComment } from '../../shared/drawer/line-comments';
+import type { LineComment } from './line-comments';
 import type { HeadRow } from './explorer-changes';
 import { treeOrder } from './tree-order';
 

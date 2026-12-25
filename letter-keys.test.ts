@@ -24,6 +24,7 @@ const RAW_READS: Record<string, number> = {
   'src/renderer/chat/chat-prompt-view.ts': 7,
   'src/renderer/chat/chat-workflow-view.ts': 3,
   'src/renderer/drawer/data-viewer.ts': 1, // into dataKey, which reads its letter through caselessKey
+  'src/renderer/drawer/diff-viewer.ts': 4, // one into diffKey, which reads its letter through caselessKey
   'src/renderer/drawer/drawer-view.ts': 1,
   'src/renderer/errors/status-error.ts': 1,
   'src/renderer/keys/help.ts': 2,

@@ -1,5 +1,5 @@
-import { isRecord } from '../app/is-record';
-import type { DiffLine } from './changes';
+import { isRecord } from '../../shared/app/is-record';
+import type { DiffLine } from '../../shared/drawer/changes';
 
 // A person's comments on the lines of a branch's diff, kept until they are sent to the agent in that
 // folder, and the message they go as (drawer-decision-14).

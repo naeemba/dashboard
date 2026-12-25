@@ -1,6 +1,7 @@
 import type { Refused } from '../../../shared/app/bridge';
 import { action, isRefused } from '../action';
 import { isFilledText, isSlot } from '../input';
+import { pageFolder } from '../../projects/page-folder';
 
 // A person's comments on a branch's diff, sent from Explorer to the agent at work in that folder. They are
 // the person's words, not main's: typed as pane.send types, but with no line asking for a report, so the
@@ -37,7 +38,9 @@ export const paneComment = action<PaneCommentPorts, PaneCommentInput, PaneCommen
       return refused === null ? { output: `typed into ${holder}`, pane: holder } : { refused };
     }
     if (!start) return { output: `no agent is at work in ${root}`, nobody: true };
-    const checked = await ports.checkFolder(ports.projectPath(slot) ?? '', root);
+    const project = pageFolder(ports, slot);
+    if (typeof project !== 'string') return project;
+    const checked = await ports.checkFolder(project, root);
     if (isRefused(checked)) return checked;
     const opened = await ports.open({ slot, directory: root, kind: 'claude', prompt: text });
     return isRefused(opened) ? opened : { output: opened.output, index: opened.index };
