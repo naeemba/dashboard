@@ -163,6 +163,28 @@ describeInSandbox('an update that changes files closed to the agent', () => {
     expect(stops()).toBe(0);
   });
 
+  it.each([
+    ['a merge brings', 'main', 'git merge origin/main'],
+    ['a rebase puts back', 'the branch', 'git rebase origin/main'],
+  ])('leaves the link that %s in place of a folder', async (_name, side, script) => {
+    const world = makeUpdateWorld();
+    commit(world.project, 'skill', { '.agent/skills/x.md': 'skill\n' });
+    git(world.worktree, 'reset', '--quiet', '--hard', 'main');
+    const linking = side === 'main' ? world.project : world.worktree;
+    git(linking, 'rm', '--quiet', '.agent/skills/x.md');
+    symlinkSync('../shared', path.join(linking, '.agent/skills'));
+    git(linking, 'add', '-f', '.agent/skills');
+    git(linking, 'commit', '--quiet', '-m', 'link');
+    commit(world.project, 'newest', { '.agent/rules.md': 'newest rule\n' });
+    git(world.project, 'push', '--quiet', world.remote, 'main');
+    const { run, stops } = await agentShell(world, helper, 'worker', { ask: yes });
+    const { output, code } = await run(`git fetch -q; ${script}`);
+    expect(code).toBe(0);
+    expect(output).not.toContain('put right');
+    expect([world.read('.agent/rules.md'), readlinkSync(path.join(world.worktree, '.agent/skills'))]).toEqual(['newest rule\n', '../shared']);
+    expect(stops()).toBe(0);
+  });
+
   // Only Linux lets a name hold any bytes.
   it.runIf(process.platform === 'linux')('refuses one beside a name that is not UTF-8, and asks nobody', async () => {
     const world = makeUpdateWorld();

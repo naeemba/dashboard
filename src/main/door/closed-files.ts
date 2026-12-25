@@ -220,11 +220,12 @@ export function put(folder: string, name: string, found: Found): void {
   else writeFileSync(file, found.text, { flag: 'wx', mode: found.mode === '100755' ? 0o755 : 0o644 });
 }
 
-// Whether the file is reached through no link and holds what it has to.
+// Whether the file is reached through no link and holds what it has to. Behind a link there is none for git,
+// and one wrong for that would have `put` take away a link the person agreed to.
 export function holds(folder: string, name: string, wanted: Found): boolean {
   const file = path.join(folder, name);
   try {
-    if (linkBeneath(folder, path.dirname(file)) !== null) return false;
+    if (linkBeneath(folder, path.dirname(file)) !== null) return wanted === null;
     const facts = factsOf(file);
     if (wanted === null) return facts === undefined || facts.isDirectory();
     // Before the text is read: an agent can have left more there than fits in memory.
