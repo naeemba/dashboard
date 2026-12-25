@@ -65,10 +65,15 @@ export function agentPanes(ports: AgentPanePorts) {
     return isAtWork(state) && reason !== 'question';
   }
 
+  // The last start's reason goes before the one the text was refused with, which can be of an earlier start.
+  function refusalOf(id: string, session: string): string | null {
+    const refusal = refusals.get(session) ?? undelivered.get(id);
+    if (undelivered.has(id)) return `A message for this agent has not arrived yet: ${refusal}`;
+    return refusal ?? (store.session(session) === undefined && !opening.has(session) ? NOT_STARTED : null);
+  }
+
   function stateOf(id: string, session: string): AgentPaneState {
-    const stored = store.session(session);
-    const isOpening = opening.has(session);
-    return { session, isOpening, isInterrupted: stored?.state === 'interrupted', refused: undelivered.get(id) ?? refusals.get(session) ?? (stored === undefined && !isOpening ? NOT_STARTED : null) };
+    return { session, isOpening: opening.has(session), isInterrupted: store.session(session)?.state === 'interrupted', refused: refusalOf(id, session) };
   }
   const tellState = (id: string, session: string): void => {
     if (live.get(id)?.session === session) ports.push(id, { kind: 'state', ...stateOf(id, session) });
@@ -185,7 +190,7 @@ export function agentPanes(ports: AgentPanePorts) {
       return send(id, [{ type: 'text', text }], true).finally(() => telling.splice(telling.indexOf(kept), 1)).then((refused) => {
         if (live.get(id) !== kept) return refused;
         // Nobody in front of the screen asked for it, so the screen says that it waits.
-        if (refused !== null) undelivered.set(id, `A message for this agent has not arrived yet: ${refused.refused}`);
+        if (refused !== null) undelivered.set(id, refused.refused);
         else if (!undelivered.delete(id)) return null;
         tellState(id, kept.session);
         return refused;

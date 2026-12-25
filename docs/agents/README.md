@@ -268,8 +268,8 @@ session's lines in the records (agents-decision-11). What is its own:
   reason over the box, and the next message starts a new one.
 - **Mail** from another session or the app goes to it like a message of yours, and
   counts as delivered once the agent has it. What it did not get goes again once
-  an agent runs there, each message once, and until then the
-  reason is over the box. `pane model <id> <name>` asks the
+  an agent runs there, each message once, and until then the reason the last start
+  failed is over the box. `pane model <id> <name>` asks the
   agent for the model by the agent's own name for it.
 - **A new conversation** takes the place of the one in the pane, whose lines stay
   in the records. It is refused during a turn, and not for a session

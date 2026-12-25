@@ -296,4 +296,15 @@ describe('the panes that hold an agent of the runner\'s', () => {
     expect(mail).toEqual([]);
     expect(await panes.read('2:3')).toMatchObject({ refused: null });
   });
+
+  it('gives the reason of the last start while a text waits', async () => {
+    let reason = 'Not installed';
+    const { panes, post } = wired({ open: async () => ({ refused: reason }) });
+    panes.start('2:3', '/work/api', '/work/api');
+    await post('2:3', 'Mail');
+    reason = 'Not signed in';
+    panes.startAgain('2:3');
+    await settled();
+    expect(await panes.read('2:3')).toMatchObject({ refused: 'A message for this agent has not arrived yet: Not signed in' });
+  });
 });
