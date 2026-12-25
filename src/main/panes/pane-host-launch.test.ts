@@ -4,15 +4,9 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { reachHost } from './host-socket';
 import { launchPaneHost, paneHost } from './pane-host-client';
-import { paneHostAddress, prepareHostSocket } from './pane-host-protocol';
+import { hostSocketIn } from './pane-host-fixture';
 import { temporaryFolder } from '../testing/temporary-folder';
 import { posixCommandsSuite } from '../testing/windows-skips';
-
-function hostSocket(): string {
-  const socketPath = paneHostAddress(process.platform, temporaryFolder('pane-host-'))?.socket ?? '';
-  prepareHostSocket(process.platform, socketPath);
-  return socketPath;
-}
 
 // More tries than a test may last: one that still waited for the host would time out.
 const FAR_TOO_MANY = 10_000;
@@ -20,7 +14,7 @@ const FAR_TOO_MANY = 10_000;
 // What the person is told once the pane host started through `shell` is given up on.
 async function toldOf(shell: string | undefined, connectTries = FAR_TOO_MANY): Promise<string> {
   const lost: string[] = [];
-  const socketPath = hostSocket();
+  const socketPath = hostSocketIn(temporaryFolder('pane-host-'));
   const launch = () => launchPaneHost(shell, '/host.js', socketPath, path.dirname(socketPath));
   await paneHost({ socket: socketPath, launch, connectTries, lost: (message) => lost.push(message) }).ready;
   return lost.join('\n');
@@ -63,7 +57,7 @@ posixCommandsSuite('a pane host that cannot start', () => {
 
 describe('reachHost', () => {
   it('reaches the host that holds the address when the one it started failed', async () => {
-    const socketPath = hostSocket();
+    const socketPath = hostSocketIn(temporaryFolder('pane-host-'));
     const listener = net.createServer();
     const launch = () => new Promise<string>((resolve) => listener.listen(socketPath, () => resolve('address in use')));
     const reached = await reachHost(socketPath, launch, FAR_TOO_MANY);
