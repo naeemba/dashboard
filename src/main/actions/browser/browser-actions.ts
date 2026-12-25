@@ -23,11 +23,11 @@ import { browserClose, browserOpen, browserSwitch } from './tabs';
 import { browserFocus, browserHide, browserReset, browserShow } from './view';
 import { isCommandOn, isTimerOn, whileOn } from '../../../shared/features/features';
 
-// Main's wiring for the browser actions and their doors, out of main.ts, which is at its 600-line
-// ceiling. The screen reaches each through its `browser:<verb>` channel; a page's new window is
-// browser.open and a page closing itself browser.close; a project closing, or its page leaving the
-// screen, is browser.reset; the browser command reaches them through `requests`, and a pane let go
-// of is browser.release of all its tabs. docs/browser/README.md has the whole of it.
+// Main's wiring for the browser actions and their doors, out of core.ts. The screen reaches each
+// through its `browser:<verb>` channel; a page's new window is browser.open and a page closing itself
+// browser.close; a project closing, or its page leaving the screen, is browser.reset; the browser
+// command reaches them through `requests`, and a pane let go of is browser.release of all its tabs.
+// docs/browser/README.md has the whole of it.
 // `panes` is what the browser command's door asks main of the panes and pages (browser-requests.ts).
 type PaneLookups = Omit<BrowserRequestPorts, 'actions' | 'reads' | 'used'>;
 

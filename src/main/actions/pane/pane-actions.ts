@@ -15,7 +15,7 @@ import { paneSend, type PaneSendPorts } from './send';
 import { paneModel, type PaneModelPorts } from './model';
 
 // Main's wiring for the pane actions: what main hands over, and each action's ports built on it. Out of
-// main.ts, which is at its 600-line ceiling. pane.claim and pane.release are bound by the session
+// core.ts. pane.claim and pane.release are bound by the session
 // command (session-requests.ts), whose ledger of who claimed what they need. The claim on main's worker
 // is tested in pane-actions.test.ts, every other decision in its action's own test.
 type PaneActionsMain = Pick<PaneDispatchPorts, 'platform' | 'shellCommand' | 'userData' | 'workerOff' | 'newSession' | 'ranAs' | 'startedWith' | 'defaults'>

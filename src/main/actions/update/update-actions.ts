@@ -16,7 +16,7 @@ import { updateRestart } from './restart';
 import { updateTerminals } from './terminals';
 
 // Main's wiring for the update actions: the state they move, this platform's stage, swap and restart,
-// and the check on launch and every six hours. Out of main.ts, which is over its 600-line ceiling.
+// and the check on launch and every six hours. Out of core.ts.
 // Every decision is in release.ts and the actions. update.install runs the restart's swap and relaunch
 // from the window's beforeQuit, once the quit question has been answered Quit, and forgets it otherwise.
 

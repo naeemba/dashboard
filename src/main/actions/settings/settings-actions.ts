@@ -9,8 +9,8 @@ import { settingsWrite, type SettingsWritePorts } from './write';
 
 type SettingsFile = { file: string; isMac: boolean; current(): Settings; warn(message: string): void };
 
-// Main's wiring for settings.write, settings.adopt and the screen's door to the first, out of main.ts,
-// which is over its 600-line ceiling. The decisions are in write.ts, adopt.ts and adoptedSettings.
+// Main's wiring for settings.write, settings.adopt and the screen's door to the first, out of core.ts.
+// The decisions are in write.ts, adopt.ts and adoptedSettings.
 export function settingsActions(table: Channels, main: SettingsWritePorts & SettingsAdoptPorts & SettingsFile) {
   const write = bind(settingsWrite, main);
   const adopt = bind(settingsAdopt, main);
