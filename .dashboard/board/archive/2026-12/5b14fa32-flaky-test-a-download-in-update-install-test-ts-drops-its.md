@@ -11,7 +11,7 @@ pullRequest: 799
 assignee: Naeem Baghi
 agent: terminal 6
 createdAt: 2026-12-25T22:03:09.839Z
-updatedAt: 2026-12-25T23:28:26.135Z
+updatedAt: 2026-12-25T23:28:42.984Z
 finishedAt: 2026-12-25T23:28:26.135Z
 ---
 
@@ -30,5 +30,9 @@ Pull request #799 opened: Keep the bytes an update download got before a drop, a
 Converged, ready to merge. The review loop on #799 ran one round: one comment nit in src/main/update/install.ts, fixed in b44ac1fea and accepted by the final check. Nothing is open, there is no conflict with main, and CI passed on b44ac1fea.
 
 <!-- comment 2026-12-25T23:28:26.054Z -->
+
+Pull request #799 merged: Keep the bytes an update download got before a drop, and load core outside its test's limit https://github.com/naeemba/dashboard/pull/799
+
+<!-- comment 2026-12-25T23:28:42.871Z -->
 
 Pull request #799 merged: Keep the bytes an update download got before a drop, and load core outside its test's limit https://github.com/naeemba/dashboard/pull/799
