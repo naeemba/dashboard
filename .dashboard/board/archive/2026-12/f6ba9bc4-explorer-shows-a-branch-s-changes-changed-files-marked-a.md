@@ -1,8 +1,8 @@
 ---
 id: f6ba9bc4-d585-44d0-8fe6-6d60a0832b09
 title: "Explorer shows a branch's changes: changed files marked, a diff in the viewer, line comments sent to the worker"
-column: Review
-order: 8
+column: Done
+order: 779
 priority: medium
 parent: null
 branch: explorer-shows-a-branch-s-changes-changed-f
@@ -10,7 +10,8 @@ pullRequest: 781
 assignee: benyamin chehrazi
 agent: terminal 2
 createdAt: 2026-12-25T12:41:55.549Z
-updatedAt: 2026-12-25T13:17:06.265Z
+updatedAt: 2026-12-25T17:33:02.501Z
+finishedAt: 2026-12-25T17:33:02.501Z
 ---
 
 Benyamin (2026-12-25), modelled on T3 Code's Changes panel, mixed into the drawer's Explorer rather than a separate screen.
@@ -33,3 +34,7 @@ Pull request #781 opened: Explorer shows a branch's changes, with comments sent 
 <!-- comment 2026-12-25T13:17:06.123Z -->
 
 Pull request #781 opened: Explorer shows a branch's changes, with comments sent to its agent https://github.com/naeemba/dashboard/pull/781
+
+<!-- comment 2026-12-25T17:33:02.380Z -->
+
+Pull request #781 merged: Explorer shows a branch's changes, with comments sent to its agent https://github.com/naeemba/dashboard/pull/781
