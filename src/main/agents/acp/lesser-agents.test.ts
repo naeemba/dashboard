@@ -362,6 +362,21 @@ describe('the children in a replay', () => {
     await until(() => asked.length === 3);
   });
 
+  it.each([['succeeds', { result: {} }], ['fails', { error: { code: -32603, message: 'Busy' } }]])('do not make history of a turn that ends during it, when it %s', async (_, end) => {
+    const { agent, asked, events, say } = await connected(1, opened, { agentCapabilities: { loadSession: true } });
+    await agent.open({ folder: '/' });
+    await agent.send('s', words);
+    const held = agent.send('s', words);
+    const resumed = agent.resume('s', { folder: '/' }).catch(() => undefined);
+    await until(() => asked.length === 4);
+    const before = events.length;
+    for (const message of [chunk('s'), { id: asked[2].id, result: { stopReason: 'end_turn' } }, permission(7), { id: asked[3].id, ...end }]) say(message);
+    await Promise.all([resumed, held]);
+    expect(events.slice(before, before + 6).map(({ record, replayed }) => [record.kind, replayed])).toEqual([
+      ['message', true], ['state', false], ['message', false], ['state', false], ['tool-call', false], ['question', false],
+    ]);
+  });
+
   it('are unknown again at the next resume', async () => {
     const { agent, events, say, resumed } = await resuming({ result: {} });
     await resumed;

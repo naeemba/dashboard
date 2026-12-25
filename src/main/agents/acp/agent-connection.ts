@@ -91,11 +91,13 @@ export async function connectAgent(child: ChildProcessWithoutNullStreams, { app,
   let dialect: AcpDialect = version2;
   let gone: Error | undefined;
 
-  function emit(session: string | null, record: AgentRecord): void {
+  // Only an update can be history. What we say ourselves, and what the agent asks, is live also while a
+  // session replays.
+  function emit(session: string | null, record: AgentRecord, isUpdate = false): void {
     const existing = session === null ? undefined : sessions.get(session);
     if (existing !== undefined && record.kind === 'state') existing.state = record.state;
     if (existing !== undefined && record.kind === 'child') noteChild(existing, record);
-    listen({ order: ++order, time: new Date().toISOString(), session, replayed: existing?.replay !== undefined, record });
+    listen({ order: ++order, time: new Date().toISOString(), session, replayed: isUpdate && existing?.replay !== undefined, record });
     if (existing === undefined) return;
     if (record.kind === 'history-end') {
       existing.replay?.ended.add(existing.id);
@@ -204,7 +206,7 @@ export async function connectAgent(child: ChildProcessWithoutNullStreams, { app,
       if (method === 'session/update' && session !== null && isRecord(fields.update)) {
         const record = sessionOf(session).readUpdate(fields.update);
         const isRefused = record.kind === 'child' && !canBeChild(record.id, session);
-        return emit(session, isRefused ? { kind: 'extra', name: String(fields.update.sessionUpdate), data: fields.update } : record);
+        return emit(session, isRefused ? { kind: 'extra', name: String(fields.update.sessionUpdate), data: fields.update } : record, true);
       }
       if (method === 'quota/status_update') return emit(null, quotaRecord(params));
       emit(session, { kind: 'extra', name: method, data: params });
@@ -438,7 +440,7 @@ export async function connectAgent(child: ChildProcessWithoutNullStreams, { app,
       resuming.add(id);
       const answer = await line.request(method, { sessionId: id, ...params, ...setupParams(request) }, (resumed) => {
         // Version 2 has marked the end of the history by now. In version 1 this answer is the mark.
-        for (const replayed of [...sessions.values()]) if (replayed.replay === replay) emit(replayed.id, { kind: 'history-end' });
+        for (const replayed of [...sessions.values()]) if (replayed.replay === replay) emit(replayed.id, { kind: 'history-end' }, true);
         return isRecord(resumed) ? resumed : {};
       }, (refusal) => {
         const family = familyOf(id);

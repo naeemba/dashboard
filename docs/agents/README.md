@@ -93,7 +93,8 @@ Three things a screen has to know, all seen with a real agent:
   20 seconds looks as if it waits.
 - **A command cut by a stop does not say so.** The replay tells it as `failed`,
   or in version 1 as `pending` for ever. Only whoever stopped the agent knows.
-- **Everything before `history-end` is history**, and marked `replayed`. A
+- **What is marked `replayed` is history**, and `history-end` is the last of it.
+  A message sent, a question or a turn's end can come in between, and is live. A
   child's state and whether it can be cancelled are taken back after it, and the
   child is `unknown` until the agent says more. A resume that fails takes back
   what was said live during it as well, and withdraws its questions. A session that
