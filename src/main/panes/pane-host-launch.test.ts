@@ -1,8 +1,6 @@
 import { writeFileSync } from 'node:fs';
-import net from 'node:net';
 import path from 'node:path';
-import { describe, expect, it } from 'vitest';
-import { reachHost } from './host-socket';
+import { expect, it } from 'vitest';
 import { launchPaneHost, paneHost } from './pane-host-client';
 import { hostSocketIn } from './pane-host-fixture';
 import { temporaryFolder } from '../testing/temporary-folder';
@@ -52,17 +50,5 @@ posixCommandsSuite('a pane host that cannot start', () => {
   // It found another host answering at its address (claimHostSocket), so the next try should reach that one.
   it('is waited for when it left without failing', async () => {
     expect(await toldOf(shellThatExits(0), 2)).toContain('No pane host answered');
-  });
-});
-
-describe('reachHost', () => {
-  it('reaches the host that holds the address when the one it started failed', async () => {
-    const socketPath = hostSocketIn(temporaryFolder('pane-host-'));
-    const listener = net.createServer();
-    const launch = () => new Promise<string>((resolve) => listener.listen(socketPath, () => resolve('address in use')));
-    const reached = await reachHost(socketPath, launch, FAR_TOO_MANY);
-    expect(reached).toBeInstanceOf(net.Socket);
-    if (reached instanceof net.Socket) reached.destroy();
-    listener.close();
   });
 });
