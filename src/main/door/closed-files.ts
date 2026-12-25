@@ -102,6 +102,8 @@ function foundAt(file: string): Found {
     return { mode: UNREADABLE, text: Buffer.alloc(0) };
   }
 }
+// Git sees no file behind a link, and deletes none there.
+const foundByGit = (folder: string, name: string): Found => (linkBeneath(folder, path.dirname(path.join(folder, name))) === null ? foundAt(path.join(folder, name)) : null);
 const isAsFound = (one: Found, other: Found): boolean => (one === null || other === null ? one === other : one.mode === other.mode && one.text.equals(other.text));
 
 // `passing` hold the same before and after, and can be written in between. `kept`: what else stands in the
@@ -135,12 +137,12 @@ function* besides(folder: string, name: string, known: Set<string>): Generator<S
   } else if (standingAt(folder, name).next().done !== true) yield { name, isLink: false };
 }
 
-// The closed files the command changes. A refusal says why the app does not run it at all.
-export async function planOf(place: Place, update: Update): Promise<Plan | { refused: string }> {
 // An agent can write a tree or an index by hand, with a `..` in a name that git itself never puts there. Such a
 // name leads the app, which no sandbox holds, out of the folder.
 const isFileName = (name: string): boolean => name.split('/').every((part) => !['', '.', '..', '.git'].includes(part.toLowerCase()));
 
+// The closed files the command changes. A refusal says why the app does not run it at all.
+export async function planOf(place: Place, update: Update): Promise<Plan | { refused: string }> {
   const head = (await read(place, 'rev-parse', '--verify', 'HEAD')).trim();
   const ours = await treeOf(place, head);
   const result = await after(place, update, ours);
@@ -149,12 +151,12 @@ const isFileName = (name: string): boolean => name.split('/').every((part) => ![
   // A hard reset also deletes what is staged and in neither commit.
   const staged = update.verb === 'reset' ? (await read(place, 'ls-files', '-z', '--', ...place.closed)).split('\0').filter(Boolean) : [];
   const names = new Set([...ours.keys(), ...result.tree.keys(), ...result.passing, ...staged]);
-  for (const name of names) {
-    const kept = result.tree.get(name);
   const strange = [...names].find((name) => !isFileName(name));
   if (strange !== undefined) return { refused: `${strange} is no name of a file that git would write` };
+  for (const name of names) {
+    const kept = result.tree.get(name);
     if ([kept, ours.get(name)].some((one) => one?.mode === MODULE)) return { refused: `${name} is a repository of its own, which the app does not update for an agent` };
-    const [file, blob] = [path.join(place.folder, name), kept?.blob];
+    const blob = kept?.blob;
     const isKept = update.verb !== 'reset' && isSame(ours.get(name), kept);
     if (isKept && !result.passing.includes(name)) continue;
     if (kept !== undefined || result.passing.includes(name)) {
@@ -162,8 +164,7 @@ const isFileName = (name: string): boolean => name.split('/').every((part) => ![
         if (!names.has(one)) return { refused: `${one} is in no commit, and git could delete it to write ${name}. Only the person can move it away` };
       }
     }
-    // Git sees no file behind a link, and deletes none there.
-    const before = linkBeneath(place.folder, path.dirname(file)) === null ? foundAt(file) : null;
+    const before = foundByGit(place.folder, name);
     if (before?.mode === UNREADABLE) return { refused: `${name} cannot be read` };
     if (isKept) {
       plan.passing.push({ name, blob, before, after: before });
@@ -174,7 +175,17 @@ const isFileName = (name: string): boolean => name.split('/').every((part) => ![
       : { mode: kept.mode, text: Buffer.from(await answerOf('git', [...READING, 'cat-file', 'blob', kept.blob], { cwd: place.folder, environment: place.environment, encoding: 'latin1' }), 'latin1') };
     if (!isAsFound(before, wanted)) plan.changes.push({ name, blob, before, after: wanted });
   }
-  for (const opened of closedAbove([...plan.changes, ...plan.passing], place.closed)) {
+  const planned = new Set([...plan.changes, ...plan.passing].map(({ name }) => name));
+  const touched = closedAbove([...plan.changes, ...plan.passing], place.closed);
+  // The files beside them are open to git too, and the agent can move a branch after the yes: git then brings
+  // other lines than were shown.
+  for (const name of names) {
+    if (planned.has(name) || !touched.some((opened) => isInside(name, opened))) continue;
+    const found = foundByGit(place.folder, name);
+    if (found?.mode === UNREADABLE) return { refused: `${name} cannot be read` };
+    plan.passing.push({ name, blob: ours.get(name)?.blob, before: found, after: found });
+  }
+  for (const opened of touched) {
     for (const { name, isLink, problem } of besides(place.folder, opened, names)) {
       if (problem !== undefined) return { refused: problem };
       if (!isLink) plan.kept.push(name);
@@ -256,6 +267,13 @@ export async function heldToPlan(place: Place, { changes, passing }: Plan): Prom
 // The closed paths the files are in, as the sandbox knows them.
 export const closedAbove = (files: { name: string }[], closed: string[]): string[] => closed.filter((one) => files.some(({ name }) => isInside(name, one)));
 
+// The files in the opened folders that stand there since the command and that the plan does not know.
+export function unplanned({ folder }: Place, { changes, passing, kept }: Plan, opened: string[]): string[] {
+  const known = new Set([...changes, ...passing].map(({ name }) => name));
+  const closed = new Set(kept);
+  return opened.flatMap((one) => [...standingAt(folder, one, closed)].map(({ name }) => name)).filter((name) => !known.has(name));
+}
+
 // What a mount holds: another file or folder under the same name is open to an agent that already runs.
 export function identityOf(file: string): string | null {
   try {
@@ -294,8 +312,9 @@ function openUp(folder: string, name: string): void {
 type Standing = { name: string; problem?: string };
 
 // What stands under a name and is no folder, by name only: what it holds may not fit in memory. `problem`: why
-// it cannot be looked at.
-function* standingAt(folder: string, name: string): Generator<Standing> {
+// it cannot be looked at. `skipped`: not looked into, since a whole checkout can stand there.
+function* standingAt(folder: string, name: string, skipped?: Set<string>): Generator<Standing> {
+  if (skipped?.has(name)) return;
   const file = path.join(folder, name);
   let inside: Buffer[];
   try {
@@ -309,7 +328,7 @@ function* standingAt(folder: string, name: string): Generator<Standing> {
   for (const one of inside) {
     const below = path.join(name, one.toString());
     // Such a name is not found again by its text.
-    if (isUtf8(one)) yield* standingAt(folder, below);
+    if (isUtf8(one)) yield* standingAt(folder, below, skipped);
     else yield { name: below, problem: 'its name is not UTF-8, so it was left where it is' };
   }
 }

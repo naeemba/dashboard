@@ -6,7 +6,7 @@ import { NO_HOOKS, SAFE_GIT } from '../app/git';
 import { isInside } from '../panes/shell-directory';
 import type { SandboxRequest } from '../sandbox/sandbox-request';
 import { startInSandbox } from '../sandbox/start-in-sandbox';
-import { heldToPlan, holds, identityOf, isSamePlan, planOf, shownChanges, closedAbove, type Expected, type Plan, type Place } from './closed-files';
+import { heldToPlan, holds, identityOf, isSamePlan, planOf, shownChanges, closedAbove, unplanned, type Expected, type Plan, type Place } from './closed-files';
 import { HASH, type DoorReply, type Update } from './door-protocol';
 import { frame } from './frames';
 import type { PersonAsked } from './person-asked';
@@ -145,7 +145,8 @@ export async function updateClosed(update: Update, ports: UpdatePorts, caller: C
   const replaced = touched.filter((name, at) => identityOf(path.join(place.folder, name)) !== identities[at]);
   // One that could not be put right is put back once the agent is gone, and the person is told.
   // By its own name: what else is in a folder that was not replaced is the person's.
-  const stillWrong = expected.filter(isWrong).map(({ name }) => name).filter((name) => !replaced.some((one) => isInside(name, one)));
+  // A file nobody was shown is one of them, and is not deleted here: the person may have just written it.
+  const stillWrong = [...expected.filter(isWrong).map(({ name }) => name), ...unplanned(place, plan, touched)].filter((name) => !replaced.some((one) => isInside(name, one)));
   updated([...replaced, ...stillWrong], expected);
   if (replaced.length > 0) tell(`${namedFiles(replaced)} was replaced, so this agent is stopped after its turn. A message starts it again.`);
   return reply;

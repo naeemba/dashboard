@@ -195,8 +195,11 @@ git, and a pull that changes them would stop half way
 3. On a yes the app runs the command, built from the commits, in a sandbox of its own: no hooks,
    no keys, no network, and in the closed folders only the files git knows open. So a file of the
    person's that the agent stages after the last look stays. Afterwards each has to hold what the
-   person saw, or is put right, in such a sandbox too. A missing object is never fetched on the
-   way: git would start a program that an agent can have named.
+   person saw, or is put right, in such a sandbox too. The files beside them have to hold what they
+   held, since the agent can move the branch after the yes. A file that is new there and was not
+   shown is moved to `aside` once the agent is gone, and the agent is stopped after its turn. A
+   missing object is never fetched on the way: git would start a program that an agent can have
+   named.
 4. A file closed by its own name, such as `.mcp.json`, is open to the agent once another stands
    there. So the agent is stopped after its turn, and its next message starts it again. What it
    wrote in the file meanwhile is moved to `aside` in the runner's folder, and the person is told,

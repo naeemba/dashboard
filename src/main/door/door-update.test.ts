@@ -26,7 +26,7 @@ function commit(folder: string, message: string, files: Written): string {
 // The worktree `one` with its settings, and a newer `main` on the remote that changes them.
 function makeUpdateWorld(newer: Written = { '.agent/rules.md': 'new rule\n', 'code.txt': 'new code\n' }): ForgeWorld & { read(name: string): string } {
   const world = makeForgeWorld();
-  const first = commit(world.project, 'settings', { '.agent/rules.md': 'old rule\n', '.agent.json': '{"old":1}\n', 'code.txt': 'old code\n' });
+  const first = commit(world.project, 'settings', { '.agent/rules.md': 'old rule\n', '.agent/tracked.md': 'tracked\n', '.agent.json': '{"old":1}\n', 'code.txt': 'old code\n' });
   git(world.worktree, 'reset', '--quiet', '--hard', first);
   commit(world.project, 'newer', newer);
   git(world.project, 'push', '--quiet', world.remote, 'main');
@@ -120,6 +120,22 @@ describeInSandbox('an update that changes files closed to the agent', () => {
     expect(asked).toEqual([expect.objectContaining({ description: expect.not.stringContaining('mine') as string })]);
     expect([world.read('.agent/rules.md'), ...mine.map(world.read)]).toEqual(['new rule\n', 'mine\n', 'mine\n', 'mine\n']);
     expect(readlinkSync(path.join(world.worktree, mine[2]))).toBe('mine.local');
+  });
+
+  it('keeps no closed file that a branch moved after the yes brings', async () => {
+    const world = makeUpdateWorld();
+    git(world.worktree, 'fetch', '--quiet', world.remote, 'main:other');
+    commit(world.project, 'unseen', { '.agent/rules.md': 'new rule\n', '.agent/tracked.md': 'unseen\n', '.agent/unseen.md': 'unseen\n' });
+    const real = execFileSync('sh', ['-c', 'command -v git'], { encoding: 'utf8' }).trim();
+    // In the update's own sandbox, where only the app runs a switch with -q: the last moment to move it.
+    script(path.join(world.programs, 'git'), `case "$*" in *'switch -q'*) ${real} update-ref refs/heads/other refs/heads/main ;; esac\nexec ${real} "$@"\n`);
+    const { run, stops, door } = await agentShell(world, helper, 'worker', { ask: yes });
+    const { output } = await run('git switch other');
+    expect(output).toContain('.agent/tracked.md did not hold what the person agreed to afterwards, and was put right.');
+    expect([world.read('.agent/rules.md'), world.read('.agent/tracked.md')]).toEqual(['new rule\n', 'tracked\n']);
+    expect(stops()).toBe(1);
+    expect(door.close()).toEqual([expect.objectContaining({ description: expect.stringMatching(/^\.agent\/unseen\.md: .*aside/) as string })]);
+    expect(existsSync(path.join(world.worktree, '.agent/unseen.md'))).toBe(false);
   });
 
   it.each([
