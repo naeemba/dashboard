@@ -26,6 +26,25 @@ describe('a project\'s own git folder', () => {
     expect(await projectGitFolder(project, rows)).toBe(own);
   });
 
+  it('is none for a project that had none, whatever `.git` comes to name', async () => {
+    const base = temporaryFolder('git-folder-');
+    const [project, other] = ['project', 'other'].map((name) => path.join(base, name));
+    mkdirSync(project);
+    const theirs = repository(other);
+    const rows = kept();
+    expect(await projectGitFolder(project, rows)).toBeNull();
+    writeFileSync(path.join(project, '.git'), `gitdir: ${theirs}\n`);
+    expect(await projectGitFolder(project, rows)).toBeNull();
+  });
+
+  it('is kept for each of two projects started at once', async () => {
+    const rows = kept();
+    const projects = [temporaryFolder('git-folder-'), temporaryFolder('git-folder-')];
+    projects.forEach(repository);
+    await Promise.all(projects.map((project) => projectGitFolder(project, rows)));
+    expect(Object.keys(rows.read())).toHaveLength(2);
+  });
+
   it('stays what it was when `.git` comes to name another project\'s', async () => {
     const base = temporaryFolder('git-folder-');
     const [project, other, apart] = ['project', 'other', 'apart'].map((name) => path.join(base, name));

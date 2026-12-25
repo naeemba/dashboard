@@ -10,16 +10,16 @@ import { readGitFacts } from '../sandbox/git-facts';
 //
 // A `.git` folder in the project itself is always its own. Any other place (a submodule's, a folder kept
 // apart, a repository above the project) is believed the first time and compared from then on. Null for a
-// project in no repository.
+// project in no repository, which is kept as well: its agent could make a `.git` that names another's.
 export async function projectGitFolder(project: string, kept: KeptRows): Promise<string | null> {
   const folder = realPlace(project);
+  const facts = await readGitFacts(folder, { withSubmodules: false });
+  const found = facts === null ? null : realPlace(facts.shared);
+  const isInProject = found === path.join(folder, '.git') && statSync(found).isDirectory();
+  // Read only now, with nothing awaited before the write: two starts at once would lose one's.
   const known = kept.read();
   const before = known[folder];
-  const facts = await readGitFacts(folder, { withSubmodules: false });
-  if (facts === null) return typeof before === 'string' ? before : null;
-  const found = realPlace(facts.shared);
-  const isInProject = found === path.join(folder, '.git') && statSync(found).isDirectory();
-  if (typeof before === 'string' && !isInProject) return before;
+  if (!isInProject && (typeof before === 'string' || before === null)) return before;
   if (before !== found) kept.write({ ...known, [folder]: found });
   return found;
 }

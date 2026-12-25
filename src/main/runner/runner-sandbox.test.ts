@@ -1,7 +1,8 @@
-import { existsSync, readdirSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, symlinkSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { beforeAll, expect, it } from 'vitest';
 import { until } from '../../shared/testing/until';
+import { isExecutableFile } from '../app/node-on-path';
 import { FIRST_SWITCHES, type SandboxRequest } from '../sandbox/sandbox-request';
 import { describeInSandbox, makeWorld, type World } from '../sandbox/sandbox-fixture';
 import { temporaryFolder } from '../testing/temporary-folder';
@@ -88,11 +89,13 @@ describeInSandbox('an agent of the runner in the sandbox', () => {
 });
 
 runnerSuite('an agent on a machine with no sandbox', () => {
-  // Only node on the PATH: no bubblewrap for the runner to find.
-  const bare = { ...process.env, PATH: path.dirname(process.execPath) };
-  const { bwrap } = { bwrap: existsSync(path.join(bare.PATH, 'bwrap')) };
+  // Only git on the PATH: no bubblewrap for the runner to find.
+  const programs = temporaryFolder('programs-');
+  const git = (process.env.PATH ?? '').split(path.delimiter).map((folder) => path.join(folder, 'git')).find(isExecutableFile) ?? '';
+  symlinkSync(git, path.join(programs, 'git'));
+  const bare = { ...process.env, PATH: programs };
 
-  it.skipIf(bwrap)('runs without one, is marked as not protected with the reason, and asks the person', async () => {
+  it('runs without one, is marked as not protected with the reason, and asks the person', async () => {
     const place = machine(entry, { environment: bare });
     const app = place.app();
     const { sandbox } = place.start('one');
@@ -101,6 +104,8 @@ runnerSuite('an agent on a machine with no sandbox', () => {
     expect(protection).toEqual({ isProtected: false, reason: expect.stringContaining('The sandbox cannot start') as string });
     await app.send('one', text('ask'));
     await until(() => app.store.openQuestions('one').length === 1);
+    // A refusal of its own is no reason to go without.
+    await expect(app.start(place.start('three', { sandbox: { ...sandbox, switches: FIRST_SWITCHES, role: 'worker', worktree: place.project } as SandboxRequest }))).rejects.toThrow('git has no linked worktree');
     await expect(app.start(place.start('two', { level: 'read-only', sandbox: { ...sandbox, switches: FIRST_SWITCHES } }))).rejects.toThrow('Read only is held by the sandbox');
     await app.stopAll();
   });
