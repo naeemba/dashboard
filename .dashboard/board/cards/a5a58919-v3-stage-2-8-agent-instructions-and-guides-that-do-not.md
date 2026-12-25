@@ -1,13 +1,16 @@
 ---
 id: a5a58919-4027-4583-b732-a49347f8f58b
 title: "v3 stage 2.8: agent instructions and guides that do not assume Claude"
-column: Todo
-order: 7
+column: Doing
+order: 0
 priority: high
 milestone: v3
 parent: null
+branch: v3-stage-2-8-agent-instructions-and-guides
+assignee: Naeem Baghi
+agent: terminal 2
 createdAt: 2026-12-25T09:32:37.770Z
-updatedAt: 2026-12-25T09:32:37.770Z
+updatedAt: 2026-12-25T09:33:08.329Z
 ---
 
 Goal: any agent, as main, manager or worker, gets instructions and guides it can follow. Part of stage 2 in docs/research/v3-plan-details.md (neutral instructions, guides).
