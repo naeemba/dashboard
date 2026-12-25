@@ -42,6 +42,10 @@ describe('windowEditChange', () => {
     expect(after('notes', '', 'One\n\nTwo\n')).toMatchObject({ notes: 'One\n\nTwo' });
   });
 
+  it('keeps a title on one line, whatever was pasted into it', () => {
+    expect(after('title', 'Other', 'One\r\n  two\n\nthree  four\n')).toMatchObject({ title: 'One two three  four' });
+  });
+
   it('clears a description, and refuses a blank title rather than dropping the card', () => {
     expect(windowEditChange(setNotes(before, { column: 0, card: 1 }, 'Old').board, 'Other', 'notes', 'Old', '')).toHaveProperty('board');
     expect(after('title', 'Other', '  ')).toEqual({ refused: '"Other" keeps its title: a title cannot be blank' });

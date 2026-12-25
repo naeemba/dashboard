@@ -63,11 +63,13 @@ html.v3 .card-window .card-detail-stop.highlighted {
   outline-offset: -1.5px;
 }
 
-/* The title and the description. Their boxes keep their size and place, so typing moves nothing. */
+/* The title and the description. A box stands where its text did and wraps as it did, so opening one
+   moves nothing under a title or a one-line description. */
 html.v3 .card-window :is(.dialog-title, .card-detail-edit-title) {
   padding: var(--space-6) 10px;
   color: var(--base-strong);
   font: var(--weight-heavy) var(--type-title)/var(--type-title-line) var(--ui-font);
+  overflow-wrap: anywhere;
 }
 
 html.v3 .card-window :is(.dialog-title, .card-detail-edit-title) + :is(.card-detail-markdown, .card-detail-empty, .card-detail-edit) {
@@ -86,6 +88,7 @@ html.v3 .card-window .dialog-body > .card-detail-empty {
 
 html.v3 .card-window .card-detail-edit {
   width: 100%;
+  min-height: 0;
   margin: 0;
 }
 

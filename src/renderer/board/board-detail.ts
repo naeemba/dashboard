@@ -157,7 +157,7 @@ export function openCardDetail(options: CardDetailOptions): CardDetail {
 
     const dismiss = (): void => close(openedAt(options.board()));
     const sheet = openOverlay('card-detail', dismiss, {
-      // Large: a long title stays on one line, and a card's notes read as a page rather than a column.
+      // Large: a card's notes read as a page rather than a column.
       size: 'large',
     });
     const { dialog, keys: keysLine, frame, remove } = sheet;
@@ -231,7 +231,7 @@ export function openCardDetail(options: CardDetailOptions): CardDetail {
     }
 
     function editBox(field: WindowField, opened: string): EditBox {
-      const input = document.createElement(field === 'title' ? 'input' : 'textarea');
+      const input = document.createElement('textarea');
       input.className = `card-detail-edit card-detail-edit-${field}`;
       input.value = opened;
       input.dir = 'auto';
