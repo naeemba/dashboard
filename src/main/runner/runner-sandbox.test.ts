@@ -78,7 +78,8 @@ describeInSandbox('an agent of the runner in the sandbox', () => {
     expect(await stateIs(app, 'one', 'closed')).toMatchObject({ reason: 'finished' });
     expect(saidIn(app, 'one')).toMatch(/\.agent\.json was replaced[\s\S]*code 0/);
     expect(readFileSync(path.join(world.worktree, '.agent.json'), 'utf8')).toBe('{"new":1}\n');
-    expect(readdirSync(runnerFolder(place.userData)).filter((name) => name.startsWith('door-'))).toEqual([]);
+    // Taken away once the agent is gone, a moment after its session says closed.
+    await until(() => !readdirSync(runnerFolder(place.userData)).some((name) => name.startsWith('door-')));
   });
 
   it('keeps such a question when the app goes, and takes the answer when the command is run again', async () => {
