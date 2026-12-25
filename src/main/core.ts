@@ -550,6 +550,13 @@ export function startCore(ports: CorePorts) {
     kept: kept.value('screen-workers'), changed: () => panesChanged(), newSession: sessionIndex.launched, ranAs: sessionIndex.ranAs, host: workerScreenHost(userData, buildFolder, home),
     tell: mail.tell, owed: mail.owed, sessionLost: mail.sessionLost, forgetMail: mail.forgetPane, stop: (key) => chats.stop(key), start: (key) => { session.start.call({ slot: key, from: 'kept' }).catch(() => undefined); }, notify: (id, state, waiting, told) => workerAnswers.notify(id, state, waiting, told), ended: agentEndedAtWork, turnOver: (id) => workerAnswers.turnOver(id),
   });
+  // Agents over ACP, each in the sandbox and in a process that outlives this one (docs/agents).
+  const agents = appAgents({
+    version, userData, home, buildFolder, sessionSocket, database: records, gitFolders: kept.rows('git-folders'),
+    projects: () => [...openProjectPaths(), ...readRecentPaths(recentsFile)],
+    searchPath: async () => (await shellPathRead()).path, scoped: scopes.whenReady, warn: appWarning,
+    say: hold, table, panes: kept.value('agent-panes'), panesChanged: () => panesChanged(), push: sendToRenderer,
+  });
   // Every change to a pane, from every door: every agent a pane starts, of every kind (workers-decision-8),
   // a pane opened, closed, typed into, and each one back after a restart.
   const pane = paneActions({
@@ -774,13 +781,6 @@ export function startCore(ports: CorePorts) {
     }),
   }));
   registerWorkerReadings(table, workerAnswers, () => sendToRenderer('workers:change'));
-  // Agents over ACP, each in the sandbox and in a process that outlives this one (docs/agents).
-  const agents = appAgents({
-    version, userData, home, buildFolder, sessionSocket, database: records, gitFolders: kept.rows('git-folders'),
-    projects: () => [...openProjectPaths(), ...readRecentPaths(recentsFile)],
-    searchPath: async () => (await shellPathRead()).path, scoped: scopes.whenReady, warn: appWarning,
-    say: hold, table, panes: kept.value('agent-panes'), panesChanged: () => panesChanged(), push: sendToRenderer,
-  });
   const answerSession = agents.requests(messageRequests({ slotOfProject, agentIn, addressOfPane: mail.addressOfPane, send: mail.sendMessage }, updates.requests(jobRequests({ slotOfProject, queue: jobs }, browser.requests(projectRequests({ slotOf: slotOfProject, openFolders: openProjectPaths, ...project }, actionRequests(cardActionList, workerAnswers)))))));
   // Every answer waits for the pane host: a pane the command opens or runs in before it has said what it
   // kept would get a fresh shell over one it already has. They wait on the scope check too (panesReady),
