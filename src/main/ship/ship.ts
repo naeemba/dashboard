@@ -3,7 +3,7 @@ import { insideDashboardFolder } from '../app/dashboard-folder';
 import { BOARD_FOLDER_PATH } from '../board/board-store';
 import { slug } from '../../shared/app/slug';
 
-// Every decision the ship makes that is not git's or Electron's. The handlers in main.ts run the
+// Every decision the ship makes that is not git's or Electron's. The handlers in core.ts run the
 // commands; what to call things and what counts as being in the way is here, where a test can pin it.
 //
 // Which pane to take is next door, in pane-reading.ts, with the rest of what a pane can be asked. The

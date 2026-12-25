@@ -1,7 +1,7 @@
 import path from 'node:path';
 
-// Kept out of browser-page.ts, which reaches electron through browser-views.ts: dispatch.ts is in
-// the command bundles, which run under plain node, and importing browser-page there made every
+// Kept out of browser-page.ts, so the command bundles, which dispatch.ts is in, do not carry the whole
+// page driver for one path. While that file reached electron, importing it there made every
 // `dashboard` command fail with "Cannot find module 'electron'" (2.69.0).
 
 // Where `browser screenshot` saves its pictures and `browser eval` its scripts' answers: the app's own

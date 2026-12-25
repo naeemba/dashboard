@@ -374,9 +374,10 @@ Folders: `src/main/browser/`, `src/main/actions/browser/`, `src/renderer/browser
 `src/shared/browser/`.
 
 - `browser.ts` (shared): a project's tabs as main holds them and the screen draws them
-- `browser-views.ts`: the one module holding a WebContentsView, a tab each, and
-  the ports the actions reach them through; a page's title, address, history and
-  new windows; the keys taken off the page
+- `browser-views.ts` (`src/main/electron/`): the one module holding a WebContentsView, a tab
+  each; a page's title, address, history and new windows; the keys taken off the page
+- `view-ports.ts`: what the views and the rest of the browser agree on, with nothing of Electron
+  in it (app-rule-3)
 - `browser-tabs.ts`: the tab list's rules, where each view is drawn, where the
   keyboard goes back to, the partition and the permissions a page gets
 - `address.ts`: what a tab may show, and what typing an address means

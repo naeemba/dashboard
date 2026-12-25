@@ -7,7 +7,7 @@ import type { PoolPorts } from './pane-pool-ports';
 import type { MainNotice } from '../chat/notice-hold';
 import type { WorkflowRun } from './watchdog';
 
-// What session-requests.ts is handed by main.ts (session-request-ports.ts), and by its tests' fixture.
+// What session-requests.ts is handed by core.ts (session-request-ports.ts), and by its tests' fixture.
 
 // What a worker is started on. Whether it is a Claude screen or Claude Code in the pane's terminal,
 // and what either is started with, is pane.dispatch's (actions/pane/dispatch.ts).

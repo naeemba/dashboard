@@ -103,7 +103,7 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
 - A worker gone silent, shown stalled and told to main once: `stall.ts`, its
   notice in `done-report.ts`, read by
   `session-requests.ts` (tested in `session-requests-stall.test.ts`), asked
-  each minute by `../main.ts` (workers-decision-13)
+  each minute by `../core.ts` (workers-decision-13)
 - The screen host a worker screen's session runs in, so it outlives the app:
   `screen-host-server.ts`, `screen-host-entry.ts`, `screen-host-client.ts`,
   `screen-host-protocol.ts`, `dead-host.ts` (with `../app/process-alive.ts`),

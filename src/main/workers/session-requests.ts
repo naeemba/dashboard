@@ -37,7 +37,7 @@ import type { CardStart } from './pane-pool-ports';
 import { informationOnly } from '../chat/notice-hold';
 import { LIMIT_RESUME_TEXT, limitText, usageLimits, type LimitRead } from './usage-limit';
 
-// What main does with a `session` command: who is asking and what they may touch, against what main.ts
+// What main does with a `session` command: who is asking and what they may touch, against what core.ts
 // hands over. Every change to a pane is a pane action (actions/pane/): claim and release are bound here,
 // on the ledger of who claimed and ran what; open, close, send and dispatch come in bound by main.
 // Nothing here holds a pty or runs git, so the rules can be tested with a fake project behind them.
@@ -100,7 +100,7 @@ export type SessionAnswers = ((request: SessionRequest) => Promise<SessionReply>
   // command ran in, or the card's project's main for one no command asked for.
   startCard(start: CardStart): Promise<{ output: string } | Refused>;
   // Main told, once, of each of its workers at work that has gone silent past the setting (stall.ts).
-  // Asked on a timer by main.ts.
+  // Asked on a timer by core.ts.
   // Whether any worker is stalled now, listed whether or not main was told. The watchdog looks at every
   // session on the same minute (watchdog.ts).
   tellStalls(): boolean;

@@ -34,7 +34,7 @@ import { cardReview } from './review';
 import { cardShip } from './ship';
 import { cardStart } from './start';
 
-// What only main.ts holds, handed over once. Main-process wiring (workflow-rule-2's exemption): every
+// What only core.ts holds, handed over once. Main-process wiring (workflow-rule-2's exemption): every
 // decision is in the actions, ship-flow.ts and review-flow.ts.
 export type CardActionsMain = Omit<ShipPorts, 'forgetReview' | 'bumpsVersion' | 'board'>
   & Omit<ReviewPorts, 'worktrees' | 'queue' | 'writeBoard' | 'arrived' | 'landsPullRequest' | 'reviewFinished' | 'loopProgress' | 'pullRequestEnded' | 'forgeOf' | 'loopMissing' | 'workflow' | 'markStarted' | 'unmarkStarted' | 'commentStarted' | 'follow' | 'retry' | 'setAsideUntracked' | 'now'> & {

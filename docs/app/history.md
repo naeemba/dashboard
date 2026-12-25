@@ -69,3 +69,6 @@ One line per merged change: date and why.
 - 2026-12-23 — Every dialog shares one frame: a title row, a scrolling body, a key-hints line, at
   one of four widths, so no dialog sizes or pads itself
 - 2026-12-25 — The layout is in the app's records, not `session.json` (records-decision-5)
+- 2026-12-25 — The app's core starts without Electron: `main.ts` split into `core.ts`, handed what
+  it needs as plain arguments, and the desktop around it, so v3 can run agents with no window
+  (app-rule-3)

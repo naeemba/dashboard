@@ -128,7 +128,7 @@ them, since the hook and the command write them from other processes.
 - The writers' call sites, each owned by its feature: `guardRefusal` and
   `recordRefusal` in `workflow/guard-program.ts`, `recordRefusal` and `finish`
   in `actions/job/job-queue.ts`, `recordFailedStart` in
-  `actions/pane/queue.ts`, the memory sweep's `killed` in `main.ts`.
+  `actions/pane/queue.ts`, the memory sweep's `killed` in `core.ts`.
 
 ## Acceptance scenarios
 

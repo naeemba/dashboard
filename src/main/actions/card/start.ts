@@ -48,7 +48,7 @@ function withWorker(board: Board, card: Card, at: { column: number; card: number
 }
 
 // A card whose agent the app has just started, from every door that gives it a pane (`giveCardPane`
-// in main.ts: a ship, the review, `pane run --card`, a restore): into Doing with its
+// in core.ts: a ship, the review, `pane run --card`, a restore): into Doing with its
 // branch on it, so main's board says it is being worked without the agent being told to move it.
 // `agent` is the pane's name, and with it the card's assignee is this Dashboard's person; a review's
 // start leaves it out, since a reviewer is not who the card belongs to.

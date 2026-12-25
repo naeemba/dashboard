@@ -32,13 +32,13 @@ type WorktreeKeeperPorts = {
   // The Claude screens working in the folder, closed: killing the hidden shell under one leaves it open.
   closeScreensIn(worktreePath: string): void;
   // A pane standing in a folder being removed, let go of while its agent is still in it, as a pane closed
-  // for good is (main.ts's dropPane): a worker's finished stop is told to its main then, with its own
+  // for good is (core.ts's dropPane): a worker's finished stop is told to its main then, with its own
   // row, rather than after the kill finds the pane cleared (workers-decision-18).
   letGo(id: string): void;
   announce: (list: WorktreeList) => void;
 };
 
-// The worktree record after launch, and every change to it. main.ts holds the launch read, because a
+// The worktree record after launch, and every change to it. core.ts holds the launch read, because a
 // record it cannot read stops the app with a dialog only main can show.
 export function worktreeKeeper({ file, entries: recordAtLaunch, commands, shells, closeScreensIn, letGo, announce }: WorktreeKeeperPorts) {
   let entries = recordAtLaunch;
@@ -49,7 +49,7 @@ export function worktreeKeeper({ file, entries: recordAtLaunch, commands, shells
   // the app counts as free. Held for the length of the one removal, the way ship-flow.ts holds a ship.
   const removing = new Set<string>();
 
-  // The other half of releaseAgentPane in main.ts, for a pane whose worktree has gone rather than whose
+  // The other half of releaseAgentPane in core.ts, for a pane whose worktree has gone rather than whose
   // agent has: it goes back to a plain shell in the project, since the folder it was in is not there
   // any more. That is also what puts the pane back at the front of the queue a ship picks from —
   // freePane holds why a pane standing in a worktree is taken last, and this one is not standing in it
