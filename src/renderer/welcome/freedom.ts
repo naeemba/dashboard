@@ -1,4 +1,4 @@
-import { SHOWN_SWITCHES, type Permissions, type SwitchName } from '../../shared/welcome/welcome';
+import { SHOWN_SWITCHES, type Permissions, type SwitchName, type WelcomeProfile } from '../../shared/welcome/welcome';
 
 // What the step "How much freedom agents get" shows for the permissions in the profile, and what each
 // choice writes there.
@@ -11,6 +11,11 @@ export type Switches = Record<SwitchName, boolean>;
 const SWITCH_NAMES = Object.keys(SHOWN_SWITCHES) as SwitchName[];
 // With one of these on, "stays inside the project and never sees your keys" is not true.
 const LOOSER = ['readableKeys', 'agentSettings', 'gitSettings'];
+
+// What the person has chosen, null where that is nothing yet: a profile that has only its agent so far, as after
+// the agent's own step, is not a choice of the level it falls back to.
+export const permissionsIn = (profile: WelcomeProfile | null): Permissions | null =>
+  (profile === null || (profile.isLevelLeftOut === true && Object.keys(profile.sandbox).length === 0) ? null : { level: profile.level, sandbox: profile.sandbox });
 
 // `isProtected`: the sandbox works on this machine. Without it there are two choices, and what the sandbox
 // would do is not asked.

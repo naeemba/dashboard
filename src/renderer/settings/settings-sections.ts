@@ -75,9 +75,9 @@ function groupsOf(settings: Settings, platform: string): Record<SectionTitle, Se
           { kind: 'theme', label: 'Theme', about: 'The colours of the whole app. Enter lists the built-in themes.', value: themeLabel(settings.theme) },
           toggle('v3', 'New look', 'Draw the app in the new v3 look, not finished yet.'),
           ...(settings.appearance.v3 ? [{ kind: 'base-parts', label: 'Base parts', about: 'See the parts the new look is built from.' } as const] : []),
+          { kind: 'welcome', label: 'First steps', about: 'Walk through them again: your agent, a project, freedom, workers and the look.' },
         ],
       },
-      { title: 'First steps', rows: [{ kind: 'welcome', label: 'First steps', about: 'Walk through them again: your agent, a project, freedom, workers and the look.' }] },
       { title: 'Colours', rows: Object.entries(settings.theme).map(([name, value]) => ({ kind: 'color', name, label: name, value })) },
     ],
     Features: [{

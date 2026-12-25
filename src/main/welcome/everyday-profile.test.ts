@@ -25,7 +25,7 @@ describe('the profile the welcome screen writes', () => {
     expect(withEverydayProfile(stored, { permissions: PROTECTED }, 'claude')).toMatchObject({ profiles: { mine: { agent: 'claude', second: 'night' } } });
     expect(withEverydayProfile(stored, { agent: 'opencode', model: 'x/y' }, 'claude'))
       .toEqual({ profiles: { mine: { agent: 'opencode', model: 'x/y', second: 'night', sandbox: { docker: true } }, night }, rules: stored.rules });
-    expect(everydayProfile(stored).ruled).toEqual(['review']);
+    expect(everydayProfile(stored)).toMatchObject({ ruled: ['review'], profile: { level: 'go-ahead', isLevelLeftOut: true } });
   });
 
   it('keeps the effort only with its model', () => {

@@ -14,8 +14,9 @@ type Stored = Record<string, unknown>;
 export function everydayProfile(stored: Stored): { profile: WelcomeProfile | null; ruled: string[] } {
   const { profiles, rules } = readChoices('settings.json', { profiles: stored.profiles, rules: stored.rules });
   const found = profiles.get(rules.get(EVERY_PURPOSE) ?? '');
+  const leftOut = found?.levelLeftOut === true ? { isLevelLeftOut: true as const } : {};
   return {
-    profile: found === undefined ? null : { agent: found.agent, model: found.model, level: found.level, sandbox: found.sandbox },
+    profile: found === undefined ? null : { agent: found.agent, model: found.model, level: found.level, sandbox: found.sandbox, ...leftOut },
     ruled: [...rules.keys()].filter((purpose) => purpose !== EVERY_PURPOSE),
   };
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Permissions } from '../../shared/welcome/welcome';
-import { freedomOf, permissionsFor, switchesOf, writtenText, type Freedom } from './freedom';
+import { freedomOf, permissionsFor, permissionsIn, switchesOf, writtenText, type Freedom } from './freedom';
 
 const FIRST = switchesOf(null);
 
@@ -10,6 +10,13 @@ describe('how much freedom agents get', () => {
     for (const freedom of ['protected', 'ask', 'none', 'own'] as const) expect(readBack(freedom, true)).toBe(freedom);
     for (const freedom of ['ask', 'none'] as const) expect(readBack(freedom, false)).toBe(freedom);
     expect([freedomOf(null, true), freedomOf(null, false)]).toEqual(['protected', 'ask']);
+  });
+
+  it('suggests again while the profile has only its agent', () => {
+    const agentOnly = { agent: 'claude', model: null, level: 'go-ahead', isLevelLeftOut: true, sandbox: {} } as const;
+    expect([permissionsIn(null), permissionsIn(agentOnly)]).toEqual([null, null]);
+    expect(permissionsIn({ ...agentOnly, sandbox: { pushing: false } })).toEqual({ level: 'go-ahead', sandbox: { pushing: false } });
+    expect(permissionsIn({ agent: 'claude', model: null, level: 'go-ahead', sandbox: {} })).toEqual({ level: 'go-ahead', sandbox: {} });
   });
 
   it('switches the sandbox off only for no protection, and only where there is one', () => {

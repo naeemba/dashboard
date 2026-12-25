@@ -1,3 +1,5 @@
+import { isActionOn } from '../../shared/features/features';
+import { ACTIONS } from '../../shared/keys/actions';
 import { bindingName } from '../../shared/settings/settings';
 import { keycaps } from '../keys/keycaps';
 import { columnGlyph, drawGlyph } from '../parts/glyphs';
@@ -39,7 +41,9 @@ export function readyStep({ state, ports }: StepContext): Step {
   const settings = ports.settings();
   const rows = KEYS.flatMap(([action, name, detail]) => {
     const binding = settings.keys[action] ?? null;
-    if (binding === null) return [];
+    const entry = ACTIONS.find(({ name: known }) => known === action);
+    // A key the person took off, or of a feature they turned off, does nothing.
+    if (binding === null || entry === undefined || !isActionOn(entry, null)) return [];
     const row = plainRow({ name, detail, end: keycaps(binding) });
     row.classList.add('still');
     return [row];

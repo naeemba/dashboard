@@ -34,7 +34,8 @@ export type SwitchName = keyof typeof SHOWN_SWITCHES;
 export type Permissions = { level: 'ask' | 'go-ahead' | 'read-only'; sandbox: Record<string, unknown> };
 
 // The profile a start with no other rule uses, as settings.json has it.
-export type WelcomeProfile = { agent: string; model: string | null } & Permissions;
+// `isLevelLeftOut`: the file names no level, and `level` is what a start then has.
+export type WelcomeProfile = { agent: string; model: string | null; isLevelLeftOut?: true } & Permissions;
 
 export type WelcomeRead = {
   agents: WelcomeAgent[];
