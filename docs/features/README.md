@@ -101,7 +101,7 @@ off, Markets' `Off while Manager is.`
 |---|---|
 | The names at the foot (`chrome-bars.ts`), and every change of view (`showMode`), which shows the terminals instead | `isViewOn`, `shownView` |
 | The manager's tabs, More's list and the keys along them (`isOnManager`) | `isViewOn` |
-| A key pressed (`heardOn`; the drawer matches its own, see Open questions), the rows of the help dialog and the which-key strip (`shortcutRows`) | `isActionOn` |
+| A key pressed (`heardOn`; the drawer matches its own, `toolsOn` in `drawer-rows.ts`), the rows of the help dialog and the which-key strip (`shortcutRows`) | `isActionOn` |
 | The settings screen's rows, keys included; a group left with none goes | `isSettingOn`, `isActionOn` |
 | `dashboard <noun>` and its usage (`routeDashboardCommand`) | `isCommandOn`, `commandRefusal` |
 | A command in the sandbox, where the settings are hidden: what the session was handed at its start (`DASHBOARD_FEATURES`) | `isCommandOn`, `commandRefusal` |

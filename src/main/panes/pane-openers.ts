@@ -1,6 +1,7 @@
 import type { Channels } from '../app/channels';
 import { isViewOn } from '../../shared/features/features';
 import { findPaneFile, noSuchFile, type PaneFolders } from '../nvim/file-open';
+import { pageFolder } from '../projects/page-folder';
 import { isOpenableLink, type FileLink } from '../../shared/panes/links';
 import { openFileInEditor, openPrompt, openScrollback, readPrompt, type EditorTarget } from '../nvim/nvim-remote';
 
@@ -41,8 +42,8 @@ export function registerPaneOpeners(table: Channels, main: {
   table.handle('file:open', async (_screen, slot: number, index: number, link: FileLink) => {
     const file = await findPaneFile(link.path, main.paneFolders(slot, index), main.home);
     if (file === undefined) return { refused: noSuchFile(link.path) };
-    const project = main.projectPath(slot);
-    if (project !== undefined && !isViewOn('nvim', project)) return { view: file };
+    const project = pageFolder(main, slot);
+    if (typeof project === 'string' && !isViewOn('nvim', project)) return { view: file };
     return openFileInEditor(editorOf(slot), file, link.line, link.column);
   });
 }

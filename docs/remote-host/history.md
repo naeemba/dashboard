@@ -17,3 +17,5 @@ One line per merged change: date and why.
   a join and an overtaken connect, so an overtaken one no longer saves its host
   over the newer one's (errors-rule-2)
 - 2026-12-26 — The port opens and closes with the feature, where only its heartbeat stopped
+- 2026-12-26 — A closed host hears nothing more, and its screens leave at once: with the app still
+  running, a socket yet to say hello could join after it

@@ -16,32 +16,25 @@ Now:
 
 - **The guard refuses a heavy run** in the Bash call of any session the app
   starts, main and workers, and hands back the line that registers its heavy
-  part (jobs-decision-1). It refuses and never rewrites the call. It also refuses
-  `systemd-run` and a write to `cgroup.procs`, the two ways out of a pane's
-  scope. Test files, a filter or up to three folders, none of them the root or
-  a source root (`.`, `src`, `features/`), `--watch`, `--version`,
-  `lint-staged` and git's own hooks still run in the call; four folders or more,
-  or the root or a source root, to a test runner or a linter (`eslint src`), a
-  `package` script (the
-  build docs/performance makes), or a script given a workspace
-  (`npm run type-check -w api`), are heavy, as is
-  one inside a subshell (`(pnpm lint 2>&1 | tail -5)`), a `sh -c` or a
-  `find -exec`, after a loop's or an `if`'s keyword (`do pnpm test`), or
-  behind a wrapper whose flag takes a value
-  (`stdbuf -o L pnpm test`, `timeout -s KILL 60 pnpm test`, handed back as
-  `pnpm test`), read by the wrapper reader every guard shares. A runner behind
-  `xargs` (or `time xargs`, `timeout -s KILL 60 xargs`) with no files of its
-  own, or given a shell variable in a loop (`for f in …; do npx vitest run
-  $f; done`), is refused, as without them it is the whole run: name the files
-  on one line (a loop over literal files is handed back as that one run), or
-  register the whole run, handed back without its variable
-  (jobs-decision-12). A plain `NAME=literal` set earlier on the line is read as
-  its value first (`T=a.test.ts && npx vitest run $T` runs), up to where the
-  name is set again, and inside single quotes only when exported; one set by
-  `$( )` is not (jobs-decision-13). A typechecker
-  behind xargs is heavy whatever it is fed, so its line comes back without
-  xargs. The queue's gate does not count an xargs process,
-  whose files its argv never shows.
+  part (jobs-decision-1), and lets it run when jobs is turned off. It refuses and never rewrites the
+  call. It also refuses `systemd-run` and a write to `cgroup.procs`, the two ways out of a pane's
+  scope. Test files, a filter or up to three folders, none of them the root or a source root (`.`,
+  `src`, `features/`), `--watch`, `--version`, `lint-staged` and git's own hooks still run in the
+  call; four folders or more, or the root or a source root, to a test runner or a linter
+  (`eslint src`), a `package` script (the build docs/performance makes), or a script given a
+  workspace (`npm run type-check -w api`), are heavy, as is one inside a subshell
+  (`(pnpm lint 2>&1 | tail -5)`), a `sh -c` or a `find -exec`, after a loop's or an `if`'s keyword
+  (`do pnpm test`), or behind a wrapper whose flag takes a value (`stdbuf -o L pnpm test`,
+  `timeout -s KILL 60 pnpm test`, handed back as `pnpm test`), read by the wrapper reader every
+  guard shares. A runner behind `xargs` (or `time xargs`, `timeout -s KILL 60 xargs`) with no files
+  of its own, or given a shell variable in a loop (`for f in …; do npx vitest run $f; done`), is
+  refused, as without them it is the whole run: name the files on one line (a loop over literal
+  files is handed back as that one run), or register the whole run, handed back without its variable
+  (jobs-decision-12). A plain `NAME=literal` set earlier on the line is read as its value first
+  (`T=a.test.ts && npx vitest run $T` runs), up to where the name is set again, and inside single
+  quotes only when exported; one set by `$( )` is not (jobs-decision-13). A typechecker behind xargs
+  is heavy whatever it is fed, so its line comes back without xargs. The queue's gate does not count
+  an xargs process, whose files its argv never shows.
 - **A test runner rooted at a drive's root, the home folder, one above it
   (`/`, `/home`) or `/tmp`** (`--root`, `-r`, `--dir`, `--rootDir`,
   `--rootdir`, `--roots`) is heavy whatever it is given, as it crawls every file under

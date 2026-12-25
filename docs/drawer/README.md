@@ -1,7 +1,7 @@
 # Drawer
 
 A side bar on the left of every page: a narrow rail with one button per tool,
-Explorer on top, always there, and beside it the panel of the tool chosen
+Explorer on top, there unless the Files feature is off, and beside it the panel of the tool chosen
 (drawer-decision-6, drawer-decision-13). Sessions lists the
 Claude conversations the app started for the page, and Memory the gone ones
 taken off it, each with what its last report said; Explorer lists the project's
