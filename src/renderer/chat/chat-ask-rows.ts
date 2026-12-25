@@ -1,3 +1,4 @@
+import './chat-ask.css';
 import { fieldAbout, fieldChoices, fieldsOf, takes, typedValue } from '../../shared/chat/chat-elicitation';
 import { clampIndex } from '../../shared/app/clamp-index';
 import { isModified } from '../keys/shortcuts';

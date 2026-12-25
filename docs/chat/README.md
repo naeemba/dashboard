@@ -404,7 +404,7 @@ Folders: `src/main/chat/`, `src/shared/chat/`, `src/renderer/chat/`.
   `chat-cache-clock.ts` (the rule is `src/shared/usage/cache-warmth.ts`); the popup it opens is
   `src/renderer/app/anchored-popup.ts` with `popup-placement.ts`
 - Styles: `chat.css`; the foot row and its context and usage popups in
-  `chat-foot.css`
+  `chat-foot.css`; the question box in `chat-ask.css`
 
 ## Scenarios
 
