@@ -10,7 +10,7 @@ pullRequest: 780
 assignee: benyamin chehrazi
 agent: terminal 3
 createdAt: 2026-12-25T12:44:52.777Z
-updatedAt: 2026-12-25T13:11:47.136Z
+updatedAt: 2026-12-25T13:12:07.635Z
 ---
 
 Benyamin (2026-12-25), like VS Code's Cmd+J panel.
@@ -23,5 +23,9 @@ Want:
 - A key row in src/shared/keys/actions.ts, help.ts blurb, docs (a new section in docs/panes or its own feature folder), decisions in modules with tests.
 
 <!-- comment 2026-12-25T13:11:47.023Z -->
+
+Pull request #780 opened: Open a terminal panel over any view with Cmd+J https://github.com/naeemba/dashboard/pull/780
+
+<!-- comment 2026-12-25T13:12:07.482Z -->
 
 Pull request #780 opened: Open a terminal panel over any view with Cmd+J https://github.com/naeemba/dashboard/pull/780
