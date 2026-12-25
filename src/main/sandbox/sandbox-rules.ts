@@ -77,6 +77,11 @@ function pushKeys(home: string, environment: Record<string, string>): string[] {
   return [
     ...['.ssh', '.git-credentials', '.netrc', '.git-credential-cache', '.local/share/keyrings', '.local/share/kwalletd', 'Library/Keychains'].map((name) => path.join(home, name)),
     ...['gh', 'glab-cli', 'git/credentials'].map((name) => path.join(configHome(environment, home), name)),
+    // glab looks in ~/.config before XDG_CONFIG_HOME, and on a Mac its own default is the second.
+    path.join(configHome({}, home), 'glab-cli'), path.join(home, 'Library/Application Support/glab-cli'),
+    // Beside the usual folders, not in their place: an older sign-in can still be there. A relative one is
+    // another folder for each command, so no one place could be hidden for it.
+    ...[environment.GH_CONFIG_DIR, environment.GLAB_CONFIG_DIR].filter((folder) => folder !== undefined && path.isAbsolute(folder)),
     // git's own credential cache answers with the password over a socket.
     path.join(cacheHome(environment, home), 'git/credential'),
   ];
@@ -84,7 +89,8 @@ function pushKeys(home: string, environment: Record<string, string>): string[] {
 function otherKeys(home: string, environment: Record<string, string>): string[] {
   return [
     ...['.gnupg', '.aws', '.azure', '.kube', '.docker/config.json', '.password-store'].map((name) => path.join(home, name)),
-    path.join(configHome(environment, home), 'gcloud'),
+    // gcloud does not read XDG_CONFIG_HOME, but a person who moved their config folder may point CLOUDSDK_CONFIG into it.
+    path.join(configHome({}, home), 'gcloud'), path.join(configHome(environment, home), 'gcloud'),
   ];
 }
 // Every place of the person's keys, whatever the switches say.
