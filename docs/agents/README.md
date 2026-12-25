@@ -271,7 +271,21 @@ session's lines in the records (agents-decision-11). What is its own:
 - **A restart** brings the pane back with its conversation from the records, and
   starts nothing. The next message starts the agent and goes to the same session.
   An agent that never opened its session, not installed for example, has the
-  reason over the box, and the next message starts a new one.
+  reason over the box, and the next message starts a new one. `pane list` says
+  of the pane what it said before: `done`, `blocked` on a question, or `paused`
+  while its agent is still there with work in the background. `pane report` has
+  its last message, and a worker you typed into last is still yours. Main hears
+  of a turn that ended while the app was closed, and once of a paused worker
+  whose agent went, as the work it waited on went with it. The 30 minutes of a
+  pause that goes on count from the restart. A message the agent never had, as
+  the app closed first, is told as not done, never as the turn before it.
+- **Paused with the app open**, main hears at once that the agent went, also when
+  the app closed it, `pane list` counts what still runs, and the worker is `done`
+  when the agent says that its background work ended. The notice of what a quit
+  stops is written down, and goes out after the restart.
+- **`/new`** makes the pane `done` until its next message, whatever it was before.
+  A message of yours that the conversation before took just then is back in the box,
+  and one from main goes to the new conversation.
 - **Mail** from another session or the app goes to it like a message of yours, and
   counts as delivered once the agent has it. What it did not get goes again once
   an agent runs there, each message once, and until then the reason the last start
@@ -560,6 +574,8 @@ system level (`STAND_IN_INSTRUCTIONS`).
   send one and press Enter in the empty box, then the turn stops and the message goes.
 - Given an agent in a pane, when the app restarts, then the pane has the same
   conversation, and a message goes on with it.
+- Given a worker of the runner's whose turn had ended, when the app restarts, then `pane list` says
+  `done` and not `running`, its slot is free, and main is not told again.
 - Given an agent with no models to choose from, then the foot names none, `/model` is
   not listed, and the help lists the model key as not offered.
 - Given an agent that is not installed, when you press New Agent, then the pane says so

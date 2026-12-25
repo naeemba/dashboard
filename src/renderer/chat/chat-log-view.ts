@@ -19,6 +19,9 @@ import { createSummaryView } from './chat-summary-view';
 export type LogViewOptions = {
   // What the summary view's choice is kept under.
   viewKey: string;
+  // The whole screen the log is in. Its prompt and foot are painted with the log, so it is in view while
+  // any of it is, not only the log.
+  screen: HTMLElement;
   // Everything a change puts on the screen, called at most once every PAINT_MS and only while it is in view.
   // It calls `draw`, and `keepEnd` last.
   paint(): void;
@@ -31,8 +34,8 @@ export type LogViewOptions = {
 export type LogView = {
   element: HTMLElement;
   drawn(): DrawnEntry[];
-  // Whether the screen is on view. A hidden page or view has no layout to read.
-  onScreen(): boolean;
+  // True for a folded or scrolled-out worker too, whose paints are held.
+  onShownPage(): boolean;
   // Asks for a paint, and `paint` does one now.
   render(): void;
   paint(): void;
@@ -43,7 +46,8 @@ export type LogView = {
   forgetSelection(): void;
   selectEntry(index: number): void;
   clear(): void;
-  // The keys about the conversation. False for one that is not.
+  // The keys about the conversation. False for one that is not. Every key of the screen comes here first,
+  // so the whole screen is up to date for the ones that are not too.
   runCommand(command: ChatCommand, attachments: HTMLElement): boolean;
 };
 
@@ -82,10 +86,10 @@ export function createLogView(options: LogViewOptions): LogView {
     if (fillReachesEnd(seen, log.getBoundingClientRect().top)) keepEnd();
   }, { root: log, rootMargin: '800px 0px' });
 
-  const onScreen = (): boolean => log.closest('[hidden]') === null;
+  let inView = true;
   // A token arrives far more often than PAINT_MS, and each paint reads the layout and redraws the streaming
   // block's unsettled tail.
-  const paints = createPaintGate({ onScreen, schedule: () => { if (!painting) painting = window.setTimeout(paint, PAINT_MS); } });
+  const paints = createPaintGate({ onScreen: () => inView, schedule: () => { if (!painting) painting = window.setTimeout(paint, PAINT_MS); } });
   function render(): void {
     paints.request();
   }
@@ -105,9 +109,13 @@ export function createLogView(options: LogViewOptions): LogView {
   // a reply that lands while the screen is out of sight would sit below the prompt once it is back. Its
   // box going from nothing to a size is the screen coming back, and a pinned log goes to its end then.
   new ResizeObserver(keepEnd).observe(log);
-  // A hidden page keeps its size, moved out of the window (index.css), so its coming back is told by
-  // the log entering the window, and the screen paints what it owes then.
-  new IntersectionObserver((entries) => { if (entries.some((entry) => entry.isIntersecting)) paints.back(); }).observe(log);
+  // One signal for three ways out of sight: a hidden page is moved out of the window (index.css), a folded
+  // worker has no box, and one scrolled out is clipped by its column. A pane covered by a zoomed one still
+  // counts as in view. The last entry is the newest.
+  new IntersectionObserver((entries) => {
+    inView = entries[entries.length - 1].isIntersecting;
+    paints.back();
+  }).observe(options.screen);
   function keepEnd(): void {
     if (pinned) log.scrollTop = log.scrollHeight;
   }
@@ -117,8 +125,13 @@ export function createLogView(options: LogViewOptions): LogView {
     drawLive(paintedLive);
     keepEnd();
     if (paintedLive === written) return;
-    if (onScreen()) revealing = requestAnimationFrame(reveal);
+    if (inView) revealing = requestAnimationFrame(reveal);
     else paints.request();
+  }
+
+  // A key acts on the rows drawn, the task panel's too, and a screen out of view has not drawn the newest.
+  function paintOwed(): void {
+    if (!inView) options.paint();
   }
 
   // Work that folds under a selected message takes the selection to its worked row.
@@ -149,7 +162,7 @@ export function createLogView(options: LogViewOptions): LogView {
   return {
     element: log,
     drawn: () => drawn,
-    onScreen,
+    onShownPage: () => log.closest('[hidden]') === null,
     render,
     paint,
     draw(transcript, turnStarted) {
@@ -170,7 +183,10 @@ export function createLogView(options: LogViewOptions): LogView {
     keepEnd,
     toEnd() { log.scrollTop = log.scrollHeight; },
     forgetSelection: () => selection.forget(),
-    selectEntry: (index) => selection.select(index),
+    selectEntry(index) {
+      paintOwed();
+      selection.select(index);
+    },
     clear() {
       for (const entry of drawn) entry.element.remove();
       summary.clear();
@@ -181,6 +197,7 @@ export function createLogView(options: LogViewOptions): LogView {
       selection.forget();
     },
     runCommand(command, attachments) {
+      paintOwed();
       if (command === 'select-up') selection.walk(-1);
       else if (command === 'select-down') selection.walk(1);
       else if (command === 'summary') {
