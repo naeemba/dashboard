@@ -32,37 +32,108 @@ function scratch(): string {
   return temporaryFolder('update-install-');
 }
 
-// A server that sends `sent` bytes of a body it says is `length` long, then ends or drops the connection.
-async function serving(sent: number, length: number, drop: boolean): Promise<string> {
-  const server = createServer((_request, response) => {
-    response.writeHead(200, { 'content-length': length });
-    // Dropped only once the first bytes are out, so fetch answers and the body is what fails.
-    response.write(Buffer.alloc(sent), () => {
-      if (drop) setTimeout(() => response.socket?.destroy(), 20);
-      else response.end();
+const NAME = 'Dashboard-linux-x64-2.45.0.zip';
+const BODY = Buffer.from(Array.from({ length: 64 }, (_, index) => index));
+
+type Served = { url: string; ranges: (string | undefined)[] };
+
+// A release's download as GitHub serves it: a Range is answered 206 from its first byte. Each request
+// takes the next of `sends`, how many bytes go out before the connection drops; past the list, all of
+// them do. `ranged: false` is a server that answers every request 200 from the start.
+async function serving({ body = BODY, sends = [], ranged = true, status }: { body?: Buffer; sends?: number[]; ranged?: boolean; status?: number } = {}): Promise<Served> {
+  const ranges: (string | undefined)[] = [];
+  const server = createServer((request, response) => {
+    ranges.push(request.headers.range);
+    if (status !== undefined) return void response.writeHead(status).end();
+    const from = ranged ? Number(/^bytes=(\d+)-$/.exec(request.headers.range ?? '')?.[1] ?? 0) : 0;
+    if (from >= body.length) return void response.writeHead(416, { 'content-range': `bytes */${body.length}` }).end();
+    const rest = body.subarray(from);
+    response.writeHead(from > 0 ? 206 : 200, {
+      'content-length': rest.length, ...(from > 0 && { 'content-range': `bytes ${from}-${body.length - 1}/${body.length}` }),
     });
+    const sent = sends[ranges.length - 1];
+    if (sent === undefined) return void response.end(rest);
+    // Dropped only once the first bytes are out, so fetch answers and the body is what fails.
+    response.flushHeaders();
+    response.write(rest.subarray(0, sent), () => setTimeout(() => response.socket?.destroy(), 20));
   });
   servers.push(server);
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
-  return `http://127.0.0.1:${(server.address() as AddressInfo).port}/Dashboard-linux-x64-2.45.0.zip`;
+  return { url: `http://127.0.0.1:${(server.address() as AddressInfo).port}/${NAME}`, ranges };
 }
 
 describe('download', () => {
-  it('keeps a download of the listed size', async () => {
+  const PARTIAL = `64-${NAME}`;
+
+  // A folder that already holds `files`, and a download into it.
+  function into(served: Served, files: Record<string, Buffer> = {}) {
     const folder = scratch();
-    const url = await serving(64, 64, false);
-    const file = await download({ name: 'Dashboard-linux-x64-2.45.0.zip', size: 64, url }, folder);
-    expect(statSync(file).size).toBe(64);
+    for (const [name, bytes] of Object.entries(files)) writeFileSync(path.join(folder, name), bytes);
+    const progress = vi.fn();
+    return { folder, progress, fetched: () => download({ name: NAME, size: 64, url: served.url }, folder, progress) };
+  }
+
+  it('keeps a download of the listed size, and says how far it is', async () => {
+    const served = await serving();
+    const { fetched, progress } = into(served);
+    expect(readFileSync(await fetched())).toEqual(BODY);
+    expect(served.ranges).toEqual([undefined]);
+    expect(progress.mock.calls[0]).toEqual([0]);
+    expect(progress.mock.lastCall).toEqual([64]);
   });
 
-  it('throws away one that comes down short, or whose connection drops', async () => {
-    const folder = scratch();
-    const short = await serving(32, 32, false);
-    await expect(download({ name: 'Dashboard-linux-x64-2.45.0.zip', size: 64, url: short }, folder)).rejects.toThrow('came down as 32 bytes, not the 64');
+  it('asks again for the rest when the connection drops, while each try brings more', async () => {
+    const served = await serving({ sends: [32, 16] });
+    const { fetched } = into(served);
+    expect(readFileSync(await fetched())).toEqual(BODY);
+    expect(served.ranges).toEqual([undefined, 'bytes=32-', 'bytes=48-']);
+  });
+
+  it('gives up on a try that brings nothing, and keeps what came for the next one', async () => {
+    const served = await serving({ sends: [32, 0] });
+    const { folder, fetched, progress } = into(served);
+    await expect(fetched()).rejects.toThrow('terminated');
+    expect(readFileSync(path.join(folder, PARTIAL))).toEqual(BODY.subarray(0, 32));
+    progress.mockClear();
+    expect(readFileSync(await fetched())).toEqual(BODY);
+    expect(served.ranges).toEqual([undefined, 'bytes=32-', 'bytes=32-']);
+    expect(progress.mock.calls[0]).toEqual([32]);
+  });
+
+  it('keeps the partial file when GitHub answers an error', async () => {
+    const { folder, fetched } = into(await serving({ status: 503 }), { [PARTIAL]: BODY.subarray(0, 32) });
+    await expect(fetched()).rejects.toThrow(`GitHub answered 503 for ${NAME}`);
+    expect(statSync(path.join(folder, PARTIAL)).size).toBe(32);
+  });
+
+  it('starts over when the server answers a Range with the whole file', async () => {
+    const { fetched } = into(await serving({ ranged: false }), { [PARTIAL]: Buffer.alloc(32, 255) });
+    expect(readFileSync(await fetched())).toEqual(BODY);
+  });
+
+  // 48 bytes of a file GitHub now has only 40 of (416), and 32 of it (206, another total).
+  it.each([48, 32])('starts over when the file is another size than GitHub listed, from %i bytes', async (held) => {
+    const served = await serving({ body: BODY.subarray(0, 40) });
+    const { folder, fetched } = into(served, { [PARTIAL]: BODY.subarray(0, held) });
+    await expect(fetched()).rejects.toThrow('came down as 40 bytes, not the 64');
+    expect(served.ranges).toEqual([`bytes=${held}-`, undefined]);
     expect(readdirSync(folder)).toEqual([]);
-    const dropped = await serving(32, 64, true);
-    await expect(download({ name: 'Dashboard-linux-x64-2.45.0.zip', size: 64, url: dropped }, folder)).rejects.toThrow('terminated');
-    expect(readdirSync(folder)).toEqual([]);
+  });
+
+  it('fetches nothing when the whole file is already there, and starts over from one too long', async () => {
+    const served = await serving();
+    expect(readFileSync(await into(served, { [PARTIAL]: BODY }).fetched())).toEqual(BODY);
+    expect(served.ranges).toEqual([]);
+    expect(readFileSync(await into(served, { [PARTIAL]: Buffer.alloc(80) }).fetched())).toEqual(BODY);
+    expect(served.ranges).toEqual([undefined]);
+  });
+
+  it('deletes every other partial file: another version, another size, and one an older build left', async () => {
+    const { folder, fetched } = into(await serving(), {
+      '64-Dashboard-linux-x64-2.44.0.zip': BODY, [`80-${NAME}`]: BODY, [NAME]: BODY,
+    });
+    await fetched();
+    expect(readdirSync(folder)).toEqual([PARTIAL]);
   });
 });
 

@@ -26,8 +26,10 @@ banners off (`errors.notify`). The update lines (`Dashboard vX.Y.Z is out` and
 Escape still clears them. Under an error they wait until it goes, rather than
 cover it (errors-decision-6). A held line, for work under way, neither fades nor goes
 on a click or Escape: only its owner clears or replaces it. A newer message covers
-it, and once that message goes the held line is back. The one held line is the
-update's `Downloading Dashboard vX.Y.Z…`.
+it, and once that message goes the held line is back. Its owner rewriting it
+meanwhile moves it on underneath and leaves the newer message up. The one held
+line is the update's `Downloading Dashboard vX.Y.Z… 96 MB of 300 MB`, whose first
+sentence alone is logged.
 
 ## Scenarios
 

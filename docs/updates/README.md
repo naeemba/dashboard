@@ -18,10 +18,11 @@ settings row says. Its rows depend on where the update is:
 - **Update** downloads this machine's file from the release into the app's data
   folder, checks its size against the one GitHub lists, and stages it beside
   the install. While it downloads the status bar says `Downloading Dashboard
-  vX.Y.Z… · quitting now stops it`, which a click or Escape does not clear (the Escape
-  that closes this dialog would blank it): a release is about 300 MB, and a quit
-  before it is staged drops it. The status bar then says `Dashboard vX.Y.Z is
-  ready`.
+  vX.Y.Z… 96 MB of 300 MB · quitting pauses it`, which a click or Escape does not
+  clear (the Escape that closes this dialog would blank it). The status bar then
+  says `Dashboard vX.Y.Z is ready`. A download that stopped partway carries on
+  from where it was ([below](#a-download-that-stops-partway)). On Windows Squirrel
+  says no figure and keeps nothing, so the line there ends `quitting now stops it`.
 - **Restart to update** checks the staged build carries the release's version,
   then asks to quit. The swap and the relaunch run only once the quit question
   is answered Quit; Cancel leaves the install as it was, the next quit is just a
@@ -48,6 +49,20 @@ failed, or a staged build that is not the release, is said on the dialog and on
 the status bar, and the row is there to try again. A swap that fails at the
 quit leaves the install as it was, logs why, and the app quits without
 restarting.
+
+### A download that stops partway
+
+What came down stays in `updates/` in the app's data folder, as
+`<size>-<the release file's name>`, until it is unpacked (updates-decision-4):
+
+- A connection that drops is asked again for the rest by itself, as long as each
+  try brings more. One that brings nothing fails, and says so on the dialog.
+- After that, or after a quit or a restart of the app, picking Update carries on
+  from the bytes on disk. Nothing downloads until you pick it.
+- It starts from zero when GitHub answers with the whole file, or when the file
+  is another size or version than the one held.
+- Each download first deletes every other file in the folder: other versions, and
+  the partial files older builds left under the release file's own name.
 
 ### After a rebuild
 
@@ -128,7 +143,7 @@ because Electron's `fs` treats an `.asar` as a folder.
   title and the status bar line
 - `src/main/update/release.ts`: GitHub's answer read, newer or not, which
   download, where the install is (updates-decision-1)
-- `src/main/update/install.ts`: download, size check, unpack, the swap
+- `src/main/update/install.ts`: download and its resume, size check, unpack, the swap
 - `src/main/actions/update/`: `update.check` and the schedule's settings gate,
   `update.download`, `update.restart`, `update.install` (what the quit
   question's answer does to an armed update), `update.terminals`
@@ -154,10 +169,18 @@ because Electron's `fs` treats an `.asar` as a folder.
 - Given the Check for updates row off, when six hours pass, then GitHub is not
   asked; when the key is pressed, it is.
 - Given Update picked, while the download runs, then the status bar says it is
-  downloading and that a quit stops it, and an Escape that closes the dialog or
+  downloading and how many MB of how many are down, and an Escape that closes the dialog or
   a click on the bar leaves the line there.
 - Given the download running, when a job fails and its message fades, then the
   downloading line is back on the status bar.
+- Given a job's failure on the status bar, when the download moves on, then the
+  failure stays until it fades and the newest figure is under it.
+- Given 200 MB of 300 down, when the connection drops, then the download asks for
+  the last 100 MB and goes on.
+- Given a download stopped by a quit, when the app opens again and Update is
+  picked, then it carries on from what was down.
+- Given a partial file of 2.81.0, when 2.86.1 is downloaded, then the file of
+  2.81.0 is deleted.
 - Given a download that comes down short, when it finishes, then nothing is
   unpacked and the dialog says why.
 - Given a staged build that does not carry the release's version, when Restart

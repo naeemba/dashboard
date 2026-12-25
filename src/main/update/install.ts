@@ -1,9 +1,8 @@
 import { execFile } from 'node:child_process';
-import { createWriteStream, existsSync, mkdirSync, readdirSync, renameSync, rmSync, statSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, renameSync, rmSync, statSync } from 'node:fs';
+import { open } from 'node:fs/promises';
 import path from 'node:path';
-import { Readable } from 'node:stream';
 import type { ReadableStream } from 'node:stream/web';
-import { pipeline } from 'node:stream/promises';
 import { promisify } from 'node:util';
 import type { ReleaseAsset } from '../../shared/app/update';
 
@@ -21,21 +20,62 @@ function remove(folder: string): Promise<unknown> {
   return run('rm', ['-rf', folder]);
 }
 
-// Into `folder` under the asset's own name. A download that is cut short, or that GitHub answers with
-// something else, is a different size from the asset's, and is thrown away rather than unpacked; so is
-// one whose connection dropped partway.
-export async function download(asset: ReleaseAsset, folder: string): Promise<string> {
-  mkdirSync(folder, { recursive: true });
-  const file = path.join(folder, asset.name);
-  const response = await fetch(asset.url);
-  if (!response.ok || response.body === null) throw new Error(`GitHub answered ${response.status} for ${asset.name}`);
-  try {
-    await pipeline(Readable.fromWeb(response.body as ReadableStream), createWriteStream(file));
-  } catch (error: unknown) {
-    rmSync(file, { force: true });
-    throw error;
+// What a download is kept as until it is unpacked. The name carries the version and this the size, so a
+// file put up again at another size never carries on from the old one's bytes.
+const partialName = (asset: ReleaseAsset): string => `${asset.size}-${asset.name}`;
+
+const sizeOf = (file: string): number => statSync(file, { throwIfNoEntry: false })?.size ?? 0;
+
+// The rest of the asset onto the end of `file`, or all of it from the start when the answer is not that
+// rest: the server ignored the Range (200), or its file is another size than GitHub listed (206 with
+// another total, or 416).
+async function fetchInto(asset: ReleaseAsset, file: string, progress: (received: number) => void): Promise<void> {
+  const from = sizeOf(file);
+  let response = await fetch(asset.url, from > 0 ? { headers: { range: `bytes=${from}-` } } : {});
+  const resumes = response.status === 206 && response.headers.get('content-range') === `bytes ${from}-${asset.size - 1}/${asset.size}`;
+  if (!resumes && (response.status === 206 || response.status === 416)) {
+    await response.body?.cancel();
+    response = await fetch(asset.url);
   }
-  const size = statSync(file).size;
+  if (!response.ok || response.body === null) throw new Error(`GitHub answered ${response.status} for ${asset.name}`);
+  const handle = await open(file, resumes ? 'a' : 'w');
+  try {
+    let received = resumes ? from : 0;
+    progress(received);
+    for await (const chunk of response.body as ReadableStream<Uint8Array>) {
+      await handle.appendFile(chunk);
+      received += chunk.length;
+      progress(received);
+    }
+  } finally {
+    await handle.close();
+  }
+}
+
+// Into `folder`, carrying on from what an earlier try left there, and every other file in it deleted:
+// a partial download of another version. A connection that drops is asked again for the rest as long as
+// each try brings more; the one that brings nothing fails, and what came down stays for the next Update.
+// A download that ends at another size than the asset's is thrown away rather than unpacked.
+export async function download(asset: ReleaseAsset, folder: string, progress: (received: number) => void): Promise<string> {
+  mkdirSync(folder, { recursive: true });
+  const partial = partialName(asset);
+  const file = path.join(folder, partial);
+  for (const entry of readdirSync(folder)) {
+    if (entry !== partial || sizeOf(file) > asset.size) rmSync(path.join(folder, entry), { recursive: true, force: true });
+  }
+  let held = sizeOf(file);
+  let done = held === asset.size;
+  while (!done) {
+    try {
+      await fetchInto(asset, file, progress);
+      done = true;
+    } catch (error: unknown) {
+      const size = sizeOf(file);
+      if (size <= held) throw error;
+      held = size;
+    }
+  }
+  const size = sizeOf(file);
   if (size !== asset.size) {
     rmSync(file, { force: true });
     throw new Error(`${asset.name} came down as ${size} bytes, not the ${asset.size} GitHub lists`);

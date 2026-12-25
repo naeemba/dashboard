@@ -15,3 +15,5 @@ One line per merged change: date and why.
 - 2026-12-23 — `updates.preReleases`, off: whether a check offers alphas and betas too, and versions
   ordered alpha.2, alpha.10, beta.1, 3.0.0, since v3's alphas come out beside 2.x's patches
   (updates-decision-3)
+- 2026-12-25 — A download carries on after a drop, a quit or a restart, and the status bar says how
+  far it is: a 45-minute one over a slow link failed and started over (updates-decision-4)

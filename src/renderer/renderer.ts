@@ -126,7 +126,7 @@ const showNotice = statusError.notice;
 const statusVoices = (owner: string): HandoverVoices => (
   { onNotice: (message) => showNotice(owner, message), onError: (message) => showError(owner, message) }
 );
-watchUpdates(bridge, (message, held) => showNotice('update', message, { stays: true, held }), () => bindingName(settings, 'updates'));
+watchUpdates(bridge, (message, options) => showNotice('update', message, options), () => bindingName(settings, 'updates'));
 statusElement.append(modeSwitch.element, statusError.element, statusTerminal);
 // The job queue every Claude screen's job cards draw from (chat-job-view.ts).
 followJobs(bridge, (message) => showError('jobs', message), redrawJobCards);

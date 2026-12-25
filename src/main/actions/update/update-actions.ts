@@ -51,7 +51,7 @@ const CHECK_TIMEOUT_MS = 15_000;
 const inode = (folder: string): number | null => statSync(folder, { throwIfNoEntry: false })?.ino ?? null;
 
 export type Installer = {
-  stage(release: Release): Promise<void>;
+  stage(release: Release, progress: (received: number, total: number) => void): Promise<void>;
   verify(release: Release): Promise<void>;
   swap(release: Release): Promise<void>;
   // Inside a quit already under way.
@@ -83,10 +83,10 @@ function zipInstaller(installed: string, userData: string, relaunch: () => void)
   // Where the stage left the unpacked app, for the swap.
   let staged = '';
   return {
-    async stage(release) {
+    async stage(release, progress) {
       const asset = assetFor(release, process.platform, process.arch);
       if (isRefused(asset)) throw new Error(asset.refused);
-      const zip = await download(asset, path.join(userData, 'updates'));
+      const zip = await download(asset, path.join(userData, 'updates'), (received) => progress(received, asset.size));
       try {
         staged = await unpack(zip, staging, process.platform);
       } finally {
@@ -118,7 +118,7 @@ export function updateActions(main: UpdateMain): UpdateQuit {
   // A machine with no installer is refused by the check, so these never run there.
   const unreachable = (): never => { throw new Error('this machine cannot install a release'); };
   const check = bind(updateCheck, { ...ports, latest, preReleases: main.preReleases, running: main.running, refusal });
-  const downloadAction = bind(updateDownload, { ...ports, stage: (release) => (installer ?? unreachable()).stage(release) });
+  const downloadAction = bind(updateDownload, { ...ports, stage: (release, progress) => (installer ?? unreachable()).stage(release, progress) });
   const restart = bind(updateRestart, {
     ...ports,
     verify: (release) => (installer ?? unreachable()).verify(release),
