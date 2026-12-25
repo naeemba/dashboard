@@ -11,7 +11,7 @@ pullRequest: 762
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-24T21:55:48.835Z
-updatedAt: 2026-12-25T00:32:54.271Z
+updatedAt: 2026-12-25T01:02:56.088Z
 ---
 
 Goal: the app's logic (the plan's Core: projects, cards, queue, messages, budget, settings, records) imports nothing from Electron, so stage 2 can run it and agents apart from the window. Nothing visible changes.
@@ -31,3 +31,7 @@ Working rules: the person is asleep, so do not stop for a question that has a se
 <!-- comment 2026-12-25T00:32:53.948Z -->
 
 Pull request #762 opened: Start the app's core without Electron https://github.com/naeemba/dashboard/pull/762
+
+<!-- comment 2026-12-25T01:02:56.088Z -->
+
+Converged, ready to merge: #762. The review loop ran one round (5 findings, all low or nit; 5 addressed, 0 rejected; final check accepted all 5 commits) and CI passed on 114a81ddf. No design change. Left open: the comment at forge.config.ts:61 still says main.ts where it is now core.ts, because editing that file fails the README check without the readme-ok label.
