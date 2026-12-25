@@ -5,6 +5,7 @@ import {
   type Command, type Forge, type ForgePlace, type ForgeRun, type Read, type Refused,
 } from './forge-command';
 import { graphqlRefusal } from './graphql';
+import { hideInFlags, secretFieldRefusal } from './secret-fields';
 
 // Which `gh` commands the app runs for an agent, and the words it runs each with.
 
@@ -148,6 +149,11 @@ const MAY_CHANGE = [
 // Another could ask the forge for a different method than the one looked at here.
 const HEADERS = /^(accept|content-type|x-github-api-version)\s*:/i;
 
+// Files, logs and archives, which come as they are: a file can have `"token": "x"` in it. A path with anything odd
+// in it is not one of these.
+const AS_IT_IS = /^repos\/[\w.-]+\/[\w.-]+\/(contents|readme|git\/blobs|tarball|zipball|actions\/(runs|jobs|artifacts)\/\d+\/(logs|zip))(\/[\w./@+-]*)?(\?.*)?$/s;
+const LEADS_ELSEWHERE = /(^|\/)\.{0,2}(\/|\?|$)/;
+
 // Takes its repository from the path.
 function apiRun(read: Read, files: Readonly<Record<string, string>>, place: ForgePlace): ForgeRun | Refused {
   const { flags, positional: [address, ...more] } = read;
@@ -158,11 +164,16 @@ function apiRun(read: Read, files: Readonly<Record<string, string>>, place: Forg
   const path = address.replace(/^\//, '').replaceAll('{owner}', base?.owner ?? '{owner}').replaceAll('{repo}', base?.name ?? '{repo}').replaceAll('{branch}', place.branch?.replace(/^.*:/, '') ?? '{branch}');
   if (path.includes('://') || path.startsWith('/')) return { refused: 'gh api takes a path such as repos/{owner}/{repo}/pulls, not an address' };
   const method = methodOf(read);
-  const refusal = path === 'graphql' ? queryRefusal(read, files, place) : method === 'GET' || method === 'HEAD' ? null : changeRefusal(path, method, place);
+  const isGraphql = path === 'graphql';
+  const refusal = isGraphql ? queryRefusal(read, files, place) : method === 'GET' || method === 'HEAD' ? null : changeRefusal(path, method, place);
   if (refusal !== null) return { refused: refusal };
+  const isAsItIs = isGraphql || (AS_IT_IS.test(path) && !LEADS_ELSEWHERE.test(path));
+  // It runs inside `gh` as a jq program does, but nothing can be put before it that hides a field.
+  if (!isAsItIs && valuesOf(read, 'template').length > 0) return { refused: 'gh api --template can show a secret in the answer under another name. Use --jq' };
+  const { flags: asked, isSeen } = isAsItIs ? { flags, isSeen: true } : hideInFlags(flags);
   return {
-    repository: base,
-    words: ['api', ...flags.map((flag) => wordOf(API, flag)), '--', path],
+    repository: base, hidesFields: !isSeen,
+    words: ['api', ...asked.map((flag) => wordOf(API, flag)), '--', path],
   };
 }
 
@@ -180,7 +191,7 @@ function changeRefusal(path: string, method: string, place: ForgePlace): string 
 function queryRefusal(read: Read, files: Readonly<Record<string, string>>, { mayWrite }: ForgePlace): string | null {
   const queries = queriesOf(read, files);
   if (queries === null) return 'gh api graphql needs its query as -f query=\'...\', or as JSON with --input';
-  return queries.map((query) => graphqlRefusal(query, mayWrite)).find((refusal) => refusal !== null) ?? null;
+  return queries.flatMap((query) => [graphqlRefusal(query, mayWrite), secretFieldRefusal(query)]).find((refusal) => refusal !== null) ?? null;
 }
 
 // The files the words name, for the helper to read where the agent is.

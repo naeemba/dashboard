@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { PUSHING_OFF } from './door-protocol';
 import { glabFiles, glabRun, type GlabPlace } from './glab-command';
+import { hideInFlags } from './secret-fields';
 
 const base = { host: 'git.work.test', owner: 'group/below', name: 'project' };
 const fork = { ...base, owner: 'person' };
 const place: GlabPlace = { base, own: [base, fork], leftOut: [], pushedTo: base, branch: 'work', mayWrite: true, mayMerge: 'none' };
 const words = (line: string): string[] => line.split(' ');
+const hidden = (program: string): string => `--jq=${hideInFlags([{ name: 'jq', value: program }]).flags[0].value}`;
 const ran = (said: string[], more: Partial<GlabPlace> = {}, files: Record<string, string> = {}): unknown => {
   const answer = glabRun(said, files, { ...place, ...more });
   return 'refused' in answer ? answer.refused : answer.words;
@@ -21,7 +23,7 @@ describe('a glab command of an agent', () => {
     ['mr create -t Title -d Text -b main --push=false --yes', ['mr', 'create', '--title=Title', '--description=Text', '--target-branch=main', '--push=false', '--yes', '--source-branch=work', '--head=group/below/project', HERE]],
     ['mr create -t T --description-file note.md -s other', ['mr', 'create', '--title=T', { before: '--description-file=', file: 'note.md' }, '--source-branch=other', '--head=group/below/project', HERE]],
     ['mr view', ['mr', 'view', HERE, '--', 'work']],
-    ['mr view 7 --comments -F json --jq .title', ['mr', 'view', '--comments', '--output=json', '--jq=.title', HERE, '--', '7']],
+    ['mr view 7 --comments -F json --jq .title', ['mr', 'view', '--comments', '--output=json', hidden('.title'), HERE, '--', '7']],
     ['mr view https://git.work.test/person/project/-/merge_requests/7#note_12', ['mr', 'view', FORK, '--', '7']],
     ['mr list -P 100 --source-branch=work', ['mr', 'list', '--per-page=100', '--source-branch=work', HERE]],
     ['mr list -R somebody/else/below', ['mr', 'list', '--repo=https://git.work.test/somebody/else/below']],
@@ -81,7 +83,31 @@ describe('a glab command of an agent', () => {
     ['api projects/a%2Frepository/variables', 'secrets'], ['api projects/a%2Frepository%2Fb/variables', 'secrets'], ['api projects/12/repository/../variables', 'cannot tell where it leads'],
     ['api projects/:fullpath/variables.json', 'secrets'], ['api projects/:fullpath/variables#x', 'secrets'], ['api projects/:fullpath/pipeline_schedules/3', 'secrets'],
     ['api projects/:fullpath/issues --input a', 'has to be JSON'],
+    // The whole answer is the secret, and has no field to take out.
+    ['api projects/:fullpath/terraform/state/production', 'secrets'], ['api projects/12/%74erraform/state/a/versions/3', 'secrets'], ['api packages/conan/v1/users/authenticate', 'secrets'],
+    ['api graphql -f query={project{x:runnersToken}}', 'secrets'], ['api graphql -f query={group{externalAuditEventDestinations{nodes{headers{nodes{value}}}}}}', 'secrets'],
+    ['api graphql -f query={node(id:"gid://gitlab/Ci::Variable/1"){...on@include(if:true){id}...{...on\tCiProjectVariable{value}}}}', 'secrets'], ['api graphql -f query={currentUser{workspaces{nodes{workspaceVariables{nodes{value}}}}}}', 'secrets'],
   ])('glab %s is refused', (line, why) => expect(run(line)).toContain(why));
+
+  // A maintainer's own project has its runner token in it, wherever a project stands in an answer.
+  it('has the secrets hidden in every answer in JSON', () => {
+    const isHidden = (line: string): boolean | undefined => {
+      const answer = glabRun(words(line), {}, place);
+      return 'refused' in answer ? undefined : answer.hidesFields;
+    };
+    for (const line of [
+      'api projects/:fullpath', 'api groups/a --include', 'api projects --paginate', 'api projects/12/issues -f title=x -X GET', 'api projects/:fullpath/issues -f title=x', 'api projects/:fullpath --output ndjson --jq .',
+      'api projects/12/jobs/3', 'api projects/12?x=/repository/', 'repo view -F json', 'issue list --output-format json',
+    ]) expect(isHidden(line), line).toBe(true);
+    // Text as it is: a file or a log can have `"token": "x"` in it, and what a jq program gets has the secrets hidden.
+    for (const line of [
+      'api projects/12/repository/files/a.json/raw', 'api projects/12/jobs/3/trace', 'api projects/12/jobs/3/artifacts/a.json', 'api projects/12/jobs/artifacts/main/raw/a.json?job=x', 'api snippets/3/raw', 'mr diff 7',
+      'mr view 7', 'api projects/:fullpath --jq .name', 'repo view -F json --jq .name', 'api graphql -f query={project{id}}',
+    ]) expect(isHidden(line), line).toBe(false);
+    expect(run('api projects/:fullpath --jq .runners_token')).toEqual(['api', hidden('.runners_token'), '--', PROJECT]);
+    expect(run('api projects/12/repository/tree --jq .')).toEqual(['api', '--jq=.', '--', 'projects/12/repository/tree']);
+    expect(run('api graphql -f query={project{id}} --jq .')).toContain('--jq=.');
+  });
 
   // GitLab would run it, whoever may not merge or may not leave the project.
   it('refuses a text with a line that GitLab runs as a command, wherever it stands', () => {

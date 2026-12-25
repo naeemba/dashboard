@@ -6,6 +6,9 @@ import { PUSHING_OFF } from './door-protocol';
 const TEXT = /"""(?:\\"""|[\s\S])*?"""|"(?:\\.|[^"\\\n])*"|#[^\n\r]*/g;
 const WORDS = /\.\.\.|[A-Za-z_]\w*|[{}()[\]:@$!=|&]/g;
 
+// Its names and signs, without what stands in a string or a comment.
+export const wordsOf = (query: string): string[] => query.replace(TEXT, ' "" ').match(WORDS) ?? [];
+
 // What agents do to a pull request's review. A name is all there is to go by: the ids in a query do not say
 // which repository they are of.
 const MAY_CHANGE = new Set([
@@ -16,7 +19,7 @@ const MAY_CHANGE = new Set([
 
 // The fields at the top of each mutation, or null when they cannot be told (a fragment in their place).
 function changedBy(query: string): string[] | null {
-  const words = query.replace(TEXT, ' "" ').match(WORDS) ?? [];
+  const words = wordsOf(query);
   const found: string[] = [];
   let braces = 0;
   let round = 0;

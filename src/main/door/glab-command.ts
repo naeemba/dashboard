@@ -8,7 +8,8 @@ import {
   type Command, type Forge, type ForgePlace, type ForgeRun, type Read, type Refused, type Said,
 } from './forge-command';
 import { PUSH } from './git-words';
-import { graphqlRefusal } from './graphql';
+import { graphqlRefusal, wordsOf } from './graphql';
+import { hideInFlags, secretFieldRefusal } from './secret-fields';
 
 // Which `glab` commands the app runs for an agent, and the words it runs each with.
 
@@ -207,11 +208,13 @@ export function glabRun(words: readonly string[], files: Readonly<Record<string,
   const about: GlabRun['words'] = isOwnBranch ? [{ ownBranch: first, state: said === 'mr reopen' ? 'closed' : 'opened' }, ...after] : positional;
   // With an address, as `host/group/name` would be a group called host.
   const address = `https://${nameOf(repository)}`;
+  const { flags, isSeen } = hideInFlags(read.flags);
+  const isJson = flags.some(({ name, value }) => name.startsWith('output') && value === 'json');
   return {
-    repository,
+    repository, hidesFields: isJson && !isSeen,
     words: [
       ...said.split(' '),
-      ...read.flags.filter(({ name }) => name !== 'repo').map((flag) => wordOf(command, flag)),
+      ...flags.filter(({ name }) => name !== 'repo').map((flag) => wordOf(command, flag)),
       ...ofBranch,
       // Left to itself, `glab` works it out from the remotes where it stands, and can fall over there.
       ...(said === 'mr create' ? [`--head=${pathOf(place.pushedTo ?? repository)}`] : []),
@@ -232,7 +235,14 @@ const MAY_CHANGE: { methods: string[]; path: RegExp }[] = [
 const HEADERS = /^(accept\s*:|content-type\s*:\s*application\/json\s*(;|$))/i;
 // GitLab reads `variables.json` as `variables`, and a schedule shows its own.
 const SECRET_PART = /^(variables|triggers|secure_files|pipeline_schedules)\b/i;
-const SECRET_FIELDS = /\b(ciVariables|inheritedCiVariables|manualVariables|pipelineTriggers|runnersToken|variables)\b/;
+// Text files, where a secret has no name of its own: the state of what Terraform made, and the token that Conan
+// signs in with.
+const SECRET_ANSWER = /^projects\/[^/]+\/terraform\/state\b|\/conan\/v\d+\/users\/authenticate\b/i;
+// Beside those whose name says it (secret-fields.ts): what holds a secret as its `value`, and the type of one, which
+// `node(id:)` answers without the field that has it.
+const SECRET_FIELD = /^(variables|(ci|inheritedCi|manual|workspace)Variables|pipelineTriggers|\w+Variable|\w*AuditEvent\w*(Destination|Header)s?)$/i;
+// Files, logs and archives, which come as they are: a file can have `"token": "x"` in it.
+const AS_IT_IS = /^(projects\/[^/?#]+\/(repository|jobs\/\d+\/(trace|artifacts)|jobs\/artifacts|snippets\/\d+\/(raw|files))|snippets\/\d+\/(raw|files))(\/|\?|$)/;
 
 // The project's own values for what `glab` would take from the git folder it stands in.
 function filled(text: string, base: Repository, branch: string | null, write: (value: string) => string): string {
@@ -266,7 +276,8 @@ function apiRun(read: Read, files: Readonly<Record<string, string>>, place: Glab
   if (refusal !== null) return { refused: refusal };
   // An older `glab` does not say what a body is, and GitLab then reads it as a form.
   const isTypeMissing = valuesOf(asked, 'input').length > 0 && !valuesOf(asked, 'header').some((one) => /^content-type/i.test(one));
-  return { repository: { ...base, host }, words: ['api', ...flags.map((flag) => wordOf(API, flag)), ...(isTypeMissing ? ['--header=Content-Type: application/json'] : []), '--', path] };
+  const { flags: hiding, isSeen } = path === 'graphql' || AS_IT_IS.test(path) ? { flags, isSeen: true } : hideInFlags(flags);
+  return { repository: { ...base, host }, hidesFields: !isSeen, words: ['api', ...hiding.map((flag) => wordOf(API, flag)), ...(isTypeMissing ? ['--header=Content-Type: application/json'] : []), '--', path] };
 }
 
 function decoded(text: string): string | null {
@@ -288,7 +299,9 @@ function secretRefusal(path: string): string | null {
   // Below it are names of files and branches, such as `variables.tf`. Looked for before decoding, as a project can
   // be called `repository` itself.
   const isInRepository = /^projects\/[^/?#]+\/repository\//.test(path);
-  return parts === undefined || (!isInRepository && parts.some((part) => SECRET_PART.test(part))) ? `${path} ${SHOWS_SECRETS}` : null;
+  // A slash in a part is no end of it: a project can be called `terraform/state`.
+  const plain = path.replace(/[?#].*$/s, '').split('/').map((part) => decoded(part)?.replaceAll('/', ' ')).join('/');
+  return parts === undefined || (!isInRepository && (SECRET_ANSWER.test(plain) || parts.some((part) => SECRET_PART.test(part)))) ? `${path} ${SHOWS_SECRETS}` : null;
 }
 
 function changeRefusal(path: string, method: string, host: string, place: GlabPlace): string | null {
@@ -310,9 +323,9 @@ function queryRefusal(read: Read, files: Readonly<Record<string, string>>): stri
   if (odd !== undefined) return `${odd.split('=')[0]} is no name of a variable`;
   const queries = queriesOf(read, files);
   if (queries === null) return 'glab api graphql needs its query as -f query=\'...\'';
-  if (queries.some((query) => SECRET_FIELDS.test(query))) return `this query ${SHOWS_SECRETS}`;
+  if (queries.some((query) => wordsOf(query).some((word) => SECRET_FIELD.test(word)))) return `this query ${SHOWS_SECRETS}`;
   // Its commands and the paths of `glab api` do all of it, and say whose project it is.
-  return queries.map((query) => graphqlRefusal(query, true, new Set())).find((refusal) => refusal !== null) ?? null;
+  return queries.flatMap((query) => [graphqlRefusal(query, true, new Set()), secretFieldRefusal(query)]).find((refusal) => refusal !== null) ?? null;
 }
 
 // The files the words name, for the helper to read where the agent is, and `-` for a text on its input.
