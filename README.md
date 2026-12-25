@@ -10,6 +10,11 @@ right](docs/screenshots/terminals.png)
 
 ## What it does
 
+- **Any agent in a pane.** New Agent in the title row, or Ctrl+Shift+Y, opens an agent that speaks
+  [ACP](https://agentclientprotocol.com) in a worker pane, on the same screen with the same keys. It
+  has the models, efforts and images the agent offers, and the help lists what it does not. It goes
+  on while the app is closed and comes back with its conversation. It needs the agent's ACP program;
+  Claude's is `npm install -g @agentclientprotocol/claude-agent-acp`. Not on Windows yet.
 - **The Claude screen.** A project's main session is Claude Code drawn as a page rather than a
   terminal: tables as tables, highlighted code, diffs, images, slash commands and rewind. A worker's
   report is one line until you unfold it, and main's answers stand out from the notices around them.
@@ -334,9 +339,9 @@ where the project's win: `"profiles": { "quick": { "agent": "claude", "effort": 
 `"rules": { "worker": "quick" }`. A profile in projects.yaml can only make a start stricter; to
 loosen one project, put its profiles and rules in settings.json:
 `"projects": { "~/crm": { "rules": … } }`. `dashboard profile list` names each one and any mistake
-in it, and `dashboard profile which worker` says what a start would use, and why. Nothing starts
-through them yet: workers still run on `workers.model` and `workers.effort`. The fields are in
-[docs/agents](docs/agents/README.md#profiles-and-rules).
+in it, and `dashboard profile which worker` says what a start would use, and why. A New Agent
+pane starts by the rule for `main`; workers still run on `workers.model` and `workers.effort`. The
+fields are in [docs/agents](docs/agents/README.md#profiles-and-rules).
 
 ## Second screen
 

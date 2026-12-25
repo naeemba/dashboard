@@ -56,6 +56,7 @@ import {
 import { createManagerPage } from './manager/manager-page';
 import { createProjectCloser } from './app/close-project';
 import { paneSends } from './panes/pane-sends';
+import type { NewPane } from '../shared/panes/pane-kind';
 import { paneScrollback, paneTail } from './panes/pane';
 import { createPaneOutputWiring } from './panes/pane-output-wiring';
 import { createBoardWiring } from './board/board-wiring';
@@ -129,7 +130,7 @@ statusElement.append(modeSwitch.element, statusError.element, statusTerminal);
 // The job queue every Claude screen's job cards draw from (chat-job-view.ts).
 followJobs(bridge, (message) => showError('jobs', message), redrawJobCards);
 
-const addPaneButton = createAddPaneButton((claude) => addPane(pages[activeIndex], claude));
+const addPaneButton = createAddPaneButton((kind) => addPane(pages[activeIndex], kind));
 const needsNotice = createNeedsNotice({ soundOn: () => settings.notices.sound, goTo: goToPaneId, redraw: () => renderStatus(true) });
 const pagesElement = document.getElementById('pages') as HTMLElement;
 const pages: Page[] = [];
@@ -453,11 +454,11 @@ const builder = createPageBuilder({
   goToPane: (id) => goToPaneId(id),
 });
 
-// The new-pane keys and their button in the title row: a shell, or a Claude screen. Main opens it and
+// The new-pane keys and their button in the title row: a shell, a Claude screen or an agent. Main opens it and
 // answers with the list that has it on, the way an open does, so the pane is on this page before it is
 // given the keyboard.
-function addPane(page: Page, claude = false): void {
-  void openWorker(page.slot, claude).then((index) => {
+function addPane(page: Page, kind: NewPane): void {
+  void openWorker(page.slot, kind).then((index) => {
     if (index !== null && pages[activeIndex] === page) focusTerminal(index);
   }, (error: unknown) => showError('pane', `No new pane: ${failureText(error)}`));
 }
@@ -680,8 +681,7 @@ function apply(action: Action): void {
       const leaving = isProjectPage(page) ? null : leavingTerminals(action.direction, to !== page.focused);
       return leaving === null ? focusTerminal(to) : moveSection(page, leaving);
     }
-    case 'terminal-add': return addPane(page);
-    case 'terminal-add-claude': return addPane(page, true);
+    case 'terminal-add': return addPane(page, action.pane);
     case 'terminal-scrollback': return openScrollback(page);
     case 'terminal-name': return namePane(page, () => showPage(activeIndex));
     case 'terminal-file-hints': return showNotice('file', showFileHints(page, openFileLink));

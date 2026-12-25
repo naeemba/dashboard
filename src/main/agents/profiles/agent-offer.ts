@@ -1,7 +1,7 @@
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import { once } from 'node:events';
 import { mkdirSync } from 'node:fs';
-import type { SessionOption } from '../../../shared/agents/agent-record';
+import { settingOf, type ChoiceOption, type SessionOption } from '../../../shared/agents/agent-record';
 import type { Refused } from '../../../shared/app/bridge';
 import { failureText } from '../../../shared/errors/failure';
 import { programOnPath } from '../../app/node-on-path';
@@ -47,10 +47,7 @@ async function stop(child: ChildProcessWithoutNullStreams): Promise<void> {
   for (const pipe of [child.stdin, child.stdout, child.stderr]) pipe.destroy();
 }
 
-type Choice = Extract<SessionOption, { type: 'choice' }>;
-const choiceOf = (options: SessionOption[], category: string): Choice | undefined =>
-  options.find((option): option is Choice => option.type === 'choice' && option.category === category);
-const valuesOf = (choice: Choice | undefined): string[] | null => choice?.choices.map(({ value }) => value) ?? null;
+const valuesOf = (choice: ChoiceOption | undefined): string[] | null => choice?.choices.map(({ value }) => value) ?? null;
 
 async function ask(child: ChildProcessWithoutNullStreams, recipe: AgentRecipe, folder: string, model: string | null): Promise<AgentOffer | Refused> {
   let options: SessionOption[] = [];
@@ -61,13 +58,13 @@ async function ask(child: ChildProcessWithoutNullStreams, recipe: AgentRecipe, f
   if (await agent.signedIn() === false) return notSignedIn(recipe);
   const open = (wanted: string | null): Promise<string> => agent.open({ folder, options: recipe.options, model: wanted, meta: recipe.innerFenceOff });
   const first = await open(null);
-  const models = choiceOf(options, 'model');
+  const models = settingOf(options, 'model');
   // The efforts are those of the model the session is on.
   if (models !== undefined && model !== null && model !== models.value && valuesOf(models)?.includes(model)) {
     await agent.close(first);
     await open(model);
   }
-  const efforts = choiceOf(options, 'thought_level');
+  const efforts = settingOf(options, 'effort');
   // ponytail: a limit of one model alone counts for every model, as nothing in the protocol says which
   // it is about. The second choice then comes in early; read it by model once the protocol tells.
   const usedUp = (await agent.limits()).find(({ state }) => state === 'exhausted');

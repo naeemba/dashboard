@@ -10,6 +10,10 @@ import { rowCall } from './chat-row-call';
 // `answer` is built only for the digit pressed: the row redraws on every tick while it waits.
 type RowChoice = { label: string; answer(): PermissionResult };
 
+// The lines of a row, and the choice one of its digits picks: undefined for a key that is none of them.
+export const numbered = (title: string, labels: string[]): string[] => [title, ...labels.map((label, index) => `${index + 1}. ${label}`)];
+export const choiceAt = <Choice>(choices: Choice[], key: string): Choice | undefined => (/^[1-9]$/.test(key) ? choices.at(Number(key) - 1) : undefined);
+
 // AskUserQuestion's one question, or undefined when it asks several or is another tool.
 function loneQuestion(ask: PermissionAsk): Question | undefined {
   const asked = ask.toolName === 'AskUserQuestion' ? questionsOf(ask.input) : [];
@@ -40,7 +44,7 @@ export function rowTitle(ask: PermissionAsk): string {
 
 // What the row prints under the pane: the question, then each answer with the digit that gives it.
 export function rowLines(ask: PermissionAsk): string[] {
-  return [rowTitle(ask), ...rowChoices(ask).map((choice, index) => `${index + 1}. ${choice.label}`)];
+  return numbered(rowTitle(ask), rowChoices(ask).map(({ label }) => label));
 }
 
 // Whether a digit on the row answers this question at all. The manager offers a key, and its status
@@ -51,6 +55,5 @@ export function takesDigit(ask: PermissionAsk): boolean {
 
 // The answer a key gives, or null for a key that is not one of the digits offered.
 export function rowAnswer(ask: PermissionAsk, key: string): PermissionResult | null {
-  const index = /^[1-9]$/.test(key) ? Number(key) - 1 : -1;
-  return rowChoices(ask)[index]?.answer() ?? null;
+  return choiceAt(rowChoices(ask), key)?.answer() ?? null;
 }

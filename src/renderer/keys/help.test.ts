@@ -39,6 +39,15 @@ describe('helpSections', () => {
     }
   });
 
+  it('lists apart what the agent whose screen has the keyboard does not offer', () => {
+    const sections = helpSections(keyScreen(mac, { chatFocused: true, agentLacks: new Set(['fast']) }), true);
+    const about = (title: string) => sections.find((section) => section.title === title)?.shortcuts.map((shortcut) => shortcut.action) ?? [];
+    expect(about('This agent does not offer')).toEqual(['Turn fast mode on or off']);
+    expect(about('Agent')).toContain('Next model');
+    expect(about('Agent')).not.toContain('Turn fast mode on or off');
+    expect(titles('terminals')).not.toContain('This agent does not offer');
+  });
+
   // Checked on the table rather than through helpSections, so a blurb no screen shows yet is held too.
   it(`keeps every blurb to ${BLURB_WORD_LIMIT} words, so the keys start on the first screen`, () => {
     for (const [name, blurb] of Object.entries(BLURBS)) {

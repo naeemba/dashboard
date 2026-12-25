@@ -11,12 +11,14 @@ import { CALL_FIELD, CALL_WIDTH } from './chat-tools';
 // reads as `echo ok`. A line too long for the row is cut and ends with an ellipsis, and is not `whole`:
 // what was cut off can be the part that matters, as in `cd x && <150 harmless characters> && rm -rf ~`,
 // so a cut call takes no digit either. The row still prints the cut line, to say what is asking.
+export const onOneLine = (command: string): string => command.trim().split(/\s*\n\s*/).join(' ⏎ ');
+
 export type RowCall = { line: string; whole: boolean };
 
 export function rowCall(ask: PermissionAsk): RowCall | null {
   const field = CALL_FIELD.get(ask.toolName);
   const value = field && ask.input[field];
   if (typeof value !== 'string' || value.trim() === '') return null;
-  const line = `${ask.toolName}: ${value.trim().split(/\s*\n\s*/).join(' ⏎ ')}`;
+  const line = `${ask.toolName}: ${onOneLine(value)}`;
   return line.length > CALL_WIDTH ? { line: `${line.slice(0, CALL_WIDTH - 1)}…`, whole: false } : { line, whole: true };
 }

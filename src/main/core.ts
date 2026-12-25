@@ -282,7 +282,7 @@ export function startCore(ports: CorePorts) {
   const mail = appMail({
     database: records, failed: messageFailed, now, slotOfProject: (projectPath) => slotOfProject(projectPath), projectPath: (slot) => projectIn(slot)?.path,
     openSlots: () => [MANAGER_SLOT, ...projects.keys()], openPanes: (slot) => openPanes(slot), agentIn: (id) => agentIn(id), screenIn: (id) => workerScreens.has(id),
-    hand: (key) => chats.hand(key), address: (key) => chats.address(key), type: (id, text) => typeIntoPane((data) => shells.get(id)?.write(data), text), prompt: (id, text, from) => promptPane(id, text, from), gaveWork: (id, slot) => workerAnswers.gaveWork(id, slot),
+    hand: (key) => chats.hand(key), address: (key) => chats.address(key), tellAgent: (id, text) => agents.panes.tell(id, text), type: (id, text) => typeIntoPane((data) => shells.get(id)?.write(data), text), prompt: (id, text, from) => promptPane(id, text, from), gaveWork: (id, slot) => workerAnswers.gaveWork(id, slot),
     tellPerson: (text) => { appWarning(text); sendToRenderer('status:notice', 'messages', text, true); },
   });
   const tellBuildChange = buildChangeTeller(userData, version, mail.tell);
@@ -328,7 +328,7 @@ export function startCore(ports: CorePorts) {
   const slotReadings = slotPanes({
     now,
     projects, commands: terminalCommands, shells, foregroundOf: panes.foregroundOf, startedWith: panes.startedWith,
-    workerScreens: () => workerScreens, agentsAtWork, pausedOn: (id, now) => workerAnswers.pausedOn(id, now), names: () => pane.names(),
+    workerScreens: () => workerScreens, agentPanes: () => agents.panes, agentsAtWork, pausedOn: (id, now) => workerAnswers.pausedOn(id, now), names: () => pane.names(),
   });
   const { slotOfProject, openPanes, paneUsesIn, freePaneIn, agentIn, agentRunsIn, agentWorksIn, openProjects } = slotReadings;
 
@@ -550,6 +550,13 @@ export function startCore(ports: CorePorts) {
     kept: kept.value('screen-workers'), changed: () => panesChanged(), newSession: sessionIndex.launched, ranAs: sessionIndex.ranAs, host: workerScreenHost(userData, buildFolder, home),
     tell: mail.tell, owed: mail.owed, sessionLost: mail.sessionLost, forgetMail: mail.forgetPane, stop: (key) => chats.stop(key), start: (key) => { session.start.call({ slot: key, from: 'kept' }).catch(() => undefined); }, notify: (id, state, waiting, told) => workerAnswers.notify(id, state, waiting, told), ended: agentEndedAtWork, turnOver: (id) => workerAnswers.turnOver(id),
   });
+  // Agents over ACP, each in the sandbox and in a process that outlives this one (docs/agents).
+  const agents = appAgents({
+    version, userData, home, buildFolder, sessionSocket, database: records, gitFolders: kept.rows('git-folders'),
+    projects: () => [...openProjectPaths(), ...readRecentPaths(recentsFile)],
+    searchPath: async () => (await shellPathRead()).path, scoped: scopes.whenReady, warn: appWarning,
+    say: hold, table, panes: kept.value('agent-panes'), panesChanged: () => panesChanged(), push: sendToRenderer,
+  });
   // Every change to a pane, from every door: every agent a pane starts, of every kind (workers-decision-8),
   // a pane opened, closed, typed into, and each one back after a restart.
   const pane = paneActions({
@@ -558,11 +565,11 @@ export function startCore(ports: CorePorts) {
     commands: terminalCommands, setPaneCommand, shells, spawn: panes.spawn,
     agentStarted: (id) => agentsAtWork.started(id, now()), startScreen: workerScreens.start,
     log: (draft) => logStore.log(draft),
-    project: projectIn, openPanes, drop: dropPane, changed: () => panesChanged(), scopeOf: (id) => panes.scopeUnits.get(id), stopScope,
+    project: projectIn, agents: agents.panes, openPanes, drop: dropPane, changed: () => panesChanged(), scopeOf: (id) => panes.scopeUnits.get(id), stopScope,
     endClaim: (projectPath, index) => worktrees.takePane(projectPath, index, ''),
     agentIn, screenIn: workerScreens.has, prompt: promptPane, modelsUnder: (key) => session.models(key), configure: (key, change) => session.configure.call({ slot: key, change }),
     programRunsIn: (id) => runsAProgram(panes.foregroundOf(id), panes.startedWith.get(id)),
-    kept: shellHost.adopt, ended: shellHost.endedAtLaunch, listenTo: panes.listenTo, screensBack: workerScreens.comeBack,
+    kept: shellHost.adopt, ended: shellHost.endedAtLaunch, listenTo: panes.listenTo, screensBack: (slot, projectPath) => [...workerScreens.comeBack(slot, projectPath), ...agents.panes.comeBack(slot, projectPath)],
     unclaimed: shellHost.unclaimed, keep: shellHost.keep, killKept: shellHost.killKept, pruneLeases: () => leases.prune(shellHost.liveKeys()), inSession: (projectPath) => projectPath === MANAGER_FOLDER || claudeSessions.launchedWith(projectPath),
     takeResume: claudeSessions.takeResume, owedResumes: claudeSessions.owedResumes, moveResume: claudeSessions.moveResume,
     worktrees: worktrees.entries, panesBeforeLaunch: agentPanesBeforeLaunch, realPath, givePane: giveCardPane,
@@ -573,7 +580,7 @@ export function startCore(ports: CorePorts) {
   });
   const chats = registerChatSessions(table, {
     send: (slot, event) => { sendToRenderer('chat:receive', slot, event); workerScreens.observe(slot, event); },
-    projectPath: (slot) => workerScreens.directoryOf(slot) ?? projectIn(slot)?.path, worker: workerScreens.session, hosted: workerScreens.host.query, kept: workerScreens.host.kept, environment: paneEnvironment, leases, userData, saved: { conversations: kept.rows('main-conversations'), contexts: kept.rows('main-contexts') }, mail, personSpoke: mail.personSpoke, workerOff: workerOffNow, scoped: scopes.whenReady,
+    projectPath: (slot) => workerScreens.directoryOf(slot) ?? agents.panes.directoryOf(slot) ?? projectIn(slot)?.path, worker: workerScreens.session, hosted: workerScreens.host.query, kept: workerScreens.host.kept, environment: paneEnvironment, leases, userData, saved: { conversations: kept.rows('main-conversations'), contexts: kept.rows('main-contexts') }, mail, personSpoke: mail.personSpoke, workerOff: workerOffNow, scoped: scopes.whenReady,
     conversation: sessionIndex.mainIs, remembered: sessionIndex.mainRemembers, runningInPane: sessionIndex.inPane,
     // Called only once a session runs, by which time the session command's answers are set up below.
     heard: (slot, sender) => { workerAnswers.heard(slot, sender); followPullRequests(slot); },
@@ -665,7 +672,7 @@ export function startCore(ports: CorePorts) {
   // then finds no agent in the pane and never reaches main (workers-decision-18).
   function dropPane(id: string): void {
     forgetPane(id);
-    workerScreens.drop(id);
+    workerScreens.drop(id); agents.panes.drop(id);
     mainsWorkers.delete(id);
     pane.forget(id);
     panes.drop(id);
@@ -774,13 +781,6 @@ export function startCore(ports: CorePorts) {
     }),
   }));
   registerWorkerReadings(table, workerAnswers, () => sendToRenderer('workers:change'));
-  // Agents over ACP, each in the sandbox and in a process that outlives this one (docs/agents).
-  const agents = appAgents({
-    version, userData, home, buildFolder, sessionSocket, database: records, gitFolders: kept.rows('git-folders'),
-    projects: () => [...openProjectPaths(), ...readRecentPaths(recentsFile)],
-    searchPath: async () => (await shellPathRead()).path, scoped: scopes.whenReady, warn: appWarning,
-    say: hold,
-  });
   const answerSession = agents.requests(messageRequests({ slotOfProject, agentIn, addressOfPane: mail.addressOfPane, send: mail.sendMessage }, updates.requests(jobRequests({ slotOfProject, queue: jobs }, browser.requests(projectRequests({ slotOf: slotOfProject, openFolders: openProjectPaths, ...project }, actionRequests(cardActionList, workerAnswers)))))));
   // Every answer waits for the pane host: a pane the command opens or runs in before it has said what it
   // kept would get a fresh shell over one it already has. They wait on the scope check too (panesReady),

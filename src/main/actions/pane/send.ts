@@ -32,6 +32,8 @@ export type PaneSendPorts = {
   programRunsIn(id: string): boolean;
   // Whether a Claude screen runs in the pane.
   screenIn(id: string): boolean;
+  // Whether an agent of the runner's does.
+  runnerAgentIn(id: string): boolean;
   // Whether the pane is a main's worker now, which a terminal agent is only when it was started with
   // the worker hooks (pane.dispatch with a dispatcher) or handed work since.
   mainsWorkerIn(id: string): boolean;
@@ -66,7 +68,7 @@ export const STARTS_CLAUDE_REFUSAL = 'typing claude starts a worker with none of
 // The setting a line like `/model opus` changes: model, effort or fast. It starts no turn, so it gets no
 // report ask (which would reach the command as its arguments) and the pane is not counted at work. Any
 // other slash command, a skill like `pane conflicted`'s /pr-conflicts, is work and handed over as a
-// prompt is. On a Claude screen these are the screen's own commands, read only from its box, so
+// prompt is. On a screen these are the screen's own commands, read only from its box, so
 // pane.send refuses them there; pane.model switches a screen's model.
 const SETTING_COMMANDS: ReadonlySet<string> = new Set(['model', 'effort', 'fast']);
 export function settingCommand(text: string): string | null {
@@ -74,7 +76,7 @@ export function settingCommand(text: string): string | null {
   return kind !== undefined && SETTING_COMMANDS.has(kind) ? kind : null;
 }
 
-export const screenSettingRefusal = (id: string, setting: string): string => `/${setting} on a Claude screen is the screen's own`
+export const screenSettingRefusal = (id: string, setting: string): string => `/${setting} on a screen is the screen's own`
   + ` command, never the session's: ${setting === 'model' ? `pane model ${id} <name>` : 'only typed in its box'}`;
 
 // `handed`: the pane's agent is the sending main's worker now.
@@ -87,7 +89,7 @@ export const paneSend = action<PaneSendPorts, PaneSendInput, { output: string; h
   async run(ports, { id, text, dispatcherPath, from }) {
     if (!ports.agentIn(id) && !ports.programRunsIn(id) && startsClaude(text)) return { refused: STARTS_CLAUDE_REFUSAL };
     const setting = settingCommand(text);
-    if (setting !== null && ports.screenIn(id)) return { refused: screenSettingRefusal(id, setting) };
+    if (setting !== null && (ports.screenIn(id) || ports.runnerAgentIn(id))) return { refused: screenSettingRefusal(id, setting) };
     const handed = setting === null && reportsTurns(ports, id);
     const typed = handed ? workerPrompt(text, dispatcherPath) : text;
     // Handed over only once typed: the session the text was refused for is not the main's worker.

@@ -76,10 +76,10 @@ export async function copyReply(entries: ChatEntry[], rest: string, say: Say): P
   }
 }
 
-// /diff: every file Claude changed in the conversation, each under a line naming it, on a sheet to read.
+// /diff: every file changed in the conversation, each under a line naming it, on a sheet to read.
 export function showEdits(entries: ChatEntry[], say: Say): void {
   const files = sessionEdits(entries);
-  if (files.length === 0) return say.onNotice('Claude has not changed a file in this conversation.');
+  if (files.length === 0) return say.onNotice('No file was changed in this conversation.');
   const review = document.createElement('div');
   review.append(...files.flatMap((file) => {
     const heading = document.createElement('div');

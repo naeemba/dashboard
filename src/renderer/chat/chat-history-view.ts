@@ -1,4 +1,3 @@
-import type { DashboardBridge } from '../../shared/app/bridge';
 import { historyRows, promptHistory } from '../../shared/chat/chat-history';
 import { failureText } from '../../shared/errors/failure';
 import { searchOverlay } from '../app/overlay';
@@ -12,9 +11,9 @@ type HistoryNotices = {
 // picked goes in the box to edit or send, over whatever was there. `ownPrompts` is this screen's own
 // conversation, which comes first, from what the screen holds rather than read off disk again.
 export function showPromptHistory(
-  bridge: DashboardBridge, slot: number, ownPrompts: string[], prompt: HTMLTextAreaElement, notices: HistoryNotices, focus: () => void,
+  earlierPrompts: Promise<string[][]>, ownPrompts: string[], prompt: HTMLTextAreaElement, notices: HistoryNotices, focus: () => void,
 ): void {
-  bridge.chatHistory(slot).then(async (earlier) => {
+  earlierPrompts.then(async (earlier) => {
     const prompts = promptHistory([ownPrompts, ...earlier]);
     if (prompts.length === 0) return notices.onNotice('This project has no prompts sent yet.');
     const picked = await searchOverlay({

@@ -51,6 +51,8 @@ export function paneScrollbackLines(index: number): number {
 // `index` is which pane this is — main, a worker's number, or the editor's — since workers come and go
 // and a page's list of panes has gaps. `element` is the box it is drawn in, which a worker that closes
 // takes off the page with it. What a worker's hooks last said is drawn on that box as `data-mark`.
+export type ScreenKind = 'claude' | 'agent';
+
 export type Pane = {
   // Its terminal id (terminals.ts's terminalId), what every message about it names.
   id: string;
@@ -73,6 +75,7 @@ export type Pane = {
   flow: WriteFlow;
   // The Claude screen drawn over a worker run as a screen, its shell hidden under it.
   screen?: ChatView;
+  screenKind?: ScreenKind;
 };
 
 // A worker's keyboard: its Claude screen's box when it runs as one, its terminal otherwise.

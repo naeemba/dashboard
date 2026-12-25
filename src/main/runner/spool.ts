@@ -1,10 +1,10 @@
 import { appendFileSync, closeSync, fstatSync, mkdirSync, openSync, readSync } from 'node:fs';
 import path from 'node:path';
-import type { AgentRecord } from '../../shared/agents/agent-record';
+import type { SessionEntry } from '../../shared/agents/session-line';
 import { isRecord } from '../../shared/app/is-record';
 import type { PermissionLevel } from '../agents/profiles/profile';
 import type { SandboxRole, SandboxSwitches } from '../sandbox/sandbox-request';
-import type { AgentStart, Protection } from './runner-protocol';
+import type { AgentStart } from './runner-protocol';
 
 // A session's events on their way from the runner to the records: a plain file, one JSON value per line,
 // only added to. The runner may be of an older build than the app and must not write in a database whose
@@ -13,7 +13,8 @@ import type { AgentStart, Protection } from './runner-protocol';
 // A new file for each run of the session, taken away once the app has all of it. `order` goes on from the
 // run before, so a line read twice is known by its number.
 
-export const SPOOL_VERSION = 1;
+// 2: `held` and `chosen`, and the abilities on `opened`.
+export const SPOOL_VERSION = 2;
 
 export type SpoolHeader = {
   version: number;
@@ -28,18 +29,7 @@ export type SpoolHeader = {
   switches: SandboxSwitches;
 };
 
-// Why the runner let a session go. `question`: it waits for the person's answer, and nobody was there.
-export type ClosedReason = 'finished' | 'question' | 'stopped' | 'time-limit' | 'agent-ended' | 'could-not-start';
-
-type SpoolEntry =
-  // `session` is the agent's own id, which resumes it.
-  | { kind: 'opened'; session: string; protection: Protection }
-  // As the connection told it (AgentEvent). Its session is the agent's too, or a subagent's.
-  | { kind: 'event'; session: string | null; record: AgentRecord }
-  | { kind: 'closed'; reason: ClosedReason; detail?: string };
-export type SpoolLine = { order: number; time: string } & SpoolEntry;
-
-export type Spool = { append(entry: SpoolEntry): void; close(): void };
+export type Spool = { append(entry: SessionEntry): void; close(): void };
 
 export const spoolFolder = (runnerFolder: string): string => path.join(runnerFolder, 'spool');
 export const spoolFile = (runnerFolder: string, session: string): string => path.join(spoolFolder(runnerFolder), `${session}.jsonl`);

@@ -1,9 +1,9 @@
 import type { DatabaseSync } from 'node:sqlite';
-import type { AgentRecord, NoticeRecord, SessionState } from '../../shared/agents/agent-record';
+import type { AgentRecord, Content, NoticeRecord, Question, SessionState } from '../../shared/agents/agent-record';
+import type { ClosedReason, Protection, SessionLine } from '../../shared/agents/session-line';
 import { inTransaction } from '../records/state';
 import type { SandboxSwitches } from '../sandbox/sandbox-request';
-import type { Protection, Question } from './runner-protocol';
-import { isSpoolHeader, readLines, SPOOL_VERSION, type ClosedReason, type SpoolHeader, type SpoolLine } from './spool';
+import { isSpoolHeader, readLines, SPOOL_VERSION, type SpoolHeader } from './spool';
 
 // The agents' sessions in the app's records, and the copying of their spools into them. A line and the
 // mark of how far the copying got are written together, and a line is known by its number, so a crash at
@@ -14,7 +14,8 @@ import { isSpoolHeader, readLines, SPOOL_VERSION, type ClosedReason, type SpoolH
 // until somebody sends it something.
 type StoredState = SessionState | 'interrupted' | 'closed';
 
-// What its first start was given is kept by a resume, whatever the rules say since.
+// What its first start was given is kept by a resume, whatever the rules say since. The model and effort
+// are the person's, once they picked one.
 export type StoredSession = Omit<SpoolHeader, 'version' | 'session'> & {
   id: string;
   agentSession: string | null;
@@ -29,9 +30,10 @@ export type StoredSession = Omit<SpoolHeader, 'version' | 'session'> & {
 const INTERRUPTED: ClosedReason[] = ['agent-ended', 'time-limit'];
 
 // What a line makes of the session it is about.
-function after(session: StoredSession, line: SpoolLine): StoredSession {
+function after(session: StoredSession, line: SessionLine): StoredSession {
   const copied = line.order;
   if (line.kind === 'opened') return { ...session, copied, agentSession: line.session, protection: line.protection, state: 'idle', reason: null };
+  if (line.kind === 'chosen') return { ...session, copied, model: line.model, effort: line.effort };
   if (line.kind === 'closed') {
     // One that never opened cannot be resumed, so nothing would come of an answer or a message.
     const state = session.agentSession === null ? 'closed' : line.reason === 'question' ? 'needs-you' : INTERRUPTED.includes(line.reason) ? 'interrupted' : 'closed';
@@ -50,28 +52,40 @@ export type AgentStore = {
   session(id: string): StoredSession | undefined;
   sessions(): StoredSession[];
   // The lines after `number`, in order.
-  lines(session: string, number: number): SpoolLine[];
+  lines(session: string, number: number): SessionLine[];
   // Those of the session's last run that nobody answered.
   openQuestions(session: string): Question[];
+  // What the person said in each session of the project, the newest session first.
+  prompts(project: string): string[][];
   // Every session that says it is at work and is in no runner's hands is interrupted.
   interruptOthers(held: readonly string[]): void;
 };
 
+type Follower = {
+  said(session: string, lines: SessionLine[]): void;
+  // It ended with no line that says so.
+  interrupted(session: string): void;
+};
+
 // `found`: hears each notice of the app's own once, when the records have it.
-export function agentStore(database: DatabaseSync, found: (session: SpoolHeader, notice: NoticeRecord) => void): AgentStore {
+// `follow`: hears what the records have of a session once they have it, for its screen.
+export function agentStore(database: DatabaseSync, found: (session: SpoolHeader, notice: NoticeRecord) => void, follow?: Follower): AgentStore {
   const select = 'SELECT id, agent, agent_session AS agentSession, project, role, folder, level, model, effort, switches, state, reason, protection, copied FROM agent_sessions';
   const one = database.prepare(`${select} WHERE id = ?`);
   const all = database.prepare(`${select} ORDER BY rowid`);
   const insert = database.prepare(`INSERT INTO agent_sessions (id, agent, project, role, folder, level, model, effort, switches, state, copied)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'idle', 0) ON CONFLICT (id) DO NOTHING`);
-  const update = database.prepare('UPDATE agent_sessions SET agent_session = ?, state = ?, reason = ?, protection = ?, copied = ? WHERE id = ?');
+  const update = database.prepare('UPDATE agent_sessions SET agent_session = ?, state = ?, reason = ?, protection = ?, model = ?, effort = ?, copied = ? WHERE id = ?');
   const add = database.prepare('INSERT INTO agent_events (session, number, time, event) VALUES (?, ?, ?, ?)');
   const read = database.prepare('SELECT number, time, event FROM agent_events WHERE session = ? AND number > ? ORDER BY number');
   const asked = database.prepare(`SELECT event ->> '$.record' AS record FROM agent_events
     WHERE session = :session AND event ->> '$.record.kind' = 'question'
     AND number > (SELECT coalesce(max(number), 0) FROM agent_events WHERE session = :session AND event ->> '$.kind' = 'opened') ORDER BY number`);
+  const prompts = database.prepare(`SELECT session, event ->> '$.record.content' AS content FROM agent_sessions JOIN agent_events INDEXED BY agent_prompts ON agent_sessions.id = session
+    WHERE project = ? AND event ->> '$.record.kind' = 'message' AND event ->> '$.record.who' = 'person'
+    AND event ->> '$.session' = agent_sessions.agent_session ORDER BY agent_sessions.rowid DESC, number`);
   const interrupt = database.prepare(`UPDATE agent_sessions SET state = 'interrupted', reason = 'the runner ended'
-    WHERE state NOT IN ('interrupted', 'closed') AND NOT (state = 'needs-you' AND reason = 'question') AND id NOT IN (SELECT value FROM json_each(?))`);
+    WHERE state NOT IN ('interrupted', 'closed') AND NOT (state = 'needs-you' AND reason = 'question') AND id NOT IN (SELECT value FROM json_each(?)) RETURNING id`);
 
   const sessionOf = (row: Record<string, unknown>): StoredSession =>
     ({ ...row, switches: JSON.parse(String(row.switches)) as SandboxSwitches, protection: row.protection === null ? null : JSON.parse(String(row.protection)) as Protection }) as StoredSession;
@@ -80,20 +94,21 @@ export function agentStore(database: DatabaseSync, found: (session: SpoolHeader,
     return row === undefined ? undefined : sessionOf(row);
   };
 
-  function keep(id: string, lines: SpoolLine[]): NoticeRecord[] {
+  // Those of them the records did not have.
+  function keep(id: string, lines: SessionLine[]): SessionLine[] {
     const before = session(id);
     if (before === undefined) return [];
-    const notices: NoticeRecord[] = [];
+    const added: SessionLine[] = [];
     let now = before;
     for (const line of lines) {
       if (line.order <= now.copied) continue;
       const { order, time, ...event } = line;
       add.run(now.id, order, time, JSON.stringify(event));
       now = after(now, line);
-      if (line.kind === 'event' && line.record.kind === 'notice' && line.record.by === 'app') notices.push(line.record);
+      added.push(line);
     }
-    if (now !== before) update.run(now.agentSession, now.state, now.reason, now.protection === null ? null : JSON.stringify(now.protection), now.copied, now.id);
-    return notices;
+    if (now !== before) update.run(now.agentSession, now.state, now.reason, now.protection === null ? null : JSON.stringify(now.protection), now.model, now.effort, now.copied, now.id);
+    return added;
   }
 
   return {
@@ -104,17 +119,18 @@ export function agentStore(database: DatabaseSync, found: (session: SpoolHeader,
       if (!isSpoolHeader(header)) throw new Error(`${file} does not say whose events it holds`);
       if (header.version > SPOOL_VERSION) throw new Error(`${file} was written by a newer Dashboard (version ${header.version}), so it was left for that`);
       if (place !== undefined && values.length === 0) return place;
-      let notices: NoticeRecord[] = [];
+      let added: SessionLine[] = [];
       inTransaction(database, () => {
         if (place === undefined) insert.run(header.session, header.agent, header.project, header.role, header.folder, header.level, header.model, header.effort, JSON.stringify(header.switches));
-        notices = keep(header.session, values as SpoolLine[]);
+        added = keep(header.session, values as SessionLine[]);
       });
-      for (const notice of notices) found(header, notice);
+      if (added.length > 0) follow?.said(header.session, added);
+      for (const line of added) if (line.kind === 'event' && line.record.kind === 'notice' && line.record.by === 'app') found(header, line.record);
       return { header, next };
     },
     session,
     sessions: () => all.all().map(sessionOf),
-    lines: (id, number) => read.all(id, number).map((row) => ({ order: Number(row.number), time: String(row.time), ...JSON.parse(String(row.event)) as object }) as SpoolLine),
+    lines: (id, number) => read.all(id, number).map((row) => ({ order: Number(row.number), time: String(row.time), ...JSON.parse(String(row.event)) as object }) as SessionLine),
     openQuestions(id) {
       const open = new Map<string, Question>();
       for (const row of asked.all({ session: id })) {
@@ -124,6 +140,16 @@ export function agentStore(database: DatabaseSync, found: (session: SpoolHeader,
       }
       return [...open.values()];
     },
-    interruptOthers: (held) => { interrupt.run(JSON.stringify(held)); },
+    prompts(project) {
+      const said = new Map<string, string[]>();
+      for (const { session: id, content } of prompts.all(project)) {
+        const text = (JSON.parse(String(content)) as Content[] | null)?.flatMap((part) => (part.type === 'text' ? [part.text] : [])).join('') ?? '';
+        if (text !== '') said.set(String(id), [...said.get(String(id)) ?? [], text]);
+      }
+      return [...said.values()];
+    },
+    interruptOthers(held) {
+      for (const { id } of interrupt.all(JSON.stringify(held))) follow?.interrupted(String(id));
+    },
   };
 }

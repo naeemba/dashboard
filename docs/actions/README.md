@@ -49,7 +49,7 @@ Neither door holds any of the logic; each only asks.
   main's, an agent-start line in the log and the pane counted working; nothing
   types `claude --resume` into a shell (actions-decision-5).
 - **pane.open** (`pane:add`, the drawer's resume, `pane claim`): a new worker at
-  the lowest number going, a shell, New Claude or a conversation carried on.
+  the lowest number going, a shell, New Claude, New Agent or a conversation carried on.
 - **pane.close** (`pane:close`, `pane release`): an open worker dropped, and a
   card record's claim on it ended.
 - **pane.send** (`pane send`): a screen's prompt, or typed into the shell; an
@@ -57,7 +57,8 @@ Neither door holds any of the logic; each only asks.
   line telling it to report there, when it reports its turn ends (a Claude
   screen, or Claude Code started as a worker).
 - **pane.model** (`pane model`): a running worker moved onto another model, a
-  screen through session.configure, a terminal typed `/model <name>`.
+  screen through session.configure, an agent of the runner's through
+  agent.choose, a terminal typed `/model <name>`.
 - **pane.claim** and **pane.release** (`pane claim`, `pane release`): bound by
   the session command, `session-requests.ts`, on its ledger of who claimed and
   ran each pane; the asker's right to the pane is checked there first.

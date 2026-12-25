@@ -13,6 +13,7 @@ function panes(overrides: Partial<PaneSendPorts> = {}) {
     agentIn: (id) => id !== '2:2' && id !== '2:5',
     programRunsIn: (id) => id === '2:5',
     screenIn: (id) => id === '2:1',
+    runnerAgentIn: (id) => id === '2:9',
     mainsWorkerIn: (id) => id === '2:3',
     handTo: (id, dispatcherPath) => { handed.push(`${id} ${dispatcherPath}`); },
     prompt: (id, text) => { (id === '2:1' ? prompted : typed).push(`${id} ${text}`); return null; },
@@ -58,6 +59,7 @@ describe('pane.send', () => {
     const { send, prompted } = panes();
     expect(await send.call({ id: '2:1', text: '/model opus', dispatcherPath: '/work/api' })).toEqual({ refused: screenSettingRefusal('2:1', 'model') });
     expect(screenSettingRefusal('2:1', 'model')).toContain('pane model 2:1 <name>');
+    expect(await send.call({ id: '2:9', text: '/model small', dispatcherPath: '/work/api' })).toEqual({ refused: screenSettingRefusal('2:9', 'model') });
     expect(prompted).toEqual([]);
   });
 

@@ -372,8 +372,8 @@ describe('the children in a replay', () => {
     const before = events.length;
     for (const message of [chunk('s'), { id: asked[2].id, result: { stopReason: 'end_turn' } }, permission(7), { id: asked[3].id, ...end }]) say(message);
     await Promise.all([resumed, held]);
-    expect(events.slice(before, before + 6).map(({ record, replayed }) => [record.kind, replayed])).toEqual([
-      ['message', true], ['state', false], ['message', false], ['state', false], ['tool-call', false], ['question', false],
+    expect(events.slice(before, before + 7).map(({ record, replayed }) => [record.kind, replayed])).toEqual([
+      ['message', true], ['state', false], ['held', false], ['message', false], ['state', false], ['tool-call', false], ['question', false],
     ]);
   });
 

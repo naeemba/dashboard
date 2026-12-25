@@ -19,9 +19,10 @@ import { informationOnly } from './notice';
 const SCREEN = '1:2';
 const TERMINAL = '1:3';
 const SHELL = '1:4';
+const RUNNER = '1:5';
 
-// api on slot 1 with a screen, a terminal agent and a shell; web on slot 2, open or not.
-function app({ records = testRecords(), web = true, webFolder = '/work/web' } = {}) {
+// api on slot 1 with a screen, a terminal agent, a shell and an agent of the runner's; web on slot 2, open or not.
+function app({ records = testRecords(), web = true, webFolder = '/work/web', refused = null as string | null } = {}) {
   const given: [string, string][] = [];
   const told: string[] = [];
   // The panes a main gave work, with the main's slot.
@@ -31,17 +32,22 @@ function app({ records = testRecords(), web = true, webFolder = '/work/web' } = 
   const names = new Map([[1, 'main-api'], [2, 'main-web'], [MANAGER_SLOT, 'manager'], [screenKey(SCREEN), SCREEN]]);
   const words = (content: ChatContent) => content.map((part) => (part.type === 'text' ? part.text : '')).join(' + ');
   const slotOfProject = (projectPath: string) => [...paths].find(([, each]) => each === projectPath)?.[0] ?? -1;
-  const agentIn = (pane: string) => pane === SCREEN || pane === TERMINAL;
+  const agentIn = (pane: string) => [SCREEN, TERMINAL, RUNNER].includes(pane);
   const mail = appMail({
     database: records.database, failed: (error) => { throw error; }, now: () => Date.now(), slotOfProject,
     projectPath: (slot) => paths.get(slot),
-    openSlots: () => [...paths.keys()], openPanes: (slot) => (slot === 1 ? [2, 3, 4] : []),
+    openSlots: () => [...paths.keys()], openPanes: (slot) => (slot === 1 ? [2, 3, 4, 5] : []),
     agentIn, screenIn: (pane) => pane === SCREEN,
     hand: (key) => (_id, content) => { given.push([names.get(key) ?? '?', words(content)]); return 'queued'; },
     address: (key) => {
       if (key === screenKey(SCREEN)) return { project: '/work/api', place: 2 };
       const project = paths.get(key);
       return project === undefined ? null : { project, place: 0 };
+    },
+    tellAgent: (pane, text) => {
+      if (pane !== RUNNER) return undefined;
+      given.push([pane, text]);
+      return Promise.resolve(refused === null ? null : { refused });
     },
     type: (pane, text) => { given.push([pane, text]); },
     prompt: (pane, text, from) => {
@@ -62,6 +68,24 @@ function app({ records = testRecords(), web = true, webFolder = '/work/web' } = 
     restart: () => app({ records: testRecords(copyAsKilled(records.file)), webFolder }),
   };
 }
+
+describe('a message for an agent of the runner\'s', () => {
+  it('counts as delivered once the agent has it', async () => {
+    const { mail, given, states } = app();
+    mail.tellTerminal(RUNNER, 'the build is green');
+    expect(states()).toEqual(['handed']);
+    await Promise.resolve();
+    expect(given).toEqual([[RUNNER, 'the build is green']]);
+    expect(states()).toEqual(['delivered']);
+  });
+
+  it('waits for the next one when the agent did not get it', async () => {
+    const { mail, states } = app({ refused: 'Not installed' });
+    mail.tellTerminal(RUNNER, 'the build is green');
+    await Promise.resolve();
+    expect(states()).toEqual(['written']);
+  });
+});
 
 describe('a message from one session to another', () => {
   it('reaches a main of another project, a worker\'s screen and a worker\'s terminal, from the session that sent it', async () => {
@@ -108,7 +132,7 @@ describe('a message from one session to another', () => {
 
   it('is refused for a name nobody has, for itself, for an empty text, and from a shell or outside the app', async () => {
     const { says, answer, from, given } = app();
-    expect(await says('1:0', 'main-nowhere', 'hi')).toEqual({ ok: false, output: expect.stringContaining('no session is called main-nowhere. Open now: main-api, api-terminal-3, api-terminal-4, main-') });
+    expect(await says('1:0', 'main-nowhere', 'hi')).toEqual({ ok: false, output: expect.stringContaining('no session is called main-nowhere. Open now: main-api, api-terminal-3, api-terminal-4, api-terminal-6, main-') });
     expect(await says('1:0', 'main-api', 'hi')).toEqual({ ok: false, output: 'main-api is this session' });
     expect((await says('1:0', 'main-web', '')).ok).toBe(false);
     expect(await says(SHELL, 'main-api', 'hi')).toEqual({ ok: false, output: OUTSIDE_PANE });

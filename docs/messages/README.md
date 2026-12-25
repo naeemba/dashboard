@@ -39,7 +39,8 @@ none.
   once a day. One still on its way is never removed (messages-decision-5).
 
 How a session is given a message is as before: a Claude screen gets it in its
-running turn or after it (chat-decision-7), a terminal has it typed.
+running turn or after it (chat-decision-7), an agent of the runner's when it takes
+one (`docs/agents`), a terminal has it typed.
 
 ### The doors
 

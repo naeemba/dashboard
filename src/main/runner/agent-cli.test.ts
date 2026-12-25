@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { AgentRecord } from '../../shared/agents/agent-record';
 import { parseAgentCommand, turnWatcher } from './agent-cli';
-import type { SpoolLine } from './spool';
+import type { SessionLine } from '../../shared/agents/session-line';
 
 describe('the agent command', () => {
   it.each([
@@ -23,7 +23,7 @@ describe('the agent command', () => {
 });
 
 describe('the end of what is followed', () => {
-  const event = (record: AgentRecord): SpoolLine => ({ order: 1, time: '', kind: 'event', session: 's', record });
+  const event = (record: AgentRecord): SessionLine => ({ order: 1, time: '', kind: 'event', session: 's', record });
 
   const asked: AgentRecord = { kind: 'question', id: 'q', asks: 'form', title: '', form: {} };
 

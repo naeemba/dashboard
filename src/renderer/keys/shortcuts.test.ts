@@ -400,6 +400,14 @@ describe('the Claude screen in the terminals view', () => {
     expect(boxKeeps(actionByName('cards-project-previous')!, mac)).toBe(false);
   });
 
+  it('does not hear what the agent on the screen lacks, nor lets it hide a terminals key', () => {
+    const lacking = { chatFocused: true, agentLacks: new Set(['model' as const]) };
+    expect(mapShortcut(alt('KeyM'), keyScreen(other, lacking))).toBeNull();
+    expect(mapShortcut(alt('KeyV'), keyScreen(other, lacking))).toEqual({ kind: 'chat', command: 'summary' });
+    const rebound = bindKey(defaultSettings(false), 'terminal-add', 'Alt+M').keys;
+    expect(mapShortcut(alt('KeyM'), keyScreen(rebound, lacking))).toEqual({ kind: 'terminal-add', pane: 'terminal' });
+  });
+
   it('finds the shadow a rebind makes', () => {
     const rebound = bindKey(defaultSettings(false), 'terminal-add', 'Alt+M').keys;
     expect(chatShadowPartner('terminal-add', rebound)?.name).toBe('claude-model');

@@ -1,5 +1,5 @@
 import type { Refused } from '../../../shared/app/bridge';
-import type { QuestionAnswer } from '../../../shared/agents/agent-record';
+import type { Content, QuestionAnswer, SessionSetting } from '../../../shared/agents/agent-record';
 import { isRecord } from '../../../shared/app/is-record';
 import { failureText } from '../../../shared/errors/failure';
 import { answerRefusal } from '../../agents/acp/agent-connection';
@@ -35,6 +35,7 @@ type AgentPorts = {
 type Said = { session: string; isStopped: boolean };
 type Turns = { inTurn: ReturnType<typeof oneAtATime>; unanswered: Set<Said> };
 
+type Answer = { output: string } | Refused;
 const NO_SESSION: Refused = { refused: 'There is no such session' };
 const STOPPED_SINCE: Refused = { refused: 'The session was stopped after this was sent' };
 const NEVER_OPENED: Refused = { refused: 'Its agent never opened this session, so there is nothing to go on with. Start a new one.' };
@@ -91,6 +92,37 @@ async function resume({ runners, place, prepare }: AgentPorts, stored: StoredSes
   return null;
 }
 
+type NewSession = { folder: string; profile?: string; session: string };
+
+// Starts an agent for a new session, and answers why it got the profile it has.
+async function begin({ runners, place, choose, prepare }: AgentPorts, { folder, profile, session }: NewSession): Promise<string[] | Refused> {
+  const placed = place(folder);
+  if (isRefused(placed)) return placed;
+  const choice = await choose(placed, profile);
+  if (isRefused(choice)) return choice;
+  const launch = await prepare(choice.profile, placed);
+  if (isRefused(launch)) return launch;
+  await runners.start({ ...launch, session, after: 0 });
+  return choice.why;
+}
+
+// Tells the session's agent something, which is started again for it when it is not running.
+const startingIfStopped = (ports: AgentPorts & Turns, session: string, tell: () => Promise<void>): Promise<Answer> =>
+  untilAnswered(ports, session, (said) => ports.inTurn(session, async () => {
+    try {
+      const before = await told(ports, session, tell);
+      if (before !== null) return following(session, before);
+      const stored = await stopped(ports, session);
+      if (stored === undefined) return NO_SESSION;
+      const refused = await resume(ports, stored, said);
+      if (refused !== null) return refused;
+      await tell();
+      return following(session, stored.copied);
+    } catch (error: unknown) {
+      return failed(error);
+    }
+  }));
+
 const agentStart = action('agent.start', {
   words: ['prompt'],
   input(raw): { folder: string; profile?: string; prompt: string } | Refused {
@@ -100,46 +132,55 @@ const agentStart = action('agent.start', {
     if (!isFilledText(prompt)) return { refused: 'no prompt was given' };
     return { folder, profile, prompt };
   },
-  async run({ runners, newId, place, choose, prepare }: AgentPorts, { folder, profile, prompt }) {
-    const placed = place(folder);
-    if (isRefused(placed)) return placed;
-    const session = newId();
+  async run(ports: AgentPorts, { folder, profile, prompt }) {
+    const session = ports.newId();
     try {
-      const choice = await choose(placed, profile);
-      if (isRefused(choice)) return choice;
-      const launch = await prepare(choice.profile, placed);
-      if (isRefused(launch)) return launch;
-      await runners.start({ ...launch, session, after: 0 });
-      await runners.send(session, [{ type: 'text', text: prompt }]);
+      const why = await begin(ports, { folder, profile, session });
+      if (isRefused(why)) return why;
+      await ports.runners.send(session, [{ type: 'text', text: prompt }]);
       // Why this profile, after the line the command follows: a rule passed over is told at the start.
-      return { output: [following(session, 0).output, ...choice.why].join('\n') };
+      return { output: [following(session, 0).output, ...why].join('\n') };
     } catch (error: unknown) {
       return failed(error);
     }
   },
 });
 
+// For a screen: the agent is up before anything is said to it, so the screen knows what it can do. The
+// caller names the session, to hear of it while it opens.
+const agentOpen = action('agent.open', {
+  words: ['folder', 'session'],
+  input: ({ folder, session }): NewSession | Refused => (isFilledText(folder) && isFilledText(session) ? { folder, session } : { refused: 'no folder or no session was given' }),
+  async run(ports: AgentPorts, input) {
+    if (ports.store.session(input.session) !== undefined) return { refused: 'There is such a session already' };
+    try {
+      const why = await begin(ports, input);
+      return isRefused(why) ? why : { output: why.join('\n') };
+    } catch (error: unknown) {
+      return failed(error);
+    }
+  },
+});
+
+const isContent = (value: unknown): value is Content[] => Array.isArray(value) && value.length > 0
+  && value.every((part) => isRecord(part) && (part.type === 'text' ? isFilledText(part.text) : part.type === 'image' && isFilledText(part.data) && isFilledText(part.mimeType)));
+
 const agentSend = action('agent.send', {
   words: ['session', 'text'],
-  input: (raw): { session: string; text: string } | Refused =>
-    (!isFilledText(raw.session) ? NO_SESSION : !isFilledText(raw.text) ? { refused: 'no message was given' } : { session: raw.session, text: raw.text }),
-  async run(ports: AgentPorts & Turns, { session, text }) {
-    return untilAnswered(ports, session, (said) => ports.inTurn(session, async () => {
-      try {
-        const say = (): Promise<void> => ports.runners.send(session, [{ type: 'text', text }]);
-        const before = await told(ports, session, say);
-        if (before !== null) return following(session, before);
-        const stored = await stopped(ports, session);
-        if (stored === undefined) return NO_SESSION;
-        const refused = await resume(ports, stored, said);
-        if (refused !== null) return refused;
-        await say();
-        return following(session, stored.copied);
-      } catch (error: unknown) {
-        return failed(error);
-      }
-    }));
+  // `content` is a screen's, which can have images.
+  input(raw): { session: string; content: Content[] } | Refused {
+    if (!isFilledText(raw.session)) return NO_SESSION;
+    const content = isFilledText(raw.text) ? [{ type: 'text' as const, text: raw.text }] : raw.content;
+    return isContent(content) ? { session: raw.session, content } : { refused: 'no message was given' };
   },
+  run: (ports: AgentPorts & Turns, { session, content }) => startingIfStopped(ports, session, () => ports.runners.send(session, content)),
+});
+
+const agentChoose = action('agent.choose', {
+  words: ['session', 'option', 'value'],
+  input: ({ session, option, value }): { session: string; option: SessionSetting; value: string } | Refused =>
+    (!isFilledText(session) ? NO_SESSION : (option !== 'model' && option !== 'effort') || !isFilledText(value) ? { refused: 'the choice is a model or an effort' } : { session, option, value }),
+  run: (ports: AgentPorts & Turns, { session, option, value }) => startingIfStopped(ports, session, () => ports.runners.choose(session, option, value)),
 });
 
 const agentAnswer = action('agent.answer', {
@@ -170,6 +211,13 @@ const agentAnswer = action('agent.answer', {
   },
 });
 
+const agentWithdraw = action('agent.withdraw', {
+  words: ['session', 'message'],
+  input: ({ session, message }): { session: string; message: string } | Refused =>
+    (!isFilledText(session) ? NO_SESSION : isFilledText(message) ? { session, message } : { refused: 'no message was named' }),
+  run: ({ runners }: AgentPorts & Turns, { session, message }) => runners.withdraw(session, message).then(() => ({ output: session }), failed),
+});
+
 // The two that only a running agent takes. A stop also takes what would start one.
 const onRunning = (name: 'agent.cancel' | 'agent.stop', tell: (ports: AgentPorts & Turns, session: string) => Promise<void>) => action(name, {
   words: ['session'],
@@ -196,7 +244,7 @@ const agentList = action('agent.list', {
   },
 });
 
-// What the session said after line `after`, each as the records keep it (SpoolLine), one JSON a line.
+// What the session said after line `after`, each as the records keep it (SessionLine), one JSON a line.
 const agentRead = action('agent.read', {
   words: ['session', 'after'],
   input(raw): { session: string; after: number } | Refused {
@@ -214,8 +262,8 @@ const agentRead = action('agent.read', {
 export function agentActions(ports: AgentPorts) {
   const kept = { ...ports, inTurn: oneAtATime(), unanswered: new Set<Said>() };
   return {
-    start: bind(agentStart, ports), send: bind(agentSend, kept), answer: bind(agentAnswer, kept),
-    cancel: bind(agentCancel, kept), stop: bind(agentStop, kept), list: bind(agentList, ports), read: bind(agentRead, ports),
+    start: bind(agentStart, ports), open: bind(agentOpen, ports), send: bind(agentSend, kept), choose: bind(agentChoose, kept), withdraw: bind(agentWithdraw, kept),
+    answer: bind(agentAnswer, kept), cancel: bind(agentCancel, kept), stop: bind(agentStop, kept), list: bind(agentList, ports), read: bind(agentRead, ports),
   };
 }
 export type AgentActions = ReturnType<typeof agentActions>;

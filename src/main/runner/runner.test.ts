@@ -376,6 +376,56 @@ runnerSuite('the runner', { concurrent: true, timeout: 60_000 }, () => {
     await app.stopAll();
   });
 
+  it('holds a message during a turn where the agent takes none, and gives it back', async () => {
+    const { app: open, start } = machine(entry);
+    const app = open();
+    await app.start(start('one', {}, 1));
+    await app.send('one', text('wait'));
+    await hasBegun(app, 'one');
+    const held = () => recordsOf(app, 'one').filter((record) => record.kind === 'held');
+    await app.send('one', text('hello'));
+    await app.send('one', text('model'));
+    await until(() => held().length === 2);
+    const [first, second] = held();
+    await app.withdraw('one', second.id);
+    await expect(app.withdraw('one', second.id)).rejects.toThrow('has already read');
+    await app.cancel('one');
+    await hasSaid(app, 'one', 'Hello there');
+    await stateIs(app, 'one', 'idle');
+    expect(held().slice(2)).toEqual([{ kind: 'held', id: second.id, isGone: true }, { kind: 'held', id: first.id, isGone: true }]);
+    expect(saidIn(app, 'one')).toBe('Hello there');
+    await app.stopAll();
+  });
+
+  it('changes the model and the effort of a session, and keeps both for its resume', async () => {
+    const environment = { ...process.env, STAND_IN_MODELS: 'small,large' } as Record<string, string>;
+    const { app: open, start } = machine(entry, { environment });
+    const app = open();
+    const { sandbox } = start('one');
+    await app.start(start('one', { sandbox: { ...sandbox, environment } }));
+    await app.choose('one', 'model', 'large');
+    await app.choose('one', 'effort', 'high');
+    await expect(app.choose('one', 'model', 'huge')).rejects.toThrow('did not set its option "model"');
+    await app.send('one', text('model'));
+    await hasSaid(app, 'one', 'On large with high');
+    expect(app.store.session('one')).toMatchObject({ model: 'large', effort: 'high' });
+    await app.stopAll();
+  });
+
+  it('keeps the mode a session has to have when its model changes, and ends one that lost it', async () => {
+    const environment = { ...process.env, STAND_IN_MODELS: 'small,slips,sticks' } as Record<string, string>;
+    const { app: open, start } = machine(entry, { environment });
+    const app = open();
+    await app.start(start('one', { options: { mode: 'default' }, sandbox: { ...start('one').sandbox, environment } }));
+    const mode = () => recordsOf(app, 'one').flatMap((record) => (record.kind === 'details' ? record.options ?? [] : [])).findLast(({ id }) => id === 'mode');
+    await app.choose('one', 'model', 'slips');
+    await until(() => app.store.session('one')?.model === 'slips');
+    expect(mode()).toMatchObject({ value: 'default' });
+    await expect(app.choose('one', 'model', 'sticks')).rejects.toThrow('took away an option');
+    expect(await stateIs(app, 'one', 'interrupted')).toMatchObject({ model: 'slips' });
+    await app.stopAll();
+  });
+
   it('answers no question itself for an agent without a sandbox, whatever its level', async () => {
     const { app: open, start } = machine(entry);
     const app = open();

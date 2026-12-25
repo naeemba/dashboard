@@ -57,7 +57,7 @@ export function createPageSync(ports: PageSyncPorts): PageSync {
   // The host's list of open projects, made true on this screen. Pages that already match are left
   // alone, which is what lets the push and the reply to our own open both carry the list.
   function applyProjects(open: OpenProjects): void {
-    setScreenPanes(open.screens ?? []);
+    setScreenPanes(open.screens ?? [], open.agents ?? []);
     const pages = ports.pages();
     const standingSlot = pages[ports.activeIndex()]?.slot ?? null;
     const current = projectPages().map((page) => ({ slot: page.slot, project: page.project }));
