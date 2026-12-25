@@ -20,7 +20,7 @@ const { commentSender } = await import('./send-comments');
 const comment = (id: string, over: Partial<LineComment> = {}): LineComment => ({
   id, root: '/w', branch: 'fix', name: `${id}.ts`, side: 'after', from: 1, to: 1, quote: ['+a'], text: `why ${id}?`, ...over,
 });
-const page = { slot: 0, focused: 0, project: { path: '/api' } } as Page;
+const page = { slot: 0, focused: 0, project: { name: 'api', path: '/api' } } as Page;
 
 // A screen's message box, sent as chat-view.ts sends it, its messages kept.
 function messageBox(pane: string, typed = '', { refuses = false } = {}) {
@@ -140,7 +140,7 @@ describe('commentSender', () => {
     typed.mockRejectedValueOnce(new Error('the app is closing'));
     await send();
     expect(said).toEqual([
-      'The comment waits here: two are there', 'The comments were not sent: two are there',
+      'The comment waits in api\'s changes: two are there', 'The comments were not sent: two are there',
       'The comments were not sent: its shell is gone', 'The comments were not sent: the app is closing',
     ]);
     expect(on('0:2')).toEqual(['a']);

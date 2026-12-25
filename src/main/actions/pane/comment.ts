@@ -45,7 +45,8 @@ export async function commentAgent(ports: CommentAgentPorts, { slot, root, focus
     const project = pageFolder(ports, slot);
     if (isRefused(project)) return project;
     const checked = await ports.checkFolder(project, root);
-    return isRefused(checked) ? checked : { pane: terminalId(slot, MAIN_INDEX) };
+    // In words of its own: the check's are for a folder someone typed.
+    return isRefused(checked) ? { refused: `${root} is not a folder of ${baseName(project)} any more` } : { pane: terminalId(slot, MAIN_INDEX) };
   }
   // The one the person is with; with several and none of them that, the first is a guess.
   const holder = holders.find((id) => id === focused) ?? holders[0];

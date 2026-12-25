@@ -44,7 +44,8 @@ export function commentSender(ports: SenderPorts): CommentSender {
 
   async function putOn(page: Page, comment: LineComment): Promise<void> {
     const agent = await agentFor(page, comment.root);
-    if ('refused' in agent) return ports.notice(`The comment waits here: ${agent.refused}`);
+    // By name: one half typed is kept as the person goes to another project, where "here" is that one.
+    if ('refused' in agent) return ports.notice(`The comment waits in ${page.project.name}'s changes: ${agent.refused}`);
     place(page, agent.pane, comment);
     // On this page its chip is seen.
     if (agent.project !== undefined) ports.notice(`Comment added to ${nameOf(agent)}, to go with your next message`);

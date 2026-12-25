@@ -26,7 +26,7 @@ describe('commentAgent', () => {
   });
 
   it('is never the main of a page whose project the folder is not in', async () => {
-    expect(await asked({}, null, '/work/shop.fix')).toEqual({ refused: '/work/shop.fix is not in /work/api' });
+    expect(await asked({}, null, '/work/shop.fix')).toEqual({ refused: '/work/shop.fix is not a folder of api any more' });
     expect(await asked({ projectPath: () => undefined }, null, '/work/api.new')).toHaveProperty('refused');
   });
 
