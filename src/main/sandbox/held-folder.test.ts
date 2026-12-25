@@ -28,5 +28,5 @@ describe.skipIf(process.platform !== 'linux')('a held folder', () => {
 
 it('gives a Mac its own reason, where the folder can be as it was', () => {
   expect(notHeldReason('/home/one', false)).toContain('on a Mac yet');
-  expect(notHeldReason('/home/one', true)).toContain('/home/one is gone, or');
+  expect(notHeldReason('/home/one', true)).toContain('/home/one is gone, cannot be opened, or');
 });

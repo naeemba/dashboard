@@ -29,5 +29,5 @@ export function inHeldFolder<Answer>(folder: string, work: (held: string) => Ans
 
 // Why a link in that folder was not put back, for the person.
 export const notHeldReason = (folder: string, canHold = existsSync('/proc/self/fd')): string => (canHold
-  ? `${folder} is gone, or is now reached through a link, so nothing was changed.`
+  ? `${folder} is gone, cannot be opened, or is now reached through a link, so nothing was changed.`
   : 'Dashboard does not put links back on a Mac yet, so make it a link again yourself.');
