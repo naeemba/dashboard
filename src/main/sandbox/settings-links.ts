@@ -12,7 +12,7 @@ import { inHeldFolder, notHeldReason } from './held-folder';
 import { changedNames } from './hook-files';
 import { changeLastShown, readLastShown } from './last-shown';
 import type { ClosedPath } from './sandbox-rules';
-import { readBehind, withHiddenBehind, type FilesBehind } from './settings-behind';
+import { readBehind, withHiddenBehind, type FilesBehind, type LookBehind } from './settings-behind';
 
 // The links on the way to a closed file, `~/.claude/settings.json` into a dotfiles folder for one. No
 // mount holds a link in place, so an agent can put a file of its own there: what each was is noted
@@ -32,7 +32,7 @@ export type HeldLink = Link & { id: string; process: number; boot: string };
 // `stays`: tells one version of it from another where the words do not, for what a later look can find again.
 // `behind`: what a link that was left leads to, to be told when that changes (behindChanged).
 export type Found = { title: string; description: string; stays?: string; behind?: Behind };
-type Behind = { where: string; files: FilesBehind; order: string[] };
+type Behind = Pick<LookBehind, 'files' | 'order'> & { where: string };
 
 type HoldOptions = { closed: ClosedPath[]; mayWrite: string[]; git: Tree | null };
 

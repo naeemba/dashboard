@@ -21,7 +21,7 @@ type FileBehind = HookFile & { foundBy: string[] };
 export type FilesBehind = Record<string, FileBehind>;
 // `order`: the names, with what matters most to the person first, as a notice shows only a few. A record would
 // put a file named `1` before the others. `leadsOut` is false where that is not known.
-type Behind = { files: FilesBehind; order: string[]; leadsOut: boolean };
+export type LookBehind = { files: FilesBehind; order: string[]; leadsOut: boolean };
 
 const linkTo = (end: string): HookFile => ({ is: `a link to ${end}` });
 
@@ -56,7 +56,7 @@ async function listed(start: string): Promise<Listed> {
 // Of what stands at `link` itself nothing is answered, as a commit has that. Null when nothing leads out of
 // it. Each further link counts by itself, and so does where `link` ends: either can be made to lead to a file
 // that is read there already, under another name.
-export async function readBehind(link: string, reads: string[], top: string): Promise<Behind | null> {
+export async function readBehind(link: string, reads: string[], top: string): Promise<LookBehind | null> {
   const isOut = (place: string): boolean => !isInside(place, link);
   const nameOf = (place: string): string => (isInside(place, top) ? path.relative(top, place) || top : place);
   const end = realPlace(link);
