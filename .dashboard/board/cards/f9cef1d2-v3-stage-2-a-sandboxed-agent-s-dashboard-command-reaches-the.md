@@ -11,7 +11,7 @@ pullRequest: 777
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-25T09:43:50.104Z
-updatedAt: 2026-12-25T12:41:48.514Z
+updatedAt: 2026-12-25T13:03:21.157Z
 ---
 
 Found while building stage 2.8 (a5a58919). An agent of the new runner cannot reach the app: the sandbox hides the app's socket, and nothing replaces it. So pane, browser, job, message and feedback fail for it, and main or the manager on the runner cannot start a worker.
@@ -41,3 +41,7 @@ The person decided, for #777 before it lands: a review the person starts by hand
 <!-- comment 2026-12-25T12:41:48.514Z -->
 
 Review of #777 converged, ready to merge. 3 rounds, 16 findings addressed, none rejected, nothing open. CI passed on b71528691, which has main merged in. One fix came after the loop and no round reviewed it: 4078f4a14 drops a worker's asking agent when another project's main takes the worker over, so its reports no longer reach an unrelated agent.
+
+<!-- comment 2026-12-25T13:03:21.157Z -->
+
+The person's decision on reviews is in (aa5cb7ef5, c175e0b18, e723ab1e8, 336185f74). A review the person starts by hand works on a branch a sandboxed agent worked on. The app starts none there by itself, and says so to main and on the card with how to start it. An agent of the runner is refused board review, board ship and a move into Ship or Review. The re-review found 2 high, 5 medium and 4 low, all fixed; one medium out of scope is issue #779 with a card. pnpm check: 8344 passed. The sandbox try passed on the final code. Not tried in the app: a review started by hand, which needs a real pull request; tests cover it. Not merged.
