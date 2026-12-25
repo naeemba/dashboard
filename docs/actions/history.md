@@ -11,3 +11,4 @@ One line per merged change: date and why.
 - 2026-12-06 — the inventory gained a friction row for `recordFriction`, the log's one writer
   that the guard hook, `dashboard feedback` and main all call, so an audit of actions-rule-1 finds
   why it needs no action
+- 2026-12-25 — agent.start and six more, for sessions of agents over ACP in the runner

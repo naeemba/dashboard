@@ -4,8 +4,8 @@ The base of v3's agent layer: a connection to any coding agent that speaks
 [ACP](https://agentclientprotocol.com), version 1 or 2, and one format for all
 that an agent says. It needs no Claude.
 
-Nothing in the app uses it yet. Today's Claude screen (`docs/chat`) is separate,
-and the runner of stage 2 is what will wire this in. The plan is in
+It has no screen yet: a hidden command drives it ([below](#trying-it)). Today's
+Claude screen (`docs/chat`) is separate. The plan is in
 [part 4 of the details](../research/v3-plan-details.md#4-the-agent-layer).
 
 ## The connection
@@ -101,6 +101,73 @@ Three things a screen has to know, all seen with a real agent:
   was open before stays open, with its questions and held messages, and only its
   children are taken back.
 
+## The runner
+
+A process that holds the agents, so a turn goes on while the app is closed. The
+app starts it when the first agent starts, never at login, and it exits when it
+has nothing left to do. There is one for each build of the app, told apart by
+its socket's name. It is found, claimed and replaced the way the pane host is
+(`host-socket.ts`, `dead-host.ts`; `docs/panes`). None on Windows yet.
+
+**The spool.** What an agent says is added to a plain file, a JSON value a line,
+before the app hears that there is more. The app copies it into its records and
+notes the last number it has in the same write, so a crash of either side loses
+nothing and repeats nothing (agents-decision-5). The first line says the file's
+version. A line cut in half by a crash is left where it is. A file from a newer
+build is left too, and the log says so. The file goes once the session is over
+and copied.
+
+**Leaving.** With no app connected, the runner brings things to an end:
+
+| What an agent is doing | What happens |
+|---|---|
+| In a turn | It goes on to its end, for two hours at most, and is then stopped |
+| Nothing | It is stopped at once. A message starts it again |
+| Asking what only the person can answer | It is stopped, and the question is kept. The answer starts it again, and is used once if it asks the very same thing in that turn |
+
+An app of the same build that comes back in time takes over what still runs. One
+of another build tells the old runner to finish, reads what it writes, and
+starts new work in a runner of its own. The quit asks which it shall be when
+agents are at work: "Let 2 running finish", or "Stop everything". A restart for
+an update lets them finish.
+
+**When it ends badly.** An agent that dies, or a killed runner and every agent in
+it, leaves the session `interrupted`. The next message resumes it. The history an
+agent then repeats is not stored again.
+
+**Levels.** A session has one, set at its start:
+
+| Level | Permission questions | What the sandbox adds |
+|---|---|---|
+| `ask` | The person's | |
+| `go-ahead` | Answered with "allow once" by the app, in the sandbox only | |
+| `read-only` | The same | The project, git and the package store are read only; pushing, the shared `/tmp` and Docker are closed |
+
+A form always goes to the person. Without a sandbox `go-ahead` asks as `ask`
+does, and `read-only` does not start.
+
+**The sandbox.** Every agent starts in it with the switches' first values
+([sandbox](../sandbox/README.md)). Where this machine has none, the session runs
+without, is marked not protected and says why. Only the machine may be the
+reason: the runner tries the sandbox once by itself, and a refusal it did not get
+there (a link in a worktree's place) starts nothing (agents-decision-6). Before
+each start, a resume included:
+
+- the project's git folder has to be the one it had before an agent ran there,
+  kept in the records (`project-git-folder.ts`). A `.git` folder inside the project
+  is its own;
+- a worker's folder has to be in the project's worktrees folder, and one that git
+  has on record there;
+- no link in any project, worktree or the manager's folder is followed on the way.
+
+### Trying it
+
+`dashboard agent`, left out of `dashboard --help`, starts a session in the folder
+it is run in and prints what it says, a JSON value a line: `agent start
+[--level <level>] "<prompt>"`, then `send`, `answer`, `cancel`, `stop`, `list`,
+`read`. `dashboard agent --help` has them all. Claude needs `npm install -g
+@agentclientprotocol/claude-agent-acp`.
+
 ## Recipes
 
 A recipe is what an agent's name stands for, as data: how to find it, start it
@@ -113,7 +180,9 @@ turn off its own sandbox. One is written only after its agent has been run
 
 Found in [the trial](../research/v3-trial.md), and run again on 2026-12-25
 through this connection, outside a sandbox, with claude-agent-acp 0.119.2, in
-both versions of ACP. Each line below was tried with and without it:
+both versions of ACP; the same day once more in the runner and the sandbox: an
+edit, a form, a command, a message during a turn, a cancel, a killed agent, a
+killed runner, a resume, and the app gone and back. Each line below was tried with and without it:
 
 | In the recipe | Without it |
 |---|---|
@@ -136,6 +205,16 @@ on Windows too, and put both versions through the same cases.
   JSON-RPC under it in `message-line.ts`, what differs by version in
   `dialect.ts`, `version-1.ts` and `version-2.ts`, and `records.ts`
 - The recipes: `src/main/agents/recipes/`
+- The runner, in `src/main/runner/`. Its process: `runner-entry.ts`,
+  `runner-server.ts`, `start-agent.ts`, `permission-level.ts`, `spool.ts`. The
+  app's side: `runner-client.ts`, `agent-store.ts`, `agent-place.ts`,
+  `project-git-folder.ts`, `agent-request.ts`, `agent-launch.ts`, wired in
+  `app-agents.ts`. Both: `runner-protocol.ts`
+- The actions `src/main/actions/agent/agent-actions.ts`, and the command:
+  `agent-cli.ts`, `agent-program.ts`, `agent-requests.ts`
+- Its bundles: `vite.runner.config.ts`, `vite.sandbox-runtime.config.ts`
+- Its tests, against real processes: `runner.test.ts`, `runner-sandbox.test.ts`,
+  `runner-fixture.ts`
 - What holds the rules: `src/main/agents/agent-names.test.ts`
 
 ## Scenarios
@@ -149,15 +228,33 @@ on Windows too, and put both versions through the same cases.
 - Given a session whose agent was stopped, when it is resumed, then its
   conversation comes first, marked as replayed, up to `history-end`.
 
+- Given a turn in progress, when the app closes and opens again, then the turn has
+  gone on, and all it said is there once.
+- Given the app closed during a turn, when the turn ends, then the runner exits, and
+  the next app reads the turn's end.
+- Given an agent that asks while the app is closed, when the person answers after
+  the next launch, then the agent starts again with the answer.
+- Given the runner is killed, then its agents end, the sessions are interrupted, and
+  a message resumes one.
+- Given an update while an agent works, then the old build's runner finishes the
+  turn, and new sessions run in the new build's.
+
 ## Open questions
+
+- A session whose agent cannot resume is refused, with nothing to go on from but a
+  new one.
+- A project that had no git folder when its first agent ran, and gets one outside
+  itself later (it became a submodule), is refused: there is no way to say yes yet.
+- A killed runner leaves the sandbox library's own small folder in `/tmp`.
+- Work an agent leaves in the background after its turn does not keep the runner: it
+  ends with the agent once the app has gone.
 
 - Claude's recipe opens `~/.claude` and closes what is known to run or to be read
   as instructions. A folder a later version adds is open until somebody lists it.
   Opening only the folders it writes would be safer, and needs a run inside the
   sandbox first.
 - An `extra` can name the person's account and plan: Claude sends both with
-  each sign-in state. Whoever stores the events decides whether to keep it.
-- `order` counts from 1 in each connection. The runner has to go on from where
-  the last one of a session stopped.
+  each sign-in state. The runner keeps it: the spool and the records are readable
+  by the person alone.
 - Modes the way version 1 had them, before options, are kept as an `extra` and
   cannot be set. No agent we have run needs it.

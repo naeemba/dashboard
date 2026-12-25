@@ -182,6 +182,10 @@ Neither door holds any of the logic; each only asks.
   earlier launch left running, waits for the stop, and answers what is left
   (processes-decision-6).
 
+- **agent.start**, **send**, **answer**, **cancel**, **stop**, **list**, **read** (the hidden
+  `dashboard agent`): a session of an agent over ACP, in the runner. send and answer start the
+  agent again when it is not running ([agents](../agents/README.md#the-runner)).
+
 Everything else that changes state still does it from its door. Every one of
 them, the action it moves behind and the order the nouns move in are in
 [`inventory.md`](inventory.md); `bypasses.test.ts` pins the calls and wrappers

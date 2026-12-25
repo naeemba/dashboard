@@ -21,6 +21,9 @@ its own verbs; this feature only picks the program.
 | `feedback` | the `feedback` program ([friction](../friction/README.md)) | [--level] <text>, list [--since] [--level] [--kind] [--project] |
 | `app` | the `app` program, here (`app-cli.ts`, `app-program.ts`) | restart: onto a build installed over the app, only on the person's yes ([updates](../updates/README.md#after-a-rebuild)) |
 
+`agent` is a noun left out of the usage: a way to try agents over ACP while they have no screen
+([agents](../agents/README.md#trying-it)).
+
 `pr land <number|url|branch>` lands a pull request; a review worker with merging
 on runs it to land its own (ship-decision-1). It notes the head commit, waits on
 `gh pr checks --watch`, then reads the head again: the watch follows the pull request's head, so

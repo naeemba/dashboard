@@ -113,3 +113,5 @@ One line per merged change: date and why.
   waiting on a workflow run queued on the head: four of six parallel lands died on a moved base, a
   land re-queued behind ten runs on one runner each time main moved, and a queued run was refused as
   CI that never started (command-decision-18)
+- 2026-12-25 — The session socket moved from the temporary folder into userData, where an agent in
+  the sandbox cannot see it (command-decision-4); a hidden `agent` noun

@@ -3,8 +3,9 @@
 Starts any program inside a sandbox, from a plain description of what it may do. Every limit is a
 switch. It knows no agent by name: what an agent needs comes in a recipe.
 
-Nothing in the app calls it yet: the runner of v3 stage 2 does. Linux only so far. A Mac goes
-through the same code, was never tried, and says so in its notes. Windows has none.
+The runner starts every agent over ACP in it ([agents](../agents/README.md#the-runner)). Linux only
+so far. A Mac goes through the same code, was never tried, and says so in its notes. Windows has
+none.
 
 ## Files
 
@@ -90,6 +91,10 @@ until they said yes.
 - With agent settings open, a settings file outside the agent's folder (`~/.agent.json`) is opened
   by itself, and made first when it is missing. A note says that it cannot be replaced by a new
   file. One that is a link inside the agent's folder is not followed, and a note says that too.
+- With `readOnly`, the project, its git folder and the folders the caller adds can be read only.
+- `gitFolder` is the project's own git folder as the caller knows it. A project or worktree whose
+  `.git` leads to any other is refused, so main cannot make the next start open another project's.
+- A link in one of `agentFolders`, every folder any agent may write, is not followed either.
 - It may read everything else that is not hidden.
 - The app's folders and `/run/user/<id>` are hidden. The session bus is in the second, and through
   it the service manager starts a program outside.
@@ -108,6 +113,8 @@ A closed path that is missing is made first: a folder, or a file with the text t
 a line in `.git/info/exclude`. What was made is noted in `closed-paths.json` before it is made.
 It is taken away, unless somebody has written in it, once the project's last program has ended and
 no other project's program relies on it: an agent's own settings are shared by all of them.
+What each process's programs rely on is in `holds-<pid>.json` beside it, since an update has two
+runners at work for a while.
 `removeClosedPathsLeftBehind` does the same after a crash, and the app calls it at launch.
 
 ## Scenarios
@@ -129,19 +136,6 @@ no other project's program relies on it: an agent's own settings are shared by a
   folder has this: the agent replaces `settings.json` with one that has a hook, and the next agent
   started outside runs it. The start says so in its notes. The check after each turn will find a
   swapped link and put it back; it is needed before agents run in the sandbox by default.
-- **A link the request cannot tell is an agent's is followed.** Main can put a link to another
-  linked worktree, of any project, where a worker's was, and the next worker there writes in that
-  one. The same goes for a folder that only another project's agent may write. The runner knows
-  every project and has to look.
-- **The git folder that main's `.git` names is opened.** Where the project has no repository, or its
-  `.git` is a link, main can make `.git` lead to another project's git folder. The next start of
-  main there can delete that project's branches, unpushed work with them. Its hooks and settings
-  stay closed only while git settings are. With those open, main can also change a `.git` that is a
-  file (a submodule, a git folder kept apart), and the next start can write a hook in the other
-  project, which runs outside at the person's next commit there. A worker's is checked, but main can
-  also write a whole repository of its own, with a record of the worktree, and name that. The
-  request cannot tell whose git folder it is: the runner has to compare it with the one the project
-  had, whatever the switches say.
 - **A list of sites and open local servers do not go together well.** Local servers then answer only
   programs that use the proxy for them, and the browser does not reach the agent's. A note says so.
 - **A push needs a sign-in**, which is hidden with the keys. Until the app pushes from outside, a
@@ -188,15 +182,6 @@ Left out of this part on purpose:
   run in the sandbox by default.**
 - Telling the person when a file made for them, such as `.mcp.json`, gets content.
 
-For the runner:
+For the app:
 
-- Before a worker starts, check that its folder is still the worktree the app made (see Known gaps).
-- Before main or a worker starts, check that the git folder its `.git` leads to is still the
-  project's own. A look at the folder's path alone misses a rewritten `.git` (see Known gaps).
-- Build `sandbox-runtime-worker.mts` as a file of its own, with the library beside it, unpacked.
-- Start from a folder that is no project: the library closes some paths under it by itself.
-- Name every folder by its whole path: a relative one is taken from the folder the app runs in.
-- Install a new worktree's packages outside the sandbox, as today, before the agent starts.
-- Call `removeClosedPathsLeftBehind` at launch, and pass the person's package store in
-  `moreFolders`.
 - The settings' rows, the questions to the person, and a try on a Mac.
