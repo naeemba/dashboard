@@ -1,12 +1,15 @@
 ---
 id: f6ba9bc4-d585-44d0-8fe6-6d60a0832b09
 title: "Explorer shows a branch's changes: changed files marked, a diff in the viewer, line comments sent to the worker"
-column: Backlog
-order: 64
+column: Doing
+order: 0
 priority: medium
 parent: null
+branch: explorer-shows-a-branch-s-changes-changed-f
+assignee: benyamin chehrazi
+agent: terminal 2
 createdAt: 2026-12-25T12:41:55.549Z
-updatedAt: 2026-12-25T12:41:55.549Z
+updatedAt: 2026-12-25T12:42:09.064Z
 ---
 
 Benyamin (2026-12-25), modelled on T3 Code's Changes panel, mixed into the drawer's Explorer rather than a separate screen.
