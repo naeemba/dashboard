@@ -1,8 +1,8 @@
 ---
 id: 114e66bd-6fd8-4d4f-a7cf-6eac7eac4019
 title: "v3 stage 2.3: messages and worker reports are kept in the records, so a quit loses none"
-column: Review
-order: 0
+column: Done
+order: 765
 priority: high
 milestone: v3
 parent: null
@@ -11,7 +11,8 @@ pullRequest: 763
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-24T23:07:31.658Z
-updatedAt: 2026-12-25T02:14:36.314Z
+updatedAt: 2026-12-25T02:15:59.317Z
+finishedAt: 2026-12-25T02:15:59.317Z
 ---
 
 Goal: a message or a worker's report is never lost, and any session can write to any other. Today a report queued behind a main's turn exists in memory only, so a quit loses it (found in stage 1.2, #759).
@@ -41,3 +42,7 @@ Pull request #763 opened: Keep every message to a session in the records, so a q
 <!-- comment 2026-12-25T02:14:36.314Z -->
 
 Review of #763: converged, ready to merge. 2 rounds, 13 findings fixed, 0 rejected, nothing open, CI green on the final commit. One narrowing to know of: a notice that wakes nobody, or says the queue is held or let go, is no longer recorded when its project is already closed (501104f11). Worker reports and sends to a closed project are still kept.
+
+<!-- comment 2026-12-25T02:15:59.238Z -->
+
+Pull request #763 merged: Keep every message to a session in the records, so a quit loses none https://github.com/naeemba/dashboard/pull/763
