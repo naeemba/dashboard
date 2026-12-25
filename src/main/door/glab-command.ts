@@ -7,6 +7,7 @@ import {
   branchWords, fileOf, filesOf, isAddress, mergeRefusal, methodOf, nameOf, ownRefusal, queriesOf, readCommand, takesInput, valuesOf, wordOf,
   type Command, type Forge, type ForgePlace, type ForgeRun, type Read, type Refused, type Said,
 } from './forge-command';
+import { PUSH } from './git-words';
 import { graphqlRefusal } from './graphql';
 
 // Which `glab` commands the app runs for an agent, and the words it runs each with.
@@ -165,7 +166,7 @@ export function glabRun(words: readonly string[], files: Readonly<Record<string,
   }
   if (command.writes) {
     if (!place.mayWrite) return { refused: PUSHING_OFF };
-    if (read.flags.some(({ name, value }) => name === 'push' && value !== 'false')) return { refused: '--push runs git. Push first, with `git push`' };
+    if (read.flags.some(({ name, value }) => name === PUSH && value !== 'false')) return { refused: '--push runs git. Push first, with `git push`' };
     if (valuesOf(read, 'description').includes('-')) return { refused: '--description - opens an editor. Use --description-file -' };
     if (takesInput(found)) {
       if ((files['-'] ?? '').trim() === '') return { refused: 'give the text with --message, or on the input' };
