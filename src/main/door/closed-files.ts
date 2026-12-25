@@ -121,7 +121,7 @@ function* inTheWay({ folder, closed }: Place, name: string): Generator<string> {
 // deletes such a file once it is staged, and the agent can stage one after the last look at the index. An empty
 // folder is left out: git deletes no file with it, and a mount on it would stop a reset that writes a file there.
 // `problem`: why it cannot be kept.
-function* besides(folder: string, name: string, known: Set<string>): Generator<{ name: string; isLink: boolean; problem?: string }> {
+function* besides(folder: string, name: string, known: Set<string>): Generator<Standing & { isLink: boolean }> {
   const facts = factsOf(path.join(folder, name));
   if (facts === undefined) return;
   if (!facts.isDirectory()) {
