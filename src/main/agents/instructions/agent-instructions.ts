@@ -64,8 +64,7 @@ const when = (isSo: boolean, text: string, needs?: SessionAbility): InstructionP
 export function agentInstructions(session: InstructedSession): { parts: InstructionPart[]; guides: GuideTopic[] } {
   const { role: place, project, level, pushing, reachesApp } = session;
   const { role } = place;
-  const isReader = level === 'read-only';
-  const reader = { role, readOnly: isReader };
+  const reader = { role, readOnly: level === 'read-only' };
   const guides = guidesFor({ ...reader, project, reachesApp });
   // The part about a guide's subject goes where the guide goes.
   const on = (topic: GuideTopic, text: string): InstructionPart[] => when(guides.includes(topic), text);
@@ -77,10 +76,10 @@ export function agentInstructions(session: InstructedSession): { parts: Instruct
     guides,
     parts: [
       { text: PLACE[role](session) },
-      ...when(isReader, READ_ONLY),
-      { text: sandboxPart(isReader), needs: 'sandbox' },
+      ...when(reader.readOnly, READ_ONLY),
+      { text: sandboxPart(reader.readOnly), needs: 'sandbox' },
       // The manager is in no repository.
-      ...when(!isReader && role !== 'manager', pushing ? PUSHING : NO_PUSHING, 'sandbox'),
+      ...when(!reader.readOnly && role !== 'manager', pushing ? PUSHING : NO_PUSHING, 'sandbox'),
       { text: MESSAGE_DURING_TURN, needs: 'messageDuringTurn' },
       ...on('board', role === 'manager' ? BOARDS : changesBoard(reader) ? BOARD : BOARD_TO_READ),
       ...on('workers', WORKERS),
