@@ -6,6 +6,7 @@ import { addCard, columnNamed, emptyBoard } from '../../shared/board/board';
 import { MANAGER_SLOT } from '../../shared/manager/manager';
 import type { PaneReading } from '../../shared/panes/pane-reading';
 import { terminalId } from '../../shared/panes/terminals';
+import { screenKey } from '../../shared/workers/screen-key';
 import type { BoundAction } from '../actions/action';
 import type { PoolPorts } from './pane-pool-ports';
 import { sessionRequestPorts, type SessionRequestMain } from './session-request-ports';
@@ -35,6 +36,7 @@ function fakeMain(board: PoolPorts['board'] = () => null) {
   ];
   const main: SessionRequestMain = {
     projects: [crm, undefined],
+    agents: { has: () => false, askerOf: () => undefined },
     readings: {
       slotOfProject: () => 0, openPanes: () => [1, 2, 3], agentIn: () => false, inTurn: () => false,
       agentAtWorkIn: (worktree) => (worktree === entry.worktreePath ? terminalId(0, 2) : undefined),
@@ -147,5 +149,16 @@ describe('sessionRequestPorts', () => {
     const ports = sessionRequestPorts(fakeMain(() => done).main);
     expect(ports.finishedCard(terminalId(0, 2))).toBeNull();
     expect(ports.finishedCard(terminalId(0, 2), { fresh: true })).toBe('Done');
+  });
+
+  it('finds the agent that hears of a worker while it sits in its pane, and the page\'s main after', () => {
+    const { main } = fakeMain();
+    const inPanes = new Set([terminalId(0, 1), terminalId(MANAGER_SLOT, 2)]);
+    const ports = sessionRequestPorts({ ...main, agents: { has: (id) => inPanes.has(id), askerOf: (id) => (id === terminalId(0, 2) ? { session: 's1', place: 1 } : undefined) } });
+    expect(ports.agentHearing(terminalId(0, 2))).toBe(screenKey(terminalId(0, 1)));
+    expect(ports.agentHearing(terminalId(0, 3))).toBeUndefined();
+    expect(ports.agentAt('/work/crm', { session: 's1', place: 5 })).toBeUndefined();
+    inPanes.clear();
+    expect(ports.agentHearing(terminalId(0, 2))).toBeUndefined();
   });
 });

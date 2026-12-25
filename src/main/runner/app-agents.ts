@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { existsSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
-import type { AgentPanePush, PaneMark, Refused } from '../../shared/app/bridge';
+import type { AgentPanePush, Refused } from '../../shared/app/bridge';
 import type { Channels } from '../app/channels';
 import { cacheHome } from '../app/config-home';
 import { isRefused } from '../actions/action';
@@ -25,7 +25,7 @@ import type { KeptRows, KeptValue } from '../records/state';
 import { configFolder } from '../settings/settings-store';
 import type { SessionReply, SessionRequest } from '../workers/session-cli';
 import { prepareLaunch } from './agent-launch';
-import { agentPanes } from './agent-panes';
+import { agentPanes, type AgentPanePorts } from './agent-panes';
 import { registerAgentChannels } from './agent-channels';
 import { agentPlace, type AgentPlace } from './agent-place';
 import { agentRequests } from './agent-requests';
@@ -51,7 +51,9 @@ type AppAgentsPorts = {
   panes: KeptValue;
   // The pages' panes changed.
   panesChanged(): void;
-  push(channel: string, id: string, push: AgentPanePush | PaneMark): void;
+  push(channel: string, id: string, push: AgentPanePush): void;
+  // The turns of the agents in the panes, for whoever waits on them (session-requests.ts).
+  turns: Pick<AgentPanePorts, 'notify' | 'turnOver' | 'ended'>;
   // Every project the app knows, open or not.
   projects(): string[];
   searchPath(): Promise<string>;
@@ -114,9 +116,8 @@ export function appAgents(ports: AppAgentsPorts) {
   };
   const actions = agentActions({
     runners, store, newId: randomUUID, place,
-    // The role is the purpose.
-    choose: async ({ project, role }, dispatch) => startChoice({ purpose: role.role, dispatch }, writtenChoices(project), startPorts(await ports.searchPath())),
-    prepare: (setup, place) => prepareLaunch(setup, place, {
+    choose: async ({ project }, purpose, dispatch) => startChoice({ purpose, dispatch }, writtenChoices(project), startPorts(await ports.searchPath())),
+    prepare: (_session, setup, place) => prepareLaunch(setup, place, {
       recipes: RECIPES, machine, gitFolder: (project) => projectGitFolder(project, ports.gitFolders), isExecutable: isExecutableFile, scoped: ports.scoped,
       // The build's own: the copy the panes run is in a folder no agent sees.
       command: paneCommands(buildFolder).dashboard,
@@ -125,7 +126,7 @@ export function appAgents(ports: AppAgentsPorts) {
 
   const panes = agentPanes({
     kept: ports.panes, store, actions, ready: runners.ready, newId: randomUUID, changed: ports.panesChanged, push: (id, push) => ports.push('agent-pane:push', id, push),
-    mark: (id, state) => ports.push('pane:mark', id, state),
+    ...ports.turns,
   });
   registerAgentChannels(ports.table, actions, panes, (folder) => store.prompts(projectOf.folder(folder) ?? folder));
 

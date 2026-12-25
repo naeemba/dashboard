@@ -282,7 +282,7 @@ export function startCore(ports: CorePorts) {
   const mail = appMail({
     database: records, failed: messageFailed, now, slotOfProject: (projectPath) => slotOfProject(projectPath), projectPath: (slot) => projectIn(slot)?.path,
     openSlots: () => [MANAGER_SLOT, ...projects.keys()], openPanes: (slot) => openPanes(slot), agentIn: (id) => agentIn(id), screenIn: (id) => workerScreens.has(id),
-    hand: (key) => chats.hand(key), address: (key) => chats.address(key), tellAgent: (id, text) => agents.panes.tell(id, text), type: (id, text) => typeIntoPane((data) => shells.get(id)?.write(data), text), prompt: (id, text, from) => promptPane(id, text, from), gaveWork: (id, slot) => workerAnswers.gaveWork(id, slot),
+    hand: (key) => chats.hand(key), address: (key) => chats.address(key) ?? agents.panes.addressOf(key), tellAgent: (id, text) => agents.panes.tell(id, text), type: (id, text) => typeIntoPane((data) => shells.get(id)?.write(data), text), prompt: (id, text, from) => promptPane(id, text, from), gaveWork: (id, slot) => workerAnswers.gaveWork(id, slot),
     tellPerson: (text) => { appWarning(text); sendToRenderer('status:notice', 'messages', text, true); },
   });
   const tellBuildChange = buildChangeTeller(userData, version, mail.tell);
@@ -556,6 +556,7 @@ export function startCore(ports: CorePorts) {
     projects: () => [...openProjectPaths(), ...readRecentPaths(recentsFile)],
     searchPath: async () => (await shellPathRead()).path, scoped: scopes.whenReady, warn: appWarning,
     say: hold, table, panes: kept.value('agent-panes'), panesChanged: () => panesChanged(), push: sendToRenderer,
+    turns: { notify: (id, state, waiting, told) => { workerAnswers.notify(id, state, waiting, told); }, turnOver: (id) => workerAnswers.turnOver(id), ended: (id, why) => { workerAnswers.ended(id, why); } },
   });
   // Every change to a pane, from every door: every agent a pane starts, of every kind (workers-decision-8),
   // a pane opened, closed, typed into, and each one back after a restart.
@@ -771,7 +772,7 @@ export function startCore(ports: CorePorts) {
   // (session-request-ports.ts). `dashboard project open`, `close` and `focus` come in on the same socket;
   // project-requests.ts tells them from the session command's and hands them to the project actions.
   const workerAnswers = sessionRequests(sessionRequestPorts({
-    projects, readings: slotReadings, mainsWorkers,
+    projects, readings: slotReadings, mainsWorkers, agents: agents.panes,
     openProject: project.openForClaim, pane, worktrees, reviews, giveCardPane, sendToRenderer, prompt: promptPane, browser, chats, mail, worktree,
     hasKeyboard: claudeSessions.hasKeyboard, boardLog, log: (draft) => logStore.log(draft), pool: poolPorts(kept.value('pane-queue'), userData, () => settings, cardPool, () => sendToRenderer('workers:queue-change'), (text, stays) => sendToRenderer('status:notice', 'budget', text, stays)),
     stallMinutes: () => settings.workers.stallMinutes, jobsWaiting: jobs.waitingFor, reported: session.reported,

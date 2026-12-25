@@ -28,10 +28,10 @@ runnerSuite('the actions on an agent\'s session', { concurrent: true, timeout: 6
       runners: app, store: app.store, newId: () => `session-${made += 1}`,
       place: (folder) => (folder !== place.project ? { refused: 'no project' }
         : { project: place.project, role: isWorktree.is ? { role: 'worker', worktree: folder } : { role: 'main', project: place.project } }),
-      choose: ({ role }, dispatch) => startChoice({ purpose: role.role, dispatch }, { project: null, personHere: null, person: readChoices('settings.json', written) }, {
+      choose: (_place, purpose, dispatch) => startChoice({ purpose, dispatch }, { project: null, personHere: null, person: readChoices('settings.json', written) }, {
         agents: [{ id: 'stand-in', name: 'Stand-in', asks: true, offer: () => Promise.resolve({ models: ['small', 'large'], efforts: ['low', 'high'], usedUp: null }) }], noSandbox: null,
       }),
-      prepare: (setup) => {
+      prepare: (_session, setup) => {
         prepared.push(setup);
         const { level, model, effort, sandbox } = setup;
         const start = place.start('', { level, model, effort, ...changes });
@@ -65,6 +65,31 @@ runnerSuite('the actions on an agent\'s session', { concurrent: true, timeout: 6
     expect(output.split('\n')).toHaveLength(app.store.lines('session-1', 1).length);
     expect((await ask('list', {})).output).toBe(`session-1  stand-in  idle  ${place.project}`);
     expect(await answer({ directory: '/', args: ['other'] })).toEqual({ ok: true, output: 'not mine' });
+    await app.stopAll();
+  });
+
+  it('gives an agent\'s worker no more than the agent has, and only reading in the project\'s own checkout', async () => {
+    const place = machine(entry);
+    const app = place.app();
+    const { actions, prepared, isWorktree } = door(place, app, {}, {
+      profiles: { closed: { agent: 'stand-in', sandbox: { pushing: false, internet: ['example.com'] } }, open: { agent: 'stand-in', sandbox: { sandbox: false, docker: true, workerMerging: true, hookNotice: false } } },
+      rules: { main: 'closed', worker: 'open' },
+    });
+    const folder = place.project;
+    expect(await actions.open.call({ folder, session: 'asker' })).toHaveProperty('output');
+    // As the records of a real start would have it: no start of this test has a sandbox.
+    place.database.exec('UPDATE agent_sessions SET switches = json_set(switches, \'$.sandbox\', json(\'true\'))');
+    expect(await actions.open.call({ folder, session: 'guest', isWorker: true, askedBy: 'asker' })).toHaveProperty('output');
+    isWorktree.is = true;
+    expect(await actions.open.call({ folder, session: 'worker', isWorker: true, askedBy: 'asker' })).toHaveProperty('output');
+    expect(await actions.open.call({ folder, session: 'mains', isWorker: true })).toHaveProperty('output');
+    expect(prepared).toMatchObject([
+      { level: 'go-ahead', sandbox: { pushing: false } },
+      { level: 'read-only' },
+      { level: 'go-ahead', sandbox: { sandbox: true, pushing: false, internet: ['example.com'], docker: false, workerMerging: true, hookNotice: true } },
+      { level: 'go-ahead', sandbox: { sandbox: false, docker: true } },
+    ]);
+    expect(await actions.open.call({ folder, session: 'lost', isWorker: true, askedBy: 'nobody' })).toHaveProperty('refused');
     await app.stopAll();
   });
 

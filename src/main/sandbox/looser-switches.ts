@@ -19,6 +19,10 @@ function isLooser(name: keyof SandboxSwitches, wanted: SandboxSwitches, given: S
   return name === 'sandbox' || name === 'hookNotice' ? given[name] && !wanted[name] : wanted[name] && !given[name];
 }
 
+// What each of those is under `given` instead: `wanted` with these is no looser.
+export const heldTo = (wanted: SandboxSwitches, given: SandboxSwitches): Partial<SandboxSwitches> =>
+  Object.fromEntries(looserSwitches(wanted, given).map((name) => [name, given[name]]));
+
 // The switches that `wanted` opens further than `given` does.
 export const looserSwitches = (wanted: SandboxSwitches, given: SandboxSwitches): (keyof SandboxSwitches)[] =>
   (Object.keys(given) as (keyof SandboxSwitches)[]).filter((name) => isLooser(name, wanted, given));

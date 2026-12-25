@@ -6,13 +6,14 @@ import type { OpenPullRequest } from '../board/merge-request';
 import type { PoolPorts } from './pane-pool-ports';
 import type { MainNotice } from '../messages/notice';
 import type { Address } from '../messages/message-store';
+import type { AskingAgent } from './asking-agent';
 import type { WorkflowRun } from './watchdog';
 
 // What session-requests.ts is handed by core.ts (session-request-ports.ts), and by its tests' fixture.
 
 // What a worker is started on. Whether it is a Claude screen or Claude Code in the pane's terminal,
 // and what either is started with, is pane.dispatch's (actions/pane/dispatch.ts).
-export type WorkerStart = Pick<RunWords, 'prompt' | 'as' | 'choice' | 'name'> & { directory: string; cardId: string | null; dispatcherPath: string };
+export type WorkerStart = Pick<RunWords, 'prompt' | 'as' | 'choice' | 'name' | 'asker'> & { directory: string; cardId: string | null; dispatcherPath: string };
 
 export type SessionPorts = {
   // The open project a folder is in — its checkout or one of its worktrees — or -1.
@@ -41,6 +42,10 @@ export type SessionPorts = {
   // being true — the agent exits, something else is started in the pane, or the pane closes — so
   // release never kills what somebody else put there afterwards.
   dispatcherOf(id: string): string | undefined;
+  // The key of the agent of the runner's that hears of the worker in the pane, and of one that asked for
+  // something, while an agent sits there; undefined when that is the page's main (agent-panes.ts).
+  agentHearing(id: string): number | undefined;
+  agentAt(dispatcherPath: string, asker: AskingAgent): number | undefined;
   // pane.open: a fresh worker, a shell in the project, at the lowest number going.
   open(slot: number): Promise<{ index: number } | Refused>;
   // pane.dispatch, for a card's or a throwaway's worker as main sets it up. `dispatcherPath` is the page
@@ -54,7 +59,7 @@ export type SessionPorts = {
   // pane.send: the text as a screen's prompt, or typed into the pane's shell with Enter after it. Sent
   // by the main of `dispatcherPath`; `handed` when the pane's agent became its worker.
   // `from` is the session that asked, null for the app's own words.
-  send(id: string, text: string, dispatcherPath: string, from: Address | null): Promise<{ output: string; handed: boolean } | Refused>;
+  send(id: string, text: string, dispatcherPath: string, from: Address | null, asker?: AskingAgent): Promise<{ output: string; handed: boolean } | Refused>;
   // pane.model: the worker moved onto the model named, a screen's session or the terminal's Claude Code.
   model(id: string, name: string): Promise<{ output: string } | Refused>;
   // What the pane's frame and the needs notice draw of its worker: a hook's state, a finish once its
@@ -89,7 +94,8 @@ export type SessionPorts = {
   agentAtWorkIn(worktree: string, except?: string): string | undefined;
   // A warning is what the answer says beside the path: a base that could not be fetched.
   // At `from` when given (--from), else a new branch off the base.
-  makeWorktree(projectPath: string, title: string, from?: string): Promise<{ worktreePath: string; warning?: string }>;
+  // `leavesSetUp` for one whose worker sets it up itself, by the command it answers (worktree/make.ts).
+  makeWorktree(projectPath: string, title: string, from?: string, leavesSetUp?: boolean): Promise<{ worktreePath: string; warning?: string; toSetUp?: string }>;
   // Marks the worktree a throwaway on disk, for the launch's sweep to find (throwaway-marker.ts).
   markThrowaway(worktreePath: string): Promise<void>;
   // Why `run --in` may not start a worker in the folder, or the worktree of the repository it is in,

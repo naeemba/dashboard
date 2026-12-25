@@ -2,7 +2,10 @@ import type { Project, WorktreeEntry } from '../../shared/app/bridge';
 import type { LogDraft } from '../../shared/app/log-entry';
 import { MANAGER_SLOT } from '../../shared/manager/manager';
 import { paneIsBusy, programIn } from '../../shared/panes/pane-reading';
-import { paneFromId, startName } from '../../shared/panes/terminals';
+import { paneFromId, startName, terminalId } from '../../shared/panes/terminals';
+import { screenKey } from '../../shared/workers/screen-key';
+import type { AgentPanes } from '../runner/agent-panes';
+import type { AskingAgent } from './asking-agent';
 import type { CardActions } from '../actions/card/card-actions';
 import type { browserActions } from '../actions/browser/browser-actions';
 import type { PaneActions } from '../actions/pane/pane-actions';
@@ -35,6 +38,7 @@ export type SessionRequestMain = {
   projects: readonly (Project | undefined)[];
   readings: Pick<SlotPanes, 'slotOfProject' | 'openPanes' | 'agentIn' | 'inTurn' | 'agentAtWorkIn' | 'directoryOf' | 'paneReadingsIn'>;
   mainsWorkers: ReadonlyMap<string, string>;
+  agents: Pick<AgentPanes, 'has' | 'askerOf'>;
   openProject: SessionPorts['openProject'];
   pane: Pick<PaneActions, 'open' | 'dispatch' | 'close' | 'send' | 'model' | 'modelOf' | 'nameOf'>;
   worktrees: Pick<ReturnType<typeof worktreeKeeper>, 'entries' | 'takePane'>;
@@ -61,7 +65,17 @@ export type SessionRequestMain = {
 export function sessionRequestPorts(main: SessionRequestMain): SessionPorts {
   const { projects, readings, pane, worktrees, boardLog } = main;
   const projectIn = (slot: number): Project | undefined => projectInSlot(projects, slot);
+  function agentAt(dispatcherPath: string, asker: AskingAgent): number | undefined {
+    const slot = dispatcherPath === projectIn(MANAGER_SLOT)?.path ? MANAGER_SLOT : readings.slotOfProject(dispatcherPath);
+    const id = terminalId(slot, asker.place);
+    return slot !== -1 && main.agents.has(id) ? screenKey(id) : undefined;
+  }
   return {
+    agentAt,
+    agentHearing(id) {
+      const [asker, dispatcherPath] = [main.agents.askerOf(id), main.mainsWorkers.get(id)];
+      return asker === undefined || dispatcherPath === undefined ? undefined : agentAt(dispatcherPath, asker);
+    },
     slotOf: (directory) => sessionSlot(projectOfFolder(projects.map((project) => project?.path), directory, realPath, projectWorktreeRoots), directory, realPath),
     slotOfProject: readings.slotOfProject,
     projectPath: (slot) => projectIn(slot)?.path,
@@ -85,7 +99,7 @@ export function sessionRequestPorts(main: SessionRequestMain): SessionPorts {
     // A card's worker is the card's agent from here on, so its record names the pane, the way a ship's does,
     // and the card's last review is over, both halves of it as a ship clears them: left marked, the fix
     // this worker pushes would never be reviewed.
-    startWorker(id, { directory, prompt, as, choice, cardId, dispatcherPath, name }) {
+    startWorker(id, { directory, prompt, as, choice, cardId, dispatcherPath, name, asker }) {
       const entry = cardId === null ? undefined : entryForCard(worktrees.entries(), cardId);
       const { slot, index } = paneFromId(id);
       if (entry) {
@@ -94,15 +108,15 @@ export function sessionRequestPorts(main: SessionRequestMain): SessionPorts {
       } else {
         worktrees.takePane(projectIn(slot)?.path ?? '', index, '');
       }
-      return pane.dispatch.call({ id, projectPath: projectIn(slot)?.path ?? directory, directory, prompt, resume: null, cardId, dispatcherPath, as, choice, name: startName(name, entry?.title, prompt) });
+      return pane.dispatch.call({ id, projectPath: projectIn(slot)?.path ?? directory, directory, prompt, resume: null, cardId, dispatcherPath, as, choice, name: startName(name, entry?.title, prompt), asker });
     },
     close: (id) => pane.close.call({ id }),
     modelOf: pane.modelOf,
     taskNameOf: pane.nameOf,
     prompt: main.prompt,
     // The sender's project as this run spells it, which the messages it gets go by.
-    send: (id, text, dispatcherPath, from) => pane.send.call({
-      id, text, dispatcherPath, from: from && { ...from, project: projectIn(readings.slotOfProject(from.project))?.path ?? from.project },
+    send: (id, text, dispatcherPath, from, asker) => pane.send.call({
+      id, text, dispatcherPath, asker, from: from && { ...from, project: projectIn(readings.slotOfProject(from.project))?.path ?? from.project },
     }),
     model: (id, name) => pane.model.call({ id, name }),
     mark: (id, state) => main.sendToRenderer('pane:mark', id, state), turnEnded: (id) => main.browser.turnEnded(id),

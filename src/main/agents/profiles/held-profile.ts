@@ -1,4 +1,4 @@
-import { looserSwitches } from '../../sandbox/looser-switches';
+import { heldTo } from '../../sandbox/looser-switches';
 import { FIRST_SWITCHES, type SandboxSwitches } from '../../sandbox/sandbox-request';
 import { switchText, type PermissionLevel, type Profile } from './profile';
 
@@ -19,9 +19,8 @@ export function heldProfile(profile: Profile, person: Profile): { profile: Profi
   const mistake = (what: string, value: string, kept: string): void => {
     mistakes.push(`${what} ${value} is looser than settings.json allows, so it stays ${kept}; to loosen this project, set it in settings.json under "projects"`);
   };
-  const looser = looserSwitches(wanted, given);
-  for (const name of looser) if (Object.hasOwn(profile.sandbox, name)) mistake(`sandbox ${name}`, switchText(wanted[name]), switchText(given[name]));
-  const kept = Object.fromEntries(looser.map((name) => [name, given[name]]));
+  const kept = heldTo(wanted, given);
+  for (const name of Object.keys(kept) as (keyof SandboxSwitches)[]) if (Object.hasOwn(profile.sandbox, name)) mistake(`sandbox ${name}`, switchText(wanted[name]), switchText(given[name]));
   const level = levelInEffect(person.level, given);
   // `ask` and `read-only` each hold what the other lets go: read-only asks nobody.
   const isLooserLevel = level !== 'go-ahead' && levelInEffect(profile.level, { ...wanted, ...kept }) !== level;
