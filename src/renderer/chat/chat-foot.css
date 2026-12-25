@@ -1,8 +1,7 @@
 /* The Claude screen's foot row (chat-foot-view.ts) and the context popup it opens. */
 
 /* One line under the box: the model, mode, effort and state on the left, the context meter on the right.
-   In a narrow pane the model, mode and effort are cut short first, down to the state's own width, then
-   the meters from the end, so an agent's limits go before its context. */
+   In a narrow pane the mode and effort are cut short first, then the model, then the meters from the end, so an agent's limits go before its context. */
 .chat-foot {
   display: flex;
   flex: none;
@@ -34,17 +33,18 @@
 }
 
 .chat-foot-side > :is(.chat-foot-state, .chat-meter) { flex: none; }
+/* So far above the model's 1 that its share is under a pixel's fraction, which would put an ellipsis on it. */
+.chat-foot-side > :is(.chat-foot-mode, .chat-foot-effort) { flex-shrink: 1000000; }
 
-/* The model with a dot in its family's colour, as the terminal colours its name. */
-.chat-foot-model {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--text);
-}
+/* The model with a dot in its family's colour, as the terminal colours its name. Not a flex box, whose
+   text takes no ellipsis and whose dot shrinks to nothing. */
+.chat-foot-model { color: var(--text); }
 
 .chat-foot-model::before {
   content: '';
+  display: inline-block;
+  margin-right: 6px;
+  vertical-align: 1px;
   width: 7px;
   height: 7px;
   border-radius: 50%;

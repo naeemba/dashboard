@@ -476,9 +476,18 @@
   resize: none;
 }
 
+/* As many lines as the empty box has: in a narrow pane, or for a long suggestion, the next one was drawn
+   cut through in the box's padding. No ellipsis: Chromium holds a placeholder to display: block, which
+   takes no -webkit-line-clamp. */
+.chat-prompt::placeholder {
+  max-height: 3lh;
+  overflow: hidden;
+}
+
 /* Two whole lines in a short pane rather than three squeezed, which cut the last through the middle. */
 @container (max-height: 320px) {
   .chat-prompt { height: 2lh; }
+  .chat-prompt::placeholder { max-height: 2lh; }
 }
 
 /* A worker at its shortest (MIN_WEIGHT) has room for the box alone: the log's padding and the foot go

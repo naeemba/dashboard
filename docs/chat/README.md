@@ -297,7 +297,7 @@ model, whether edits are asked about or accepted, the effort level (default
 effort until one is picked: the level in your settings), or ultrathink while
 such a turn runs, and whether Claude is working; on the right a meter for the
 context, green, then yellow from 70 and red from 90. It is one line however
-narrow the pane: the model, mode and effort are cut short first. The meter's tooltip
+narrow the pane: the mode and effort are cut short first, then the model. The meter's tooltip
 and its popup's heading add the tokens, whether the prompt cache is warm (`warm
 42m`, seconds in the last minute, `cold` once it has expired) and Claude Code's
 version. The plan's five-hour limit, when it resets, and the seven-day limit are
