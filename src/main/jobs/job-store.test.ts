@@ -25,6 +25,10 @@ describe('jobs.json', () => {
     expect(statSync(file).mode & 0o777).toBe(0o600);
   });
 
+  it('keeps whose sandbox a job runs in: without it a restart would run it outside', () => {
+    expect(parseJobs({ next: 4, jobs: [{ ...stored, session: 's1' }] }).jobs[0].session).toBe('s1');
+  });
+
   it('leaves out a job that does not read, and starts empty on no file or a broken one', () => {
     expect(parseJobs({ next: 2, jobs: [stored, { ...stored, state: 'lost' }, { ...stored, askers: [] }, 'junk'] }).jobs).toHaveLength(1);
     expect(parseJobs(null)).toEqual({ next: 1, jobs: [] });

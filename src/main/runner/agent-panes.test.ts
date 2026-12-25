@@ -225,6 +225,16 @@ describe('the panes that hold an agent of the runner\'s', () => {
     expect(heard).toEqual(['2:3 done', '2:4 ended: its agent no longer runs']);
   });
 
+  // Its line answers only while a pane holds it (app-agents.ts).
+  it('keeps a session for as long as a pane has it, its project open or not', () => {
+    const { panes } = wired({ kept: [{ projectPath: '/work/api', index: 3, directory: '/work/api', session: 'old' }] });
+    expect([panes.keeps('old'), panes.keeps('other')]).toEqual([true, false]);
+    panes.comeBack(2, '/work/api');
+    expect([panes.keeps('old'), panes.paneOf('old'), panes.askerIn('2:3')]).toEqual([true, '2:3', { session: 'old', place: 3 }]);
+    panes.drop('2:3');
+    expect(panes.keeps('old')).toBe(false);
+  });
+
   it('puts its agent on the model named, and says so when none has started', async () => {
     const { panes, told, known } = wired();
     panes.start('2:3', '/work/api', '/work/api');

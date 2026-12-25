@@ -89,6 +89,16 @@ describe('jobRunner', () => {
     expect(request.args.slice(-3)).toEqual(['/bin/zsh', '-c', 'pnpm check']);
   });
 
+  it('runs a job of an agent in the sandbox as what makes it one, with none of the call\'s environment', async () => {
+    const { runs, spawned } = runner();
+    runs.start();
+    await runs.run.call({ command: 'pnpm check', folder: PROJECT, environment: { SHELL: '/bin/zsh', PATH: '/tmp/mine' }, pane: '1:2', paneProject: PROJECT, session: 's1' });
+    await settle();
+    const { request } = spawned[0];
+    expect(request.args.slice(-3)).toEqual(['/bin/app-shell', '-c', 'sandboxed s1 j1.start.json pnpm check']);
+    expect(request.env).not.toHaveProperty('PATH');
+  });
+
   // A job outlives the pane that asked for it, so it runs in a folder of its own, which the pane's
   // close leaves alone and the job's end removes.
   it('runs a job in its own temporary folder, kept through its pane\'s close until the job ends', async () => {

@@ -104,6 +104,11 @@ describe('a message from one session to another', () => {
     ]);
   });
 
+  it('knows the pane of a name, while its project is open', () => {
+    expect([app().mail.paneNamed('main-api'), app().mail.paneNamed('main-web'), app({ web: false }).mail.paneNamed('main-web'), app().mail.paneNamed('nobody')])
+      .toEqual(['1:0', '2:0', undefined, undefined]);
+  });
+
   it('is kept for the main of a project that is closed, and given to it once that opens', async () => {
     // Known by its name since it was open once.
     const webFolder = path.join(temporaryFolder('closed-'), 'web');
