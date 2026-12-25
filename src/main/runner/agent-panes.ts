@@ -166,7 +166,11 @@ export function agentPanes(ports: AgentPanePorts) {
         if (state === 'running') atWork(id);
         else if (state !== 'idle') continue;
         else if (error !== undefined) failed(id, error);
-        else if (stopped !== 'cancelled') tellDone(id, session, background, line.order);
+        else if (stopped !== 'cancelled') {
+          // It ended by itself after all, so the `continue` that was to follow its stop is called off.
+          if (stopping.delete(id)) atWork(id);
+          tellDone(id, session, background, line.order);
+        }
         else if (endWork(id)) ports.turnOver(id);
       }
     }

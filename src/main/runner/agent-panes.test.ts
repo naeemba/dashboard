@@ -212,6 +212,17 @@ describe('the panes that hold an agent of the runner\'s', () => {
     expect(heard).toEqual(['2:3 running', '2:3 running', '2:3 running in Bash']);
   });
 
+  it('gives a sign of life for a turn that ended by itself after its stop, before its report', async () => {
+    const { panes, heard, known } = wired();
+    panes.start('2:3', '/work/api', '/work/api');
+    await panes.tell('2:3', 'Fix it');
+    known.set('s1', { state: 'running', agentSession: 'theirs' });
+    panes.cancel('2:3');
+    heard.splice(0);
+    panes.said('s1', [{ order: 1, time: '', kind: 'event', session: 'theirs', record: { kind: 'state', state: 'idle', stopped: 'end_turn' } }]);
+    expect(heard).toEqual(['2:3 running', '2:3 done']);
+  });
+
   it('reports the turn that ended when a message waited for its end', async () => {
     const { panes, heard, known, lines } = wired();
     panes.start('2:3', '/work/api', '/work/api');
