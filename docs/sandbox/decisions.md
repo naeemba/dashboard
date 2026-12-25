@@ -192,6 +192,10 @@ refused.
 - **`gh api --template` is refused** outside GraphQL: nothing can be put before it. The person's
   logs have it 13 times, and `--jq` more than 15,000.
 - **In GraphQL the query is refused**, as an alias (`x: runnersToken`) is part of the query.
+  So is one with a carriage return alone: the forges read on in a comment where GraphQL ends it, and
+  so read a field that the app takes for a string.
+- **A GitHub answer is taken for a diff only by an exact `Accept`.** To `vnd.github.DIFF`, and to
+  `commits/<sha>/pulls` whatever the header, GitHub answered JSON, which has tokens in it.
 
 The text is replaced and the field stays, so an agent reads why it has no token and does not look
 for another way.

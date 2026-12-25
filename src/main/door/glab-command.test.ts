@@ -101,11 +101,12 @@ describe('a glab command of an agent', () => {
     };
     for (const line of [
       'api projects/:fullpath', 'api groups/a --include', 'api projects --paginate', 'api projects/12/issues -f title=x -X GET', 'api projects/:fullpath/issues -f title=x', 'api projects/:fullpath --output ndjson --jq .',
-      'api projects/12/jobs/3', 'api projects/12?x=/repository/', 'repo view -F json', 'issue list --output-format json',
+      'api projects/12/jobs/3', 'api projects/12?x=/repository/', 'api projects/12/merge_requests/7', 'api projects/12/releases/v1?x=/downloads/', 'repo view -F json', 'issue list --output-format json',
     ]) expect(isHidden(line), line).toBe(true);
     // Text as it is: a file or a log can have `"token": "x"` in it, and what a jq program gets has the secrets hidden.
     for (const line of [
       'api projects/12/repository/files/a.json/raw', 'api projects/12/jobs/3/trace', 'api projects/12/jobs/3/artifacts/a.json', 'api projects/12/jobs/artifacts/main/raw/a.json?job=x', 'api snippets/3/raw', 'api projects/12/packages/generic/a/1/b.txt', 'mr diff 7',
+      'api projects/12/merge_requests/7/raw_diffs', 'api projects/12/uploads/3', 'api projects/12/releases/v1/downloads/a.json',
       'mr view 7', 'api projects/:fullpath --jq .name', 'repo view -F json --jq .name', 'api graphql -f query={project{id}}',
     ]) expect(isHidden(line), line).toBe(false);
     expect(run('api projects/:fullpath --jq .runners_token')).toEqual(['api', hidden('.runners_token'), '--', PROJECT]);

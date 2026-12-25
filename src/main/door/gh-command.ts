@@ -155,6 +155,17 @@ const HEADERS = /^(accept|content-type|x-github-api-version)\s*:/i;
 // in it is not one of these.
 const AS_IT_IS = /^repos\/[\w.-]+\/[\w.-]+\/(contents|readme|git\/blobs|tarball|zipball|actions\/(runs|jobs|artifacts)\/\d+\/(logs|zip))(\/[\w./@+-]*)?(\?.*)?$/s;
 
+// These come as text or as a file only with that header. GitHub answers JSON to another spelling of it, and to what
+// is below a commit, such as its pull requests, whatever the header.
+const AS_ASKED: { path: RegExp; accept: RegExp }[] = [
+  { path: /^repos\/[\w.-]+\/[\w.-]+\/(pulls\/\d+|commits\/[\w.@+-]+|compare\/[\w./@:+-]+)(\?.*)?$/s, accept: /^[Aa]ccept: *application\/vnd\.github\.(v3\.)?(diff|patch)$/ },
+  { path: /^repos\/[\w.-]+\/[\w.-]+\/releases\/assets\/\d+(\?.*)?$/s, accept: /^[Aa]ccept: *application\/octet-stream$/ },
+];
+function isAskedAsItIs(read: Read, path: string): boolean {
+  const [accept = '', ...more] = valuesOf(read, 'header').filter((one) => /^accept/i.test(one));
+  return methodOf(read) === 'GET' && more.length === 0 && valuesOf(read, 'preview').length === 0 && AS_ASKED.some((one) => one.path.test(path) && one.accept.test(accept));
+}
+
 // Without a part that leads somewhere else than it says.
 const isPlainPath = (path: string): boolean => !path.replace(/\?.*$/s, '').split('/').some((part) => /^\.{0,2}$/.test(part));
 
@@ -171,7 +182,7 @@ function apiRun(read: Read, files: Readonly<Record<string, string>>, place: Forg
   const isGraphql = path === 'graphql';
   const refusal = isGraphql ? queryRefusal(read, files, place) : method === 'GET' || method === 'HEAD' ? null : changeRefusal(path, method, place);
   if (refusal !== null) return { refused: refusal };
-  const isAsItIs = isGraphql || (AS_IT_IS.test(path) && isPlainPath(path));
+  const isAsItIs = isGraphql || (isPlainPath(path) && (AS_IT_IS.test(path) || isAskedAsItIs(read, path)));
   // It runs inside `gh` as a jq program does, but nothing can be put before it that hides a field.
   if (!isAsItIs && valuesOf(read, 'template').length > 0) return { refused: 'gh api --template can show a secret in the answer under another name. Use --jq' };
   const { flags: asked, hidesFields } = isAsItIs ? { flags, hidesFields: false } : hideInFlags(flags);
@@ -191,6 +202,8 @@ function changeRefusal(path: string, method: string, place: ForgePlace): string 
   return ownRefusal({ host: base?.host ?? 'github.com', owner, name }, place, GH);
 }
 
+// The codes that let an owner in when the enterprise's identity provider is down.
+const SECRET_FIELD = /^recoveryCodes$/;
 function queryRefusal(read: Read, files: Readonly<Record<string, string>>, { mayWrite }: ForgePlace): string | null {
   const queries = queriesOf(read, files);
   if (queries === null) return 'gh api graphql needs its query as -f query=\'...\', or as JSON with --input';
@@ -202,5 +215,3 @@ export function ghFiles(words: readonly string[]): string[] {
   const found = readCommand(GH, words);
   return 'refused' in found ? [] : filesOf(found);
 }
-// The codes that let an owner in when the enterprise's identity provider is down.
-const SECRET_FIELD = /^recoveryCodes$/;

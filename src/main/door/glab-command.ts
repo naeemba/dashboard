@@ -242,7 +242,7 @@ const SECRET_ANSWER = /^projects\/[^/]+\/terraform\/state\b|\/conan\/v\d+\/users
 // `node(id:)` answers without the field that has it.
 const SECRET_FIELD = /^(variables|(ci|inheritedCi|manual|workspace)Variables|pipelineTriggers|\w+Variable|\w*AuditEvent\w*(Destination|Header)s?)$/i;
 // Files, logs and archives, which come as they are: a file can have `"token": "x"` in it.
-const AS_IT_IS = /^(projects\/[^/?#]+\/(repository|jobs\/\d+\/(trace|artifacts)|jobs\/artifacts|packages|snippets\/\d+\/(raw|files))|snippets\/\d+\/(raw|files))(\/|\?|$)/;
+const AS_IT_IS = /^(projects\/[^/?#]+\/(repository|jobs\/\d+\/(trace|artifacts)|jobs\/artifacts|packages|merge_requests\/\d+\/raw_diffs|uploads|releases\/[^?#]+\/downloads|snippets\/\d+\/(raw|files))|snippets\/\d+\/(raw|files))(\/|\?|$)/;
 
 // The project's own values for what `glab` would take from the git folder it stands in.
 function filled(text: string, base: Repository, branch: string | null, write: (value: string) => string): string {
