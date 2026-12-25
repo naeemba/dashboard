@@ -113,6 +113,7 @@ async function begin({ runners, store, place, choose, prepare }: AgentPorts, { f
   if (isRefused(choice)) return choice;
   const asker = askedBy === undefined ? undefined : store.session(askedBy);
   if (askedBy !== undefined && asker === undefined) return { refused: 'The agent that asked for this worker has no session any more' };
+  if (asker?.level === 'read-only') return { refused: 'An agent that only reads starts no worker' };
   const held = asker === undefined ? choice.profile : heldToAsker(choice.profile, asker);
   // One without a worktree of its own is in the checkout of the main agent, and the person's.
   const isGuest = isWorker && placed.role.role !== 'worker';

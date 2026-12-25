@@ -89,6 +89,8 @@ runnerSuite('the actions on an agent\'s session', { concurrent: true, timeout: 6
       { level: 'go-ahead', sandbox: { sandbox: true, pushing: false, internet: ['example.com'], docker: false, workerMerging: true, hookNotice: true } },
       { level: 'go-ahead', sandbox: { sandbox: false, docker: true } },
     ]);
+    place.database.exec('UPDATE agent_sessions SET level = \'read-only\' WHERE id = \'asker\'');
+    expect(await actions.open.call({ folder, session: 'read', isWorker: true, askedBy: 'asker' })).toEqual({ refused: 'An agent that only reads starts no worker' });
     expect(await actions.open.call({ folder, session: 'lost', isWorker: true, askedBy: 'nobody' })).toHaveProperty('refused');
     await app.stopAll();
   });

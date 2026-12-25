@@ -151,6 +151,20 @@ describe('the panes that hold an agent of the runner\'s', () => {
     expect(heard.slice(2)).toEqual(['2:3 running', '2:3 over', '2:3 running', '2:3 ended: No credit']);
   });
 
+  // Work from a main or another agent changes who hears of it, never what it may do.
+  it('holds a worker to the agent that started it, whoever gives it work after', async () => {
+    const opened: unknown[] = [];
+    const { panes } = wired({ open: async (input) => { opened.push((input as { askedBy?: string }).askedBy); return { output: '' }; } });
+    panes.start('2:3', '/work/api', '/work/api.worktrees/fix', work);
+    await settled();
+    panes.handTo('2:3', '/work/api', { session: 'other', place: 2 });
+    expect(panes.askerOf('2:3')).toEqual({ session: 'other', place: 2 });
+    panes.handTo('2:3', '/work/api');
+    expect(panes.askerOf('2:3')).toBeUndefined();
+    expect(panes.startAgain('2:3')).toBeNull();
+    expect(opened).toEqual(['main', 'main']);
+  });
+
   it('tells that a worker could not start', async () => {
     const { panes, heard } = wired({ open: async () => ({ refused: 'Not installed' }) });
     panes.start('2:3', '/work/api', '/work/api', work);

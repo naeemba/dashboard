@@ -1,7 +1,7 @@
 import { workerSessionName } from './dispatch';
 import type { SessionPorts } from './session-ports';
 import type { Address } from '../messages/message-store';
-import type { AskingAgent } from './asking-agent';
+import { kindRefusal, type AskingAgent } from './asking-agent';
 import { sessionWorktrees } from './session-worktrees';
 import { sessionLines } from './session-lines';
 import { failureText } from '../../shared/errors/failure';
@@ -336,7 +336,8 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
 
   async function run(id: string, slot: number, dispatcherPath: string, words: RunWords): Promise<SessionReply> {
     const { prompt, as, choice, name, asker } = words;
-    const refusal = worker(id, slot);
+    // First: a worktree made for another kind is set up with the person's full rights.
+    const refusal = kindRefusal(asker, as) ?? worker(id, slot);
     if (refusal !== null) return refused(refusal);
     const projectPath = pageFolder(ports, paneFromId(id).slot);
     if (isRefused(projectPath)) return refused(`${id} is not in a project open in Dashboard`);
@@ -363,6 +364,8 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
   // `pane start`: `asked` is its --project's folder, null for the asker's own.
   function start(command: Extract<SessionCommand, { kind: 'start' }>, projectPath: string, folder: string | null, asked: string | null): Promise<{ output: string } | Refused> | Refused {
     const { project, first, after, prompt, card, worktree, from, as, choice, name, asker } = command;
+    const refusedKind = kindRefusal(asker, as);
+    if (refusedKind !== null) return { refused: refusedKind };
     return pool.start.call({
       dispatcherPath: projectPath, projectPath: asked ?? projectPath, cardId: card, after, first, returnTo: null,
       work: { kind: 'run', project, prompt, card, worktree, from, folder, as, choice, ...(name === undefined ? {} : { name }), ...(asker && { asker }) },
@@ -645,7 +648,7 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
           // already holds as well; pane start queues past them. The pane counts against its page's
           // project, which a claim --project makes another than main's, and holds its slot from here:
           // a --worktree run takes minutes before its agent is in the pane.
-          const held = pool.hold(paneProject(command.id) ?? projectPath, () => run(command.id, slot, projectPath, { ...command, folder }));
+          const held = pool.hold(paneProject(command.id) ?? projectPath, () => run(command.id, slot, projectPath, { ...command, folder, asker: request.asker }));
           return typeof held === 'string' ? refused(held) : await held;
         }
         case 'release': return await releaseAsked(command.id, slot, request, () => release.call({ id: command.id }));

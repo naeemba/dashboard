@@ -24,4 +24,18 @@ describe('an agent of the runner\'s that starts a worker', () => {
     vi.advanceTimersByTime(REPORT_SETTLE_MS);
     expect(world.told.map((line) => Number.parseInt(line))).toEqual([AGENT_KEY]);
   });
+
+  // Refused before anything is made: a worktree for another kind is set up with the person's full rights.
+  it('starts no other kind of worker, and hands its name on from run too', async () => {
+    const made: string[] = [];
+    const world = project({ makeWorktree: async (_projectPath, title) => { made.push(title); return { worktreePath: '/work/api.worktrees/new' }; } });
+    const answer = readyRequests(world.ports);
+    await answer({ directory: '/work/api', args: ['claim'] });
+    for (const words of [['start', '--worktree', 'go'], ['run', '2:1', '--worktree', '--screen', 'go']]) {
+      expect(await answer({ directory: '/work/api', args: words, asker })).toEqual({ ok: false, output: 'an agent in the sandbox starts only agents in the sandbox' });
+    }
+    expect([made, world.started]).toEqual([[], []]);
+    expect(await answer({ directory: '/work/api', args: ['run', '2:1', '--agent', 'go'], asker })).toMatchObject({ ok: true });
+    expect(world.started).toMatchObject([{ as: 'agent', asker }]);
+  });
 });

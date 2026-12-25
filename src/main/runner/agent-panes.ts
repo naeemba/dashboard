@@ -22,6 +22,9 @@ type Kept = {
   projectPath: string; index: number; directory: string; session: string;
   // What a main or an agent started it for. Left out for an agent the person opened.
   worker?: Omit<AgentWork, 'prompt'>;
+  // The session of the agent that started it, which its own switches are held to. Work from another changes
+  // who hears of it, and not this.
+  startedBy?: string;
   // Its turn's end is still to be told: the app can be closed when it comes.
   isAtWork?: boolean;
 };
@@ -50,7 +53,7 @@ export type AgentPanePorts = {
 const isWorker = (value: unknown): boolean => isRecord(value) && typeof value.dispatcherPath === 'string'
   && (value.taskName === null || typeof value.taskName === 'string') && readAskingAgent(value.asker) !== null;
 const isKept = (value: unknown): value is Kept => isRecord(value) && typeof value.projectPath === 'string' && typeof value.index === 'number'
-  && typeof value.directory === 'string' && typeof value.session === 'string' && (value.worker === undefined || isWorker(value.worker));
+  && typeof value.directory === 'string' && typeof value.session === 'string' && (value.worker === undefined || isWorker(value.worker)) && (value.startedBy === undefined || typeof value.startedBy === 'string');
 
 const NOT_STARTED = 'The agent has not started. Your first message starts it.';
 const NOT_RUNNING = 'its agent no longer runs';
@@ -131,9 +134,9 @@ export function agentPanes(ports: AgentPanePorts) {
   }
 
   // The agent is started with the pane, so the screen knows what it can do before anything is said to it.
-  function open(id: string, { session, directory, worker }: Kept): Promise<Refused | null> {
+  function open(id: string, { session, directory, worker, startedBy }: Kept): Promise<Refused | null> {
     refusals.delete(session);
-    const started = actions.open.call({ folder: directory, session, ...(worker && { isWorker: true, askedBy: worker.asker?.session }) }).then((answer) => {
+    const started = actions.open.call({ folder: directory, session, ...(worker && { isWorker: true, askedBy: startedBy }) }).then((answer) => {
       opening.delete(session);
       // Once a runner had it, the session says itself why it ended.
       if (isRefused(answer) && store.session(session) === undefined) refusals.set(session, answer.refused);
@@ -200,7 +203,7 @@ export function agentPanes(ports: AgentPanePorts) {
       if (work === undefined) void begin(id, { projectPath, directory });
       else {
         const { prompt, ...worker } = work;
-        void begin(id, { projectPath, directory, worker });
+        void begin(id, { projectPath, directory, worker, startedBy: work.asker?.session });
         void hand(id, prompt);
       }
       ports.changed();

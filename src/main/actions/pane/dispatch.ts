@@ -3,7 +3,7 @@ import { agentArguments, agentResumeArguments } from '../../../shared/panes/shel
 import { isPaneId, paneFromId, paneTaskLabel } from '../../../shared/panes/terminals';
 import { workerArguments, workerPrompt, workerResumeArguments, workerSessionName } from '../../workers/dispatch';
 import { isWorkerKindOrNull, type PaneKind, type WorkerKind } from '../../../shared/panes/pane-kind';
-import { readAskingAgent, type AskingAgent } from '../../workers/asking-agent';
+import { kindRefusal, readAskingAgent, type AskingAgent } from '../../workers/asking-agent';
 import { defaultPaneKind } from '../../workers/pane-kind';
 import type { ScreenStart } from '../../workers/screen-workers';
 import type { AgentWork } from '../../runner/agent-panes';
@@ -120,13 +120,11 @@ function paneDispatchInput(raw: Record<string, unknown>): PaneDispatchInput | Re
   if (!isWorkerKindOrNull(as) || asker === null) return NOT_A_PANE_KIND;
   // Its conversations are the runner's, which start again by themselves.
   if (as === 'agent' && (prompt === null || resume !== null || dispatcherPath === null)) return { refused: 'an agent is started here on a task of a main\'s' };
-  if (asker !== undefined && as !== 'agent') return { refused: ONLY_AGENTS };
+  const refusedKind = kindRefusal(asker, as);
+  if (refusedKind !== null) return { refused: refusedKind };
   if (choice === undefined) return { refused: 'the worker\'s model, effort or mode was not one the app could read' };
   return { id, projectPath, directory, prompt, resume, cardId, dispatcherPath, as, choice, name, ...(asker && { asker }) };
 }
-
-// The last check of it: the doors in front ask for an agent themselves (agent-rights.ts).
-const ONLY_AGENTS = 'an agent in the sandbox starts only agents in the sandbox';
 
 // The action's whole run, synchronous: every pane it touches is set before the first await, so a door
 // that goes on after the call (a restart's next pane, a ship's record) sees the agent started. A throw
