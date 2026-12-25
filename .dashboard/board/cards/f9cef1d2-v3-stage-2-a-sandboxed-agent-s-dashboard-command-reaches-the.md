@@ -7,7 +7,7 @@ priority: high
 milestone: v3
 parent: null
 createdAt: 2026-12-25T09:43:50.104Z
-updatedAt: 2026-12-25T09:43:50.105Z
+updatedAt: 2026-12-25T09:50:02.555Z
 ---
 
 Found while building stage 2.8 (a5a58919). An agent of the new runner cannot reach the app: the sandbox hides the app's socket, and nothing replaces it. So pane, browser, job, message and feedback fail for it, and main or the manager on the runner cannot start a worker.
@@ -17,3 +17,7 @@ Part 2 of docs/research/v3-plan-details.md has the way: the machine's loopback a
 - The secret says which session asks, and what it may do. pane start must not be a way out of the sandbox: today it starts a Claude with the person's full rights.
 - Then set REACHES_APP in src/main/runner/agent-launch.ts, which turns on the parts and guides about workers, browser, jobs and messages. They are written, and nobody has followed them yet: try each command from inside the sandbox.
 - A worker can then also write to its card, and its report can go to its main.
+
+<!-- comment 2026-12-25T09:50:02.555Z -->
+
+Found in 2.8's review, for the same work. (1) The sandbox hides settings.json, so a command run in it falls back to default feature switches: with the board turned off its guide goes, but `board add` still works. Hand the resolved switches over in the environment and let loadFeatureSwitches prefer them. (2) The agent runs the command from the build folder, as the kept copy in userData is hidden: a rebuild while an agent works changes the file under it. Show the kept commands folder read-only in the sandbox. (3) Tell a worker its last message reaches main only once something delivers it.
