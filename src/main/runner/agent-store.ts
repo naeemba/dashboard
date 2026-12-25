@@ -81,7 +81,7 @@ export function agentStore(database: DatabaseSync, found: (session: SpoolHeader,
   const asked = database.prepare(`SELECT event ->> '$.record' AS record FROM agent_events
     WHERE session = :session AND event ->> '$.record.kind' = 'question'
     AND number > (SELECT coalesce(max(number), 0) FROM agent_events WHERE session = :session AND event ->> '$.kind' = 'opened') ORDER BY number`);
-  const prompts = database.prepare(`SELECT session, event ->> '$.record.content' AS content FROM agent_events JOIN agent_sessions ON agent_sessions.id = session
+  const prompts = database.prepare(`SELECT session, event ->> '$.record.content' AS content FROM agent_sessions JOIN agent_events INDEXED BY agent_prompts ON agent_sessions.id = session
     WHERE project = ? AND event ->> '$.record.kind' = 'message' AND event ->> '$.record.who' = 'person'
     AND event ->> '$.session' = agent_sessions.agent_session ORDER BY agent_sessions.rowid DESC, number`);
   const interrupt = database.prepare(`UPDATE agent_sessions SET state = 'interrupted', reason = 'the runner ended'
