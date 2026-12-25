@@ -4,6 +4,7 @@ import { failureText } from '../../shared/errors/failure';
 import { namedFiles } from '../../shared/ship/named-files';
 import { NO_HOOKS, SAFE_GIT } from '../app/git';
 import { isInside } from '../panes/shell-directory';
+import { UNSCOPED } from '../processes/scope';
 import type { SandboxRequest } from '../sandbox/sandbox-request';
 import { startInSandbox } from '../sandbox/start-in-sandbox';
 import { copiesOf, heldToPlan, holds, identityOf, isSamePlan, planOf, shownChanges, closedAbove, unplanned, type Expected, type Plan, type Place } from './closed-files';
@@ -76,7 +77,6 @@ async function refusalOf(update: Update, { folder, environment }: Place): Promis
 // A git that hangs, on a pipe the agent left in its way, would keep what it wrote from ever being looked at.
 const LONGEST_MS = 10 * 60_000;
 const NO_RENAMES = ['-c', 'merge.renames=false', '-c', 'merge.directoryRenames=false'];
-const UNSCOPED = { file: '', args: [], unit: null };
 // What the agent's own hides, and more: nothing here needs the network or a shared /tmp.
 const SWITCHES = { sandbox: true, pushing: false, workerMerging: false, readableKeys: false, docker: false, sharedTemporaryFolder: false, localServers: false, agentSettings: false, internet: [] };
 

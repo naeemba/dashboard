@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { off } from '../../../shared/testing/features-off';
 import { GUIDE_USAGE, guideAnswer } from './guide-cli';
-import { GUIDES, guideText, type GuideReader } from './guides';
+import { GUIDES, guideText } from './guides';
+import type { GuideReader } from './guide-reader';
 
 vi.mock('../../../shared/features/is-feature-on', () => import('../../../shared/testing/features-off'));
 

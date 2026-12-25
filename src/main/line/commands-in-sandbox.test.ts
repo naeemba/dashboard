@@ -2,7 +2,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import { buildVersionDefine } from '../../../vite.build-version';
-import { GUIDE_READER_VARIABLE } from '../agents/instructions/guides';
+import { GUIDE_READER_VARIABLE } from '../agents/instructions/guide-reader';
 import { markCommonJs } from '../app/replace-file';
 import { useGitTestEnvironment } from '../board/create-task-git-fixture';
 import { BROWSER_REQUEST } from '../browser/browser-cli';

@@ -5,7 +5,7 @@ import { posixQuoted } from '../../shared/panes/shell';
 import { isRefused } from '../actions/action';
 import type { Job } from '../jobs/jobs';
 import type { SandboxRequest } from '../sandbox/sandbox-request';
-import type { AgentPlace } from './agent-place';
+import { placeOfSession, type AgentPlace } from './agent-place';
 import type { AgentSetup } from './agent-launch';
 import type { StoredSession } from './agent-store';
 import type { SandboxedJob } from './sandboxed-job';
@@ -27,9 +27,8 @@ export type JobSandboxPorts = {
 export async function sandboxedJob(ports: JobSandboxPorts, { session = '', folder, command }: Pick<Job, 'session' | 'folder' | 'command'>, file: string): Promise<Pick<Job, 'command' | 'environment'>> {
   const stored = ports.session(session);
   if (stored === undefined) throw new Error('The session that asked for this job is gone');
-  const place = ports.place(stored.folder);
+  const place = placeOfSession(stored, ports.place);
   if (isRefused(place)) throw new Error(place.refused);
-  if (place.role.role !== stored.role || place.project !== stored.project) throw new Error(`${stored.folder} is no longer what it was when the session started`);
   // Where this machine has no sandbox, the agent has none either.
   const switches = stored.protection?.isProtected === false ? { ...stored.switches, sandbox: false } : stored.switches;
   const sandbox = await ports.sandboxOf(session, { ...stored, sandbox: switches }, place);

@@ -4,7 +4,7 @@ import { isRefused, wholeCardId } from '../actions/action';
 import type { Throwaway } from '../actions/worktree/throwaway';
 import type { RunWords } from './session-cli';
 import type { SessionPorts } from './session-ports';
-import { neighboursCaveat, worktreeNeighbours, worktreePrompt, type Neighbour } from './worktree-neighbours';
+import { neighboursCaveat, worktreeNeighbours, worktreePrompt } from './worktree-neighbours';
 import type { WorktreeHeld } from './worktree-held';
 
 // Which folder a worker runs in: its card's worktree, a new throwaway, the one `--in` names, or the
@@ -24,6 +24,7 @@ type FolderLedger = {
 // `addedPrompt`: what the folder has its worker told after its task. `caveats`: what the asker is told.
 type WorkerFolder = { directory: string; cardId: string | null; addedPrompt: string; caveats: string };
 
+const warned = (warning: string | undefined): string => (warning === undefined ? '' : ` (${warning})`);
 const setUpPrompt = (command: string | undefined): string => (command === undefined ? '' : `\n\nNothing is installed in this worktree yet. Before you run anything of the project: \`${command}\``);
 
 export async function workerFolder(id: string, projectPath: string, words: RunWords, ports: FolderPorts, ledger: FolderLedger): Promise<WorkerFolder | Refused> {
@@ -39,7 +40,7 @@ export async function workerFolder(id: string, projectPath: string, words: RunWo
     if (directory === undefined) {
       if (as !== 'agent') return { refused: `card ${cardId} has no worktree — moving it to Ship makes one` };
       const made = await ports.makeCardWorktree(projectPath, cardId);
-      return isRefused(made) ? made : { directory: made.worktreePath, cardId, addedPrompt: setUpPrompt(made.toSetUp), caveats: made.warning === undefined ? '' : ` (${made.warning})` };
+      return isRefused(made) ? made : { directory: made.worktreePath, cardId, addedPrompt: setUpPrompt(made.toSetUp), caveats: warned(made.warning) };
     }
     // Two agents in one checkout write over each other's work.
     const holding = ledger.worktreeHeld(directory);
@@ -50,7 +51,7 @@ export async function workerFolder(id: string, projectPath: string, words: RunWo
     const directory = made.worktreePath;
     ledger.throwaways.set(id, { worktreePath: directory, projectPath });
     // Every worktree worker is asked to pull before it pushes.
-    const neighbours: Neighbour[] = worktreeNeighbours(projectPath, ledger.throwaways, ports.agentIn, ledger.about, ledger.state);
+    const neighbours = worktreeNeighbours(projectPath, ledger.throwaways, ports.agentIn, ledger.about, ledger.state);
     // Marked only once held here, so the sweep never takes one still being made for a pane. A mark
     // that fails costs only the sweep finding it after a restart, so the worker starts anyway.
     const unmarked = await ports.markThrowaway(directory).then(
@@ -60,7 +61,7 @@ export async function workerFolder(id: string, projectPath: string, words: RunWo
     return {
       directory, cardId,
       addedPrompt: worktreePrompt(neighbours) + setUpPrompt(made.toSetUp),
-      caveats: (made.warning === undefined ? '' : ` (${made.warning})`) + unmarked + neighboursCaveat(neighbours),
+      caveats: warned(made.warning) + unmarked + neighboursCaveat(neighbours),
     };
   }
   if (folder === null) return { ...plain, directory: projectPath };

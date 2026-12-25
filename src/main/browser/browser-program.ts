@@ -10,7 +10,7 @@ import { settingsFilePath, writeSettingsSection } from '../settings/settings-sto
 import { failureText } from '../../shared/errors/failure';
 import { projectNamedInFile } from '../projects/project-named';
 import { cacheHome } from '../app/config-home';
-import { LINE_VARIABLE } from '../line/line-words';
+import { isOnLine } from '../line/line-words';
 import { askThen } from '../workers/session-socket';
 import { fileHere, sentFiles } from './files-on-line';
 import { addressWord, BROWSER_REQUEST, evalRequest, OUTSIDE_PANE, parseBrowserCommand, wholeFiles, type BrowserRequest } from './browser-cli';
@@ -55,11 +55,11 @@ export async function runBrowserProgram(words: readonly string[]): Promise<numbe
     return 1;
   }
   // An agent in the sandbox has a line instead, and the app knows its pane.
-  const isOnLine = process.env[LINE_VARIABLE] !== undefined;
+  const isOnTheLine = isOnLine();
   // Every pane the app opens carries these, and nothing else does.
   const pane = process.env.DASHBOARD_PANE;
   const paneProject = process.env.DASHBOARD_PANE_PROJECT;
-  if (!isOnLine && (!pane || !paneProject || process.env.DASHBOARD_SOCKET === undefined)) {
+  if (!isOnTheLine && (!pane || !paneProject || process.env.DASHBOARD_SOCKET === undefined)) {
     process.stderr.write(`${OUTSIDE_PANE}\n`);
     return 1;
   }
@@ -87,7 +87,7 @@ export async function runBrowserProgram(words: readonly string[]): Promise<numbe
     }
     command = { ...command, project: named.path };
   }
-  const sent = isOnLine && command.verb === 'upload' ? sentFiles(command.files) : undefined;
+  const sent = isOnTheLine && command.verb === 'upload' ? sentFiles(command.files) : undefined;
   if (sent !== undefined && 'refused' in sent) {
     process.stderr.write(`${sent.refused}\n`);
     return 1;

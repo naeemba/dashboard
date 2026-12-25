@@ -2,6 +2,7 @@
 
 // Set for an agent of the runner's, and for nothing else.
 export const LINE_VARIABLE = 'DASHBOARD_LINE';
+export const isOnLine = (): boolean => process.env[LINE_VARIABLE] !== undefined;
 export const LINE_HOST = '127.0.0.1';
 
 // The one kind of cipher where the shared secret alone proves both ends, without a certificate. Node

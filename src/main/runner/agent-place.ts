@@ -1,5 +1,6 @@
 import path from 'node:path';
 import type { Refused } from '../../shared/app/bridge';
+import { isRefused } from '../actions/action';
 import { isInside } from '../panes/shell-directory';
 import type { SandboxRole } from '../sandbox/sandbox-request';
 
@@ -8,6 +9,13 @@ import type { SandboxRole } from '../sandbox/sandbox-request';
 // still has a worktree on record there is the sandbox's check (isRecordedWorktree).
 
 export type AgentPlace = { project: string; role: SandboxRole };
+
+// Where a session started, looked up again: the folder may be no worktree of the app's any more.
+export function placeOfSession(stored: { folder: string; role: SandboxRole['role']; project: string }, place: (folder: string) => AgentPlace | Refused): AgentPlace | Refused {
+  const placed = place(stored.folder);
+  const isSame = isRefused(placed) || (placed.role.role === stored.role && placed.project === stored.project);
+  return isSame ? placed : { refused: `${stored.folder} is no longer what it was when this session started` };
+}
 
 export function agentPlace(folder: string, { projects, worktreeRoots, managerFolder }: {
   projects: readonly string[];

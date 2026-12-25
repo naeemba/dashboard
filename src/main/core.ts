@@ -780,7 +780,7 @@ export function startCore(ports: CorePorts) {
   registerWorkerReadings(table, workerAnswers, () => sendToRenderer('workers:change'));
   const answerSession = agents.requests(messageRequests({ slotOfProject, agentIn, addressOfPane: mail.addressOfPane, send: mail.sendMessage }, updates.requests(jobRequests({ slotOfProject, queue: jobs }, browser.requests(projectRequests({ slotOf: slotOfProject, openFolders: openProjectPaths, ...project }, actionRequests(cardActionList, workerAnswers)))))));
   const askedByAgent = appAgentDoor({
-    userData, agents, projectPath: (slot) => projectIn(slot)?.path, mainsWorkers, queued: () => workerAnswers.pool.entries().entries, worktrees: worktrees.entries, mail, browser, answer: answerSession,
+    userData, agents, mainsWorkers, queued: () => workerAnswers.pool.entries().entries, worktrees: worktrees.entries, mail, browser, answer: answerSession,
   });
   // Every answer waits for the pane host: a pane the command opens or runs in before it has said what it
   // kept would get a fresh shell over one it already has. They wait on the scope check too (panesReady),

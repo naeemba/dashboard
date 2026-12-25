@@ -4,7 +4,7 @@ import { appUserDataFolder } from '../command/app-address';
 import { peekBoard } from '../board/board-store';
 import { boardTarget } from '../board/board-target';
 import { worktreeCheckoutOf } from '../board/linked-worktree';
-import { LINE_VARIABLE } from '../line/line-words';
+import { isOnLine } from '../line/line-words';
 import { askRunningApp } from '../workers/session-socket';
 import { FEEDBACK_REQUEST, parseFeedbackCommand } from './feedback-cli';
 import { feedbackTriage } from './feedback-triage';
@@ -18,7 +18,7 @@ export function runFeedbackProgram(words: readonly string[]): number | Promise<n
   const parsed = parseFeedbackCommand(words);
   if (!parsed.ok) return fail(parsed.message);
   const { command } = parsed;
-  if (process.env[LINE_VARIABLE] !== undefined) {
+  if (isOnLine()) {
     return command.verb === 'send' ? askRunningApp([FEEDBACK_REQUEST, command.level, command.text]) : fail(`feedback ${command.verb} is not for an agent in the sandbox, which does not see the log`);
   }
   const userData = appUserDataFolder();

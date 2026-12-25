@@ -7,7 +7,7 @@ import type { Profile } from '../../agents/profiles/profile';
 import type { StartChoice } from '../../agents/profiles/start-choice';
 import { heldTo, mostToGive } from '../../sandbox/looser-switches';
 import { FIRST_SWITCHES } from '../../sandbox/sandbox-request';
-import type { AgentPlace } from '../../runner/agent-place';
+import { placeOfSession, type AgentPlace } from '../../runner/agent-place';
 import type { AgentSetup, Launch } from '../../runner/agent-launch';
 import type { AgentStore, StoredSession } from '../../runner/agent-store';
 import { SessionEnded, type AgentRunners } from '../../runner/runner-client';
@@ -84,10 +84,8 @@ const following = (session: string, after: number): { output: string } => ({ out
 // Starts the agent of a session that is not running, with what it was when it last ran.
 async function resume({ runners, place, prepare }: AgentPorts, stored: StoredSession, said: Said, answered?: AnsweredQuestion): Promise<Refused | null> {
   if (stored.agentSession === null) return NEVER_OPENED;
-  // Asked again, not kept: the folder may be no worktree of the app's any more.
-  const placed = place(stored.folder);
+  const placed = placeOfSession(stored, place);
   if (isRefused(placed)) return placed;
-  if (placed.role.role !== stored.role || placed.project !== stored.project) return { refused: `${stored.folder} is no longer what it was when this session started` };
   const launch = await prepare(stored.id, { ...stored, sandbox: stored.switches }, placed);
   if (isRefused(launch)) return launch;
   if (said.isStopped) return STOPPED_SINCE;

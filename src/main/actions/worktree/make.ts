@@ -2,6 +2,7 @@ import { failureText } from '../../../shared/errors/failure';
 import { baseName } from '../../../shared/app/base-name';
 import { parseEveryWorktree } from '../../../shared/ship/git-worktrees';
 import type { LogDraft } from '../../../shared/app/log-entry';
+import { posixQuoted } from '../../../shared/panes/shell';
 import { isRecord } from '../../../shared/app/is-record';
 import { action } from '../action';
 import { join, resolve } from 'node:path';
@@ -54,8 +55,8 @@ type WorktreeMakePorts = {
   // The install program, run in the worktree, with the project's folder as DASHBOARD_PROJECT_PATH.
   // Throws when it fails, as execFile does.
   install(program: string, programArguments: string[], cwd: string, projectPath: string): Promise<unknown>;
-  // Whether the worktree is set up here; left out for yes.
-  installs?: boolean;
+  // Of a throwaway's input.
+  leavesSetUp?: true;
   // The project's projects.yaml worktreeSetup, '' for none.
   setup(projectPath: string): string;
   // The folder the project's new worktrees go in (projectWorktreesRoot).
@@ -130,7 +131,7 @@ export function setupCommand(setup: string, platform: NodeJS.Platform): string[]
 // The same for the worker the setup was left to, as it types it.
 function setupLeft(ports: WorktreeMakePorts, projectPath: string, worktreePath: string): string | undefined {
   const setup = ports.setup(projectPath);
-  return setup === '' ? frozenInstall(worktreePath, ports.exists)?.join(' ') : `export DASHBOARD_PROJECT_PATH='${projectPath.replaceAll("'", "'\\''")}'; ${setup}`;
+  return setup === '' ? frozenInstall(worktreePath, ports.exists)?.join(' ') : `export DASHBOARD_PROJECT_PATH=${posixQuoted(projectPath)}; ${setup}`;
 }
 
 // The project's worktreeSetup in the worktree, else its frozen install if it has a lockfile; a failure
@@ -174,7 +175,7 @@ async function newPath(ports: WorktreeMakePorts, projectPath: string, name: stri
 
 async function made(ports: WorktreeMakePorts, projectPath: string, branch: string, worktreePath: string): Promise<MadeWorktree> {
   const worktree = { output: `made ${worktreePath} on ${branch}`, branch, worktreePath };
-  if (ports.installs === false) return { ...worktree, toSetUp: setupLeft(ports, projectPath, worktreePath) };
+  if (ports.leavesSetUp) return { ...worktree, toSetUp: setupLeft(ports, projectPath, worktreePath) };
   await installed(ports, projectPath, worktreePath);
   return worktree;
 }
@@ -292,7 +293,7 @@ export const worktreeMake = action<WorktreeMakePorts, WorktreeMakeInput, MadeWor
         const { from, title, leavesSetUp } = input;
         // A hook the agent put on its branch would run here as an install does.
         const git: WorktreeMakePorts['git'] = (words, cwd, options) => ports.git([...NO_HOOKS, ...words], cwd, options);
-        const own = leavesSetUp ? { ...ports, git, installs: false } : ports;
+        const own = leavesSetUp ? { ...ports, git, leavesSetUp } : ports;
         const id = ports.newId();
         // With --from, the base's whole remote, so a branch pushed there since is there to work on.
         const fetchWarning = from === undefined

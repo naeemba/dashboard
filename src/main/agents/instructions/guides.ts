@@ -1,6 +1,6 @@
 import { isGuideOn, type GuideName } from '../../../shared/features/features';
 import { pageGuide } from '../../pages/page-guide';
-import type { SandboxRole } from '../../sandbox/sandbox-request';
+import { changesBoard, commentsOnCard, EVERYONE, type GuideReader, type Role } from './guide-reader';
 
 // The guides an agent reads when it needs one: `dashboard guide <topic>` (docs/agents/README.md#instructions-and-guides).
 // A guide stands by itself: the usages of the nouns are written for today's sessions, and name tools that only
@@ -10,11 +10,6 @@ export const COMMAND = 'node "$DASHBOARD_COMMAND"';
 // The guides a session has, by topic with commas between. Its command reads them here, since the sandbox hides
 // the settings they come from.
 export const GUIDES_VARIABLE = 'DASHBOARD_GUIDES';
-// Whom they are for, as readerWords writes it: what a guide says can differ by role and level.
-export const GUIDE_READER_VARIABLE = 'DASHBOARD_GUIDE_READER';
-
-type Role = SandboxRole['role'];
-export type GuideReader = { role: Role; readOnly: boolean };
 
 type Guide = {
   // One line, for the list.
@@ -30,11 +25,6 @@ type Guide = {
   browses?: true;
   text: string | ((reader: GuideReader) => string);
 };
-
-const EVERYONE = ['main', 'manager', 'worker'] as const;
-
-// Only the main agent writes on the board, by choice (agents-decision-10). A worker may comment on its own card.
-export const changesBoard = ({ role, readOnly }: GuideReader): boolean => role === 'main' && !readOnly;
 
 const board = (reader: GuideReader): string => `The board holds the project's cards, one file each under .dashboard/board/.
 Never edit those files: the command keeps them whole${changesBoard(reader) ? ` and shares each change with
@@ -52,7 +42,7 @@ Reading:
 ${reader.role === 'manager' ? 'You are in no project: add' : 'For another project, add'} \`--project <name>\`, as ~/.dashboard/projects.yaml
 names it.
 
-${changesBoard(reader) ? WRITING_ON_BOARD : reader.role === 'worker' && !reader.readOnly ? COMMENTING : `Do not change ${reader.role === 'manager' ? 'a' : 'the'} board. Put what belongs on a card in your last message.
+${changesBoard(reader) ? WRITING_ON_BOARD : commentsOnCard(reader) ? COMMENTING : `Do not change ${reader.role === 'manager' ? 'a' : 'the'} board. Put what belongs on a card in your last message.
 `}`;
 
 const COMMENTING = `Do not change the board, but for one thing: when your worktree was made for a card,
@@ -226,13 +216,6 @@ export const isGuideTopic = (word: string): word is GuideTopic => Object.hasOwn(
 export function guideText(topic: GuideTopic, reader: GuideReader): string {
   const { text }: Guide = GUIDES[topic];
   return typeof text === 'string' ? text : text(reader);
-}
-
-export const readerWords = ({ role, readOnly }: GuideReader): string => (readOnly ? `${role} read-only` : role);
-// A terminal names nobody, and reads what a project's main agent does.
-export function readerOf(words: string | undefined): GuideReader {
-  const [role, level] = (words ?? '').split(' ');
-  return { role: EVERYONE.find((each) => each === role) ?? 'main', readOnly: level === 'read-only' };
 }
 
 const isOn = ({ feature }: Guide, project: string | null): boolean => feature === undefined || isGuideOn(feature, project);

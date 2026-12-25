@@ -6,7 +6,8 @@ import { NOUNS, routeDashboardCommand } from '../../command/dashboard-cli';
 import type { SandboxRole } from '../../sandbox/sandbox-request';
 import { temporaryFolder } from '../../testing/temporary-folder';
 import { agentInstructions, type InstructedSession } from './agent-instructions';
-import { COMMAND, GUIDES, guideText, isGuideTopic, readerOf, readerWords, type GuideReader, type GuideTopic } from './guides';
+import { readerOf, readerWords, type GuideReader } from './guide-reader';
+import { COMMAND, GUIDES, guideText, isGuideTopic, type GuideTopic } from './guides';
 import { instructionText, type SessionAbility } from './instruction-parts';
 
 vi.mock('../../../shared/features/is-feature-on', () => import('../../../shared/testing/features-off'));

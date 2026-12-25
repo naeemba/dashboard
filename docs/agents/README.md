@@ -438,9 +438,10 @@ system level (`STAND_IN_INSTRUCTIONS`).
   asks an agent what it has, `machine-choice.ts` chooses with this machine's files and agents, and
   `profile-cli.ts` and `profile-program.ts` are the command
 - What an agent is told, in `src/main/agents/instructions/`: `agent-instructions.ts` has the parts
-  for each role, `instruction-parts.ts` what the runner leaves out, `guides.ts` the guides and
-  `guide-cli.ts` the command. The page format is `src/main/pages/page-guide.ts`, shared with the
-  skill. `guides-in-sandbox.test.ts` runs the commands they name in the real sandbox
+  for each role, `instruction-parts.ts` what the runner leaves out, `guides.ts` the guides,
+  `guide-reader.ts` whom they are for, and `guide-cli.ts` the command. The page format is
+  `src/main/pages/page-guide.ts`, shared with the skill. `guides-in-sandbox.test.ts` runs the
+  commands they name in the real sandbox
 - The runner, in `src/main/runner/`. Its process: `runner-entry.ts`,
   `runner-server.ts`, `start-agent.ts`, `permission-level.ts`, `look-time.ts`, `spool.ts`. The
   app's side: `runner-client.ts`, `agent-store.ts`, `agent-place.ts`,

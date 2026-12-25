@@ -107,6 +107,7 @@ export function appAgents(ports: AppAgentsPorts) {
   const roots = (project: string): string[] => projectWorktreeRoots(project).map(realPath);
   const stores = readOnce(() => packageStores(home));
 
+  const environment = async () => ({ ...process.env, PATH: await ports.searchPath() });
   const machine = async (): Promise<MachineFacts> => ({
     // The second has the settings and the app's own keys.
     appFolders: [userData, configFolder(process.env, home), path.dirname(ports.sessionSocket), ...recordsFiles(recordsFile(userData, home, process.platform))],
@@ -114,7 +115,7 @@ export function appAgents(ports: AppAgentsPorts) {
     packageStores: await stores(),
     cacheFolder: path.join(cacheHome(process.env, home), 'dashboard', 'agents'),
     runnerFolder: folder,
-    environment: { ...process.env, PATH: await ports.searchPath() },
+    environment: await environment(),
   });
 
   const place = (at: string): AgentPlace | Refused => agentPlace(realPath(at), { projects: known(), worktreeRoots: roots, managerFolder });
@@ -151,7 +152,7 @@ export function appAgents(ports: AppAgentsPorts) {
     session: store.session,
     // What a job of one of them runs as (jobs/job-runner.ts).
     sandboxedJob: (job: Pick<Job, 'session' | 'folder' | 'command'>, file: string) => sandboxedJob({
-      entry: runnerEntry, session: store.session, place, environment: async () => (await machine()).environment,
+      entry: runnerEntry, session: store.session, place, environment,
       async sandboxOf(session, setup, at) {
         const prepared = await sessionSandbox(setup, at, await lineOf(session), launchPorts);
         return isRefused(prepared) ? prepared : prepared.sandbox;

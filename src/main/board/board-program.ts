@@ -7,8 +7,8 @@ import { notSyncedRefusal, notSyncedWarning } from './board-sync';
 import { rebaseBoardChange } from '../../shared/board/board-merge';
 import { failureText } from '../../shared/errors/failure';
 import type { Board } from '../../shared/board/board';
-import { GUIDE_READER_VARIABLE, readerOf } from '../agents/instructions/guides';
-import { LINE_VARIABLE } from '../line/line-words';
+import { commentsOnCard, GUIDE_READER_VARIABLE, readerOf } from '../agents/instructions/guide-reader';
+import { isOnLine } from '../line/line-words';
 import { askLanded, askRunningApp } from '../workers/session-socket';
 import { boardTarget } from './board-target';
 import { onProjectBoard } from './linked-worktree';
@@ -39,7 +39,7 @@ async function run(words: readonly string[]): Promise<number> {
   // A prefix of a card's id goes as typed: the app makes it whole (wholeCardIds).
   const [verb, ...rest] = commandArguments;
   // A worker in the sandbox cannot write the board, and the app writes its comment on its own card.
-  const isWorkersComment = verb === 'comment' && process.env[LINE_VARIABLE] !== undefined && readerOf(process.env[GUIDE_READER_VARIABLE]).role === 'worker';
+  const isWorkersComment = verb === 'comment' && isOnLine() && commentsOnCard(readerOf(process.env[GUIDE_READER_VARIABLE]));
   if (isWorkersComment || asksApp(commandArguments, onProjectBoard(project, process.cwd()))) {
     return askRunningApp([BOARD_REQUEST, verb, project, ...rest]);
   }

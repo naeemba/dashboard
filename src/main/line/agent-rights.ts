@@ -118,7 +118,8 @@ function browserRights(args: readonly string[], who: AskingSession, ports: Right
   // Each project's browser has sign-ins of its own, and a tab's number is the same in all of them.
   if (tab !== undefined && tab.project !== who.project && who.role !== 'manager') return no(`Tab ${String(asked.tab)} is in another project's browser`);
   if (tab?.showsFile) return no(`Tab ${String(asked.tab)} shows a file of this machine, which an agent in the sandbox does not get to see`);
-  return [BROWSER_REQUEST, who.pane, JSON.stringify(asked), who.project];
+  // As it came, since an upload's files are in it.
+  return [BROWSER_REQUEST, who.pane, args[2], who.project];
 }
 
 function messageRights(args: readonly string[], who: AskingSession, ports: RightsPorts): readonly string[] | Refused {

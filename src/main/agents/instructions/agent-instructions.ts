@@ -2,7 +2,8 @@ import { baseName } from '../../../shared/app/base-name';
 import { workingFolder, type SandboxRole } from '../../sandbox/sandbox-request';
 import { projectBrief } from '../../workers/project-brief';
 import type { PermissionLevel } from '../profiles/profile';
-import { changesBoard, COMMAND, guideList, guidesFor, type GuideTopic } from './guides';
+import { changesBoard, commentsOnCard } from './guide-reader';
+import { COMMAND, guideList, guidesFor, type GuideTopic } from './guides';
 import type { InstructionPart, SessionAbility } from './instruction-parts';
 
 // What the app tells an agent of the runner about its place, from one source for the main agent, the manager
@@ -89,7 +90,7 @@ export function agentInstructions(session: InstructedSession): { parts: Instruct
       // The manager is in no repository.
       ...when(!reader.readOnly && role !== 'manager', pushing ? PUSHING : NO_PUSHING, 'sandbox'),
       { text: MESSAGE_DURING_TURN, needs: 'messageDuringTurn' },
-      ...on('board', role === 'manager' ? BOARDS : changesBoard(reader) ? BOARD : role === 'worker' && !reader.readOnly && reachesApp && pushing ? BOARD_TO_COMMENT : BOARD_TO_READ),
+      ...on('board', role === 'manager' ? BOARDS : changesBoard(reader) ? BOARD : commentsOnCard(reader) && reachesApp && pushing ? BOARD_TO_COMMENT : BOARD_TO_READ),
       ...on('workers', WORKERS),
       ...on('browser', BROWSER),
       ...on('jobs', JOBS),

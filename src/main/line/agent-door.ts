@@ -3,7 +3,7 @@ import { isRefused } from '../actions/action';
 import { BROWSER_REQUEST } from '../browser/browser-cli';
 import { FEEDBACK_REQUEST } from '../friction/feedback-cli';
 import type { FrictionDraft } from '../../shared/friction/friction-entry';
-import { FIRST_SWITCHES, heldSwitches } from '../sandbox/sandbox-request';
+import { heldSwitches } from '../sandbox/sandbox-request';
 import type { StoredSession } from '../runner/agent-store';
 import { answered, refused, type SessionReply, type SessionRequest } from '../workers/session-cli';
 import { asAgent, type AskingSession, type RightsPorts } from './agent-rights';
@@ -25,24 +25,19 @@ export type AgentDoorPorts = Omit<RightsPorts, 'receiver'> & {
 
 const IN_NO_PANE = 'This session is in no pane of the app, so nothing here can be asked for it.';
 
-const rightsOf = ({ level, switches }: Pick<StoredSession, 'level' | 'switches'>) => {
-  const readOnly = level === 'read-only';
-  return { readOnly, switches: heldSwitches({ readOnly, switches: { ...FIRST_SWITCHES, ...switches } }) };
-};
-
 export function agentDoor(ports: AgentDoorPorts) {
   function asking(session: string): AskingSession | Refused {
     const [stored, at] = [ports.session(session), ports.placeOf(session)];
     if (stored === undefined || at === undefined) return { refused: IN_NO_PANE };
-    return { asker: { session, place: at.place }, pane: at.pane, project: at.project, role: stored.role, folder: stored.folder, ...rightsOf(stored) };
+    const readOnly = stored.level === 'read-only';
+    return { asker: { session, place: at.place }, pane: at.pane, project: at.project, role: stored.role, folder: stored.folder, readOnly, switches: heldSwitches({ readOnly, switches: stored.switches }) };
   }
   const rights: RightsPorts = {
     ...ports,
     receiver(name) {
       const session = ports.sessionNamed(name);
-      if (session === undefined) return undefined;
-      const [stored, at] = [ports.session(session), ports.placeOf(session)];
-      return stored && at && { project: at.project, ...rightsOf(stored) };
+      const who = session === undefined ? undefined : asking(session);
+      return isRefused(who) ? undefined : who;
     },
   };
   return async (session: string, request: SessionRequest): Promise<SessionReply> => {

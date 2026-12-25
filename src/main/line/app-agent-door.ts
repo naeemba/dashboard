@@ -1,4 +1,3 @@
-import { paneFromId } from '../../shared/panes/terminals';
 import type { WorktreeEntry } from '../../shared/app/bridge';
 import type { appMail } from '../messages/app-mail';
 import type { browserActions } from '../actions/browser/browser-actions';
@@ -16,29 +15,28 @@ import { agentDoor } from './agent-door';
 
 type AppAgentDoor = {
   userData: string;
-  agents: { panes: Pick<AgentPanes, 'paneOf' | 'askerIn' | 'askerOf'>; session: AgentStore['session'] };
-  projectPath(slot: number): string | undefined;
+  agents: { panes: Pick<AgentPanes, 'paneOf' | 'sessionIn' | 'askerOf'>; session: AgentStore['session'] };
   // The page whose books each worker is on.
   mainsWorkers: ReadonlyMap<string, string>;
   queued(): readonly { entry: QueueEntry }[];
   worktrees(): readonly WorktreeEntry[];
-  mail: Pick<ReturnType<typeof appMail>, 'paneNamed'>;
+  mail: Pick<ReturnType<typeof appMail>, 'paneNamed' | 'addressOfPane'>;
   browser: Pick<ReturnType<typeof browserActions>, 'tabOf'>;
   answer(request: SessionRequest): Promise<SessionReply>;
 };
 
-export function appAgentDoor({ userData, agents, projectPath, mainsWorkers, queued, worktrees, mail, browser, answer }: AppAgentDoor) {
+export function appAgentDoor({ userData, agents, mainsWorkers, queued, worktrees, mail, browser, answer }: AppAgentDoor) {
   const { panes } = agents;
   return agentDoor({
     session: agents.session,
     placeOf(session) {
       const pane = panes.paneOf(session);
-      const project = pane === undefined ? undefined : projectPath(paneFromId(pane).slot);
-      return pane === undefined || project === undefined ? undefined : { pane, place: paneFromId(pane).index, project };
+      const at = pane === undefined ? null : mail.addressOfPane(pane);
+      return pane === undefined || at === null ? undefined : { pane, ...at };
     },
     sessionNamed(name) {
       const pane = mail.paneNamed(name);
-      return pane === undefined ? undefined : panes.askerIn(pane)?.session;
+      return pane === undefined ? undefined : panes.sessionIn(pane);
     },
     hearsOf(pane) {
       const [asker, project] = [panes.askerOf(pane), mainsWorkers.get(pane)];
