@@ -206,6 +206,8 @@ export async function connectAgent(child: ChildProcessWithoutNullStreams, { app,
   }
 
   function endTurn(session: Session, answer: unknown, error?: string): void {
+    // Closed before the agent answered: `close` has told its end.
+    if (sessions.get(session.id) !== session) return;
     const { stopReason, usage } = isRecord(answer) ? answer : {};
     emit(session.id, session.readUpdate({
       sessionUpdate: 'state_update', state: 'idle', stopReason: typeof stopReason === 'string' ? stopReason : undefined,

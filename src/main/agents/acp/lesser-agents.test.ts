@@ -44,6 +44,18 @@ describe('an agent that can do less', () => {
     expect(events.at(-1)?.record).toEqual({ kind: 'state', state: 'idle', stopped: 'cancelled' });
   });
 
+  it('answers the cancelled prompt after the close, which ends nothing twice', async () => {
+    const { agent, asked, events, say } = await connected(1, opened);
+    await agent.open({ folder: '/' });
+    await agent.send('s', words);
+    await until(() => asked.at(-1)?.method === 'session/prompt');
+    await agent.close('s');
+    say({ id: asked.find(({ method }) => method === 'session/prompt')?.id, result: { stopReason: 'cancelled' } });
+    say({ method: 'after' });
+    await until(() => events.at(-1)?.record.kind === 'extra');
+    expect(states(events)).toEqual(['running', 'idle']);
+  });
+
   it('asks something when no turn runs, and is idle again after the last answer', async () => {
     const { agent, asked, events, say } = await connected(1, (request) => opened(request) ?? (request.method === 'session/prompt' ? { result: { stopReason: 'end_turn' } } : undefined));
     await agent.open({ folder: '/' });
