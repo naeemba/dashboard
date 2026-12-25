@@ -18,7 +18,7 @@ async function says(plant: (gitFolder: string, folder: string) => void, folder =
   git(folder, 'init', '--quiet');
   git(folder, 'commit', '--quiet', '--allow-empty', '-m', 'one');
   const head = git(folder, 'rev-parse', 'HEAD');
-  const gitFolder = path.join(folder, '.git');
+  const gitFolder = git(folder, 'rev-parse', '--absolute-git-dir');
   write(path.join(own, 'key'), SECRET);
   plant(gitFolder, path.join(own, 'key'));
   const repository = await outsideRepository({ folder, gitFolder, objectsOf: gitFolder, hidden, isGitOpen: false, own, environment: { PATH: process.env.PATH ?? '' } });
@@ -81,6 +81,8 @@ posixCommandsSuite('the repository outside', () => {
     git(first, 'clone', '--quiet', '--shared', first, second);
     expect(await says(() => undefined, second)).toBe('one\nborrowed\n');
     expect(await says(() => undefined, second, [first])).not.toContain('borrowed');
+    // The folder above both is hidden: only the project itself is opened below it.
+    expect(await says(() => undefined, second, [path.dirname(second)])).not.toContain('borrowed');
   });
 
   it('reads those a link in the folder of objects leads to, but for hidden ones', async () => {
@@ -105,5 +107,11 @@ posixCommandsSuite('the repository outside', () => {
     const folder = temporaryFolder('outside-');
     expect(await says(() => undefined, folder, [path.dirname(folder)])).toBe('one\n');
     expect(await says(() => undefined, folder, [path.dirname(folder), path.join(folder, '.git/objects')])).not.toContain('one\n');
+  });
+
+  it('reads the project\'s own where its git folder is elsewhere below a hidden folder', async () => {
+    const [folder, elsewhere] = [temporaryFolder('outside-'), temporaryFolder('outside-git-')];
+    git(folder, 'init', '--quiet', '--separate-git-dir', path.join(elsewhere, 'kept'));
+    expect(await says(() => undefined, folder, [path.dirname(folder)])).toBe('one\n');
   });
 });
