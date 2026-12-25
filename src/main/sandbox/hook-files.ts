@@ -2,6 +2,7 @@ import path from 'node:path';
 import { lineDiff } from '../../shared/app/line-diff';
 import { linkTarget, realPlace } from '../app/real-path';
 import { isInside } from '../panes/shell-directory';
+import { entryOf } from './last-shown';
 import { digestFile, MOST_READ, readFolder, readLimit, statsOf, type ReadLimit } from './ordinary-file';
 
 // A project's own hook files, read from the disk. Git is not asked what changed: an agent can write what
@@ -93,9 +94,9 @@ export function withHidden(before: HookFiles, now: HookFiles): HookFiles {
 
 // `now` is as `withHidden` has it.
 export const changedNames = (before: HookFiles, now: HookFiles): string[] => [...new Set([...Object.keys(before), ...Object.keys(now)])]
-  .filter((name) => stateOf(before[name]) !== stateOf(now[name]))
+  .filter((name) => stateOf(entryOf(before, name)) !== stateOf(entryOf(now, name)))
   // A folder that can be opened again is no news: what is in it is.
-  .filter((name) => now[name] !== undefined || !before[name].isClosedFolder);
+  .filter((name) => entryOf(now, name) !== undefined || !before[name].isClosedFolder);
 
 // Of a long change what was added comes first, so that no removed lines crowd out one that will run.
 function changedLines(before: string, now: string, limit: ReadLimit): string {

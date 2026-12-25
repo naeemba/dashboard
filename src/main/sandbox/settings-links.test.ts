@@ -243,6 +243,37 @@ describe.skipIf(process.platform !== 'linux')('the links to an agent\'s settings
     expect(git(project, 'status', '--porcelain', '.agent')).toBe('');
   });
 
+  it('tells of a settings file that becomes a link to one that was read there already', async () => {
+    const { project, link, check } = await replacedBy((at, top) => {
+      symlinkSync('others', at);
+      write(path.join(top, 'others/skills/one'), '{"hooks":"mine"}\n');
+      mkdirSync(path.join(top, 'others/agents'));
+    });
+    symlinkSync('skills/one', path.join(project, 'others/settings.json'));
+    const [found, ...more] = await looked(check);
+    expect([found?.title, more]).toEqual([`What ${link} leads to changed`, []]);
+    expect(found.description).toContain('settings.json');
+    expect(await looked(check)).toEqual([]);
+  });
+
+  it.each(['__proto__', 'constructor'])('tells of a file named %s behind such a link', async (name) => {
+    const { project, link, check } = await replacedBy((at) => { symlinkSync(`../${name}`, at); });
+    expect(await looked(check)).toEqual([]);
+    write(path.join(project, '..', name, 'settings.json'), '{}\n');
+    expect(titles(await looked(check))).toEqual([`What ${link} leads to changed`]);
+    const other = await replacedBy((at) => {
+      mkdirSync(at);
+      symlinkSync(`../${name}`, path.join(at, 'settings.json'));
+    });
+    for (const text of ['one', 'two']) {
+      write(path.join(other.project, name), text);
+      expect(titles(await looked(other.check))).toEqual([`What ${other.link} leads to changed`]);
+    }
+    rmSync(path.join(other.project, name));
+    expect(titles(await looked(other.check))).toEqual([`What ${other.link} leads to changed`]);
+    expect(await looked(other.check)).toEqual([]);
+  });
+
   it('says of a folder with too many files that a change in it is not told, and still looks at the rest', async () => {
     const { project, link, check, first } = await replacedBy((at, top) => {
       symlinkSync('others', at);
