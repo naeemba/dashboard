@@ -114,9 +114,9 @@ export function parseProfileCommand([verb, ...words]: readonly string[]): Profil
   return verb === 'list' ? { verb, project } : { verb, project, asked: { purpose: positional[0], dispatch: flags.get('profile') } };
 }
 
-function profileLine({ name, agent, model, effort, level, sandbox, second }: Profile): string {
+function profileLine({ name, agent, model, effort, level, sandbox, second }: Profile, agents: readonly ListedAgent[]): string {
   return [
-    `${name}: ${listedAgent(RECIPES.find(({ id }) => id === agent) ?? { id: agent })}`, model === null ? 'its own model' : `model ${model}`, effort === null ? 'its own effort' : `effort ${effort}`, level,
+    `${name}: ${listedAgent(agents.find(({ id }) => id === agent) ?? { id: agent })}`, model === null ? 'its own model' : `model ${model}`, effort === null ? 'its own effort' : `effort ${effort}`, level,
     ...Object.entries(sandbox).map(([name, value]) => `sandbox ${name} ${switchText(value)}`),
     ...(second === null ? [] : [`second choice ${second}`]),
   ].join(', ');
@@ -127,12 +127,12 @@ export const printable = (text: string): string => text.replace(/[^\P{Cc}\n]/gu,
 
 const indented = (text: string): string => text.split('\n').map((line) => `  ${line}`).join('\n');
 
-export const choiceLines = (choice: StartChoice | Refused): string =>
-  ('refused' in choice ? `nothing can start\n${indented(choice.refused)}` : `${profileLine(choice.profile)}\n${indented(choice.why.join('\n'))}`);
+export const choiceLines = (choice: StartChoice | Refused, agents: readonly ListedAgent[]): string =>
+  ('refused' in choice ? `nothing can start\n${indented(choice.refused)}` : `${profileLine(choice.profile, agents)}\n${indented(choice.why.join('\n'))}`);
 
 // What `which` answers, and its exit code.
-export const whichAnswer = (choice: StartChoice | Refused): { text: string; code: number } =>
-  ({ text: choiceLines(choice), code: 'refused' in choice ? 1 : 0 });
+export const whichAnswer = (choice: StartChoice | Refused, agents: readonly ListedAgent[]): { text: string; code: number } =>
+  ({ text: choiceLines(choice, agents), code: 'refused' in choice ? 1 : 0 });
 
 export function purposesOf(choices: Choices): string[] {
   const ruled = placesOf(choices).flatMap(({ rules }) => [...rules.keys()]);
@@ -141,11 +141,11 @@ export function purposesOf(choices: Choices): string[] {
 
 export function listLines(choices: Choices, starts: readonly { purpose: string; choice: StartChoice | Refused }[], agents: readonly ListedAgent[]): string {
   const places = placesOf(choices);
-  const profiles = places.flatMap(({ from, profiles }) => [...profiles.values()].map((profile) => `${profileLine(profile)} (${from})`));
+  const profiles = places.flatMap(({ from, profiles }) => [...profiles.values()].map((profile) => `${profileLine(profile, agents)} (${from})`));
   const mistakes = [...places.flatMap((place) => place.mistakes), ...nameMistakes(choices, agents), ...looserMistakes(choices, purposesOf(choices))];
   return [
     'Profiles', indented(profiles.length === 0 ? 'none' : profiles.join('\n')),
     ...(mistakes.length === 0 ? [] : ['Mistakes', indented(mistakes.join('\n'))]),
-    'What a start would use', ...starts.map(({ purpose, choice }) => indented(`${purpose} → ${choiceLines(choice)}`)),
+    'What a start would use', ...starts.map(({ purpose, choice }) => indented(`${purpose} → ${choiceLines(choice, agents)}`)),
   ].join('\n');
 }
