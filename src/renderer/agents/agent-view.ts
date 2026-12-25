@@ -25,7 +25,7 @@ import type { ChatView, ChatViewOptions } from '../chat/chat-view';
 import { FOOT_EFFORT, footSetting } from '../chat/foot-choices';
 import { activityLine } from './agent-activity';
 import { createAgentAsk } from './agent-ask-view';
-import { agentLacks, agentMeters, choiceRows, currentChoice, namedChoice, nextChoice, ownCommands } from './agent-offers';
+import { agentLacks, agentMeters, choiceRows, currentChoice, imageRefusal, namedChoice, nextChoice, ownCommands } from './agent-offers';
 import { callAsked, digitAnswer, questionLines, questionTitle, takesDigit } from './agent-questions';
 import { agentReader } from './agent-reader';
 
@@ -56,7 +56,7 @@ export function createAgentView(options: ChatViewOptions): ChatView {
     sent: () => sentPrompts(shown.transcript.entries), withdraw, send, dropAttachment: () => attachments.dropLast(),
   });
   const prompt = box.element;
-  const attachments = createAttachments(element, prompt, bridge, options, () => focus(), () => shown.abilities?.images === true);
+  const attachments = createAttachments(element, prompt, bridge, options, () => focus(), () => imageRefusal(shown.abilities));
   const editor = createPromptEditor(bridge, slot, prompt, options);
   const activity = document.createElement('div');
   activity.className = 'chat-working';
