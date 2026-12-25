@@ -42,7 +42,7 @@ export async function runSsh(door: string, words: string[], git: RealGit): Promi
   const asked = sshWords(words);
   if (asked === null || !(await isTheApps(door, asked.at))) {
     const { program, before, isOpenSsh } = sshProgram(process.env[OTHER_SSH] || git.tryAnswer('config', '--get', 'core.sshCommand'), process.env.GIT_SSH);
-    // Git takes this helper for OpenSSH. Any other program would take `-o` for the host.
+    // Git takes this helper for OpenSSH. Another program may not know `-o`.
     return runHere(program, [...before, ...(isOpenSsh || words[0] !== '-o' ? words : words.slice(2))]);
   }
   const { app, over } = await open(door, { type: 'ssh', at: asked.at, service: asked.service as GitService, version: process.env.GIT_PROTOCOL ?? null });
