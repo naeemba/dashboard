@@ -11,7 +11,7 @@ import { makeClosedPaths, withinReach } from './closed-paths';
 import { isRecordedWorktree, readGitFacts } from './git-facts';
 import { outsidePrograms } from './outside-programs';
 import { realRequest } from './real-request';
-import { workingFolder, type SandboxRequest, type SandboxRole } from './sandbox-request';
+import { NO_SANDBOX_ON_WINDOWS, workingFolder, type SandboxRequest, type SandboxRole } from './sandbox-request';
 import { linkNote, sandboxRules } from './sandbox-rules';
 import type { RuntimeReply, RuntimeRequest } from './sandbox-runtime-worker.mjs';
 
@@ -44,7 +44,6 @@ export type StartOptions = {
 };
 
 export const SWITCHED_OFF = 'The sandbox is switched off.';
-export const NO_SANDBOX_ON_WINDOWS = 'The sandbox cannot start: there is none on Windows.';
 const UNTRIED_ON_A_MAC = 'The sandbox has not been tried on a Mac yet.';
 
 // `reason`: why the app itself stopped the program, when it did.

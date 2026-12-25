@@ -68,7 +68,7 @@ describe.each([1, 2] as const)('an agent of version %i', (version) => {
     expect(agent.version).toBe(version);
     expect(agent.identity).toBe(`stand-in ${version}`);
     expect(agent.abilities).toEqual({
-      resume: true, replay: true, close: true, messageDuringTurn: version === 2, images: version === 2, quota: version === 2, instructions: false, fork: false,
+      resume: true, replay: true, close: true, messageDuringTurn: version === 2, images: version === 2, quota: version === 2, instructions: false, fork: false, signInState: false,
     });
   });
 

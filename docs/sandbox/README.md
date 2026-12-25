@@ -11,6 +11,8 @@ through the same code, was never tried, and says so in its notes. Windows has no
 Folder: `src/main/sandbox/`.
 
 - What a caller says, and the switches with their first values: `sandbox-request.ts`
+- Which switches of one set are looser than another's: `looser-switches.ts`, tested by
+  `src/main/agents/profiles/held-profile.test.ts`
 - The request's folders by where they really are: `real-request.ts`, `real-request.test.ts`,
   with the links followed by `src/main/app/real-path.ts`
 - The lists of paths and hosts, as a pure function: `sandbox-rules.ts`, `sandbox-rules.test.ts`
@@ -18,6 +20,7 @@ Folder: `src/main/sandbox/`.
 - Closed paths made before the start and taken away after: `closed-paths.ts`,
   `closed-paths.test.ts`
 - The start: `start-in-sandbox.ts`, `start-in-sandbox.test.ts`, `cannot-start.test.ts`
+- What a machine lacks for one, told without a start: `missing-sandbox.ts`
 - The one file that knows the library, run as a thread for each program (sandbox-decision-1):
   `sandbox-runtime-worker.mts`
 - The programs that run outside the sandbox, and where they may be found: `outside-programs.ts`,
@@ -144,6 +147,10 @@ no other project's program relies on it: an agent's own settings are shared by a
   had, whatever the switches say.
 - **A list of sites and open local servers do not go together well.** Local servers then answer only
   programs that use the proxy for them, and the browser does not reach the agent's. A note says so.
+- **A listed name can lead to a container started later.** With a list of sites and local servers
+  closed, a network Docker makes after the start is not refused for a site on the list, as it is
+  when the internet is open: the ranges are read again only when a site not listed is asked about.
+  Found by reading, not tried.
 - **A push needs a sign-in**, which is hidden with the keys. Until the app pushes from outside, a
   push to a remote that asks for one fails even with pushing open.
 - With pushing off, git refuses a push to every remote known at the start. An address typed by hand

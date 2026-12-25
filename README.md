@@ -321,6 +321,15 @@ effect at the next launch, and on Linux it needs a compositor.
 after 50 idle minutes, while its cache is still warm, or before the next notice once it is cold; its
 screen says when and why. `0` turns it off.
 
+`"profiles"` and `"rules"` say which agent does what, here or in a project's entry of projects.yaml,
+where the project's win: `"profiles": { "quick": { "agent": "claude", "effort": "low" } }` and
+`"rules": { "worker": "quick" }`. A profile in projects.yaml can only make a start stricter; to
+loosen one project, put its profiles and rules in settings.json:
+`"projects": { "~/crm": { "rules": … } }`. `dashboard profile list` names each one and any mistake
+in it, and `dashboard profile which worker` says what a start would use, and why. Nothing starts
+through them yet: workers still run on `workers.model` and `workers.effort`. The fields are in
+[docs/agents](docs/agents/README.md#profiles-and-rules).
+
 ## Second screen
 
 One Dashboard can show another's session. On the machine that holds the work, open the settings

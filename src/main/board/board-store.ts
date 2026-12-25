@@ -122,13 +122,14 @@ export const SEEDED_FILES: Readonly<Record<string, string>> = {
 // .dashboard/ has none in its worktrees, and its workers' `board show <id>` read an empty board there
 // and answered `no card with id`. A checkout that is not at the path the worktree records (moved
 // without `git worktree repair`, or not mounted here) leaves the worktree its own, so no card is
-// written into a folder nobody looks in.
-export function projectRoot(directory: string): string | null {
+// written into a folder nobody looks in. `checkoutOf` is recordedCheckoutOf where the answer decides what
+// an agent may do.
+export function projectRoot(directory: string, checkoutOf = worktreeCheckoutOf): string | null {
   const home = homedir();
   for (let at = resolve(directory); at !== dirname(at) && at !== home; at = dirname(at)) {
     if (existsSync(join(at, DASHBOARD_FOLDER_NAME))) return at;
     if (existsSync(join(at, '.git'))) {
-      const checkout = worktreeCheckoutOf(at);
+      const checkout = checkoutOf(at);
       return checkout !== undefined && existsSync(join(checkout, '.git')) ? checkout : at;
     }
   }

@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { ChildProcessWithoutNullStreams } from 'node:child_process';
 import type * as kit1 from '@agentclientprotocol/sdk/unstable';
 import type * as kit2 from '@agentclientprotocol/sdk/experimental/v2/unstable';
-import type { AgentAbilities, AgentEvent, AgentRecord, ChildRecord, Content, QuestionAnswer, SessionOption, SessionState, StateRecord } from '../../../shared/agents/agent-record';
+import type { AccountLimit, AgentAbilities, AgentEvent, AgentRecord, ChildRecord, Content, QuestionAnswer, SessionOption, SessionState, StateRecord } from '../../../shared/agents/agent-record';
 import { isRecord } from '../../../shared/app/is-record';
 import type { AcpDialect, ToolProgram } from './dialect';
 import { messageLine, type IncomingRequest } from './message-line';
@@ -31,6 +31,11 @@ export type AgentConnection = {
   // The agent's own name and version, for the log. What it can do is in `abilities`.
   identity: string;
   abilities: AgentAbilities;
+  // Whether the person is signed in, null when the agent does not say. A session can open without it.
+  signedIn(): Promise<boolean | null>;
+  // What the agent knows of its account's limits, none when it does not tell. Some agents know them only once a
+  // session is open.
+  limits(): Promise<AccountLimit[]>;
   open(request: SessionRequest): Promise<string>;
   // With the `replay` ability the kept conversation comes first, up to `history-end`. Refused while an
   // earlier resume of the session is on its way.
@@ -417,6 +422,8 @@ export async function connectAgent(child: ChildProcessWithoutNullStreams, { app,
     version: dialect.version,
     identity,
     abilities,
+    signedIn: async () => (abilities.signInState ? line.request('auth/status', {}, signedInOf, () => null) : null),
+    limits: async () => (abilities.quota ? line.request('quota/status', {}, limitsOf, () => []) : []),
     open: async (request) => {
       const { session, answer } = await line.request('session/new', setupParams(request), (opened) => {
         if (!isRecord(opened) || typeof opened.sessionId !== 'string') throw new Error('The agent started a session and did not say which');
@@ -489,6 +496,18 @@ export async function connectAgent(child: ChildProcessWithoutNullStreams, { app,
     },
     close,
   };
+}
+
+// A word this app does not know says nothing, as the protocol asks.
+function signedInOf(answer: unknown): boolean | null {
+  const state = isRecord(answer) ? answer.state : undefined;
+  if (state === 'unauthenticated') return false;
+  return state === 'authenticated' || state === 'not_required' ? true : null;
+}
+
+function limitsOf(answer: unknown): AccountLimit[] {
+  const record = quotaRecord(answer);
+  return record.kind === 'quota' ? record.limits : [];
 }
 
 const isBusy = ({ state }: Session): boolean => state === 'running' || state === 'needs-you';

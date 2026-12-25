@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { realPath } from '../app/real-path';
 import { projectWorktreeRoots } from '../projects/projects-file';
+import { isRecordedWorktree } from '../sandbox/git-facts';
 
 // Whether a folder is one of the app's worktrees, from its own `.git`: a file reading
 // `gitdir: <checkout>/.git/worktrees/<name>`, and the folder sitting in one of the checkout's worktree
@@ -31,6 +32,16 @@ export function worktreeCheckoutOf(folder: string): string | undefined {
   } catch {
     return undefined;
   }
+}
+
+// The same, only when the checkout's repository keeps the folder as its worktree. For whatever a project
+// is allowed: an agent can write a `.git` file that names any project, and not that project's record.
+export function recordedCheckoutOf(folder: string): string | undefined {
+  const checkout = worktreeCheckoutOf(folder);
+  if (checkout === undefined) return undefined;
+  const own = resolve(folder, readFileSync(join(folder, '.git'), 'utf8').slice('gitdir: '.length).trimEnd());
+  const top = realPath(folder);
+  return isRecordedWorktree(top, { top, shared: join(checkout, '.git'), own }) ? checkout : undefined;
 }
 
 // Whether a `board` command run in `directory` on `project`'s board is on the project's own board,

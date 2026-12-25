@@ -11,6 +11,7 @@ import { JOB_USAGE } from '../jobs/job-cli';
 import { FEEDBACK_USAGE } from '../friction/feedback-cli';
 import { APP_USAGE } from './app-cli';
 import { PAGE_USAGE } from '../pages/page-cli';
+import { PROFILE_USAGE } from '../agents/profiles/profile-cli';
 import { commandRefusal, isCommandOn } from '../../shared/features/features';
 
 // The `dashboard` command's first word: which program the rest of the words go to, or whether they are
@@ -26,7 +27,7 @@ import { commandRefusal, isCommandOn } from '../../shared/features/features';
 // `session` is the old name of `pane`, kept so a skill written against the session command reads
 // the same with `dashboard` in front of it.
 
-export type Noun = 'board' | 'pane' | 'project' | 'pr' | 'docs' | 'budget' | 'workers' | 'browser' | 'job' | 'message' | 'feedback' | 'page' | 'mcp' | 'app';
+export type Noun = 'board' | 'pane' | 'project' | 'pr' | 'docs' | 'budget' | 'workers' | 'browser' | 'job' | 'message' | 'feedback' | 'page' | 'mcp' | 'app' | 'profile';
 
 export const NOUNS = new Map<string, Noun>([
   ['board', 'board'],
@@ -44,6 +45,7 @@ export const NOUNS = new Map<string, Noun>([
   ['page', 'page'],
   ['mcp', 'mcp'],
   ['app', 'app'],
+  ['profile', 'profile'],
 ]);
 
 export const DASHBOARD_USAGE = `dashboard — drive the Dashboard app from any terminal
@@ -60,6 +62,7 @@ dispatches into, an editor and a kanban board kept in the project's .dashboard/b
   dashboard docs <command>      the next docs id free for a feature, past the base branch and open pull requests
   dashboard budget [<flags>]    the 7-day usage against the cap or daily pace you set once; exits 1 at it
   dashboard workers [<flags>]   what the sessions a main starts run on; --model and --effort set the defaults, --every-model puts all on one
+  dashboard profile <command>   which agent does what: your profiles, and what a start would use and why
   dashboard browser <command>   open, read, screenshot and click in the project's browser tabs, from a pane but for browser proxy
   dashboard job <command>       queue a whole test suite, build, typecheck or lint to the app's machine-wide jobs, from a pane
   dashboard message send <session> "<text>"  write to another session, of this project or any other, from a session
@@ -73,7 +76,7 @@ dispatches into, an editor and a kanban board kept in the project's .dashboard/b
 pane, board ship and review, a board move into Ship or Review, and project open, close and focus
 need the running app and start it when none answers; every other board verb and move, and project
 find, init, add, set and remove, work on files alone; project list asks the app what is open and
-never starts it; pr needs only gh, docs git and gh or glab, budget, workers and page nothing. Outside a pane the command does not know which project you
+never starts it; pr needs only gh, docs git and gh or glab, budget, workers, profile and page nothing. Outside a pane the command does not know which project you
 mean: board uses the folder you are in, or --project <name>; pane claim needs --project.`;
 
 const NOUN_HELP: Record<Noun, string> = {
@@ -128,6 +131,7 @@ its words, so it answers and refuses as the command does; a screenshot answers w
 Outside the app: claude mcp add dashboard -- dashboard mcp. board, project, budget and workers work there;
 pane, job and message need a pane's environment.`,
   app: `dashboard ${APP_USAGE}`,
+  profile: `dashboard ${PROFILE_USAGE}`,
 };
 
 const HELP = new Set(['--help', '-h', 'help']);
