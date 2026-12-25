@@ -12,8 +12,9 @@ export const OVERLAY: ViewerHost = { closes: true, show: viewerOverlay };
 // Claude screen's own renderer so tables, code and images read the way they do there. Its one row,
 // Edit, leads it and is always the highlighted one: Enter or a click on it puts the viewer away and
 // opens the file in the project's nvim. The arrows and Page keys scroll the doc, Escape puts it away.
-// A link opens in the browser, the way one on the Claude screen does. With no `edit`, the manager's
-// page, there is no row and Enter closes it as Escape does. `closed` hears it put away.
+// A link opens in the browser, the way one on the Claude screen does. With no `edit` (a file
+// over the page, or a Files tab with nvim off) there is no row, and over the page Enter closes it as
+// Escape does. `closed` hears it put away.
 export function docOverlay(
   name: string, text: string, images: Record<string, string>, edit: (() => void) | null, openLink: (url: string) => void,
   closed?: () => void, host = OVERLAY,
@@ -59,7 +60,8 @@ export function editRow(name: string, keysLine: string): HTMLElement {
   return row;
 }
 
-// The keys line alone where the Edit row would be: the manager's viewer, and every one with nvim off.
+// The keys line alone where the Edit row would be, in a text or diff viewer with nothing to edit the
+// file in.
 export function keysRow(keysLine: string): HTMLElement {
   const row = document.createElement('div');
   row.className = 'doc-viewer-edit drawer-detail';
