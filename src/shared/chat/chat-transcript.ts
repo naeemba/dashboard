@@ -6,6 +6,7 @@ import { rateLimitNotice, retryNotice } from './chat-notices';
 import { applyTaskMessage, messageUsage, quiet, withCalls, type AgentUsage, type ChatTasks } from './chat-tasks';
 import { finishedAfter, keptConversations, resultUsage, type FinishedTask } from './chat-agents';
 import { hookFailure, runningHook } from './chat-hooks';
+import type { FileChange } from '../agents/agent-record';
 import { isRecord, stringOrEmpty } from '../app/is-record';
 import { timeOf } from '../app/age';
 import type { PermissionAsk } from './chat-elicitation';
@@ -79,8 +80,9 @@ export type ChatEntry =
   | { kind: 'text'; text: string } & Stamp
   // `steps` is what a subagent the call started has done so far, its own conversation folded the same
   // way, and `usage` its count so far, kept once it finishes (chat-agents.ts). `job` is the result of the
-  // job the call registered, once it is typed in (chat-job-results.ts).
-  | { kind: 'tool'; id: string; name: string; input: Record<string, unknown>; result: ToolResult | null; steps?: ChatEntry[]; usage?: AgentUsage; job?: JobResult }
+  // job the call registered, once it is typed in (chat-job-results.ts). An agent over ACP says itself what
+  // the call is `about` and which `changes` it made, where Claude's are read off the input.
+  | { kind: 'tool'; id: string; name: string; input: Record<string, unknown>; result: ToolResult | null; steps?: ChatEntry[]; usage?: AgentUsage; job?: JobResult; about?: string; changes?: FileChange[] }
   // `at` on a notice that came as a message of its own: a slash command's output, a worker's report,
   // the held notices.
   | { kind: 'notice'; text: string } & Stamp
@@ -230,11 +232,14 @@ function textOf(content: unknown): string {
   return blocksOf(content).filter((part) => part.type === 'text').map((part) => text(part.text)).join('\n');
 }
 
+export const cutOutput = (said: string): string =>
+  (said.length > RESULT_LIMIT ? `${said.slice(0, RESULT_LIMIT)}\n… ${said.length - RESULT_LIMIT} more characters` : said);
+
 function toolResult(block: Record<string, unknown>): ToolResult {
   const blocks = blocksOf(block.content);
   const said = textOf(block.content);
   return {
-    text: said.length > RESULT_LIMIT ? `${said.slice(0, RESULT_LIMIT)}\n… ${said.length - RESULT_LIMIT} more characters` : said,
+    text: cutOutput(said),
     images: blocks.filter((part) => part.type === 'image').map(image).filter((part) => part !== null),
     isError: block.is_error === true,
   };

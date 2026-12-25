@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { todoChecklist, toolDiff, toolSummary } from './chat-tools';
+import { changeDiff, todoChecklist, toolDiff, toolSummary } from './chat-tools';
 
 describe('toolSummary', () => {
   it('says the command a Bash call ran, first line only', () => {
@@ -20,6 +20,15 @@ describe('toolSummary', () => {
 
   it('cuts a long line', () => {
     expect(toolSummary('Bash', { command: 'x'.repeat(500) })).toHaveLength(160);
+  });
+});
+
+describe('changeDiff', () => {
+  const files = [{ change: 'edit', path: 'a.ts' }];
+  it('reads a patch, and compares the text before and after without one', () => {
+    const patch = '--- a/a.ts\n+++ b/a.ts\n@@ -1,2 +1,2 @@\n same\n-old\n+new\n\\ No newline at end of file';
+    expect(changeDiff({ type: 'file-change', files, patch }).map(({ sign, text }) => `${sign}${text}`)).toEqual(['…', ' same', '-old', '+new']);
+    expect(changeDiff({ type: 'file-change', files, before: null, after: 'new' }).at(-1)).toEqual({ sign: '+', text: 'new' });
   });
 });
 

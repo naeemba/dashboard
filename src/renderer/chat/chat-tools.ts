@@ -1,3 +1,4 @@
+import type { FileChange } from '../../shared/agents/agent-record';
 import { isRecord, stringOrEmpty } from '../../shared/app/is-record';
 import { gap, lineDiff, type DiffLine } from '../../shared/app/line-diff';
 
@@ -45,12 +46,23 @@ export function toolDiff(name: string, input: Record<string, unknown>): DiffLine
   return diffs.length > 0 ? diffs.flatMap((diff, index) => (index > 0 ? [gap, ...diff] : diff)) : null;
 }
 
+// The change as the agent told it: its patch, line by line, or the text before and after.
+export function changeDiff({ patch, before, after }: FileChange): DiffLine[] {
+  if (patch === undefined) return lineDiff(before ?? '', after ?? '');
+  return patch.split('\n').flatMap((line): DiffLine[] => {
+    if (line.startsWith('@@')) return [gap];
+    if (/^(--- |\+\+\+ )/.test(line)) return [];
+    const [sign] = line;
+    return sign === '+' || sign === '-' || sign === ' ' ? [{ sign, text: line.slice(1) }] : [];
+  });
+}
+
 export type TodoItem = { text: string; status: 'pending' | 'in_progress' | 'completed' };
 
-// The list a TodoWrite call put up, each item with its state, or null for every other tool. The item
+// The list a TodoWrite call put up, or an agent's plan, each item with its state, or null for every other tool. The item
 // being worked on reads as its activeForm, the way Claude Code's own checklist says it.
 export function todoChecklist(name: string, input: Record<string, unknown>): TodoItem[] | null {
-  if (name !== 'TodoWrite' || !Array.isArray(input.todos)) return null;
+  if ((name !== 'TodoWrite' && name !== 'Plan') || !Array.isArray(input.todos)) return null;
   return input.todos.filter(isRecord).map((todo) => {
     const status = todo.status === 'in_progress' || todo.status === 'completed' ? todo.status : 'pending';
     const text = (status === 'in_progress' && stringOrEmpty(todo.activeForm)) || stringOrEmpty(todo.content);
