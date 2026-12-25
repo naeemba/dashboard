@@ -12,6 +12,7 @@ import { isInside } from '../panes/shell-directory';
 // bytes come from `fetchFile`, net.fetch of a file: URL, which names their type.
 
 export const LOCAL_SCHEME = 'dashboard-file';
+export const isLocalTab = (url: string): boolean => url.startsWith(`${LOCAL_SCHEME}:`);
 
 const PAGE = /\.html?$/i;
 const IMAGE = /\.(png|jpe?g|gif|webp|avif|svg|bmp|ico)$/i;

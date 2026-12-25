@@ -101,6 +101,7 @@ export const DASHBOARD_TOOLS: readonly DashboardTool[] = [
     word('prompt', 'the task'), flag('project', 'on that project\'s page, opening the project; refused to a project\'s main for another project'), flag('card', 'run in the worktree this card was shipped into'),
     flag('worktree', 'run in a throwaway worktree', 'boolean'), FROM, flag('in', 'run in this existing folder'),
     flag('terminal', 'Claude Code in the pane\'s terminal rather than a screen', 'boolean'),
+    flag('agent', 'an agent of the worker profile, in the sandbox', 'boolean'),
     flag('screen', 'a Claude screen, where the terminal is the default', 'boolean'), NAME,
     flag('first', 'at the head of the queue, behind any queued review', 'boolean'), flag('after', 'held until this card is Done or Cancelled'), ...CHOICE]),
   tool('pane queue', 'What is queued for a worker slot, in order, each with why it waits, and what holds them all; with a queue id, where that one went, the pane it started in included', [
@@ -111,6 +112,7 @@ export const DASHBOARD_TOOLS: readonly DashboardTool[] = [
     PANE, word('prompt', 'the task'), flag('card', 'run in the worktree this card was shipped into'),
     flag('worktree', 'run in a throwaway worktree', 'boolean'), FROM, flag('in', 'run in this existing folder'),
     flag('terminal', 'Claude Code in the pane\'s terminal rather than a screen', 'boolean'),
+    flag('agent', 'an agent of the worker profile, in the sandbox', 'boolean'),
     flag('screen', 'a Claude screen, where the terminal is the default', 'boolean'), NAME, ...CHOICE]),
   tool('pane list', 'Every pane and whether its worker is running, blocked or done', [
     flag('all', 'every open project', 'boolean'), flag('reports', 'with the end of each last message', 'boolean')]),
