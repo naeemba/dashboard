@@ -11,6 +11,7 @@ through the same code, was never tried, and says so in its notes. Windows has no
 Folder: `src/main/sandbox/`.
 
 - What a caller says, and the switches with their first values: `sandbox-request.ts`
+- The request's folders by where they really are: `real-request.ts`, `real-request.test.ts`
 - The lists of paths and hosts, as a pure function: `sandbox-rules.ts`, `sandbox-rules.test.ts`
 - What git keeps where, read from the disk: `git-facts.ts`, `git-facts.test.ts`
 - Closed paths made before the start and taken away after: `closed-paths.ts`,
@@ -33,6 +34,13 @@ to open, and the app's own folders to hide. It answers one of:
 - a process with `isProtected: true`, and `notes`: what the switches ask for and this start does not
   hold, in sentences for the person.
 - a process with `isProtected: false` and the reason. Only with the `sandbox` switch off.
+
+With the sandbox on, whatever goes wrong before the program runs is a `{ refused }`: a folder that
+cannot be made, a repository git cannot read. With it off, a program that cannot start rejects.
+
+`ended` settles with the exit code and signal. It has a `reason` when the app itself stopped the
+program: its proxy died, and nothing outside could be reached any more. On the machine's own
+network there is no proxy to lose, and the program goes on.
 
 It never starts a program without the sandbox by itself. A caller that wants that after a refusal
 asks again with the switch off.
@@ -67,6 +75,13 @@ until they said yes.
   caller adds, and the parts of `.git` it needs. A worker gets `objects`, `refs`, `logs`,
   `reftable`, `lfs` and its own worktree's folder, so what is added to `.git` later is closed
   without being named. Main gets all of it but hooks, config, `info` and `worktrees`.
+  Where a main checkout's `.git` is a file (a git folder kept apart, a submodule), that file is
+  closed too: it could name a copy with hooks of the agent's own.
+- A folder it may write is named by where it really is, so a project or an agent's folder that is
+  reached through a link is writable. The library passes over a link without a word.
+- With agent settings open, a settings file outside the agent's folder (`~/.agent.json`) is opened
+  by itself, and made first when it is missing. A note says that it cannot be replaced by a new
+  file.
 - It may read everything else that is not hidden.
 - The app's folders and `/run/user/<id>` are hidden. The session bus is in the second, and through
   it the service manager starts a program outside.
@@ -78,7 +93,8 @@ until they said yes.
 - A hooks folder that `core.hooksPath` names is closed where no `git status` shows a change in it:
   ignored, inside `.git`, or outside the project where the program may write.
 - Git settings that would fail are turned off through the environment: pruning at a fetch for a
-  worker, recording an upstream, and signing while the keys are hidden.
+  worker, recording an upstream, and signing while the keys are hidden, by `readableKeys` or by
+  `pushing`. With both open, the GPG agent's sockets are shown, so a signature works.
 
 A closed path that is missing is made first: a folder, or a file with the text the recipe gives, and
 a line in `.git/info/exclude`. What was made is noted in `closed-paths.json` before it is made.
@@ -109,11 +125,27 @@ no other project's program relies on it: an agent's own settings are shared by a
   programs that use the proxy for them, and the browser does not reach the agent's. A note says so.
 - **A push needs a sign-in**, which is hidden with the keys. Until the app pushes from outside, a
   push to a remote that asks for one fails even with pushing open.
-- With pushing off and keys readable, a remote whose address holds a password still takes a push.
-- Commits are not signed while the keys are hidden.
+- With pushing off, git refuses a push to every remote known at the start. An address typed by hand
+  that needs no hidden key (a path, one that holds a password) still takes a push when the person's
+  own `url.<address>.pushInsteadOf` matches it, or the agent turns our setting off. A git from
+  before empty values cleared a list (2.56 does) still pushes to a remote with a `pushurl` too.
+- Commits are not signed while the keys are hidden. With keys readable, a GPG signature needs the
+  person's GPG agent to be running: a program inside cannot start it, and the commit fails.
+- Each commit a worker makes prints `error: Unable to create '<project>/.git/packed-refs.lock':
+  Read-only file system` (git 2.56), and so do `git switch -c`, `git stash pop` and `git rebase`.
+  The work is done and the exit code is 0. The runner has to tell the agent. Deleting a branch or a
+  tag does fail, even one the worker made.
+- A key that is a link inside a hidden folder can be read where it really is: `~/.ssh/id_test`
+  linked to `dotfiles/id_test` is gone by its first name, and `cat dotfiles/id_test` prints it. A
+  key folder that is a link itself is hidden.
+- A program and its words together may take 128 KB, quotes counted several times, where a start
+  without the sandbox allows that for each word. A longer one is refused, so the runner passes a
+  long prompt on stdin.
 - `~/.npmrc` stays readable, since private registries need it, and its token with it.
 - A package manager version that corepack has not fetched yet cannot be fetched inside.
 - A Docker socket that appears after the start is not hidden.
+- Docker over the network (`DOCKER_HOST=tcp://...`) stays in reach with the switch closed. A note
+  says so.
 - On the machine's network, a program that listens on an abstract Unix socket is reachable, an X11
   server for one.
 - The library always lets a program write `~/.npm/_logs` and one debug folder of its own.

@@ -24,7 +24,7 @@ describe('the doors a process starts through', () => {
   it('hands every process it starts a temporary folder of its own', () => {
     expect(callsOf('temporaryEnvironment(')).toEqual({
       'src/main/command/pane-temporary.ts': 1, 'src/main/command/pane-environment.ts': 1,
-      'src/main/jobs/job-runner.ts': 1,
+      'src/main/jobs/job-runner.ts': 1, 'src/main/sandbox/sandbox-rules.ts': 1,
     });
     expect(callsOf('spawnScoped(')).toEqual({
       'src/main/processes/spawn-scoped.ts': 1, 'src/main/chat/claude-process.ts': 1, 'src/main/sandbox/start-in-sandbox.ts': 1,

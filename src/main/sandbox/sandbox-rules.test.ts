@@ -1,15 +1,15 @@
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { FIRST_SWITCHES, type SandboxRequest, type SandboxSwitches } from './sandbox-request';
-import { LOCAL_SERVERS_THROUGH_PROXY, sandboxRules, type GitFacts, type SandboxRules } from './sandbox-rules';
+import { DOCKER_OVER_NETWORK, LOCAL_SERVERS_THROUGH_PROXY, openedFileNote, sandboxRules, type GitFacts, type SandboxRules } from './sandbox-rules';
 
 const inMain: GitFacts = { top: '/code/project', shared: '/code/project/.git', own: '/code/project/.git', remotes: ['origin'], submodules: [], unseenHooksFolders: [] };
 const inWorktree: GitFacts = { ...inMain, top: '/code/one', own: '/code/project/.git/worktrees/one' };
 
 function rulesFor(switches: Partial<SandboxSwitches> = {}, { git = inWorktree, ...more }: Partial<SandboxRequest> & { git?: GitFacts | null } = {}): SandboxRules {
   const request = {
-    role: 'worker', project: '/code/project', worktree: '/code/one',
-    recipe: { folders: ['~/.agent'], settings: [{ path: '~/.agent/settings.json', kind: 'file', text: '{}' }], projectSettings: [{ path: '.agent', kind: 'folder' }] },
+    role: 'worker', worktree: '/code/one',
+    recipe: { folders: ['/home/me/.agent'], settings: [{ path: '/home/me/.agent/settings.json', kind: 'file', text: '{}' }], projectSettings: [{ path: '.agent', kind: 'folder' }] },
     switches: { ...FIRST_SWITCHES, ...switches },
     moreFolders: ['/home/me/store'], appFolders: ['/home/me/app'], cacheFolder: '/home/me/cache', recordsFolder: '/home/me/records',
     environment: { PATH: '/bin' }, ...more,
@@ -19,7 +19,7 @@ function rulesFor(switches: Partial<SandboxSwitches> = {}, { git = inWorktree, .
 // The rules are for a POSIX system; on Windows the same names come out with its separators.
 const names = (paths: string[]): string[] => paths.map((name) => name.split(path.sep).join('/'));
 const closed = (rules: SandboxRules): string[] => names(rules.closed.map((one) => one.path));
-const main = { role: 'main', git: inMain } as const;
+const main = { role: 'main', project: '/code/project', git: inMain } as const;
 
 describe('the paths of a start', () => {
   it('gives a worker the parts of .git a worktree needs', () => {
@@ -41,6 +41,11 @@ describe('the paths of a start', () => {
     expect(rules.closed.find((one) => one.path.endsWith('commondir'))?.made).toEqual({ kind: 'file', text: '.' });
   });
 
+  it('closes the file that says where a main checkout\'s git folder is', () => {
+    expect(closed(rulesFor({}, { ...main, git: { ...inMain, shared: '/code/git', own: '/code/git' } }))).toContain('/code/project/.git');
+    expect(closed(rulesFor({}, main))).not.toContain('/code/project/.git');
+  });
+
   it('gives the manager its folder and no repository', () => {
     const rules = rulesFor({}, { role: 'manager', folder: '/home/me/manager', git: null } as Partial<SandboxRequest> & { git: null });
     expect(names(rules.mayWrite)).toEqual(['/home/me/manager', '/home/me/store', '/home/me/.agent', '/home/me/cache', '/tmp', '/tmp', '/var/tmp']);
@@ -60,10 +65,17 @@ describe('the paths of a start', () => {
     expect(closed(rulesFor({}, { git: { ...inWorktree, submodules } }))).not.toEqual(expect.arrayContaining(['/code/one/in/.git']));
   });
 
-  it('opens an agent\'s settings by name, since one can be outside its folder', () => {
-    const rules = rulesFor({ agentSettings: true });
-    expect(names(rules.mayWrite)).toContain('/home/me/.agent/settings.json');
+  it('opens an agent\'s settings by name only outside its folder, and says what that does not give', () => {
+    const settings = ['/home/me/.agent/settings.json', '/home/me/.agent.json'].map((name) => ({ path: name, kind: 'file' as const, text: '{}' }));
+    const recipe = { folders: ['/home/me/.agent'], settings, projectSettings: [] };
+    const rules = rulesFor({ agentSettings: true }, { recipe });
+    expect(names(rules.mayWrite)).toContain('/home/me/.agent.json');
+    // Opened by itself, a file cannot be replaced.
+    expect(names(rules.mayWrite)).not.toContain('/home/me/.agent/settings.json');
+    expect(rules.opened).toMatchObject([{ path: '/home/me/.agent.json', made: { kind: 'file', text: '{}' } }]);
+    expect(rules.notes).toEqual([openedFileNote('/home/me/.agent.json')]);
     expect(closed(rules)).not.toContain('/home/me/.agent/settings.json');
+    expect(rulesFor({}, { recipe })).toMatchObject({ opened: [], notes: [] });
   });
 });
 
@@ -79,7 +91,7 @@ describe('what a start hides', () => {
 
   it('shows what a switch opens, inside a hidden folder too', () => {
     const rules = rulesFor({ docker: true, readableKeys: true }, { environment });
-    expect(names(rules.shown)).toEqual(expect.arrayContaining(['/run/user/1000/docker.sock', '/home/me/docker.sock', '/tmp/ssh/agent']));
+    expect(names(rules.shown)).toEqual(expect.arrayContaining(['/run/user/1000/docker.sock', '/home/me/docker.sock', '/tmp/ssh/agent', '/run/user/1000/gnupg']));
     expect(names(rules.hidden)).toEqual(['/home/me/app', '/home/me/records', '/run/user/1000']);
     expect(rules.environment).toMatchObject(environment);
   });
@@ -88,8 +100,16 @@ describe('what a start hides', () => {
     const rules = rulesFor({ pushing: false, readableKeys: true }, { environment });
     expect(names(rules.hidden)).toEqual(expect.arrayContaining(['/home/me/.ssh', '/home/me/.netrc', '/tmp/ssh/agent']));
     expect(names(rules.hidden)).not.toContain('/home/me/.aws');
+    expect(names(rules.shown)).not.toContain('/run/user/1000/gnupg');
     expect(rules.environment).toMatchObject({ AWS_SECRET_ACCESS_KEY: 'b' });
     expect(rules.environment).not.toHaveProperty('GH_TOKEN');
+  });
+
+  it('says that Docker over the network stays in reach', () => {
+    const overNetwork = { environment: { DOCKER_HOST: 'tcp://127.0.0.1:2375' } };
+    expect(rulesFor({}, overNetwork).notes).toEqual([DOCKER_OVER_NETWORK]);
+    expect(rulesFor({ docker: true }, overNetwork).notes).toEqual([]);
+    expect(rulesFor({}, { environment }).notes).toEqual([]);
   });
 
   it('finds the keys where the person moved their config folder', () => {
@@ -98,7 +118,7 @@ describe('what a start hides', () => {
 
   it('gives a program temporary files of its own with /tmp closed', () => {
     const rules = rulesFor({ sharedTemporaryFolder: false });
-    expect(names([rules.environment.TMPDIR])).toEqual(['/home/me/cache/tmp']);
+    expect(names([rules.environment.TMPDIR, rules.environment.TMP, rules.environment.TEMP])).toEqual(Array(3).fill('/home/me/cache/tmp'));
     expect(rules.hidden).toEqual(expect.arrayContaining(['/tmp', '/var/tmp']));
     expect(rules.mayWrite).not.toContain('/tmp');
     expect(rulesFor({}, { environment: { TMPDIR: '/elsewhere' } }).mayWrite).toContain('/elsewhere');
@@ -130,7 +150,9 @@ describe('the git settings of a start', () => {
     expect(settings(rulesFor())).toEqual(['branch.autoSetupMerge=false', 'fetch.prune=false', 'remote.origin.prune=false', 'commit.gpgSign=false', 'tag.gpgSign=false']);
     expect(settings(rulesFor({}, main))).toEqual(['branch.autoSetupMerge=false', 'commit.gpgSign=false', 'tag.gpgSign=false']);
     expect(settings(rulesFor({ gitSettings: true, readableKeys: true }))).toEqual([]);
-    expect(settings(rulesFor({ gitSettings: true, readableKeys: true, pushing: false }))).toEqual(['url.pushing-is-off::.pushInsteadOf=']);
+    expect(settings(rulesFor({ gitSettings: true, readableKeys: true, pushing: false }))).toEqual([
+      'commit.gpgSign=false', 'tag.gpgSign=false', 'url.pushing-is-off::.pushInsteadOf=', 'remote.origin.pushurl=', 'remote.origin.pushurl=pushing-is-off::',
+    ]);
   });
 
   it('adds them after the ones the caller passes', () => {

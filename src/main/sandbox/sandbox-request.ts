@@ -50,7 +50,7 @@ export type SandboxRecipe = {
 };
 
 export type SandboxRole =
-  | { role: 'worker'; project: string; worktree: string }
+  | { role: 'worker'; worktree: string }
   | { role: 'main'; project: string }
   | { role: 'manager'; folder: string };
 

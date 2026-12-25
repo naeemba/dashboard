@@ -73,7 +73,7 @@ export function makeWorld(): World {
   git(project, 'worktree', 'add', '--quiet', '-b', 'two', otherWorktree);
 
   const request: World['request'] = (role, switches = {}, more = {}) => {
-    const place: SandboxRole = role === 'worker' ? { role, project, worktree } : role === 'main' ? { role, project } : { role, folder: at('manager') };
+    const place: SandboxRole = role === 'worker' ? { role, worktree } : role === 'main' ? { role, project } : { role, folder: at('manager') };
     return {
       ...place,
       recipe: {

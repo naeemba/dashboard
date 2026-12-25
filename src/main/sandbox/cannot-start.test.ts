@@ -2,6 +2,7 @@ import { chmodSync, existsSync, symlinkSync } from 'node:fs';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { useGitTestEnvironment } from '../board/create-task-git-fixture';
+import { posixCommandsSuite } from '../testing/windows-skips';
 import { describeInSandbox, makeWorld, NO_SCOPE, ran, start, write, type World } from './sandbox-fixture';
 import { NO_SANDBOX_ON_WINDOWS, startInSandbox } from './start-in-sandbox';
 
@@ -39,6 +40,14 @@ describeInSandbox('a start that cannot be protected', () => {
     expect(existsSync(path.join(world.worktree, '.agent.json'))).toBe(false);
   });
 
+  it('says which folder cannot be made', async () => {
+    const world = makeWorld();
+    write(path.join(world.base, 'file'), '');
+    const request = world.request('worker', {}, { cacheFolder: path.join(world.base, 'file/cache') });
+    expect(await startInSandbox(request, { program: 'true', programArguments: [] }, { runtimeFile: 'none', home: world.home, scope: NO_SCOPE }))
+      .toEqual({ refused: expect.stringMatching(/^The sandbox cannot start: ENOTDIR.*file\/cache'\.$/) as string });
+  });
+
   it('passes on what a system that forbids it says', ALONE, async () => {
     const world = makeWorld();
     program(world, 'bwrap', 'echo "bwrap: No permissions to create a new namespace" >&2; exit 1');
@@ -53,5 +62,27 @@ describeInSandbox('a start that cannot be protected', () => {
     vi.stubEnv('PATH', `${path.join(world.base, 'bin')}:${process.env.PATH}`);
     const ask = 'curl -s -o /dev/null -m 5 -w "%{http_code}" --noproxy "" -x "$HTTP_PROXY" http://10.99.3.3/';
     expect((await ran(world, world.request('worker', { localServers: false }), ask)).output).toBe('403');
+  });
+});
+
+posixCommandsSuite('a thread that dies while the program runs', () => {
+  // A thread that answers with a plain command and dies when that program says it runs.
+  const endOf = async (localServers: boolean, command: string): Promise<unknown> => {
+    const world = makeWorld();
+    const [runtimeFile, on] = ['thread.mjs', 'on'].map((name) => path.join(world.base, name));
+    write(runtimeFile, `import { existsSync } from 'node:fs';
+import { parentPort } from 'node:worker_threads';
+parentPort.postMessage({ command: ${JSON.stringify(`/bin/sh -c 'echo x > ${on}; ${command}'`)} });
+setInterval(() => { if (existsSync(${JSON.stringify(on)})) throw new Error('out of memory'); }, 5);`);
+    const started = await startInSandbox(world.request('worker', { localServers }), { program: 'true', programArguments: [] }, { runtimeFile, home: world.home, scope: NO_SCOPE });
+    return 'refused' in started ? started : await started.ended;
+  };
+
+  it('stops a program behind the proxy, and says why', async () => {
+    expect(await endOf(false, 'exec sleep 60')).toEqual({ code: null, signal: 'SIGTERM', reason: 'The sandbox\'s proxy stopped: out of memory.' });
+  });
+
+  it('leaves one on the machine\'s own network alone', async () => {
+    expect(await endOf(true, 'sleep 0.3; exit 7')).toEqual({ code: 7, signal: null });
   });
 });

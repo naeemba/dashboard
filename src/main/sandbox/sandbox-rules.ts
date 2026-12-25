@@ -1,10 +1,12 @@
 import path from 'node:path';
 import { cacheHome, cacheHomeAt, configHome } from '../app/config-home';
-import { wholePath } from '../app/whole-path';
+import { temporaryEnvironment } from '../command/pane-temporary';
+import { isInside } from '../panes/shell-directory';
 import { workingFolder, type SandboxRequest, type SettingsPath } from './sandbox-request';
 
-// The lists of paths and hosts for one start, worked out from the request and what is on the disk, and
-// nothing else: no read, no write. Why each path is on its list is in docs/sandbox/README.md.
+// The lists of paths and hosts for one start, worked out from the request (its folders already named by
+// where they really are, real-request.ts) and what is on the disk, and nothing else: no read, no write.
+// Why each path is on its list is in docs/sandbox/README.md.
 
 // What git keeps where, read by git-facts.ts.
 export type GitFacts = {
@@ -44,6 +46,9 @@ export type SandboxRules = {
   // Those of them a first start does not find yet: a path that is not there cannot be opened.
   foldersToMake: string[];
   closed: ClosedPath[];
+  // Settings a switch opens where no open folder holds them. A missing one is made first: it could not be
+  // opened otherwise.
+  opened: ClosedPath[];
   hidden: string[];
   // Sockets inside a hidden folder that a switch opens again.
   shown: string[];
@@ -53,6 +58,8 @@ export type SandboxRules = {
   // What the switches ask for and this start does not hold, in sentences for the person.
   notes: string[];
 };
+
+const hidesPushKeys = (switches: SandboxRequest['switches']): boolean => !switches.readableKeys || !switches.pushing;
 
 // What a push signs in with. Hidden with pushing off even when the person's keys are readable: a git
 // setting alone is one flag away from being ignored.
@@ -78,8 +85,14 @@ const TEMPORARY_FOLDERS = ['/tmp', '/var/tmp'];
 export const LOCAL_SERVERS_THROUGH_PROXY =
   'The internet is limited to a list of sites, so servers on this machine are reached only by programs that use the sandbox\'s proxy for them, and your browser does not reach a server the agent starts.';
 
+export const DOCKER_OVER_NETWORK =
+  'Docker is reached over the network here (DOCKER_HOST), which the Docker switch does not close: an agent that the other switches let reach it can start a container.';
+export const openedFileNote = (file: string): string =>
+  `${file} is outside the agent's folder: the agent can write in it, and cannot replace it with a new file, which is how many programs save.`;
+
 function gitRules(git: GitFacts, { gitSettings, submoduleCommits }: SandboxRequest['switches']): Pick<SandboxRules, 'mayWrite' | 'closed'> {
   const { shared, own, top } = git;
+  const pointer = path.join(top, '.git');
   const isWorktree = own !== shared;
   const folder = (...parts: string[]): ClosedPath => ({ path: path.join(...parts), made: { kind: 'folder' } });
   const file = (text: string, ...parts: string[]): ClosedPath => ({ path: path.join(...parts), made: { kind: 'file', text } });
@@ -94,7 +107,7 @@ function gitRules(git: GitFacts, { gitSettings, submoduleCommits }: SandboxReque
     // Only the parts a worktree needs, so what is added to `.git` later is closed without being named.
     return {
       mayWrite: [...['objects', 'refs', 'logs', 'reftable', 'lfs'].map((name) => path.join(shared, name)), own],
-      closed: [file('', own, 'config.worktree'), { path: path.join(own, 'commondir') }, { path: path.join(own, 'gitdir') }, { path: path.join(top, '.git') }, ...submodules],
+      closed: [file('', own, 'config.worktree'), { path: path.join(own, 'commondir') }, { path: path.join(own, 'gitdir') }, { path: pointer }, ...submodules],
     };
   }
   return {
@@ -103,7 +116,9 @@ function gitRules(git: GitFacts, { gitSettings, submoduleCommits }: SandboxReque
       folder(shared, 'hooks'), file('', shared, 'config'), file('', shared, 'config.worktree'),
       // `.` is what git takes a missing one to mean; an empty one stops it.
       file('.', shared, 'commondir'),
-      folder(shared, 'info'), folder(shared, 'worktrees'), ...submodules,
+      folder(shared, 'info'), folder(shared, 'worktrees'),
+      // A file where the git folder is elsewhere: it could name a copy with hooks of the agent's own.
+      ...(pointer === shared ? [] : [{ path: pointer }]), ...submodules,
     ],
   };
 }
@@ -119,9 +134,13 @@ function gitEnvironment(git: GitFacts | null, { switches, environment }: Sandbox
     if (git.own !== git.shared) settings.push(['fetch.prune', 'false'], ...git.remotes.map((name): [string, string] => [`remote.${name}.prune`, 'false']));
   }
   // The key a signature needs is hidden, and every commit would fail for it.
-  if (!switches.readableKeys) settings.push(['commit.gpgSign', 'false'], ['tag.gpgSign', 'false']);
-  // Every push address gets a protocol git does not have, so the refusal names the reason.
-  if (!switches.pushing) settings.push(['url.pushing-is-off::.pushInsteadOf', '']);
+  if (hidesPushKeys(switches)) settings.push(['commit.gpgSign', 'false'], ['tag.gpgSign', 'false']);
+  // Every push address gets a protocol git does not have, so the refusal names the reason. A remote's own
+  // push address wins over the first setting, so each gets another: the empty value drops the ones before.
+  if (!switches.pushing) {
+    settings.push(['url.pushing-is-off::.pushInsteadOf', '']);
+    for (const name of git?.remotes ?? []) settings.push([`remote.${name}.pushurl`, ''], [`remote.${name}.pushurl`, 'pushing-is-off::']);
+  }
   if (settings.length === 0) return {};
   const before = Number(environment.GIT_CONFIG_COUNT ?? 0) || 0;
   return Object.fromEntries([
@@ -140,7 +159,6 @@ function networkRules({ switches, appAddress }: SandboxRequest): NetworkRules {
   };
 }
 
-// The path of a `unix://` address.
 function socketPath(address: string | undefined): string[] {
   return address?.startsWith('unix://') ? [address.slice('unix://'.length)] : [];
 }
@@ -155,56 +173,60 @@ function dockerSockets(home: string, runtimeFolder: string, environment: Record<
 export function sandboxRules(request: SandboxRequest, { home, userId, git }: MachineFacts): SandboxRules {
   const { recipe, switches, environment, cacheFolder } = request;
   const folder = workingFolder(request);
-  const whole = (name: string): string => wholePath(name, home) ?? name;
-  const closedSettings = (settings: SettingsPath[], place: (name: string) => string): ClosedPath[] =>
-    settings.map((one) => ({ path: place(one.path), made: one }));
+  const made = (settings: SettingsPath[]): ClosedPath[] => settings.map((one) => ({ path: one.path, made: one }));
   const ofGit = git === null ? { mayWrite: [], closed: [] } : gitRules(git, switches);
   const runtimeFolder = `/run/user/${userId}`;
   const docker = dockerSockets(home, runtimeFolder, environment);
   const network = networkRules(request);
 
-  const hidesPushKeys = !switches.readableKeys || !switches.pushing;
-  const keyAgent = environment.SSH_AUTH_SOCK === undefined ? [] : [environment.SSH_AUTH_SOCK];
+  const keysAreHidden = hidesPushKeys(switches);
+  const sshAgent = environment.SSH_AUTH_SOCK === undefined ? [] : [environment.SSH_AUTH_SOCK];
   const droppedVariables = new Set([
-    ...(hidesPushKeys ? PUSH_VARIABLES : []),
+    ...(keysAreHidden ? PUSH_VARIABLES : []),
     ...(switches.readableKeys ? [] : OTHER_VARIABLES),
     ...(switches.docker ? [] : ['DOCKER_HOST']),
   ]);
   const temporaryFolder = switches.sharedTemporaryFolder ? environment.TMPDIR ?? '/tmp' : path.join(cacheFolder, 'tmp');
-  const foldersToMake = [...recipe.folders.map(whole), cacheFolder, temporaryFolder];
+  const foldersToMake = [...recipe.folders, cacheFolder, temporaryFolder];
 
-  const mayWrite = [
+  const openFolders = [
     folder, ...ofGit.mayWrite, ...request.moreFolders, ...foldersToMake,
     ...(switches.sharedTemporaryFolder ? TEMPORARY_FOLDERS : []),
-    ...(switches.agentSettings ? recipe.settings.map((one) => whole(one.path)) : []),
   ];
+  // One inside an open folder is open already, and opened by itself it could not be replaced.
+  const opened = switches.agentSettings ? made(recipe.settings).filter((one) => !openFolders.some((open) => isInside(one.path, open))) : [];
 
   return {
-    mayWrite,
+    mayWrite: [...openFolders, ...opened.map((one) => one.path)],
     foldersToMake,
+    opened,
     closed: [
       ...ofGit.closed,
       ...(switches.gitSettings ? [] : (git?.unseenHooksFolders ?? []).map((name): ClosedPath => ({ path: name, made: { kind: 'folder' } }))),
       ...(switches.agentSettings ? [] : [
-        ...closedSettings(recipe.settings, whole),
-        ...closedSettings(recipe.projectSettings, (name) => path.join(folder, name)),
+        ...made(recipe.settings),
+        ...made(recipe.projectSettings.map((one) => ({ ...one, path: path.join(folder, one.path) }))),
       ]),
     ],
     hidden: [
       ...request.appFolders, request.recordsFolder,
       // The desktop's session bus is here, and through it the service manager starts a program outside.
       runtimeFolder,
-      ...(hidesPushKeys ? [...pushKeys(home, environment), ...keyAgent] : []),
+      ...(keysAreHidden ? [...pushKeys(home, environment), ...sshAgent] : []),
       ...(switches.readableKeys ? [] : otherKeys(home, environment)),
       ...(switches.docker ? [] : docker),
       ...(switches.sharedTemporaryFolder ? [] : TEMPORARY_FOLDERS),
     ],
-    shown: [...(switches.docker ? docker : []), ...(hidesPushKeys ? [] : keyAgent)],
+    shown: [
+      ...(switches.docker ? docker : []),
+      // GPG signs through its agent, which answers for SSH keys too: a push could sign in with it.
+      ...(keysAreHidden ? [] : [...sshAgent, path.join(runtimeFolder, 'gnupg')]),
+    ],
     network,
     environment: {
       ...Object.fromEntries(Object.entries(environment).filter(([name]) => !droppedVariables.has(name))),
       ...gitEnvironment(git, request),
-      TMPDIR: temporaryFolder,
+      ...temporaryEnvironment(temporaryFolder),
       ...cacheHomeAt(cacheFolder),
       // corepack keeps the package managers it fetched in the cache folder, which just moved.
       COREPACK_HOME: environment.COREPACK_HOME ?? path.join(cacheHome(environment, home), 'node/corepack'),
@@ -212,6 +234,10 @@ export function sandboxRules(request: SandboxRequest, { home, userId, git }: Mac
       ...(network.kind === 'proxy' ? { NODE_USE_ENV_PROXY: '1' } : {}),
     },
     temporaryFolder,
-    notes: network.kind === 'proxy' && switches.localServers ? [LOCAL_SERVERS_THROUGH_PROXY] : [],
+    notes: [
+      ...(network.kind === 'proxy' && switches.localServers ? [LOCAL_SERVERS_THROUGH_PROXY] : []),
+      ...(!switches.docker && environment.DOCKER_HOST?.startsWith('tcp://') ? [DOCKER_OVER_NETWORK] : []),
+      ...opened.filter((one) => one.made?.kind === 'file').map((one) => openedFileNote(one.path)),
+    ],
   };
 }

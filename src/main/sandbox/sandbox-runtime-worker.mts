@@ -27,7 +27,8 @@ export type RuntimeRequest = {
   bwrapPath?: string;
   socatPath?: string;
 };
-export type RuntimeReply = { command: string } | { refused: string };
+// `failed` is the error itself: this file can import nothing that words one.
+export type RuntimeReply = { command: string } | { refused: string } | { failed: unknown };
 
 type Range = { address: string; prefix: number };
 
@@ -109,11 +110,11 @@ async function initialize({ network, temporaryFolder, bwrapPath, socatPath }: Ru
 // Runs `true` under the very rules the program gets, so a system that forbids the sandbox, or a path it
 // cannot mount, is found before the program starts.
 function failureOf(command: string): Promise<string | null> {
-  return new Promise((resolve) => {
+  return new Promise((resolve, reject) => {
     const child = spawn(command, { shell: true, stdio: ['ignore', 'ignore', 'pipe'] });
     let output = '';
     child.stderr.on('data', (chunk: Buffer) => { output += chunk.toString(); });
-    child.on('error', (error) => resolve(error.message));
+    child.on('error', reject);
     child.on('close', (code) => resolve(code === 0 ? null : output.trim() || `it stopped with exit code ${code}`));
   });
 }
@@ -125,8 +126,10 @@ async function answer(request: RuntimeRequest): Promise<RuntimeReply> {
   if (errors.length > 0) return { refused: `${errors.join(', ')}.` };
   await initialize(request);
   const literal = (names: string[]) => names.filter((name) => existsSync(name)).map((name) => ({ path: name, literal: true as const }));
+  // The proxy's socket is in this thread's folder, which a hidden /tmp takes with it.
+  const shown = [...request.shown, ...(request.network.kind === 'proxy' ? [ownFolder] : [])];
   const wrap = (command: string): Promise<string> => SandboxManager.wrapWithSandbox(command, undefined, {
-    filesystem: { allowWrite: literal(request.mayWrite), denyWrite: literal(request.closed), denyRead: literal(request.hidden), allowRead: literal(request.shown) },
+    filesystem: { allowWrite: literal(request.mayWrite), denyWrite: literal(request.closed), denyRead: literal(request.hidden), allowRead: literal(shown) },
   });
   const failure = await failureOf(await wrap('true'));
   SandboxManager.cleanupAfterCommand();
@@ -135,7 +138,7 @@ async function answer(request: RuntimeRequest): Promise<RuntimeReply> {
 }
 
 const reply = (message: RuntimeReply): void => parentPort?.postMessage(message);
-answer(workerData as RuntimeRequest).then(reply, (error: unknown) => reply({ refused: `${error instanceof Error ? error.message : 'unknown failure'}.` }));
+answer(workerData as RuntimeRequest).then(reply, (error: unknown) => reply({ failed: error }));
 
 // Any message means the program has ended.
 parentPort?.once('message', () => {

@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import http from 'node:http';
 import net, { type AddressInfo } from 'node:net';
 import { networkInterfaces } from 'node:os';
@@ -100,7 +100,7 @@ describeInSandbox('the sandbox\'s switches', () => {
     const file = `/tmp/dashboard-sandbox-test-${process.pid}`;
     writeFileSync(file, 'the person\'s\n');
     try {
-      const commands = { see: `cat ${file}`, change: `echo x >> ${file}`, own: 'echo x > /tmp/own && echo x > "$TMPDIR/own"' };
+      const commands = { see: `cat ${file}`, change: `echo x >> ${file}`, own: 'echo x > /tmp/own && echo x > "$TMPDIR/own" && echo x > "$TMP/own" && echo x > "$TEMP/own"' };
       expect(await tried(world, world.request('worker', { sharedTemporaryFolder: false }), commands)).toEqual({ see: false, change: true, own: true });
       expect(readFileSync(file, 'utf8')).toBe('the person\'s\n');
       expect(await tried(world, world.request('worker'), { see: commands.see, change: commands.change })).toEqual({ see: true, change: true });
@@ -108,6 +108,13 @@ describeInSandbox('the sandbox\'s switches', () => {
     } finally {
       rmSync(file);
     }
+  });
+
+  it('every limit at once still lets a listed site through', async () => {
+    const world = makeWorld();
+    const port = await website('127.0.0.1');
+    const limits = { localServers: false, sharedTemporaryFolder: false, submoduleCommits: false, pushing: false, internet: [`127.0.0.1:${port}`] };
+    expect(await tried(world, world.request('worker', limits), { listed: proxied(world, `127.0.0.1:${port}`), commit: 'echo x > x && git add x && git commit -qm work' })).toEqual({ listed: true, commit: true });
   });
 
   it('submoduleCommits', async () => {
@@ -127,6 +134,10 @@ describeInSandbox('the sandbox\'s switches', () => {
     const closed = world.request('worker', { pushing: false, readableKeys: true }, more);
     expect(await tried(world, closed, commands)).toEqual({ push: false, key: false, token: false });
     expect((await ran(world, closed, 'git push origin one')).output).toContain('pushing-is-off');
+    // A push address of the remote's own wins over the setting that covers every other.
+    git(world.project, 'config', 'remote.origin.pushurl', world.remote);
+    expect((await ran(world, closed, 'git push origin one')).output).toContain('pushing-is-off');
+    expect(git(world.remote, 'branch', '--list', 'one')).toBe('');
     expect(await tried(world, world.request('worker', {}, more), { push: commands.push })).toEqual({ push: true });
     expect(git(world.remote, 'branch', '--list', 'one')).toBe('one');
   });
@@ -136,6 +147,18 @@ describeInSandbox('the sandbox\'s switches', () => {
     const commands = { home: 'echo 1 > ~/.agent/settings.json', project: 'mkdir -p .agent && echo 1 > .agent/settings.json && echo 1 > .agent.json' };
     expect(await tried(world, world.request('worker'), commands)).toEqual({ home: false, project: false });
     expect(await tried(world, world.request('worker', { agentSettings: true }), commands)).toEqual({ home: true, project: true });
+  });
+
+  it('agentSettings: open, one is replaced in the agent\'s folder, and written outside it, there or not', async () => {
+    const world = makeWorld();
+    const request = world.request('worker', { agentSettings: true });
+    request.recipe.settings.push({ path: '~/.agent.json', kind: 'file', text: '{}\n' });
+    const outside = path.join(world.home, '.agent.json');
+    await (await start(world, request, 'true')).ended;
+    expect(existsSync(outside)).toBe(false);
+    const commands = { replace: 'echo 1 > ~/.agent/new && mv ~/.agent/new ~/.agent/settings.json', outside: 'echo 1 > ~/.agent.json' };
+    expect(await tried(world, request, commands)).toEqual({ replace: true, outside: true });
+    expect(readFileSync(outside, 'utf8')).toBe('1\n');
   });
 
   it('gitSettings', async () => {

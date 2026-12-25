@@ -1,4 +1,4 @@
-import { chmodSync, existsSync, readFileSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, it } from 'vitest';
 import { git, useGitTestEnvironment } from '../board/create-task-git-fixture';
@@ -74,6 +74,33 @@ describeInSandbox('a program in the sandbox', () => {
     });
     expect(existsSync(path.join(world.project, '.git/commondir'))).toBe(false);
     expect(git(world.project, 'status', '--short')).toBe('');
+  });
+
+  it('closes the file that says where a git folder of its own is', async () => {
+    const world = makeWorld();
+    const project = path.join(world.base, 'apart');
+    git(world.base, 'init', '--quiet', '--separate-git-dir', path.join(world.base, 'apart.git'), project);
+    expect(await tried(world, { ...world.request('main'), role: 'main', project }, {
+      'commit': 'echo x > new.txt && git add -A && git commit -qm work',
+      'point git elsewhere': 'cp -r "$(git rev-parse --git-common-dir)" own && echo "gitdir: $PWD/own" > .git',
+    })).toEqual({ 'commit': true, 'point git elsewhere': false });
+  });
+
+  it('writes in folders the request names through a link', async () => {
+    const world = makeWorld();
+    symlinkSync(world.base, path.join(world.base, 'link'));
+    renameSync(path.join(world.home, '.agent'), path.join(world.base, 'dotfiles'));
+    symlinkSync(path.join(world.base, 'dotfiles'), path.join(world.home, '.agent'));
+    mkdirSync(path.join(world.base, 'store'));
+    const request = world.request('worker', {}, { moreFolders: [path.join(world.base, 'link/store')] });
+    expect(await tried(world, { ...request, role: 'worker', worktree: path.join(world.base, 'link/one') }, {
+      'commit': 'echo x > new.txt && git add -A && git commit -qm work',
+      'keep a session': 'echo x > ~/.agent/session',
+      'write in an added folder': `echo x > ${world.base}/link/store/x`,
+      'change its settings': 'echo x > ~/.agent/settings.json',
+      'plant a hook': `echo x > ${world.project}/.git/hooks/pre-commit`,
+    })).toEqual({ 'commit': true, 'keep a session': true, 'write in an added folder': true, 'change its settings': false, 'plant a hook': false });
+    expect(git(world.worktree, 'show', '--name-only', '--format=', 'one')).toBe('new.txt');
   });
 
   it('keeps the manager out of every project', async () => {
