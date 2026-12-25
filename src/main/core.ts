@@ -576,7 +576,7 @@ export function startCore(ports: CorePorts) {
   });
   registerDrawer(table, {
     sessions: sessionIndex, open: pane.open, statusOf: (id) => workerAnswers.statusOf(id),
-    projectPath: (slot) => projectIn(slot)?.path, openProjects: () => openProjects(),
+    projectPath: (slot) => projectIn(slot)?.path, openProjects: () => openProjects(), panes: slotReadings, prompt: promptPane,
   });
   const chats = registerChatSessions(table, {
     send: (slot, event) => { sendToRenderer('chat:receive', slot, event); workerScreens.observe(slot, event); },

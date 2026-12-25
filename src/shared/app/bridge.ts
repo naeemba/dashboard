@@ -33,6 +33,7 @@ import type { FileLink } from '../panes/links';
 import type { DispatchedWorker } from '../workers/worker-roster';
 import type { ListedJob } from '../jobs/listed-job';
 import type { QueueStanding } from '../workers/worker-roster';
+import type { BranchChanges, BranchPullRequest, ChangeDiff, CommentReply, ExplorerPlace } from '../drawer/changes';
 import type { FileEntry, ViewerReply, DrawerReply, ResumeReply, SessionList } from '../drawer/drawer';
 import type { LastShown, ShownRecord } from './whats-new';
 import type { UpdateView } from './update';
@@ -225,6 +226,17 @@ export type DashboardBridge = {
   listFiles(projectPath: string, open: readonly string[]): Promise<FileEntry[]>;
   listProjectFiles(projectPath: string): Promise<FileEntry[]>;
   readForViewer(file: string): Promise<ViewerReply>;
+  // Explorer on a branch (src/shared/drawer/changes.ts): the folders it can show, what the branch checked
+  // out in one changed, one file's diff, and its open pull request, asked of the forge.
+  explorerPlaces(projectPath: string): Promise<ExplorerPlace[]>;
+  readChanges(folder: string): Promise<BranchChanges | null>;
+  readChangeDiff(folder: string, name: string): Promise<ChangeDiff>;
+  branchPull(folder: string, branch: string): Promise<BranchPullRequest | null>;
+  // The person's comments typed to the agent in the folder, or with `start` a new one opened there on them.
+  sendComments(slot: number, root: string, text: string, start: boolean): Promise<CommentReply | Refused>;
+  // Whether this screen can open VS Code, and a folder opened in it, at a file's line when one is named.
+  hasCode(): Promise<boolean>;
+  openCode(root: string, name: string | null, line: number | null): Promise<Refused | null>;
   // The Sessions list's newest `count`, or with `memory` the ones removed into Memory.
   listSessions(projectPath: string, count: number, memory: boolean): Promise<SessionList>;
   renameSession(id: string, label: string): Promise<DrawerReply>;
