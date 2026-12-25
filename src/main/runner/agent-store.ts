@@ -1,5 +1,5 @@
 import type { DatabaseSync } from 'node:sqlite';
-import type { AgentRecord, Content, NoticeRecord, Question, SessionState } from '../../shared/agents/agent-record';
+import type { AgentRecord, NoticeRecord, Question, SessionState } from '../../shared/agents/agent-record';
 import type { ClosedReason, Protection, SessionLine } from '../../shared/agents/session-line';
 import { inTransaction } from '../records/state';
 import type { SandboxSwitches } from '../sandbox/sandbox-request';
@@ -81,7 +81,10 @@ export function agentStore(database: DatabaseSync, found: (session: SpoolHeader,
   const asked = database.prepare(`SELECT event ->> '$.record' AS record FROM agent_events
     WHERE session = :session AND event ->> '$.record.kind' = 'question'
     AND number > (SELECT coalesce(max(number), 0) FROM agent_events WHERE session = :session AND event ->> '$.kind' = 'opened') ORDER BY number`);
-  const prompts = database.prepare(`SELECT session, event ->> '$.record.content' AS content FROM agent_sessions JOIN agent_events INDEXED BY agent_prompts ON agent_sessions.id = session
+  // The text alone leaves the database: a message can hold megabytes of pictures.
+  const prompts = database.prepare(`SELECT session, (
+      SELECT group_concat(part.value ->> '$.text', '') FROM json_each(event, '$.record.content') AS part WHERE part.value ->> '$.type' = 'text'
+    ) AS text FROM agent_sessions JOIN agent_events INDEXED BY agent_prompts ON agent_sessions.id = session
     WHERE project = ? AND event ->> '$.record.kind' = 'message' AND event ->> '$.record.who' = 'person'
     AND event ->> '$.session' = agent_sessions.agent_session ORDER BY agent_sessions.rowid DESC, number`);
   const interrupt = database.prepare(`UPDATE agent_sessions SET state = 'interrupted', reason = 'the runner ended'
@@ -142,9 +145,8 @@ export function agentStore(database: DatabaseSync, found: (session: SpoolHeader,
     },
     prompts(project) {
       const said = new Map<string, string[]>();
-      for (const { session: id, content } of prompts.all(project)) {
-        const text = (JSON.parse(String(content)) as Content[] | null)?.flatMap((part) => (part.type === 'text' ? [part.text] : [])).join('') ?? '';
-        if (text !== '') said.set(String(id), [...said.get(String(id)) ?? [], text]);
+      for (const { session: id, text } of prompts.all(project)) {
+        if (text !== null && text !== '') said.set(String(id), [...said.get(String(id)) ?? [], String(text)]);
       }
       return [...said.values()];
     },

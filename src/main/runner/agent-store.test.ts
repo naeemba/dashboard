@@ -51,9 +51,10 @@ describe('the copying of a spool', () => {
   it('gives back the prompts of the project\'s sessions, without what a subagent was told', () => {
     const { store, database, file } = records();
     const spool = createSpool(file, HEADER, 0);
-    const person = (session: string, text: string) => spool.append({ kind: 'event', session, record: { kind: 'message', id: text, who: 'person', content: [{ type: 'text', text }] } });
+    const person = (session: string, text: string) => spool.append({ kind: 'event', session, record: { kind: 'message', id: text, who: 'person', content: [{ type: 'image', data: 'x', mimeType: 'image/png' }, ...text.split('|').map((words) => ({ type: 'text' as const, text: words }))] } });
     spool.append({ kind: 'opened', session: 'theirs', protection: PROTECTED });
-    person('theirs', 'First');
+    spool.append({ kind: 'event', session: 'theirs', record: { kind: 'message', id: 'picture', who: 'person', content: [{ type: 'image', data: 'x', mimeType: 'image/png' }] } });
+    person('theirs', 'Fir|st');
     person('a subagent', 'Look for it');
     person('theirs', 'Second');
     spool.close();
