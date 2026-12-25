@@ -1,6 +1,12 @@
 // What the quit asks. Cancel comes first and is the default: Enter and Escape both mean "I hit that by
 // accident". `quit` lets the agents in the runner finish their turns (docs/agents/README.md#the-runner).
 
+type AgentSession = { id: string; state: string };
+
+// The agents a quit ends or lets finish: in a runner's hands, and at work or waiting for the person.
+export const agentsAtWork = (sessions: readonly AgentSession[], holds: (session: string) => boolean): number =>
+  sessions.filter(({ id, state }) => (state === 'running' || state === 'needs-you') && holds(id)).length;
+
 type QuitAnswer = { label: string; does: 'stay' | 'quit' | 'stop-agents' };
 
 const KEEPS = 'keep running and come back when Dashboard opens again.';

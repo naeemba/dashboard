@@ -9,6 +9,7 @@ import { agentActions } from '../actions/agent/agent-actions';
 import { claude } from '../agents/recipes/claude';
 import { runProgram } from '../app/git';
 import { isExecutableFile } from '../app/node-on-path';
+import { agentsAtWork } from '../app/quit-question';
 import { readOnce } from '../app/read-once';
 import { realPath } from '../app/real-path';
 import { MANAGER_FOLDER } from '../manager/manager-terminals';
@@ -101,7 +102,7 @@ export function appAgents(ports: AppAgentsPorts) {
     // The `agent` command's door on the session socket.
     requests: (otherwise: (request: SessionRequest) => Promise<SessionReply>) => agentRequests(actions, projectOf, otherwise),
     // How many are at work or wait for the person, for the quit's question.
-    running: () => store.sessions().filter(({ id, state }) => runners.holds(id) && (state === 'running' || state === 'needs-you')).length,
+    running: () => agentsAtWork(store.sessions(), runners.holds),
     stopAll: runners.stopAll,
     leave: runners.leave,
   };
