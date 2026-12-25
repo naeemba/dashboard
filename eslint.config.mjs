@@ -60,17 +60,22 @@ const bareWindowsSkips = [
   { selector: "CallExpression[callee.property.name='skipIf'] > BinaryExpression.arguments[operator=/^===?$/][left.object.name='process'][left.property.name='platform'][right.value='win32']", message: windowsSkipMessage },
   { selector: "CallExpression[callee.property.name='runIf'] > BinaryExpression.arguments[operator=/^!==?$/][left.object.name='process'][left.property.name='platform'][right.value='win32']", message: windowsSkipMessage },
 ];
-const side = ({ folders, folderMessage, packages, packageMessage: message, builtins = [], formatsErrors = false, tests = false, testSelectors = [] }) => ({
+const side = ({ folders, folderMessage, packages, packageMessage: message, builtins = [], formatsErrors = false, tests = false, testSelectors = [], shellOnly = [], shellMessage = '' }) => ({
   '@typescript-eslint/no-restricted-imports': ['error', {
     patterns: [
       { group: folders.map((folder) => `**/${folder}/**`), message: folderMessage },
       { group: packages, message, allowTypeImports: true },
+      ...(shellOnly.length === 0 ? [] : [{ group: [...shellOnly, '**/electron/**'], message: shellMessage }]),
     ],
     paths: builtins.map((name) => ({ name, message, allowTypeImports: true })),
   }],
   'no-restricted-syntax': ['error',
     { selector: `:matches(ImportExpression, TSImportType)[source.value=/${folderRegex(folders)}/]`, message: folderMessage },
     { selector: `ImportExpression[source.value=/${packageRegex(packages, builtins)}/]`, message },
+    ...(shellOnly.length === 0 ? [] : [
+      { selector: `:matches(ImportExpression, TSImportType)[source.value=/${packageRegex(shellOnly)}|${folderRegex(['electron'])}/]`, message: shellMessage },
+      { selector: "TSQualifiedName[left.name='Electron']", message: shellMessage },
+    ]),
     ...(formatsErrors ? [] : stringError),
     ...(tests ? [sleepInTest, ...testSelectors] : []),
   ],
@@ -83,6 +88,12 @@ const rendererSide = {
 const mainSide = {
   folders: ['renderer', 'preload'], folderMessage: 'Main never imports the renderer or the preload; move the type to src/shared.',
   packages: domOnly, packageMessage: 'DOM-only module in main.', testSelectors: bareWindowsSkips,
+};
+// Main's own line (app-rule-3): only main.ts and src/main/electron/ reach Electron, for a type too. The rest,
+// core, starts in plain Node and is handed what it needs of a desktop app (CorePorts in core.ts).
+const coreSide = {
+  ...mainSide, shellOnly: ['electron', 'electron-squirrel-startup'],
+  shellMessage: 'Core imports nothing from Electron: take it through CorePorts in src/main/core.ts, or move the file to src/main/electron/.',
 };
 // The preload runs in the window with `electron` and nothing else of Node's.
 const preloadSide = {
@@ -113,13 +124,14 @@ export default defineConfig(
   // import of a package is erased, so it passes; any import of another process's file fails, a
   // type one included, because the type belongs in src/shared. `eslint.config.test.ts` pins it.
   { files: ['src/renderer/**'], rules: side(rendererSide) },
-  { files: ['src/main/**'], rules: side(mainSide) },
+  { files: ['src/main/**'], rules: side(coreSide) },
+  { files: ['src/main/main.ts', 'src/main/electron/**'], rules: side(mainSide) },
   // `failureLine` is the command line's own formatter and prints a stack on purpose.
-  { files: ['src/main/command/failure-line.ts'], rules: side({ ...mainSide, formatsErrors: true }) },
+  { files: ['src/main/command/failure-line.ts'], rules: side({ ...coreSide, formatsErrors: true }) },
   { files: ['src/preload/**'], rules: side(preloadSide) },
   { files: ['src/shared/**'], rules: side(sharedSide) },
   { files: ['src/shared/errors/failure.ts'], rules: side({ ...sharedSide, formatsErrors: true }) },
-  ...Object.entries({ renderer: rendererSide, main: mainSide, preload: preloadSide, shared: sharedSide })
+  ...Object.entries({ renderer: rendererSide, main: coreSide, 'main/electron': mainSide, preload: preloadSide, shared: sharedSide })
     .map(([folder, sideOptions]) => ({ files: [`src/${folder}/**/*.test.ts`, `src/${folder}/**/*-fixture.ts`], rules: side({ ...sideOptions, tests: true }) })),
   // A test's folder comes from temporaryFolder() (workflow-rule-4). The core rule, not the typescript one
   // above, so this adds to the process boundaries instead of replacing them for test files.

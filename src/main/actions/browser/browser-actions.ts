@@ -1,14 +1,13 @@
 import { rm } from 'node:fs/promises';
 import path from 'node:path';
 import { homedir } from 'node:os';
-import { app, net, protocol } from 'electron';
 import type { BrowserProxy } from '../../../shared/browser/proxy';
 import type { Channels } from '../../app/channels';
 import { browserFileFolder } from '../../browser/browser-files';
 import { browserPage } from '../../browser/browser-page';
 import { browserRequests, type BrowserRequestPorts } from '../../browser/browser-requests';
-import { browserViews, type BrowserViewsMain } from '../../browser/browser-views';
-import { LOCAL_SCHEME, localFiles } from '../../browser/local-files';
+import type { BrowserViewsCore, MakeBrowserViews } from '../../browser/view-ports';
+import { localFiles } from '../../browser/local-files';
 import { idleQuestion, tabClock, turnEndQuestion } from '../../browser/tab-idle';
 import { tabMemory } from '../../browser/tab-memory';
 import type { KeptRows } from '../../records/state';
@@ -43,17 +42,17 @@ type TabAsking = {
   idleMinutes(): number | null;
 };
 
+// The views, and a file: URL's bytes with the type its name says, both Electron's (app-rule-3).
+type BrowserMain = Omit<BrowserViewsCore, 'localFile'> & { views: MakeBrowserViews; fetchFile(url: string): Promise<Response>; userData: string };
+
 const SWEEP_MS = 60_000;
 
 // `tabs` are each project's as last saved. `joined` is true while this screen is joined to a host: its
 // projects' tabs are not ours to save.
-export function browserActions(table: Channels, main: Omit<BrowserViewsMain, 'localFile'>, panes: PaneLookups, asking: TabAsking, tabs: KeptRows, joined: () => boolean) {
-  // Before the app is ready, as Electron asks, which main.ts calls this before. Standard, so an .html
-  // file's relative addresses resolve, and fetch reaches the files beside it (local-files.ts).
-  protocol.registerSchemesAsPrivileged([{ scheme: LOCAL_SCHEME, privileges: { standard: true, supportFetchAPI: true, stream: true } }]);
-  const local = localFiles((url) => net.fetch(url), homedir());
+export function browserActions(table: Channels, main: BrowserMain, panes: PaneLookups, asking: TabAsking, tabs: KeptRows, joined: () => boolean) {
+  const local = localFiles(main.fetchFile, homedir());
   // A page's window that is no web page is denied before it opens (browser-views.ts).
-  const views = browserViews({ ...main, localFile: local.respond }, {
+  const views = main.views({ keys: main.keys, proxy: main.proxy, localFile: local.respond }, {
     opened: (projectPath, url, opener) => void open.call({ projectPath, url, opener }),
     closed: (projectPath, tab, opener) => void close.call({ projectPath, tab, opener }),
     changed: (projectPath, state) => memory.saw(projectPath, state),
@@ -72,9 +71,9 @@ export function browserActions(table: Channels, main: Omit<BrowserViewsMain, 'lo
     joined,
     isOn: (projectPath) => isCommandOn('browser', projectPath),
   });
-  const page = browserPage(views.pages, views.ports.allBrowsers, browserFileFolder(app.getPath('userData')));
+  const page = browserPage(views.pages, views.ports.allBrowsers, browserFileFolder(main.userData));
   // The folder screenshots were saved in before browser-files/, which nothing clears any more.
-  void rm(path.join(app.getPath('userData'), 'browser-screenshots'), { recursive: true, force: true }).catch(() => undefined);
+  void rm(path.join(main.userData, 'browser-screenshots'), { recursive: true, force: true }).catch(() => undefined);
   const isFile = async (file: string): Promise<boolean> => (await firstFile([file])) !== undefined;
   // Every state kept is seen by the idle clock, so it knows who opened each tab (tab-idle.ts).
   const clock = tabClock();
@@ -117,7 +116,6 @@ export function browserActions(table: Channels, main: Omit<BrowserViewsMain, 'lo
     upload: bind(browserUpload, ports), eval: bind(browserEval, ports),
   };
   return {
-    owns: views.owns,
     useProxy: (next: BrowserProxy | null): void => void proxy.call({ proxy: next }),
     reset,
     // The browser was turned off for some projects: their tabs go as a closed project's do, their

@@ -1,4 +1,3 @@
-import { app, shell } from 'electron';
 import type { Channels } from '../app/channels';
 import { findPaneFile, noSuchFile, type PaneFolders } from '../nvim/file-open';
 import { isOpenableLink, type FileLink } from '../../shared/panes/links';
@@ -13,12 +12,16 @@ export function registerPaneOpeners(table: Channels, main: {
   // Where the page's editor listens (pane-shells.ts).
   editorSocket(slot: number): string;
   paneFolders(slot: number, index: number): PaneFolders;
+  // A web link, to the person's own browser.
+  openLink(url: string): void;
+  home: string;
+  temporary: string;
 }): void {
   const editorOf = (slot: number): EditorTarget => ({
-    temporaryDirectory: app.getPath('temp'), shellCommand: main.shellCommand(), slot, socket: main.editorSocket(slot),
+    temporaryDirectory: main.temporary, shellCommand: main.shellCommand(), slot, socket: main.editorSocket(slot),
   });
   table.on('link:open', (_screen, url: string) => {
-    if (isOpenableLink(url)) void shell.openExternal(url);
+    if (isOpenableLink(url)) main.openLink(url);
   });
   // Ctrl+`: the focused pane's scrollback, written to a file and opened in the project's nvim. Every
   // decision in that is nvim-remote.ts; what is here is the channel and the temp folder it works in.
@@ -32,7 +35,7 @@ export function registerPaneOpeners(table: Channels, main: {
   table.handle('prompt:read', (_screen, slot: number) => readPrompt(slot));
   // A path a pane printed, looked for where that pane's shell is standing now; file-open.ts says why.
   table.handle('file:open', async (_screen, slot: number, index: number, link: FileLink) => {
-    const file = await findPaneFile(link.path, main.paneFolders(slot, index), app.getPath('home'));
+    const file = await findPaneFile(link.path, main.paneFolders(slot, index), main.home);
     if (file === undefined) return { refused: noSuchFile(link.path) };
     return openFileInEditor(editorOf(slot), file, link.line, link.column);
   });

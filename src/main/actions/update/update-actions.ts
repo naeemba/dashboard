@@ -1,4 +1,3 @@
-import { app, autoUpdater } from 'electron';
 import { existsSync, rmSync, statSync } from 'node:fs';
 import path from 'node:path';
 import type { LogDraft } from '../../../shared/app/log-entry';
@@ -8,7 +7,7 @@ import type { HostReplace } from '../../panes/pane-host-client';
 import type { SessionReply, SessionRequest } from '../../workers/session-cli';
 import { clearQuarantine, download, swapInto, unpack, verifyStaged } from '../../update/install';
 import { relaunchDetached } from '../../update/relaunch';
-import { assetFor, CHECK_EVERY_MS, installFolder, releaseFolderUrl, releasesUrl, stagingFolder, updateRefusal } from '../../update/release';
+import { assetFor, CHECK_EVERY_MS, installFolder, releasesUrl, stagingFolder, updateRefusal } from '../../update/release';
 import { bind, isRefused, registerActions } from '../action';
 import { scheduledCheck, updateCheck } from './check';
 import { updateDownload } from './download';
@@ -34,6 +33,14 @@ type UpdateMain = {
   log(draft: LogDraft): void;
   // The pane host of an older build, kept for its shells (panes-decision-3).
   terminals: { older(): boolean; replace(): Promise<HostReplace> };
+  // The app as it was launched: the installed one or a development run, and its resources folder.
+  packaged: boolean;
+  resources: string;
+  userData: string;
+  // Electron's updater on Windows, its relaunch, and its quit, which asks its question first.
+  squirrel: Installer;
+  relaunch(): void;
+  quit(): void;
   // The quit's own steps, run without the question, for update.rebuilt's restart, which the person
   // asked for through an agent (`dashboard app restart`).
   quitUnasked(): void;
@@ -44,7 +51,7 @@ const CHECK_TIMEOUT_MS = 15_000;
 
 const inode = (folder: string): number | null => statSync(folder, { throwIfNoEntry: false })?.ino ?? null;
 
-type Installer = {
+export type Installer = {
   stage(release: Release): Promise<void>;
   verify(release: Release): Promise<void>;
   swap(release: Release): Promise<void>;
@@ -70,43 +77,9 @@ async function latest(preReleases: boolean): Promise<unknown> {
   return response.json();
 }
 
-// Windows: Squirrel's Update.exe, the one Electron's autoUpdater drives, pointed at the release's own
-// download folder, where release.yml uploads RELEASES and the nupkg. It checks the package itself, and
-// installs it on the restart.
-const squirrel: Installer = {
-  stage(release) {
-    const releases = assetFor(release, 'win32', process.arch);
-    if (isRefused(releases)) return Promise.reject(new Error(releases.refused));
-    return new Promise((resolve, reject) => {
-      const done = (): void => {
-        autoUpdater.off('update-downloaded', downloaded);
-        autoUpdater.off('error', failed);
-        autoUpdater.off('update-not-available', missing);
-      };
-      const downloaded = (): void => { done(); resolve(); };
-      const failed = (error: Error): void => { done(); reject(error); };
-      const missing = (): void => { done(); reject(new Error(`Squirrel found no package in v${release.version}`)); };
-      autoUpdater.on('update-downloaded', downloaded);
-      autoUpdater.on('error', failed);
-      autoUpdater.on('update-not-available', missing);
-      autoUpdater.setFeedURL({ url: releaseFolderUrl(releases) });
-      autoUpdater.checkForUpdates();
-    });
-  },
-  verify: async () => undefined,
-  swap: async () => undefined,
-  relaunch: () => autoUpdater.quitAndInstall(),
-};
-
-// Electron's own relaunch everywhere but Linux, where it leaves sudo refused in every terminal (updates-rule-2).
-function relaunch(): void {
-  if (process.platform === 'linux') relaunchDetached();
-  else app.relaunch();
-}
-
 // Linux and macOS: the zip into the user data folder, unpacked beside the install, the zip then
 // deleted, and swapped in on the restart. `installed` is already known to be an install.
-function zipInstaller(installed: string): Installer {
+function zipInstaller(installed: string, userData: string, relaunch: () => void): Installer {
   const staging = stagingFolder(installed);
   // Where the stage left the unpacked app, for the swap.
   let staged = '';
@@ -114,7 +87,7 @@ function zipInstaller(installed: string): Installer {
     async stage(release) {
       const asset = assetFor(release, process.platform, process.arch);
       if (isRefused(asset)) throw new Error(asset.refused);
-      const zip = await download(asset, path.join(app.getPath('userData'), 'updates'));
+      const zip = await download(asset, path.join(userData, 'updates'));
       try {
         staged = await unpack(zip, staging, process.platform);
       } finally {
@@ -138,8 +111,13 @@ export function updateActions(main: UpdateMain): UpdateQuit {
     state: () => state,
     set(next: UpdateState) { state = next; pushView(); },
   };
-  const installed = installFolder(process.platform, process.execPath, app.isPackaged, existsSync);
-  const installer = process.platform === 'win32' ? squirrel : isRefused(installed) ? null : zipInstaller(installed);
+  const installed = installFolder(process.platform, process.execPath, main.packaged, existsSync);
+  // Electron's own relaunch everywhere but Linux, where it leaves sudo refused in every terminal (updates-rule-2).
+  const relaunch = (): void => {
+    if (process.platform === 'linux') relaunchDetached();
+    else main.relaunch();
+  };
+  const installer = process.platform === 'win32' ? main.squirrel : isRefused(installed) ? null : zipInstaller(installed, main.userData, relaunch);
   const refusal = (release: Release) => updateRefusal(installed, release, process.platform, process.arch);
   // The release Restart was picked for, until the quit question is answered.
   let armed: Release | null = null;
@@ -152,7 +130,7 @@ export function updateActions(main: UpdateMain): UpdateQuit {
     verify: (release) => (installer ?? unreachable()).verify(release),
     quit(release) {
       armed = release;
-      app.quit();
+      main.quit();
     },
   });
   const terminals = bind(updateTerminals, main.terminals);
@@ -168,12 +146,11 @@ export function updateActions(main: UpdateMain): UpdateQuit {
     relaunch: () => (installer ?? unreachable()).relaunch(),
     log: main.log,
   });
-  // A development run has no install of its own to restart onto.
-  const resources = process.resourcesPath;
   let restarting = false;
   const rebuilt = bind(updateRebuilt, {
-    launched: app.isPackaged ? inode(resources) : null,
-    installed: () => inode(resources),
+    // A development run has no install of its own to restart onto.
+    launched: main.packaged ? inode(main.resources) : null,
+    installed: () => inode(main.resources),
     restarting: () => restarting,
     restart() {
       restarting = true;

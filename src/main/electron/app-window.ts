@@ -1,7 +1,7 @@
 import { app, BrowserWindow, dialog, Menu, shell } from 'electron';
 import path from 'node:path';
 import { isOpenableLink } from '../../shared/panes/links';
-import { frameNavigation, viewerKey, windowMayNavigate } from './window-navigation';
+import { frameNavigation, viewerKey, windowMayNavigate } from '../app/window-navigation';
 import type { Settings } from '../../shared/settings/settings';
 import { TITLE_BAR_HEIGHT } from '../../shared/app/theme';
 
@@ -164,4 +164,15 @@ export function openAppWindow(options: AppWindowOptions): BrowserWindow {
     window.loadFile(path.join(__dirname, `../renderer/${MAIN_WINDOW_VITE_NAME}/index.html`));
   }
   return window;
+}
+
+// The window to the front, for a notification click, `dashboard project focus` and a banner that named
+// no pane. macOS activates the app for a click but leaves a minimized window in the Dock, and on
+// Windows and Linux nothing activates it at all, so ask for the window every time. show() is the
+// hidden-to-shown transition; coming back from the Dock is restore()'s, so both are needed.
+export function raiseWindow(window: BrowserWindow | undefined): void {
+  if (!window) return;
+  if (window.isMinimized()) window.restore();
+  window.show();
+  window.focus();
 }

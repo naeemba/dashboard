@@ -1,11 +1,13 @@
 import type { BrowserState, ViewportSize } from '../../shared/browser/browser';
+import type { BrowserProxy } from '../../shared/browser/proxy';
+import type { Settings } from '../../shared/settings/settings';
 import type { BrowserPorts } from '../actions/browser/browser-ports';
 import type { BrowserPagePorts } from './browser-page';
 import type { PageLog } from './page-log';
 import type { LoadFailure } from './page-loaded';
 
 // What the browser's views and everything that drives them agree on, with nothing of Electron in it: the
-// views themselves are browser-views.ts's.
+// views themselves are electron/browser-views.ts's, handed to core by main.ts (app-rule-3).
 
 // What browser-page.ts drives a page's content with: the DevTools protocol, the view's own size, and
 // what the page logged. The protocol goes through the tab's own webContents.debugger, never a
@@ -47,6 +49,15 @@ export class PageTimeout extends Error {
 // serveLocal are browser-actions.ts's.
 export type ViewPorts = Omit<BrowserPorts, keyof BrowserPagePorts | 'isFile' | 'serveLocal' | 'tellMain' | 'mainOf' | 'leaving'>;
 
+// What the views ask of core as they go.
+export type BrowserViewsCore = {
+  keys(): Settings['keys'];
+  // The settings' browser.proxy, read live: a session is given it by its first tab and on each change.
+  proxy(): BrowserProxy | null;
+  // The answer to a request of LOCAL_SCHEME, a file a tab was given (local-files.ts).
+  localFile(request: { url: string }): Promise<Response>;
+};
+
 // What a page does to its tabs, each a browser action: a new window opened, which is a tab
 // (browser.open), with the tab that opened it, and itself closed (browser.close), with the tab that
 // opened it, if one did. `changed` hears every change to a project's tabs, an action's or the page's
@@ -56,3 +67,7 @@ export type BrowserPageDoors = {
   closed(projectPath: string, tab: number, opener: number | null): void;
   changed(projectPath: string, state: BrowserState): void;
 };
+
+// The views as core is handed them: made with what they ask of it and the doors a page's own doings
+// come in by. `shown` is the tab on screen, for the idle clock (tab-idle.ts).
+export type MakeBrowserViews = (core: BrowserViewsCore, page: BrowserPageDoors) => { ports: ViewPorts; pages: PagePorts; shown(): number | null };

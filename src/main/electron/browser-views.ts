@@ -1,30 +1,20 @@
-import { session, WebContentsView, type BrowserWindow, type WebContents } from 'electron';
+import { protocol, session, WebContentsView, type BrowserWindow, type WebContents } from 'electron';
 import { NO_TABS, type BrowserBounds, type BrowserPlacement, type BrowserState, type BrowserTab } from '../../shared/browser/browser';
-import { leavingKey } from './browser-keys';
-import type { Settings } from '../../shared/settings/settings';
-import { PageTimeout, PROTOCOL_SECONDS, type BrowserPageDoors, type PagePorts, type ViewPorts } from './view-ports';
-import { isBrowsable } from './address';
-import { LOCAL_SCHEME } from './local-files';
-import { appLoad, keyboardOwner, keyboardTaken, mayAsk, partitionOf, shownTab, viewBounds, withTabChange, zoomedBounds } from './browser-tabs';
-import { pageLog, requestFailure, type PageLog } from './page-log';
+import { leavingKey } from '../browser/browser-keys';
+import { PageTimeout, PROTOCOL_SECONDS, type BrowserPageDoors, type BrowserViewsCore, type PagePorts, type ViewPorts } from '../browser/view-ports';
+import { isBrowsable } from '../browser/address';
+import { LOCAL_SCHEME } from '../browser/local-files';
+import { appLoad, keyboardOwner, keyboardTaken, mayAsk, partitionOf, shownTab, viewBounds, withTabChange, zoomedBounds } from '../browser/browser-tabs';
+import { pageLog, requestFailure, type PageLog } from '../browser/page-log';
 import { setTimeout as delay } from 'node:timers/promises';
-import { loadFailure, pageLoaded, type LoadFailure } from './page-loaded';
-import { pageLandings } from './page-landings';
-import { proxyConfig, proxyFailureTitle, type BrowserProxy } from '../../shared/browser/proxy';
+import { loadFailure, pageLoaded, type LoadFailure } from '../browser/page-loaded';
+import { pageLandings } from '../browser/page-landings';
+import { proxyConfig, proxyFailureTitle } from '../../shared/browser/proxy';
 
 // The one module that holds a WebContentsView, a tab each. The browser actions reach the views only
 // through the ports in view-ports.ts and every door reaches them only through the actions (actions-rule-1);
 // bypasses.test.ts keeps every view's construction here. Main-process wiring: every rule it follows is in
 // browser-tabs.ts, browser-keys.ts and the actions.
-
-export type BrowserViewsMain = {
-  window(): BrowserWindow | undefined;
-  keys(): Settings['keys'];
-  // The settings' browser.proxy, read live: a session is given it by its first tab and on each change.
-  proxy(): BrowserProxy | null;
-  // The answer to a request of LOCAL_SCHEME, a file a tab was given (local-files.ts).
-  localFile(request: Request): Promise<Response>;
-};
 
 // A protocol event as the debugger hands it on: the page's own with a session of ''.
 type DebuggerMessage = (event: unknown, method: string, parameters: Record<string, unknown>, session?: string) => void;
@@ -49,7 +39,10 @@ function withinLoadWait<T>(promise: Promise<T>, otherwise: T): Promise<T> {
   return Promise.race([promise, late]).finally(() => timer.abort());
 }
 
-export function browserViews(main: BrowserViewsMain, page: BrowserPageDoors) {
+// Called before the app is ready, as Electron asks of the scheme. Standard, so an .html file's relative
+// addresses resolve, and fetch reaches the files beside it (local-files.ts).
+export function browserViews(main: BrowserViewsCore & { window(): BrowserWindow | undefined }, page: BrowserPageDoors) {
+  protocol.registerSchemesAsPrivileged([{ scheme: LOCAL_SCHEME, privileges: { standard: true, supportFetchAPI: true, stream: true } }]);
   const browsers = new Map<string, BrowserState>();
   const views = new Map<number, WebContentsView>();
   let placed: BrowserPlacement | null = null;
