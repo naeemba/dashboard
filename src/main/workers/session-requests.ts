@@ -68,6 +68,9 @@ export type SessionAnswers = ((request: SessionRequest) => Promise<SessionReply>
   // The main session in `slot` read a message from the session called `sender`: when that is a worker
   // that main dispatched, its next stop needs no notice.
   heard(slot: number, sender: string): void;
+  // The main in `slot` wrote to the pane with `message send`: work, as `pane send` is, for a worker of
+  // its own, and nothing to any other.
+  gaveWork(id: string, slot: number): void;
   // The page whose main hears the worker's report: the one that dispatched it, else its own.
   mainOf(id: string): number;
   // The main session in `slot` began a turn, or ended one after its result was read: a worker's stop
@@ -444,9 +447,12 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     const sent = await ports.send(id, text, dispatcherPath, from);
     if (isRefused(sent) || !sent.handed) return sent;
     if (!dispatched.has(id)) dispatched.set(id, { dispatcher: slot, about: workerAbout(text) });
+    putToWork(id);
+    return sent;
+  }
+  function putToWork(id: string): void {
     handedWork(id);
     notify(id, 'running');
-    return sent;
   }
 
   // Every open pane of every open page, main's included.
@@ -730,6 +736,7 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
       return said?.waiting !== undefined && stillPausedAtWork(id, now) ? waitingText(said.waiting) : null;
     },
     mainOf,
+    gaveWork(id: string, slot: number) { if (mainsWorker(id) && mainOf(id) === slot) putToWork(id); },
     pool,
     startCard({ askedFrom, ...start }: CardStart) {
       const asker = askedFrom === null ? undefined : ports.projectPath(ports.slotOf(askedFrom));

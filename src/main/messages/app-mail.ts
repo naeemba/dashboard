@@ -37,6 +37,8 @@ export type AppMailPorts = {
   type(pane: string, text: string): void;
   // pane.send's own way into a worker: refused while its session is being replaced.
   prompt(pane: string, text: string, from: Address): string | null;
+  // The main in the slot wrote to the worker in the pane, which is work for one of its own.
+  gaveWork(pane: string, slot: number): void;
   tellPerson(text: string): void;
 };
 
@@ -84,7 +86,12 @@ export function appMail(ports: AppMailPorts) {
     names: () => running().map(nameOf),
     isOpen: (to) => slotOf(to.project) !== -1,
     give(to, text, from) {
-      if (to.place !== MAIN_INDEX) return ports.prompt(terminalId(slotOf(to.project), to.place), text, from);
+      if (to.place !== MAIN_INDEX) {
+        const pane = terminalId(slotOf(to.project), to.place);
+        const refused = ports.prompt(pane, text, from);
+        if (refused === null && from.place === MAIN_INDEX) ports.gaveWork(pane, slotOf(from.project));
+        return refused;
+      }
       const stopped = talk.refusal(from, to);
       if (stopped === null) mail.send(to, text, from);
       return stopped;
