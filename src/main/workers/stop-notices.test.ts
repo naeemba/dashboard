@@ -397,6 +397,8 @@ describe('stopNotices finished', () => {
       midTurn: () => false,
       after: (_ms, run) => { run(); return () => undefined; },
       notice: () => undefined,
+      due: () => undefined,
+      calledOff: () => undefined,
       finished: (id, read) => { finished.push(`${id} ${read ? 'read' : 'unread'}`); },
     });
     notices.state('2:1', 'done', { background: 0, scheduled: 0 });
@@ -410,6 +412,8 @@ describe('stopNotices finished', () => {
       midTurn: (id) => busy.has(id),
       after: (_ms, run) => { run(); return () => undefined; },
       notice: () => undefined,
+      due: () => undefined,
+      calledOff: () => undefined,
       finished: (id, read) => { finished.push(`${id} ${read ? 'read' : 'unread'}`); },
     });
     notices.state('2:1', 'done', { background: 0, scheduled: 0 });

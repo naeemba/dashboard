@@ -34,9 +34,9 @@ export type StopNoticePorts = {
   notice(id: string, paused: boolean): (() => void) | void;
   // A notice is on its way that nothing but this run would tell: a stop just heard, or a pause's held for
   // main's turn. Written down now, so a quit before it is told loses no report (docs/messages).
-  due?(id: string, paused: boolean): void;
+  due(id: string, paused: boolean): void;
   // It will not be told after all.
-  calledOff?(id: string): void;
+  calledOff(id: string): void;
   // The worker's turn is over for good, by the verdict its notice is told on, never a pause: `read`
   // once main has its report, read before the stop, taken with the notice, or read after it; not yet
   // while the notice waits for main's turn to end, or went to no main. The pane's finished mark reads
@@ -101,11 +101,11 @@ export function stopNotices(
 
   function callOff(id: string): void {
     pending.get(id)?.();
-    if (pending.delete(id)) ports.calledOff?.(id);
+    if (pending.delete(id)) ports.calledOff(id);
   }
 
   function letGoOfHeld(id: string): void {
-    if (held.delete(id)) ports.calledOff?.(id);
+    if (held.delete(id)) ports.calledOff(id);
   }
 
   function takeBack(id: string, onlyPaused = false): void {
@@ -125,13 +125,13 @@ export function stopNotices(
   function tell(id: string, ms: number, paused = false) {
     // A pause still held is not news once a later stop is the one to tell.
     letGoOfHeld(id);
-    if (!paused) ports.due?.(id, false);
+    if (!paused) ports.due(id, false);
     pending.set(id, wait(ms, () => {
       pending.delete(id);
       (paused ? pauseNoticed : noticed).add(id);
       if (!ports.midTurn(id)) return say(id, paused);
       held.set(id, paused);
-      if (paused) ports.due?.(id, true);
+      if (paused) ports.due(id, true);
       if (!paused) ports.finished(id, false);
     }));
   }
