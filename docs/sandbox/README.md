@@ -263,8 +263,10 @@ What differs:
   (`GITLAB_TOKEN`) and a remote on their `GITLAB_HOST` (gitlab.com without one) only the remotes
   there count: the token does not go to an `upstream` on Codeberg. With such a token, a project on
   a GitLab of its own with a mirror on gitlab.com needs `GITLAB_HOST` set, and a refusal says so.
-  A sign-in from `glab auth login` is kept per host, and leaves no remote out. For `gh` the same
-  holds with `GH_ENTERPRISE_TOKEN` and `GH_HOST` set.
+  A sign-in from `glab auth login` is kept per host, and leaves no remote out: `GITLAB_HOST` then
+  says only which remote comes first. `gh` takes `GH_HOST` the same way. With
+  `GH_ENTERPRISE_TOKEN` and a remote on that host, it changes nothing on another GitHub Enterprise
+  server, while github.com and `ghe.com`, which never get this token, still count.
 - **A text with a line that GitLab runs as a command is refused**: `/merge` in a comment merges, and
   `/move` takes an issue to another project. That holds for main as well.
 - A change to the merge request of the agent's own branch (`mr close`, `mr note`, `mr merge` with no

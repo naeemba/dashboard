@@ -29,12 +29,13 @@ export type Command = {
 };
 
 export type Forge = {
-  program: 'gh' | 'glab';
   name: 'GitHub' | 'GitLab';
   // What it calls a pull request.
   request: 'pull request' | 'merge request';
   // The variable that names the host a token is for.
   hostVariable: 'GH_HOST' | 'GITLAB_HOST';
+  // What the app does only on that host, for a person with such a token. Ends before "the host".
+  onlyOn: string;
   commands: Record<string, Command>;
   // Why not, for what an agent is likely to try: commands, or all of one noun, and flags.
   refused: Record<string, string>;
@@ -47,9 +48,9 @@ export const REFUSED_BY_BOTH: Forge['refused'] = { alias: 'can run a program', '
 export type ForgePlace = {
   // Where a command works when it does not say.
   base: Repository | null;
-  // Every repository a remote of the project leads to.
+  // The repositories the project's remotes lead to, without those in `leftOut`.
   own: Repository[];
-  // Those of its remotes the app does not work with, as the person's token is for another host.
+  // Those the person's token would go to while it is for another host.
   leftOut: Repository[];
   // How the program names the pull request of the branch the agent is on.
   branch: string | null;
@@ -168,8 +169,8 @@ export const filesOf = ({ command, read }: Pick<Said, 'command' | 'read'>): stri
 export const isSame = (one: Repository, other: Repository): boolean =>
   one.host === other.host && one.owner.toLowerCase() === other.owner.toLowerCase() && one.name.toLowerCase() === other.name.toLowerCase();
 export const nameOf = ({ host, owner, name }: Repository): string => `${host}/${owner}/${name}`;
-export const leftOutRefusal = (host: string, { own }: Pick<ForgePlace, 'own'>, { program, hostVariable }: Forge): string =>
-  `the project has a remote on ${host}, but the person keeps a token in a variable, and with one the app runs \`${program}\` only on the host in ${hostVariable}, here ${own[0].host}. To work on ${host}, the person has to set ${hostVariable} to it`;
+export const leftOutRefusal = (host: string, { own }: Pick<ForgePlace, 'own'>, { onlyOn, hostVariable }: Forge): string =>
+  `the project has a remote on ${host}, but the person keeps a token in a variable, and with one ${onlyOn} the host in ${hostVariable}, here ${own[0].host}. To work on ${host}, the person has to set ${hostVariable} to it`;
 // An agent changes only what a remote of its project leads to.
 export function ownRefusal(repository: Repository, place: Pick<ForgePlace, 'own' | 'leftOut'>, forge: Forge): string | null {
   const { own, leftOut } = place;

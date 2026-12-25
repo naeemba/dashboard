@@ -31,7 +31,8 @@ export async function numberOf({ ownBranch, state }: OwnBranch, target: Reposito
 export async function runGlab({ words, files, branch }: ForgeRequest, { repository, environment, known, pushing, isGitOpen, mayMerge }: ForgeOutside, caller: Caller): Promise<DoorReply> {
   const { folder } = repository;
   const named = environment.GITLAB_HOST || 'gitlab.com';
-  const place: GlabPlace = { ...await repositoriesOf(repository, FIRST, isOnGitLab, hostOfToken(environment, GITLAB_SIGN_IN, named)), branch, mayWrite: pushing, mayMerge };
+  const remotes = await repositoriesOf(repository, { first: FIRST, isHere: isOnGitLab, named: environment.GITLAB_HOST, tokenHost: hostOfToken(environment, GITLAB_SIGN_IN, named), takesToken: () => true });
+  const place: GlabPlace = { ...remotes, branch, mayWrite: pushing, mayMerge };
   const run = glabRun(words, files, place);
   if ('refused' in run) return run;
   const isTrusted = mayHaveSignIn(run.repository?.host ?? '', named, place.own, isGitOpen);

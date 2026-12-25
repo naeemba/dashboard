@@ -88,7 +88,7 @@ const REFUSED_FLAGS: Record<string, string> = {
   'auto-merge': 'merges. Use `glab mr merge`', template: 'can name a file of the person\'s. Give the text with --description-file',
   head: 'is named by the app: the project the branch is pushed to', 'with-variables': SHOWS_SECRETS,
 };
-const GLAB: Forge = { program: 'glab', name: 'GitLab', request: 'merge request', hostVariable: 'GITLAB_HOST', commands: COMMANDS, refused: REFUSED, refusedFlags: REFUSED_FLAGS };
+const GLAB: Forge = { name: 'GitLab', request: 'merge request', hostVariable: 'GITLAB_HOST', onlyOn: 'the app runs `glab` only on', commands: COMMANDS, refused: REFUSED, refusedFlags: REFUSED_FLAGS };
 
 // `pushedTo`: the project the agent's branch is in, the fork where there is one.
 export type GlabPlace = ForgePlace & { pushedTo: Repository | null };

@@ -34,22 +34,34 @@ async function onForge(address: string, repository: Pick<OutsideRepository, 'fol
   return { ...found, host: /^hostname (.+)$/m.exec(answer)?.[1].toLowerCase() ?? found.host };
 }
 
-// The project's repositories on the forge. `first`: the remotes its program looks at before the others when nobody
-// is there to choose. `isHere`: whether one can be on this forge, which is a guess: any host can be a GitLab. So
-// with a remote on `tokenHost` (`hostOfToken`) only that host counts, and no other gets the token.
-export async function repositoriesOf(repository: Pick<OutsideRepository, 'remotes' | 'setting' | 'addresses' | 'folder' | 'environment'>, first: string[], isHere: (one: Repository) => boolean, tokenHost: string | undefined): Promise<{ base: Repository | null; pushedTo: Repository | null; own: Repository[]; leftOut: Repository[] }> {
+export type ForgeRemotes = {
+  // The remotes its program looks at before the others when nobody is there to choose.
+  first: string[];
+  // Whether a repository can be on this forge, which is a guess: any host can be a GitLab.
+  isHere: (one: Repository) => boolean;
+  // The host the person names in a variable. Its remotes come before all others, as they do for the program.
+  named: string | undefined;
+  // `hostOfToken`. With a remote on it, no other host that `takesToken` counts, so none gets the token.
+  tokenHost: string | undefined;
+  takesToken: (host: string) => boolean;
+};
+
+// The project's repositories on the forge.
+export async function repositoriesOf(repository: Pick<OutsideRepository, 'remotes' | 'setting' | 'addresses' | 'folder' | 'environment'>, { first, isHere, named, tokenHost, takesToken }: ForgeRemotes): Promise<{ base: Repository | null; pushedTo: Repository | null; own: Repository[]; leftOut: Repository[] }> {
   const rank = (remote: string): number => (first.includes(remote) ? first.indexOf(remote) : first.length);
   const remotes = [...repository.remotes].sort((one, other) => rank(one) - rank(other));
   const led = await Promise.all(remotes.map(async (remote) => {
     const [address] = await repository.addresses(remote, { isPush: true });
     return { remote, at: address === undefined ? null : await onForge(address, repository) };
   }));
-  const all = led.flatMap(({ remote, at }) => (at === null || !isHere(at) ? [] : [{ remote, at }]));
-  const onTokenHost = tokenHost === undefined ? [] : all.filter(({ at }) => at.host === hostOf(tokenHost));
-  const found = onTokenHost.length > 0 ? onTokenHost : all;
+  const isOn = (host: string | undefined, at: Repository): boolean => host !== undefined && at.host === hostOf(host);
+  const all = led.flatMap(({ remote, at }) => (at === null || !isHere(at) ? [] : [{ remote, at }])).sort((one, other) => Number(isOn(named, other.at)) - Number(isOn(named, one.at)));
+  const isTokenHostHere = all.some(({ at }) => isOn(tokenHost, at) && takesToken(at.host));
+  const found = isTokenHostHere ? all.filter(({ at }) => isOn(tokenHost, at) || !takesToken(at.host)) : all;
   const base = found[0]?.at ?? null;
   // A branch is pushed to `origin` or the one the person named, and looked for in the base repository.
-  const pushedTo = found.find(({ remote }) => remote === (repository.setting('remote.pushdefault') ?? 'origin'))?.at ?? base;
+  // On another host than that one, its owner's name can be somebody else's.
+  const pushedTo = found.find(({ remote, at }) => at.host === base?.host && remote === (repository.setting('remote.pushdefault') ?? 'origin'))?.at ?? base;
   return { base, pushedTo, own: found.map(({ at }) => at), leftOut: all.filter((one) => !found.includes(one)).map(({ at }) => at) };
 }
 

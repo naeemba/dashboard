@@ -65,8 +65,11 @@ const REFUSED_FLAGS: Record<string, string> = {
   verbose: 'shows how the request is signed in', hostname: 'names another forge than the project\'s',
 };
 
-const GH: Forge = { program: 'gh', name: 'GitHub', request: 'pull request', hostVariable: 'GH_HOST', commands: COMMANDS, refused: REFUSED, refusedFlags: REFUSED_FLAGS };
+const ONLY_ON = 'the app lets `gh` read there, but of the GitHub Enterprise servers it changes something only on';
+const GH: Forge = { name: 'GitHub', request: 'pull request', hostVariable: 'GH_HOST', onlyOn: ONLY_ON, commands: COMMANDS, refused: REFUSED, refusedFlags: REFUSED_FLAGS };
 
+// Run by GitHub itself, where a token for GitHub Enterprise Server never goes.
+export const isGitHubs = (host: string): boolean => host === 'github.com' || host.endsWith('.ghe.com');
 // GitHub has no group below another.
 export const isOnGitHub = ({ owner }: Repository): boolean => !owner.includes('/');
 

@@ -109,7 +109,7 @@ describe('a gh command of an agent', () => {
   });
 
   it('says which variable leaves out a remote of the project', () => {
-    const more = { base: { ...base, host: 'ghe.corp' }, own: [{ ...base, host: 'ghe.corp' }], leftOut: [base] };
-    expect(run(`pr comment 7 -b x -R github.com/${base.owner}/${base.name}`, more)).toContain('only on the host in GH_HOST, here ghe.corp. To work on github.com,');
+    const more = { base: { ...base, host: 'ghe.corp' }, own: [{ ...base, host: 'ghe.corp' }], leftOut: [{ ...base, host: 'other.corp' }] };
+    expect(run(`pr comment 7 -b x -R other.corp/${base.owner}/${base.name}`, more)).toContain('lets `gh` read there, but of the GitHub Enterprise servers it changes something only on the host in GH_HOST, here ghe.corp. To work on other.corp,');
   });
 });

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { hostOfToken, mayHaveSignIn, repositoriesOf } from './forge-outside';
+import { hostOfToken, mayHaveSignIn, repositoriesOf, type ForgeRemotes } from './forge-outside';
+import { isGitHubs, isOnGitHub } from './gh-command';
 import { isOnGitLab } from './glab-command';
 
 const own = [{ host: 'git.work.test', owner: 'group', name: 'project' }];
@@ -17,11 +18,11 @@ describe('who gets a sign-in with no host to its name', () => {
 });
 
 describe('the repositories of a project on its forge', () => {
-  const found = (remotes: Record<string, string>, tokenHost?: string, pushDefault?: string): ReturnType<typeof repositoriesOf> => repositoriesOf({
+  const found = (remotes: Record<string, string>, more: Partial<ForgeRemotes> = {}, pushDefault?: string): ReturnType<typeof repositoriesOf> => repositoriesOf({
     remotes: Object.keys(remotes), folder: '/', environment: {},
     setting: (key) => (key === 'remote.pushdefault' ? pushDefault : undefined),
     addresses: (remote) => Promise.resolve([remotes[remote]]),
-  }, ['upstream', 'origin'], isOnGitLab, tokenHost);
+  }, { first: ['upstream', 'gitlab', 'origin'], isHere: isOnGitLab, named: undefined, tokenHost: undefined, takesToken: () => true, ...more });
   const at = (host: string, owner: string): { host: string; owner: string; name: string } => ({ host, owner, name: 'project' });
   const [mine, theirs] = ['git@git.work.test:me/project.git', 'https://git.work.test/them/project.git'];
 
@@ -30,7 +31,7 @@ describe('the repositories of a project on its forge', () => {
   });
 
   it('pushes to the remote the person chose', async () => {
-    expect((await found({ origin: theirs, fork: mine }, undefined, 'fork')).pushedTo).toEqual(at('git.work.test', 'me'));
+    expect((await found({ origin: theirs, fork: mine }, {}, 'fork')).pushedTo).toEqual(at('git.work.test', 'me'));
   });
 
   it('leaves out a remote on GitHub', async () => {
@@ -41,16 +42,36 @@ describe('the repositories of a project on its forge', () => {
   it('counts only the host a token is for where a remote is on it, as another can be no GitLab', async () => {
     const remotes = { origin: 'git@gitlab.com:me/project.git', upstream: 'https://codeberg.org/them/project.git' };
     const gitLab = at('gitlab.com', 'me');
-    expect(await found(remotes, 'https://GitLab.com/')).toEqual({ base: gitLab, pushedTo: gitLab, own: [gitLab], leftOut: [{ ...gitLab, host: 'codeberg.org', owner: 'them' }] });
-    expect((await found({ origin: mine }, 'gitlab.com')).base).toEqual(at('git.work.test', 'me'));
+    expect(await found(remotes, { tokenHost: 'https://GitLab.com/' })).toEqual({ base: gitLab, pushedTo: gitLab, own: [gitLab], leftOut: [{ ...gitLab, host: 'codeberg.org', owner: 'them' }] });
+    expect((await found({ origin: mine }, { tokenHost: 'gitlab.com' })).base).toEqual(at('git.work.test', 'me'));
   });
 
   it('works on origin beside a mirror where no token is in a variable', async () => {
     const remotes = { origin: mine, mirror: 'git@gitlab.com:me/project.git' };
     const tokenHost = (environment: Record<string, string>): string | undefined => hostOfToken(environment, ['GITLAB_TOKEN', 'OAUTH_TOKEN'], 'gitlab.com');
-    const without = await found(remotes, tokenHost({ GITLAB_TOKEN: '' }));
-    const withToken = await found(remotes, tokenHost({ OAUTH_TOKEN: 'token' }));
+    const without = await found(remotes, { tokenHost: tokenHost({ GITLAB_TOKEN: '' }) });
+    const withToken = await found(remotes, { tokenHost: tokenHost({ OAUTH_TOKEN: 'token' }) });
     expect(without).toMatchObject({ base: at('git.work.test', 'me'), leftOut: [] });
     expect(withToken).toMatchObject({ base: at('gitlab.com', 'me'), leftOut: [at('git.work.test', 'me')] });
+  });
+
+  it('works on the host the person names before any other, and leaves none out for it', async () => {
+    const remotes = { origin: mine, gitlab: 'git@gitlab.com:me/project.git' };
+    const [work, mirror] = [at('git.work.test', 'me'), at('gitlab.com', 'me')];
+    expect(await found(remotes, { named: 'https://git.work.test/' })).toEqual({ base: work, pushedTo: work, own: [work, mirror], leftOut: [] });
+    expect((await found(remotes)).base).toEqual(mirror);
+  });
+
+  it('takes no remote on another host for the fork of the base', async () => {
+    const remotes = { origin: mine, upstream: 'git@gitlab.com:them/project.git' };
+    expect(await found(remotes)).toMatchObject({ base: at('gitlab.com', 'them'), pushedTo: at('gitlab.com', 'them') });
+  });
+
+  it('leaves out for a GitHub Enterprise token only a server it would go to', async () => {
+    const remotes = { origin: 'git@ghe.corp:me/project.git', upstream: 'git@github.com:them/project.git', other: 'git@other.corp:me/project.git' };
+    const [corp, gitHub, other] = [at('ghe.corp', 'me'), at('github.com', 'them'), at('other.corp', 'me')];
+    const on = (host: string): ReturnType<typeof repositoriesOf> => found(remotes, { isHere: isOnGitHub, named: host, tokenHost: host, takesToken: (one) => !isGitHubs(one) });
+    expect(await on('ghe.corp')).toEqual({ base: corp, pushedTo: corp, own: [corp, gitHub], leftOut: [other] });
+    expect(await on('github.com')).toEqual({ base: gitHub, pushedTo: gitHub, own: [gitHub, corp, other], leftOut: [] });
   });
 });
