@@ -18,10 +18,11 @@ import { agentVariables, sandboxRules, TEMPORARY_FOLDERS } from '../sandbox/sand
 import { putBack, type Expected, type Files } from './closed-files';
 import { updateClosed } from './closed-update';
 import { factsIn, PUSHING_OFF, REMOTE_HELPER, socketIn, type DoorFacts, type DoorReply, type DoorRequest } from './door-protocol';
+import { mayMergeFor } from './forge-command';
 import { frame, frames } from './frames';
-import { mayMergeFor } from './gh-command';
 import { runGh } from './gh-outside';
 import { BEFORE_WITH_VALUE, REACHES_REMOTE, WRITES_FILES } from './git-words';
+import { runGlab } from './glab-outside';
 import { outsideRepository, type OutsideRepository } from './outside-repository';
 import { personAsked, type AgentPorts, type Asked } from './person-asked';
 import { answerOf, listen, type Caller } from './run-outside';
@@ -106,6 +107,7 @@ function writeHelpers(folder: string, helperFile: string, facts: DoorFacts): voi
   const programs = {
     git: gitHelper(run, facts),
     gh: `#!/bin/sh\nexec ${run} gh "$@"\n`,
+    glab: `#!/bin/sh\nexec ${run} glab "$@"\n`,
     [`git-remote-${REMOTE_HELPER}`]: `#!/bin/sh\nexec ${run} remote "$@"\n`,
   };
   for (const [name, text] of Object.entries(programs)) {
@@ -130,7 +132,7 @@ export async function openDoor(sandbox: SandboxRequest, { own, helperFile, runti
   doors += 1;
   const door = path.join(own, `door-${process.pid}-${doors}`);
   mkdirSync(door, { recursive: true, mode: 0o700 });
-  writeHelpers(door, helperFile, { git: realPath(git), gh: programOnPath(environment.PATH ?? '', 'gh') ?? null, folder, gitFolder, pushing, isGitOpen: switches.gitSettings, closed });
+  writeHelpers(door, helperFile, { git: realPath(git), gh: programOnPath(environment.PATH ?? '', 'gh') ?? null, glab: programOnPath(environment.PATH ?? '', 'glab') ?? null, folder, gitFolder, pushing, isGitOpen: switches.gitSettings, closed });
 
   // What runs outside is looked up where no agent of any project can put a program.
   const { searchPath, find } = outsidePrograms(environment.PATH ?? '', [
@@ -184,8 +186,12 @@ export async function openDoor(sandbox: SandboxRequest, { own, helperFile, runti
       case 'ssh': return withRepository((repository) => overSsh(request, repository, { pushing }, caller));
       case 'http': return withRepository((repository) => overHttp(request, repository, { pushing }, caller));
       case 'gh':
-        if (find('gh') === undefined) return { refused: 'gh is not installed, or only where an agent could have put it' };
-        return withRepository((repository) => runGh(request, { repository, environment, known: { ...agentVariables(environment, switches), PATH: searchPath }, pushing, mayMerge }, caller));
+      case 'glab': {
+        const { type } = request;
+        if (find(type) === undefined) return { refused: `${type} is not installed, or only where an agent could have put it` };
+        const run = type === 'gh' ? runGh : runGlab;
+        return withRepository((repository) => run(request, { repository, environment, known: { ...agentVariables(environment, switches), PATH: searchPath }, pushing, isGitOpen: switches.gitSettings, mayMerge }, caller));
+      }
       case 'upstream':
         if (!pushing) return { refused: PUSHING_OFF };
         return withRepository((repository) => recordUpstream(request, gitFolder, repository));
