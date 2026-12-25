@@ -1,6 +1,6 @@
 import { access, constants, opendir, readdir } from 'node:fs/promises';
 import path from 'node:path';
-import { followed, realPlace } from '../app/real-path';
+import { followed } from '../app/real-path';
 import { isInside } from '../panes/shell-directory';
 import { CLOSED_FOLDER, readFiles, type HookFile } from './hook-files';
 import { entryOf } from './last-shown';
@@ -57,9 +57,10 @@ async function listed(start: string, { isOut, isHeld }: Reach): Promise<Listed> 
         const { place: end, links } = entry.isSymbolicLink() ? followed(next) : { place: next, links: [] };
         places.add(end);
         if (!isOpen && [end, ...links].every(isHeld)) continue;
-        if (end !== next) found.links.push([next, end]);
         // A link on the way that leads back in can be made to lead elsewhere.
-        found.leadsOut ||= [end, ...links].some(isOut);
+        const canChange = [end, ...links].some(isOut);
+        if (end !== next && canChange) found.links.push([next, end]);
+        found.leadsOut ||= canChange;
         if (!isHeld(end)) open.add(end);
         if (open.size + found.links.length > MOST_ENTRIES) return { ...found, isTooMuch: true };
       }
@@ -79,7 +80,7 @@ export async function readBehind(
 ): Promise<LookBehind | null> {
   const { isOut } = reach;
   const nameOf = (place: string): string => (isInside(place, top) ? path.relative(top, place) || top : place);
-  const end = realPlace(link);
+  const { place: end, links: way } = followed(link);
   const files = new Map<string, number>();
   // Maps, as a file can be named `__proto__`.
   const answer = new Map<string, HookFile>();
@@ -87,7 +88,7 @@ export async function readBehind(
   // Also those that are not there, so that one that went keeps its place.
   const named = [nameOf(link)];
   let [leadsOut, isUnsure] = [false, false];
-  if (end !== link) answer.set(nameOf(link), linkTo(nameOf(end)));
+  if (end !== link && [end, ...way].some(isOut)) answer.set(nameOf(link), linkTo(nameOf(end)));
   for (const read of reads) {
     const note = (place: string, file?: HookFile): void => {
       const name = nameOf(place);
@@ -96,7 +97,7 @@ export async function readBehind(
     };
     const { place, links } = followed(read);
     named.push(nameOf(read), nameOf(place));
-    if (place !== path.join(end, path.relative(link, read))) note(read, linkTo(nameOf(place)));
+    if (place !== path.join(end, path.relative(link, read)) && [place, ...links].some(isOut)) note(read, linkTo(nameOf(place)));
     const found = await listed(place, reach);
     leadsOut ||= found.leadsOut || links.some(isOut);
     if (found.isTooMuch) {

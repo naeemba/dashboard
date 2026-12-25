@@ -77,6 +77,37 @@ describe('the links in a closed settings folder', () => {
     expect(await looked(check)).toEqual([]);
   });
 
+  it('says nothing of a link the person adds or changes to lead where the agent cannot write, beside one it can', async () => {
+    const { base, project, home, start } = place();
+    const [commands, linked] = ['commands', 'linked'].map((name) => path.join(home, name));
+    const theirs = path.join(base, 'theirs');
+    mkdirSync(theirs);
+    mkdirSync(commands);
+    write(path.join(project, 'a.md'), 'x\n');
+    symlinkSync(path.join(project, 'a.md'), path.join(commands, 'a.md'));
+    mkdirSync(linked);
+    symlinkSync(path.join(project, 'a.md'), path.join(linked, 'a.md'));
+    const check = await start(project, { closed: [settingsFolder(commands), settingsFolder(linked, ['a.md', 'b.md'])] });
+    for (const folder of [commands, linked]) symlinkSync(theirs, path.join(folder, 'b.md'));
+    expect(await looked(check)).toEqual([]);
+    write(path.join(project, 'a.md'), 'mine\n');
+    expect(titles(await looked(check))).toEqual([commands, linked].map((folder) => `What links in ${folder} lead to changed`));
+  });
+
+  it('says nothing of a folder outside the agent\'s own that the person makes a link to another one', async () => {
+    const { base, project, start } = place();
+    const folder = path.join(base, 'theirs');
+    for (const name of ['first', 'second']) {
+      mkdirSync(path.join(base, name));
+      symlinkSync(path.join(project, 'x.json'), path.join(base, name, 'settings.json'));
+    }
+    symlinkSync('first', folder);
+    const check = await start(project, { closed: [settingsFolder(folder, ['settings.json'])] });
+    rmSync(folder);
+    symlinkSync('second', folder);
+    expect(await looked(check)).toEqual([]);
+  });
+
   it('tells of a file on the way that becomes a link to one the agent cannot write', async () => {
     const { project, check, title } = await startedWith((at, top, outside) => {
       symlinkSync('../x.json', path.join(at, 'settings.json'));
