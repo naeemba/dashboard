@@ -77,6 +77,12 @@ describe('typeIntoPane', () => {
     vi.useRealTimers();
     expect(written).toEqual(['close it', '\r']);
   });
+
+  it('types no key press a text holds, only its words, lines and tabs', () => {
+    const written: string[] = [];
+    typeIntoPane((data) => { written.push(data); }, 'one\x03\x1b[A\r\n\ttwo\x7f\x9b é');
+    expect(written).toEqual(['one[A\n\ttwo é']);
+  });
 });
 
 describe('paneInterrupt', () => {

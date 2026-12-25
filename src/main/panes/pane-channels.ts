@@ -77,10 +77,15 @@ export function landOnPane(window: { raise(): void; send(channel: string, ...pay
 // ponytail: a fixed pause; a pty that echoes slower than this still gets the Enter inside the paste.
 const TYPED_ENTER_DELAY = 150;
 
+// Every control character but a tab and a newline. In a terminal one is a key press: a Ctrl+C or an Escape
+// in another session's message would stop the worker it is sent to.
+// eslint-disable-next-line no-control-regex -- control characters are what it looks for
+const KEY_PRESSES = /[\u0000-\u0008\u000B-\u001F\u007F-\u009F]/g;
+
 // `pane send`: Enter a moment after the text, not in the same write. An agent's prompt reads one burst
 // as a paste and keeps a carriage return inside it as a newline instead of sending.
 export function typeIntoPane(write: (data: string) => void, text: string): void {
-  write(text);
+  write(text.replace(KEY_PRESSES, ''));
   setTimeout(() => write('\r'), TYPED_ENTER_DELAY);
 }
 
