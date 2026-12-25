@@ -2,6 +2,7 @@ import type { ChatPreferences } from '../../../shared/app/bridge';
 import { screenKey } from '../../../shared/workers/screen-key';
 import type { ModelInfo } from '@anthropic-ai/claude-agent-sdk';
 import { agentStartEntry } from '../../../shared/app/log-entry';
+import type { AgentPanes } from '../../runner/agent-panes';
 import type { PaneCommand } from '../../../shared/panes/pane-reading';
 import { paneFromId, paneTaskLabel, terminalId } from '../../../shared/panes/terminals';
 import { bind, type BoundAction } from '../action';
@@ -19,8 +20,10 @@ import { paneModel, type PaneModelPorts } from './model';
 // command (session-requests.ts), whose ledger of who claimed what they need. The claim on main's worker
 // is tested in pane-actions.test.ts, every other decision in its action's own test.
 type PaneActionsMain = Pick<PaneDispatchPorts, 'platform' | 'shellCommand' | 'userData' | 'workerOff' | 'newSession' | 'ranAs' | 'startedWith' | 'defaults'>
-  & Omit<PaneClosePorts, 'project'> & Pick<PaneOpenPorts, 'project'> & Omit<PaneSendPorts, 'handTo' | 'mainsWorkerIn'> & Pick<PaneModelPorts, 'screenIn' | 'agentIn' | 'prompt'>
+  & Omit<PaneClosePorts, 'project'> & Pick<PaneOpenPorts, 'project'> & Omit<PaneSendPorts, 'handTo' | 'mainsWorkerIn' | 'runnerAgentIn'> & Pick<PaneModelPorts, 'screenIn' | 'agentIn' | 'prompt'>
   & Omit<PaneRestorePorts, 'dispatch' | 'mainsWorkers' | 'hasCommand' | 'reserve' | 'name'> & Pick<PaneReapPorts, 'unclaimed' | 'keep' | 'inSession' | 'killKept' | 'pruneLeases'> & {
+    // The panes with an agent of the runner's.
+    agents: Pick<AgentPanes, 'start' | 'has' | 'chooseModel'>;
     // The session command's answers about the pane, forgotten: it is the new agent's.
     forgetAnswers(id: string): void;
     // Main's claim on each pane: the main its worker reports to.
@@ -107,16 +110,18 @@ export function paneActions(main: PaneActionsMain): PaneActions {
   return {
     dispatch,
     open: bind(paneOpen, {
-      project: main.project, openPanes: main.openPanes, dispatch: dispatch.call, shell: plainShell,
+      project: main.project, openPanes: main.openPanes, dispatch: dispatch.call, shell: plainShell, agent: main.agents.start,
     }),
     close: bind(paneClose, main),
     send: bind(paneSend, {
       ...main,
+      runnerAgentIn: main.agents.has,
       mainsWorkerIn: (id) => main.mainsWorkers.has(id),
       handTo: (id, dispatcherPath) => main.mainsWorkers.set(id, dispatcherPath),
     }),
     model: bind(paneModel, {
       ...main,
+      chooseModel: main.agents.chooseModel,
       screenModels: (id) => main.modelsUnder(screenKey(id)),
       mainModels: (id) => main.modelsUnder(paneFromId(id).slot),
       configureScreen: (id, change) => main.configure(screenKey(id), change),

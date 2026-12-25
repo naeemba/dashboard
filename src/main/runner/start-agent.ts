@@ -5,7 +5,8 @@ import type { ScopedCommand } from '../processes/scope';
 import { FIRST_SWITCHES, type SandboxRequest } from '../sandbox/sandbox-request';
 import { startInSandbox, type SandboxStart } from '../sandbox/start-in-sandbox';
 import type { TurnCheck } from '../sandbox/turn-check';
-import type { AgentStart, Protection } from './runner-protocol';
+import type { Protection } from '../../shared/agents/session-line';
+import type { AgentStart } from './runner-protocol';
 
 // Starts a session's agent in the sandbox, or without one where this machine has none.
 //

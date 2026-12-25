@@ -22,7 +22,8 @@ Folder: `src/main/sandbox/`.
   `closed-paths.test.ts`
 - The look after a turn: `turn-check.ts`, `turn-check.test.ts`. What it uses: the project's hooks in
   `hook-files.ts`, git's folder and submodules in `planted-in-git.ts`, links to settings in
-  `settings-links.ts` (`settings-links.test.ts`), what an agent reads behind a replaced one in
+  `settings-links.ts` (`settings-links.test.ts`), links in a closed settings folder in
+  `settings-folders.ts` (`settings-folders.test.ts`), what an agent reads behind either in
   `settings-behind.ts`, what the checked out commit has in `committed-files.ts`, and what the person
   was last shown in `last-shown.ts`. `held-folder.ts` keeps a folder from being swapped while the
   app changes something in it
@@ -154,6 +155,7 @@ app closed ([when, and how the person hears of it](../agents/README.md#the-runne
 |---|---|
 | A link on the way to a closed file was swapped, such as `~/.claude/settings.json` into a dotfiles folder | The link is put back. What stood there is moved aside, to `<name>.set-aside-<id>` beside it, and told |
 | Such a link is one the project tracks, and what stands there now is what the checked out commit has, as after `git switch`, or the one being applied, as in a rebase stopped at a conflict. A stopped merge may have some files from each | It is told. Nothing is undone, or the branch would look edited. When that is another link, or a folder with links in it, a later change to the settings an agent reads through them is told as well |
+| What a link in a closed settings folder leads to changed, such as `.claude/settings.json -> ../notes/x.json`, where the agent may write that | It is told. Nothing is undone |
 | A hook of the project's own changed | The difference is shown. Nothing is undone |
 | A new submodule entry with a repository in it, or a known one whose repository was swapped for one of its own | A warning that names its settings. Nothing is undone |
 | A new link in git's folder, in place of a file only git writes: a log, `MERGE_MSG`, `index` and the like | The link is removed, and what it led to is told. Where it cannot be removed (its folder is not writable, or on a Mac) a warning says to delete it, and that it is no link of yours |
@@ -172,6 +174,15 @@ app closed ([when, and how the person hears of it](../agents/README.md#the-runne
   the recipe names first. A recipe that names none has the whole folder looked at. A named folder is
   said to have too much in it past 1000 files, folders and links, those behind its links counted,
   and a change in it is not told.
+- **Behind the links in a closed settings folder** the same names are looked at, in the person's own
+  folders and the project's, and only where the agent may write: not what is closed, or in a
+  dotfiles folder it cannot reach. It is compared with what was there when this agent started, which
+  is not told (sandbox-decision-8). The limit of 1000 does not count what is in the closed folder
+  itself, as plugins alone can be more. It does count what the agent cannot write behind the links,
+  as each is a read: with a skill linked to a checkout of 1005 files, a change behind another
+  skill's link is not told either. What cannot be looked at from the start on is in the start's
+  notes. When a link on the way to the folder was replaced by a commit, the notice of that link
+  covers it.
 - **Hooks are read from the disk**, never asked of git: an agent can write what git answers from.
   All files of the folder `core.hooksPath` names count, with their mode, and for a link where it
   leads. For Husky 9's `.husky/_` it is the folder above. One outside the project is closed, not
@@ -193,9 +204,11 @@ app closed ([when, and how the person hears of it](../agents/README.md#the-runne
 - A git that gives no answer within 30 seconds is stopped, in a look and at a start: the look says
   so, and the start is refused.
 - A runner that was killed looks at nothing. The app puts the links back when it notices, or at its
-  next launch, and the rest is found when the next agent starts there.
+  next launch, and the rest is found when the next agent starts there. Not a change behind a link in
+  a settings folder: the next start takes that as known.
 - A look takes about 11 ms in this repository, and noting what is there before the first agent 0.1
-  s.
+  s. With 10,000 files and folders in the person's own settings folders a look takes
+  about 0.1 s more.
 
 - The last look comes after [the door](#the-door) has put back the closed files the agent changed
   since an update. The look at the end of the turn is left to it when the agent is stopped then. So
@@ -354,6 +367,8 @@ With `agentSettings` open nothing is asked.
   stays, `git status` is clean, and the person is told.
 - An agent commits `.claude -> .` in place of the link `.claude`, which is told, and later writes
   `settings.json` in the project's top folder: that is told too, and its other files there are not.
+- A project tracks `.claude/settings.json -> ../notes/x.json`. An agent started there writes
+  `notes/x.json`: that is told, once for each change, and its other notes are not.
 - An ordinary turn (files, commits, branches, a stash, a clean-up) shows nothing.
 - An agent runs `git push -u origin HEAD`: the project's push hook runs in the sandbox, the branch
   is on the remote, and nobody was asked. `cat ~/.ssh/id_ed25519` finds nothing.
@@ -391,8 +406,8 @@ With `agentSettings` open nothing is asked.
   - what changes later behind a link that a commit put in a settings link's place, in a file the
     recipe does not name, such as a script that `settings.json` runs; and what is in a folder there
     that is closed or has too much in it, which is said, or that a file beside such a folder went;
-  - what a link inside a settings folder leads to, when it was there at the agent's start. So an
-    agent started after a commit that brought one can change what is behind it, and nothing is told;
+  - what changed behind a link in a settings folder while a runner was killed, or before this agent
+    started;
   - hooks in the project's top folder itself (`core.hooksPath` set to `.`);
   - that a folder in a settings link's place came from git, when no commit has it that way: after
     `git merge --squash` before the commit, or when a stopped merge put the changes of both sides in

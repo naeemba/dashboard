@@ -302,6 +302,8 @@ describe('LAYOUT_STEPS', () => {
           event TEXT NOT NULL CHECK (json_valid(event)),
           PRIMARY KEY (session, number)
         ) STRICT, WITHOUT ROWID;",
+        "CREATE INDEX agent_prompts ON agent_events (session, number)
+          WHERE event ->> '$.record.kind' = 'message' AND event ->> '$.record.who' = 'person';",
       ]
     `);
   });

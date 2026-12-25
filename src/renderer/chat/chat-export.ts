@@ -30,7 +30,7 @@ function entryText(entry: ChatEntry): string {
       return indented([entry.text, pictures].filter(Boolean).join('\n'), '> ', '  ');
     }
     case 'text': return indented(entry.text, '⏺ ', '  ');
-    case 'tool': return `⏺ ${entry.name}(${toolSummary(entry.name, entry.input)})`;
+    case 'tool': return `⏺ ${entry.name}(${entry.about ?? toolSummary(entry.name, entry.input)})`;
     case 'shell': return indented(entry.text, '  ⎿  ', '     ');
     case 'notice': return entry.text;
     case 'event': return `⏺ ${entry.title}`;

@@ -2,22 +2,19 @@ import './chat.css';
 import './chat-foot.css';
 import type { PermissionMode, PermissionResult } from '@anthropic-ai/claude-agent-sdk';
 import type { ChatCommand } from '../../shared/keys/actions';
-import type { ChatContent, DashboardBridge, ChatPreferences } from '../../shared/app/bridge';
+import type { AgentPanePush, ChatContent, DashboardBridge, ChatPreferences } from '../../shared/app/bridge';
 import { createAskPanel } from './chat-ask-view';
 import { createAttachments } from './chat-attachments';
-import { completion, footEffort, screenCommand, tabFill, type ChosenEffort, type CommandRow } from '../../shared/chat/chat-commands';
-import { foldOf, PDF_TILE, redrawEntries, pdfTileState, type DrawnEntry } from './chat-entries';
-import { recall, sentPrompts, stashDraft, stashedText } from '../../shared/chat/chat-history';
-import { caretOnEdgeRow } from './chat-box-rows';
-import { showPromptHistory } from './chat-history-view';
-import { createCommandMenu, type MenuRow } from './chat-menu-view';
-import { fileRows, mentionAt, pickMention } from './chat-mentions';
-import { createLiveBlock } from './chat-live-view';
+import { createLogView } from './chat-log-view';
+import { openTilePdf } from './chat-pdf';
+import { createPromptEditor } from './chat-prompt-editor';
+import { createPromptBox } from './chat-prompt-view';
+import { footEffort, screenCommand, type ChosenEffort, type CommandRow } from '../../shared/chat/chat-commands';
+import { sentPrompts } from '../../shared/chat/chat-history';
+import { runBoxCommand } from './chat-box-commands';
 import { permissionTitle } from './chat-permission';
 import { rowAnswer, rowLines, rowTitle, takesDigit } from './chat-row-answers';
 import type { PaneAnswers } from '../../shared/manager/manager';
-import { revealed } from './chat-reveal';
-import { createPaintGate } from './chat-paint-gate';
 import { runScreenCommand, showFootSetting, type CommandScreen } from './chat-screen-dispatch';
 import { footSetting, MODE_LABELS, MODELS, MODES } from './foot-choices';
 import { FOOT_CONTEXT, FOOT_USAGE, FOOT_WORKERS, footSides, piece } from './chat-foot-view';
@@ -25,36 +22,26 @@ import { showUsage } from './chat-usage-view';
 import { createMeasures } from './chat-context-view';
 import { followWorkers, showWorkers } from './chat-workers-view';
 import { createCacheClock } from './chat-cache-clock';
-import { screenClick } from './chat-screen-click';
-import { watchFileLinks } from './chat-file-links';
+import { followLinks } from './chat-screen-links';
 import { workingLine, type ChatMeasure, type FootState } from '../../shared/chat/chat-status';
 import {
   afterReset, applyEvent, EMPTY_TRANSCRIPT, preferencesOf, turnTokens, withEarlier, type ChatEvent, type ImageType, type Transcript,
 } from '../../shared/chat/chat-transcript';
 import { promptParts, withdrawable } from './chat-queue';
-import { fillReachesEnd, nearBottom } from './chat-scroll';
 import { createQueueStrip } from './chat-queue-view';
 import { createTaskStrip } from './chat-task-strip';
 import { createAgentsView } from './chat-agents-view';
 import { createWorkflowView } from './chat-workflow-view';
 import { runTaskCommand, stopTask, type TaskScreen } from './chat-task-commands';
 import { paneFromId } from '../../shared/panes/terminals';
-import { createSummaryView } from './chat-summary-view';
-import { createSelection } from './chat-selection';
 import { failureText } from '../../shared/errors/failure';
-import { imageOverlay, pdfOverlay } from '../app/overlay';
-import { isModified } from '../keys/shortcuts';
-import { sayHandover } from '../nvim/handover';
 import type { PermissionAsk } from '../../shared/chat/chat-elicitation';
 import type { ChatTask } from '../../shared/chat/chat-tasks';
-import { listedJobs, showJobLog } from './chat-job-view';
-import { createLiveLineView } from './chat-live-line-view';
+import { showJobLog } from './chat-job-view';
 
 // The Claude screen: a conversation drawn as HTML over a prompt box, run through the Agent SDK by
 // chat-sessions.ts in main. The keys it answers through the window's lookup are rows in actions.ts and
-// arrive as runCommand. The prompt box reads Enter and Backspace for itself, Up and Down for the
-// prompts sent before, and, while the slash command list is open over it, Up, Down, Tab and Enter
-// for that.
+// arrive as runCommand; the prompt box reads its own (chat-prompt-view.ts).
 
 export type ChatViewOptions = {
   bridge: DashboardBridge;
@@ -87,6 +74,8 @@ export type ChatView = {
   shown(): void;
   focus(): void;
   receive(event: ChatEvent): void;
+  // The same for an agent's screen, from the runner's side of main.
+  pushed?(push: AgentPanePush): void;
   runCommand(command: ChatCommand): void;
   // The title of the question the session is waiting on, or null. Having one is main's bell.
   question(): string | null;
@@ -100,11 +89,12 @@ export type ChatView = {
   // What a key on that row answers: a listed digit, or nothing while no question is open or the open
   // one is answered on the screen itself.
   rowKeys(): Exclude<PaneAnswers, 'character'>;
+  // The keys an agent's screen does not answer, as its agent offers nothing for them. Left out for the
+  // Claude screen, which has every one.
+  lacks?(): ReadonlySet<ChatCommand>;
   // When the session last sent this screen anything, 0 before it has: the age on its manager row.
   lastEventAt(): number;
 };
-
-const PAINT_MS = 80;
 
 function next<T>(list: readonly T[], current: T): T {
   return list[(list.indexOf(current) + 1) % list.length];
@@ -117,31 +107,23 @@ export function createChatView(options: ChatViewOptions): ChatView {
   const { bridge, slot } = options;
   const element = document.createElement('div');
   element.className = 'chat';
-  const log = document.createElement('div');
-  log.className = 'chat-log';
-  const live = document.createElement('div');
-  live.className = 'chat-entry chat-text chat-live';
-  const liveLine = createLiveLineView(() => render(), {
-    job: (id, file) => showJobLog(bridge, id, file, options),
-    task: (task) => agents.open(task),
-    turn: () => summary.openWorking(),
+  const log = createLogView({
+    viewKey: `chat-view:${options.projectPath}:${paneFromId(options.paneId).index}`, paint, openPdf,
+    openJobLog: (id, file) => showJobLog(bridge, id, file, options), openTask: (task) => agents.open(task), onNotice: options.onNotice,
   });
-  log.append(live, liveLine.element);
-  const summary = createSummaryView(log, `chat-view:${options.projectPath}:${paneFromId(options.paneId).index}`, liveLine.element, () => keepSelection());
-  const drawLive = createLiveBlock(live);
   // The ask box's rows and a digit on a manager row both answer here.
   const answer = (id: string, result: PermissionResult): void => {
     bridge.chatAnswer(slot, id, result);
     dropAsk(id);
   };
   const ask = createAskPanel(answer, bridge.openExternal);
-  const prompt = document.createElement('textarea');
-  prompt.className = 'chat-prompt';
+  const box = createPromptBox({
+    commands: () => bridge.chatCommands(slot), files: () => bridge.chatFiles(slot), sent: () => sentPrompts(transcript.entries),
+    withdraw, send, dropAttachment: () => attachments.dropLast(),
+  });
+  const prompt = box.element;
   prompt.placeholder = PLACEHOLDER;
-  prompt.rows = 3;
-  prompt.dir = 'auto';
   const attachments = createAttachments(element, prompt, bridge, options, () => focus());
-  const menu = createCommandMenu();
   const activity = document.createElement('div');
   activity.className = 'chat-working';
   activity.hidden = true;
@@ -154,12 +136,11 @@ export function createChatView(options: ChatViewOptions): ChatView {
   const agents = createAgentsView(() => transcript, { ...options, openPdf, openWorkflow: workflows.open }, () => focus());
   const tasks = createTaskStrip({ open: agents.open, stop, stopKey: () => options.binding('claude-task-stop') }, () => focus());
   const queue = createQueueStrip();
-  element.append(log, queue.element, tasks.element, activity, ask.element, menu.element, attachments.element, prompt, foot);
+  const editor = createPromptEditor(bridge, slot, prompt, options);
+  element.append(log.element, queue.element, tasks.element, activity, ask.element, box.menu, attachments.element, prompt, foot);
 
   let transcript: Transcript = EMPTY_TRANSCRIPT;
   let lastEventAt = 0;
-  let drawn: DrawnEntry[] = [];
-  const selection = createSelection(() => drawn, summary.rows, options.onNotice);
   let asks: PermissionAsk[] = [];
   let model: string | null = null;
   let effort: ChosenEffort;
@@ -169,35 +150,8 @@ export function createChatView(options: ChatViewOptions): ChatView {
   let mode: PermissionMode = 'auto';
   const measures = createMeasures(bridge, slot, options.projectPath, drawFoot, options.onNotice, options.onError);
   let earlierRead = false;
-  // The session's slash commands, asked for the first time a slash is typed; null until they arrive.
-  let commands: CommandRow[] | null = null;
-  let commandsAsked = false;
-  // The project's files for the @ list, and the @ they were asked for.
-  let files: string[] = [];
-  let filesFor: number | null = null;
-  // Which sent prompt Up has brought back, what was in the box before it did, and the stash key's drafts.
-  let recalled: number | null = null;
-  let draft = '';
-  let stashed: string[] = [];
   // Bumped by a new conversation, so a read of the earlier one that comes back after it is dropped.
   let resets = 0;
-
-  // ponytail: content-visibility skips laying out what is off screen, and markdown is only rendered
-  // for an entry once it comes near; every entry still has its box. Recycle boxes if a session long
-  // enough to need it turns up.
-  const unfilled = new Map<Element, () => void>();
-  const nearScreen = new IntersectionObserver((seen) => {
-    for (const each of seen) {
-      if (!each.isIntersecting) continue;
-      nearScreen.unobserve(each.target);
-      unfilled.get(each.target)?.();
-      unfilled.delete(each.target);
-    }
-    // A fill lands after the paint that scrolled, so the entry it grew would hang below the end.
-    if (fillReachesEnd(seen, log.getBoundingClientRect().top)) keepEnd();
-  }, { root: log, rootMargin: '800px 0px' });
-
-  const atBottom = () => nearBottom(log);
 
   // One row under the box: on the left the model, the mode and what Claude is doing; on the right
   // the meters Claude Code's status line carries, whether the prompt cache is warm, then the
@@ -233,7 +187,7 @@ export function createChatView(options: ChatViewOptions): ChatView {
     void showWorkers({ bridge, slot, anchor: count, withdrawKey: options.withdrawKey, goToPane: options.goToPane, onNotice: options.onNotice })
       .then((landed) => { if (!landed) focus(); });
   };
-  const showContext = (): void => void measures.show(() => foot.querySelector<HTMLElement>(`.${FOOT_CONTEXT}`), () => transcript, selection.select).then(focus);
+  const showContext = (): void => void measures.show(() => foot.querySelector<HTMLElement>(`.${FOOT_CONTEXT}`), () => transcript, log.selectEntry).then(focus);
   // Over the plan meters; a session with none, on an API key, opens it over the context meter to say so.
   const openUsage = (): void => {
     const anchor = foot.querySelector<HTMLElement>(`.${FOOT_USAGE}`) ?? foot.querySelector<HTMLElement>(`.${FOOT_CONTEXT}`);
@@ -262,76 +216,21 @@ export function createChatView(options: ChatViewOptions): ChatView {
     activityText.textContent = workingLine(Math.floor((Date.now() - started) / 1000), turnTokens(transcript), transcript.thinking, transcript.hook);
   }
 
-  // The entries last drawn. A streamed token leaves them as they were, so the walk below is skipped.
-  let drawnEntries: Transcript['entries'] = [];
-  let painting = 0;
-  let paintedLive = '';
-  // Everything a change puts on screen, at most once every PAINT_MS: a token arrives far more often
-  // than that, and each paint reads the layout and redraws the streaming block's unsettled tail.
-  const onScreen = (): boolean => element.closest('[hidden]') === null;
-  const paints = createPaintGate({ onScreen, schedule: () => { if (!painting) painting = window.setTimeout(paint, PAINT_MS); } });
   function render(): void {
-    paints.request();
+    log.render();
   }
 
   function paint(): void {
-    painting = 0;
-    if (transcript.entries !== drawnEntries) drawEntries();
-    if (transcript.live !== paintedLive && !revealing) reveal();
+    log.draw(transcript, turnState() === 'working' ? transcript.started : null);
     drawFoot();
     drawWorking();
-    summary.working(transcript.started);
-    liveLine.draw({ entries: transcript.entries, jobs: listedJobs(), tasks: transcript.tasks, turnStarted: turnState() === 'working' ? transcript.started : null, now: Date.now() });
     const placeholder = transcript.suggestion ?? PLACEHOLDER;
     if (prompt.placeholder !== placeholder) prompt.placeholder = placeholder;
     tasks.render(transcript.tasks, transcript.finished);
     agents.update();
     workflows.update();
     queue.render(transcript.queued);
-    keepEnd();
-  }
-
-  // The streaming block catches up with what has arrived a few characters a frame (chat-reveal.ts),
-  // so a burst flows in rather than landing at once.
-  // Whether the log sits at its end is kept from its scroll events rather than read each frame, which
-  // would force a layout right after the last frame's write.
-  let revealing = 0;
-  let pinned = true;
-  log.addEventListener('scroll', () => { pinned = atBottom(); }, { passive: true });
-  // A log under a hidden page or view has no layout, so a paint's scroll to the end does nothing there:
-  // a reply that lands while the screen is out of sight would sit below the prompt once it is back. Its
-  // box going from nothing to a size is the screen coming back, and a pinned log goes to its end then.
-  new ResizeObserver(keepEnd).observe(log);
-  // A hidden page keeps its size, moved out of the window (index.css), so its coming back is told by
-  // the log entering the window, and the screen paints what it owes then.
-  new IntersectionObserver((entries) => { if (entries.some((entry) => entry.isIntersecting)) paints.back(); }).observe(log);
-  function keepEnd(): void {
-    if (pinned) log.scrollTop = log.scrollHeight;
-  }
-  function reveal(): void {
-    revealing = 0;
-    paintedLive = revealed(paintedLive, transcript.live);
-    drawLive(paintedLive);
-    keepEnd();
-    if (paintedLive === transcript.live) return;
-    if (onScreen()) revealing = requestAnimationFrame(reveal);
-    else paints.request();
-  }
-
-  function drawEntries(): void {
-    drawnEntries = transcript.entries;
-    redrawEntries(drawn, transcript.entries, selection.index(), (element) => log.insertBefore(element, live), (fresh) => {
-      unfilled.set(fresh.element, fresh.fill);
-      nearScreen.observe(fresh.element);
-    });
-    summary.arrange(transcript.entries, drawn);
-    keepSelection();
-  }
-
-  // Work that folds under a selected message takes the selection to its worked row.
-  function keepSelection(): void {
-    const stand = summary.standIn(selection.row());
-    if (stand !== selection.row()) selection.pick(stand);
+    log.keepEnd();
   }
 
   function showAsk(): void {
@@ -357,24 +256,17 @@ export function createChatView(options: ChatViewOptions): ChatView {
   // On screen and in front: the screen is not under a hidden view or page, and the window has focus.
   // Decides the banner and the top-right notice: main sits beside the workers, so it is seen while a
   // worker has the keyboard.
-  const seen = () => document.hasFocus() && onScreen();
+  const seen = () => document.hasFocus() && log.onScreen();
   // Whether main has the keyboard. Only then does a question take it, so a line half-typed into a
   // worker never ends in an Enter that answers main's question for you.
   const holdsKeyboard = () => element.contains(document.activeElement);
 
-  function emptyBox(): void {
-    prompt.value = '';
-    recalled = null;
-    menu.update('', []);
-  }
-
   function send(): void {
     let text = prompt.value.trim();
     if (!text && attachments.list().length === 0) return;
-    stashed = stashed.filter((each) => each !== text);
     const own = screenCommand(text);
     if (own) {
-      emptyBox();
+      box.empty(text);
       const rest = runScreenCommand(own, commandScreen);
       if (rest === null) return;
       text = rest;
@@ -388,77 +280,12 @@ export function createChatView(options: ChatViewOptions): ChatView {
     ];
     // Main sends the prompt back to every screen, this one included, as a `prompt` event.
     bridge.chatSend(slot, content);
-    if (commands === null) commandsAsked = false;
-    emptyBox();
+    box.askAgain();
+    box.empty(text);
     attachments.clear();
-    selection.forget();
-    log.scrollTop = log.scrollHeight;
+    log.forgetSelection();
+    log.toEnd();
     render();
-  }
-
-  // The list follows what is typed. The first slash asks main for the session's commands, which
-  // starts the session; until they arrive the list holds the screen's own. One ask that fails is not
-  // made again on every keystroke: the session that failed to start has said why, and the next
-  // prompt sent tries again.
-  function updateMenu(): void {
-    if (prompt.value.startsWith('/') && !commandsAsked) {
-      commandsAsked = true;
-      bridge.chatCommands(slot).then((list) => {
-        commands = list;
-        updateMenu();
-      }, () => undefined);
-    }
-    // Each new @ asks for the files again, so one made since the last is in the list.
-    const mention = mentionAt(prompt.value, prompt.selectionStart);
-    if (mention && mention.start !== filesFor) {
-      bridge.chatFiles(slot).then((list) => {
-        files = list;
-        updateMenu();
-      }, () => undefined);
-    }
-    filesFor = mention?.start ?? null;
-    menu.update(prompt.value, commands ?? [], mention ? fileRows(files, mention.query) : undefined);
-  }
-
-  function complete(row: MenuRow, enter: boolean): void {
-    if (typeof row === 'string') {
-      const picked = pickMention(prompt.value, prompt.selectionStart, row);
-      prompt.value = picked.text;
-      prompt.setSelectionRange(picked.caret, picked.caret);
-      updateMenu();
-      prompt.focus();
-      return;
-    }
-    const { text, runs } = completion(row, enter);
-    prompt.value = text;
-    if (runs) send();
-    else updateMenu();
-    prompt.focus();
-  }
-  menu.onClick((row) => complete(row, true));
-
-  // Tab. The window's lookup takes it before the box does, so the command list's Tab arrives here too;
-  // the box's own Tab branch is for when this key is bound elsewhere. Only the prompt box takes the
-  // suggestion, not a question's answer box that has the keyboard.
-  function acceptSuggestion(): void {
-    const fill = tabFill(menu.open() ? menu.picked() : null, prompt.value, transcript.suggestion);
-    if (fill?.kind === 'command') return complete(fill.row, false);
-    if (!fill || document.activeElement !== prompt) return;
-    prompt.value = fill.text;
-    prompt.dispatchEvent(new Event('input'));
-  }
-
-  function walkHistory(direction: -1 | 1): boolean {
-    if (prompt.selectionStart !== prompt.selectionEnd || !caretOnEdgeRow(prompt, direction)) return false;
-    const walked = [...sentPrompts(transcript.entries), ...stashed];
-    const moved = recall(walked.length, recalled, direction);
-    if (!moved) return false;
-    if (recalled === null) draft = prompt.value;
-    recalled = moved.at;
-    prompt.value = recalled === null ? draft : walked[recalled];
-    // Not opened for a recalled command, so the next Up keeps walking the history.
-    menu.update('', []);
-    return true;
   }
 
   // The last prompt still queued goes back in the box, its images over it, once main has taken it out
@@ -478,69 +305,12 @@ export function createChatView(options: ChatViewOptions): ChatView {
     return true;
   }
 
-  prompt.addEventListener('input', () => {
-    recalled = null;
-    updateMenu();
-  });
-  // The @ list follows the caret, so moving it without typing redraws the list too: a
-  // click, or any key that moved the caret (macOS Ctrl+A, E and F included). A recalled
-  // prompt stays closed until it is edited, so the next Up keeps walking the history.
-  let caretAtKeydown: number | null = null;
-  prompt.addEventListener('click', () => {
-    if (recalled === null) updateMenu();
-  });
-  prompt.addEventListener('keydown', () => {
-    caretAtKeydown = prompt.selectionStart;
-  });
-  prompt.addEventListener('keyup', () => {
-    if (recalled === null && prompt.selectionStart !== caretAtKeydown) updateMenu();
-  });
-
-  prompt.addEventListener('keydown', (event) => {
-    if (isModified(event)) return;
-    const arrow = event.key === 'ArrowUp' ? -1 : event.key === 'ArrowDown' ? 1 : 0;
-    const menuOpen = menu.open();
-    if (menuOpen && arrow !== 0) {
-      event.preventDefault();
-      menu.move(arrow);
-    } else if (menuOpen && (event.key === 'Tab' || event.key === 'Enter')) {
-      event.preventDefault();
-      const row = menu.picked();
-      if (row) complete(row, event.key === 'Enter');
-    } else if (arrow !== 0) {
-      if ((arrow === -1 && withdraw()) || walkHistory(arrow)) event.preventDefault();
-    } else if (event.key === 'Enter') {
-      event.preventDefault();
-      send();
-    } else if (event.key === 'Backspace' && prompt.value === '') {
-      attachments.dropLast();
-    }
-  });
-
   // A link anywhere on the screen, the log or a plan in the ask box, and an image, in the log or
   // attached, or a PDF's tile (chat-screen-click.ts).
-  element.addEventListener('click', (event) => screenClick(event, {
-    openPdf, goToPane: options.goToPane, openExternal: (url) => bridge.openExternal(url), openJobLog: (id, log) => showJobLog(bridge, id, log, options),
-    openFile: options.openFile,
-  }));
-  watchFileLinks(log, (paths, folder) => bridge.findChatFiles(slot, paths, folder), () => drawn);
+  followLinks(element, log, options);
 
-  // A click on an entry or a worked row moves the selection there; a tool call's or worked row's own
-  // summary unfolds it, which is what the unfold key does on a selected one.
-  log.addEventListener('click', (event) => {
-    const target = event.target instanceof Element ? event.target : null;
-    if (target?.closest('a')) return;
-    const row = summary.rows().find((each) => each.contains(target));
-    if (row) selection.pick(row);
-  });
-
-  // Main reads the file each time, so a PDF written since the tile was drawn opens as it is now. One
-  // it will not hand over says why on the tile, which stays, until a later click opens it.
   function openPdf(tile: HTMLElement): void {
-    bridge.readPdf(slot, tile.dataset.path ?? '').then((answer) => {
-      pdfTileState(tile, 'refused' in answer ? answer.refused : null);
-      if (!('refused' in answer)) pdfOverlay(answer.data);
-    }, (error: unknown) => options.onError(`PDF not opened: ${failureText(error)}`));
+    openTilePdf(bridge, slot, tile, options.onError);
   }
 
   function configure(change: ChatPreferences): void {
@@ -572,8 +342,8 @@ export function createChatView(options: ChatViewOptions): ChatView {
       transcript = withEarlier(transcript, state.messages);
       choose(state.preferences);
       for (const waiting of state.asks) addAsk(waiting);
-      paint();
-      log.scrollTop = log.scrollHeight;
+      log.paint();
+      log.toEnd();
     }, (error: unknown) => options.onError(`Earlier conversation not read: ${failureText(error)}`));
   }
 
@@ -592,44 +362,19 @@ export function createChatView(options: ChatViewOptions): ChatView {
   // A new conversation, started on this screen or another: the old one leaves the screen.
   function clear(event: Extract<ChatEvent, { kind: 'reset' }>): void {
     resets++;
-    for (const entry of drawn) entry.element.remove();
-    summary.clear();
-    nearScreen.disconnect();
-    unfilled.clear();
+    log.clear();
     transcript = afterReset(transcript, event);
-    drawn = [];
-    drawnEntries = [];
-    selection.forget();
     asks = [];
     measures.forget();
-    recalled = null;
-    draft = '';
+    box.forgetRecalled();
     showAsk();
     render();
-  }
-
-  // Once the editor key has written the box out, every return here asks for what nvim saved since.
-  let edited = false;
-  // Main is asked before the editor is shown, as with the scrollback key, so a cold nvim gets the
-  // file the moment it listens.
-  function editPrompt(): void {
-    edited = true;
-    bridge.openPrompt(slot, prompt.value).then(
-      (answer) => sayHandover(answer, options),
-      (error: unknown) => options.onError(`The prompt was not opened: ${failureText(error)}`),
-    );
-    options.showEditor();
   }
 
   function focus(): void {
     if (asks.length > 0) ask.focus();
     else prompt.focus();
-    if (!edited) return;
-    bridge.readPrompt(slot).then((text) => {
-      if (text === null) return;
-      prompt.value = text;
-      prompt.dispatchEvent(new Event('input'));
-    }, (error: unknown) => options.onError(`The edited prompt was not read: ${failureText(error)}`));
+    editor.takeBack();
   }
 
   const taskScreen: TaskScreen = { options, slot, strip: tasks, agents, workflows, stop };
@@ -681,7 +426,7 @@ export function createChatView(options: ChatViewOptions): ChatView {
         return readEarlier();
       }
       if (event.kind === 'message' && event.message.subtype === 'commands_changed' && Array.isArray(event.message.commands)) {
-        commands = event.message.commands as CommandRow[];
+        box.setCommands(event.message.commands as CommandRow[]);
       }
       const change = preferencesOf(event);
       if (change) choose(change);
@@ -690,49 +435,17 @@ export function createChatView(options: ChatViewOptions): ChatView {
       render();
     },
     runCommand(command) {
+      if (runBoxCommand(command, {
+        log, box, attachments, editor, notices: options, focus, suggestion: transcript.suggestion, isAside: tasks.holdsKeyboard,
+        // Always sent: this screen may not know of a turn another one started, and interrupting an idle
+        // session does nothing.
+        interrupt: () => bridge.chatInterrupt(slot), earlier: () => bridge.chatHistory(slot), own: () => sentPrompts(transcript.entries),
+      })) return;
       if (command === 'workers') openWorkers();
       if (command === 'context') showContext();
       if (command === 'usage') openUsage();
       if (command === 'refresh-usage') measures.refresh();
-      if (command === 'select-up') selection.walk(-1);
-      if (command === 'select-down') selection.walk(1);
-      if (command === 'summary') {
-        const stand = summary.toggle(selection.row(), !pinned);
-        if (stand) selection.pick(stand);
-        keepEnd();
-      }
-      if (command === 'unfold') {
-        const chosen = selection.row();
-        const fold = chosen ? foldOf(chosen) : null;
-        if (fold) fold.open = !fold.open;
-        else if (chosen === liveLine.element) liveLine.open();
-      }
-      // Escape closes an open command list first, as in Claude Code. Otherwise always sent: this screen
-      // may not know of a turn another one started, and interrupting an idle session does nothing.
-      // Escape on a selected thumbnail, or in the task panel, goes back to the screen, the ask first.
-      if (command === 'interrupt' && (attachments.selecting() || tasks.holdsKeyboard())) focus();
-      else if (command === 'interrupt' && menu.open()) menu.update('', []);
-      else if (command === 'interrupt') bridge.chatInterrupt(slot);
-      if (command === 'attachments' && !attachments.select()) options.onNotice('No image is attached to the prompt.');
-      if (command === 'suggestion') acceptSuggestion();
-      if (command === 'editor') editPrompt();
-      if (command === 'history') showPromptHistory(bridge, slot, sentPrompts(transcript.entries), prompt, options, focus);
       runTaskCommand(command, taskScreen);
-      if (command === 'stash') {
-        stashed = stashDraft(stashed, stashedText(prompt.value, draft, recalled));
-        emptyBox();
-        focus();
-      }
-      if (command === 'image') {
-        // An image first, as before there were tiles, then the first PDF.
-        const index = selection.index();
-        const chosen = index === null ? selection.row() ?? attachments.element : drawn[index].element;
-        const image = chosen.querySelector('img');
-        const tile = chosen.querySelector<HTMLElement>(`.${PDF_TILE}`);
-        if (image) imageOverlay(image.src);
-        else if (tile) openPdf(tile);
-      }
-      if (command === 'copy' || command === 'copy-rich' || command === 'copy-markdown' || command === 'link') selection.press(command);
       if (command === 'model') configure({ model: next(MODELS, model) });
       if (command === 'permission-mode') configure({ permissionMode: next(MODES, mode) });
       if (command === 'fast') configure({ fast: !fast });

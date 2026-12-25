@@ -13,7 +13,8 @@ export type CommandMenu = {
   element: HTMLElement;
   // Redrawn for what is in the box now; hidden when nothing matches. Files, given while the caret is
   // in an @ word, are shown instead of the commands.
-  update(text: string, commands: CommandRow[], files?: string[]): void;
+  // `own` is the screen's own commands, those of today's Claude screen when left out.
+  update(text: string, commands: CommandRow[], files?: string[], own?: CommandRow[]): void;
   open(): boolean;
   move(by: number): void;
   picked(): MenuRow | null;
@@ -38,9 +39,9 @@ export function createCommandMenu(): CommandMenu {
 
   return {
     element,
-    update(text, commands, files) {
+    update(text, commands, files, own) {
       const kept = rows[selected] && label(rows[selected]).name;
-      rows = files ?? commandMenu(text, commands);
+      rows = files ?? commandMenu(text, commands, own);
       selected = heldIndex(rows.map((row) => label(row).name), kept, selected);
       element.hidden = rows.length === 0;
       element.replaceChildren(...rows.map((row) => {

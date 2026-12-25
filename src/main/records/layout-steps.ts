@@ -89,4 +89,8 @@ export const LAYOUT_STEPS: readonly string[] = [
     event TEXT NOT NULL CHECK (json_valid(event)),
     PRIMARY KEY (session, number)
   ) STRICT, WITHOUT ROWID;`,
+  // What the person said in each session, for the search of earlier prompts: without it that reads every
+  // word every agent of the project ever said. The words are agentStore's `prompts` query's.
+  `CREATE INDEX agent_prompts ON agent_events (session, number)
+    WHERE event ->> '$.record.kind' = 'message' AND event ->> '$.record.who' = 'person';`,
 ];

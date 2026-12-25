@@ -43,13 +43,14 @@ status bar; never the pane you are in on any screen, a pane on the manager
 page, one waiting on a question or mid-turn, or the pane that ran the command.
 Nothing closes one on a timer (workers-decision-1).
 
-The button at the right end of the title row is two halves, [New Terminal | New
-Claude], each with its key. New Terminal opens a plain shell at the bottom of
+The button at the right end of the title row is three parts, [New Terminal | New
+Claude | New Agent], each with its key. New Terminal opens a plain shell at the bottom of
 the list; on a mac a login shell, as Terminal.app starts one, so `.zprofile`'s
 Homebrew is on its PATH (`-l`, none on Linux or for PowerShell: panes-decision-2).
 New Claude opens a Claude screen there instead, in the project's folder, empty
 until you type its first prompt: your own Claude, not main's worker
-(workers-decision-7). Neither half takes the keyboard when clicked; the
+(workers-decision-7). New Agent opens an agent of the runner's there
+([agents](../agents/README.md#the-screen)). No part takes the keyboard when clicked; the
 new pane takes it once it opens. The close key, or the cross in a worker's corner,
 closes it, asking first if something still runs in it; the fold key, or the
 arrow beside the cross, folds it to its frame's top line so the others share its

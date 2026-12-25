@@ -32,6 +32,7 @@ export function place() {
     const gitParts = folder === worktree ? inGit('objects', 'refs', 'logs', 'reftable', 'lfs', 'worktrees/one') : folder === null ? [] : [path.join(project, '.git')];
     return turnCheck({
       recordsFolder, git: facts, hookNotice, mayWrite: [home, ...(folder === null ? [] : [folder]), ...gitParts],
+      settingsFolders: closed.filter((one) => one.made?.kind === 'folder'),
       closed: [...closed, ...(folder === project ? inGit('hooks', 'info', 'worktrees').map((each) => ({ path: each })) : [])],
     });
   };
@@ -43,6 +44,7 @@ export async function looked(check: TurnCheck): Promise<Found[]> {
   await check.look((each) => { found.push(each); return true; });
   return found;
 }
+export const titles = (found: { title: string }[]): string[] => found.map(({ title }) => title);
 export async function putBackLeft(recordsFolder: string): Promise<Found[]> {
   const found: Found[] = [];
   await putBackLinksLeftBehind(recordsFolder, (each) => found.push(each));

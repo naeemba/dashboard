@@ -403,54 +403,6 @@
   text-decoration: line-through;
 }
 
-/* The question over the prompt. Hidden with the attribute, and the display below would beat it. */
-.chat-ask {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  max-height: 50%;
-  overflow-y: auto;
-  margin: 0 0 8px;
-  padding: 10px 12px;
-  border: 1px solid var(--yellow);
-  border-radius: var(--radius);
-  background: var(--surface-raised);
-  outline: none;
-}
-
-.chat-ask-title {
-  margin: 0 0 6px;
-  color: var(--text-strong);
-  font-weight: 600;
-}
-
-.chat-ask-row {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-  padding: 4px 8px;
-  border-radius: 5px;
-  cursor: pointer;
-}
-
-.chat-ask-row span {
-  color: var(--muted);
-}
-
-.chat-ask-row.selected {
-  background: var(--tint);
-}
-
-.chat-ask-other {
-  flex: 1;
-  font: inherit;
-  color: inherit;
-  background: none;
-  border: none;
-  border-bottom: 1px solid var(--line);
-  outline: none;
-}
-
 .chat-attached {
   display: flex;
   gap: 6px;
@@ -534,6 +486,8 @@
   padding: 4px 2px 8px;
   color: var(--muted);
   font-size: 12px;
+  /* The reason an agent did not start has several lines. */
+  white-space: pre-line;
 }
 
 .chat-spinner {
@@ -628,6 +582,17 @@
   white-space: pre-wrap;
 }
 
+.chat-queued-now {
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--blue);
+  font: inherit;
+  cursor: pointer;
+}
+.chat-queued-now:hover { text-decoration: underline; }
+
 /* /btw's answer: as long as Claude makes it; the sheet around it scrolls (dialogs.css). */
 .chat-btw-answer {
   margin-bottom: 12px;
@@ -674,7 +639,6 @@
 
 /* Each class above that sets display beats the browser's own [hidden] (conventions-rule-3). */
 .main-chat[hidden],
-.chat-ask[hidden],
 .chat-working[hidden],
 .chat-menu[hidden],
 .chat-queued[hidden],
@@ -686,7 +650,6 @@
 .chat-image[hidden],
 .chat-pdf[hidden],
 .chat-step-tool[hidden],
-.chat-ask-row[hidden],
 .chat-attached[hidden],
 .chat-attached-image[hidden],
 .chat-spinner[hidden],

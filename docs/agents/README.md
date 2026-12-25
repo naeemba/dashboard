@@ -4,9 +4,10 @@ The base of v3's agent layer: a connection to any coding agent that speaks
 [ACP](https://agentclientprotocol.com), version 1 or 2, and one format for all
 that an agent says. It needs no Claude.
 
-It has no screen yet: `dashboard profile`, `dashboard guide` and a hidden command
-([below](#trying-it)) use it. Today's Claude screen (`docs/chat`) is separate. The plan is in [part
-4 of the details](../research/v3-plan-details.md#4-the-agent-layer).
+New Agent opens one in a worker pane, on [a screen](#the-screen) of its own. A hidden command
+([below](#trying-it)), `dashboard profile` and `dashboard guide` use it too. Main and the workers it
+dispatches are still on today's Claude screen (`docs/chat`). The plan is in [part 4 of the
+details](../research/v3-plan-details.md#4-the-agent-layer).
 
 ## The connection
 
@@ -236,6 +237,47 @@ main agent has it.
 Today's Claude screens keep the texts they have (`workers/dispatch.ts`,
 [skills](../skills/README.md)).
 
+## The screen
+
+New Agent, a part of the button at the right end of the title row, or
+Ctrl+Shift+Y, opens a worker pane with an agent of yours in the project's folder.
+Which one, and its model, is what the [rules](#profiles-and-rules) give main. The
+agent starts with the pane, so the screen knows what it can do before you type.
+
+It is the Claude screen's conversation, box and keys (`docs/chat`) over the
+session's lines in the records (agents-decision-11). What is its own:
+
+- **What the agent does not offer is not there.** Its models and efforts are on
+  the foot, in `/model` and `/effort` and under the model key only when it has
+  them, and images only when it takes them. The context and the limits are drawn once it gives
+  numbers. The help has an Agent section, and under it the keys this agent has
+  nothing for. Those keys are not heard. All of it is read from what the agent
+  says of itself, never from its name.
+- **A message during a turn** goes at once to an agent that takes one. Otherwise
+  it waits under the conversation until the turn ends. Enter in the empty box, or
+  the line under the message, stops the turn, and the message goes then. Up in
+  the empty box takes it back.
+- **A question** comes with the choices the agent gave, or as a form, a field at a time. The
+  pane turns yellow, and its manager row takes a digit only for a command it
+  shows whole.
+- **Its commands**: `/diff`, `/copy` and `/export` are the screen's, with `/model`
+  and `/effort` where they apply. Any other goes to the agent as typed.
+- **A restart** brings the pane back with its conversation from the records, and
+  starts nothing. The next message starts the agent and goes to the same session.
+  An agent that never opened its session, not installed for example, has the
+  reason over the box, and the next message starts a new one.
+- **Mail** from another session or the app goes to it like a message of yours, and
+  counts as delivered once the agent has it. What it did not get goes again once
+  an agent runs there, each message once, and until then the reason the last start
+  failed is over the box. `pane model <id> <name>` asks the
+  agent for the model by the agent's own name for it.
+- **A new conversation** takes the place of the one in the pane, whose lines stay
+  in the records. It is refused during a turn, and not for a session
+  that was stopped at its question. Closing the pane stops its agent.
+
+Not there yet: a choice of agent in the model menu and in the settings, and a
+panel for subagents, whose steps are under the call that started them.
+
 ### Trying it
 
 `dashboard agent`, left out of `dashboard --help`, starts a session in the folder
@@ -376,7 +418,14 @@ system level (`STAND_IN_INSTRUCTIONS`).
 
 ## Files
 
-- The format: `src/shared/agents/agent-record.ts`
+- The format: `src/shared/agents/agent-record.ts`, and a session's lines in
+  `session-line.ts` beside it
+- The screen, in `src/renderer/agents/`: `agent-view.ts` and `agent-ask-view.ts` draw,
+  `agent-conversation.ts` folds the lines into what they draw,
+  `agent-activity.ts` says the line over the box, `agent-offers.ts` what the agent offers,
+  `agent-questions.ts` what it asks, and `agent-reader.ts` keeps up with what main pushes. Main's
+  side, in `src/main/runner/`: `agent-panes.ts` (which session is in which pane), `joined-lines.ts`
+  and `agent-channels.ts`
 - The connection, in `src/main/agents/acp/`: `agent-connection.ts`, the
   JSON-RPC under it in `message-line.ts`, what differs by version in
   `dialect.ts`, `version-1.ts` and `version-2.ts`, and `records.ts`
@@ -427,6 +476,14 @@ system level (`STAND_IN_INSTRUCTIONS`).
   a message resumes one.
 - Given an update while an agent works, then the old build's runner finishes the
   turn, and new sessions run in the new build's.
+- Given a turn in progress and an agent that takes no message during one, when you
+  send one and press Enter in the empty box, then the turn stops and the message goes.
+- Given an agent in a pane, when the app restarts, then the pane has the same
+  conversation, and a message goes on with it.
+- Given an agent with no models to choose from, then the foot names none, `/model` is
+  not listed, and the help lists the model key as not offered.
+- Given an agent that is not installed, when you press New Agent, then the pane says so
+  and how to install it.
 - Given a rule for `worker` in both files, when a worker of that project is asked
   about, then the project's profile is used.
 - Given `"level": "yolo"` in the profile a rule names, when `dashboard profile list`

@@ -22,3 +22,7 @@
 - 2026-12-25 — `glab api` and `gh api` hide the tokens and secrets in an answer
   (sandbox-decision-9). Before, a maintainer's agent that read its project got the runner token with
   it, and `glab repo view -F json` showed it too
+- 2026-12-25 — A change behind a link in a closed settings folder is told also when the link was
+  there at the agent's start. Before, only a link that a commit replaced meanwhile was followed, so
+  an agent in a project with `.claude/settings.json -> ../notes/x.json` could write a hook there
+  without a word

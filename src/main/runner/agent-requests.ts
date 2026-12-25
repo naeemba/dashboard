@@ -12,6 +12,9 @@ import { AGENT_REQUEST } from './agent-cli';
 // Undefined where there is none, which the action refuses by itself.
 type ProjectOf = { folder(folder: string): string | undefined; session(id: string): string | undefined };
 
+// The rest are the screen's, and check no project.
+const isCommand = (verb: string): boolean => ['start', 'send', 'answer', 'cancel', 'stop', 'list', 'read'].includes(verb);
+
 export function agentRequests(
   actions: AgentActions,
   projectOf: ProjectOf,
@@ -20,7 +23,7 @@ export function agentRequests(
   return async (request) => {
     const [word, verb, json] = request.args;
     if (word !== AGENT_REQUEST) return otherwise(request);
-    const action = Object.entries(actions).find(([name]) => name === verb)?.[1];
+    const action = Object.entries(actions).find(([name]) => name === verb && isCommand(name))?.[1];
     const read = parsedJson(json);
     if (action === undefined || !isRecord(read)) return refused('the agent request was not one the app could read');
     const input = verb === 'start' ? { ...read, folder: request.directory } : read;
