@@ -40,6 +40,13 @@ it('names every folder by where it really is, there or not', () => {
   expect(request.recipe.folders).toEqual([dotfiles]);
 });
 
+it('names a held file by where it really is, below its open folder', () => {
+  const held = [{ path: '~/.agent/store.db', kind: 'file' as const, text: '' }];
+  const { dotfiles, answer } = linked(false, { recipe: { folders: ['~/.agent'], settings: [], projectSettings: [], held } });
+  const { request } = real(answer);
+  expect(request.recipe.held).toEqual([{ path: path.join(dotfiles, 'store.db'), kind: 'file', text: '' }]);
+});
+
 it('keeps a link below an open folder in the name of a setting, and says so where the settings are open', () => {
   for (const agentSettings of [false, true]) {
     const { dotfiles, answer } = linked(agentSettings);
