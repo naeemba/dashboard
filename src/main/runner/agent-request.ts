@@ -45,6 +45,7 @@ export function agentRequest(
     readOnly: level === 'read-only',
     recipe: {
       folders: recipe.folders,
+      held: recipe.held,
       settings: recipe.closed.filter(isOfThePerson),
       // Every agent's, not this one's alone: what it writes for another runs when the person starts that one.
       projectSettings: recipes.flatMap(({ closed }) => closed).filter((one) => !isOfThePerson(one)).map(asNeeded),
