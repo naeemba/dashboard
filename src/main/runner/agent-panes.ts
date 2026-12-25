@@ -27,6 +27,8 @@ export type AgentPanePorts = {
   newId(): string;
   // The pages' panes changed: every screen draws them again.
   changed(): void;
+  // An agent runs in the pane, which had not taken a text for it: `tell` it again.
+  agentUp(id: string): void;
   push(id: string, push: AgentPanePush): void;
   mark(id: string, state: PaneMark): void;
 };
@@ -50,6 +52,8 @@ export function agentPanes(ports: AgentPanePorts) {
   // Sessions on their way up, and why one that no runner heard of did not come up.
   const opening = new Map<string, Promise<Refused | null>>();
   const refusals = new Map<string, string>();
+  // By pane, for as long as a text for its agent has not arrived: why.
+  const undelivered = new Map<string, string>();
 
   const save = (): void => ports.kept.write([...live.values(), ...waiting]);
   const paneOf = (session: string): string | undefined => [...live].find(([, kept]) => kept.session === session)?.[0];
@@ -59,14 +63,16 @@ export function agentPanes(ports: AgentPanePorts) {
     return isAtWork(state) && reason !== 'question';
   }
 
-  function stateOf(session: string): AgentPaneState {
+  function stateOf(id: string, session: string): AgentPaneState {
     const stored = store.session(session);
     const isOpening = opening.has(session);
-    return { session, isOpening, isInterrupted: stored?.state === 'interrupted', refused: refusals.get(session) ?? (stored === undefined && !isOpening ? NOT_STARTED : null) };
+    return { session, isOpening, isInterrupted: stored?.state === 'interrupted', refused: undelivered.get(id) ?? refusals.get(session) ?? (stored === undefined && !isOpening ? NOT_STARTED : null) };
   }
   const tellState = (id: string, session: string): void => {
-    if (live.get(id)?.session === session) ports.push(id, { kind: 'state', ...stateOf(session) });
+    if (live.get(id)?.session === session) ports.push(id, { kind: 'state', ...stateOf(id, session) });
   };
+
+  const giveUndelivered = (id: string): void => { if (undelivered.has(id)) ports.agentUp(id); };
 
   // A question waits on the person, and a turn that ended is there to read.
   function mark(id: string, session: string): void {
@@ -125,6 +131,7 @@ export function agentPanes(ports: AgentPanePorts) {
     const answer = await actions.send.call({ session, content });
     if (isRefused(answer)) return answer;
     if (refusals.delete(session)) tellState(id, session);
+    giveUndelivered(id);
     return null;
   }
 
@@ -151,7 +158,7 @@ export function agentPanes(ports: AgentPanePorts) {
       const kept = live.get(id);
       if (kept === undefined) return NOT_A_PANE;
       const { session } = kept;
-      return { ...stateOf(session), lines: joinedLines(store.lines(session, 0)) };
+      return { ...stateOf(id, session), lines: joinedLines(store.lines(session, 0)) };
     },
     send,
     // The conversation there is stays in the records.
@@ -165,13 +172,14 @@ export function agentPanes(ports: AgentPanePorts) {
     },
     // Text another session or the app has for whoever is in the pane. Undefined when that is no agent of the runner's.
     tell(id: string, text: string): Promise<Refused | null> | undefined {
-      if (!live.has(id)) return undefined;
+      const kept = live.get(id);
+      if (kept === undefined) return undefined;
       return send(id, [{ type: 'text', text }]).then((refused) => {
-        const session = live.get(id)?.session;
-        if (refused === null || session === undefined) return refused;
+        if (live.get(id) !== kept) return refused;
         // Nobody in front of the screen asked for it, so the screen says that it waits.
-        refusals.set(session, `A message for this agent has not arrived yet: ${refused.refused}`);
-        tellState(id, session);
+        if (refused !== null) undelivered.set(id, `A message for this agent has not arrived yet: ${refused.refused}`);
+        else if (!undelivered.delete(id)) return null;
+        tellState(id, kept.session);
         return refused;
       });
     },
@@ -190,6 +198,7 @@ export function agentPanes(ports: AgentPanePorts) {
       const kept = live.get(id);
       if (kept === undefined) return;
       live.delete(id);
+      undelivered.delete(id);
       save();
       letGo(kept);
     },
@@ -208,6 +217,7 @@ export function agentPanes(ports: AgentPanePorts) {
       ports.push(id, { kind: 'lines', session, lines });
       const own = store.session(session)?.agentSession;
       if (lines.some((line) => isMarking(line, own))) mark(id, session);
+      if (lines.some((line) => line.kind === 'opened')) giveUndelivered(id);
     },
     interrupted(session: string): void {
       const id = paneOf(session);

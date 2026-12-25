@@ -79,11 +79,14 @@ describe('a message for an agent of the runner\'s', () => {
     expect(states()).toEqual(['delivered']);
   });
 
-  it('waits for the next one when the agent did not get it', async () => {
-    const { mail, states } = app({ refused: 'Not installed' });
+  it('waits when the agent did not get it, and is given again once one is up', async () => {
+    const { mail, given, states } = app({ refused: 'Not installed' });
     mail.tellTerminal(RUNNER, 'the build is green');
     await Promise.resolve();
     expect(states()).toEqual(['written']);
+    mail.agentUp(RUNNER);
+    expect(given).toHaveLength(2);
+    expect(given[1][1]).toContain('the build is green');
   });
 });
 

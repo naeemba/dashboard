@@ -51,6 +51,8 @@ type AppAgentsPorts = {
   panes: KeptValue;
   // The pages' panes changed.
   panesChanged(): void;
+  // An agent runs in the pane that had not taken what the app has for it.
+  agentUp(id: string): void;
   push(channel: string, id: string, push: AgentPanePush | PaneMark): void;
   // Every project the app knows, open or not.
   projects(): string[];
@@ -124,7 +126,7 @@ export function appAgents(ports: AppAgentsPorts) {
   });
 
   const panes = agentPanes({
-    kept: ports.panes, store, actions, ready: runners.ready, newId: randomUUID, changed: ports.panesChanged, push: (id, push) => ports.push('agent-pane:push', id, push),
+    kept: ports.panes, store, actions, ready: runners.ready, newId: randomUUID, changed: ports.panesChanged, agentUp: ports.agentUp, push: (id, push) => ports.push('agent-pane:push', id, push),
     mark: (id, state) => ports.push('pane:mark', id, state),
   });
   registerAgentChannels(ports.table, actions, panes, (folder) => store.prompts(projectOf.folder(folder) ?? folder));

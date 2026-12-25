@@ -186,6 +186,11 @@ export function appMail(ports: AppMailPorts) {
         mail.deliver(to);
       }
     },
+    // An agent of the runner's is there that did not get what it was told before.
+    agentUp(pane: string): void {
+      const to = addressOfPane(pane);
+      if (to !== null) mail.deliver(to);
+    },
     // The worker in the pane is gone.
     forgetPane(pane: string): void {
       const at = addressOfPane(pane);

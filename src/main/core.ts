@@ -555,7 +555,7 @@ export function startCore(ports: CorePorts) {
     version, userData, home, buildFolder, sessionSocket, database: records, gitFolders: kept.rows('git-folders'),
     projects: () => [...openProjectPaths(), ...readRecentPaths(recentsFile)],
     searchPath: async () => (await shellPathRead()).path, scoped: scopes.whenReady, warn: appWarning,
-    say: hold, table, panes: kept.value('agent-panes'), panesChanged: () => panesChanged(), push: sendToRenderer,
+    say: hold, table, panes: kept.value('agent-panes'), panesChanged: () => panesChanged(), agentUp: mail.agentUp, push: sendToRenderer,
   });
   // Every change to a pane, from every door: every agent a pane starts, of every kind (workers-decision-8),
   // a pane opened, closed, typed into, and each one back after a restart.

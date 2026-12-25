@@ -7,8 +7,8 @@ import type { StoredSession } from './agent-store';
 type Answer = { refused: string } | { output: string };
 const settled = () => new Promise((resolve) => { setImmediate(resolve); });
 
-function wired({ kept = null, sessions = {}, open = async () => ({ output: '' }) }: {
-  kept?: unknown; sessions?: Record<string, { state: StoredSession['state']; agentSession: string | null; reason?: string }>; open?: (input: { session: string }) => Promise<Answer>;
+function wired({ kept = null, sessions = {}, open = async () => ({ output: '' }), send = async () => ({ output: '' }) }: {
+  kept?: unknown; sessions?: Record<string, { state: StoredSession['state']; agentSession: string | null; reason?: string }>; open?: (input: { session: string }) => Promise<Answer>; send?: () => Promise<Answer>;
 } = {}) {
   const known = new Map(Object.entries(sessions));
   const pushed: [string, AgentPanePush][] = [];
@@ -17,6 +17,8 @@ function wired({ kept = null, sessions = {}, open = async () => ({ output: '' })
   let written = kept;
   let made = 0;
   const asked: Question[] = [];
+  // What the mailbox has for the pane: given again when the pane says an agent is up.
+  const mail: string[] = [];
   const panes = agentPanes({
     kept: { read: () => written, write: (value) => { written = value; } },
     store: { session: (id) => known.get(id) as unknown as StoredSession | undefined, lines: () => [], openQuestions: () => asked },
@@ -27,13 +29,13 @@ function wired({ kept = null, sessions = {}, open = async () => ({ output: '' })
         if ('output' in answer) known.set(input.session, { state: 'idle', agentSession: 'theirs' });
         return answer;
       } },
-      send: { call: async (input: { session: string }) => { told.push(`send ${input.session}`); return { output: '' }; } },
+      send: { call: async (input: { session: string }) => { told.push(`send ${input.session}`); return send(); } },
       choose: { call: async (input: { session: string; option: string; value: string }) => { told.push(`choose ${input.session} ${input.option} ${input.value}`); return { output: '' }; } },
       stop: { call: async (input: { session: string }) => { told.push(`stop ${input.session}`); return { output: '' }; } },
     } as unknown as Parameters<typeof agentPanes>[0]['actions'],
-    ready: Promise.resolve(), newId: () => { made += 1; return `s${made}`; }, changed: () => undefined, push: (id, push) => pushed.push([id, push]), mark: (id, state) => marks.push(`${id} ${state}`),
+    ready: Promise.resolve(), newId: () => { made += 1; return `s${made}`; }, changed: () => undefined, agentUp: (id) => { for (const text of mail.splice(0)) void panes.tell(id, text); }, push: (id, push) => pushed.push([id, push]), mark: (id, state) => marks.push(`${id} ${state}`),
   });
-  return { panes, told, marks, pushed, known, asked, kept: () => written };
+  return { panes, told, marks, pushed, known, asked, mail, kept: () => written };
 }
 
 describe('the panes that hold an agent of the runner\'s', () => {
@@ -185,5 +187,50 @@ describe('the panes that hold an agent of the runner\'s', () => {
     panes.start('2:3', '/work/api', '/work/api');
     expect(await panes.tell('2:3', 'Mail')).toEqual({ refused: 'Not installed' });
     expect(await panes.read('2:3')).toMatchObject({ refused: 'A message for this agent has not arrived yet: Not installed' });
+  });
+
+  it('gives it to the agent once one is up, and says until then that it waits', async () => {
+    let isInstalled = false;
+    const { panes, told, mail } = wired({ open: async () => (isInstalled ? { output: '' } : { refused: 'Not installed' }) });
+    panes.start('2:3', '/work/api', '/work/api');
+    await panes.tell('2:3', 'Mail');
+    mail.push('Mail');
+    // Another try that fails takes nothing down.
+    expect(await panes.send('2:3', [])).toHaveProperty('refused');
+    expect(await panes.read('2:3')).toMatchObject({ refused: expect.stringContaining('has not arrived yet') });
+    told.splice(0);
+    isInstalled = true;
+    expect(await panes.send('2:3', [])).toBeNull();
+    await settled();
+    expect(told).toEqual(['open s4', 'send s4', 'send s4']);
+    expect(await panes.read('2:3')).toMatchObject({ refused: null });
+  });
+
+  it('gives it to an agent that comes up with nobody writing to it', async () => {
+    let isInstalled = false;
+    const { panes, told, mail } = wired({ open: async () => (isInstalled ? { output: '' } : { refused: 'Not installed' }) });
+    panes.start('2:3', '/work/api', '/work/api');
+    await panes.tell('2:3', 'Mail');
+    mail.push('Mail');
+    isInstalled = true;
+    panes.startAgain('2:3');
+    panes.said('s3', [{ order: 1, time: '', kind: 'opened', session: 'theirs', protection: { isProtected: true, notes: [] } }]);
+    await settled();
+    expect(told.slice(-2)).toEqual(['open s3', 'send s3']);
+    expect(await panes.read('2:3')).toMatchObject({ refused: null });
+  });
+
+  it('gives it to an agent that was there before and takes the next message', async () => {
+    const pane = { projectPath: '/work/api', index: 3, directory: '/work/api', session: 'old' };
+    let isInstalled = false;
+    const { panes, told, mail } = wired({ kept: [pane], sessions: { old: { state: 'closed', agentSession: 'theirs' } }, send: async () => (isInstalled ? { output: '' } : { refused: 'Not installed' }) });
+    panes.comeBack(2, '/work/api');
+    await panes.tell('2:3', 'Mail');
+    mail.push('Mail');
+    isInstalled = true;
+    await panes.send('2:3', []);
+    await settled();
+    expect(told).toEqual(['send old', 'send old', 'send old']);
+    expect(await panes.read('2:3')).toMatchObject({ refused: null });
   });
 });
