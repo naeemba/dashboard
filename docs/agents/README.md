@@ -335,7 +335,7 @@ are not. It answers version 1 of the protocol. Each line was tried with and with
 | `snapshot` is `false` | Its snapshot folder is closed, and every message fails |
 | `snapshot`, `repos` and `worktree` closed in its data folder | Shown for `snapshot`: a filter in the git settings there runs at the next start |
 | The three `.gitignore` files | It writes one in each settings folder that has none, `.opencode` in the folders above the project among them, and ends when it cannot, also at `read-only`. `~/.config/opencode` it makes itself, so on a machine it never ran on it ends without that folder too |
-| `OPENCODE_DB` a name of the app's agents' own, and the person's `opencode.db` (with `-wal` and `-shm`) held read-only | An active account the agent writes in the person's `opencode.db` runs a command from its server at the person's next start (agents-decision-15) |
+| `OPENCODE_DB` a name of the app's agents' own, and the person's `opencode.db` (with `-wal`, `-shm`, `-journal`) held read-only | An active account the agent writes in the person's `opencode.db` runs a command from its server at the person's next start (agents-decision-15) |
 
 **What runs code, and is closed:** `opencode.json` and `opencode.jsonc` in the project,
 `tui.json` and `tui.jsonc` (read by its terminal screen), and the folders `.opencode`,

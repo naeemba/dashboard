@@ -214,12 +214,21 @@ door of the sign-in-file gap (sandbox Known gaps), now closed.
   accounts from the one `OPENCODE_DB` names, so a row left in `opencode.db` is never read by an
   agent, and a row an agent writes in its own is read only at another sandboxed agent's start, never
   the person's. Sessions there resume across a restart, tried in a throwaway home.
-- **The person's `opencode.db` held read-only**, with its `-wal` and `-shm`: a `held` file in the
-  recipe, closed whatever the settings switch says, unlike the recipe's `closed` settings which the
-  switch may open. Without the `-wal` closed too, a crafted write-ahead log an agent left would be
-  checkpointed into the database at the person's next start.
+- **The person's `opencode.db` held read-only**, with its `-wal`, `-shm` and `-journal`: a `held`
+  file in the recipe, closed whatever the settings switch says, unlike the recipe's `closed`
+  settings, which the switch may open. Without the companions closed too, a write-ahead log or
+  rollback journal an agent crafted beside it could be applied at the person's next start (the
+  database is WAL, so a rollback journal is inert, but it is held against a database that is not).
+  Each held file is a read-only bind an agent cannot unlink, rename or write, shown in a throwaway
+  home.
 - **Nothing of a sign-in is read** (agents-rule-4). The file is held and the agent's store sent
   elsewhere; the app never opens `opencode.db` to read what it holds.
+- **Not a data folder of the agents' own.** That would be sturdier against a companion file, but
+  OpenCode reads the sign-in from `auth.json` in the data folder a start names, and names it by
+  `XDG_DATA_HOME`: a folder of the agents' own gives an empty `auth.json`, and the agent is signed
+  out of the person's account. So the data folder stays the person's, shared for the sign-in, and
+  only the database and its companions are held. A master journal under a random name is out of
+  reach, as it needs a database the agent may write in rollback mode, which the held file is not.
 - **Two costs.** A console account the person signed in to in their own `opencode.db` is not seen by
   the app's agents, so they do not get a model that account would give; and the app's own chats are
   in `OPENCODE_DB`, not the person's session list in a terminal.

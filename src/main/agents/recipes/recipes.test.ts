@@ -39,9 +39,17 @@ it('gives OpenCode a session store of its own and holds the person\'s, so a plan
   // at the person's own next start. The agent writes OPENCODE_DB instead and never the held one.
   expect(opencode.variables.OPENCODE_DB).toBe('dashboard.db');
   expect(opencode.held?.map((one) => one.path)).toEqual([
-    '~/.local/share/opencode/opencode.db', '~/.local/share/opencode/opencode.db-wal', '~/.local/share/opencode/opencode.db-shm',
+    '~/.local/share/opencode/opencode.db', '~/.local/share/opencode/opencode.db-wal',
+    '~/.local/share/opencode/opencode.db-shm', '~/.local/share/opencode/opencode.db-journal',
   ]);
   expect(opencode.held?.every((one) => one.kind === 'file')).toBe(true);
+});
+
+it('names every OPENCODE_ variable it sets in its session strip, so none leaks as the person\'s', () => {
+  // outsideSession strips a session's own variables by this pattern (recipe.ts); a variable the recipe
+  // sets but the pattern misses would be read back as the person's own environment.
+  const missed = Object.keys(opencode.variables).filter((name) => name.startsWith('OPENCODE_') && !opencode.sessionVariables.names.test(name));
+  expect(missed).toEqual([]);
 });
 
 it('OpenCode asks for whatever its rules do not name, as the last rule that matches counts', () => {
