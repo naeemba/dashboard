@@ -133,8 +133,11 @@ body *:not(.xterm, .xterm *) {
   grid-column: 1;
 }
 
+/* The row is named too: the line comes after the list in the page, and auto-placement never goes back a
+   column within a row, so by its column alone it lands in a second row, no pixels tall. */
 .pane-split {
   grid-column: 2;
+  grid-row: 1;
   cursor: col-resize;
 }
 
