@@ -2,7 +2,7 @@ import path from 'node:path';
 import type { Refused } from '../../shared/app/bridge';
 import { slug } from '../../shared/app/slug';
 import type { AgentRecipe } from '../agents/recipes/recipe';
-import { hashed } from '../command/pane-temporary';
+import { hashed } from '../app/hashed';
 import type { ScopeRequest, ScopedCommand } from '../processes/scope';
 import { workingFolder } from '../sandbox/sandbox-request';
 import type { AgentPlace } from './agent-place';

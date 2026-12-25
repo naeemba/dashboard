@@ -1,6 +1,6 @@
 import path from 'node:path';
 import type { AgentRecord, Content, QuestionAnswer } from '../../shared/agents/agent-record';
-import { hashed } from '../command/pane-temporary';
+import { hashed } from '../app/hashed';
 import type { ScopedCommand } from '../processes/scope';
 import type { SandboxRequest } from '../sandbox/sandbox-request';
 import type { Program } from '../sandbox/start-in-sandbox';
