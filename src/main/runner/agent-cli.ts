@@ -2,7 +2,7 @@ import type { QuestionAnswer } from '../../shared/agents/agent-record';
 import { isRecord } from '../../shared/app/is-record';
 import { parsedJson } from '../app/parsed-json';
 import { readFlagMap } from '../command/flags';
-import type { SpoolLine } from './spool';
+import type { SessionLine } from '../../shared/agents/session-line';
 
 // The words of `dashboard agent`, the development command that drives a session over ACP while it has no
 // screen: what each means, and when what a session says is over.
@@ -67,10 +67,10 @@ export function parseAgentCommand([verb = '', ...words]: readonly string[]): Age
 // is no end, and neither is a question answered in the same lines: the app answers some by itself. What
 // the person says during a turn can go into that one, with no new "running": the end is then the idle
 // after it.
-export function turnWatcher(): (lines: readonly SpoolLine[]) => boolean {
+export function turnWatcher(): (lines: readonly SessionLine[]) => boolean {
   let hasBegun = false;
   const open = new Set<string>();
-  const isEnd = (line: SpoolLine): boolean => {
+  const isEnd = (line: SessionLine): boolean => {
     if (line.kind === 'closed') return true;
     if (line.kind !== 'event') return false;
     const { record } = line;

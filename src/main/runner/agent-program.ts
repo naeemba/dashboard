@@ -3,7 +3,7 @@ import { failureText } from '../../shared/errors/failure';
 import { printable } from '../agents/profiles/profile-cli';
 import { askNeverStarting } from '../workers/session-socket';
 import { AGENT_REQUEST, parseAgentCommand, turnWatcher } from './agent-cli';
-import type { SpoolLine } from './spool';
+import type { SessionLine } from '../../shared/agents/session-line';
 
 const PAUSE_MS = 300;
 
@@ -13,8 +13,8 @@ async function ask(verb: string, input: Record<string, unknown>): Promise<string
   return reply.output;
 }
 
-const linesAfter = async (session: string, after: number): Promise<SpoolLine[]> =>
-  (await ask('read', { session, after })).split('\n').filter(Boolean).map((text) => JSON.parse(text) as SpoolLine);
+const linesAfter = async (session: string, after: number): Promise<SessionLine[]> =>
+  (await ask('read', { session, after })).split('\n').filter(Boolean).map((text) => JSON.parse(text) as SessionLine);
 
 // Prints what the session says after line `after`, until its turn is over.
 async function follow(session: string, after: number): Promise<void> {

@@ -8,6 +8,7 @@ import { realPath } from '../app/real-path';
 import { projectInSlot } from '../manager/manager-terminals';
 import { holdsWorktree } from '../workers/run-folder';
 import { agentAtWorkIn as agentStandingIn } from './agent-in-worktree';
+import type { AgentPanes } from '../runner/agent-panes';
 import type { screenWorkers } from '../workers/screen-workers';
 
 // What main reads off its open projects and their panes: which page a project is on, the workers it has
@@ -24,6 +25,8 @@ export type SlotPaneSources = {
   startedWith: ReadonlyMap<string, string>;
   // The Claude screens, read late: they are made after these readers, and only asked once both exist.
   workerScreens(): Pick<ReturnType<typeof screenWorkers>, 'has' | 'working' | 'ids' | 'folder'>;
+  // The agents of the runner's, read late too.
+  agentPanes(): Pick<AgentPanes, 'has' | 'working' | 'ids'>;
   agentsAtWork: Pick<WorkingPanes, 'works'>;
   // The clock agentsAtWork was told by.
   now(): number;
@@ -37,6 +40,8 @@ export type SlotPaneSources = {
 
 export function slotPanes(sources: SlotPaneSources) {
   const { projects, commands } = sources;
+  // Whether an agent is drawn over the pane's shell, which then says nothing of it.
+  const hasScreen = (id: string): boolean => sources.workerScreens().has(id) || sources.agentPanes().has(id);
 
   // Which page a project is open on, or -1. Two questions want it — opening a project that is already
   // open, and finding the panes a review can take — and two copies of the walk would answer differently
@@ -65,7 +70,7 @@ export function slotPanes(sources: SlotPaneSources) {
         shell: sources.startedWith.get(id),
         command,
         inWorktree: command !== undefined && command.directory !== projectPath,
-        screen: sources.workerScreens().has(id),
+        screen: hasScreen(id),
       };
     });
   }
@@ -84,8 +89,8 @@ export function slotPanes(sources: SlotPaneSources) {
     return freePane(paneReadingsIn(slot)) ?? nextPaneIndex(openPanes(slot));
   }
 
-  // A worker on a Claude screen runs no command in its pane, whose shell stays a plain one under it.
-  const agentIn = (id: string): boolean => hasAnAgent({ command: commands.get(id), screen: sources.workerScreens().has(id) });
+  // An agent on a screen runs no command in its pane, whose shell stays a plain one under it.
+  const agentIn = (id: string): boolean => hasAnAgent({ command: commands.get(id), screen: hasScreen(id) });
 
   // Whether an agent is running in this card's pane: what the review sweep builds agentWorksIn on, and
   // what a pane's exit is logged with.
@@ -115,7 +120,7 @@ export function slotPanes(sources: SlotPaneSources) {
   }
 
   // Whether the pane's agent is in a turn, read off its screen.
-  const inTurn = (id: string): boolean => sources.workerScreens().working(id) ?? sources.agentsAtWork.works(id, sources.now());
+  const inTurn = (id: string): boolean => sources.workerScreens().working(id) ?? sources.agentPanes().working(id) ?? sources.agentsAtWork.works(id, sources.now());
 
   // What a card's pane waits on when agentWorksIn holds only for its pause: the review's refusal and
   // main's notice name it (review-notices.ts). Null while its agent is at work in a turn. Asked only
@@ -134,6 +139,7 @@ export function slotPanes(sources: SlotPaneSources) {
     panes: projects.map((_project, slot) => openPanes(slot)),
     manager: openPanes(MANAGER_SLOT),
     screens: sources.workerScreens().ids(),
+    agents: sources.agentPanes().ids(),
     editors: projects.flatMap((_project, slot) => (sources.shells.has(terminalId(slot, EDITOR_INDEX)) ? [slot] : [])),
     names: sources.names(),
   });

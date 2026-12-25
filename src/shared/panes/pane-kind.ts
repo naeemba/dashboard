@@ -6,3 +6,7 @@ export const isPaneKind = (value: unknown): value is PaneKind => value === 'scre
 
 // `pane run --screen` or `--terminal`, a resume's recorded kind, or null for neither.
 export const isPaneKindOrNull = (value: unknown): value is PaneKind | null => value === null || isPaneKind(value);
+
+// What a new pane is opened with.
+export const NEW_PANES = ['terminal', 'claude', 'agent'] as const;
+export type NewPane = typeof NEW_PANES[number];

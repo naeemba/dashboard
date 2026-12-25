@@ -1,0 +1,320 @@
+import { describe, expect, it } from 'vitest';
+import type { AgentRecord, Question } from '../../shared/agents/agent-record';
+import type { SessionLine } from '../../shared/agents/session-line';
+import type { AgentPanePush } from '../../shared/app/bridge';
+import { agentPanes } from './agent-panes';
+import type { StoredSession } from './agent-store';
+
+type Answer = { refused: string } | { output: string };
+const settled = () => new Promise((resolve) => { setImmediate(resolve); });
+
+function wired({ kept = null, sessions = {}, open = async () => ({ output: '' }), send = async () => ({ output: '' }) }: {
+  kept?: unknown; sessions?: Record<string, { state: StoredSession['state']; agentSession: string | null; reason?: string }>; open?: (input: { session: string }) => Promise<Answer>; send?: (input: { session: string; content: unknown }) => Promise<Answer>;
+} = {}) {
+  const known = new Map(Object.entries(sessions));
+  const pushed: [string, AgentPanePush][] = [];
+  const told: string[] = [];
+  const marks: string[] = [];
+  let written = kept;
+  let made = 0;
+  const asked: Question[] = [];
+  // What the mailbox has for the pane: given again when the pane says an agent is up.
+  const mail: string[] = [];
+  // As the mailbox does it: only what was refused waits.
+  const post = (id: string, text: string) => panes.tell(id, text)?.then((refused) => { if (refused !== null) mail.push(text); });
+  const panes = agentPanes({
+    kept: { read: () => written, write: (value) => { written = value; } },
+    store: { session: (id) => known.get(id) as unknown as StoredSession | undefined, lines: () => [], openQuestions: () => asked },
+    actions: {
+      open: { call: async (input: { session: string }) => {
+        told.push(`open ${input.session}`);
+        const answer = await open(input);
+        if ('output' in answer) known.set(input.session, { state: 'idle', agentSession: 'theirs' });
+        return answer;
+      } },
+      send: { call: async (input: { session: string; content: unknown }) => { told.push(`send ${input.session}`); return send(input); } },
+      choose: { call: async (input: { session: string; option: string; value: string }) => { told.push(`choose ${input.session} ${input.option} ${input.value}`); return { output: '' }; } },
+      stop: { call: async (input: { session: string }) => { told.push(`stop ${input.session}`); return { output: '' }; } },
+    } as unknown as Parameters<typeof agentPanes>[0]['actions'],
+    ready: Promise.resolve(), newId: () => { made += 1; return `s${made}`; }, changed: () => undefined, agentUp: (id) => { for (const text of mail.splice(0)) void post(id, text); }, push: (id, push) => pushed.push([id, push]), mark: (id, state) => marks.push(`${id} ${state}`),
+  });
+  return { panes, told, marks, pushed, known, asked, mail, post, kept: () => written };
+}
+
+describe('the panes that hold an agent of the runner\'s', () => {
+  it('starts the agent with the pane, and holds a message until it is up', async () => {
+    const { panes, told } = wired();
+    panes.start('2:3', '/work/api', '/work/api');
+    expect(panes.working('2:3')).toBe(true);
+    await panes.send('2:3', [{ type: 'text', text: 'Hi' }]);
+    expect(told).toEqual(['open s1', 'send s1']);
+    expect(panes.working('2:3')).toBe(false);
+    expect(panes.working('2:4')).toBeUndefined();
+  });
+
+  it('says why an agent did not start, and starts another for the next message', async () => {
+    let isInstalled = false;
+    const { panes, told } = wired({ open: async () => (isInstalled ? { output: '' } : { refused: 'Not installed' }) });
+    panes.start('2:3', '/work/api', '/work/api');
+    await settled();
+    expect(await panes.read('2:3')).toMatchObject({ session: 's1', isOpening: false, refused: 'Not installed' });
+    expect(await panes.send('2:3', [])).toEqual({ refused: 'Not installed' });
+    isInstalled = true;
+    expect(await panes.send('2:3', [])).toBeNull();
+    expect(told).toEqual(['open s1', 'open s2', 'open s3', 'send s3']);
+    expect(await panes.read('2:3')).toMatchObject({ session: 's3', refused: null });
+  });
+
+  it('starts nothing for a message whose pane closed while the agent started', async () => {
+    const { panes, told, kept } = wired({ open: async () => { await settled(); return { refused: 'Stopped' }; } });
+    panes.start('2:3', '/work/api', '/work/api');
+    const sent = panes.send('2:3', []);
+    panes.drop('2:3');
+    // The next pane there is no answer to it either.
+    panes.start('2:3', '/work/web', '/work/web');
+    expect(await sent).toHaveProperty('refused');
+    expect(told).toEqual(['open s1', 'stop s1', 'open s2']);
+    panes.drop('2:3');
+    expect(kept()).toEqual([]);
+  });
+
+  it('starts one agent for the messages that waited for a start that failed', async () => {
+    let isInstalled = false;
+    const { panes, told } = wired({ open: async () => { await settled(); return isInstalled ? { output: '' } : { refused: 'Not installed' }; } });
+    panes.start('2:3', '/work/api', '/work/api');
+    expect(await Promise.all([panes.send('2:3', []), panes.send('2:3', [])])).toEqual([{ refused: 'Not installed' }, { refused: 'Not installed' }]);
+    expect(told.splice(0)).toEqual(['open s1', 'open s2']);
+    isInstalled = true;
+    expect(await Promise.all([panes.send('2:3', []), panes.send('2:3', [])])).toEqual([null, null]);
+    expect(told).toEqual(['open s3', 'send s3', 'send s3']);
+  });
+
+  it('gives a message that waited to the new conversation asked for meanwhile', async () => {
+    const { panes, told } = wired({ open: async ({ session }) => { await settled(); return session === 's1' ? { refused: 'Stopped' } : { output: '' }; } });
+    panes.start('2:3', '/work/api', '/work/api');
+    const sent = panes.send('2:3', []);
+    expect(panes.startAgain('2:3')).toBeNull();
+    expect(await sent).toBeNull();
+    expect(told).toEqual(['open s1', 'stop s1', 'open s2', 'send s2']);
+  });
+
+  it('comes back on the session it had when its project opens, and starts nothing', async () => {
+    const pane = { projectPath: '/work/api', index: 3, directory: '/work/api', session: 'old' };
+    const { panes, told, kept } = wired({ kept: [pane, { ...pane, projectPath: '/work/other' }, 'broken'], sessions: { old: { state: 'interrupted', agentSession: 'theirs' } } });
+    expect(panes.comeBack(2, '/work/api')).toEqual([{ index: 3, directory: '/work/api', session: 'old', dispatcherPath: null }]);
+    expect(panes.ids()).toEqual(['2:3']);
+    expect(await panes.read('2:3')).toMatchObject({ session: 'old', isInterrupted: true, refused: null });
+    await panes.send('2:3', []);
+    expect(told).toEqual(['send old']);
+    // The other project's pane is still kept when this one closes.
+    panes.drop('2:3');
+    expect(kept()).toEqual([{ ...pane, projectPath: '/work/other' }]);
+    expect(told).toEqual(['send old', 'stop old']);
+  });
+
+  it('starts a new conversation, but not over an agent at work', async () => {
+    const { panes, known, told } = wired();
+    panes.start('2:3', '/work/api', '/work/api');
+    await settled();
+    known.set('s1', { state: 'running', agentSession: 'theirs' });
+    expect(panes.startAgain('2:3')).toHaveProperty('refused');
+    known.set('s1', { state: 'idle', agentSession: 'theirs' });
+    expect(panes.startAgain('2:3')).toBeNull();
+    expect(told).toEqual(['open s1', 'stop s1', 'open s2']);
+    expect(panes.startAgain('2:9')).toHaveProperty('refused');
+    await settled();
+    known.set('s2', { state: 'needs-you', agentSession: 'theirs' });
+    expect(panes.startAgain('2:3')).toHaveProperty('refused');
+    // Stopped at its question when the app went: nothing runs that could be stopped first.
+    known.set('s2', { state: 'needs-you', agentSession: 'theirs', reason: 'question' });
+    expect(panes.working('2:3')).toBe(false);
+    expect(panes.startAgain('2:3')).toBeNull();
+  });
+
+  it('passes on what its own session says, and takes text for the agent only in its own pane', async () => {
+    const { panes, pushed, known } = wired();
+    panes.start('2:3', '/work/api', '/work/api');
+    await settled();
+    expect(pushed.splice(0)).toMatchObject([['2:3', { kind: 'state', session: 's1', isOpening: true, refused: null }], ['2:3', { kind: 'state', isOpening: false }]]);
+    known.set('s1', { state: 'interrupted', agentSession: 'theirs' });
+    panes.said('s1', []);
+    panes.said('someone', []);
+    panes.interrupted('s1');
+    expect(pushed).toEqual([['2:3', { kind: 'lines', session: 's1', lines: [] }], ['2:3', { kind: 'state', session: 's1', isOpening: false, isInterrupted: true, refused: null }]]);
+    expect(await panes.tell('2:3', 'Mail')).toBeNull();
+    expect(panes.tell('2:4', 'Mail')).toBeUndefined();
+  });
+
+  it('marks its pane as its turns and its questions go, and not as a subagent\'s do', async () => {
+    const { panes, marks, known, asked } = wired();
+    panes.start('2:3', '/work/api', '/work/api');
+    await settled();
+    const say = (session: string, record: AgentRecord) => panes.said('s1', [{ order: 1, time: '', kind: 'event', session, record }]);
+    const question: Question = { kind: 'question', id: 'q', asks: 'permission', title: 'Run it?', choices: [] };
+    const answered = { kind: 'question', id: 'q', answer: { choice: 'yes' }, by: 'person' } as const;
+    known.set('s1', { state: 'running', agentSession: 'theirs' });
+    say('theirs', { kind: 'state', state: 'running' });
+    say('child', { kind: 'state', state: 'idle' });
+    say('theirs', { kind: 'message', id: 'm', who: 'agent', append: [] });
+    asked.push(question, { ...question, id: 'other' });
+    say('theirs', question);
+    asked.shift();
+    // The other question still waits.
+    say('theirs', answered);
+    asked.shift();
+    say('theirs', answered);
+    known.set('s1', { state: 'idle', agentSession: 'theirs' });
+    say('theirs', { kind: 'state', state: 'idle', stopped: 'end_turn' });
+    expect(marks).toEqual(['2:3 running', '2:3 blocked', '2:3 blocked', '2:3 running', '2:3 done']);
+  });
+
+  it('puts its agent on the model named, and says so when none has started', async () => {
+    const { panes, told, known } = wired();
+    panes.start('2:3', '/work/api', '/work/api');
+    expect(await panes.chooseModel('2:3', 'large')).toEqual({ output: '' });
+    expect(told).toEqual(['open s1', 'choose s1 model large']);
+    // Asked while it starts, it is for the conversation that is there by then.
+    panes.start('2:3', '/work/api', '/work/api');
+    told.splice(0);
+    const chosen = panes.chooseModel('2:3', 'small');
+    panes.startAgain('2:3');
+    expect(await chosen).toEqual({ output: '' });
+    expect(told).toEqual(['stop s2', 'open s3', 'choose s3 model small']);
+    known.clear();
+    expect(await panes.chooseModel('2:3', 'large')).toHaveProperty('refused');
+    expect(await panes.chooseModel('2:4', 'large')).toBeUndefined();
+  });
+
+  it('says on the screen that a text for the agent waits', async () => {
+    const { panes } = wired({ open: async () => ({ refused: 'Not installed' }) });
+    panes.start('2:3', '/work/api', '/work/api');
+    expect(await panes.tell('2:3', 'Mail')).toEqual({ refused: 'Not installed' });
+    expect(await panes.read('2:3')).toMatchObject({ refused: 'A message for this agent has not arrived yet: Not installed' });
+  });
+
+  it('gives it to the agent once one is up, and says until then that it waits', async () => {
+    let isInstalled = false;
+    const { panes, told, mail } = wired({ open: async () => (isInstalled ? { output: '' } : { refused: 'Not installed' }) });
+    panes.start('2:3', '/work/api', '/work/api');
+    await panes.tell('2:3', 'Mail');
+    mail.push('Mail');
+    // Another try that fails takes nothing down.
+    expect(await panes.send('2:3', [])).toHaveProperty('refused');
+    expect(await panes.read('2:3')).toMatchObject({ refused: expect.stringContaining('has not arrived yet') });
+    told.splice(0);
+    isInstalled = true;
+    expect(await panes.send('2:3', [])).toBeNull();
+    await settled();
+    expect(told).toEqual(['open s4', 'send s4', 'send s4']);
+    expect(await panes.read('2:3')).toMatchObject({ refused: null });
+  });
+
+  it('gives it to an agent that comes up with nobody writing to it', async () => {
+    let isInstalled = false;
+    const { panes, told, mail } = wired({ open: async () => (isInstalled ? { output: '' } : { refused: 'Not installed' }) });
+    panes.start('2:3', '/work/api', '/work/api');
+    await panes.tell('2:3', 'Mail');
+    mail.push('Mail');
+    isInstalled = true;
+    panes.startAgain('2:3');
+    panes.said('s3', [{ order: 1, time: '', kind: 'opened', session: 'theirs', protection: { isProtected: true, notes: [] } }]);
+    await settled();
+    expect(told.slice(-2)).toEqual(['open s3', 'send s3']);
+    expect(await panes.read('2:3')).toMatchObject({ refused: null });
+  });
+
+  it('gives it to an agent that was there before and takes the next message', async () => {
+    const pane = { projectPath: '/work/api', index: 3, directory: '/work/api', session: 'old' };
+    let isInstalled = false;
+    const { panes, told, mail } = wired({ kept: [pane], sessions: { old: { state: 'closed' as const, agentSession: 'theirs' } }, send: async () => (isInstalled ? { output: '' } : { refused: 'Not installed' }) });
+    panes.comeBack(2, '/work/api');
+    await panes.tell('2:3', 'Mail');
+    mail.push('Mail');
+    isInstalled = true;
+    await panes.send('2:3', []);
+    await settled();
+    expect(told).toEqual(['send old', 'send old', 'send old']);
+    expect(await panes.read('2:3')).toMatchObject({ refused: null });
+  });
+
+  const OLD = { kept: [{ projectPath: '/work/api', index: 3, directory: '/work/api', session: 'old' }], sessions: { old: { state: 'closed', agentSession: 'theirs' } } } as const;
+  const UP: SessionLine[] = [{ order: 1, time: '', kind: 'opened', session: 'theirs', protection: { isProtected: true, notes: [] } }];
+
+  // Two texts for an agent that is not running. Each starts it in its turn, as agent.send does.
+  async function twoTexts(start: (count: number) => 'fails' | 'ends as it opened' | 'works') {
+    const got: unknown[] = [];
+    let starts = 0;
+    let isUp = false;
+    let turn: Promise<unknown> = Promise.resolve();
+    const wire = wired({ ...OLD, send: ({ content }) => {
+      const answer = turn.then(async (): Promise<Answer> => {
+        if (!isUp) {
+          starts += 1;
+          await settled();
+          const what = starts > 20 ? 'fails' : start(starts);
+          if (what !== 'fails') wire.panes.said('old', UP);
+          await settled();
+          if (what !== 'works') return { refused: 'Ended' };
+          isUp = true;
+        }
+        got.push(...(content as { text: string }[]).map(({ text }) => text));
+        return { output: '' };
+      });
+      turn = answer;
+      return answer;
+    } });
+    wire.panes.comeBack(2, '/work/api');
+    void wire.post('2:3', 'ONE');
+    void wire.post('2:3', 'TWO');
+    for (let round = 0; round < 50; round++) await settled();
+    return { got, starts, waiting: wire.mail };
+  }
+
+  it('gives each of two texts once when the start for the first fails', async () => {
+    expect(await twoTexts((count) => (count === 1 ? 'fails' : 'works'))).toEqual({ got: ['TWO', 'ONE'], starts: 2, waiting: [] });
+  });
+
+  it('starts an agent that ends as it opens once for each of two texts, and not for ever', async () => {
+    expect(await twoTexts(() => 'ends as it opened')).toEqual({ got: [], starts: 2, waiting: ['ONE', 'TWO'] });
+  });
+
+  it('gives a text refused by the conversation before to the one that is open by then, and not a message of the person\'s', async () => {
+    const { panes, told, post, mail } = wired({ ...OLD, send: async ({ session }) => {
+      if (session !== 'old') return { output: '' };
+      await settled();
+      await settled();
+      return { refused: 'Stopped' };
+    } });
+    panes.comeBack(2, '/work/api');
+    const [given, typed] = [post('2:3', 'Mail'), panes.send('2:3', [])];
+    await settled();
+    panes.startAgain('2:3');
+    panes.said('s1', UP);
+    await given;
+    expect(await typed).toEqual({ refused: 'Stopped' });
+    expect(told).toEqual(['send old', 'send old', 'stop old', 'open s1', 'send s1']);
+    expect(mail).toEqual([]);
+    expect(await panes.read('2:3')).toMatchObject({ refused: null });
+  });
+
+  it('gives the reason of the last start while a text waits', async () => {
+    let reason = 'Not installed';
+    let isInRecords = false;
+    const { panes, post, known } = wired({ open: async ({ session }) => {
+      if (isInRecords) known.set(session, { state: 'closed', agentSession: null });
+      return { refused: reason };
+    } });
+    panes.start('2:3', '/work/api', '/work/api');
+    await post('2:3', 'Mail');
+    reason = 'Not signed in';
+    panes.startAgain('2:3');
+    await settled();
+    expect(await panes.read('2:3')).toMatchObject({ refused: 'A message for this agent has not arrived yet: Not signed in' });
+    // One that failed in the runner, which the records know.
+    isInRecords = true;
+    reason = 'Not open in time';
+    panes.startAgain('2:3');
+    await settled();
+    expect(await panes.read('2:3')).toMatchObject({ refused: 'A message for this agent has not arrived yet: Not open in time' });
+  });
+});

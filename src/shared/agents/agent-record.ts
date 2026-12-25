@@ -23,6 +23,7 @@ export type AgentRecord = (
   | PlanRecord
   | StateRecord
   | QuestionRecord
+  | HeldRecord
   | ChildRecord
   | UsageRecord
   | QuotaRecord
@@ -81,7 +82,7 @@ export type ToolCallContent =
   | { type: 'session'; id: string }
   | FileChange;
 // Version 2 sends a patch, version 1 the whole text before and after.
-type FileChange = {
+export type FileChange = {
   type: 'file-change';
   files: { change: string; path: string; from?: string }[];
   patch?: string;
@@ -109,6 +110,8 @@ type PlanRecord = { kind: 'plan'; id: string } & (
 );
 
 export type SessionState = 'running' | 'idle' | 'needs-you' | 'unknown';
+// In a turn, one that waits for the person's answer included.
+export const isAtWork = (state: string | null | undefined): boolean => state === 'running' || state === 'needs-you';
 export type StateRecord = {
   kind: 'state';
   state: SessionState;
@@ -147,11 +150,16 @@ type QuestionRecord = { kind: 'question'; id: string } & (
   // `agent`: it no longer needs one, or it ended.
   | { answer: QuestionAnswer; by: 'person' | 'app' | 'agent' }
 );
+export type Question = Extract<QuestionRecord, { asks: string }>;
 // `declined` is for a form. A no to a permission is a choice that rejects; `cancelled` can stop the turn.
 export type QuestionAnswer =
   | { choice: string }
   | { values: Record<string, unknown> }
   | { none: 'declined' | 'cancelled' };
+
+// A message of the person's that waits for the turn to end, as the agent takes none during it. Ours, not
+// the agent's. `isGone`: it was sent, or taken back.
+type HeldRecord = { kind: 'held'; id: string } & ({ content: Content[] } | { isGone: true });
 
 // A subagent. Its own records come with its id as their session.
 export type ChildRecord = {
@@ -225,6 +233,16 @@ export type SessionOption = { id: string; name: string; description?: string; ca
   | { type: 'switch'; value: boolean }
   | { type: 'other'; option: unknown }
 );
+
+export type ChoiceOption = Extract<SessionOption, { type: 'choice' }>;
+
+// The two settings the app picks itself, whatever the agent calls them, and ACP's categories for them.
+export type SessionSetting = 'model' | 'effort';
+export const SETTING_CATEGORIES: Record<SessionSetting, string> = { model: 'model', effort: 'thought_level' };
+
+export function settingOf(options: SessionOption[], setting: SessionSetting): ChoiceOption | undefined {
+  return options.find((option): option is ChoiceOption => option.type === 'choice' && option.category === SETTING_CATEGORIES[setting]);
+}
 
 type HistoryEndRecord = { kind: 'history-end' };
 

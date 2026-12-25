@@ -8,7 +8,7 @@ import { paneModel, type PaneModelPorts } from './model';
 const MODELS: ModelInfo[] = ['default', 'opus', 'sonnet'].map((value) => ({ value, displayName: value.toUpperCase(), description: '' }));
 
 // Pane 2:1 is a screen with a session running, 2:2 a shell, 2:3 Claude Code in its terminal, 2:4 a
-// screen whose session is not running.
+// screen whose session is not running, 2:5 an agent of the runner's.
 function panes(overrides: Partial<PaneModelPorts> = {}) {
   const typed: string[] = [];
   const configured: ChatPreferences[] = [];
@@ -16,6 +16,7 @@ function panes(overrides: Partial<PaneModelPorts> = {}) {
   const model = bind(paneModel, {
     screenIn: (id) => id === '2:1' || id === '2:4',
     agentIn: (id) => id !== '2:2',
+    chooseModel: async (id, name) => (id !== '2:5' ? undefined : name === 'small' ? { output: '' } : { refused: `no ${name}` }),
     prompt: (id, text) => { typed.push(`${id} ${text}`); return null; },
     screenModels: (id) => (id === '2:1' ? Promise.resolve(MODELS) : undefined),
     mainModels: () => Promise.resolve(MODELS),
@@ -59,6 +60,14 @@ describe('pane.model', () => {
     expect(runsOn.get('2:3')).toBeNull();
     expect(typed).toEqual(['2:3 /model opus', '2:3 /model default']);
     expect(await model.call({ id: '2:2', name: 'opus' })).toEqual({ refused: 'no Claude runs in 2:2' });
+  });
+
+  it('asks an agent of the runner\'s for the model by its own name, and types nothing', async () => {
+    const { model, typed, runsOn } = panes();
+    expect(await model.call({ id: '2:5', name: 'small' })).toEqual({ output: '2:5 runs on small now' });
+    expect(await model.call({ id: '2:5', name: 'opus' })).toEqual({ refused: 'no opus' });
+    expect(runsOn.get('2:5')).toBe('small');
+    expect(typed).toEqual([]);
   });
 
   it('types the name unchecked when main has no session to read models from, and names no model for the pane', async () => {

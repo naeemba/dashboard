@@ -1,5 +1,6 @@
+import type { Question } from '../../shared/agents/agent-record';
 import type { PermissionLevel } from '../agents/profiles/profile';
-import type { AnsweredQuestion, Question } from './runner-protocol';
+import type { AnsweredQuestion } from './runner-protocol';
 
 // Which questions a permission level answers for the person. "Read only" is held by the sandbox
 // (`readOnly` in its request) and not by the answers: an agent asks before `ls` too.

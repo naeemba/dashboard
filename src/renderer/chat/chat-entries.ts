@@ -1,6 +1,7 @@
 import { icon } from '../app/icons';
 import { renderMarkdown } from './chat-markdown';
-import { todoChecklist, toolDiff, toolSummary } from './chat-tools';
+import type { FileChange } from '../../shared/agents/agent-record';
+import { changeDiff, todoChecklist, toolDiff, toolSummary } from './chat-tools';
 import { baseName } from '../../shared/app/base-name';
 import type { DiffLine } from '../../shared/app/line-diff';
 import { safeImage } from '../../shared/app/safe-image';
@@ -189,7 +190,7 @@ const todoMark = { pending: '☐', in_progress: '◐', completed: '☑' };
 // The call itself, what a subagent it started did, then what came back. A file tool shows its change
 // as a diff, a plan put up for approval reads as the document it is, a TodoWrite list as a checklist; anything else shows its input,
 // which for Bash is the whole command rather than the first line the summary had room for.
-export function toolBody(name: string, input: Record<string, unknown>, result: ToolResult | null, steps: ChatEntry[] = []): HTMLElement[] {
+export function toolBody(name: string, input: Record<string, unknown>, result: ToolResult | null, steps: ChatEntry[] = [], changes?: FileChange[]): HTMLElement[] {
   const diff = toolDiff(name, input);
   const parts: HTMLElement[] = [];
   const todos = todoChecklist(name, input);
@@ -210,9 +211,11 @@ export function toolBody(name: string, input: Record<string, unknown>, result: T
       return item;
     }));
     parts.push(list);
+  } else if (changes) {
+    for (const change of changes) parts.push(paragraph(change.files.map((file) => file.path).join(', ')), withCopy(diffBlock(changeDiff(change))));
   } else if (diff) {
     parts.push(withCopy(diffBlock(diff)));
-  } else {
+  } else if (Object.keys(input).length > 0) {
     parts.push(withCopy(preformatted('chat-input', typeof input.command === 'string' ? input.command : JSON.stringify(input, null, 2))));
   }
   if (steps.length > 0) parts.push(stepsOf(steps));
@@ -242,7 +245,7 @@ function toolLine(tag: 'summary' | 'div', entry: Extract<ChatEntry, { kind: 'too
   const line = document.createElement(tag);
   if (tag === 'div') line.className = 'chat-step-tool';
   const [look, mark] = entry.result === null ? ['running', '…'] : entry.result.isError ? ['failed', '✗'] : ['', '✓'];
-  line.append(...lineParts(look, mark, entry.name, toolSummary(entry.name, entry.input)));
+  line.append(...lineParts(look, mark, entry.name, entry.about ?? toolSummary(entry.name, entry.input)));
   const usage = entry.usage ? usageParts(entry.usage).join(' · ') : '';
   if (usage) {
     const done = document.createElement('span');
@@ -322,7 +325,7 @@ function toolEntry(entry: Extract<ChatEntry, { kind: 'tool' }>): DrawnEntry {
   element.addEventListener('toggle', () => {
     if (!element.open || built) return;
     built = true;
-    element.append(...toolBody(entry.name, entry.input, entry.result, entry.steps));
+    element.append(...toolBody(entry.name, entry.input, entry.result, entry.steps, entry.changes));
   });
   return { entry, element, fill: null };
 }

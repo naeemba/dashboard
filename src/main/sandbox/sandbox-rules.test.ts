@@ -78,6 +78,11 @@ describe('the paths of a start', () => {
     expect(rulesFor({}, { recipe }).closed.map((one) => one.made)).toContainEqual(expect.objectContaining({ kind: 'folder', reads: ['settings.json'] }));
   });
 
+  it('names the closed folders of settings, and none where the switch opens them', () => {
+    expect(names(rulesFor().settingsFolders.map((one) => one.path))).toEqual(['/code/one/.agent']);
+    expect(rulesFor({ agentSettings: true }).settingsFolders).toEqual([]);
+  });
+
   it('closes the hooks folder git does not show', () => {
     expect(closed(rulesFor({}, { git: { ...inWorktree, unseenHooksFolders: ['/code/one/.husky/_'] } }))).toContain('/code/one/.husky/_');
     expect(closed(rulesFor({ gitSettings: true }, { git: { ...inWorktree, unseenHooksFolders: ['/code/one/.husky/_'] } }))).not.toContain('/code/one/.husky/_');

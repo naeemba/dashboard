@@ -1,4 +1,7 @@
 import type { EffortLevel, ModelInfo, PermissionMode, PermissionResult, RewindFilesResult, SDKSessionInfo } from '@anthropic-ai/claude-agent-sdk';
+import type { NewPane } from '../panes/pane-kind';
+import type { Content, QuestionAnswer, SessionSetting } from '../agents/agent-record';
+import type { SessionLine } from '../agents/session-line';
 import type { CommandRow } from '../chat/chat-commands';
 import type { PermissionAsk } from '../chat/chat-elicitation';
 import type { WorkerChoice } from '../workers/worker-choice';
@@ -111,7 +114,7 @@ export type ExportWrite = { path: string } | { refused: string };
 // `editors` is the slots whose nvim is running, which after a restart is one the pane host kept: the
 // screen must not start it over. `names` is what main called each pane it started work in, by pane id
 // (terminals.ts's paneTaskLabel), which every screen's bar shows under a name you typed.
-export type OpenProjects = { projects: (Project | null)[]; panes: number[][]; manager?: number[]; screens?: string[]; editors?: number[]; names?: Record<string, string> };
+export type OpenProjects = { projects: (Project | null)[]; panes: number[][]; manager?: number[]; screens?: string[]; agents?: string[]; editors?: number[]; names?: Record<string, string> };
 
 // What the board hands main when a card is moved into Ship. The slot is the project's page, which is
 // what says whose workers are candidates for the agent.
@@ -123,6 +126,13 @@ export type ShipResult = { ok: true; entry: WorktreeEntry; pane: string } | { ok
 
 // An action's refusal, answered as a value (errors-rule-2). docs/actions/README.md says what an action is.
 export type Refused = { refused: string };
+
+// The session in an agent's pane, with all it said. `refused` is why its agent is not there, when the
+// session itself does not say so. `isInterrupted`: it ended with no last line.
+export type AgentPaneState = { session: string; isOpening: boolean; isInterrupted: boolean; refused: string | null };
+export type AgentPaneRead = AgentPaneState & { lines: SessionLine[] };
+// What the session said since, or how it stands now where its lines do not say.
+export type AgentPanePush = { kind: 'lines'; session: string; lines: SessionLine[] } | ({ kind: 'state' } & AgentPaneState);
 
 export type HostConnectAnswer = Refused | { joined: boolean };
 
@@ -238,10 +248,22 @@ export type DashboardBridge = {
   // screen. Whole list each time rather than a change at a time, so a report that goes missing costs
   // one tick's answer instead of leaving a pane marked as working for the rest of the run.
   reportWorkingPanes(ids: string[]): void;
-  // A new worker pane on this page: a shell in the project, or with `claude` a Claude screen there
-  // waiting for its first prompt. Answers like openProject, with the list that has it on, or null for a
+  // A new worker pane on this page: a shell in the project, or a Claude screen or an agent there waiting
+  // for its first prompt. Answers like openProject, with the list that has it on, or null for a
   // page with no folder.
-  addPane(slot: number, claude?: boolean): Promise<{ index: number; open: OpenProjects } | null>;
+  addPane(slot: number, kind: NewPane): Promise<{ index: number; open: OpenProjects } | null>;
+  // An agent's pane by its id, and the session in it by its own (docs/agents/README.md#the-screen). Sending
+  // starts an agent that is not running.
+  agentRead(id: string): Promise<AgentPaneRead | Refused>;
+  agentSend(id: string, content: Content[]): Promise<Refused | null>;
+  agentNew(id: string): Promise<Refused | null>;
+  // The prompts sent in each of the project's sessions, the newest session first.
+  agentPrompts(id: string): Promise<string[][]>;
+  agentAnswer(session: string, question: string, answer: QuestionAnswer): Promise<{ output: string } | Refused>;
+  agentCancel(session: string): Promise<{ output: string } | Refused>;
+  agentWithdraw(session: string, message: string): Promise<{ output: string } | Refused>;
+  agentChoose(session: string, option: SessionSetting, value: string): Promise<{ output: string } | Refused>;
+  onAgentPane(listener: (id: string, push: AgentPanePush) => void): void;
   // A worker pane closed for good: its shell, or whatever runs in it, is killed.
   closePane(slot: number, index: number): Promise<void>;
   // A worker waiting on a permission, finished, or its report read by main.

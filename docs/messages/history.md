@@ -5,3 +5,4 @@ One line per merged change: date and why.
 - 2026-12-25 — Every message and worker's report is in the records before it is given out, and any
   session can write to any other: a report queued behind a main's turn was in memory only, so a quit
   lost it
+- 2026-12-25 — Mail for an agent of the runner's counts as delivered once the agent has it

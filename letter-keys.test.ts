@@ -19,9 +19,9 @@ const RAW_READS: Record<string, number> = {
   'src/renderer/board/filter-dialog.ts': 2,
   'src/renderer/browser/browser-view.ts': 4,
   'src/renderer/chat/chat-agents-view.ts': 3,
-  'src/renderer/chat/chat-ask-view.ts': 4,
+  'src/renderer/chat/chat-ask-rows.ts': 4,
   'src/renderer/chat/chat-attachments.ts': 2,
-  'src/renderer/chat/chat-view.ts': 7,
+  'src/renderer/chat/chat-prompt-view.ts': 7,
   'src/renderer/chat/chat-workflow-view.ts': 3,
   'src/renderer/drawer/data-viewer.ts': 1, // into dataKey, which reads its letter through caselessKey
   'src/renderer/drawer/drawer-view.ts': 1,

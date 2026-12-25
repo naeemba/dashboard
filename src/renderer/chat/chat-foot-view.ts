@@ -1,6 +1,6 @@
 import type { CacheWarmth } from '../../shared/usage/cache-warmth';
 import { FOOT_EFFORT, FOOT_MODE, FOOT_MODEL } from './foot-choices';
-import { modelTone, statusMeters, type ChatMeasure, type StatusTone, type FootState } from '../../shared/chat/chat-status';
+import { modelTone, statusMeters, type ChatMeasure, type StatusMeter, type StatusTone, type FootState } from '../../shared/chat/chat-status';
 
 // The row under the Claude screen's box as DOM: on the left the model, the mode, the effort, what
 // Claude is doing and how its workers stand; on the right the meters Claude Code's status line
@@ -8,6 +8,33 @@ import { modelTone, statusMeters, type ChatMeasure, type StatusTone, type FootSt
 // chat-status.ts's; this only builds the elements.
 
 const STATE_LABELS: Record<FootState, string> = { ready: 'ready', working: 'working', waiting: 'waiting on you' };
+
+export function stateName(state: FootState): HTMLSpanElement {
+  const name = piece('chat-foot-state', STATE_LABELS[state]);
+  name.dataset.state = state;
+  return name;
+}
+
+export function meterOf(each: StatusMeter): HTMLElement {
+  const meter = toned(piece('chat-meter', ''), each.tone);
+  meter.style.setProperty('--used', `${Math.min(100, each.percentage)}%`);
+  meter.append(
+    piece('chat-meter-label', each.label), piece('chat-meter-bar', ''),
+    piece('chat-meter-value', `${Math.floor(each.percentage)}%`),
+    ...(each.detail ? [piece('chat-meter-detail', each.detail)] : []),
+  );
+  return meter;
+}
+
+// The model with its family's dot, which a click opens the model sheet from.
+export const modelName = (model: string): HTMLElement => toned(piece(FOOT_MODEL, model), modelTone(model));
+
+export function footSide(...pieces: HTMLElement[]): HTMLElement {
+  const side = document.createElement('div');
+  side.className = 'chat-foot-side';
+  side.append(...pieces);
+  return side;
+}
 
 export function piece(className: string, text: string): HTMLSpanElement {
   const span = document.createElement('span');
@@ -43,25 +70,14 @@ export const FOOT_CONTEXT = 'chat-foot-context';
 export const FOOT_USAGE = 'chat-foot-usage';
 
 export function footSides(model: string, mode: string, effort: string, ultrathink: boolean, state: FootState, measured: ChatMeasure | null, cache: CacheWarmth | null, version: string | null, workers: string, refresh: HTMLElement): HTMLElement[] {
-  const chosen = document.createElement('div');
-  chosen.className = 'chat-foot-side';
-  const stateName = piece('chat-foot-state', STATE_LABELS[state]);
-  stateName.dataset.state = state;
   const effortName = piece(FOOT_EFFORT, effort);
   effortName.classList.toggle('ultrathink', ultrathink);
-  chosen.append(toned(piece(FOOT_MODEL, model), modelTone(model)), piece(FOOT_MODE, mode), effortName, stateName);
+  const chosen = footSide(modelName(model), piece(FOOT_MODE, mode), effortName, stateName(state));
   if (workers) chosen.append(piece(FOOT_WORKERS, workers));
-  const meters = document.createElement('div');
-  meters.className = 'chat-foot-side';
+  const meters = footSide();
   for (const each of measured ? statusMeters(measured) : []) {
-    const meter = toned(piece('chat-meter', ''), each.tone);
+    const meter = meterOf(each);
     meter.classList.add(each.label === 'context' ? FOOT_CONTEXT : FOOT_USAGE);
-    meter.style.setProperty('--used', `${Math.min(100, each.percentage)}%`);
-    meter.append(
-      piece('chat-meter-label', each.label), piece('chat-meter-bar', ''),
-      piece('chat-meter-value', `${Math.floor(each.percentage)}%`),
-      ...(each.detail ? [piece('chat-meter-detail', each.detail)] : []),
-    );
     meters.append(meter);
   }
   // The refresh button, after the meters it reads again; the view keeps the one element, so its spin

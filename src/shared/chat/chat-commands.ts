@@ -138,11 +138,11 @@ export function tabFill<Row>(picked: Row | null, typed: string, suggestion: stri
 // after it, names starting with what was typed first, then aliases, then names that hold it anywhere.
 // A name the session lists twice — its own and a user's — is shown once, its own; a name the screen
 // answers itself is the screen's.
-export function commandMenu(text: string, sessionCommands: CommandRow[]): CommandRow[] {
+export function commandMenu(text: string, sessionCommands: CommandRow[], own: CommandRow[] = SCREEN_COMMANDS): CommandRow[] {
   if (!/^\/\S*$/.test(text)) return [];
   const typed = text.slice(1).toLowerCase();
   const byName = new Map<string, CommandRow>();
-  for (const row of [...SCREEN_COMMANDS, ...sessionCommands.filter((row) => row.builtin), ...sessionCommands]) {
+  for (const row of [...own, ...sessionCommands.filter((row) => row.builtin), ...sessionCommands]) {
     if (!byName.has(row.name)) byName.set(row.name, row);
   }
   const rows = [...byName.values()].sort((one, other) => one.name.localeCompare(other.name));
@@ -283,8 +283,8 @@ export function copyTarget(entries: ChatEntry[], rest: string): { text: string; 
   const count = copyCount(rest);
   if (count === null) return { refused: `/copy takes how many replies back to go, 1 for the last; ${rest} is not one.` };
   const text = replyText(entries, count);
-  if (text === null) return { refused: count === 1 ? 'Claude has not replied yet.' : `Claude has not written ${count} replies yet.` };
-  return { text, notice: count === 1 ? "Copied Claude's last reply." : `Copied Claude's reply ${count} back.` };
+  if (text === null) return { refused: count === 1 ? 'There is no reply yet.' : `There are no ${count} replies yet.` };
+  return { text, notice: count === 1 ? 'Copied the last reply.' : `Copied the reply ${count} back.` };
 }
 
 // Where the copy key or the link key last landed: which entry, and which of its blocks or links.

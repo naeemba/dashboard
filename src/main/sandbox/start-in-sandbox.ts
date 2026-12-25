@@ -113,7 +113,7 @@ async function startProtected(asked: SandboxRequest, { program, programArguments
   // What is there now is what the first look compares with, so before anything of the program runs.
   const check = await turnCheck({
     recordsFolder: request.recordsFolder, git, mayWrite: rules.mayWrite, hookNotice: request.switches.hookNotice,
-    closed: [...closed, ...rules.closedLinks],
+    closed: [...closed, ...rules.closedLinks], settingsFolders: rules.settingsFolders,
   }).catch((error: unknown) => {
     giveBack();
     throw error;
@@ -152,7 +152,7 @@ async function startProtected(asked: SandboxRequest, { program, programArguments
     });
   }
   const ended = child.ended.then((end) => (stoppedFor === undefined ? end : { ...end, reason: stoppedFor }));
-  return { process: child.process, ended, notes: [...real.notes, ...rules.notes, ...links.map(linkNote), ...(platform === 'darwin' ? [UNTRIED_ON_A_MAC] : [])], isProtected: true, ...check };
+  return { ...check, process: child.process, ended, notes: [...real.notes, ...rules.notes, ...links.map(linkNote), ...check.notes, ...(platform === 'darwin' ? [UNTRIED_ON_A_MAC] : [])], isProtected: true };
 }
 
 const READ_ONLY_NEEDS_SANDBOX = 'Read only is held by the sandbox, so nothing was started.';

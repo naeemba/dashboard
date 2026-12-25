@@ -385,13 +385,13 @@ describe('copyTarget', () => {
   ];
 
   it('copies the reply asked for and says which', () => {
-    expect(copyTarget(entries, '')).toEqual({ text: 'Two', notice: "Copied Claude's last reply." });
-    expect(copyTarget(entries, '2')).toEqual({ text: 'One', notice: "Copied Claude's reply 2 back." });
+    expect(copyTarget(entries, '')).toEqual({ text: 'Two', notice: 'Copied the last reply.' });
+    expect(copyTarget(entries, '2')).toEqual({ text: 'One', notice: 'Copied the reply 2 back.' });
   });
 
   it('refuses what is not a count, and a count past the replies there are', () => {
     expect(copyTarget(entries, 'two')).toEqual({ refused: '/copy takes how many replies back to go, 1 for the last; two is not one.' });
-    expect(copyTarget([], '')).toEqual({ refused: 'Claude has not replied yet.' });
-    expect(copyTarget(entries, '3')).toEqual({ refused: 'Claude has not written 3 replies yet.' });
+    expect(copyTarget([], '')).toEqual({ refused: 'There is no reply yet.' });
+    expect(copyTarget(entries, '3')).toEqual({ refused: 'There are no 3 replies yet.' });
   });
 });

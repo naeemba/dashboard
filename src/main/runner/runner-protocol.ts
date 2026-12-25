@@ -1,5 +1,5 @@
 import path from 'node:path';
-import type { AgentRecord, Content, QuestionAnswer } from '../../shared/agents/agent-record';
+import type { Content, Question, QuestionAnswer, SessionSetting } from '../../shared/agents/agent-record';
 import type { InstructionPart } from '../agents/instructions/instruction-parts';
 import type { PermissionLevel } from '../agents/profiles/profile';
 import { hashed } from '../app/hashed';
@@ -28,9 +28,6 @@ export function runnerSocket(platform: string, userData: string, build: string):
 
 export const isRunnerSocket = (name: string): boolean => /^[0-9a-f]{12}\.sock$/.test(name);
 
-export type Protection = { isProtected: true; notes: string[] } | { isProtected: false; reason: string };
-
-export type Question = Extract<AgentRecord, { kind: 'question'; asks: string }>;
 // A question the agent was stopped at, and what the person said to it since.
 export type AnsweredQuestion = { question: Question; answer: QuestionAnswer };
 
@@ -68,6 +65,9 @@ export type RunnerCall =
   | { type: 'send'; session: string; content: Content[] }
   | { type: 'cancel'; session: string }
   | { type: 'answer'; session: string; question: string; answer: QuestionAnswer }
+  // `message` is the id of a `held` record. Refused when the agent has it already.
+  | { type: 'withdraw'; session: string; message: string }
+  | { type: 'choose'; session: string; option: SessionSetting; value: string }
   | { type: 'stop'; session: string };
 
 export type ToRunner =

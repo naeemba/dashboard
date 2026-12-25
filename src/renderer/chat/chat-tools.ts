@@ -1,3 +1,4 @@
+import type { FileChange } from '../../shared/agents/agent-record';
 import { isRecord, stringOrEmpty } from '../../shared/app/is-record';
 import { gap, lineDiff, type DiffLine } from '../../shared/app/line-diff';
 
@@ -45,12 +46,34 @@ export function toolDiff(name: string, input: Record<string, unknown>): DiffLine
   return diffs.length > 0 ? diffs.flatMap((diff, index) => (index > 0 ? [gap, ...diff] : diff)) : null;
 }
 
+// The change as the agent told it: its patch, line by line, or the text before and after.
+export function changeDiff({ patch, before, after }: FileChange): DiffLine[] {
+  if (patch === undefined) return lineDiff(before ?? '', after ?? '');
+  // How many lines the hunk still has, of the text before and of the text after. A file's header stands only
+  // where there are none left: inside a hunk, `--- x` is the line `-- x`, removed.
+  let left = { before: 0, after: 0 };
+  return patch.split('\n').flatMap((line): DiffLine[] => {
+    if (line.startsWith('@@')) {
+      const counts = /^@@ -\d+(?:,(\d+))? \+\d+(?:,(\d+))? @@/.exec(line);
+      // One that gives no counts goes on to the next file.
+      left = counts === null ? { before: Infinity, after: Infinity } : { before: Number(counts[1] ?? 1), after: Number(counts[2] ?? 1) };
+      return [gap];
+    }
+    if (line.startsWith('diff ')) left = { before: 0, after: 0 };
+    if (left.before <= 0 && left.after <= 0 && /^(--- |\+\+\+ )/.test(line)) return [];
+    const [sign] = line;
+    if (sign !== '+' && sign !== '\\') left.before -= 1;
+    if (sign !== '-' && sign !== '\\') left.after -= 1;
+    return sign === '+' || sign === '-' || sign === ' ' ? [{ sign, text: line.slice(1) }] : [];
+  });
+}
+
 export type TodoItem = { text: string; status: 'pending' | 'in_progress' | 'completed' };
 
-// The list a TodoWrite call put up, each item with its state, or null for every other tool. The item
+// The list a TodoWrite call put up, or an agent's plan, each item with its state, or null for every other tool. The item
 // being worked on reads as its activeForm, the way Claude Code's own checklist says it.
 export function todoChecklist(name: string, input: Record<string, unknown>): TodoItem[] | null {
-  if (name !== 'TodoWrite' || !Array.isArray(input.todos)) return null;
+  if ((name !== 'TodoWrite' && name !== 'Plan') || !Array.isArray(input.todos)) return null;
   return input.todos.filter(isRecord).map((todo) => {
     const status = todo.status === 'in_progress' || todo.status === 'completed' ? todo.status : 'pending';
     const text = (status === 'in_progress' && stringOrEmpty(todo.activeForm)) || stringOrEmpty(todo.content);

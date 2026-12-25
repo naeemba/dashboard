@@ -1,3 +1,4 @@
+import { isAtWork } from '../../shared/agents/agent-record';
 import type { StoredSession } from '../runner/agent-store';
 
 // What the quit asks. Cancel comes first and is the default: Enter and Escape both mean "I hit that by
@@ -5,7 +6,7 @@ import type { StoredSession } from '../runner/agent-store';
 
 // The agents a quit ends or lets finish: in a runner's hands, and at work or waiting for the person.
 export const agentsAtWork = (sessions: readonly Pick<StoredSession, 'id' | 'state'>[], holds: (session: string) => boolean): number =>
-  sessions.filter(({ id, state }) => (state === 'running' || state === 'needs-you') && holds(id)).length;
+  sessions.filter(({ id, state }) => isAtWork(state) && holds(id)).length;
 
 type QuitAnswer = { label: string; does: 'stay' | 'quit' | 'stop-agents' };
 
