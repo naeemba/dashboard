@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { WelcomeAgent } from '../../shared/welcome/welcome';
-import { chosenAgent, wayOn } from './agent-choice';
+import { chosenAgent, commandOf, currentAgent, detailOf, modelOf, wayOn } from './agent-choice';
 
 const agent = (id: string, state: WelcomeAgent['state'], needsModel = false): WelcomeAgent =>
   ({ id, name: id.toUpperCase(), state, needsModel, isSignedIn: false, isUntried: false, reason: null, signIn: '', signInNote: null, install: '', installNote: null, models: [] });
@@ -38,5 +38,36 @@ describe('the way on from it', () => {
     expect([wayOf('ready', false), wayOf('looking', false), wayOf('signed-out', false), wayOf('cannot-start', false)]).toEqual(['keep', 'keep', 'keep', 'go-on']);
     expect(wayOn(null)).toEqual({ way: 'go-on', text: 'Go on without one' });
     expect(wayOn(agent('one', 'ready')).text).toBe('Continue with ONE');
+  });
+});
+
+describe('the row the keyboard is on', () => {
+  it('is one not installed only while the arrows are on it, and the first where there is no agent', () => {
+    const read = { agents: [agent('one', 'missing'), agent('two', 'ready')], profile: null };
+    const idOf = (lookedAt: string | null) => currentAgent(read, null, lookedAt)?.id;
+    expect([idOf(null), idOf('one'), idOf('two')]).toEqual(['two', 'one', 'two']);
+    expect(currentAgent({ agents: [agent('one', 'missing')], profile: null }, null, null)?.id).toBe('one');
+    expect(currentAgent({ agents: [], profile: null }, null, null)).toBeNull();
+  });
+});
+
+describe('what a row says', () => {
+  it('names the model picked, or the one the profile has for that agent', () => {
+    const two = agent('two', 'ready', true);
+    expect([modelOf(two, 'x/y', PROFILE), modelOf(two, null, PROFILE), modelOf(agent('one', 'ready'), null, PROFILE), modelOf(two, null, null)]).toEqual(['x/y', 'a/b', null, null]);
+    expect([detailOf(two, 'x/y'), detailOf(two, null)]).toEqual(['Uses x/y', 'Found on this machine. You choose its model next']);
+  });
+
+  it('gives the reason of one that cannot start, and says ready to work only of one signed in', () => {
+    expect(detailOf({ ...agent('one', 'cannot-start'), reason: 'It is too old' }, null)).toBe('It is too old');
+    expect(detailOf(agent('one', 'signed-out', true), 'x/y')).toBe('Found on this machine');
+    expect([true, false].map((isSignedIn) => detailOf({ ...agent('one', 'ready'), isSignedIn }, null))).toEqual(['Found on this machine, ready to work', 'Found on this machine']);
+  });
+
+  it('has the command to run: its install, or its sign-in unless it says who is signed in', () => {
+    const commandIn = (state: WelcomeAgent['state'], isSignedIn = false) => commandOf({ ...agent('one', state), isSignedIn, install: 'install it', signIn: 'sign in' })?.command;
+    expect([commandIn('missing'), commandIn('signed-out'), commandIn('ready'), commandIn('ready', true), commandIn('looking'), commandIn('cannot-start')])
+      .toEqual(['install it', 'sign in', 'sign in', undefined, undefined, undefined]);
+    expect(commandOf({ ...agent('one', 'missing'), installNote: 'It needs node.' })?.words).toBe('It needs node. Install it with this, then come back.');
   });
 });

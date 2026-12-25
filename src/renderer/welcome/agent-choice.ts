@@ -1,4 +1,4 @@
-import type { WelcomeAgent, WelcomeProfile } from '../../shared/welcome/welcome';
+import type { WelcomeAgent, WelcomeProfile, WelcomeRead } from '../../shared/welcome/welcome';
 
 // What the step "Your agent" does with what main found.
 
@@ -23,4 +23,33 @@ export function wayOn(agent: WelcomeAgent | null): AgentWay {
   if (state === 'cannot-start') return { way: 'go-on', text: 'Go on without it' };
   if (state === 'signed-out') return { way: needsModel ? 'go-on' : 'keep', text: 'Sign in later' };
   return needsModel ? { way: 'models', text: 'Choose its model' } : { way: 'keep', text: `Continue with ${name}` };
+}
+
+// The row the keyboard is on: one not installed that the arrows came to, else the chosen one.
+export function currentAgent({ agents, profile }: Pick<WelcomeRead, 'agents' | 'profile'>, picked: string | null, lookedAt: string | null): WelcomeAgent | null {
+  const looked = agents.find((agent) => agent.id === lookedAt && !isFound(agent));
+  return looked ?? chosenAgent(agents, picked, profile) ?? agents[0] ?? null;
+}
+
+// The one the person picked, else the one their profile has for this agent.
+export const modelOf = (agent: WelcomeAgent, picked: string | null, profile: WelcomeProfile | null): string | null =>
+  picked ?? (profile?.agent === agent.id ? profile.model : null);
+
+const HERE = 'Found on this machine';
+
+export function detailOf({ state, isSignedIn, needsModel, reason }: WelcomeAgent, model: string | null): string {
+  if (state === 'cannot-start') return reason ?? HERE;
+  if (state !== 'ready') return HERE;
+  if (needsModel) return model === null ? `${HERE}. You choose its model next` : `Uses ${model}`;
+  return isSignedIn ? `${HERE}, ready to work` : HERE;
+}
+
+const before = (reason: string | null): string => (reason === null ? '' : `${reason} `);
+export type AgentCommand = { words: string; command: string };
+// The command under the row the keyboard is on, which the person runs themselves (agents-rule-4).
+export function commandOf({ state, isSignedIn, signIn, signInNote, install, installNote }: WelcomeAgent): AgentCommand | null {
+  if (state === 'missing') return { words: `${before(installNote)}Install it with this, then come back.`, command: install };
+  if (state === 'signed-out') return { words: `${before(signInNote)}Run this in a terminal to sign in. Then come back.`, command: signIn };
+  if (state === 'ready' && !isSignedIn) return { words: `${before(signInNote)}It does not say whether you are signed in. If you are not, run this in a terminal.`, command: signIn };
+  return null;
 }

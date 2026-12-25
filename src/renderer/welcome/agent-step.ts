@@ -1,10 +1,10 @@
-import type { WelcomeAgent, WelcomeRead } from '../../shared/welcome/welcome';
+import type { WelcomeAgent } from '../../shared/welcome/welcome';
 import { bindingName } from '../../shared/settings/settings';
 import { ranked } from '../../shared/app/fuzzy';
 import { icon } from '../app/icons';
 import { baseButton } from '../parts/button';
 import { choiceRow, groupBox, plainRow } from '../parts/rows';
-import { chosenAgent, isFound, wayOn } from './agent-choice';
+import { chosenAgent, commandOf, currentAgent, detailOf, isFound, modelOf, wayOn, type AgentCommand } from './agent-choice';
 import { alertNote, caption, note, part, type Step, type StepContext, type StepRow } from './welcome-step';
 
 // The agent that everything else runs on, and the model of one that needs it named.
@@ -22,27 +22,9 @@ function statusOf({ state, isSignedIn }: WelcomeAgent): HTMLElement {
   }
 }
 
-const HERE = 'Found on this machine';
-
-function detailOf({ state, isSignedIn, needsModel, reason }: WelcomeAgent, model: string | null): string {
-  if (state === 'cannot-start') return reason ?? HERE;
-  if (state !== 'ready') return HERE;
-  if (needsModel) return model === null ? `${HERE}. You choose its model next` : `Uses ${model}`;
-  return isSignedIn ? `${HERE}, ready to work` : HERE;
-}
-
-const before = (reason: string | null): string => (reason === null ? '' : `${reason} `);
 const tagOf = ({ isUntried }: WelcomeAgent): string | undefined => (isUntried ? 'Not tried yet' : undefined);
 
-// The command under the row the keyboard is on, which the person runs themselves (agents-rule-4).
-function commandOf({ state, isSignedIn, signIn, signInNote, install, installNote }: WelcomeAgent): { words: string; command: string } | null {
-  if (state === 'missing') return { words: `${before(installNote)}Install it with this, then come back.`, command: install };
-  if (state === 'signed-out') return { words: `${before(signInNote)}Run this in a terminal to sign in. Then come back.`, command: signIn };
-  if (state === 'ready' && !isSignedIn) return { words: `${before(signInNote)}It does not say whether you are signed in. If you are not, run this in a terminal.`, command: signIn };
-  return null;
-}
-
-function commandBox({ words, command }: { words: string; command: string }, { state, redraw }: StepContext): HTMLElement {
+function commandBox({ words, command }: AgentCommand, { state, redraw }: StepContext): HTMLElement {
   const copy = baseButton({ text: state.copied === command ? 'Copied' : 'Copy', glyph: 'copy', kind: 'bare', onPress: () => { copyCommand(command, state, redraw); } });
   return part('div', 'welcome-command', part('p', '', words), part('div', 'welcome-command-line', part('code', '', command), copy));
 }
@@ -54,28 +36,20 @@ function copyCommand(command: string, state: StepContext['state'], redraw: () =>
   }, () => undefined);
 }
 
-function currentAgent({ state }: StepContext, { agents, profile }: WelcomeRead): WelcomeAgent | null {
-  const looked = agents.find((agent) => agent.id === state.lookedAt && !isFound(agent));
-  return looked ?? chosenAgent(agents, state.agent, profile) ?? agents[0] ?? null;
-}
-
-const modelOf = (agent: WelcomeAgent, { state }: StepContext): string | null =>
-  state.model ?? (state.read?.profile?.agent === agent.id ? state.read.profile.model : null);
-
 export function agentStep(context: StepContext): Step {
   const { state, ports, goOn, goInside, keepProfile } = context;
   const { read } = state;
   if (read === null) return { title: 'Your agent', text: 'Looking for the coding agents on this machine.', body: [], rows: [], next: 'Go on without one', hints: [] };
   const chosen = chosenAgent(read.agents, state.agent, read.profile);
   if (state.isInside && chosen !== null) return modelStep(chosen, context);
-  const current = currentAgent(context, read);
+  const current = currentAgent(read, state.agent, state.lookedAt);
   const command = current === null ? null : commandOf(current);
   const below = (agent: WelcomeAgent): HTMLElement | null => (agent === current && command !== null ? commandBox(command, context) : null);
   const found = read.agents.filter(isFound);
   const missing = read.agents.filter((agent) => !isFound(agent));
   const foundRows = found.map((agent): StepRow => ({
     arrive: () => { Object.assign(state, { agent: agent.id, lookedAt: null, model: agent === chosen ? state.model : null }); },
-    element: choiceRow({ name: agent.name, tag: tagOf(agent), detail: detailOf(agent, modelOf(agent, context)), isOn: agent === chosen, end: statusOf(agent), below: below(agent) }),
+    element: choiceRow({ name: agent.name, tag: tagOf(agent), detail: detailOf(agent, modelOf(agent, state.model, read.profile)), isOn: agent === chosen, end: statusOf(agent), below: below(agent) }),
   }));
   const missingRows = missing.map((agent): StepRow => ({
     arrive: () => { state.lookedAt = agent.id; },
@@ -91,15 +65,19 @@ export function agentStep(context: StepContext): Step {
       found.length === 0 ? null : groupBox({ role: 'radiogroup', label: 'Agents on this machine' }, ...foundRows.map(({ element }) => element)),
       found.length === 0 || missing.length === 0 ? null : caption('You can add these'),
       missing.length === 0 ? null : groupBox({ label: 'Agents you can add' }, ...missingRows.map(({ element }) => element)),
-      note(reach(chosen, bindingName(ports.settings(), 'terminal-add-agent'))),
+      note(reach(way === 'go-on' ? null : chosen, bindingName(ports.settings(), 'terminal-add-agent'))),
       read.ruled.length === 0 ? null : note(`Your settings have rules of their own for ${read.ruled.join(', ')}, which this leaves as they are.`),
     ],
     rows: [...foundRows, ...missingRows],
     at: [...found, ...missing].findIndex((agent) => agent === current),
     next: text,
     go: () => {
-      if (way === 'models') return goInside();
       if (way === 'go-on' || chosen === null) return goOn();
+      if (way === 'models') {
+        // Chosen from here on: another agent that answers while the list is open would take its place.
+        state.agent = chosen.id;
+        return goInside();
+      }
       return keepProfile({ agent: chosen.id });
     },
     hints: [['↑↓', 'choose'], ...(command === null ? [] : [['C', 'copy'] as [string, string]])],
@@ -107,7 +85,8 @@ export function agentStep(context: StepContext): Step {
   };
 }
 
-// What the choice does not reach yet (docs/welcome): the app's own Claude screens.
+// What the choice does not reach yet (docs/welcome): the app's own Claude screens. Null for one that going on
+// does not keep.
 function reach(chosen: WelcomeAgent | null, newAgent: string): string {
   const opened = `New Agent (${newAgent}) opens ${chosen === null ? 'the agent you choose here' : chosen.name}, and its workers are the same.`;
   return `${opened} The main screen of a project, the workers it starts and the manager still run Claude, whichever you choose.`;
@@ -117,7 +96,7 @@ function modelStep(agent: WelcomeAgent, context: StepContext): Step {
   const { state, redraw, keepProfile } = context;
   const shown = ranked(agent.models, ({ id }) => id, state.filter.value);
   // One that is no longer there is no choice.
-  const wanted = modelOf(agent, context);
+  const wanted = modelOf(agent, state.model, state.read?.profile ?? null);
   const model = agent.models.some(({ id }) => id === wanted) ? wanted : null;
   const rows = shown.map(({ id, goesTo }): StepRow => ({
     arrive: () => { Object.assign(state, { model: id, isModelMissing: false }); },
