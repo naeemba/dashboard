@@ -29,7 +29,7 @@ describe('the profiles and rules as written', () => {
     [{ agent: 'one', sandbox: { docker: 'yes' } }, 'sandbox docker must be true or false'],
     [{ agent: 'one', sandbox: { internet: false } }, 'sandbox internet must be "open" or a list of sites'],
     [{ agent: 'one', sandbox: { internet: ['a.com', ' '] } }, 'sandbox internet must be "open" or a list of sites'],
-    ...['https://example.com', 'example.com/docs', '*', '*.com', 'example.com:https'].map((site): [unknown, string] =>
+    ...['https://example.com', 'example.com/docs', '*', '*.com', 'example.com:https', 'example.com:65536'].map((site): [unknown, string] =>
       [{ agent: 'one', sandbox: { internet: [site] } }, `sandbox internet takes no site "${site}" (one is example.com, *.example.com or example.com:443)`]),
   ])('names the mistake in %j, and it costs that profile alone', (bad, mistake) => {
     const { profiles, broken, mistakes } = read({ bad, good: { agent: 'one' } });
@@ -39,7 +39,7 @@ describe('the profiles and rules as written', () => {
   });
 
   it('keeps each site without the spaces round it', () => {
-    const internet = [' example.com ', '*.example.com', 'example.com:443', 'localhost:3000', '127.0.0.1:80', '[::1]:443'];
+    const internet = [' example.com ', '*.example.com', 'example.com:65535', 'localhost:3000', '127.0.0.1:80', '[::1]:443'];
     const { profiles, mistakes } = read({ quick: { agent: 'one', sandbox: { internet } } });
     expect(mistakes).toEqual([]);
     expect(profiles.get('quick')?.sandbox.internet).toEqual(internet.map((site) => site.trim()));

@@ -22,9 +22,14 @@ export type SandboxSwitches = {
 };
 
 // A site `internet` takes: a name with a dot in it, `*.` before two parts or more, or an address, and a
-// port or none. The library refuses `*` and `*.com` as too wide, and a scheme or a path never matches.
-const SITE = /^(localhost|(\*\.)?[^\s/:*.[\]]+(\.[^\s/:*.[\]]+)+|\[[\da-f:.]+\])(:[1-9]\d{0,4})?$/i;
-export const isSite = (text: string): boolean => SITE.test(text);
+// port or none. Checked here, as the library takes `*` for every site and says nothing; a scheme, a path
+// or a port past the last one never matches.
+const SITE = /^(localhost|(\*\.)?[^\s/:*.[\]]+(\.[^\s/:*.[\]]+)+|\[[\da-f:.]+\])(:(?<port>[1-9]\d{0,4}))?$/i;
+const LAST_PORT = 65_535;
+export function isSite(text: string): boolean {
+  const site = SITE.exec(text);
+  return site !== null && Number(site.groups?.port ?? 0) <= LAST_PORT;
+}
 
 // What a new user starts with: the table under Protection in docs/research/v3-plan.md.
 export const FIRST_SWITCHES: SandboxSwitches = {
