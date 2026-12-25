@@ -77,20 +77,24 @@ function pushKeys(home: string, environment: Record<string, string>): string[] {
   return [
     ...['.ssh', '.git-credentials', '.netrc', '.git-credential-cache', '.local/share/keyrings', '.local/share/kwalletd', 'Library/Keychains'].map((name) => path.join(home, name)),
     ...['gh', 'glab-cli', 'git/credentials'].map((name) => path.join(configHome(environment, home), name)),
-    // Beside the usual folders, not in their place: an older sign-in can still be there.
-    ...[environment.GH_CONFIG_DIR, environment.GLAB_CONFIG_DIR].filter(Boolean),
+    // glab looks in ~/.config before XDG_CONFIG_HOME, and on a Mac its own default is the second.
+    path.join(configHome({}, home), 'glab-cli'), path.join(home, 'Library/Application Support/glab-cli'),
+    // Beside the usual folders, not in their place: an older sign-in can still be there. A relative one is
+    // another folder for each command, so no one place could be hidden for it.
+    ...[environment.GH_CONFIG_DIR, environment.GLAB_CONFIG_DIR].filter((folder) => folder !== undefined && path.isAbsolute(folder)),
     // git's own credential cache answers with the password over a socket.
     path.join(cacheHome(environment, home), 'git/credential'),
   ];
 }
-function otherKeys(home: string, environment: Record<string, string>): string[] {
+function otherKeys(home: string): string[] {
   return [
     ...['.gnupg', '.aws', '.azure', '.kube', '.docker/config.json', '.password-store'].map((name) => path.join(home, name)),
-    path.join(configHome(environment, home), 'gcloud'),
+    // gcloud does not read XDG_CONFIG_HOME.
+    path.join(configHome({}, home), 'gcloud'),
   ];
 }
 // Every place of the person's keys, whatever the switches say.
-export const keyPlaces = (home: string, environment: Record<string, string>): string[] => [...pushKeys(home, environment), ...otherKeys(home, environment)];
+export const keyPlaces = (home: string, environment: Record<string, string>): string[] => [...pushKeys(home, environment), ...otherKeys(home)];
 export const GITLAB_SIGN_IN = ['GITLAB_TOKEN', 'GITLAB_ACCESS_TOKEN', 'OAUTH_TOKEN'];
 const PUSH_VARIABLES = ['SSH_AUTH_SOCK', 'SSH_AGENT_PID', 'GH_TOKEN', 'GITHUB_TOKEN', 'GH_ENTERPRISE_TOKEN', 'GITHUB_ENTERPRISE_TOKEN', ...GITLAB_SIGN_IN];
 const OTHER_VARIABLES = ['AWS_ACCESS_KEY_ID', 'AWS_SECRET_ACCESS_KEY', 'AWS_SESSION_TOKEN', 'NPM_TOKEN', 'NODE_AUTH_TOKEN'];
@@ -252,7 +256,7 @@ export function sandboxRules(request: SandboxRequest, { home, userId, git }: Mac
       // The desktop's session bus is here, and through it the service manager starts a program outside.
       runtimeFolder,
       ...(keysAreHidden ? [...pushKeys(home, environment), ...sshAgent] : []),
-      ...(switches.readableKeys ? [] : otherKeys(home, environment)),
+      ...(switches.readableKeys ? [] : otherKeys(home)),
       ...(switches.docker ? [] : docker),
       ...(switches.sharedTemporaryFolder ? [] : TEMPORARY_FOLDERS),
     ],
