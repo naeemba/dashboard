@@ -45,6 +45,20 @@ export function neighborFile(files: readonly ChangedFile[], name: string, step: 
   return at === -1 ? undefined : files[at + step]?.name;
 }
 
+// What VS Code opens: the file of the diff the keys are in at its line, else the row's, else the folder alone.
+export function codeFile(reading: { name: string; line: number | null } | undefined, row: PanelRow | undefined): { name: string | null; line: number | null } {
+  return reading ?? { name: row?.kind === 'file' ? row.file.name : null, line: null };
+}
+
+type Placed = { top: number; height: number };
+
+// How far to scroll to leave the file being read where it was, once it has another height: one scrolled into
+// is as far into it, by its share, as before. `sight` is the top of what is in sight.
+export function scrollToKeep(sight: number, before: Placed, after: Placed): number {
+  const into = sight - before.top;
+  return after.top - sight + (into > 0 ? (into / before.height) * after.height : into);
+}
+
 export type PanelListKey = 'next' | 'previous' | 'act' | 'diff' | 'split' | 'send' | 'leave' | 'ignore';
 
 // What an unmodified key does in the list; the panel hands a modified one back before asking (keys-rule-1).

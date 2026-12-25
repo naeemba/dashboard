@@ -1,7 +1,7 @@
 import type { DashboardBridge } from '../../shared/app/bridge';
 import { baseName } from '../../shared/app/base-name';
 import { failureText } from '../../shared/errors/failure';
-import { closeTab, NO_FILE_TABS, openTab, reopenTab, scrolledTab, stepTab, type FileTab, type FileTabs } from '../../shared/drawer/file-tabs';
+import { closeTab, codePlace, nameInProject, NO_FILE_TABS, openTab, reopenTab, scrolledTab, stepTab, type FileTab, type FileTabs } from '../../shared/drawer/file-tabs';
 import type { ViewerReply } from '../../shared/drawer/drawer';
 import type { FilesCommand } from '../../shared/keys/files-actions';
 import { icon } from '../app/icons';
@@ -59,10 +59,7 @@ export function createFilesView(ports: FilesPorts): FilesView {
 
   const front = (): FileTab | undefined => tabs.tabs[tabs.active];
 
-  function shownName(path: string): string {
-    const inside = path.startsWith(ports.projectPath) && /^[\\/]/.test(path.slice(ports.projectPath.length));
-    return inside ? path.slice(ports.projectPath.length + 1) : path;
-  }
+  const shownName = (path: string): string => nameInProject(ports.projectPath, path);
 
   function addSheet(key: string): HTMLElement {
     const sheet = document.createElement('div');
@@ -135,14 +132,9 @@ export function createFilesView(ports: FilesPorts): FilesView {
     sheet.scrollTop = shown.scroll;
   }
 
-  // In the project's window, or its own folder's for a file from anywhere else.
   function openCode(): void {
-    const shown = front();
-    if (shown === undefined) return ports.openCode(ports.projectPath, null, null);
-    const name = shownName(shown.path);
-    if (name !== shown.path) return ports.openCode(ports.projectPath, name, null);
-    const file = baseName(shown.path);
-    ports.openCode(shown.path.slice(0, -file.length - 1), file, null);
+    const { root, name } = codePlace(ports.projectPath, front()?.path);
+    ports.openCode(root, name, null);
   }
 
   function focus(): void {

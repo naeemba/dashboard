@@ -14,7 +14,7 @@ import { isModified } from '../keys/shortcuts';
 import type { HandoverVoices } from '../nvim/handover';
 import { diffLayout } from './diff-layout';
 import {
-  neighborFile, panelEmpty, panelFiles, panelHighlight, panelListKey, panelRowKey, panelRows, type PanelRow,
+  codeFile, neighborFile, panelEmpty, panelFiles, panelHighlight, panelListKey, panelRowKey, panelRows, scrollToKeep, type PanelRow,
 } from './diff-panel-rows';
 import { diffKey, diffKeysLine } from './diff-rows';
 import { diffOverlay, type DiffTarget, type DiffViewer, type PanelAsk } from './diff-viewer';
@@ -445,17 +445,13 @@ export function createDiffPanel(ports: DiffPanelPorts): DiffPanel {
     return inSight.find(({ element }) => element.contains(document.activeElement)) ?? inSight[0];
   }
 
-  // The other layout, the file being read where it was: every diff has another height in it. One scrolled
-  // into is as far into it as before.
+  // The other layout, the file being read where it was: every diff has another height in it.
   function turnLayout(): void {
     const reading = sectionRead();
-    const top = scroller.getBoundingClientRect().top;
     const before = reading?.element.getBoundingClientRect();
     diffLayout.toggle();
     if (reading === undefined || before === undefined) return;
-    const after = reading.element.getBoundingClientRect();
-    const into = top - before.top;
-    scroller.scrollTop += after.top - top + (into > 0 ? (into / before.height) * after.height : into);
+    scroller.scrollTop += scrollToKeep(scroller.getBoundingClientRect().top, before, reading.element.getBoundingClientRect());
   }
 
   function act(row: PanelRow): void {
@@ -556,12 +552,11 @@ export function createDiffPanel(ports: DiffPanelPorts): DiffPanel {
     draw();
   }
 
-  // The file the keys are in, at their line, or the row's; the folder on any other row.
   function openCodeHere(): void {
     const section = [...sections.values()].find(({ element }) => element.contains(document.activeElement));
-    const row = rows[highlighted];
-    if (section !== undefined) return answer(section, 'code');
-    ports.openCode(drawnRoot, row?.kind === 'file' ? row.file.name : null, null);
+    const reading = section && { name: section.file.name, line: section.viewer?.line() ?? null };
+    const { name, line } = codeFile(reading, rows[highlighted]);
+    ports.openCode(drawnRoot, name, line);
   }
 
   return {
