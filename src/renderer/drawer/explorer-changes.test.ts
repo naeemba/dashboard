@@ -66,7 +66,7 @@ describe('explorerRows', () => {
 
   it('leaves a comment out of sight while the folder just opened over its file, or the tree, is not read yet', () => {
     const unread = onDisk.filter(({ name }) => name !== 'src/a.ts');
-    const listed = (files: typeof onDisk, name = 'src/a.ts') => names(explorerRows(view({ comments: [comment({ name, text: 'here' })] }), files, open, '', '/p', null, SHOWS));
+    const listed = (files: typeof onDisk) => names(explorerRows(view({ comments: [comment({ text: 'here' })] }), files, open, '', '/p', null, SHOWS));
     expect(listed(unread)).toEqual(['[place]', '[only]', '[send]', 'src', 'src/old', 'b.ts']);
     expect(listed([])).not.toContain('"here"');
     // Read, and with no row for it all the same: a broken link is one git lists and the tree does not.
