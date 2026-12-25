@@ -267,11 +267,12 @@ session's lines in the records (agents-decision-11). What is its own:
   An agent that never opened its session, not installed for example, has the
   reason over the box, and the next message starts a new one.
 - **Mail** from another session or the app goes to it like a message of yours, and
-  counts as delivered once the agent has it. What it did not get goes again with
-  the next one, and the reason is over the box. `pane model <id> <name>` asks the
+  counts as delivered once the agent has it. What it did not get goes again once
+  an agent runs there, and until then the reason is over the box. `pane model <id> <name>` asks the
   agent for the model by the agent's own name for it.
 - **A new conversation** takes the place of the one in the pane, whose lines stay
-  in the records. It is refused during a turn. Closing the pane stops its agent.
+  in the records. It is refused during a turn, and not for a session
+  that was stopped at its question. Closing the pane stops its agent.
 
 Not there yet: a choice of agent in the model menu and in the settings, and a
 panel for subagents, whose steps are under the call that started them.
@@ -420,9 +421,10 @@ system level (`STAND_IN_INSTRUCTIONS`).
   `session-line.ts` beside it
 - The screen, in `src/renderer/agents/`: `agent-view.ts` and `agent-ask-view.ts` draw,
   `agent-conversation.ts` folds the lines into what they draw,
-  `agent-offers.ts` says what the agent offers, `agent-questions.ts` what it asks, and
-  `agent-reader.ts` keeps up with what main pushes. Main's side, in `src/main/runner/`:
-  `agent-panes.ts` (which session is in which pane), `joined-lines.ts` and `agent-channels.ts`
+  `agent-activity.ts` says the line over the box, `agent-offers.ts` what the agent offers,
+  `agent-questions.ts` what it asks, and `agent-reader.ts` keeps up with what main pushes. Main's
+  side, in `src/main/runner/`: `agent-panes.ts` (which session is in which pane), `joined-lines.ts`
+  and `agent-channels.ts`
 - The connection, in `src/main/agents/acp/`: `agent-connection.ts`, the
   JSON-RPC under it in `message-line.ts`, what differs by version in
   `dialect.ts`, `version-1.ts` and `version-2.ts`, and `records.ts`
