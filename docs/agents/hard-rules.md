@@ -29,3 +29,15 @@ name are drawn with no title.
 
 Held by `src/main/agents/agent-names.test.ts` and, for the pin, by
 `package-pins.test.ts`.
+
+## agents-rule-3: What an agent is told names the app's commands, and only those it can use
+
+A text for an agent of the runner names no tool, skill, hook or slash command that only one agent
+has, and no workflow. A part about an ability, a feature or a command the session does not have is
+left out of it.
+
+What breaking it looks like: a Gemini worker reads "load the browser skill first". It has no skills,
+looks for one in the project, and spends its turn on that.
+
+Held by `src/main/agents/instructions/agent-instructions.test.ts`, which also checks each command
+and flag the texts name against the command's own help.
