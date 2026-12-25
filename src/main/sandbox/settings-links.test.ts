@@ -312,6 +312,22 @@ describe.skipIf(process.platform !== 'linux')('the links to an agent\'s settings
     expect((await looked(check)).map(({ description }) => description)).toEqual([expect.stringContaining('told: 3. ')]);
   });
 
+  it('names only a few of many closed folders, so that they do not bury what changed', async () => {
+    const { project, check } = await replacedBy((at) => { symlinkSync('others', at); });
+    const folders = Array.from({ length: 40 }, (_, index) => path.join(project, 'others/skills', `folder-${index}`));
+    for (const folder of folders) mkdirSync(folder, { recursive: true });
+    for (const folder of folders) chmodSync(folder, 0);
+    write(path.join(project, 'others/settings.json'), 'mine\n');
+    try {
+      const [{ description }] = await looked(check);
+      expect(description).toMatch(/Each of these is a folder that cannot be opened, so what is in it is not known: (others\/skills\/folder-\d+(, )?){5} and 35 more\./);
+      expect(description).toContain('told: others/settings.json, ');
+      expect(description.match(/folder-/g)?.length).toBeLessThan(10);
+    } finally {
+      for (const folder of folders) chmodSync(folder, 0o755);
+    }
+  });
+
   it('does not say that a large folder of a commit has links, as none was met', async () => {
     const { first, check } = await replacedBy((at) => {
       for (let index = 0; index <= MOST_ENTRIES; index += 1) write(path.join(at, 'skills', String(index)), '');

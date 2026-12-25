@@ -79,6 +79,12 @@ export async function holdLinks(recordsFolder: string, { closed, mayWrite, git }
 const isInRealFolder = (link: string): boolean => realPlace(path.dirname(link)) === path.dirname(link);
 const isInPlace = ({ path: link, target }: Link): boolean => linkTarget(link) === target && isInRealFolder(link);
 
+// A sentence for each reason, as an agent can close any number of folders to put what changed out of sight.
+function notLookedAt({ files, order }: LookBehind): string[] {
+  const closed = Map.groupBy(order.filter((name) => Object.hasOwn(files, name) && files[name].isClosedFolder), (name) => files[name].is);
+  return [...closed].map(([is, names]) => (names.length === 1 ? `${names[0]} is ${is}.` : `Each of these is ${is}: ${namedFiles(names)}.`));
+}
+
 // A commit has what stands there, and nothing of what an agent writes behind a link: that link itself, or one
 // in a folder.
 async function lookBehind({ path: link, reads = [link] }: Link, top: string): Promise<Behind | null> {
@@ -86,9 +92,8 @@ async function lookBehind({ path: link, reads = [link] }: Link, top: string): Pr
   if (behind === null) return null;
   const { files, order, leadsOut } = behind;
   const target = linkTarget(link);
-  const closed = Object.entries(files).filter(([, file]) => file.isClosedFolder).map(([name, file]) => `${name} is ${file.is}.`);
   const subject = target === null ? 'What links in it lead to' : `It leads to ${target} now, and what is there`;
-  return { files, order, where: [...(leadsOut ? [`${subject} can change without a commit.`] : []), ...closed].join(' ') };
+  return { files, order, where: [...(leadsOut ? [`${subject} can change without a commit.`] : []), ...notLookedAt(behind)].join(' ') };
 }
 
 const readNow = ({ files, order }: Behind, linkName: string): string => {
