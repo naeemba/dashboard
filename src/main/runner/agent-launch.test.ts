@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { plainProfile } from '../agents/profiles/profile';
+import { plainProfile, type PermissionLevel } from '../agents/profiles/profile';
 import { claude } from '../agents/recipes/claude';
 import { FIRST_SWITCHES } from '../sandbox/sandbox-request';
 import { prepareLaunch, type LaunchPorts } from './agent-launch';
@@ -15,6 +15,7 @@ const ports = (changes: Partial<LaunchPorts> = {}): LaunchPorts => ({
   }),
   gitFolder: (project) => Promise.resolve(path.join(project, '.git')),
   isExecutable: (file) => file === path.join('/tools', claude.program),
+  command: '/build/dashboard-cli-entry.js',
   scoped: ({ file, args }) => Promise.resolve({ file, args: [...args], unit: null }),
   ...changes,
 });
@@ -31,7 +32,9 @@ describe('a launch', () => {
     expect(recipe.settings.map((one) => one.path)).toContain('~/.claude/settings.json');
     expect(recipe.projectSettings.map((one) => one.path)).toEqual(['.mcp.json', '.claude']);
     expect(environment).toMatchObject({ HOME: '/home/ann', ...claude.variables });
-    expect(Object.keys(environment).filter((name) => /^(DASHBOARD|ELECTRON)_|GONE/.test(name))).toEqual([]);
+    // Of the app's own, only what the agent's `dashboard` command reads.
+    expect(Object.entries(environment).filter(([name]) => /^(DASHBOARD|ELECTRON)_|GONE/.test(name)))
+      .toEqual([['DASHBOARD_COMMAND', '/build/dashboard-cli-entry.js'], ['DASHBOARD_GUIDES', 'board,sandbox']]);
     expect(path.basename(cacheFolder)).toMatch(/^api-[0-9a-f]{8}$/);
   });
 
@@ -50,6 +53,18 @@ describe('a launch', () => {
   it('takes the model, the effort, the level and the switches of the profile', async () => {
     const profile = { ...plainProfile('claude'), model: 'haiku', effort: 'low', level: 'ask' as const, sandbox: { pushing: false } };
     expect(await prepareLaunch(profile, WORKER, ports())).toMatchObject({ model: 'haiku', effort: 'low', level: 'ask', sandbox: { switches: { ...FIRST_SWITCHES, pushing: false } } });
+  });
+
+  it('tells the agent its place, and only of what it can do there', async () => {
+    const told = async (level: PermissionLevel, pushing: boolean): Promise<string> => {
+      const launch = await prepareLaunch({ ...plainProfile('claude'), level, sandbox: { pushing } }, WORKER, ports());
+      return 'refused' in launch ? launch.refused : launch.instructions.map(({ text }) => text).join('\n');
+    };
+    expect(await told('go-ahead', true)).toMatch(/You are a worker.*project api\..*\/work\/api\.worktrees\/fix/);
+    expect(await told('go-ahead', true)).toContain('`git push` works');
+    expect(await told('go-ahead', false)).toContain('Pushing is turned off');
+    expect(await told('read-only', true)).toContain('This session only reads');
+    expect(await told('read-only', true)).not.toContain('`git push` works');
   });
 
   it('closes the project to a reader', async () => {

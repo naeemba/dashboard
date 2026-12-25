@@ -2,10 +2,12 @@ import path from 'node:path';
 import type { Refused } from '../../shared/app/bridge';
 import { slug } from '../../shared/app/slug';
 import type { Profile } from '../agents/profiles/profile';
+import { agentInstructions } from '../agents/instructions/agent-instructions';
+import { GUIDES_VARIABLE } from '../agents/instructions/guides';
 import type { AgentRecipe } from '../agents/recipes/recipe';
 import { hashed } from '../app/hashed';
 import type { ScopeRequest, ScopedCommand } from '../processes/scope';
-import { workingFolder } from '../sandbox/sandbox-request';
+import { heldSwitches, workingFolder } from '../sandbox/sandbox-request';
 import type { AgentPlace } from './agent-place';
 import { agentRequest, type MachineFacts } from './agent-request';
 import type { AgentStart } from './runner-protocol';
@@ -17,11 +19,17 @@ export type LaunchPorts = {
   machine(): Promise<MachineFacts>;
   gitFolder(project: string): Promise<string | null>;
   isExecutable(file: string): boolean;
+  // The file of the `dashboard` command, where the sandbox shows it.
+  command: string;
   scoped(request: ScopeRequest): Promise<ScopedCommand>;
 };
 // What a profile says of a start, or what the records keep of an earlier one.
 export type AgentSetup = Pick<Profile, 'agent' | 'model' | 'effort' | 'level' | 'sandbox'>;
 export type Launch = Omit<AgentStart, 'session' | 'after' | 'resume'>;
+
+// The sandbox hides the app's socket, and nothing else leads from a session of the runner to the app yet. So
+// no agent is told of the commands that ask it: they would only fail.
+const REACHES_APP = false;
 
 const notInstalled = ({ name, program, package: packageName }: AgentRecipe): string =>
   `${name} has no ${program} on the PATH of your login shell. Install it: npm install -g ${packageName}`;
@@ -35,9 +43,11 @@ export async function prepareLaunch({ agent, model, effort, level, sandbox: swit
   if (program === undefined) return { refused: notInstalled(recipe) };
   const gitFolder = role.role === 'manager' ? null : await ports.gitFolder(project);
   const cacheName = `${slug(path.basename(project))}-${hashed(project, 8)}`;
-  const sandbox = agentRequest({ recipe, role, level, switches, gitFolder, cacheName }, machine);
+  const request = agentRequest({ recipe, role, level, switches, gitFolder, cacheName }, machine);
+  const { parts, guides } = agentInstructions({ role, project, level, pushing: heldSwitches(request).pushing, reachesApp: REACHES_APP });
+  const sandbox = { ...request, environment: { ...request.environment, DASHBOARD_COMMAND: ports.command, [GUIDES_VARIABLE]: guides.join(',') } };
   const scope = await ports.scoped({
     kind: 'agent', id: `${path.basename(workingFolder(role))}-${agent}`, projectPath: project, file: program, args: recipe.arguments, environment: sandbox.environment,
   });
-  return { agent, project, level, model, effort, program: { program, programArguments: recipe.arguments }, sandbox, scope, options: recipe.options, meta: recipe.innerFenceOff };
+  return { agent, project, level, model, effort, program: { program, programArguments: recipe.arguments }, sandbox, scope, options: recipe.options, meta: recipe.innerFenceOff, instructions: parts };
 }
