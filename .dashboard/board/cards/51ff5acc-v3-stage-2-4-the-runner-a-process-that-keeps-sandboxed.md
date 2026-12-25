@@ -11,7 +11,7 @@ pullRequest: 764
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2026-12-24T23:49:02.315Z
-updatedAt: 2026-12-25T03:59:11.288Z
+updatedAt: 2026-12-25T04:18:02.179Z
 ---
 
 Goal: a real agent runs inside the sandbox, over ACP, in a process that outlives the window. It joins stage 2.1 (the connection, docs/agents) and 2.2 (the sandbox, docs/sandbox). Both must be in main: if 2.1 is not yet, merge its branch in and say so in the pull request.
@@ -52,3 +52,7 @@ Pull request #764 opened: Agents run in the sandbox, in a process that outlives 
 <!-- comment 2026-12-25T03:59:11.288Z -->
 
 Converged, ready to merge: the review loop ran 5 rounds, 26 findings fixed, none open. Then main (#763, #765) was merged in, the runner's layout step follows the messages' step, 'dashboard agent start' uses the profile the rules give, and an unknown session id no longer reads or deletes a file outside the spool. CI is green on e3669d560. The commits after the loop (369d3e567, 6f262b412, 09e64b108, e3669d560) were not read by it, and the profile start has only run with the stand-in agent, not a real Claude.
+
+<!-- comment 2026-12-25T04:18:02.179Z -->
+
+CI green on 47f589d24. A fresh bug review of the commits after the loop found two low issues, both fixed. The packaged app's runner crashed as it loaded, so no agent could start; fixed in b8304640d, and the tests now build it as the packager does. Start on a profile, quit with 'let it finish', reopen and resume works in a separate packaged copy with the stand-in agent. Still open: the same run with a real Claude, which needs the person to put a sign-in in the copy.
