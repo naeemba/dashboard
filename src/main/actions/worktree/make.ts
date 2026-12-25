@@ -31,12 +31,12 @@ import { NO_HOOKS, type GitOptions } from '../../app/git';
 //   takes the queue and fetches itself, a second later once more if the first fails (an SSH key the
 //   agent lost for a moment); after a second failure it is cut from the remote-tracking ref as the last
 //   fetch left it, with a warning that it may be stale, rather than refused.
-// - again: a reviewed card's branch checked out at the same path once more. No new branch and no base:
-//   the branch is there with the pull request on it. The review holds the queue already.
 //   `leavesSetUp` installs nothing in it: an agent in the sandbox writes the project's branches, so an install the
 //   app runs there would run what the agent wrote with the person's full rights. The worker does it itself.
+// - again: a reviewed card's branch checked out at the same path once more. No new branch and no base:
+//   the branch is there with the pull request on it. The review holds the queue already.
 //
-// Each other one gets the project's packages installed from its lockfile once it is added, so the agent in it can
+// Every other one gets the project's packages installed from its lockfile once it is added, so the agent in it can
 // run the checks straight away rather than meeting `vitest: command not found` (workflow-decision-3 says
 // what it costs), or, when its projects.yaml entry names a `worktreeSetup`, that command run by the shell
 // in its place. A failed install or setup is logged; the worktree stays.
@@ -55,8 +55,6 @@ type WorktreeMakePorts = {
   // The install program, run in the worktree, with the project's folder as DASHBOARD_PROJECT_PATH.
   // Throws when it fails, as execFile does.
   install(program: string, programArguments: string[], cwd: string, projectPath: string): Promise<unknown>;
-  // Of a throwaway's input.
-  leavesSetUp?: true;
   // The project's projects.yaml worktreeSetup, '' for none.
   setup(projectPath: string): string;
   // The folder the project's new worktrees go in (projectWorktreesRoot).
@@ -173,10 +171,10 @@ async function newPath(ports: WorktreeMakePorts, projectPath: string, name: stri
   return join(root, name);
 }
 
-async function made(ports: WorktreeMakePorts, projectPath: string, branch: string, worktreePath: string): Promise<MadeWorktree> {
-  const worktree = { output: `made ${worktreePath} on ${branch}`, branch, worktreePath };
-  if (ports.leavesSetUp) return { ...worktree, toSetUp: setupLeft(ports, projectPath, worktreePath) };
-  await installed(ports, projectPath, worktreePath);
+const made = (branch: string, worktreePath: string): MadeWorktree => ({ output: `made ${worktreePath} on ${branch}`, branch, worktreePath });
+
+async function setUp(ports: WorktreeMakePorts, projectPath: string, worktree: MadeWorktree): Promise<MadeWorktree> {
+  await installed(ports, projectPath, worktree.worktreePath);
   return worktree;
 }
 
@@ -202,10 +200,9 @@ async function atRef(ports: WorktreeMakePorts, projectPath: string, title: strin
   const worktreePath = await newPath(ports, projectPath, await freeName(ports, projectPath, title, id));
   await addAt(ports, projectPath, worktreePath, from);
   const branch = (await ports.git(['rev-parse', '--abbrev-ref', 'HEAD'], worktreePath)).trim();
-  if (branch === 'HEAD') return made(ports, projectPath, from, worktreePath);
+  if (branch === 'HEAD') return made(from, worktreePath);
   const warning = await fastForwarded(ports, projectPath, worktreePath, branch);
-  const worktree = await made(ports, projectPath, branch, worktreePath);
-  return warning === undefined ? worktree : { ...worktree, warning };
+  return { ...made(branch, worktreePath), ...(warning !== undefined && { warning }) };
 }
 
 // git checks out a local branch as it stands, and an earlier `--from` of the same branch left one
@@ -231,7 +228,7 @@ async function newBranch(ports: WorktreeMakePorts, projectPath: string, title: s
   const branch = await freeName(ports, projectPath, title, id);
   const worktreePath = await newPath(ports, projectPath, branch);
   await ports.git(['worktree', 'add', '-b', branch, worktreePath, `${base.remote}/${base.branch}`], projectPath);
-  return made(ports, projectPath, branch, worktreePath);
+  return made(branch, worktreePath);
 }
 
 // Each try at the base's fetch is stopped at this, so a dead network holds the queue two minutes, not
@@ -284,7 +281,7 @@ export const worktreeMake = action<WorktreeMakePorts, WorktreeMakeInput, MadeWor
   input: (raw) => read(raw) ?? { refused: 'the worktree to make was not one the app could read' },
   async run(ports, input) {
     const { projectPath } = input;
-    if (input.kind === 'card') return newBranch(ports, projectPath, input.title, input.cardId, input.base);
+    if (input.kind === 'card') return setUp(ports, projectPath, await newBranch(ports, projectPath, input.title, input.cardId, input.base));
     if (input.kind === 'throwaway') {
       // The only kind whose caller holds no queue, so the only one that takes it. The queue is not
       // re-entrant: the ship's and the review's taking it again would wait on themselves.
@@ -292,19 +289,19 @@ export const worktreeMake = action<WorktreeMakePorts, WorktreeMakeInput, MadeWor
         const base = await ports.baseBranch(projectPath);
         const { from, title, leavesSetUp } = input;
         // A hook the agent put on its branch would run here as an install does.
-        const git: WorktreeMakePorts['git'] = (words, cwd, options) => ports.git([...NO_HOOKS, ...words], cwd, options);
-        const own = leavesSetUp ? { ...ports, git, leavesSetUp } : ports;
+        const own: WorktreeMakePorts = leavesSetUp ? { ...ports, git: (words, cwd, options) => ports.git([...NO_HOOKS, ...words], cwd, options) } : ports;
         const id = ports.newId();
         // With --from, the base's whole remote, so a branch pushed there since is there to work on.
         const fetchWarning = from === undefined
           ? await fetchedBase(ports, projectPath, [base.remote, base.branch], `${base.remote}/${base.branch}`)
           : await fetchedBase(ports, projectPath, [base.remote], from);
-        const worktree = from === undefined ? await newBranch(own, projectPath, title, id, base) : await atRef(own, projectPath, title, id, from);
+        const added = from === undefined ? await newBranch(own, projectPath, title, id, base) : await atRef(own, projectPath, title, id, from);
+        const worktree = leavesSetUp ? { ...added, toSetUp: setupLeft(ports, projectPath, added.worktreePath) } : await setUp(ports, projectPath, added);
         const warning = [fetchWarning, worktree.warning].filter((line) => line !== undefined).join('; ');
         return warning === '' ? worktree : { ...worktree, warning };
       });
     }
     await addAt(ports, projectPath, input.worktreePath, input.branch);
-    return made(ports, projectPath, input.branch, input.worktreePath);
+    return setUp(ports, projectPath, made(input.branch, input.worktreePath));
   },
 });

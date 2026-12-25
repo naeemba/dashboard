@@ -32,7 +32,7 @@ const named = (neighbours: readonly Neighbour[]): string =>
 
 const PULL = 'Pull before you push, and tell main the commit you pushed.';
 
-// The line added to every `--worktree` worker's prompt . The first of a pair has nobody
+// The line added to every `--worktree` worker's prompt. The first of a pair has nobody
 // beside it yet, but the second is started later and pushes to the same base, so the first is asked too.
 export function worktreePrompt(neighbours: readonly Neighbour[]): string {
   if (neighbours.length === 0) return `\n\nOther workers may push to this project's base from worktrees of their own. ${PULL}`;
