@@ -30,3 +30,7 @@
   without a word
 - 2026-12-25 — A file an agent writes in the person's home folder and cannot do without is made for
   it: OpenCode ended in the sandbox on a machine it had never run on
+- 2026-12-26 — The account in OpenCode's database is confirmed a second way out, like its sign-in
+  file: a planted active account row has OpenCode fetch its server's config and run a command in an
+  MCP server there, on the person's own next start. Neither can be closed or told without reading a
+  sign-in, so both stay in Known gaps

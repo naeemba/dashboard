@@ -29,3 +29,5 @@ One line per merged change: date and why.
 - 2026-12-25 — An agent is asked what it has in the sandbox, by the runner: a command that an agent
   had put behind OpenCode's sign-in ran with the person's full rights when the app asked OpenCode
   for its models (agents-decision-14)
+- 2026-12-26 — Tried the account in OpenCode's database: it runs a command the same way the sign-in
+  file does, so the open question now names both routes (sandbox Known gaps)
