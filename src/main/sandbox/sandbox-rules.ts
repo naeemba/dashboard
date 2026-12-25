@@ -86,15 +86,15 @@ function pushKeys(home: string, environment: Record<string, string>): string[] {
     path.join(cacheHome(environment, home), 'git/credential'),
   ];
 }
-function otherKeys(home: string): string[] {
+function otherKeys(home: string, environment: Record<string, string>): string[] {
   return [
     ...['.gnupg', '.aws', '.azure', '.kube', '.docker/config.json', '.password-store'].map((name) => path.join(home, name)),
-    // gcloud does not read XDG_CONFIG_HOME.
-    path.join(configHome({}, home), 'gcloud'),
+    // gcloud does not read XDG_CONFIG_HOME, but a person who moved their config folder may point CLOUDSDK_CONFIG into it.
+    path.join(configHome({}, home), 'gcloud'), path.join(configHome(environment, home), 'gcloud'),
   ];
 }
 // Every place of the person's keys, whatever the switches say.
-export const keyPlaces = (home: string, environment: Record<string, string>): string[] => [...pushKeys(home, environment), ...otherKeys(home)];
+export const keyPlaces = (home: string, environment: Record<string, string>): string[] => [...pushKeys(home, environment), ...otherKeys(home, environment)];
 export const GITLAB_SIGN_IN = ['GITLAB_TOKEN', 'GITLAB_ACCESS_TOKEN', 'OAUTH_TOKEN'];
 const PUSH_VARIABLES = ['SSH_AUTH_SOCK', 'SSH_AGENT_PID', 'GH_TOKEN', 'GITHUB_TOKEN', 'GH_ENTERPRISE_TOKEN', 'GITHUB_ENTERPRISE_TOKEN', ...GITLAB_SIGN_IN];
 const OTHER_VARIABLES = ['AWS_ACCESS_KEY_ID', 'AWS_SECRET_ACCESS_KEY', 'AWS_SESSION_TOKEN', 'NPM_TOKEN', 'NODE_AUTH_TOKEN'];
@@ -256,7 +256,7 @@ export function sandboxRules(request: SandboxRequest, { home, userId, git }: Mac
       // The desktop's session bus is here, and through it the service manager starts a program outside.
       runtimeFolder,
       ...(keysAreHidden ? [...pushKeys(home, environment), ...sshAgent] : []),
-      ...(switches.readableKeys ? [] : otherKeys(home)),
+      ...(switches.readableKeys ? [] : otherKeys(home, environment)),
       ...(switches.docker ? [] : docker),
       ...(switches.sharedTemporaryFolder ? [] : TEMPORARY_FOLDERS),
     ],

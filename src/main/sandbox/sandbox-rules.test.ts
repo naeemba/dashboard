@@ -159,7 +159,7 @@ describe('what a start hides', () => {
   });
 
   it('finds the keys where the person moved their config folder', () => {
-    expect(names(rulesFor({}, { environment: { XDG_CONFIG_HOME: '/home/me/elsewhere' } }).hidden)).toEqual(expect.arrayContaining(['/home/me/elsewhere/gh', '/home/me/elsewhere/glab-cli']));
+    expect(names(rulesFor({}, { environment: { XDG_CONFIG_HOME: '/home/me/elsewhere' } }).hidden)).toEqual(expect.arrayContaining(['/home/me/elsewhere/gh', '/home/me/elsewhere/glab-cli', '/home/me/elsewhere/gcloud']));
   });
 
   it('finds the sign-ins that stay in ~/.config when the person moved their config folder, and glab\'s on a Mac', () => {
