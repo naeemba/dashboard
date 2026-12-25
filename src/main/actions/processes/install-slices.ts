@@ -1,6 +1,7 @@
 import path from 'node:path';
 import { action } from '../action';
 import { isFilledText } from '../input';
+import { AND_LIST } from '../../app/and-list';
 import { configHome } from '../../app/config-home';
 
 // The three slices every scope the app starts goes under (processes/scope.ts), written into the user's
@@ -61,8 +62,6 @@ type InstallSlicesPorts = {
   // `systemctl --user daemon-reload`, so the manager reads what was written.
   reload(): Promise<void>;
 };
-
-const AND_LIST = new Intl.ListFormat('en-GB', { type: 'conjunction' });
 
 export const processesInstallSlices = action<InstallSlicesPorts, { folder: string }, { output: string; written: string[] }>('processes.install-slices', {
   words: [],

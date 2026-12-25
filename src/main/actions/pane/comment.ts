@@ -1,5 +1,6 @@
 import type { Refused } from '../../../shared/app/bridge';
 import { baseName } from '../../../shared/app/base-name';
+import { AND_LIST } from '../../app/and-list';
 import { paneFromId, paneLabel } from '../../../shared/panes/terminals';
 import { action, isRefused } from '../action';
 import { isFilledText, isFilledTextOrNull, isSlot } from '../input';
@@ -24,10 +25,9 @@ export type PaneCommentPorts = {
   open(input: { slot: number; directory: string; kind: 'claude'; prompt: string }): Promise<{ output: string; index: number } | Refused>;
 };
 
-// `pane`: the worker they were typed to, `project` its project's name when it is on another page. `index`: the pane opened on them.
+// `pane`: the worker they were typed to, `project` its project's name when it is on another page.
+// `index`: the pane opened on them.
 type PaneCommentAnswer = { output: string; pane?: string; project?: string; index?: number; nobody?: true };
-
-const AND_LIST = new Intl.ListFormat('en-GB', { type: 'conjunction' });
 
 // The name of a pane's project when the pane is on another page than this one.
 function projectAway(ports: PaneCommentPorts, slot: number, id: string | undefined): string | undefined {
