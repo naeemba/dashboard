@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { EDITOR_INDEX, PANEL_INDEX, terminalId } from '../../shared/panes/terminals';
 import { MANAGER_SLOT } from '../../shared/manager/manager';
 import { liveOwnPane, livePane } from './own-pane';
 import { parseSessionCommand, type SessionCommand } from './session-cli';
@@ -45,6 +46,11 @@ describe('livePane', () => {
   it('keeps the manager\'s pane, and refuses what is no pane id', () => {
     expect(livePane(ports, `${MANAGER_SLOT}:1`, '/home/me')).toBe(`${MANAGER_SLOT}:1`);
     expect(livePane(ports, 'nobody', '/work/web')).toEqual({ refused: 'pane nobody is not open in this app' });
+  });
+
+  it('takes the terminal panel\'s shell as an asker, moved with its project, and never the editor', () => {
+    expect(livePane(ports, terminalId(3, PANEL_INDEX), '/work/web')).toBe(terminalId(2, PANEL_INDEX));
+    expect(livePane(ports, terminalId(3, EDITOR_INDEX), '/work/web')).toHaveProperty('refused');
   });
 
   // A door that maps a kept shell's id itself goes wrong the way notify did before it came here.

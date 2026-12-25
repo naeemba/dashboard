@@ -93,3 +93,14 @@ everywhere, as iTerm2 and Warp have them. The user chose the first.
 Moving the pane keys would change a default every shell user has learnt, and Ctrl+Alt with an arrow
 switches workspaces on GNOME, so off a mac the new key would often never reach the app. Keeping them
 costs only the Claude screens: from a box being typed in, Alt+H/J/K/L move between panes instead.
+
+## keys-decision-8: The terminal panel is Cmd+J on a mac and Ctrl+Shift+` elsewhere
+
+Cmd+J is VS Code's panel key, and Cmd with a letter reaches no shell. Off a mac its twin is Ctrl+J,
+which a terminal needs: it is the line feed, Enter to a shell and a new line in Claude Code's
+prompt. keys-decision-6 took Ctrl+P because Up does the same; the new line in a prompt has no such
+twin everywhere. Ctrl+Shift+J is the jump to what needs you.
+
+VS Code's other key for its terminal is Ctrl with the backtick, the scrollback key here, so the
+panel has Shift on it. xterm sends no bytes for Ctrl+Shift+backtick, so it costs a pane nothing.
+It is a settings row, `panel-toggle`, for a keyboard that has the key somewhere awkward.

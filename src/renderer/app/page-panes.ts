@@ -9,9 +9,11 @@ import type { Page } from './page';
 
 // A page's panes as its lists read them, out of renderer.ts, which is wiring.
 
-// The terminals and the editor, which rings its bell like any other pane.
+// The terminals and the editor, which rings its bell like any other pane, and the terminal panel's shell
+// while one runs: before you first open it, or once you type `exit` in it, there is nothing there.
 export function allPanes(page: Page): Pane[] {
-  return page.editor === null ? page.panes : [...page.panes, page.editor];
+  const { editor, panel } = page;
+  return [...page.panes, ...(editor ? [editor] : []), ...(panel && panel.lastPrintedAt > 0 && !panel.exited ? [panel] : [])];
 }
 
 // The same panes with what each is called right now. A pane's name moves — a program sets a title, you

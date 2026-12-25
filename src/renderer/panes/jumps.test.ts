@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { createJumps } from './jumps';
 import type { Need } from '../../shared/manager/needs-you';
 import type { Page } from '../app/page';
+import { PANEL_INDEX } from '../../shared/panes/terminals';
 
 // page.ts builds terminals, which need a browser; the jumps only need it to switch a page's view.
 vi.mock('../app/page', () => ({
@@ -21,11 +22,12 @@ function setup() {
   const web = fakePage(2, '/web');
   const shown: number[] = [];
   const opened: string[] = [];
+  const showPanel = vi.fn();
   const jumps = createJumps({
-    pages: () => [api.page, web.page], showPage: (position) => shown.push(position), openExternal: (url) => opened.push(url),
+    pages: () => [api.page, web.page], showPage: (position) => shown.push(position), showPanel, openExternal: (url) => opened.push(url),
     openJobLog: (id, log) => opened.push(`${id} ${log}`),
   });
-  return { api, web, shown, opened, jumps };
+  return { api, web, shown, opened, showPanel, jumps };
 }
 
 const need = (target: Need['target'], projectPath = '/web', slot = 2): Need => ({
@@ -48,6 +50,17 @@ describe('jumpToNeed', () => {
     expect(web.page.mode).toBe('terminals');
     expect(web.page.focused).toBe(3);
     expect(shown).toEqual([1]);
+  });
+
+  it('opens the terminal panel over its page, leaving the pane that had the keyboard there', () => {
+    const { web, shown, showPanel, jumps } = setup();
+    web.page.focused = 3;
+    jumps.goToPane(2, PANEL_INDEX);
+    expect(shown).toEqual([1]);
+    expect(showPanel).toHaveBeenCalledOnce();
+    expect(web.page.focused).toBe(3);
+    jumps.goToPane(2, 1);
+    expect(showPanel).toHaveBeenCalledOnce();
   });
 
   it('lands on the pane working a red pull request\'s card, and opens the pull request when none does', () => {

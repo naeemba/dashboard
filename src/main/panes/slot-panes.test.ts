@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import type { Project } from '../../shared/app/bridge';
 import { MANAGER_SLOT } from '../../shared/manager/manager';
 import type { PaneCommand } from '../../shared/panes/pane-reading';
-import { EDITOR_INDEX, terminalId } from '../../shared/panes/terminals';
+import { EDITOR_INDEX, PANEL_INDEX, terminalId } from '../../shared/panes/terminals';
 import { temporaryFolder } from '../testing/temporary-folder';
 import { slotPanes, type SlotPaneSources } from './slot-panes';
 
@@ -43,6 +43,17 @@ describe('slotPanes', () => {
       { index: 2, inWorktree: true, exited: false },
       { index: 3, inWorktree: false, exited: true },
     ]);
+  });
+
+  it('counts the terminal panel for a close only while its shell runs, and never as a worker', () => {
+    const base = sources();
+    const panel = terminalId(0, PANEL_INDEX);
+    const commands = new Map<string, PaneCommand>([...base.commands, [panel, { args: [], directory: '/work/crm' }]]);
+    expect(slotPanes({ ...base, commands }).paneUsesIn(0).map(({ index }) => index)).toEqual([1, 2, 3]);
+    const panes = slotPanes({ ...base, commands, shells: new Map([...base.shells, [panel, {}]]) });
+    expect(panes.paneUsesIn(0).at(-1)).toMatchObject({ index: PANEL_INDEX, exited: false });
+    expect(panes.openPanes(0)).toEqual([1, 2, 3]);
+    expect(panes.freePaneIn(0)).toBe(1);
   });
 
   it('reads the manager slot against its own folder', () => {

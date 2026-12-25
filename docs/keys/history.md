@@ -39,3 +39,5 @@ One line per merged change: date and why.
   Ctrl+Left/Right elsewhere switched the pane from it, and Cmd+Backspace sent Ctrl+U (keys-rule-3)
 - 2026-12-25 — Ctrl+Shift+Y opens an agent in a worker pane, and an agent's screen does not hear a
   key its agent has nothing for; the help lists those
+- 2026-12-25 — The terminal panel's keys: Cmd+J, or Ctrl+Shift+` off a mac, since Ctrl+J is a
+  shell's line feed (keys-decision-8); the view under the panel hears none while it has the keyboard

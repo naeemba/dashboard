@@ -78,6 +78,8 @@ body *:not(.xterm, .xterm *) {
   flex: 1;
   min-height: 0;
   position: relative;
+  /* What is layered inside a page, a zoomed pane or the drawer's edge, stays under what floats over it. */
+  isolation: isolate;
 }
 
 /* One project is on screen at a time, and within it one view. Both stack in the same place. A view

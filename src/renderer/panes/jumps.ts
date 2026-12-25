@@ -1,6 +1,6 @@
 import type { NeedLanding } from '../../shared/manager/needs-you';
 import { showMode, type Page } from '../app/page';
-import { modeOfPane } from '../../shared/panes/terminals';
+import { PANEL_INDEX, modeOfPane } from '../../shared/panes/terminals';
 import type { WorktreeEntry } from '../../shared/app/bridge';
 
 // The ways to be sent somewhere you are not: a notification click, Enter on a row in the manager or
@@ -10,6 +10,8 @@ export type JumpPorts = {
   // The renderer's live list, asked each time, since projects open and close between jumps.
   pages(): readonly Page[];
   showPage(position: number, arriving: boolean): void;
+  // The terminal panel, over the page now in front.
+  showPanel(): void;
   openExternal(url: string): void;
   openJobLog(id: string, log: string): void;
 };
@@ -32,9 +34,10 @@ export function createJumps(ports: JumpPorts): Jumps {
     const page = pages[position];
     const mode = modeOfPane(index);
     showMode(page, mode);
-    // The editor is not one of the grid's five, so it has no place in `focused`: nvim is the whole view.
-    if (mode === 'terminals') page.focused = index;
+    // Neither the editor, a whole view, nor the panel, over all of them, has a place in `focused`.
+    if (mode === 'terminals' && index !== PANEL_INDEX) page.focused = index;
     ports.showPage(position, true);
+    if (index === PANEL_INDEX) ports.showPanel();
   }
 
   // Two rows have nowhere to send you, and both say so rather than looking like a key that did

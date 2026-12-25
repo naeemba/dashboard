@@ -1,4 +1,4 @@
-import { ACTIONS, actionByName, defaultBinding, scopesOverlap, type ActionEntry } from '../keys/actions';
+import { ACTIONS, actionByName, defaultBinding, heardTogether, type ActionEntry } from '../keys/actions';
 import { formatBinding, parseBinding } from '../keys/binding';
 import { isRecord, stringOrEmpty } from '../app/is-record';
 import { THEME } from '../app/theme';
@@ -447,25 +447,26 @@ function withoutDuplicates(settings: Settings, written: Set<string>): Settings {
 }
 
 // Exported because the settings screen prints the message and this decides the refusal. Keeping the two
-// apart is how you end up with a dialog naming an action that is not the one in the way.
-export function holderOfBinding(settings: Settings, name: string, binding: string): string | null {
+// apart is how you end up with a dialog naming an action that is not the one in the way. More than one
+// where the holders never meet each other but both meet the one asking: Alt+= is a pane's grow key and
+// the terminal panel's, and the copy key is heard beside either.
+export function holdersOfBinding(settings: Settings, name: string, binding: string): string[] {
   const asking = actionByName(name);
-  if (asking === undefined) return null;
-  for (const entry of ACTIONS) {
-    if (entry.name === name) continue;
-    if (settings.keys[entry.name] !== binding) continue;
-    if (!scopesOverlap(asking.scope, entry.scope)) continue;
-    return entry.name;
-  }
-  return null;
+  if (asking === undefined) return [];
+  return ACTIONS
+    .filter((entry) => entry.name !== name && settings.keys[entry.name] === binding && heardTogether(asking, entry))
+    .map((entry) => entry.name);
+}
+
+export function holderOfBinding(settings: Settings, name: string, binding: string): string | null {
+  return holdersOfBinding(settings, name, binding)[0] ?? null;
 }
 
 // The key moves. Whoever held it is left unbound rather than sharing it — two actions on one key means
 // one of them silently never fires, and there would be no message saying which.
 export function bindKey(settings: Settings, name: string, binding: string | null): Settings {
-  const displaced = binding === null ? null : holderOfBinding(settings, name, binding);
   const keys = { ...settings.keys, [name]: binding };
-  if (displaced !== null) keys[displaced] = null;
+  if (binding !== null) for (const displaced of holdersOfBinding(settings, name, binding)) keys[displaced] = null;
   return { ...settings, keys };
 }
 

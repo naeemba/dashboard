@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { closeRefusal, closingPanes, type ClosingPane } from './close-refusal';
 import type { PaneUse } from './pane-reading';
+import { PANEL_INDEX } from './terminals';
 
 // A shell sitting at its own prompt: nothing running in it, so it holds nothing open.
 const pane = (name: string, use: Partial<ClosingPane> = {}): ClosingPane => ({
@@ -22,6 +23,12 @@ describe('closeRefusal', () => {
   it('calls an agent an agent rather than naming the binary it happens to be', () => {
     const working = pane('terminal 1', { command: { args: ['claude'], directory: '/work/api' } });
     expect(closeRefusal('web', [working])).toBe('web is still running in terminal 1 an agent — stop it and close again');
+  });
+
+  // It may be hidden, and what runs in it forgotten.
+  it('names the terminal panel when something runs in it', () => {
+    expect(closeRefusal('web', [pane('terminal panel', { index: PANEL_INDEX, foreground: 'npm' })]))
+      .toBe('web is still running in terminal panel npm — stop it and close again');
   });
 
   // Main runs for as long as the project is open; counting it, no project could ever close.

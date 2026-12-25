@@ -10,5 +10,5 @@ export function key(overrides: Partial<KeyInput>): KeyInput {
 
 // The screen it is pressed on: a project's terminals, with a shell at the keyboard, unless named otherwise.
 export function keyScreen(keys: Settings['keys'], overrides: Partial<Omit<KeyScreen, 'keys'>> = {}): KeyScreen {
-  return { keys, mode: 'terminals', onManagerPage: false, project: null, chatFocused: false, agentLacks: null, inkShowing: false, boxTyping: false, ...overrides };
+  return { keys, mode: 'terminals', onManagerPage: false, project: null, chatFocused: false, agentLacks: null, inkShowing: false, panelFocused: false, boxTyping: false, ...overrides };
 }

@@ -202,7 +202,7 @@ export function createManagerPage(options: ManagerPageOptions): Page {
       pages: pages.element, manager: manager.element, board: cards.element,
       log: log.element, queues: queues.element, feedback: feedback.element, more: more.element, browser: browserView,
     },
-    mode: 'manager', panes: [], focused: 0, layout: evenLayout(), slot: MANAGER_SLOT, editor: null, editorStarted: false,
+    mode: 'manager', panes: [], focused: 0, layout: evenLayout(), slot: MANAGER_SLOT, editor: null, editorStarted: false, panel: null,
     board: cards, notes: null, ink: null, inkShowing: false, manager, strip, markets, log, queues, feedback, pages, more, chat: null, browser, files: null, workers: null,
   };
   // Which view is on screen and which mode the page is in are one fact, and showMode is where they are

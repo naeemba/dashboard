@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { adoptedPane } from './adopted-pane';
 import { paneKey, type Survivor } from './pane-host-protocol';
-import { EDITOR_INDEX } from '../../shared/panes/terminals';
+import { EDITOR_INDEX, PANEL_INDEX } from '../../shared/panes/terminals';
 import type { WorktreeEntry } from '../../shared/app/bridge';
 
 const SESSION = '0f8fad5b-d9cb-469f-a165-70867728950e';
@@ -26,6 +26,11 @@ describe('adoptedPane', () => {
   // runsAnAgent reads any argument as an agent: a kept login shell read as one held every pane busy.
   it('keeps a plain login shell as a plain shell, not an agent', () => {
     expect(adoptedPane(survivor(2, '/project', ['-l']), null, [], new Map(), same).command).toEqual({ args: [], directory: '/project' });
+  });
+
+  it('keeps the terminal panel\'s shell, which no card or main claims', () => {
+    expect(adoptedPane(survivor(PANEL_INDEX, '/project', ['-l']), null, [card], new Map([['card', 2]]), same))
+      .toEqual({ command: { args: [], directory: '/project' }, card: undefined, worker: false });
   });
 
   it('names the pane on the card whose agent is still running in it', () => {
