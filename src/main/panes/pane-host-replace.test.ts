@@ -12,12 +12,12 @@ import { until } from '../../shared/testing/until';
 // another build stamp, or none, and the app's launch starts this build's.
 
 // Ends a stubborn shell by its key, as one does once it has finished what held it past its kill.
-const endStubborn = new Map<string, () => void>();
+const endStubborn = new Map<string, (event?: { exitCode: number; signal?: number }) => void>();
 
 // A shell that ends as it is killed, as a real one does on its hangup, unless it is `stubborn`.
 function endingShell(pid: number, stubborn: boolean, key = ''): PaneShell {
-  const exits: ((event: { exitCode: number }) => void)[] = [];
-  if (stubborn) endStubborn.set(key, () => exits.forEach((listener) => listener({ exitCode: 0 })));
+  const exits: ((event: { exitCode: number; signal?: number }) => void)[] = [];
+  if (stubborn) endStubborn.set(key, (event = { exitCode: 0 }) => exits.forEach((listener) => listener(event)));
   return {
     pid, process: 'zsh', cols: 80, rows: 24,
     write: () => undefined, resize: () => undefined, pause: () => undefined, resume: () => undefined,
@@ -283,6 +283,29 @@ describe('a pane host of another build', () => {
     expect(await ended).toMatchObject({ exitCode: 0 });
     endStubborn.get(slow)?.();
     await until(() => launched === 1 && !client.runsOlderBuild());
+  });
+
+  // A 127 reads as a failed spawn only from an older host, and only without the signal a real shell's exit carries.
+  it.each([
+    { host: 'it, its exit carrying a signal', build: 'old', signal: 0 },
+    { host: 'a host of this build, its exit without one as on Windows', build: 'new', signal: undefined },
+  ])('gives a shell nothing of the one it replaced that ended with 127 in $host', async ({ build, signal }) => {
+    const socketPath = socketOf();
+    const key = paneKey('/project', 2);
+    startHost(socketPath, build, [paneKey('/project', 1)], true);
+    const client = paneHost({ socket: socketPath, build: 'new', keepOlder: true, launch: () => undefined, lost: () => undefined });
+    await client.ready;
+    const plain = client.spawn(request(key));
+    await until(() => plain.pid === 100);
+    endStubborn.get(key)?.({ exitCode: 127, signal });
+    const agent = client.spawn(request(key));
+    const exits: ShellExit[] = [];
+    agent.onExit((event) => exits.push(event));
+    await until(() => agent.pid === 100 || exits.length > 0);
+    expect(exits).toEqual([]);
+    endStubborn.get(key)?.({ exitCode: 3 });
+    await until(() => exits.length > 0);
+    expect(exits).toMatchObject([{ exitCode: 3 }]);
   });
 
   it('is adopted when it is this build', async () => {

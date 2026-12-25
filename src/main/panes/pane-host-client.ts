@@ -309,8 +309,9 @@ export function paneHost(options: {
           // A kept shell no project took back ends too, or the host would read as holding it forever.
           kept = kept.filter(({ key }) => key !== message.key);
         }
-        // A host from before that exit said `unstarted` tells a failed spawn by the bare 127 alone. A shell
-        // replaced there that itself ended so is taken for one, which is rarer than a spawn failing there.
+        // A host from before that exit said `unstarted` tells a failed spawn by the bare 127 alone. A real
+        // shell's exit carries a signal, 0 when none killed it, except on Windows, where one replaced there
+        // that ended with 127 is taken for a failed spawn.
         const failedInOlder = message.type === 'exit' && message.code === 127 && message.signal === undefined && runsOlder();
         if (message.type === 'spawned' || unstarted || failedInOlder) answered(message.key);
         // Still of the shell before this one, whose end was on its way as this one was spawned.
