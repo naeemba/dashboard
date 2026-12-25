@@ -120,6 +120,16 @@ describe('a subagent', () => {
     expect(drawn(RUNNING, ...work)).toMatchObject([{ name: 'Agent', about: 'Explore', input: { description: 'Look around' }, result: null, steps: [{ text: 'Found it' }, { name: 'Run', result: null }] }]);
     expect(drawn(RUNNING, ...work, { kind: 'child', id: 'kid', state: 'idle', stopped: 'error', error: 'Lost' }))
       .toMatchObject([{ result: { text: 'Lost', isError: true }, steps: [{}, { result: { isError: true } }] }]);
+    // It says so itself, or its agent died, or the runner with it.
+    expect(drawn(RUNNING, ...work, inChild(idle()))).toMatchObject([{ result: { isError: false }, steps: [{}, { result: {} }] }]);
+    expect(drawn(RUNNING, ...work, inChild(idle()), inChild(RUNNING))).toMatchObject([{ result: null }]);
+    expect(drawn(RUNNING, ...work, inChild(idle('agent-ended', 'SIGKILL')), CLOSED('agent-ended', 'SIGKILL'))).toMatchObject([{ about: 'Explore', result: { text: 'SIGKILL', isError: true } }, { kind: 'notice' }]);
+    const cut = folded(RUNNING, ...work);
+    cut.interrupted();
+    expect(cut.read().transcript.entries).toMatchObject([{ result: { isError: true }, steps: [{}, { result: { isError: true } }] }, { kind: 'notice' }]);
+    const afterTurn = folded(RUNNING, ...work, idle());
+    afterTurn.interrupted();
+    expect(afterTurn.read().transcript.entries).toMatchObject([{ result: { isError: true } }]);
   });
 });
 

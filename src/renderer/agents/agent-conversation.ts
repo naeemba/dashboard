@@ -128,6 +128,13 @@ export function agentConversation() {
     replace(parent.thread, parent.at, { ...entry, steps: entries.slice() });
   }
 
+  // The entry of a subagent, over or at work again. Its end can be told by its parent or by itself, or by neither.
+  function endEntry({ parent }: Thread, result: ToolResult | null): void {
+    if (parent === undefined) return;
+    const entry = parent.thread.entries[parent.at] as ToolEntry;
+    if ((entry.result === null) !== (result === null)) replace(parent.thread, parent.at, { ...entry, result });
+  }
+
   const note = (into: Thread, text: string): void => put(into, { kind: 'notice', text });
 
   // The growing message is whole: whatever comes next stands under it.
@@ -227,10 +234,12 @@ export function agentConversation() {
     into.state = record.state;
     if (isAtWork(record.state)) {
       if (into === main && !transcript.busy) transcript = { ...transcript, busy: true, started: at, streamed: 0 };
+      endEntry(into, null);
       return;
     }
     settleMessage(into);
     endCalls(into, isBadEnd(stopped) ? 'cut' : 'over');
+    if (record.state === 'idle') endEntry(into, { text: error ?? '', images: [], isError: error !== undefined || isBadEnd(stopped) });
     if (into !== main) return;
     transcript = { ...transcript, busy: false, started: null };
     if (stopped === undefined || stopped === 'agent-ended') return;
@@ -311,6 +320,7 @@ export function agentConversation() {
       settleMessage(into);
       endCalls(into, 'cut');
       into.state = 'idle';
+      endEntry(into, { text: '', images: [], isError: true });
     }
     for (const { content } of transcript.queued) {
       const said = typeof content === 'string' ? content : content.map((part) => (part.type === 'text' ? part.text : '[image]')).join(' ');
@@ -341,9 +351,10 @@ export function agentConversation() {
     },
     // Its runner went without a last line, so the records alone know that it is over.
     interrupted(): void {
-      if (!transcript.busy) return;
+      const wasBusy = transcript.busy;
+      // A subagent can work on after the turn.
       end();
-      note(main, 'The agent was cut off in the middle of its turn. A message starts it again.');
+      if (wasBusy) note(main, 'The agent was cut off in the middle of its turn. A message starts it again.');
     },
     read(): AgentConversation {
       drawn ??= main.entries.slice();
