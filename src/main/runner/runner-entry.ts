@@ -1,5 +1,6 @@
 import net from 'node:net';
 import path from 'node:path';
+import { removeDoorsLeftBehind } from '../door/door';
 import { acceptApps, claimHostSocket } from '../panes/host-socket';
 import { stopScope } from '../processes/launch-scopes';
 import { removeClosedPathsLeftBehind } from '../sandbox/closed-paths';
@@ -21,10 +22,13 @@ if (!(await claimHostSocket(process.platform, socketPath, () => endDeadHostAt(so
 // that is no project's.
 process.chdir(folder);
 removeClosedPathsLeftBehind(folder);
+removeDoorsLeftBehind(folder);
 
 const server = runnerServer({
   folder,
-  start: agentStarter(folder, path.join(import.meta.dirname, 'sandbox-runtime-worker.mjs')),
+  start: agentStarter(folder, {
+    runtimeFile: path.join(import.meta.dirname, 'sandbox-runtime-worker.mjs'), helperFile: path.join(import.meta.dirname, 'agent-helper-cli-entry.js'),
+  }),
   app: { name: 'dashboard', version: __BUILD_VERSION__ },
   idle: () => {
     forgetHost(socketPath);

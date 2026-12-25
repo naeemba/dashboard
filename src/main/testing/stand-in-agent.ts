@@ -5,6 +5,7 @@
 // breaks the protocol.
 //
 // Run by plain node, which only takes the types out, so it imports nothing of ours.
+import { execFile } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { Readable, Writable } from 'node:stream';
 import * as kit1 from '@agentclientprotocol/sdk/unstable';
@@ -14,6 +15,7 @@ type Fields = Record<string, unknown>;
 type Client = { notify(method: string, params: Fields): Promise<void>; request(method: string, params: Fields): Promise<unknown> };
 type Outcome = { stopReason: string; error?: string };
 type Turn = {
+  prompt: string;
   session: string;
   cancelled: Promise<void>;
   // Version 2 only: the message sent while this turn runs.
@@ -76,6 +78,10 @@ function askColor(client: Client, session: string): Promise<unknown> {
 
 const SCRIPT: Record<string, (turn: Turn) => Promise<Outcome | void>> = {
   model: ({ say }) => say(`On ${model} with ${effort}`),
+  // Runs the rest of the prompt, and says what that printed.
+  shell: ({ prompt, say }) => new Promise((resolve) => {
+    execFile('sh', ['-c', `${prompt.slice('shell '.length)}; echo "code $?"`], (_error, output, complaints) => resolve(say(`${complaints}${output}`)));
+  }),
   hello: async ({ say, update }) => {
     await update({ sessionUpdate: 'agent_thought_chunk', messageId: randomUUID(), content: text('A greeting.') });
     await say('Hello there');
@@ -191,7 +197,7 @@ async function runTurn(session: string, prompt: string, context: unknown): Promi
     }
   };
   const act = SCRIPT[prompt.split(' ')[0]] ?? (({ say: reply }: Turn) => reply(`You said ${prompt}`));
-  const outcome = await act({ session, cancelled, interjection, update, say, client });
+  const outcome = await act({ prompt, session, cancelled, interjection, update, say, client });
   state.interject = undefined;
   return outcome ?? { stopReason: 'end_turn' };
 }

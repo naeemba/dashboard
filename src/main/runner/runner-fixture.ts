@@ -28,10 +28,10 @@ export const silentAfterGreeting = standIn('2', JSON.stringify({ protocolVersion
 export const asksWhileOpening = standIn('2', 'asks');
 const NODE_MODULES = new Set(builtinModules);
 
-// Forge makes them with these two files. It adds only what stays outside a bundle for node.
+// Forge makes them with these files. It adds only what stays outside a bundle for node.
 export async function buildRunner(): Promise<string> {
   const outDir = temporaryFolder('runner-build-');
-  for (const configFile of ['vite.runner.config.ts', 'vite.sandbox-runtime.config.ts']) {
+  for (const configFile of ['vite.runner.config.ts', 'vite.sandbox-runtime.config.ts', 'vite.agent-helper.config.ts']) {
     await build({
       configFile: path.join(repository, configFile), root: repository, logLevel: 'error',
       // As Forge resolves a package: its files for node, which can be others than the ones for a browser.

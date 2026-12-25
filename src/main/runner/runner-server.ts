@@ -1,7 +1,8 @@
 import type { ChildProcessWithoutNullStreams } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
 import { failureText } from '../../shared/errors/failure';
-import type { AgentEvent, Content, SessionState } from '../../shared/agents/agent-record';
-import { connectAgent, type AgentConnection } from '../agents/acp/agent-connection';
+import type { AgentEvent, Content, QuestionAnswer, SessionState } from '../../shared/agents/agent-record';
+import { answerRefusal, connectAgent, type AgentConnection } from '../agents/acp/agent-connection';
 import { workingFolder } from '../sandbox/sandbox-request';
 import { answerAgain, answerFor, answerText } from './permission-level';
 import { NOT_RUNNING, type AgentStart, type FromRunner, type Question, type RunnerCall, type ToRunner } from './runner-protocol';
@@ -23,6 +24,9 @@ const OPEN_LIMIT_MS = 3 * 60 * 1000;
 const GO_BY_ITSELF_MS = 2000;
 // What an agent left running can hold its output open after it ended (message-line.ts).
 const AFTER_EXIT_MS = 1500;
+const YES = 'yes';
+// The ids of the app's own questions begin with it.
+const OWN = 'app-';
 
 type Held = {
   start: AgentStart;
@@ -36,6 +40,11 @@ type Held = {
   // Messages the agent has not taken yet. One of them can start a turn after this one.
   sending: number;
   questions: Map<string, Question>;
+  // The app's own, which only the person answers, and which stop nobody: the agent goes on with other work.
+  // Each with what takes the choice.
+  asked: Map<string, { question: Question; choose(choice: string): void }>;
+  // The agent is started again after its turn: a file closed to it is open to it now.
+  isStale?: boolean;
   // While it opens its session: starts its time for that again, or stops it while a question is open.
   timeOpening?: () => void;
   // Why it is being stopped. Nothing it says from then on is written: it would tell the stop as an answer
@@ -76,13 +85,13 @@ export function runnerServer({ folder, start: startAgent, app, idle, stopScope, 
     if (!isLeaving()) return;
     for (const held of sessions.values()) {
       if (held.questions.size > 0) close(held, 'question');
-      else if (!isBusy(held)) close(held, 'finished');
+      else if (!isBusy(held)) close(held, held.asked.size > 0 ? 'question' : 'finished');
     }
     if (sessions.size === 0 && starting === 0) idle();
   }
 
   function leave(): void {
-    limit ??= setTimeout(() => { for (const held of sessions.values()) close(held, 'time-limit'); }, finishLimitMs);
+    limit ??= setTimeout(() => { for (const held of sessions.values()) close(held, held.asked.size > 0 ? 'question' : 'time-limit'); }, finishLimitMs);
     settle();
   }
 
@@ -134,6 +143,9 @@ export function runnerServer({ folder, start: startAgent, app, idle, stopScope, 
     // The sandbox takes all of its own with it.
     const { unit } = held.start.scope;
     if (!held.process.protection.isProtected && unit !== null) await stopScope(unit).catch(() => undefined);
+    for (const line of held.process.door?.close() ?? []) {
+      write(held, { kind: 'event', session: held.session ?? null, record: { kind: 'notice', severity: 'warning', title: 'A file closed to the agent was changed after the update you agreed to, and was put back', description: line } });
+    }
     held.spool.close();
     sessions.delete(held.start.session);
     send?.({ type: 'ended', session: held.start.session });
@@ -147,8 +159,10 @@ export function runnerServer({ folder, start: startAgent, app, idle, stopScope, 
     const isOwn = session === (held.session ?? held.start.resume?.session);
     if (record.kind === 'state' && isOwn) {
       // The answer it was stopped for counts in the turn it was given to, and not for the same thing later.
-      if (record.state === 'idle' && held.state !== 'unknown' && held.state !== 'idle') delete held.start.resume?.answered;
+      // One of the app's own names the very commits it is about, so its answer stays until it is asked again.
+      if (record.state === 'idle' && held.state !== 'unknown' && held.state !== 'idle' && !held.start.resume?.answered?.question.id.startsWith(OWN)) delete held.start.resume?.answered;
       held.state = record.state;
+      if (record.state === 'idle' && held.isStale && held.sending === 0) queueMicrotask(() => close(held, 'finished'));
     }
     if (record.kind === 'question') {
       if ('asks' in record) {
@@ -170,6 +184,36 @@ export function runnerServer({ folder, start: startAgent, app, idle, stopScope, 
     const choice = again ?? answerFor(level, held.process.protection.isProtected, question);
     if (choice !== null) return connection.answer(question.id, { choice }, again === null ? 'app' : 'person');
     if (isLeaving()) close(held, 'question');
+  }
+
+  // A question of the app's own, in the agent's session. The answer the agent was stopped at counts here too.
+  async function askPerson(held: Held, { title, description, command }: { title: string; description: string; command: string }): Promise<boolean> {
+    const question: Question = {
+      kind: 'question', id: `${OWN}${randomUUID()}`, asks: 'permission', title, description, command, folder: workingFolder(held.start.sandbox),
+      choices: [{ id: YES, name: 'Yes, change them', effect: 'allow_once' }, { id: 'no', name: 'No', effect: 'reject_once' }],
+    };
+    const { resume } = held.start;
+    const again = resume?.answered === undefined ? null : answerAgain(resume.answered, question);
+    if (again !== null && resume !== undefined) {
+      delete resume.answered;
+      return again === YES;
+    }
+    return new Promise((resolve) => {
+      held.asked.set(question.id, { question, choose: (choice) => resolve(choice === YES) });
+      write(held, { kind: 'event', session: held.session ?? null, record: question });
+    });
+  }
+
+  // Whether it was one of the app's own questions.
+  function answerOwn(held: Held, id: string, answer: QuestionAnswer): boolean {
+    const own = held.asked.get(id);
+    if (own === undefined) return false;
+    const refusal = answerRefusal(answer, own.question.asks === 'permission' ? own.question.choices.map((choice) => choice.id) : undefined);
+    if (refusal !== null) throw new Error(refusal);
+    held.asked.delete(id);
+    write(held, { kind: 'event', session: held.session ?? null, record: { kind: 'question', id, answer, by: 'person' } });
+    own.choose('choice' in answer ? answer.choice : 'no');
+    return true;
   }
 
   // What the person takes over a question asked meanwhile does not count: the time starts again after it.
@@ -199,9 +243,19 @@ export function runnerServer({ folder, start: startAgent, app, idle, stopScope, 
       await stop(started);
       throw error;
     }
-    const held: Held = { start, spool, process: started, state: 'unknown', sending: 0, questions: new Map() };
+    const held: Held = { start, spool, process: started, state: 'unknown', sending: 0, questions: new Map(), asked: new Map() };
     sessions.set(start.session, held);
     held.over = whenEnded(held);
+    started.door?.attach({
+      ask: (question) => askPerson(held, question),
+      tell(text) {
+        if (held.closing === undefined && held.session !== undefined) say(held, [{ type: 'text', text }]);
+      },
+      restart() {
+        held.isStale = true;
+        if (!isBusy(held)) close(held, 'finished');
+      },
+    });
     // Its first line says whose it is: from here on the app knows the session, and can stop it.
     send?.({ type: 'grew', session: start.session });
     try {
@@ -262,6 +316,7 @@ export function runnerServer({ folder, start: startAgent, app, idle, stopScope, 
     if (call.type === 'stop') return close(held, 'stopped');
     if (call.type === 'answer') {
       if (held.closing !== undefined || held.connection === undefined) throw new Error(NOT_RUNNING);
+      if (answerOwn(held, call.question, call.answer)) return;
       return held.connection.answer(call.question, call.answer, 'person');
     }
     if (call.type === 'cancel') {
