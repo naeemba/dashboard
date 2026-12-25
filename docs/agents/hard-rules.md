@@ -42,3 +42,19 @@ looks for one in the project, and spends its turn on that.
 Held by `src/main/agents/instructions/agent-instructions.test.ts`, which also checks each command
 the texts name, written out or as `noun verb`, and its flags against that verb's usage in the
 command's own help. A flag named by itself has to be one of a command in the same text.
+
+## agents-rule-4: Signing in is the agent's own business
+
+The app starts the agent's own program as its makers ship it, and that program signs in and keeps
+the sign-in. The app never reads, copies, stores or forwards a key or a token of the person's, for
+any agent, Claude included. A recipe names the command that signs in and nothing more: no variable
+that carries a key, no file that holds one. What a sign-in is like comes from what the agent says
+over the protocol. Tests and trials keep to it as well: no copy of a sign-in for a test's home
+folder.
+
+What breaking it looks like: the app copies the sign-in into a session's own folder. The agent
+renews it there, the old one stops counting, and the person is signed out everywhere else. Or a key
+ends up in the records, and in a backup of them.
+
+Held by `src/main/agents/recipes/recipes.test.ts` for the recipes, the runner and the shared format:
+no variable a recipe sets is named like a key, and no code there names a file that holds one.

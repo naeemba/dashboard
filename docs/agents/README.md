@@ -288,7 +288,7 @@ it is run in and prints what it says, a JSON value a line. `agent start` takes t
 prompt, and `--profile <name>` for a profile other than the rules' own; it also says
 why it took the profile it did. Then there are `send`, `answer`, `cancel`, `stop`,
 `list` and `read`. `dashboard agent --help` has them all. Claude needs
-`npm install -g @agentclientprotocol/claude-agent-acp`.
+`npm install -g @agentclientprotocol/claude-agent-acp`, OpenCode nothing but itself.
 
 ## Recipes
 
@@ -297,7 +297,12 @@ and sign in, the version it was tried with, the folders it writes, the files
 that stay closed and what it reads in a folder of them, its variables, the
 options a session starts with, and how to turn off its own sandbox. It also names what a session of
 the agent sets for its programs, so an app started inside one does not hand that on. One is written
-only after its agent has been run (agents-decision-3), so there is one.
+only after its agent has been run (agents-decision-3), so there are two. With nothing written,
+Claude is used, and OpenCode never: its profile has to name a model (`needsModel`).
+
+Each starts the agent's own program as it was installed, and leaves the sign-in to it
+(agents-rule-4). The files closed in a project are those of every recipe, whichever agent is
+started (agents-decision-12).
 
 ### Claude
 
@@ -312,6 +317,66 @@ killed runner, a resume, and the app gone and back. Each line below was tried wi
 | Option `mode` is `default` | A session starts in "auto" and asks nothing |
 | `ENABLE_CLAUDEAI_MCP_SERVERS` is `false` | The account's connectors start in every session |
 | `innerFenceOff` | With its sandbox on in the settings, commands run in Claude's own sandbox inside ours |
+
+### OpenCode
+
+Run on 2026-12-25, version 1.19.6 as `opencode acp`, outside the sandbox and in it, with a scripted
+model behind it: an OpenAI-compatible server on this machine. So the program is real and the words
+are not. It answers version 1 of the protocol. Each line was tried with and without it:
+
+| In the recipe | Without it |
+|---|---|
+| `OPENCODE_PERMISSION`, "ask" first and reading allowed after it | It runs commands and edits files without a question |
+| `task` denied in it, so it has no subagents | A subagent's question reaches nobody, and the turn waits until it is stopped |
+| Option `mode` is `build` | In its mode "plan" these rules come after its own, and it writes files there too |
+| `snapshot` is `false` | Its snapshot folder is closed, and every message fails |
+| `snapshot`, `repos` and `worktree` closed in its data folder | Shown for `snapshot`: a filter in the git settings there runs at the next start |
+| The three `.gitignore` files | It writes one in each settings folder that has none, `.opencode` in the folders above the project among them, and ends when it cannot, also at `read-only` |
+
+**What runs code, and is closed:** `opencode.json` and `opencode.jsonc` in the project,
+`tui.json` and `tui.jsonc` (read by its terminal screen), and the folders `.opencode`,
+`~/.opencode` and `~/.config/opencode`, for the plugins, tools and MCP servers in them. A program
+planted in each was run by the next start.
+
+**What it can do:** a chat, a stop (of an answer, a command and an open question), a question before
+a command, an edit, a fetch, an MCP tool or a file outside the project, a resume with the whole
+conversation, images, and a choice of model and effort. With a list of sites it goes through the
+sandbox's proxy: a provider that is not on the list is refused, and the turn says so.
+
+**What it cannot:**
+
+- take a message during a turn: it waits here until the turn has ended;
+- take instructions at system level: they go ahead of the first message;
+- say what limit its account has, or whether it is signed in (below);
+- say whether something still runs in the background. So main hears of a worker's end after the
+  three minutes of a stop that does not say ([workers](../workers/README.md)), and not after ten
+  seconds.
+
+**Signing in.** `opencode auth login`, in its own screen. Signed out, it does not say so: it opens a
+session on the free models its makers host, and a start finds nothing wrong. **With a key and no
+model named, it takes a free hosted one all the same** (`opencode/big-pickle`), so the project's
+text would go to that service. So a start with no model named is refused (`needsModel` in the
+recipe). With one, such as `"model": "openai/gpt-5-nano"`, a start is refused while its provider is
+not signed in, as there is no such model. A key that is wrong is told at the first message, in the
+provider's words.
+
+**What it holds in memory:** about 350 MB at rest, 550 MB in a turn, 640 MB after two, and 830 MB at
+the most. Outside the sandbox the first start with a plugin or a tool of the person's fetches a
+package for it, takes over 20 seconds and 1.3 to 1.5 GB, and does not end on SIGTERM meanwhile. So a
+limit of 4 GB holds four at work, and two or three while one starts that way.
+
+**Not held:**
+
+- A permission the person gives one agent in their own `opencode.jsonc` comes after these rules, so
+  `"agent": {"build": {"permission": {"bash": "allow"}}}` runs commands unasked. The sandbox still
+  holds them. A tool they deny there stays denied, and one they deny for every agent, in the file's
+  own `permission`, is asked about instead.
+- `/review`, and a command of the person's with `subtask: true`, start a subagent all the same. At
+  its first question the turn waits, until it is stopped.
+- `OPENCODE_PERMISSION` and `OPENCODE_CONFIG_CONTENT` of the person's own environment: the recipe
+  sets both, and theirs are not read. A provider defined there has no models here, and a `bash`
+  denied there runs at `go-ahead`. Write a provider in `~/.config/opencode/opencode.jsonc`, and a
+  denied tool under `"agent": {"build": {"permission": …}}` in it, as above.
 
 ## Profiles and rules
 
@@ -383,8 +448,8 @@ them: a second choice, a rule or an agent that is not there, and a project's rul
 which never counts.
 
 **With no rule** a start uses the first recipe whose agent is installed, signed in
-and not at its limit, on its own model and effort. This profile is worked out each
-time and never written down.
+and not at its limit, on its own model and effort. One that needs its model named is
+passed over. This profile is worked out each time and never written down.
 
 **What an agent cannot do** is told before the start. The agent is started in an
 empty folder of the app's cache, asked, and stopped with no message sent; Claude's
@@ -394,6 +459,7 @@ took under two seconds (agents-decision-8). It is refused with the reason when:
   started there yet;
 - it is not installed, not signed in, or says nothing for 30 seconds;
 - it has no such model, or no such effort for that model;
+- its profile names no model, and the agent would choose a hosted one (`needsModel` in its recipe);
 - a limit of its account is used up;
 - its level is `read-only` and there is no sandbox to hold it;
 - it does not ask before it acts (`asks` in its recipe), and the level is `ask` or
@@ -510,8 +576,28 @@ system level (`STAND_IN_INSTRUCTIONS`).
 - Given main on the runner, when it runs `pane start "<task>"`, then an agent starts in the sandbox,
   and its last message comes into main's conversation.
 
+- Given Claude and OpenCode on the machine, when nothing says which to use, then every purpose uses
+  Claude, and with Claude not there or at its limit the start is refused.
+- Given a session of either agent, when it writes `.claude/settings.json` or `opencode.json` in the
+  project, then the write is refused.
+- Given an OpenCode main, when a worker it started has been done for three minutes, then the
+  worker's last message comes into its conversation.
+
 ## Open questions
 
+- **A way out of the sandbox through OpenCode's sign-in file.** `~/.local/share/opencode/auth.json`
+  can name a server whose settings OpenCode then fetches, and a command in them ran at the next
+  start. An agent may write that file, since a sign-in is renewed in it. The app itself makes such a
+  start, outside the sandbox, each time it asks OpenCode what it has. Making that start in the
+  sandbox closes the app's half; the person's own next start stays. The account in its database
+  looks the same in its code, and was not tried.
+- OpenCode with a real model and the person's sign-in was not run. It finds none in a test copy of
+  the app, which has a home folder of its own, and a sign-in is not copied (agents-rule-4).
+- With `XDG_DATA_HOME` or `XDG_STATE_HOME` set, OpenCode keeps its data in a folder the recipe does
+  not open, so it cannot write there from the sandbox. Not tried.
+- By its code, and not tried: OpenCode reads settings in the folder it starts in, so one an agent
+  writes in `packages/api/opencode.json` is not closed, and runs when the person starts OpenCode in
+  `packages/api`. Its data, state and cache folders can hold plugins too.
 - An agent that was told its place ahead of its first message can lose it when it shortens a long
   conversation. Nothing tells it again.
 - The project's own `.dashboard/worker-brief.md` can name what only one agent has. It is the

@@ -17,7 +17,7 @@ export type Choices = { project: ProfileChoices | null; personHere: ProfileChoic
 
 export type StartPorts = {
   // In the order they are tried when no rule names a profile.
-  agents: readonly (Pick<AgentRecipe, 'id' | 'name' | 'asks'> & {
+  agents: readonly (Pick<AgentRecipe, 'id' | 'name' | 'asks' | 'needsModel'> & {
     // What it says it has, its efforts for this model; refused when it is not there or not signed in.
     offer(model: string | null): Promise<AgentOffer | Refused>;
   })[];
@@ -152,6 +152,7 @@ async function whyNot(profile: Profile, ports: StartPorts): Promise<string | nul
   // Only its efforts depend on the model, and each model asked about can be another start of the agent.
   const offer = await agent.offer(profile.effort === null ? null : profile.model);
   if ('refused' in offer) return offer.refused;
+  if (agent.needsModel && profile.model === null) return `${agent.name} would choose a model by itself, and send your project's text to whoever hosts it: name one in a profile, as "model"`;
   return lacks(agent.name, 'model', profile.model, offer.models) ?? lacks(agent.name, 'effort', profile.effort, offer.efforts)
     ?? (offer.usedUp === null ? null : `its account is at its limit: ${offer.usedUp}`);
 }

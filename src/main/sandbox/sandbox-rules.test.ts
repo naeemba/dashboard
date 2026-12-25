@@ -78,6 +78,18 @@ describe('the paths of a start', () => {
     expect(rulesFor({}, { recipe }).closed.map((one) => one.made)).toContainEqual(expect.objectContaining({ kind: 'folder', reads: ['settings.json'] }));
   });
 
+  it('names the file an agent writes itself in each folder up to the repository\'s top that it only reads', () => {
+    const recipe = { folders: [], settings: [], projectSettings: [{ path: '.agent/.gitignore', kind: 'file' as const, text: '', neededInFolder: true as const }, { path: '.agent.json', kind: 'file' as const, text: '' }] };
+    const needed = (more: Parameters<typeof rulesFor>[1]): string[] => names(rulesFor({}, { recipe, ...more }).needed.map((one) => one.path));
+    const nested = { ...main, project: '/code/project/packages/x' };
+    const above = ['/code/project/packages/.agent/.gitignore', '/code/project/.agent/.gitignore'];
+    expect(needed(main)).toEqual([]);
+    expect(needed(nested)).toEqual(above);
+    expect(needed({ ...nested, readOnly: true })).toEqual(['/code/project/packages/x/.agent/.gitignore', ...above]);
+    // OpenCode goes on to the root where there is no repository.
+    expect(needed({ ...main, git: null })).toEqual(['/code/.agent/.gitignore', '/.agent/.gitignore']);
+  });
+
   it('names the closed folders of settings, and none where the switch opens them', () => {
     expect(names(rulesFor().settingsFolders.map((one) => one.path))).toEqual(['/code/one/.agent']);
     expect(rulesFor({ agentSettings: true }).settingsFolders).toEqual([]);

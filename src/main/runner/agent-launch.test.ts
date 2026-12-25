@@ -2,6 +2,7 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { plainProfile, type PermissionLevel } from '../agents/profiles/profile';
 import { claude } from '../agents/recipes/claude';
+import { opencode } from '../agents/recipes/opencode';
 import { featuresFor } from '../features/switches';
 import { FIRST_SWITCHES } from '../sandbox/sandbox-request';
 import { prepareLaunch, type LaunchPorts } from './agent-launch';
@@ -42,6 +43,18 @@ describe('a launch', () => {
     expect(path.basename(cacheFolder)).toMatch(/^api-[0-9a-f]{8}$/);
   });
 
+  it('closes the project\'s settings of every agent to each, and opens the folders of its own alone', async () => {
+    for (const agent of [claude, opencode]) {
+      const launch = await prepareLaunch(plainProfile(agent.id), WORKER, null, ports({ recipes: [claude, opencode], isExecutable: () => true }));
+      if ('refused' in launch) throw new Error(launch.refused);
+      const { folders, settings, projectSettings } = launch.sandbox.recipe;
+      expect(projectSettings.map((one) => one.path)).toEqual(['.mcp.json', '.claude', 'opencode.json', 'opencode.jsonc', 'tui.json', 'tui.jsonc', '.opencode', '.opencode/.gitignore']);
+      expect(projectSettings.filter((one) => one.kind === 'file' && one.neededInFolder).map((one) => one.path)).toEqual(agent === opencode ? ['.opencode/.gitignore'] : []);
+      expect(folders).toEqual(agent.folders);
+      expect(settings).toEqual(agent.closed.filter((one) => !projectSettings.includes(one)));
+    }
+  });
+
   it('gives a session its line to the app, and tells it of the commands that ask on it', async () => {
     const launch = await prepareLaunch(plainProfile('claude'), WORKER, { address: '127.0.0.1:4100', words: '4100 one abc' }, ports());
     if ('refused' in launch) throw new Error(launch.refused);
@@ -52,13 +65,15 @@ describe('a launch', () => {
   it('hands on nothing of a session the app was started from, and keeps the person\'s own', async () => {
     const facts = await ports().machine();
     const environmentWith = async (more: Record<string, string>): Promise<Record<string, string>> => {
-      const launch = await prepareLaunch(plainProfile('claude'), WORKER, null, ports({ machine: () => Promise.resolve({ ...facts, environment: { ...facts.environment, ...more } }) }));
+      const launch = await prepareLaunch(plainProfile('claude'), WORKER, null, ports({ recipes: [claude, opencode], machine: () => Promise.resolve({ ...facts, environment: { ...facts.environment, ...more } }) }));
       return 'refused' in launch ? {} : launch.sandbox.environment;
     };
     const own = { CLAUDE_CODE_USE_BEDROCK: '1', CLAUDE_CONFIG_DIR: '/c' };
     expect(await environmentWith(own)).toMatchObject(own);
     const inside = await environmentWith({ ...own, CLAUDECODE: '1', CLAUDE_PID: '9', CLAUDE_CODE_SESSION_ID: 'x' });
     expect(Object.keys(inside).filter((name) => name.startsWith('CLAUDE'))).toEqual(['CLAUDE_CODE_USE_BEDROCK', 'CLAUDE_CONFIG_DIR']);
+    const insideAnother = await environmentWith({ ...own, OPENCODE: '1', OPENCODE_PERMISSION: '{}' });
+    expect(Object.keys(insideAnother).filter((name) => name.startsWith('OPENCODE'))).toEqual([]);
   });
 
   it('takes the model, the effort, the level and the switches of the profile', async () => {

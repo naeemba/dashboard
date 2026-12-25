@@ -89,11 +89,16 @@ function removeExcludeLine({ file, line }: NonNullable<Made['exclude']>): void {
   if (at !== -1) writeFileSync(file, lines.toSpliced(at, 1).join('\n'));
 }
 
+// Whether a `.gitignore` made here now keeps something out of git: an agent the person ran in the project
+// meanwhile installs packages beside it, and without it the next `git add -A` takes them all.
+// Only their folder counts: a `package.json` there can be the project's own, which git tracks.
+const hidesPackages = (file: string): boolean => path.basename(file) === '.gitignore' && present(path.join(path.dirname(file), 'node_modules'));
+
 // Only what is still as it was made: one the person has written in since is theirs.
 function remove({ path: made, text, exclude }: Made): void {
   try {
     if (text === null) rmdirSync(made);
-    else if (lstatSync(made).isFile() && readFileSync(made, 'utf8') === text) unlinkSync(made);
+    else if (lstatSync(made).isFile() && readFileSync(made, 'utf8') === text && !hidesPackages(made)) unlinkSync(made);
   } catch {
     // Gone already, or a folder with something in it.
   }
