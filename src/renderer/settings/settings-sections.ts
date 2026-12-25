@@ -117,7 +117,7 @@ function groupsOf(settings: Settings, platform: string): Record<SectionTitle, Se
     Review: [{
       title: 'Review',
       rows: [
-        toggle('autoLoop', 'Review loop', 'Start the review loop when a pull request opens.'),
+        toggle('autoLoop', 'Review loop', 'Start the review loop when a pull request opens. What an agent in the sandbox worked on waits for you.'),
         toggle('autoMerge', 'Merge', 'Merge the pull request once the loop and CI are green.'),
       ],
     }],

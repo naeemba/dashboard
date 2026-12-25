@@ -16,7 +16,7 @@ import { terminalId } from '../../shared/panes/terminals';
 import type { Ended } from './pull-request-ended';
 import type { DraftMark } from './review-mark';
 import {
-  heldNotices, restartRefusedNotice, reviewHeldNotice, reviewRestartedNotice, reviewStartedNotice, reviewStoppedNotice, sandboxedHold, workingRefusal,
+  heldNotices, otherBranchHold, restartRefusedNotice, reviewHeldNotice, reviewRestartedNotice, reviewStartedNotice, reviewStoppedNotice, sandboxedHold, workingRefusal,
 } from './review-notices';
 import type { LoopProgress } from './review-finished';
 import { restartChoice } from './review-restart';
@@ -94,6 +94,10 @@ export type ReviewPorts = {
   // Whether the pull request already merged or closed (pull-request-ended.ts), asked at every start in
   // `review` below, which every door reaches. Null when open, or when the forge cannot say.
   pullRequestEnded: (projectPath: string, pullRequest: number) => Promise<Ended | null>;
+  // The branch the pull request is on, asked with it. Null when the forge cannot say.
+  pullRequestBranch: (projectPath: string, pullRequest: number) => Promise<string | null>;
+  // Whether the card's review waits in the pane pool's queue: one the person asked for is not held.
+  reviewQueued: (cardId: string) => boolean;
   // GitHub or GitLab (forge.ts), for which loop the prompt runs and how it waits and lands.
   forgeOf: (projectPath: string) => Promise<Forge>;
   // Why the review loop (pr-loop.js on GitHub, /mr-loop on GitLab) cannot run, or null when it is
@@ -148,7 +152,8 @@ export type ReviewPorts = {
 // `project` is the project's board as the caller already read it, or null.
 function finishedIn(entry: WorktreeEntry, project: Board | null): number | null {
   const followed = project === null ? null : followedPullRequest(project, entry.cardId);
-  if (followed !== null) return followed;
+  // An agent in the sandbox writes its worktree's board, so the number there is only what it says.
+  if (followed !== null || entry.sandboxed) return followed;
   const board = peekBoard(entry.worktreePath);
   const written = board === null ? null : cardById(board, entry.cardId)?.pullRequest ?? null;
   if (written === null) return null;
@@ -264,7 +269,8 @@ async function startSwapped(
     : forge === 'github' ? await ports.markStarted(entry.projectPath, pullRequest).catch((): DraftMark => 'could not read the draft flag')
     : null;
   const started = await ports.startReview(
-    { ...entry, pane: null, reviewing: true },
+    // The worktree was made again with its packages, so nothing of its set-up is left to the next agent.
+    { ...entry, pane: null, reviewing: true, toSetUp: undefined },
     slot,
     reviewPrompt(entry.cardId, pullRequest, entry.projectPath, ports.landsPullRequest(entry.projectPath), forge, ports.workflow, mark, restart?.rereview),
   );
@@ -338,7 +344,7 @@ export function reviewSweep(ports: ReviewPorts): ReviewSweep {
   // Whether a review held now starts by itself once the hold ends: the sweep's move starts one only
   // with the loop on and no agent in the sandbox on the branch, a start by hand stopped on a dirty
   // worktree is retried either way, and a card already marked is not retried at all.
-  const startsBySweep = ({ cardId, sandboxed }: WorktreeEntry): boolean => ((ports.autoLoop() && !sandboxed) || retries.has(cardId)) && !reviewed.has(cardId);
+  const startsBySweep = ({ cardId, sandboxed }: WorktreeEntry): boolean => (retries.get(cardId) === true || (!sandboxed && (ports.autoLoop() || retries.has(cardId)))) && !reviewed.has(cardId);
   // `key` is what makes a hold the same one told before, the reason itself unless it names otherwise.
   // `passes`: whether the hold ends by itself (reviewHeldNotice).
   function tellHeld(entry: WorktreeEntry, pullRequest: number | null, reason: string, passes: boolean, key = reason): void {
@@ -476,8 +482,8 @@ export function reviewSweep(ports: ReviewPorts): ReviewSweep {
   const starting = new Set<string>();
   // Cards whose review was not started by the sweep's own move and stopped on a dirty worktree, so the
   // sweep retries that same start rather than its own move once the mark comes off, each with whether it
-  // was asked by hand: card.follow's move is the app's too. A start the sweep's move made comes back
-  // through that move, which asks the setting.
+  // was asked by hand: false for one that card.follow's move made. A start the sweep's move made comes
+  // back through that move, which asks the setting.
   const retries = new Map<string, boolean>();
   // Cards whose start by hand is asking card.follow now, whose own move into Review may start the review
   // in its place: that one is by hand as well.
@@ -487,8 +493,8 @@ export function reviewSweep(ports: ReviewPorts): ReviewSweep {
   // or by `unqueued` when the queue lets it go without starting.
   const arriving = new Set<string>();
 
-  // Each review's first start, which its loop's progress is read since, its draft mark, and whether it
-  // was restarted once already, by card, and whether it was asked by hand, which its restart is too.
+  // Each review's first start, by card: when, which its loop's progress is read since, its draft mark,
+  // whether it was restarted once already, and whether it was asked by hand, as its restart then is.
   const begun = new Map<string, { since: number; mark: DraftMark | null; restarted: boolean; byHand: boolean }>();
   // Restarts asked for and not yet begun: the pane pool begins one through `review` once a slot frees.
   const restarts = new Map<string, Restart>();
@@ -521,21 +527,26 @@ export function reviewSweep(ports: ReviewPorts): ReviewSweep {
   function holdBack(id: string): Refused | null {
     const entry = entryForCard(ports.worktrees(), id);
     // One already going says so itself.
-    if (entry?.sandboxed !== true || followedByHand.has(id) || starting.has(id) || entry.reviewing) return null;
-    return heldBack(entry);
+    if (entry?.sandboxed !== true || followedByHand.has(id) || starting.has(id) || entry.reviewing || ports.reviewQueued(id)) return null;
+    return sayHeldBack(entry);
   }
-  function heldBack(entry: WorktreeEntry): Refused {
+  function sayHeldBack(entry: WorktreeEntry): Refused {
     const reason = sandboxedHold(entry);
-    if (held.due(entry.cardId, reason)) {
-      ports.tellMain(entry.projectPath, reviewHeldNotice(entry.title, finishedIn(entry, projectBoard(entry.projectPath)), reason, false));
-      editProjectBoard(ports, entry.projectPath, (board) => reviewHeldBack(board, entry.cardId, reason));
-    }
+    const slot = ports.slotOf(entry.projectPath);
+    // Said once the person can start it: the sweep asks again when the agent has stopped.
+    if (slot === -1 || ports.agentWorksIn(slot, entry.pane)) reviewed.delete(entry.cardId);
+    else sayHeld(entry, finishedIn(entry, projectBoard(entry.projectPath)), reason);
     return needless(`the review of "${entry.title}" is held: ${reason}`);
+  }
+  function sayHeld(entry: WorktreeEntry, pullRequest: number | null, reason: string): void {
+    if (!held.due(entry.cardId, reason)) return;
+    ports.tellMain(entry.projectPath, reviewHeldNotice(entry.title, pullRequest, `${reason}. Tell the person, and start it only when they ask for it`, true));
+    editProjectBoard(ports, entry.projectPath, (board) => reviewHeldBack(board, entry.cardId, reason));
   }
 
   // `followed` is whether card.follow has been asked once already in this start.
   async function start(id: string, byHand: boolean, followed: boolean, restart: Restart | undefined): Promise<{ output: string } | Refused> {
-    const bySweep = arriving.delete(id);
+    const bySweep = arriving.delete(id) && !byHand;
     const entry = entryForCard(ports.worktrees(), id);
     // Not needed, as is an agent still at work that the sweep starts the review after: one running already.
     // Asked before the entry: a start's swap removes the worktree and adds it again, and a second start
@@ -548,7 +559,9 @@ export function reviewSweep(ports: ReviewPorts): ReviewSweep {
     if (entry.reviewing && restart === undefined) return needless(`"${entry.title}" is already being reviewed`);
     // Here too, as every door ends here: an agent in the sandbox may have been put on the branch while
     // the app's own start waited in the queue.
-    if (entry.sandboxed && !byHand) return heldBack(entry);
+    if (entry.sandboxed && !byHand) return sayHeldBack(entry);
+    // Refused below, it is no start the app makes later, so the hold is said again.
+    if (entry.sandboxed) held.clear(id);
     const slot = ports.slotOf(entry.projectPath);
     // Only early, as a dirty worktree is, so the mark sweepOne put on before its move comes off. The
     // move waits on the board's push first, and an agent back at work by then was refused here with
@@ -586,7 +599,8 @@ export function reviewSweep(ports: ReviewPorts): ReviewSweep {
     // one's; otherwise the start is tried once more on the board the follow left. The forge failing, or no
     // pull request yet, is the refusal.
     if (pullRequest === null) {
-      if (byHand) followedByHand.add(id);
+      // Only while the follow below runs: left on, the app's own next start would pass for the person's.
+      if (byHand && !followed) followedByHand.add(id);
       const answer = followed ? null : await ports.follow(entry.projectPath, id).catch(() => null).finally(() => { followedByHand.delete(id); });
       if (answer === null) {
         return { refused: `"${entry.title}": the app has not seen a pull request on ${entry.branch} yet; it moves the card into Review once it sees one open, and the review can start then (by itself with review.autoLoop on)` };
@@ -619,8 +633,15 @@ export function reviewSweep(ports: ReviewPorts): ReviewSweep {
       // pull-request-ended.ts says why the forge is asked and not the card. Marked, as a card past Review
       // is, and not said on the card: the sweep moves it on next tick, and a line there is one more for
       // main to clear.
-      const ended = await ports.pullRequestEnded(entry.projectPath, pullRequest);
+      const [ended, branch] = await Promise.all([ports.pullRequestEnded(entry.projectPath, pullRequest), ports.pullRequestBranch(entry.projectPath, pullRequest)]);
       if (ended !== null) return { refused: `"${entry.title}": pull request #${pullRequest} is ${ended}; there is nothing to review` };
+      // The number and the branch on a card are its project's main's to write, also one in the sandbox: it
+      // could name a sandboxed agent's pull request on a card that no such agent worked on.
+      if (branch !== null && branch !== entry.branch && (entry.sandboxed || !byHand)) {
+        const reason = otherBranchHold(pullRequest, branch, entry);
+        if (!byHand) sayHeld(entry, pullRequest, reason);
+        return { refused: `"${entry.title}": ${reason}` };
+      }
       // The swap drops the pane's screen and the start puts a new session there: text typed in between
       // reached no session, and main, told `typed`, never sent it again.
       endHandover = pane === undefined ? undefined
@@ -631,7 +652,10 @@ export function reviewSweep(ports: ReviewPorts): ReviewSweep {
       const failed = (error: unknown): Swap => ({ message: `review failed: ${failureText(error)}`, dirty: [] });
       // A restart keeps the worktree the review already had: what its dead agent left uncommitted there is
       // the fix it was making, which a swap would stop on.
-      const refused = restart !== undefined ? null : await ports.queue(entry.projectPath, () => swapWorktree(ports, entry)).catch(failed);
+      // The record is read again, as the forge and the project's queue take their time: a yes to a review
+      // of a branch is none to what an agent in the sandbox wrote on it since.
+      const markedSince = (): Refusal | null => (!entry.sandboxed && entryForCard(ports.worktrees(), id)?.sandboxed ? { message: sandboxedHold(entry), dirty: [] } : null);
+      const refused = restart !== undefined ? markedSince() : await ports.queue(entry.projectPath, async () => markedSince() ?? swapWorktree(ports, entry)).catch(failed);
       const since = ports.now();
       const restartWith = restart === undefined ? undefined : { rereview: restart.rereview, mark: begun.get(id)?.mark ?? null };
       const swap = refused ?? await startSwapped(ports, entry, pullRequest, slot, restartWith).catch(failed);
@@ -688,6 +712,7 @@ export function reviewSweep(ports: ReviewPorts): ReviewSweep {
     reviewed.delete(cardId);
     settled.delete(cardId);
     retries.delete(cardId);
+    held.clear(cardId);
     arriving.delete(cardId);
     waits.clear(cardId);
     begun.delete(cardId);

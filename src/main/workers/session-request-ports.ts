@@ -114,7 +114,11 @@ export function sessionRequestPorts(main: SessionRequestMain): SessionPorts {
       } else {
         // `--in` leads into a card's worktree too, also through a link.
         const around = as === 'agent' ? worktrees.entries().find(({ worktreePath }) => isInside(directory, realPath(worktreePath))) : undefined;
-        if (around) worktrees.record({ ...around, sandboxed: true });
+        if (around) {
+          // A review asked for before was of a branch without this agent's work.
+          main.reviews.forget(around.cardId);
+          worktrees.record({ ...around, sandboxed: true });
+        }
         worktrees.takePane(projectIn(slot)?.path ?? '', index, '');
       }
       return pane.dispatch.call({ id, projectPath: projectIn(slot)?.path ?? directory, directory, prompt, resume: null, cardId, dispatcherPath, as, choice, name: startName(name, entry?.title, prompt), asker });

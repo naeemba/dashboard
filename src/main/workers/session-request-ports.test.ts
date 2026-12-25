@@ -75,12 +75,14 @@ const start = { directory: '/work/crm', prompt: 'go', as: null, choice: NO_CHOIC
 describe('sessionRequestPorts', () => {
   // The app's own review runs outside, so it has to know whoever wrote in the worktree.
   it('marks the worktree an agent in the sandbox is put in, by its card or its folder', async () => {
-    const { main, given, recorded } = fakeMain();
+    const { main, given, recorded, forgotten } = fakeMain();
     const ports = sessionRequestPorts(main);
     await ports.startWorker(terminalId(0, 4), { ...start, as: 'agent', cardId: 'a' });
     expect(given).toEqual([[{ ...entry, reviewing: false, sandboxed: true }, 4]]);
     await ports.startWorker(terminalId(0, 4), { ...start, as: 'agent', cardId: null, directory: `${entry.worktreePath}/packages/web` });
     expect(recorded).toEqual([{ ...entry, sandboxed: true }]);
+    // A yes to the review of the branch before is over, by either way in.
+    expect(forgotten).toEqual(['a', 'a']);
     await ports.startWorker(terminalId(0, 4), { ...start, cardId: null, directory: entry.worktreePath });
     expect(recorded).toHaveLength(1);
   });

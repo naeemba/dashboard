@@ -14,7 +14,7 @@ import { isLinkedWorktree } from '../../board/linked-worktree';
 import { gitUserName, runProgram } from '../../app/git';
 import { projectForge } from '../../app/forge';
 import { loopProgressOn, reviewFinished } from '../../ship/review-finished';
-import { pullRequestEnded } from '../../ship/pull-request-ended';
+import { pullRequestBranch, pullRequestEnded } from '../../ship/pull-request-ended';
 import { commentReviewStarted, markReviewStarted, unmarkReviewStarted } from '../../ship/review-mark';
 import { gitHubIn } from '../../command/gh-answer';
 import { reviewSweep, type ReviewPorts, type ReviewSweep } from '../../ship/review-flow';
@@ -38,7 +38,7 @@ import { cardStart } from './start';
 // What only core.ts holds, handed over once. Main-process wiring (workflow-rule-2's exemption): every
 // decision is in the actions, ship-flow.ts and review-flow.ts.
 export type CardActionsMain = Omit<ShipPorts, 'forgetReview' | 'bumpsVersion' | 'board'>
-  & Omit<ReviewPorts, 'worktrees' | 'queue' | 'writeBoard' | 'arrived' | 'landsPullRequest' | 'reviewFinished' | 'loopProgress' | 'pullRequestEnded' | 'forgeOf' | 'loopMissing' | 'workflow' | 'markStarted' | 'unmarkStarted' | 'commentStarted' | 'follow' | 'retry' | 'setAsideUntracked' | 'now'> & {
+  & Omit<ReviewPorts, 'worktrees' | 'queue' | 'writeBoard' | 'arrived' | 'landsPullRequest' | 'reviewFinished' | 'loopProgress' | 'pullRequestEnded' | 'pullRequestBranch' | 'forgeOf' | 'loopMissing' | 'workflow' | 'markStarted' | 'unmarkStarted' | 'commentStarted' | 'follow' | 'retry' | 'setAsideUntracked' | 'now'> & {
     table: Channels;
     boardLog: BoardChanges;
     // Every board write here goes to origin behind it (board-sync-queue.ts).
@@ -52,8 +52,6 @@ export type CardActionsMain = Omit<ShipPorts, 'forgetReview' | 'bumpsVersion' | 
     pullRequestOf(projectPath: string, branch: string): Promise<PullRequest | null>;
     // pane.start (actions/pane/queue.ts): a ship's or a review's start, now or once a worker slot frees.
     startWork(start: CardStart): Promise<{ output: string } | Refused>;
-    // Whether the card's review waits in that queue: one the person asked for is not said to be held.
-    reviewQueued(cardId: string): boolean;
   };
 
 export type CardActions = {
@@ -96,6 +94,7 @@ export function cardActions(main: CardActionsMain): CardActions {
     reviewFinished: (projectPath, pullRequest) => reviewFinished(runProgram, projectPath, pullRequest, 20_000),
     loopProgress: (projectPath, pullRequest, since) => loopProgressOn(runProgram, projectPath, pullRequest, since, 20_000),
     pullRequestEnded: (projectPath, pullRequest) => pullRequestEnded(runProgram, projectPath, pullRequest, 20_000),
+    pullRequestBranch: (projectPath, pullRequest) => pullRequestBranch(runProgram, projectPath, pullRequest, 20_000),
     forgeOf: (projectPath) => projectForge(projectPath, runProgram),
     loopMissing: () => reviewLoopMissing(CLAUDE_FOLDER),
     setAsideUntracked,
@@ -143,7 +142,7 @@ export function cardActions(main: CardActionsMain): CardActions {
     board,
     review: async ({ projectPath, id, returnTo, askedFrom, source }) => {
       const byHand = source !== 'automatic';
-      return (byHand || main.reviewQueued(id) ? null : reviews.holdBack(id))
+      return (byHand ? null : reviews.holdBack(id))
         ?? main.startWork({ askedFrom, projectPath, cardId: id, after: null, first: false, returnTo, work: { kind: 'review', ...(byHand && { byHand }) } });
     },
   });

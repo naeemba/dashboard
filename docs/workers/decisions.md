@@ -1232,13 +1232,20 @@ card or by `--in`, and the app starts no review there by itself.
 
 The person may, and it then works as for any other branch: from the board, or with
 `dashboard board review`. They decided so the same day, over refusing every review of such a branch.
-A main on a Claude screen may too, as it acts with their rights already. An agent of the runner may
-not, by any command: asking for the review would be its way out of the sandbox.
+A session outside the sandbox may too, main or worker, as it acts with their rights already. An
+agent of the runner may not, by any command: asking for the review would be its way out of the
+sandbox.
 
 - Who asked goes with the start, through the queue and its file, and through a retry and a restart.
   One that does not say counts as the app's own.
-- The app says once that it held a review back, to the project's main and on the card, and how to
-  start it. A card that sat in Review with nothing said would look forgotten.
+- The app says that it held a review back, to the project's main and on the card, and how to start
+  it. A card that sat in Review with nothing said would look forgotten. It says so once the agent
+  has stopped, as information only: a main woken by it would start the review unasked.
+- A card's number and branch are written by its project's main, also one in the sandbox, and a
+  worktree's board by its agent. So the app reviews by itself no pull request of another branch than
+  the card's, and on a sandboxed branch nobody does.
+- The record is read again just before the worktree is taken: an agent put on the branch while the
+  start waited needs the person's word anew.
 - The mark stays after a review by hand: the next push by such an agent is again its own.
 
 A review that runs in the sandbox belongs to v3's own work stages. Not recording the worktree was

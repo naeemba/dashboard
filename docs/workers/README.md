@@ -40,12 +40,16 @@ Main and the manager on the runner start workers with `pane start`, which is the
 - **Its report** goes to the agent that asked, while that pane has an agent, and to the page's main
   otherwise. It comes 10 seconds after the turn ends when the agent says that it left nothing
   running, and after 3 minutes when it does not say, as with a Claude that does not. The
-  app's own words to the worker (`continue` after a failure) leave it with that agent.
-- **Only the person starts a review of its card** (workers-decision-26), or a main on a Claude
-  screen, which has their rights. The card follows its pull request into Review and Done as any
-  other. Where `review.autoLoop` would start the review, the app tells the project's main and the
-  card, once, that it is held and how to start it: move the card out of Review and back, or run
-  `dashboard board review <id>`. Nothing an agent of the runner can run starts it.
+  app's own words to the worker (`continue` after a failure) leave it with that agent, and so does
+  another project's main taking the worker over.
+- **Only the person starts a review of its card** (workers-decision-26), or a session outside the
+  sandbox, which has their rights: a main or a worker on a Claude screen. The card follows its pull
+  request into Review and Done as any other. Where `review.autoLoop` would start the review, the app
+  tells the project's main, once the worker has stopped, that it is held and how to start it: move
+  the card out of Review and back, or run `dashboard board review <id>`. The card gets that line
+  once, main again after a restart of the app. Nothing an agent of the runner can run starts it.
+- **It is let go with its worktree**: a review that takes the worktree, or the removal of a finished
+  one, closes the worker first.
 
 ## Files
 
@@ -503,8 +507,9 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
   to land it, then main asks the user first instead of relaying the change.
 - Given a worker reports a pull request a review will start on, when its turn
   ends, then the app tells main when the review starts, or once what holds it
-  when a start is coming (none is with review.autoLoop off),
-  and main's system prompt tells it never to poll for a start (ship README).
+  when a start is coming (none is with review.autoLoop off, nor by itself
+  on a branch an agent in the sandbox worked on), and main's system prompt tells it never to poll
+  for a start (ship README).
 - Given a worker main handed work in a worktree on branch `fix-it`, when
   main's `pr land 12` merges that branch, then the app releases the pane through
   pane.release, the status bar says `Closed pane 2:3: fix-it merged`, and a
@@ -843,8 +848,9 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
   review starts, and main and the card are told once why and how to start it
   (`review-flow-sandboxed.test.ts`).
 - Given that card, when the person moves it into Review or runs `dashboard board review <id>`, then
-  its review starts as any other's; when an agent of the runner runs that or `board move <id>
-  Review`, then it is refused (`ship.test.ts`, `agent-rights.test.ts`).
+  its review starts as any other's; when an agent of the runner runs that, or its main `board move
+  <id> Review`, then it is refused (`ship.test.ts`, `agent-rights.test.ts`). A worker's own `board
+  move` writes only its worktree's board, and starts nothing.
 
 ## Open questions
 

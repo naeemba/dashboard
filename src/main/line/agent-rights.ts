@@ -130,11 +130,11 @@ function messageRights(args: readonly string[], who: AskingSession, ports: Right
   return isHeld ? args : no(`${args[1]} may do more than you, or is no agent in a sandbox, so it takes no message from you. Say it in your last message.`);
 }
 
-// Both run outside the sandbox with the person's rights, and a review runs what the agent wrote.
-const PERSONS_START = 'A review and a ship run with the person\'s rights, so an agent in the sandbox starts neither, nor moves a card into Ship or Review. Say in your last message that the card is ready for the person to start its review.';
+// A review runs what the agent wrote (workers-decision-26).
+const ONLY_THE_PERSON_STARTS = 'A review and a ship run with the person\'s rights, so an agent in the sandbox starts neither, nor moves a card into Ship or Review. Say in your last message that the card is ready for the person to start its review.';
 
-function commentRights([word, verb, , id, text, ...more]: readonly string[], who: AskingSession, ports: RightsPorts): readonly string[] | Refused {
-  if (verb === 'review' || verb === 'ship' || verb === 'move') return no(PERSONS_START);
+function boardRights([word, verb, , id, text, ...more]: readonly string[], who: AskingSession, ports: RightsPorts): readonly string[] | Refused {
+  if (verb === 'review' || verb === 'ship' || verb === 'move') return no(ONLY_THE_PERSON_STARTS);
   if (verb !== 'comment' || who.role !== 'worker' || who.readOnly) return no('An agent in the sandbox does not ask this of the app');
   if (!who.switches.pushing) return no('A comment is pushed with the board, and pushing is turned off for this session. Say it in your last message.');
   const card = ports.cardOf(who.folder);
@@ -153,7 +153,7 @@ export function asAgent(request: SessionRequest, who: AskingSession, ports: Righ
       case JOB_REQUEST: return jobRights(args, who, directory);
       case BROWSER_REQUEST: return browserRights(args, who, ports);
       case MESSAGE_REQUEST: return messageRights(args, who, ports);
-      case BOARD_REQUEST: return commentRights(args, who, ports);
+      case BOARD_REQUEST: return boardRights(args, who, ports);
       case FEEDBACK_REQUEST: return isFrictionLevel(args[1]) && isFilledText(args[2]) ? args : no('feedback takes a level and a text');
       default: return paneRights(args, who, ports);
     }
