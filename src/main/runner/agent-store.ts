@@ -1,5 +1,5 @@
 import type { DatabaseSync } from 'node:sqlite';
-import type { AgentRecord, NoticeRecord, Question, SessionState } from '../../shared/agents/agent-record';
+import type { AgentRecord, Content, NoticeRecord, Question, SessionState } from '../../shared/agents/agent-record';
 import type { ClosedReason, Protection, SessionLine } from '../../shared/agents/session-line';
 import { inTransaction } from '../records/state';
 import type { SandboxSwitches } from '../sandbox/sandbox-request';
@@ -55,6 +55,8 @@ export type AgentStore = {
   lines(session: string, number: number): SessionLine[];
   // Those of the session's last run that nobody answered.
   openQuestions(session: string): Question[];
+  // What the person said in each session of the project, the newest session first.
+  prompts(project: string): string[][];
   // Every session that says it is at work and is in no runner's hands is interrupted.
   interruptOthers(held: readonly string[]): void;
 };
@@ -79,6 +81,9 @@ export function agentStore(database: DatabaseSync, found: (session: SpoolHeader,
   const asked = database.prepare(`SELECT event ->> '$.record' AS record FROM agent_events
     WHERE session = :session AND event ->> '$.record.kind' = 'question'
     AND number > (SELECT coalesce(max(number), 0) FROM agent_events WHERE session = :session AND event ->> '$.kind' = 'opened') ORDER BY number`);
+  const prompts = database.prepare(`SELECT session, event ->> '$.record.content' AS content FROM agent_events JOIN agent_sessions ON agent_sessions.id = session
+    WHERE project = ? AND event ->> '$.record.kind' = 'message' AND event ->> '$.record.who' = 'person'
+    AND event ->> '$.session' = agent_sessions.agent_session ORDER BY agent_sessions.rowid DESC, number`);
   const interrupt = database.prepare(`UPDATE agent_sessions SET state = 'interrupted', reason = 'the runner ended'
     WHERE state NOT IN ('interrupted', 'closed') AND NOT (state = 'needs-you' AND reason = 'question') AND id NOT IN (SELECT value FROM json_each(?)) RETURNING id`);
 
@@ -134,6 +139,14 @@ export function agentStore(database: DatabaseSync, found: (session: SpoolHeader,
         else open.delete(record.id);
       }
       return [...open.values()];
+    },
+    prompts(project) {
+      const said = new Map<string, string[]>();
+      for (const { session: id, content } of prompts.all(project)) {
+        const text = (JSON.parse(String(content)) as Content[] | null)?.flatMap((part) => (part.type === 'text' ? [part.text] : [])).join('') ?? '';
+        if (text !== '') said.set(String(id), [...said.get(String(id)) ?? [], text]);
+      }
+      return [...said.values()];
     },
     interruptOthers(held) {
       for (const { id } of interrupt.all(JSON.stringify(held))) follow?.interrupted(String(id));

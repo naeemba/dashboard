@@ -1,3 +1,4 @@
+import type { NewPane } from '../../shared/app/bridge';
 import { MODE_NAMES } from '../keys/help';
 import { isViewOn } from '../../shared/features/features';
 import { iconButton, MODE_GLYPHS } from './icons';
@@ -157,16 +158,16 @@ export function showsAddPane(mode: string, hasWorkers: boolean): boolean {
 // The two new-pane keys' twin, at the right end of the title row: in the worker list it would cost the
 // list a row of its own. New Terminal opens a shell, New Claude a Claude screen. Neither half takes the
 // keyboard, so a click leaves it where it was until the new pane takes it.
-export function createAddPaneButton(onClick: (claude: boolean) => void): { element: HTMLElement; render(shown: boolean): void } {
+export function createAddPaneButton(onClick: (kind: NewPane) => void): { element: HTMLElement; render(shown: boolean): void } {
   const element = document.createElement('div');
   element.className = 'add-pane';
-  for (const [label, claude] of [['New Terminal', false], ['New Claude', true]] as const) {
-    const half = document.createElement('button');
-    half.type = 'button';
-    half.textContent = label;
-    half.addEventListener('mousedown', (event) => event.preventDefault());
-    half.addEventListener('click', () => onClick(claude));
-    element.append(half);
+  for (const [label, kind] of [['New Terminal', 'terminal'], ['New Claude', 'claude'], ['New Agent', 'agent']] as const) {
+    const part = document.createElement('button');
+    part.type = 'button';
+    part.textContent = label;
+    part.addEventListener('mousedown', (event) => event.preventDefault());
+    part.addEventListener('click', () => onClick(kind));
+    element.append(part);
   }
   return {
     element,

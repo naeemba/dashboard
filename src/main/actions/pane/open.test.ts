@@ -12,6 +12,7 @@ function opener(project: { path: string; missing: boolean } | undefined) {
   const ports: PaneOpenPorts = {
     project: () => project,
     openPanes: () => [0, 1, 3],
+    agent: (id, projectPath, directory) => { shells.push(`agent ${id} ${projectPath} ${directory}`); },
     shell: (id, directory) => { shells.push(`${id} ${directory}`); },
     dispatch: async (input) => { dispatched.push(input); return { output: 'started' }; },
   };
@@ -24,6 +25,13 @@ describe('pane.open', () => {
     expect(await open.call({ slot: 2 })).toEqual({ output: 'opened 2:2', index: 2 });
     expect(shells).toEqual(['2:2 /work/api']);
     expect(dispatched).toEqual([]);
+  });
+
+  it('opens an agent of the runner\'s over a shell', async () => {
+    const { open, shells } = opener(API);
+    await open.call({ slot: 2, agent: true });
+    expect(shells).toEqual(['2:2 /work/api', 'agent 2:2 /work/api /work/api']);
+    expect(await open.call({ slot: 2, agent: 'yes' })).toHaveProperty('refused');
   });
 
   it('starts New Claude and the drawer\'s resume through pane.dispatch, never a shell typed into', async () => {

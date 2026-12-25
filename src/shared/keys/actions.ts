@@ -1,5 +1,6 @@
 import { projectPosition } from '../manager/manager';
 import { isSection } from '../manager/manager-sections';
+import type { NewPane } from '../app/bridge';
 import type { Mode } from './modes';
 import type { Direction } from '../panes/terminals';
 import { BROWSER_ACTIONS, type BrowserCommand } from './browser-actions';
@@ -46,8 +47,7 @@ export type Action =
   | { kind: 'terminal-copy' }
   | { kind: 'terminal-paste' }
   | { kind: 'terminal-zoom' }
-  | { kind: 'terminal-add' }
-  | { kind: 'terminal-add-claude' }
+  | { kind: 'terminal-add'; pane: NewPane }
   | { kind: 'terminal-close' }
   | { kind: 'terminal-fold' }
   | { kind: 'terminal-resize' | 'terminal-reorder'; step: 1 | -1 }
@@ -367,16 +367,20 @@ export const ACTIONS: readonly ActionEntry[] = [
     mac: `Cmd+${number}`, other: `Alt+${number}`,
     family: 'terminal-focus', familyDescription: 'Focus main, then a worker by its place in the list',
   })),
-  // A fresh worker pane, a shell in the project or a Claude screen of yours there, at the end of the
-  // list: the two halves of the button above it. Shift for the reason mode-notes gives: Ctrl+Shift with
+  // A fresh worker pane, a shell in the project, or a Claude screen or an agent of yours there, at the
+  // end of the list: the parts of the button above it. Shift for the reason mode-notes gives: Ctrl+Shift with
   // a letter reaches a pane as no bytes, so the keys cost the shell nothing.
   {
     name: 'terminal-add', description: 'Open a new terminal in a worker pane', group: 'terminals', scope: 'terminals',
-    action: { kind: 'terminal-add' }, mac: 'Ctrl+Shift+T', other: 'Ctrl+Shift+T',
+    action: { kind: 'terminal-add', pane: 'terminal' }, mac: 'Ctrl+Shift+T', other: 'Ctrl+Shift+T',
   },
   {
     name: 'terminal-add-claude', description: 'Open a new Claude screen in a worker pane', group: 'terminals', scope: 'terminals',
-    action: { kind: 'terminal-add-claude' }, mac: 'Ctrl+Shift+A', other: 'Ctrl+Shift+A',
+    action: { kind: 'terminal-add', pane: 'claude' }, mac: 'Ctrl+Shift+A', other: 'Ctrl+Shift+A',
+  },
+  {
+    name: 'terminal-add-agent', description: 'Open a new agent in a worker pane', group: 'terminals', scope: 'terminals',
+    action: { kind: 'terminal-add', pane: 'agent' }, mac: 'Ctrl+Shift+Y', other: 'Ctrl+Shift+Y',
   },
   {
     name: 'terminal-close', description: 'Close this worker pane', group: 'terminals', scope: 'terminals',

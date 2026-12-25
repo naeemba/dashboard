@@ -1,4 +1,4 @@
-import type { OpenProjects } from '../../shared/app/bridge';
+import type { NewPane, OpenProjects } from '../../shared/app/bridge';
 import type { Channels } from '../app/channels';
 import { terminalId } from '../../shared/panes/terminals';
 import type { PaneActions } from '../actions/pane/pane-actions';
@@ -11,11 +11,11 @@ import { STALL_SWEEP_MS, stallRedraws } from './stall';
 export function registerWorkerChannels(table: Channels, main: Pick<PaneActions, 'open' | 'close'> & {
   openProjects(): OpenProjects;
 }): void {
-  // The two keys and the two halves of the button above the worker list: a shell, or with `claude` a
-  // Claude screen waiting for its first prompt. Whatever pane.open refuses answers null, as
+  // The keys and the parts of the button above the worker list: a shell, or a Claude screen or an agent
+  // waiting for its first prompt. Whatever pane.open refuses answers null, as
   // the screen has nothing to land on.
-  table.handle('pane:add', async (_screen, slot: number, claude = false) => {
-    const opened = await main.open.call({ slot, claude });
+  table.handle('pane:add', async (_screen, slot: number, kind: NewPane = 'terminal') => {
+    const opened = await main.open.call({ slot, claude: kind === 'claude', agent: kind === 'agent' });
     return isRefused(opened) ? null : { index: opened.index, open: main.openProjects() };
   });
   // The close key and a worker's close button. The screen only closes a pane it shows, so a refusal has

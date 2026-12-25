@@ -26,6 +26,7 @@ function sources(overrides: Partial<SlotPaneSources> = {}): SlotPaneSources {
     foregroundOf: (id) => (id === terminalId(0, 3) ? 'npm' : 'zsh'),
     startedWith: new Map([[terminalId(0, 1), 'zsh'], [terminalId(0, 2), 'zsh'], [terminalId(0, 3), 'zsh']]),
     workerScreens: () => ({ has: () => false, working: () => undefined, ids: () => [], folder: () => undefined }),
+    agentPanes: () => ({ has: () => false, working: () => undefined, ids: () => [] }),
     agentsAtWork: { works: () => false }, now: Date.now,
     pausedOn: () => null,
     names: () => ({}),
@@ -94,7 +95,7 @@ describe('slotPanes', () => {
     const projects = [project('/work/crm'), undefined];
     const names = { [terminalId(0, 1)]: 'Fix the login' };
     expect(slotPanes(sources({ projects, names: () => names })).openProjects()).toEqual({
-      projects: [project('/work/crm'), null], panes: [[1, 2, 3], []], manager: [], screens: [], editors: [0], names,
+      projects: [project('/work/crm'), null], panes: [[1, 2, 3], []], manager: [], screens: [], agents: [], editors: [0], names,
     });
   });
 

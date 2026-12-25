@@ -9,7 +9,7 @@ import { isFilledTextOrNull, isSlot } from '../input';
 import { pageProject } from '../../projects/page-folder';
 
 // A new worker pane on a page, at the lowest number going: a plain shell, a Claude screen waiting for
-// its first prompt (New Claude), or a conversation carried on (the drawer's resume). Every agent in it
+// its first prompt (New Claude), an agent of the runner's (New Agent), or a conversation carried on (the drawer's resume). Every agent in it
 // is started by pane.dispatch, so nothing here types `claude --resume` into a shell.
 
 type PaneOpenInput = {
@@ -18,6 +18,8 @@ type PaneOpenInput = {
   directory: string | null;
   // A Claude in it rather than a shell: a new screen, or `resume`'s conversation.
   claude: boolean;
+  // An agent of the runner's in it (agent-panes.ts).
+  agent: boolean;
   resume: string | null;
   // What `resume`'s conversation last ran as, which it opens as again, or null for unknown.
   as: PaneKind | null;
@@ -29,23 +31,25 @@ export type PaneOpenPorts = {
   openPanes(slot: number): readonly number[];
   // A plain shell in the folder, the pane opening with it.
   shell(id: string, directory: string): void;
+  // A session of the runner's in the pane, over its shell.
+  agent(id: string, projectPath: string, directory: string): void;
   dispatch(input: PaneDispatchInput): Promise<{ output: string } | Refused>;
 };
 
 function paneOpenInput(raw: Record<string, unknown>): PaneOpenInput | Refused {
-  const { slot, directory = null, claude = false, resume = null, as = null } = raw;
+  const { slot, directory = null, claude = false, agent = false, resume = null, as = null } = raw;
   if (!isSlot(slot)) return { refused: 'no page was given' };
-  if (!isFilledTextOrNull(directory) || typeof claude !== 'boolean' || !isFilledTextOrNull(resume)) {
+  if (!isFilledTextOrNull(directory) || typeof claude !== 'boolean' || typeof agent !== 'boolean' || !isFilledTextOrNull(resume)) {
     return { refused: 'the pane request was not one the app could read' };
   }
   if (!isPaneKindOrNull(as)) return NOT_A_PANE_KIND;
-  return { slot, directory, claude, resume, as };
+  return { slot, directory, claude, agent, resume, as };
 }
 
 export const paneOpen = action<PaneOpenPorts, PaneOpenInput, { output: string; index: number }>('pane.open', {
   words: [],
   input: paneOpenInput,
-  async run(ports, { slot, directory, claude, resume, as }) {
+  async run(ports, { slot, directory, claude, agent, resume, as }) {
     const project = pageProject(ports, slot);
     if (isRefused(project)) return project;
     // Its own folder is not there to stand in. A folder handed over (a resume's) is checked by its door.
@@ -55,6 +59,7 @@ export const paneOpen = action<PaneOpenPorts, PaneOpenInput, { output: string; i
     const folder = directory ?? project.path;
     if (!claude && resume === null) {
       ports.shell(id, folder);
+      if (agent) ports.agent(id, project.path, folder);
       return { output: `opened ${id}`, index };
     }
     const started = await ports.dispatch({

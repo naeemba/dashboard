@@ -19,7 +19,7 @@ import { paneModel, type PaneModelPorts } from './model';
 // command (session-requests.ts), whose ledger of who claimed what they need. The claim on main's worker
 // is tested in pane-actions.test.ts, every other decision in its action's own test.
 type PaneActionsMain = Pick<PaneDispatchPorts, 'platform' | 'shellCommand' | 'userData' | 'workerOff' | 'newSession' | 'ranAs' | 'startedWith' | 'defaults'>
-  & Omit<PaneClosePorts, 'project'> & Pick<PaneOpenPorts, 'project'> & Omit<PaneSendPorts, 'handTo' | 'mainsWorkerIn'> & Pick<PaneModelPorts, 'screenIn' | 'agentIn' | 'prompt'>
+  & Omit<PaneClosePorts, 'project'> & Pick<PaneOpenPorts, 'project' | 'agent'> & Omit<PaneSendPorts, 'handTo' | 'mainsWorkerIn'> & Pick<PaneModelPorts, 'screenIn' | 'agentIn' | 'prompt'>
   & Omit<PaneRestorePorts, 'dispatch' | 'mainsWorkers' | 'hasCommand' | 'reserve' | 'name'> & Pick<PaneReapPorts, 'unclaimed' | 'keep' | 'inSession' | 'killKept' | 'pruneLeases'> & {
     // The session command's answers about the pane, forgotten: it is the new agent's.
     forgetAnswers(id: string): void;
@@ -107,7 +107,7 @@ export function paneActions(main: PaneActionsMain): PaneActions {
   return {
     dispatch,
     open: bind(paneOpen, {
-      project: main.project, openPanes: main.openPanes, dispatch: dispatch.call, shell: plainShell,
+      project: main.project, openPanes: main.openPanes, dispatch: dispatch.call, shell: plainShell, agent: main.agent,
     }),
     close: bind(paneClose, main),
     send: bind(paneSend, {
