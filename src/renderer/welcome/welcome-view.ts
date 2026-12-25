@@ -120,11 +120,10 @@ export function openWelcome(ports: WelcomePorts): Promise<OpenedProject | null> 
         element.addEventListener('click', (event) => clicked(index, event.target as HTMLElement));
       });
       const current = step.rows[state.row]?.element;
-      const button = dialog.querySelector<HTMLElement>(`[data-button="${held ?? 'main'}"]`);
       if (step.box !== undefined) {
         step.box.focus();
         step.box.setSelectionRange(caret, caret);
-      } else (held === undefined ? current ?? button : button)?.focus({ preventScroll: true });
+      } else (held === undefined ? current ?? dialog : dialog.querySelector<HTMLElement>(`[data-button="${held}"]`) ?? dialog).focus({ preventScroll: true });
       current?.scrollIntoView({ block: 'nearest' });
     }
 

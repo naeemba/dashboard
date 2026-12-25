@@ -62,7 +62,7 @@ export function lookStep({ state, ports, keepSettings, redraw }: StepContext): S
   const { font, notices, errors } = settings;
   const setFont = (changed: Partial<Settings['font']>): void => keepSettings({ ...settings, font: { ...font, ...changed } });
   const sizes = [...new Set([...SIZES, font.size])].sort((one, other) => one - other);
-  const rows = [
+  const rows: StepRow[] = [
     selectRow('Theme', 'The colours of the whole app', choices.map((theme) => ({ name: theme.name, value: theme.name })), on.name,
       (name) => keepSettings({ ...settings, theme: { ...choices.find((theme) => theme.name === name)?.colours } }), redraw),
     selectRow('Font', 'For terminals and code', [...new Set([...state.fonts, font.name])].map((name) => ({ name, value: name })), font.name, (name) => setFont({ name }), redraw),
@@ -83,7 +83,7 @@ export function lookStep({ state, ports, keepSettings, redraw }: StepContext): S
   return {
     title: 'Look', text: 'Whatever you change here, you see at once.',
     body: [groupBox({ label: 'Look' }, ...rows.map(({ element }) => element)), sample(font)],
-    rows, next: 'Continue', hints: [['↑↓', 'walk'], ['←→', 'change'], ['Space', 'switch or list']],
+    rows, next: 'Continue', hints: [['↑↓', 'walk'], ...(rows[state.row]?.change === undefined ? [] : [['←→', 'change'] as [string, string]]), ['Space', rows[state.row]?.change === undefined ? 'switch' : 'list']],
   };
 }
 

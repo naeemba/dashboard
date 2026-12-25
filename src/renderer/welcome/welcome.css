@@ -22,6 +22,8 @@
   box-shadow: 0 0 0 1px var(--base-line);
   color: var(--base-text);
   font: var(--weight-normal) var(--type-row)/var(--type-row-line) var(--ui-font);
+  /* Linux otherwise sets each letter on a whole pixel, and Inter comes out wide and uneven. */
+  text-rendering: geometricPrecision;
   -webkit-app-region: no-drag;
 }
 
@@ -41,6 +43,11 @@
 
 .welcome :is(p, h1) {
   margin: 0;
+}
+
+/* A control starts from the browser's own. */
+.welcome :is(button, input) {
+  text-rendering: inherit;
 }
 
 .welcome-stage {
@@ -211,7 +218,7 @@
   vertical-align: middle;
 }
 
-.welcome-filter { margin-bottom: var(--space-12); }
+.welcome .welcome-filter { margin-bottom: var(--space-12); }
 
 .welcome-foot {
   display: flex;

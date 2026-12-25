@@ -109,8 +109,9 @@ function createWindow(): void {
   failures.windowOpened();
 }
 
-// On Linux the desktop's answer comes a moment after `ready`, and until then it reads as light.
-const DESKTOP_ANSWER_MS = 300;
+// On Linux the desktop answers after `ready`, 50 ms later or 600 on a busy machine, and reads as light until
+// then. A light desktop never answers, so there a new user waits this long, once.
+const DESKTOP_ANSWER_MS = 1000;
 async function isComputerDark(): Promise<boolean> {
   if (process.platform === 'linux' && !nativeTheme.shouldUseDarkColors) {
     await new Promise<void>((resolve) => {

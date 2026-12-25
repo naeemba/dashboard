@@ -347,6 +347,10 @@ button.base-chip:hover {
   min-height: 44px;
 }
 
+.base-row.still .base-row-line {
+  min-height: 54px;
+}
+
 .base-row-words {
   flex: 1;
   min-width: 0;
