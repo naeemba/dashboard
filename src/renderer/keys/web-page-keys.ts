@@ -5,8 +5,8 @@ import type { Mode } from '../../shared/keys/modes';
 export type Screen = { slot: number; mode: Mode };
 
 // These see to the keyboard themselves: a browser command gives it back or keeps the address bar, the
-// drawer takes it, and the project list opens only once main has answered, wanting it then.
-const TAKES_KEYBOARD: ReadonlySet<Action['kind']> = new Set<Action['kind']>(['browser', 'project-drawer', 'project-picker']);
+// drawer and the terminal panel take it, and the project list opens only once main has answered, wanting it then.
+const TAKES_KEYBOARD: ReadonlySet<Action['kind']> = new Set<Action['kind']>(['browser', 'project-drawer', 'panel-toggle', 'project-picker']);
 
 // Main gives the window the keyboard to send it a key pressed in a web page. A key that left you on the
 // same screen with no sheet up gives it back, or what you type next goes nowhere. Asked of what the

@@ -11,6 +11,7 @@ import './keys/which-key.css';
 import './app/index.css';
 import './ship/worktrees.css';
 import './drawer/drawer.css';
+import './panes/terminal-panel.css';
 import './usage/usage.css';
 import './manager/manager.css';
 import { openHelp } from './keys/help';
@@ -35,7 +36,7 @@ import { isRemoteHost, showPicker as runPicker, typedHostFolder } from './remote
 import { openWorktrees, type WorktreeDialog } from './ship/worktree-view';
 import { TITLE_BAR_HEIGHT } from '../shared/app/theme';
 import {
-  EDITOR_INDEX, paneFromId, paneName, startsEditor, terminalId,
+  EDITOR_INDEX, paneFromId, paneName, startsWhenShown, terminalId,
 } from '../shared/panes/terminals';
 import { terminalStatus, type StatusPage } from './app/status';
 import type { LoadedSettings, WorktreeList, Project, Session, WorktreeEntry } from '../shared/app/bridge';
@@ -46,7 +47,7 @@ import { bindingName, defaultSettings, type Settings } from '../shared/settings/
 import { openSettings } from './settings/settings-view';
 import { publishAppearance } from './app/appearance';
 import { paintColours, paintedSettings, tryLook } from './app/painted-theme';
-import { nextZoom } from '../shared/app/zoom';
+import { zoomWindow } from './app/window-zoom';
 import { switchFeatures } from './app/feature-pages';
 import { OVERLAY_SELECTOR, confirmOverlay, sheetOpen, promptOverlay, tabFrameHasKeyboard } from './app/overlay';
 import { waitingNames } from '../shared/panes/waiting';
@@ -62,7 +63,7 @@ import { createPaneOutputWiring } from './panes/pane-output-wiring';
 import { createBoardWiring } from './board/board-wiring';
 import { createNotesWiring } from './notes/notes-wiring';
 import {
-  createPageBuilder, fitPage, focusTerminals, focusedChat, focusedPane, openIndices, screenOf, showMode, showNotesPage, type Page,
+  createPageBuilder, fitPage, focusTerminals, focusedChat, focusedPane, typedPane, openIndices, screenOf, showMode, showNotesPage, type Page, remeasureCells,
 } from './app/page';
 import { neighborPane, paneAtPosition, stepPane } from '../shared/panes/pane-layout';
 import { closePane, runLayoutAction, runPaneAction, type PanePorts } from './panes/pane-actions';
@@ -74,6 +75,7 @@ import { leavingTerminals } from '../shared/manager/manager-sections';
 import { actionByName } from '../shared/keys/actions';
 import { reportBoardWrites } from './board/board-writes';
 import { createJumps } from './panes/jumps';
+import { createTerminalPanel } from './panes/terminal-panel';
 import { returnsToWebPage } from './keys/web-page-keys';
 import { namePane } from './panes/name-pane';
 import { editFocusedBox } from './chat/chat-line-editing';
@@ -156,6 +158,7 @@ const drawer = createDrawer({
 });
 document.getElementById('title')?.append(drawer.button, tabStrip.element, needsNotice.element, addPaneButton.element);
 pagesElement.append(drawer.element);
+const panel = createTerminalPanel({ page: () => pages[activeIndex], start: bridge.restart, focusPage: () => focusMode(pages[activeIndex], false) });
 // Where Ctrl+O goes back to. Held as a slot, the one thing about a page that never changes:
 // Ctrl+Shift+digit moves its position, and reopening a project rebuilds the page object itself.
 let previousSlot: number | null = null;
@@ -342,7 +345,7 @@ function moveSection(page: Page, direction: 'previous' | 'next'): void {
 // nothing is going to create before telling you nvim did not start.
 function startEditor(page: Page): void {
   if (!page.editor) return;
-  if (!startsEditor({ started: page.editorStarted, exited: page.editor.exited })) return;
+  if (!startsWhenShown({ started: page.editorStarted, exited: page.editor.exited })) return;
   page.editorStarted = true;
   // The pane is cleared when main says the new nvim has started (page.ts's restartPane).
   bridge.restart(terminalId(page.slot, EDITOR_INDEX));
@@ -353,6 +356,8 @@ function startEditor(page: Page): void {
 // page you never left. Only a genuine arrival may start nvim or re-read the board: re-opening the board
 // on every refocus would throw away its undo step each time, since board.open() resets it.
 function focusMode(page: Page, entering: boolean): void {
+  // Going anywhere puts the terminal panel away: left up, it would cover what you asked for.
+  if (entering) panel.hide();
   if (page.mode === 'manager') page.views.manager?.focus();
   if (page.mode === 'log' && page.log) {
     if (entering) void page.log.open();
@@ -418,8 +423,8 @@ function fitAllPages(): void {
 function showPage(index: number, arriving = false): void {
   const next = (index + pages.length) % pages.length;
   // Landing back on the page you are already on — Escape closing the picker, a folder dialog cancelled —
-  // only needs its keyboard focus back, not a fresh arrival at its mode.
-  if (next === activeIndex) return focusMode(pages[activeIndex], arriving);
+  // only needs its keyboard focus back, not a fresh arrival at its mode; the terminal panel, if it had it.
+  if (next === activeIndex) return !arriving && panel.takeBack() ? undefined : focusMode(pages[activeIndex], arriving);
   previousSlot = pages[activeIndex].slot;
   landOn(next);
 }
@@ -455,6 +460,7 @@ const builder = createPageBuilder({
   viewFile, sendComments: (page, root) => drawer.sendComments(page, root),
   closePane: (page, index) => closePane(page, index, panePorts),
   goToPane: (id) => goToPaneId(id),
+  panelElement: panel.element,
 });
 
 // The new-pane keys and their button in the title row: a shell, a Claude screen or an agent. Main opens it and
@@ -488,7 +494,7 @@ function setPage(project: Project, slot: number, open: readonly number[]): void 
 
 const { applyProjects, host } = createPageSync({
   pages: () => pages, positionOfSlot, projectPages, activeIndex: () => activeIndex, follow: (index) => { activeIndex = index; },
-  setPage, syncPanes: builder.syncPanes, addTerminals: builder.addTerminals, landOn, renderStatus, onProjectsChange: bridge.onProjectsChange, onHostChange: bridge.onHostChange,
+  setPage, syncPanes: builder.syncPanes, addTerminals: (page) => panel.redrawn(() => builder.addTerminals(page)), landOn, renderStatus, onProjectsChange: bridge.onProjectsChange, onHostChange: bridge.onHostChange,
   // While away every save went to the host, which keeps only its own window's, so main still holds this
   // machine's layout from before the connect. Saving is held until it is back on the pages: the bare
   // rebuild saved straight away would write every view, focus and name off to disk for good.
@@ -618,17 +624,10 @@ function apply(action: Action): void {
   if (action.kind === 'whats-new') return void openWhatsNew(bridge).then(() => showPage(activeIndex));
   if (action.kind === 'updates') return void openUpdates(bridge, (message) => showError('update', message)).then(() => showPage(activeIndex));
   if (action.kind === 'project-drawer') return drawer.toggle(action.tool);
+  if (action.kind === 'panel-toggle') return panel.toggle();
+  if (action.kind === 'panel-resize') return panel.resize(action.step);
   if (action.kind === 'quick-open') return openQuickOpen(pages[activeIndex]);
-  if (action.kind === 'window-zoom') {
-    const zoom = nextZoom(settings.zoom, action.direction);
-    const said = `Zoom ${Math.round(zoom * 100)}%`;
-    // At an end, or a key held down: nothing to write or refit.
-    if (zoom === settings.zoom) return showNotice('zoom', said);
-    return void keepSettings({ ...settings, zoom }).then(
-      (refused) => (refused === null ? showNotice('zoom', said) : showError('zoom', refused)),
-      (error: unknown) => showError('zoom', `Could not save the zoom: ${failureText(error)}`),
-    );
-  }
+  if (action.kind === 'window-zoom') return zoomWindow(action.direction, { settings: () => settings, keepSettings, onNotice: showNotice, onError: showError });
   if (action.kind === 'needs-you-next') return needsNotice.goToAsking() ? undefined : showNotice('manager', pages[0].manager?.goToNextNeed(currentManagerRows()) ?? '');
   if (action.kind === 'worktrees') {
     worktreeDialog = openWorktrees(bridge, () => worktrees, jumpToWorktree);
@@ -673,7 +672,7 @@ function apply(action: Action): void {
     case 'terminal-name': return namePane(page, () => showPage(activeIndex));
     case 'terminal-file-hints': return showNotice('file', showFileHints(page, openFileLink));
     // Straight to the focused shell: onData already routes it to the pty.
-    case 'terminal-input': return focusedPane(page)?.terminal.input(action.data);
+    case 'terminal-input': return typedPane(page)?.terminal.input(action.data);
     case 'terminal-zoom':
     case 'terminal-close':
     case 'terminal-fold':
@@ -734,6 +733,8 @@ function pressKey(input: KeyInput): Action | null {
 // Main gave the window the keyboard to send the key here. One that leaves you where you were
 // gives it back to the web page it was pressed in (web-page-keys.ts).
 bridge.onBrowserKey((input) => {
+  // The keyboard was the web page's: what this window last had it in is not where it goes back to.
+  if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
   const { slot, mode } = pages[activeIndex];
   const action = pressKey(input);
   if (action && returnsToWebPage(action, { slot, mode }, pages[activeIndex], sheetOpen())) pages[activeIndex].browser?.focus();
@@ -768,7 +769,7 @@ createBoardWiring({ bridge, activePage });
 createNotesWiring({ bridge, activePage });
 
 // jumps.ts says where each of these lands.
-const { goToPane, jumpToWorktree, jumpToNeed, jumpToCard } = createJumps({ pages: () => pages, showPage, openExternal: (url) => bridge.openExternal(url), openJobLog: (id, log) => showJobLog(bridge, id, log, statusVoices('job-log')) });
+const { goToPane, jumpToWorktree, jumpToNeed, jumpToCard } = createJumps({ pages: () => pages, showPage, showPanel: panel.show, openExternal: (url) => bridge.openExternal(url), openJobLog: (id, log) => showJobLog(bridge, id, log, statusVoices('job-log')) });
 
 // A worker opened, and the manager's answers into a pane; pane-sends.ts.
 const { answerPane, openWorker } = paneSends({
@@ -862,7 +863,7 @@ async function start(): Promise<void> {
   // Read before anything is on screen, because the first page to open starts saving over it.
   const session = await bridge.getSession();
   // xterm measures cell size when a pane opens, so the font must be in before openProject() builds one.
-  await preloadFont(settings.font);
+  await preloadFont(settings.font).then(remeasureCells);
   applyAppearance();
   // Said whether or not the restore threw: a launch with `--remote` joins its host only after this.
   await restore(session).finally(() => bridge.sessionRestored());

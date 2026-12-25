@@ -41,9 +41,10 @@ Folders: `src/main/drawer/`, `src/renderer/drawer/`, `src/shared/drawer/`.
   `comment-store.ts` (kept in the window's storage), `send-comments.ts`; the sending is
   pane.comment (`actions/pane/comment.ts`)
 - How a file is opened, from Explorer, quick open or a link: `file-doors.ts`
-- The width: `drawer-width.ts` (kept, held to a least and a share of the page,
-  stepped), `drawer-edge.ts` (the edge dragged, the keys, the width drawn and
-  kept); the drag itself is `src/renderer/app/pointer-drag.ts`, the pane edges' too
+- The width: `drawer-edge.ts` (its bounds and where it is measured), over
+  `src/renderer/app/edge-size.ts` (a size kept, held to a least and a share, stepped) and
+  `src/renderer/app/resize-edge.ts` (the edge dragged, the keys, the size drawn and kept), both the
+  terminal panel's too; the drag itself is `src/renderer/app/pointer-drag.ts`, the pane edges' too
 - On screen: `drawer-rows.ts`, `drawer-view.ts`, `doc-viewer.ts`,
   `open-in-viewer.ts` (a read file shown by kind, in a Files tab or over the
   manager's page), `drawer.css`

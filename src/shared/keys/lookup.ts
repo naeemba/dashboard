@@ -4,6 +4,7 @@ import { isActionOn } from '../features/features';
 import { isSection } from '../manager/manager-sections';
 import { editsText } from './text-edit-keys';
 import type { Mode } from './modes';
+import { panelHears } from './panel-actions';
 import type { Settings } from '../settings/settings';
 
 // Which action a keystroke is, on which screen. Moved out of the renderer's shortcuts.ts, which
@@ -23,6 +24,8 @@ export type KeyScreen = {
   // What the agent whose screen has the keyboard does not offer: those keys are not heard, and the help
   // lists them. Null for the Claude screen, which has every one.
   agentLacks: ReadonlySet<ChatCommand> | null;
+  // The terminal panel has the keyboard, over whatever `mode` names.
+  panelFocused: boolean;
   // A box of the Claude screen is being typed in, so it keeps its caret keys (boxKeeps).
   boxTyping: boolean;
 };
@@ -110,6 +113,7 @@ export function matchesShiftToo(entry: ActionEntry, input: KeyInput, binding: st
 // Whether the screen you are on answers this row's key. The lookup and the which-key strip both ask it,
 // so the strip never offers a key that would not fire.
 export function heardOn(entry: ActionEntry, screen: KeyScreen): boolean {
+  if (screen.panelFocused) return panelHears(entry) && isActionOn(entry, screen.project);
   return hears(entry.scope, screen.mode, screen.onManagerPage, screen.chatFocused, screen.inkShowing)
     && !(screen.chatFocused && hiddenOnChat(entry, screen))
     && !isLacked(entry, screen)

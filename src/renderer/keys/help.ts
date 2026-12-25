@@ -68,11 +68,12 @@ export const BLURBS: Record<Mode | ActionGroup | 'agent' | 'lacking', string> = 
   modes: 'A project remembers the view you left it on. Its views are named along '
     + 'the foot of its page, and a click on a name goes there. On the manager a view\'s '
     + 'key lands on its own, where it has one, and moving left or right past its last pane goes to the next tab.',
-  projects: 'The first tab is the manager; the rest are projects, dragged to reorder. '
-    + 'Worker shells outlive a quit or crash. The close '
-    + 'key takes a project away unless a worker runs. Drawer: a tool\'s '
-    + 'icon or key toggles its panel. Explorer shows the checkout or a worktree, what its branch changed '
-    + 'coloured; Sessions\' Delete sends to Memory.',
+  projects: 'First the manager, then projects, dragged to reorder. '
+    + 'Shells outlive a quit or crash. The close '
+    + 'key takes a project away unless something runs. Terminal panel: a project\'s shell over any view; '
+    + 'hidden, it runs. Drawer: a tool\'s '
+    + 'icon or key toggles its panel. Explorer shows the checkout or a worktree, its '
+    + 'branch\'s changes coloured; Sessions\' Delete sends to Memory.',
   log: 'What the app did and what went wrong, newest first. Type to filter: every word must appear, '
     + 'so `error ship` is the ships that failed. An entry opens formatted, or copies as JSON. Kept in dashboard.log in the app\'s data folder, '
     + LOG_FILE_COUNT + ' files of ' + LOG_FILE_LIMIT_SHOWN + '. Never what you type in a pane.',

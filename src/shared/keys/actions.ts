@@ -8,6 +8,7 @@ import { ARROW_KEYS, LIST_SECTION_ACTIONS } from './list-section-actions';
 import type { ZoomDirection } from '../app/zoom';
 import { WINDOW_ZOOM_ACTIONS } from './window-zoom-actions';
 import { DRAWER_ACTIONS, type ExplorerCommand } from './drawer-actions';
+import { PANEL_ACTIONS, panelHears } from './panel-actions';
 import type { DrawerToolId } from '../drawer/drawer';
 import { PANE_LAYOUT_ACTIONS } from './pane-layout-actions';
 import { NOTES_ACTIONS } from './notes-actions';
@@ -31,6 +32,8 @@ export type Action =
   | { kind: 'explorer-show'; setting: 'showIgnored' | 'showHidden' }
   | { kind: 'explorer'; command: ExplorerCommand }
   | { kind: 'drawer-resize'; step: 1 | -1 }
+  | { kind: 'panel-toggle' }
+  | { kind: 'panel-resize'; step: 1 | -1 }
   | { kind: 'quick-open' }
   | { kind: 'help' }
   | { kind: 'settings' }
@@ -135,9 +138,12 @@ export type ChatCommand = 'select-up' | 'select-down' | 'unfold' | 'summary' | '
 // may be a bare letter a prompt would otherwise type. `explorer` and `drawer` are the drawer's own the
 // same way, matched by drawer-view.ts while it holds the keyboard: Explorer's only on that tool,
 // the drawer's on either.
+//
+// `panel` is the terminal panel's, which lies over whichever screen is in front: what it hears while
+// it has the keyboard is not this scope alone but panelHears's answer.
 export type ActionScope =
   'global' | 'terminals' | 'board' | 'manager' | 'log' | 'queues' | 'feedback' | 'pages' | 'more' | 'notes' | 'claude' | 'manager-page' | 'ink' | 'browser'
-  | 'workers' | 'files' | 'explorer' | 'drawer';
+  | 'workers' | 'files' | 'explorer' | 'drawer' | 'panel';
 
 // The scopes whose view matches its own keys while it has the keyboard, never the window's lookup.
 export function isSelfMatched(scope: ActionScope): scope is 'workers' | 'explorer' | 'drawer' {
@@ -147,11 +153,8 @@ export function isSelfMatched(scope: ActionScope): scope is 'workers' | 'explore
 // Explorer is one of the drawer's tools, and the handwriting page is part of the notes screen.
 const HEARD_TOGETHER: readonly (readonly ActionScope[])[] = [['drawer', 'explorer'], ['ink', 'notes']];
 
-// Whether two actions can be heard at the same moment, which is the whole of what "these two want the
-// same key" means. Exported because two places ask it and they must not each hold their own idea of
-// it: `hears` decides whether a key fires, and the settings screen decides whether to warn you that
-// something else already has it. Let those drift and the screen offers you a key that silently loses
-// to another one — or warns about a clash that cannot happen.
+// Whether two scopes can be heard at the same moment. Scopes only: whether two rows want the same key
+// is heardTogether's to say.
 //
 // Scopes are not a flat list of equals: `global` is heard everywhere, and `manager-page` covers the
 // modes the manager shows.
@@ -160,6 +163,19 @@ export function scopesOverlap(one: ActionScope, other: ActionScope): boolean {
   if (HEARD_TOGETHER.some((pair) => pair.includes(one) && pair.includes(other))) return true;
   if (one === 'manager-page') return isSection(other);
   return other === 'manager-page' && isSection(one);
+}
+
+// Whether two rows can be heard at the same moment, which is the whole of what "these two want the
+// same key" means. It must agree with lookup.ts's heardOn, which decides whether a key fires: let
+// them drift and the settings screen offers you a key that silently loses to another one, or warns
+// about a clash that cannot happen. The Claude screen's rows are the exception, on purpose: see
+// lookup.ts's chatShadow.
+//
+// Their scopes say it, but for the panel's rows: it hears a few of the terminals rows and not the
+// others, so its Alt+= may be a pane's grow key and may not be the copy key.
+export function heardTogether(one: ActionEntry, other: ActionEntry): boolean {
+  return scopesOverlap(one.scope, other.scope)
+    || (one.scope === 'panel' && panelHears(other)) || (other.scope === 'panel' && panelHears(one));
 }
 
 // Which heading the help dialog and the settings screen list it under. Not the same thing as scope:
@@ -273,6 +289,7 @@ export const ACTIONS: readonly ActionEntry[] = [
     action: { kind: 'project-close' }, mac: 'Ctrl+Q', other: 'Ctrl+Q',
   },
   ...DRAWER_ACTIONS,
+  ...PANEL_ACTIONS,
   // Global, so Ctrl+P opens the box from a focused shell or nvim too, at the cost of their own Ctrl+P:
   // the shell's previous command (Up does the same) and nvim's up a line and previous completion (k and
   // Up). keys-decision-6 says why the box wins.

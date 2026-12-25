@@ -51,3 +51,5 @@
 - 2026-12-25 — Explorer shows a branch's changes: any worktree, changed files marked, a diff in the
   Files view, comments on its lines sent to the branch's agent, VS Code; reading a worker's work
   meant leaving the app (drawer-decision-14)
+- 2026-12-25 — The width's maths and its dragged edge moved to `edge-size.ts` and `resize-edge.ts`,
+  for the terminal panel to share

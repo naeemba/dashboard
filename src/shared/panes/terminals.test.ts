@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
-  DEFAULT_PANE_SIZE, closeQuestion, EDITOR_INDEX, MAIN_INDEX, branchOfPane, isPaneId, isCommandPaneId, isWorker, modeOfPane, paneFromId,
-  cardPaneName, paneLabel, paneName, startName, workerAbout, sizeOfPane, paneTaskLabel, startsEditor, terminalId, workersOfSlot,
+  DEFAULT_PANE_SIZE, closeQuestion, EDITOR_INDEX, MAIN_INDEX, PANEL_INDEX, branchOfPane, isPaneId, isCommandPaneId, isWorker, modeOfPane, paneFromId,
+  cardPaneName, paneLabel, paneName, startName, workerAbout, sizeOfPane, paneTaskLabel, startsWhenShown, terminalId, workersOfSlot,
 } from './terminals';
 
 describe('paneLabel', () => {
@@ -27,6 +27,7 @@ describe('paneLabel', () => {
   // sentence that refuses to close a project — and it is numbered below the terminals.
   it('calls the editor nvim rather than a sixth terminal', () => {
     expect(paneLabel(EDITOR_INDEX)).toBe('nvim');
+    expect(paneLabel(PANEL_INDEX)).toBe('terminal panel');
     expect(paneLabel(EDITOR_INDEX, undefined, 'board.json')).toBe('board.json · nvim');
   });
 
@@ -42,6 +43,7 @@ describe('isWorker', () => {
     expect(isWorker(3)).toBe(true);
     expect(isWorker(MAIN_INDEX)).toBe(false);
     expect(isWorker(EDITOR_INDEX)).toBe(false);
+    expect(isWorker(PANEL_INDEX)).toBe(false);
   });
 });
 
@@ -171,23 +173,24 @@ describe('modeOfPane', () => {
     expect(modeOfPane(MAIN_INDEX)).toBe('terminals');
     expect(modeOfPane(12)).toBe('terminals');
     expect(modeOfPane(EDITOR_INDEX)).toBe('nvim');
+    expect(modeOfPane(PANEL_INDEX)).toBe('terminals');
   });
 
 });
 
-describe('startsEditor', () => {
+describe('startsWhenShown', () => {
   it('starts nvim the first time it is asked for', () => {
-    expect(startsEditor({ started: false, exited: false })).toBe(true);
+    expect(startsWhenShown({ started: false, exited: false })).toBe(true);
   });
 
   it('leaves a running nvim alone, so coming back to it does not throw away what is open', () => {
-    expect(startsEditor({ started: true, exited: false })).toBe(false);
+    expect(startsWhenShown({ started: true, exited: false })).toBe(false);
   });
 
   // Quit nvim, go and look at a test run, come back: the pane restarts rather than sitting on its
   // exit line. The scrollback key needs this — it has nothing to hand a file to otherwise.
   it('starts it again after it has been quit', () => {
-    expect(startsEditor({ started: true, exited: true })).toBe(true);
+    expect(startsWhenShown({ started: true, exited: true })).toBe(true);
   });
 });
 
@@ -217,11 +220,12 @@ describe('closeQuestion', () => {
 });
 
 describe('isPaneId and isCommandPaneId', () => {
-  it('reads the ids terminalId writes, and leaves the editor\'s out of the commands\' ones', () => {
-    for (const id of [terminalId(2, 1), terminalId(-2, 0), terminalId(2, EDITOR_INDEX)]) expect(isPaneId(id)).toBe(true);
+  it('reads the ids terminalId writes, and leaves the editor\'s and the terminal panel\'s out of the commands\' ones', () => {
+    for (const id of [terminalId(2, 1), terminalId(-2, 0), terminalId(2, EDITOR_INDEX), terminalId(2, PANEL_INDEX)]) expect(isPaneId(id)).toBe(true);
     for (const id of ['', 'two', '2', '2:', ':1', '2:1:3', 3]) expect(isPaneId(id)).toBe(false);
     expect(isCommandPaneId(terminalId(-2, MAIN_INDEX))).toBe(true);
     expect(isCommandPaneId(terminalId(2, EDITOR_INDEX))).toBe(false);
+    expect(isCommandPaneId(terminalId(2, PANEL_INDEX))).toBe(false);
   });
 });
 

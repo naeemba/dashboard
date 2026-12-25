@@ -32,7 +32,7 @@ import type { SectionStrip } from '../manager/section-strip';
 import type { MarketsView } from '../markets/markets-view';
 import { bindingName, terminalTheme, type Settings } from '../../shared/settings/settings';
 import { droppedPathsText } from '../../shared/panes/shell';
-import { EDITOR_INDEX, MAIN_INDEX, isWorker, paneFromId, paneLabel, paneName, terminalId } from '../../shared/panes/terminals';
+import { EDITOR_INDEX, MAIN_INDEX, PANEL_INDEX, isWorker, paneFromId, paneLabel, paneName, terminalId } from '../../shared/panes/terminals';
 import { icon, type IconName } from './icons';
 import { needSaying } from './needs-notice';
 import { bellAfterAnswer, isRinging, looksBusy, markAfterReport, markRings, marksWaiting, raisesNotification, redrawsForBell } from '../../shared/panes/waiting';
@@ -79,6 +79,8 @@ export type PageOptions = {
   sendComments(page: Page, root: string): void;
   // A worker's close button, which does what the close key does.
   closePane(page: Page, index: number): void;
+  // Where every page's terminal panel shell is drawn (terminal-panel.ts).
+  panelElement: HTMLElement;
   // Lands on a pane by its id, on whichever page it is: a pane link on the Claude screen.
   goToPane(id: string): void;
 };
@@ -149,6 +151,8 @@ export type Page = {
   slot: number;
   editor: Pane | null;
   editorStarted: boolean;
+  // The terminal panel's shell, drawn over the page rather than on it. Null on a page with no terminals.
+  panel: Pane | null;
   board: BoardView | null;
   // The page's notes. Null on a dead project, for the same reason its board is, and on the manager:
   // there is no folder to keep a notes.md in.
@@ -190,6 +194,13 @@ export function focusedPane(page: Page): Pane | undefined {
   return page.panes.find((pane) => pane.index === page.focused);
 }
 
+// The shell being typed in: the terminal panel's while it has the keyboard, else the page's own.
+export function typedPane(page: Page): Pane | undefined {
+  return panelHasKeyboard(page) ? page.panel ?? undefined : focusedPane(page);
+}
+
+const panelHasKeyboard = (page: Page): boolean => page.panel?.element.contains(document.activeElement) ?? false;
+
 // Whether main, the Claude screen, is where the terminals view's keyboard is.
 export function mainHasKeyboard(page: Page): boolean {
   return page.focused === MAIN_INDEX && page.chat !== null;
@@ -206,7 +217,7 @@ export function screenOf(page: Page, keys: Settings['keys']): KeyScreen {
   const chat = page.mode === 'terminals' ? focusedChat(page) : undefined;
   return {
     keys, mode: page.mode, onManagerPage: !isProjectPage(page), project: page.project.path,
-    chatFocused: chat !== undefined, agentLacks: chat?.lacks?.() ?? null, inkShowing: page.inkShowing, boxTyping: focusedBox(chat?.element) !== null,
+    chatFocused: chat !== undefined, agentLacks: chat?.lacks?.() ?? null, inkShowing: page.inkShowing, panelFocused: panelHasKeyboard(page), boxTyping: focusedBox(chat?.element) !== null,
   };
 }
 
@@ -340,6 +351,16 @@ function fontFamily(settings: Settings): string {
   return `"${settings.font.name}", Menlo, Monaco, monospace`;
 }
 
+// The manager's terminals are built before the settings are read, so before preloadFont, and xterm measures
+// its cells again only for a font name that changes: without this they keep the fallback font's size.
+export function remeasureCells(): void {
+  for (const { terminal } of panesById.values()) {
+    const { fontFamily: name } = terminal.options;
+    terminal.options.fontFamily = 'monospace';
+    terminal.options.fontFamily = name;
+  }
+}
+
 // Every pane's own palette, font and size, written again after a settings change. The chrome's colours
 // are the renderer's half of the same save — both have to move together or the board sits on one
 // background while the shell beside it sits on another. Here because this is where the panes are, and
@@ -355,13 +376,14 @@ export function restylePanes(settings: Settings): void {
   }
 }
 
-// Every pty of one page: its terminals and the editor. What a page needs the moment it reaches the
+// Every pty of one page: its terminals, the editor and the terminal panel's shell. What a page needs the moment it reaches the
 // screen, because until it is measured no pane has told main how big it is, and main spawns the page's
 // shells at whatever it was last told. Separate from fitPanes because the zoom key wants only the
 // terminals — the editor is on a view of its own and never carries the zoom class.
 export function fitPage(page: Page): void {
   fitPanes(page.panes);
   page.editor?.fit.fit();
+  page.panel?.fit.fit();
 }
 
 // Zooming is one class on the view; which pane it lands on is the CSS's to answer from what has the
@@ -518,7 +540,7 @@ export function createPageBuilder(options: PageOptions): PageBuilder {
       flow: writeFlow((paused) => (paused ? options.bridge.pauseOutput(id) : options.bridge.resumeOutput(id))),
     };
     // Named for its number, and a usage limit it waits out, until something calls it more (relabel).
-    if (index !== EDITOR_INDEX) container.append(nameRow(frameLabel(index, id)));
+    if (isWorker(index)) container.append(nameRow(frameLabel(index, id)));
     // Whether the keyboard is in this pane: its terminal, or the Claude screen drawn over it.
     const hasKeyboard = (): boolean => (pane.screen ? container.contains(document.activeElement) : terminal.textarea === document.activeElement);
     if (isWorker(index) && screenPanes.has(id)) addScreen(pane, id, page);
@@ -743,7 +765,7 @@ export function createPageBuilder(options: PageOptions): PageBuilder {
     };
     const page: Page = {
       project, element, views, mode: 'terminals', panes: [], focused: MAIN_INDEX, layout: evenLayout(), workers: null, slot, editor: null,
-      editorStarted: false, board: null, notes: null, ink: null, inkShowing: false, manager: null, strip: null, markets: null, log: null, queues: null, feedback: null, pages: null, more: null, chat: null, browser: null, files: null,
+      editorStarted: false, panel: null, board: null, notes: null, ink: null, inkShowing: false, manager: null, strip: null, markets: null, log: null, queues: null, feedback: null, pages: null, more: null, chat: null, browser: null, files: null,
     };
     // Deliberate insurance against one race: the picker only offers folders that exist, so the sole way here
     // is deleting the folder between the dialog closing and the existence check. Then you get this page
@@ -820,6 +842,14 @@ export function createPageBuilder(options: PageOptions): PageBuilder {
     page.workers.className = 'workers';
     view.append(page.workers);
     for (const index of open) addPane(page, index);
+    // Built with the page as the editor is, so what a kept shell printed has somewhere to land; started
+    // the first time it is shown.
+    const panelId = terminalId(slot, PANEL_INDEX);
+    page.panel = buildPane(options.panelElement, panelId, page, PANEL_INDEX);
+    // Hidden until the panel shows it: a page built behind the one in front shares its element, and would
+    // cover the shell being typed in.
+    page.panel.element.hidden = true;
+    panesById.set(panelId, page.panel);
     const chat = chatFor(page, slot, terminalId(slot, MAIN_INDEX));
     page.chat = chat;
     const main = document.createElement('div');
@@ -843,6 +873,7 @@ export function createPageBuilder(options: PageOptions): PageBuilder {
       discardPanes(page.slot);
       page.views.terminals.remove();
       page.panes = [];
+      page.panel = null;
       page.focused = MAIN_INDEX;
       // Another machine's workers: this one's places and heights are not theirs.
       page.layout = keepOpen(page.layout, []);
