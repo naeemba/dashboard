@@ -43,17 +43,18 @@ async function readHookFile(file: string, limit: ReadLimit, textLimit: ReadLimit
   return { is: `mode ${mode}`, hash: digest.hash, ...(isText && { text: digest.start.toString() }) };
 }
 
-// The folders to read for a hooks folder of that name: none when git's own or the whole tree would be
-// read, or it is outside the tree. Husky 9 names `.husky/_`, whose files run the ones beside it.
-function foldersOf(named: string, top: string, gitFolder: string): string[] {
+// Husky 9 names `.husky/_`, whose files run the ones beside it.
+export async function readHookFiles(named: string | null, top: string, gitFolder: string): Promise<HookFiles> {
+  if (named === null) return {};
   const folder = path.basename(named) === '_' ? path.dirname(named) : named;
-  return [...new Set([folder, realPlace(folder)])].filter((each) => isInside(each, top) && each !== top && !isInside(each, gitFolder));
+  return readFilesIn([folder, realPlace(folder)], top, gitFolder);
 }
 
-export async function readHookFiles(named: string | null, top: string, gitFolder: string): Promise<HookFiles> {
+// A folder or a file each. Nothing of one that is the whole tree, git's own or outside the tree.
+export async function readFilesIn(places: string[], top: string, gitFolder: string): Promise<HookFiles> {
   const listed: { file: string; size: number }[] = [];
   const found: [string, HookFile][] = [];
-  const folders = named === null ? [] : foldersOf(named, top, gitFolder);
+  const folders = [...new Set(places)].filter((each) => isInside(each, top) && each !== top && !isInside(each, gitFolder));
   const isWayClosed = folders.some((folder) => statsOf(folder) === null);
   const list = (file: string): void => {
     const stats = statsOf(file);

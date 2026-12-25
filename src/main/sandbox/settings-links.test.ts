@@ -122,10 +122,11 @@ describe.skipIf(process.platform !== 'linux')('the links to an agent\'s settings
     expect(readlinkSync(link)).toBe('agents');
   });
 
-  it.each(['others', 'others/settings.json'])('tells of each change behind the link to %s that a commit put in a link\'s place', async (target) => {
+  // Hooks in a folder named `_` are read with the folder above, and nothing here is.
+  it.each([['_', 'others'], ['_', 'others/settings.json'], ['.agent', '_']])('tells of each change behind %s, a link to %s that a commit put in a link\'s place', async (name, target) => {
     const { project, start } = place();
-    // Hooks of that name are read with the folder above.
-    const [link, others, settings] = ['_', 'others', 'others/settings.json'].map((name) => path.join(project, name));
+    const [link, others] = [name, target.split('/')[0]].map((each) => path.join(project, each));
+    const settings = path.join(others, 'settings.json');
     symlinkSync('agents', link);
     write(settings, '{}\n');
     commitAll(project);
@@ -151,6 +152,25 @@ describe.skipIf(process.platform !== 'linux')('the links to an agent\'s settings
       // The file itself is still read.
       if (target === 'others/settings.json') expect(found).toEqual([]);
       else expect(found.map(({ description }) => description)).toEqual([expect.stringContaining('cannot be opened, so what is in it is not known')]);
+    } finally {
+      chmodSync(others, 0o755);
+    }
+  });
+
+  it('says at once that a folder behind such a link is closed', async () => {
+    const { project, start } = place();
+    const [link, others] = ['.agent', 'others'].map((name) => path.join(project, name));
+    symlinkSync('agents', link);
+    write(path.join(others, 'settings.json'), '{}\n');
+    commitAll(project);
+    const check = await start(project, { closed: [{ path: link }] });
+    rmSync(link);
+    symlinkSync('others', link);
+    commitAll(project);
+    chmodSync(others, 0o311);
+    try {
+      expect((await looked(check)).map(({ description }) => description)).toEqual([expect.stringContaining('others is a folder that cannot be opened, so what is in it is not known')]);
+      expect(await looked(check)).toEqual([]);
     } finally {
       chmodSync(others, 0o755);
     }
