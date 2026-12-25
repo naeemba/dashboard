@@ -29,8 +29,9 @@ now.
 | start, queue, unqueue | pane.start, pane.queue, pane.unqueue, `actions/pane/queue.ts`, bound in `session-requests.ts` | CLI `pane start`, `queue`, `unqueue`; card.ship and card.review (`card-actions.ts`); a queued start through pane.claim and `pane run`'s run, or the ship and the review | no |
 | give back and reclaim a slot on CI | pane.ci-wait, pane.ci-resume, `actions/pane/ci-wait.ts`, bound in `queue.ts` | CLI `pane ci`, asked by `pr wait` and `pr land` (`command/pull-request-program.ts`) | no |
 | claim | pane.claim, `actions/pane/claim.ts`, bound in `session-requests.ts`; opens through pane.open | CLI `pane claim` | no; `--project` opens through project.open |
-| open (add) | pane.open, `actions/pane/open.ts` | IPC `pane:add` (`workers/worker-channels.ts`), the drawer, pane.claim | no |
+| open (add) | pane.open, `actions/pane/open.ts` | IPC `pane:add` (`workers/worker-channels.ts`), the drawer, pane.claim, pane.comment | no |
 | send | pane.send, `actions/pane/send.ts` | CLI `pane send` | no |
+| send a diff's comments | pane.comment, `actions/pane/comment.ts`; starts one through pane.open | IPC `changes:comment` (`drawer/changes-ipc.ts`) | no |
 | switch model | pane.model, `actions/pane/model.ts` | CLI `pane model` | no; a screen through session.configure |
 | release | pane.release, `actions/pane/release.ts`, bound in `session-requests.ts`; closes through pane.close | CLI `pane release`, `pane finish` and `pane landed` (`session-worktrees.ts`) | the throwaway's removal is worktree.remove's row |
 | close | pane.close, `actions/pane/close.ts` | IPC `pane:close`, pane.release | no |
@@ -177,7 +178,8 @@ One row per noun.verb, and what it decides that its callers do not.
 |---|---|
 | pane.dispatch | screen or terminal, worker or yours, new or resumed (`paneKind`); every resume, including the shell's and the drawer's, so no caller types `claude --resume` |
 | pane.claim | which project and pane, who claimed it |
-| pane.open | the lowest free index, a shell or New Claude |
+| pane.open | the lowest free index, a shell or New Claude, that one's first prompt |
+| pane.comment | which agent is at work in the folder, or that nobody is; no report asked |
 | pane.send | screen prompt or shell bytes; an agent a main sends work becomes its worker, told to report there; `/model`, `/effort`, `/fast` ask no report |
 | pane.model | screen or terminal; a screen's name against its session's models |
 | pane.release | whether the pane is the asker's, and whether its throwaway worktree goes |

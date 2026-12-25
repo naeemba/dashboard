@@ -1,0 +1,174 @@
+import type { DashboardBridge } from '../../shared/app/bridge';
+import type { BranchChanges, BranchPullRequest, ExplorerPlace } from '../../shared/drawer/changes';
+import { failureText } from '../../shared/errors/failure';
+import { ranked } from '../../shared/app/fuzzy';
+import { paneFromId, paneLabel } from '../../shared/panes/terminals';
+import { searchOverlay } from '../app/overlay';
+import { diffComments } from './comment-store';
+import { placeAfterFocus, placeAtOpen, type BranchView, type PlacePick } from './explorer-changes';
+
+// How often Explorer, open on a branch, asks git again what it changed, and every how many of those it
+// asks for the folders and the pull request, which a forge answers.
+const CHANGES_MS = 10_000;
+const FORGE_EVERY = 6;
+
+type BranchPorts = {
+  bridge: DashboardBridge;
+  report(message: string): void;
+  // Something the rows show changed.
+  changed(): void;
+  // Explorer stands in another folder: its files are read again.
+  moved(): void;
+};
+
+// The folder Explorer stands in on a project's page and what is known of the branch there, read from main
+// while Explorer shows. Which folder, and what is made of the answers, is explorer-changes.ts's.
+export function explorerBranch(ports: BranchPorts) {
+  let project: { path: string; focused: string } | null = null;
+  // Each project's folders as last read, so Explorer opens on the right one at once.
+  const placesOf = new Map<string, ExplorerPlace[]>();
+  const picks = new Map<string, PlacePick>();
+  const foldedIn = new Map<string, ReadonlySet<string>>();
+  let root = '';
+  let changes: BranchChanges | null = null;
+  let pull: BranchPullRequest | null = null;
+  let only = false;
+  let code = false;
+  // Each folder stood in is numbered, so an answer about the one before it is dropped.
+  let stand = 0;
+  let isReading = false;
+
+  const places = (): ExplorerPlace[] => placesOf.get(project?.path ?? '') ?? [];
+
+  function settle(next: string): void {
+    root = next;
+    stand += 1;
+    changes = null;
+    pull = null;
+    isReading = false;
+    readChanges(true);
+  }
+  function standIn(next: string): void {
+    if (next === root) return;
+    settle(next);
+    ports.moved();
+  }
+
+  function readChanges(says: boolean): void {
+    if (project === null || isReading) return;
+    isReading = true;
+    const asked = stand;
+    ports.bridge.readChanges(root).then((next) => {
+      if (asked !== stand) return;
+      isReading = false;
+      const isOtherBranch = next?.branch !== changes?.branch;
+      if (JSON.stringify(next) !== JSON.stringify(changes)) {
+        changes = next;
+        ports.changed();
+      }
+      if (isOtherBranch) readPull();
+    }, (error: unknown) => {
+      if (asked !== stand) return;
+      isReading = false;
+      if (says) ports.report(`Could not read what the branch changed: ${failureText(error)}`);
+    });
+  }
+
+  // The branch's pull request; the base's own checkout has none to ask about. A forge that cannot answer
+  // leaves the row as it was: the tree says all it can without it.
+  function readPull(): void {
+    if (changes === null || changes.branch === '' || !changes.base.includes('/') || changes.base.endsWith(`/${changes.branch}`)) return setPull(null);
+    const asked = stand;
+    const { branch } = changes;
+    ports.bridge.branchPull(root, branch).then((next) => { if (asked === stand && branch === changes?.branch) setPull(next); }, () => undefined);
+  }
+  function setPull(next: BranchPullRequest | null): void {
+    if (JSON.stringify(next) === JSON.stringify(pull)) return;
+    pull = next;
+    ports.changed();
+  }
+
+  function readPlaces(then: (places: ExplorerPlace[]) => void): void {
+    if (project === null) return;
+    const { path } = project;
+    ports.bridge.explorerPlaces(path).then((next) => {
+      placesOf.set(path, next);
+      if (project?.path === path) then(next);
+    }, (error: unknown) => ports.report(`Could not list the project's worktrees: ${failureText(error)}`));
+  }
+
+  let ticks = 0;
+  setInterval(() => {
+    if (project === null || document.hidden) return;
+    ticks += 1;
+    readChanges(false);
+    if (ticks % FORGE_EVERY !== 0) return;
+    readPull();
+    readPlaces((next) => { if (project !== null && !next.some((place) => place.path === root)) standIn(project.path); });
+  }, CHANGES_MS);
+  diffComments.onChange(() => { if (project !== null) ports.changed(); });
+
+  return {
+    // Explorer opened on a project's page, or came to it, with this pane focused: the drawer reads the
+    // files of `root()` itself then.
+    open(path: string, focused: string): void {
+      project = { path, focused };
+      const at = (known: ExplorerPlace[]): string => placeAtOpen(known, focused, picks.get(path), path);
+      settle(at(places()));
+      readPlaces((next) => standIn(at(next)));
+      ports.bridge.hasCode().then((has) => {
+        if (has === code) return;
+        code = has;
+        ports.changed();
+      }, () => undefined);
+    },
+    // Not showing, or on the manager's page, which has no branch.
+    close(): void {
+      project = null;
+      root = '';
+      changes = null;
+      pull = null;
+      stand += 1;
+      isReading = false;
+    },
+    // Another pane focused with Explorer open.
+    focused(focused: string): void {
+      if (project === null || project.focused === focused) return;
+      project = { ...project, focused };
+      const { path } = project;
+      readPlaces((next) => { if (project?.focused === focused) standIn(placeAfterFocus(next, focused, root, path)); });
+    },
+    root: (): string => root,
+    view: (): BranchView => ({
+      root, changes, pull, comments: diffComments.all(), only, folded: foldedIn.get(root) ?? new Set(), code: code && project !== null,
+    }),
+    isOnly: (): boolean => only && changes !== null,
+    toggleOnly(): void { only = !only; },
+    // A folder of the changed-only tree closed, or opened again.
+    fold(folder: string): void {
+      const folded = foldedIn.get(root) ?? new Set<string>();
+      foldedIn.set(root, folded.has(folder) ? new Set([...folded].filter((each) => each !== folder)) : new Set([...folded, folder]));
+    },
+    // A match revealed there: no folder on its way is closed.
+    unfold(name: string): void {
+      foldedIn.set(root, new Set([...(foldedIn.get(root) ?? [])].filter((folder) => !name.startsWith(`${folder}/`))));
+    },
+    // The list of folders, the one shown highlighted, and Explorer in the one chosen.
+    async pick(): Promise<void> {
+      if (project === null) return;
+      const { path, focused } = project;
+      const listed = places().map((place) => ({
+        name: place.checkout ? 'Project checkout' : place.branch,
+        detail: [place.checkout ? place.branch : '', ...place.panes.map((id) => paneLabel(paneFromId(id).index))].filter(Boolean).join(' · '),
+        choice: place.path,
+      }));
+      const chosen = await searchOverlay({
+        name: 'explorer-place', placeholder: 'Show the checkout or a worktree', empty: 'No worktree matches',
+        rows: (query) => ranked(listed, (row) => `${row.name} ${row.detail}`, query), glyph: (row) => (row.choice === path ? 'folder' : 'branch'), opensOn: root,
+      });
+      if (chosen === undefined || project?.path !== path) return;
+      picks.set(path, { root: chosen, focused });
+      standIn(chosen);
+    },
+  };
+}

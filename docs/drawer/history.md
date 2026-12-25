@@ -48,3 +48,6 @@
   out of sight until it opened
 - 2026-12-25 — The session index is in the app's records, a row per project (records-decision-5)
 - 2026-12-25 — A gear at the foot of the rail opens the settings screen, which only a key did
+- 2026-12-25 — Explorer shows a branch's changes: any worktree, changed files marked, a diff in the
+  Files view, comments on its lines sent to the branch's agent, VS Code; reading a worker's work
+  meant leaving the app (drawer-decision-14)

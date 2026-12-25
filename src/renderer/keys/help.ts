@@ -43,9 +43,9 @@ export const BLURBS: Record<Mode | ActionGroup | 'agent' | 'lacking', string> = 
     + 'page too; others are the page\'s. Up from the address walks the tabs. An agent\'s tab names '
     + 'its pane; revoke takes it back.',
   files: 'A project\'s files open read only, one tab each, from Explorer, quick open or a file link on the '
-    + 'Claude screen; a link\'s line is scrolled to. Text highlighted, markdown rendered, images and PDFs shown. Each '
-    + 'project keeps its tabs and where each was scrolled through a restart. Enter on the Edit row opens '
-    + 'the file in nvim.',
+    + 'Claude screen. Markdown, images and PDFs are rendered. A changed file opens from '
+    + 'Explorer as a diff: comment on its lines, then send them to the branch\'s agent. Tabs and scroll survive a '
+    + 'restart. Enter on the Edit row opens nvim.',
   manager: 'No project, shells or nvim. Top line: week against budget, usage limit, held starts; '
     + 'queue key unfolds what waits and why. Needs you: what waits (red checks, failed jobs, near-cap '
     + 'panes), oldest first; snooze key hides one awhile. Projects, away line; beside, the selected '
@@ -69,9 +69,10 @@ export const BLURBS: Record<Mode | ActionGroup | 'agent' | 'lacking', string> = 
     + 'the foot of its page, and a click on a name goes there. On the manager a view\'s '
     + 'key lands on its own, where it has one, and moving left or right past its last pane goes to the next tab.',
   projects: 'The first tab is the manager; the rest are projects, dragged to reorder. '
-    + 'Worker shells outlive a quit or crash in a pane host. The close '
-    + 'key takes a project away unless a worker runs. Drawer: a rail; a tool\'s '
-    + 'icon or key toggles its panel, the gear opens settings. Explorer dims ignored files; Sessions\' Delete sends to Memory.',
+    + 'Worker shells outlive a quit or crash. The close '
+    + 'key takes a project away unless a worker runs. Drawer: a tool\'s '
+    + 'icon or key toggles its panel. Explorer shows the checkout or a worktree, what its branch changed '
+    + 'coloured; Sessions\' Delete sends to Memory.',
   log: 'What the app did and what went wrong, newest first. Type to filter: every word must appear, '
     + 'so `error ship` is the ships that failed. An entry opens formatted, or copies as JSON. Kept in dashboard.log in the app\'s data folder, '
     + LOG_FILE_COUNT + ' files of ' + LOG_FILE_LIMIT_SHOWN + '. Never what you type in a pane.',
@@ -105,6 +106,10 @@ export const UNBOUND_SHORTCUTS: Partial<Record<Mode, Shortcut[]>> = {
     { keys: 'Up, Down, Page keys', action: 'Scroll the file, or walk its folds' },
     { keys: 'Enter', action: 'On the Edit row: open the file in nvim; on a fold: fold or unfold it' },
     { keys: 'Left, Right, A', action: 'Fold or unfold the highlighted block, or every one' },
+    { keys: 'N, P', action: 'On a diff: the next change, or the one before' },
+    { keys: 'C, V, Delete', action: 'On a diff: comment on the line, choose a range first, or delete a comment' },
+    { keys: 'S', action: 'On a diff: send every waiting comment to the branch\'s agent' },
+    { keys: 'F, O', action: 'On a diff: open the whole file, or VS Code at the line' },
   ],
   browser: [
     { keys: 'Left, Right, Enter', action: 'On the tab row: walk the tabs and the new tab, and go to one' },

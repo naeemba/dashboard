@@ -435,3 +435,26 @@ Watch for: the rail is the leftmost strip of `#pages`, outside every page. A
 main moved to the left of a project's views stays to the right of it: rail,
 then main, then the views.
 
+## drawer-decision-14: A branch's changes are read in Explorer and the Files view, not a screen of their own
+
+Benyamin, 2026-12-25, after T3 Code's Changes panel: "mixed into the drawer's Explorer rather than a
+separate screen". So the branch's facts are rows over the tree, the marks are on the tree's own
+rows, and a diff is a tab beside the file's own (`tabKey` keeps the two apart).
+
+- **Which folder.** A focused worker's worktree, or the one picked, until another worker is focused.
+  Focusing main leaves the folder shown: main is where you talk about the branch you are reading.
+- **What changed** is measured from the merge base with the base branch to the files on the disk,
+  untracked ones included, so a worker's uncommitted work shows and main's own progress does not.
+  Git runs with `--no-renames`: a rename is a file deleted and one added, each openable by its own
+  name.
+- **Comments live in the window's storage**, under `diff-comments`, not in the repository or the
+  records: they are notes to an agent and gone once dealt with. Each quotes its lines, so one whose
+  lines have since changed is still shown, over the diff, and still makes sense when sent.
+- **Sending is the person typing.** pane.comment uses the prompt door but adds no line telling the
+  agent to report to main, as pane.send does for a main: that line would make the turn main's
+  (`prompt-source.ts`), and the point is to talk it through in that pane.
+- **VS Code only on the machine the app runs on.** A window on another machine would open it out of
+  sight there. On Windows `code` is a `.cmd`, which needs a shell to run, so it is left out.
+
+Watch for: comments are marked sent only on main's answer that they were typed. Marked before it, a
+refused send loses them from the next one.

@@ -6,6 +6,14 @@ import { DRAWER_TOOLS, type DrawerToolId } from '../drawer/drawer';
 // each tool in DRAWER_TOOLS has a row of its own, so a new tool gets its key with nothing added here.
 export const drawerToolAction = (tool: DrawerToolId): string => `project-drawer-${tool}`;
 
+// What Explorer's keys for a branch ask of it (explorer-changes.ts), each a row over its tree too: the
+// folder it shows, the changed files alone, the comments sent, VS Code.
+export type ExplorerCommand = 'place' | 'only' | 'send' | 'code';
+
+function explorerKey(command: ExplorerCommand, name: string, description: string, binding: string): ActionEntry {
+  return { name: `explorer-${name}`, description, group: 'projects', scope: 'explorer', action: { kind: 'explorer', command }, mac: binding, other: binding };
+}
+
 export const DRAWER_ACTIONS: ActionEntry[] = [
   // Shift for the reason worktrees gives: bare Ctrl+D is end-of-file in every shell.
   {
@@ -40,4 +48,8 @@ export const DRAWER_ACTIONS: ActionEntry[] = [
     group: 'projects', scope: 'explorer',
     action: { kind: 'explorer-show', setting: 'showHidden' }, mac: 'Alt+.', other: 'Alt+.',
   },
+  explorerKey('place', 'place', 'In Explorer, show the project checkout or one of its worktrees', 'Alt+W'),
+  explorerKey('only', 'changed-only', 'In Explorer, list the branch\'s changed files alone, or every file', 'Alt+C'),
+  explorerKey('send', 'send-comments', 'In Explorer, send your comments on the branch to its agent', 'Alt+S'),
+  explorerKey('code', 'open-code', 'In Explorer, open the highlighted file or the folder in VS Code', 'Alt+V'),
 ];

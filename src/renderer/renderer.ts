@@ -135,7 +135,7 @@ const pagesElement = document.getElementById('pages') as HTMLElement;
 const pages: Page[] = [];
 let activeIndex = 0;
 // Explorer, quick open and a Claude screen's file link; file-doors.ts.
-const { viewFile, openQuickOpen } = createFileDoors({
+const { viewFile, viewDiff, openQuickOpen } = createFileDoors({
   bridge, inFront: (page) => pages[activeIndex] === page, showFiles: () => setMode('files'), showPage: () => showPage(activeIndex),
   report: (message) => showError('file', message),
 });
@@ -147,13 +147,13 @@ const drawer = createDrawer({
   binding: (name) => settings.keys[name] ?? null,
   settings: () => settings,
   keepSettings,
-  viewFile,
+  viewFile, viewDiff,
   report: (message) => showError('drawer', message),
   notice: (message) => showNotice('drawer', message),
   resized: fitAllPages,
   openSettings: showSettings,
   closed: () => showPage(activeIndex),
-  resumed: (page, index, open) => { applyProjects(open); if (pages[activeIndex] === page) { setMode('terminals'); focusTerminal(index); } },
+  resumed: (page, index, open) => { if (open) applyProjects(open); if (pages[activeIndex] === page) { setMode('terminals'); focusTerminal(index); } },
 });
 document.getElementById('title')?.append(drawer.button, tabStrip.element, needsNotice.element, addPaneButton.element);
 pagesElement.append(drawer.element);
@@ -453,7 +453,7 @@ const builder = createPageBuilder({
   worktrees: () => worktrees,
   openFile: (page, index, link) => openFileLink(page, index, link),
   showEditor: (page) => showEditor(page),
-  viewFile,
+  viewFile, sendComments: (page, root) => drawer.sendComments(page, root),
   closePane: (page, index) => closePane(page, index, panePorts),
   goToPane: (id) => goToPaneId(id),
 });

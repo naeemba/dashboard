@@ -6,15 +6,21 @@ import { DRAWER_TOOLS, FILE_LIST_EMPTY, SESSION_PAGE_SIZE, type DrawerToolId, ty
 import { isProjectPage } from '../../shared/manager/manager';
 import { icon, iconOnlyButton, type IconName } from '../app/icons';
 import { markedText, promptOverlay } from '../app/overlay';
+import { diffComments } from './comment-store';
+import { explorerBranch } from './explorer-branch';
+import { changedFile, explorerRows, firstTreeRow, rowChange } from './explorer-changes';
+import { fillCommentRow, fillHeadRow, markChanged } from './explorer-rows-view';
+import { commentSender } from './send-comments';
 import { fileLook } from './file-icons';
 import { addDrawerEdge } from './drawer-edge';
 import { followRoster } from '../chat/chat-workers-view';
 import { SESSION_DOTS } from '../../shared/drawer/session-state';
 import { WORKING_REPORT_MS } from '../../shared/panes/working-panes';
 import type { Page } from '../app/page';
+import { terminalId } from '../../shared/panes/terminals';
 import { isModified } from '../keys/shortcuts';
 import { matchesBinding } from '../../shared/keys/binding';
-import { DRAWER_ACTIONS, drawerToolAction } from '../../shared/keys/drawer-actions';
+import { DRAWER_ACTIONS, drawerToolAction, type ExplorerCommand } from '../../shared/keys/drawer-actions';
 import { matchesShiftToo } from '../../shared/keys/lookup';
 import { isManagerPath } from '../../shared/manager/manager';
 import type { Settings } from '../../shared/settings/settings';
@@ -47,6 +53,8 @@ type DrawerPorts = {
   keepSettings(next: Settings): Promise<string | null>;
   // A project's file in a tab of its Files view; the manager's, which has none, over the page.
   viewFile(page: Page, path: string): void;
+  // A changed file's diff there, on the branch checked out in `root`.
+  viewDiff(page: Page, root: string, name: string, line?: number): void;
   report(message: string): void;
   notice(message: string): void;
   // The page's width changed, opening, closing or resizing the panel: its panes are measured again.
@@ -55,12 +63,17 @@ type DrawerPorts = {
   openSettings(): void;
   // The keyboard back to the page once the panel goes.
   closed(): void;
-  // A resume opened this worker on the page: the keyboard goes to it, on the terminals view.
-  resumed(page: Page, index: number, open: OpenProjects): void;
+  // A resume opened this worker on the page, or a branch's comments went to it: the keyboard goes to it, on
+  // the terminals view. `open` is null for one that was open already.
+  resumed(page: Page, index: number, open: OpenProjects | null): void;
 };
 
 // `toggle` with a tool does what drawerToggle says; with none it opens on the last tool or closes.
-type Drawer = { button: HTMLButtonElement; element: HTMLElement; toggle(tool?: DrawerToolId): void; render(): void };
+type Drawer = {
+  button: HTMLButtonElement; element: HTMLElement; toggle(tool?: DrawerToolId): void; render(): void;
+  // The comments waiting on a branch sent to its agent, from its diff.
+  sendComments(page: Page, root: string): void;
+};
 
 const NO_SESSIONS: SessionList = { rows: [], more: false };
 
@@ -94,7 +107,7 @@ const TOOL_LOOKS: Record<DrawerToolId, { icon: IconName; filter: string; empty: 
   },
   explorer: {
     icon: 'folder', filter: 'Filter files', empty: 'No files here', unmatched: FILE_LIST_EMPTY.unmatched,
-    keys: '↑↓ choose · ←→ fold · Enter opens · Escape clears or closes',
+    keys: '↑↓ choose · ←→ fold · Enter opens · Delete drops a comment · Escape clears or closes',
   },
 };
 
@@ -144,10 +157,10 @@ export function createDrawer(ports: DrawerPorts): Drawer {
   let tool: DrawerToolId = DRAWER_TOOLS[0].id;
   let shownFor: Page | null = null;
   let files: FileEntry[] = [];
-  // The folders opened in each page's tree, by their path as the rows name it, by the page's path. Kept
+  // The folders opened in each tree, by their path as the rows name it, by the folder the tree is of. Kept
   // while the drawer is closed, so it opens on the tree as it was left there.
   const openFolders = new Map<string, ReadonlySet<string>>();
-  const foldersOpen = (projectPath: string): ReadonlySet<string> => openFolders.get(projectPath) ?? new Set<string>();
+  const foldersOpen = (root: string): ReadonlySet<string> => openFolders.get(root) ?? new Set<string>();
   let sessions = NO_SESSIONS;
   let count = SESSION_PAGE_SIZE;
   let rows: DrawerRow[] = [];
@@ -155,6 +168,9 @@ export function createDrawer(ports: DrawerPorts): Drawer {
   let drawnShows: ExplorerShows | null = null;
   let items: HTMLElement[] = [];
   let highlighted = 0;
+  // Nobody has moved the highlight since Explorer came to this tree: it stays on the tree's first row as
+  // the rows over it come in.
+  let isUntouched = true;
   // The row highlighted when the filter took its first letter, highlighted again once it is emptied;
   // null while the filter is empty.
   let beforeFilter: number | null = null;
@@ -170,6 +186,35 @@ export function createDrawer(ports: DrawerPorts): Drawer {
   let fileLoads = 0;
   let sessionLoads = 0;
   let wholeLoads = 0;
+
+  // The folder a page's Explorer lists: the project's checkout or one of its worktrees on a project page,
+  // and the manager's own folder on its page.
+  const branch = explorerBranch({
+    bridge: ports.bridge,
+    report: ports.report,
+    changed: () => { if (tool === 'explorer') draw(rowKey(rows[highlighted])); },
+    moved: () => {
+      files = [];
+      clearFilter();
+      highlighted = 0;
+      isUntouched = true;
+      revealing = null;
+      draw();
+      load(true, false);
+    },
+  });
+  const rootOf = (page: Page): string => (isProjectPage(page) ? branch.root() || page.project.path : page.project.path);
+  const focusedPane = (page: Page): string => terminalId(page.slot, page.focused);
+  // Explorer on the page, or not showing: only then is git asked what the branch changed.
+  function followBranch(): void {
+    if (shownFor !== null && tool === 'explorer' && isProjectPage(shownFor)) branch.open(shownFor.project.path, focusedPane(shownFor));
+    else branch.close();
+  }
+  const sendComments = commentSender({
+    bridge: ports.bridge, report: ports.report, notice: ports.notice,
+    landed: (page, index, open) => ports.resumed(page, index, open),
+    kept: () => ports.closed(),
+  });
 
   function heading(text: string, empty: boolean, emptyText: string): HTMLElement[] {
     const title = document.createElement('li');
@@ -207,6 +252,9 @@ export function createDrawer(ports: DrawerPorts): Drawer {
       detail.className = 'search-detail';
       detail.append(...markedText(match.folder, match.folderMarks));
       item.append(fileIcon(match.name), name, detail);
+    } else if (row.kind === 'comment') {
+      fillCommentRow(item, row, name, detail);
+      item.append(removeMark(row, index, 'Delete this comment'));
     } else if (row.kind === 'session' && tool === 'memory') {
       // A Memory entry: its label, what its last report said, the pull request and when it last ran.
       name.textContent = row.session.label;
@@ -224,10 +272,14 @@ export function createDrawer(ports: DrawerPorts): Drawer {
       detail.textContent = [sessionDetail(row.session, projectPath), age].filter(Boolean).join(' · ');
       item.append(sessionDot(row.session.state), icon('claude'), name, detail);
       if (showsRemove(tool, row)) item.append(removeMark(row, index));
-    } else {
+    } else if (row.kind === 'more') {
       name.textContent = `Load ${SESSION_PAGE_SIZE} more`;
       item.append(icon('expand'), name);
+    } else {
+      fillHeadRow(item, row, name, detail);
     }
+    const change = tool === 'explorer' ? rowChange(row, branch.view().changes) : null;
+    if (change !== null) markChanged(item, change);
     // A click moves the highlight there, then does what Enter does there (conventions-rule-1).
     item.addEventListener('click', () => {
       highlighted = index;
@@ -236,14 +288,14 @@ export function createDrawer(ports: DrawerPorts): Drawer {
     return item;
   }
 
-  // The × a gone session's row ends with, the mouse's Delete: it takes the highlight there, then does
-  // what Delete does, never the row's own Enter.
-  function removeMark(row: DrawerRow, index: number): HTMLElement {
+  // The × a gone session's row, or a comment's, ends with, the mouse's Delete: it takes the highlight
+  // there, then does what Delete does, never the row's own Enter.
+  function removeMark(row: DrawerRow, index: number, says = 'Remove into Memory'): HTMLElement {
     const mark = icon('reset');
     mark.classList.add('drawer-remove');
     mark.setAttribute('role', 'button');
-    mark.setAttribute('aria-label', 'Remove into Memory');
-    mark.title = 'Remove into Memory (Delete)';
+    mark.setAttribute('aria-label', says);
+    mark.title = `${says} (Delete)`;
     mark.addEventListener('click', (event) => {
       event.stopPropagation();
       highlight(index);
@@ -257,9 +309,11 @@ export function createDrawer(ports: DrawerPorts): Drawer {
     if (shownFor === null) return;
     const projectPath = shownFor.project.path;
     drawnShows = ports.settings().explorer;
-    rows = drawerRows(tool, files, foldersOpen(projectPath), sessions, box.value, projectPath, whole, drawnShows);
+    rows = tool === 'explorer' && isProjectPage(shownFor)
+      ? explorerRows(branch.view(), files, foldersOpen(rootOf(shownFor)), box.value, projectPath, whole, drawnShows)
+      : drawerRows(tool, files, foldersOpen(projectPath), sessions, box.value, projectPath, whole, drawnShows);
     const landed = landedHighlight(rows, revealing ?? keep, highlighted);
-    highlighted = landed.highlighted;
+    highlighted = isUntouched && !landed.found && box.value === '' ? firstTreeRow(rows) : landed.highlighted;
     if (landed.found) revealing = null;
     items = rows.map((row, index) => rowElement(row, index, projectPath));
     const look = TOOL_LOOKS[tool];
@@ -270,6 +324,7 @@ export function createDrawer(ports: DrawerPorts): Drawer {
 
   // An arrow key moves the highlight between the rows already drawn and builds nothing.
   function highlight(index: number): void {
+    isUntouched = false;
     items[highlighted]?.classList.remove('highlighted');
     highlighted = index;
     items[highlighted]?.classList.add('highlighted');
@@ -284,10 +339,11 @@ export function createDrawer(ports: DrawerPorts): Drawer {
     const failed = (error: unknown): void => ports.report(`Could not read the drawer: ${failureText(error)}`);
     if (withFiles) {
       const ticket = ++fileLoads;
-      ports.bridge.listFiles(page.project.path, [...foldersOpen(page.project.path)]).then((next) => {
+      const root = rootOf(page);
+      ports.bridge.listFiles(root, [...foldersOpen(root)]).then((next) => {
         if (ticket !== fileLoads) return;
         files = next;
-        draw();
+        draw(isUntouched ? undefined : rowKey(rows[highlighted]));
         // Not in the tree once its folders are read: gone since the search listed it.
         revealing = null;
       }, failed);
@@ -326,7 +382,7 @@ export function createDrawer(ports: DrawerPorts): Drawer {
     const page = shownFor;
     if (page === null || tool !== 'explorer' || !isProjectPage(page)) return;
     const ticket = ++wholeLoads;
-    ports.bridge.listProjectFiles(page.project.path).then((next) => {
+    ports.bridge.listProjectFiles(rootOf(page)).then((next) => {
       if (ticket !== wholeLoads) return;
       // The match highlighted stays so, or Enter just after the list lands opens another file.
       const kept = rowEntry(rows[highlighted])?.name;
@@ -366,9 +422,11 @@ export function createDrawer(ports: DrawerPorts): Drawer {
     sessions = NO_SESSIONS;
     count = SESSION_PAGE_SIZE;
     highlighted = 0;
+    isUntouched = true;
     clearFilter();
     revealing = null;
     setShown(true);
+    followBranch();
     draw();
     // The files are read only for Explorer: git and a list of thousands are not worth it for Sessions.
     load(tool === 'explorer');
@@ -385,6 +443,7 @@ export function createDrawer(ports: DrawerPorts): Drawer {
   // front of a project whose folder has gone.
   function conceal(): void {
     shownFor = null;
+    branch.close();
     fileLoads += 1;
     sessionLoads += 1;
     wholeLoads += 1;
@@ -425,13 +484,17 @@ export function createDrawer(ports: DrawerPorts): Drawer {
     if (next === 'switch') {
       clearFilter();
       highlighted = 0;
+      isUntouched = true;
+      followBranch();
       // Sessions and Memory list from the one `sessions`, so either is read afresh on coming to it.
       if (listsSessions(tool)) {
         sessions = NO_SESSIONS;
         count = SESSION_PAGE_SIZE;
       }
+      // Another worker may have the keyboard since, and Explorer stand in its worktree now.
+      if (tool === 'explorer') files = [];
       draw();
-      if (tool === 'explorer' && files.length === 0) load(true, false);
+      if (tool === 'explorer') load(true, false);
       if (listsSessions(tool)) load(false);
       return box.focus();
     }
@@ -447,13 +510,20 @@ export function createDrawer(ports: DrawerPorts): Drawer {
       count += SESSION_PAGE_SIZE;
       return load(false);
     }
+    isUntouched = false;
     if (row.kind === 'folder') return fold(row.path);
-    if (row.kind === 'file') {
-      // The file is beside the drawer now; the keyboard stays in the filter to go on to the next one.
-      ports.viewFile(page, row.file.path);
+    if (row.kind === 'file') return openEntry(page, row.file);
+    if (row.kind === 'match') return reveal(page, row.match.item);
+    if (row.kind === 'comment') {
+      const { root, name, side, from } = row.comment;
+      ports.viewDiff(page, root, name, side === 'after' ? from : undefined);
       return box.focus();
     }
-    if (row.kind === 'match') return reveal(page, row.match.item);
+    if (row.kind === 'pull') {
+      const { pull } = branch.view();
+      return pull === null ? undefined : ports.bridge.openExternal(pull.url);
+    }
+    if (row.kind !== 'session') return command(row.kind);
     ports.bridge.resumeSession(page.slot, row.session.id).then(
       (reply) => {
         if ('refused' in reply) return ports.report(reply.refused);
@@ -464,11 +534,44 @@ export function createDrawer(ports: DrawerPorts): Drawer {
     );
   }
 
+  // A file the branch changed opens on its changes, any other as it is. It is beside the drawer now; the
+  // keyboard stays in the filter to go on to the next one.
+  function openEntry(page: Page, entry: FileEntry): void {
+    if (changedFile(entry.name, branch.view().changes)) ports.viewDiff(page, rootOf(page), entry.name);
+    else ports.viewFile(page, entry.path);
+    box.focus();
+  }
+
+  // Explorer's keys for a branch, and the rows over its tree that do the same.
+  function command(name: ExplorerCommand, row?: DrawerRow): void {
+    const page = shownFor;
+    if (page === null || !isProjectPage(page)) return;
+    if (name === 'send') return sendComments(page, rootOf(page));
+    if (name === 'only') {
+      branch.toggleOnly();
+      return draw(rowKey(rows[highlighted]));
+    }
+    if (name === 'place') {
+      return void branch.pick().then(() => box.focus(), (error: unknown) => ports.report(`Could not list the worktrees: ${failureText(error)}`));
+    }
+    const file = row?.kind === 'comment' ? row.comment.name : rowEntry(row)?.name ?? null;
+    const line = row?.kind === 'comment' && row.comment.side === 'after' ? row.comment.from : null;
+    ports.bridge.openCode(rootOf(page), file, line).then(
+      (reply) => { if (reply !== null) ports.report(reply.refused); },
+      (error: unknown) => ports.report(`Could not open VS Code: ${failureText(error)}`),
+    );
+  }
+
   function fold(folder: string): void {
     if (shownFor === null) return;
-    const projectPath = shownFor.project.path;
-    const open = toggledFolders(foldersOpen(projectPath), folder);
-    openFolders.set(projectPath, open);
+    isUntouched = false;
+    if (branch.isOnly()) {
+      branch.fold(folder);
+      return draw(folder);
+    }
+    const root = rootOf(shownFor);
+    const open = toggledFolders(foldersOpen(root), folder);
+    openFolders.set(root, open);
     draw();
     if (open.has(folder)) load(true, false);
   }
@@ -476,13 +579,13 @@ export function createDrawer(ports: DrawerPorts): Drawer {
   // A match chosen: the filter emptied, the tree with every folder its path runs through open and its
   // row highlighted, and a file opened as Enter on its row would, the keyboard left in the filter.
   function reveal(page: Page, entry: FileEntry): void {
-    openFolders.set(page.project.path, revealedFolders(foldersOpen(page.project.path), entry.name));
+    if (branch.isOnly()) branch.unfold(entry.name);
+    else openFolders.set(rootOf(page), revealedFolders(foldersOpen(rootOf(page)), entry.name));
     clearFilter();
     revealing = entry.name;
     draw();
     load(true, false);
-    ports.viewFile(page, entry.path);
-    box.focus();
+    openEntry(page, entry);
   }
 
   // Left and Right in the tree: a folder opened or closed, or the highlight stepped in or out.
@@ -519,7 +622,9 @@ export function createDrawer(ports: DrawerPorts): Drawer {
   }
 
   // A Sessions row taken into Memory, the list read again; a running one's refusal says where it runs.
+  // A comment is deleted, sent or not.
   function remove(row: DrawerRow): void {
+    if (row.kind === 'comment') return diffComments.remove(row.comment.id);
     if (shownFor === null || row.kind !== 'session') return;
     ports.bridge.removeSession(row.session.id).then(
       (reply) => {
@@ -549,11 +654,12 @@ export function createDrawer(ports: DrawerPorts): Drawer {
     const shown = tool === 'explorer'
       ? DRAWER_ACTIONS.find((entry) => entry.scope === 'explorer' && matchesBinding(event, ports.binding(entry.name)))?.action : undefined;
     const setting = shown?.kind === 'explorer-show' ? shown.setting : undefined;
+    const asked = shown?.kind === 'explorer' ? shown.command : undefined;
     const resize = DRAWER_ACTIONS.find((entry) => entry.scope === 'drawer'
       && (matchesBinding(event, ports.binding(entry.name)) || matchesShiftToo(entry, event, ports.binding(entry.name))))?.action;
     const widthStep = resize?.kind === 'drawer-resize' ? resize.step : undefined;
     const action = drawerKey(event.key, row, {
-      modified: isModified(event), isToggle, isTool: pressed !== undefined, filtering: box.value !== '', isShow: setting !== undefined,
+      modified: isModified(event), isToggle, isTool: pressed !== undefined, filtering: box.value !== '', isShow: shown !== undefined,
       isResize: widthStep !== undefined, removes: tool === 'sessions',
     });
     if (action === 'ignore') return;
@@ -564,6 +670,7 @@ export function createDrawer(ports: DrawerPorts): Drawer {
       case 'clear': return emptied();
       case 'tool': return toggle(pressed);
       case 'show':
+        if (asked !== undefined) return command(asked, row);
         if (setting !== undefined) showToggled(setting);
         return draw(rowName(row));
       case 'resize':
@@ -585,6 +692,7 @@ export function createDrawer(ports: DrawerPorts): Drawer {
     button,
     element,
     toggle,
+    sendComments,
     // Asked on every redraw of the title row: once another page is in front, the open drawer lists it.
     render() {
       const front = ports.page();
@@ -592,6 +700,8 @@ export function createDrawer(ports: DrawerPorts): Drawer {
       if (follow === 'show' && front !== null) show(front);
       else if (follow === 'conceal') conceal();
       else if (isOpen && ports.settings().explorer !== drawnShows) draw();
+      // Another worker focused beside it: Explorer goes to that one's worktree.
+      if (isOpen && shownFor !== null) branch.focused(focusedPane(shownFor));
     },
   };
 }
