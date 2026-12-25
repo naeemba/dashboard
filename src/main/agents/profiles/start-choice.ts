@@ -1,0 +1,205 @@
+import type { Refused } from '../../../shared/app/bridge';
+import type { AgentRecipe } from '../recipes/recipe';
+import type { AgentOffer } from './agent-offer';
+import { heldProfile } from './held-profile';
+import { EVERY_PURPOSE, plainProfile, type Profile, type ProfileChoices } from './profile';
+
+// Which profile a start uses, and why. Asked before a start only: a conversation that runs keeps the
+// agent it has, whatever the rules say since.
+
+// `main`, `manager`, `worker`, or any name of the person's own. The rest is what is nearer to the start
+// than a rule, each a profile's name.
+export type Asked = { purpose: string; dispatch?: string; card?: string; step?: string };
+
+// `project` is what projects.yaml says for the project, and `personHere` what the person's settings.json
+// says for it alone. Both null outside a project.
+export type Choices = { project: ProfileChoices | null; personHere: ProfileChoices | null; person: ProfileChoices };
+
+export type StartPorts = {
+  // In the order they are tried when no rule names a profile.
+  agents: readonly (Pick<AgentRecipe, 'id' | 'name' | 'asks'> & {
+    // What it says it has, its efforts for this model; refused when it is not there or not signed in.
+    offer(model: string | null): Promise<AgentOffer | Refused>;
+  })[];
+  // Why this machine holds nothing back, or null when it has a sandbox.
+  noSandbox: string | null;
+};
+
+// `why` has a line for each step to the profile: a file or a rule passed over, the rule used, a second choice.
+export type StartChoice = { profile: Profile; why: string[] };
+
+// The places profiles and rules are written in, nearest first.
+export const placesOf = ({ project, personHere, person }: Choices): ProfileChoices[] => [project, personHere, person].filter((place) => place !== null);
+
+// The manager works in no project.
+const choicesFor = (purpose: string, choices: Choices): Choices =>
+  (purpose === 'manager' ? { project: null, personHere: null, person: choices.person } : choices);
+
+const noProfile = (name: string): string => `there is no profile ${name}`;
+
+// `notes` are what the answer has to tell of it.
+type Found = { profile: Profile; notes: string[] };
+
+// A nearer profile stands in for a farther one of the same name. A broken one does not: written in
+// projects.yaml, it would take away what the person holds a start to.
+function profileNamed(name: string, purpose: string, choices: Choices): Found | string {
+  const notes: string[] = [];
+  for (const place of placesOf(choices)) {
+    const profile = place.profiles.get(name);
+    if (profile !== undefined) return place === choices.project ? heldHere(profile, place.from, purpose, choices) : { profile, notes };
+    const mistakes = place.broken.get(name);
+    if (mistakes !== undefined) notes.push(`the profile ${name} in ${place.from} has a mistake: ${mistakes.join('; ')}`);
+  }
+  return notes.length === 0 ? noProfile(name) : notes.join('\n');
+}
+
+function heldHere(profile: Profile, from: string, purpose: string, choices: Choices): Found {
+  const held = heldProfile(profile, personsFor(profile.name, purpose, choices));
+  return { profile: held.profile, notes: held.mistakes.map((mistake) => `${from}: profile ${profile.name}: ${mistake}`) };
+}
+
+// What the person gives in place of a project's profile: their own of that name, else the one their
+// rules name for the purpose. Without the second, a new name would be a way past the first.
+function personsFor(name: string, purpose: string, choices: Choices): Profile {
+  const own = { ...choices, project: null };
+  const ruled = [...namesFor({ purpose }, placesOf(own))].map((each) => each.name);
+  for (const each of [name, ...ruled]) {
+    if (each === null) continue;
+    const found = profileNamed(each, purpose, own);
+    if (typeof found !== 'string') return found.profile;
+  }
+  return plainProfile('');
+}
+
+// What the project's profiles loosen, each with the purposes it is about: those that use the profile, or
+// all of them for one that no rule uses, as a start can still name it.
+export function looserMistakes(choices: Choices, purposes: readonly string[]): string[] {
+  const { project } = choices;
+  if (project === null) return [];
+  const asked = [...purposes.filter((purpose) => choicesFor(purpose, choices).project !== null), EVERY_PURPOSE];
+  const used = new Set<string>();
+  const told = new Map<string, string[]>();
+  const tell = (name: string, purpose: string): void => {
+    const profile = project.profiles.get(name);
+    if (profile === undefined) return;
+    used.add(name);
+    for (const note of heldHere(profile, project.from, purpose, choices).notes) {
+      told.set(note, [...new Set([...told.get(note) ?? [], purpose === EVERY_PURPOSE ? 'any other purpose' : purpose])]);
+    }
+  };
+  for (const purpose of asked) {
+    for (const { name } of namesFor({ purpose }, placesOf(choices))) {
+      if (name === null) continue;
+      tell(name, purpose);
+      const found = profileNamed(name, purpose, choices);
+      if (typeof found !== 'string' && found.profile.second !== null) tell(found.profile.second, purpose);
+    }
+  }
+  for (const name of [...project.profiles.keys()].filter((each) => !used.has(each))) for (const purpose of asked) tell(name, purpose);
+  return [...told].map(([note, about]) => `${note} (for ${about.join(', ')})`);
+}
+
+function noAgent(wanted: string, agents: readonly { id: string }[]): string | null {
+  return agents.some(({ id }) => id === wanted) ? null : `there is no agent ${wanted} (known: ${agents.map(({ id }) => id).join(', ')})`;
+}
+
+// What is wrong between the profiles and rules, each of them well written by itself: a name that leads
+// nowhere shows otherwise only at the start that needs it.
+export function nameMistakes(choices: Choices, agents: readonly { id: string }[]): string[] {
+  const places = placesOf(choices);
+  // A broken profile is there, and its own mistake is told already.
+  const missing = (name: string | null): string | null =>
+    (name === null || places.some(({ profiles, broken }) => profiles.has(name) || broken.has(name)) ? null : noProfile(name));
+  return places.flatMap((place) => {
+    const told: [string, string | null][] = [
+      ...[...place.profiles.values()].flatMap(({ name, agent, second }): [string, string | null][] =>
+        [[`profile ${name}`, noAgent(agent, agents)], [`profile ${name}: second choice`, missing(second)]]),
+      ...[...place.rules].map(([purpose, name]): [string, string | null] => [`the rule for ${purpose}`,
+        !placesOf(choicesFor(purpose, choices)).includes(place) ? 'it never counts here, as the manager works in no project' : missing(name)]),
+    ];
+    return told.flatMap(([what, mistake]) => (mistake === null ? [] : [`${place.from}: ${what}: ${mistake}`]));
+  });
+}
+
+// The names given for this start, nearest first.
+function* namesFor({ purpose, card, step }: Asked, places: ProfileChoices[]): Generator<{ name: string | null; by: string }> {
+  if (card !== undefined) yield { name: card, by: 'its card' };
+  if (step !== undefined) yield { name: step, by: 'its workflow step' };
+  for (const { from, rules } of places) {
+    for (const key of new Set([purpose, EVERY_PURPOSE])) {
+      const name = rules.get(key);
+      if (name !== undefined) yield { name, by: `the rule for ${key} in ${from}` };
+    }
+  }
+}
+
+function lacks(agent: string, what: 'model' | 'effort', wanted: string | null, offered: string[] | null): string | null {
+  if (wanted === null || offered?.includes(wanted)) return null;
+  return offered === null ? `${agent} lets no ${what} be chosen` : `${agent} has no ${what} ${wanted}, only ${offered.join(', ')}`;
+}
+
+const whyUnprotected = ({ sandbox }: Profile, { noSandbox }: StartPorts): string | null =>
+  (sandbox.sandbox === false ? 'its sandbox is switched off' : noSandbox);
+
+// Why the profile starts nothing now, or null when it does.
+async function whyNot(profile: Profile, ports: StartPorts): Promise<string | null> {
+  const agent = ports.agents.find(({ id }) => id === profile.agent);
+  if (agent === undefined) return noAgent(profile.agent, ports.agents);
+  const unprotected = whyUnprotected(profile, ports);
+  if (profile.level === 'read-only' && unprotected !== null) return `only the sandbox can hold it to read-only: ${unprotected}`;
+  if (!agent.asks && profile.level === 'ask') return `${agent.name} asks nobody before it acts, so it cannot be held to ask`;
+  if (!agent.asks && unprotected !== null) return `${agent.name} asks nobody before it acts, and nothing else would hold it: ${unprotected}`;
+  // Only its efforts depend on the model, and each model asked about can be another start of the agent.
+  const offer = await agent.offer(profile.effort === null ? null : profile.model);
+  if ('refused' in offer) return offer.refused;
+  return lacks(agent.name, 'model', profile.model, offer.models) ?? lacks(agent.name, 'effort', profile.effort, offer.efforts)
+    ?? (offer.usedUp === null ? null : `its account is at its limit: ${offer.usedUp}`);
+}
+
+function chosen(profile: Profile, why: string[], ports: StartPorts): StartChoice {
+  const unprotected = whyUnprotected(profile, ports);
+  const asks = profile.level === 'go-ahead' && unprotected !== null;
+  return { profile, why: asks ? [...why, `it asks before it acts, as with the level ask: ${unprotected}`] : why };
+}
+
+// With no rule to go by: the first agent that can start, on its own model and effort. Never written down,
+// so it follows the person's sign-ins.
+async function madeChoice(why: string[], ports: StartPorts): Promise<StartChoice | Refused> {
+  const reasons: string[] = [];
+  for (const { id, name } of ports.agents) {
+    const profile = plainProfile(id);
+    const reason = await whyNot(profile, ports);
+    if (reason === null) return chosen(profile, [...why, `no rule names a profile that can be used, and ${name} is the first agent that is ready`], ports);
+    reasons.push(reason);
+  }
+  return { refused: [...why, 'no rule names a profile that can be used, and no agent is ready', ...reasons].join('\n') };
+}
+
+async function withSecond({ profile, notes }: Found, why: string[], asked: Asked, choices: Choices, ports: StartPorts): Promise<StartChoice | Refused> {
+  const reason = await whyNot(profile, ports);
+  const told = [...why, ...notes];
+  if (reason === null) return chosen(profile, told, ports);
+  const soFar = [...told, `${profile.name} cannot start: ${reason}`];
+  if (profile.second === null) return { refused: [...soFar, 'it has no second choice'].join('\n') };
+  const second = profileNamed(profile.second, asked.purpose, choices);
+  const secondReason = typeof second === 'string' ? second : await whyNot(second.profile, ports);
+  if (typeof second === 'string' || secondReason !== null) return { refused: [...soFar, `its second choice ${profile.second} cannot start: ${secondReason}`].join('\n') };
+  return chosen(second.profile, [...soFar, `${second.profile.name} is its second choice`, ...second.notes], ports);
+}
+
+export async function startChoice(asked: Asked, given: Choices, ports: StartPorts): Promise<StartChoice | Refused> {
+  const choices = choicesFor(asked.purpose, given);
+  const places = placesOf(choices);
+  const why = places.flatMap(({ unread }) => unread.map((line) => `passed over, as it does not read: ${line}`));
+  if (asked.dispatch !== undefined) {
+    const found = profileNamed(asked.dispatch, asked.purpose, choices);
+    // Whoever named it is there to read this. A rule nobody is looking at falls to the next one.
+    return typeof found === 'string' ? { refused: [...why, found].join('\n') } : withSecond(found, [...why, 'this start names it'], asked, choices, ports);
+  }
+  for (const { name, by } of namesFor(asked, places)) {
+    const found = name === null ? 'it names nothing' : profileNamed(name, asked.purpose, choices);
+    if (typeof found !== 'string') return withSecond(found, [...why, `${by} names it`], asked, choices, ports);
+    why.push(`${by} is passed over: ${found}`);
+  }
+  return madeChoice(why, ports);
+}

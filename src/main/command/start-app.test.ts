@@ -21,6 +21,11 @@ describe('appEnvironment', () => {
   it('keeps the person\'s own provider when no session is around it', () => {
     expect(appEnvironment({ CLAUDE_CODE_USE_BEDROCK: '1', DASHBOARD_APP: '/opt/d' })).toEqual({ CLAUDE_CODE_USE_BEDROCK: '1' });
   });
+
+  it('keeps a sign-in the person set in a variable, not one handed to a single session', () => {
+    const signIn = { CLAUDE_CODE_OAUTH_TOKEN: 't', CLAUDE_CODE_USE_BEDROCK: '1' };
+    expect(appEnvironment({ ...signIn, CLAUDECODE: '1', CLAUDE_CODE_OAUTH_TOKEN_FILE_DESCRIPTOR: '3' })).toEqual(signIn);
+  });
 });
 
 describe('appLaunchArguments', () => {

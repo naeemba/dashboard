@@ -54,3 +54,4 @@ One line per merged change: date and why.
   row, in place of one list of nearly 300; each row shows its default when changed, with a reset per
   row and per section (settings-decision-1, 2, 3)
 - 2026-12-25 — The Features section, with a Browser row that turns the browser off
+- 2026-12-25 — `profiles` and `rules`, which agent does what, kept as written (docs/agents)

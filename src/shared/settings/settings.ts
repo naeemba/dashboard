@@ -90,6 +90,13 @@ export type Settings = {
   jobs: JobSettings;
   // What one agent's scope may hold on Linux, a project's entry in projects.yaml over it (agent-caps.ts).
   agents: AgentCaps;
+  // Which agent does what: a profile's fields under its name, and a profile's name for each purpose, a
+  // project's entry in projects.yaml nearer. Held as the file has them, mistakes too, and read by
+  // agents/profiles/profile.ts at each use: a save from the screen would drop a profile with a typo in it.
+  profiles: unknown;
+  rules: unknown;
+  // The same two for one project, under its folder. Only here may a project be loosened (agents-decision-9).
+  projects: unknown;
 };
 
 // The on/off settings: each a boolean in a section of the file, named as [section, field], read by
@@ -259,6 +266,9 @@ export function defaultSettings(isMac: boolean): Settings {
     features: { ...ALL_ON.person },
     jobs: { ...DEFAULT_JOB_SETTINGS },
     agents: { ...DEFAULT_AGENT_CAPS },
+    profiles: {},
+    rules: {},
+    projects: {},
   };
 }
 
@@ -404,6 +414,9 @@ export function parseSettings(stored: unknown, isMac: boolean): Settings {
     features: { browser: toggle('browser') },
     jobs: parseJobSettings(asRecord(raw.jobs)),
     agents: parseAgentCaps(asRecord(raw.agents)),
+    profiles: raw.profiles ?? {},
+    rules: raw.rules ?? {},
+    projects: raw.projects ?? {},
   }, new Set(bindings.filter(({ written }) => written).map(({ entry }) => entry.name)));
 }
 
@@ -466,6 +479,7 @@ export function bindingName(settings: Settings, name: string): string {
 // pairings with another machine, not preferences, and wiping the token would lock out the screen that
 // holds the old one with no explanation. browser.proxy stays too: the app never writes it and a save
 // puts the file's block back, so resetting it here would turn the proxy off until the watch read it back.
+// Profiles and rules stay as well: no row shows them, so nobody asked about them.
 export function resetAll(settings: Settings, isMac: boolean): Settings {
   const defaults = defaultSettings(isMac);
   return {
@@ -473,6 +487,9 @@ export function resetAll(settings: Settings, isMac: boolean): Settings {
     host: { ...defaults.host, token: settings.host.token },
     remote: settings.remote,
     browser: { ...defaults.browser, proxy: settings.browser.proxy },
+    profiles: settings.profiles,
+    rules: settings.rules,
+    projects: settings.projects,
   };
 }
 

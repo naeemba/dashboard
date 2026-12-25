@@ -175,17 +175,16 @@ type UsageRecord = {
 };
 
 // An account's limits. Each record replaces the whole list.
-type QuotaRecord = {
-  kind: 'quota';
-  limits: {
-    id: string;
-    label?: string;
-    description?: string;
-    // The page where the person sees or changes the limits.
-    url?: string;
-    state?: string;
-    meters: QuotaMeter[];
-  }[];
+type QuotaRecord = { kind: 'quota'; limits: AccountLimit[] };
+export type AccountLimit = {
+  id: string;
+  label?: string;
+  description?: string;
+  // The page where the person sees or changes the limits.
+  url?: string;
+  // available, exhausted, unavailable, or a word of the agent's own.
+  state?: string;
+  meters: QuotaMeter[];
 };
 // An agent sends what it knows: a balance has `remaining` and no `usedPercent`.
 type QuotaMeter = {
@@ -243,6 +242,8 @@ export type AgentAbilities = {
   instructions: boolean;
   fork: boolean;
   quota: boolean;
+  // It says whether the person is signed in.
+  signInState: boolean;
 };
 
 const ENDED = ['completed', 'failed', 'cancelled'];

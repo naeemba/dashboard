@@ -4,8 +4,8 @@ The base of v3's agent layer: a connection to any coding agent that speaks
 [ACP](https://agentclientprotocol.com), version 1 or 2, and one format for all
 that an agent says. It needs no Claude.
 
-It has no screen yet: a hidden command drives it ([below](#trying-it)). Today's
-Claude screen (`docs/chat`) is separate. The plan is in
+It has no screen yet: `dashboard profile` and a hidden command ([below](#trying-it)) use it.
+Today's Claude screen (`docs/chat`) is separate. The plan is in
 [part 4 of the details](../research/v3-plan-details.md#4-the-agent-layer).
 
 ## The connection
@@ -16,6 +16,8 @@ each with our order number and time.
 
 | Call | What it does |
 |---|---|
+| `signedIn` | Whether the person is signed in, or that the agent does not say. Claude opens a session without it |
+| `limits` | The limits of the account, as far as the agent tells. Claude knows them once a session is open |
 | `open` | Starts a session in a folder, with our tools and the options it has to have |
 | `resume` | Goes on with an earlier one. The kept conversation comes first |
 | `send` | Sends a message. Done when the agent took it in |
@@ -201,13 +203,110 @@ killed runner, a resume, and the app gone and back. Each line below was tried wi
 | `ENABLE_CLAUDEAI_MCP_SERVERS` is `false` | The account's connectors start in every session |
 | `innerFenceOff` | With its sandbox on in the settings, commands run in Claude's own sandbox inside ours |
 
+## Profiles and rules
+
+The person says which agent does what. Nothing starts through this yet
+([the plan](../research/v3-plan-details.md#profiles-and-rules)): the workers of
+today's Claude connection still run on `workers.model` and `workers.effort`
+([settings](../settings/README.md)).
+
+A **profile** is a name for these. A **rule** gives a purpose a profile. Both are
+written by hand, in settings.json (for one project under `projects`, below) or in
+a project's entry of projects.yaml:
+
+```json
+"profiles": {
+  "quick": { "agent": "claude", "model": "haiku", "effort": "low", "second": "careful" },
+  "careful": { "agent": "claude", "level": "ask", "sandbox": { "pushing": false } }
+},
+"rules": { "worker": "quick", "default": "careful" }
+```
+
+| Field | What it is | Left out |
+|---|---|---|
+| `agent` | A recipe's id | A mistake |
+| `model`, `effort` | In the agent's own words, as `dashboard profile which` lists them when one is wrong | The agent's own |
+| `level` | `ask`, `go-ahead` (in the sandbox) or `read-only` | `go-ahead` |
+| `sandbox` | The [switches](../sandbox/README.md) that differ from the first values | None differ |
+| `second` | The profile used when this one cannot start, or its account is at its limit | A start is refused |
+
+The purposes are `main`, `manager`, `worker` and any name of the person's own.
+`default` is the rule for every purpose with none of its own in the same place.
+
+**Which one a start uses.** The nearest name wins: the start itself, its card, its
+workflow step, the project's rules in projects.yaml, the person's for that project,
+the person's rules. The card and the step have a place in `startChoice` and nothing
+fills it yet. A nearer profile stands in for a farther one of the same name, unless
+it is broken. The manager works in no project, so only the person's rules for every
+project count for it.
+
+**projects.yaml only tightens** (agents-decision-9). An agent may write that file, so
+its profiles are held to what settings.json gives: the person's profile of the same
+name, else the one their rules name for the purpose, else the first values. A looser
+switch or level is a mistake that `list` and `which` name, and the person's value
+stays. What a profile there leaves out follows the person's when that is stricter.
+
+- A switch: closed is stricter, and for `sandbox`, on.
+- `internet`: only a part of the person's list, each site as they wrote it. Against
+  `open` any list is, but one with an address or `localhost` while `localServers` is
+  closed.
+- `level`: `ask` and `read-only` are each stricter than `go-ahead`, and neither than
+  the other, as `read-only` asks nobody. `go-ahead` with the sandbox off counts as
+  `ask`.
+
+A rule there may name any profile of the person's own, however loose.
+
+**To loosen one project**, write it in settings.json under the project's folder.
+A name would not do: projects.yaml says which project has it. It counts for the
+project's worktrees too, one that projects.yaml lists by itself included, if the project's git keeps
+a record of it: an agent can write a `.git` file that names any project.
+
+```json
+"projects": { "~/crm": { "profiles": { "open": { "agent": "claude", "sandbox": { "docker": true } } }, "rules": { "worker": "open" } } }
+```
+
+**A mistake** is named, with its place, and costs that profile only. A rule that
+names a broken profile, or one that is not there, is passed over for the next
+nearest, and the answer says so, as it does of a file that does not read. A start that names one
+itself is refused (agents-decision-7). `dashboard profile list` also names what only shows between
+them: a second choice, a rule or an agent that is not there, and a project's rule for the manager,
+which never counts.
+
+**With no rule** a start uses the first recipe whose agent is installed, signed in
+and not at its limit, on its own model and effort. This profile is worked out each
+time and never written down.
+
+**What an agent cannot do** is told before the start. The agent is started in an
+empty folder of the app's cache, asked, and stopped with no message sent; Claude's
+took under two seconds (agents-decision-8). It is refused with the reason when:
+
+- the machine runs Windows and the agent came with npm, whose scripts cannot be
+  started there yet;
+- it is not installed, not signed in, or says nothing for 30 seconds;
+- it has no such model, or no such effort for that model;
+- a limit of its account is used up;
+- its level is `read-only` and there is no sandbox to hold it;
+- it does not ask before it acts (`asks` in its recipe), and the level is `ask` or
+  there is no sandbox.
+
+`go-ahead` without a sandbox starts, and asks as `ask` does.
+
+The second choice is tried once, and not the second's own second. All of this is
+before a start: a conversation that runs keeps its agent.
+
+`dashboard profile list` shows the profiles, the mistakes and what each purpose
+would use. `dashboard profile which <purpose>` answers for one, with a line for
+each step to it, and exits 1 when nothing can start.
+
 ## Tests, and the stand-in agent
 
 `src/main/testing/stand-in-agent.ts` is an agent with no model and no sign-in:
 `node src/main/testing/stand-in-agent.ts 2`, or `1`. The first word of a prompt
 picks what it does. It is built on the protocol's own kit, which refuses a
 request of ours that breaks the protocol. The tests start it as a real process,
-on Windows too, and put both versions through the same cases.
+on Windows too, and put both versions through the same cases. Its environment says
+which models it has, whether the person is signed in and how its limit stands
+(`STAND_IN_MODELS`, `STAND_IN_SIGN_IN`, `STAND_IN_LIMIT`).
 
 ## Files
 
@@ -215,7 +314,10 @@ on Windows too, and put both versions through the same cases.
 - The connection, in `src/main/agents/acp/`: `agent-connection.ts`, the
   JSON-RPC under it in `message-line.ts`, what differs by version in
   `dialect.ts`, `version-1.ts` and `version-2.ts`, and `records.ts`
-- The recipes: `src/main/agents/recipes/`
+- The recipes: `src/main/agents/recipes/`, all of them in `recipes.ts`
+- Profiles, in `src/main/agents/profiles/`: `profile.ts` reads what is written,
+  `start-choice.ts` chooses, `held-profile.ts` holds a project's to the person's, `agent-offer.ts`
+  asks an agent what it has, and `profile-cli.ts` and `profile-program.ts` are the command
 - The runner, in `src/main/runner/`. Its process: `runner-entry.ts`,
   `runner-server.ts`, `start-agent.ts`, `permission-level.ts`, `spool.ts`. The
   app's side: `runner-client.ts`, `agent-store.ts`, `agent-place.ts`,
@@ -249,6 +351,18 @@ on Windows too, and put both versions through the same cases.
   a message resumes one.
 - Given an update while an agent works, then the old build's runner finishes the
   turn, and new sessions run in the new build's.
+- Given a rule for `worker` in both files, when a worker of that project is asked
+  about, then the project's profile is used.
+- Given `"level": "yolo"` in the profile a rule names, when `dashboard profile list`
+  runs, then the mistake is named, every other profile works, and the purpose falls
+  to the next rule.
+- Given `"level": "ask"` in the person's profile for workers, when projects.yaml gives
+  workers a profile that goes ahead, then a worker still asks, and `list` and `which`
+  name the mistake and where to loosen it.
+- Given no Claude on the machine and another agent signed in, when nothing is
+  written, then every purpose uses that agent.
+- Given a profile with a second choice, when its agent is signed out or its account
+  is at its limit, then the second choice is used and the answer says why.
 
 ## Open questions
 
@@ -259,6 +373,15 @@ on Windows too, and put both versions through the same cases.
 - A killed runner leaves the sandbox library's own small folder in `/tmp`.
 - Work an agent leaves in the background after its turn does not keep the runner: it
   ends with the agent once the app has gone.
+- On a Mac a folder may be written in another letter case. If `realPath` keeps the
+  case it is given, a project listed as `~/CRM` misses what settings.json says for
+  `~/crm`. Not tried.
+- The protocol does not say which model a limit is about. One used up for a single
+  model counts for all, so the second choice can come in early.
+- On Windows npm installs an agent as a shell script and a `.cmd`, and neither can be
+  started directly. The script behind the `.cmd` has to be found and started with node.
+- The person's own weekly cap (`dashboard budget`) is not asked: only the limit the
+  account itself has. Caps for each provider are a card of their own.
 
 - Claude's recipe opens `~/.claude` and closes what is known to run or to be read
   as instructions. A folder a later version adds is open until somebody lists it.

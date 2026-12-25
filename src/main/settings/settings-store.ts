@@ -56,11 +56,13 @@ function writePrivately(file: string, text: string): Refused | undefined {
   return undefined;
 }
 
-// browser.proxy is written by hand or by `browser proxy`, never by the app, so a save puts back the
-// file's own block as it was typed, not what parseSettings made of it: one with a typo in its server
-// reads as null, the default, and the save would otherwise drop it, host list and all. A file that is
-// not there or not JSON has no block to keep.
-function withFileProxy(written: unknown, file: string): unknown {
+// What the app itself never writes: browser.proxy, by hand or by `browser proxy`, and profiles, rules and
+// projects, by hand. A save puts back the file's own block as it was typed, not what parseSettings made of it or
+// what the app read before the last edit: a proxy with a typo in its server reads as null, the default,
+// and the save would otherwise drop it, host list and all. A file that is not there or not JSON has no
+// block to keep.
+const HAND_WRITTEN = ['profiles', 'rules', 'projects'];
+function withFilesOwn(written: unknown, file: string): unknown {
   let stored: unknown;
   try {
     stored = JSON.parse(readFileSync(file, 'utf8'));
@@ -68,10 +70,12 @@ function withFileProxy(written: unknown, file: string): unknown {
     return written;
   }
   if (!isRecord(written) || !isRecord(stored)) return written;
+  const kept = Object.entries(stored).filter(([name]) => HAND_WRITTEN.includes(name));
+  const rest = Object.entries(written).filter(([name]) => !HAND_WRITTEN.includes(name));
   const browser = { ...(isRecord(written.browser) ? written.browser : {}) };
   delete browser.proxy;
   if (isRecord(stored.browser) && 'proxy' in stored.browser) browser.proxy = stored.browser.proxy;
-  return { ...written, browser };
+  return { ...Object.fromEntries([...rest, ...kept]), browser };
 }
 
 // isMac is here rather than at the call site because withoutShipped is not optional: a caller that
@@ -80,7 +84,7 @@ function withFileProxy(written: unknown, file: string): unknown {
 export function writeSettings(file: string, settings: Settings, isMac: boolean): Refused | undefined {
   try {
     const written = { ...settings, theme: storedTheme(settings.theme, settings.appearance.v3) };
-    return writePrivately(file, serialize(withFileProxy(withoutShipped(written, isMac), file)));
+    return writePrivately(file, serialize(withFilesOwn(withoutShipped(written, isMac), file)));
   } catch {
     // The change is live in this run; it just will not survive a restart.
     return undefined;

@@ -42,7 +42,7 @@ describe('a launch', () => {
     const own = { CLAUDE_CODE_USE_BEDROCK: '1', CLAUDE_CONFIG_DIR: '/c' };
     expect(await environmentWith(own)).toMatchObject(own);
     const inside = await environmentWith({ ...own, CLAUDECODE: '1', CLAUDE_PID: '9', CLAUDE_CODE_SESSION_ID: 'x' });
-    expect(Object.keys(inside).filter((name) => name.startsWith('CLAUDE'))).toEqual(['CLAUDE_CONFIG_DIR']);
+    expect(Object.keys(inside).filter((name) => name.startsWith('CLAUDE'))).toEqual(['CLAUDE_CODE_USE_BEDROCK', 'CLAUDE_CONFIG_DIR']);
   });
 
   it('closes the project to a reader', async () => {

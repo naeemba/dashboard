@@ -27,6 +27,8 @@ export type AgentRecipe = {
   // What a session of it sets for the programs it starts, and the one that is there in all of them. An agent
   // that gets them looks started inside that session, and its own is not saved.
   sessionVariables: { marker: string; names: RegExp };
+  // Whether it asks before it acts, with `options` set. ACP has no word for it, so it is what the run showed.
+  asks: boolean;
   // Options each session has to start with, by the agent's own ids.
   options: Record<string, string | boolean>;
   // Sent with each session, to turn off the agent's own sandbox: it can fail inside ours.

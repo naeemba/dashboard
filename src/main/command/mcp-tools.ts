@@ -228,6 +228,8 @@ export const COMMAND_ONLY: Record<string, string> = {
   'pr create': 'run in Bash, with gh pr create\'s flags',
   'pr ready': 'run in Bash',
   'pr comment': 'run in Bash',
+  'profile list': 'nothing starts through a profile yet, so it is for the person who writes them',
+  'profile which': 'nothing starts through a profile yet, so it is for the person who writes them',
   'app restart': 'restarts the app every session runs in, only on the person\'s yes in that conversation',
 };
 

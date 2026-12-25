@@ -31,7 +31,9 @@ export const claude: AgentRecipe = {
     // The connectors of the signed-in account otherwise start with every session, a worker's too.
     ENABLE_CLAUDEAI_MCP_SERVERS: 'false',
   },
-  sessionVariables: { marker: 'CLAUDECODE', names: /^(CLAUDECODE$|CLAUDE_PID$|CLAUDE_CODE_)/ },
+  // A sign-in kept in a variable is the person's and stays: without it Claude answers that it is signed out.
+  sessionVariables: { marker: 'CLAUDECODE', names: /^(CLAUDECODE$|CLAUDE_PID$|CLAUDE_CODE_(?!OAUTH_TOKEN$|USE_))/ },
+  asks: true,
   // A session otherwise starts in "auto", where Claude answers its own permission questions.
   options: { mode: 'default' },
   innerFenceOff: { claudeCode: { options: { settings: { sandbox: { enabled: false } } } } },

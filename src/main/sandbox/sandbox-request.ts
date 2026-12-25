@@ -1,7 +1,8 @@
 // What a caller says about a program it wants started in the sandbox: who runs it, where, what its
 // recipe needs, and which limits are on. Nothing here names an agent: that is the recipe's business.
 
-// Every limit is a switch, and `true` always means open. What the app has to ask the person first (an
+// Every limit is a switch, and `true` means open for all but `sandbox`, the whole of it
+// (looser-switches.ts compares two sets). What the app has to ask the person first (an
 // agent's settings, Docker) is `false` here until they said yes.
 export type SandboxSwitches = {
   // The whole sandbox. Off, the program starts as any other and the answer says it is not protected.
@@ -20,6 +21,16 @@ export type SandboxSwitches = {
   docker: boolean;
   readableKeys: boolean;
 };
+
+// A site `internet` takes: a name with a dot in it, `*.` before two parts or more, or an address, and a
+// port or none. Checked here, as the library takes `*` for every site and says nothing; a scheme, a path
+// or a port past the last one never matches.
+const SITE = /^(localhost|(\*\.)?[^\s/:*.[\]]+(\.[^\s/:*.[\]]+)+|\[[\da-f:.]+\])(:(?<port>[1-9]\d{0,4}))?$/i;
+const LAST_PORT = 65_535;
+export function isSite(text: string): boolean {
+  const site = SITE.exec(text);
+  return site !== null && Number(site.groups?.port ?? 0) <= LAST_PORT;
+}
 
 // What a new user starts with: the table under Protection in docs/research/v3-plan.md.
 export const FIRST_SWITCHES: SandboxSwitches = {
@@ -83,3 +94,5 @@ export function workingFolder(role: SandboxRole): string {
   if (role.role === 'worker') return role.worktree;
   return role.role === 'main' ? role.project : role.folder;
 }
+
+export const NO_SANDBOX_ON_WINDOWS = 'The sandbox cannot start: there is none on Windows.';

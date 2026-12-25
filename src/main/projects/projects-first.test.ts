@@ -13,9 +13,9 @@ describe('firstProjectsFile', () => {
     expect(readProjects(file.file)).toEqual({
       ok: true,
       projects: [
-        { name: 'crm', aka: [], path: '~/Workspace/crm', site: '', about: '', deploy: [], bumpVersion: false, autoMerge: null, worktreeSetup: '', worktrees: '', agents: {}, features: {} },
-        { name: 'api', aka: [], path: api, site: '', about: '', deploy: [], bumpVersion: false, autoMerge: null, worktreeSetup: '', worktrees: '', agents: {}, features: {} },
-        { name: 'me', aka: [], path: '~', site: '', about: '', deploy: [], bumpVersion: false, autoMerge: null, worktreeSetup: '', worktrees: '', agents: {}, features: {} },
+        { name: 'crm', aka: [], path: '~/Workspace/crm', site: '', about: '', deploy: [], bumpVersion: false, autoMerge: null, worktreeSetup: '', worktrees: '', agents: {}, features: {}, profiles: {}, rules: {} },
+        { name: 'api', aka: [], path: api, site: '', about: '', deploy: [], bumpVersion: false, autoMerge: null, worktreeSetup: '', worktrees: '', agents: {}, features: {}, profiles: {}, rules: {} },
+        { name: 'me', aka: [], path: '~', site: '', about: '', deploy: [], bumpVersion: false, autoMerge: null, worktreeSetup: '', worktrees: '', agents: {}, features: {}, profiles: {}, rules: {} },
       ],
     });
     expect(file.count).toBe(3);

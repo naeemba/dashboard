@@ -29,10 +29,37 @@ const print = (line: string): void => { process.stdout.write(`${line}\n`); };
 const pause = (milliseconds: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, milliseconds));
 const text = (value: string): Fields => ({ type: 'text', text: value });
 const USAGE = { totalTokens: 12, inputTokens: 10, outputTokens: 2 };
-const optionsAt = (mode: string): Fields[] => [{
-  [version === 1 ? 'id' : 'configId']: 'mode', name: 'Mode', category: 'mode', type: 'select',
+// What a test starts it with, in its environment: the models it has, whether the person is signed in and how
+// its account's limit stands. The first model has no efforts.
+const { STAND_IN_MODELS, STAND_IN_SIGN_IN, STAND_IN_LIMIT = 'available' } = process.env;
+const models = STAND_IN_MODELS?.split(',') ?? [];
+let [model] = models;
+const idField = version === 1 ? 'id' : 'configId';
+const choice = (id: string, category: string, currentValue: string, values: string[]): Fields =>
+  ({ [idField]: id, name: id, category, type: 'select', currentValue, options: values.map((value) => ({ value, name: value })) });
+const modelOptions = (): Fields[] => (models.length === 0 ? [] : [
+  choice('which-model', 'model', model, models), ...(model === models[0] ? [] : [choice('how-hard', 'thought_level', 'low', ['low', 'high'])]),
+]);
+const signIn = STAND_IN_SIGN_IN === undefined ? {} : { auth: { status: {} } };
+const signInState = () => ({ state: String(STAND_IN_SIGN_IN) });
+const limits = () => ({ pools: [{ poolId: 'plan', label: 'Plan', state: STAND_IN_LIMIT, meters: [] }] });
+// Only the mode and the model can be set. A set of the model leaves the mode, and a new session has "auto".
+let modeNow = 'auto';
+const newOptions = (): never => {
+  if (STAND_IN_SIGN_IN === 'needed') throw new kit1.RequestError(-32000, 'Authentication required');
+  [model] = models;
+  modeNow = 'auto';
+  return optionsNow() as never;
+};
+function optionsWith(id: string, value: string): never {
+  if (id !== 'which-model') modeNow = value;
+  else if (models.includes(value)) model = value;
+  return optionsNow() as never;
+}
+const optionsNow = (): Fields[] => [...modelOptions(), {
+  [idField]: 'mode', name: 'Mode', category: 'mode', type: 'select',
   // A mode it does not have changes nothing.
-  currentValue: mode === 'default' ? 'default' : 'auto',
+  currentValue: modeNow === 'default' ? 'default' : 'auto',
   options: [{ value: 'auto', name: 'Auto' }, { value: 'default', name: 'Ask' }],
 }];
 
@@ -194,9 +221,10 @@ function serveVersion1(): kit1.AgentApp {
       protocolVersion: 1,
       agentInfo: { name: 'stand-in', version: '1' },
       // A form only for a client that says it shows one, as a real agent does.
-      agentCapabilities: { loadSession: true, sessionCapabilities: { close: {}, resume: {} }, _meta: { forms: params.clientCapabilities?.elicitation?.form != null } },
+      agentCapabilities: { loadSession: true, sessionCapabilities: { close: {}, resume: {} }, ...signIn, _meta: { forms: params.clientCapabilities?.elicitation?.form != null } },
     }))
-    .onRequest('session/new', () => ({ sessionId: added(randomUUID()), configOptions: optionsAt('auto') as never }))
+    .onRequest('session/new', () => ({ sessionId: added(randomUUID()), configOptions: newOptions() }))
+    .onRequest('auth/status', signInState)
     .onRequest('session/load', async ({ params, client }) => {
       known(params.sessionId);
       added(params.sessionId);
@@ -204,7 +232,7 @@ function serveVersion1(): kit1.AgentApp {
       // An agent that has modes and no options, as some of version 1 are.
       return { modes: { currentModeId: 'auto', availableModes: [{ id: 'auto', name: 'Auto' }] } };
     })
-    .onRequest('session/set_config_option', ({ params }) => ({ configOptions: optionsAt(String(params.value)) as never }))
+    .onRequest('session/set_config_option', ({ params }) => ({ configOptions: optionsWith(params.configId, String(params.value)) }))
     .onRequest('session/close', ({ params }) => { known(params.sessionId); sessions.delete(params.sessionId); return {}; })
     .onRequest('session/prompt', async ({ params, client }) => {
       known(params.sessionId);
@@ -220,12 +248,15 @@ function serveVersion2(): kit2.AgentApp {
     .onRequest('initialize', () => ({
       protocolVersion: 2,
       info: { name: 'stand-in', version: '2' },
-      capabilities: { session: { prompt: { image: {} }, mcp: { stdio: {} } }, quota: {} },
+      capabilities: { session: { prompt: { image: {} }, mcp: { stdio: {} } }, quota: {}, ...signIn },
     }))
+    .onRequest('auth/status', signInState)
+    .onRequest('quota/status', limits)
     .onRequest('session/new', async ({ client }) => {
+      const configOptions = newOptions();
       const sessionId = added(randomUUID());
       await askWhileOpening(client, sessionId);
-      return { sessionId, configOptions: optionsAt('auto') as never, availableCommands: [{ type: 'command', name: 'context', description: 'Show it' }] };
+      return { sessionId, configOptions, availableCommands: [{ type: 'command', name: 'context', description: 'Show it' }] };
     })
     .onRequest('session/resume', async ({ params, client }) => {
       known(params.sessionId);
@@ -241,9 +272,9 @@ function serveVersion2(): kit2.AgentApp {
         await update({ sessionUpdate: 'replay_complete' });
       }
       await update({ sessionUpdate: 'state_update', state: 'idle' });
-      return { configOptions: optionsAt('auto') as never };
+      return { configOptions: newOptions() };
     })
-    .onRequest('session/set_config_option', ({ params }) => ({ configOptions: optionsAt(String(params.value)) as never }))
+    .onRequest('session/set_config_option', ({ params }) => ({ configOptions: optionsWith(params.configId, String(params.value)) }))
     .onRequest('session/close', ({ params }) => { known(params.sessionId); sessions.delete(params.sessionId); return {}; })
     .onRequest('session/prompt', async ({ params, client }) => {
       const { sessionId: session } = params;

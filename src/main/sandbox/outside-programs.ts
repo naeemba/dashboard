@@ -1,5 +1,5 @@
 import path from 'node:path';
-import { isExecutableFile } from '../app/node-on-path';
+import { programOnPath } from '../app/node-on-path';
 import { realPath } from '../app/real-path';
 import { isInside } from '../panes/shell-directory';
 
@@ -21,8 +21,6 @@ export function outsidePrograms(searchPath: string, mayWrite: string[]): Outside
   // library looks some names up by itself, and would find it.
   const folders = searchPath.split(path.delimiter).filter((folder) => path.isAbsolute(folder)).map(realPath)
     .filter((folder) => isSafe(folder) && NAMES.every((name) => isSafe(realPath(path.join(folder, name)))));
-  return {
-    searchPath: folders.join(path.delimiter),
-    find: (name) => folders.map((folder) => path.join(folder, name)).find(isExecutableFile),
-  };
+  const safePath = folders.join(path.delimiter);
+  return { searchPath: safePath, find: (name) => programOnPath(safePath, name) };
 }

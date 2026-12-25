@@ -21,6 +21,7 @@ export const version1: AcpDialect = {
       instructions: session?.systemPrompt != null,
       fork: session?.fork != null,
       quota: capabilities.quota != null,
+      signInState: capabilities.auth?.status != null,
     };
   },
   identity: (initialized) => initialized.agentInfo,
