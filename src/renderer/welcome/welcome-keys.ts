@@ -2,7 +2,7 @@
 export type WelcomeCommand = 'next' | 'back' | 'up' | 'down' | 'left' | 'right' | 'press' | 'copy' | 'none';
 
 const ARROWS: Partial<Record<string, WelcomeCommand>> = { ArrowUp: 'up', ArrowDown: 'down' };
-const ON_A_ROW: Partial<Record<string, WelcomeCommand>> = { 'ArrowLeft': 'left', 'ArrowRight': 'right', ' ': 'press', 'c': 'copy', 'C': 'copy' };
+const ON_A_ROW: Partial<Record<string, WelcomeCommand>> = { 'ArrowLeft': 'left', 'ArrowRight': 'right', ' ': 'press', 'c': 'copy' };
 
 // `target` is what has the keyboard: a button presses itself, and a box takes what is typed.
 // Null is a key that is not the screen's.

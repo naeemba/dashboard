@@ -1,4 +1,5 @@
 import './parts.css';
+import { isModified } from '../keys/shortcuts';
 import { part } from './part';
 
 // The v3 look's box of rows, and the rows in it: one to choose out of several, one with a switch, and one that
@@ -31,7 +32,7 @@ function row(role: string, { name, detail, tag, end, below, isShort = false, onP
     made.tabIndex = 0;
     made.addEventListener('click', onPress);
     made.addEventListener('keydown', (event) => {
-      if (event.target !== made || event.repeat || (event.key !== ' ' && event.key !== 'Enter')) return;
+      if (event.target !== made || isModified(event) || event.repeat || (event.key !== ' ' && event.key !== 'Enter')) return;
       event.preventDefault();
       onPress();
     });

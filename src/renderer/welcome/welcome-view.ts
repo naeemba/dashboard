@@ -1,7 +1,7 @@
 import './welcome.css';
 import { openOverlay } from '../app/overlay';
 import { failureText } from '../../shared/errors/failure';
-import { isModified } from '../keys/shortcuts';
+import { caselessKey, isModified } from '../keys/shortcuts';
 import { baseButton } from '../parts/button';
 import { agentStep, filterBox } from './agent-step';
 import { firstStep, readyStep } from './end-steps';
@@ -201,7 +201,7 @@ export function openWelcome(ports: WelcomePorts): Promise<OpenedProject | null> 
     dialog.addEventListener('keydown', (event) => {
       const target = event.target as HTMLElement;
       const command = welcomeCommand(
-        { key: event.key, isRepeat: event.repeat, isModified: isModified(event), isComposing: event.isComposing },
+        { isModified: isModified(event), key: caselessKey(event.key), isRepeat: event.repeat, isComposing: event.isComposing },
         target.closest('button') !== null ? 'button' : target === step.box ? 'box' : 'row',
       );
       if (command === null) return;

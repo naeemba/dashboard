@@ -5,8 +5,8 @@ const press = (key: string, target: 'button' | 'box' | 'row' = 'row', held: { is
   welcomeCommand({ key, isRepeat: false, isModified: false, isComposing: false, ...held }, target);
 
 it('goes on and back, chooses, presses and copies', () => {
-  expect(['Enter', 'Escape', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' ', 'c', 'C', 'x'].map((key) => press(key)))
-    .toEqual(['next', 'back', 'up', 'down', 'left', 'right', 'press', 'copy', 'copy', null]);
+  expect(['Enter', 'Escape', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' ', 'c', 'x'].map((key) => press(key)))
+    .toEqual(['next', 'back', 'up', 'down', 'left', 'right', 'press', 'copy', null]);
 });
 
 it('leaves a button its own keys and a box what is typed', () => {

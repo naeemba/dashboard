@@ -8,7 +8,7 @@ import { trimmedTextOrNull } from '../input';
 // The welcome screen's agent, model and permissions, as the profile every start without a rule of its own
 // uses. Only the named fields change; the port writes every other line of settings.json back as it was.
 
-export type SettingsProfilePorts = {
+type SettingsProfilePorts = {
   agents: readonly { id: string; needsModel: boolean }[];
   writeFile(change: ProfileChange): Refused | undefined;
 };

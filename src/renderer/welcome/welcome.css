@@ -387,3 +387,23 @@
 @media (prefers-reduced-motion: reduce) {
   .welcome * { animation: none !important; transition: none !important; }
 }
+
+/* Each class above that sets display beats the browser's own [hidden] (conventions-rule-3). */
+.welcome-stage[hidden],
+.welcome-progress[hidden],
+.welcome-dots[hidden],
+.welcome-status[hidden],
+.welcome-warning[hidden],
+.welcome-command-line[hidden],
+.welcome-foot[hidden],
+.welcome-hints[hidden],
+.welcome-buttons[hidden],
+.picture[hidden],
+.picture-main[hidden],
+.picture-workers[hidden],
+.picture-worker[hidden],
+.seats-all[hidden],
+.seats-row[hidden],
+.sample[hidden] {
+  display: none;
+}
