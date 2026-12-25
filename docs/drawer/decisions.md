@@ -491,11 +491,15 @@ edit it and add more, and the agent answers them one by one. S used to send them
 - **Main takes them when nobody is at work there**, so the question whether to start an agent on
   them is gone, and pane.open's first prompt with it. An entry in main's box names the branch and
   folder, since main is in neither.
-- **The box is the person's text.** An entry is found by its own words, or by its heading once
-  edited, and only that much is replaced or taken out. Nothing hidden marks it.
-- **Sent is what left the box.** The screens tell `onSent` what went out, whoever pressed Enter,
-  and the comments found in it are marked. An agent's screen tells it only once main took the
-  message, for the reason under drawer-decision-14's Watch for.
+- **The box is the person's text.** An entry is found by its heading, down to the next empty line,
+  and only that much is replaced or taken out. So a comment's own empty lines are closed up in it,
+  and a second comment on the same lines is headed `(2)`. Nothing hidden marks it. An entry edited
+  there keeps those words when the branch gets another agent and it moves to that one's box.
+- **Sent is what reached the agent.** The box tells what went out of it, whoever pressed Enter, and
+  the comments found in it are marked. One that did not get there, or was taken back with Up before
+  it was read, has its comments waiting again. A Claude screen's message has no answer to wait for,
+  so it counts once it leaves the box, though a session that cannot start loses it.
+- **Nothing goes in behind a slash command**, which would take the comments as what it is told.
 - **S fills the box and sends it.** The box is not kept across a restart and the comments are, so
   those never copied go in first. One taken out by hand is left out of that message.
 - **A worker in a terminal is typed to only by S.** Its prompt is the program's: the app can paste

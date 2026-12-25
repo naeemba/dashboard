@@ -213,6 +213,7 @@ Folders: `src/main/drawer/`, `src/renderer/drawer/`, `src/shared/drawer/`.
   edit an entry there.
 - Given a comment not sent yet, when you edit or delete it in the panel, then its entry in the box
   follows, found by its heading if you changed it there. The line over them goes with the last.
+- Given a slash command in the box, then the comment waits in the panel and you are told so.
 - Given comments in the box, when you press Enter there, S on the diff, or Alt+S or Enter on `Send
   to agent` in Explorer, then the box goes as one message, and the comments in it stay in the
   panel, marked sent; S, Alt+S and the row also take the keyboard to the pane. They put any waiting

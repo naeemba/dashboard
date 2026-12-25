@@ -21,6 +21,8 @@ import type { ViewerHost } from './doc-viewer';
 export type DiffViewerPorts = {
   // The file in nvim.
   edit(): void;
+  // A comment written or reworded, which is in the store.
+  kept(comment: LineComment): void;
   // A key that asks for more than this file: the panel's to answer.
   run(action: PanelAsk): void;
   // Down past the last row, or on to the change after the last one, and up past the first.
@@ -232,7 +234,10 @@ export function diffOverlay(
     area.value = 'id' in here ? here.text : '';
     const keep = (): void => {
       const text = area.value.trim();
-      if (text !== '') diffComments.put({ ...here, id: 'id' in here ? here.id : crypto.randomUUID(), root, branch, name, text });
+      if (text === '') return;
+      const comment = { ...here, id: 'id' in here ? here.id : crypto.randomUUID(), root, branch, name, text };
+      diffComments.put(comment);
+      ports.kept(comment);
     };
     const close = (): void => {
       box = null;

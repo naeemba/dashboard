@@ -57,7 +57,7 @@ export function createAgentView(options: ChatViewOptions): ChatView {
   });
   const prompt = box.element;
   const attachments = createAttachments(element, prompt, bridge, options, () => focus(), () => imageRefusal(shown.abilities));
-  const editor = createPromptEditor(bridge, slot, prompt, options);
+  const editor = createPromptEditor(bridge, slot, box, options);
   const activity = document.createElement('div');
   activity.className = 'chat-working';
   activity.hidden = true;
@@ -211,11 +211,11 @@ export function createAgentView(options: ChatViewOptions): ChatView {
     log.toEnd();
     sending += 1;
     // The message comes back among the session's lines, which is what draws it.
-    void toldAgent(bridge.agentSend(paneId, content), 'Message not sent').then((isSent) => {
+    box.left(text, toldAgent(bridge.agentSend(paneId, content), 'Message not sent').then((isSent) => {
       sending -= 1;
-      if (isSent) box.wasSent(text);
-      else putBack(text, images);
-    });
+      if (!isSent) putBack(text, images);
+      return isSent;
+    }));
   }
 
   function putBack(text: string, images: ReturnType<typeof attachments.list>): void {
@@ -232,7 +232,9 @@ export function createAgentView(options: ChatViewOptions): ChatView {
     void said(bridge.agentWithdraw(session, waiting.id), 'Message not withdrawn').then((isBack) => {
       withdrawing = false;
       const { text, images } = promptParts(waiting.content);
-      if (isBack) putBack(text, images);
+      if (!isBack) return;
+      putBack(text, images);
+      box.back(text);
     });
     return true;
   }

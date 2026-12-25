@@ -41,6 +41,8 @@ export type DiffPanelPorts = Pick<FileDoors, 'viewFile' | 'openCode'> & Handover
   // A file in the project's nvim.
   edit(page: Page, path: string): void;
   sendComments(page: Page, root: string): void;
+  // A comment written on the page's branch, for its agent's message box.
+  copyComment(page: Page, comment: LineComment): void;
   // The terminals view's width changed: its panes are measured again.
   resized(): void;
 };
@@ -369,6 +371,7 @@ export function createDiffPanel(ports: DiffPanelPorts): DiffPanel {
       section.element.style.minHeight = '';
       section.sheet.host.show('doc-viewer', shown, { head: fileTop(section), enter: () => edit(name) });
     };
+    const page = shownFor;
     ports.bridge.readChangeDiff(root, name).then(async (reply) => {
       if ('unshown' in reply) {
         // No lines to compare, but maybe a picture to look at.
@@ -383,6 +386,8 @@ export function createDiffPanel(ports: DiffPanelPorts): DiffPanel {
         section.element.style.minHeight = '';
         section.viewer = diffOverlay({ name, root, branch: on, patch, top: fileTop(section), scroller }, {
           edit: () => edit(name),
+          // The page it was written on: one half typed is kept as the panel leaves for another.
+          kept: (comment) => { if (page !== null) ports.copyComment(page, comment); },
           run: (action) => answer(section, action),
           cross: (step, byChange) => cross(section, step, byChange),
         }, section.sheet.host);

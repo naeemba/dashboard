@@ -138,7 +138,7 @@ export function createChatView(options: ChatViewOptions): ChatView {
   const agents = createAgentsView(() => transcript, { ...options, openPdf, openWorkflow: workflows.open }, () => focus());
   const tasks = createTaskStrip({ open: agents.open, stop, stopKey: () => options.binding('claude-task-stop') }, () => focus());
   const queue = createQueueStrip();
-  const editor = createPromptEditor(bridge, slot, prompt, options);
+  const editor = createPromptEditor(bridge, slot, box, options);
   element.append(log.element, queue.element, tasks.element, activity, ask.element, box.menu, attachments.element, prompt, foot);
 
   let transcript: Transcript = EMPTY_TRANSCRIPT;
@@ -284,7 +284,7 @@ export function createChatView(options: ChatViewOptions): ChatView {
     bridge.chatSend(slot, content);
     box.askAgain();
     box.empty(text);
-    box.wasSent(text);
+    box.left(text, Promise.resolve(true));
     attachments.clear();
     log.forgetSelection();
     log.toEnd();
@@ -304,6 +304,7 @@ export function createChatView(options: ChatViewOptions): ChatView {
       const parts = promptParts(waiting.content);
       prompt.value = prompt.value ? `${prompt.value}\n${parts.text}` : parts.text;
       attachments.add(parts.images);
+      box.back(parts.text);
     }, (error: unknown) => options.onError(`Message not withdrawn: ${failureText(error)}`));
     return true;
   }

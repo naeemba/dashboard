@@ -26,15 +26,25 @@ export type PromptBoxOptions = {
   dropAttachment(): void;
 };
 
+// Told what becomes of the text in a box.
+export type BoxWatcher = {
+  // The box is about to be emptied of this: sent, put away, or run as a command.
+  emptied(text: string): void;
+  // This went out as a message; `taken` says whether it reached the agent, or is back in the box.
+  left(text: string, taken: Promise<boolean>): void;
+  // A message the agent had not read yet is in the box again.
+  back(text: string): void;
+};
+
 // The box as something else writes in it: a diff's comments (send-comments.ts).
 export type WrittenBox = {
+  // The person's own text: the draft, while a prompt sent before is shown over it.
   text(): string;
-  // The text changed from outside, which the keyboard need not be in; what Up had brought back stays as a draft.
+  // That text changed from outside, which the keyboard need not be in.
   edit(change: (text: string) => string): void;
-  // Sends what is in the box, as Enter does.
+  // Sends that text, as Enter does.
   submit(): void;
-  // Told what was typed in every message that went out of it.
-  onSent(listener: (text: string) => void): void;
+  watch(watcher: BoxWatcher): void;
 };
 
 export type PromptBox = WrittenBox & {
@@ -48,8 +58,12 @@ export type PromptBox = WrittenBox & {
   empty(sent?: string): void;
   // After a prompt went out: a list that never arrived is asked for again.
   askAgain(): void;
-  // The message went out, for whoever onSent named.
-  wasSent(text: string): void;
+  // The message went out, or was taken back, for whoever watches.
+  left: BoxWatcher['left'];
+  back: BoxWatcher['back'];
+  // The box written out for nvim, and what was saved there put in, with what was changed from outside meanwhile.
+  opened(): void;
+  take(text: string): void;
   // Tab: the picked row of the open list, else the suggestion, into an empty box.
   accept(suggestion: string | null): void;
   stash(): void;
@@ -72,7 +86,16 @@ export function createPromptBox(options: PromptBoxOptions): PromptBox {
   let recalled: number | null = null;
   let draft = '';
   let stashed: string[] = [];
-  const sentListeners: ((text: string) => void)[] = [];
+  const watchers: BoxWatcher[] = [];
+  // The changes made from outside since the box was last written out or emptied.
+  let changes: ((text: string) => string)[] = [];
+
+  const text = (): string => (recalled === null ? prompt.value : draft);
+  // The person's own text on view again, in place of a prompt sent before.
+  function toDraft(): void {
+    prompt.value = text();
+    recalled = null;
+  }
 
   const closeMenu = (): void => menu.update('', []);
 
@@ -101,6 +124,8 @@ export function createPromptBox(options: PromptBoxOptions): PromptBox {
   }
 
   function empty(): void {
+    for (const watcher of watchers) watcher.emptied(text());
+    changes = [];
     prompt.value = '';
     recalled = null;
     closeMenu();
@@ -178,16 +203,29 @@ export function createPromptBox(options: PromptBoxOptions): PromptBox {
   return {
     element: prompt,
     menu: menu.element,
-    text: () => prompt.value,
+    text,
     edit(change) {
-      prompt.value = change(prompt.value);
-      recalled = null;
+      changes.push(change);
+      const changed = change(text());
+      if (changed === text()) return;
+      toDraft();
+      prompt.value = changed;
       closeMenu();
       prompt.scrollTop = prompt.scrollHeight;
     },
-    submit: options.send,
-    onSent(listener) { sentListeners.push(listener); },
-    wasSent(text) { for (const listener of sentListeners) listener(text); },
+    submit() {
+      toDraft();
+      options.send();
+    },
+    watch(watcher) { watchers.push(watcher); },
+    left(sent, taken) { for (const watcher of watchers) watcher.left(sent, taken); },
+    back(taken) { for (const watcher of watchers) watcher.back(taken); },
+    opened() { changes = []; },
+    take(saved) {
+      prompt.value = changes.reduce((now, change) => change(now), saved);
+      changes = [];
+      prompt.dispatchEvent(new Event('input'));
+    },
     menuOpen: menu.open,
     closeMenu,
     setCommands(rows) { commands = rows; },
