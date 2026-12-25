@@ -7,7 +7,7 @@ priority: high
 milestone: v3
 parent: null
 createdAt: 2026-12-25T09:37:49.750Z
-updatedAt: 2026-12-25T09:37:49.751Z
+updatedAt: 2026-12-25T17:22:58.864Z
 ---
 
 The second half of 12673ece (stage 2.9). Start it once that is merged and a second agent's recipe is in the app: with only Claude's, nobody can see it.
@@ -18,3 +18,7 @@ Agreed with the person:
 - Settings hold the agent each new chat starts with.
 
 See Profiles and rules in docs/research/v3-plan-details.md. Test only with stand-in agents, and never copy a sign-in.
+
+<!-- comment 2026-12-25T17:22:58.864Z -->
+
+From #782: with no model named, OpenCode sends the project's text to a free model its makers host, even with the person's own key set. The app must never start it that way unasked: picking OpenCode has to end on a named model, and a start without one is refused with what to do. Holds for the first launch too.
