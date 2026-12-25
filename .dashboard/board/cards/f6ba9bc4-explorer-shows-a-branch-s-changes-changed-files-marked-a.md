@@ -10,7 +10,7 @@ pullRequest: 781
 assignee: benyamin chehrazi
 agent: terminal 2
 createdAt: 2026-12-25T12:41:55.549Z
-updatedAt: 2026-12-25T13:16:47.807Z
+updatedAt: 2026-12-25T13:17:06.265Z
 ---
 
 Benyamin (2026-12-25), modelled on T3 Code's Changes panel, mixed into the drawer's Explorer rather than a separate screen.
@@ -27,5 +27,9 @@ Want:
 Docs: docs/drawer/README.md.
 
 <!-- comment 2026-12-25T13:16:47.732Z -->
+
+Pull request #781 opened: Explorer shows a branch's changes, with comments sent to its agent https://github.com/naeemba/dashboard/pull/781
+
+<!-- comment 2026-12-25T13:17:06.123Z -->
 
 Pull request #781 opened: Explorer shows a branch's changes, with comments sent to its agent https://github.com/naeemba/dashboard/pull/781
