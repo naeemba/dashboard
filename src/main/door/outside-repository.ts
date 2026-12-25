@@ -1,12 +1,13 @@
-import { copyFileSync, lstatSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { realPlace } from '../app/real-path';
 import { SAFE_GIT } from '../app/git';
 import { PUSH } from './git-words';
+import { lendObjects } from './lent-objects';
 import { answerOf } from './run-outside';
 
 // The repository git, `gh` and `glab` run in outside the sandbox: an empty one made for one command, with the
-// project's sign-in settings and its objects to read.
+// project's sign-in settings, and for a push over http the objects it sends.
 //
 // Never the project's own. An agent writes in most of that: a log git adds a line to can be a link to the
 // person's `.bashrc`, and a file the project's config includes can name a program to run. Here nothing an
@@ -16,7 +17,7 @@ export type OutsidePlace = {
   // The agent's folder, and the project's git folder by where it really is.
   folder: string;
   gitFolder: string;
-  // The git folder whose objects are read here, when it is not the project's: a submodule has its own.
+  // The git folder whose objects are read here: the project's, or a submodule's own. None without it.
   objectsOf?: string;
   // The git settings are open to the agent, so only the remotes' addresses are taken from them.
   isGitOpen: boolean;
@@ -86,12 +87,6 @@ export function configText(entries: Entry[]): string {
   }).join('');
 }
 
-// A shallow clone's list of commits with no parent here, which a push needs. A link is not followed.
-function copyShallow(gitFolder: string, folder: string): void {
-  const file = path.join(gitFolder, 'shallow');
-  if (lstatSync(file, { throwIfNoEntry: false })?.isFile()) copyFileSync(file, path.join(folder, 'shallow'));
-}
-
 // A submodule is asked for as one more remote, under a name git gives none, and only here: `gh` runs in the
 // repository too, and would take it for one of the project's.
 const AS_REMOTE = 'submodule:';
@@ -106,15 +101,13 @@ async function addressesIn(submodules: string[], place: { cwd: string; environme
 
 export async function outsideRepository(place: OutsidePlace): Promise<OutsideRepository> {
   const { settings, objectFormat } = await trustedSettings(place);
-  const { objectsOf = place.gitFolder } = place;
   const folder = mkdtempSync(path.join(place.own, `outside-${process.pid}-`));
   const environment = { ...place.environment, GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: '/dev/null', GIT_DIR: folder };
   const remove = (): void => rmSync(folder, { recursive: true, force: true });
   try {
     for (const name of ['objects/info', 'refs']) mkdirSync(path.join(folder, name), { recursive: true });
     writeFileSync(path.join(folder, 'HEAD'), 'ref: refs/heads/none\n');
-    writeFileSync(path.join(folder, 'objects/info/alternates'), `${path.join(objectsOf, 'objects')}\n`);
-    copyShallow(objectsOf, folder);
+    if (place.objectsOf !== undefined) lendObjects(place.objectsOf, folder);
     // The last wins: no hook of the person's own settings runs either.
     writeFileSync(path.join(folder, 'config'), configText([
       { key: 'core.repositoryformatversion', value: objectFormat === null ? '0' : '1' }, { key: 'core.bare', value: 'true' },

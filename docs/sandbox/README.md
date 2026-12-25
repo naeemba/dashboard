@@ -37,12 +37,13 @@ Folder: `src/main/sandbox/`.
   ([the door](#the-door)):
   - Outside: `door.ts`, what a request may ask in `door-protocol.ts`, the pieces on the socket in
     `frames.ts`, git's connections in `transport.ts`, which repositories they may go to in
-    `reach.ts`, the ssh to use in `ssh-program.ts`, the empty repository they are made from in
-    `outside-repository.ts`, addresses in `address.ts`, the upstream in `upstream.ts`, `gh` in
-    `gh-outside.ts` and `glab-outside.ts` with their lists in `gh-command.ts`, `glab-command.ts` and
-    `graphql.ts`, what the two share in `forge-outside.ts` and `forge-command.ts`, the secrets in
-    their answers in `secret-fields.ts`, updates in `closed-update.ts` and `closed-files.ts`, the
-    question in `person-asked.ts`, and every start of a program in `run-outside.ts`
+    `reach.ts`, the ssh to use in `ssh-program.ts`, the objects a push sends in `lent-objects.ts`,
+    the empty repository they are made from in `outside-repository.ts`, addresses in `address.ts`,
+    the upstream in `upstream.ts`, `gh` in `gh-outside.ts` and `glab-outside.ts` with their lists in
+    `gh-command.ts`, `glab-command.ts` and `graphql.ts`, what the two share in `forge-outside.ts`
+    and `forge-command.ts`, the secrets in their answers in `secret-fields.ts`, updates in
+    `closed-update.ts` and `closed-files.ts`, the question in `person-asked.ts`, and every start of
+    a program in `run-outside.ts`
   - Inside, one bundle (`agent-helper-cli-entry.ts`, `vite.agent-helper.config.ts`):
     `helper-git.ts`, `helper-remote.ts`, `helper-forge.ts`, `git-words.ts`, `real-git.ts`,
     `call-app.ts`
@@ -258,8 +259,11 @@ Outside:
 - For any other server the helper starts the ssh or HTTPS program git meant, in the sandbox and with
   no sign-in: a public repository elsewhere is cloned as ever. An `-c core.sshCommand` is not seen
   there; `GIT_SSH_COMMAND` and the config's are.
-- git runs in an empty repository made for that one command, with no hooks, and only the objects
-  of the project, or of the submodule or clone in its folder that a push is from, to read. Of the
+- git runs in an empty repository made for that one command, with no hooks. A push over HTTPS gets
+  links to the objects of the project, or of the submodule or clone in its folder that it is from.
+  Two files there tell git more, `shallow` and `objects/info/alternates`, and git prints a line it
+  cannot use. An agent can make one a link to a key, so the app reads them itself, follows no link
+  and passes on only hashes and folders (`lent-objects.ts`). Of the
   settings it gets the person's own and, from the project's config file, the ones about signing in.
   Nothing an agent can write is read as a setting.
 - For SSH, `git-upload-pack` or `git-receive-pack` with the path is all that is run on the remote.

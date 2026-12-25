@@ -1,0 +1,53 @@
+import { closeSync, constants, fstatSync, mkdirSync, openSync, readdirSync, readFileSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+import { orMissing } from '../app/missing-file';
+import { realPlace } from '../app/real-path';
+import { HASH } from './door-protocol';
+
+// The objects of a repository an agent writes in, for a git that runs outside the sandbox. Git prints a line it
+// cannot use of `shallow` or `objects/info/alternates`, and an agent can make either a link to a key. So git gets
+// neither file: what they say is read here, and only what has the right form is passed on.
+
+const AT_MOST_FOLDERS = 100;
+
+// The lines of a file, or none where it is a link or no plain file. A pipe is not waited for.
+function linesOf(file: string): string[] {
+  let opened: number;
+  try {
+    opened = openSync(file, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
+  } catch {
+    return [];
+  }
+  try {
+    return fstatSync(opened).isFile() ? readFileSync(opened, 'utf8').split('\n').filter(Boolean) : [];
+  } finally {
+    closeSync(opened);
+  }
+}
+
+// The folder of objects and those it borrows from, as `git clone --shared` leaves them.
+function objectFolders(first: string): string[] {
+  const found = new Set([realPlace(first)]);
+  // A set goes on to what is added meanwhile.
+  for (const folder of found) {
+    for (const line of linesOf(path.join(folder, 'info/alternates'))) {
+      const place = realPlace(path.resolve(folder, line));
+      if (found.size < AT_MOST_FOLDERS && statSync(place, { throwIfNoEntry: false })?.isDirectory()) found.add(place);
+    }
+  }
+  return [...found];
+}
+
+export function lendObjects(gitFolder: string, folder: string): void {
+  const lent = objectFolders(path.join(gitFolder, 'objects')).map((objects, at) => {
+    const copy = path.join(folder, `lent-${at}`);
+    mkdirSync(copy);
+    // Without `info`, where git would find the list again.
+    for (const name of orMissing(() => readdirSync(objects)) ?? []) if (/^([0-9a-f]{2}|pack)$/.test(name)) symlinkSync(path.join(objects, name), path.join(copy, name));
+    return copy;
+  });
+  writeFileSync(path.join(folder, 'objects/info/alternates'), lent.map((copy) => `${copy}\n`).join(''));
+  // The commits of a shallow clone that have no parent here.
+  const shallow = linesOf(path.join(gitFolder, 'shallow'));
+  if (shallow.length > 0 && shallow.every((line) => HASH.test(line))) writeFileSync(path.join(folder, 'shallow'), shallow.map((line) => `${line}\n`).join(''));
+}
