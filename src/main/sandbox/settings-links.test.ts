@@ -116,6 +116,28 @@ describe.skipIf(process.platform !== 'linux')('the links to an agent\'s settings
     expect(readlinkSync(link)).toBe('agents');
   });
 
+  it.each(['others', 'others/settings.json'])('tells of each change behind the link to %s that a commit put in a link\'s place', async (target) => {
+    const { project, start } = place();
+    const commit = (): void => { git(project, 'add', '.'); git(project, '-c', 'core.hooksPath=/dev/null', 'commit', '--quiet', '-m', 'x'); };
+    const [link, settings] = ['.agent', 'others/settings.json'].map((name) => path.join(project, name));
+    symlinkSync('agents', link);
+    write(settings, '{}\n');
+    commit();
+    const check = await start(project, { closed: [{ path: link }] });
+    rmSync(link);
+    symlinkSync(target, link);
+    commit();
+    expect(await looked(check)).toHaveLength(1);
+    expect(await looked(check)).toEqual([]);
+    writeFileSync(settings, '{"hooks":"mine"}\n');
+    const [found, ...more] = await looked(check);
+    expect(more).toEqual([]);
+    expect(found.description).toContain(`It leads to ${target} now`);
+    expect(readlinkSync(link)).toBe(target);
+    writeFileSync(path.join(project, 'README.md'), 'two\n');
+    expect(await looked(check)).toEqual([]);
+  });
+
   it.each(['merge', 'rebase', 'cherry-pick', 'revert'])('leaves what a %s that stops at a conflict has in a link\'s place', async (command) => {
     const { project, start } = place();
     const readme = path.join(project, 'README.md');

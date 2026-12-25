@@ -8,6 +8,7 @@ import { isInside } from '../panes/shell-directory';
 import { bootId } from '../workers/dead-host';
 import { standsAsCommitted } from './committed-files';
 import { inHeldFolder, notHeldReason } from './held-folder';
+import { readHookFiles, stateOf } from './hook-files';
 import { changeLastShown, readLastShown } from './last-shown';
 import type { ClosedPath, GitFacts } from './sandbox-rules';
 
@@ -24,7 +25,8 @@ type Link = {
 };
 // `process` and `boot`: the runner that watches it. With that gone, nobody does.
 export type HeldLink = Link & { id: string; process: number; boot: string };
-// `stays`: it was left as it is, and will be found at each look. Another text means that it changed.
+// `stays`: it was left as it is, or could not be noted, and will be found at each look. Another text means
+// that it changed.
 export type Found = { title: string; description: string; stays?: string };
 
 type HoldOptions = { closed: ClosedPath[]; mayWrite: string[]; git: Pick<GitFacts, 'top' | 'own'> | null };
@@ -69,6 +71,18 @@ export async function holdLinks(recordsFolder: string, { closed, mayWrite, git }
 const isInRealFolder = (link: string): boolean => realPlace(path.dirname(link)) === path.dirname(link);
 const isInPlace = ({ path: link, target }: Link): boolean => linkTarget(link) === target && isInRealFolder(link);
 
+// Of the files a link leads to: a commit has the link, and nothing of what an agent writes behind it. Read as
+// hooks are, so nothing outside the project is, and links further in are not followed.
+async function statesBehind(link: string, { top, own }: Pick<GitFacts, 'top' | 'own'>): Promise<[string, string][]> {
+  if (linkTarget(link) === null) return [];
+  return Object.entries(await readHookFiles(link, top, own)).map(([name, file]) => [name, stateOf(file)]);
+}
+
+function leadsTo(link: string): string {
+  const target = linkTarget(link);
+  return target === null ? '' : `It leads to ${target} now, and you are told again when a file of the project's there changes. `;
+}
+
 // Null when the link is as it was, or went with its working tree.
 export async function checkLink(link: Link): Promise<Found | null> {
   const { tree } = link;
@@ -77,9 +91,9 @@ export async function checkLink(link: Link): Promise<Found | null> {
   if (tree?.isCommitted && isInRealFolder(link.path)) {
     const committed = await standsAsCommitted(tree, link.path);
     if (committed !== null) return {
-      stays: JSON.stringify(committed),
+      stays: JSON.stringify([committed, await statesBehind(link.path, tree)]),
       title: `${link.path} is no longer the link it was, as the commit checked out or being applied there has it otherwise`,
-      description: `It was a link to ${link.target}. It was left as it is, so that the branch does not look edited. An agent can have made that commit: look at it before you start an agent outside the sandbox.`,
+      description: `It was a link to ${link.target}. ${leadsTo(link.path)}It was left as it is, so that the branch does not look edited. An agent can have made that commit: look at it before you start an agent outside the sandbox.`,
     };
   }
   return putBack(link);
