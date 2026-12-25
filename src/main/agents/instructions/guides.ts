@@ -137,6 +137,7 @@ const WORKERS = `A worker is an agent in a pane of its own, with one task. Give 
 asked for. What you only need to look up, look up yourself.
 
     ${COMMAND} pane start --worktree "<prompt>"   a new worktree on a new branch
+    ${COMMAND} pane start --card <id> "<prompt>"  the same for a card, which it moves to Doing
     ${COMMAND} pane start "<prompt>"              in this checkout, only to read
     ${COMMAND} pane list                          every pane, and whether its worker runs
     ${COMMAND} pane report <id>                   the last message your worker ended a turn with

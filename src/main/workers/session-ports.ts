@@ -96,6 +96,9 @@ export type SessionPorts = {
   // At `from` when given (--from), else a new branch off the base.
   // `leavesSetUp` for one whose worker sets it up itself, by the command it answers (worktree/make.ts).
   makeWorktree(projectPath: string, title: string, from?: string, leavesSetUp?: boolean): Promise<{ worktreePath: string; warning?: string; toSetUp?: string }>;
+  // The same for a card that has none yet, on the card's record from then on as a shipped one is. Its worker sets
+  // it up itself.
+  makeCardWorktree(projectPath: string, cardId: string): Promise<{ worktreePath: string; warning?: string; toSetUp?: string } | Refused>;
   // Marks the worktree a throwaway on disk, for the launch's sweep to find (throwaway-marker.ts).
   markThrowaway(worktreePath: string): Promise<void>;
   // Why `run --in` may not start a worker in the folder, or the worktree of the repository it is in,

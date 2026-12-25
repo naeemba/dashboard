@@ -25,6 +25,16 @@ describe('an agent of the runner\'s that starts a worker', () => {
     expect(world.told.map((line) => Number.parseInt(line))).toEqual([AGENT_KEY]);
   });
 
+  it('has a card worked on that has no worktree yet, in one made for it', async () => {
+    const world = project();
+    const answer = readyRequests(world.ports);
+    const start = (...words: string[]) => answer({ directory: '/work/api', args: ['start', ...words, 'fix it'], asker });
+    expect(await start('--agent', '--card', 'card-7')).toMatchObject({ ok: true });
+    expect(world.started).toMatchObject([{ as: 'agent', cardId: 'card-7', directory: '/work/api.worktrees/card-7', prompt: expect.stringContaining('`pnpm install`') as string }]);
+    expect(await start('--agent', '--card', 'card-9')).toEqual({ ok: false, output: 'card card-9 is not on the board' });
+    expect((await answer({ directory: '/work/api', args: ['start', '--card', 'card-8', 'fix it'] })).output).toContain('moving it to Ship makes one');
+  });
+
   // Refused before anything is made: a worktree for another kind is set up with the person's full rights.
   it('starts no other kind of worker, and hands its name on from run too', async () => {
     const made: string[] = [];

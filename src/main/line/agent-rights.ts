@@ -62,7 +62,7 @@ function paneRights(args: readonly string[], who: AskingSession, ports: RightsPo
   if (!parsed.ok) return no(parsed.message);
   const { command } = parsed;
   switch (command.kind) {
-    case 'start': return startRights(args, isManager);
+    case 'start': return command.as === null || command.as === 'agent' ? startRights(args, isManager) : no(ONLY_AGENTS);
     case 'list': return command.all && !isManager ? no('--all is the manager\'s: it lists the panes of every project') : args;
     case 'status': case 'queue': return args;
     case 'unqueue': return isSame(ports.askedFor(command.queueId), who) ? args : no(`${command.queueId} is not a start you asked for`);
@@ -74,13 +74,14 @@ function paneRights(args: readonly string[], who: AskingSession, ports: RightsPo
   }
 }
 
+const ONLY_AGENTS = 'An agent in the sandbox starts only agents in the sandbox: leave out --screen and --terminal';
 // Looks at the very words the app gets: `--agent` put ahead of them can change what the rest mean.
 function startRights([verb, ...words]: readonly string[], isManager: boolean): readonly string[] | Refused {
   const args = words.includes('--agent') ? [verb, ...words] : [verb, '--agent', ...words];
   const parsed = parseSessionCommand(args);
   if (!parsed.ok) return no(parsed.message);
   const { command } = parsed;
-  if (command.kind !== 'start' || command.as !== 'agent') return no('An agent in the sandbox starts only agents in the sandbox: leave out --screen and --terminal');
+  if (command.kind !== 'start' || command.as !== 'agent') return no(ONLY_AGENTS);
   const { from, project } = command;
   if (project !== null && !isManager) return no('--project is the manager\'s: another project\'s main agent starts the workers there');
   // Git would read it as a flag of its own.

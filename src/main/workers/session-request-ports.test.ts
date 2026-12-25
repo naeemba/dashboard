@@ -29,6 +29,7 @@ function fakeMain(board: PoolPorts['board'] = () => null) {
   const forgotten: string[] = [];
   const sent: unknown[][] = [];
   const logged: LogDraft[] = [];
+  const recorded: WorktreeEntry[] = [];
   const readings: PaneReading[] = [
     { index: 1, foreground: 'zsh', shell: 'zsh', command: { args: [], directory: '/work/crm' }, inWorktree: false, screen: false },
     { index: 2, foreground: 'zsh', shell: 'zsh', command: { args: ['claude'], directory: entry.worktreePath }, inWorktree: true, screen: false },
@@ -45,7 +46,7 @@ function fakeMain(board: PoolPorts['board'] = () => null) {
     mainsWorkers: new Map([[terminalId(0, 2), '/work/crm']]),
     openProject: async () => 0,
     pane: { open: action([]), dispatch: action(dispatched), close: action([]), send: action([]), model: action([]), modelOf: () => null, nameOf: () => undefined },
-    worktrees: { entries: () => [entry], takePane: (...args) => { taken.push(args); return []; } },
+    worktrees: { entries: () => [entry, ...recorded], record: (made) => { recorded.push(made); return made; }, takePane: (...args) => { taken.push(args); return []; } },
     reviews: { forget: (cardId) => { forgotten.push(cardId); } },
     giveCardPane: (...args) => { given.push(args); return args[0]; },
     sendToRenderer: (...args) => { sent.push(args); },
@@ -63,7 +64,7 @@ function fakeMain(board: PoolPorts['board'] = () => null) {
     jobsWaiting: () => [],
     reported: () => undefined,
   };
-  return { main, dispatched, taken, given, forgotten, sent, logged };
+  return { main, dispatched, taken, given, forgotten, sent, logged, recorded };
 }
 
 const start = { directory: '/work/crm', prompt: 'go', as: null, choice: NO_CHOICE, dispatcherPath: '/work/crm' };
@@ -91,6 +92,17 @@ describe('sessionRequestPorts', () => {
     expect(ports.cardWorktree('/work/crm', 'a')).toBe(entry.worktreePath);
     expect(ports.cardWorktree('/work/api', 'a')).toBeUndefined();
     expect(ports.cardWorktree('/work/crm', 'b')).toBeUndefined();
+  });
+
+  it('makes a worktree for a card that has none, once, and keeps it as the card\'s', async () => {
+    const { board } = addCard(emptyBoard(), { column: 1, card: 0 }, 'b', 'Fix logout');
+    const { main, recorded } = fakeMain(() => board);
+    const ports = sessionRequestPorts(main);
+    expect(await Promise.all([ports.makeCardWorktree('/work/crm', 'b'), ports.makeCardWorktree('/work/crm', 'b'), ports.makeCardWorktree('/work/crm', 'c')])).toEqual([
+      expect.objectContaining({ worktreePath: '/tmp/w' }), { refused: 'card b is getting its worktree now' }, { refused: 'card c is not on the board' },
+    ]);
+    expect(recorded).toMatchObject([{ cardId: 'b', title: 'Fix logout', projectPath: '/work/crm', branch: 'w', worktreePath: '/tmp/w', pane: null, reviewing: false }]);
+    expect(ports.cardWorktree('/work/crm', 'b')).toBe('/tmp/w');
   });
 
   it('names what keeps a pane busy, and nothing for an idle or unknown one', () => {

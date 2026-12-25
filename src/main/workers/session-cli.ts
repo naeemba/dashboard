@@ -151,7 +151,8 @@ claim opens a worker pane and prints its id: --project opens it on the page of t
 ~/.dashboard/projects.yaml calls that, opening the project first if it is closed; a project's main
 naming another project, for claim or start, is refused and told to ask that project's main. run starts Claude
 in it with the prompt as its argument, refused where the queue would wait (a restart, the cap, the
-budget): --card runs it in the worktree the card was shipped into, --worktree in a throwaway one
+budget): --card runs it in the worktree the card was shipped into, which --agent makes for a card
+that has none, --worktree in a throwaway one
 removed when its pane goes, unless it holds work not on a remote (run answers once the project's
 packages are installed there, or its projects.yaml worktreeSetup has run, which can take minutes:
 give it the longest Bash timeout, ${LONGEST_BASH_MS} ms). It is a new branch off the base unless
@@ -203,8 +204,8 @@ StopFailure hook of every session the app starts calls: --failure-input reads wh
 the turn, and one a wait can outlive is sent continue again, up to four times; one that ended on the
 usage limit is sent continue once it resets. list --all lists the panes
 of every open project and the manager; --reports ends each line with the end of the last message
-its worker ended a turn with, cut short (report prints it whole). A card is dispatched with \`board ship <id>\`, not here: it
-makes the card's worktree, a worker pane and its agent.`;
+its worker ended a turn with, cut short (report prints it whole). A card is dispatched with \`board ship <id>\`, or for
+an agent in the sandbox with start --agent --card: it makes the card's worktree, a worker pane and its agent.`;
 
 type Parsed = { ok: true; command: SessionCommand } | { ok: false; message: string };
 

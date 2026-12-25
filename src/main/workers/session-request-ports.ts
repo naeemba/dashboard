@@ -1,5 +1,6 @@
 import type { Project, WorktreeEntry } from '../../shared/app/bridge';
 import type { LogDraft } from '../../shared/app/log-entry';
+import { cardById } from '../../shared/board/board';
 import { MANAGER_SLOT } from '../../shared/manager/manager';
 import { paneIsBusy, programIn } from '../../shared/panes/pane-reading';
 import { paneFromId, startName, terminalId } from '../../shared/panes/terminals';
@@ -41,7 +42,7 @@ export type SessionRequestMain = {
   agents: Pick<AgentPanes, 'has' | 'askerOf'>;
   openProject: SessionPorts['openProject'];
   pane: Pick<PaneActions, 'open' | 'dispatch' | 'close' | 'send' | 'model' | 'modelOf' | 'nameOf'>;
-  worktrees: Pick<ReturnType<typeof worktreeKeeper>, 'entries' | 'takePane'>;
+  worktrees: Pick<ReturnType<typeof worktreeKeeper>, 'entries' | 'takePane' | 'record'>;
   reviews: Pick<CardActions['reviews'], 'forget'>;
   giveCardPane(entry: WorktreeEntry, index: number): WorktreeEntry;
   sendToRenderer(channel: string, ...payload: unknown[]): void;
@@ -70,6 +71,7 @@ export function sessionRequestPorts(main: SessionRequestMain): SessionPorts {
     const id = terminalId(slot, asker.place);
     return slot !== -1 && main.agents.has(id) ? screenKey(id) : undefined;
   }
+  const cardsInMaking = new Set<string>();
   return {
     agentAt,
     agentHearing(id) {
@@ -131,6 +133,21 @@ export function sessionRequestPorts(main: SessionRequestMain): SessionPorts {
     },
     agentAtWorkIn: readings.agentAtWorkIn,
     makeWorktree: main.worktree.makeThrowaway,
+    async makeCardWorktree(projectPath, cardId) {
+      const board = main.pool.board(projectPath);
+      const title = board === null ? undefined : cardById(board, cardId)?.title;
+      if (title === undefined) return { refused: `card ${cardId} is not on the board` };
+      // Until its worktree is on record, a second start would make another.
+      if (cardsInMaking.has(cardId)) return { refused: `card ${cardId} is getting its worktree now` };
+      cardsInMaking.add(cardId);
+      try {
+        const made = await main.worktree.makeThrowaway(projectPath, title, undefined, true);
+        worktrees.record({ cardId, title, projectPath, branch: made.branch, worktreePath: made.worktreePath, pane: null, startedAt: new Date().toISOString(), reviewing: false });
+        return made;
+      } finally {
+        cardsInMaking.delete(cardId);
+      }
+    },
     checkRunFolder,
     holdsWorktree,
     ...main.worktree.throwawayPorts,
