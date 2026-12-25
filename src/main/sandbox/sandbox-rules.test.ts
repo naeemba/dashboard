@@ -209,9 +209,9 @@ describe('the git settings of a start', () => {
     Array.from({ length: Number(environment.GIT_CONFIG_COUNT ?? 0) }, (_, index) => `${environment[`GIT_CONFIG_KEY_${index}`]}=${environment[`GIT_CONFIG_VALUE_${index}`]}`);
 
   it('turns off what fails with the settings closed or the keys hidden', () => {
-    expect(settings(rulesFor())).toEqual(['branch.autoSetupMerge=false', 'fetch.prune=false', 'remote.origin.prune=false', 'commit.gpgSign=false', 'tag.gpgSign=false', 'push.followTags=false', 'push.gpgSign=false']);
+    expect(settings(rulesFor())).toEqual(['branch.autoSetupMerge=false', 'fetch.prune=false', 'remote.origin.prune=false', 'commit.gpgSign=false', 'tag.gpgSign=false', 'push.followTags=false', 'push.gpgSign=false', 'push.default=current']);
     expect(settings(rulesFor({}, main))).toEqual(['branch.autoSetupMerge=false', 'commit.gpgSign=false', 'tag.gpgSign=false']);
-    expect(settings(rulesFor({ gitSettings: true, readableKeys: true }))).toEqual(['push.followTags=false', 'push.gpgSign=false']);
+    expect(settings(rulesFor({ gitSettings: true, readableKeys: true }))).toEqual(['push.followTags=false', 'push.gpgSign=false', 'push.default=current']);
     expect(settings(rulesFor({ gitSettings: true, readableKeys: true }, main))).toEqual([]);
     expect(settings(rulesFor({ gitSettings: true, readableKeys: true, pushing: false }))).toEqual([
       'commit.gpgSign=false', 'tag.gpgSign=false', 'url.pushing-is-off::.pushInsteadOf=', 'remote.origin.pushurl=', 'remote.origin.pushurl=pushing-is-off::',
@@ -220,6 +220,6 @@ describe('the git settings of a start', () => {
 
   it('adds them after the ones the caller passes', () => {
     const environment = { GIT_CONFIG_COUNT: '1', GIT_CONFIG_KEY_0: 'user.name', GIT_CONFIG_VALUE_0: 'Me' };
-    expect(settings(rulesFor({ gitSettings: true }, { environment }))).toEqual(['user.name=Me', 'commit.gpgSign=false', 'tag.gpgSign=false', 'push.followTags=false', 'push.gpgSign=false']);
+    expect(settings(rulesFor({ gitSettings: true }, { environment }))).toEqual(['user.name=Me', 'commit.gpgSign=false', 'tag.gpgSign=false', 'push.followTags=false', 'push.gpgSign=false', 'push.default=current']);
   });
 });

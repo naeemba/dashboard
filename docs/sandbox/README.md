@@ -259,7 +259,8 @@ Outside:
   branch and no tag, and in a submodule to the branch of that name. The app reads the references git
   sends, never the agent's command. A push to several, of which one is refused, changes none. A
   signed push over SSH is refused. `push.followTags` and `push.gpgSign` of the person's are off for
-  a worker, as either would have its every push refused.
+  a worker, and its `push.default` is `current`: a tag, a signature or, with `matching`, another
+  card's branch would have its every plain push refused.
 - **A read** goes there too, and to any repository on a server the project has a remote on. With a
   remote on `forge.example`, by either way, that is `https://forge.example` and
   `git@forge.example`. Another port, another user of ssh and plain `http://` count only when a

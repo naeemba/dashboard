@@ -66,14 +66,17 @@ describeInSandbox('a push from the sandbox', () => {
     expect((await run('git push origin two:one && git push origin :one; echo "code $?"')).output).toMatch(/two -> one\n[^]*\[deleted\] +one\n[^]*code 0\n$/);
   });
 
-  it('leaves out a tag and a signature that the person\'s settings add to a worker\'s push', async () => {
+  it('leaves out a tag, a signature and another branch that the person\'s settings add to a worker\'s push', async () => {
     const world = makeForgeWorld();
+    git(world.project, 'push', '--quiet', world.remote, 'main:add-search', 'main:one');
     git(world.project, 'config', 'push.followTags', 'true');
     git(world.project, 'config', 'push.gpgSign', 'if-asked');
+    git(world.project, 'config', 'push.default', 'matching');
     git(world.remote, 'config', 'receive.certNonceSeed', 'seed');
+    git(world.project, 'branch', 'add-search', git(world.worktree, 'commit-tree', '-p', 'main', '-m', 'unpushed', 'main^{tree}'));
     const { run } = await agentShell(world, helper, 'worker');
-    expect((await run(`${COMMIT}; git tag -a v1 -m v1; git push origin one; echo "code $?"`)).output).toContain('code 0');
-    expect(git(world.remote, 'for-each-ref', '--format=%(refname)')).toBe('refs/heads/main\nrefs/heads/one');
+    expect((await run(`${COMMIT}; git tag -a v1 -m v1; git push; echo "code $?"`)).output).toContain('code 0');
+    expect(git(world.remote, 'for-each-ref', '--format=%(refname) %(subject)')).toBe('refs/heads/add-search start\nrefs/heads/main start\nrefs/heads/one two');
   });
 
   it.each(['ssh', 'http'])('goes nowhere for a worker started on no branch, and anywhere for main, over %s', async (way) => {

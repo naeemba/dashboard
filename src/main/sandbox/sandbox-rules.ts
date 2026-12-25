@@ -166,9 +166,9 @@ function gitEnvironment(git: GitFacts | null, { role, switches, environment }: S
   }
   // The key a signature needs is hidden, and every commit would fail for it.
   if (hidesPushKeys(switches)) settings.push(['commit.gpgSign', 'false'], ['tag.gpgSign', 'false']);
-  // A worker's push with a tag or a signature is refused as a whole (sandbox-decision-11), and either can come from
-  // the person's own settings.
-  if (role === 'worker' && switches.pushing) settings.push(['push.followTags', 'false'], ['push.gpgSign', 'false']);
+  // A worker's push with a tag, a signature or another branch is refused as a whole (sandbox-decision-11), and each
+  // can come from the person's own settings: `push.default=matching` sends every branch the remote has too.
+  if (role === 'worker' && switches.pushing) settings.push(['push.followTags', 'false'], ['push.gpgSign', 'false'], ['push.default', 'current']);
   // Every push address gets a protocol git does not have, so the refusal names the reason. A remote's own
   // push address wins over the first setting, so each gets another: the empty value drops the ones before.
   if (!switches.pushing) {
