@@ -1,3 +1,5 @@
+import { isRecord } from '../../shared/app/is-record';
+import { parsedJson } from '../app/parsed-json';
 import type { Repository } from './address';
 
 // What the lists of `gh` and `glab` commands share (gh-command.ts, glab-command.ts): how a command's words are
@@ -18,6 +20,12 @@ export type Command = {
   isSearch?: true;
   // It has its repository in the path, and `--field=key=@file` is the file's text.
   isApi?: true;
+  // The flag that names the branch, added with the agent's own unless one of `unless` says it another way.
+  branchFlag?: { name: string; unless: string[] };
+  // How many words it takes after the pull request.
+  after?: number;
+  // Takes its text from its input when no `--message` has it.
+  readsInput?: true;
 };
 
 export type Forge = {
@@ -26,7 +34,6 @@ export type Forge = {
   // What it calls a pull request.
   request: 'pull request' | 'merge request';
   commands: Record<string, Command>;
-  api: Command;
   // Why not, for what an agent is likely to try: commands, or all of one noun, and flags.
   refused: Record<string, string>;
   refusedFlags: Record<string, string>;
@@ -128,23 +135,20 @@ function readWords(words: readonly string[], { values, switches }: Names, refuse
 }
 
 export type Said = { said: string; command: Command; read: Read };
-export function readCommand({ commands, api, refused, refusedFlags }: Forge, words: readonly string[]): Said | Refused {
-  const [noun = ''] = words;
+export function readCommand({ commands, refused, refusedFlags }: Forge, words: readonly string[]): Said | Refused {
   // The longest name first: `mr note create` before `mr note`.
-  const known = [3, 2].map((count) => ({ count, said: words.slice(0, count).join(' ') })).find(({ said }) => Object.hasOwn(commands, said) || Object.hasOwn(refused, said));
-  const { said, count } = noun === 'api' ? { said: noun, count: 1 } : known ?? { said: noun, count: 1 };
-  const command = noun === 'api' ? api : Object.hasOwn(commands, said) ? commands[said] : undefined;
-  if (command === undefined) {
-    const why = [said, noun].find((one) => Object.hasOwn(refused, one));
-    return { refused: why === undefined ? `the app does not run this one for agents. It runs: api, ${Object.keys(commands).join(', ')}` : `this ${refused[why]}` };
-  }
+  const known = [3, 2, 1].map((count) => ({ count, said: words.slice(0, count).join(' ') })).find(({ said }) => Object.hasOwn(commands, said) || Object.hasOwn(refused, said));
+  if (known === undefined) return { refused: `the app does not run this one for agents. It runs: ${Object.keys(commands).join(', ')}` };
+  const { said, count } = known;
+  if (!Object.hasOwn(commands, said)) return { refused: `this ${refused[said]}` };
+  const command = commands[said];
   const { values, files, switches, isSearch, isApi } = command;
   const read = readWords(words.slice(count), { values: new Map([...namesOf(values), ...namesOf(files), ...(isSearch || isApi ? [] : namesOf('repo:R'))]), switches: new Map(namesOf(switches)) }, refusedFlags);
   return 'refused' in read ? read : { said, command, read };
 }
 
 // The file a flag names, and what stands before it in the flag's word.
-function fileOf(command: Command, { name, value }: Flag): { before: string; file: string } | null {
+export function fileOf(command: Command, { name, value }: Flag): { before: string; file: string } | null {
   if (value === null) return null;
   if (namesOf(command.files).some(([, one]) => one === name)) return { before: `--${name}=`, file: value };
   const [, key, file] = (command.isApi && name === 'field' ? /^([^=]*)=@(.*)$/s.exec(value) : null) ?? [];
@@ -157,8 +161,17 @@ export const filesOf = ({ command, read }: Pick<Said, 'command' | 'read'>): stri
 export const isSame = (one: Repository, other: Repository): boolean =>
   one.host === other.host && one.owner.toLowerCase() === other.owner.toLowerCase() && one.name.toLowerCase() === other.name.toLowerCase();
 export const nameOf = ({ host, owner, name }: Repository): string => `${host}/${owner}/${name}`;
-export const notOwn = (repository: Repository, own: Repository[], forge: Forge): string =>
-  `this changes ${nameOf(repository)}, which is no remote of this project. An agent changes only ${own.map(nameOf).join(' and ') || `a remote of its project, and this one has none on ${forge.name}`}`;
+// An agent changes only what a remote of its project leads to.
+export const ownRefusal = (repository: Repository, own: Repository[], forge: Forge): string | null => (own.some((one) => isSame(one, repository)) ? null :
+  `this changes ${nameOf(repository)}, which is no remote of this project. An agent changes only ${own.map(nameOf).join(' and ') || `a remote of its project, and this one has none on ${forge.name}`}`);
+
+export const takesInput = ({ command, read }: Pick<Said, 'command' | 'read'>): boolean => command.readsInput === true && valuesOf(read, 'message').length === 0;
+
+// The word that names the branch, where the command needs one and none says it.
+export function branchWords({ command: { branchFlag }, read }: Pick<Said, 'command' | 'read'>, branch: string | null): string[] | Refused {
+  if (branchFlag === undefined || [branchFlag.name, ...branchFlag.unless].some((name) => read.flags.some((flag) => flag.name === name))) return [];
+  return branch === null ? { refused: `the agent is on no branch. Name one with --${branchFlag.name} <branch>` } : [`--${branchFlag.name}=${branch}`];
+}
 
 // An address in a word, which could lead anywhere.
 export const isAddress = (word: string): boolean => /:\/|^https?:/i.test(word);
@@ -182,10 +195,6 @@ export function queriesOf({ flags }: Read, files: Readonly<Record<string, string
 }
 
 function bodyQuery(text: string): string | null {
-  try {
-    const body = JSON.parse(text) as { query?: unknown };
-    return typeof body.query === 'string' ? body.query : null;
-  } catch {
-    return null;
-  }
+  const body = parsedJson(text);
+  return isRecord(body) && typeof body.query === 'string' ? body.query : null;
 }

@@ -68,7 +68,7 @@ describe('a glab command of an agent', () => {
     ['api projects/%zz/issues -f title=x', 'no remote of this project'],
     ['api user -H X-HTTP-Method-Override:DELETE', 'the header X-HTTP-Method-Override'], ['api user -H Content-Type:text/plain', 'the header Content-Type'],
     ['api graphql -f query=mutation{createNote(input:{}){x}}', 'createNote'], ['api graphql -f query={project{ciVariables{nodes{value}}}}', 'secrets'], ['api graphql -f other=x', 'needs its query'], ['api graphql --input a', 'takes its query as'], ['api graphql -f query={a} -F _json=[{"query":"mutation{x}"}]', '_json is no name'],
-    ['api graphql -X GET -f query={a} -f _json[][query]=mutation{x}', 'is no name'], ['api graphql -f query={project{pipelineSchedules{nodes{variables{nodes{value}}}}}}', 'secrets'],
+    ['api graphql -X GET -f query={a} -f _json[][query]=mutation{x}', 'is no name'], ['api graphql -f query={project{pipelineSchedules{nodes{variables{nodes{value}}}}}}', 'secrets'], ['api graphql -f query={project{pipelineSchedules{nodes{variables,@include(if:true){nodes{value}}}}}}', 'secrets'],
     ['api projects/:fullpath/variables.json', 'secrets'], ['api projects/:fullpath/variables#x', 'secrets'], ['api projects/:fullpath/pipeline_schedules/3', 'secrets'],
     ['api projects/:fullpath/issues --input a', 'has to be JSON'],
   ])('glab %s is refused', (line, why) => expect(run(line)).toContain(why));
@@ -92,12 +92,18 @@ describe('a glab command of an agent', () => {
     }
   });
 
+  it('is quick with a text of empty lines, as it runs beside the other agents', () => {
+    const start = performance.now();
+    expect(ran(['mr', 'note', '7', '-m', '\n'.repeat(100_000)])).toContain('note');
+    expect(performance.now() - start).toBeLessThan(1000);
+  });
+
   it('says that a body is JSON, which an older glab does not', () => {
     const files = { a: '{"title":"x"}' };
     const input = { before: '--input=', file: 'a' };
     expect(run('api projects/:fullpath/issues --input a', {}, files)).toEqual(['api', input, '--header=Content-Type: application/json', '--', `${PROJECT}/issues`]);
     expect(ran(['api', 'projects/:fullpath/issues', '--input', 'a', '-H', 'content-type: application/json'], {}, files)).toEqual(['api', input, '--header=content-type: application/json', '--', `${PROJECT}/issues`]);
-    for (const body of ['body=%2Fmerge', '"/merge"', 'null']) expect(run('api projects/:fullpath/issues --input a', {}, { a: body }), body).toContain('has to be JSON');
+    for (const body of ['body=%2Fmerge', '"/merge"', 'null', '[]']) expect(run('api projects/:fullpath/issues --input a', {}, { a: body }), body).toContain('has to be JSON');
   });
 
   it('takes a comment from the input', () => {
@@ -126,7 +132,7 @@ describe('a glab command of an agent', () => {
     expect(run('mr merge 7')).toContain('the sandbox switch workerMerging');
     expect(run('mr create -t T --auto-merge')).toContain('Use `glab mr merge`');
     const mayMerge = { ownBranch: 'work' };
-    expect(run('mr merge --squash', { mayMerge })).toEqual(['mr', 'merge', '--squash', HERE, '--', 'work']);
+    expect(run('mr merge --squash', { mayMerge })).toEqual(['mr', 'merge', '--squash', HERE, '--', { ownBranch: 'work' }]);
     for (const line of ['mr merge 7', 'mr merge other', 'mr merge -R person/project', 'mr merge https://git.work.test/group/below/project/-/merge_requests/7']) {
       expect(run(line, { mayMerge }), line).toContain('only the merge request of the branch it was started on, work.');
     }

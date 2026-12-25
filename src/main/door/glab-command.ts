@@ -1,30 +1,26 @@
+import { isRecord } from '../../shared/app/is-record';
 import { forgeOfUrl } from '../app/forge';
+import { parsedJson } from '../app/parsed-json';
 import { repositoryAt, type Repository } from './address';
 import { PUSHING_OFF } from './door-protocol';
 import {
-  filesOf, isAddress, isSame, mergeRefusal, methodOf, nameOf, notOwn, queriesOf, readCommand, valuesOf, wordOf,
+  branchWords, fileOf, filesOf, isAddress, mergeRefusal, methodOf, nameOf, ownRefusal, queriesOf, readCommand, takesInput, valuesOf, wordOf,
   type Command, type Forge, type ForgePlace, type ForgeRun, type Read, type Refused, type Said,
 } from './forge-command';
 import { graphqlRefusal } from './graphql';
 
 // Which `glab` commands the app runs for an agent, and the words it runs each with.
 
-type GlabCommand = Command & {
-  // The flag that names the branch, added with the agent's own unless one of `unless` says it another way.
-  branchFlag?: { name: string; unless: string[] };
-  // How many words it takes after the merge request.
-  after?: number;
-  // Takes its text from its input when no flag has it.
-  readsInput?: true;
-};
-
 const SHOWN = 'jq output:F';
 const PAGES = 'page:p per-page:P';
 const DESCRIPTION = 'title:t description:d label:l assignee:a milestone:m';
-const JOB: GlabCommand = { values: 'branch:b pipeline-id:p', branchFlag: { name: 'branch', unless: ['pipeline-id'] } };
-const NOTE: GlabCommand = { writes: true, without: 'branch', readsInput: true, values: 'message:m' };
+const JOB: Command = { values: 'branch:b pipeline-id:p', branchFlag: { name: 'branch', unless: ['pipeline-id'] } };
+const NOTE: Command = { writes: true, without: 'branch', readsInput: true, values: 'message:m' };
 
-const COMMANDS: Record<string, GlabCommand> = {
+const API: Command = { isApi: true, values: 'method:X jq output header:H raw-field:f field:F hostname', files: 'input', switches: 'paginate silent include:i' };
+const COMMANDS: Record<string, Command> = {
+  api: API,
+ 
   'mr create': {
     writes: true, branchFlag: { name: 'source-branch', unless: [] }, files: 'description-file',
     values: `${DESCRIPTION} source-branch:s target-branch:b reviewer merge-after`,
@@ -75,7 +71,6 @@ const COMMANDS: Record<string, GlabCommand> = {
   'ci cancel pipeline': { writes: true, switches: 'dry-run' },
   'repo view': { without: 'repository', values: `${SHOWN} branch:b` },
 };
-const API: Command = { isApi: true, values: 'method:X jq output header:H raw-field:f field:F hostname', files: 'input', switches: 'paginate silent include:i' };
 
 const SHOWS_SIGN_IN = 'shows or changes the person\'s sign-in, which stays hidden from agents. Commands such as `glab mr create` work without it';
 const SHOWS_SECRETS = 'shows or changes secrets of the project';
@@ -93,10 +88,13 @@ const REFUSED_FLAGS: Record<string, string> = {
   'auto-merge': 'merges. Use `glab mr merge`', template: 'can name a file of the person\'s. Give the text with --description-file',
   head: 'is named by the app: the project the branch is pushed to', 'with-variables': SHOWS_SECRETS,
 };
-const GLAB: Forge = { program: 'glab', name: 'GitLab', request: 'merge request', commands: COMMANDS, api: API, refused: REFUSED, refusedFlags: REFUSED_FLAGS };
+const GLAB: Forge = { program: 'glab', name: 'GitLab', request: 'merge request', commands: COMMANDS, refused: REFUSED, refusedFlags: REFUSED_FLAGS };
 
 // `pushedTo`: the project the agent's branch is in, the fork where there is one.
 export type GlabPlace = ForgePlace & { pushedTo: Repository | null };
+
+// `ownBranch`: in place of the merge request of a worker's own branch, for its number (glab-outside.ts).
+export type GlabRun = Omit<ForgeRun, 'words'> & { words: (ForgeRun['words'][number] | { ownBranch: string })[] };
 
 // Its groups can stand in each other, so an owner can have slashes.
 export const isOnGitLab = ({ host }: Repository): boolean => forgeOfUrl(host) === 'gitlab';
@@ -130,32 +128,33 @@ function hostRefusal(host: string, { own }: GlabPlace): string | null {
 // another project, past every check here. Which there are grows with GitLab, so none goes through.
 const QUICK_ACTION = 'has a line that GitLab runs as a command (`/merge`, `/label`). Use the glab command for it, or put the word in backticks';
 function hasQuickAction(text: string): boolean {
-  // GitLab takes these away before it looks.
+  // GitLab takes these away before it looks. No pattern below goes over a line's end: a text of empty lines would
+  // hold up the runner for seconds.
   const lines = text.replaceAll('\r', '');
-  if (/^\s*\/[a-z]\w*(?=\s|$)/im.test(lines)) return true;
+  if (/^[^\S\n]*\/[a-z]\w*(?=\s|$)/im.test(lines)) return true;
   if (!/^\s*[[{]/.test(lines)) return false;
   const written = lines.replace(/\\(?:u([\da-f]{4})|(.))/gis, (_, code: string | undefined, letter: string) =>
     (code === undefined ? { n: '\n', r: '', t: '\t' }[letter] ?? letter : String.fromCharCode(Number.parseInt(code, 16)))).replaceAll('\r', '');
-  return /(?:^|")\s*\/[a-z]\w*(?=\s|"|$)/im.test(written);
+  return /(?:^|")[^\S\n]*\/[a-z]\w*(?=\s|"|$)/im.test(written);
 }
 function textRefusal({ read, command }: Pick<Said, 'read' | 'command'>, files: Readonly<Record<string, string>>): string | null {
-  const withText = read.flags.find(({ name, value }) => {
+  const withText = read.flags.find((flag) => {
+    const { value } = flag;
     if (value === null) return false;
-    const [file] = filesOf({ command, read: { flags: [{ name, value }], positional: [] } });
+    const file = fileOf(command, flag)?.file;
     const text = file !== undefined ? files[file] ?? '' : command.isApi ? value.replace(/^[^=]*=/, '') : value;
     return hasQuickAction(text);
   });
   return withText === undefined ? null : `--${withText.name} ${QUICK_ACTION}`;
 }
 
-export function glabRun(words: readonly string[], files: Readonly<Record<string, string>>, place: GlabPlace): ForgeRun | Refused {
+export function glabRun(words: readonly string[], files: Readonly<Record<string, string>>, place: GlabPlace): GlabRun | Refused {
   const found = readCommand(GLAB, words);
   if ('refused' in found) return found;
-  const { said, read } = found;
+  const { said, command, read } = found;
   const showsVariables = valuesOf(read, 'jq').some((one) => /\benv\b/i.test(one));
   if (showsVariables) return { refused: '--jq env shows the variables `glab` has, and the sign-in can be one' };
-  if (found.command.isApi) return apiRun(read, files, place);
-  const command: GlabCommand = found.command;
+  if (command.isApi) return apiRun(read, files, place);
   const named = valuesOf(read, 'repo').at(-1);
   let repository = named === undefined ? place.base : namedRepository(named, place);
   if (named !== undefined && repository === null) return { refused: `${named} is not a repository` };
@@ -168,8 +167,7 @@ export function glabRun(words: readonly string[], files: Readonly<Record<string,
     if (!place.mayWrite) return { refused: PUSHING_OFF };
     if (read.flags.some(({ name, value }) => name === 'push' && value !== 'false')) return { refused: '--push runs git. Push first, with `git push`' };
     if (valuesOf(read, 'description').includes('-')) return { refused: '--description - opens an editor. Use --description-file -' };
-    const isTextOnInput = command.readsInput && valuesOf(read, 'message').length === 0;
-    if (isTextOnInput) {
+    if (takesInput(found)) {
       if ((files['-'] ?? '').trim() === '') return { refused: 'give the text with --message, or on the input' };
       read.flags.push({ name: 'message', value: files['-'] });
     }
@@ -191,11 +189,12 @@ export function glabRun(words: readonly string[], files: Readonly<Record<string,
   if (repository === null) return { refused: NO_REPOSITORY };
   const elsewhere = hostRefusal(repository.host, place);
   if (elsewhere !== null) return { refused: elsewhere };
-  if (command.writes && !place.own.some((one) => isSame(one, repository as Repository))) return { refused: notOwn(repository, place.own, GLAB) };
+  const notOwn = command.writes ? ownRefusal(repository, place.own, GLAB) : null;
+  if (notOwn !== null) return { refused: notOwn };
 
-  const { branchFlag } = command;
-  const isBranchMissing = branchFlag !== undefined && ![branchFlag.name, ...branchFlag.unless].some((name) => read.flags.some((flag) => flag.name === name));
-  if (isBranchMissing && place.branch === null) return { refused: `the agent is on no branch. Name one with --${branchFlag.name} <branch>` };
+  const ofBranch = branchWords(found, place.branch);
+  if ('refused' in ofBranch) return ofBranch;
+  const isOwnMerge = said === 'mr merge' && typeof place.mayMerge === 'object';
   // With an address, as `host/group/name` would be a group called host.
   const address = `https://${nameOf(repository)}`;
   return {
@@ -203,10 +202,10 @@ export function glabRun(words: readonly string[], files: Readonly<Record<string,
     words: [
       ...said.split(' '),
       ...read.flags.filter(({ name }) => name !== 'repo').map((flag) => wordOf(command, flag)),
-      ...(isBranchMissing ? [`--${branchFlag.name}=${place.branch}`] : []),
+      ...ofBranch,
       // Left to itself, `glab` works it out from the remotes where it stands, and can fall over there.
       ...(said === 'mr create' ? [`--head=${pathOf(place.pushedTo ?? repository)}`] : []),
-      ...(command.without === 'repository' ? ['--', address] : [`--repo=${address}`, ...(positional.length === 0 ? [] : ['--', ...positional])]),
+      ...(command.without === 'repository' ? ['--', address] : [`--repo=${address}`, ...(positional.length === 0 ? [] : ['--', ...(isOwnMerge ? positional.map((ownBranch) => ({ ownBranch })) : positional)])]),
     ],
   };
 }
@@ -223,7 +222,7 @@ const MAY_CHANGE: { methods: string[]; path: RegExp }[] = [
 const HEADERS = /^(accept\s*:|content-type\s*:\s*application\/json\s*(;|$))/i;
 // GitLab reads `variables.json` as `variables`, and a schedule shows its own.
 const SECRET_PART = /^(variables|triggers|secure_files|pipeline_schedules)\b/i;
-const SECRET_FIELDS = /\b(ciVariables|inheritedCiVariables|manualVariables|pipelineTriggers|runnersToken|variables(?=\s*[({]))/;
+const SECRET_FIELDS = /\b(ciVariables|inheritedCiVariables|manualVariables|pipelineTriggers|runnersToken|variables)\b/;
 
 // The project's own values for what `glab` would take from the git folder it stands in.
 function filled(text: string, base: Repository, branch: string | null, write: (value: string) => string): string {
@@ -267,15 +266,7 @@ function decoded(text: string): string | null {
 }
 
 function bodyRefusal(read: Read, files: Readonly<Record<string, string>>): string | null {
-  const isJson = (text: string): boolean => {
-    try {
-      const body: unknown = JSON.parse(text);
-      return typeof body === 'object' && body !== null;
-    } catch {
-      return false;
-    }
-  };
-  return valuesOf(read, 'input').every((file) => isJson(files[file] ?? '')) ? null : '--input has to be JSON, an object';
+  return valuesOf(read, 'input').every((file) => isRecord(parsedJson(files[file] ?? ''))) ? null : '--input has to be JSON, an object';
 }
 
 function secretRefusal(path: string): string | null {
@@ -293,8 +284,7 @@ function changeRefusal(path: string, method: string, host: string, { own, mayWri
   if (/^\d+$/.test(project)) return `the app cannot tell whose project ${project} is. Write projects/:fullpath/${rest}`;
   const parts = decoded(project)?.split('/') ?? [];
   const name = parts.pop() ?? '';
-  const repository = { host, owner: parts.join('/'), name };
-  return own.some((one) => isSame(one, repository)) ? null : notOwn(repository, own, GLAB);
+  return ownRefusal({ host, owner: parts.join('/'), name }, own, GLAB);
 }
 
 function queryRefusal(read: Read, files: Readonly<Record<string, string>>): string | null {
@@ -313,6 +303,5 @@ function queryRefusal(read: Read, files: Readonly<Record<string, string>>): stri
 export function glabFiles(words: readonly string[]): string[] {
   const found = readCommand(GLAB, words);
   if ('refused' in found) return [];
-  const isTextOnInput = (found.command as GlabCommand).readsInput && valuesOf(found.read, 'message').length === 0;
-  return [...filesOf(found), ...(isTextOnInput ? ['-'] : [])];
+  return [...filesOf(found), ...(takesInput(found) ? ['-'] : [])];
 }

@@ -2,7 +2,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { configHome } from '../app/config-home';
 import type { DoorReply, ForgeRequest } from './door-protocol';
-import { isSame } from './forge-command';
+import { isSame, nameOf } from './forge-command';
 import { mayHaveSignIn, plainVariables, repositoriesOf, runForge, type ForgeOutside } from './forge-outside';
 import { ghRun, isOnGitHub } from './gh-command';
 import type { Caller } from './run-outside';
@@ -38,7 +38,7 @@ export async function runGh({ words, files, branch }: ForgeRequest, { repository
     files, folder,
     environment: {
       ...plainVariables(known), GH_CONFIG_DIR: signInFolder(environment, host, mayHaveSignIn(host, environment.GH_HOST, own, isGitOpen), folder) ?? environment.GH_CONFIG_DIR ?? path.join(configHome(environment, environment.HOME), 'gh'),
-      GH_HOST: host, ...(run.repository !== null && { GH_REPO: `${host}/${run.repository.owner}/${run.repository.name}` }),
+      GH_HOST: host, ...(run.repository !== null && { GH_REPO: nameOf(run.repository) }),
       GH_PROMPT_DISABLED: '1', GH_NO_UPDATE_NOTIFIER: '1', GH_NO_EXTENSION_UPDATE_NOTIFIER: '1',
     },
   }, caller);

@@ -1,7 +1,7 @@
 import { repositoryAt, type Repository } from './address';
 import { PUSHING_OFF } from './door-protocol';
 import {
-  filesOf, isAddress, isSame, mergeRefusal, methodOf, nameOf, notOwn, queriesOf, readCommand, valuesOf, wordOf,
+  branchWords, filesOf, isAddress, mergeRefusal, methodOf, nameOf, ownRefusal, queriesOf, readCommand, valuesOf, wordOf,
   type Command, type Forge, type ForgePlace, type ForgeRun, type Read, type Refused,
 } from './forge-command';
 import { graphqlRefusal } from './graphql';
@@ -15,8 +15,10 @@ const SEARCH: Command = {
 };
 const EDIT = 'title:t body:b milestone:m add-label remove-label add-assignee remove-assignee add-project remove-project';
 
+const API: Command = { isApi: true, values: `method:X jq:q template:t header:H preview:p cache raw-field:f field:F`, files: 'input', switches: 'paginate slurp silent include:i' };
 const COMMANDS: Record<string, Command> = {
-  'pr create': { writes: true, values: 'title:t body:b base:B head:H label:l reviewer:r assignee:a milestone:m project:p', files: 'body-file:F', switches: 'draft:d no-maintainer-edit dry-run' },
+  api: API,
+  'pr create': { writes: true, branchFlag: { name: 'head', unless: [] }, values: 'title:t body:b base:B head:H label:l reviewer:r assignee:a milestone:m project:p', files: 'body-file:F', switches: 'draft:d no-maintainer-edit dry-run' },
   'pr view': { without: 'branch', values: READING, switches: 'comments:c' },
   'pr list': { values: `${READING} state:s limit:L head:H base:B author:A assignee:a label:l search:S app`, switches: 'draft:d' },
   'pr checks': { without: 'branch', values: `${READING} interval:i`, switches: 'watch fail-fast required' },
@@ -49,7 +51,6 @@ const COMMANDS: Record<string, Command> = {
   'label list': { values: `${READING} limit:L search:S sort order` },
   'search prs': SEARCH, 'search issues': SEARCH, 'search repos': SEARCH, 'search code': SEARCH, 'search commits': SEARCH,
 };
-const API: Command = { isApi: true, values: `method:X jq:q template:t header:H preview:p cache raw-field:f field:F`, files: 'input', switches: 'paginate slurp silent include:i' };
 
 const SHOWS_SIGN_IN = 'shows or changes the person\'s sign-in, which stays hidden from agents. Commands such as `gh pr create` work without it';
 const OPENS_PROGRAM = 'opens a program on the person\'s screen';
@@ -65,7 +66,7 @@ const REFUSED_FLAGS: Record<string, string> = {
   verbose: 'shows how the request is signed in', hostname: 'names another forge than the project\'s',
 };
 
-const GH: Forge = { program: 'gh', name: 'GitHub', request: 'pull request', commands: COMMANDS, api: API, refused: REFUSED, refusedFlags: REFUSED_FLAGS };
+const GH: Forge = { program: 'gh', name: 'GitHub', request: 'pull request', commands: COMMANDS, refused: REFUSED, refusedFlags: REFUSED_FLAGS };
 
 // GitHub has no group below another.
 export const isOnGitHub = ({ owner }: Repository): boolean => !owner.includes('/');
@@ -115,19 +116,20 @@ export function ghRun(words: readonly string[], files: Readonly<Record<string, s
       positional = [at.number];
     }
     if (repository === null) return { refused: NO_REPOSITORY };
-    if (!place.own.some((one) => isSame(one, repository as Repository))) return { refused: notOwn(repository, place.own, GH) };
+    const elsewhere = ownRefusal(repository, place.own, GH);
+    if (elsewhere !== null) return { refused: elsewhere };
   }
   if (command.without === 'repository') {
     if (positional.length === 0 && repository !== null) positional.push(`${repository.owner}/${repository.name}`);
   } else if (!command.isSearch && repository === null) return { refused: NO_REPOSITORY };
-  const isHeadMissing = said === 'pr create' && !read.flags.some(({ name }) => name === 'head');
-  if (isHeadMissing && place.branch === null) return { refused: 'the agent is on no branch. Name one with --head <branch>' };
+  const ofBranch = branchWords(found, place.branch);
+  if ('refused' in ofBranch) return ofBranch;
   return {
     repository,
     words: [
       ...said.split(' '),
       ...read.flags.filter(({ name }) => command.isSearch || name !== 'repo').map((flag) => wordOf(command, flag)),
-      ...(isHeadMissing ? [`--head=${place.branch}`] : []),
+      ...ofBranch,
       ...(repository !== null && !command.isSearch && command.without !== 'repository' ? [`--repo=${nameOf(repository)}`] : []),
       ...(positional.length === 0 ? [] : ['--', ...positional]),
     ],
@@ -169,8 +171,7 @@ function changeRefusal(path: string, method: string, { own, base, mayWrite }: Fo
   if (owner === undefined || !isPlain || !MAY_CHANGE.some((one) => one.test(rest))) {
     return `the app does not send ${method} ${path} for agents. It changes pull requests, issues, their comments and reviews, and runs, below repos/{owner}/{repo}/`;
   }
-  const repository = { host: base?.host ?? 'github.com', owner, name };
-  return own.some((one) => isSame(one, repository)) ? null : notOwn(repository, own, GH);
+  return ownRefusal({ host: base?.host ?? 'github.com', owner, name }, own, GH);
 }
 
 function queryRefusal(read: Read, files: Readonly<Record<string, string>>, { mayWrite }: ForgePlace): string | null {

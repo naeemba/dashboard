@@ -11,11 +11,11 @@ beforeAll(async () => { helper = await buildHelper(); }, 60_000);
 
 // A `glab` that says what it was started with, and answers which merge requests a branch has: one of the
 // project's own and one of a fork.
-function makeGlabWorld(open = '[{"iid":8,"source_project_id":6},{"iid":7,"source_project_id":5}]'): ForgeWorld {
+function makeGlabWorld(open = '[{"iid":8,"source_project_id":6,"target_project_id":5},{"iid":7,"source_project_id":5,"target_project_id":5}]'): ForgeWorld {
   const world = makeForgeWorld();
   script(path.join(world.programs, 'glab'), `case "$*" in
   'api -- projects/owner%2Fproject') echo '{"id":5}'; exit ;;
-  'api -- projects/owner%2Fproject/merge_requests?state=opened&per_page=100&source_branch=one') echo '${open}'; exit ;;
+  'api -- projects/owner%2Fproject/merge_requests?state=opened&per_page=100&source_branch=one' | 'api -- projects/source%2Fproject/merge_requests?state=opened&per_page=100&source_branch=one') echo '${open}'; exit ;;
 esac
 for word do echo "word $word"; done
 echo "at $(pwd -P)"; echo "host $GITLAB_HOST"
@@ -102,8 +102,15 @@ describeInSandbox('glab from the sandbox', () => {
     expect(output).not.toMatch(/^word/m);
   });
 
+  it('merges for a worker of a fork the merge request that comes from it', async () => {
+    const world = makeGlabWorld('[{"iid":8,"source_project_id":9,"target_project_id":9},{"iid":7,"source_project_id":5,"target_project_id":9}]');
+    git(world.project, 'remote', 'add', 'upstream', 'git@forge.test:source/project.git');
+    const { run } = await agentShell(world, helper, 'worker', { switches: { workerMerging: true } });
+    expect((await run('glab mr merge')).output).toContain('word --repo=https://forge.test/source/project\nword --\nword 7\n');
+  });
+
   it('merges nothing for a worker whose branch has no merge request, or two', async () => {
-    const [none, two] = await Promise.all(['[{"iid":8,"source_project_id":6}]', '[{"iid":8,"source_project_id":5},{"iid":7,"source_project_id":5}]'].map(async (open) => {
+    const [none, two] = await Promise.all(['[{"iid":8,"source_project_id":6,"target_project_id":5}]', '[{"iid":8,"source_project_id":5,"target_project_id":5},{"iid":7,"source_project_id":5,"target_project_id":5}]'].map(async (open) => {
       const { run } = await agentShell(makeGlabWorld(open), helper, 'worker', { switches: { workerMerging: true } });
       return (await run('glab mr merge')).output;
     }));
