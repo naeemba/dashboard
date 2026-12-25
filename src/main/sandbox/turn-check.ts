@@ -3,11 +3,12 @@ import path from 'node:path';
 import { gitMessage } from '../app/git';
 import { isInside } from '../panes/shell-directory';
 import { namedHooksFolder, submoduleFolders } from './git-facts';
-import { hookDifference, lineLimit, readHookFiles, stateOf, withHidden, type HookFile, type HookFiles } from './hook-files';
+import { changedNames, hookDifference, lineLimit, readHookFiles, stateOf, withHidden, type HookFile, type HookFiles } from './hook-files';
 import { changeLastShown, entryOf, readLastShown, type LastShown } from './last-shown';
 import { CANNOT_OPEN, isGone, isNewRepository, isSurelyPlanted, linksInGit, removeLink, submoduleState, type ListedFolders, type SubmoduleState } from './planted-in-git';
 import type { ClosedPath, GitFacts } from './sandbox-rules';
-import { checkLink, holdLinks, type Found } from './settings-links';
+import { withHiddenBehind, type FilesBehind } from './settings-behind';
+import { behindChanged, checkLink, holdLinks, type Found } from './settings-links';
 
 // Finds what an agent changed that would run, or write, outside its sandbox, and undoes what is surely not
 // the person's (docs/sandbox/README.md#after-each-turn). It asks nothing: what it finds is told once.
@@ -66,9 +67,7 @@ function noteSeen(seen: Record<string, string[]>, name: string, state: string): 
 function lookAtHooks(shown: LastShown, git: Git, hooks: HookFiles, tell: Tell): void {
   const [repository, tree] = [shown.repositories[git.shared], shown.workingTrees[git.top]];
   const now = withHidden(tree.hooks, hooks);
-  const changed = [...new Set([...Object.keys(tree.hooks), ...Object.keys(now)])].filter((name) => stateOf(tree.hooks[name]) !== stateOf(now[name]))
-    // A folder that can be opened again is no news: what is in it is.
-    .filter((name) => now[name] !== undefined || !tree.hooks[name].isClosedFolder);
+  const changed = changedNames(tree.hooks, now);
   const unseen = changed.filter((name) => !isSeen(repository.hooks, name, now[name]));
   const isKnown = (name: string): boolean => (entryOf(repository.hooks, name) ?? []).some((state) => state !== stateOf(undefined));
   const limit = lineLimit();
@@ -140,6 +139,8 @@ export async function turnCheck({ recordsFolder, git, closed, mayWrite, hookNoti
   const held = await holdLinks(recordsFolder, { closed, mayWrite, git });
   // What stays as it is for many turns, by what it is about: told when it is new.
   const told = new Map<string, string>();
+  // What was told of behind each link that was left.
+  const toldBehind = new Map<string, FilesBehind>();
   const tellNew = (about: string, state: string, found: Found, tell: Tell): void => {
     if (told.get(about) !== state && tell(found)) told.set(about, state);
   };
@@ -176,18 +177,22 @@ export async function turnCheck({ recordsFolder, git, closed, mayWrite, hookNoti
       // First, as an agent started outside the sandbox could read it at any moment.
       for (const link of held.links) await attempt(async () => {
         const found = await checkLink(link);
-        const behind = `behind ${link.path}`;
         if (found?.stays !== undefined) {
           const isNews = told.get(link.path) !== found.stays;
           tellNew(link.path, found.stays, found, tell);
-          if (found.behind?.stays === undefined) told.delete(behind);
+          const { behind } = found;
+          const before = toldBehind.get(link.path) ?? {};
+          if (behind === undefined) toldBehind.delete(link.path);
           // The notice of the link itself covers what it leads to at that time.
-          else if (isNews) told.set(behind, found.behind.stays);
-          else tellNew(behind, found.behind.stays, found.behind, tell);
+          else if (isNews) toldBehind.set(link.path, behind.files);
+          else {
+            const change = behindChanged(link, behind, before);
+            if (change !== null && tell(change)) toldBehind.set(link.path, withHiddenBehind(before, behind.files));
+          }
           return;
         }
         told.delete(link.path);
-        told.delete(behind);
+        toldBehind.delete(link.path);
         if (found !== null) tell(found);
       });
       // A worktree can go before the last look.
