@@ -29,7 +29,7 @@ runnerSuite('the actions on an agent\'s session', { concurrent: true, timeout: 6
       place: (folder) => (folder !== place.project ? { refused: 'no project' }
         : { project: place.project, role: isWorktree.is ? { role: 'worker', worktree: folder } : { role: 'main', project: place.project } }),
       choose: (_place, purpose, dispatch) => startChoice({ purpose, dispatch }, { project: null, personHere: null, person: readChoices('settings.json', written) }, {
-        agents: [{ id: 'stand-in', name: 'Stand-in', asks: true, offer: () => Promise.resolve({ models: ['small', 'large'], efforts: ['low', 'high'], usedUp: null }) }], noSandbox: null,
+        agents: [{ id: 'stand-in', name: 'Stand-in', asks: true, needsModel: false, offer: () => Promise.resolve({ models: ['small', 'large'], efforts: ['low', 'high'], usedUp: null }) }], noSandbox: null,
       }),
       prepare: (_session, setup) => {
         prepared.push(setup);

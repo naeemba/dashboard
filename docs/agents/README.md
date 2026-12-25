@@ -297,8 +297,8 @@ and sign in, the version it was tried with, the folders it writes, the files
 that stay closed and what it reads in a folder of them, its variables, the
 options a session starts with, and how to turn off its own sandbox. It also names what a session of
 the agent sets for its programs, so an app started inside one does not hand that on. One is written
-only after its agent has been run (agents-decision-3), so there are two, Claude's first: with both
-on the machine and nothing written, Claude is used.
+only after its agent has been run (agents-decision-3), so there are two. With nothing written,
+Claude is used, and OpenCode never: its profile has to name a model (`needsModel`).
 
 Each starts the agent's own program as it was installed, and leaves the sign-in to it
 (agents-rule-4). The files closed in a project are those of every recipe, whichever agent is
@@ -355,9 +355,10 @@ sandbox's proxy: a provider that is not on the list is refused, and the turn say
 **Signing in.** `opencode auth login`, in its own screen. Signed out, it does not say so: it opens a
 session on the free models its makers host, and a start finds nothing wrong. **With a key and no
 model named, it takes a free hosted one all the same** (`opencode/big-pickle`), so the project's
-text goes to that service. Name the model in the profile, such as `"model": "openai/gpt-5-nano"`: a
-start is then refused while its provider is not signed in, as there is no such model. A key that is
-wrong is told at the first message, in the provider's words.
+text would go to that service. So a start with no model named is refused (`needsModel` in the
+recipe). With one, such as `"model": "openai/gpt-5-nano"`, a start is refused while its provider is
+not signed in, as there is no such model. A key that is wrong is told at the first message, in the
+provider's words.
 
 **What it holds in memory:** about 350 MB at rest, 550 MB in a turn, 640 MB after two, and 830 MB at
 the most. Outside the sandbox the first start with a plugin or a tool of the person's fetches a
@@ -442,8 +443,8 @@ them: a second choice, a rule or an agent that is not there, and a project's rul
 which never counts.
 
 **With no rule** a start uses the first recipe whose agent is installed, signed in
-and not at its limit, on its own model and effort. This profile is worked out each
-time and never written down.
+and not at its limit, on its own model and effort. One that needs its model named is
+passed over. This profile is worked out each time and never written down.
 
 **What an agent cannot do** is told before the start. The agent is started in an
 empty folder of the app's cache, asked, and stopped with no message sent; Claude's
@@ -458,6 +459,7 @@ took under two seconds (agents-decision-8). It is refused with the reason when:
 - it does not ask before it acts (`asks` in its recipe), and the level is `ask` or
   there is no sandbox.
 
+- its profile names no model, and the agent would choose a hosted one (`needsModel` in its recipe);
 `go-ahead` without a sandbox starts, and asks as `ask` does.
 
 The second choice is tried once, and not the second's own second. All of this is
@@ -570,7 +572,7 @@ system level (`STAND_IN_INSTRUCTIONS`).
   and its last message comes into main's conversation.
 
 - Given Claude and OpenCode on the machine, when nothing says which to use, then every purpose uses
-  Claude.
+  Claude, and with Claude not there or at its limit the start is refused.
 - Given a session of either agent, when it writes `.claude/settings.json` or `opencode.json` in the
   project, then the write is refused.
 - Given an OpenCode main, when a worker it started has been done for three minutes, then the

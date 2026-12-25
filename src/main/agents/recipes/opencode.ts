@@ -44,6 +44,8 @@ export const opencode: AgentRecipe = {
   sessionVariables: { marker: 'OPENCODE', names: /^(AGENT|OPENCODE(_(PID|CLIENT|PERMISSION|CONFIG_CONTENT|CONSOLE_TOKEN|PURE|PRINT_LOGS|LOG_LEVEL))?)$/ },
   asks: true,
   // Its mode "plan" is held by a rule that the ones above come after, so it would write there too.
+  // It takes a free one its makers host, also when the person has a key of their own.
+  needsModel: true,
   options: { mode: 'build' },
   innerFenceOff: {},
 };

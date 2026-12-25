@@ -12,7 +12,7 @@ import { startChoice } from './start-choice';
 const STAND_IN = fileURLToPath(new URL('../../testing/stand-in-agent.ts', import.meta.url));
 const standIn = (variables: Record<string, string>, version = 2, greeting: string[] = []): AgentRecipe => ({
   id: 'stand-in', name: 'Stand-in', program: path.basename(process.execPath), arguments: [STAND_IN, String(version), ...greeting], package: 'stand-in',
-  tested: { version: '1', protocol: 2 }, signIn: { arguments: [] }, folders: [], closed: [], variables, sessionVariables: { marker: 'STAND_IN_SESSION', names: /^STAND_IN_SESSION/ }, asks: true, options: { mode: 'default' }, innerFenceOff: {},
+  tested: { version: '1', protocol: 2 }, signIn: { arguments: [] }, folders: [], closed: [], variables, sessionVariables: { marker: 'STAND_IN_SESSION', names: /^STAND_IN_SESSION/ }, asks: true, needsModel: false, options: { mode: 'default' }, innerFenceOff: {},
 });
 const missing: AgentRecipe = { ...standIn({}), id: 'missing', name: 'Missing', program: 'no-such-agent' };
 const place = { searchPath: path.dirname(process.execPath), folder: path.join(temporaryFolder('agent-offer-'), 'empty') };

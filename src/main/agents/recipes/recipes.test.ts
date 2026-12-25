@@ -1,22 +1,23 @@
 import { describe, expect, it } from 'vitest';
 import { codeOf, sourceFiles } from '../../testing/source-files';
+import type { Refused } from '../../../shared/app/bridge';
 import { readChoices } from '../profiles/profile';
-import { startChoice } from '../profiles/start-choice';
+import { startChoice, type StartChoice } from '../profiles/start-choice';
 import { opencode } from './opencode';
 import { RECIPES } from './recipes';
 
 const READY = { models: null, efforts: null, usedUp: null };
 
 describe('the agent of a start that nothing names one for', () => {
-  const chosen = async (absent: string[]): Promise<unknown> => {
+  const chosen = async (absent: string[]): Promise<StartChoice | Refused> => {
     const agents = RECIPES.map((recipe) => ({ ...recipe, offer: () => Promise.resolve(absent.includes(recipe.id) ? { refused: 'not there' } : READY) }));
     const nothing = { project: null, personHere: null, person: readChoices('settings.json', { profiles: {}, rules: {} }) };
     return startChoice({ purpose: 'worker' }, nothing, { agents, noSandbox: null });
   };
 
-  it('is Claude with both on the machine, and OpenCode without Claude', async () => {
+  it('is Claude, and never OpenCode on a model nobody chose', async () => {
     expect(await chosen([])).toMatchObject({ profile: { agent: 'claude' } });
-    expect(await chosen(['claude'])).toMatchObject({ profile: { agent: 'opencode' } });
+    expect(await chosen(['claude'])).toEqual({ refused: expect.stringMatching(/\nnot there\nOpenCode would choose a model by itself/) as string });
   });
 });
 
