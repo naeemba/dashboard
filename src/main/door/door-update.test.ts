@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync, readlinkSync, symlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readlinkSync, symlinkSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { beforeAll, expect, it, vi } from 'vitest';
 import { git, useGitTestEnvironment } from '../board/create-task-git-fixture';
@@ -132,6 +132,14 @@ describeInSandbox('an update that changes files closed to the agent', () => {
     const { output } = await run('git fetch -q; git reset --hard origin/main');
     expect(output).toContain(`${mine} is in no commit, and git could delete it to write ${newer}`);
     expect(world.read(mine)).toBe('mine\n');
+  });
+
+  it('goes through where an empty folder stands in the place of a new file', async () => {
+    const world = makeUpdateWorld({ '.agent/foo': 'new\n' });
+    mkdirSync(path.join(world.worktree, '.agent/foo/bar'), { recursive: true });
+    const { run } = await agentShell(world, helper, 'worker', { ask: yes });
+    expect((await run('git fetch -q; git reset --hard origin/main')).code).toBe(0);
+    expect(world.read('.agent/foo')).toBe('new\n');
   });
 
   it('takes one back with a revert', async () => {

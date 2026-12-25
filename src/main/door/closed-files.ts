@@ -118,7 +118,8 @@ function* inTheWay({ folder, closed }: Place, name: string): Generator<string> {
 }
 
 // What stands under `name` and is none of `known`, a folder by its own name where nothing known is in it. Git
-// deletes such a file once it is staged, and the agent can stage one after the last look at the index.
+// deletes such a file once it is staged, and the agent can stage one after the last look at the index. An empty
+// folder is left out: git deletes no file with it, and a mount on it would stop a reset that writes a file there.
 function* besides(folder: string, name: string, known: Set<string>): Generator<{ name: string; isLink: boolean }> {
   const facts = factsOf(path.join(folder, name));
   if (facts === undefined) return;
@@ -130,7 +131,7 @@ function* besides(folder: string, name: string, known: Set<string>): Generator<{
       if (!isUtf8(one)) throw new Error(`the name of ${below} is not UTF-8, so it could not be kept from git. Only the person can move it away`);
       yield* besides(folder, below, known);
     }
-  } else yield { name, isLink: false };
+  } else if (standingAt(folder, name).next().done !== true) yield { name, isLink: false };
 }
 
 // The closed files the command changes. A refusal says why the app does not run it at all.
