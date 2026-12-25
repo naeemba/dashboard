@@ -9,6 +9,7 @@ import type { AgentRecipe } from '../agents/recipes/recipe';
 import { isRefused } from '../actions/action';
 import { hashed } from '../app/hashed';
 import { FEATURES_VARIABLE, featuresFor } from '../features/switches';
+import { mayBrowse } from '../line/agent-rights';
 import { LINE_VARIABLE } from '../line/line-words';
 import type { ScopeRequest, ScopedCommand } from '../processes/scope';
 import { workingFolder, type SandboxRequest } from '../sandbox/sandbox-request';
@@ -50,7 +51,7 @@ export async function sessionSandbox({ agent, level, sandbox: switches }: AgentS
   const gitFolder = role.role === 'manager' ? null : await ports.gitFolder(project);
   const cacheName = `${slug(path.basename(project))}-${hashed(project, 8)}`;
   const request = agentRequest({ recipe, role, level, switches, gitFolder, cacheName }, machine);
-  const { parts, guides } = agentInstructions({ role, project, level, pushing: request.switches.pushing, reachesApp: line !== null });
+  const { parts, guides } = agentInstructions({ role, project, level, pushing: request.switches.pushing, browses: mayBrowse(request.switches), reachesApp: line !== null });
   const ofCommand = {
     ...(line !== null && { [LINE_VARIABLE]: line.words }), [FEATURES_VARIABLE]: featuresFor(project),
     DASHBOARD_COMMAND: ports.command, [GUIDES_VARIABLE]: guides.join(','), [GUIDE_READER_VARIABLE]: readerWords({ role: role.role, readOnly: level === 'read-only' }),

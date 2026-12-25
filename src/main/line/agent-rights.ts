@@ -97,11 +97,12 @@ function jobRights(args: readonly string[], who: AskingSession, folder: string):
   return verb === 'run' ? words({ verb, command, wait, folder, environment: {}, session }) : no('the job request was not one the app could read');
 }
 
+// The app's browser is open to every site and to this machine's servers, whatever the sandbox closes.
+export const mayBrowse = ({ internet, localServers }: SandboxSwitches): boolean => internet === 'open' && localServers;
 const BROWSER_CLOSED = 'The app\'s browser is on the open internet and reaches this machine\'s servers, and this session\'s sandbox is limited there. Say in your last message what you wanted to look at.';
 
 function browserRights(args: readonly string[], who: AskingSession, ports: RightsPorts): readonly string[] | Refused {
-  const { internet, localServers } = who.switches;
-  if (internet !== 'open' || !localServers) return no(BROWSER_CLOSED);
+  if (!mayBrowse(who.switches)) return no(BROWSER_CLOSED);
   const asked = parsedJson(args[2]);
   if (!isRecord(asked)) return no('the browser request was not one the app could read');
   if ('project' in asked && asked.project !== null && who.role !== 'manager') return no('--project is the manager\'s');

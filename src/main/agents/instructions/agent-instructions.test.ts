@@ -23,7 +23,7 @@ const EVERY_ABILITY: Record<SessionAbility, boolean> = {
   resume: true, replay: true, messageDuringTurn: true, close: true, images: true, instructions: true, fork: true, quota: true, signInState: true, sandbox: true,
 };
 const sessionOf = (role: Role, changes: Partial<InstructedSession> = {}): InstructedSession =>
-  ({ role: ROLES[role], project: role === 'manager' ? '/home/ann/.dashboard' : '/work/api', level: 'go-ahead', pushing: true, reachesApp: true, ...changes });
+  ({ role: ROLES[role], project: role === 'manager' ? '/home/ann/.dashboard' : '/work/api', level: 'go-ahead', pushing: true, browses: true, reachesApp: true, ...changes });
 const textFor = (role: Role, changes: Partial<InstructedSession> = {}, has: Partial<Record<SessionAbility, boolean>> = {}): string =>
   instructionText(agentInstructions(sessionOf(role, changes)).parts, { ...EVERY_ABILITY, ...has });
 
@@ -34,7 +34,7 @@ const TOPICS = Object.keys(GUIDES).filter(isGuideTopic);
 const everyText: [string, string][] = [
   ...NAMES.flatMap((role): [string, string][] => [
     [role, textFor(role)], [`${role}, without the app`, textFor(role, { reachesApp: false })],
-    [`${role}, reading`, textFor(role, { level: 'read-only' })], [`${role}, not pushing`, textFor(role, { pushing: false })],
+    [`${role}, reading`, textFor(role, { level: 'read-only' })], [`${role}, not pushing`, textFor(role, { pushing: false })], [`${role}, off the internet`, textFor(role, { browses: false })],
   ]),
   ...TOPICS.flatMap((topic) => READERS.map((reader): [string, string] => [`the guide ${topic} for ${readerWords(reader)}`, guideText(topic, reader)])),
 ];
@@ -83,7 +83,11 @@ describe('what an agent is told', () => {
     expect(textFor('main')).toMatch(/^You are the main agent of the project api .*\/work\/api,/);
     expect(textFor('manager')).toMatch(/^You are the manager .*\/home\/ann\/\.dashboard,/);
     expect(textFor('worker')).toMatch(/^You are a worker .*\/work\/api\.worktrees\/fix,/);
-    expect(textFor('worker')).toContain('Do not change the board');
+    for (const closed of [{ pushing: false }, { reachesApp: false }, { level: 'read-only' as const }]) expect(textFor('worker', closed)).toContain('Do not change the board');
+    expect(textFor('worker')).toContain('board comment <id>');
+    expect(textFor('worker')).toContain('The app gives it to the agent that gave you the task');
+    expect(textFor('worker', { reachesApp: false })).not.toContain('The app gives it');
+    expect(textFor('main', { level: 'read-only' })).toMatch(/^You are an agent .*may be all that is read/);
     expect(textFor('main')).toContain(`changed only with \`${COMMAND} board\``);
     expect(textFor('main', { level: 'read-only' })).toContain('Do not change the board');
   });
@@ -93,6 +97,7 @@ describe('what an agent is told', () => {
       const writes = reader.role === 'main' && !reader.readOnly;
       expect(guideText('board', reader).includes('board add'), readerWords(reader)).toBe(writes);
       expect(guideText('board', reader).includes('Do not change'), readerWords(reader)).toBe(!writes);
+      expect(guideText('board', reader).includes('board comment'), readerWords(reader)).toBe(reader.role !== 'manager' && !reader.readOnly);
       const sandbox = guideText('sandbox', reader);
       expect(/`git push`, `fetch` and `pull` go through/.test(sandbox), readerWords(reader)).toBe(reader.role !== 'manager' && !reader.readOnly);
       expect(sandbox.includes('You are in no repository'), readerWords(reader)).toBe(reader.role === 'manager');
@@ -115,10 +120,13 @@ describe('what an agent is told', () => {
   });
 
   it('leaves out every command that asks the app for a session that does not reach it', () => {
-    const topics = (role: Role, reachesApp: boolean): GuideTopic[] => agentInstructions(sessionOf(role, { reachesApp })).guides;
+    const topicsWith = (role: Role, changes: Partial<InstructedSession>): GuideTopic[] => agentInstructions(sessionOf(role, changes)).guides;
+    const topics = (role: Role, reachesApp: boolean): GuideTopic[] => topicsWith(role, { reachesApp });
     expect(NAMES.map((role) => topics(role, false))).toEqual([['board', 'sandbox'], ['board', 'sandbox', 'pages'], ['board', 'sandbox']]);
     expect(topics('main', true)).toEqual(['board', 'sandbox', 'workers', 'browser', 'jobs', 'messages']);
     expect(topics('worker', true)).toEqual(['board', 'sandbox', 'browser', 'jobs', 'messages']);
+    expect(topicsWith('main', { level: 'read-only' })).toEqual(['board', 'sandbox', 'browser', 'jobs', 'messages']);
+    expect(topicsWith('worker', { browses: false })).toEqual(['board', 'sandbox', 'jobs', 'messages']);
     for (const role of NAMES) expect(textFor(role, { reachesApp: false })).not.toMatch(/COMMAND" (pane|browser|job|message)|tasks to workers/);
   });
 
