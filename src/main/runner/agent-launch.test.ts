@@ -49,6 +49,7 @@ describe('a launch', () => {
       if ('refused' in launch) throw new Error(launch.refused);
       const { folders, settings, projectSettings } = launch.sandbox.recipe;
       expect(projectSettings.map((one) => one.path)).toEqual(['.mcp.json', '.claude', 'opencode.json', 'opencode.jsonc', 'tui.json', 'tui.jsonc', '.opencode', '.opencode/.gitignore']);
+      expect(projectSettings.filter((one) => one.kind === 'file' && one.neededInFolder).map((one) => one.path)).toEqual(agent === opencode ? ['.opencode/.gitignore'] : []);
       expect(folders).toEqual(agent.folders);
       expect(settings).toEqual(agent.closed.filter((one) => !projectSettings.includes(one)));
     }

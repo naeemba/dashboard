@@ -3,7 +3,7 @@ import path from 'node:path';
 import { outsideSession, type AgentRecipe } from '../agents/recipes/recipe';
 import type { PermissionLevel } from '../agents/profiles/profile';
 import { wholePath } from '../app/whole-path';
-import { FIRST_SWITCHES, type SandboxRequest, type SandboxRole, type SandboxSwitches } from '../sandbox/sandbox-request';
+import { FIRST_SWITCHES, type SandboxRequest, type SandboxRole, type SandboxSwitches, type SettingsPath } from '../sandbox/sandbox-request';
 
 // What a session's agent may do, from its recipe, its place and its level: the request the sandbox takes
 // (docs/sandbox/README.md). Everything the runner has to know is in it.
@@ -36,6 +36,8 @@ export function agentRequest(
   machine: MachineFacts,
 ): SandboxRequest {
   const isOfThePerson = ({ path: name }: { path: string }): boolean => wholePath(name, homedir()) !== undefined;
+  // A file an agent writes itself is no need of another.
+  const asNeeded = (one: SettingsPath): SettingsPath => (one.kind === 'folder' || recipe.closed.includes(one) ? one : { ...one, neededInFolder: undefined });
   return {
     ...role,
     gitFolder,
@@ -45,7 +47,7 @@ export function agentRequest(
       folders: recipe.folders,
       settings: recipe.closed.filter(isOfThePerson),
       // Every agent's, not this one's alone: what it writes for another runs when the person starts that one.
-      projectSettings: recipes.flatMap(({ closed }) => closed).filter((one) => !isOfThePerson(one)),
+      projectSettings: recipes.flatMap(({ closed }) => closed).filter((one) => !isOfThePerson(one)).map(asNeeded),
     },
     switches: { ...FIRST_SWITCHES, ...switches },
     moreFolders: machine.packageStores,
