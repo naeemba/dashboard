@@ -25,7 +25,8 @@ none.
   never off the text (messages-decision-7).
 - **A main that writes to its own worker gives it work**, as `pane send` does:
   the worker counts as running, and no longer as one whose work is in. A message
-  from any other session changes nothing about the worker.
+  from any other session leaves finished work counted as in; the worker still
+  runs a turn on it, and its main hears when that ends.
 - **A main whose project is closed** gets what was written to it when the
   project opens. The command says so: `kept for main-web: its project is not
   open`. A project whose folder is gone never opens, so its main has no name to
