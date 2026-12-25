@@ -150,6 +150,9 @@ right](docs/screenshots/terminals.png)
 - **Usage.** Tokens per project and per pane, from Claude Code's own logs: this five-hour window,
   this week and all time. Alt+Q on a Claude screen, or a click on its plan meters, opens every
   plan window by model with the budget and each project's tokens. [Usage](docs/usage/README.md)
+- **Guides.** `dashboard guide` lists short texts on how to use a part of the app, and `dashboard
+  guide board` prints one. They are written for any coding agent.
+  [Agents](docs/agents/README.md#instructions-and-guides)
 - **Settings and updates.** Ctrl+, edits every key, the theme, the font and the shell and turns the
   browser off or on, in sections with a search over every row; the window's opacity is set in the
   file. A newer release is named on the status bar and installed with Ctrl+Shift+G; alphas and betas
