@@ -84,7 +84,7 @@ describe('a jq program, which the forge\'s own program runs before the app sees 
       const said = run(program);
       for (const one of [project.runners_token, Buffer.from(project.runners_token).toString('base64').slice(0, 12), '71,82,49,51']) expect(said, program).not.toContain(one);
     }
-    expect(run('.[0].name')).toBe(`${JSON.stringify(project.name)}\n`);
+    expect(JSON.parse(run('.[0].name'))).toBe(project.name);
   });
 });
 
