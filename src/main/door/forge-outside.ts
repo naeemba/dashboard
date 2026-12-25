@@ -21,6 +21,11 @@ export function mayHaveSignIn(host: string, named: string | undefined, own: Repo
   return (named !== undefined && host === hostOf(named)) || (!isGitOpen && own.some((one) => one.host === host));
 }
 
+// The host a token kept in one of `variables` is for: such a token has no host to its name, while a sign-in the
+// program keeps itself is for one host and goes to no other.
+export const hostOfToken = (environment: Record<string, string>, variables: string[], host: string | undefined): string | undefined =>
+  (variables.some((name) => environment[name]) ? host : undefined);
+
 // `git@work:owner/name`, where the person's ssh settings say what `work` is.
 async function onForge(address: string, repository: Pick<OutsideRepository, 'folder' | 'environment'>): Promise<Repository | null> {
   const found = repositoryAt(address);
@@ -31,8 +36,8 @@ async function onForge(address: string, repository: Pick<OutsideRepository, 'fol
 
 // The project's repositories on the forge. `first`: the remotes its program looks at before the others when nobody
 // is there to choose. `isHere`: whether one can be on this forge, which is a guess: any host can be a GitLab. So
-// with a remote on the host the person names, only that host counts, and no other gets the sign-in.
-export async function repositoriesOf(repository: Pick<OutsideRepository, 'remotes' | 'setting' | 'addresses' | 'folder' | 'environment'>, first: string[], isHere: (one: Repository) => boolean, named: string | undefined): Promise<{ base: Repository | null; pushedTo: Repository | null; own: Repository[] }> {
+// with a remote on `tokenHost` (`hostOfToken`) only that host counts, and no other gets the token.
+export async function repositoriesOf(repository: Pick<OutsideRepository, 'remotes' | 'setting' | 'addresses' | 'folder' | 'environment'>, first: string[], isHere: (one: Repository) => boolean, tokenHost: string | undefined): Promise<{ base: Repository | null; pushedTo: Repository | null; own: Repository[]; leftOut: Repository[] }> {
   const rank = (remote: string): number => (first.includes(remote) ? first.indexOf(remote) : first.length);
   const remotes = [...repository.remotes].sort((one, other) => rank(one) - rank(other));
   const led = await Promise.all(remotes.map(async (remote) => {
@@ -40,12 +45,12 @@ export async function repositoriesOf(repository: Pick<OutsideRepository, 'remote
     return { remote, at: address === undefined ? null : await onForge(address, repository) };
   }));
   const all = led.flatMap(({ remote, at }) => (at === null || !isHere(at) ? [] : [{ remote, at }]));
-  const onNamed = named === undefined ? [] : all.filter(({ at }) => at.host === hostOf(named));
-  const found = onNamed.length > 0 ? onNamed : all;
+  const onTokenHost = tokenHost === undefined ? [] : all.filter(({ at }) => at.host === hostOf(tokenHost));
+  const found = onTokenHost.length > 0 ? onTokenHost : all;
   const base = found[0]?.at ?? null;
   // A branch is pushed to `origin` or the one the person named, and looked for in the base repository.
   const pushedTo = found.find(({ remote }) => remote === (repository.setting('remote.pushdefault') ?? 'origin'))?.at ?? base;
-  return { base, pushedTo, own: found.map(({ at }) => at) };
+  return { base, pushedTo, own: found.map(({ at }) => at), leftOut: all.filter((one) => !found.includes(one)).map(({ at }) => at) };
 }
 
 // What the agent has too, without what tells the program where to go, or how to sign in.

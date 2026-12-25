@@ -4,7 +4,7 @@ import { glabFiles, glabRun, type GlabPlace } from './glab-command';
 
 const base = { host: 'git.work.test', owner: 'group/below', name: 'project' };
 const fork = { ...base, owner: 'person' };
-const place: GlabPlace = { base, own: [base, fork], pushedTo: base, branch: 'work', mayWrite: true, mayMerge: 'none' };
+const place: GlabPlace = { base, own: [base, fork], leftOut: [], pushedTo: base, branch: 'work', mayWrite: true, mayMerge: 'none' };
 const words = (line: string): string[] => line.split(' ');
 const ran = (said: string[], more: Partial<GlabPlace> = {}, files: Record<string, string> = {}): unknown => {
   const answer = glabRun(said, files, { ...place, ...more });
@@ -156,6 +156,14 @@ describe('a glab command of an agent', () => {
       expect(run(line, { mayMerge }), line).toContain('only the merge request of the branch it was started on, work.');
     }
     expect(run('api -X PUT projects/:fullpath/merge_requests/7/merge', { mayMerge })).toContain('does not send PUT');
+  });
+
+  it('says which variable leaves out a remote of the project', () => {
+    const mirror = { ...base, host: 'gitlab.com' };
+    const more = { base: mirror, own: [mirror], leftOut: [base] };
+    for (const line of ['mr view 7 -R https://git.work.test/group/below/project', 'mr note 7 -m x -R git.work.test/group/below/project', 'api user --hostname git.work.test']) {
+      expect(run(line, more), line).toContain('only on the host in GITLAB_HOST, here gitlab.com. To work on git.work.test,');
+    }
   });
 
   it('asks for what it cannot find', () => {

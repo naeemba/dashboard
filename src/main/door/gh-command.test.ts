@@ -4,7 +4,7 @@ import { mayMergeFor, type ForgePlace } from './forge-command';
 import { ghFiles, ghRun } from './gh-command';
 
 const base = { host: 'github.com', owner: 'owner', name: 'project' };
-const place: ForgePlace = { base, own: [base, { ...base, owner: 'fork' }], branch: 'work', mayWrite: true, mayMerge: 'none' };
+const place: ForgePlace = { base, own: [base, { ...base, owner: 'fork' }], leftOut: [], branch: 'work', mayWrite: true, mayMerge: 'none' };
 const words = (line: string): string[] => line.split(' ');
 const run = (line: string, more: Partial<ForgePlace> = {}, files: Record<string, string> = {}): unknown => {
   const answer = ghRun(words(line), files, { ...place, ...more });
@@ -106,5 +106,10 @@ describe('a gh command of an agent', () => {
     expect(ghFiles(words('api x --input - -F a=@one -f b=@two'))).toEqual(['-', 'one']);
     expect(ghFiles(words('auth login --with-token'))).toEqual([]);
     expect(ghFiles(words('pr create --unknown -F note.md'))).toEqual([]);
+  });
+
+  it('says which variable leaves out a remote of the project', () => {
+    const more = { base: { ...base, host: 'ghe.corp' }, own: [{ ...base, host: 'ghe.corp' }], leftOut: [base] };
+    expect(run(`pr comment 7 -b x -R github.com/${base.owner}/${base.name}`, more)).toContain('only on the host in GH_HOST, here ghe.corp. To work on github.com,');
   });
 });

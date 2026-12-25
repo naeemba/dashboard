@@ -4,7 +4,7 @@ import { parsedJson } from '../app/parsed-json';
 import { repositoryAt, type Repository } from './address';
 import { PUSHING_OFF } from './door-protocol';
 import {
-  branchWords, fileOf, filesOf, isAddress, mergeRefusal, methodOf, nameOf, ownRefusal, queriesOf, readCommand, takesInput, valuesOf, wordOf, OPENS_PROGRAM, REFUSED_BY_BOTH,
+  branchWords, fileOf, filesOf, isAddress, leftOutRefusal, mergeRefusal, methodOf, nameOf, ownRefusal, queriesOf, readCommand, takesInput, valuesOf, wordOf, OPENS_PROGRAM, REFUSED_BY_BOTH,
   type Command, type Forge, type ForgePlace, type ForgeRun, type Read, type Refused, type Said,
 } from './forge-command';
 import { PUSH } from './git-words';
@@ -88,7 +88,7 @@ const REFUSED_FLAGS: Record<string, string> = {
   'auto-merge': 'merges. Use `glab mr merge`', template: 'can name a file of the person\'s. Give the text with --description-file',
   head: 'is named by the app: the project the branch is pushed to', 'with-variables': SHOWS_SECRETS,
 };
-const GLAB: Forge = { program: 'glab', name: 'GitLab', request: 'merge request', commands: COMMANDS, refused: REFUSED, refusedFlags: REFUSED_FLAGS };
+const GLAB: Forge = { program: 'glab', name: 'GitLab', request: 'merge request', hostVariable: 'GITLAB_HOST', commands: COMMANDS, refused: REFUSED, refusedFlags: REFUSED_FLAGS };
 
 // `pushedTo`: the project the agent's branch is in, the fork where there is one.
 export type GlabPlace = ForgePlace & { pushedTo: Repository | null };
@@ -102,10 +102,10 @@ export const isOnGitLab = ({ host }: Repository): boolean => forgeOfUrl(host) ==
 const pathOf = ({ owner, name }: Repository): string => `${owner}/${name}`;
 export const projectPath = (repository: Repository): string => `projects/${encodeURIComponent(pathOf(repository))}`;
 
-function namedRepository(text: string, { base, own }: GlabPlace): Repository | null {
+function namedRepository(text: string, { base, own, leftOut }: GlabPlace): Repository | null {
   if (!/^[\w.-]+(:\d+)?(\/[\w.-]+)+$/.test(text)) return repositoryAt(text);
   const [first, ...rest] = text.split('/');
-  const host = own.find((one) => one.host === first.toLowerCase())?.host;
+  const host = [...own, ...leftOut].find((one) => one.host === first.toLowerCase())?.host;
   const parts = host === undefined ? [first, ...rest] : rest;
   const name = parts.pop();
   const at = host ?? base?.host;
@@ -120,9 +120,12 @@ function numberedAt(address: string, noun: string): { repository: Repository; nu
 
 const NO_REPOSITORY = 'the project has no remote on GitLab, and the app runs `glab` only for a GitLab the project has a remote on';
 // A sign-in kept in a variable goes to whatever host a command names, so it names none but the project's own.
-function hostRefusal(host: string, { own }: GlabPlace): string | null {
+function hostRefusal(host: string, place: GlabPlace): string | null {
+  const { own, leftOut } = place;
   if (own.length === 0) return NO_REPOSITORY;
-  return own.some((one) => one.host === host) ? null : `the app runs \`glab\` only on the GitLab of this project, ${[...new Set(own.map((one) => one.host))].join(' and ')}, and not on ${host}`;
+  if (own.some((one) => one.host === host)) return null;
+  if (leftOut.some((one) => one.host === host)) return leftOutRefusal(host, place, GLAB);
+  return `the app runs \`glab\` only on the GitLab of this project, ${[...new Set(own.map((one) => one.host))].join(' and ')}, and not on ${host}`;
 }
 
 // GitLab runs a line such as `/merge` in a comment or a description as a command: it merges, or moves an issue to
@@ -191,7 +194,7 @@ export function glabRun(words: readonly string[], files: Readonly<Record<string,
   if (repository === null) return { refused: NO_REPOSITORY };
   const elsewhere = hostRefusal(repository.host, place);
   if (elsewhere !== null) return { refused: elsewhere };
-  const notOwn = command.writes ? ownRefusal(repository, place.own, GLAB) : null;
+  const notOwn = command.writes ? ownRefusal(repository, place, GLAB) : null;
   if (notOwn !== null) return { refused: notOwn };
 
   const ofBranch = branchWords(found, place.branch);
@@ -288,8 +291,8 @@ function secretRefusal(path: string): string | null {
   return parts === undefined || (!isInRepository && parts.some((part) => SECRET_PART.test(part))) ? `${path} ${SHOWS_SECRETS}` : null;
 }
 
-function changeRefusal(path: string, method: string, host: string, { own, mayWrite }: GlabPlace): string | null {
-  if (!mayWrite) return PUSHING_OFF;
+function changeRefusal(path: string, method: string, host: string, place: GlabPlace): string | null {
+  if (!place.mayWrite) return PUSHING_OFF;
   const [, project = '', rest = ''] = /^projects\/([\w.%-]+)\/([\w./-]+)$/.exec(path) ?? [];
   if (!MAY_CHANGE.some((one) => one.methods.includes(method) && one.path.test(rest))) {
     return `the app does not send ${method} ${path} for agents. It changes merge requests, issues, their notes and discussions, and runs jobs and pipelines again, below projects/:fullpath/. For the rest there are commands such as \`glab mr create\``;
@@ -297,7 +300,7 @@ function changeRefusal(path: string, method: string, host: string, { own, mayWri
   if (/^\d+$/.test(project)) return `the app cannot tell whose project ${project} is. Write projects/:fullpath/${rest}`;
   const parts = decoded(project)?.split('/') ?? [];
   const name = parts.pop() ?? '';
-  return ownRefusal({ host, owner: parts.join('/'), name }, own, GLAB);
+  return ownRefusal({ host, owner: parts.join('/'), name }, place, GLAB);
 }
 
 function queryRefusal(read: Read, files: Readonly<Record<string, string>>): string | null {

@@ -65,7 +65,7 @@ const REFUSED_FLAGS: Record<string, string> = {
   verbose: 'shows how the request is signed in', hostname: 'names another forge than the project\'s',
 };
 
-const GH: Forge = { program: 'gh', name: 'GitHub', request: 'pull request', commands: COMMANDS, refused: REFUSED, refusedFlags: REFUSED_FLAGS };
+const GH: Forge = { program: 'gh', name: 'GitHub', request: 'pull request', hostVariable: 'GH_HOST', commands: COMMANDS, refused: REFUSED, refusedFlags: REFUSED_FLAGS };
 
 // GitHub has no group below another.
 export const isOnGitHub = ({ owner }: Repository): boolean => !owner.includes('/');
@@ -115,7 +115,7 @@ export function ghRun(words: readonly string[], files: Readonly<Record<string, s
       positional = [at.number];
     }
     if (repository === null) return { refused: NO_REPOSITORY };
-    const elsewhere = ownRefusal(repository, place.own, GH);
+    const elsewhere = ownRefusal(repository, place, GH);
     if (elsewhere !== null) return { refused: elsewhere };
   }
   if (command.without === 'repository') {
@@ -163,14 +163,15 @@ function apiRun(read: Read, files: Readonly<Record<string, string>>, place: Forg
   };
 }
 
-function changeRefusal(path: string, method: string, { own, base, mayWrite }: ForgePlace): string | null {
+function changeRefusal(path: string, method: string, place: ForgePlace): string | null {
+  const { base, mayWrite } = place;
   if (!mayWrite) return PUSHING_OFF;
   const [, owner, name, rest = ''] = /^repos\/([\w.-]+)\/([\w.-]+)\/([\w./-]+)$/.exec(path) ?? [];
   const isPlain = !path.split('/').some((part) => part === '.' || part === '..' || part === '');
   if (owner === undefined || !isPlain || !MAY_CHANGE.some((one) => one.test(rest))) {
     return `the app does not send ${method} ${path} for agents. It changes pull requests, issues, their comments and reviews, and runs, below repos/{owner}/{repo}/`;
   }
-  return ownRefusal({ host: base?.host ?? 'github.com', owner, name }, own, GH);
+  return ownRefusal({ host: base?.host ?? 'github.com', owner, name }, place, GH);
 }
 
 function queryRefusal(read: Read, files: Readonly<Record<string, string>>, { mayWrite }: ForgePlace): string | null {

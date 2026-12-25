@@ -3,7 +3,7 @@ import path from 'node:path';
 import { configHome } from '../app/config-home';
 import type { DoorReply, ForgeRequest } from './door-protocol';
 import { isSame, nameOf } from './forge-command';
-import { mayHaveSignIn, plainVariables, repositoriesOf, runForge, type ForgeOutside } from './forge-outside';
+import { hostOfToken, mayHaveSignIn, plainVariables, repositoriesOf, runForge, type ForgeOutside } from './forge-outside';
 import { ghRun, isOnGitHub } from './gh-command';
 import type { Caller } from './run-outside';
 
@@ -24,11 +24,11 @@ function signInFolder({ GH_TOKEN, GITHUB_TOKEN, GH_ENTERPRISE_TOKEN, GITHUB_ENTE
 }
 
 export async function runGh({ words, files, branch }: ForgeRequest, { repository, environment, known, pushing, isGitOpen, mayMerge }: ForgeOutside, caller: Caller): Promise<DoorReply> {
-  const { base, pushedTo, own } = await repositoriesOf(repository, FIRST, isOnGitHub, environment.GH_HOST);
+  const { base, pushedTo, own, leftOut } = await repositoriesOf(repository, FIRST, isOnGitHub, hostOfToken(environment, ['GH_ENTERPRISE_TOKEN', 'GITHUB_ENTERPRISE_TOKEN'], environment.GH_HOST));
   const isFork = base !== null && pushedTo !== null && !isSame(pushedTo, base);
   const named = (one: string | null): string | null => (one !== null && isFork ? `${pushedTo.owner}:${one}` : one);
   const run = ghRun(words, files, {
-    base, own, branch: named(branch), mayWrite: pushing,
+    base, own, leftOut, branch: named(branch), mayWrite: pushing,
     mayMerge: typeof mayMerge === 'string' ? mayMerge : { ownBranch: named(mayMerge.ownBranch) },
   });
   if ('refused' in run) return run;

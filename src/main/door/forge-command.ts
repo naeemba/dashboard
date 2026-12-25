@@ -33,6 +33,8 @@ export type Forge = {
   name: 'GitHub' | 'GitLab';
   // What it calls a pull request.
   request: 'pull request' | 'merge request';
+  // The variable that names the host a token is for.
+  hostVariable: 'GH_HOST' | 'GITLAB_HOST';
   commands: Record<string, Command>;
   // Why not, for what an agent is likely to try: commands, or all of one noun, and flags.
   refused: Record<string, string>;
@@ -47,6 +49,8 @@ export type ForgePlace = {
   base: Repository | null;
   // Every repository a remote of the project leads to.
   own: Repository[];
+  // Those of its remotes the app does not work with, as the person's token is for another host.
+  leftOut: Repository[];
   // How the program names the pull request of the branch the agent is on.
   branch: string | null;
   mayWrite: boolean;
@@ -164,9 +168,15 @@ export const filesOf = ({ command, read }: Pick<Said, 'command' | 'read'>): stri
 export const isSame = (one: Repository, other: Repository): boolean =>
   one.host === other.host && one.owner.toLowerCase() === other.owner.toLowerCase() && one.name.toLowerCase() === other.name.toLowerCase();
 export const nameOf = ({ host, owner, name }: Repository): string => `${host}/${owner}/${name}`;
+export const leftOutRefusal = (host: string, { own }: Pick<ForgePlace, 'own'>, { program, hostVariable }: Forge): string =>
+  `the project has a remote on ${host}, but the person keeps a token in a variable, and with one the app runs \`${program}\` only on the host in ${hostVariable}, here ${own[0].host}. To work on ${host}, the person has to set ${hostVariable} to it`;
 // An agent changes only what a remote of its project leads to.
-export const ownRefusal = (repository: Repository, own: Repository[], forge: Forge): string | null => (own.some((one) => isSame(one, repository)) ? null :
-  `this changes ${nameOf(repository)}, which is no remote of this project. An agent changes only ${own.map(nameOf).join(' and ') || `a remote of its project, and this one has none on ${forge.name}`}`);
+export function ownRefusal(repository: Repository, place: Pick<ForgePlace, 'own' | 'leftOut'>, forge: Forge): string | null {
+  const { own, leftOut } = place;
+  if (own.some((one) => isSame(one, repository))) return null;
+  if (leftOut.some((one) => isSame(one, repository))) return leftOutRefusal(repository.host, place, forge);
+  return `this changes ${nameOf(repository)}, which is no remote of this project. An agent changes only ${own.map(nameOf).join(' and ') || `a remote of its project, and this one has none on ${forge.name}`}`;
+}
 
 export const takesInput = ({ command, read }: Pick<Said, 'command' | 'read'>): boolean => command.readsInput === true && valuesOf(read, 'message').length === 0;
 
