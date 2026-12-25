@@ -11,7 +11,7 @@ pullRequest: 759
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2026-12-24T21:55:41.129Z
-updatedAt: 2026-12-25T00:15:53.480Z
+updatedAt: 2026-12-25T01:24:45.182Z
 finishedAt: 2026-12-25T00:15:53.480Z
 ---
 
@@ -54,5 +54,9 @@ Review loop on #759: converged, ready to merge. 2 rounds, 10 findings fixed, 0 r
 Restart check done on #759 after the merge with main, in a separate copy with its own HOME, on files a real 2.86.0 run wrote: first start, SIGKILL, normal quit, and a damaged session.json or pane-queue.json all pass. One bug found and fixed (5c48aac98): the line for a newer release covered the damaged-file message after about a second. A review of the merge commit found no defects. CI passes on 5aa527dc5; ready to merge.
 
 <!-- comment 2026-12-25T00:15:53.254Z -->
+
+Pull request #759 merged: Keep the app's state in its records file, read in once from 2.x's files https://github.com/naeemba/dashboard/pull/759
+
+<!-- comment 2026-12-25T01:24:44.785Z -->
 
 Pull request #759 merged: Keep the app's state in its records file, read in once from 2.x's files https://github.com/naeemba/dashboard/pull/759
