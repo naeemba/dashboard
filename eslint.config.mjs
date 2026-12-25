@@ -96,7 +96,7 @@ const coreSide = {
   patterns: [{ group: electronOnly, message: coreMessage }],
   selectors: [
     { selector: `:matches(ImportExpression, TSImportType)[source.value=/${packageRegex(electronOnly)}|${folderRegex(['electron'])}/]`, message: coreMessage },
-    { selector: "TSQualifiedName[left.name='Electron']", message: coreMessage },
+    { selector: ":matches(TSQualifiedName[left.name='Electron'], MemberExpression[object.name='Electron'])", message: coreMessage },
   ],
 };
 // The preload runs in the window with `electron` and nothing else of Node's.

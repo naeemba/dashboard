@@ -68,6 +68,7 @@ describe("core's line in main", () => {
     ['src/main/board/probe.ts', "export const page = await import('../electron/app-window');"],
     ['src/main/board/probe.ts', "export type Window = import('electron').BrowserWindow;"],
     ['src/main/board/probe.ts', 'export type Contents = Electron.WebContents;'],
+    ['src/main/board/probe.ts', 'export class Probe implements Electron.WebContents {}'],
     ['src/main/board/probe.test.ts', "import { app } from 'electron';"],
     ['src/main/command/failure-line.ts', "import { app } from 'electron';"],
   ])('%s fails on %s', async (filePath, source) => {
