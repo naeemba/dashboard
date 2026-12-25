@@ -21,7 +21,7 @@ type WatchOptions = {
 // `links`: those on the way to the folder. With one of them replaced, the folder is another one.
 type WatchedFolder = { links: string[]; look: (tell: (found: Found) => boolean) => Promise<void> };
 
-function reachOf(closed: ClosedPath[], mayWrite: string[], targetOf: Reach['targetOf']): Reach {
+function reachOf(closed: ClosedPath[], mayWrite: string[], targetOf: Reach['targetOf']): Omit<Reach, 'targetOf'> {
   const realPlace = (file: string): string => followed(file, targetOf).place;
   // Without `made` it can be a link to git's folder, which no mount closes. The others without it are git's
   // own files.
@@ -29,7 +29,7 @@ function reachOf(closed: ClosedPath[], mayWrite: string[], targetOf: Reach['targ
   const open = mayWrite.map(realPlace);
   // Asked for each file, with nothing awaited between: `isInside` took a tenth of a second for a thousand.
   const isHeld = (place: string): boolean => held.some((folder) => place === folder || place.startsWith(`${folder}${path.sep}`));
-  return { targetOf: linkTarget, isHeld, isOut: (place) => !isHeld(place) && open.some((folder) => isInside(place, folder)) };
+  return { isHeld, isOut: (place) => !isHeld(place) && open.some((folder) => isInside(place, folder)) };
 }
 
 export async function watchSettingsFolders({ settingsFolders, closed, mayWrite, links, top }: WatchOptions): Promise<{ notes: string[]; watched: WatchedFolder[] }> {
@@ -40,13 +40,13 @@ export async function watchSettingsFolders({ settingsFolders, closed, mayWrite, 
   const watched: WatchedFolder[] = [];
   for (const settings of settingsFolders) {
     const folder = settings.path;
-    const read = async (from: Reach): Promise<Behind> => {
-      const behind = await readBehind(folder, readsIn(settings), top ?? folder, from);
+    const read = async (targetOf: Reach['targetOf']): Promise<Behind> => {
+      const behind = await readBehind(folder, readsIn(settings), top ?? folder, { ...reach, targetOf });
       // Compared all the same, or a link made to lead nowhere would hide what changed.
       if (behind === null) return { files: {}, order: [], where: `Links in ${folder} led to what the agent can write.` };
       return toBehind(behind, `The agent can write what links in ${folder} lead to.`);
     };
-    const first = await read({ ...reach, targetOf: targetAtStart });
+    const first = await read(targetAtStart);
     if (Object.values(first.files).some((file) => file.isClosedFolder)) notes.push(first.where);
     let before = first.files;
     watched.push({
@@ -54,7 +54,7 @@ export async function watchSettingsFolders({ settingsFolders, closed, mayWrite, 
       async look(tell) {
         // It went with its working tree.
         if (top !== undefined && isInside(folder, top) && !existsSync(top)) return;
-        before = tellBehind(`What links in ${folder} lead to changed`, await read(reach), before, tell);
+        before = tellBehind(`What links in ${folder} lead to changed`, await read(linkTarget), before, tell);
       },
     });
   }
