@@ -1,6 +1,6 @@
 import { chmodSync, mkdirSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import net from 'node:net';
-import { homedir } from 'node:os';
+import { homedir, userInfo } from 'node:os';
 import path from 'node:path';
 import { failureText } from '../../shared/errors/failure';
 import { posixQuoted } from '../../shared/panes/shell';
@@ -14,7 +14,7 @@ import { isInside } from '../panes/shell-directory';
 import { outsideEveryAgent } from '../sandbox/outside-programs';
 import { realRequest } from '../sandbox/real-request';
 import { heldSwitches, workingFolder, type SandboxRequest } from '../sandbox/sandbox-request';
-import { agentVariables } from '../sandbox/sandbox-rules';
+import { agentVariables, sandboxRules } from '../sandbox/sandbox-rules';
 import { putBack, type Expected, type Files } from './closed-files';
 import { updateClosed } from './closed-update';
 import { factsIn, OTHER_SSH, PUSHING_OFF, socketIn, type DoorFacts, type DoorReply, type DoorRequest } from './door-protocol';
@@ -179,8 +179,9 @@ export async function openDoor(sandbox: SandboxRequest, { own, helperFile, runti
     held = new Map(expected.filter(({ name, found }) => found !== null && replaced.some((one) => isInside(name, one))).map(({ name, found }) => [name, found]));
   }
 
+  const { hidden } = sandboxRules(real.request, { home: homedir(), userId: userInfo().uid, git: null });
   async function withRepository(use: (repository: OutsideRepository) => Promise<DoorReply>, objectsOf?: string): Promise<DoorReply> {
-    const repository = await outsideRepository({ folder, gitFolder, objectsOf, isGitOpen: switches.gitSettings, environment: outside, own });
+    const repository = await outsideRepository({ folder, gitFolder, objectsOf, hidden, isGitOpen: switches.gitSettings, environment: outside, own });
     try {
       return await use(repository);
     } finally {

@@ -13,7 +13,7 @@ useGitTestEnvironment();
 const SECRET = '-----BEGIN KEY-----\nc2VjcmV0\n';
 
 // What git says outside about the commits of `folder`, once `plant` was at its git folder.
-async function says(plant: (gitFolder: string, folder: string) => void, folder = temporaryFolder('outside-')): Promise<string> {
+async function says(plant: (gitFolder: string, folder: string) => void, folder = temporaryFolder('outside-'), hidden: string[] = []): Promise<string> {
   const own = temporaryFolder('outside-own-');
   git(folder, 'init', '--quiet');
   git(folder, 'commit', '--quiet', '--allow-empty', '-m', 'one');
@@ -21,7 +21,7 @@ async function says(plant: (gitFolder: string, folder: string) => void, folder =
   const gitFolder = path.join(folder, '.git');
   write(path.join(own, 'key'), SECRET);
   plant(gitFolder, path.join(own, 'key'));
-  const repository = await outsideRepository({ folder, gitFolder, objectsOf: gitFolder, isGitOpen: false, own, environment: { PATH: process.env.PATH ?? '' } });
+  const repository = await outsideRepository({ folder, gitFolder, objectsOf: gitFolder, hidden, isGitOpen: false, own, environment: { PATH: process.env.PATH ?? '' } });
   const { stdout, stderr } = spawnSync('git', ['log', '--format=%s', head], { cwd: repository.folder, env: repository.environment, encoding: 'utf8' });
   repository.remove();
   return stdout + stderr;
@@ -47,6 +47,23 @@ posixCommandsSuite('the repository outside', () => {
     })).toBe('one\n');
   });
 
+  // Each file is small enough that a git with no limit would only make the test fail.
+  it.runIf(process.platform === 'linux').concurrent('is refused, with the reason, where git would use up the memory', async () => {
+    await expect(says((gitFolder) => {
+      const list = path.join(gitFolder, 'objects/info/alternates');
+      write(list, '');
+      truncateSync(list, 1024 ** 3);
+    })).rejects.toThrow('within the app\'s limits');
+  });
+
+  it.concurrent('is refused where settings include each other over and over', async () => {
+    await expect(says((gitFolder) => {
+      git(path.dirname(gitFolder), 'config', 'include.path', '../level-0');
+      for (let level = 0; level < 9; level += 1) write(path.join(gitFolder, `../level-${level}`), `[include]\n${`\tpath = level-${level + 1}\n`.repeat(12)}`);
+      write(path.join(gitFolder, '../level-9'), '[a]\n\tb = c\n');
+    })).rejects.toThrow('included over and over');
+  });
+
   it('knows where a shallow clone ends', async () => {
     const [first, second] = [temporaryFolder('outside-deep-'), temporaryFolder('outside-shallow-')];
     git(first, 'init', '--quiet');
@@ -63,5 +80,6 @@ posixCommandsSuite('the repository outside', () => {
     rmSync(second, { recursive: true });
     git(first, 'clone', '--quiet', '--shared', first, second);
     expect(await says(() => undefined, second)).toBe('one\nborrowed\n');
+    expect(await says(() => undefined, second, [first])).not.toContain('borrowed');
   });
 });

@@ -2,19 +2,21 @@ import { closeSync, constants, fstatSync, mkdirSync, openSync, readdirSync, read
 import path from 'node:path';
 import { orMissing } from '../app/missing-file';
 import { realPlace } from '../app/real-path';
+import { isInside } from '../panes/shell-directory';
 import { HASH } from './door-protocol';
 
 // The objects of a repository an agent writes in, for a git that runs outside the sandbox. Git prints a line it
 // cannot use of `shallow` or `objects/info/alternates`, and an agent can make either a link to a key. So git gets
 // neither file: what they say is read here, and only what has the right form is passed on.
 //
-// A folder it borrows from can be anywhere, also where the agent cannot look: an object is sent only by its whole
-// hash, which nobody knows who has not read it.
+// A folder it borrows from can be anywhere the agent may look. From one hidden from it a push would carry out what it
+// cannot read.
 
 // The runner waits for these reads, and every agent with it.
 const AT_MOST_FOLDERS = 100;
 const AT_MOST_LINES = 1000;
 const AT_MOST_BYTES = 4 * 1024 * 1024;
+const LONGEST_PATH = 4096;
 
 // The lines of a file, or none where it is a link, no plain file or too long. A pipe is not waited for.
 function linesOf(file: string): string[] {
@@ -33,25 +35,34 @@ function linesOf(file: string): string[] {
 }
 
 // The folder of objects and those it borrows from, as `git clone --shared` leaves them.
-function objectFolders(first: string): string[] {
-  const found = new Set([realPlace(first)]);
+function objectFolders(first: string, isHidden: (place: string) => boolean): string[] {
+  const found = new Set([realPlace(first)].filter((place) => !isHidden(place)));
+  let lines = 0;
   // A set goes on to what is added meanwhile.
   for (const folder of found) {
-    for (const line of linesOf(path.join(folder, 'info/alternates')).slice(0, AT_MOST_LINES)) {
-      if (found.size === AT_MOST_FOLDERS) return [...found];
+    for (const line of linesOf(path.join(folder, 'info/alternates'))) {
+      lines += 1;
+      if (lines > AT_MOST_LINES || found.size === AT_MOST_FOLDERS) return [...found];
+      if (line.length > LONGEST_PATH) continue;
       const place = realPlace(path.resolve(folder, line));
-      if (statSync(place, { throwIfNoEntry: false })?.isDirectory()) found.add(place);
+      if (!isHidden(place) && statSync(place, { throwIfNoEntry: false })?.isDirectory()) found.add(place);
     }
   }
   return [...found];
 }
 
-export function lendObjects(gitFolder: string, folder: string): void {
-  const lent = objectFolders(path.join(gitFolder, 'objects')).map((objects, at) => {
+export function lendObjects(gitFolder: string, folder: string, hidden: string[]): void {
+  const closed = hidden.map(realPlace);
+  const isHidden = (place: string): boolean => closed.some((one) => isInside(place, one));
+  const lent = objectFolders(path.join(gitFolder, 'objects'), isHidden).map((objects, at) => {
     const copy = path.join(folder, `lent-${at}`);
     mkdirSync(copy);
     // Without `info`, where git would find the list again.
-    for (const name of orMissing(() => readdirSync(objects)) ?? []) if (/^([0-9a-f]{2}|pack)$/.test(name)) symlinkSync(path.join(objects, name), path.join(copy, name));
+    for (const name of orMissing(() => readdirSync(objects)) ?? []) {
+      if (!/^([0-9a-f]{2}|pack)$/.test(name)) continue;
+      const place = realPlace(path.join(objects, name));
+      if (!isHidden(place)) symlinkSync(place, path.join(copy, name));
+    }
     return copy;
   });
   writeFileSync(path.join(folder, 'objects/info/alternates'), lent.map((copy) => `${copy}\n`).join(''));

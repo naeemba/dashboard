@@ -19,6 +19,8 @@ export type OutsidePlace = {
   gitFolder: string;
   // The git folder whose objects are read here: the project's, or a submodule's own. None without it.
   objectsOf?: string;
+  // What the agent cannot see, so no objects are read there.
+  hidden: string[];
   // The git settings are open to the agent, so only the remotes' addresses are taken from them.
   isGitOpen: boolean;
   environment: Record<string, string>;
@@ -48,11 +50,24 @@ const SIGN_IN = /^(core\.(sshcommand|askpass|gitproxy)$|ssh\.|credential\.|http\
 // Already followed where git lists them.
 const INCLUDES = /^include(if)?\./;
 
+// Git reads files here that an agent can write: a file the config includes, and the list of folders the project
+// borrows objects from. It takes either in whole, and files that include each other grow many times at each level.
+// This is outside the sandbox, so without limits an agent could use up the person's memory.
+const LIMITS = { timeout: 10_000, mostOutput: 16 * 1024 * 1024, mostMemoryKb: 256 * 1024 };
+const NOT_READ = 'git could not read the project\'s settings within the app\'s limits of 10 seconds, 16 MB of settings and 256 MB of memory. A file the git config includes can be damaged, too large or included over and over, or .git/objects/info/alternates too large';
+async function listedSettings(folder: string, environment: Record<string, string>): Promise<string[]> {
+  try {
+    return (await answerOf('git', [...SAFE_GIT, 'config', '--list', '--show-scope', '--show-origin', '-z'], { cwd: folder, environment, ...LIMITS })).split('\0');
+  } catch (error: unknown) {
+    throw new Error(NOT_READ, { cause: error });
+  }
+}
+
 // What git would use there, but for what an agent could have written. The person's own settings count whole,
 // read in the agent's folder for the ones that hold only there (`includeIf "gitdir:~/work/"`). Of the
 // project's, only its config file itself: a file that includes can be one the project tracks.
 async function trustedSettings({ folder, gitFolder, isGitOpen, environment }: OutsidePlace): Promise<{ settings: Entry[]; objectFormat: string | null }> {
-  const listed = (await answerOf('git', [...SAFE_GIT, 'config', '--list', '--show-scope', '--show-origin', '-z'], { cwd: folder, environment })).split('\0');
+  const listed = await listedSettings(folder, environment);
   const settings: Entry[] = [];
   let objectFormat: string | null = null;
   for (let at = 0; at + 2 < listed.length; at += 3) {
@@ -107,7 +122,7 @@ export async function outsideRepository(place: OutsidePlace): Promise<OutsideRep
   try {
     for (const name of ['objects/info', 'refs']) mkdirSync(path.join(folder, name), { recursive: true });
     writeFileSync(path.join(folder, 'HEAD'), 'ref: refs/heads/none\n');
-    if (place.objectsOf !== undefined) lendObjects(place.objectsOf, folder);
+    if (place.objectsOf !== undefined) lendObjects(place.objectsOf, folder, place.hidden);
     // The last wins: no hook of the person's own settings runs either.
     writeFileSync(path.join(folder, 'config'), configText([
       { key: 'core.repositoryformatversion', value: objectFormat === null ? '0' : '1' }, { key: 'core.bare', value: 'true' },

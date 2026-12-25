@@ -45,14 +45,18 @@ export async function overSsh({ at, service, version }: Ssh, repository: Outside
 
 // What git may say to its helper for http, line by line. The helper would also write a file anywhere (`get`),
 // and sign with the person's key (`pushcert`).
-const OPTION = /^option (verbosity|progress|depth|deepen-since|deepen-not|deepen-relative|followtags|dry-run|check-connectivity|cas|force-if-includes|update-shallow|push-option|family|filter|object-format|refetch|atomic|from-promisor|no-dependents|cloning) /;
+const OPTION = /^option (verbosity|progress|depth|deepen-since|deepen-not|deepen-relative|followtags|dry-run|check-connectivity|force-if-includes|update-shallow|push-option|family|filter|object-format|refetch|atomic|from-promisor|no-dependents|cloning) /;
+// What `--force-with-lease` expects there. By its whole hash: git takes the start of one too, and says whether it
+// found an object, which would spell out the hash of one the agent cannot see.
+const LEASE = /^option cas refs\/\S+:([0-9a-f]{40}|[0-9a-f]{64})$/;
 const PUSH = /^push \+?([0-9a-f]{40}|[0-9a-f]{64})?:refs\/\S+$/;
 const OLD_SERVER = 'This server speaks only an old version of git\'s protocol, which does not work from the sandbox';
 const FETCH_ALL = 'stateless-connect git-upload-pack';
 
 type Said = 'pass' | 'reads' | 'writes' | 'unsupported' | { refused: string };
 export function httpLine(line: string): Said {
-  if (line === '' || line === 'capabilities' || OPTION.test(line)) return 'pass';
+  if (line === '' || line === 'capabilities' || OPTION.test(line) || LEASE.test(line)) return 'pass';
+  if (line.startsWith('option cas ')) return { refused: 'a lease is taken only on a whole hash' };
   if (line.startsWith('option ')) return 'unsupported';
   if (line === 'list') return 'reads';
   if (line === 'list for-push' || PUSH.test(line)) return 'writes';

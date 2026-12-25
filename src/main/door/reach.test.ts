@@ -22,7 +22,7 @@ async function reaches(config: string, addresses: string[], { personal = '', isG
   // The person's ssh settings, as `ssh -G` tells them.
   write(path.join(own, 'bin/ssh'), '#!/bin/sh\ncase $2 in github.com-work) echo "hostname ssh.github.com" ;; *) echo "hostname $2" ;; esac\n');
   chmodSync(path.join(own, 'bin/ssh'), 0o755);
-  const repository = await outsideRepository({ folder, gitFolder, isGitOpen, own, environment: { PATH: `${path.join(own, 'bin')}:${process.env.PATH}`, HOME: own, GIT_CONFIG_GLOBAL: path.join(own, 'personal'), GIT_CONFIG_NOSYSTEM: '1' } });
+  const repository = await outsideRepository({ folder, gitFolder, isGitOpen, own, hidden: [], environment: { PATH: `${path.join(own, 'bin')}:${process.env.PATH}`, HOME: own, GIT_CONFIG_GLOBAL: path.join(own, 'personal'), GIT_CONFIG_NOSYSTEM: '1' } });
   const at = (address: string): GitPlace => (/^http/.test(address) ? address : sshPlace(address) ?? address);
   try {
     return Object.fromEntries(await Promise.all(addresses.map(async (address) => {

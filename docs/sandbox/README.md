@@ -263,11 +263,14 @@ Outside:
   links to the objects of the project, or of the submodule or clone in its folder that it is from.
   Two files there tell git more, `shallow` and `objects/info/alternates`, and git prints a line it
   cannot use. An agent can make one a link to a key, so the app reads them itself, follows no link
-  and passes on only hashes and folders (`lent-objects.ts`). Of the
+  and passes on only hashes and folders the agent can see (`lent-objects.ts`). Of the
   settings it gets the person's own and, from the project's config file, the ones about signing in.
   Nothing an agent can write is read as a setting.
 - For SSH, `git-upload-pack` or `git-receive-pack` with the path is all that is run on the remote.
   For HTTPS, `git remote-https` runs, and hears only the lines it needs for a fetch or a push.
+- Reading the settings is held to 10 seconds, 16 MB of output and, on Linux, 256 MB of memory: git
+  takes a file they include, or `objects/info/alternates`, in whole, and an agent can make either
+  as large as it likes. Past that the command is refused and says why.
 - git's `store` helper for passwords is asked and never told to save: it replaces its file, and one
   hidden by its name would be in sight of agents that already run.
 
