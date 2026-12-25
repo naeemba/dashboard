@@ -16,8 +16,17 @@ const [door, which, ...words] = process.argv.slice(2);
 // folder. An agent that runs it does only what it may do anyway.
 async function putThem(folder: string): Promise<number> {
   const wrong = JSON.parse(await text(process.stdin)) as { name: string; found: { mode: string; text: string } | null }[];
-  for (const { name, found } of wrong) put(folder, name, found && { mode: found.mode, text: Buffer.from(found.text, 'base64') });
-  return 0;
+  let code = 0;
+  for (const { name, found } of wrong) {
+    // Each by itself: one that cannot be written must not keep the next one wrong.
+    try {
+      put(folder, name, found && { mode: found.mode, text: Buffer.from(found.text, 'base64') });
+    } catch (error: unknown) {
+      process.stderr.write(`${name}: ${failureText(error)}\n`);
+      code = 1;
+    }
+  }
+  return code;
 }
 
 async function run(): Promise<number> {

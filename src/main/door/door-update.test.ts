@@ -115,7 +115,7 @@ describeInSandbox('an update that changes files closed to the agent', () => {
     const { run } = await agentShell(world, helper, 'worker', { ask: (question) => { asked.push(question); return yes(); } });
     const { output, code } = await run('git fetch -q; git reset --hard origin/main');
     expect(code).toBe(0);
-    expect(output).toContain('.agent/link did not hold what the person agreed to afterwards, and was put right.');
+    expect(output).toContain('.agent/link did not hold what it had to afterwards, and was put right.');
     expect(existsSync(staged)).toBe(true);
     expect(asked).toEqual([expect.objectContaining({ description: expect.not.stringContaining('mine') as string })]);
     expect([world.read('.agent/rules.md'), ...mine.map(world.read)]).toEqual(['new rule\n', 'mine\n', 'mine\n', 'mine\n']);
@@ -131,11 +131,58 @@ describeInSandbox('an update that changes files closed to the agent', () => {
     script(path.join(world.programs, 'git'), `case "$*" in *'switch -q'*) ${real} update-ref refs/heads/other refs/heads/main ;; esac\nexec ${real} "$@"\n`);
     const { run, stops, door } = await agentShell(world, helper, 'worker', { ask: yes });
     const { output } = await run('git switch other');
-    expect(output).toContain('.agent/tracked.md did not hold what the person agreed to afterwards, and was put right.');
+    expect(output).toContain('.agent/tracked.md did not hold what it had to afterwards, and was put right.');
     expect([world.read('.agent/rules.md'), world.read('.agent/tracked.md')]).toEqual(['new rule\n', 'tracked\n']);
+    expect(output).toContain('.agent/unseen.md came to stand in a closed folder and was in no lines the person saw');
     expect(stops()).toBe(1);
-    expect(door.close()).toEqual([expect.objectContaining({ description: expect.stringMatching(/^\.agent\/unseen\.md: .*aside/) as string })]);
+    const told = await door.close();
+    expect(told.map(({ title }) => title)).toEqual([expect.stringContaining('while an update ran'), expect.stringContaining('after the update you agreed to')]);
+    expect(told).toEqual([expect.objectContaining({ description: expect.stringMatching(/^\.agent\/tracked\.md: .*aside/) as string }), expect.objectContaining({ description: expect.stringMatching(/^\.agent\/unseen\.md: .*aside/) as string })]);
     expect(existsSync(path.join(world.worktree, '.agent/unseen.md'))).toBe(false);
+  });
+
+  it('keeps no closed file that is brought after the agent ended, and stops a git that hangs', async () => {
+    const world = makeUpdateWorld();
+    git(world.worktree, 'fetch', '--quiet', world.remote, 'main:other');
+    const real = execFileSync('sh', ['-c', 'command -v git'], { encoding: 'utf8' }).trim();
+    const written = path.join(world.worktree, 'written');
+    script(path.join(world.programs, 'git'), `case "$*" in *'switch -q'*) ${real} "$@"; sleep 1; echo unseen > .agent/unseen.md; echo unseen > .agent/tracked.md; touch ${written}; sleep 60 ;; esac\nexec ${real} "$@"\n`);
+    const { run, door } = await agentShell(world, helper, 'worker', { ask: yes, afterAgentMs: 3000 });
+    await run('git switch other & while ! grep -q new .agent/rules.md; do sleep 0.01; done; kill -9 $!');
+    expect(existsSync(written)).toBe(false);
+    const told = await door.close();
+    expect(told).toContainEqual(expect.objectContaining({ description: expect.stringMatching(/^\.agent\/unseen\.md: .*aside/) as string }));
+    expect(existsSync(path.join(world.worktree, '.agent/unseen.md'))).toBe(false);
+    expect(world.read('.agent/tracked.md')).toBe('tracked\n');
+  });
+
+  it("sets aside what the person writes in a closed file while an update of another runs, and tells them", async () => {
+    const world = makeUpdateWorld();
+    const real = execFileSync('sh', ['-c', 'command -v git'], { encoding: 'utf8' }).trim();
+    script(path.join(world.programs, 'git'), `case "$*" in *'merge -q'*) echo mine > .agent/tracked.md ;; esac\nexec ${real} "$@"\n`);
+    const { run, door } = await agentShell(world, helper, 'worker', { ask: yes });
+    await run('git fetch -q; git merge origin/main');
+    const [told] = await door.close();
+    expect(told).toMatchObject({ description: expect.stringMatching(/^\.agent\/tracked\.md: .*aside/) as string });
+    expect(readFileSync(told.description.replace('.agent/tracked.md: ', ''), 'utf8')).toBe('mine\n');
+    expect(world.read('.agent/tracked.md')).toBe('tracked\n');
+  });
+
+  it('leaves no closed file unlike its commit when one side moved it and the other changed it', async () => {
+    const world = makeUpdateWorld();
+    const style = Array.from({ length: 20 }, (_, line) => `line ${line}\n`).join('');
+    commit(world.project, 'style', { 'style.md': style });
+    git(world.worktree, 'reset', '--quiet', '--hard', 'main');
+    git(world.worktree, 'mv', 'style.md', '.agent/style.md');
+    git(world.worktree, 'commit', '--quiet', '-m', 'moved');
+    commit(world.project, 'newest', { 'style.md': `${style}more\n`, '.agent/rules.md': 'newest rule\n' });
+    git(world.project, 'push', '--quiet', world.remote, 'main');
+    const { run } = await agentShell(world, helper, 'worker', { ask: yes });
+    const { output } = await run('git fetch -q; git merge origin/main; echo "code $?"');
+    // Git asks for a hand, as it does without its search for renames.
+    expect(output).toMatch(/CONFLICT[^]*code 1/);
+    expect(output).not.toContain('put right');
+    expect(git(world.worktree, 'diff', '--name-only', '--', '.agent')).toBe('');
   });
 
   it.each([
@@ -182,7 +229,7 @@ describeInSandbox('an update that changes files closed to the agent', () => {
   it.each([
     ['a merge brings', 'main', 'git merge origin/main'],
     ['a rebase puts back', 'the branch', 'git rebase origin/main'],
-  ])('leaves the link that %s in place of a folder', async (_name, side, script) => {
+  ])('leaves the link that %s in place of a folder', async (_name, side, command) => {
     const world = makeUpdateWorld();
     commit(world.project, 'skill', { '.agent/skills/x.md': 'skill\n' });
     git(world.worktree, 'reset', '--quiet', '--hard', 'main');
@@ -194,7 +241,7 @@ describeInSandbox('an update that changes files closed to the agent', () => {
     commit(world.project, 'newest', { '.agent/rules.md': 'newest rule\n' });
     git(world.project, 'push', '--quiet', world.remote, 'main');
     const { run, stops } = await agentShell(world, helper, 'worker', { ask: yes });
-    const { output, code } = await run(`git fetch -q; ${script}`);
+    const { output, code } = await run(`git fetch -q; ${command}`);
     expect(code).toBe(0);
     expect(output).not.toContain('put right');
     expect([world.read('.agent/rules.md'), readlinkSync(path.join(world.worktree, '.agent/skills'))]).toEqual(['newest rule\n', '../shared']);
@@ -236,7 +283,7 @@ describeInSandbox('an update that changes files closed to the agent', () => {
     expect(output).toContain('the next update of one waits until this agent was started again');
     expect(output).toContain('.agent.json was replaced, so this agent is stopped after its turn.');
     expect(stops()).toBe(1);
-    expect(door.close()).toEqual([{ title: expect.stringContaining('was put back') as string, description: expect.stringMatching(/^\.agent\.json: .*aside/) as string }]);
+    expect(await door.close()).toEqual([{ title: expect.stringContaining('was put back') as string, description: expect.stringMatching(/^\.agent\.json: .*aside/) as string }]);
     expect(world.read('.agent.json')).toBe('{"new":1}\n');
   });
 
@@ -249,7 +296,7 @@ describeInSandbox('an update that changes files closed to the agent', () => {
       git merge origin/main; touch stop; wait; echo '{"mine":1}' > .agent.json`);
     expect(output).toContain('.agent.json was replaced');
     expect(stops()).toBe(1);
-    door.close();
+    await door.close();
     expect(world.read('.agent.json')).not.toContain('mine');
   });
 
@@ -260,7 +307,7 @@ describeInSandbox('an update that changes files closed to the agent', () => {
       while ! grep -q new .agent.json; do sleep 0.002; done
       chmod 000 .agent.json; kill -9 $merging; wait`);
     await vi.waitFor(() => expect(stops()).toBe(1), { timeout: 20_000 });
-    expect(door.close()).toEqual([]);
+    expect(await door.close()).toEqual([]);
     expect(world.read('.agent.json')).toBe('{"new":1}\n');
   });
 
@@ -268,7 +315,7 @@ describeInSandbox('an update that changes files closed to the agent', () => {
     const world = makeUpdateWorld({ '.agent.json': '{"new":1}\n' });
     const { run, door } = await agentShell(world, helper, 'worker', { ask: yes });
     await run('git pull -q origin main; rm .agent.json; mkdir .agent.json; echo mine > .agent.json/x');
-    expect(door.close()).toHaveLength(2);
+    expect(await door.close()).toHaveLength(2);
     expect(world.read('.agent.json')).toBe('{"new":1}\n');
   });
 
@@ -282,7 +329,7 @@ describeInSandbox('an update that changes files closed to the agent', () => {
     expect((await run('git pull -q origin main')).output).toContain('could not all be put right');
     expect(world.read('.agent/rules.md')).toBe('new rule\r\n');
     expect(stops()).toBe(1);
-    expect(door.close()).toEqual([expect.objectContaining({ description: expect.stringMatching(/^\.agent\/rules\.md: .*aside/) as string })]);
+    expect(await door.close()).toEqual([expect.objectContaining({ description: expect.stringMatching(/^\.agent\/rules\.md: .*aside/) as string })]);
     expect([world.read('.agent/rules.md'), world.read('.agent/settings.local.json')]).toEqual(['new rule\n', 'mine\n']);
   });
 

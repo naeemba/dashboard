@@ -2,7 +2,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { chmodSync, mkdirSync, readdirSync, readFileSync, readlinkSync, rmSync, statSync, symlinkSync, truncateSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, it } from 'vitest';
-import { useGitTestEnvironment } from '../board/create-task-git-fixture';
+import { git, useGitTestEnvironment } from '../board/create-task-git-fixture';
 import { write } from '../sandbox/sandbox-fixture';
 import { temporaryFolder } from '../testing/temporary-folder';
 import { posixModesSuite } from '../testing/windows-skips';
@@ -163,7 +163,10 @@ posixModesSuite('files put back once the agent is gone', () => {
   it.runIf(process.platform === 'linux')('are told of when one is named by itself and its name is not UTF-8', () => {
     const { folder, own, at } = makePlace();
     writeFileSync(Buffer.concat([Buffer.from(at('rules/')), Buffer.from([0xff])]), 'unseen\n');
-    expect(putBack(folder, ['rules/\uFFFD'], new Map(), own)).toEqual([{ description: expect.stringContaining('its name is not UTF-8') as string, isBack: false }]);
+    const unread = { description: expect.stringContaining('its name is not UTF-8') as string, isBack: false };
+    expect(putBack(folder, ['rules/\uFFFD'], new Map(), own)).toEqual([unread]);
+    // No line for each, however many there are.
+    expect(putBack(folder, ['rules/\uFFFD', 'rules/\uFFFD1', 'rules/\uFFFD2'], new Map(), own, { files: 1, bytes: 100 })).toEqual([unread]);
   });
 
   it('delete no file that was left in their place', () => {
@@ -179,10 +182,10 @@ posixModesSuite('files put back once the agent is gone', () => {
 });
 
 // An agent can write a tree by hand, with names that git itself never would.
-it.each(['..', '.git', '.'])('refuses a commit with a file under a folder named %s, and writes nothing beside the closed files', async (part) => {
+it.each(['..', '.git', '.GIT', '.', 'a\uFFFD'])('refuses a commit with a file under a folder named %s, and writes nothing beside the closed files', async (part) => {
   const [folder, own] = [temporaryFolder('closed-'), temporaryFolder('own-')];
   const run = (input: string | Buffer, ...words: string[]): string =>
-    execFileSync('git', ['-c', 'user.name=agent', '-c', 'user.email=agent@example.com', ...words], { cwd: folder, input, encoding: 'utf8' }).trim();
+    execFileSync('git', words, { cwd: folder, input, encoding: 'utf8' }).trim();
   run('', 'init', '--quiet');
   run('', 'commit', '--quiet', '--allow-empty', '-m', 'first');
   const tree = (mode: string, name: string, hash: string): string =>
@@ -195,4 +198,51 @@ it.each(['..', '.git', '.'])('refuses a commit with a file under a folder named 
   if (!('refused' in plan)) await shownChanges(plan, own, {}).catch(() => undefined);
   expect(readdirSync(own)).toEqual([]);
   expect(plan).toEqual({ refused: expect.stringContaining('is no name of a file') as string });
+});
+
+// Null for a file that is taken away.
+function committed(folder: string, files: Record<string, string | null>): string {
+  for (const [name, text] of Object.entries(files)) {
+    if (text === null) rmSync(path.join(folder, name));
+    else write(path.join(folder, name), text);
+  }
+  git(folder, 'add', '-A');
+  git(folder, 'commit', '--quiet', '-m', 'commit');
+  return git(folder, 'rev-parse', 'HEAD').trim();
+}
+// Two branches from the same commit, with the first one's files on the disk.
+function twoSides(base: Record<string, string>, ours: Record<string, string | null>, theirs: Record<string, string | null>) {
+  const folder = temporaryFolder('closed-');
+  git(folder, 'init', '--quiet');
+  const first = committed(folder, base);
+  const commit = committed(folder, theirs);
+  git(folder, 'checkout', '--quiet', '-b', 'ours', first);
+  committed(folder, ours);
+  return { folder, plan: () => planOf({ folder, closed: ['closed'], environment: {} }, { verb: 'merge', commit, message: 'merge', fastForward: null }) };
+}
+const LONG = Array.from({ length: 20 }, (_, line) => `line ${line}\n`).join('');
+
+it('refuses a file on one side where the other has a folder', async () => {
+  const { plan } = twoSides({ code: 'code\n' }, { 'closed/x': 'file\n' }, { 'closed/x/y': 'below\n' });
+  expect(await plan()).toEqual({ refused: expect.stringContaining('closed/x/y was changed on both sides') as string });
+});
+
+it.each([
+  ['into the closed files', 'style', 'closed/style', true],
+  ['out of them', 'closed/style', 'style', true],
+  ['elsewhere', 'style', 'other', false],
+])('looks for a file that a side moves %s', async (_name, from, to, isMoving) => {
+  const { plan } = twoSides({ [from]: LONG, 'closed/rule': 'old\n' }, { [from]: null, [to]: LONG }, { 'closed/rule': 'new\n' });
+  expect(await plan()).toMatchObject({ isMoving, changes: [{ name: 'closed/rule' }] });
+});
+
+posixModesSuite('a file beside the changed ones', () => {
+  it('is held to what it holds, and refuses the update when it cannot be read', async () => {
+    const { folder, plan } = twoSides({ 'closed/rule': 'old\n', 'closed/beside': 'beside\n' }, { code: 'code\n' }, { 'closed/rule': 'new\n' });
+    writeFileSync(path.join(folder, 'closed/beside'), 'edited\n');
+    const edited = { mode: '100644', text: Buffer.from('edited\n') };
+    expect(await plan()).toMatchObject({ changes: [{ name: 'closed/rule' }], passing: [{ name: 'closed/beside', before: edited, after: edited }] });
+    chmodSync(path.join(folder, 'closed/beside'), 0);
+    expect(await plan()).toEqual({ refused: 'closed/beside cannot be read' });
+  });
 });

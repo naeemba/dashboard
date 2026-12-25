@@ -146,7 +146,7 @@ export function runnerServer({ folder, start: startAgent, app, idle, stopScope, 
     // The sandbox takes all of its own with it.
     const { unit } = held.start.scope;
     if (!held.process.protection.isProtected && unit !== null) await stopScope(unit).catch(() => undefined);
-    for (const notice of held.process.door?.close() ?? []) {
+    for (const notice of (await held.process.door?.close()) ?? []) {
       write(held, { kind: 'event', session: held.session ?? null, record: { kind: 'notice', severity: 'warning', ...notice } });
     }
     held.spool.close();

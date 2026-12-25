@@ -18,12 +18,13 @@ import { putBack, type Expected, type Files } from './closed-files';
 import { updateClosed } from './closed-update';
 import { factsIn, PUSHING_OFF, REMOTE_HELPER, socketIn, type DoorFacts, type DoorReply, type DoorRequest } from './door-protocol';
 import { frame, frames } from './frames';
-import type { MayMerge } from './gh-command';
+import { mayMergeFor } from './gh-command';
 import { runGh } from './gh-outside';
 import { BEFORE_WITH_VALUE, REACHES_REMOTE, WRITES_FILES } from './git-words';
 import { outsideRepository, type OutsideRepository } from './outside-repository';
 import { personAsked, type AgentPorts, type Asked } from './person-asked';
 import { answerOf, listen, type Caller } from './run-outside';
+import { branchOf } from './real-git';
 import { overHttp, overSsh } from './transport';
 import { recordUpstream } from './upstream';
 
@@ -31,6 +32,7 @@ import { recordUpstream } from './upstream';
 // socket in a folder that only this agent sees, with the helpers that use it (docs/sandbox/README.md#the-door).
 // It lives as long as its agent.
 
+type Notice = { title: string; description: string };
 export type Door = {
   // For the sandbox to show, and to put first on the agent's path.
   folder: string;
@@ -42,8 +44,9 @@ export type Door = {
     answered?: { question: Asked; isYes: boolean };
   }): void;
   // Once the agent is gone. Answers what the person has to be told, however often it is called: what the agent
-  // had changed in files that had become open to it.
-  close(): { title: string; description: string }[];
+  // had changed in files that had become open to it. Waits for an update that still runs: what it brings has to
+  // be looked at too.
+  close(): Promise<Notice[]>;
 };
 
 export type DoorPorts = {
@@ -52,7 +55,10 @@ export type DoorPorts = {
   // What the helpers run, and the sandbox's thread (start-in-sandbox.ts), as files node can run.
   helperFile: string;
   runtimeFile: string;
+  // How long an update may still run once the agent is gone.
+  afterAgentMs?: number;
 };
+const AFTER_AGENT_MS = 30_000;
 
 const OPEN_NOW = 'a file closed to agents was just replaced, so the next update of one waits until this agent was started again. That is once its turn is over and it gets a message';
 
@@ -109,7 +115,7 @@ function writeHelpers(folder: string, helperFile: string, facts: DoorFacts): voi
 }
 
 // Null where there is nothing for one to do: the agent works in no repository, or the machine has no git.
-export async function openDoor(sandbox: SandboxRequest, { own, helperFile, runtimeFile }: DoorPorts): Promise<Door | null> {
+export async function openDoor(sandbox: SandboxRequest, { own, helperFile, runtimeFile, afterAgentMs = AFTER_AGENT_MS }: DoorPorts): Promise<Door | null> {
   const { environment, recipe } = sandbox;
   const switches = heldSwitches(sandbox);
   // One that is refused does not start either, and says why.
@@ -137,9 +143,8 @@ export async function openDoor(sandbox: SandboxRequest, { own, helperFile, runti
     PATH: searchPath, GIT_TERMINAL_PROMPT: '0',
   };
 
-  // Before the agent runs, as it can point its worktree at any branch.
-  const mayMerge: MayMerge = sandbox.role !== 'worker' ? 'any' : !switches.workerMerging ? 'none'
-    : { ownBranch: await answerOf('git', [...SAFE_GIT, 'symbolic-ref', '-q', 'HEAD'], { cwd: folder, environment: outside }).then((name) => name.trim().replace(/^refs\/heads\//, ''), () => null) };
+  const mayMerge = await mayMergeFor(sandbox.role, switches.workerMerging, () =>
+    answerOf('git', [...SAFE_GIT, 'symbolic-ref', '-q', 'HEAD'], { cwd: folder, environment: outside }).then(branchOf, () => null));
 
   const attached = Promise.withResolvers<Parameters<Door['attach']>[0]>();
   const person = personAsked({
@@ -149,8 +154,10 @@ export async function openDoor(sandbox: SandboxRequest, { own, helperFile, runti
   // The names that are open to the agent since an update, and what the files there have to hold.
   let opened: string[] = [];
   let held: Files = new Map();
-  function updated(replaced: string[], expected: Expected[]): void {
+  const copies: string[] = [];
+  function updated(replaced: string[], expected: Expected[], copied: Map<string, string>): void {
     opened = replaced;
+    copies.push(...[...copied].map(([name, where]) => `${name}: ${where}`));
     if (replaced.length > 0) void attached.promise.then(({ stopAfterTurn }) => stopAfterTurn());
     // Nothing else is read from there: the agent can have written it already. Git takes a folder away only when
     // no other file is in it.
@@ -168,6 +175,8 @@ export async function openDoor(sandbox: SandboxRequest, { own, helperFile, runti
 
   // One update at a time: two would each count with the files as they were.
   let updating: Promise<unknown> = Promise.resolve();
+  const agentGone = Promise.withResolvers<void>();
+  let closing: Promise<Notice[]> | undefined;
   async function answer(request: DoorRequest, caller: Caller): Promise<DoorReply> {
     if (request.type !== 'ssh' && request.type !== 'http') listen(caller);
     switch (request.type) {
@@ -182,14 +191,14 @@ export async function openDoor(sandbox: SandboxRequest, { own, helperFile, runti
       case 'update': {
         if (closed.length === 0) return { refused: 'no file here is closed to this agent' };
         // What stands in an opened file by now can be the agent's own, and would count as what was there before.
-        const update = updating.then((): Promise<DoorReply> | DoorReply => (opened.length > 0 ? { refused: OPEN_NOW } : updateClosed(request.update, {
+        const update = updating.then((): Promise<DoorReply> | DoorReply => (closing !== undefined ? { refused: 'the agent is gone' } : opened.length > 0 ? { refused: OPEN_NOW } : updateClosed(request.update, {
           // An object that is missing is not fetched: git would start the program that a file the config includes
           // names for it, and an agent can have written that file and taken the object away.
           place: { folder, closed, environment: { ...outside, GIT_NO_LAZY_FETCH: '1', GIT_ALLOW_PROTOCOL: '' } },
-          sandbox, runtimeFile, helperFile, own, updated,
+          sandbox, runtimeFile, helperFile, own, updated, afterAgentMs, agentGone: agentGone.promise,
           ask: async (question, asker) => {
-            // What it was started with is known by then.
-            await attached.promise;
+            // What it was started with is known by then. An agent that never came up attaches nothing.
+            await Promise.race([attached.promise, asker.gone]);
             return person.ask(question, asker);
           },
         }, caller)));
@@ -222,21 +231,25 @@ export async function openDoor(sandbox: SandboxRequest, { own, helperFile, runti
   });
   await new Promise<void>((resolve, reject) => { server.once('error', reject).listen(socketIn(door), resolve); });
 
-  let told: ReturnType<Door['close']> | undefined;
+  async function close(): Promise<Notice[]> {
+    server.close();
+    for (const socket of connections) socket.destroy();
+    rmSync(door, { recursive: true, force: true });
+    agentGone.resolve();
+    await updating;
+    return [
+      ...copies.map((description) => ({ title: 'A file closed to the agent changed while an update ran, and was put back', description })),
+      ...putBack(folder, opened, held, own)
+        .map(({ description, isBack }) => ({ title: `A file closed to the agent was changed after the update you agreed to, and ${isBack ? 'was' : 'could not be'} put back`, description })),
+    ];
+  }
+
   return {
     folder: door,
     attach(ports) {
       if (ports.answered !== undefined) person.remember(ports.answered.question, ports.answered.isYes);
       attached.resolve(ports);
     },
-    close() {
-      if (told !== undefined) return told;
-      server.close();
-      for (const socket of connections) socket.destroy();
-      rmSync(door, { recursive: true, force: true });
-      told = putBack(folder, opened, held, own)
-        .map(({ description, isBack }) => ({ title: `A file closed to the agent was changed after the update you agreed to, and ${isBack ? 'was' : 'could not be'} put back`, description }));
-      return told;
-    },
+    close: () => (closing ??= close()),
   };
 }

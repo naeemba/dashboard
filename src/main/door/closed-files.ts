@@ -1,5 +1,5 @@
 import { isUtf8 } from 'node:buffer';
-import { chmodSync, copyFileSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, rmSync, symlinkSync, writeFileSync, type Stats } from 'node:fs';
+import { chmodSync, closeSync, constants, copyFileSync, fstatSync, lstatSync, mkdirSync, mkdtempSync, openSync, readdirSync, readFileSync, readlinkSync, rmSync, symlinkSync, writeFileSync, type Stats } from 'node:fs';
 import path from 'node:path';
 import { failureText } from '../../shared/errors/failure';
 import { SAFE_GIT } from '../app/git';
@@ -95,11 +95,18 @@ function foundAt(file: string): Found {
   if (facts === undefined) return null;
   if (facts.isSymbolicLink()) return { mode: LINK, text: Buffer.from(readlinkSync(file)) };
   if (!facts.isFile()) return null;
+  let opened: number | undefined;
   try {
-    return { mode: facts.mode & 0o100 ? '100755' : '100644', text: readFileSync(file) };
+    // An agent can put a pipe or a link here meanwhile, and a pipe's reader waits for ever.
+    opened = openSync(file, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
+    const found = fstatSync(opened);
+    if (!found.isFile()) return null;
+    return { mode: found.mode & 0o100 ? '100755' : '100644', text: readFileSync(opened) };
   } catch {
     // An agent can close a file that is open to it. That is no text anybody agreed to.
     return { mode: UNREADABLE, text: Buffer.alloc(0) };
+  } finally {
+    if (opened !== undefined) closeSync(opened);
   }
 }
 // Git sees no file behind a link, and deletes none there.
@@ -107,8 +114,38 @@ const foundByGit = (folder: string, name: string): Found => (linkBeneath(folder,
 const isAsFound = (one: Found, other: Found): boolean => (one === null || other === null ? one === other : one.mode === other.mode && one.text.equals(other.text));
 
 // `passing` hold the same before and after, and can be written in between. `kept`: what else stands in the
-// folders that are opened, for the update's sandbox to keep closed.
-export type Plan = { head: string; changes: Change[]; passing: Change[]; kept: string[] };
+// folders that are opened, for the update's sandbox to keep closed. `isMoving`: git has to run without its search
+// for renames.
+export type Plan = { head: string; changes: Change[]; passing: Change[]; kept: string[]; isMoving: boolean };
+
+// Whether a side renames a closed file. Git then writes the other side's change under the new name, which the
+// plan, made path by path, does not know.
+async function movesClosed(place: Place, update: Update, head: string): Promise<boolean> {
+  const sides: [string, string][] = [];
+  if (update.verb === 'merge' || update.verb === 'rebase') {
+    const base = (await read(place, 'merge-base', head, update.commit)).trim();
+    sides.push([base, head], [base, update.commit]);
+  } else if ('commits' in update) {
+    for (const commit of update.commits) {
+      const parent = await parentOf(place, commit);
+      sides.push(...(update.verb === 'revert' ? [[commit, head], [commit, parent]] : [[parent, head], [parent, commit]]) as [string, string][]);
+    }
+  }
+  for (const side of sides) {
+    // As many as a merge looks at.
+    const renamed = await read(place, 'diff-tree', '-r', '-M', '-l7000', '--diff-filter=R', '--name-status', '-z', ...side);
+    if (closedAbove(renamed.split('\0').map((name) => ({ name })), place.closed).length > 0) return true;
+  }
+  return false;
+}
+
+// A file where the other side has a folder: both are in what is put together, and only one can be on the disk.
+function fileOnTheWay(tree: Tree): string | undefined {
+  return [...tree.keys()].find((name) => {
+    for (let above = path.dirname(name); above !== '.'; above = path.dirname(above)) if (tree.has(above)) return true;
+    return false;
+  });
+}
 
 // What git takes away to write `name`: a file where a folder on the way has to be, or what a folder under that
 // very name holds.
@@ -139,20 +176,26 @@ function* besides(folder: string, name: string, known: Set<string>): Generator<S
 
 // An agent can write a tree or an index by hand, with a `..` in a name that git itself never puts there. Such a
 // name leads the app, which no sandbox holds, out of the folder.
-const isFileName = (name: string): boolean => name.split('/').every((part) => !['', '.', '..', '.git'].includes(part.toLowerCase()));
+// One that is not UTF-8 reads as another's too, so the person would see one file and git write two.
+const isFileName = (name: string): boolean => !name.includes('\uFFFD') && name.split('/').every((part) => !['', '.', '..', '.git'].includes(part.toLowerCase()));
+
+// Each is read, on the one thread that serves every agent.
+const MOST_FILES = 10_000;
 
 // The closed files the command changes. A refusal says why the app does not run it at all.
 export async function planOf(place: Place, update: Update): Promise<Plan | { refused: string }> {
   const head = (await read(place, 'rev-parse', '--verify', 'HEAD')).trim();
   const ours = await treeOf(place, head);
   const result = await after(place, update, ours);
-  if ('both' in result) return { refused: `${result.both} was changed on both sides, so only the person can put the two together` };
-  const plan: Plan = { head, changes: [], passing: [], kept: [] };
+  const both = 'both' in result ? result.both : fileOnTheWay(result.tree);
+  if ('both' in result || both !== undefined) return { refused: `${both} was changed on both sides, so only the person can put the two together` };
+  const plan: Plan = { head, changes: [], passing: [], kept: [], isMoving: await movesClosed(place, update, head) };
   // A hard reset also deletes what is staged and in neither commit.
   const staged = update.verb === 'reset' ? (await read(place, 'ls-files', '-z', '--', ...place.closed)).split('\0').filter(Boolean) : [];
   const names = new Set([...ours.keys(), ...result.tree.keys(), ...result.passing, ...staged]);
+  if (names.size > MOST_FILES) return { refused: `more than ${MOST_FILES} files here are closed to agents, so only the person can update them` };
   const strange = [...names].find((name) => !isFileName(name));
-  if (strange !== undefined) return { refused: `${strange} is no name of a file that git would write` };
+  if (strange !== undefined) return { refused: `${strange} is no name of a file the app can keep closed` };
   for (const name of names) {
     const kept = result.tree.get(name);
     if ([kept, ours.get(name)].some((one) => one?.mode === MODULE)) return { refused: `${name} is a repository of its own, which the app does not update for an agent` };
@@ -237,8 +280,8 @@ export function put(folder: string, name: string, found: Found): void {
   else writeFileSync(file, found.text, { flag: 'wx', mode: found.mode === '100755' ? 0o755 : 0o644 });
 }
 
-// Whether the file is reached through no link and holds what it has to. Behind a link there is none for git,
-// and one wrong for that would have `put` take away a link the person agreed to.
+// Whether the disk holds `wanted`. Behind a link git has no file, so only none is right there: one wrong for that
+// would have `put` take away a link the person agreed to.
 export function holds(folder: string, name: string, wanted: Found): boolean {
   const file = path.join(folder, name);
   try {
@@ -363,6 +406,19 @@ function setAside(folder: string, name: string, own: string, room: Room): string
   return kept;
 }
 
+// Copies of files the app is about to write over, which the person may have just written, by name. One that no
+// copy can be kept of is not among them.
+export function copiesOf(folder: string, names: string[], own: string): Map<string, string> {
+  const room = { ...ROOM };
+  return new Map(names.flatMap((name) => {
+    try {
+      return [[name, setAside(folder, name, own, room)]];
+    } catch {
+      return [];
+    }
+  }));
+}
+
 // What was left where it is, since no copy of it could be kept, is not deleted for a file that returns.
 function refuseOverLeft(folder: string, name: string): void {
   if (linkBeneath(folder, path.dirname(path.join(folder, name))) !== null) throw new Error('a link that was left stands on the way to it');
@@ -403,8 +459,9 @@ export function putBack(folder: string, names: string[], files: Files, own: stri
   const returning = [...files].filter(([name, found]) => closedAbove([{ name }], names).length > 0 && !holds(folder, name, found))
     .map(([name, found]) => ({ name, found, where: attempt(name, () => setAside(folder, name, own, room)) }));
   everyName: for (const closed of names) {
-    // What is in place of the bytes that are no text: the file is not found by it.
-    if (closed.includes('\uFFFD') && attempt(closed, () => factsOf(path.join(folder, closed))) === undefined) {
+    // U+FFFD stands for bytes that are no text, and no file is found by that name.
+    if (room.files > 0 && closed.includes('\uFFFD') && attempt(closed, () => factsOf(path.join(folder, closed))) === undefined) {
+      room.files -= 1;
       told.push({ description: `${closed}: ${NOT_UTF8}`, isBack: false });
       continue;
     }

@@ -82,7 +82,7 @@ until they said yes.
 | `sharedTemporaryFolder` | open | `/tmp` and `/var/tmp` are empty ones of its own | Through a tmux socket there, a command runs with full rights |
 | `submoduleCommits` | open | Submodules' git folders are read only | A hook left in one runs at the person's next commit there |
 | `pushing` | open | A push, and a `gh` command that changes something, are refused in one line. Fetching and reading work | A push nobody looked at |
-| `workerMerging` | closed | A worker's `gh pr merge` is refused, and main merges | A worker merges the pull request of its own branch before anybody looked at it |
+| `workerMerging` | closed | A worker's `gh pr merge` is refused, and main merges. A push to main is up to `pushing` and the forge's own branch rules | A worker merges the pull request of its own branch before anybody looked at it |
 | `internet` | open | A list of sites: nothing else is reached | Anything the agent reads can be sent anywhere |
 | `agentSettings` | closed | The recipe's settings are read only, and an update that changes the project's asks the person | A hook an agent writes there runs outside the sandbox |
 | `gitSettings` | closed | Hooks and config are read only | A hook runs at the person's next commit |
@@ -199,10 +199,12 @@ git, and a pull that changes them would stop half way
    no keys, no network, and in the closed folders only the files git knows open. So a file of the
    person's that the agent stages after the last look stays. Afterwards each has to hold what the
    person saw, or is put right, in such a sandbox too. The files beside them have to hold what they
-   held, since the agent can move the branch after the yes. A file that is new there and was not
-   shown is moved to `aside` once the agent is gone, and the agent is stopped after its turn. A
-   missing object is never fetched on the way: git would start a program that an agent can have
-   named.
+   held, since the agent can move the branch after the yes; a copy of what stood there is kept in
+   `aside`, as the person may have written it. A file that is new there and was not shown is moved
+   to `aside` once the agent is gone, and the agent is stopped after its turn. An agent that ends
+   meanwhile changes none of this: the runner waits for git, and stops it after 30 seconds (10
+   minutes while the agent runs). A missing object is never fetched on the way: git would start a
+   program that an agent can have named.
 4. A file closed by its own name, such as `.mcp.json`, is open to the agent once another stands
    there. So the agent is stopped after its turn, and its next message starts it again. What it
    wrote in the file meanwhile is moved to `aside` in the runner's folder, and the person is told,
@@ -215,6 +217,9 @@ A file that is in neither commit nor staged, and that git would delete to make r
 not asked about: the update is refused and names it. So is one that would open a folder where a name
 is not UTF-8, since such a file cannot be kept closed, and one whose commit or index holds a name
 git itself never writes, such as `.claude/../../file`: it would lead the app out of the project.
+
+Where a side renamed a closed file, git runs without its search for renames, since the app compares
+file by file. A change the other side made to that file is then a conflict for the agent to solve.
 
 With `agentSettings` open nothing is asked.
 
@@ -265,6 +270,17 @@ With `agentSettings` open nothing is asked.
   person agreed to. An agent started outside in that time reads it. It is put back afterwards.
 - With `workerMerging` open, a worker's own branch is the one its worktree is on when it is started.
   One that points its worktree at another branch, and is then started again, may merge that one's.
+- With `workerMerging` closed and pushing open, a worker can still push its commits to main where
+  the forge has no branch rules. GitHub then shows the pull request as merged.
+- What an update left to put back is only in memory. When the runner dies before the agent's turn
+  ends, nothing is put back and nobody is told.
+- A submodule in a closed folder refuses every update of closed files. With `eol=crlf`, LFS or
+  `ident` on them, `reset --hard` shows each as changed.
+- A rebase that stops half way can leave a closed file unlike what git expects: with
+  `rebase.autoStash` and an edit of the person's in one, or between a commit that adds one and one
+  that takes it away. The person finishes it.
+- On a disk that ignores case two names can be one file, and the question shows one of them. The
+  sandbox is not tried on a Mac yet.
 - An update that changes a closed file takes only the common options. `git merge --squash` is
   refused by name, and a file changed on both sides is left to the person.
 - `git pull` connects twice where the project has closed files: once to see what it brings, and once

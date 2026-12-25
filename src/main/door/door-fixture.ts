@@ -95,8 +95,8 @@ export type Shell = {
   stops(): number;
 };
 
-export async function agentShell(world: ForgeWorld, helperFile: string, role: 'worker' | 'main', { switches, ask, more }: {
-  switches?: Partial<SandboxSwitches>; ask?: AgentPorts['ask']; more?: Partial<Omit<SandboxRequest, 'role'>>;
+export async function agentShell(world: ForgeWorld, helperFile: string, role: 'worker' | 'main', { switches, ask, more, afterAgentMs }: {
+  switches?: Partial<SandboxSwitches>; ask?: AgentPorts['ask']; more?: Partial<Omit<SandboxRequest, 'role'>>; afterAgentMs?: number;
 } = {}): Promise<Shell> {
   // Short, as a socket's path has to be.
   const own = temporaryFolder('door-');
@@ -104,7 +104,7 @@ export async function agentShell(world: ForgeWorld, helperFile: string, role: 'w
   // What the tests' own runner sets of git, a person does not have.
   const environment = Object.fromEntries(Object.entries(base.environment).filter(([name]) => !name.startsWith('GIT_')));
   const request: SandboxRequest = { ...base, ...more, environment: { ...environment, PATH: `${world.programs}:${process.env.PATH}`, ...more?.environment } };
-  const door = await openDoor(request, { own, helperFile, runtimeFile: RUNTIME_FILE });
+  const door = await openDoor(request, { own, helperFile, runtimeFile: RUNTIME_FILE, afterAgentMs });
   if (door === null) throw new Error('No door was opened');
   const told: string[] = [];
   let stops = 0;

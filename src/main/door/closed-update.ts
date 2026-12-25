@@ -6,7 +6,7 @@ import { NO_HOOKS, SAFE_GIT } from '../app/git';
 import { isInside } from '../panes/shell-directory';
 import type { SandboxRequest } from '../sandbox/sandbox-request';
 import { startInSandbox } from '../sandbox/start-in-sandbox';
-import { heldToPlan, holds, identityOf, isSamePlan, planOf, shownChanges, closedAbove, unplanned, type Expected, type Plan, type Place } from './closed-files';
+import { copiesOf, heldToPlan, holds, identityOf, isSamePlan, planOf, shownChanges, closedAbove, unplanned, type Expected, type Plan, type Place } from './closed-files';
 import { HASH, type DoorReply, type Update } from './door-protocol';
 import { frame } from './frames';
 import type { PersonAsked } from './person-asked';
@@ -30,8 +30,12 @@ export type UpdatePorts = {
   // It has run. What was closed by the names in `replaced` is another file or folder now, and the agent that
   // runs could write there.
   // In a folder that is still the same one, only the files that could not be put right are named.
-  // `expected`: what each file the command was about has to hold.
-  updated(replaced: string[], expected: Expected[]): void;
+  // `expected`: what each file the command was about has to hold. `copies`: where a copy is of what stood in a
+  // file beside them that was put right, by name.
+  updated(replaced: string[], expected: Expected[], copies: Map<string, string>): void;
+  // Settled once the agent is gone, and how long a run may still take from then on.
+  agentGone: Promise<void>;
+  afterAgentMs: number;
 };
 
 const VERBS = ['merge', 'rebase', 'reset', 'switch', 'cherry-pick', 'revert'];
@@ -69,11 +73,14 @@ async function refusalOf(update: Update, { folder, environment }: Place): Promis
   return null;
 }
 
+// A git that hangs, on a pipe the agent left in its way, would keep what it wrote from ever being looked at.
+const LONGEST_MS = 10 * 60_000;
+const NO_RENAMES = ['-c', 'merge.renames=false', '-c', 'merge.directoryRenames=false'];
 const UNSCOPED = { file: '', args: [], unit: null };
 // What the agent's own hides, and more: nothing here needs the network or a shared /tmp.
 const SWITCHES = { sandbox: true, pushing: false, workerMerging: false, readableKeys: false, docker: false, sharedTemporaryFolder: false, localServers: false, agentSettings: false, internet: [] };
 
-async function runIt(run: { program: string; programArguments: string[]; input?: string }, { opened, kept }: { opened: string[]; kept: string[] }, { sandbox, runtimeFile }: UpdatePorts, caller: Caller): Promise<DoorReply> {
+async function runIt(run: { program: string; programArguments: string[]; input?: string }, { opened, kept }: { opened: string[]; kept: string[] }, { sandbox, runtimeFile, agentGone, afterAgentMs }: UpdatePorts, caller: Caller): Promise<DoorReply> {
   const { recipe } = sandbox;
   const request: SandboxRequest = {
     ...sandbox, readOnly: false, moreFolders: [], switches: { ...sandbox.switches, ...SWITCHES },
@@ -91,6 +98,9 @@ async function runIt(run: { program: string; programArguments: string[]; input?:
   for (const [from, kind] of [[started.process.stdout, 'output'], [started.process.stderr, 'error']] as const) {
     from?.on('data', (piece: Buffer) => { if (!caller.outgoing.destroyed) caller.outgoing.write(frame(kind, piece)); });
   }
+  const stopAfter = (time: number): void => void setTimeout(() => started.process.kill('SIGKILL'), time).unref();
+  stopAfter(LONGEST_MS);
+  void agentGone.then(() => { stopAfter(afterAgentMs); });
   const { code } = await started.ended;
   return { code: code ?? 1 };
 }
@@ -124,30 +134,40 @@ export async function updateClosed(update: Update, ports: UpdatePorts, caller: C
   const touched = closedAbove([...plan.changes, ...plan.passing], place.closed);
   const files = { opened: touched, kept: plan.kept };
   const identities = touched.map((name) => identityOf(path.join(place.folder, name)));
-  const reply = await runIt({ program: 'git', programArguments: [...SAFE_GIT, ...NO_HOOKS, ...updateWords(update)] }, files, ports, caller)
+  const reply = await runIt({ program: 'git', programArguments: [...SAFE_GIT, ...NO_HOOKS, ...(plan.isMoving ? NO_RENAMES : []), ...updateWords(update)] }, files, ports, caller)
     .catch((error: unknown): DoorReply => ({ refused: failureText(error) }));
   // Git may have replaced a file by now. So whatever fails from here on, what is open to the agent is noted
   // below: an agent can break the index that is read here.
+  const replacedNow = (): string[] => touched.filter((name, at) => identityOf(path.join(place.folder, name)) !== identities[at]);
+  let copies = new Map<string, string>();
   const isWrong = ({ name, found }: Expected): boolean => !holds(place.folder, name, found);
   let expected = [...plan.changes, ...plan.passing].map(({ name, before, after }): Expected => ({ name, found: holds(place.folder, name, after) ? after : before }));
   try {
     expected = await heldToPlan(place, plan);
     const wrong = expected.filter(isWrong);
     if (wrong.length > 0) {
+      // A file beside the ones the person agreed to can hold what they wrote meanwhile. One in a replaced folder
+      // is the agent's to swap, and is looked at once that is gone.
+      const open = replacedNow();
+      const beside = wrong.map(({ name }) => name).filter((name) => plan.passing.some((one) => one.name === name) && !open.some((one) => isInside(name, one)));
+      copies = copiesOf(place.folder, beside, own);
+      const writable = wrong.filter(({ name }) => copies.has(name) || !beside.includes(name));
       // In the same kind of sandbox: the agent runs meanwhile, and can put a link in the way at any moment.
-      const input = JSON.stringify(wrong.map(({ name, found }) => ({ name, found: found && { mode: found.mode, text: found.text.toString('base64') } })));
+      const input = JSON.stringify(writable.map(({ name, found }) => ({ name, found: found && { mode: found.mode, text: found.text.toString('base64') } })));
       await runIt({ program: process.execPath, programArguments: [ports.helperFile, place.folder, 'put'], input }, files, ports, caller);
-      tell(`${namedFiles(wrong.map(({ name }) => name))} did not hold what the person agreed to afterwards, and ${wrong.some(isWrong) ? 'could not all be put right' : 'was put right'}.`);
+      tell(`${namedFiles(wrong.map(({ name }) => name))} did not hold what it had to afterwards, and ${wrong.some(isWrong) ? 'could not all be put right' : 'was put right'}.`);
     }
   } catch (error: unknown) {
     tell(`What the command left could not be looked at: ${failureText(error)}`);
   }
-  const replaced = touched.filter((name, at) => identityOf(path.join(place.folder, name)) !== identities[at]);
+  const replaced = replacedNow();
   // One that could not be put right is put back once the agent is gone, and the person is told.
   // By its own name: what else is in a folder that was not replaced is the person's.
   // A file nobody was shown is one of them, and is not deleted here: the person may have just written it.
-  const stillWrong = [...expected.filter(isWrong).map(({ name }) => name), ...unplanned(place, plan, touched)].filter((name) => !replaced.some((one) => isInside(name, one)));
-  updated([...replaced, ...stillWrong], expected);
+  const unseen = unplanned(place, plan, touched);
+  const stillWrong = [...expected.filter(isWrong).map(({ name }) => name), ...unseen].filter((name) => !replaced.some((one) => isInside(name, one)));
+  updated([...replaced, ...stillWrong], expected, new Map([...copies].filter(([name]) => !stillWrong.includes(name))));
+  if (unseen.length > 0) tell(`${namedFiles(unseen)} came to stand in a closed folder and was in no lines the person saw, so this agent is stopped after its turn and the file is moved away. A message starts the agent again.`);
   if (replaced.length > 0) tell(`${namedFiles(replaced)} was replaced, so this agent is stopped after its turn. A message starts it again.`);
   return reply;
 }
