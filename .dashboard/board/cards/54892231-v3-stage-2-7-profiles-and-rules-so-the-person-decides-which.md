@@ -11,7 +11,7 @@ pullRequest: 765
 assignee: Naeem Baghi
 agent: terminal 4
 createdAt: 2026-12-25T01:58:54.209Z
-updatedAt: 2026-12-25T02:19:58.526Z
+updatedAt: 2026-12-25T02:20:24.989Z
 ---
 
 Goal: the person says which agent does what, and the app can answer 'which agent, model and level for this start'. Rules and settings only; the screens for it are shaped with the person later.
@@ -38,3 +38,7 @@ Pull request #765 opened: Profiles and rules, so the person decides which agent 
 <!-- comment 2026-12-25T02:19:55.104Z -->
 
 Pull request #765 opened: Profiles and rules, so the person decides which agent does what https://github.com/naeemba/dashboard/pull/765
+
+<!-- comment 2026-12-25T02:20:24.989Z -->
+
+Main's pick: projects.yaml may only tighten the sandbox; loosening, for one project too, is in settings.json. An agent may write projects.yaml, and the plan says agents cannot change the switches. Whichever of #764 and #765 lands second wires the dashboard agent command to profiles.
