@@ -11,7 +11,7 @@ pullRequest: 768
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-25T01:16:32.907Z
-updatedAt: 2026-12-25T07:23:01.337Z
+updatedAt: 2026-12-25T07:28:59.574Z
 finishedAt: 2026-12-25T07:23:01.337Z
 ---
 
@@ -52,5 +52,9 @@ Loop on #768 ended at its 6-round limit, 15 findings fixed, CI green on c2ac791a
 Switch workerMerging added to #768 (first value: refused) and the one re-review is done: 19 new findings, 18 fixed, among them one high (an agent that ended during an update could leave closed files nobody saw). Open: one thread with six known limits, written in docs/sandbox. pnpm check passes on fd6a8ac2c. Not merged. The fixes from the re-review have had no review of their own.
 
 <!-- comment 2026-12-25T07:23:01.195Z -->
+
+Pull request #768 merged: Sandboxed agents push and use gh through the app, with the keys hidden https://github.com/naeemba/dashboard/pull/768
+
+<!-- comment 2026-12-25T07:28:59.492Z -->
 
 Pull request #768 merged: Sandboxed agents push and use gh through the app, with the keys hidden https://github.com/naeemba/dashboard/pull/768
