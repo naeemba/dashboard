@@ -23,9 +23,13 @@ none.
   (`<project>-terminal-<n>`), of the same project or any other. The message
   opens with who sent it, which the app reads off the session that asks and
   never off the text (messages-decision-7).
+- **A main that writes to its own worker gives it work**, as `pane send` does:
+  the worker counts as running, and no longer as one whose work is in. A message
+  from any other session changes nothing about the worker.
 - **A main whose project is closed** gets what was written to it when the
   project opens. The command says so: `kept for main-web: its project is not
-  open`.
+  open`. A project whose folder is gone never opens, so its main has no name to
+  write to. A notice that wakes nobody is not kept for a closed project.
 - **Two sessions that keep answering each other are stopped** after 10 messages
   with no word from you and no finished task in between. The next is refused,
   its sender is told why, and the status bar names the two
@@ -112,7 +116,7 @@ the line on a repeat, and `held-notices.ts` beside it the block of notices.
   writes again, then the command refuses, and the status bar says the two were
   stopped. When you write to either one, then they may go on.
 - Given a worker closed with a message on its way, when another worker opens in
-  that pane, then it is not given it.
+  that pane, then it is not given it, and the count of 10 starts at none.
 - Given a disk that takes no write, when a worker reports, then its main is
   still given the report, and the log says it was not recorded.
 

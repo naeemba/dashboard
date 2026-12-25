@@ -363,6 +363,19 @@ describe('the pool\'s other doors', () => {
     expect(actions.entries()).toMatchObject({ held: null, heldBy: null });
   });
 
+  it('says the budget holds or let go of the queue only to the mains of open projects', async () => {
+    const budget = { held: 'over the 7-day limit' as string | null };
+    const isOpen = { api: true };
+    const { actions, start, told } = pool({ budget: () => budget.held, open: () => isOpen.api });
+    actions.ready();
+    await start();
+    expect(told).toEqual([expect.stringContaining('holds the queue')]);
+    isOpen.api = false;
+    budget.held = null;
+    actions.drain();
+    expect(told).toHaveLength(1);
+  });
+
   it('refuses to withdraw an entry already starting', async () => {
     const { actions, start } = pool();
     actions.ready();

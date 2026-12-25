@@ -1,3 +1,5 @@
+import { mkdirSync } from 'node:fs';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { ChatContent } from '../../shared/app/bridge';
 import { sessionMessage } from '../../shared/chat/session-message';
@@ -7,6 +9,7 @@ import { screenKey } from '../../shared/workers/screen-key';
 import { MANAGER_FOLDER } from '../manager/manager-terminals';
 import { holdProjectName } from '../workers/project-names';
 import { copyAsKilled, testRecords } from '../testing/kept-state';
+import { temporaryFolder } from '../testing/temporary-folder';
 import { appMail } from './app-mail';
 import { EXCHANGE_LIMIT } from './exchange';
 import { MESSAGE_REQUEST, OUTSIDE_PANE } from './message-cli';
@@ -18,11 +21,13 @@ const TERMINAL = '1:3';
 const SHELL = '1:4';
 
 // api on slot 1 with a screen, a terminal agent and a shell; web on slot 2, open or not.
-function app({ records = testRecords(), web = true } = {}) {
+function app({ records = testRecords(), web = true, webFolder = '/work/web' } = {}) {
   const given: [string, string][] = [];
   const told: string[] = [];
+  // The panes a main gave work, with the main's slot.
+  const worked: string[] = [];
   const paths = new Map<number, string>([[1, '/work/api'], [MANAGER_SLOT, MANAGER_FOLDER]]);
-  if (web) paths.set(2, '/work/web');
+  if (web) paths.set(2, webFolder);
   const names = new Map([[1, 'main-api'], [2, 'main-web'], [MANAGER_SLOT, 'manager'], [screenKey(SCREEN), SCREEN]]);
   const words = (content: ChatContent) => content.map((part) => (part.type === 'text' ? part.text : '')).join(' + ');
   const slotOfProject = (projectPath: string) => [...paths].find(([, each]) => each === projectPath)?.[0] ?? -1;
@@ -44,15 +49,17 @@ function app({ records = testRecords(), web = true } = {}) {
       if (stopped === null) mail.tellTerminal(pane, text, from);
       return stopped;
     },
+    gaveWork: (pane, slot) => { worked.push(`${pane} by ${slot}`); },
     tellPerson: (text) => { told.push(text); },
   });
   const answer = messageRequests({ slotOfProject, agentIn, addressOfPane: mail.addressOfPane, send: mail.sendMessage }, async () => ({ ok: true, output: 'another door' }));
   const from = (pane: string) => ({ directory: '/work', pane, paneProject: paths.get(paneFromId(pane).slot) });
   const says = (pane: string, to: string, text: string) => answer({ ...from(pane), args: [MESSAGE_REQUEST, to, text] });
   return {
-    mail, given, told, answer, from, says,
+    mail, given, told, worked, answer, from, says,
+    closes: (slot: number) => { mail.projectClosed(paths.get(slot) ?? ''); paths.delete(slot); },
     states: () => records.database.prepare('SELECT state FROM messages ORDER BY id').all().map((row) => row.state),
-    restart: () => app({ records: testRecords(copyAsKilled(records.file)) }),
+    restart: () => app({ records: testRecords(copyAsKilled(records.file)), webFolder }),
   };
 }
 
@@ -72,14 +79,31 @@ describe('a message from one session to another', () => {
 
   it('is kept for the main of a project that is closed, and given to it once that opens', async () => {
     // Known by its name since it was open once.
-    holdProjectName('/work/web');
-    const closed = app({ web: false });
+    const webFolder = path.join(temporaryFolder('closed-'), 'web');
+    mkdirSync(webFolder);
+    holdProjectName(webFolder);
+    const closed = app({ web: false, webFolder });
     expect(await closed.says('1:0', 'main-web', 'the schema changed')).toEqual({ ok: true, output: expect.stringContaining('kept for main-web') });
     expect(closed.given).toEqual([]);
     const later = closed.restart();
     expect(later.mail.owed(2)).toBe(true);
-    later.mail.deliver({ project: '/work/web', place: 0 });
+    later.mail.deliver({ project: webFolder, place: 0 });
     expect(later.given.map(([to]) => to)).toEqual(['main-web']);
+  });
+
+  it('is refused for a closed project whose folder is gone, which never opens to be given it', async () => {
+    holdProjectName('/work/moved-away');
+    const { says, states } = app();
+    expect(await says('1:0', 'main-moved-away', 'hi')).toEqual({ ok: false, output: expect.stringContaining('no session is called main-moved-away') });
+    expect(states()).toEqual([]);
+  });
+
+  it('is work for the worker when a main sent it, never when another worker did', async () => {
+    const { says, worked } = app();
+    await says('2:0', 'api-terminal-3', 'one more fix');
+    await says(TERMINAL, 'api-terminal-3', 'which port?');
+    await says('1:0', 'main-web', 'hi');
+    expect(worked).toEqual([`${SCREEN} by 2`]);
   });
 
   it('is refused for a name nobody has, for itself, for an empty text, and from a shell or outside the app', async () => {
@@ -117,7 +141,39 @@ describe('a message from one session to another', () => {
   });
 });
 
+describe('the count of 10', () => {
+  const fill = async (says: ReturnType<typeof app>['says']) => {
+    for (let sent = 0; sent < EXCHANGE_LIMIT; sent++) await (sent % 2 ? says(SCREEN, 'main-api', 'and you?') : says('1:0', 'api-terminal-3', 'and you?'));
+    expect((await says('1:0', 'api-terminal-3', 'and you?')).ok).toBe(false);
+  };
+
+  it('goes with the worker, so the next one in its pane starts at none', async () => {
+    const { says, mail } = app();
+    await fill(says);
+    mail.forgetPane(SCREEN);
+    expect((await says('1:0', 'api-terminal-3', 'a new task')).ok).toBe(true);
+  });
+
+  it('goes with a closed project\'s workers, and stays between two mains', async () => {
+    const { says, mail } = app();
+    await fill(says);
+    for (let sent = 0; sent < EXCHANGE_LIMIT; sent++) await (sent % 2 ? says('2:0', 'main-api', 'and you?') : says('1:0', 'main-web', 'and you?'));
+    mail.projectClosed('/work/api');
+    expect((await says('1:0', 'api-terminal-3', 'a new task')).ok).toBe(true);
+    expect((await says('1:0', 'main-web', 'and you?')).ok).toBe(false);
+  });
+});
+
 describe('what the app says to a session', () => {
+  it('is not kept for a closed project when it wakes nobody, and is when it does', () => {
+    const { mail, closes, states } = app();
+    closes(2);
+    mail.tellProject('/work/web', informationOnly('review started'));
+    expect(states()).toEqual([]);
+    mail.tellProject('/work/web', 'a review stopped');
+    expect(states()).toEqual(['written']);
+  });
+
   it('reaches a main by its slot or its project, the manager\'s too', () => {
     const { mail, given } = app();
     mail.tell(1, 'a worker stopped');
@@ -156,6 +212,14 @@ describe('after a restart', () => {
     expect(given).toEqual([['main-api', expect.stringMatching(/^a worker stopped \+ .*before/)]]);
     expect(mail.owed(1)).toBe(false);
     expect(states()).toEqual(['handed']);
+  });
+
+  it('gives a worker again only what its lost session never took, and asking what it is owed changes nothing', () => {
+    const { mail, states } = app();
+    mail.tellTerminal(SCREEN, 'job j1 done');
+    expect([mail.owed(screenKey(SCREEN)), states()]).toEqual([false, ['handed']]);
+    mail.sessionLost(screenKey(SCREEN));
+    expect([mail.owed(screenKey(SCREEN)), states()]).toEqual([true, ['written']]);
   });
 
   it('has nothing to start a main for when all it has are notices that wake nobody', () => {

@@ -21,7 +21,8 @@ restart or a cleared main. A worker's place goes to the next worker once it clos
 replacing one drops what was on its way to it.
 
 - **A closed project keeps what wakes its main** and drops the rest: its workers are gone, and an
-  information-only notice about last week's review start helps nobody.
+  information-only notice about last week's review start helps nobody. One sent
+  after the close is not written, and neither is a line saying the queue is held or let go.
 
 ## messages-decision-3: Delivered is the session's own word, and a doubt is said
 
@@ -31,7 +32,8 @@ session there, followed by a line saying it may be a repeat.** Marked before onl
 loses it; marked after only, it is given twice and nobody says so.
 
 - **It keeps its key.** Tried against Claude Code 2.1.355: a prompt sent under the uuid of one the
-  resumed conversation already has is answered `completed` and runs no turn. So the usual
+  resumed conversation already has is answered `completed` and runs no turn, so no result either:
+  the screen ends its working line on the session's idle. So the usual
   repeat costs nothing, and the line is for the conversation that never wrote the first one down.
 - **A terminal says nothing**, so what is typed into one counts as delivered.
 - **The screen host holds the session's word** while the app is away, as it holds a turn's end.
@@ -43,7 +45,7 @@ the status bar names the two.** Each message costs the other a turn, and at nigh
 thank each other. The number is the plan's.
 
 - **What starts the count again:** you write to either one, a card of either's project moves to
-  Done, or the one gives the other its worker's report.
+  Done, or the one gives the other its worker's report. A worker's count goes with it.
 - **One that only sends is not stopped.** A main that gives a worker one task after another is
   answered by reports, which are the app's messages and never count.
 - **The refusal says what to do**: go on alone or end the turn, never another way round.

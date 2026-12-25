@@ -5,13 +5,14 @@ import { MAIN_INDEX, paneFromId, terminalId } from '../../shared/panes/terminals
 import { screenKey } from '../../shared/workers/screen-key';
 import { messageSend } from '../actions/message/send';
 import { bind } from '../actions/action';
+import { existingProjects } from '../app/projects';
 import { MANAGER_FOLDER } from '../manager/manager-terminals';
 import { sessionNameAt } from '../workers/dispatch';
 import { openedProjects } from '../workers/project-names';
 import { exchanges } from './exchange';
 import { mailbox, type Hand } from './mailbox';
 import { messageStore, type Address } from './message-store';
-import type { MainNotice } from './notice';
+import { wakesMain, type MainNotice } from './notice';
 
 // The mailbox on what the app has open: which session sits at an address, how each kind is given a
 // prompt, and the doors of everything that tells a session something. Wiring; what is decided is
@@ -68,6 +69,12 @@ export function appMail(ports: AppMailPorts) {
   const nameOf = ({ project, place }: Address) => sessionNameAt(project, place);
   const talk = exchanges({ store, nameOf, tellPerson: ports.tellPerson });
 
+  // What the app says to a session. One that wakes nobody is not kept for a project that is closed, where
+  // it would be old news by the time that opens (messages-decision-2).
+  const say = (to: Address, notice: MainNotice, from: Address | null = null): string => (
+    !wakesMain(notice) && slotOf(to.project) === -1 ? '' : mail.send(to, notice, from)
+  );
+
   function addressOfPane(pane: string): Address | null {
     const { slot, index } = paneFromId(pane);
     const project = ports.projectPath(slot);
@@ -79,8 +86,10 @@ export function appMail(ports: AppMailPorts) {
 
   const sendMessage = bind(messageSend, {
     addressOf(name) {
-      const closed = openedProjects().map((project) => ({ project, place: MAIN_INDEX }));
-      return [...running(), ...closed].find((at) => nameOf(at) === name) ?? null;
+      // A project whose folder is gone never opens again, so nothing is kept for it.
+      const closed = () => existingProjects(openedProjects()).map(({ path }) => ({ project: path, place: MAIN_INDEX }));
+      const named = (at: Address) => nameOf(at) === name;
+      return running().find(named) ?? closed().find(named) ?? null;
     },
     nameOf,
     names: () => running().map(nameOf),
@@ -106,12 +115,12 @@ export function appMail(ports: AppMailPorts) {
     // Said to the session under the slot or screen key.
     tell(key: number, notice: MainNotice, from: Address | null = null): string {
       const to = ports.address(key);
-      return to === null ? '' : mail.send(to, notice, from);
+      return to === null ? '' : say(to, notice, from);
     },
     // Said to the main of the project, open or not: a closed one's is given it when it opens.
     tellProject(projectPath: string, notice: MainNotice): void {
       const slot = slotOf(projectPath);
-      mail.send({ project: ports.projectPath(slot) ?? projectPath, place: MAIN_INDEX }, notice);
+      say({ project: ports.projectPath(slot) ?? projectPath, place: MAIN_INDEX }, notice);
     },
     // Text for whatever runs in the pane's terminal: a message when that is an agent. A shell or a REPL
     // is no session, and what was typed into one is never typed again.

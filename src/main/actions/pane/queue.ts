@@ -239,7 +239,8 @@ function tellBudget(ports: PaneQueuePorts, waits: QueueWaits): void {
   const said = budgetNotices(ports.pool.budgetHeld, ports.pool.budgetRead, ports.pool.entries, waits);
   ports.pool.budgetHeld = said.held;
   ports.pool.budgetHolds = said.holds;
-  for (const { path, text } of said.tell) ports.tell(path, text);
+  // A closed project's main would be given it when it opens, about a queue that has moved on since.
+  for (const { path, text } of said.tell) if (ports.open(path)) ports.tell(path, text);
   if (said.status !== null) ports.status(said.status.text, said.status.stays);
 }
 
