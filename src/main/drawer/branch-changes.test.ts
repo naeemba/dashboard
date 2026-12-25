@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { chmodSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, rmSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { parseDiff } from '../../shared/drawer/changes';
@@ -79,6 +79,20 @@ describe('readChanges', () => {
     expect(await readChanges(empty)).toEqual({ branch: 'main', base: 'HEAD', files: [{ name: 'a.ts', status: 'added', added: 1, removed: 0 }] });
   });
 
+  it('reads a new file again only once its size or modified time has changed', async () => {
+    const folder = branched();
+    const file = path.join(folder, 'new.ts');
+    const lines = async (): Promise<number | undefined> => (await readChanges(folder))?.files.find(({ name }) => name === 'new.ts')?.added;
+    write(folder, 'new.ts', 'a\nb\n');
+    utimesSync(file, 1000, 1000);
+    expect(await lines()).toBe(2);
+    write(folder, 'new.ts', 'abc\n');
+    utimesSync(file, 1000, 1000);
+    expect(await lines()).toBe(2);
+    utimesSync(file, 2000, 2000);
+    expect(await lines()).toBe(1);
+  });
+
   it('answers null for a folder git does not track', async () => {
     expect(await readChanges(temporaryFolder('branch-changes-'))).toBeNull();
   });
@@ -93,6 +107,18 @@ describe('readChangeDiff', () => {
     expect(await texts(folder, 'src/a.ts')).toEqual(['same one', 'removed two', 'added 2', 'same three']);
     expect(await texts(folder, 'gone.ts')).toEqual(['removed x', 'removed y']);
     expect(await texts(folder, 'new/b [1].ts')).toEqual(['added a']);
+  });
+
+  it('shows a file git was told to stop tracking as added, as the tree marks it', async () => {
+    const folder = branched();
+    run(folder, 'rm', '-q', '--cached', 'gone.ts');
+    expect((await readChanges(folder))?.files).toEqual([{ name: 'gone.ts', status: 'added', added: 2, removed: 0 }]);
+    expect(await texts(folder, 'gone.ts')).toEqual(['added x', 'added y']);
+  });
+
+  it('names a folder that is gone rather than blame git', async () => {
+    const folder = path.join(temporaryFolder('branch-changes-'), 'removed');
+    expect(await readChangeDiff(folder, 'a.ts')).toEqual({ unshown: expect.stringContaining(folder) });
   });
 
   it('says why a binary, an empty, an oversized or an unchanged file has no lines', async () => {
