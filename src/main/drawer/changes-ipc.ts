@@ -13,6 +13,7 @@ import { branchPullRequest } from '../board/merge-request';
 import { pullRequestStatus } from '../board/pull-request-status';
 import type { SlotPanes } from '../panes/slot-panes';
 import { listWorktrees } from '../ship/worktree-scan';
+import { checkRunFolder } from '../workers/run-folder';
 import { readChangeDiff, readChanges } from './branch-changes';
 import { explorerPlaces } from './explorer-places';
 import { codeArguments, hasCode, NO_CODE } from './open-code';
@@ -47,8 +48,8 @@ export function registerChanges(table: Channels, main: ChangesMain): void {
     return pull === null || pull.state !== 'OPEN' ? null : { number: pull.number, url: pull.url, status: pullRequestStatus(pull) };
   });
 
-  const ports = { projectPath: main.projectPath, agentsAtWorkIn: main.panes.agentsAtWorkIn, prompt: main.prompt };
-  table.handle('changes:agent', (_screen, slot: number, root: string, focused: string): CommentAgent | Refused => commentAgent(ports, { slot, root, focused }));
+  const ports = { projectPath: main.projectPath, agentsAtWorkIn: main.panes.agentsAtWorkIn, checkFolder: checkRunFolder, prompt: main.prompt };
+  table.handle('changes:agent', (_screen, slot: number, root: string, focused: string): Promise<CommentAgent | Refused> => commentAgent(ports, { slot, root, focused }));
   const comment = bind(paneComment, ports);
   table.handle('changes:comment', async (_screen, slot: number, root: string, text: string, focused: string): Promise<CommentAgent | Refused> => {
     const sent = await comment.call({ slot, root, text, focused });

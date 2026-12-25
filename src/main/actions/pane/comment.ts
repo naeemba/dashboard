@@ -18,6 +18,8 @@ type CommentAgentPorts = {
   projectPath(slot: number): string | undefined;
   // The workers whose agents are at work in the folder (agent-in-worktree.ts).
   agentsAtWorkIn(root: string): string[];
+  // Why the folder is not one of the project's (run-folder.ts).
+  checkFolder(projectPath: string, folder: string): Promise<unknown>;
 };
 
 export type PaneCommentPorts = CommentAgentPorts & {
@@ -32,13 +34,19 @@ function projectAway(ports: CommentAgentPorts, slot: number, id: string): string
   return isRefused(folder) ? undefined : baseName(folder);
 }
 
-// The agent at work in the folder, else the page's main.
-export function commentAgent(ports: CommentAgentPorts, { slot, root, focused }: CommentPlace): CommentAgent | Refused {
+// The agent at work in the folder, else the page's main. Main only for a folder of its own project: the page in
+// front can have changed since the comment was written.
+export async function commentAgent(ports: CommentAgentPorts, { slot, root, focused }: CommentPlace): Promise<CommentAgent | Refused> {
   const everywhere = ports.agentsAtWorkIn(root);
   // A repository can be open as two projects, so the folder's agents can be on another page than this one.
   const here = everywhere.filter((id) => paneFromId(id).slot === slot);
   const holders = here.length > 0 ? here : everywhere;
-  if (holders.length === 0) return { pane: terminalId(slot, MAIN_INDEX) };
+  if (holders.length === 0) {
+    const project = pageFolder(ports, slot);
+    if (isRefused(project)) return project;
+    const checked = await ports.checkFolder(project, root);
+    return isRefused(checked) ? checked : { pane: terminalId(slot, MAIN_INDEX) };
+  }
   // The one the person is with; with several and none of them that, the first is a guess.
   const holder = holders.find((id) => id === focused) ?? holders[0];
   if (holders.length > 1 && holder !== focused) {
@@ -56,7 +64,7 @@ export const paneComment = action<PaneCommentPorts, CommentPlace & { text: strin
     return { slot, root, text, focused };
   },
   async run(ports, { text, ...place }) {
-    const agent = commentAgent(ports, place);
+    const agent = await commentAgent(ports, place);
     if (isRefused(agent)) return agent;
     // Main has a box of its own: the worker went between the question and this.
     if (!isWorker(paneFromId(agent.pane).index)) return { refused: 'no agent is at work there any more' };

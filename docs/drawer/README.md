@@ -211,6 +211,8 @@ Folders: `src/main/drawer/`, `src/renderer/drawer/`, `src/shared/drawer/`.
   words, under those before it. One line over them asks for an answer to each in order, headed by
   its comment. Main is told the branch and folder too. What else is in the box stays, and you may
   edit an entry there.
+- Given a comment half typed, when you switch to another project, then it waits in the panel: that
+  project's main never gets it.
 - Given a comment not sent yet, when you edit or delete it in the panel, then its entry in the box
   follows, found by its heading if you changed it there. The line over them goes with the last.
 - Given comments in the box, when you press Enter there, S on the diff, or Alt+S or Enter on `Send

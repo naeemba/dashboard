@@ -160,6 +160,20 @@ describe('commentSender', () => {
     expect(waiting()).toEqual(['a']);
   });
 
+  it('takes one reworded out of the box it was in when no agent can have it now, and sends the new words', async () => {
+    const { box, sent } = messageBox();
+    const { send, at } = sender({ '0:0': box }, { pane: '0:0' });
+    diffComments.put(comment('a'));
+    await nextTurn();
+    at.agent = { refused: '/w is not in /shop' };
+    diffComments.put(comment('a', { text: 'reworded' }));
+    await nextTurn();
+    expect([box.text(), waiting()]).toEqual(['', ['a']]);
+    at.agent = { pane: '0:0' };
+    await send();
+    expect(sent[0]).toMatch(/reworded$/);
+  });
+
   it('names the project of an agent on another page, and stays on this one', async () => {
     const { box } = messageBox();
     const { send, said, landed } = sender({ '1:2': box }, { pane: '1:2', project: 'api.fix' });

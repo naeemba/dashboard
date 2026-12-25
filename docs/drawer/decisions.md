@@ -490,7 +490,8 @@ edit it and add more, and the agent answers them one by one. S used to send them
 
 - **Main takes them when nobody is at work there**, so the question whether to start an agent on
   them is gone, and pane.open's first prompt with it. An entry in main's box names the branch and
-  folder, since main is in neither.
+  folder, since main is in neither. Only the main of that folder's own project: a comment half
+  typed as you switch to another project is kept on the way, and waits in the panel.
 - **The box is the person's text.** An entry is found by its own words, or by its heading once
   edited, and only that much is replaced or taken out. Nothing hidden marks it.
 - **Sent is what left the box.** The screens tell `onSent` what went out, whoever pressed Enter,

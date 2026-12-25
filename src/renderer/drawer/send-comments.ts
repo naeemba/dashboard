@@ -72,12 +72,18 @@ export function commentSender(ports: SenderPorts): (page: Page, root: string) =>
   const agentFor = (page: Page, root: string): Promise<CommentAgent | Refused> =>
     ports.bridge.commentAgent(page.slot, root, terminalId(page.slot, page.focused));
 
+  // One reworded that no box can take now leaves the one it was in, or the send key would send its old words.
+  function wait(comment: LineComment, why: string): void {
+    takeOut(comment.id);
+    ports.notice(`The comment waits here: ${why}`);
+  }
+
   async function copyIn(page: Page, comment: LineComment): Promise<void> {
     const agent = await agentFor(page, comment.root);
-    if ('refused' in agent) return ports.notice(`The comment waits here: ${agent.refused}`);
+    if ('refused' in agent) return wait(comment, agent.refused);
     const box = ports.boxOf(page, agent.pane);
     const name = paneLabel(paneFromId(agent.pane).index, agent.project);
-    if (box === undefined) return ports.notice(`The comment waits here: ${name} is a terminal, with no message box to copy it into. S sends it`);
+    if (box === undefined) return wait(comment, `${name} is a terminal, with no message box to copy it into. S sends it`);
     write(page, agent.pane, box, comment);
     ports.notice(`Comment copied into ${name}'s message box`);
   }
