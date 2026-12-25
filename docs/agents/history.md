@@ -34,3 +34,6 @@ One line per merged change: date and why.
   server at the person's next start (agents-decision-15)
 - 2026-12-26 — An offer says when the agent is signed in, signed out, or not held by a sandbox, and
   a recipe names who gets the code sent to a model, for the welcome screen
+- 2026-12-26 — A pane of the runner's comes back from a restart as done, blocked or paused, as it
+  was: it read as running, so main waited for a worker that was not working, which also kept its
+  slot

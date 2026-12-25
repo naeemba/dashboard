@@ -1,7 +1,7 @@
 /* The browser screen: the tab row, the address bar, and the box the web page is drawn over. The page
    is a native view main lays on that box (browser-views.ts), so nothing here is ever drawn inside it.
    Both classes, to beat `.view { display: block }` in index.css whichever stylesheet loads last; a
-   hidden view keeps this grid under `.view[hidden]`'s visibility, as every view does. */
+   hidden view keeps this grid under `.view[hidden]`'s visibility. */
 .view.view-browser {
   display: grid;
   grid-template-rows: auto auto minmax(0, 1fr);

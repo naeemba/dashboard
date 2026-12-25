@@ -5,6 +5,29 @@ number, where in the code, what you notice, and a fix sized small, medium or
 large. Findings are ranked by what you notice. Commands are in
 [README.md](README.md).
 
+## 2026-12-26: board cards off screen are not laid out
+
+Five projects with this repository's board, each board opened once, then the
+manager's, then alpha's panes and the drawer key. Two boards: every card shown
+(a text filter that matches them all, 790 cards) and the default one, whose
+Done and Cancelled stop at 14 days (216 cards). An unsaved script; long tasks
+are the browser's own, over 50 ms, one run each on a machine under other load.
+
+| | Before | After |
+|---|---|---|
+| Arriving on a board, 790 cards | 450–526 ms | 62 ms at most |
+| Arriving on a board, 216 cards | 140–228 ms | none |
+| A drawer toggle, 790 cards a board | 10.7 s, then stopped | none |
+| A drawer toggle, 216 cards a board | 607–1,549 ms | 60 ms at most |
+| Renderer after the toggles, 790 cards | 2,916 MB after one | 207 MB |
+| Renderer after the toggles, 216 cards | 1,304 MB | 138 MB |
+
+`fitAllPages` reads each pane's computed size, which laid out every card of
+every board, hidden or not. The cards now carry `content-visibility: auto` and
+a hidden board is `display: none` (board-decision-18). The guessed height is
+220px, not the 64px first tried: a card averages that, and a closer guess
+leaves less to move when the real heights come in.
+
 ## 2026-12-23: another project's worker took the caret and the renderer
 
 Alpha's main Claude screen focused, `a` typed every 80 ms for 20 s, beta's

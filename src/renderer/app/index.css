@@ -97,8 +97,9 @@ body *:not(.xterm, .xterm *) {
 }
 
 /* Visibility, not display: what is hidden keeps its size, so the fit addon can still measure the panes
-   inside it. `display: block` above is what makes this work — left to view-terminals, view-nvim and
-   board's own grid and flex rules, a view that ever dropped its layout declaration would fall back to
+   inside it. The board is the exception: it holds no pane and drops out of layout (board-decision-18).
+   `display: block` above is what makes this work — left to view-terminals' and view-nvim's own grid
+   and flex rules, a view that ever dropped its layout declaration would fall back to
    the browser's own `display: none` for [hidden] the moment it was hidden, and its panes would measure
    zero. A pane measured at zero comes back as an 80x24 terminal in a full-width window.
    The translate moves it out of the window at the same size: xterm pauses a terminal only once it
