@@ -232,7 +232,7 @@ runnerSuite('the runner', { concurrent: true }, () => {
   it('refuses read only without a sandbox, a session that runs already, and one it does not have', async () => {
     const { app: open, start } = machine(entry);
     const app = open();
-    await expect(app.start(start('one', { level: 'read-only' }))).rejects.toThrow('Read only is held by the sandbox');
+    await expect(app.start(start('one', { level: 'read-only', sandbox: { ...start('one').sandbox, readOnly: true } }))).rejects.toThrow('Read only is held by the sandbox');
     await app.start(start('two'));
     await expect(app.start(start('two'))).rejects.toThrow('running already');
     await expect(app.send('three', text('hello'))).rejects.toThrow('not running');

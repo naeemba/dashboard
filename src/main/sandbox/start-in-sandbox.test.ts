@@ -100,7 +100,7 @@ describeInSandbox('a program in the sandbox', () => {
   it('lets a read-only agent read the project, keep its own session, and write nothing else', async () => {
     const world = makeWorld();
     for (const role of ['main', 'worker'] as const) {
-      expect(await tried(world, world.request(role, { sharedTemporaryFolder: false, pushing: false }, { readOnly: true }), {
+      expect(await tried(world, world.request(role, {}, { readOnly: true }), {
         'read': 'git log -1 && cat README.md', 'keep a session': 'echo x > ~/.agent/session', 'use a temporary file': 'mktemp',
         'write a file': 'echo x > new.txt', 'commit': 'git commit --allow-empty -m x', 'move a branch': 'git branch moved',
       })).toEqual({ 'read': true, 'keep a session': true, 'use a temporary file': true, 'write a file': false, 'commit': false, 'move a branch': false });

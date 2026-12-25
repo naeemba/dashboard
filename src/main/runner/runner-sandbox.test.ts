@@ -106,7 +106,7 @@ runnerSuite('an agent on a machine with no sandbox', () => {
     await until(() => app.store.openQuestions('one').length === 1);
     // A refusal of its own is no reason to go without.
     await expect(app.start(place.start('three', { sandbox: { ...sandbox, switches: FIRST_SWITCHES, role: 'worker', worktree: place.project } as SandboxRequest }))).rejects.toThrow('git has no linked worktree');
-    await expect(app.start(place.start('two', { level: 'read-only', sandbox: { ...sandbox, switches: FIRST_SWITCHES } }))).rejects.toThrow('Read only is held by the sandbox');
+    await expect(app.start(place.start('two', { level: 'read-only', sandbox: { ...sandbox, readOnly: true, switches: FIRST_SWITCHES } }))).rejects.toThrow('Read only is held by the sandbox');
     await app.stopAll();
   });
 });

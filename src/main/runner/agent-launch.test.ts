@@ -34,7 +34,7 @@ describe('a launch', () => {
   });
 
   it('closes the project to a reader', async () => {
-    expect(await prepareLaunch('claude', WORKER, 'read-only', ports())).toMatchObject({ sandbox: { readOnly: true, switches: { pushing: false } } });
+    expect(await prepareLaunch('claude', WORKER, 'read-only', ports())).toMatchObject({ sandbox: { readOnly: true } });
   });
 
   it('asks for no git folder for the manager', async () => {

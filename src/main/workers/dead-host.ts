@@ -46,7 +46,7 @@ export function hostPidFile(socket: string): string {
 }
 
 // Linux's, new each boot; empty where there is none.
-function bootId(): string {
+export function bootId(): string {
   return readText('/proc/sys/kernel/random/boot_id')?.trim() ?? '';
 }
 

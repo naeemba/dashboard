@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FIRST_SWITCHES } from '../sandbox/sandbox-request';
-import { answerAgain, answerFor, answerText, switchesFor } from './permission-level';
+import { answerAgain, answerFor, answerText } from './permission-level';
 import type { Question } from './runner-protocol';
 
 const PERMISSION: Question = {
@@ -18,8 +17,6 @@ describe('a permission level', () => {
 
   it('answers in read only too, where the sandbox refuses the write', () => {
     expect(answerFor('read-only', true, PERMISSION)).toBe('yes');
-    expect(switchesFor('read-only', FIRST_SWITCHES)).toMatchObject({ pushing: false, sharedTemporaryFolder: false, docker: false, sandbox: true });
-    expect(switchesFor('go-ahead', FIRST_SWITCHES)).toEqual(FIRST_SWITCHES);
   });
 
   it('leaves a form to the person, and a question with no yes for one call', () => {

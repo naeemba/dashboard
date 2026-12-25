@@ -1,12 +1,7 @@
-import type { SandboxSwitches } from '../sandbox/sandbox-request';
 import type { AnsweredQuestion, PermissionLevel, Question } from './runner-protocol';
 
-// What a permission level does: which limits it closes for a start, and which questions it answers for
-// the person. "Read only" is held by the sandbox and not by the answers: an agent asks before `ls` too.
-
-export function switchesFor(level: PermissionLevel, switches: SandboxSwitches): SandboxSwitches {
-  return level === 'read-only' ? { ...switches, pushing: false, sharedTemporaryFolder: false, docker: false } : switches;
-}
+// Which questions a permission level answers for the person. "Read only" is held by the sandbox
+// (`readOnly` in its request) and not by the answers: an agent asks before `ls` too.
 
 // The choice that answers the question, or null for one the person has to answer. Always the yes to this
 // one call: "always" is a rule in the agent's own settings, which are the person's. A form asks what only

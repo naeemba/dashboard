@@ -6,6 +6,7 @@ import { followed, realPlace } from '../app/real-path';
 import { replaceFile } from '../app/replace-file';
 import { isInside } from '../panes/shell-directory';
 import { excludeWith } from '../ship/worktree-roots';
+import { bootId } from '../workers/dead-host';
 import type { ClosedPath } from './sandbox-rules';
 
 // The closed files and folders the app makes before a start, and takes away once nothing in the project
@@ -36,14 +37,16 @@ const ownHolds = (recordsFolder: string): Hold[] => [...holds].filter((hold) => 
 function shareHolds(recordsFolder: string): void {
   const own = ownHolds(recordsFolder);
   if (own.length === 0) rmSync(holdsFile(recordsFolder, process.pid), { force: true });
-  else replaceFile(holdsFile(recordsFolder, process.pid), JSON.stringify(own), 0o600);
+  else replaceFile(holdsFile(recordsFolder, process.pid), JSON.stringify({ boot: bootId(), holds: own }), 0o600);
 }
 function holdsIn(recordsFolder: string): Hold[] {
   const others = (orMissing(() => readdirSync(recordsFolder)) ?? []).flatMap((name) => /^holds-(\d+)\.json$/.exec(name)?.[1] ?? [])
     .map(Number).filter((pid) => pid !== process.pid);
   return [...ownHolds(recordsFolder), ...others.flatMap((pid) => {
     const file = holdsFile(recordsFolder, pid);
-    if (processAlive(pid)) return JSON.parse(readText(file) ?? '[]') as Hold[];
+    const kept = JSON.parse(readText(file) ?? '{}') as { boot?: string; holds?: Hold[] };
+    // A number from before a restart is somebody else's now.
+    if (kept.boot === bootId() && processAlive(pid)) return kept.holds ?? [];
     rmSync(file, { force: true });
     return [];
   })];

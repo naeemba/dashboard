@@ -141,8 +141,14 @@ async function startProtected(asked: SandboxRequest, { program, programArguments
   return { process: child.process, ended, notes: [...real.notes, ...rules.notes, ...links.map(linkNote), ...(platform === 'darwin' ? [UNTRIED_ON_A_MAC] : [])], isProtected: true };
 }
 
-export async function startInSandbox(request: SandboxRequest, program: Program, options: StartOptions): Promise<SandboxStart> {
+// Each is a way to write past a project that is only read: a push, a project under /tmp, a container.
+const CLOSED_TO_READ_ONLY = { pushing: false, sharedTemporaryFolder: false, docker: false };
+const READ_ONLY_NEEDS_SANDBOX = 'Read only is held by the sandbox, so nothing was started.';
+
+export async function startInSandbox(asked: SandboxRequest, program: Program, options: StartOptions): Promise<SandboxStart> {
+  const request = asked.readOnly ? { ...asked, switches: { ...asked.switches, ...CLOSED_TO_READ_ONLY } } : asked;
   if (!request.switches.sandbox) {
+    if (request.readOnly) return { refused: READ_ONLY_NEEDS_SANDBOX };
     const child = await running(() => spawnIn(request, request.environment, options.scope, program));
     return { ...child, notes: [], isProtected: false, reason: SWITCHED_OFF };
   }

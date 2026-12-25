@@ -1,7 +1,6 @@
 import path from 'node:path';
 import type { AgentRecipe } from '../agents/recipes/recipe';
 import { FIRST_SWITCHES, type SandboxRequest, type SandboxRole } from '../sandbox/sandbox-request';
-import { switchesFor } from './permission-level';
 import type { PermissionLevel } from './runner-protocol';
 
 // What a session's agent may do, from its recipe, its place and its level: the request the sandbox takes
@@ -41,7 +40,7 @@ export function agentRequest(
     agentFolders: machine.agentFolders,
     readOnly: level === 'read-only',
     recipe: { folders: recipe.folders, settings: recipe.closed.filter(isOfThePerson), projectSettings: recipe.closed.filter((one) => !isOfThePerson(one)) },
-    switches: switchesFor(level, FIRST_SWITCHES),
+    switches: FIRST_SWITCHES,
     moreFolders: machine.packageStores,
     appFolders: machine.appFolders,
     cacheFolder: path.join(machine.cacheFolder, cacheName),

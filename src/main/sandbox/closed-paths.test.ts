@@ -1,7 +1,8 @@
-import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, symlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { temporaryFolder } from '../testing/temporary-folder';
+import { bootId } from '../workers/dead-host';
 import { linkBeneath, makeClosedPaths, removeClosedPathsLeftBehind, withinReach } from './closed-paths';
 import type { ClosedPath } from './sandbox-rules';
 
@@ -70,12 +71,14 @@ describe('closed paths', () => {
     const { settings, options, recordsFolder } = place();
     const holds = (pid: number): string => path.join(recordsFolder, `holds-${pid}.json`);
     const { giveBack } = makeClosedPaths([settings], options);
-    const theirs = JSON.stringify([{ recordsFolder, project: 'another', paths: [settings.path] }]);
-    writeFileSync(holds(process.ppid), theirs);
+    const theirs = { boot: bootId(), holds: [{ recordsFolder, project: 'another', paths: [settings.path] }] };
+    writeFileSync(holds(process.ppid), JSON.stringify(theirs));
     giveBack();
     expect(existsSync(settings.path)).toBe(true);
+    // The number is another program's since the machine started again.
+    writeFileSync(holds(process.ppid), JSON.stringify({ ...theirs, boot: 'an earlier one' }));
     // Above the highest number Linux gives out, so no process has it.
-    renameSync(holds(process.ppid), holds(2 ** 30));
+    writeFileSync(holds(2 ** 30), JSON.stringify(theirs));
     removeClosedPathsLeftBehind(recordsFolder);
     expect(existsSync(settings.path)).toBe(false);
     expect(readdirSync(recordsFolder)).toEqual(['closed-paths.json']);

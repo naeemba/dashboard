@@ -91,7 +91,8 @@ until they said yes.
 - With agent settings open, a settings file outside the agent's folder (`~/.agent.json`) is opened
   by itself, and made first when it is missing. A note says that it cannot be replaced by a new
   file. One that is a link inside the agent's folder is not followed, and a note says that too.
-- With `readOnly`, the project, its git folder and the folders the caller adds can be read only.
+- With `readOnly`, the project, its git folder and the folders the caller adds can be read only, and
+  pushing, the shared `/tmp` and Docker are closed. With the sandbox switched off it is refused.
 - `gitFolder` is the project's own git folder as the caller knows it. A project or worktree whose
   `.git` leads to any other is refused, so main cannot make the next start open another project's.
 - A link in one of `agentFolders`, every folder any agent may write, is not followed either.
@@ -113,9 +114,9 @@ A closed path that is missing is made first: a folder, or a file with the text t
 a line in `.git/info/exclude`. What was made is noted in `closed-paths.json` before it is made.
 It is taken away, unless somebody has written in it, once the project's last program has ended and
 no other project's program relies on it: an agent's own settings are shared by all of them.
-What each process's programs rely on is in `holds-<pid>.json` beside it, since an update has two
-runners at work for a while.
-`removeClosedPathsLeftBehind` does the same after a crash, and the app calls it at launch.
+What each process's programs rely on is in `holds-<pid>.json` beside it, with the boot it is from,
+since an update has two runners at work for a while. `removeClosedPathsLeftBehind` does the same
+after a crash, and the app calls it at launch.
 
 ## Scenarios
 
