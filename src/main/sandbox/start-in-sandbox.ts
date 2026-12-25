@@ -68,6 +68,9 @@ async function running(start: () => ChildProcess, cleanUp: () => Promise<void> =
 
 const cannotStart = (reason: string): { refused: string } => ({ refused: `The sandbox cannot start: ${reason}` });
 
+// A message of several lines keeps its end: git's can be a command to copy.
+const withFullStop = (message: string): string => (message.includes('\n') ? message : `${message}.`);
+
 function askRuntime(thread: Worker, failed: Promise<unknown>): Promise<RuntimeReply> {
   return new Promise((resolve) => {
     thread.once('message', resolve);
@@ -118,7 +121,7 @@ async function startProtected(asked: SandboxRequest, { program, programArguments
   const reply = await askRuntime(thread, threadFailed);
   if (!('command' in reply)) {
     await finish();
-    return cannotStart('refused' in reply ? reply.refused : `${failureText(reply.failed)}.`);
+    return cannotStart('refused' in reply ? reply.refused : withFullStop(failureText(reply.failed)));
   }
   // One command line, so the shell gives way to it and a kill reaches the sandbox itself.
   const shell = { program: '/bin/sh', programArguments: ['-c', `exec ${reply.command}`] };
@@ -143,6 +146,6 @@ export async function startInSandbox(request: SandboxRequest, program: Program, 
   try {
     return await startProtected(request, program, options);
   } catch (error: unknown) {
-    return cannotStart(`${gitMessage(error)}.`);
+    return cannotStart(withFullStop(gitMessage(error)));
   }
 }

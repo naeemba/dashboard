@@ -19,6 +19,7 @@ function program(world: World, name: string, script: string): void {
   write(path.join(world.base, 'bin', name), `#!/bin/sh\n${script}\n`);
   chmodSync(path.join(world.base, 'bin', name), 0o755);
 }
+const notAWorktree = (world: World): string => `The sandbox cannot start: ${world.worktree} is not a git worktree.`;
 const attempt = (world: World): Promise<unknown> => start(world, world.request('worker'), 'sh', '-c', 'echo x > ran').then(() => 'started', (error: Error) => error.message);
 
 describe('a start on Windows', () => {
@@ -45,14 +46,19 @@ describeInSandbox('a start that cannot be protected', () => {
   it('opens nothing through a link main put in a worktree\'s place', async () => {
     const world = makeWorld();
     renameSync(world.worktree, `${world.worktree}-old`);
-    const refused = `The sandbox cannot start: ${world.worktree} is not a git worktree.`;
     for (const target of [world.home, world.project, path.join(world.otherWorktree, 'deep')]) {
       mkdirSync(target, { recursive: true });
       symlinkSync(target, world.worktree);
-      expect(await attempt(world)).toBe(refused);
+      expect(await attempt(world)).toBe(notAWorktree(world));
       expect(existsSync(path.join(target, 'ran'))).toBe(false);
       rmSync(world.worktree);
     }
+  });
+
+  it('ends git\'s words as git does when they are several lines', ALONE, async () => {
+    const world = makeWorld();
+    vi.stubEnv('GIT_TEST_ASSUME_DIFFERENT_OWNER', '1');
+    expect(await attempt(world)).toMatch(/safe\.directory [^\n]*\/one$/);
   });
 
   it('opens nothing through a link an agent put above the temporary folder', async () => {
