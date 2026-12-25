@@ -16,6 +16,7 @@ export type AskRows = {
   hide(): void;
   selected(): number;
   select(index: number): void;
+  focus(): void;
 };
 
 export const paragraph = (text: string) => Object.assign(document.createElement('p'), { textContent: text });
@@ -28,13 +29,19 @@ export function createAskRows(): AskRows {
   let rows: AskRow[] = [];
   let selected = 0;
 
-  function select(index: number): void {
+  function mark(index: number): void {
     selected = clampIndex(index, rows.length - 1);
     rows.forEach((row, at) => row.element.classList.toggle('selected', at === selected));
     rows[selected]?.element.scrollIntoView({ block: 'nearest' });
-    const input = rows[selected]?.input;
-    if (input) input.focus();
-    else element.focus();
+  }
+
+  function focus(): void {
+    (rows[selected]?.input ?? element).focus();
+  }
+
+  function select(index: number): void {
+    mark(index);
+    focus();
   }
 
   function row(label: string, detail: string, act: () => void): AskRow {
@@ -72,9 +79,13 @@ export function createAskRows(): AskRows {
       select(index);
       if (!each.input) each.act();
     }));
+    // Asked before the rows go, as a row with the keyboard drops it. Only a box that had it takes it: a
+    // question comes up while the person types somewhere else, and their Enter must not answer it.
+    const hadKeyboard = element.contains(document.activeElement);
     element.hidden = false;
     element.replaceChildren(heading, ...detail, ...rows.map((each) => each.element));
-    select(start);
+    mark(start);
+    if (hadKeyboard) focus();
   }
 
   element.addEventListener('keydown', (event) => {
@@ -89,7 +100,7 @@ export function createAskRows(): AskRows {
   });
 
   return {
-    element, row, typedRow, draw, select,
+    element, row, typedRow, draw, select, focus,
     hide() {
       element.hidden = true;
       element.replaceChildren();

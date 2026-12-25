@@ -89,6 +89,6 @@ export function createAskPanel(onAnswer: (id: string, result: PermissionResult) 
       else if (ask.toolName === ELICITATION) elicitation(ask);
       else permission(ask);
     },
-    focus: () => rows.select(rows.selected()),
+    focus: rows.focus,
   };
 }
