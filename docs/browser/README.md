@@ -405,8 +405,8 @@ Folders: `src/main/browser/`, `src/main/actions/browser/`, `src/renderer/browser
 - `browser-page.ts`: the one module driving a page's content, the command's
   reads and what the page actions do
 - `browser-files.ts`: where screenshots and eval answers are saved, and the
-  read rule for them; kept apart because the command bundles import it under
-  plain node, where `browser-page.ts` would pull in electron
+  read rule for them; kept apart so the command bundles, which import it, do
+  not carry the whole of `browser-page.ts`
 - `page-reader.ts`, `page-find.ts`, `page-snapshot.ts`, `page-log.ts`,
   `page-keys.ts`: the markdown, what `read --find` keeps of it, the snapshot,
   the console and request log, the keys `press` sends
