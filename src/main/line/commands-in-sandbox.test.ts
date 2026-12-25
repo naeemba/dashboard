@@ -10,6 +10,7 @@ import type { FrictionDraft } from '../../shared/friction/friction-entry';
 import { describeInSandbox, makeWorld, newWorld, ran, write, type World } from '../sandbox/sandbox-fixture';
 import { FIRST_SWITCHES, type SandboxRequest, type SandboxSwitches } from '../sandbox/sandbox-request';
 import { bundleForNode } from '../testing/bundle-for-node';
+import { keptInMemory } from '../testing/kept-state';
 import { answered, type SessionRequest } from '../workers/session-cli';
 import { agentDoor } from './agent-door';
 import { agentLine, type AgentLine } from './agent-line';
@@ -60,8 +61,7 @@ async function appFor(world: World, role: 'main' | 'worker', switches: Partial<S
     cardOf: () => ({ id: 'c1f2', project: world.project }), tabOf: () => undefined, realPath: (asking) => asking,
     browserFiles, recordFeedback: (draft) => { feedback.push(draft); return true; }, answer,
   });
-  let kept: unknown;
-  const line = agentLine({ kept: { read: () => kept, write: (value) => { kept = value; } }, version, holds: () => true, failed: (error) => { throw error; }, answer: door });
+  const line = agentLine({ kept: keptInMemory(), version, holds: () => true, failed: (error) => { throw error; }, answer: door });
   lines.push(line);
   const end = await line.for('s1');
   if (end === null) throw new Error('the line did not open');
