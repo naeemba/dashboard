@@ -5,6 +5,7 @@ import { expect, it, vi } from 'vitest';
 import type { ProjectOpen } from '../shared/app/bridge';
 import { addCard, columnNamed, emptyBoard, TODO_COLUMN } from '../shared/board/board';
 import { LOCAL_SCREEN } from '../shared/remote-host/screens';
+import { builtInThemeOf } from '../shared/settings/theme-choice';
 import { fakePorts } from './actions/browser/browser-fixture';
 import { temporaryFolder } from './testing/temporary-folder';
 
@@ -49,6 +50,10 @@ it('starts in plain Node on a temporary folder, opens and closes a project, keep
   try {
     const ask = (channel: string, ...asked: unknown[]): Promise<unknown> => core.table.invoke(LOCAL_SCREEN, channel, asked);
     expect(await ask('settings:read')).toMatchObject({ settings: core.settings() });
+    // Nobody was here before: the computer's theme, and the welcome screen once.
+    core.openAs?.(false);
+    expect(builtInThemeOf(core.settings().theme)?.id).toBe('github-light');
+    expect([await ask('welcome:due'), await ask('welcome:due')]).toEqual([true, false]);
 
     const opened = await ask('projects:open', folders.project) as ProjectOpen;
     expect(opened).toMatchObject({ index: 0 });

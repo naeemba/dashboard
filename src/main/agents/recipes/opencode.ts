@@ -46,6 +46,10 @@ export const opencode: AgentRecipe = {
   asks: true,
   // It takes a free one its makers host, also when the person has a key of their own.
   needsModel: true,
+  modelHosts: {
+    'anthropic': 'Anthropic', 'azure': 'Microsoft', 'deepseek': 'DeepSeek', 'github-copilot': 'GitHub', 'google': 'Google', 'groq': 'Groq', 'mistral': 'Mistral',
+    'openai': 'OpenAI', 'opencode': 'OpenCode', 'openrouter': 'OpenRouter', 'xai': 'xAI',
+  },
   // Its mode "plan" is held by a rule that the ones above come after, so it would write there too.
   options: { mode: 'build' },
   innerFenceOff: {},
