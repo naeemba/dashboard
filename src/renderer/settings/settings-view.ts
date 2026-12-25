@@ -260,6 +260,8 @@ export function openSettings(
       footer.textContent = 'Type a value. Enter saves it, Escape puts the old one back.';
       input.focus();
       input.select();
+      // Save and Cancel make the row taller, past the pane's edge when it is the last in sight.
+      selectedItem()?.scrollIntoView({ block: 'nearest' });
 
       // Setting editor to null first, and moving the focus change to the very end, is what keeps this
       // safe to call twice: dialog.focus() fires this same input's blur synchronously, and the blur
