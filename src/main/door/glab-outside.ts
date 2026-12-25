@@ -9,7 +9,9 @@ const FIRST = ['upstream', 'gitlab', 'origin'];
 // Its sign-in for a person who has it in a variable. It stays in one, so their own settings (a certificate, a
 // server without https) hold too: `glab` gives a jq program none of its variables, and glab-command.ts lets it
 // go to the project's own GitLab alone.
-const SIGN_IN = ['GITLAB_TOKEN', 'GITLAB_ACCESS_TOKEN', 'OAUTH_TOKEN', 'GLAB_CONFIG_DIR'];
+const SIGN_IN = ['GITLAB_TOKEN', 'GITLAB_ACCESS_TOKEN', 'OAUTH_TOKEN'];
+// Where their settings are, and whether it may report what they use.
+const CHOSEN = ['GLAB_CONFIG_DIR', 'GLAB_SEND_TELEMETRY'];
 
 type MergeRequest = { iid: number; source_project_id: number };
 
@@ -30,8 +32,8 @@ export async function runGlab({ words, files, branch }: ForgeRequest, { reposito
   let run = glabRun(words, files, place);
   if ('refused' in run) return run;
   const outside = {
-    ...plainVariables(known), ...Object.fromEntries(SIGN_IN.flatMap((name) => (environment[name] ? [[name, environment[name]]] : []))),
-    ...(run.repository !== null && { GITLAB_HOST: run.repository.host }), GLAB_CHECK_UPDATE: 'false', NO_PROMPT: 'true',
+    ...plainVariables(known), ...Object.fromEntries([...SIGN_IN, ...CHOSEN].flatMap((name) => (environment[name] ? [[name, environment[name]]] : []))),
+    ...(run.repository !== null && { GITLAB_HOST: run.repository.host }), GLAB_CHECK_UPDATE: 'false', GLAB_NO_PROMPT: 'true',
   };
   if (run.words[1] === 'merge' && typeof mayMerge === 'object' && mayMerge.ownBranch !== null) {
     run = await byNumber(run, mayMerge.ownBranch, place, async (path) => JSON.parse(await answerOf('glab', ['api', '--', path], { cwd: folder, environment: outside })) as unknown);
