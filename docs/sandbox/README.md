@@ -528,6 +528,10 @@ With `agentSettings` open nothing is asked.
   request with `workerMerging` open. One started again in the middle of a rebase is on no branch,
   and pushes nothing until it is started once more.
 - A worker pushes no tag and no second branch, so main does it where a task needs one.
+- On GitLab a push can carry options that open a merge request and merge it (`git push -o
+  merge_request.create -o
+  merge_request.merge_when_pipeline_succeeds`). The door passes them on, also with `workerMerging`
+  closed. Found by reading, not tried.
 - What an update left to put back is only in memory. When the runner dies before the agent's turn
   ends, nothing is put back and nobody is told.
 - A submodule in a closed folder refuses every update of closed files. With `eol=crlf`, LFS or
