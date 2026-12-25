@@ -7,7 +7,10 @@ Claude conversations the app started for the page, and Memory the gone ones
 taken off it, each with what its last report said; Explorer lists the project's
 files as a tree, every file and folder read a folder at a time, those git
 ignores dimmed, or on the manager's page the files under `~/.dashboard` and
-`~/.claude`. The tools are rows of `DRAWER_TOOLS`, each with
+`~/.claude`. On a project page Explorer shows the checkout or one of its
+worktrees, the files its branch changed coloured, and a changed file opens on its
+diff, whose lines take comments that go to the branch's agent (drawer-decision-14).
+The tools are rows of `DRAWER_TOOLS`, each with
 its own key. Open, the panel pushes the page to its right; closed, only the rail
 is left. The panel's right edge, or a pair of keys, makes it wider or narrower, and
 the width is kept across a restart (drawer-decision-12). A project's file opens in a tab of its
@@ -27,6 +30,17 @@ Folders: `src/main/drawer/`, `src/renderer/drawer/`, `src/shared/drawer/`.
   files, the viewer's read), `drawer-ipc.ts`, `drawer.ts`
 - The Files view: `file-tabs.ts` (tabs opened, closed, walked, read back from
   the saved layout), `files-view.ts`, its keys in `src/shared/keys/files-actions.ts`
+- What a branch changed (drawer-decision-14): `branch-changes.ts` (what git is asked),
+  `changes.ts` (its answers read, a diff's lines and numbers), `explorer-places.ts` (the
+  folders, and the panes at work in each), `open-code.ts` (VS Code), all answered by
+  `changes-ipc.ts`; on screen `explorer-changes.ts` (the rows over the tree, the
+  changed-only tree, which folder Explorer stands in), `explorer-branch.ts` (when each is
+  read again), `explorer-rows-view.ts`
+- A diff and its comments: `diff-rows.ts` (its rows, keys, changes and ranges),
+  `diff-viewer.ts`, `line-comments.ts` (a comment, and the message they are sent as),
+  `comment-store.ts` (kept in the window's storage), `send-comments.ts`; the sending is
+  pane.comment (`actions/pane/comment.ts`)
+- How a file is opened, from Explorer, quick open or a link: `file-doors.ts`
 - The width: `drawer-edge.ts` (its bounds and where it is measured), over
   `src/renderer/app/edge-size.ts` (a size kept, held to a least and a share, stepped) and
   `src/renderer/app/resize-edge.ts` (the edge dragged, the keys, the size drawn and kept), both the
@@ -131,6 +145,46 @@ Folders: `src/main/drawer/`, `src/renderer/drawer/`, `src/shared/drawer/`.
   or its tab brought forward when it is open, and the file read again from the
   disk; the drawer stays open with the keyboard in its filter, so Down goes on
   to the next file.
+- Given Explorer on a project page, then its first row names the branch it shows with the
+  lines added and removed in all, its pull request and that one's checks are under it when
+  there is one, then `Show changed files only`, `Send to agent` while a comment waits and
+  `Open in VS Code`. They are rows the arrows walk; the highlight starts on the tree's
+  first row below them.
+- Given a focused worker at work in a worktree, when Explorer opens or that worker takes
+  the focus, then Explorer shows that worktree. Focusing main, or a shell in no worktree,
+  leaves the folder shown, and so does going to another tab and back.
+- Given Explorer, when you press Enter on the branch's row or Alt+W, then a list of the
+  checkout and every worktree opens, the panes at work in each beside it, and the chosen
+  one is shown until another worker is focused.
+- Given a branch with changes against its base, committed or not, then an added file is
+  green with an A, a modified one yellow with an M, a deleted one red and struck through
+  with a D, each with its lines added and removed, and a folder over one is coloured too.
+  They are read again every 10 seconds, the pull request every minute.
+- Given Explorer, when you press Alt+C or Enter on `Show changed files only`, then the
+  tree is the changed files alone, its folders open; again, every file comes back.
+- Given a changed file, when you press Enter on it, then its tab shows the diff from the
+  base, the number before and after beside each line. The arrows walk the lines, N and P
+  the changes, F opens the whole file and O VS Code at the line; Enter on the Edit row
+  opens nvim. Enter on a changed submodule shows the commit it moved to, and Right opens
+  its folder. An image, a PDF or a file with no changed line to show opens as itself.
+- Given a line of a diff, when you press C or click the + in its gutter, then a box opens
+  under it: Enter keeps the comment, Shift+Enter starts a line, Escape drops what was
+  typed. V, or a Shift click, chooses a range first. Enter on a comment not sent yet edits
+  it, and Delete, there or on its row in Explorer, removes it. That row is under the file,
+  or over the tree with the file's name when the file has no row there.
+- Given a comment's row in Explorer, when you press Enter on it, then its file's diff opens on
+  the comment, under its lines wherever they are now, with their numbers now.
+- Given comments waiting, when you press S on the diff, or Alt+S or Enter on `Send to
+  agent` in Explorer, then the agent at work in that folder gets them all as one prompt,
+  each with its file, lines and the code quoted, the keyboard goes to its pane, and the
+  comments stay, marked sent. With no agent there you are asked whether to start one on
+  them; Escape keeps them waiting. With several there they go to the focused one, and
+  with none of them focused nothing is sent and you are told which to choose from. An agent
+  on this project's page is taken over one on another's. Text that could not be typed leaves
+  them waiting too.
+- Given VS Code's `code` command on this machine, when you press Alt+V, then it opens the
+  highlighted file, a comment's at its line, and Enter on `Open in VS Code` the folder.
+  Without `code`, on Windows, or in a window on another machine, the row is not there.
 - Given the Files view, when you press Ctrl+Tab or Ctrl+Shift+Tab, Ctrl+W
   (Cmd+W), or Ctrl+Shift+T (Cmd+Shift+T), then the next or previous tab comes
   forward, the tab in front closes, or the last one closed opens again where it

@@ -7,7 +7,7 @@ import { BROWSER_ACTIONS, type BrowserCommand } from './browser-actions';
 import { ARROW_KEYS, LIST_SECTION_ACTIONS } from './list-section-actions';
 import type { ZoomDirection } from '../app/zoom';
 import { WINDOW_ZOOM_ACTIONS } from './window-zoom-actions';
-import { DRAWER_ACTIONS } from './drawer-actions';
+import { DRAWER_ACTIONS, type ExplorerCommand } from './drawer-actions';
 import { PANEL_ACTIONS, panelHears } from './panel-actions';
 import type { DrawerToolId } from '../drawer/drawer';
 import { PANE_LAYOUT_ACTIONS } from './pane-layout-actions';
@@ -30,6 +30,7 @@ export type Action =
   | { kind: 'project-last' }
   | { kind: 'project-drawer'; tool?: DrawerToolId }
   | { kind: 'explorer-show'; setting: 'showIgnored' | 'showHidden' }
+  | { kind: 'explorer'; command: ExplorerCommand }
   | { kind: 'drawer-resize'; step: 1 | -1 }
   | { kind: 'panel-toggle' }
   | { kind: 'panel-resize'; step: 1 | -1 }

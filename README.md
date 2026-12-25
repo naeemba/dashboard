@@ -119,8 +119,11 @@ right](docs/screenshots/terminals.png)
   files slanted, each hidden by its key or setting, its filter searching every file quick open
   finds, and opens any of them in the Files view (Ctrl+Shift+O): a tab per file, read only,
   markdown rendered, code highlighted, an image as itself, a PDF in Chromium's viewer, each
-  project's tabs and places kept through a restart. The panel's edge or Alt+= and Alt+- resize it,
-  and the width is kept. [Drawer](docs/drawer/README.md)
+  project's tabs and places kept through a restart. It shows the checkout or any worktree (Alt+W,
+  the focused worker's by default) with its branch, pull request and checks, and colours what the
+  branch changed (Alt+C lists that alone); a changed file opens on its diff, where you comment on
+  lines and send the comments to that worktree's agent, and Alt+V opens VS Code. The panel's edge or
+  Alt+= and Alt+- resize it, and the width is kept. [Drawer](docs/drawer/README.md)
 - **The terminal panel.** Cmd+J (Ctrl+Shift+` off a mac) slides a shell of the project up over any
   view, and hides it again; it runs on while hidden and through a restart. Its top edge, or Alt+=
   and Alt+-, resizes it. [Panes](docs/panes/README.md#the-terminal-panel)

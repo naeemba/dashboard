@@ -5,6 +5,8 @@ import { clampIndex } from '../../shared/app/clamp-index';
 import type { DrawerToolId, FileEntry, ListedSession, SessionList, SessionRecord } from '../../shared/drawer/drawer';
 import { isManagerPath } from '../../shared/manager/manager';
 import type { Settings } from '../../shared/settings/settings';
+import type { LineComment } from './line-comments';
+import type { HeadRow } from './explorer-changes';
 import { treeOrder } from './tree-order';
 
 // What the drawer lists and what a key does in it. drawer-view.ts puts it on screen; every rule with a
@@ -13,12 +15,15 @@ import { treeOrder } from './tree-order';
 // One line the arrows walk. The tool's heading is drawn by the view and is not a row: there is
 // nothing to press Enter on.
 // A file's depth is where it sits in the tree. Filtered, the list is flat matches, each its name then
-// its folder, quick open's way.
+// its folder, quick open's way. A comment sits under its file, or, `loose`, over the tree when its file has
+// no row there, and a head row over the tree; both are explorer-changes.ts's.
 export type DrawerRow =
   | { kind: 'folder'; path: string; name: string; depth: number; open: boolean; ignored?: true }
   | { kind: 'file'; file: FileEntry; depth: number }
   | { kind: 'match'; match: FileMatch<FileEntry> }
   | { kind: 'session'; session: ListedSession }
+  | { kind: 'comment'; comment: LineComment; depth: number; loose?: true }
+  | HeadRow
   | { kind: 'more' };
 
 // What a session row says beside its label: the worktree it ran in when it was not the project's own
@@ -31,7 +36,7 @@ export function sessionDetail(session: SessionRecord, projectPath: string): stri
 
 // What the Explorer lists of what git ignores and of dot files (drawer-decision-11).
 export type ExplorerShows = Settings['explorer'];
-const SHOW_ALL: ExplorerShows = { showIgnored: true, showHidden: true };
+export const SHOW_ALL: ExplorerShows = { showIgnored: true, showHidden: true };
 
 // What the status bar says once an Explorer key has saved what it lists, so a key pressed by accident
 // on a tree with nothing of that kind in view still says what changed.
@@ -160,10 +165,15 @@ export function rowName(row: DrawerRow | undefined): string | undefined {
   return row?.kind === 'folder' ? row.path : rowEntry(row)?.name;
 }
 
-// What the highlight keeps to as the rows are built again: a row's name, or a session's id, so a list
-// read afresh keeps the session highlighted wherever a newer one moved it.
+// What the highlight keeps to as the rows are built again: a row's name, a session's or a comment's id,
+// or a head row's kind, so a list read afresh keeps the row highlighted wherever a newer one moved it.
 export function rowKey(row: DrawerRow | undefined): string | undefined {
-  return row?.kind === 'session' ? row.session.id : rowName(row);
+  switch (row?.kind) {
+    case 'session': return row.session.id;
+    case 'comment': return row.comment.id;
+    case 'place': case 'pull': case 'only': case 'send': case 'code': return `head:${row.kind}`;
+    default: return rowName(row);
+  }
 }
 
 // Where the row `key` names sits in the rows, or -1 while a file's folder is still being read.
@@ -229,7 +239,8 @@ type DrawerKey =
 // F2 renames only a session: a file's name is its path. Left and Right walk the tree only while the
 // filter is empty: with text in it the files are a flat list and the arrows move the caret, and Escape
 // empties it rather than closing the drawer. Delete takes a Sessions row into Memory while the filter
-// is empty, since with text in it Delete edits the text; `removes` says Sessions is the tool shown.
+// is empty, since with text in it Delete edits the text; `removes` says Sessions is the tool shown. On a
+// comment under a file it deletes the comment.
 export type DrawerKeyFlags = {
   modified: boolean; isToggle: boolean; isTool: boolean; filtering: boolean; isShow: boolean; isResize: boolean; removes?: boolean;
 };
@@ -250,7 +261,7 @@ export function drawerKey(
     case 'ArrowRight': return filtering ? 'ignore' : 'right';
     case 'Enter': return row === undefined ? 'swallow' : 'act';
     case 'F2': return row?.kind === 'session' ? 'rename' : 'ignore';
-    case 'Delete': return removes && !filtering && row?.kind === 'session' ? 'remove' : 'ignore';
+    case 'Delete': return !filtering && (row?.kind === 'comment' || (removes && row?.kind === 'session')) ? 'remove' : 'ignore';
     default: return 'ignore';
   }
 }

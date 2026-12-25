@@ -63,7 +63,8 @@ export const FEATURES = {
   },
   files: {
     optional: true, views: ['files'], groups: ['files'], settings: ['explorer'],
-    actions: ['quick-open', 'project-drawer-explorer', 'explorer-show-ignored', 'explorer-show-hidden'],
+    actions: ['quick-open', 'project-drawer-explorer', 'explorer-show-ignored', 'explorer-show-hidden',
+      'explorer-place', 'explorer-changed-only', 'explorer-send-comments', 'explorer-open-code'],
   },
   notes: { optional: true, views: ['notes'], groups: ['notes'] },
   editor: { optional: true, views: ['nvim'], actions: ['claude-editor', 'terminal-scrollback'] },

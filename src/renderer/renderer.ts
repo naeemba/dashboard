@@ -23,7 +23,7 @@ import { openUpdates, watchUpdates } from './app/update-view';
 import { preloadFont } from './app/font-preload';
 import { createAddPaneButton, createModeSwitch, createTabStrip, showsAddPane } from './app/chrome-bars';
 import { createDrawer } from './drawer/drawer-view';
-import { openInViewer } from './drawer/open-in-viewer';
+import { createFileDoors } from './drawer/file-doors';
 import type { KeyInput } from '../shared/keys/binding';
 import { mapShortcut, pressesWalkedToButton, type Action } from './keys/shortcuts';
 import { escapeDrag } from './app/pointer-drag';
@@ -78,7 +78,6 @@ import { createJumps } from './panes/jumps';
 import { createTerminalPanel } from './panes/terminal-panel';
 import { returnsToWebPage } from './keys/web-page-keys';
 import { namePane } from './panes/name-pane';
-import { quickOpen } from './app/quick-open';
 import { editFocusedBox } from './chat/chat-line-editing';
 import { allWorkers } from './chat/chat-workers-view';
 import { followJobs, showJobLog } from './chat/chat-job-view';
@@ -137,6 +136,10 @@ const needsNotice = createNeedsNotice({ soundOn: () => settings.notices.sound, g
 const pagesElement = document.getElementById('pages') as HTMLElement;
 const pages: Page[] = [];
 let activeIndex = 0;
+const { viewFile, viewDiff, openQuickOpen } = createFileDoors({
+  bridge, inFront: (page) => pages[activeIndex] === page, showFiles: () => setMode('files'), showPage: () => showPage(activeIndex),
+  report: (message) => showError('file', message),
+});
 // Its button leads the title row, beside the tabs; the drawer's rail is always at the pages' left, and
 // its panel pushes them further aside while open.
 const drawer = createDrawer({
@@ -145,13 +148,13 @@ const drawer = createDrawer({
   binding: (name) => settings.keys[name] ?? null,
   settings: () => settings,
   keepSettings,
-  viewFile,
+  viewFile, viewDiff,
   report: (message) => showError('drawer', message),
   notice: (message) => showNotice('drawer', message),
   resized: fitAllPages,
   openSettings: showSettings,
   closed: () => showPage(activeIndex),
-  resumed: (page, index, open) => { applyProjects(open); if (pages[activeIndex] === page) { setMode('terminals'); focusTerminal(index); } },
+  resumed: (page, index, open) => { if (open) applyProjects(open); if (pages[activeIndex] === page) { setMode('terminals'); focusTerminal(index); } },
 });
 document.getElementById('title')?.append(drawer.button, tabStrip.element, needsNotice.element, addPaneButton.element);
 pagesElement.append(drawer.element);
@@ -454,7 +457,7 @@ const builder = createPageBuilder({
   worktrees: () => worktrees,
   openFile: (page, index, link) => openFileLink(page, index, link),
   showEditor: (page) => showEditor(page),
-  viewFile,
+  viewFile, sendComments: (page, root) => drawer.sendComments(page, root),
   closePane: (page, index) => closePane(page, index, panePorts),
   goToPane: (id) => goToPaneId(id),
   panelElement: panel.element,
@@ -576,22 +579,6 @@ function openScrollback(page: Page): void {
 // A file path in a pane, by click or by the hint key; file-link-open.ts holds the order of it.
 const showEditor = (page: Page): void => { if (pages[activeIndex] === page) setMode('nvim'); };
 const openFileLink = fileLinkOpener(bridge, { startEditor, showEditor, ...statusVoices('file') });
-
-// Explorer, quick open and a Claude screen's file link: a project's file in a tab of its Files view, the
-// manager's, which has none, in the viewer over the page.
-function viewFile(page: Page, path: string, line?: number): void {
-  if (!page.files) return openInViewer(bridge, path, (message) => showError('file', message), line);
-  page.files.open(path, line);
-  if (pages[activeIndex] === page) setMode('files');
-}
-
-// Ctrl+P: a project's files in the quick-open box, the ones git sees so node_modules never floods it,
-// and Enter opens one in its Files view. The keyboard goes back to the page first.
-function openQuickOpen(page: Page): void {
-  if (!isProjectPage(page)) return;
-  quickOpen(bridge.listProjectFiles(page.project.path), (file) => viewFile(page, file.path))
-    .then((open) => { showPage(activeIndex); open?.(); });
-}
 
 function report(task: Promise<void>): void {
   task.then(

@@ -13,3 +13,5 @@ One line per merged change: date and why.
   why it needs no action
 - 2026-12-25 — agent.start and six more, for sessions of agents over ACP in the runner
 - 2026-12-25 — card.comment: a worker in the sandbox writes on its own card through the app
+- 2026-12-25 — pane.comment, for a diff's comments sent to the agent on its branch, and a first
+  prompt for pane.open's New Claude (drawer-decision-14)

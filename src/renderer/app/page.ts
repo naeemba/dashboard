@@ -75,6 +75,8 @@ export type PageOptions = {
   showEditor(page: Page): void;
   // A file link on a Claude screen of the page: in a tab of its Files view, or over the manager's page.
   viewFile(page: Page, file: string, line?: number): void;
+  // The comments waiting on a branch's diff, sent to its agent (send-comments.ts).
+  sendComments(page: Page, root: string): void;
   // A worker's close button, which does what the close key does.
   closePane(page: Page, index: number): void;
   // Where every page's terminal panel shell is drawn (terminal-panel.ts).
@@ -822,7 +824,9 @@ export function createPageBuilder(options: PageOptions): PageBuilder {
       bridge: options.bridge,
       projectPath: project.path,
       edit: (path) => options.openFile(page, MAIN_INDEX, { path, start: 0, end: 0 }),
+      sendComments: (root) => options.sendComments(page, root),
       onError: (message) => options.onError(`files:${slot}`, message),
+      onNotice: (message) => options.onNotice(`files:${slot}`, message),
       onChanged: options.onChanged,
     });
     views.files.append(page.files.element);

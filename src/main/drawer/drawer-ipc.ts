@@ -2,13 +2,13 @@ import { existsSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
 import type { Channels } from '../app/channels';
+import { registerChanges, type ChangesMain } from './changes-ipc';
 import { listFiles, projectEntries, readForViewer } from './drawer-files';
 import { resumeChoice } from '../workers/session-index';
 import type { SessionIndexStore } from '../workers/session-index-store';
 import type { ResumeReply, SessionList } from '../../shared/drawer/drawer';
 import { sessionState } from '../../shared/drawer/session-state';
 import type { WorkerStatus } from '../../shared/workers/worker-roster';
-import type { OpenProjects } from '../../shared/app/bridge';
 import type { PaneActions } from '../actions/pane/pane-actions';
 import { isRefused } from '../actions/action';
 import { MANAGER_FOLDER, sessionsFolder } from '../manager/manager-terminals';
@@ -21,13 +21,12 @@ const MANAGER_ROOTS = [MANAGER_FOLDER, path.join(homedir(), '.claude')];
 // a row is and when a resume is refused are drawer-files.ts's and session-index.ts's. Main hands over the
 // one thing only it can do, pane.open: a new worker pane carrying the conversation on. A rename is
 // session.rename's, on its own door (session-actions.ts).
-export function registerDrawer(table: Channels, main: Pick<PaneActions, 'open'> & {
+export function registerDrawer(table: Channels, main: Pick<PaneActions, 'open'> & ChangesMain & {
   sessions: SessionIndexStore;
   // What the agent in a pane is doing, by the roster's rule (session-lines.ts).
   statusOf(pane: string): WorkerStatus;
-  projectPath(slot: number): string | undefined;
-  openProjects(): OpenProjects;
 }): void {
+  registerChanges(table, main);
   table.handle('files:list', (_screen, projectPath: string, open: string[]) => listFiles(projectPath, open, MANAGER_ROOTS));
   table.handle('files:project', (_screen, projectPath: string) => projectEntries(projectPath));
   table.handle('files:read', (_screen, file: string) => readForViewer(file));
