@@ -46,6 +46,10 @@ export function permissionsFor(freedom: Freedom, switches: Switches, before: Per
   return { level: own.level === 'go-ahead' ? 'go-ahead' : 'ask', sandbox: Object.fromEntries([...kept, ...turned]) as Record<string, unknown> };
 }
 
+// The suggestion with nothing pressed but Enter. Nothing is written for it: an agent asks at every level where
+// there is no sandbox, and a rule would name an agent the person did not choose (welcome-decision-4).
+export const isLeftAlone = (picked: Freedom | null, before: Permissions | null): boolean => picked === null && before === null;
+
 // In the file's own names, since the person wrote them there.
 export const writtenText = ({ level, sandbox }: Permissions): string => [
   `level ${level}`,

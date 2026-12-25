@@ -33,5 +33,6 @@ open once with nothing to remember, as the launch itself writes settings.json.
 profiles. The fields it does not ask about stay as they are, and a rule for one purpose still wins
 over it; the step names those.
 
-A person who goes on without an agent and leaves Protected gets no profile: a rule would name an
+A person who goes on without an agent and takes the suggested freedom, whichever it is on their
+machine, gets no profile: a rule would name an
 agent that may never be installed, where a start with no rule takes the one that is.

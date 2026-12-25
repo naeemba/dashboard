@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Permissions } from '../../shared/welcome/welcome';
-import { freedomOf, permissionsFor, permissionsIn, switchesOf, writtenText, type Freedom } from './freedom';
+import { freedomOf, isLeftAlone, permissionsFor, permissionsIn, switchesOf, writtenText, type Freedom } from './freedom';
 
 const FIRST = switchesOf(null);
 
@@ -17,6 +17,10 @@ describe('how much freedom agents get', () => {
     expect([permissionsIn(null), permissionsIn(agentOnly)]).toEqual([null, null]);
     expect(permissionsIn({ ...agentOnly, sandbox: { pushing: false } })).toEqual({ level: 'go-ahead', sandbox: { pushing: false } });
     expect(permissionsIn({ agent: 'claude', model: null, level: 'go-ahead', sandbox: {} })).toEqual({ level: 'go-ahead', sandbox: {} });
+  });
+
+  it('is left alone only with nothing picked and nothing in the profile', () => {
+    expect([isLeftAlone(null, null), isLeftAlone('ask', null), isLeftAlone(null, { level: 'ask', sandbox: {} })]).toEqual([true, false, false]);
   });
 
   it('switches the sandbox off only for no protection, and only where there is one', () => {

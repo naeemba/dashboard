@@ -2,7 +2,7 @@ import type { Permissions, SwitchName } from '../../shared/welcome/welcome';
 import { bindingName } from '../../shared/settings/settings';
 import { icon } from '../app/icons';
 import { choiceRow, groupBox, switchRow } from '../parts/rows';
-import { freedomOf, permissionsFor, permissionsIn, switchesOf, writtenText, type Freedom } from './freedom';
+import { freedomOf, isLeftAlone, permissionsFor, permissionsIn, switchesOf, writtenText, type Freedom } from './freedom';
 import { alertNote, note, part, type Step, type StepContext, type StepRow } from './welcome-step';
 
 // The level and the sandbox's switches of the profile. Each text says what happens today: with no sandbox an
@@ -29,16 +29,18 @@ const SWITCHES: { name: SwitchName; label: string; detail: string }[] = [
 ];
 
 export function freedomStep(context: StepContext): Step {
-  const { state, ports, redraw, goInside, keepProfile } = context;
+  const { state, ports, redraw, goOn, goInside, keepProfile } = context;
   const { read } = state;
   const before = permissionsIn(read?.profile ?? null);
   const isProtected = read === null || read.unprotected === null;
   const options = [...(isProtected ? PROTECTED : UNPROTECTED), ...(before !== null && freedomOf(before, isProtected) === 'written' ? [writtenOption(before)] : [])];
   const optionOf = (freedom: Freedom | null): Option | undefined => options.find(({ value }) => value === freedom);
   // One picked before main found that the sandbox does not work here is no choice any more.
-  const chosen = optionOf(state.freedom) ?? optionOf(freedomOf(before, isProtected)) ?? options[0];
+  const picked = optionOf(state.freedom);
+  const chosen = picked ?? optionOf(freedomOf(before, isProtected)) ?? options[0];
   const switches = state.switches ?? switchesOf(before);
-  const keep = (): Promise<void> => keepProfile({ permissions: permissionsFor(chosen.value, switches, before, isProtected) });
+  const keep = (): void | Promise<void> => (isLeftAlone(picked?.value ?? null, before) ? goOn()
+    : keepProfile({ permissions: permissionsFor(chosen.value, switches, before, isProtected) }));
   if (state.isInside && chosen.value === 'own') {
     const rows = SWITCHES.map(({ name, label, detail }): StepRow => (
       { element: switchRow({ name: label, detail, isOn: switches[name] }), press: () => {
