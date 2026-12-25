@@ -639,7 +639,6 @@
 
 /* Each class above that sets display beats the browser's own [hidden] (conventions-rule-3). */
 .main-chat[hidden],
-.chat-ask[hidden],
 .chat-working[hidden],
 .chat-menu[hidden],
 .chat-queued[hidden],
@@ -651,7 +650,6 @@
 .chat-image[hidden],
 .chat-pdf[hidden],
 .chat-step-tool[hidden],
-.chat-ask-row[hidden],
 .chat-attached[hidden],
 .chat-attached-image[hidden],
 .chat-spinner[hidden],

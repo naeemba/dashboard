@@ -45,3 +45,9 @@
   border-bottom: 1px solid var(--line);
   outline: none;
 }
+
+/* Each class above that sets display beats the browser's own [hidden] (conventions-rule-3). */
+.chat-ask[hidden],
+.chat-ask-row[hidden] {
+  display: none;
+}
