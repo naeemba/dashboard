@@ -13,7 +13,8 @@ const PROTECTED = { isProtected: true as const, notes: [] };
 function records() {
   const folder = temporaryFolder('agent-store-');
   const database = openRecords(path.join(folder, 'dashboard.sqlite'), () => undefined);
-  return { store: agentStore(database), database, file: path.join(folder, 'one.jsonl') };
+  const found: string[] = [];
+  return { store: agentStore(database, ({ session }, { title }) => found.push(`${session}: ${title}`)), found, database, file: path.join(folder, 'one.jsonl') };
 }
 
 describe('the copying of a spool', () => {
@@ -29,6 +30,18 @@ describe('the copying of a spool', () => {
     spool.close();
     expect(store.lines('one', 0).map(({ order }) => order)).toEqual([1, 2]);
     expect(store.session('one')).toMatchObject({ state: 'running', agentSession: 'theirs', copied: 2, protection: PROTECTED, model: null, effort: null, switches: FIRST_SWITCHES });
+    database.close();
+  });
+
+  it('tells what the app found once, and not what the agent says by itself', () => {
+    const { store, found, database, file } = records();
+    const spool = createSpool(file, HEADER, 0);
+    spool.append({ kind: 'event', session: 'theirs', record: { kind: 'notice', severity: 'warning', title: 'A hook changed', by: 'app' } });
+    spool.append({ kind: 'event', session: 'theirs', record: { kind: 'notice', severity: 'warning', title: 'Low on context' } });
+    store.copy(file);
+    store.copy(file);
+    spool.close();
+    expect(found).toEqual(['one: A hook changed']);
     database.close();
   });
 

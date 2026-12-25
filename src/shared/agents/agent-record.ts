@@ -202,7 +202,8 @@ type QuotaMeter = {
   status?: string;
 };
 
-type NoticeRecord = { kind: 'notice'; severity: string; title: string; description?: string };
+// `by`: the app found it and not the agent, so the person is told outside the session too.
+export type NoticeRecord = { kind: 'notice'; severity: string; title: string; description?: string; by?: 'app' };
 
 // A place the session can be forked from or taken back to.
 type CursorRecord = { kind: 'cursor'; id: string } & (

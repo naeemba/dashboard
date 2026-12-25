@@ -4,6 +4,7 @@ import { openDoor, type Door } from '../door/door';
 import type { ScopedCommand } from '../processes/scope';
 import { FIRST_SWITCHES, type SandboxRequest } from '../sandbox/sandbox-request';
 import { startInSandbox, type SandboxStart } from '../sandbox/start-in-sandbox';
+import type { TurnCheck } from '../sandbox/turn-check';
 import type { AgentStart, Protection } from './runner-protocol';
 
 // Starts a session's agent in the sandbox, or without one where this machine has none.
@@ -15,6 +16,9 @@ import type { AgentStart, Protection } from './runner-protocol';
 
 export type StartedAgent = Pick<Exclude<SandboxStart, { refused: string }>, 'process' | 'ended'> & {
   protection: Protection;
+  // None without a sandbox: such an agent has the person's full rights, and there is no outside.
+  look?: TurnCheck['look'];
+  release?: TurnCheck['release'];
   // Its way out of the sandbox, for a push. None without a sandbox, where git and gh work by themselves.
   door?: Door;
 };
@@ -56,7 +60,9 @@ export function agentStarter(folder: string, { runtimeFile, helperFile }: Files)
       const { process, ended } = started;
       const close = (): void => void door?.close();
       ended.then(close, close);
-      return { process, ended, ...(door !== null && { door }), protection: started.isProtected ? { isProtected: true, notes: started.notes } : { isProtected: false, reason: started.reason } };
+      const agent = { process, ended, ...(door !== null && { door }) };
+      if (!started.isProtected) return { ...agent, protection: { isProtected: false, reason: started.reason } };
+      return { ...agent, protection: { isProtected: true, notes: started.notes }, look: started.look, release: started.release };
     }
     if (started.refused !== refusal) return started;
     const open = await startInSandbox({ ...sandbox, switches: { ...sandbox.switches, sandbox: false } }, program, { runtimeFile, scope });

@@ -69,6 +69,24 @@ outside the sandbox, as it does today, with normal links, so a worktree does not
 Opening one folder above both the store and the worktrees might bring the links back, but it opens
 every project in it.
 
+## sandbox-decision-4: What was last shown is a file of the runner's, not a row in the database
+
+2026-12-25. The look after a turn compares with what the person was last shown. The plan keeps that
+in the app's records, which agents cannot write. Two places are that: the database, and the runner's
+folder in the app's own data, where the closed paths are noted already.
+
+It is the runner's folder. A turn ends with the app closed as well, and a swapped settings link has
+to be put back then: the person may start their agent in a terminal before they open the app. Only
+the app writes the database, since an older runner must not write in a layout that just changed
+(agents-decision-5). A copy handed to each start would be old as soon as a second agent runs in the
+project, and the person would be shown one change twice.
+
+What was found is in the database all the same. It goes there with the session's other lines, and
+`last-shown.json` is changed only after the line is written. A crash between the two shows a thing
+twice and never loses one. That is so for hooks, submodules and links that are left. A swapped link
+is put back, and a planted one removed, before the line is written: with a full disk, or a runner
+killed right then, the harm is undone and nobody is told.
+
 ## sandbox-decision-5: Only git's connection is made outside, and the agent's own git pushes
 
 2026-12-25. The plan was that the app runs the project's push hook in the sandbox and then a push of

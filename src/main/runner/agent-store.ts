@@ -1,5 +1,5 @@
 import type { DatabaseSync } from 'node:sqlite';
-import type { AgentRecord, SessionState } from '../../shared/agents/agent-record';
+import type { AgentRecord, NoticeRecord, SessionState } from '../../shared/agents/agent-record';
 import { inTransaction } from '../records/state';
 import type { SandboxSwitches } from '../sandbox/sandbox-request';
 import type { Protection, Question } from './runner-protocol';
@@ -57,7 +57,8 @@ export type AgentStore = {
   interruptOthers(held: readonly string[]): void;
 };
 
-export function agentStore(database: DatabaseSync): AgentStore {
+// `found`: hears each notice of the app's own once, when the records have it.
+export function agentStore(database: DatabaseSync, found: (session: SpoolHeader, notice: NoticeRecord) => void): AgentStore {
   const select = 'SELECT id, agent, agent_session AS agentSession, project, role, folder, level, model, effort, switches, state, reason, protection, copied FROM agent_sessions';
   const one = database.prepare(`${select} WHERE id = ?`);
   const all = database.prepare(`${select} ORDER BY rowid`);
@@ -79,17 +80,20 @@ export function agentStore(database: DatabaseSync): AgentStore {
     return row === undefined ? undefined : sessionOf(row);
   };
 
-  function keep(id: string, lines: SpoolLine[]): void {
+  function keep(id: string, lines: SpoolLine[]): NoticeRecord[] {
     const before = session(id);
-    if (before === undefined) return;
+    if (before === undefined) return [];
+    const notices: NoticeRecord[] = [];
     let now = before;
     for (const line of lines) {
       if (line.order <= now.copied) continue;
       const { order, time, ...event } = line;
       add.run(now.id, order, time, JSON.stringify(event));
       now = after(now, line);
+      if (line.kind === 'event' && line.record.kind === 'notice' && line.record.by === 'app') notices.push(line.record);
     }
     if (now !== before) update.run(now.agentSession, now.state, now.reason, now.protection === null ? null : JSON.stringify(now.protection), now.copied, now.id);
+    return notices;
   }
 
   return {
@@ -100,10 +104,12 @@ export function agentStore(database: DatabaseSync): AgentStore {
       if (!isSpoolHeader(header)) throw new Error(`${file} does not say whose events it holds`);
       if (header.version > SPOOL_VERSION) throw new Error(`${file} was written by a newer Dashboard (version ${header.version}), so it was left for that`);
       if (place !== undefined && values.length === 0) return place;
+      let notices: NoticeRecord[] = [];
       inTransaction(database, () => {
         if (place === undefined) insert.run(header.session, header.agent, header.project, header.role, header.folder, header.level, header.model, header.effort, JSON.stringify(header.switches));
-        keep(header.session, values as SpoolLine[]);
+        notices = keep(header.session, values as SpoolLine[]);
       });
+      for (const notice of notices) found(header, notice);
       return { header, next };
     },
     session,

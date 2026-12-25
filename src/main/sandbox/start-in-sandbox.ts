@@ -14,6 +14,7 @@ import { realRequest } from './real-request';
 import { heldSwitches, NO_SANDBOX_ON_WINDOWS, workingFolder, type SandboxRequest, type SandboxRole } from './sandbox-request';
 import { linkNote, sandboxRules } from './sandbox-rules';
 import type { RuntimeReply, RuntimeRequest } from './sandbox-runtime-worker.mjs';
+import { turnCheck, type TurnCheck } from './turn-check';
 
 type ChildProcess = ReturnType<typeof spawnScoped>;
 
@@ -31,7 +32,9 @@ type Started = {
 // to decide (agents-decision-6); this never does that by itself.
 export type SandboxStart =
   | { refused: string }
-  | (Started & { isProtected: true })
+  // `look`: finds what the program changed that runs outside, at the ends of a turn and once it has ended.
+  // `release`: for the caller, after the last look.
+  | (Started & { isProtected: true } & TurnCheck)
   | (Started & { isProtected: false; reason: string });
 
 export type StartOptions = {
@@ -107,6 +110,14 @@ async function startProtected(asked: SandboxRequest, { program, programArguments
   const { giveBack, links } = makeClosedPaths([...closed, ...rules.opened], {
     project: git?.shared ?? folder, repository: git, recordsFolder: request.recordsFolder, mayWrite: rules.mayWrite,
   });
+  // What is there now is what the first look compares with, so before anything of the program runs.
+  const check = await turnCheck({
+    recordsFolder: request.recordsFolder, git, mayWrite: rules.mayWrite, hookNotice: request.switches.hookNotice,
+    closed: [...closed, ...rules.closedLinks],
+  }).catch((error: unknown) => {
+    giveBack();
+    throw error;
+  });
   const { mayWrite, hidden, shown, network, temporaryFolder } = rules;
   const inside: RuntimeRequest = {
     command: [program, ...programArguments].map(posixQuoted).join(' '),
@@ -124,11 +135,15 @@ async function startProtected(asked: SandboxRequest, { program, programArguments
   const reply = await askRuntime(thread, threadFailed);
   if (!('command' in reply)) {
     await finish();
+    check.release();
     return cannotStart('refused' in reply ? reply.refused : withFullStop(failureText(reply.failed)));
   }
   // One command line, so the shell gives way to it and a kill reaches the sandbox itself.
   const shell = { program: '/bin/sh', programArguments: ['-c', `exec ${reply.command}`] };
-  const child = await running(() => spawnIn(request, rules.environment, { ...scope, file: scopeFile }, shell), finish);
+  const child = await running(() => spawnIn(request, rules.environment, { ...scope, file: scopeFile }, shell), finish).catch((error: unknown) => {
+    check.release();
+    throw error;
+  });
   // The proxy lives in the thread: without it a program behind the proxy reaches nothing, so it stops.
   let stoppedFor: string | undefined;
   if (network.kind === 'proxy') {
@@ -137,7 +152,7 @@ async function startProtected(asked: SandboxRequest, { program, programArguments
     });
   }
   const ended = child.ended.then((end) => (stoppedFor === undefined ? end : { ...end, reason: stoppedFor }));
-  return { process: child.process, ended, notes: [...real.notes, ...rules.notes, ...links.map(linkNote), ...(platform === 'darwin' ? [UNTRIED_ON_A_MAC] : [])], isProtected: true };
+  return { process: child.process, ended, notes: [...real.notes, ...rules.notes, ...links.map(linkNote), ...(platform === 'darwin' ? [UNTRIED_ON_A_MAC] : [])], isProtected: true, ...check };
 }
 
 const READ_ONLY_NEEDS_SANDBOX = 'Read only is held by the sandbox, so nothing was started.';

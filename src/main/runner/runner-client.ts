@@ -8,6 +8,7 @@ import { orMissing } from '../app/missing-file';
 import { attempt, greet, reachHost } from '../panes/host-socket';
 import { line } from '../panes/pane-host-protocol';
 import { removeClosedPathsLeftBehind } from '../sandbox/closed-paths';
+import { putBackLinksLeftBehind, type Found } from '../sandbox/settings-links';
 import { endDeadHostAt, hostPidFile, recordedPid } from '../workers/dead-host';
 import type { AgentStore, SpoolPlace } from './agent-store';
 import { isRunnerSocket, NOT_RUNNING, type AgentStart, type FromRunner, type RunnerCall, type ToRunner } from './runner-protocol';
@@ -81,13 +82,15 @@ const RUNNER_ENDED = 'The runner ended';
 const RUNS_ALREADY = 'This session is running already';
 const NOT_COPIED = 'What this session said last is not in the records yet, so it cannot go on. The log of the app says why.';
 
-export function agentRunners({ folder, socket: ownSocket, launch, store, warn }: {
+export function agentRunners({ folder, socket: ownSocket, launch, store, warn, tell }: {
   folder: string;
   // This build's, or null where there is no runner (runnerSocket).
   socket: string | null;
   launch(socket: string): void;
   store: AgentStore;
   warn(message: string): void;
+  // Something the person has to know, and no session tells.
+  tell(found: Found): void;
 }): AgentRunners {
   const runners = new Set<Runner>();
   const places = new Map<string, SpoolPlace>();
@@ -136,6 +139,16 @@ export function agentRunners({ folder, socket: ownSocket, launch, store, warn }:
       store.interruptOthers(heldSessions());
     } catch (error: unknown) {
       warn(`An agent that ended was not marked as interrupted: ${failureText(error)}`);
+    }
+  }
+
+  // A runner that was killed looked at nothing its agents did last.
+  async function putBackLinks(): Promise<void> {
+    if (hasLeft) return;
+    try {
+      await putBackLinksLeftBehind(folder, tell);
+    } catch (error: unknown) {
+      warn(`The links to settings that a killed runner left were not looked at: ${failureText(error)}`);
     }
   }
 
@@ -190,9 +203,10 @@ export function agentRunners({ folder, socket: ownSocket, launch, store, warn }:
         runners.delete(runner);
         for (const pending of calls.values()) pending.reject(new Error(RUNNER_ENDED));
         // Killed, or done and gone before its last word was read. What it left running ends first.
-        const going = endedWithIts(socketPath).then(() => {
+        const going = endedWithIts(socketPath).then(async () => {
           runner.sessions.forEach(finish);
           tellInterrupted();
+          await putBackLinks();
           goings.delete(going);
           isGone();
         });
@@ -237,6 +251,7 @@ export function agentRunners({ folder, socket: ownSocket, launch, store, warn }:
     const spools = (orMissing(() => readdirSync(spoolFolder(folder))) ?? []).flatMap((name) => /^(.+)\.jsonl$/.exec(name)?.[1] ?? []);
     for (const session of spools) if (!held.includes(session)) finish(session);
     tellInterrupted();
+    await putBackLinks();
     removeClosedPathsLeftBehind(folder);
   }
 

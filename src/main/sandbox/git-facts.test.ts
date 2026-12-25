@@ -1,8 +1,10 @@
+import { spawnSync } from 'node:child_process';
 import { mkdirSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { git, useGitTestEnvironment } from '../board/create-task-git-fixture';
 import { temporaryFolder } from '../testing/temporary-folder';
+import { posixCommandsOnly } from '../testing/windows-skips';
 import { isRecordedWorktree, readGitFacts } from './git-facts';
 
 useGitTestEnvironment();
@@ -77,6 +79,23 @@ describe('what git keeps where', () => {
     rmSync(path.join(two, '.git'));
     writeFileSync(path.join(two, '.git'), `gitdir: ${path.dirname(record)}\n`);
     expect(await recorded(two)).toBe(false);
+  });
+
+  it('fails for a hooks folder that git cannot name, and does not take it for none', async () => {
+    const top = repository();
+    git(top, 'config', 'core.hooksPath', '~nobody-here/hooks');
+    await expect(facts(top)).rejects.toThrow('nobody-here');
+  });
+
+  posixCommandsOnly('gives up on a git that never answers, for its submodules and its hooks folder', async () => {
+    const top = repository();
+    rmSync(path.join(top, '.git/index'));
+    spawnSync('mkfifo', [path.join(top, '.git/index')]);
+    const late = 'Git did not answer within 0.3 seconds';
+    await expect(readGitFacts(top, { withSubmodules: true, limit: 300 })).rejects.toThrow(late);
+    mkdirSync(path.join(top, 'ignored'));
+    git(top, 'config', 'core.hooksPath', 'ignored');
+    await expect(readGitFacts(top, { withSubmodules: false, limit: 300 })).rejects.toThrow(late);
   });
 
   it('counts a submodule that is not checked out', async () => {

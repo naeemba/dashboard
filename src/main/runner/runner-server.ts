@@ -5,6 +5,7 @@ import type { AgentEvent, Content, QuestionAnswer, SessionState } from '../../sh
 import { answerRefusal, connectAgent, type AgentConnection } from '../agents/acp/agent-connection';
 import type { Asked } from '../door/person-asked';
 import { workingFolder } from '../sandbox/sandbox-request';
+import { isTimeToLook } from './look-time';
 import { answerAgain, answerFor, answerText } from './permission-level';
 import { NOT_RUNNING, type AgentStart, type FromRunner, type Question, type RunnerCall, type ToRunner } from './runner-protocol';
 import { createSpool, headerOf, spoolFile, type ClosedReason, type Spool } from './spool';
@@ -52,6 +53,10 @@ type Held = {
   // Why it is being stopped. Nothing it says from then on is written: it would tell the stop as an answer
   // or an end of the agent's own.
   closing?: ClosedReason;
+  // The looks at what the agent changed, one after the other. `isLookDue`: the last of them has not begun,
+  // so it will see what happens now as well.
+  looks: Promise<void>;
+  isLookDue: boolean;
   // Settled once the agent is gone and the app has been told.
   over?: Promise<void>;
 };
@@ -99,7 +104,7 @@ export function runnerServer({ folder, start: startAgent, app, idle, stopScope, 
   }
 
   // On the disk first, and only then told: an app that hears of it finds it there.
-  function write(held: Held, entry: Parameters<Spool['append']>[0]): void {
+  function write(held: Held, entry: Parameters<Spool['append']>[0]): boolean {
     try {
       held.spool.append(entry);
     } catch {
@@ -109,9 +114,23 @@ export function runnerServer({ folder, start: startAgent, app, idle, stopScope, 
         held.closing = 'stopped';
         void stop(held.process);
       }
-      return;
+      return false;
     }
     send?.({ type: 'grew', session: held.start.session });
+    return true;
+  }
+
+  // Looks for what the agent changed that would run outside the sandbox. What is found goes into the
+  // session, also with no app there: it reads that when it is back.
+  function look(held: Held): Promise<void> {
+    if (held.isLookDue) return held.looks;
+    held.isLookDue = true;
+    held.looks = held.looks.then(() => {
+      held.isLookDue = false;
+      const session = held.session ?? held.start.resume?.session ?? null;
+      return held.process.look?.(({ title, description }) => write(held, { kind: 'event', session, record: { kind: 'notice', severity: 'warning', title, description, by: 'app' } }));
+    });
+    return held.looks;
   }
 
   function close(held: Held, reason: ClosedReason, detail?: string): void {
@@ -149,6 +168,10 @@ export function runnerServer({ folder, start: startAgent, app, idle, stopScope, 
     for (const notice of (await held.process.door?.close()) ?? []) {
       write(held, { kind: 'event', session: held.session ?? null, record: { kind: 'notice', severity: 'warning', ...notice } });
     }
+    // The last one: nothing the agent left in the background is there any more to change anything. After the
+    // door has put closed files back, or what it is about to undo would be told as well.
+    await look(held);
+    held.process.release?.();
     held.spool.close();
     sessions.delete(held.start.session);
     send?.({ type: 'ended', session: held.start.session });
@@ -160,6 +183,7 @@ export function runnerServer({ folder, start: startAgent, app, idle, stopScope, 
     if (held.closing !== undefined || replayed) return;
     write(held, { kind: 'event', session, record });
     const isOwn = session === (held.session ?? held.start.resume?.session);
+    const isDue = isTimeToLook(record, held.state, isOwn);
     if (record.kind === 'state' && isOwn) {
       // The answer it was stopped for counts in the turn it was given to, and not for the same thing later.
       if (record.state === 'idle' && held.state !== 'unknown' && held.state !== 'idle') delete held.start.resume?.answered;
@@ -173,6 +197,8 @@ export function runnerServer({ folder, start: startAgent, app, idle, stopScope, 
       } else held.questions.delete(record.id);
       held.timeOpening?.();
     }
+    // One that is stopped now gets its last look once it is gone (whenEnded), with the closed files put back.
+    if (isDue && !(held.isStale && !isBusy(held))) void look(held);
     if (record.kind === 'state' && (isLeaving() || held.isStale)) queueMicrotask(settle);
   }
 
@@ -236,9 +262,10 @@ export function runnerServer({ folder, start: startAgent, app, idle, stopScope, 
       spool = createSpool(spoolFile(folder, start.session), headerOf(start, workingFolder(start.sandbox)), start.after);
     } catch (error: unknown) {
       await stop(started);
+      started.release?.();
       throw error;
     }
-    const held: Held = { start, spool, process: started, state: 'unknown', sending: 0, questions: new Map(), asked: new Map() };
+    const held: Held = { start, spool, process: started, state: 'unknown', sending: 0, questions: new Map(), asked: new Map(), looks: Promise.resolve(), isLookDue: false };
     sessions.set(start.session, held);
     held.over = whenEnded(held);
     const answered = start.resume?.answered;

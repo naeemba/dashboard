@@ -15,8 +15,8 @@ function isLooserList(sites: SandboxSwitches['internet'], { internet, localServe
 
 function isLooser(name: keyof SandboxSwitches, wanted: SandboxSwitches, given: SandboxSwitches): boolean {
   if (name === 'internet') return isLooserList(wanted.internet, given);
-  // `true` opens every switch but this one, which it closes.
-  return name === 'sandbox' ? given.sandbox && !wanted.sandbox : wanted[name] && !given[name];
+  // `true` opens every switch but these two, which it closes.
+  return name === 'sandbox' || name === 'hookNotice' ? given[name] && !wanted[name] : wanted[name] && !given[name];
 }
 
 // The switches that `wanted` opens further than `given` does.

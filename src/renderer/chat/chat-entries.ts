@@ -1,7 +1,8 @@
 import { icon } from '../app/icons';
 import { renderMarkdown } from './chat-markdown';
-import { todoChecklist, toolDiff, toolSummary, type DiffLine } from './chat-tools';
+import { todoChecklist, toolDiff, toolSummary } from './chat-tools';
 import { baseName } from '../../shared/app/base-name';
+import type { DiffLine } from '../../shared/app/line-diff';
 import { safeImage } from '../../shared/app/safe-image';
 import { pdfMentions, pdfOfTool } from '../../shared/chat/chat-pdf';
 import { foldedMessage } from './chat-fold';

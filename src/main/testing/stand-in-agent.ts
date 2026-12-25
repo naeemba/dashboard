@@ -5,7 +5,7 @@
 // breaks the protocol.
 //
 // Run by plain node, which only takes the types out, so it imports nothing of ours.
-import { execFile } from 'node:child_process';
+import { execFile, spawnSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { Readable, Writable } from 'node:stream';
 import * as kit1 from '@agentclientprotocol/sdk/unstable';
@@ -98,6 +98,11 @@ const SCRIPT: Record<string, (turn: Turn) => Promise<Outcome | void>> = {
     const heard = await Promise.race([cancelled, interjection]);
     if (heard === undefined) return { stopReason: 'cancelled' };
     await say(`Heard ${heard}`);
+  },
+  // Runs the rest of the prompt in a shell, as an agent's own tool does.
+  do: async ({ prompt, say }) => {
+    const { status, stderr } = spawnSync('sh', ['-c', prompt.slice('do '.length)], { encoding: 'utf8' });
+    await say(`Exit ${status} ${stderr}`);
   },
   slow: async ({ say }) => {
     await pause(150);

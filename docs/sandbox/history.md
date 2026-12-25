@@ -6,6 +6,9 @@
 - 2026-12-25 — A start is refused when a project's `.git` leads to a git folder that is not its own,
   or a link stands in any agent's folder on the way; a read-only role; two processes may start
   programs side by side. The runner needs all three before it can start agents
+- 2026-12-25 — After each turn the app puts back a settings link an agent swapped, and tells of
+  changed hooks, a planted repository and links in git's folder. These run or write outside the
+  sandbox, so agents could not run in it by default before (sandbox-decision-4)
 - 2026-12-25 — Agents push, fetch and use `gh` from the sandbox with the keys hidden, and the person
   is asked before an update changes `.claude` or `.mcp.json`. Before, a worker could commit and not
   deliver (sandbox-decision-5, sandbox-decision-6)

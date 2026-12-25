@@ -20,7 +20,7 @@ const BYPASSES: { call: string; allowed: Record<string, number> }[] = [
   // its card goes up through publishBoard's scratch index (board-decision-5).
   { call: 'worktrees.remove', allowed: { 'src/main/core.ts': 1 } },
   // The sandbox tests' throwaway repository has worktrees of its own.
-  { call: "'worktree', 'add'", allowed: { 'src/main/actions/worktree/make.ts': 2, 'src/main/sandbox/sandbox-fixture.ts': 2 } },
+  { call: "'worktree', 'add'", allowed: { 'src/main/actions/worktree/make.ts': 2, 'src/main/sandbox/sandbox-fixture.ts': 1 } },
   // A push: a board edit onto the default branch only through publishBoard, which the `board` command,
   // the app's sync and /create-task share; the others are `pr wait` and `pr land`'s clean merge and the
   // create-task and sandbox tests' remotes, and an agent's own `git push`, which its git makes in the sandbox.

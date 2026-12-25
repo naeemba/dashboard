@@ -13,7 +13,7 @@ describe('each switch, held to the person\'s', () => {
   // The switches with two values, and which is the looser.
   const LOOSER = {
     sandbox: false, localServers: true, sharedTemporaryFolder: true, submoduleCommits: true, pushing: true, workerMerging: true,
-    agentSettings: true, gitSettings: true, docker: true, readableKeys: true,
+    agentSettings: true, gitSettings: true, hookNotice: false, docker: true, readableKeys: true,
   } satisfies Record<Exclude<keyof SandboxSwitches, 'internet'>, boolean>;
 
   it.each(Object.entries(LOOSER))('%s stays the person\'s when the project loosens it, and the project\'s when it tightens it', (name, looser) => {
