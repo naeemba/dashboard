@@ -5,11 +5,11 @@ import { closeTab, NO_FILE_TABS, openTab, reopenTab, scrolledTab, stepTab, tabKe
 import type { ViewerReply } from '../../shared/drawer/drawer';
 import type { FilesCommand } from '../../shared/keys/files-actions';
 import { icon } from '../app/icons';
-import { answerKeys, type ClosedBy } from '../app/overlay';
 import { diffOverlay, type DiffViewer } from './diff-viewer';
-import type { ViewerHost } from './doc-viewer';
+import type { OpenCode } from './file-doors';
 import type { LineComment } from './line-comments';
 import { showFile } from './open-in-viewer';
+import { sheetHost, type SheetHost } from './sheet-host';
 
 // A project's Files view: a row of tabs, one per open file, over the file in front, drawn read only by
 // the viewer the drawer used to open over the page (drawer-decision-10). A tab's file is read the first
@@ -33,10 +33,11 @@ export type FilesView = {
 };
 
 type FilesPorts = {
-  bridge: Pick<DashboardBridge, 'readForViewer' | 'openExternal' | 'readChangeDiff' | 'hasCode' | 'openCode'>;
+  bridge: Pick<DashboardBridge, 'readForViewer' | 'openExternal' | 'readChangeDiff' | 'hasCode'>;
   projectPath: string;
   // The viewer's Edit row: the file in the project's nvim.
   edit(path: string): void;
+  openCode: OpenCode;
   // The comments waiting on the branch checked out in `root`, sent to its agent.
   sendComments(root: string): void;
   onError(message: string): void;
@@ -61,9 +62,8 @@ export function createFilesView(ports: FilesPorts): FilesView {
   const sheets = new Map<string, HTMLElement>();
   // Each sheet's reads are numbered, so an older one answering last does not draw over a newer one.
   const reads = new WeakMap<HTMLElement, number>();
-  // What the viewer drawn in each sheet does with Enter and its other keys, and what it does once put
-  // away (a PDF's blob let go), replaced on each read.
-  const handlers = new WeakMap<HTMLElement, { enter?: () => void; keys?: (event: KeyboardEvent) => void; closed?: (by: ClosedBy) => void }>();
+  // Where the viewer draws each sheet's file; it is put away (a PDF's blob let go) as its tab closes.
+  const hosts = new WeakMap<HTMLElement, SheetHost>();
 
   // The diff drawn in each sheet, asked for the line its keys are on as a newer read replaces it.
   const diffs = new WeakMap<HTMLElement, DiffViewer>();
@@ -75,28 +75,12 @@ export function createFilesView(ports: FilesPorts): FilesView {
     return inside ? path.slice(ports.projectPath.length + 1) : path;
   }
 
-  // Where the viewer draws a tab's file: into its sheet, with Enter and the viewer's own keys heard
-  // there. Nothing puts a tab away but the close key, so the close it hands back does nothing; what
-  // was drawn before is put away when a read draws over it, or its tab closes.
-  function hostOn(sheet: HTMLElement): ViewerHost {
-    return {
-      closes: false,
-      show(_name, shown, { enter, keys, closed, head } = {}) {
-        handlers.get(sheet)?.closed?.('key');
-        sheet.replaceChildren(...(head === undefined ? [] : [head]), shown);
-        handlers.set(sheet, { enter, keys, closed });
-        return () => undefined;
-      },
-    };
-  }
-
   function addSheet(key: string): HTMLElement {
     const sheet = document.createElement('div');
     sheet.className = 'files-sheet';
     sheet.tabIndex = 0;
     sheet.hidden = true;
-    answerKeys(sheet, (key) => { if (key === 'Enter') handlers.get(sheet)?.enter?.(); });
-    sheet.addEventListener('keydown', (event) => handlers.get(sheet)?.keys?.(event));
+    hosts.set(sheet, sheetHost(sheet));
     sheet.addEventListener('scrollend', () => {
       if (sheet.hidden) return;
       const index = tabs.tabs.findIndex((tab) => tabKey(tab) === key);
@@ -115,7 +99,7 @@ export function createFilesView(ports: FilesPorts): FilesView {
     const ticket = (reads.get(sheet) ?? 0) + 1;
     reads.set(sheet, ticket);
     const edit = (): void => ports.edit(path);
-    const show = (reply: ViewerReply, at?: number): void => showFile(baseName(path), path, reply, edit, (url) => ports.bridge.openExternal(url), at, hostOn(sheet));
+    const show = (reply: ViewerReply, at?: number): void => showFile(baseName(path), path, reply, edit, (url) => ports.bridge.openExternal(url), at, hosts.get(sheet)?.host);
     const drawn = diff === undefined
       ? ports.bridge.readForViewer(path).then((reply) => () => show(reply, typeof target === 'number' ? target : undefined))
       : readDiff(diff, path, sheet, show, typeof target === 'object' ? target : undefined);
@@ -156,16 +140,9 @@ export function createFilesView(ports: FilesPorts): FilesView {
     return () => void diffs.set(sheet, diffOverlay({ name, root, branch: reply.branch, patch: reply.patch, comment }, {
       edit: () => ports.edit(path),
       openFile: (at) => open(path, at ?? undefined),
-      openCode: hasCode ? (at) => openCode(root, name, at) : null,
+      openCode: hasCode ? (at) => ports.openCode(root, name, at) : null,
       send: () => ports.sendComments(root),
-    }, hostOn(sheet)));
-  }
-
-  function openCode(root: string, name: string, line: number | null): void {
-    ports.bridge.openCode(root, name, line).then(
-      (reply) => { if (reply !== null) ports.onError(reply.refused); },
-      (error: unknown) => ports.onError(`Could not open VS Code: ${failureText(error)}`),
-    );
+    }, hosts.get(sheet)?.host ?? sheetHost(sheet).host));
   }
 
   function openIn(tab: Pick<FileTab, 'path' | 'diff'>, target?: number | LineComment): void {
@@ -214,7 +191,7 @@ export function createFilesView(ports: FilesPorts): FilesView {
     tabs = next;
     for (const [key, sheet] of sheets) {
       if (tabs.tabs.some((tab) => tabKey(tab) === key)) continue;
-      handlers.get(sheet)?.closed?.('key');
+      hosts.get(sheet)?.close();
       sheet.remove();
       sheets.delete(key);
     }

@@ -11,6 +11,7 @@ import type { LineComment } from './line-comments';
 import { explorerBranch } from './explorer-branch';
 import { changedFile, explorerRows, firstTreeRow, rowChange, rowChangedFile } from './explorer-changes';
 import { fillCommentRow, fillHeadRow, markChanged } from './explorer-rows-view';
+import type { OpenCode } from './file-doors';
 import { commentSender } from './send-comments';
 import { fileLook } from './file-icons';
 import { addDrawerEdge } from './drawer-edge';
@@ -56,6 +57,7 @@ type DrawerPorts = {
   viewFile(page: Page, path: string): void;
   // A changed file's diff there, on the branch checked out in `root`.
   viewDiff(page: Page, root: string, name: string, comment?: LineComment): void;
+  openCode: OpenCode;
   report(message: string): void;
   notice(message: string): void;
   // The page's width changed, opening, closing or resizing the panel: its panes are measured again.
@@ -575,10 +577,7 @@ export function createDrawer(ports: DrawerPorts): Drawer {
     }
     const file = row?.kind === 'comment' ? row.comment.name : rowEntry(row)?.name ?? null;
     const line = row?.kind === 'comment' && row.comment.side === 'after' ? row.comment.from : null;
-    ports.bridge.openCode(rootOf(page), file, line).then(
-      (reply) => { if (reply !== null) ports.report(reply.refused); },
-      (error: unknown) => ports.report(`Could not open VS Code: ${failureText(error)}`),
-    );
+    ports.openCode(rootOf(page), file, line);
   }
 
   function fold(folder: string): void {

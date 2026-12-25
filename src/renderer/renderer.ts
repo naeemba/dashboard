@@ -136,7 +136,7 @@ const needsNotice = createNeedsNotice({ soundOn: () => settings.notices.sound, g
 const pagesElement = document.getElementById('pages') as HTMLElement;
 const pages: Page[] = [];
 let activeIndex = 0;
-const { viewFile, viewDiff, openQuickOpen } = createFileDoors({
+const { viewFile, viewDiff, openCode, openQuickOpen } = createFileDoors({
   bridge, inFront: (page) => pages[activeIndex] === page, showFiles: () => setMode('files'), showPage: () => showPage(activeIndex),
   report: (message) => showError('file', message),
 });
@@ -148,7 +148,7 @@ const drawer = createDrawer({
   binding: (name) => settings.keys[name] ?? null,
   settings: () => settings,
   keepSettings,
-  viewFile, viewDiff,
+  viewFile, viewDiff, openCode,
   report: (message) => showError('drawer', message),
   notice: (message) => showNotice('drawer', message),
   resized: fitAllPages,
@@ -457,7 +457,7 @@ const builder = createPageBuilder({
   worktrees: () => worktrees,
   openFile: (page, index, link) => openFileLink(page, index, link),
   showEditor: (page) => showEditor(page),
-  viewFile, sendComments: (page, root) => drawer.sendComments(page, root),
+  viewFile, openCode, sendComments: (page, root) => drawer.sendComments(page, root),
   closePane: (page, index) => closePane(page, index, panePorts),
   goToPane: (id) => goToPaneId(id),
   panelElement: panel.element,

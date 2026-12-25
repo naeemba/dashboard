@@ -7,6 +7,7 @@ import type { DashboardBridge, PaneMark, Project, WorktreeEntry } from '../../sh
 import { focusedBox } from '../chat/chat-line-editing';
 import { createAgentView } from '../agents/agent-view';
 import { createChatView, type ChatView, type ChatViewOptions } from '../chat/chat-view';
+import type { OpenCode } from '../drawer/file-doors';
 import { createFilesView, type FilesView } from '../drawer/files-view';
 import type { LogView } from '../manager/log-view';
 import type { QueuesView } from '../manager/queues-view';
@@ -75,6 +76,7 @@ export type PageOptions = {
   showEditor(page: Page): void;
   // A file link on a Claude screen of the page: in a tab of its Files view, or over the manager's page.
   viewFile(page: Page, file: string, line?: number): void;
+  openCode: OpenCode;
   // The comments waiting on a branch's diff, sent to its agent (send-comments.ts).
   sendComments(page: Page, root: string): void;
   // A worker's close button, which does what the close key does.
@@ -824,6 +826,7 @@ export function createPageBuilder(options: PageOptions): PageBuilder {
       bridge: options.bridge,
       projectPath: project.path,
       edit: (path) => options.openFile(page, MAIN_INDEX, { path, start: 0, end: 0 }),
+      openCode: options.openCode,
       sendComments: (root) => options.sendComments(page, root),
       onError: (message) => options.onError(`files:${slot}`, message),
       onNotice: (message) => options.onNotice(`files:${slot}`, message),
