@@ -28,7 +28,7 @@ export type StoredSession = Omit<SpoolHeader, 'version' | 'session'> & {
 };
 
 // Its agent went, and nobody asked for that.
-export const INTERRUPTED: readonly ClosedReason[] = ['agent-ended', 'time-limit'];
+const INTERRUPTED: readonly ClosedReason[] = ['agent-ended', 'time-limit'];
 
 // What a line makes of the session it is about.
 function after(session: StoredSession, line: SessionLine): StoredSession {

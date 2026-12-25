@@ -11,7 +11,7 @@ import type { AgentActions } from '../actions/agent/agent-actions';
 import type { KeptValue } from '../records/state';
 import { readAskingAgent, type AskingAgent } from '../workers/asking-agent';
 import type { HookTold } from '../workers/session-cli';
-import { INTERRUPTED, type AgentStore } from './agent-store';
+import type { AgentStore } from './agent-store';
 import { joinedLines } from './joined-lines';
 import { lastMessage } from './last-message';
 import { followCalls, runningIn, type ToolCalls } from './running-calls';
@@ -101,6 +101,7 @@ export function agentPanes(ports: AgentPanePorts) {
   const giving: Kept[] = [];
   // Brought back, not told of yet, and given no text and no new session since.
   const untold = new Set<Kept>();
+  let isQuitting = false;
 
   const save = (): void => ports.kept.write([...live.values(), ...waiting]);
   const paneOf = (session: string): string | undefined => [...live].find(([, kept]) => kept.session === session)?.[0];
@@ -212,14 +213,20 @@ export function agentPanes(ports: AgentPanePorts) {
     const isCallChanged = followCalls(callsOf(id, session), lines, own);
     for (const line of lines) {
       if (line.kind === 'closed') {
-        if (line.reason !== 'question') failed(id, line.detail ?? `the agent ended (${line.reason})`);
-        // What a quit lets go of is told after the restart.
-        if (INTERRUPTED.includes(line.reason)) workLost(id);
+        // The app can be gone before main hears of what its quit stopped, so that is told after the restart.
+        if (line.reason === 'question' || isQuitting) continue;
+        failed(id, line.detail ?? `the agent ended (${line.reason})`);
+        workLost(id);
       } else if (line.kind === 'event' && line.record.kind === 'state' && line.session === own) {
         if (line.record.state === 'running') atWork(id);
         else if (line.record.state === 'idle') {
+          const { background } = line.record;
+          const kept = live.get(id);
+          const wasPaused = kept?.isPaused === true && !untold.has(kept);
           tellEnd(id, session, line.record, line.order);
-          if (line.record.background?.length === 0) workOver(id, session, line.order);
+          if (background?.length === 0) workOver(id, session, line.order);
+          // Some of what it waits on can have ended.
+          else if (wasPaused && background !== undefined) ports.notify(id, 'done', { background: background.length, scheduled: 0 });
         }
       }
     }
@@ -497,6 +504,8 @@ export function agentPanes(ports: AgentPanePorts) {
       const kept = live.get(id);
       if (kept !== undefined && !telling.includes(kept) && lines.some((line) => line.kind === 'opened')) giveUndelivered(id);
     },
+    // Every agent is stopped next, for a quit.
+    quitting(): void { isQuitting = true; },
     interrupted(session: string): void {
       const id = paneOf(session);
       if (id === undefined) return;

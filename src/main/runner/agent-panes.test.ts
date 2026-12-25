@@ -263,13 +263,13 @@ describe('the panes that hold an agent of the runner\'s', () => {
     known.set('s1', { state: 'idle', agentSession: 'theirs' });
     panes.said('s1', state({ state: 'idle', background: [{ type: 'command', id: 'c' }] }));
     panes.said('s1', [{ order: 2, time: '', kind: 'closed', reason: 'finished' }]);
-    expect(heard).toEqual(['2:3 running', '2:3 done waits on 1']);
+    expect(heard).toEqual(['2:3 running', '2:3 done waits on 1', LOST]);
     expect(kept()).toMatchObject([{ session: 's1', isAtWork: false, worker: { dispatcherPath: '/work/api', taskName: 'the fix' } }]);
     await panes.tell('2:3', 'And this');
     panes.said('s1', state({ state: 'idle', stopped: 'cancelled' }));
     await panes.tell('2:3', 'And this');
     panes.said('s1', state({ state: 'idle', error: 'No credit' }));
-    expect(heard.slice(2)).toEqual(['2:3 running', '2:3 over', '2:3 running', '2:3 ended: No credit']);
+    expect(heard.slice(3)).toEqual(['2:3 running', '2:3 over', '2:3 running', '2:3 ended: No credit']);
   });
 
   // Work from a main or another agent changes who hears of it, never what it may do.
@@ -404,16 +404,19 @@ describe('the panes that hold an agent of the runner\'s', () => {
       wire.heard.splice(0);
       return wire;
     };
-    const closed = (reason: 'agent-ended' | 'time-limit' | 'finished'): SessionLine[] => [{ order: 2, time: '', kind: 'closed', reason }];
-    const died = await paused();
-    died.panes.said('s1', closed('agent-ended'));
-    died.panes.interrupted('s1');
-    expect(died.heard).toEqual([LOST]);
+    const closed = (reason: 'agent-ended' | 'finished' | 'stopped'): SessionLine[] => [{ order: 2, time: '', kind: 'closed', reason }];
+    for (const reason of ['agent-ended', 'finished', 'stopped'] as const) {
+      const ended = await paused();
+      ended.panes.said('s1', closed(reason));
+      ended.panes.interrupted('s1');
+      expect(ended.heard).toEqual([LOST]);
+    }
     const lost = await paused();
     lost.panes.interrupted('s1');
     expect(lost.heard).toEqual([LOST]);
     const quit = await paused();
-    quit.panes.said('s1', closed('finished'));
+    quit.panes.quitting();
+    quit.panes.said('s1', closed('stopped'));
     expect([quit.heard, quit.kept()]).toMatchObject([[], [{ isPaused: true }]]);
   });
 
@@ -428,6 +431,15 @@ describe('the panes that hold an agent of the runner\'s', () => {
     panes.said('s1', state({ state: 'idle', background: [] }));
     expect(heard).toEqual(['2:3 running', '2:3 done waits on 1', '2:3 done waits on 0']);
     expect(kept()).toMatchObject([{ isPaused: false }]);
+  });
+
+  it('says how much of the work it left still runs', async () => {
+    const { panes, heard } = wired();
+    panes.start('2:3', '/work/api', '/work/api', work);
+    await settled();
+    panes.said('s1', state({ state: 'idle', background: [...LEFT, ...LEFT] }));
+    panes.said('s1', state({ state: 'idle', background: LEFT }));
+    expect(heard).toEqual(['2:3 running', '2:3 done waits on 2', '2:3 done waits on 1']);
   });
 
   it('settles what the pane was with a new conversation, but not while a text is on its way', async () => {

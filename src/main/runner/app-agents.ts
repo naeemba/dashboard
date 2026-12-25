@@ -173,7 +173,10 @@ export function appAgents(ports: AppAgentsPorts) {
     requests: (otherwise: (request: SessionRequest) => Promise<SessionReply>) => agentRequests(actions, projectOf, offerRequests(askAgent, otherwise)),
     // How many are at work or wait for the person, for the quit's question.
     running: () => agentsAtWork(store.sessions(), runners.holds),
-    stopAll: runners.stopAll,
+    stopAll(): Promise<void> {
+      panes.quitting();
+      return runners.stopAll();
+    },
     leave(): void {
       line.close();
       runners.leave();
