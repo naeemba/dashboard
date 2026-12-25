@@ -70,7 +70,7 @@ export type SessionPorts = {
   reported(id: string, text: string, transcript: string | undefined): void;
   // A message into that project's main session, queued behind whatever it is doing (chat-decision-7).
   // Answers with the id `withdraw` takes it back by while it still waits in the queue; an
-  // information-only one is held for the next that wakes main and answers none (mailbox.ts).
+  // information-only one is held for the next that wakes main (mailbox.ts).
   tell(slot: number, notice: MainNotice): string;
   // The same to the main of a project, which may be closed: it is told when the project opens.
   tellProject(projectPath: string, notice: MainNotice): void;

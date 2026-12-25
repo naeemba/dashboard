@@ -171,7 +171,7 @@ function end(ports: Ports, id: string, exitCode: number | null, failure?: string
   finish(ports, job, { exitCode, ...(failure !== undefined && { failure }) });
 }
 
-// Done, saved, told, and the next one started.
+// Done, told, saved, and the next one started.
 // Its environment goes: only a run reads it, and the file keeps the latest done jobs.
 function finish(ports: Ports, job: Job, how: Pick<Job, 'exitCode' | 'failure'>): void {
   Object.assign(job, how, { state: 'done', endedAt: isoNow(ports), environment: {} });

@@ -34,8 +34,10 @@ export const LAYOUT_STEPS: readonly string[] = [
   ) STRICT;`,
   // What one session or the app says to a session (docs/messages): written before it is handed over,
   // `id` its order. `key` names it to the session, and `carrier` is the key of the prompt it went in,
-  // its own or, for a notice that only rides along, the prompt it rode on. No sender is the app. The
-  // notices held for each main were in `state` until this step.
+  // its own or, for a notice that only rides along, the prompt it rode on. No sender is the app. `state`:
+  // `written`, not given to the session; `handed`, given, and the session has not said it took it;
+  // `delivered`, it took it; `dropped`, taken back, or its receiver is gone. The notices held for each main
+  // were in the `state` table until this step.
   `CREATE TABLE messages (
     id INTEGER PRIMARY KEY,
     key TEXT NOT NULL UNIQUE,

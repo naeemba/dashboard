@@ -36,7 +36,7 @@ function app(records = testRecords()) {
   };
 }
 
-// What a session does as it starts after a restart (chat-sessions.ts).
+// What a worker's session does as it starts after a restart it did not outlive.
 function starts(at: Address, { mail, opens }: ReturnType<typeof app>): void {
   opens(at);
   mail.ended(at);

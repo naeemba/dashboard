@@ -41,5 +41,5 @@ export function projectName(projectPath: string): string {
   return names[projectPath] ?? folderSlug(projectPath);
 }
 
-// Every project ever opened, by its path.
+// By path, one whose folder was deleted or moved since included.
 export const openedProjects = (): string[] => Object.keys(names);
