@@ -101,15 +101,18 @@ export async function connectAgent(child: ChildProcessWithoutNullStreams, { app,
     }
     // Version 1 leaves the questions of a stopped child to us. One that is only idle can have work left
     // that still waits for its answer.
-    if (record.kind === 'child' && sessions.get(record.id)?.parent === session && record.stopped === 'cancelled' && existing.replay === undefined && dialect.answerEndsTurn) withdrawQuestions([record.id]);
+    if (record.kind === 'child' && record.stopped === 'cancelled' && existing.replay === undefined && dialect.answerEndsTurn) withdrawQuestions([record.id]);
+  }
+
+  // No session is below itself, and none moves to another parent. Taken at its word, an agent that says
+  // so would shut the person out of it.
+  function canBeChild(id: string, parent: string): boolean {
+    const session = sessions.get(id);
+    return !familyOf(id).has(parent) && !session?.isOurs && (session?.parent === undefined || session.parent === parent);
   }
 
   function noteChild(parent: Session, record: ChildRecord): void {
-    // No session is below itself, and none moves to another parent. Taken at its word, an agent that says
-    // so would shut the person out of it.
-    if (familyOf(record.id).has(parent.id)) return;
     const child = sessionOf(record.id);
-    if (child.isOurs || (child.parent !== undefined && child.parent !== parent.id)) return;
     child.parent = parent.id;
     if (parent.replay !== undefined) {
       // A replay that names a child repeats the child's history as well.
@@ -184,7 +187,9 @@ export async function connectAgent(child: ChildProcessWithoutNullStreams, { app,
       const session = typeof fields.sessionId === 'string' ? fields.sessionId : null;
       if (method === '$/cancel_request') return withdraw(fields.requestId);
       if (method === 'session/update' && session !== null && isRecord(fields.update)) {
-        return emit(session, sessionOf(session).readUpdate(fields.update));
+        const record = sessionOf(session).readUpdate(fields.update);
+        const isRefused = record.kind === 'child' && !canBeChild(record.id, session);
+        return emit(session, isRefused ? { kind: 'extra', name: String(fields.update.sessionUpdate), data: fields.update } : record);
       }
       if (method === 'quota/status_update') return emit(null, quotaRecord(params));
       emit(session, { kind: 'extra', name: method, data: params });

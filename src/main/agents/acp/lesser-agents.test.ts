@@ -178,7 +178,8 @@ describe('an agent that can do less', () => {
     const { agent, asked, events, say } = await connected(1, opened);
     await agent.open({ folder: '/' });
     say(childHas({ sessionId: 's' }));
-    await until(() => events.at(-1)?.record.kind === 'child');
+    await until(() => events.length > 1);
+    expect(events.at(-1)?.record).toEqual({ kind: 'extra', name: 'subagent_update', data: { sessionUpdate: 'subagent_update', sessionId: 's' } });
     await agent.send('s', words);
     await until(() => asked.at(-1)?.method === 'session/prompt');
   });
@@ -190,7 +191,8 @@ describe('an agent that can do less', () => {
     await agent.open({ folder: '/' });
     say(permission(7, 'other'));
     say(childHas({ sessionId: 'other', state: { state: 'idle', stopReason: 'cancelled' } }));
-    await until(() => events.at(-1)?.record.kind === 'child');
+    await until(() => events.at(-1)?.record.kind === 'extra');
+    expect(events.some(({ record }) => record.kind === 'child')).toBe(false);
     agent.answer(openQuestions(events)[0], { choice: 'no' }, 'person');
     await agent.send('other', words);
     await until(() => asked.at(-1)?.method === 'session/prompt');
@@ -201,6 +203,7 @@ describe('an agent that can do less', () => {
     await agent.open({ folder: '/' });
     for (const message of [childIs('running'), childHas(CANCELLABLE, 'other'), { method: 'after' }]) say(message);
     await until(() => events.at(-1)?.record.kind === 'extra');
+    expect(events.filter(({ record }) => record.kind === 'child').map(({ session }) => session)).toEqual(['s']);
     expect(() => agent.cancel('child')).toThrow('cannot be stopped on its own');
     await agent.close('s');
     await until(() => asked.at(-1)?.method === 'session/cancel');
