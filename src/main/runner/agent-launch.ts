@@ -39,8 +39,8 @@ export type Launch = Omit<AgentStart, 'session' | 'after' | 'resume'>;
 export type Line = { address: string; words: string } | null;
 type SessionSandbox = { recipe: AgentRecipe; program: string; sandbox: SandboxRequest; instructions: InstructionPart[] };
 
-const notInstalled = ({ name, program, package: packageName }: AgentRecipe): string =>
-  `${name} has no ${program} on the PATH of your login shell. Install it: npm install -g ${packageName}`;
+const notInstalled = ({ name, program, install }: AgentRecipe): string =>
+  `${name} has no ${program} on the PATH of your login shell. Install it: ${install}`;
 
 // Where the agent's program is on the login shell's PATH, or why it cannot be started.
 function programOf(recipe: AgentRecipe, { environment }: MachineFacts, isExecutable: (file: string) => boolean): string | Refused {

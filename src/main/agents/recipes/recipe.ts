@@ -7,15 +7,14 @@ export type AgentRecipe = {
   // What a profile and the records keep. Never changed once released.
   id: string;
   name: string;
-  // The program to find on the path, and the npm package that brings it when it is not there.
+  // The program to find on the path, and the command that brings it when it is not there.
   program: string;
   arguments: string[];
-  package: string;
-  // The version of that package it was last run with, and the version of ACP it then answered with.
+  install: string;
+  // Its version when it was last run, and the version of ACP it then answered with.
   tested: { version: string; protocol: 1 | 2 };
-  // The program's arguments for a sign-in: run outside the sandbox with the person there, since it
-  // opens their web browser.
-  signIn: { arguments: string[] };
+  // The command that signs in: for the person to run, outside the sandbox, since it needs their web browser.
+  signIn: { command: string };
   // Folders it keeps its sessions and its sign-in in, open in the sandbox. Always whole folders: an agent
   // saves its sign-in by moving a new file into place, which a single open file does not allow.
   // `~/` is the person's home; a path without it is in the project.
