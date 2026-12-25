@@ -10,7 +10,7 @@ branch: v3-stage-2-5-sandboxed-agents-push-and-open
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-25T01:16:32.907Z
-updatedAt: 2026-12-25T04:24:08.905Z
+updatedAt: 2026-12-25T05:13:36.561Z
 ---
 
 Goal: an agent in the sandbox pushes and opens pull requests freely, with no question ever, while the keys stay hidden. The person decided this on 2026-12-25; do not add an approval.
@@ -24,3 +24,7 @@ Read first: point 9 of part 13 and part 5 in docs/research/v3-plan-details.md, r
 - With the pushing switch off, a push is refused with one line.
 
 Working rules: main is v3 now; do not touch the 2.x branch. The person is asleep, so pick where there is a sensible answer and list the picks in the pull request. Stop only if the card turns out wrong. Docs in the same pull request. Test only in throwaway repositories with local bare remotes and a separate copy of the app with its own folders; never push to a real remote. Never more than one vitest run at a time, and subagents run no tests. The disk has about 5 GB free: clean up.
+
+<!-- comment 2026-12-25T05:13:36.561Z -->
+
+Main's pick: a worker's own 'gh pr merge' stays refused at first, main merges. But every limit has a switch (the person's rule), so this one gets a switch too, beside pushing. Add it in #768 after the review loop.
