@@ -87,7 +87,7 @@ What an off feature does beyond its rows, and what stays:
 | browser | Its tabs close ([browser](../browser/README.md#turned-off)) |
 | files | Explorer leaves the drawer's rail; a file link opens over the page |
 | notes | The notes stay on disk |
-| editor | A path printed in a pane opens in the files view, or over the page with files off too; the files view has no Edit row. An nvim already running goes on, unseen |
+| editor | A path printed in a pane opens in the files view, or over the page with files off too; a file opened in the files view has no Edit row, and a tab already open keeps its own until its file is opened again. An nvim already running goes on, unseen |
 | manager | Its tab keeps its terminals and its browser. Markets goes with it |
 | jobs | The guard lets a heavy run go in the pane, and still refuses one that leaves the pane's memory scope; one killed at the pane's cap is still told so. A job already queued may wait until jobs is on again |
 | usage | The counts go and no budget holds a start, nor is its cap drawn on the overview. The plan's meters at a Claude screen's foot stay |
