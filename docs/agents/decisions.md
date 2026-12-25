@@ -217,8 +217,8 @@ door of the sign-in-file gap (sandbox Known gaps), now closed.
 - **The person's `opencode.db` held read-only**, with its `-wal`, `-shm` and `-journal`: a `held`
   file in the recipe, closed whatever the settings switch says, unlike the recipe's `closed`
   settings, which the switch may open. Without the companions closed too, a write-ahead log or
-  rollback journal an agent crafted beside it could be applied at the person's next start (the
-  database is WAL, so a rollback journal is inert, but it is held against a database that is not).
+  rollback journal an agent crafted beside it could be applied at the person's next start. That the
+  database is WAL does not help: SQLite replays a crafted `-journal` over a WAL database too.
   Each held file is a read-only bind an agent cannot unlink, rename or write, shown in a throwaway
   home.
 - **Nothing of a sign-in is read** (agents-rule-4). The file is held and the agent's store sent
