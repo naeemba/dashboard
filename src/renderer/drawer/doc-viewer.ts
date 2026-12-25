@@ -3,8 +3,9 @@ import { viewerOverlay } from '../app/overlay';
 import { openLinksOutside, renderMarkdown } from '../chat/chat-markdown';
 import { dataKeysLine } from './data-folds';
 
-// Where a viewer is drawn: the sheet over the page, which Escape puts away, or a tab of a project's
-// Files view, which stays (files-view.ts). `show` hands back the way to put it away.
+// Where a viewer is drawn: the sheet over the page, which Escape puts away, or a sheet that stays on the
+// page, a tab of a project's Files view or a file of the changes panel (sheet-host.ts).
+// `show` hands back the way to put it away.
 export type ViewerHost = { closes: boolean; show: typeof viewerOverlay };
 export const OVERLAY: ViewerHost = { closes: true, show: viewerOverlay };
 

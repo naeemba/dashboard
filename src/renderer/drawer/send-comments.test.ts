@@ -23,14 +23,14 @@ const comment = (id: string, over: Partial<LineComment> = {}): LineComment => ({
 const page = { slot: 0, focused: 0, project: { path: '/api' } } as Page;
 
 // A screen's message box, sent as chat-view.ts sends it, its messages kept.
-function messageBox(pane: string, typed = '') {
+function messageBox(pane: string, typed = '', { refuses = false } = {}) {
   const sent: string[] = [];
   const box: ChatView['box'] = {
     text: () => typed,
     submit() {
       const message = paneChips.leave(pane, typed);
-      sent.push(message.text);
-      message.settled(true);
+      if (!refuses) sent.push(message.text);
+      message.settled(!refuses);
     },
   };
   return { box, sent };
@@ -133,6 +133,28 @@ describe('commentSender', () => {
       'The comments were not sent: its shell is gone', 'The comments were not sent: the app is closing',
     ]);
     expect(on('0:2')).toEqual(['a']);
+  });
+
+  it('sends the new words of one reworded while no agent could have it', async () => {
+    const { box, sent } = messageBox('0:0');
+    const { put, send, at } = sender({ '0:0': box }, { pane: '0:0' });
+    await put(comment('a'));
+    at.agent = { refused: '/w is not in /shop' };
+    await put(comment('a', { text: 'reworded' }));
+    expect(waiting()).toEqual(['a']);
+    at.agent = { pane: '0:0' };
+    await send();
+    expect(sent[0]).toMatch(/reworded$/);
+  });
+
+  it('says they were sent only once the message with them in is out', async () => {
+    const { box } = messageBox('0:2', '', { refuses: true });
+    const { put, send, said } = sender({ '0:2': box }, { pane: '0:2' });
+    await put(comment('a'));
+    await send();
+    expect([said, on('0:2')]).toEqual([[], ['a']]);
+    paneChips.leave('0:2', '').settled(true);
+    expect([said, waiting()]).toEqual([['Comments sent to terminal 3'], []]);
   });
 
   it('names the project of an agent on another page, and stays on this one', async () => {

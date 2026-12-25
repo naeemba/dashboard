@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ChangedFile } from '../../shared/drawer/changes';
-import { neighborFile, panelEmpty, panelFiles, panelHighlight, panelListKey, panelRowKey, panelRows } from './diff-panel-rows';
+import { codeFile, neighborFile, panelEmpty, panelFiles, panelHighlight, panelListKey, panelRowKey, panelRows, scrollToKeep } from './diff-panel-rows';
 import type { BranchView } from './explorer-changes';
 
 const file = (name: string): ChangedFile => ({ name, status: 'modified', added: 2, removed: 1 });
@@ -54,6 +54,24 @@ describe('neighborFile', () => {
     const files = panelFiles(changes);
     expect([neighborFile(files, 'new.ts', 1), neighborFile(files, 'src/b.ts', -1)]).toEqual(['src/a.ts', 'src/a.ts']);
     expect([neighborFile(files, 'src/b.ts', 1), neighborFile(files, 'new.ts', -1), neighborFile(files, 'gone.ts', 1)]).toEqual([undefined, undefined, undefined]);
+  });
+});
+
+describe('codeFile', () => {
+  it('is the diff\'s file at its line, else the row\'s, else none', () => {
+    const row = { kind: 'file' as const, file: file('new.ts') };
+    expect(codeFile({ name: 'src/a.ts', line: 7 }, row)).toEqual({ name: 'src/a.ts', line: 7 });
+    expect(codeFile(undefined, row)).toEqual({ name: 'new.ts', line: null });
+    expect(codeFile(undefined, panelRows(view, false)[0])).toEqual({ name: null, line: null });
+    expect(codeFile(undefined, undefined)).toEqual({ name: null, line: null });
+  });
+});
+
+describe('scrollToKeep', () => {
+  it('keeps the share of the file scrolled past, and the place of one that starts lower down', () => {
+    expect(scrollToKeep(100, { top: -100, height: 400 }, { top: 50, height: 200 })).toBe(50);
+    expect(scrollToKeep(100, { top: 160, height: 400 }, { top: 200, height: 200 })).toBe(40);
+    expect(scrollToKeep(100, { top: 100, height: 400 }, { top: 100, height: 200 })).toBe(0);
   });
 });
 

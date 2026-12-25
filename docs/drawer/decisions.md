@@ -495,6 +495,8 @@ only in the message that goes.
   the comment. T3 sets its chips among the words; a plain text box holds none, so they are over it.
 - **Main takes them when nobody is at work there**, so the question whether to start an agent on
   them is gone, and pane.open's first prompt with it. To main each names its branch and folder.
+  Only the main of that folder's own project: a comment half typed as you switch to another is kept
+  on the way, for the page it was written on.
 - **Sent is what reached the agent.** An agent's message that is refused, and any taken back with Up
   before it was read, has its comments waiting on the box again. A Claude screen's message has no
   answer to wait for, so it counts once it leaves the box, though a session that cannot start loses

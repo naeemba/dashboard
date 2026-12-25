@@ -1,3 +1,5 @@
+import { baseName } from '../app/base-name';
+
 // A project's Files view: the files open in it as tabs, which one is in front, and where each was
 // scrolled to, kept in the saved layout so a restart comes back on the same place (drawer-decision-10).
 // `scroll` is the sheet's scrollTop in pixels. `active` is -1 only with no tab open. `closed` is the
@@ -41,12 +43,28 @@ export function stepTab(state: FileTabs, by: 1 | -1): FileTabs {
   return { ...state, active: (state.active + by + state.tabs.length) % state.tabs.length };
 }
 
+// A file as the project calls it: by its path from the folder, or whole when it is from outside it.
+export function nameInProject(project: string, path: string): string {
+  const isInside = path.startsWith(project) && /^[\\/]/.test(path.slice(project.length));
+  return isInside ? path.slice(project.length + 1) : path;
+}
+
+// What VS Code opens for the file in front: it in the project's window, or in its own folder's for one from
+// anywhere else; the project alone with no file open.
+export function codePlace(project: string, path: string | undefined): { root: string; name: string | null } {
+  if (path === undefined) return { root: project, name: null };
+  const name = nameInProject(project, path);
+  if (name !== path) return { root: project, name };
+  const file = baseName(path);
+  return { root: path.slice(0, -file.length - 1), name: file };
+}
+
 export function scrolledTab(state: FileTabs, index: number, scroll: number): FileTabs {
   if (state.tabs[index] === undefined || state.tabs[index].scroll === scroll) return state;
   return { ...state, tabs: state.tabs.map((tab, each) => (each === index ? { ...tab, scroll } : tab)) };
 }
 
-// One with a `diff` was a file's changes, a tab for a day and now the diff panel's: dropped, not opened as the file.
+// A saved tab with a `diff` showed a file's changes: dropped, not opened as the file.
 function toTab(stored: unknown): FileTab | null {
   const { path, scroll, diff } = (stored ?? {}) as { path?: unknown; scroll?: unknown; diff?: unknown };
   if (typeof path !== 'string' || path === '' || diff !== undefined) return null;
@@ -58,11 +76,15 @@ function toTabs(stored: unknown): FileTab[] {
   return (Array.isArray(stored) ? stored : []).flatMap((tab) => toTab(tab) ?? []);
 }
 
-// The saved layout's entry read back: a tab that is not whole is dropped, and an `active` that names no tab
-// lands on the first, so a layout saved wrong or before the view existed opens on what it can.
+// The saved layout's entry read back: a tab that is not whole is dropped, the next coming forward for one
+// in front, and an `active` that names no tab lands on the first, so a layout saved wrong or before the
+// view existed opens on what it can.
 export function parseFileTabs(stored: unknown): FileTabs {
   const { tabs, active, closed } = (stored ?? {}) as { tabs?: unknown; active?: unknown; closed?: unknown };
-  const open = toTabs(tabs);
-  const inRange = typeof active === 'number' && Number.isInteger(active) && active >= 0 && active < open.length;
-  return { tabs: open, active: inRange ? active : open.length > 0 ? 0 : -1, closed: toTabs(closed).slice(-CLOSED_LIMIT) };
+  const saved: unknown[] = Array.isArray(tabs) ? tabs : [];
+  const open = toTabs(saved);
+  const isSaved = typeof active === 'number' && Number.isInteger(active) && active >= 0 && active < saved.length;
+  // Counted without the ones dropped before it, so the file in front stays the one in front.
+  const front = isSaved ? toTabs(saved.slice(0, active)).length : 0;
+  return { tabs: open, active: Math.min(front, open.length - 1), closed: toTabs(closed).slice(-CLOSED_LIMIT) };
 }

@@ -249,7 +249,7 @@ export function diffOverlay(
     box = { save: keep, focus: () => area.focus() };
     area.addEventListener('keydown', (event) => {
       if (isModified(event) || event.isComposing || (event.key !== 'Enter' && event.key !== 'Escape')) return;
-      // Its own keys: the tab under it answers both too.
+      // Its own keys: the sheet under it answers both too.
       event.preventDefault();
       event.stopPropagation();
       if (event.key === 'Enter') keep();
@@ -302,7 +302,7 @@ export function diffOverlay(
       event.preventDefault();
       press(action);
     },
-    // Read again or its tab closed with a comment half typed: what was typed is kept, never lost.
+    // Read again or its file gone from the panel with a comment half typed: what was typed is kept, never lost.
     closed: () => {
       for (const stop of stops) stop();
       sheet?.removeEventListener('focus', toBox);

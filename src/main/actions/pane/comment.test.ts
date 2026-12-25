@@ -9,6 +9,7 @@ function commenter(overrides: Partial<PaneCommentPorts> = {}) {
   const ports: PaneCommentPorts = {
     projectPath: () => '/work/api',
     agentsAtWorkIn: (root) => (root === '/work/api.fix' ? ['2:3'] : []),
+    checkFolder: async (project, folder) => (folder.startsWith(project) ? { worktree: folder } : { refused: `${folder} is not in ${project}` }),
     prompt: (id, text) => { done.push([id, text]); return null; },
     ...overrides,
   };
@@ -19,22 +20,27 @@ describe('commentAgent', () => {
   const asked = (overrides: Partial<PaneCommentPorts>, focused: string | null = null, root = '/w') =>
     commentAgent(commenter(overrides).ports, { slot: 2, root, focused });
 
-  it('is the agent at work in the folder, else the page\'s main', () => {
-    expect(asked({}, null, '/work/api.fix')).toEqual({ pane: '2:3' });
-    expect(asked({}, null, '/work/api.new')).toEqual({ pane: '2:0' });
+  it('is the agent at work in the folder, else the page\'s main', async () => {
+    expect(await asked({}, null, '/work/api.fix')).toEqual({ pane: '2:3' });
+    expect(await asked({}, null, '/work/api.new')).toEqual({ pane: '2:0' });
   });
 
-  it('is the focused one of several, and none guessed at', () => {
+  it('is never the main of a page whose project the folder is not in', async () => {
+    expect(await asked({}, null, '/work/shop.fix')).toEqual({ refused: '/work/shop.fix is not in /work/api' });
+    expect(await asked({ projectPath: () => undefined }, null, '/work/api.new')).toHaveProperty('refused');
+  });
+
+  it('is the focused one of several, and none guessed at', async () => {
     const agentsAtWorkIn = () => ['2:1', '2:2'];
-    expect(asked({ agentsAtWorkIn }, '2:2')).toEqual({ pane: '2:2' });
-    expect(asked({ agentsAtWorkIn }, '2:0')).toEqual({ refused: SEVERAL });
+    expect(await asked({ agentsAtWorkIn }, '2:2')).toEqual({ pane: '2:2' });
+    expect(await asked({ agentsAtWorkIn }, '2:0')).toEqual({ refused: SEVERAL });
   });
 
-  it('is this page\'s over another page\'s, and names the project of one that is elsewhere', () => {
+  it('is this page\'s over another page\'s, and names the project of one that is elsewhere', async () => {
     const projectPath = (slot: number): string => (slot === 2 ? '/work/api' : '/work/api.fix');
-    expect(asked({ projectPath, agentsAtWorkIn: () => ['1:2', '2:2'] }, '2:0')).toEqual({ pane: '2:2' });
-    expect(asked({ projectPath, agentsAtWorkIn: () => ['1:2'] })).toEqual({ pane: '1:2', project: 'api.fix' });
-    expect(asked({ projectPath, agentsAtWorkIn: () => ['1:1', '1:2'] })).toEqual({
+    expect(await asked({ projectPath, agentsAtWorkIn: () => ['1:2', '2:2'] }, '2:0')).toEqual({ pane: '2:2' });
+    expect(await asked({ projectPath, agentsAtWorkIn: () => ['1:2'] })).toEqual({ pane: '1:2', project: 'api.fix' });
+    expect(await asked({ projectPath, agentsAtWorkIn: () => ['1:1', '1:2'] })).toEqual({
       refused: 'terminal 2 · api.fix and terminal 3 · api.fix are at work there: open that project\'s own tab, the one they are for focused, then send them',
     });
   });

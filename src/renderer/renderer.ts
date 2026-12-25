@@ -42,7 +42,7 @@ import {
   EDITOR_INDEX, MAIN_INDEX, paneFromId, paneName, startsWhenShown, terminalId,
 } from '../shared/panes/terminals';
 import { terminalStatus, type StatusPage } from './app/status';
-import type { LoadedSettings, WorktreeList, Project, Session, WorktreeEntry } from '../shared/app/bridge';
+import type { LoadedSettings, WorktreeList, Project, WorktreeEntry } from '../shared/app/bridge';
 import { createPageSync } from './app/page-sync';
 import { NO_USAGE, type UsageSnapshot } from '../shared/usage/usage';
 import type { MemorySnapshot } from '../shared/processes/scope-memory';
@@ -71,6 +71,7 @@ import {
 import { neighborPane, paneAtPosition, stepPane } from '../shared/panes/pane-layout';
 import { closePane, runLayoutAction, runPaneAction, type PanePorts } from './panes/pane-actions';
 import { applyLayout, sessionOf } from './app/apply-layout';
+import { createSessionKeeper } from './app/session-keeper';
 import { createWhichKeyTracking } from './keys/which-key-tracking';
 import { sayHandover, type HandoverVoices } from './nvim/handover';
 import { screenView } from './keys/screen-view';
@@ -89,8 +90,7 @@ import { redrawJobCards } from './chat/chat-entries';
 // Pane and terminal building left here for page.ts when this file reached the 600-line ceiling, which
 // is the seam it had named for itself. What is left is plumbing: which page is in front, what the
 // status bar says, what the session file holds, and where a key goes. The next feature that needs room
-// splits again, and the seam then is the session: saveSession and restore, with the `restoring` flag
-// they share with comeHome and focusMode (applyLayout has already gone, to app/apply-layout.ts).
+// splits again, as the session has (app/session-keeper.ts, app/apply-layout.ts).
 
 // board-writes.ts says why the app's own board writes are reported.
 const boardWrites = reportBoardWrites(window.dashboard);
@@ -149,10 +149,13 @@ const drawer = createDrawer({
   bridge,
   page: () => (pages[activeIndex].project.missing ? null : pages[activeIndex]),
   binding: (name) => settings.keys[name] ?? null,
-  settings: () => settings, keepSettings,
+  settings: () => settings,
+  keepSettings,
   viewFile, openCode, viewDiff: (page, root, name, comment) => diffPanel.show(page, root, name, comment),
-  report: (message) => showError('drawer', message), notice: (message) => showNotice('drawer', message),
-  resized: fitAllPages, openSettings: showSettings,
+  report: (message) => showError('drawer', message),
+  notice: (message) => showNotice('drawer', message),
+  resized: fitAllPages,
+  openSettings: showSettings,
   closed: () => showPage(activeIndex),
   resumed: (page, index, open) => { if (open) applyProjects(open); if (pages[activeIndex] === page) { setMode('terminals'); focusTerminal(index); } },
 });
@@ -275,27 +278,23 @@ function renderStatus(rowsOnly = false): void {
   drawer.render();
   diffPanel.render();
   statusTerminal.textContent = terminalStatus(statusPage(page), waitingNames([...mainEntry(page), ...namedPanes(page)]));
-  saveSession();
+  sessionKeeper.save();
 }
 
-// Hung off renderStatus because the two answer the same question: everything that changes which project
+// Saved from renderStatus because the two answer the same question: everything that changes which project
 // is in front, which view it shows, or which pane has the keyboard already redraws the status bar.
-// True until restore() has put every project back, so the partial layouts it passes through on the
-// way are never the one on disk.
-let restoring = true;
-let lastSaved = '';
-function saveSession(): void {
-  // A restore opens the projects one at a time, and each one redraws. Saving those would leave the file
-  // holding two of your five projects for the whole of startup, so an app killed while it was still
-  // opening them would come back next time with the three missing for good.
-  if (restoring) return;
-  const session = sessionOf(projectPages(), pages[activeIndex]);
-  // Typing a card title redraws the status bar on every keystroke and changes nothing here.
-  const encoded = JSON.stringify(session);
-  if (encoded === lastSaved) return;
-  lastSaved = encoded;
-  bridge.saveSession(session);
-}
+const sessionKeeper = createSessionKeeper({
+  current: () => sessionOf(projectPages(), pages[activeIndex]),
+  save: bridge.saveSession,
+  openProject,
+  failed: (path, error) => showError('start', `Failed to open ${path}: ${failureText(error)}`),
+  apply: (session) => applyLayout(pages, session),
+  land(session) {
+    const activePath = session.pages[session.activeIndex]?.path;
+    const saved = pages.findIndex((page) => page.project.path === activePath);
+    showPage(landingPosition(saved, pages.findIndex(isProjectPage)), true);
+  },
+});
 
 function applySettings(loaded: LoadedSettings): void {
   settings = loaded.settings;
@@ -375,7 +374,7 @@ function focusMode(page: Page, entering: boolean): void {
   if (page.mode === 'terminals') {
     // Main's session starts the first time its Claude screen is shown, as nvim does below. Not while
     // a restore lands on each page in turn: only the page it ends on is shown.
-    if (entering && !restoring) page.chat?.shown();
+    if (entering && !sessionKeeper.isRestoring()) page.chat?.shown();
     return focusTerminal(page.focused);
   }
   if (page.mode === 'nvim' && page.editor) {
@@ -507,10 +506,10 @@ const { applyProjects, host } = createPageSync({
   // machine's layout from before the connect. Saving is held until it is back on the pages: the bare
   // rebuild saved straight away would write every view, focus and name off to disk for good.
   comeHome(rebuild) {
-    restoring = true;
+    sessionKeeper.hold();
     rebuild();
     void bridge.getSession().then((session) => applyLayout(pages, session), () => undefined).finally(() => {
-      restoring = false;
+      sessionKeeper.resume();
       landOn(activeIndex);
       renderStatus();
     });
@@ -520,9 +519,13 @@ const { applyProjects, host } = createPageSync({
 // Closing a project: project.close in main refuses; close-project.ts relays it and asks the question.
 const closeProject = createProjectCloser({
   closeProject: (request) => bridge.closeProject(request),
-  pages: () => pages, activeIndex: () => activeIndex,
-  positionOfSlot, namedPanes, showNotice, showPage,
+  pages: () => pages,
+  positionOfSlot,
+  activeIndex: () => activeIndex,
+  namedPanes,
+  showNotice,
   confirm: confirmOverlay,
+  showPage,
 });
 
 // Moves a project to a position: the one on screen by its key, any tab by dragging it. Slots and shells
@@ -796,38 +799,6 @@ createPaneOutputWiring({ bridge, renderStatus });
 const PANE_REFRESH_MS = 30_000;
 window.setInterval(() => renderStatus(true), PANE_REFRESH_MS);
 
-// Puts back what the last run was left on: the same projects in the same order, each on the view it was
-// showing, with the same pane focused. One at a time, because main hands out a slot per project in the
-// order they are opened and that order is the tab strip.
-async function restore(session: Session): Promise<void> {
-  // Best-effort: one project that cannot be opened at all — a folder you have lost read permission on,
-  // so the main process throws rather than reporting it missing — must not leave `restoring` set for
-  // the rest of the run. That would silently stop every later save, and a day's work would open
-  // tomorrow as yesterday's layout. Half the layout back and saving is better than neither.
-  try {
-    for (const entry of session.pages) {
-      // One folder you cannot stat must not cost you the projects saved behind it: the rest of the
-      // layout still opens, and only the one that threw is dropped from this run.
-      try {
-        await openProject(entry.path);
-      } catch (error: unknown) {
-        // Said out loud, because the save below rewrites the saved layout without this project: grant the
-        // folder back next week and it is not in the layout any more. Last failure wins the span, which
-        // is the difference between "it is gone" and "it is gone and I have no idea why".
-        showError('start', `Failed to open ${entry.path}: ${failureText(error)}`);
-      }
-    }
-    applyLayout(pages, session);
-  } finally {
-    // Saving again from here on, so the landing below is what writes the restored layout back — with any
-    // project whose folder has gone missing already dropped from it.
-    restoring = false;
-    const activePath = session.pages[session.activeIndex]?.path;
-    const saved = pages.findIndex((page) => page.project.path === activePath);
-    showPage(landingPosition(saved, pages.findIndex(isProjectPage)), true);
-  }
-}
-
 // The window opens with whatever was open last time, behind the manager tab; with nothing saved, the
 // manager is all there is and the picker makes the first project.
 async function start(): Promise<void> {
@@ -873,16 +844,16 @@ async function start(): Promise<void> {
   await preloadFont(settings.font).then(remeasureCells);
   applyAppearance();
   // Said whether or not the restore threw: a launch with `--remote` joins its host only after this.
-  await restore(session).finally(() => bridge.sessionRestored());
+  await sessionKeeper.restore(session).finally(() => bridge.sessionRestored());
   // Over the restored page, so closing it lands where the session left you.
   void whatsNewAtLaunch(bridge, () => showPage(activeIndex));
 }
 
 start().catch((error: unknown) => {
   showError('start', `Failed to start: ${failureText(error)}`);
-  // A launch that stopped before restore() ran left this set for the rest of the run, and saveSession
-  // answers to it: open five projects by hand afterwards, quit, and the app comes back on the layout
-  // from the day before with all five gone, because nothing had been written since. Half a layout on
-  // screen and saving is better than a whole one that never reaches disk.
-  restoring = false;
+  // A launch that stopped before restore() ran left saving held for the rest of the run: open five
+  // projects by hand afterwards, quit, and the app comes back on the layout from the day before with all
+  // five gone, because nothing had been written since. Half a layout on screen and saving is better than
+  // a whole one that never reaches disk.
+  sessionKeeper.resume();
 });

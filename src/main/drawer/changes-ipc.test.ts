@@ -43,7 +43,9 @@ describe('registerChanges', () => {
   it('says whose the comments are, and which pane they were typed to or why not', async () => {
     const at = { slotOfProject: () => 2, openPanes: () => [], directoryOf: () => undefined, agentsAtWorkIn: () => ['2:3'] };
     expect(await channels({ panes: at })('changes:agent', 2, '/w', '2:0')).toEqual({ pane: '2:3' });
-    expect(await channels()('changes:agent', 2, '/w', '2:0')).toEqual({ pane: '2:0' });
+    const folder = temporaryFolder('dashboard-changes-ipc-');
+    expect(await channels({ projectPath: () => folder })('changes:agent', 2, folder, '2:0')).toEqual({ pane: '2:0' });
+    expect(await channels({ projectPath: () => folder })('changes:agent', 2, temporaryFolder('dashboard-changes-ipc-'), '2:0')).toHaveProperty('refused');
     expect(await channels({ panes: at })('changes:comment', 2, '/w', 'why?', '2:0')).toEqual({ pane: '2:3' });
     expect(await channels({ panes: at, prompt: () => 'its shell is gone' })('changes:comment', 2, '/w', 'why?', '2:0')).toEqual({ refused: 'its shell is gone' });
   });

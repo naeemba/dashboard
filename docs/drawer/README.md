@@ -50,8 +50,10 @@ Folders: `src/main/drawer/`, `src/renderer/drawer/`, `src/shared/drawer/`.
   changed-only tree, which folder Explorer stands in), `explorer-branch.ts` (when each is
   read again), `explorer-rows-view.ts`
 - The changes panel: `diff-panel.ts`, `diff-panel-rows.ts` (its rows and the list's keys),
+  `diff-stack.ts` (the diffs in one scroll: when each is read, where the keys land),
   `diff-layout.ts` (split or one column, kept), `diff-panel.css`, its keys in
   `src/shared/keys/diff-actions.ts`
+- A viewer drawn into the page, a Files tab or a file of the changes panel: `sheet-host.ts`
 - A diff and its comments: `diff-rows.ts` (its rows, keys, changes, ranges and split halves),
   `diff-viewer.ts`, `line-comments.ts` (a comment), `comment-store.ts` (kept in the window's
   storage), `comment-message.ts` (a chip's words, and the comments written out), `comment-chips.ts`
@@ -226,6 +228,8 @@ Folders: `src/main/drawer/`, `src/renderer/drawer/`, `src/shared/drawer/`.
 - Given a worker running in a terminal, then its chips are at the foot of its pane, and its prompt
   holds nothing of them. The arrow at their end, or S, types them out to it as one prompt; Enter in
   the prompt sends only what is typed there.
+- Given a comment half typed, when you switch to another project, then it is a chip on its own
+  project's agent: the other project's main never gets it.
 - Given several agents in the folder, then the focused one gets them. With none of them focused
   a comment gets no chip and is not sent, and you are told which to choose from. An agent on this
   project's page is taken over one on another's. Text that could not be typed leaves them waiting.

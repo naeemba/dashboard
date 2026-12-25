@@ -1,7 +1,7 @@
 import type { DashboardBridge } from '../../shared/app/bridge';
 import { baseName } from '../../shared/app/base-name';
 import { failureText } from '../../shared/errors/failure';
-import { closeTab, NO_FILE_TABS, openTab, reopenTab, scrolledTab, stepTab, type FileTab, type FileTabs } from '../../shared/drawer/file-tabs';
+import { closeTab, codePlace, nameInProject, NO_FILE_TABS, openTab, reopenTab, scrolledTab, stepTab, type FileTab, type FileTabs } from '../../shared/drawer/file-tabs';
 import type { ViewerReply } from '../../shared/drawer/drawer';
 import type { FilesCommand } from '../../shared/keys/files-actions';
 import { icon } from '../app/icons';
@@ -13,7 +13,6 @@ import { sheetHost, type SheetHost } from './sheet-host';
 // the viewer the drawer used to open over the page (drawer-decision-10). A tab's file is read the first
 // time it is shown and again each time something opens it, so it is as it is on the disk then; walking
 // the tabs keeps each as it was, folds and all. What opens, closes and comes forward is file-tabs.ts's.
-// A file's changes are not a tab: they are read beside the worker (diff-panel.ts).
 export type FilesView = {
   element: HTMLElement;
   // The file in its tab, read now: brought forward when open, else opened beside the tab in front.
@@ -59,10 +58,7 @@ export function createFilesView(ports: FilesPorts): FilesView {
 
   const front = (): FileTab | undefined => tabs.tabs[tabs.active];
 
-  function shownName(path: string): string {
-    const inside = path.startsWith(ports.projectPath) && /^[\\/]/.test(path.slice(ports.projectPath.length));
-    return inside ? path.slice(ports.projectPath.length + 1) : path;
-  }
+  const shownName = (path: string): string => nameInProject(ports.projectPath, path);
 
   function addSheet(key: string): HTMLElement {
     const sheet = document.createElement('div');
@@ -135,14 +131,9 @@ export function createFilesView(ports: FilesPorts): FilesView {
     sheet.scrollTop = shown.scroll;
   }
 
-  // In the project's window, or its own folder's for a file from anywhere else.
   function openCode(): void {
-    const shown = front();
-    if (shown === undefined) return ports.openCode(ports.projectPath, null, null);
-    const name = shownName(shown.path);
-    if (name !== shown.path) return ports.openCode(ports.projectPath, name, null);
-    const file = baseName(shown.path);
-    ports.openCode(shown.path.slice(0, -file.length - 1), file, null);
+    const { root, name } = codePlace(ports.projectPath, front()?.path);
+    ports.openCode(root, name, null);
   }
 
   function focus(): void {

@@ -179,8 +179,8 @@ One row per noun.verb, and what it decides that its callers do not.
 |---|---|
 | pane.dispatch | screen or terminal, worker or yours, new or resumed (`paneKind`); every resume, including the shell's and the drawer's, so no caller types `claude --resume` |
 | pane.claim | which project and pane, who claimed it |
-| pane.open | the lowest free index, a shell or New Claude, that one's first prompt |
-| pane.comment | which agent at work in the folder gets them: the focused one of several, a refusal when none is, or the page's main (`commentAgent`, which `changes:agent` asks too); no report asked |
+| pane.open | the lowest free index, a shell or New Claude |
+| pane.comment | which agent at work in the folder gets them: the focused one of several, a refusal when none is, or the page's main for a folder of its own project (`commentAgent`, which `changes:agent` asks too); no report asked |
 | pane.send | screen prompt or shell bytes; an agent a main sends work becomes its worker, told to report there; `/model`, `/effort`, `/fast` ask no report |
 | pane.model | screen or terminal; a screen's name against its session's models |
 | pane.release | whether the pane is the asker's, and whether its throwaway worktree goes |

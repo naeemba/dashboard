@@ -22,6 +22,7 @@ export function commentChips(store: ReturnType<typeof commentStore>) {
   // On their way to an agent that has not said it has them.
   let going: LineComment[] = [];
   let left: { pane: string; text: string; typed: string; comments: LineComment[] }[] = [];
+  const whenSent = new Map<string, () => void>();
   const listeners = new Set<() => void>();
   const changed = (): void => { for (const listener of listeners) listener(); };
   store.onChange(changed);
@@ -53,8 +54,14 @@ export function commentChips(store: ReturnType<typeof commentStore>) {
           if (!isSent) return changed();
           left = [...left, { pane, text, typed, comments }].slice(-LEFT_KEPT);
           store.markSent(comments);
+          whenSent.get(pane)?.();
+          whenSent.delete(pane);
         },
       };
+    },
+    // Run once, as the pane's next message with comments in it is sent.
+    onceSent(pane: string, say: () => void): void {
+      whenSent.set(pane, say);
     },
     // A message taken back before the agent read it: its comments wait on the pane again, and the answer
     // is what goes in the box.

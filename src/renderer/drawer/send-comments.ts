@@ -56,6 +56,7 @@ export function commentSender(ports: SenderPorts): CommentSender {
     const agent = await agentFor(page, root);
     if ('refused' in agent) return ports.report(`The comments were not sent: ${agent.refused}`);
     for (const comment of waiting) place(page, agent.pane, comment);
+    const said = (): void => ports.notice(`Comments sent to ${nameOf(agent)}`);
     const box = ports.boxOf(page, agent.pane);
     if (box === undefined) {
       const message = paneChips.leave(agent.pane, '');
@@ -63,11 +64,13 @@ export function commentSender(ports: SenderPorts): CommentSender {
         .catch((error: unknown) => ({ refused: failureText(error) }));
       message.settled(!('refused' in sent));
       if ('refused' in sent) return ports.report(`The comments were not sent: ${sent.refused}`);
+      said();
     } else {
       if (startsCommand(box.text())) return ports.report(`The comments were not sent: ${nameOf(agent)}'s message box holds a command. Send or clear it first`);
+      // The screen may yet refuse it, and says so itself.
+      paneChips.onceSent(agent.pane, said);
       box.submit();
     }
-    ports.notice(`Comments sent to ${nameOf(agent)}`);
     const { slot, index } = paneFromId(agent.pane);
     if (slot === page.slot) ports.landed(page, index);
   }

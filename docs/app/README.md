@@ -127,7 +127,8 @@ its own side. In `main/`, only `main.ts` and `main/electron/` import Electron (a
   `projects.ts`, `picker.ts`, `close-project.ts` (asks main's project.close),
   `close-refusal.ts` (in `src/shared/panes/`), `chrome-bars.ts`, `status.ts`,
   `page-panes.ts` (a page's panes as its lists read them)
-- Restore: `session.ts`, `session-store.ts`
+- Restore: `session.ts`, `session-store.ts`, and in the window `session-keeper.ts` (when the
+  layout is saved, and the order a launch puts it back in)
 - What `process.env` holds before main builds on it: `launch-environment.ts` (the `.env`, then the
   SSH agent), `ssh-agent.ts` and its test (on Linux, an `SSH_AUTH_SOCK` missing or naming a gone
   socket is taken from `systemctl --user show-environment`, else a login shell started without the
