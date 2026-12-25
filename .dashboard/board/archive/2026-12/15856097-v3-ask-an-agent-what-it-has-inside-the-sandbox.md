@@ -11,7 +11,7 @@ pullRequest: 785
 assignee: Naeem Baghi
 agent: terminal 4
 createdAt: 2026-12-25T17:22:33.137Z
-updatedAt: 2026-12-25T19:15:15.351Z
+updatedAt: 2026-12-25T19:15:19.308Z
 finishedAt: 2026-12-25T19:15:15.351Z
 ---
 
@@ -35,5 +35,9 @@ Pull request #785 opened: Ask an agent what it has inside the sandbox https://gi
 Review of #785 converged, ready to merge. 2 rounds, 5 findings fixed, none rejected, nothing open; CI passed on 756d0a49b. The last two low fixes had a final check, not a full re-review. Not run for real with Claude: claude-agent-acp is not installed here.
 
 <!-- comment 2026-12-25T19:15:15.151Z -->
+
+Pull request #785 merged: Ask an agent what it has inside the sandbox https://github.com/naeemba/dashboard/pull/785
+
+<!-- comment 2026-12-25T19:15:19.208Z -->
 
 Pull request #785 merged: Ask an agent what it has inside the sandbox https://github.com/naeemba/dashboard/pull/785
