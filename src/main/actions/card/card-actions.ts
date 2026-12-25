@@ -28,6 +28,7 @@ import { notOpenRefusal } from '../../ship/ship';
 import type { CardWork, QueueEntry } from '../../workers/pane-pool';
 import type { CardPool, CardStart } from '../../workers/pane-pool-ports';
 import { bind, registerActions, type BoundAction } from '../action';
+import { cardComment } from './comment';
 import { cardFollow } from './follow';
 import { cardMove } from './move';
 import { cardReview } from './review';
@@ -128,6 +129,7 @@ export function cardActions(main: CardActionsMain): CardActions {
     ship: (input) => ship.call(input),
     review: (input) => review.call(input),
   });
+  const comment = bind(cardComment, { read, board, write: (projectPath, commented) => writeAndSync(projectPath, commented, true) });
   // Both start through the pane pool, which calls `begin` below when a slot is free.
   const ship = bind(cardShip, {
     board,
@@ -190,5 +192,5 @@ export function cardActions(main: CardActionsMain): CardActions {
     move: (projectPath, id, column) => move.call({ projectPath, id, column, source: 'automatic' }),
     gone: ({ cardId, work }) => { if (cardId !== null && work.kind === 'review') reviews.unqueued(cardId); },
   };
-  return { reviews, pullRequests, start, actions: [move, ship, review], pool };
+  return { reviews, pullRequests, start, actions: [move, ship, review, comment], pool };
 }

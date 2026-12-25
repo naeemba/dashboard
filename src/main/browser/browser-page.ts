@@ -138,12 +138,12 @@ function evaluated(answer: unknown): { value: unknown } | { thrown: string } {
   return { value: 'value' in answer.result ? answer.result.value : answer.result.unserializableValue };
 }
 
-// Every file in the folder saved longer ago than FILE_KEPT_MS, removed.
+// Everything in the folder saved longer ago than FILE_KEPT_MS, removed.
 async function dropOldFiles(folder: string, now: number): Promise<void> {
   for (const name of await readdir(folder).catch(() => [])) {
     const file = path.join(folder, name);
     const taken = await stat(file).then((found) => found.mtimeMs, () => now);
-    if (now - taken > FILE_KEPT_MS) await rm(file, { force: true });
+    if (now - taken > FILE_KEPT_MS) await rm(file, { recursive: true, force: true });
   }
 }
 

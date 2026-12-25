@@ -7,7 +7,7 @@ import { browserFileFolder } from '../../browser/browser-files';
 import { browserPage } from '../../browser/browser-page';
 import { browserRequests, type BrowserRequestPorts } from '../../browser/browser-requests';
 import type { BrowserViewsCore, MakeBrowserViews } from '../../browser/view-ports';
-import { localFiles } from '../../browser/local-files';
+import { LOCAL_SCHEME, localFiles } from '../../browser/local-files';
 import { idleQuestion, tabClock, turnEndQuestion } from '../../browser/tab-idle';
 import { tabMemory } from '../../browser/tab-memory';
 import type { KeptRows } from '../../records/state';
@@ -133,6 +133,8 @@ export function browserActions(table: Channels, main: BrowserMain, panes: PaneLo
       const tabs = clock.ended(views.ports.allBrowsers(), pane, views.shown());
       if (tabs.length > 0) asking.tellWorker(pane, turnEndQuestion(tabs));
     },
+    // Whether the tab shows a file of this machine rather than a web page.
+    showsFile: (tab: number): boolean => [...views.ports.allBrowsers().values()].some(({ tabs }) => tabs.some(({ id, url }) => id === tab && url.startsWith(`${LOCAL_SCHEME}:`))),
     requests: (otherwise: (request: SessionRequest) => Promise<SessionReply>) => browserRequests({
       ...panes, actions, reads: page.reads, used: (pane, tab) => clock.calledOn(views.ports.allBrowsers(), pane, tab, Date.now()),
     }, otherwise),

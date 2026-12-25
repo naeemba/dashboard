@@ -1,4 +1,4 @@
-import type { SandboxSwitches } from './sandbox-request';
+import type { SandboxRole, SandboxSwitches } from './sandbox-request';
 
 // By its last part, as `127.1` is an address too, and no site's name ends in a number.
 const namesAnAddress = (site: string): boolean => {
@@ -22,6 +22,11 @@ function isLooser(name: keyof SandboxSwitches, wanted: SandboxSwitches, given: S
 // What each of those is under `given` instead: `wanted` with these is no looser.
 export const heldTo = (wanted: SandboxSwitches, given: SandboxSwitches): Partial<SandboxSwitches> =>
   Object.fromEntries(looserSwitches(wanted, given).map((name) => [name, given[name]]));
+
+// The most that an agent can ask of another: what it has itself. A main merges without the switch, so there
+// it is the other's own.
+export const mostToGive = ({ role, switches }: { role: SandboxRole['role']; switches: SandboxSwitches }): SandboxSwitches =>
+  (role === 'main' ? { ...switches, workerMerging: true } : switches);
 
 // The switches that `wanted` opens further than `given` does.
 export const looserSwitches = (wanted: SandboxSwitches, given: SandboxSwitches): (keyof SandboxSwitches)[] =>

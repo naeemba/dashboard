@@ -5,7 +5,7 @@ import { failureText } from '../../../shared/errors/failure';
 import { answerRefusal } from '../../agents/acp/agent-connection';
 import type { Profile } from '../../agents/profiles/profile';
 import type { StartChoice } from '../../agents/profiles/start-choice';
-import { heldTo } from '../../sandbox/looser-switches';
+import { heldTo, mostToGive } from '../../sandbox/looser-switches';
 import { FIRST_SWITCHES } from '../../sandbox/sandbox-request';
 import type { AgentPlace } from '../../runner/agent-place';
 import type { AgentSetup, Launch } from '../../runner/agent-launch';
@@ -99,11 +99,9 @@ async function resume({ runners, place, prepare }: AgentPorts, stored: StoredSes
 type NewSession = { folder: string; profile?: string; session: string; isWorker?: true; askedBy?: string };
 
 // A worker of an agent gets nothing its asker does not have, or starting one would be a way out of the
-// asker's own sandbox. A main merges without the switch (sandbox-request.ts), so that one is the worker's own.
-function heldToAsker(profile: Profile, asker: StoredSession): Profile {
-  const given = asker.role === 'main' ? { ...asker.switches, workerMerging: true } : asker.switches;
-  return { ...profile, sandbox: { ...profile.sandbox, ...heldTo({ ...FIRST_SWITCHES, ...profile.sandbox }, given) } };
-}
+// asker's own sandbox.
+const heldToAsker = (profile: Profile, asker: StoredSession): Profile =>
+  ({ ...profile, sandbox: { ...profile.sandbox, ...heldTo({ ...FIRST_SWITCHES, ...profile.sandbox }, mostToGive(asker)) } });
 
 // Starts an agent for a new session, and answers why it got the profile it has.
 async function begin({ runners, store, place, choose, prepare }: AgentPorts, { folder, profile, session, isWorker, askedBy }: NewSession): Promise<string[] | Refused> {
@@ -113,6 +111,8 @@ async function begin({ runners, store, place, choose, prepare }: AgentPorts, { f
   if (isRefused(choice)) return choice;
   const asker = askedBy === undefined ? undefined : store.session(askedBy);
   if (askedBy !== undefined && asker === undefined) return { refused: 'The agent that asked for this worker has no session any more' };
+  // The folder was looked at before, and an agent can have changed a link in it since.
+  if (asker !== undefined && asker.role !== 'manager' && asker.project !== placed.project) return { refused: `${folder} is not in the project of the agent that asked` };
   if (asker?.level === 'read-only') return { refused: 'An agent that only reads starts no worker' };
   const held = asker === undefined ? choice.profile : heldToAsker(choice.profile, asker);
   // One without a worktree of its own is in the checkout of the main agent, and the person's.
