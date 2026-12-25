@@ -10,7 +10,8 @@ import { TEMPORARY_FOLDERS } from './sandbox-rules';
 // a path that is a link or lies under one, so a project opened through a link would be read only, and git
 // answers with real paths, which the others are compared with.
 //
-// A link an agent could have made is never followed: it would choose what the next start opens.
+// A link an agent could have made is not followed: it would choose what the next start opens. What is in
+// `.git` is not looked at here: isRecordedWorktree does for a worker, and for main nothing here can tell.
 
 type RealRequest = { refused: string } | { request: SandboxRequest; notes: string[] };
 

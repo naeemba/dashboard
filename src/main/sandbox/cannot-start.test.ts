@@ -1,7 +1,7 @@
 import { chmodSync, existsSync, mkdirSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { useGitTestEnvironment } from '../board/create-task-git-fixture';
+import { git, useGitTestEnvironment } from '../board/create-task-git-fixture';
 import { temporaryFolder } from '../testing/temporary-folder';
 import { posixCommandsSuite } from '../testing/windows-skips';
 import { describeInSandbox, makeWorld, NO_SCOPE, ran, start, write, type World } from './sandbox-fixture';
@@ -19,7 +19,7 @@ function program(world: World, name: string, script: string): void {
   write(path.join(world.base, 'bin', name), `#!/bin/sh\n${script}\n`);
   chmodSync(path.join(world.base, 'bin', name), 0o755);
 }
-const notAWorktree = (world: World): string => `The sandbox cannot start: ${world.worktree} is not a git worktree.`;
+const notOnRecord = (world: World): string => `The sandbox cannot start: git has no linked worktree on record at ${world.worktree}.`;
 const attempt = (world: World): Promise<unknown> => start(world, world.request('worker'), 'sh', '-c', 'echo x > ran').then(() => 'started', (error: Error) => error.message);
 
 describe('a start on Windows', () => {
@@ -49,10 +49,32 @@ describeInSandbox('a start that cannot be protected', () => {
     for (const target of [world.home, world.project, path.join(world.otherWorktree, 'deep')]) {
       mkdirSync(target, { recursive: true });
       symlinkSync(target, world.worktree);
-      expect(await attempt(world)).toBe(notAWorktree(world));
+      expect(await attempt(world)).toBe(notOnRecord(world));
       expect(existsSync(path.join(target, 'ran'))).toBe(false);
       rmSync(world.worktree);
     }
+  });
+
+  it('opens no git folder main named in a worktree\'s `.git`', async () => {
+    const world = makeWorld();
+    const pointer = path.join(world.worktree, '.git');
+    git(world.otherProject, 'init', '--quiet', '-b', 'main');
+    git(world.otherProject, 'add', '.');
+    git(world.otherProject, 'commit', '--quiet', '-m', 'start');
+    git(world.otherProject, 'worktree', 'add', '--quiet', '-b', 'x', path.join(world.base, 'x'));
+    const shared = path.join(world.otherProject, '.git');
+    writeFileSync(pointer, `gitdir: ${shared}/worktrees/x\n`);
+    expect(await attempt(world)).toBe(notOnRecord(world));
+    // A git folder of main's own, that leads back here and shares the other project's.
+    const made = path.join(world.project, 'made');
+    write(path.join(made, 'HEAD'), 'ref: refs/heads/main\n');
+    write(path.join(made, 'commondir'), `${shared}\n`);
+    write(path.join(made, 'gitdir'), `${pointer}\n`);
+    writeFileSync(pointer, `gitdir: ${made}\n`);
+    expect(await attempt(world)).toBe(notOnRecord(world));
+    rmSync(pointer);
+    symlinkSync(path.join(world.base, 'x/.git'), pointer);
+    expect(await attempt(world)).toBe(notOnRecord(world));
   });
 
   it('ends git\'s words as git does when they are several lines', ALONE, async () => {

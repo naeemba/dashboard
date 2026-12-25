@@ -8,7 +8,7 @@ import { spawnScoped } from '../processes/spawn-scoped';
 import { failureText } from '../../shared/errors/failure';
 import { posixQuoted } from '../../shared/panes/shell';
 import { makeClosedPaths, withinReach } from './closed-paths';
-import { readGitFacts } from './git-facts';
+import { isRecordedWorktree, readGitFacts } from './git-facts';
 import { outsidePrograms } from './outside-programs';
 import { realRequest } from './real-request';
 import { workingFolder, type SandboxRequest, type SandboxRole } from './sandbox-request';
@@ -92,8 +92,8 @@ async function startProtected(asked: SandboxRequest, { program, programArguments
   if (!statSync(folder, { throwIfNoEntry: false })?.isDirectory()) return cannotStart(`there is no folder ${folder}.`);
   // The manager works in no project, even when its folder happens to be inside one.
   const git = request.role === 'manager' ? null : await readGitFacts(folder, { withSubmodules: !request.switches.submoduleCommits });
-  // What main puts in a worktree's place, a link to the home folder for one, would be opened as it is.
-  if (request.role === 'worker' && (git === null || git.own === git.shared || git.top !== folder)) return cannotStart(`${workingFolder(asked)} is not a git worktree.`);
+  // What main puts in a worktree's place, or in its `.git`, would choose what is opened.
+  if (request.role === 'worker' && (git === null || !isRecordedWorktree(folder, git))) return cannotStart(`git has no linked worktree on record at ${workingFolder(asked)}.`);
   const rules = sandboxRules(request, { home, userId: userInfo().uid, git });
   const outside = outsidePrograms(process.env.PATH ?? '', rules.mayWrite);
   // A spawn looks a bare name up on the PATH it passes on, which is the program's.

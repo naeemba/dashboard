@@ -3,7 +3,7 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { git, useGitTestEnvironment } from '../board/create-task-git-fixture';
 import { temporaryFolder } from '../testing/temporary-folder';
-import { readGitFacts } from './git-facts';
+import { isRecordedWorktree, readGitFacts } from './git-facts';
 
 useGitTestEnvironment();
 
@@ -57,6 +57,24 @@ describe('what git keeps where', () => {
     expect(await seen(elsewhere)).toEqual([elsewhere]);
     expect(await seen('tracked')).toEqual([]);
     expect(await seen('.')).toEqual([]);
+  });
+
+  it('knows a linked worktree by the record the repository keeps, relative or not', async () => {
+    const top = repository();
+    const recorded = async (folder: string): Promise<boolean> => {
+      const found = await facts(folder);
+      return found !== null && isRecordedWorktree(folder, found);
+    };
+    const [one, two] = ['one', 'two'].map((name) => path.join(path.dirname(top), name));
+    git(top, 'worktree', 'add', '--quiet', '-b', 'one', one);
+    git(top, 'worktree', 'add', '--quiet', '-b', 'two', two);
+    expect(await recorded(top)).toBe(false);
+    expect(await recorded(one)).toBe(true);
+    const record = path.join(top, '.git/worktrees/one/gitdir');
+    writeFileSync(record, `${path.relative(path.dirname(record), path.join(one, '.git'))}\n`);
+    expect(await recorded(one)).toBe(true);
+    writeFileSync(path.join(two, '.git'), `gitdir: ${path.dirname(record)}\n`);
+    expect(await recorded(two)).toBe(false);
   });
 
   it('counts a submodule that is not checked out', async () => {

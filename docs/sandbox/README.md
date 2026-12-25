@@ -84,8 +84,9 @@ until they said yes.
   reached through a link is writable. The library passes over a link without a word.
 - A link in a place an agent may write (`/tmp`, `/var/tmp`, another open folder) is not followed:
   the agent would choose what the next start opens. A folder reached through one is a refusal that
-  names the link. A worker's folder has to be the top of a linked git worktree, or the start is
-  refused: a link main put in its place could lead to the home folder.
+  names the link. A worker's folder has to be the top of a linked git worktree that the repository
+  has on record at that place, or the start is refused: a link main put in its place could lead to
+  the home folder, and a `.git` main wrote in it to another project's git folder.
 - With agent settings open, a settings file outside the agent's folder (`~/.agent.json`) is opened
   by itself, and made first when it is missing. A note says that it cannot be replaced by a new
   file. One that is a link inside the agent's folder is not followed, and a note says that too.
@@ -132,6 +133,12 @@ no other project's program relies on it: an agent's own settings are shared by a
   linked worktree, of any project, where a worker's was, and the next worker there writes in that
   one. The same goes for a folder that only another project's agent may write. The runner knows
   every project and has to look.
+- **The git folder that main's `.git` names is opened.** Where the project has no repository, or its
+  `.git` is a link, main can make `.git` lead to another project's git folder. The next start of
+  main there can delete that project's branches, unpushed work with them. Its hooks and settings
+  stay closed. A worker's is checked, but main can also write a whole repository of its own, with a
+  record of the worktree, and name that. The request cannot tell whose git folder it is: the runner
+  has to compare it with the one the project had.
 - **A list of sites and open local servers do not go together well.** Local servers then answer only
   programs that use the proxy for them, and the browser does not reach the agent's. A note says so.
 - **A push needs a sign-in**, which is hidden with the keys. Until the app pushes from outside, a
@@ -181,6 +188,8 @@ Left out of this part on purpose:
 For the runner:
 
 - Before a worker starts, check that its folder is still the worktree the app made (see Known gaps).
+- Before main or a worker starts, check that the git folder its `.git` leads to is still the
+  project's own. A look at the folder's path alone misses a rewritten `.git` (see Known gaps).
 - Build `sandbox-runtime-worker.mts` as a file of its own, with the library beside it, unpacked.
 - Start from a folder that is no project: the library closes some paths under it by itself.
 - Install a new worktree's packages outside the sandbox, as today, before the agent starts.
