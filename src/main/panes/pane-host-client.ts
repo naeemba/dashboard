@@ -106,8 +106,7 @@ export function paneHost(options: {
     else connection?.write(line(message));
   };
   // The host answers a key's spawns in the order they were sent, each once: with its pid, or with the exit
-  // of one that never started. A host from before that exit said `unstarted` is not read as answering a
-  // failed spawn, so its pane shows no exit line; launch replaces such a host unless a shell holds it up.
+  // of one that never started.
   function answered(key: string): void {
     const sent = unanswered.get(key) ?? [];
     const next = sent.findIndex(({ type }, index) => index > 0 && type === 'spawn');
@@ -310,7 +309,10 @@ export function paneHost(options: {
           // A kept shell no project took back ends too, or the host would read as holding it forever.
           kept = kept.filter(({ key }) => key !== message.key);
         }
-        if (message.type === 'spawned' || unstarted) answered(message.key);
+        // A host from before that exit said `unstarted` tells a failed spawn by the bare 127 alone. A shell
+        // replaced there that itself ended so is taken for one, which is rarer than a spawn failing there.
+        const failedInOlder = message.type === 'exit' && message.code === 127 && message.signal === undefined && runsOlder();
+        if (message.type === 'spawned' || unstarted || failedInOlder) answered(message.key);
         // Still of the shell before this one, whose end was on its way as this one was spawned.
         if (unanswered.has(message.key)) return;
         const shell = shells.get(message.key);
