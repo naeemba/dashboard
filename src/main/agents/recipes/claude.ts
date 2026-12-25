@@ -31,6 +31,7 @@ export const claude: AgentRecipe = {
     // The connectors of the signed-in account otherwise start with every session, a worker's too.
     ENABLE_CLAUDEAI_MCP_SERVERS: 'false',
   },
+  sessionVariables: { marker: 'CLAUDECODE', names: /^(CLAUDECODE$|CLAUDE_PID$|CLAUDE_CODE_)/ },
   // A session otherwise starts in "auto", where Claude answers its own permission questions.
   options: { mode: 'default' },
   innerFenceOff: { claudeCode: { options: { settings: { sandbox: { enabled: false } } } } },

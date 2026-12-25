@@ -1,6 +1,7 @@
 import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { homedir } from 'node:os';
+import { claude } from '../agents/recipes/claude';
 
 // Starts the app detached from the command, so it outlives the terminal the command ran in. Where the
 // app is comes from DASHBOARD_APP: the `dashboard` launcher rebuild.sh installs sets it, and so does
@@ -40,6 +41,5 @@ export function appStartRefusal(executable: string | undefined, exists: (file: s
 // pane, so a Claude session's own id and messaging token would make every session the app starts look
 // started from inside that one, and those sessions are not saved. The pane variables are the app's to set.
 export function appEnvironment(environment: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
-  return Object.fromEntries(Object.entries(environment).filter(([name]) =>
-    name !== 'CLAUDECODE' && name !== 'CLAUDE_PID' && !name.startsWith('CLAUDE_CODE_') && !name.startsWith('DASHBOARD_')));
+  return Object.fromEntries(Object.entries(environment).filter(([name]) => !claude.sessionVariables.names.test(name) && !name.startsWith('DASHBOARD_')));
 }

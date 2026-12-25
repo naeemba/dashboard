@@ -33,6 +33,18 @@ describe('a launch', () => {
     expect(path.basename(cacheFolder)).toMatch(/^api-[0-9a-f]{8}$/);
   });
 
+  it('hands on nothing of a session the app was started from, and keeps the person\'s own', async () => {
+    const facts = await ports().machine();
+    const environmentWith = async (more: Record<string, string>): Promise<Record<string, string>> => {
+      const launch = await prepareLaunch('claude', WORKER, 'ask', ports({ machine: () => Promise.resolve({ ...facts, environment: { ...facts.environment, ...more } }) }));
+      return 'refused' in launch ? {} : launch.sandbox.environment;
+    };
+    const own = { CLAUDE_CODE_USE_BEDROCK: '1', CLAUDE_CONFIG_DIR: '/c' };
+    expect(await environmentWith(own)).toMatchObject(own);
+    const inside = await environmentWith({ ...own, CLAUDECODE: '1', CLAUDE_PID: '9', CLAUDE_CODE_SESSION_ID: 'x' });
+    expect(Object.keys(inside).filter((name) => name.startsWith('CLAUDE'))).toEqual(['CLAUDE_CONFIG_DIR']);
+  });
+
   it('closes the project to a reader', async () => {
     expect(await prepareLaunch('claude', WORKER, 'read-only', ports())).toMatchObject({ sandbox: { readOnly: true } });
   });

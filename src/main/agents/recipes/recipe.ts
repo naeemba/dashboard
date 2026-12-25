@@ -24,6 +24,9 @@ export type AgentRecipe = {
   // as well. A missing one is made for the run, so a file says what an empty one of its kind holds.
   closed: SettingsPath[];
   variables: Record<string, string>;
+  // What a session of it sets for the programs it starts, and the one that is there in all of them. An agent
+  // that gets them looks started inside that session, and its own is not saved.
+  sessionVariables: { marker: string; names: RegExp };
   // Options each session has to start with, by the agent's own ids.
   options: Record<string, string | boolean>;
   // Sent with each session, to turn off the agent's own sandbox: it can fail inside ours.
