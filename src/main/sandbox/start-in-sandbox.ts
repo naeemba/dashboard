@@ -1,0 +1,151 @@
+import { mkdirSync, statSync } from 'node:fs';
+import { homedir, userInfo } from 'node:os';
+import path from 'node:path';
+import { Worker } from 'node:worker_threads';
+import { gitMessage } from '../app/git';
+import { retargeted, type ScopedCommand } from '../processes/scope';
+import { spawnScoped } from '../processes/spawn-scoped';
+import { failureText } from '../../shared/errors/failure';
+import { posixQuoted } from '../../shared/panes/shell';
+import { makeClosedPaths, withinReach } from './closed-paths';
+import { isRecordedWorktree, readGitFacts } from './git-facts';
+import { outsidePrograms } from './outside-programs';
+import { realRequest } from './real-request';
+import { workingFolder, type SandboxRequest, type SandboxRole } from './sandbox-request';
+import { linkNote, sandboxRules } from './sandbox-rules';
+import type { RuntimeReply, RuntimeRequest } from './sandbox-runtime-worker.mjs';
+
+type ChildProcess = ReturnType<typeof spawnScoped>;
+
+export type Program = { program: string; programArguments: string[] };
+
+type Started = {
+  process: ChildProcess;
+  // Settles once the program has ended and what was made for it is gone.
+  ended: Promise<End>;
+  // What the switches ask for and this start does not hold, for the person to read.
+  notes: string[];
+};
+
+// `refused`: nothing was started, and why. The caller starts it again with the sandbox switched off if
+// the person wants it all the same; this never does that by itself.
+export type SandboxStart =
+  | { refused: string }
+  | (Started & { isProtected: true })
+  | (Started & { isProtected: false; reason: string });
+
+export type StartOptions = {
+  // The library's thread, as a file node can run.
+  runtimeFile: string;
+  // The agent's own systemd scope, with its memory cap; the sandbox starts in it.
+  scope: ScopedCommand;
+  home?: string;
+  platform?: NodeJS.Platform;
+};
+
+export const SWITCHED_OFF = 'The sandbox is switched off.';
+export const NO_SANDBOX_ON_WINDOWS = 'The sandbox cannot start: there is none on Windows.';
+const UNTRIED_ON_A_MAC = 'The sandbox has not been tried on a Mac yet.';
+
+// `reason`: why the app itself stopped the program, when it did.
+type End = { code: number | null; signal: NodeJS.Signals | null; reason?: string };
+
+// The end of a child that did start, with `cleanUp` done either way. One that cannot start rejects here.
+async function running(start: () => ChildProcess, cleanUp: () => Promise<void> = async () => {}): Promise<{ process: ChildProcess; ended: Promise<End> }> {
+  try {
+    const child = start();
+    const closed = new Promise<End>((resolve) => { child.on('close', (code, signal) => resolve({ code, signal })); });
+    await new Promise<void>((resolve, reject) => {
+      child.once('spawn', resolve);
+      child.on('error', reject);
+    });
+    return { process: child, ended: closed.finally(cleanUp) };
+  } catch (error: unknown) {
+    await cleanUp();
+    throw error;
+  }
+}
+
+const cannotStart = (reason: string): { refused: string } => ({ refused: `The sandbox cannot start: ${reason}` });
+
+// A message of several lines keeps its end: git's can be a command to copy.
+const withFullStop = (message: string): string => (message.includes('\n') ? message : `${message}.`);
+
+function askRuntime(thread: Worker, failed: Promise<unknown>): Promise<RuntimeReply> {
+  return new Promise((resolve) => {
+    thread.once('message', resolve);
+    void failed.then((error) => resolve({ failed: error }));
+    thread.once('exit', () => resolve({ refused: 'its thread stopped.' }));
+  });
+}
+
+function spawnIn(role: SandboxRole, env: Record<string, string>, scope: ScopedCommand, { program, programArguments }: Program): ChildProcess {
+  return spawnScoped(retargeted(scope, program, programArguments), { cwd: workingFolder(role), env, stdio: 'pipe' });
+}
+
+async function startProtected(asked: SandboxRequest, { program, programArguments }: Program, options: StartOptions): Promise<SandboxStart> {
+  const { runtimeFile, scope, home = homedir(), platform = process.platform } = options;
+  const real = realRequest(asked, home);
+  if ('refused' in real) return cannotStart(real.refused);
+  const { request } = real;
+  const folder = workingFolder(request);
+  if (!statSync(folder, { throwIfNoEntry: false })?.isDirectory()) return cannotStart(`there is no folder ${folder}.`);
+  // The manager works in no project, even when its folder happens to be inside one.
+  const git = request.role === 'manager' ? null : await readGitFacts(folder, { withSubmodules: !request.switches.submoduleCommits });
+  // What main puts in a worktree's place, or in its `.git`, would choose what is opened.
+  if (request.role === 'worker' && (git === null || !isRecordedWorktree(folder, git))) return cannotStart(`git has no linked worktree on record at ${workingFolder(asked)}.`);
+  const rules = sandboxRules(request, { home, userId: userInfo().uid, git });
+  const outside = outsidePrograms(process.env.PATH ?? '', rules.mayWrite);
+  // A spawn looks a bare name up on the PATH it passes on, which is the program's.
+  const scopeFile = scope.unit === null || path.isAbsolute(scope.file) ? scope.file : outside.find(scope.file);
+  if (scopeFile === undefined) return cannotStart(`${scope.file} is not installed.`);
+  for (const name of [...rules.foldersToMake, request.recordsFolder]) mkdirSync(name, { recursive: true });
+  const closed = withinReach(rules.closed, rules.mayWrite);
+  const { giveBack, links } = makeClosedPaths([...closed, ...rules.opened], {
+    project: git?.shared ?? folder, repository: git, recordsFolder: request.recordsFolder, mayWrite: rules.mayWrite,
+  });
+  const { mayWrite, hidden, shown, network, temporaryFolder } = rules;
+  const inside: RuntimeRequest = {
+    command: [program, ...programArguments].map(posixQuoted).join(' '),
+    closed: closed.map(({ path: name }) => name), mayWrite, hidden, shown, network, temporaryFolder,
+    searchPath: outside.searchPath, bwrapPath: outside.find('bwrap'), socatPath: outside.find('socat'),
+  };
+  const thread = new Worker(path.resolve(runtimeFile), { workerData: inside });
+  const threadFailed = new Promise<unknown>((resolve) => { thread.once('error', resolve); });
+  const threadEnded = new Promise<void>((resolve) => { thread.once('exit', () => resolve()); });
+  const finish = async (): Promise<void> => {
+    thread.postMessage('ended');
+    await threadEnded;
+    giveBack();
+  };
+  const reply = await askRuntime(thread, threadFailed);
+  if (!('command' in reply)) {
+    await finish();
+    return cannotStart('refused' in reply ? reply.refused : withFullStop(failureText(reply.failed)));
+  }
+  // One command line, so the shell gives way to it and a kill reaches the sandbox itself.
+  const shell = { program: '/bin/sh', programArguments: ['-c', `exec ${reply.command}`] };
+  const child = await running(() => spawnIn(request, rules.environment, { ...scope, file: scopeFile }, shell), finish);
+  // The proxy lives in the thread: without it a program behind the proxy reaches nothing, so it stops.
+  let stoppedFor: string | undefined;
+  if (network.kind === 'proxy') {
+    void threadFailed.then((error) => {
+      if (child.process.kill()) stoppedFor = `The sandbox's proxy stopped: ${failureText(error)}.`;
+    });
+  }
+  const ended = child.ended.then((end) => (stoppedFor === undefined ? end : { ...end, reason: stoppedFor }));
+  return { process: child.process, ended, notes: [...real.notes, ...rules.notes, ...links.map(linkNote), ...(platform === 'darwin' ? [UNTRIED_ON_A_MAC] : [])], isProtected: true };
+}
+
+export async function startInSandbox(request: SandboxRequest, program: Program, options: StartOptions): Promise<SandboxStart> {
+  if (!request.switches.sandbox) {
+    const child = await running(() => spawnIn(request, request.environment, options.scope, program));
+    return { ...child, notes: [], isProtected: false, reason: SWITCHED_OFF };
+  }
+  if ((options.platform ?? process.platform) === 'win32') return { refused: NO_SANDBOX_ON_WINDOWS };
+  try {
+    return await startProtected(request, program, options);
+  } catch (error: unknown) {
+    return cannotStart(withFullStop(gitMessage(error)));
+  }
+}

@@ -7,7 +7,7 @@ import tseslint from 'typescript-eslint';
 // `@xterm/addon-serialize` is Node-only here on purpose: main runs it over `@xterm/headless`.
 const nodeOnly = [
   'node:*', 'electron', 'node-pty', 'ws', '@xterm/headless', '@xterm/addon-serialize',
-  '@anthropic-ai/claude-agent-sdk', 'electron-squirrel-startup',
+  '@anthropic-ai/claude-agent-sdk', '@anthropic-ai/sandbox-runtime', 'electron-squirrel-startup',
 ];
 const domOnly = ['@xterm/xterm', '@xterm/addon-fit', 'lucide', 'marked', 'highlight.js', '@fontsource/*'];
 // Builtins written without `node:` (`'fs'`, `'fs/promises'`). Matched as whole names, so `'util'`

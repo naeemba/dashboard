@@ -20,14 +20,14 @@ describe('the doors a process starts through', () => {
   // a pane, screen or main from leasedPaneEnvironment, a job its own, since it
   // outlives its pane. The Agent SDK's Claude (claude-process.ts) is started
   // on the environment chat-sessions.ts leased. A new door is a new count here and fails until it
-  // takes a folder too.
+  // takes a folder too. A program in the sandbox gets the one its rules name (sandbox-rules.ts).
   it('hands every process it starts a temporary folder of its own', () => {
     expect(callsOf('temporaryEnvironment(')).toEqual({
       'src/main/command/pane-temporary.ts': 1, 'src/main/command/pane-environment.ts': 1,
-      'src/main/jobs/job-runner.ts': 1,
+      'src/main/jobs/job-runner.ts': 1, 'src/main/sandbox/sandbox-rules.ts': 1,
     });
     expect(callsOf('spawnScoped(')).toEqual({
-      'src/main/processes/spawn-scoped.ts': 1, 'src/main/chat/claude-process.ts': 1,
+      'src/main/processes/spawn-scoped.ts': 1, 'src/main/chat/claude-process.ts': 1, 'src/main/sandbox/start-in-sandbox.ts': 1,
     });
   });
 });

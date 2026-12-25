@@ -1,13 +1,16 @@
 ---
 id: 51ff5acc-9c66-4cb5-8a39-38ec61fe4c0d
 title: "v3 stage 2.4: the runner, a process that keeps sandboxed agents working while the app is closed"
-column: Todo
-order: 11
+column: Doing
+order: 1
 priority: high
 milestone: v3
 parent: null
+branch: v3-stage-2-4-the-runner-a-process-that-keep
+assignee: Naeem Baghi
+agent: terminal 3
 createdAt: 2026-12-24T23:49:02.315Z
-updatedAt: 2026-12-24T23:49:02.316Z
+updatedAt: 2026-12-25T01:17:07.707Z
 ---
 
 Goal: a real agent runs inside the sandbox, over ACP, in a process that outlives the window. It joins stage 2.1 (the connection, docs/agents) and 2.2 (the sandbox, docs/sandbox). Both must be in main: if 2.1 is not yet, merge its branch in and say so in the pull request.
@@ -28,3 +31,7 @@ Left out, with cards of their own later: pushing through the app, the checks aft
 Tests with the scripted stand-in agent, real processes: the app goes away and comes back during a turn, a killed runner, a killed agent, a half-written spool line, two builds. One real run with Claude in a throwaway folder.
 
 Working rules: the person is asleep, so pick where there is a sensible answer and list the picks in the pull request. Stop only if the card turns out wrong. Docs in the same pull request. Test only in a separate copy of the app with its own folders. Never more than one vitest run at a time, and subagents run no tests: a worker was killed for memory that way tonight. The disk has about 5 GB free: clean up what your tests make.
+
+<!-- comment 2026-12-25T01:16:29.092Z -->
+
+From the review of the sandbox (#761), for the runner, before each start: 1) main's .git still leads to the project's own git folder; otherwise main could point it at another project, and the next start could delete that project's unpushed branches. 2) a worker's folder is still the worktree the app made. 3) no link planted by another project's agent is on the way. See Known gaps in docs/sandbox/README.md.

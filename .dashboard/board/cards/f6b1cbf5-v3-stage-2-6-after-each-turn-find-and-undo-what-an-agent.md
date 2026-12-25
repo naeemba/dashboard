@@ -1,0 +1,25 @@
+---
+id: f6b1cbf5-e813-4c1d-80ba-50913c5f0cea
+title: "v3 stage 2.6: after each turn, find and undo what an agent changed that would run outside the sandbox"
+column: Todo
+order: 13
+priority: high
+milestone: v3
+parent: null
+createdAt: 2026-12-25T01:16:40.842Z
+updatedAt: 2026-12-25T01:16:40.842Z
+---
+
+Goal: after each turn the app finds what an agent changed that would run outside the sandbox. Needed before agents run in the sandbox by default.
+
+Read first: rules 1 and 7 and the open points in docs/research/v3-trial.md, Known gaps in docs/sandbox/README.md.
+
+- A settings file that is a link (many people link ~/.claude/settings.json into a dotfiles folder) and was swapped: put the link back, keep the agent's file aside, and tell the person. Never write through a link.
+- The project's hook files changed: show the difference, once. Read from the disk, not through git, as rule 1 says. The switch for this notice can turn it off.
+- A repository the agent made that is a submodule entry, and a new link in the writable parts of .git: warn, and remove a planted link only when it is surely not the person's.
+- What was last shown is kept in the records. The checks run at the start and end of a turn, and when background work ends. They take no noticeable time: measure on this repository.
+- No question to the person anywhere here, only notices.
+
+Tests: each case in a throwaway repository, and that an ordinary turn shows nothing.
+
+Working rules: main is v3 now; do not touch the 2.x branch. The person is asleep, so pick where there is a sensible answer and list the picks in the pull request. Stop only if the card turns out wrong. Docs in the same pull request. Test only in throwaway repositories with local bare remotes and a separate copy of the app with its own folders; never push to a real remote. Never more than one vitest run at a time, and subagents run no tests. The disk has about 5 GB free: clean up.

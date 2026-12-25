@@ -8,7 +8,7 @@ const HAND_SPLIT = /\b\w*[iI]d\.(split|indexOf|lastIndexOf)\(['"]:['"]\)|startsW
 
 describe('pane ids', () => {
   it('are read apart only by paneFromId', () => {
-    const splitting = sourceFiles('src', '.ts', { tests: true })
+    const splitting = sourceFiles('src', { tests: true })
       .filter((file) => file !== 'src/shared/panes/terminals.ts' && HAND_SPLIT.test(codeOf(file)));
     expect(splitting).toEqual([]);
   });
