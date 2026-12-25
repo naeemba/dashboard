@@ -11,7 +11,7 @@ pullRequest: 760
 assignee: Naeem Baghi
 agent: terminal 4
 createdAt: 2026-12-24T22:59:06.315Z
-updatedAt: 2026-12-24T23:50:33.832Z
+updatedAt: 2026-12-25T01:18:46.298Z
 ---
 
 Goal: the app can talk to any ACP agent and gets one shared message format back. This is the base for running the app with no Claude at all.
@@ -36,3 +36,7 @@ Pull request #760 opened: agents: talk to any ACP agent, versions 1 and 2, in on
 <!-- comment 2026-12-24T23:50:33.750Z -->
 
 Pull request #760 opened: agents: talk to any ACP agent, versions 1 and 2, in one message format https://github.com/naeemba/dashboard/pull/760
+
+<!-- comment 2026-12-25T01:18:46.298Z -->
+
+Review loop on #760 converged, ready to merge: 6 rounds, 34 findings fixed, 0 rejected, CI green on the head commit 06c5708c6. The last 3 low fixes passed a final check but no full re-review. The loop reported no new real run with Claude after its changes to agent-connection.ts.
