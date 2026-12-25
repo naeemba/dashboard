@@ -32,3 +32,10 @@ export type AgentRecipe = {
   // Sent with each session, to turn off the agent's own sandbox: it can fail inside ours.
   innerFenceOff: Record<string, unknown>;
 };
+
+// The environment without what a session of the agent set in it. Without the mark all of it is the person's
+// own: a sign-in or a provider can be named the same way.
+export function outsideSession(environment: NodeJS.ProcessEnv, { sessionVariables: { marker, names } }: Pick<AgentRecipe, 'sessionVariables'>): NodeJS.ProcessEnv {
+  if (environment[marker] === undefined) return environment;
+  return Object.fromEntries(Object.entries(environment).filter(([name]) => !names.test(name)));
+}

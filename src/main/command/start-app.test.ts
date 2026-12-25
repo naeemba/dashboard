@@ -17,6 +17,10 @@ describe('appEnvironment', () => {
       CLAUDE_CODE_MESSAGING_TOKEN: 't', DASHBOARD_SOCKET: '/run/s', DASHBOARD_APP: '/opt/d', CLAUDE_CONFIG_DIR: '/c',
     })).toEqual({ HOME: '/home/ann', PATH: '/bin', CLAUDE_CONFIG_DIR: '/c' });
   });
+
+  it('keeps the person\'s own provider when no session is around it', () => {
+    expect(appEnvironment({ CLAUDE_CODE_USE_BEDROCK: '1', DASHBOARD_APP: '/opt/d' })).toEqual({ CLAUDE_CODE_USE_BEDROCK: '1' });
+  });
 });
 
 describe('appLaunchArguments', () => {

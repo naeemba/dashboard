@@ -1,6 +1,6 @@
 import { homedir } from 'node:os';
 import path from 'node:path';
-import type { AgentRecipe } from '../agents/recipes/recipe';
+import { outsideSession, type AgentRecipe } from '../agents/recipes/recipe';
 import { wholePath } from '../app/whole-path';
 import { FIRST_SWITCHES, type SandboxRequest, type SandboxRole } from '../sandbox/sandbox-request';
 import type { PermissionLevel } from './runner-protocol';
@@ -27,10 +27,7 @@ export type MachineFacts = {
 const OF_THE_APP = /^(DASHBOARD|ELECTRON)_/;
 
 function agentEnvironment(environment: MachineFacts['environment'], recipe: Pick<AgentRecipe, 'variables' | 'sessionVariables'>): Record<string, string> {
-  // Without the mark they are the person's own: a sign-in or a provider can be named the same way.
-  const { marker, names } = recipe.sessionVariables;
-  const isForeign = (name: string): boolean => OF_THE_APP.test(name) || (environment[marker] !== undefined && names.test(name));
-  const own = Object.entries(environment).filter((entry): entry is [string, string] => entry[1] !== undefined && !isForeign(entry[0]));
+  const own = Object.entries(outsideSession(environment, recipe)).filter((entry): entry is [string, string] => entry[1] !== undefined && !OF_THE_APP.test(entry[0]));
   return { ...Object.fromEntries(own), ...recipe.variables };
 }
 
