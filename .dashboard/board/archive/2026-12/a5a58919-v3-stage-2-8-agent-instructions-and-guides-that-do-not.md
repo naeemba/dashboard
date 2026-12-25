@@ -1,8 +1,8 @@
 ---
 id: a5a58919-4027-4583-b732-a49347f8f58b
 title: "v3 stage 2.8: agent instructions and guides that do not assume Claude"
-column: Review
-order: 1
+column: Done
+order: 771
 priority: high
 milestone: v3
 parent: null
@@ -11,7 +11,8 @@ pullRequest: 771
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-25T09:32:37.770Z
-updatedAt: 2026-12-25T09:54:05.864Z
+updatedAt: 2026-12-25T10:34:32.692Z
+finishedAt: 2026-12-25T10:34:32.692Z
 ---
 
 Goal: any agent, as main, manager or worker, gets instructions and guides it can follow. Part of stage 2 in docs/research/v3-plan-details.md (neutral instructions, guides).
@@ -31,3 +32,11 @@ Working rules: main is v3 now; do not touch the 2.x branch. Pick where there is 
 <!-- comment 2026-12-25T09:54:05.679Z -->
 
 Pull request #771 opened: agents: instructions and guides that any agent can follow https://github.com/naeemba/dashboard/pull/771
+
+<!-- comment 2026-12-25T10:32:44.355Z -->
+
+Converged, ready to merge. #771: 3 review rounds, 10 findings fixed, none rejected or open. CI passed on the head commit 3d1c245dd.
+
+<!-- comment 2026-12-25T10:34:32.085Z -->
+
+Pull request #771 merged: agents: instructions and guides that any agent can follow https://github.com/naeemba/dashboard/pull/771

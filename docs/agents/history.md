@@ -15,3 +15,6 @@ One line per merged change: date and why.
   loosens one project, since an agent may write the first (agents-decision-9)
 - 2026-12-25 — The runner opens each sandboxed agent's door and asks the person the app's own
   questions, so a push works while the app is closed (sandbox-decision-5)
+- 2026-12-25 — Main, the manager and workers of the runner are told their place in the app's own
+  words, and `dashboard guide` prints the rest: an agent without Claude's skills and tools had
+  nothing to go by (agents-decision-10, agents-rule-3)

@@ -13,6 +13,7 @@ import { APP_USAGE } from './app-cli';
 import { PAGE_USAGE } from '../pages/page-cli';
 import { AGENT_USAGE } from '../runner/agent-cli';
 import { PROFILE_USAGE } from '../agents/profiles/profile-cli';
+import { GUIDE_USAGE } from '../agents/instructions/guide-cli';
 import { commandRefusal, isCommandOn } from '../../shared/features/features';
 
 // The `dashboard` command's first word: which program the rest of the words go to, or whether they are
@@ -28,7 +29,7 @@ import { commandRefusal, isCommandOn } from '../../shared/features/features';
 // `session` is the old name of `pane`, kept so a skill written against the session command reads
 // the same with `dashboard` in front of it.
 
-export type Noun = 'board' | 'pane' | 'project' | 'pr' | 'docs' | 'budget' | 'workers' | 'browser' | 'job' | 'message' | 'feedback' | 'page' | 'mcp' | 'app' | 'profile' | 'agent';
+export type Noun = 'board' | 'pane' | 'project' | 'pr' | 'docs' | 'budget' | 'workers' | 'browser' | 'job' | 'message' | 'feedback' | 'page' | 'mcp' | 'app' | 'profile' | 'agent' | 'guide';
 
 export const NOUNS = new Map<string, Noun>([
   ['board', 'board'],
@@ -47,6 +48,7 @@ export const NOUNS = new Map<string, Noun>([
   ['mcp', 'mcp'],
   ['app', 'app'],
   ['profile', 'profile'],
+  ['guide', 'guide'],
   // Left out of the usage: a way to try sessions over ACP until they have a screen.
   ['agent', 'agent'],
 ]);
@@ -71,6 +73,7 @@ dispatches into, an editor and a kanban board kept in the project's .dashboard/b
   dashboard message send <session> "<text>"  write to another session, of this project or any other, from a session
   dashboard feedback <text>     tell the app what got in your way; feedback list reads what agents and the app recorded
   dashboard page check <file>   check a manager page in ~/.dashboard/pages, each Markdoc error on its line
+  dashboard guide [<topic>]     how an agent uses one part of the app: the board, the sandbox, the manager's pages
   dashboard mcp                 serve these commands as MCP tools on stdin and stdout
   dashboard app restart         restart the running app onto the build installed over it, on the person's yes only
   dashboard <noun> --help       what a noun takes
@@ -79,7 +82,7 @@ dispatches into, an editor and a kanban board kept in the project's .dashboard/b
 pane, board ship and review, a board move into Ship or Review, and project open, close and focus
 need the running app and start it when none answers; every other board verb and move, and project
 find, init, add, set and remove, work on files alone; project list asks the app what is open and
-never starts it; pr needs only gh, docs git and gh or glab, budget, workers, profile and page nothing. Outside a pane the command does not know which project you
+never starts it; pr needs only gh, docs git and gh or glab, budget, workers, profile, guide and page nothing. Outside a pane the command does not know which project you
 mean: board uses the folder you are in, or --project <name>; pane claim needs --project.`;
 
 const NOUN_HELP: Record<Noun, string> = {
@@ -136,6 +139,7 @@ pane, job and message need a pane's environment.`,
   app: `dashboard ${APP_USAGE}`,
   agent: `dashboard ${AGENT_USAGE}`,
   profile: `dashboard ${PROFILE_USAGE}`,
+  guide: `dashboard ${GUIDE_USAGE}`,
 };
 
 const HELP = new Set(['--help', '-h', 'help']);

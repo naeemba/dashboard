@@ -118,3 +118,4 @@ One line per merged change: date and why.
 - 2026-12-25 — `dashboard profile list` and `which`: what a start would use, and why (docs/agents)
 - 2026-12-25 — `dashboard message send`: one session writes to another through the app, which keeps
   the message until it arrives (messages-decision-7)
+- 2026-12-25 — `dashboard guide [<topic>]`: how an agent uses one part of the app (docs/agents)

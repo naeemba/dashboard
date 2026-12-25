@@ -84,6 +84,8 @@ function otherKeys(home: string, environment: Record<string, string>): string[] 
     path.join(configHome(environment, home), 'gcloud'),
   ];
 }
+// Every place of the person's keys, whatever the switches say.
+export const keyPlaces = (home: string, environment: Record<string, string>): string[] => [...pushKeys(home, environment), ...otherKeys(home, environment)];
 const PUSH_VARIABLES = ['SSH_AUTH_SOCK', 'SSH_AGENT_PID', 'GH_TOKEN', 'GITHUB_TOKEN', 'GH_ENTERPRISE_TOKEN', 'GITHUB_ENTERPRISE_TOKEN', 'GITLAB_TOKEN'];
 const OTHER_VARIABLES = ['AWS_ACCESS_KEY_ID', 'AWS_SECRET_ACCESS_KEY', 'AWS_SESSION_TOKEN', 'NPM_TOKEN', 'NODE_AUTH_TOKEN'];
 // The ones the program gets of those it would start with unprotected.

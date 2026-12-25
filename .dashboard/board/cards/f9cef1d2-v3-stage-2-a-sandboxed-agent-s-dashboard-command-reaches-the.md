@@ -1,13 +1,16 @@
 ---
 id: f9cef1d2-608b-4b99-bcf9-d475d8c8ec27
 title: "v3 stage 2: a sandboxed agent's dashboard command reaches the running app"
-column: Backlog
-order: 55
+column: Doing
+order: 3
 priority: high
 milestone: v3
 parent: null
+branch: v3-stage-2-a-sandboxed-agent-s-dashboard-co
+assignee: Naeem Baghi
+agent: terminal 2
 createdAt: 2026-12-25T09:43:50.104Z
-updatedAt: 2026-12-25T09:54:06.908Z
+updatedAt: 2026-12-25T10:34:49.703Z
 ---
 
 Found while building stage 2.8 (a5a58919). An agent of the new runner cannot reach the app: the sandbox hides the app's socket, and nothing replaces it. So pane, browser, job, message and feedback fail for it, and main or the manager on the runner cannot start a worker.
