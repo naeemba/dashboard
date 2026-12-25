@@ -8,10 +8,9 @@ import { answered, refused, type SessionReply, type SessionRequest } from '../wo
 import { askNeverStarting } from '../workers/session-socket';
 
 // `dashboard profile` has the app ask an agent what it has, over the session socket: the app's runner knows
-// whether this machine has a sandbox, and the command does not (agents-decision-14). An agent in a sandbox has no
-// right to this one (agent-rights.ts).
+// whether this machine has a sandbox, and the command does not (agents-decision-14).
 
-const OFFER_REQUEST = 'agent-offer';
+export const OFFER_REQUEST = 'agent-offer';
 
 export function offerRequests(ask: AskAgent, otherwise: (request: SessionRequest) => Promise<SessionReply>): (request: SessionRequest) => Promise<SessionReply> {
   return async (request) => {

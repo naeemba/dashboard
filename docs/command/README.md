@@ -268,6 +268,7 @@ until it gets a rule:
 | `browser` | Its own project's. The manager any project's | The same as main |
 | `message send` | To an agent of the runner that may do no more than it | The same, in its own project |
 | `feedback` | Yes | Yes |
+| `profile` | No: the app starts each agent to ask it, with whatever switches the request names | No |
 | `board comment` | It writes the board itself | A worker, on its own card, unless pushing is off |
 | `board ship`, `board review`, `board move` into Ship or Review | No: only the person starts these (for a review, workers-decision-26) | No |
 
