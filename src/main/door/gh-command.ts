@@ -1,7 +1,7 @@
 import { repositoryAt, type Repository } from './address';
 import { PUSHING_OFF } from './door-protocol';
 import {
-  branchWords, filesOf, isAddress, isPlainPath, mergeRefusal, methodOf, nameOf, ownRefusal, queriesOf, readCommand, valuesOf, wordOf, OPENS_PROGRAM, REFUSED_BY_BOTH,
+  branchWords, filesOf, isAddress, mergeRefusal, methodOf, nameOf, ownRefusal, queriesOf, readCommand, valuesOf, wordOf, OPENS_PROGRAM, REFUSED_BY_BOTH,
   type Command, type Forge, type ForgePlace, type ForgeRun, type Read, type Refused,
 } from './forge-command';
 import { graphqlRefusal } from './graphql';
@@ -153,6 +153,9 @@ const HEADERS = /^(accept|content-type|x-github-api-version)\s*:/i;
 // Files, logs and archives, which come as they are: a file can have `"token": "x"` in it. A path with anything odd
 // in it is not one of these.
 const AS_IT_IS = /^repos\/[\w.-]+\/[\w.-]+\/(contents|readme|git\/blobs|tarball|zipball|actions\/(runs|jobs|artifacts)\/\d+\/(logs|zip))(\/[\w./@+-]*)?(\?.*)?$/s;
+
+// Without a part that leads somewhere else than it says.
+const isPlainPath = (path: string): boolean => !path.replace(/\?.*$/s, '').split('/').some((part) => /^\.{0,2}$/.test(part));
 
 // Takes its repository from the path.
 function apiRun(read: Read, files: Readonly<Record<string, string>>, place: ForgePlace): ForgeRun | Refused {

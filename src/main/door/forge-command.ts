@@ -188,9 +188,6 @@ export function branchWords({ command: { branchFlag }, read }: Pick<Said, 'comma
   return branch === null ? { refused: `the agent is on no branch. Name one with --${branchFlag.name} <branch>` } : [`--${branchFlag.name}=${branch}`];
 }
 
-// Without a part that leads somewhere else than it says.
-export const isPlainPath = (path: string): boolean => !path.replace(/\?.*$/s, '').split('/').some((part) => /^\.{0,2}$/.test(part));
-
 // An address in a word, which could lead anywhere.
 export const isAddress = (word: string): boolean => /:\/|^https?:/i.test(word);
 
