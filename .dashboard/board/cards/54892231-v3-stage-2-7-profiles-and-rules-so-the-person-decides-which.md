@@ -1,13 +1,16 @@
 ---
 id: 54892231-22b9-4dc2-a703-eef8e188c351
 title: "v3 stage 2.7: profiles and rules, so the person decides which agent does what"
-column: Todo
-order: 14
+column: Doing
+order: 0
 priority: high
 milestone: v3
 parent: null
+branch: v3-stage-2-7-profiles-and-rules-so-the-pers
+assignee: Naeem Baghi
+agent: terminal 4
 createdAt: 2026-12-25T01:58:54.209Z
-updatedAt: 2026-12-25T01:58:54.209Z
+updatedAt: 2026-12-25T01:59:06.197Z
 ---
 
 Goal: the person says which agent does what, and the app can answer 'which agent, model and level for this start'. Rules and settings only; the screens for it are shaped with the person later.
