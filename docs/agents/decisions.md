@@ -75,3 +75,21 @@ two seconds. Claude opens a session also when signed out, so an open session pro
 nothing, and `auth/status` has to be asked.
 
 Only whether an agent asks before it acts is in the recipe: ACP has no word for it.
+
+## agents-decision-9: projects.yaml only tightens what settings.json gives
+
+2026-12-25. The manager's agent may write `~/.dashboard`, where projects.yaml is, and
+no agent may change its own limits. So a profile there is held to the person's, and a
+looser value is a mistake that costs that value alone. Closing the file to the agent
+was the other way, and the manager's work is to keep that file.
+
+It is held to the person's profile of its name, and with none to the one their rules
+give the purpose: a new name would otherwise be a way past the first. For the same
+reason a broken profile there no longer hides the person's of that name.
+
+`ask` and `read-only` are not ranked. `read-only` changes no file, and pushes or
+sends without a question, so neither may take the place of the other.
+
+A project is loosened in settings.json, under its folder. The cost: a rule in
+projects.yaml may name any profile the person wrote for every project, a loose one
+too. One meant for a single project belongs under that project.

@@ -223,10 +223,12 @@ started, never to one running. An `agents.memoryHighGigabytes` left from before
 is ignored. Off Linux a note under the Agents heading says
 there is no cap and the job queue is the only limit (processes-decision-9).
 
-`profiles` and `rules` (default none, by hand only) say which agent does what
+`profiles` and `rules` (default none, by hand only) say which agent does what,
+and `projects` the same for one project, under its folder
 ([agents](../agents/README.md#profiles-and-rules)). A save from the screen puts
 the file's own back as typed, a profile with a typo in it too, as with the proxy;
-`dashboard profile list` names the typo, and Reset everything leaves both. No screen shows them yet.
+`dashboard profile list` names the typo, and Reset everything leaves all three. No screen shows them
+yet.
 
 The window's opacity (`opacity`, default 1) is written in the file by hand only:
 0.7 lets the desktop show through behind the text, from 0.2 up; anything else

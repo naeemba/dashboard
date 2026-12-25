@@ -40,8 +40,9 @@ Linux, field by field; left out, or with no file or one that does not read, the 
 (processes-decision-11). `features`, a map of `browser` to `true` or `false`, turns the browser on
 or off for that project over settings.json's `features`; left out, the setting decides
 ([features](../features/README.md#turning-one-off)). `profiles` and `rules` say which agent does
-what in that project, over settings.json's own; a mistake in one costs that profile and never the
-file ([agents](../agents/README.md#profiles-and-rules)). `bumpVersion`, `autoMerge`,
+what in that project, over settings.json's own, and only make a start stricter than settings.json
+does; a mistake in one costs that profile and never the file
+([agents](../agents/README.md#profiles-and-rules)). `bumpVersion`, `autoMerge`,
 `worktreeSetup`, `agents`, `features`, `profiles` and `rules` are written by hand; `project set`
 keeps them as they are. `worktrees` is set with `project set <name> --worktrees .worktrees`, or by
 hand.

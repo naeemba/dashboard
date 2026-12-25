@@ -14,7 +14,7 @@ describe('the profiles and rules as written', () => {
 
   it('needs only the agent, and then goes ahead in the sandbox', () => {
     expect(read({ plain: { agent: 'one', model: null } }).profiles.get('plain'))
-      .toEqual({ name: 'plain', agent: 'one', model: null, effort: null, level: 'go-ahead', sandbox: {}, second: null });
+      .toEqual({ name: 'plain', agent: 'one', model: null, effort: null, level: 'go-ahead', levelLeftOut: true, sandbox: {}, second: null });
   });
 
   it.each([

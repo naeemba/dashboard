@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { readChoices } from './profile';
-import { askedOnce, choiceLines, listLines, parseProfileCommand, personChoices, projectChoices, projectHere, PROFILE_USAGE, purposesOf, whichAnswer } from './profile-cli';
+import { askedOnce, choiceLines, listLines, parseProfileCommand, personChoices, printable, projectChoices, projectHere, PROFILE_USAGE, purposesOf, whichAnswer } from './profile-cli';
 
 const person = readChoices('settings.json', {
   profiles: { quick: { agent: 'one', model: 'small', effort: 'low', sandbox: { docker: true, internet: ['a.com', 'b.com'] }, second: 'plain' }, plain: { agent: 'two', level: 'ask' }, bad: {} },
@@ -42,18 +42,37 @@ describe('what projects.yaml says', () => {
 });
 
 describe('what settings.json says', () => {
-  const read = (text: string | null) => personChoices({ text, filePath: '/me/settings.json' });
+  const read = (text: string | null) => personChoices({ text, filePath: '/me/settings.json' }, '/crm', '/home/me', (each) => (each === '/link' ? '/crm' : each));
 
   it('is its profiles and rules, none for no file', () => {
-    expect([...read('{ "rules": { "worker": "quick" } }').rules]).toEqual([['worker', 'quick']]);
-    expect(read(null)).toMatchObject({ mistakes: [], rules: new Map() });
+    expect([...read('{ "rules": { "worker": "quick" } }').person.rules]).toEqual([['worker', 'quick']]);
+    expect(read(null)).toMatchObject({ personHere: null, person: { mistakes: [], rules: new Map() } });
   });
 
   it('is what is wrong with a file that does not read', () => {
-    const { mistakes, unread } = read('{ "rules": { "worker": "quick" }, }');
+    const { mistakes, unread } = read('{ "rules": { "worker": "quick" }, }').person;
     expect(mistakes).toEqual([expect.stringMatching(/^\/me\/settings\.json: .*JSON/)]);
     expect(unread).toEqual(mistakes);
-    expect(read('[]').unread).toEqual(['/me/settings.json: it does not hold an object']);
+    expect(read('[]').person.unread).toEqual(['/me/settings.json: it does not hold an object']);
+  });
+
+  it('is also what it says for this project alone, found by its folder', () => {
+    for (const folder of ['/crm', '/link']) {
+      const { personHere } = read(JSON.stringify({ projects: { '/other': { rules: { main: 'other' } }, [folder]: { rules: { main: 'mine' } } } }));
+      expect([...personHere?.rules ?? []], folder).toEqual([['main', 'mine']]);
+    }
+    expect(read('{ "projects": { "/other": {} } }').personHere).toBeNull();
+  });
+
+  it('names what is wrong with its projects, and still reads the rest', () => {
+    const wrong = read('{ "rules": { "main": "quick" }, "projects": { "crm": {}, "/crm": { "sandbox": {}, "rules": { "main": "mine" } } } }');
+    expect(wrong.person.mistakes).toEqual(['settings.json: projects "crm" must be a whole path, or start with ~/']);
+    expect(wrong.personHere?.mistakes).toEqual(['settings.json, projects "/crm": there is no field "sandbox" (it takes profiles, rules)']);
+    expect(wrong.personHere?.rules.get('main')).toBe('mine');
+    expect(read('{ "projects": { "/crm": 3 } }').personHere?.unread).toEqual(['settings.json, projects "/crm": it must hold profiles and rules']);
+    const { person } = read('{ "rules": { "main": "quick" }, "projects": [] }');
+    expect(person.unread).toEqual(['settings.json: projects must be a set of folders']);
+    expect(person.rules.get('main')).toBe('quick');
   });
 });
 
@@ -85,7 +104,7 @@ describe('the answers', () => {
 
   it('lists the profiles, the mistakes and what each purpose would use', () => {
     const plain = person.profiles.get('plain')!;
-    expect(listLines({ project: null, person }, [{ purpose: 'main', choice: { profile: plain, why: ['first', 'then'] } }, { purpose: 'worker', choice: { refused: 'no\nreally' } }], [{ id: 'one' }])).toBe(`Profiles
+    expect(listLines({ project: null, personHere: null, person }, [{ purpose: 'main', choice: { profile: plain, why: ['first', 'then'] } }, { purpose: 'worker', choice: { refused: 'no\nreally' } }], [{ id: 'one' }])).toBe(`Profiles
   quick: one, model small, effort low, go-ahead, sandbox docker on, sandbox internet a.com b.com, second choice plain (settings.json)
   plain: two, its own model, its own effort, ask (settings.json)
 Mistakes
@@ -100,12 +119,22 @@ What a start would use
     really`);
   });
 
+  it('lists what a project\'s profile loosens with the mistakes', () => {
+    const project = readChoices('projects.yaml, crm', { profiles: { open: { agent: 'one', sandbox: { docker: true } } }, rules: {} });
+    expect(listLines({ project, personHere: null, person: readChoices('settings.json', { profiles: {}, rules: {} }) }, [], [{ id: 'one' }]))
+      .toContain('Mistakes\n  projects.yaml, crm: profile open: sandbox docker on is looser than settings.json allows, so it stays off;');
+  });
+
+  it('show the codes a terminal would act on', () => {
+    expect(printable('a\u001b[8mb\u009b8m\r\nc')).toBe('a?[8mb?8m?\nc');
+  });
+
   it('says when there is no profile', () => {
-    expect(listLines({ project: null, person: readChoices('settings.json', { profiles: {}, rules: {} }) }, [], [])).toBe('Profiles\n  none\nWhat a start would use');
+    expect(listLines({ project: null, personHere: null, person: readChoices('settings.json', { profiles: {}, rules: {} }) }, [], [])).toBe('Profiles\n  none\nWhat a start would use');
     expect(choiceLines({ refused: 'no' })).toBe('nothing can start\n  no');
   });
 
   it('asks about the purposes there always are and those the rules name', () => {
-    expect(purposesOf({ project: readChoices('x', { profiles: {}, rules: { testing: 'quick', main: 'quick' } }), person })).toEqual(['main', 'manager', 'worker', 'testing', 'research']);
+    expect(purposesOf({ project: readChoices('x', { profiles: {}, rules: { testing: 'quick', main: 'quick' } }), personHere: null, person })).toEqual(['main', 'manager', 'worker', 'testing', 'research']);
   });
 });

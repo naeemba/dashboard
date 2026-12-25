@@ -95,6 +95,8 @@ export type Settings = {
   // agents/profiles/profile.ts at each use: a save from the screen would drop a profile with a typo in it.
   profiles: unknown;
   rules: unknown;
+  // The same two for one project, under its folder. Only here may a project be loosened (agents-decision-9).
+  projects: unknown;
 };
 
 // The on/off settings: each a boolean in a section of the file, named as [section, field], read by
@@ -266,6 +268,7 @@ export function defaultSettings(isMac: boolean): Settings {
     agents: { ...DEFAULT_AGENT_CAPS },
     profiles: {},
     rules: {},
+    projects: {},
   };
 }
 
@@ -413,6 +416,7 @@ export function parseSettings(stored: unknown, isMac: boolean): Settings {
     agents: parseAgentCaps(asRecord(raw.agents)),
     profiles: raw.profiles ?? {},
     rules: raw.rules ?? {},
+    projects: raw.projects ?? {},
   }, new Set(bindings.filter(({ written }) => written).map(({ entry }) => entry.name)));
 }
 
@@ -485,6 +489,7 @@ export function resetAll(settings: Settings, isMac: boolean): Settings {
     browser: { ...defaults.browser, proxy: settings.browser.proxy },
     profiles: settings.profiles,
     rules: settings.rules,
+    projects: settings.projects,
   };
 }
 

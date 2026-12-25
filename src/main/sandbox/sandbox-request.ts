@@ -1,7 +1,8 @@
 // What a caller says about a program it wants started in the sandbox: who runs it, where, what its
 // recipe needs, and which limits are on. Nothing here names an agent: that is the recipe's business.
 
-// Every limit is a switch, and `true` always means open. What the app has to ask the person first (an
+// Every limit is a switch, and `true` means open for all but `sandbox`, the whole of it
+// (looser-switches.ts compares two sets). What the app has to ask the person first (an
 // agent's settings, Docker) is `false` here until they said yes.
 export type SandboxSwitches = {
   // The whole sandbox. Off, the program starts as any other and the answer says it is not protected.

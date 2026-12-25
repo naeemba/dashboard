@@ -1,11 +1,12 @@
 import type { Refused } from '../../../shared/app/bridge';
 import { isRecord } from '../../../shared/app/is-record';
 import { failureText } from '../../../shared/errors/failure';
+import { wholePath } from '../../app/whole-path';
 import { readFlagMap } from '../../command/flags';
 import { listedFolder, projectsListed } from '../../projects/projects-file';
 import { RECIPES } from '../recipes/recipes';
-import { EVERY_PURPOSE, PERMISSION_LEVELS, readChoices, unreadChoices, type Profile, type ProfileChoices } from './profile';
-import { nameMistakes, placesOf, type Asked, type Choices, type StartChoice } from './start-choice';
+import { EVERY_PURPOSE, PERMISSION_LEVELS, readChoices, switchText, unreadChoices, type Profile, type ProfileChoices } from './profile';
+import { looserMistakes, nameMistakes, placesOf, type Asked, type Choices, type StartChoice } from './start-choice';
 
 export const PROFILE_USAGE = `profile — which agent does what: your profiles, the rules that use them, and what a start would use
 
@@ -23,7 +24,13 @@ settings.json and in a project's entry of ~/.dashboard/projects.yaml, where the 
   "rules": { "worker": "quick", "${EVERY_PURPOSE}": "careful" }
 
 A profile needs only its agent. level is ${PERMISSION_LEVELS.join(', ')}; second is the profile used when this one
-cannot start or its account is at its limit. The rule "${EVERY_PURPOSE}" is for every purpose with none of its own.
+cannot start or its account is at its limit. A profile in projects.yaml only makes a start stricter than
+settings.json does: a looser level or sandbox switch is a mistake, and yours stays. To loosen one
+project, write it in settings.json:
+
+  "projects": { "~/crm": { "profiles": { "quick": { ... } }, "rules": { "worker": "quick" } } }
+
+The rule "${EVERY_PURPOSE}" is for every purpose with none of its own.
 With no rule at all, a start uses the first agent that is installed and signed in. Each agent asked about
 is started for a moment, with no message. Nothing the app starts today uses a profile yet: what its
 workers run on is \`dashboard workers\`. Needs no app.`;
@@ -38,16 +45,39 @@ export function projectChoices({ text, filePath }: { text: string | null; filePa
   return entry === undefined ? null : readChoices(`projects.yaml, ${entry.name}`, entry);
 }
 
-// What settings.json says. Not the app's readSettings, which takes a damaged file for an empty one.
-export function personChoices({ text, filePath }: { text: string | null; filePath: string }): ProfileChoices {
+// What settings.json says, for every project and for the one in this folder. Not the app's readSettings,
+// which takes a damaged file for an empty one.
+export function personChoices({ text, filePath }: { text: string | null; filePath: string }, folder: string | null, home: string, realPath: (folder: string) => string): Pick<Choices, 'personHere' | 'person'> {
+  const unread = (reason: string): Pick<Choices, 'personHere' | 'person'> => ({ personHere: null, person: unreadChoices(filePath, [`${filePath}: ${reason}`]) });
   let stored: unknown;
   try {
     stored = JSON.parse(text ?? '{}');
   } catch (error: unknown) {
-    return unreadChoices(filePath, [`${filePath}: ${failureText(error)}`]);
+    return unread(failureText(error));
   }
-  if (!isRecord(stored)) return unreadChoices(filePath, [`${filePath}: it does not hold an object`]);
-  return readChoices('settings.json', { profiles: stored.profiles, rules: stored.rules });
+  if (!isRecord(stored)) return unread('it does not hold an object');
+  const person = readChoices('settings.json', { profiles: stored.profiles, rules: stored.rules });
+  const projects = stored.projects ?? {};
+  if (!isRecord(projects)) {
+    const mistake = 'settings.json: projects must be a set of folders';
+    person.mistakes.push(mistake);
+    person.unread.push(mistake);
+    return { personHere: null, person };
+  }
+  // By folder and never by name: an agent may write projects.yaml, and give another project this name.
+  const entries = Object.entries(projects).map(([path, entry]) => ({ path, entry }));
+  for (const { path } of entries) if (wholePath(path, home) === undefined) person.mistakes.push(`settings.json: projects "${path}" must be a whole path, or start with ~/`);
+  const here = folder === null ? undefined : listedFolder(entries, folder, home, realPath);
+  return { personHere: here === undefined ? null : projectEntry(`settings.json, projects "${here.path}"`, here.entry), person };
+}
+
+const ENTRY_FIELDS = ['profiles', 'rules'];
+
+function projectEntry(from: string, entry: unknown): ProfileChoices {
+  if (!isRecord(entry)) return unreadChoices(from, [`${from}: it must hold profiles and rules`]);
+  const choices = readChoices(from, { profiles: entry.profiles, rules: entry.rules });
+  for (const field of Object.keys(entry)) if (!ENTRY_FIELDS.includes(field)) choices.mistakes.push(`${from}: there is no field "${field}" (it takes ${ENTRY_FIELDS.join(', ')})`);
+  return choices;
 }
 
 // The project of the pane the command runs in, else of the folder: a worktree is its checkout's.
@@ -83,10 +113,13 @@ export function parseProfileCommand([verb, ...words]: readonly string[]): Profil
 function profileLine({ name, agent, model, effort, level, sandbox, second }: Profile): string {
   return [
     `${name}: ${agent}`, model === null ? 'its own model' : `model ${model}`, effort === null ? 'its own effort' : `effort ${effort}`, level,
-    ...Object.entries(sandbox).map(([name, value]) => `sandbox ${name} ${typeof value === 'boolean' ? (value ? 'on' : 'off') : [value].flat().join(' ')}`),
+    ...Object.entries(sandbox).map(([name, value]) => `sandbox ${name} ${switchText(value)}`),
     ...(second === null ? [] : [`second choice ${second}`]),
   ].join(', ');
 }
+
+// A name in projects.yaml could hold a terminal's codes, and hide the line that tells its mistake.
+export const printable = (text: string): string => text.replace(/[^\P{Cc}\n]/gu, '?');
 
 const indented = (text: string): string => text.split('\n').map((line) => `  ${line}`).join('\n');
 
@@ -105,7 +138,7 @@ export function purposesOf(choices: Choices): string[] {
 export function listLines(choices: Choices, starts: readonly { purpose: string; choice: StartChoice | Refused }[], agents: readonly { id: string }[]): string {
   const places = placesOf(choices);
   const profiles = places.flatMap(({ from, profiles }) => [...profiles.values()].map((profile) => `${profileLine(profile)} (${from})`));
-  const mistakes = [...places.flatMap((place) => place.mistakes), ...nameMistakes(choices, agents)];
+  const mistakes = [...places.flatMap((place) => place.mistakes), ...nameMistakes(choices, agents), ...looserMistakes(choices, purposesOf(choices))];
   return [
     'Profiles', indented(profiles.length === 0 ? 'none' : profiles.join('\n')),
     ...(mistakes.length === 0 ? [] : ['Mistakes', indented(mistakes.join('\n'))]),

@@ -72,6 +72,6 @@ describe('what an agent says it has before a start', () => {
 it('a machine without the first agent uses the next one for every purpose', async () => {
   const agents = [missing, standIn(MODELS)].map((recipe) => ({ ...recipe, offer: (model: string | null) => agentOffer(recipe, model, place) }));
   const ports = { agents, noSandbox: null };
-  const none = { project: null, person: readChoices('settings.json', { profiles: {}, rules: {} }) };
+  const none = { project: null, personHere: null, person: readChoices('settings.json', { profiles: {}, rules: {} }) };
   for (const purpose of ['main', 'manager', 'worker']) expect(await startChoice({ purpose }, none, ports)).toMatchObject({ profile: { agent: 'stand-in' } });
 });

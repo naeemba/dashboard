@@ -72,7 +72,7 @@ describe('writeSettings', () => {
 
   it('keeps the file\'s own profiles and rules, over what the app read before', () => {
     const path = file();
-    const own = { profiles: { quick: { agent: 'one', level: 'yolo' } }, rules: { worker: 'quick' } };
+    const own = { profiles: { quick: { agent: 'one', level: 'yolo' } }, rules: { worker: 'quick' }, projects: { '/crm': { rules: { main: 'quick' } } } };
     writeFileSync(path, JSON.stringify(own));
     writeSettings(path, { ...defaultSettings(true), profiles: { old: {} }, rules: {} }, true);
     expect(JSON.parse(readFileSync(path, 'utf8'))).toMatchObject(own);
@@ -97,7 +97,7 @@ describe('writeSettings', () => {
     const path = file();
     writeSettings(path, { ...defaultSettings(true), font: { name: 'Menlo', size: 14 } }, true);
     expect(JSON.parse(readFileSync(path, 'utf8')))
-      .toEqual({ font: { name: 'Menlo', size: 14 }, theme: {}, keys: {}, host: {}, remote: {}, review: {}, updates: {}, errors: {}, notices: {}, explorer: {}, budget: {}, browser: {}, workers: {}, main: {}, jobs: {}, agents: {}, appearance: {}, features: {}, profiles: {}, rules: {} });
+      .toEqual({ font: { name: 'Menlo', size: 14 }, theme: {}, keys: {}, host: {}, remote: {}, review: {}, updates: {}, errors: {}, notices: {}, explorer: {}, budget: {}, browser: {}, workers: {}, main: {}, jobs: {}, agents: {}, appearance: {}, features: {}, profiles: {}, rules: {}, projects: {} });
   });
 
   it('writes a key you chose, a key you cleared, and a colour you changed', () => {
@@ -139,7 +139,7 @@ describe('tidySettingsFile', () => {
     writeFileSync(path, JSON.stringify({ ...shipped, font: { name: 'Menlo', size: shipped.font.size } }));
     tidySettingsFile(path, true);
     expect(JSON.parse(readFileSync(path, 'utf8')))
-      .toEqual({ font: { name: 'Menlo' }, theme: {}, keys: {}, host: {}, remote: {}, review: {}, updates: {}, errors: {}, notices: {}, explorer: {}, budget: {}, browser: {}, workers: {}, main: {}, jobs: {}, agents: {}, appearance: {}, features: {}, profiles: {}, rules: {} });
+      .toEqual({ font: { name: 'Menlo' }, theme: {}, keys: {}, host: {}, remote: {}, review: {}, updates: {}, errors: {}, notices: {}, explorer: {}, budget: {}, browser: {}, workers: {}, main: {}, jobs: {}, agents: {}, appearance: {}, features: {}, profiles: {}, rules: {}, projects: {} });
   });
 
   it('keeps the theme on screen when a map thins to nothing, on either look', () => {

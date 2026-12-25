@@ -49,7 +49,7 @@ import { AGENT_CAP_FIELDS, AGENT_CAP_TAKES, agentCap, RETIRED_AGENT_CAP_FIELD, t
 // any of settings.json's `agents` fields, caps the project's agents' scopes over those settings
 // (agentCapsFor, processes-decision-1). features turns a feature on or off for the project over
 // settings.json's `features` (projectFeatures). profiles and rules say which agent does what here, over
-// settings.json's own; a mistake inside them costs that profile and not the file, so they are kept as
+// settings.json's own and never looser (agents-decision-9); a mistake inside them costs that profile and not the file, so they are kept as
 // written and read by agents/profiles/profile.ts. A key the reader does not know is a problem rather
 // than ignored, so a misspelt `alias:` is said out loud instead of quietly matching nothing.
 
@@ -253,7 +253,7 @@ export function readProjects(text: string, fileName = 'projects.yaml', home = ho
 
 // The entry naming the folder. A path written exactly as the folder skips the realpath call, which
 // is the common case for an entry the app appended itself.
-export function listedFolder(projects: readonly Project[], folder: string, home: string, realPath: (folder: string) => string): Project | undefined {
+export function listedFolder<Listed extends { path: string }>(projects: readonly Listed[], folder: string, home: string, realPath: (folder: string) => string): Listed | undefined {
   const real = realPath(folder);
   return projects.find((project) => {
     const whole = wholePath(project.path, home);

@@ -131,7 +131,8 @@ today's Claude connection still run on `workers.model` and `workers.effort`
 ([settings](../settings/README.md)).
 
 A **profile** is a name for these. A **rule** gives a purpose a profile. Both are
-written by hand, in settings.json or in a project's entry of projects.yaml:
+written by hand, in settings.json (for one project under `projects`, below) or in
+a project's entry of projects.yaml:
 
 ```json
 "profiles": {
@@ -153,10 +154,35 @@ The purposes are `main`, `manager`, `worker` and any name of the person's own.
 `default` is the rule for every purpose with none of its own in the same place.
 
 **Which one a start uses.** The nearest name wins: the start itself, its card, its
-workflow step, the project's rules, the person's rules. The card and the step have
-a place in `startChoice` and nothing fills it yet. A project's profile stands in
-for the person's of the same name. The manager works in no project, so only the
-person's rules count for it.
+workflow step, the project's rules in projects.yaml, the person's for that project,
+the person's rules. The card and the step have a place in `startChoice` and nothing
+fills it yet. A nearer profile stands in for a farther one of the same name, unless
+it is broken. The manager works in no project, so only the person's rules for every
+project count for it.
+
+**projects.yaml only tightens** (agents-decision-9). An agent may write that file, so
+its profiles are held to what settings.json gives: the person's profile of the same
+name, else the one their rules name for the purpose, else the first values. A looser
+switch or level is a mistake that `list` and `which` name, and the person's value
+stays. What a profile there leaves out follows the person's when that is stricter.
+
+- A switch: closed is stricter, and for `sandbox`, on.
+- `internet`: only a part of the person's list, each site as they wrote it. Against
+  `open` any list is, but one with an address or `localhost` while `localServers` is
+  closed.
+- `level`: `ask` and `read-only` are each stricter than `go-ahead`, and neither than
+  the other, as `read-only` asks nobody. `go-ahead` with the sandbox off counts as
+  `ask`.
+
+A rule there may name any profile of the person's own, however loose.
+
+**To loosen one project**, write it in settings.json under the project's folder.
+A name would not do: projects.yaml says which project has it. It counts for the
+project's worktrees too, one that projects.yaml lists by itself included.
+
+```json
+"projects": { "~/crm": { "profiles": { "open": { "agent": "claude", "sandbox": { "docker": true } } }, "rules": { "worker": "open" } } }
+```
 
 **A mistake** is named, with its place, and costs that profile only. A rule that
 names a broken profile, or one that is not there, is passed over for the next
@@ -209,8 +235,8 @@ which models it has, whether the person is signed in and how its limit stands
   `dialect.ts`, `version-1.ts` and `version-2.ts`, and `records.ts`
 - The recipes: `src/main/agents/recipes/`, all of them in `recipes.ts`
 - Profiles, in `src/main/agents/profiles/`: `profile.ts` reads what is written,
-  `start-choice.ts` chooses, `agent-offer.ts` asks an agent what it has, and
-  `profile-cli.ts` and `profile-program.ts` are the command
+  `start-choice.ts` chooses, `held-profile.ts` holds a project's to the person's, `agent-offer.ts`
+  asks an agent what it has, and `profile-cli.ts` and `profile-program.ts` are the command
 - What holds the rules: `src/main/agents/agent-names.test.ts`
 
 ## Scenarios
@@ -229,6 +255,9 @@ which models it has, whether the person is signed in and how its limit stands
 - Given `"level": "yolo"` in the profile a rule names, when `dashboard profile list`
   runs, then the mistake is named, every other profile works, and the purpose falls
   to the next rule.
+- Given `"level": "ask"` in the person's profile for workers, when projects.yaml gives
+  workers a profile that goes ahead, then a worker still asks, and `list` and `which`
+  name the mistake and where to loosen it.
 - Given no Claude on the machine and another agent signed in, when nothing is
   written, then every purpose uses that agent.
 - Given a profile with a second choice, when its agent is signed out or its account
@@ -236,10 +265,9 @@ which models it has, whether the person is signed in and how its limit stands
 
 ## Open questions
 
-- A profile can open the sandbox, and the manager's agent may write
-  `~/.dashboard`, where projects.yaml is. Before a start uses a profile from there,
-  a switch it opens needs the person's yes, or projects.yaml has to be closed to
-  that agent.
+- On a Mac a folder may be written in another letter case. If `realPath` keeps the
+  case it is given, a project listed as `~/CRM` misses what settings.json says for
+  `~/crm`. Not tried.
 - The protocol does not say which model a limit is about. One used up for a single
   model counts for all, so the second choice can come in early.
 - On Windows npm installs an agent as a shell script and a `.cmd`, and neither can be

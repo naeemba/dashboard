@@ -7,7 +7,7 @@ import { FIRST_SWITCHES, isSite, type SandboxSwitches } from '../../sandbox/sand
 // projects.yaml (docs/agents/README.md#profiles-and-rules).
 
 export const PERMISSION_LEVELS = ['ask', 'go-ahead', 'read-only'] as const;
-type PermissionLevel = (typeof PERMISSION_LEVELS)[number];
+export type PermissionLevel = (typeof PERMISSION_LEVELS)[number];
 
 // Not `ask`: a worker would wait all night for its first answer. Without a sandbox it asks all the same.
 export const FIRST_LEVEL: PermissionLevel = 'go-ahead';
@@ -23,6 +23,8 @@ export type Profile = {
   model: string | null;
   effort: string | null;
   level: PermissionLevel;
+  // No level is written: the one above is the first one, or the person's.
+  levelLeftOut?: true;
   // Only the switches that differ from FIRST_SWITCHES.
   sandbox: Partial<SandboxSwitches>;
   // The profile used when this one cannot start or its account is at its limit.
@@ -46,6 +48,15 @@ export type ProfileChoices = {
 // A place whose file does not read.
 export const unreadChoices = (from: string, unread: string[]): ProfileChoices =>
   ({ from, profiles: new Map(), broken: new Map(), rules: new Map(), mistakes: unread, unread });
+
+// The profile a start gets when nothing names one.
+export const plainProfile = (agent: string): Profile =>
+  ({ name: agent, agent, model: null, effort: null, level: FIRST_LEVEL, sandbox: {}, second: null });
+
+export function switchText(value: boolean | 'open' | string[]): string {
+  if (typeof value === 'boolean') return value ? 'on' : 'off';
+  return value === 'open' ? value : value.join(' ') || 'no site';
+}
 
 const FIELDS = ['agent', 'model', 'effort', 'level', 'sandbox', 'second'];
 const listed = (names: readonly string[]): string => names.join(', ');
@@ -88,7 +99,7 @@ function readProfile(name: string, stored: unknown): Profile | string[] {
   if (second === name) mistake('its second choice is itself');
   const sandbox = stored.sandbox == null ? {} : readSwitches(stored.sandbox, mistake);
   if (agent === null || level === undefined || mistakes.length > 0) return mistakes;
-  return { name, agent, model, effort, level, sandbox, second };
+  return { name, agent, model, effort, level, ...(stored.level == null ? { levelLeftOut: true } : {}), sandbox, second };
 }
 
 export function readChoices(from: string, stored: { profiles: unknown; rules: unknown }): ProfileChoices {

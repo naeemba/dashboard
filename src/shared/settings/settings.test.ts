@@ -473,13 +473,13 @@ describe('capMoved', () => {
 });
 
 describe('profiles and rules', () => {
-  const written = { profiles: { quick: { agent: 'one', level: 'yolo' }, plain: 'x' }, rules: { worker: 'quick' } };
+  const written = { profiles: { quick: { agent: 'one', level: 'yolo' }, plain: 'x' }, rules: { worker: 'quick' }, projects: { '/crm': 'x' } };
 
   it('are held as written, mistakes too, so a save loses none', () => {
     const settings = parseSettings(written, false);
     expect(settings).toMatchObject(written);
     expect(withoutShipped(settings, false)).toMatchObject(written);
-    expect(parseSettings({}, false)).toMatchObject({ profiles: {}, rules: {} });
+    expect(parseSettings({}, false)).toMatchObject({ profiles: {}, rules: {}, projects: {} });
   });
 
   it('stay when everything else is reset', () => {

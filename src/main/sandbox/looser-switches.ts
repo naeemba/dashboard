@@ -1,0 +1,24 @@
+import type { SandboxSwitches } from './sandbox-request';
+
+// By its last part, as `127.1` is an address too, and no site's name ends in a number.
+const namesAnAddress = (site: string): boolean => {
+  const host = site.replace(/:\d+$/, '');
+  return host.endsWith(']') || !/(^|\.)(?!localhost$)[a-z][^.]*$/i.test(host);
+};
+
+function isLooserList(sites: SandboxSwitches['internet'], { internet, localServers }: SandboxSwitches): boolean {
+  // A site is compared as it is written: `a.example.com` is not found in `*.example.com`.
+  if (internet !== 'open') return sites === 'open' || sites.some((site) => !internet.includes(site));
+  // A listed address is reached with the local servers closed too.
+  return sites !== 'open' && !localServers && sites.some(namesAnAddress);
+}
+
+function isLooser(name: keyof SandboxSwitches, wanted: SandboxSwitches, given: SandboxSwitches): boolean {
+  if (name === 'internet') return isLooserList(wanted.internet, given);
+  // `true` opens every switch but this one, which it closes.
+  return name === 'sandbox' ? given.sandbox && !wanted.sandbox : wanted[name] && !given[name];
+}
+
+// The switches that `wanted` opens further than `given` does.
+export const looserSwitches = (wanted: SandboxSwitches, given: SandboxSwitches): (keyof SandboxSwitches)[] =>
+  (Object.keys(given) as (keyof SandboxSwitches)[]).filter((name) => isLooser(name, wanted, given));

@@ -56,12 +56,12 @@ function writePrivately(file: string, text: string): Refused | undefined {
   return undefined;
 }
 
-// What the app itself never writes: browser.proxy, by hand or by `browser proxy`, and profiles and rules,
-// by hand. A save puts back the file's own block as it was typed, not what parseSettings made of it or
+// What the app itself never writes: browser.proxy, by hand or by `browser proxy`, and profiles, rules and
+// projects, by hand. A save puts back the file's own block as it was typed, not what parseSettings made of it or
 // what the app read before the last edit: a proxy with a typo in its server reads as null, the default,
 // and the save would otherwise drop it, host list and all. A file that is not there or not JSON has no
 // block to keep.
-const HAND_WRITTEN = ['profiles', 'rules'];
+const HAND_WRITTEN = ['profiles', 'rules', 'projects'];
 function withFilesOwn(written: unknown, file: string): unknown {
   let stored: unknown;
   try {

@@ -13,7 +13,7 @@ import { missingSandbox } from '../../sandbox/missing-sandbox';
 import { settingsFilePath } from '../../settings/settings-store';
 import { RECIPES } from '../recipes/recipes';
 import { agentOffer } from './agent-offer';
-import { askedOnce, listLines, parseProfileCommand, personChoices, projectChoices, projectHere, purposesOf, whichAnswer } from './profile-cli';
+import { askedOnce, listLines, parseProfileCommand, personChoices, projectChoices, printable, projectHere, purposesOf, whichAnswer } from './profile-cli';
 import { startChoice, type StartPorts } from './start-choice';
 
 function startPorts(): StartPorts {
@@ -37,20 +37,22 @@ export async function runProfileProgram(words: readonly string[]): Promise<numbe
   try {
     const named = command.project === undefined ? null : projectNamedInFile(command.project);
     if (named !== null && !named.ok) return fail(named.message);
-    const folder = named === null ? projectHere(process.env.DASHBOARD_PANE_PROJECT, process.cwd(), projectRoot, worktreeCheckoutOf) : named.path;
+    const folder = named === null ? projectHere(process.env.DASHBOARD_PANE_PROJECT, process.cwd(), projectRoot, worktreeCheckoutOf)
+      // A worktree listed as a project of its own is still held to what the person says for its checkout.
+      : worktreeCheckoutOf(named.path) ?? named.path;
     const settingsFile = settingsFilePath(process.env, homedir());
     const choices = {
       project: folder === null ? null : projectChoices(readProjectsFile(), folder, homedir(), realPath),
-      person: personChoices({ text: readText(settingsFile), filePath: settingsFile }),
+      ...personChoices({ text: readText(settingsFile), filePath: settingsFile }, folder, homedir(), realPath),
     };
     const ports = startPorts();
     if (command.verb === 'which') {
       const { text, code } = whichAnswer(await startChoice(command.asked, choices, ports));
-      (code === 0 ? process.stdout : process.stderr).write(`${text}\n`);
+      (code === 0 ? process.stdout : process.stderr).write(`${printable(text)}\n`);
       return code;
     }
     const starts = await Promise.all(purposesOf(choices).map(async (purpose) => ({ purpose, choice: await startChoice({ purpose }, choices, ports) })));
-    process.stdout.write(`${listLines(choices, starts, RECIPES)}\n`);
+    process.stdout.write(`${printable(listLines(choices, starts, RECIPES))}\n`);
     return 0;
   } catch (error: unknown) {
     return fail(failureLine(error));

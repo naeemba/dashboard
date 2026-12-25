@@ -38,7 +38,7 @@ export const FEATURES = {
   projects: { optional: false, groups: ['projects'], commands: ['project', 'pr', 'docs'], guides: ['adopt-docs'] },
   agents: {
     optional: false, groups: ['claude'], actions: ['needs-you-next'], commands: ['mcp', 'message', 'profile'],
-    settings: ['main', 'agents', 'notices', 'profiles', 'rules'], guides: ['start-task'],
+    settings: ['main', 'agents', 'notices', 'profiles', 'rules', 'projects'], guides: ['start-task'],
   },
   terminals: { optional: false, views: ['terminals'], groups: ['terminals'], settings: ['shellCommand', 'font'] },
   // The app itself is here too: its version, updates and window.

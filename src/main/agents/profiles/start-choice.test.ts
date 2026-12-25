@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { AgentOffer } from './agent-offer';
 import { readChoices, unreadChoices } from './profile';
-import { nameMistakes, startChoice, type Asked, type StartPorts } from './start-choice';
+import { looserMistakes, nameMistakes, startChoice, type Asked, type StartPorts } from './start-choice';
 
 const OFFER: AgentOffer = { models: ['small', 'large'], efforts: ['low', 'high'], usedUp: null };
 type Offers = Record<string, Partial<AgentOffer> | string>;
@@ -22,6 +22,7 @@ const named = Object.fromEntries(['dispatched', 'carded', 'stepped', 'projects',
 type Written = { profiles?: unknown; rules?: unknown };
 const choose = (asked: Asked, { project, person }: { project?: Written; person?: Written }, given = ports({})) => startChoice(asked, {
   project: project === undefined ? null : readChoices('projects.yaml, crm', { profiles: {}, rules: {}, ...project }),
+  personHere: null,
   person: readChoices('settings.json', { profiles: {}, rules: {}, ...person }),
 }, given);
 const nameOf = async (...asked: Parameters<typeof choose>): Promise<string> => {
@@ -88,13 +89,13 @@ describe('what was not read', () => {
   const passedOver = 'passed over, as it does not read: projects.yaml:4: project has no field "sote"';
 
   it('is told in the answer, for a file', async () => {
-    expect(await startChoice({ purpose: 'worker' }, { project, person }, ports({}))).toMatchObject({ why: [passedOver, 'the rule for worker in settings.json names it'] });
-    expect(await startChoice({ purpose: 'worker', dispatch: 'gone' }, { project, person }, ports({}))).toEqual({ refused: `${passedOver}\nthere is no profile gone` });
-    expect(await startChoice({ purpose: 'manager' }, { project, person }, ports({}))).toMatchObject({ why: [expect.stringContaining('no rule names')] });
+    expect(await startChoice({ purpose: 'worker' }, { project, personHere: null, person }, ports({}))).toMatchObject({ why: [passedOver, 'the rule for worker in settings.json names it'] });
+    expect(await startChoice({ purpose: 'worker', dispatch: 'gone' }, { project, personHere: null, person }, ports({}))).toEqual({ refused: `${passedOver}\nthere is no profile gone` });
+    expect(await startChoice({ purpose: 'manager' }, { project, personHere: null, person }, ports({}))).toMatchObject({ why: [expect.stringContaining('no rule names')] });
   });
 
   it('is told in the answer, for a rule that names nothing', async () => {
-    expect(await startChoice({ purpose: 'main' }, { project: null, person }, ports({})))
+    expect(await startChoice({ purpose: 'main' }, { project: null, personHere: null, person }, ports({})))
       .toMatchObject({ why: ['the rule for main in settings.json is passed over: it names nothing', expect.stringContaining('no rule names')] });
   });
 });
@@ -103,6 +104,7 @@ describe('names that lead nowhere', () => {
   const agents = [{ id: 'one' }, { id: 'two' }];
   const mistakes = (project: Written | null, person: Written) => nameMistakes({
     project: project === null ? null : readChoices('projects.yaml, crm', { profiles: {}, rules: {}, ...project }),
+    personHere: null,
     person: readChoices('settings.json', { profiles: {}, rules: {}, ...person }),
   }, agents);
 
@@ -120,6 +122,8 @@ describe('names that lead nowhere', () => {
 
   it('are a rule for the manager in a project, and not in the person\'s own', () => {
     const written = { profiles: { quick: { agent: 'one' } }, rules: { manager: 'quick' } };
+    const personHere = readChoices('settings.json, projects "/crm"', written);
+    expect(nameMistakes({ project: null, personHere, person: readChoices('settings.json', written) }, agents)).toEqual([expect.stringContaining('it never counts here')]);
     expect(mistakes(written, written)).toEqual(['projects.yaml, crm: the rule for manager: it never counts here, as the manager works in no project']);
   });
 });
@@ -207,5 +211,84 @@ describe('the second choice', () => {
     const given = ports({ one: 'One is gone' });
     expect(await choose({ purpose: 'worker' }, { person: alone }, given)).toMatchObject({ refused: expect.stringContaining('its second choice gone cannot start: there is no profile gone') });
     expect(await choose({ purpose: 'main' }, { person: alone }, given)).toMatchObject({ refused: expect.stringContaining('it has no second choice') });
+  });
+});
+
+describe('a project\'s profile, held to the person\'s settings', () => {
+  const careful = { agent: 'one', level: 'ask', sandbox: { pushing: false } };
+  const loose = { agent: 'one', level: 'go-ahead', sandbox: { docker: true } };
+  const person = { profiles: { careful, open: { ...loose, sandbox: { sandbox: false } } }, rules: { worker: 'careful' } };
+  const isCareful = { profile: { level: 'ask', sandbox: { pushing: false } } };
+
+  it('keeps the person\'s of the same name where it is looser, and says so', async () => {
+    const choice = await choose({ purpose: 'worker' }, { project: { profiles: { careful: loose } }, person });
+    expect(choice).toMatchObject({ ...isCareful, why: [
+      'the rule for worker in settings.json names it',
+      'projects.yaml, crm: profile careful: sandbox docker on is looser than settings.json allows, so it stays off; to loosen this project, set it in settings.json under "projects"',
+      expect.stringContaining('level go-ahead is looser than settings.json allows, so it stays ask'),
+    ] });
+  });
+
+  it('has no way past it in a new name, a second choice or a broken profile', async () => {
+    const mine = { profiles: { mine: loose } };
+    for (const [project, asked] of [
+      [{ ...mine, rules: { worker: 'mine' } }, {}],
+      [{ ...mine, rules: { default: 'mine' } }, {}],
+      [mine, { dispatch: 'mine' }],
+      [{ profiles: { gone: { agent: 'three', second: 'mine' }, ...mine.profiles }, rules: { worker: 'gone' } }, {}],
+      [{ profiles: { careful: {} } }, {}],
+      [{ profiles: { careful: {} } }, { dispatch: 'careful' }],
+    ] as const) expect(await choose({ purpose: 'worker', ...asked }, { project, person }), JSON.stringify([project, asked])).toMatchObject(isCareful);
+  });
+
+  it('is held to the first values where the person says nothing', async () => {
+    expect(await choose({ purpose: 'main' }, { project: { profiles: { mine: loose }, rules: { main: 'mine' } } })).toMatchObject({ profile: { level: 'go-ahead', sandbox: { docker: false } } });
+  });
+
+  it('may be one the person wrote, however loose', async () => {
+    expect(await choose({ purpose: 'worker' }, { project: { rules: { worker: 'open' } }, person })).toMatchObject({ profile: { name: 'open', sandbox: { sandbox: false } } });
+  });
+
+  it('is loosened by the person for one project, in settings.json', async () => {
+    const choices = {
+      project: readChoices('projects.yaml, crm', { profiles: { mine: loose }, rules: { worker: 'mine' } }),
+      personHere: readChoices('settings.json, projects "/crm"', { profiles: { here: loose }, rules: { worker: 'here' } }),
+      person: readChoices('settings.json', { profiles: person.profiles, rules: person.rules }),
+    };
+    expect(await startChoice({ purpose: 'worker' }, choices, ports({}))).toMatchObject({ profile: { name: 'mine', ...loose }, why: ['the rule for worker in projects.yaml, crm names it'] });
+    expect(await startChoice({ purpose: 'worker' }, { ...choices, project: null }, ports({}))).toMatchObject({ profile: { name: 'here', ...loose } });
+    expect(await startChoice({ purpose: 'manager' }, choices, ports({}))).toMatchObject({ profile: { sandbox: {} } });
+  });
+
+  describe('is listed', () => {
+    const mine = { mine: { agent: 'one', level: 'go-ahead', second: 'other' }, other: loose };
+    const looser = (project: Written, own: Written = person) => looserMistakes({
+      project: readChoices('projects.yaml, crm', { profiles: {}, rules: {}, ...project }), personHere: null,
+      person: readChoices('settings.json', { profiles: {}, rules: {}, ...own }),
+    }, ['main', 'manager', 'worker']);
+    const line = (what: string, about: string) => expect.stringMatching(new RegExp(`^projects\\.yaml, crm: profile ${what} is looser .* \\(for ${about}\\)$`));
+
+    it('for the purposes that use it, once each', () => {
+      expect(looser({ profiles: mine, rules: { worker: 'mine' } })).toEqual([line('mine: level go-ahead', 'worker'), line('other: sandbox docker on', 'worker'), line('other: level go-ahead', 'worker')]);
+      expect(looser({ profiles: { mine: mine.mine }, rules: { main: 'mine' } })).toEqual([]);
+    });
+
+    it('for every purpose when no rule uses it, as a start can name it', () => {
+      expect(looser({ profiles: { other: loose } })).toEqual([line('other: sandbox docker on', 'main, worker, any other purpose'), line('other: level go-ahead', 'worker')]);
+    });
+
+    it('for a purpose of no rule\'s own, when the project\'s default uses it', () => {
+      const own = { profiles: { docker: loose }, rules: { worker: 'docker', main: 'docker' } };
+      expect(looser({ profiles: { other: loose }, rules: { default: 'other' } }, own)).toEqual([line('other: sandbox docker on', 'any other purpose')]);
+    });
+
+    it('as the second choice of a profile of the person\'s own', () => {
+      const own = { profiles: { careful: { ...careful, second: 'other' } }, rules: { worker: 'careful' } };
+      expect(looser({ profiles: { other: loose } }, own)).toEqual([line('other: sandbox docker on', 'worker'), line('other: level go-ahead', 'worker')]);
+    });
+
+    it('not at all outside a project', () => {
+      expect(looserMistakes({ project: null, personHere: null, person: readChoices('settings.json', { profiles: {}, rules: {} }) }, ['worker'])).toEqual([]);
+    });
   });
 });
