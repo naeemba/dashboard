@@ -1,8 +1,8 @@
 ---
 id: 9be6c3f2-248a-4229-b94f-af7bf722ba87
 title: "GitLab from the sandbox: glab, private clones, submodule remotes and Git LFS go through the app like gh"
-column: Review
-order: 2
+column: Done
+order: 772
 priority: high
 milestone: v3
 parent: null
@@ -11,7 +11,8 @@ pullRequest: 772
 assignee: Naeem Baghi
 agent: terminal 4
 createdAt: 2026-12-25T05:13:44.470Z
-updatedAt: 2026-12-25T10:58:24.133Z
+updatedAt: 2026-12-25T11:00:07.451Z
+finishedAt: 2026-12-25T11:00:07.451Z
 ---
 
 Known gaps of stage 2.5 (#768): in the sandbox glab, cloning a private repository, a submodule's remote and Git LFS all fail, since the sign-in is hidden. The person works with GitLab merge requests in some projects, so this is needed before agents run in the sandbox by default. glab first, with the everyday commands (mr create, view, list, note, update, ci status, api reads), through the same door as gh and with the same refusals. No question to the person.
@@ -31,3 +32,7 @@ For the review of #772: run the whole pnpm check once on the final code (the las
 <!-- comment 2026-12-25T10:58:24.133Z -->
 
 Review of #772: converged, ready to merge. 5 rounds, 18 findings addressed, 1 rejected (sign-ins in GH_CONFIG_DIR / GLAB_CONFIG_DIR, older than this change). CI passed on the head commit. After the loop, main was merged in (conflict in sandbox-rules.ts, both sides kept) and glab was named in the agents' instructions and sandbox guide; no review round read those two commits. Open for a decision: forge-outside.ts:67 takes the push remote's path to be on the base's host even when origin is on another forge, so with origin on codeberg.org/me and upstream on gitlab.com, a glab change with no number could reach a stranger's merge request from gitlab.com/me with the same branch name. remote.pushDefault set to the GitLab remote avoids it.
+
+<!-- comment 2026-12-25T11:00:07.309Z -->
+
+Pull request #772 merged: Agents in the sandbox use GitLab's glab through the app, as they use gh https://github.com/naeemba/dashboard/pull/772
