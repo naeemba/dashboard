@@ -1,9 +1,10 @@
 import { spawnSync } from 'node:child_process';
 import { chmodSync, mkdirSync, readdirSync, readFileSync, readlinkSync, rmSync, statSync, symlinkSync, truncateSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { expect, it } from 'vitest';
 import { write } from '../sandbox/sandbox-fixture';
 import { temporaryFolder } from '../testing/temporary-folder';
+import { posixModesSuite } from '../testing/windows-skips';
 import { putBack, type Room } from './closed-files';
 
 const NAMES = ['settings.json', 'rules', 'nested/deep.json'];
@@ -19,7 +20,8 @@ function makePlace() {
   };
 }
 
-describe('files put back once the agent is gone', () => {
+// No agent runs in a sandbox on Windows, so nothing is put back there.
+posixModesSuite('files put back once the agent is gone', () => {
   it('trade places with a folder and a file, and what stood there is set aside', () => {
     const { own, at, back, isRight } = makePlace();
     rmSync(at('settings.json'));
