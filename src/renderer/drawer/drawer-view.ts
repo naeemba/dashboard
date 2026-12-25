@@ -156,6 +156,8 @@ export function createDrawer(ports: DrawerPorts): Drawer {
   let tool: DrawerToolId = DRAWER_TOOLS[0].id;
   let shownFor: Page | null = null;
   let files: FileEntry[] = [];
+  // The folders open when `files` were read, so one read and found empty is not taken for one still coming.
+  let filesRead: ReadonlySet<string> = new Set();
   // The folders opened in each tree, by their path as the rows name it, by the folder the tree is of. Kept
   // while the drawer is closed, so it opens on the tree as it was left there.
   const openFolders = new Map<string, ReadonlySet<string>>();
@@ -320,7 +322,7 @@ export function createDrawer(ports: DrawerPorts): Drawer {
     const projectPath = shownFor.project.path;
     drawnShows = ports.settings().explorer;
     rows = tool === 'explorer' && isProjectPage(shownFor)
-      ? explorerRows(branch.view(), files, foldersOpen(rootOf(shownFor)), box.value, projectPath, whole, drawnShows)
+      ? explorerRows(branch.view(), files, foldersOpen(rootOf(shownFor)), box.value, projectPath, whole, drawnShows, filesRead)
       : drawerRows(tool, files, foldersOpen(projectPath), sessions, box.value, projectPath, whole, drawnShows);
     const landed = landedHighlight(rows, revealing ?? keep, highlighted);
     highlighted = isUntouched && !landed.found && box.value === '' ? firstTreeRow(rows) : landed.highlighted;
@@ -352,9 +354,11 @@ export function createDrawer(ports: DrawerPorts): Drawer {
     if (withFiles) {
       const ticket = ++fileLoads;
       const root = rootOf(page);
-      ports.bridge.listFiles(root, [...foldersOpen(root)]).then((next) => {
+      const asked = foldersOpen(root);
+      ports.bridge.listFiles(root, [...asked]).then((next) => {
         if (ticket !== fileLoads) return;
         files = next;
+        filesRead = asked;
         draw(isUntouched ? undefined : rowKey(rows[highlighted]), still);
         // Not in the tree once its folders are read: gone since the search listed it.
         revealing = null;

@@ -67,17 +67,18 @@ export function openChanged(files: readonly ChangedFile[], folded: ReadonlySet<s
 
 // Explorer's rows on a project page. Filtering, only the matches; else the head rows, then the tree, each
 // file followed by the comments on it, those whose file has no row between the two. Changed only, the tree
-// is made of what git named, whatever the folders read so far and the settings hide.
+// is made of what git named, whatever the folders read so far and the settings hide. `read` is the folders
+// `files` were read with: an open one is not among them while its read is on its way.
 export function explorerRows(
   view: BranchView, files: readonly FileEntry[], open: ReadonlySet<string>, query: string, projectPath: string,
-  whole: readonly FileEntry[] | null, shows: ExplorerShows,
+  whole: readonly FileEntry[] | null, shows: ExplorerShows, read: ReadonlySet<string> = open,
 ): DrawerRow[] {
   const changed = view.only && view.changes !== null ? view.changes.files : null;
   const listed = changed === null ? withDeleted(files, view) : changed.map((file) => changedEntry(view.root, file));
   const searched = changed === null ? whole && withDeleted(whole, view) : listed;
   const folders = changed === null ? open : openChanged(changed, view.folded);
   const rows = drawerRows('explorer', listed, folders, NO_SESSIONS, query, projectPath, searched, changed === null ? shows : SHOW_ALL);
-  return query === '' ? [...headRows(view), ...looseComments(rows, view, files), ...withComments(rows, view)] : rows;
+  return query === '' ? [...headRows(view), ...looseComments(rows, view, files, read), ...withComments(rows, view)] : rows;
 }
 
 // Whether the folders are read again for these changes: a file has come or gone since the ones before.
@@ -93,12 +94,12 @@ const commentsHere = ({ root, changes, comments }: BranchView): LineComment[] =>
 
 // The comments whose file is in no row: gone since, put back as it was, or a dot file the settings hide.
 // They are still sent, so they are still there to read and delete. A changed file in a closed folder is
-// only out of sight, and so is one in a folder just opened, until what is in it is read into `files`.
-function looseComments(rows: readonly DrawerRow[], view: BranchView, files: readonly FileEntry[]): DrawerRow[] {
+// only out of sight, and so is one in a folder just opened, until it is in `read`:
+// `files` alone cannot tell it from one read with nothing in it to list.
+function looseComments(rows: readonly DrawerRow[], view: BranchView, files: readonly FileEntry[], read: ReadonlySet<string>): DrawerRow[] {
   if (view.changes === null) return [];
   const listed = new Set(rows.flatMap((row) => (row.kind === 'file' ? [row.file.name] : [])));
-  const isRead = (folder: string): boolean => files.some((file) => file.name.startsWith(folder));
-  const unlisted = rows.flatMap((row) => (row.kind === 'folder' && (!row.open || !isRead(`${row.path}/`)) ? [`${row.path}/`] : []));
+  const unlisted = rows.flatMap((row) => (row.kind === 'folder' && (!row.open || !read.has(row.path)) ? [`${row.path}/`] : []));
   const isOutOfSight = (name: string): boolean => (
     changedFile(name, view.changes) !== undefined && (files.length === 0 || unlisted.some((folder) => name.startsWith(folder)))
   );

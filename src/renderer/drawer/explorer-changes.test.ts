@@ -66,12 +66,13 @@ describe('explorerRows', () => {
 
   it('leaves a comment out of sight while the folder just opened over its file, or the tree, is not read yet', () => {
     const unread = onDisk.filter(({ name }) => name !== 'src/a.ts');
-    const listed = (files: typeof onDisk) => names(explorerRows(view({ comments: [comment({ text: 'here' })] }), files, open, '', '/p', null, SHOWS));
-    expect(listed(unread)).toEqual(['[place]', '[only]', '[send]', 'src', 'src/old', 'b.ts']);
-    expect(listed([])).not.toContain('"here"');
+    const listed = (files: typeof onDisk, read: string[]) => names(explorerRows(view({ comments: [comment({ text: 'here' })] }), files, open, '', '/p', null, SHOWS, new Set(read)));
+    expect(listed(unread, [])).toEqual(['[place]', '[only]', '[send]', 'src', 'src/old', 'b.ts']);
+    expect(listed([], [])).not.toContain('"here"');
     // Read, and with no row for it all the same: a broken link is one git lists and the tree does not.
-    const others = [...unread, { path: '/w/src/z.ts', name: 'src/z.ts' }];
-    expect(listed(others)[3]).toBe('"here"');
+    // Alone in its folder, the read answers nothing under it.
+    expect(listed([...unread, { path: '/w/src/z.ts', name: 'src/z.ts' }], ['src'])[3]).toBe('"here"');
+    expect(listed(unread, ['src'])[3]).toBe('"here"');
   });
 
   it('is the changed files alone, folders open but the ones closed, with a dot file the settings hide', () => {
