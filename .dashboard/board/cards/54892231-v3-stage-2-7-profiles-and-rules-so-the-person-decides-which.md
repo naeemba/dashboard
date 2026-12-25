@@ -1,16 +1,17 @@
 ---
 id: 54892231-22b9-4dc2-a703-eef8e188c351
 title: "v3 stage 2.7: profiles and rules, so the person decides which agent does what"
-column: Doing
-order: 0
+column: Review
+order: 2
 priority: high
 milestone: v3
 parent: null
 branch: v3-stage-2-7-profiles-and-rules-so-the-pers
+pullRequest: 765
 assignee: Naeem Baghi
 agent: terminal 4
 createdAt: 2026-12-25T01:58:54.209Z
-updatedAt: 2026-12-25T01:59:06.197Z
+updatedAt: 2026-12-25T02:19:58.526Z
 ---
 
 Goal: the person says which agent does what, and the app can answer 'which agent, model and level for this start'. Rules and settings only; the screens for it are shaped with the person later.
@@ -29,3 +30,7 @@ Read first: 'Profiles and rules' and 'What an agent can do' in part 4 of docs/re
 Tests: the order of the rules, a broken profile, no Claude on the machine, the second choice.
 
 Working rules: the person is asleep, so pick where there is a sensible answer and list the picks in the pull request. Stop only if the card turns out wrong. Docs in the same pull request. Test only in a separate copy of the app with its own folders. Never more than one vitest run at a time, and subagents run no tests. The disk has about 5 GB free: clean up.
+
+<!-- comment 2026-12-25T02:19:58.454Z -->
+
+Pull request #765 opened: Profiles and rules, so the person decides which agent does what https://github.com/naeemba/dashboard/pull/765
