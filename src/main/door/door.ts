@@ -8,6 +8,7 @@ import { SAFE_GIT } from '../app/git';
 import { orMissing } from '../app/missing-file';
 import { programOnPath } from '../app/node-on-path';
 import { processAlive } from '../app/process-alive';
+import { readOnce } from '../app/read-once';
 import { realPath, realPlace } from '../app/real-path';
 import { isInside } from '../panes/shell-directory';
 import { outsidePrograms } from '../sandbox/outside-programs';
@@ -176,7 +177,7 @@ export async function openDoor(sandbox: SandboxRequest, { own, helperFile, runti
   // One update at a time: two would each count with the files as they were.
   let updating: Promise<unknown> = Promise.resolve();
   const agentGone = Promise.withResolvers<void>();
-  let closing: Promise<Notice[]> | undefined;
+  let isClosing = false;
   async function answer(request: DoorRequest, caller: Caller): Promise<DoorReply> {
     if (request.type !== 'ssh' && request.type !== 'http') listen(caller);
     switch (request.type) {
@@ -191,7 +192,7 @@ export async function openDoor(sandbox: SandboxRequest, { own, helperFile, runti
       case 'update': {
         if (closed.length === 0) return { refused: 'no file here is closed to this agent' };
         // What stands in an opened file by now can be the agent's own, and would count as what was there before.
-        const update = updating.then((): Promise<DoorReply> | DoorReply => (closing !== undefined ? { refused: 'the agent is gone' } : opened.length > 0 ? { refused: OPEN_NOW } : updateClosed(request.update, {
+        const update = updating.then((): Promise<DoorReply> | DoorReply => (isClosing ? { refused: 'the agent is gone' } : opened.length > 0 ? { refused: OPEN_NOW } : updateClosed(request.update, {
           // An object that is missing is not fetched: git would start the program that a file the config includes
           // names for it, and an agent can have written that file and taken the object away.
           place: { folder, closed, environment: { ...outside, GIT_NO_LAZY_FETCH: '1', GIT_ALLOW_PROTOCOL: '' } },
@@ -231,7 +232,8 @@ export async function openDoor(sandbox: SandboxRequest, { own, helperFile, runti
   });
   await new Promise<void>((resolve, reject) => { server.once('error', reject).listen(socketIn(door), resolve); });
 
-  async function close(): Promise<Notice[]> {
+  const close = readOnce(async (): Promise<Notice[]> => {
+    isClosing = true;
     server.close();
     for (const socket of connections) socket.destroy();
     rmSync(door, { recursive: true, force: true });
@@ -242,7 +244,7 @@ export async function openDoor(sandbox: SandboxRequest, { own, helperFile, runti
       ...putBack(folder, opened, held, own)
         .map(({ description, isBack }) => ({ title: `A file closed to the agent was changed after the update you agreed to, and ${isBack ? 'was' : 'could not be'} put back`, description })),
     ];
-  }
+  });
 
   return {
     folder: door,
@@ -250,6 +252,6 @@ export async function openDoor(sandbox: SandboxRequest, { own, helperFile, runti
       if (ports.answered !== undefined) person.remember(ports.answered.question, ports.answered.isYes);
       attached.resolve(ports);
     },
-    close: () => (closing ??= close()),
+    close,
   };
 }
