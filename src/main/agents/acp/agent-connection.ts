@@ -32,7 +32,8 @@ export type AgentConnection = {
   identity: string;
   abilities: AgentAbilities;
   open(request: SessionRequest): Promise<string>;
-  // With the `replay` ability the kept conversation comes first, up to `history-end`.
+  // With the `replay` ability the kept conversation comes first, up to `history-end`. Refused while an
+  // earlier resume of the session is on its way.
   resume(session: string, request: SessionRequest): Promise<void>;
   // Resolves when the agent took the message in. Without the `messageDuringTurn` ability a message sent
   // in a turn is held until the turn ends; to send it at once, cancel the turn.
@@ -84,6 +85,8 @@ const SHOWN_OF_A_LINE = 300;
 export async function connectAgent(child: ChildProcessWithoutNullStreams, { app, listen, patienceMs = PATIENCE_MS }: ConnectOptions): Promise<AgentConnection> {
   const sessions = new Map<string, Session>();
   const questions = new Map<string, Question>();
+  // Sessions whose resume the agent has not answered. `replay` cannot tell: version 2 ends it before the answer.
+  const resuming = new Set<string>();
   let order = 0;
   let dialect: AcpDialect = version2;
   let gone: Error | undefined;
@@ -422,6 +425,7 @@ export async function connectAgent(child: ChildProcessWithoutNullStreams, { app,
     },
     resume: async (id, request) => {
       if (!abilities.resume) throw new Error('This agent cannot go on with an earlier session');
+      if (resuming.has(id)) throw new Error('This session is already being resumed');
       const wasOpen = sessions.get(id)?.isOurs === true;
       const session = ownSession(id);
       forgetChildren(id);
@@ -431,6 +435,7 @@ export async function connectAgent(child: ChildProcessWithoutNullStreams, { app,
         endMessage(session);
       }
       const { method, params } = dialect.resume(abilities.replay);
+      resuming.add(id);
       const answer = await line.request(method, { sessionId: id, ...params, ...setupParams(request) }, (resumed) => {
         // Version 2 has marked the end of the history by now. In version 1 this answer is the mark.
         for (const replayed of [...sessions.values()]) if (replayed.replay === replay) emit(replayed.id, { kind: 'history-end' });
@@ -454,7 +459,7 @@ export async function connectAgent(child: ChildProcessWithoutNullStreams, { app,
           for (const member of family) sessions.delete(member);
         }
         throw refusal;
-      });
+      }).finally(() => resuming.delete(id));
       await setUp(session, answer, request.options);
     },
     send: async (id, content) => {

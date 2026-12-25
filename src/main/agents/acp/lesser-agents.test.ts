@@ -348,6 +348,20 @@ describe('the children in a replay', () => {
     await until(() => asked.at(-1)?.method === 'session/cancel');
   });
 
+  it.each([1, 2] as const)('and the rest of it stay history when a session of version %i is resumed twice', async (version) => {
+    const { agent, asked, events, say } = await connected(version, () => undefined, { agentCapabilities: { loadSession: true } });
+    const resumed = agent.resume('s', { folder: '/' });
+    await until(() => asked.length === 2);
+    say(chunk('s'));
+    await expect(agent.resume('s', { folder: '/' })).rejects.toThrow('already being resumed');
+    for (const message of [chunk('s'), ...(version === 2 ? [ends('s')] : []), { id: asked[1].id, result: {} }]) say(message);
+    await resumed;
+    expect(asked).toHaveLength(2);
+    expect(events.slice(0, 3).map(({ record, replayed }) => [record.kind, replayed])).toEqual([[version === 1 ? 'message' : 'extra', true], [version === 1 ? 'message' : 'extra', true], ['history-end', true]]);
+    void agent.resume('s', { folder: '/' }).catch(() => undefined);
+    await until(() => asked.length === 3);
+  });
+
   it('are unknown again at the next resume', async () => {
     const { agent, events, say, resumed } = await resuming({ result: {} });
     await resumed;
