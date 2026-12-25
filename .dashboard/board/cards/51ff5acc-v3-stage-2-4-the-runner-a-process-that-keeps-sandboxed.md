@@ -11,7 +11,7 @@ pullRequest: 764
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2026-12-24T23:49:02.315Z
-updatedAt: 2026-12-25T01:58:54.834Z
+updatedAt: 2026-12-25T02:05:04.972Z
 ---
 
 Goal: a real agent runs inside the sandbox, over ACP, in a process that outlives the window. It joins stage 2.1 (the connection, docs/agents) and 2.2 (the sandbox, docs/sandbox). Both must be in main: if 2.1 is not yet, merge its branch in and say so in the pull request.
@@ -38,5 +38,9 @@ Working rules: the person is asleep, so pick where there is a sensible answer an
 From the review of the sandbox (#761), for the runner, before each start: 1) main's .git still leads to the project's own git folder; otherwise main could point it at another project, and the next start could delete that project's unpushed branches. 2) a worker's folder is still the worktree the app made. 3) no link planted by another project's agent is on the way. See Known gaps in docs/sandbox/README.md.
 
 <!-- comment 2026-12-25T01:58:54.692Z -->
+
+Pull request #764 opened: Agents run in the sandbox, in a process that outlives the window https://github.com/naeemba/dashboard/pull/764
+
+<!-- comment 2026-12-25T02:05:04.857Z -->
 
 Pull request #764 opened: Agents run in the sandbox, in a process that outlives the window https://github.com/naeemba/dashboard/pull/764
