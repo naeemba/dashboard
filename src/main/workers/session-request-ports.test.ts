@@ -47,9 +47,10 @@ function fakeMain(board: PoolPorts['board'] = () => null) {
     reviews: { forget: (cardId) => { forgotten.push(cardId); } },
     giveCardPane: (...args) => { given.push(args); return args[0]; },
     sendToRenderer: (...args) => { sent.push(args); },
-    prompt: () => undefined,
+    prompt: () => null,
     browser: { turnEnded: () => undefined },
-    chats: { tell: () => 'm1', withdraw: async () => { throw new Error('already sent'); } },
+    mail: { tell: () => 'm1', tellProject: () => undefined, draftTo: () => 'd1', sendDraftTo: () => 'd1', reported: () => undefined, personTyped: () => undefined },
+    chats: { withdraw: async () => { throw new Error('already sent'); } },
     worktree: { makeThrowaway: async () => ({ output: '', worktreePath: '/tmp/w', branch: 'w' }), throwawayPorts: {} as SessionRequestMain['worktree']['throwawayPorts'] },
     hasKeyboard: () => false,
     log: (draft) => { logged.push(draft); },
@@ -126,8 +127,8 @@ describe('sessionRequestPorts', () => {
     const ports = sessionRequestPorts({ ...main, pane: { ...main.pane, open: action(opened), close: action(closed), send: action(typed) } });
     await ports.open(0);
     await ports.close(terminalId(0, 2));
-    await ports.send(terminalId(0, 2), 'go on', '/work/crm');
-    expect([opened, closed, typed]).toEqual([[{ slot: 0 }], [{ id: terminalId(0, 2) }], [{ id: terminalId(0, 2), text: 'go on', dispatcherPath: '/work/crm' }]]);
+    await ports.send(terminalId(0, 2), 'go on', '/work/crm', null);
+    expect([opened, closed, typed]).toEqual([[{ slot: 0 }], [{ id: terminalId(0, 2) }], [{ id: terminalId(0, 2), text: 'go on', dispatcherPath: '/work/crm', from: null }]]);
     expect(ports.slotOf('/work/crm/src')).toBe(0);
     expect(ports.slotOf('/work/api')).toBe(-1);
   });

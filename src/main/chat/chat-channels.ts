@@ -31,7 +31,7 @@ import { isRefused } from '../actions/action';
 
 export type ChatChannelPorts = {
   host: Pick<ChatHost, 'projectPath'>;
-  send(slot: number, content: ChatContent): string;
+  send(slot: number, content: ChatContent): void;
   withdraw(slot: number, id: string): Promise<boolean>;
   // The slot's session, started if it is not running.
   running(slot: number, projectPath: string): Promise<Query>;

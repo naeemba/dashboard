@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs';
 import { runBoardProgram } from '../board/board-program';
 import { runBrowserProgram } from '../browser/browser-program';
 import { runJobProgram } from '../jobs/job-program';
+import { runMessageProgram } from '../messages/message-program';
 import { runFeedbackProgram } from '../friction/feedback-program';
 import { runProjectProgram } from '../projects/project-program';
 import { runSessionProgram } from '../workers/session-program';
@@ -53,6 +54,7 @@ async function run(): Promise<number> {
         case 'workers': return runWorkersProgram(route.commandArguments);
         case 'browser': return runBrowserProgram(route.commandArguments);
         case 'job': return runJobProgram(route.commandArguments);
+        case 'message': return runMessageProgram(route.commandArguments);
         case 'feedback': return runFeedbackProgram(route.commandArguments);
         case 'page': return runPageProgram(route.commandArguments);
         case 'mcp': return serveMcp();

@@ -80,3 +80,5 @@ One line per merged change: date and why.
 - 2026-12-22 — The needs notice chimes only for a pane asking; a worker is marked finished on main's
   stop-notice verdict, not on a turn ended waiting on CI or a job, and unmarked once main has read
   its report (panes-decision-9)
+- 2026-12-25 — Text typed into a pane loses its control characters: any session can write to a
+  worker in a terminal now, and a Ctrl+C or Escape in a message would have stopped it

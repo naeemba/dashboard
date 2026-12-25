@@ -32,6 +32,11 @@ export type StopNoticePorts = {
   // background work for the whole ceiling. Answers, when it told main, with a way to take the notice
   // back for a report main reads only after it was queued; nothing when it told nobody.
   notice(id: string, paused: boolean): (() => void) | void;
+  // A notice is on its way that nothing but this run would tell: a stop just heard, or a pause's held for
+  // main's turn. Written down now, so a quit before it is told loses no report (docs/messages).
+  due(id: string, paused: boolean): void;
+  // It will not be told after all.
+  calledOff(id: string): void;
   // The worker's turn is over for good, by the verdict its notice is told on, never a pause: `read`
   // once main has its report, read before the stop, taken with the notice, or read after it; not yet
   // while the notice waits for main's turn to end, or went to no main. The pane's finished mark reads
@@ -96,7 +101,11 @@ export function stopNotices(
 
   function callOff(id: string): void {
     pending.get(id)?.();
-    pending.delete(id);
+    if (pending.delete(id)) ports.calledOff(id);
+  }
+
+  function letGoOfHeld(id: string): void {
+    if (held.delete(id)) ports.calledOff(id);
   }
 
   function takeBack(id: string, onlyPaused = false): void {
@@ -115,12 +124,14 @@ export function stopNotices(
 
   function tell(id: string, ms: number, paused = false) {
     // A pause still held is not news once a later stop is the one to tell.
-    held.delete(id);
+    letGoOfHeld(id);
+    if (!paused) ports.due(id, false);
     pending.set(id, wait(ms, () => {
       pending.delete(id);
       (paused ? pauseNoticed : noticed).add(id);
       if (!ports.midTurn(id)) return say(id, paused);
       held.set(id, paused);
+      if (paused) ports.due(id, true);
       if (!paused) ports.finished(id, false);
     }));
   }
@@ -131,7 +142,7 @@ export function stopNotices(
       // woke and worked in between: either way this one decides again.
       callOff(id);
       if (state !== 'done') {
-        held.delete(id);
+        letGoOfHeld(id);
         noticed.delete(id);
         pauseNoticed.delete(id);
         stopped.delete(id);
@@ -155,7 +166,7 @@ export function stopNotices(
       // its notice is called off, or taken back if it was already queued.
       callOff(id);
       takeBack(id);
-      held.delete(id);
+      letGoOfHeld(id);
       if (stopped.has(id)) ports.finished(id, true);
       else reports.add(id);
     },
@@ -167,9 +178,15 @@ export function stopNotices(
     forget(id) {
       const wasHeld = held.get(id) === false;
       const due = (stopped.has(id) && pending.has(id)) || wasHeld;
-      callOff(id);
+      if (due) {
+        pending.get(id)?.();
+        pending.delete(id);
+        held.delete(id);
+      } else {
+        callOff(id);
+        letGoOfHeld(id);
+      }
       takeBack(id, true);
-      held.delete(id);
       reports.delete(id);
       noticed.delete(id);
       pauseNoticed.delete(id);

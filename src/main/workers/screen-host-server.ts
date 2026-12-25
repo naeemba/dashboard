@@ -98,10 +98,12 @@ export function screenHostServer(start: StartSession, idle: () => void) {
       let error: string | null = null;
       try {
         for await (const message of query) {
-          const result = isRecord(message) && message.type === 'result';
+          const type: unknown = isRecord(message) ? message.type : null;
+          const result = type === 'result';
           if (result) hosted.busy = false;
-          // A turn can end without a Stop hook (an API error, a usage limit), so its result is held.
-          tell(hosted, { type: 'message', key, message }, result);
+          // A turn can end without a Stop hook (an API error, a usage limit), so its result is held. So
+          // is each word on a prompt, which says a message the app sent was taken (docs/messages).
+          tell(hosted, { type: 'message', key, message }, result || type === 'command_lifecycle');
         }
       } catch (thrown: unknown) {
         error = failureText(thrown);

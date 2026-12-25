@@ -262,3 +262,6 @@ One line per merged change: date and why.
   the pane
 - 2026-12-25 — The pane queue, the screen workers and the project names are in the app's records
   (records-decision-5)
+- 2026-12-25 — A worker's report is written to the records when its stop is heard, and a main is
+  told to use `message send` for another project's main: both were in memory, or past the app, and a
+  quit lost them (messages-decision-6, messages-decision-7)

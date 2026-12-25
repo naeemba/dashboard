@@ -1,5 +1,5 @@
 import { baseName } from '../../shared/app/base-name';
-import { informationOnly, noticeText, type MainNotice } from '../chat/notice-hold';
+import { informationOnly, noticeText, type MainNotice } from '../messages/notice';
 import { entryAbout, type QueueEntry, type QueueWaits } from './pane-pool';
 import { isLimitHold } from './usage-limit';
 

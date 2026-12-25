@@ -3,7 +3,8 @@ import { join } from 'node:path';
 import { isRecord } from '../../shared/app/is-record';
 import { replaceFile } from '../app/replace-file';
 import { isCommandOn } from '../../shared/features/features';
-import type { DashboardTool } from './mcp-tools';
+import { informationOnly, type MainNotice } from '../messages/notice';
+import { DASHBOARD_TOOLS, type DashboardTool } from './mcp-tools';
 
 // What a running main is told when the app it runs under comes back on another build: the commands and
 // options this build has that the build its project's main last opened on did not. A main whose
@@ -76,3 +77,10 @@ export function buildChangeNote(
   return [`The app is on build ${version} now, which added these commands and options (each is also a dashboard MCP tool):`,
     ...lines.map((line) => `  - ${line}`)].join('\n');
 }
+
+// The note told as a page opens, held for its main until the next message that wakes it.
+export const buildChangeTeller = (userData: string, version: string, tell: (slot: number, notice: MainNotice) => void) =>
+  (slot: number, projectPath: string, resumes: boolean): void => {
+    const note = buildChangeNote(userData, projectPath, version, DASHBOARD_TOOLS, resumes);
+    if (note !== null) tell(slot, informationOnly(note));
+  };

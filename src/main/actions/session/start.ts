@@ -5,8 +5,8 @@ import { isSlot } from '../input';
 // A session started before anyone looks at it. Otherwise a page's main waits to be shown, told
 // something, or reported to (chat-start.ts), and a prompt or the screen's first measure starts it.
 // Three doors start one sooner:
-// - `restart`: a page's main whose worker came back after a restart, asked of every open page once a
-//   page opens or the hosts answer; startsAtOpen says which.
+// - `restart`: a page's main whose worker came back after a restart, or that is still owed a message,
+//   asked of every open page once a page opens or the hosts answer; startsAtOpen says which.
 // - `kept`: a worker screen the screen host kept through a restart, taken back.
 // - `command`: `dashboard project open`, which answers only once main can be reached (project.open).
 
@@ -19,6 +19,8 @@ export type SessionStartPorts = {
   projectAt(slot: number): { path: string; missing: boolean } | undefined;
   // The folder of the main each of main's worker panes reports to.
   dispatchers(): Iterable<string>;
+  // Whether a message an earlier run did not get to it waits for the slot's main (docs/messages).
+  owed(slot: number): boolean;
   // The session started if it is not running, answering its name once it has initialised: Claude Code
   // has registered the name by then, so another session's SendMessage reaches it.
   start(slot: number): Promise<string>;
@@ -36,7 +38,7 @@ export const sessionStart = action<SessionStartPorts, { slot: number; from: Sess
   async run(ports, { slot, from }) {
     if (from === 'restart') {
       const project = ports.projectAt(slot);
-      if (project === undefined || project.missing || !startsAtOpen(project.path, ports.dispatchers())) {
+      if (project === undefined || project.missing || !(startsAtOpen(project.path, ports.dispatchers()) || ports.owed(slot))) {
         return { output: 'waits to be shown', name: null };
       }
     }

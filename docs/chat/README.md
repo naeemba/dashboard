@@ -362,20 +362,19 @@ worker answering costs the screen you type in nothing (`chat-paint-gate.ts`).
 
 Folders: `src/main/chat/`, `src/shared/chat/`, `src/renderer/chat/`.
 
-- Main's half: `chat-sessions.ts` (each session's start and end),
-  `chat-preferences.ts` (what is relayed, how choices survive a restart, which
-  conversation a session opens on), `chat-file-find.ts` (which paths in a
-  message name files), `chat-channels.ts` (what a screen reads of the session), `claude-process.ts`
-  (the CLI it starts, in its systemd scope), `chat-commands.ts`, `chat-permission.ts`,
-  `chat-elicitation.ts`, `chat-transcript.ts`, `chat-pdf.ts`, `chat-notices.ts`,
-  `chat-export-target.ts`, `chat-start.ts`, `chat-chrome.ts` (whether a session gets `--chrome`),
-  `slot-conversation.ts` (where a slot's conversation lives: the page's remembered one with its cut,
-  or a worker screen's own), `mid-turns.ts` (which slots are mid-turn, the refusal's state),
-  `slot-endings.ts` (a prompt held behind the slot's last session's end), `resume-failure.ts`
-  (whether a failure before init forgets the conversation), `notice-hold.ts` (which notices wake
-  main, and the information-only ones held for the next that does, through a restart too;
-  `held-notices.ts` in shared builds their block), `src/main/actions/session/chat-rename.ts` (what
-  /rename renames)
+- Main's half: `chat-sessions.ts` (each session's start and end), `chat-preferences.ts` (what is
+  relayed, how choices survive a restart, which conversation a session opens on),
+  `chat-file-find.ts` (which paths in a message name files), `chat-channels.ts` (what a screen
+  reads of the session), `claude-process.ts` (the CLI it starts, in its systemd scope),
+  `chat-commands.ts`, `chat-permission.ts`, `chat-elicitation.ts`, `chat-transcript.ts`,
+  `chat-pdf.ts`, `chat-notices.ts`, `chat-export-target.ts`, `chat-start.ts`, `chat-chrome.ts`
+  (whether a session gets `--chrome`), `slot-conversation.ts` (where a slot's conversation lives:
+  the page's remembered one with its cut, or a worker screen's own), `mid-turns.ts` (which slots
+  are mid-turn, the refusal's state), `slot-endings.ts` (a prompt held behind the slot's last
+  session's end), `resume-failure.ts` (whether a failure before init forgets the conversation),
+  `held-notices.ts` and `session-message.ts` in shared (the app's words that are drawn as notices
+  and not as yours; what is given to a session is [messages](../messages/README.md)),
+  `src/main/actions/session/chat-rename.ts` (what /rename renames)
 - What is drawn: `chat-view.ts`, `chat-entries.ts`, `chat-markdown.ts`,
   `chat-tools.ts`, `chat-diff.ts`, `chat-events.ts`, `chat-fold.ts`,
   `chat-tags.ts`, `chat-reveal.ts`, `chat-paint-gate.ts`, `chat-live-view.ts`, `chat-live-cut.ts`,

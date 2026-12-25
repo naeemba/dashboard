@@ -1,4 +1,5 @@
 import type { EffortLevel } from '@anthropic-ai/claude-agent-sdk';
+import { turnUnderWay } from '../../shared/chat/chat-events';
 import { rateLimitNotice } from '../../shared/chat/chat-notices';
 import type { ChatPreferences } from '../../shared/app/bridge';
 import { conversationChange } from '../../shared/chat/chat-transcript';
@@ -17,12 +18,15 @@ import type { ScreenSession } from './chat-sessions';
 // screen on every token. Tool input and the usage are the working line's count. A prompt's lifecycle
 // says when one sent while Claude was busy is taken or withdrawn. A subagent's stream is left out too:
 // the pane draws its steps once each arrives whole. A rate limit event goes only when it says a limit
-// is near or hit: most say the plan is fine, one each time its percentage moves.
+// is near or hit: most say the plan is fine, one each time its percentage moves. A session state goes
+// only when it is idle, which the pane needs for a prompt that ran no turn: it reads a turn's start off
+// its init.
 const RELAYED = new Set(['assistant', 'user', 'result', 'system', 'prompt_suggestion', 'command_lifecycle']);
 const RELAYED_STREAM = new Set(['content_block_start', 'message_delta', 'text_delta', 'thinking_delta', 'input_json_delta']);
 
 export function relayed(message: Record<string, unknown>): boolean {
   if (message.type === 'rate_limit_event') return rateLimitNotice(message) !== null;
+  if (turnUnderWay(message) === true) return false;
   if (message.type !== 'stream_event') return RELAYED.has(String(message.type)) && message.subtype !== 'hook_progress';
   if (typeof message.parent_tool_use_id === 'string') return false;
   const event = isRecord(message.event) ? message.event : {};

@@ -5,7 +5,7 @@ no card, no setting and no note. Cards stay files in the project
 (`docs/board`), and a card's file is the truth about the card.
 
 It holds the open projects and their layout, the queue, the sessions, the
-notices held for a main, the browser's tabs, the snoozes, the token counts, and
+messages on their way to a session, the browser's tabs, the snoozes, the token counts, and
 a table of events.
 
 ## What it does
@@ -49,7 +49,6 @@ costs that value.
 | `pane-queue` | The starts waiting for a slot | On every change |
 | `main-conversations` | The conversation each project's main was in | When it changes |
 | `main-contexts` | How full each main's conversation was | At the end of its turn |
-| `held-notices` | The information-only notices waiting for the next one that wakes a main | On every change |
 | `screen-workers` | The workers on a Claude screen | When it changes |
 | `session-index` | The drawer's list of past sessions | When a row changes |
 | `project-names` | The name each project's sessions go by | When one is given |
@@ -126,8 +125,8 @@ Still files, elsewhere:
 | `~/.cache/dashboard/` | The heavy-run claim, temporary files | Shared by commands and copies |
 | `~/.claude/usage-7d.json` | The usage limits as last read | The terminal's status line writes it too, and `dashboard budget` reads it |
 
-Messages between sessions are in no file: a report not yet handed to its main
-at a quit is lost, as in 2.x. Their mailbox is stage 2's.
+Messages to a session are in no file but the records: the `messages` table
+(`docs/messages`).
 
 ## Events
 
@@ -169,8 +168,9 @@ Folder: `src/main/records/`.
 - `state.ts`: the kinds of state, and their reads and writes
 - `import-files.ts`: 2.x's files, read in once
 
-`testState()` in `src/main/testing/kept-state.ts` is the same in a file of its own, for a test.
-`core.ts` opens it before it reads a project, and closes it last in the quit.
+`testState()` and `testRecords()` in `src/main/testing/kept-state.ts` are the same in a file of
+their own, for a test. `core.ts` opens it before it reads a project, and closes it last in the
+quit.
 
 ## Scenarios
 
@@ -205,8 +205,6 @@ Folder: `src/main/records/`.
 
 ## Open questions
 
-- Until stage 2's mailbox, a report queued behind a main's turn is lost when the
-  app quits.
 - The events grow for ever. A card moved 50 times a day is about 3 MB a year, so
   nothing prunes them yet; a step that does has to drop the trigger first.
 - The bar holds one message at launch, so one held after `were damaged`

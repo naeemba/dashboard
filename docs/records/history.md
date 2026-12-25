@@ -8,3 +8,5 @@ One line per merged change: date and why.
 - 2026-12-25 — The layout, the queue, the sessions, held notices, browser tabs, snoozes and token
   counts are in the records, read in once from 2.x's files: a dozen files could each be half written
   or disagree, and v3's next stages need them in one place
+- 2026-12-25 — A `messages` table, which takes over the held notices from `state`: what is on its
+  way to a session outlives a quit (messages-decision-1)

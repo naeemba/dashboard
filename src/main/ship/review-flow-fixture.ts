@@ -8,7 +8,7 @@ import type { CardMoveAnswer, Refused, WorkerState, WorktreeEntry } from '../../
 import { worktreeHeldText, type WorktreeHeld } from '../workers/worktree-held';
 import { isRefused } from '../actions/action';
 import { temporaryFolder } from '../testing/temporary-folder';
-import { noticeText } from '../chat/notice-hold';
+import { noticeText } from '../messages/notice';
 
 // What review-flow.test.ts and review-flow-clearing.test.ts both build a sweep from.
 export const CARD = '7bd176c4-65d3-45b6-8237-58625797ea93';

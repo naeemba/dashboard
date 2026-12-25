@@ -418,9 +418,9 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
   any other project but the pane's own is refused it.
 - Given a project's main, when it runs `pane start` or `pane claim --project`
   naming another project, or a `board ship`, `review` or move into either on
-  another project's board, then it is refused and told to SendMessage that
-  project's main the task, naming itself, after `project open <name>` prints
-  that main's session name; its prompt says so, and that a SendMessage from
+  another project's board, then it is refused and told to give that
+  project's main the task with `message send`, after `project open <name>`
+  prints that main's session name; its prompt says so, and that a message from
   another project's main is a task to run and report back on. The manager's
   main, a worker, and a command typed outside the app are not refused
   (`cross-project.ts`, workers-decision-19).

@@ -45,11 +45,11 @@ import { announceSocket } from './command/app-address';
 import { environmentForPanes, keptCommands, paneLeases } from './command/pane-environment';
 import { temporaryFolders, temporaryRoot } from './command/pane-temporary';
 import { panePortLeases } from './command/pane-ports';
-import { buildChangeNote } from './command/command-surface';
-import { DASHBOARD_TOOLS } from './command/mcp-tools';
+import { buildChangeTeller } from './command/command-surface';
 import { isTimerOn, whileOn } from '../shared/features/features';
 import { featureSwitches } from '../shared/features/is-feature-on';
-import { informationOnly } from './chat/notice-hold';
+import { appMail } from './messages/app-mail';
+import { messageRequests } from './messages/message-requests';
 import { closeSessionSocket, listenForSessions, sessionSocketPath } from './workers/session-socket';
 import { worktreeActions } from './actions/worktree/worktree-actions';
 import { folderDialogRefusal, keepsScreenCopies, screens, windowHears } from '../shared/remote-host/screens';
@@ -60,11 +60,12 @@ import { memorySweep, recordedUnits, userServiceCgroup } from './processes/memor
 import { settlePaneDeath } from './panes/dead-agent';
 import { boardChanges } from './board/board-changes';
 import { peekBoard } from './board/board-store';
+import { DONE_COLUMN, isColumnNamed } from '../shared/board/board';
 import { readMarket } from './markets/markets-fetch';
 import { boardWatchers } from './board/board-watch';
 import { failureText } from '../shared/errors/failure';
 import { dropWrittenFiles } from './nvim/nvim-remote';
-import { landOnPane, paneInterrupt, panePrompt, registerPaneChannels } from './panes/pane-channels';
+import { landOnPane, paneInterrupt, panePrompt, registerPaneChannels, typeIntoPane } from './panes/pane-channels';
 import { paneHandovers } from './panes/pane-handovers';
 import { registerChatSessions } from './chat/chat-sessions';
 import { registerSessionChannels, sessionActions } from './actions/session/session-actions';
@@ -157,10 +158,13 @@ export function startCore(ports: CorePorts) {
   const tellPerson = (message: string) => { appWarning(message); hold(message); };
   // Stops the launch when it cannot open them (records-decision-3), and reads 2.x's files in before
   // anything below reads the state they held.
-  const { database: records, recordEvent, kept } = appRecords({ userData, home, platform: process.platform }, { tell: tellPerson, log: logStore.log });
+  const { database: records, recordEvent, messageFailed, kept } = appRecords({ userData, home, platform: process.platform }, { tell: tellPerson, log: logStore.log });
   registerSnoozes(table, kept.value('snoozes'));
   registerWhatsNew(table, userData, kept.value('layout').read() !== undefined);
-  const boardLog = boardChanges((draft) => logStore.log(draft), peekBoard, (project, { card, from, to }, by) => recordEvent({ kind: 'card.moved', project, card, detail: { from, to, by } }));
+  const boardLog = boardChanges((draft) => logStore.log(draft), peekBoard, (project, { card, from, to }, by) => {
+    recordEvent({ kind: 'card.moved', project, card, detail: { from, to, by } });
+    if (isColumnNamed(to, DONE_COLUMN)) mail.cardDone(project);
+  });
   const boardSync = boardSyncQueue((projectPath) => syncBoard(projectPath), (project, message) => logStore.log({ level: 'warn', kind: 'board', project, message }));
 
   // The .env, then the SSH agent every pane and session reaches git over: launch-environment.ts.
@@ -274,10 +278,18 @@ export function startCore(ports: CorePorts) {
   // the shell afterwards and a project already open would still launch nvim through the old one.
   const terminalCommands = new Map<string, PaneCommand>();
   const handovers = paneHandovers();
-  const promptPane = panePrompt((id) => shells.get(id), (id, text) => workerScreens.send(id, text), handovers.refusal);
+  // Everything the app or a session says to a session, written down before it is given (docs/messages).
+  const mail = appMail({
+    database: records, failed: messageFailed, now, slotOfProject: (projectPath) => slotOfProject(projectPath), projectPath: (slot) => projectIn(slot)?.path,
+    openSlots: () => [MANAGER_SLOT, ...projects.keys()], openPanes: (slot) => openPanes(slot), agentIn: (id) => agentIn(id), screenIn: (id) => workerScreens.has(id),
+    hand: (key) => chats.hand(key), address: (key) => chats.address(key), type: (id, text) => typeIntoPane((data) => shells.get(id)?.write(data), text), prompt: (id, text, from) => promptPane(id, text, from), gaveWork: (id, slot) => workerAnswers.gaveWork(id, slot),
+    tellPerson: (text) => { appWarning(text); sendToRenderer('status:notice', 'messages', text, true); },
+  });
+  const tellBuildChange = buildChangeTeller(userData, version, mail.tell);
+  const promptPane = panePrompt({ screenPrompt: (id, text, from) => workerScreens.send(id, text, from), terminalPrompt: mail.tellTerminal, stopped: mail.stopped, handoverRefusal: handovers.refusal });
   // Each project's browser tabs, beside the window: browser-actions.ts. Its slotOfProject port is an arrow
   // because slotOfProject is made further down, with the other pane readings.
-  const browser = browserActions(table, { ...ports.browser, userData, keys: () => settings.keys, proxy: () => settings.browser.proxy }, { hasCommand: (id) => terminalCommands.has(id), projectPath: (slot) => projectIn(slot)?.path, slotOfProject: (projectPath) => slotOfProject(projectPath) }, { tellMain: (slot, text) => { chats.tell(slot, text); }, tellWorker: promptPane, mainOf: (pane) => workerAnswers.mainOf(pane), idleMinutes: () => settings.browser.idleMinutes }, kept.rows('browser-tabs'), () => remote.current() !== null);
+  const browser = browserActions(table, { ...ports.browser, userData, keys: () => settings.keys, proxy: () => settings.browser.proxy }, { hasCommand: (id) => terminalCommands.has(id), projectPath: (slot) => projectIn(slot)?.path, slotOfProject: (projectPath) => slotOfProject(projectPath) }, { tellMain: mail.tell, tellWorker: promptPane, mainOf: (pane) => workerAnswers.mainOf(pane), idleMinutes: () => settings.browser.idleMinutes }, kept.rows('browser-tabs'), () => remote.current() !== null);
   // Every pane's shell, pane-shells.ts's to spawn and listen to.
   const panes = paneShells({
     host: shellHost, commands: terminalCommands, screens: paneScreens, environment: paneEnvironment, leases,
@@ -414,7 +426,7 @@ export function startCore(ports: CorePorts) {
   // Every pane is back by the time the call returns; only a resume that failed to start is heard later.
   function restorePanes(slot: number, projectPath: string, firstPane: PaneConversation | null): void {
     void pane.restore.call({ slot, projectPath, firstPane })
-      .then((result) => { if (isRefused(result)) hold(`Panes not restored: ${result.refused}`); })
+      .then((result) => { if (isRefused(result)) hold(`Panes not restored: ${result.refused}`); else mail.panesBack(slot); })
       .catch((error: unknown) => hold(`Panes not restored: ${failureText(error)}`));
   }
 
@@ -474,6 +486,7 @@ export function startCore(ports: CorePorts) {
     void browser.reset.call({ projectPath: closing.path });
     chats.stop(slot);
     leases.releaseProject(closing.path);
+    mail.projectClosed(closing.path);
     for (const id of [...terminalCommands.keys()]) if (paneFromId(id).slot === slot) dropPane(id);
     // A project that never shipped a card has nothing to give up here, and worktrees.set is the one that
     // knows it: withoutPanes hands back the same records and nothing is written or sent.
@@ -535,7 +548,7 @@ export function startCore(ports: CorePorts) {
   const workerScreens = screenWorkers({
     // The screen host runs their sessions, so they outlive this process too (workers-decision-6).
     kept: kept.value('screen-workers'), changed: () => panesChanged(), newSession: sessionIndex.launched, ranAs: sessionIndex.ranAs, host: workerScreenHost(userData, buildFolder, home),
-    tell: (key, text) => chats.tell(key, text), stop: (key) => chats.stop(key), start: (key) => { session.start.call({ slot: key, from: 'kept' }).catch(() => undefined); }, notify: (id, state, waiting, told) => workerAnswers.notify(id, state, waiting, told), ended: agentEndedAtWork, turnOver: (id) => workerAnswers.turnOver(id),
+    tell: mail.tell, owed: mail.owed, sessionLost: mail.sessionLost, forgetMail: mail.forgetPane, stop: (key) => chats.stop(key), start: (key) => { session.start.call({ slot: key, from: 'kept' }).catch(() => undefined); }, notify: (id, state, waiting, told) => workerAnswers.notify(id, state, waiting, told), ended: agentEndedAtWork, turnOver: (id) => workerAnswers.turnOver(id),
   });
   // Every change to a pane, from every door: every agent a pane starts, of every kind (workers-decision-8),
   // a pane opened, closed, typed into, and each one back after a restart.
@@ -560,7 +573,7 @@ export function startCore(ports: CorePorts) {
   });
   const chats = registerChatSessions(table, {
     send: (slot, event) => { sendToRenderer('chat:receive', slot, event); workerScreens.observe(slot, event); },
-    projectPath: (slot) => workerScreens.directoryOf(slot) ?? projectIn(slot)?.path, worker: workerScreens.session, hosted: workerScreens.host.query, kept: workerScreens.host.kept, environment: paneEnvironment, leases, userData, saved: { conversations: kept.rows('main-conversations'), contexts: kept.rows('main-contexts'), notices: kept.rows('held-notices') }, workerOff: workerOffNow, scoped: scopes.whenReady,
+    projectPath: (slot) => workerScreens.directoryOf(slot) ?? projectIn(slot)?.path, worker: workerScreens.session, hosted: workerScreens.host.query, kept: workerScreens.host.kept, environment: paneEnvironment, leases, userData, saved: { conversations: kept.rows('main-conversations'), contexts: kept.rows('main-contexts') }, mail, personSpoke: mail.personSpoke, workerOff: workerOffNow, scoped: scopes.whenReady,
     conversation: sessionIndex.mainIs, remembered: sessionIndex.mainRemembers, runningInPane: sessionIndex.inPane,
     // Called only once a session runs, by which time the session command's answers are set up below.
     heard: (slot, sender) => { workerAnswers.heard(slot, sender); followPullRequests(slot); },
@@ -578,7 +591,7 @@ export function startCore(ports: CorePorts) {
     userData, settings: () => settings.jobs, machine: readMachine, host: shellHost, scoped: scopes.whenReady, temporary: leases.temporary,
     stopJobScope: (unit, action) => void stopOrWarn({ stopScope, log: (draft) => logStore.log(draft) }, unit, action, {}),
     slotOfProject: (projectPath) => slotOfProject(projectPath), workerAlive: (pane) => agentIn(pane) && (workerScreens.has(pane) || shells.has(pane)),
-    promptWorker: promptPane, tellMain: (slot, text) => { chats.tell(slot, text); }, changed: () => { if (!jobsChangeDue) { jobsChangeDue = true; setImmediate(() => { jobsChangeDue = false; sendToRenderer('jobs:change'); }); } },
+    promptWorker: promptPane, tellMain: mail.tell, tellProject: mail.tellProject, changed: () => { if (!jobsChangeDue) { jobsChangeDue = true; setImmediate(() => { jobsChangeDue = false; sendToRenderer('jobs:change'); }); } },
   });
   // The manager's queues screen: the jobs as `job list` reads them, the end of one's log, and your cancel.
   table.handle('jobs:read', () => jobs.listed());
@@ -591,19 +604,13 @@ export function startCore(ports: CorePorts) {
     root: userServiceCgroup(process.getuid?.() ?? 0),
     units: async () => recordedUnits(panes.scopeUnits, await chats.units(), workerScreens.paneOf, (slot) => projectIn(slot) !== undefined),
     publish: (snapshot) => sendToRenderer('memory:change', snapshot), killed: (id, text) => {
-      chats.tell(paneFromId(id).slot, text);
+      mail.tell(paneFromId(id).slot, text);
       recordFriction(userData, { kind: 'memory-kill', text, pane: id, project: projectIn(paneFromId(id).slot)?.path, folder: terminalCommands.get(id)?.directory });
     }, sweepFailed: (error: unknown) => hold(`Memory figures not updated: ${failureText(error)}`),
   }));
-  // What this build added to the commands since the build this project's main last opened on, held for
-  // it as its page opens, for the next message that wakes it (command-surface.ts).
-  function tellBuildChange(slot: number, projectPath: string, resumes: boolean): void {
-    const note = buildChangeNote(userData, projectPath, version, DASHBOARD_TOOLS, resumes);
-    if (note !== null) chats.tell(slot, informationOnly(note));
-  }
   // Every change to a session, from every door (session-actions.ts).
   const session = sessionActions({
-    chat: chats.actionPorts, sessions: sessionIndex, projectAt: projectIn, dispatchers: () => mainsWorkers.values(),
+    chat: chats.actionPorts, sessions: sessionIndex, projectAt: projectIn, dispatchers: () => mainsWorkers.values(), owed: mail.owed,
     threshold: () => settings.main.idleCompactionTokens, now,
   });
   registerSessionChannels(table, session);
@@ -709,7 +716,7 @@ export function startCore(ports: CorePorts) {
     removeWorktree: worktree.removeForReview,
     addWorktree: worktree.makeAgain,
     startReview: (entry, slot, prompt) => attachPane(worktrees.record(entry), slot, prompt), replacing: handovers.begin,
-    loopChecked: () => checkReviewLoop(sayReviewLoop), tellMain: (projectPath, text) => { const slot = slotOfProject(projectPath); if (slot !== -1) chats.tell(slot, text); },
+    loopChecked: () => checkReviewLoop(sayReviewLoop), tellMain: mail.tellProject,
     queue: shipInProject,
     boardLog,
     boardSync,
@@ -758,7 +765,7 @@ export function startCore(ports: CorePorts) {
   // project-requests.ts tells them from the session command's and hands them to the project actions.
   const workerAnswers = sessionRequests(sessionRequestPorts({
     projects, readings: slotReadings, mainsWorkers,
-    openProject: project.openForClaim, pane, worktrees, reviews, giveCardPane, sendToRenderer, prompt: promptPane, browser, chats, worktree,
+    openProject: project.openForClaim, pane, worktrees, reviews, giveCardPane, sendToRenderer, prompt: promptPane, browser, chats, mail, worktree,
     hasKeyboard: claudeSessions.hasKeyboard, boardLog, log: (draft) => logStore.log(draft), pool: poolPorts(kept.value('pane-queue'), userData, () => settings, cardPool, () => sendToRenderer('workers:queue-change'), (text, stays) => sendToRenderer('status:notice', 'budget', text, stays)),
     stallMinutes: () => settings.workers.stallMinutes, jobsWaiting: jobs.waitingFor, reported: session.reported,
     interrupt: paneInterrupt({
@@ -778,7 +785,7 @@ export function startCore(ports: CorePorts) {
   table.handle('workers:unqueue', (_screen, slot: number, queueId: string) => workerAnswers.unqueue(slot, queueId));
   // The manager's queues screen withdraws any project's start as you (pane.unqueue's source 'user').
   registerActions(table, [workerAnswers.pool.unqueue]);
-  const answerSession = updates.requests(jobRequests({ slotOfProject, queue: jobs }, browser.requests(projectRequests({ slotOf: slotOfProject, openFolders: openProjectPaths, ...project }, actionRequests(cardActionList, workerAnswers)))));
+  const answerSession = messageRequests({ slotOfProject, agentIn, addressOfPane: mail.addressOfPane, send: mail.sendMessage }, updates.requests(jobRequests({ slotOfProject, queue: jobs }, browser.requests(projectRequests({ slotOf: slotOfProject, openFolders: openProjectPaths, ...project }, actionRequests(cardActionList, workerAnswers))))));
   // Every answer waits for the pane host: a pane the command opens or runs in before it has said what it
   // kept would get a fresh shell over one it already has. They wait on the scope check too (panesReady),
   // so no pane starts unscoped for being early. project.open waits for the screen host as well.

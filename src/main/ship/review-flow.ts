@@ -20,7 +20,7 @@ import {
 } from './review-notices';
 import type { LoopProgress } from './review-finished';
 import { restartChoice } from './review-restart';
-import type { MainNotice } from '../chat/notice-hold';
+import type { MainNotice } from '../messages/notice';
 
 // The second half of a ship, in the order it happens. An agent that has put a pull request number on
 // its card is finished, so the card lands in Review, the worktree the work was written in is thrown

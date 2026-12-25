@@ -71,3 +71,5 @@ One line per merged change: date and why.
 - 2026-12-19 — job run takes any command that ends: a known check is still allowed unjudged, any
   other is left to auto mode's verdict, after main's `codegraph index` was killed at its own call's
   4G cap with no queue to send it to (jobs-decision-16)
+- 2026-12-25 — A job's result for a worker being replaced goes to its main, and one whose project is
+  closed waits for it to open: both were dropped (messages-decision-1)

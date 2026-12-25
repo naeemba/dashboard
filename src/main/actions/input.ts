@@ -1,5 +1,7 @@
 import type { Refused } from '../../shared/app/bridge';
 import { isPaneId } from '../../shared/panes/terminals';
+import { isRecord } from '../../shared/app/is-record';
+import type { Address } from '../messages/message-store';
 
 // The checks the actions' inputs make of what came in, whichever door it came through. Every noun's
 // actions, and the workers parsing a door's words or a stored file, read them here: a new check of the
@@ -42,4 +44,9 @@ export function isSlot(value: unknown): value is number {
 // The project folder an action acts in.
 export function projectInput(raw: Record<string, unknown>): { projectPath: string } | Refused {
   return isFilledText(raw.projectPath) ? { projectPath: raw.projectPath } : { refused: 'no project folder was given' };
+}
+
+// The session a door says is asking (docs/messages), or null for none.
+export function addressOrNull(value: unknown): Address | null {
+  return isRecord(value) && isFilledText(value.project) && isSlot(value.place) ? { project: value.project, place: value.place } : null;
 }

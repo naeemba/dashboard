@@ -113,3 +113,5 @@ One line per merged change: date and why.
   waiting on a workflow run queued on the head: four of six parallel lands died on a moved base, a
   land re-queued behind ten runs on one runner each time main moved, and a queued run was refused as
   CI that never started (command-decision-18)
+- 2026-12-25 — `dashboard message send`: one session writes to another through the app, which keeps
+  the message until it arrives (messages-decision-7)

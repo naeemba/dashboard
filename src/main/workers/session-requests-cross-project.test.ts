@@ -13,7 +13,7 @@ describe('work in another project', () => {
     const started = await answer({ ...fromMain, args: ['start', '--project', 'crm', 'run the live test'] });
     expect(started.ok).toBe(false);
     expect(started.output).toContain('/work/crm is another project\'s');
-    expect(started.output).toContain('SendMessage that session the task, saying you are main-api');
+    expect(started.output).toContain('give that session the task with `node "$DASHBOARD_COMMAND" message send <that name> "<the task>"`');
     expect((await answer({ ...fromMain, args: ['claim', '--project', 'crm'] })).output).toContain('another project\'s');
   });
 
