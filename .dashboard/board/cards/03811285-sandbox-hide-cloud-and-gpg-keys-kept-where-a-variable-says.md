@@ -11,7 +11,7 @@ pullRequest: 802
 assignee: Naeem Baghi
 agent: terminal 8
 createdAt: 2026-12-25T22:08:15.071Z
-updatedAt: 2026-12-25T23:13:40.496Z
+updatedAt: 2026-12-25T23:14:21.469Z
 ---
 
 Found while fixing 09efd1b0 (GH_CONFIG_DIR, GLAB_CONFIG_DIR), which covers only gh and glab.
@@ -27,5 +27,9 @@ Variables to follow: `AWS_SHARED_CREDENTIALS_FILE`, `AWS_CONFIG_FILE`, `AZURE_CO
 CLOUDSDK_CONFIG belongs here too (left open by #794): with CLOUDSDK_CONFIG=~/.gcloud-work an agent can read the Google Cloud sign-in there. #794 hides gcloud below XDG_CONFIG_HOME and ~/.config.
 
 <!-- comment 2026-12-25T23:13:40.280Z -->
+
+Pull request #802 opened: sandbox: hide cloud, cluster and GPG keys kept where a variable says https://github.com/naeemba/dashboard/pull/802
+
+<!-- comment 2026-12-25T23:14:21.387Z -->
 
 Pull request #802 opened: sandbox: hide cloud, cluster and GPG keys kept where a variable says https://github.com/naeemba/dashboard/pull/802
