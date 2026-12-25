@@ -1,8 +1,8 @@
 // An agent with no model and no sign-in, for tests: `node stand-in-agent.ts <1|2> [greeting]`, spoken to
 // over stdin and stdout like a real one. The first word of a prompt picks what it does (SCRIPT), and
-// the greeting `asks` has version 2 ask something while it opens a session, and take a while after the
-// answer. It is built on the protocol's
-// own kit, which refuses a request of ours that breaks the protocol.
+// the greeting `asks` has version 2 ask something while it opens or resumes a session, and take a
+// while after the answer. It is built on the protocol's own kit, which refuses a request of ours that
+// breaks the protocol.
 //
 // Run by plain node, which only takes the types out, so it imports nothing of ours.
 import { randomUUID } from 'node:crypto';
@@ -182,6 +182,12 @@ function added(session: string): string {
   return session;
 }
 
+async function askWhileOpening(context: unknown, session: string): Promise<void> {
+  if (greeting !== 'asks') return;
+  await askColor(clientOf(context), session);
+  await pause(600);
+}
+
 function serveVersion1(): kit1.AgentApp {
   return kit1.agent({ name: 'stand-in' })
     .onRequest('initialize', ({ params }) => ({
@@ -218,15 +224,13 @@ function serveVersion2(): kit2.AgentApp {
     }))
     .onRequest('session/new', async ({ client }) => {
       const sessionId = added(randomUUID());
-      if (greeting === 'asks') {
-        await askColor(clientOf(client), sessionId);
-        await pause(600);
-      }
+      await askWhileOpening(client, sessionId);
       return { sessionId, configOptions: optionsAt('auto') as never, availableCommands: [{ type: 'command', name: 'context', description: 'Show it' }] };
     })
     .onRequest('session/resume', async ({ params, client }) => {
       known(params.sessionId);
       added(params.sessionId);
+      await askWhileOpening(client, params.sessionId);
       const update = updaterOf(clientOf(client), params.sessionId);
       if (params.replayFrom != null) {
         await replay(params.sessionId, client);

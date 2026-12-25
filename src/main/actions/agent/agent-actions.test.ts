@@ -3,7 +3,8 @@ import { MAIN_INDEX } from '../../../shared/panes/terminals';
 import { until } from '../../../shared/testing/until';
 import { agentRequests } from '../../runner/agent-requests';
 import { AGENT_REQUEST } from '../../runner/agent-cli';
-import { buildRunner, exited, hasSaid, machine, recordsOf, stateIs, type App, type Machine } from '../../runner/runner-fixture';
+import type { AgentStart } from '../../runner/runner-protocol';
+import { asksWhileOpening, buildRunner, exited, hasSaid, machine, recordsOf, stateIs, type App, type Machine } from '../../runner/runner-fixture';
 import { runnerSuite } from '../../testing/windows-skips';
 import type { SessionReply } from '../../workers/session-cli';
 import { agentActions } from './agent-actions';
@@ -13,7 +14,7 @@ runnerSuite('the actions on an agent\'s session', { concurrent: true, timeout: 6
   beforeAll(async () => { entry = await buildRunner(); }, 60_000);
 
   // The actions as the socket hands them over, with the stand-in agent for every start.
-  function door(place: Machine, app: App) {
+  function door(place: Machine, app: App, changes: Partial<AgentStart> = {}) {
     let made = 0;
     const isWorktree = { is: false };
     const actions = agentActions({
@@ -22,12 +23,22 @@ runnerSuite('the actions on an agent\'s session', { concurrent: true, timeout: 6
         : { project: place.project, role: isWorktree.is ? { role: 'worker', worktree: folder } : { role: 'main', project: place.project } }),
       prepare: (agent, _place, level) => {
         // The action names the session, and the number to go on from, itself.
-        return Promise.resolve(agent === 'nobody' ? { refused: 'no such agent' } : place.start('', { level }));
+        return Promise.resolve(agent === 'nobody' ? { refused: 'no such agent' } : place.start('', { level, ...changes }));
       },
     });
     const answer = agentRequests(actions, { folder: (folder) => folder, session: (id) => app.store.session(id)?.project }, () => Promise.resolve({ ok: true, output: 'not mine' }));
     const ask = (verb: string, input: unknown, directory = place.project): Promise<SessionReply> => answer({ directory, args: [AGENT_REQUEST, verb, JSON.stringify(input)] });
     return { ask, isWorktree, answer };
+  }
+
+  // `session-1`, stopped, as one the stand-in knows from an earlier run.
+  async function stoppedSession(place: Machine, app: App): Promise<void> {
+    const { ask } = door(place, app);
+    await ask('start', { prompt: 'hello' });
+    await stateIs(app, 'session-1', 'idle');
+    await ask('stop', { session: 'session-1' });
+    await until(() => !app.holds('session-1'));
+    place.database.exec('UPDATE agent_sessions SET agent_session = \'kept-session\'');
   }
 
   it('starts a session in the folder it is asked from, and reads what it said', async () => {
@@ -76,15 +87,24 @@ runnerSuite('the actions on an agent\'s session', { concurrent: true, timeout: 6
   it('takes two messages that come together to a stopped session, in their order', async () => {
     const place = machine(entry);
     const app = place.app();
+    await stoppedSession(place, app);
     const { ask } = door(place, app);
-    await ask('start', { prompt: 'hello' });
-    await stateIs(app, 'session-1', 'idle');
-    await ask('stop', { session: 'session-1' });
-    await until(() => !app.holds('session-1'));
-    place.database.exec('UPDATE agent_sessions SET agent_session = \'kept-session\'');
     const replies = await Promise.all(['wait', 'second'].map((text) => ask('send', { session: 'session-1', text })));
     expect(replies).toMatchObject([{ ok: true }, { ok: true }]);
     await hasSaid(app, 'session-1', 'Heard second');
+    await app.stopAll();
+  });
+
+  it('takes the answer to what an agent asks as it opens, while the message that started it waits', async () => {
+    const place = machine(entry);
+    const app = place.app();
+    await stoppedSession(place, app);
+    const { ask } = door(place, app, { program: asksWhileOpening });
+    const sent = ask('send', { session: 'session-1', text: 'go on' });
+    await until(() => app.store.openQuestions('session-1').length === 1);
+    expect(await ask('answer', { session: 'session-1', question: app.store.openQuestions('session-1')[0].id, answer: { values: { color: 'red' } } })).toMatchObject({ ok: true });
+    expect(await sent).toMatchObject({ ok: true });
+    await hasSaid(app, 'session-1', 'You said go on');
     await app.stopAll();
   });
 
