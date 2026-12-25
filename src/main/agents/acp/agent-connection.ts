@@ -6,7 +6,7 @@ import type { AgentAbilities, AgentEvent, AgentRecord, ChildRecord, Content, Que
 import { isRecord } from '../../../shared/app/is-record';
 import type { AcpDialect, ToolProgram } from './dialect';
 import { messageLine, type IncomingRequest } from './message-line';
-import { askedToolCall, blockOf, known as given, permissionQuestion, quotaRecord, recordReader } from './records';
+import { askedToolCall, blockOf, known, permissionQuestion, quotaRecord, recordReader } from './records';
 import { version1 } from './version-1';
 import { version2 } from './version-2';
 
@@ -87,19 +87,19 @@ export async function connectAgent(child: ChildProcessWithoutNullStreams, { app,
   let gone: Error | undefined;
 
   function emit(session: string | null, record: AgentRecord): void {
-    const known = session === null ? undefined : sessions.get(session);
-    if (known !== undefined && record.kind === 'state') known.state = record.state;
-    if (known !== undefined && record.kind === 'child') noteChild(known, record);
-    listen({ order: ++order, time: new Date().toISOString(), session, replayed: known?.replay !== undefined, record });
-    if (known === undefined) return;
+    const existing = session === null ? undefined : sessions.get(session);
+    if (existing !== undefined && record.kind === 'state') existing.state = record.state;
+    if (existing !== undefined && record.kind === 'child') noteChild(existing, record);
+    listen({ order: ++order, time: new Date().toISOString(), session, replayed: existing?.replay !== undefined, record });
+    if (existing === undefined) return;
     if (record.kind === 'history-end') {
-      known.replay?.ended.add(known.id);
-      known.replay = undefined;
+      existing.replay?.ended.add(existing.id);
+      existing.replay = undefined;
       takeBackHistory();
     }
     // Version 1 leaves the questions of a stopped child to us. One that is only idle can have work left
     // that still waits for its answer.
-    if (record.kind === 'child' && record.stopped === 'cancelled' && known.replay === undefined && dialect.answerEndsTurn) withdrawQuestions([record.id]);
+    if (record.kind === 'child' && record.stopped === 'cancelled' && existing.replay === undefined && dialect.answerEndsTurn) withdrawQuestions([record.id]);
   }
 
   function noteChild(parent: Session, record: ChildRecord): void {
@@ -119,7 +119,7 @@ export async function connectAgent(child: ChildProcessWithoutNullStreams, { app,
     // Version 1 tells a child's state here and nowhere else. One that waits for the person is in the
     // middle of its work, and null takes back what was said.
     const told = state ?? 'unknown';
-    child.beforeQuestion = { kind: 'state', state: told === 'needs-you' ? 'running' : told, ...given({ stopped, error }) };
+    child.beforeQuestion = { kind: 'state', state: told === 'needs-you' ? 'running' : told, ...known({ stopped, error }) };
     if (!dialect.answerEndsTurn || !isAsking(child.id)) child.state = told;
   }
 
@@ -157,8 +157,8 @@ export async function connectAgent(child: ChildProcessWithoutNullStreams, { app,
   // Made at the first word of it: a child session is only ever heard of, never opened. Nothing says yet
   // whether it works.
   function sessionOf(id: string): Session {
-    const known = sessions.get(id);
-    if (known !== undefined) return known;
+    const existing = sessions.get(id);
+    if (existing !== undefined) return existing;
     const session: Session = { id, cancellable: false, state: 'unknown', beforeQuestion: UNKNOWN, readUpdate: recordReader(dialect), held: [] };
     sessions.set(id, session);
     return session;
