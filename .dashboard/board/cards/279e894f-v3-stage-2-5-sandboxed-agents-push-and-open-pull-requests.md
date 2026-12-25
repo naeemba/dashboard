@@ -11,7 +11,7 @@ pullRequest: 768
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-25T01:16:32.907Z
-updatedAt: 2026-12-25T05:28:57.468Z
+updatedAt: 2026-12-25T06:56:29.414Z
 ---
 
 Goal: an agent in the sandbox pushes and opens pull requests freely, with no question ever, while the keys stay hidden. The person decided this on 2026-12-25; do not add an approval.
@@ -37,3 +37,7 @@ Pull request #768 opened: Sandboxed agents push and use gh through the app, with
 <!-- comment 2026-12-25T05:28:57.371Z -->
 
 Pull request #768 opened: Sandboxed agents push and use gh through the app, with the keys hidden https://github.com/naeemba/dashboard/pull/768
+
+<!-- comment 2026-12-25T06:56:29.414Z -->
+
+Review of #768 done: the loop hit its limit of 6 rounds with all 15 findings fixed and no thread open. CI is green on c2ac791af and it merges cleanly. After the loop, 4 commits fixed two holes in closed-file updates (a '..' name that made the app write outside the project folder, and a branch moved after the person's yes) and their notices. No review round has read those 4 commits. Still open before merge: the switch for a worker's own gh pr merge from comment #1. It is not in the pull request yet.
