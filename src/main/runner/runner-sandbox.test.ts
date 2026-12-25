@@ -89,17 +89,12 @@ describeInSandbox('an agent of the runner in the sandbox', () => {
 });
 
 runnerSuite('an agent on a machine with no sandbox', () => {
-  // Only git on the PATH: no bubblewrap for the runner to find.
-  const programs = temporaryFolder('programs-');
-  // Not in the suite's own body, which runs where the suite is skipped too.
-  beforeAll(() => {
+  it('runs without one, is marked as not protected with the reason, and asks the person', async () => {
+    // Only git on the PATH: no bubblewrap for the runner to find.
+    const programs = temporaryFolder('programs-');
     const git = (process.env.PATH ?? '').split(path.delimiter).map((folder) => path.join(folder, 'git')).find(isExecutableFile) ?? '';
     symlinkSync(git, path.join(programs, 'git'));
-  });
-  const bare = { ...process.env, PATH: programs };
-
-  it('runs without one, is marked as not protected with the reason, and asks the person', async () => {
-    const place = machine(entry, { environment: bare });
+    const place = machine(entry, { environment: { ...process.env, PATH: programs } });
     const app = place.app();
     const { sandbox } = place.start('one');
     await app.start(place.start('one', { level: 'go-ahead', sandbox: { ...sandbox, switches: FIRST_SWITCHES } }));
