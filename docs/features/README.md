@@ -79,7 +79,7 @@ What an off feature does beyond its rows, and what stays:
 | notes | The notes stay on disk |
 | editor | A path printed in a pane opens in the files view, or over the page with files off too; the files view has no Edit row. An nvim already running goes on, unseen |
 | manager | Its tab keeps its terminals and its browser. Markets goes with it |
-| jobs | The guard lets a heavy run go in the pane, and still refuses one that leaves the pane's memory scope. A job already queued may wait until jobs is on again |
+| jobs | The guard lets a heavy run go in the pane, and still refuses one that leaves the pane's memory scope; one killed at the pane's cap is still told so. A job already queued may wait until jobs is on again |
 | usage | The counts go and no budget holds a start, nor is its cap drawn on the overview. The plan's meters at a Claude screen's foot stay |
 | remote-host | The port closes, and a screen that had joined is dropped; on again, it listens |
 | markets | The foot line goes; on again, it reads every source at once |

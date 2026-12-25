@@ -159,7 +159,7 @@ export async function hookAnswer(
   const input = JSON.parse(inputText) as Record<string, unknown>;
   // With the queue turned off there is nowhere to send a heavy run, so it runs in the agent's own call.
   const queue = jobs && isCommandOn('job', process.env.DASHBOARD_PANE_PROJECT || null);
-  if (input.hook_event_name === 'PostToolUseFailure') return queue ? killedAnswer(input, machine) : '';
+  if (input.hook_event_name === 'PostToolUseFailure') return jobs ? killedAnswer(input, machine, queue) : '';
   // The subagent's folder is its session's root, not where the session last cd'd: the rule it is told
   // is that project's (knowsChecks), and `src/main` holds no package.json.
   if (input.hook_event_name === 'SubagentStart') return queue ? subagentStartAnswer(startFolder ?? (typeof input.cwd === 'string' ? input.cwd : '.')) : '';

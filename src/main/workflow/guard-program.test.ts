@@ -102,6 +102,11 @@ describe('board guard', () => {
     const inSubagent = (input: string) => JSON.stringify({ ...JSON.parse(input) as object, agent_id: 'a21fe819' });
     expect(await hookAnswer(inSubagent(build), '/app/board.js', 'board.js', killed, undefined, true, false)).toContain('job run --wait');
     expect(await hookAnswer(inSubagent(failure), '/app/board.js', 'board.js', killed, undefined, true, false)).toContain('job run --wait');
+    // The cap kills with the queue off too, and `job run` is refused then.
+    off.add('jobs');
+    const unqueued = await hookAnswer(failure, '/app/board.js', 'board.js', killed, undefined, true, false);
+    expect(unqueued).toContain('at its 4G cap');
+    expect(unqueued).not.toContain('job run');
   });
 
   it('tells a subagent the job queue as it starts, as the jobs entry only', async () => {
