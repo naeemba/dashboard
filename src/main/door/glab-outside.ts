@@ -30,10 +30,11 @@ async function numberOf(branch: string, base: Repository, pushedTo: Repository, 
 
 export async function runGlab({ words, files, branch }: ForgeRequest, { repository, environment, known, pushing, isGitOpen, mayMerge }: ForgeOutside, caller: Caller): Promise<DoorReply> {
   const { folder } = repository;
-  const place: GlabPlace = { ...await repositoriesOf(repository, FIRST, isOnGitLab), branch, mayWrite: pushing, mayMerge };
+  const named = environment.GITLAB_HOST || 'gitlab.com';
+  const place: GlabPlace = { ...await repositoriesOf(repository, FIRST, isOnGitLab, named), branch, mayWrite: pushing, mayMerge };
   const run = glabRun(words, files, place);
   if ('refused' in run) return run;
-  const isTrusted = mayHaveSignIn(run.repository?.host ?? '', environment.GITLAB_HOST || 'gitlab.com', place.own, isGitOpen);
+  const isTrusted = mayHaveSignIn(run.repository?.host ?? '', named, place.own, isGitOpen);
   const outside = {
     ...plainVariables(known), ...Object.fromEntries([...(isTrusted ? GITLAB_SIGN_IN : []), ...CHOSEN].flatMap((name) => (environment[name] ? [[name, environment[name]]] : []))),
     ...(run.repository !== null && { GITLAB_HOST: run.repository.host }), GLAB_CHECK_UPDATE: 'false', GLAB_NO_PROMPT: 'true',

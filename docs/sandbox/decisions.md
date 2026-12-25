@@ -136,7 +136,8 @@ Three things are stricter than for `gh`:
 
 - **Only a GitLab the project has a remote on, reading too.** The person's `GITLAB_TOKEN` goes to
   whatever host a command names, and there is no one GitLab as there is one github.com. An agent
-  that reads something on another GitLab does it without the sign-in.
+  that reads something on another GitLab does it without the sign-in. A host's name does not say
+  that it is a GitLab, so a remote on the host the person names rules out the others.
 - **No line that GitLab runs as a command.** `/merge` in a comment merges with `workerMerging`
   closed. A list of the bad ones was the other way, and it misses the next one GitLab adds. The
   price is a path alone on a line, which is refused too.

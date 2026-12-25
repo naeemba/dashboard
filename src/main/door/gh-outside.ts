@@ -24,7 +24,7 @@ function signInFolder({ GH_TOKEN, GITHUB_TOKEN, GH_ENTERPRISE_TOKEN, GITHUB_ENTE
 }
 
 export async function runGh({ words, files, branch }: ForgeRequest, { repository, environment, known, pushing, isGitOpen, mayMerge }: ForgeOutside, caller: Caller): Promise<DoorReply> {
-  const { base, pushedTo, own } = await repositoriesOf(repository, FIRST, isOnGitHub);
+  const { base, pushedTo, own } = await repositoriesOf(repository, FIRST, isOnGitHub, environment.GH_HOST);
   const isFork = base !== null && pushedTo !== null && !isSame(pushedTo, base);
   const named = (one: string | null): string | null => (one !== null && isFork ? `${pushedTo.owner}:${one}` : one);
   const run = ghRun(words, files, {

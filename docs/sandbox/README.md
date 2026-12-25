@@ -259,7 +259,10 @@ What differs:
 | Refused | `auth`, `config`, `token` and keys (the sign-in); `variable`, `securefile` (secrets); `alias`, `--web` (they run a program); `--fill` (it reads commits), `--template` (it reads a file), `mr create --auto-merge` (it merges); `ci view` (it draws a screen); `mr checkout` and `repo clone` (git does that) |
 
 - It works only on a GitLab the project has a remote on, reading too. A remote on GitHub is left
-  out.
+  out. Any other host can be a GitLab, so with a remote on the person's `GITLAB_HOST` (gitlab.com
+  without one) only the remotes there count: the token does not go to an `upstream` on Codeberg.
+  A project on a GitLab of its own with a mirror on gitlab.com needs `GITLAB_HOST` set. For `gh`
+  the same holds with `GH_HOST` set.
 - **A text with a line that GitLab runs as a command is refused**: `/merge` in a comment merges, and
   `/move` takes an issue to another project. That holds for main as well.
 - With `workerMerging` open the app looks up the merge request of the worker's branch and merges it

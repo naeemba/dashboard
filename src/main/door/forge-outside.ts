@@ -12,14 +12,17 @@ import { answerOf, followed, startOutside, type Caller } from './run-outside';
 // `known`: the variables the agent has too. `environment` has the sign-in as well.
 export type ForgeOutside = { repository: OutsideRepository; environment: Record<string, string>; known: Record<string, string>; pushing: boolean; isGitOpen: boolean; mayMerge: MayMerge };
 
+// `GITLAB_HOST` and `GH_HOST` can be written as an address.
+const hostOf = (named: string): string => named.replace(/^https?:\/\//i, '').replace(/\/+$/, '').toLowerCase();
+
 // Whether a sign-in with no host to its name may go to `host`: to the one the person names beside it, or to one the
 // project has a remote on. With the git settings open to the agent it can have made the remote itself.
 export function mayHaveSignIn(host: string, named: string | undefined, own: Repository[], isGitOpen: boolean): boolean {
-  return host === named?.replace(/^https?:\/\//i, '').replace(/\/+$/, '').toLowerCase() || (!isGitOpen && own.some((one) => one.host === host));
+  return (named !== undefined && host === hostOf(named)) || (!isGitOpen && own.some((one) => one.host === host));
 }
 
 // `git@work:owner/name`, where the person's ssh settings say what `work` is.
-async function onForge(address: string, repository: OutsideRepository): Promise<Repository | null> {
+async function onForge(address: string, repository: Pick<OutsideRepository, 'folder' | 'environment'>): Promise<Repository | null> {
   const found = repositoryAt(address);
   if (found === null || found.host.includes('.') || sshPlace(address) === null) return found;
   const answer = await answerOf('ssh', ['-G', found.host], { cwd: repository.folder, environment: repository.environment }).catch(() => '');
@@ -27,15 +30,18 @@ async function onForge(address: string, repository: OutsideRepository): Promise<
 }
 
 // The project's repositories on the forge. `first`: the remotes its program looks at before the others when nobody
-// is there to choose. `isHere`: whether one can be on this forge.
-export async function repositoriesOf(repository: OutsideRepository, first: string[], isHere: (one: Repository) => boolean): Promise<{ base: Repository | null; pushedTo: Repository | null; own: Repository[] }> {
+// is there to choose. `isHere`: whether one can be on this forge, which is a guess: any host can be a GitLab. So
+// with a remote on the host the person names, only that host counts, and no other gets the sign-in.
+export async function repositoriesOf(repository: Pick<OutsideRepository, 'remotes' | 'setting' | 'addresses' | 'folder' | 'environment'>, first: string[], isHere: (one: Repository) => boolean, named: string | undefined): Promise<{ base: Repository | null; pushedTo: Repository | null; own: Repository[] }> {
   const rank = (remote: string): number => (first.includes(remote) ? first.indexOf(remote) : first.length);
   const remotes = [...repository.remotes].sort((one, other) => rank(one) - rank(other));
   const led = await Promise.all(remotes.map(async (remote) => {
     const [address] = await repository.addresses(remote, { isPush: true });
     return { remote, at: address === undefined ? null : await onForge(address, repository) };
   }));
-  const found = led.flatMap(({ remote, at }) => (at === null || !isHere(at) ? [] : [{ remote, at }]));
+  const all = led.flatMap(({ remote, at }) => (at === null || !isHere(at) ? [] : [{ remote, at }]));
+  const onNamed = named === undefined ? [] : all.filter(({ at }) => at.host === hostOf(named));
+  const found = onNamed.length > 0 ? onNamed : all;
   const base = found[0]?.at ?? null;
   // A branch is pushed to `origin` or the one the person named, and looked for in the base repository.
   const pushedTo = found.find(({ remote }) => remote === (repository.setting('remote.pushdefault') ?? 'origin'))?.at ?? base;
