@@ -470,10 +470,14 @@ describe('the panes that hold an agent of the runner\'s', () => {
   });
 
   it('keeps how far the records were when it was given a text', async () => {
-    const { panes, kept } = wired({ kept: [BACK], sessions: { old: { state: 'closed', agentSession: 'theirs', copied: 5 } } });
+    const { panes, known, kept } = wired({ kept: [BACK], sessions: { old: { state: 'closed', agentSession: 'theirs', copied: 5 } } });
     panes.comeBack(2, '/work/api');
-    await panes.tell('2:3', 'go');
+    const given = panes.tell('2:3', 'go');
     expect(kept()).toMatchObject([{ givenAt: 5 }]);
+    // What was said while the app was closed.
+    known.set('old', { state: 'closed', agentSession: 'theirs', copied: 8 });
+    await given;
+    expect(kept()).toMatchObject([{ givenAt: 8 }]);
     panes.startAgain('2:3');
     expect(kept()).toMatchObject([{ givenAt: 0 }]);
   });

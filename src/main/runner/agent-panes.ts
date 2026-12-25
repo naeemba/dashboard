@@ -282,6 +282,11 @@ export function agentPanes(ports: AgentPanePorts) {
     return NOT_A_PANE;
   }
 
+  function markGiven(kept: Kept): void {
+    kept.givenAt = store.session(kept.session)?.copied ?? 0;
+    save();
+  }
+
   // `isForWhoever`: a text for the agent in the pane, whichever that is by now. What the person writes is
   // for the conversation they see.
   async function sendTo(id: string, content: unknown, isForWhoever = false): Promise<Refused | null> {
@@ -290,6 +295,8 @@ export function agentPanes(ports: AgentPanePorts) {
     await ports.ready;
     const notOpen = await whenOpen(id, kept);
     if (notOpen !== null) return notOpen;
+    // Again, as the records may have got only now what was said while the app was closed.
+    markGiven(kept);
     const { session } = kept;
     const answer = await actions.send.call({ session, content });
     if (isRefused(answer)) {
@@ -308,8 +315,7 @@ export function agentPanes(ports: AgentPanePorts) {
     if (kept === undefined) return NOT_A_PANE;
     untold.delete(kept);
     kept.isTyped = told.handed !== true;
-    kept.givenAt = store.session(kept.session)?.copied ?? 0;
-    save();
+    markGiven(kept);
     atWork(id, told);
     giving.push(kept);
     const refused = await sendTo(id, content, isForWhoever).finally(() => giving.splice(giving.indexOf(kept), 1));
