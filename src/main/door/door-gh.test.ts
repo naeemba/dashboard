@@ -48,6 +48,13 @@ describeInSandbox('gh from the sandbox', () => {
     expect(output.split('\n').filter((line) => !line.startsWith('kept') && line.includes('-token'))).toEqual([]);
   });
 
+  it('takes a token kept in a variable only to the project\'s own forge', async () => {
+    const { run } = await agentShell(makeGhWorld(), helper, 'worker', { more: { environment: { GH_ENTERPRISE_TOKEN: 'the-token' } } });
+    const { output } = await run('gh pr view 7 -R elsewhere.test/a/b');
+    expect(output).toContain('host elsewhere.test');
+    expect(output).not.toContain('the-token');
+  });
+
   it('refuses what would show the sign-in or run a program, and a file closed to the agent', async () => {
     const world = makeGhWorld();
     const { run } = await agentShell(world, helper, 'worker');
@@ -73,7 +80,7 @@ socket.on('data', (data) => { console.log(data.toString()); socket.destroy(); })
     expect(output).toContain('there is no file');
     expect(output).not.toContain('the key');
     // Its door is the only thing of the runner's in sight, and is not to be written.
-    expect((await run('door=$(dirname "$(command -v gh)"); echo x > "$door/gh"; rm "$door/s"; echo x > "$door/new"; ls "$door"')).output).toMatch(/facts\.json\ngh\ngit\ngit-remote-dashboard\ns\n$/);
+    expect((await run('exec 2>&1; door=$(dirname "$(command -v gh)"); echo x > "$door/gh"; rm "$door/s"; echo x > "$door/new"; ls "$door"')).output).toMatch(/facts\.json\ngh\ngit\ngit-remote-dashboard\nglab\ns\n$/);
   });
 
   it('merges for a worker only with the switch on, and only the branch it was started on', async () => {

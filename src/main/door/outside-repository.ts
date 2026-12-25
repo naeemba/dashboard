@@ -4,7 +4,7 @@ import { realPlace } from '../app/real-path';
 import { SAFE_GIT } from '../app/git';
 import { answerOf } from './run-outside';
 
-// The repository git and `gh` run in outside the sandbox: an empty one made for one command, with the
+// The repository git, `gh` and `glab` run in outside the sandbox: an empty one made for one command, with the
 // project's sign-in settings and its objects to read.
 //
 // Never the project's own. An agent writes in most of that: a log git adds a line to can be a link to the

@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { PUSHING_OFF } from './door-protocol';
-import { ghFiles, ghRun, mayMergeFor, type GhPlace } from './gh-command';
+import { mayMergeFor, type ForgePlace } from './forge-command';
+import { ghFiles, ghRun } from './gh-command';
 
 const base = { host: 'github.com', owner: 'owner', name: 'project' };
-const place: GhPlace = { base, own: [base, { ...base, owner: 'fork' }], branch: 'work', mayWrite: true, mayMerge: 'none' };
+const place: ForgePlace = { base, own: [base, { ...base, owner: 'fork' }], leftOut: [], branch: 'work', mayWrite: true, mayMerge: 'none' };
 const words = (line: string): string[] => line.split(' ');
-const run = (line: string, more: Partial<GhPlace> = {}, files: Record<string, string> = {}): unknown => {
+const run = (line: string, more: Partial<ForgePlace> = {}, files: Record<string, string> = {}): unknown => {
   const answer = ghRun(words(line), files, { ...place, ...more });
   return 'refused' in answer ? answer.refused : answer.words;
 };
@@ -69,7 +70,7 @@ describe('a gh command of an agent', () => {
     // It went to another branch, was started on none, or on one that reads as a number.
     expect(run('pr merge', { mayMerge, branch: 'other' })).toContain('was started on, work.');
     expect(run('pr merge', { mayMerge: { ownBranch: null } })).toContain('started on none');
-    for (const name of ['7', '#7', '+7', '#-7']) expect(run('pr merge', { branch: name, mayMerge: { ownBranch: name } })).toContain('for a number');
+    for (const name of ['7', '#7', '+7', '#-7']) expect(run('pr merge', { branch: name, mayMerge: { ownBranch: name } })).toContain('reads as a number');
     expect(run('pr merge', { mayMerge, mayWrite: false })).toBe(PUSHING_OFF);
     expect(run('api -X PUT repos/{owner}/{repo}/pulls/7/merge', { mayMerge })).toContain('does not send PUT');
     expect(run('api graphql -f query=mutation{mergePullRequest(input:{}){x}}', { mayMerge })).toContain('mergePullRequest');
@@ -105,5 +106,10 @@ describe('a gh command of an agent', () => {
     expect(ghFiles(words('api x --input - -F a=@one -f b=@two'))).toEqual(['-', 'one']);
     expect(ghFiles(words('auth login --with-token'))).toEqual([]);
     expect(ghFiles(words('pr create --unknown -F note.md'))).toEqual([]);
+  });
+
+  it('says which variable leaves out a remote of the project', () => {
+    const more = { base: { ...base, host: 'ghe.corp' }, own: [{ ...base, host: 'ghe.corp' }], leftOut: [{ ...base, host: 'other.corp' }] };
+    expect(run(`pr comment 7 -b x -R other.corp/${base.owner}/${base.name}`, more)).toContain('lets `gh` read there, but of the GitHub Enterprise servers it changes something only on the host in GH_HOST, here ghe.corp. To work on other.corp,');
   });
 });

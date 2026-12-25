@@ -199,7 +199,7 @@ which folder, and what it can do there. The texts come from one list of parts
 
 | Part | Left out when |
 |---|---|
-| The sandbox, `git push` and `gh` | No sandbox holds the session |
+| The sandbox, `git push`, `gh` and `glab` | No sandbox holds the session |
 | Pushing | The profile closes it: the text then says so. Always for the manager and a reader |
 | A message in the middle of a turn | The agent takes none (`messageDuringTurn`) |
 | Changing the board | Only the main agent is told how, and not as a reader. The manager and a worker are told to read it |
