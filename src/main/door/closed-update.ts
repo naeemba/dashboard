@@ -1,11 +1,13 @@
 import { existsSync } from 'node:fs';
 import path from 'node:path';
+import { namedFiles } from '../../shared/ship/named-files';
 import { NO_HOOKS, SAFE_GIT } from '../app/git';
 import type { SandboxRequest } from '../sandbox/sandbox-request';
 import { startInSandbox } from '../sandbox/start-in-sandbox';
-import { everythingAt, heldToPlan, identityOf, planOf, shownChanges, touchedBy, type Files, type Plan, type Place } from './closed-files';
-import type { DoorReply, Update } from './door-protocol';
+import { heldToPlan, identityOf, isSamePlan, planOf, shownChanges, touchedBy, type Plan, type Place } from './closed-files';
+import { HASH, type DoorReply, type Update } from './door-protocol';
 import { frame } from './frames';
+import type { PersonAsked } from './person-asked';
 import { answerOf, followed, type Caller } from './run-outside';
 
 // A git command that changes files closed to the agent, run by the app once the person has seen the lines and
@@ -22,13 +24,12 @@ export type UpdatePorts = {
   // A folder no agent sees.
   own: string;
   // The person's yes or no. Undefined when the helper that waited has gone.
-  ask(question: { title: string; description: string; command: string }, caller: Caller): Promise<boolean | undefined>;
-  // What was closed by these names was replaced, and the agent that runs could write there now: all of it as
-  // the command left it.
-  opened(names: string[], files: Files): void;
+  ask: PersonAsked['ask'];
+  // It has run. What was closed by the names in `replaced` is another file or folder now, and the agent that
+  // runs could write there.
+  updated(replaced: string[], plan: Plan): void;
 };
 
-const HASH = /^([0-9a-f]{40}|[0-9a-f]{64})$/;
 const VERBS = ['merge', 'rebase', 'reset', 'switch', 'cherry-pick', 'revert'];
 
 // Git's own words for it, from what the request names and nothing else of the agent's.
@@ -85,32 +86,30 @@ async function runIt(run: { program: string; programArguments: string[]; input?:
 }
 
 const NO = 'The person said no to this update, so nothing was changed';
-const plural = (names: string[]): string => names.join(', ');
 
 export async function updateClosed(update: Update, ports: UpdatePorts, caller: Caller): Promise<DoorReply> {
-  const { place, own, ask, opened } = ports;
+  const { place, own, ask, updated } = ports;
   const tell = (text: string): void => { if (!caller.outgoing.destroyed) caller.outgoing.write(frame('error', `${text}\n`)); };
   let plan: Plan;
+  let agreed: Plan | undefined;
   for (;;) {
     const refusal = await refusalOf(update, place);
     if (refusal !== null) return { refused: refusal };
     const found = await planOf(place, update);
     if ('refused' in found) return found;
     plan = found;
-    if (plan.changes.length === 0) break;
+    // Worked out again after a yes: the branch or a file may have moved while the question was open.
+    if (plan.changes.length === 0 || (agreed !== undefined && isSamePlan(agreed, plan))) break;
     const names = plan.changes.map(({ name }) => name);
-    const shown = await shownChanges(plan, own, place.environment);
-    tell(`This changes ${plural(names)}, which only the person can allow. They are asked now, and this waits for the answer.`);
+    tell(`This changes ${namedFiles(names)}, which only the person can allow. They are asked now, and this waits for the answer.`);
     // The commit it starts from is part of the question: a yes is for these lines and no others.
     const answer = await ask({
       title: `Let a git command change ${names.length === 1 ? 'a file' : `${names.length} files`} closed to agents?`,
-      description: shown, command: `${saidOf(update)}   (from ${plan.head})`,
+      description: await shownChanges(plan, own, place.environment), command: `${saidOf(update)}   (from ${plan.head})`, yes: 'Yes, change them',
     }, caller);
     if (answer === undefined) return { code: 1 };
     if (!answer) return { refused: NO };
-    // The branch or a file may have moved while the question was open.
-    const now = await planOf(place, update);
-    if (!('refused' in now) && now.head === plan.head && await shownChanges(now, own, place.environment) === shown) break;
+    agreed = plan;
   }
   const touched = touchedBy(plan, place.closed);
   const identities = touched.map((name) => identityOf(path.join(place.folder, name)));
@@ -121,12 +120,10 @@ export async function updateClosed(update: Update, ports: UpdatePorts, caller: C
     const input = JSON.stringify(wrong.map(({ name, found }) => ({ name, found: found && { mode: found.mode, text: found.text.toString('base64') } })));
     await runIt({ program: process.execPath, programArguments: [ports.helperFile, place.folder, 'put'], input }, touched, ports, caller);
     const left = await heldToPlan(place, plan);
-    tell(`${plural(wrong.map(({ name }) => name))} did not hold what the person agreed to afterwards, and ${left.length === 0 ? 'was put right' : 'could not all be put right'}.`);
+    tell(`${namedFiles(wrong.map(({ name }) => name))} did not hold what the person agreed to afterwards, and ${left.length === 0 ? 'was put right' : 'could not all be put right'}.`);
   }
   const replaced = touched.filter((name, at) => identityOf(path.join(place.folder, name)) !== identities[at]);
-  if (replaced.length > 0) {
-    opened(replaced, everythingAt(place.folder, replaced));
-    tell(`${plural(replaced)} was replaced, so this agent is started again after its turn.`);
-  }
+  updated(replaced, plan);
+  if (replaced.length > 0) tell(`${namedFiles(replaced)} was replaced, so this agent is stopped after its turn. A message starts it again.`);
   return reply;
 }

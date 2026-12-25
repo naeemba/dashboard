@@ -61,13 +61,13 @@ describe('closed files changed on two sides', () => {
 });
 
 describe('a question of the app\'s to the person', () => {
-  const question = { title: 'Let it?', description: 'lines', command: 'git merge x' };
+  const question = { title: 'Let it?', description: 'lines', command: 'git merge x', yes: 'Yes' };
   const caller = (gone: Promise<void> = new Promise(() => undefined)): Caller => ({ gone, incoming: frames(Readable.from([])) as AsyncGenerator<Frame, undefined>, outgoing: process.stdout });
 
   it('is asked once for two who wait', async () => {
     const answer = Promise.withResolvers<boolean>();
     const ask = vi.fn(() => answer.promise);
-    const asked = personAsked({ ask, tell: vi.fn() });
+    const { ask: asked } = personAsked({ ask, tell: vi.fn() });
     const both = [asked(question, caller()), asked(question, caller())];
     answer.resolve(true);
     expect(await Promise.all(both)).toEqual([true, true]);
@@ -76,14 +76,18 @@ describe('a question of the app\'s to the person', () => {
 
   it('keeps an answer nobody waited for, once', async () => {
     const answers = [Promise.withResolvers<boolean>(), Promise.withResolvers<boolean>()];
-    const ask = vi.fn(() => answers[ask.mock.calls.length - 1].promise);
+    const ask = vi.fn(() => (answers[ask.mock.calls.length - 1] ?? answers[1]).promise);
     const tell = vi.fn();
-    const asked = personAsked({ ask, tell });
+    const { ask: asked, remember } = personAsked({ ask, tell });
     expect(await asked(question, caller(Promise.resolve()))).toBeUndefined();
     answers[0].resolve(true);
     await vi.waitFor(() => expect(tell).toHaveBeenCalledWith(expect.stringContaining('said yes to this')));
     expect(await asked(question, caller())).toBe(true);
     answers[1].resolve(false);
     expect(await asked(question, caller())).toBe(false);
+    // One given while the agent was stopped, and other lines under the same command.
+    remember(question, true);
+    expect(await asked({ ...question, description: 'other lines' }, caller())).toBe(false);
+    expect(await asked(question, caller())).toBe(true);
   });
 });

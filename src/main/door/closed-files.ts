@@ -16,7 +16,7 @@ type Tree = Map<string, Kept>;
 const LINK = '120000';
 const MODULE = '160000';
 
-export type Place = { folder: string; gitFolder: string; closed: string[]; environment: Record<string, string> };
+export type Place = { folder: string; closed: string[]; environment: Record<string, string> };
 
 // Reads only. What an agent put in `refs/replace` would answer with another text than the commit's.
 const READING = [...SAFE_GIT, '--no-replace-objects', '--no-optional-locks'];
@@ -75,7 +75,8 @@ async function after(place: Place, update: Update, ours: Tree): Promise<After> {
 
 // What stands on the disk under a name, no link followed. Null when nothing does.
 type Found = { mode: string; text: Buffer } | null;
-export type Change = { name: string; before: Found; after: Found };
+// `blob`: what git calls the text it has afterwards.
+export type Change = { name: string; before: Found; after: Found; blob: string | undefined };
 
 function foundAt(file: string): Found {
   const facts = lstatSync(file, { throwIfNoEntry: false });
@@ -99,18 +100,24 @@ export async function planOf(place: Place, update: Update): Promise<Plan | { ref
   for (const name of new Set([...ours.keys(), ...result.tree.keys(), ...result.passing])) {
     const kept = result.tree.get(name);
     if ([kept, ours.get(name)].some((one) => one?.mode === MODULE)) return { refused: `${name} is a repository of its own, which the app does not update for an agent` };
-    const before = foundAt(path.join(place.folder, name));
+    const [file, blob] = [path.join(place.folder, name), kept?.blob];
     if (update.verb !== 'reset' && isSame(ours.get(name), kept)) {
-      if (result.passing.includes(name)) plan.passing.push({ name, before, after: before });
+      if (result.passing.includes(name)) plan.passing.push({ name, blob, before: foundAt(file), after: foundAt(file) });
       continue;
     }
+    const before = foundAt(file);
     // `git cat-file` and not `git show`: no filter the repository names runs.
     const wanted = kept === undefined ? null
       : { mode: kept.mode, text: Buffer.from(await answerOf('git', [...READING, 'cat-file', 'blob', kept.blob], { cwd: place.folder, environment: place.environment, encoding: 'latin1' }), 'latin1') };
-    if (!isAsFound(before, wanted)) plan.changes.push({ name, before, after: wanted });
+    if (!isAsFound(before, wanted)) plan.changes.push({ name, blob, before, after: wanted });
   }
   return plan;
 }
+
+// Whether a yes to one is a yes to the other: the same commit to start from, and the same lines.
+export const isSamePlan = (one: Plan, other: Plan): boolean =>
+  one.head === other.head && one.changes.length === other.changes.length
+  && one.changes.every(({ name, before, after: wanted }, at) => name === other.changes[at].name && isAsFound(before, other.changes[at].before) && isAsFound(wanted, other.changes[at].after));
 
 const LONGEST_SHOWN = 60_000;
 
@@ -157,18 +164,14 @@ export async function heldToPlan(place: Place, { changes, passing }: Plan): Prom
   const listed = await read(place, 'ls-files', '-s', '-z', '--', ...place.closed);
   const inIndex = new Map(listed.split('\0').filter(Boolean).map((line) => [line.slice(line.indexOf('\t') + 1), line.split(' ')[1]]));
   const wrong: Repair[] = [];
-  for (const { name, before, after } of [...changes, ...passing]) {
+  for (const { name, blob, before, after } of [...changes, ...passing]) {
     if (holds(place.folder, name, after)) continue;
-    const blob = inIndex.get(name);
-    const isDone = after === null ? blob === undefined : blob === (await blobOf(place, after.text));
+    const isDone = inIndex.get(name) === blob;
     if (!isDone && holds(place.folder, name, before)) continue;
     wrong.push({ name, found: isDone ? after : before });
   }
   return wrong;
 }
-
-const blobOf = (place: Place, text: Buffer): Promise<string> =>
-  answerOf('git', [...READING, 'hash-object', '--stdin'], { cwd: place.folder, environment: place.environment, input: text }).then((hash) => hash.trim());
 
 // The closed paths the command writes something in, as the sandbox knows them.
 export const touchedBy = ({ changes, passing }: Plan, closed: string[]): string[] => closed.filter((one) => [...changes, ...passing].some(({ name }) => isInside(name, one)));

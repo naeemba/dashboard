@@ -4,7 +4,8 @@ import type { Caller } from './run-outside';
 // the agent's own time limit long before the person is back, so the question stays, and an answer nobody
 // waits for any more is kept for the next time the same is asked.
 
-type Asked = { title: string; description: string; command: string };
+// `yes`: how the choice reads that lets it go ahead.
+export type Asked = { title: string; description: string; command: string; yes: string };
 
 export type AgentPorts = {
   // In the agent's session, answered by the person alone.
@@ -13,7 +14,16 @@ export type AgentPorts = {
   tell(text: string): void;
 };
 
-export function personAsked({ ask, tell }: AgentPorts): (question: Asked, caller: Caller) => Promise<boolean | undefined> {
+// The lines too: a yes is for what was shown.
+const keyOf = ({ title, description, command }: Asked): string => JSON.stringify([title, description, command]);
+
+export type PersonAsked = {
+  ask(question: Asked, caller: Caller): Promise<boolean | undefined>;
+  // An answer given while the agent was stopped, for when the very same is asked again.
+  remember(question: Asked, isYes: boolean): void;
+};
+
+export function personAsked({ ask, tell }: AgentPorts): PersonAsked {
   const open = new Map<string, { answer: Promise<boolean>; waiting: number }>();
   const given = new Map<string, boolean>();
 
@@ -32,8 +42,10 @@ export function personAsked({ ask, tell }: AgentPorts): (question: Asked, caller
     return one;
   }
 
-  return async (question, { gone }) => {
-    const key = JSON.stringify(question);
+  return {
+    remember: (question, isYes) => void given.set(keyOf(question), isYes),
+    async ask(question, { gone }) {
+    const key = keyOf(question);
     const before = given.get(key);
     given.delete(key);
     if (before !== undefined) return before;
@@ -41,5 +53,6 @@ export function personAsked({ ask, tell }: AgentPorts): (question: Asked, caller
     one.waiting += 1;
     const left = gone.then((): undefined => { one.waiting -= 1; });
     return Promise.race([one.answer, left]);
+    },
   };
 }

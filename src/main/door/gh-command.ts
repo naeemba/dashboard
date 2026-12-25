@@ -172,9 +172,22 @@ const NO_REPOSITORY = 'the project has no remote on GitHub. Name a repository wi
 const notOwn = (repository: Repository, own: Repository[]): string =>
   `this changes ${nameOf(repository)}, which is no remote of this project. An agent changes only ${own.map(nameOf).join(' and ') || 'a remote of its project, and this one has none on GitHub'}`;
 
-function namesFor({ values, files, switches, isSearch }: Command): Names {
-  return { values: new Map([...namesOf(values), ...namesOf(files), ...(isSearch ? [] : namesOf('repo:R'))]), switches: new Map(namesOf(switches)) };
+// `gh api` takes its repository from the path.
+function readFor(command: Command, words: readonly string[]): Read | Refused {
+  const { values, files, switches, isSearch } = command;
+  return readWords(words, { values: new Map([...namesOf(values), ...namesOf(files), ...(isSearch || command === API ? [] : namesOf('repo:R'))]), switches: new Map(namesOf(switches)) });
 }
+
+// The file a flag names, and what stands before it in the flag's word. For `gh api`, `key=@file` is the file's
+// text.
+function fileOf(command: Command, { name, value }: Read['flags'][number]): { before: string; file: string } | null {
+  if (value === null) return null;
+  if (namesOf(command.files).some(([, one]) => one === name)) return { before: `--${name}=`, file: value };
+  const [, key, file] = (command === API && name === 'field' ? /^([^=]*)=@(.*)$/s.exec(value) : null) ?? [];
+  return file === undefined ? null : { before: `--field=${key}=@`, file };
+}
+const wordOf = (command: Command, flag: Read['flags'][number]): GhRun['words'][number] =>
+  fileOf(command, flag) ?? (flag.value === null ? `--${flag.name}` : `--${flag.name}=${flag.value}`);
 
 // `--template` and `--jq` read no file, and `gh` hands a jq program its own variables: gh-outside.ts gives it
 // none that the agent does not have.
@@ -187,7 +200,7 @@ export function ghRun(words: readonly string[], files: Readonly<Record<string, s
     const why = REFUSED[said] ?? (Object.hasOwn(REFUSED, noun) ? REFUSED[noun] : undefined);
     return { refused: why === undefined ? `the app does not run this one for agents. It runs: api, ${Object.keys(COMMANDS).join(', ')}` : `this ${why}` };
   }
-  const read = readWords(words.slice(2), namesFor(command));
+  const read = readFor(command, words.slice(2));
   if ('refused' in read) return read;
   const named = command.isSearch ? undefined : read.flags.findLast(({ name }) => name === 'repo')?.value;
   let repository = typeof named === 'string' ? namedRepository(named, place.base) : place.base;
@@ -216,13 +229,11 @@ export function ghRun(words: readonly string[], files: Readonly<Record<string, s
   } else if (!command.isSearch && repository === null) return { refused: NO_REPOSITORY };
   const isHeadMissing = said === 'pr create' && !read.flags.some(({ name }) => name === 'head');
   if (isHeadMissing && place.branch === null) return { refused: 'the agent is on no branch. Name one with --head <branch>' };
-  const inFiles = new Set(namesOf(command.files).map(([, name]) => name));
   return {
     repository,
     words: [
       noun, verb,
-      ...read.flags.filter(({ name }) => command.isSearch || name !== 'repo').map(({ name, value }) =>
-        (value === null ? `--${name}` : inFiles.has(name) ? { before: `--${name}=`, file: value } : `--${name}=${value}`)),
+      ...read.flags.filter(({ name }) => command.isSearch || name !== 'repo').map((flag) => wordOf(command, flag)),
       ...(isHeadMissing ? [`--head=${place.branch}`] : []),
       ...(repository !== null && !command.isSearch && command.without !== 'repository' ? [`--repo=${nameOf(repository)}`] : []),
       ...(positional.length === 0 ? [] : ['--', ...positional]),
@@ -241,7 +252,7 @@ const MAY_CHANGE = [
 const HEADERS = /^(accept|content-type|x-github-api-version)\s*:/i;
 
 function apiRun(words: readonly string[], files: Readonly<Record<string, string>>, place: GhPlace): GhRun | Refused {
-  const read = readWords(words, { ...namesFor(API), values: new Map([...namesOf(API.values), ...namesOf(API.files)]) });
+  const read = readFor(API, words);
   if ('refused' in read) return read;
   const { flags, positional: [address, ...more] } = read;
   if (address === undefined || more.length > 0) return { refused: 'gh api takes one path' };
@@ -257,13 +268,7 @@ function apiRun(words: readonly string[], files: Readonly<Record<string, string>
   if (refusal !== null) return { refused: refusal };
   return {
     repository: base,
-    words: ['api', ...flags.map(({ name, value }) => {
-      if (value === null) return `--${name}`;
-      if (name === 'input') return { before: '--input=', file: value };
-      // `key=@file` is the file's text.
-      const [, key, file] = (name === 'field' ? /^([^=]*)=@(.*)$/s.exec(value) : null) ?? [];
-      return file === undefined ? `--${name}=${value}` : { before: `--field=${key}=@`, file };
-    }), '--', path],
+    words: ['api', ...flags.map((flag) => wordOf(API, flag)), '--', path],
   };
 }
 
@@ -304,13 +309,6 @@ export function ghFiles(words: readonly string[]): string[] {
   const isApi = words[0] === 'api';
   const command = isApi ? API : COMMANDS[words.slice(0, 2).join(' ')];
   if (command === undefined) return [];
-  const read = readWords(words.slice(isApi ? 1 : 2), namesFor(command));
-  if ('refused' in read) return [];
-  const inFiles = new Set(namesOf(command.files).map(([, name]) => name));
-  return read.flags.flatMap(({ name, value }) => {
-    if (value === null) return [];
-    if (inFiles.has(name)) return [value];
-    const file = isApi && name === 'field' ? /^[^=]*=@(.*)$/s.exec(value)?.[1] : undefined;
-    return file === undefined ? [] : [file];
-  });
+  const read = readFor(command, words.slice(isApi ? 1 : 2));
+  return 'refused' in read ? [] : read.flags.flatMap((flag) => fileOf(command, flag)?.file ?? []);
 }

@@ -25,6 +25,9 @@ export type Update =
   | { verb: 'switch'; commit: string; branch: string | null; isNew: boolean }
   | { verb: 'cherry-pick' | 'revert'; commits: string[] };
 
+// A whole hash of a commit.
+export const HASH = /^([0-9a-f]{40}|[0-9a-f]{64})$/;
+
 export type DoorReply = { code: number } | { refused: string };
 
 // What the helpers have to know, in a file beside them that the agent cannot write.

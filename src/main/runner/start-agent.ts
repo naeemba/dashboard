@@ -54,6 +54,8 @@ export function agentStarter(folder: string, { runtimeFile, helperFile }: Files)
     if ('refused' in started) door?.close();
     else {
       const { process, ended } = started;
+      const close = (): void => void door?.close();
+      ended.then(close, close);
       return { process, ended, ...(door !== null && { door }), protection: started.isProtected ? { isProtected: true, notes: started.notes } : { isProtected: false, reason: started.reason } };
     }
     if (started.refused !== refusal) return started;

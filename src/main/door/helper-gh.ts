@@ -4,7 +4,7 @@ import { failureText } from '../../shared/errors/failure';
 import { callApp, codeOf } from './call-app';
 import type { DoorFacts } from './door-protocol';
 import { ghFiles } from './gh-command';
-import { realGit } from './real-git';
+import { currentBranch, realGit } from './real-git';
 
 // `gh` as the agent finds it: the app runs it outside, with the person's sign-in. What the words say about
 // files is read here, where the agent may read.
@@ -21,6 +21,6 @@ export async function runGhHelper(door: string, facts: DoorFacts, words: string[
       return codeOf({ refused: `${name} could not be read: ${failureText(error)}` }, 'gh');
     }
   }
-  const branch = realGit(facts.git, ['-C', facts.folder]).tryAnswer('symbolic-ref', '--short', '-q', 'HEAD')?.trim() ?? null;
+  const branch = currentBranch(realGit(facts.git, ['-C', facts.folder]));
   return codeOf(await (await callApp(door, { type: 'gh', words, files, branch })).reply, 'gh');
 }

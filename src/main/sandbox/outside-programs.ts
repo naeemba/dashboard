@@ -4,7 +4,7 @@ import { realPath } from '../app/real-path';
 import { isInside } from '../panes/shell-directory';
 
 // The programs that make the sandbox, and the ones run outside it for an agent (door.ts), have the person's
-// full rights. So they are looked up on the app's own PATH, never the program's, and never where the
+// full rights. So they are looked up on a PATH from the app, never one a program made, and never where the
 // program may write: an agent could leave its own `bwrap` in a `node_modules/.bin` and be started
 // unprotected.
 const NAMES = ['systemd-run', 'bwrap', 'socat', 'rg', 'ip', 'which', 'bash', 'sh', 'git', 'gh', 'ssh'];

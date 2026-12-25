@@ -6,7 +6,7 @@ import { constants } from 'node:os';
 export type RealGit = {
   // Its first line. Throws when git does.
   answer(...words: string[]): string;
-  // Everything it prints, or null when it fails.
+  // Everything it prints, less the last line's end, or null when it fails.
   tryAnswer(...words: string[]): string | null;
   // As the agent would run it, with its input and output.
   run(words: string[]): Promise<number>;
@@ -18,7 +18,7 @@ export function realGit(program: string, before: string[]): RealGit {
     answer: (...words) => ask(words).split('\n')[0],
     tryAnswer(...words) {
       try {
-        return ask(words);
+        return ask(words).trimEnd();
       } catch {
         return null;
       }
@@ -31,3 +31,5 @@ export function realGit(program: string, before: string[]): RealGit {
     }),
   };
 }
+
+export const currentBranch = (git: RealGit): string | null => git.tryAnswer('symbolic-ref', '--short', '-q', 'HEAD');

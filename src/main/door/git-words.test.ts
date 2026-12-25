@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { gitWords, pushedBranch, pushWords, wishOf } from './git-words';
+import { gitWords, pushedBranch, pushWords, wishOf, WRITES_FILES } from './git-words';
 
 const words = (line: string): string[] => line.split(' ').filter(Boolean);
 
@@ -21,6 +21,10 @@ describe('what a git command line asks for', () => {
     ['', '', { remote: null, refspecs: [] }],
   ])('push %s', (line, kept, more) => expect(pushWords(words(line))).toMatchObject({ words: words(kept), ...more }));
 
+  it('sends every command it knows about files to the helper', () => {
+    for (const verb of WRITES_FILES) expect(wishOf(verb, verb === 'reset' ? ['--hard'] : ['one'])).not.toBeNull();
+  });
+
   it.each([
     ['HEAD', { branch: 'work', onRemote: 'work' }], ['+one:two', { branch: 'one', onRemote: 'two' }],
     ['refs/heads/one:refs/heads/two', { branch: 'one', onRemote: 'two' }], ['HEAD:refs/heads/x', { branch: 'work', onRemote: 'x' }],
@@ -31,9 +35,9 @@ describe('what a git command line asks for', () => {
     ['merge', 'origin/main --no-ff', { verb: 'merge', commits: ['origin/main'], fastForward: 'never' }],
     ['merge', '--abort', null],
     ['merge', '--squash other', { verb: 'merge', commits: ['other'], fastForward: null, other: '--squash' }],
-    ['pull', '--rebase origin main', { verb: 'pull', isRebase: true, fastForward: null }],
-    ['pull', '--no-rebase --depth 3 --ff-only', { verb: 'pull', isRebase: false, fastForward: 'only' }],
-    ['pull', '', { verb: 'pull', isRebase: null, fastForward: null }],
+    ['pull', '--rebase origin main', { verb: 'pull', from: ['origin', 'main'], isRebase: true, fastForward: null }],
+    ['pull', '--no-rebase --depth 3 --ff-only', { verb: 'pull', from: [], isRebase: false, fastForward: 'only' }],
+    ['pull', '', { verb: 'pull', from: [], isRebase: null, fastForward: null }],
     ['rebase', 'origin/main', { verb: 'rebase', commits: ['origin/main'] }],
     ['rebase', 'main other', { verb: 'rebase', commits: ['main'], other: 'other' }],
     ['rebase', '-i main', { verb: 'rebase', commits: ['main'], other: '-i' }],

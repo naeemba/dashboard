@@ -194,7 +194,8 @@ closed files would change:
    time it runs the same.
 3. On a yes the app runs the command, built from the commits, in a sandbox of its own: no hooks,
    no keys, no network, and only those files open. Afterwards each has to hold what the person
-   saw, or is put right.
+   saw, or is put right, in such a sandbox too. A missing object is never fetched on the way: git
+   would start a program that an agent can have named.
 4. A file closed by its own name, such as `.mcp.json`, is open to the agent once another stands
    there. So the agent is stopped after its turn, and its next message starts it again. What it
    wrote in the file meanwhile is moved to `aside` in the runner's folder, and the person is told.
@@ -248,6 +249,8 @@ With `agentSettings` open nothing is asked.
   person agreed to. An agent started outside in that time reads it. It is put back afterwards.
 - An update that changes a closed file takes only the common options. `git merge --squash` is
   refused by name, and a file changed on both sides is left to the person.
+- `git pull` connects twice where the project has closed files: once to see what it brings, and once
+  as the agent asked.
 - A key with a passphrase and no agent to hold it, or an askpass window, asks on the person's
   screen, or fails.
 - With pushing off, git refuses a push to every remote known at the start. An address typed by hand

@@ -1,4 +1,5 @@
-import { Transform } from 'node:stream';
+import { once } from 'node:events';
+import { Transform, type Writable } from 'node:stream';
 
 // What an agent's helper and the app say over one connection, several streams at once: each piece with its
 // kind and its length before it.
@@ -16,11 +17,15 @@ const HEADER = 5;
 const LONGEST = 32 * 1024 * 1024;
 
 export function frame(kind: FrameKind, data: Buffer | string = ''): Buffer {
-  const body = Buffer.from(data);
+  const body = typeof data === 'string' ? Buffer.from(data) : data;
   const header = Buffer.alloc(HEADER);
   header[0] = KINDS.indexOf(kind);
   header.writeUInt32BE(body.length, 1);
   return Buffer.concat([header, body]);
+}
+
+export async function writeTo(sink: Writable, data: Buffer | string): Promise<void> {
+  if (!sink.destroyed && sink.writable && !sink.write(data)) await Promise.race([once(sink, 'drain'), once(sink, 'close')]);
 }
 
 export const framed = (kind: FrameKind): Transform =>
@@ -28,8 +33,15 @@ export const framed = (kind: FrameKind): Transform =>
 
 export async function* frames(stream: AsyncIterable<Buffer>): AsyncGenerator<Frame, undefined> {
   let left = Buffer.alloc(0);
+  // Put together once a frame is whole: a long one comes in hundreds of pieces.
+  let pieces: Buffer[] = [];
+  let missing = HEADER;
   for await (const piece of stream) {
-    left = Buffer.concat([left, piece]);
+    pieces.push(piece);
+    missing -= piece.length;
+    if (missing > 0) continue;
+    left = Buffer.concat([left, ...pieces]);
+    pieces = [];
     while (left.length >= HEADER) {
       const kind = KINDS[left[0]];
       const end = HEADER + left.readUInt32BE(1);
@@ -38,5 +50,6 @@ export async function* frames(stream: AsyncIterable<Buffer>): AsyncGenerator<Fra
       yield { kind, data: left.subarray(HEADER, end) };
       left = left.subarray(end);
     }
+    missing = (left.length < HEADER ? HEADER : HEADER + left.readUInt32BE(1)) - left.length;
   }
 }

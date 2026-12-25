@@ -1,6 +1,6 @@
 import { chmodSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import net from 'node:net';
-import { homedir } from 'node:os';
+import { homedir, userInfo } from 'node:os';
 import path from 'node:path';
 import { failureText } from '../../shared/errors/failure';
 import { posixQuoted } from '../../shared/panes/shell';
@@ -8,17 +8,19 @@ import { orMissing } from '../app/missing-file';
 import { programOnPath } from '../app/node-on-path';
 import { processAlive } from '../app/process-alive';
 import { realPath, realPlace } from '../app/real-path';
-import { wholePath } from '../app/whole-path';
+import { isInside } from '../panes/shell-directory';
 import { outsidePrograms } from '../sandbox/outside-programs';
-import { workingFolder, type SandboxRequest } from '../sandbox/sandbox-request';
-import { TEMPORARY_FOLDERS } from '../sandbox/sandbox-rules';
-import { putBack, type Files } from './closed-files';
+import { realRequest } from '../sandbox/real-request';
+import { heldSwitches, workingFolder, type SandboxRequest } from '../sandbox/sandbox-request';
+import { agentVariables, sandboxRules, TEMPORARY_FOLDERS } from '../sandbox/sandbox-rules';
+import { everythingAt, putBack, type Files, type Plan } from './closed-files';
 import { updateClosed } from './closed-update';
 import { factsIn, PUSHING_OFF, REMOTE_HELPER, socketIn, type DoorFacts, type DoorReply, type DoorRequest } from './door-protocol';
 import { frame, frames } from './frames';
 import { runGh } from './gh-outside';
+import { BEFORE_WITH_VALUE, REACHES_REMOTE, WRITES_FILES } from './git-words';
 import { outsideRepository, type OutsideRepository } from './outside-repository';
-import { personAsked, type AgentPorts } from './person-asked';
+import { personAsked, type AgentPorts, type Asked } from './person-asked';
 import { listen, type Caller } from './run-outside';
 import { overHttp, overSsh } from './transport';
 import { recordUpstream } from './upstream';
@@ -32,11 +34,14 @@ export type Door = {
   folder: string;
   // The agent's session, once there is one to ask in. A request waits for it.
   attach(ports: AgentPorts & {
-    // The agent has to be started again: a file closed to it was replaced, and is open to it.
-    restart(): void;
+    // A file closed to the agent was replaced, and is open to it until it is started anew.
+    stopAfterTurn(): void;
+    // The person's answer to a question it was stopped at.
+    answered?: { question: Asked; isYes: boolean };
   }): void;
-  // Once the agent is gone. Answers what it had changed in files that had become open to it.
-  close(): string[];
+  // Once the agent is gone. Answers what the person has to be told, however often it is called: what the agent
+  // had changed in files that had become open to it.
+  close(): { title: string; description: string }[];
 };
 
 export type DoorPorts = {
@@ -60,33 +65,35 @@ export function removeDoorsLeftBehind(own: string): void {
 
 // Which git commands go to the helper: the ones that reach a remote or change the working folder's files. Any
 // other, and any in a folder that is not the agent's, is the real git at once: a test suite runs thousands.
-const HELPED = 'push|fetch|pull|ls-remote|remote|merge|rebase|switch|checkout|reset|cherry-pick|revert';
+const helpedIn = ({ closed }: DoorFacts): string => [...REACHES_REMOTE, ...(closed.length === 0 ? [] : WRITES_FILES)].join('|');
+const CHANGE_PLACE = ['-C', '--git-dir', '--work-tree'];
+const TAKES_VALUE = BEFORE_WITH_VALUE.filter((option) => !CHANGE_PLACE.includes(option)).join('|');
 
-const gitHelper = (run: string, git: string, folder: string): string => `#!/bin/sh
+const gitHelper = (run: string, facts: DoorFacts): string => `#!/bin/sh
 takes_value=
-elsewhere=
+may_be_here=
 for word do
   if [ -n "$takes_value" ]; then takes_value=; continue; fi
   case $word in
-    -C|--git-dir|--work-tree) takes_value=1; elsewhere=1 ;;
-    -c|--namespace|--config-env|--attr-source) takes_value=1 ;;
-    --git-dir=*|--work-tree=*) elsewhere=1 ;;
+    ${CHANGE_PLACE.join('|')}) takes_value=1; may_be_here=1 ;;
+    ${TAKES_VALUE}) takes_value=1 ;;
+    --git-dir=*|--work-tree=*) may_be_here=1 ;;
     -*) ;;
-    ${HELPED})
-      case "$(pwd -P)/" in ${posixQuoted(`${folder}/`)}*) elsewhere=1 ;; esac
-      [ -n "$elsewhere" ] && exec ${run} git "$@"
+    ${helpedIn(facts)})
+      case "$(pwd -P)/" in ${posixQuoted(`${facts.folder}/`)}*) may_be_here=1 ;; esac
+      [ -n "$may_be_here" ] && exec ${run} git "$@"
       break ;;
     *) break ;;
   esac
 done
-exec ${posixQuoted(git)} "$@"
+exec ${posixQuoted(facts.git)} "$@"
 `;
 
 function writeHelpers(folder: string, helperFile: string, facts: DoorFacts): void {
   // The runner's own node, by where it really is: a version manager's link can be in a hidden folder.
   const run = [realPath(process.execPath), helperFile, folder].map(posixQuoted).join(' ');
   const programs = {
-    git: gitHelper(run, facts.git, facts.folder),
+    git: gitHelper(run, facts),
     gh: `#!/bin/sh\nexec ${run} gh "$@"\n`,
     [`git-remote-${REMOTE_HELPER}`]: `#!/bin/sh\nexec ${run} remote "$@"\n`,
   };
@@ -99,13 +106,16 @@ function writeHelpers(folder: string, helperFile: string, facts: DoorFacts): voi
 
 // Null where there is nothing for one to do: the agent works in no repository, or the machine has no git.
 export async function openDoor(sandbox: SandboxRequest, { own, helperFile, runtimeFile }: DoorPorts): Promise<Door | null> {
-  const { environment, switches, recipe } = sandbox;
+  const { environment, recipe } = sandbox;
+  const switches = heldSwitches(sandbox);
+  // One that is refused does not start either, and says why.
+  const real = realRequest(sandbox, homedir());
   const git = programOnPath(environment.PATH ?? '', 'git');
-  if (sandbox.gitFolder === null || git === undefined) return null;
+  if (sandbox.gitFolder === null || git === undefined || 'refused' in real) return null;
   const folder = realPlace(workingFolder(sandbox));
   const gitFolder = realPlace(sandbox.gitFolder);
   const closed = switches.agentSettings || sandbox.readOnly ? [] : recipe.projectSettings.map((one) => path.normalize(one.path));
-  const pushing = switches.pushing && !sandbox.readOnly;
+  const { pushing } = switches;
   doors += 1;
   const door = path.join(own, `door-${process.pid}-${doors}`);
   mkdirSync(door, { recursive: true, mode: 0o700 });
@@ -113,8 +123,9 @@ export async function openDoor(sandbox: SandboxRequest, { own, helperFile, runti
 
   // What runs outside is looked up where no agent of any project can put a program.
   const { searchPath, find } = outsidePrograms(environment.PATH ?? '', [
-    folder, gitFolder, ...sandbox.agentFolders, ...sandbox.moreFolders, sandbox.cacheFolder,
-    ...recipe.folders.map((name) => wholePath(name, homedir()) ?? name), ...TEMPORARY_FOLDERS,
+    ...sandboxRules(real.request, { home: homedir(), userId: userInfo().uid, git: null }).mayWrite,
+    // Of other agents too, whatever is open to this one.
+    folder, gitFolder, ...sandbox.agentFolders, ...sandbox.moreFolders, ...TEMPORARY_FOLDERS,
   ]);
   // The person's own, less the settings of git that are about one repository.
   const outside: Record<string, string> = {
@@ -123,11 +134,24 @@ export async function openDoor(sandbox: SandboxRequest, { own, helperFile, runti
   };
 
   const attached = Promise.withResolvers<Parameters<Door['attach']>[0]>();
-  const asked = personAsked({
+  const person = personAsked({
     ask: async (question) => (await attached.promise).ask(question),
     tell: (text) => void attached.promise.then(({ tell }) => tell(text)),
   });
-  const replaced: { names: string[]; files: Files }[] = [];
+  // The names that are open to the agent since an update, and what the files there have to hold.
+  const opened = new Set<string>();
+  const held: Files = new Map();
+  function updated(replaced: string[], { changes }: Plan): void {
+    const names = replaced.filter((name) => !opened.has(name));
+    for (const name of names) opened.add(name);
+    for (const [name, found] of everythingAt(folder, names)) held.set(name, found);
+    for (const { name, after } of changes) {
+      if (![...opened].some((one) => isInside(name, one))) continue;
+      if (after === null) held.delete(name);
+      else held.set(name, after);
+    }
+    if (replaced.length > 0) void attached.promise.then(({ stopAfterTurn }) => stopAfterTurn());
+  }
 
   async function withRepository(use: (repository: OutsideRepository) => Promise<DoorReply>): Promise<DoorReply> {
     const repository = await outsideRepository({ folder, gitFolder, isGitOpen: switches.gitSettings, environment: outside, own });
@@ -147,7 +171,7 @@ export async function openDoor(sandbox: SandboxRequest, { own, helperFile, runti
       case 'http': return withRepository((repository) => overHttp(request, repository, { pushing }, caller));
       case 'gh':
         if (find('gh') === undefined) return { refused: 'gh is not installed, or only where an agent could have put it' };
-        return withRepository((repository) => runGh(request, { repository, environment: { ...environment, PATH: searchPath }, pushing, mayMerge: sandbox.role !== 'worker' }, caller));
+        return withRepository((repository) => runGh(request, { repository, environment, known: { ...agentVariables(environment, switches), PATH: searchPath }, pushing, mayMerge: sandbox.role !== 'worker' }, caller));
       case 'upstream':
         if (!pushing) return { refused: PUSHING_OFF };
         return withRepository((repository) => recordUpstream(request, gitFolder, repository));
@@ -156,11 +180,12 @@ export async function openDoor(sandbox: SandboxRequest, { own, helperFile, runti
         const update = updating.then(() => updateClosed(request.update, {
           // An object that is missing is not fetched: git would start the program that a file the config includes
           // names for it, and an agent can have written that file and taken the object away.
-          place: { folder, gitFolder, closed, environment: { ...outside, GIT_NO_LAZY_FETCH: '1', GIT_ALLOW_PROTOCOL: '' } },
-          sandbox, runtimeFile, helperFile, own, ask: asked,
-          opened(names, files) {
-            replaced.push({ names, files });
-            void attached.promise.then(({ restart }) => restart());
+          place: { folder, closed, environment: { ...outside, GIT_NO_LAZY_FETCH: '1', GIT_ALLOW_PROTOCOL: '' } },
+          sandbox, runtimeFile, helperFile, own, updated,
+          ask: async (question, asker) => {
+            // What it was started with is known by then.
+            await attached.promise;
+            return person.ask(question, asker);
           },
         }, caller));
         updating = update.catch(() => undefined);
@@ -192,14 +217,21 @@ export async function openDoor(sandbox: SandboxRequest, { own, helperFile, runti
   });
   await new Promise<void>((resolve, reject) => { server.once('error', reject).listen(socketIn(door), resolve); });
 
+  let told: ReturnType<Door['close']> | undefined;
   return {
     folder: door,
-    attach: attached.resolve,
+    attach(ports) {
+      if (ports.answered !== undefined) person.remember(ports.answered.question, ports.answered.isYes);
+      attached.resolve(ports);
+    },
     close() {
+      if (told !== undefined) return told;
       server.close();
       for (const socket of connections) socket.destroy();
       rmSync(door, { recursive: true, force: true });
-      return replaced.flatMap(({ names, files }) => putBack(folder, names, files, own));
+      told = putBack(folder, [...opened], held, own)
+        .map((description) => ({ title: 'A file closed to the agent was changed after the update you agreed to, and was put back', description }));
+      return told;
     },
   };
 }

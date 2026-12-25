@@ -2,13 +2,12 @@ import { execFile, execFileSync } from 'node:child_process';
 import { chmodSync, readFileSync } from 'node:fs';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { builtinModules } from 'node:module';
 import path from 'node:path';
-import { build } from 'vite';
 import { afterAll } from 'vitest';
 import { git } from '../board/create-task-git-fixture';
 import type { SandboxRequest, SandboxSwitches } from '../sandbox/sandbox-request';
-import { makeWorld, start, write, type World } from '../sandbox/sandbox-fixture';
+import { makeWorld, ran, write, type World } from '../sandbox/sandbox-fixture';
+import { bundleForNode } from '../testing/bundle-for-node';
 import { temporaryFolder } from '../testing/temporary-folder';
 import { openDoor, type Door } from './door';
 import type { AgentPorts } from './person-asked';
@@ -19,14 +18,10 @@ import type { AgentPorts } from './person-asked';
 
 const repository = path.resolve(import.meta.dirname, '../../..');
 const RUNTIME_FILE = path.join(repository, 'src/main/sandbox/sandbox-runtime-worker.mts');
-const NODE_MODULES = new Set(builtinModules);
 
 export async function buildHelper(): Promise<string> {
   const outDir = temporaryFolder('helper-build-');
-  await build({
-    configFile: path.join(repository, 'vite.agent-helper.config.ts'), root: repository, logLevel: 'error',
-    build: { outDir, target: 'node22', rolldownOptions: { external: (name) => name.startsWith('node:') || NODE_MODULES.has(name) } },
-  });
+  await bundleForNode(['vite.agent-helper.config.ts'], outDir);
   return path.join(outDir, 'agent-helper-cli-entry.js');
 }
 
@@ -96,7 +91,7 @@ export type Shell = {
   // Runs a script as the agent would, in a sandbox of the same request.
   run(script: string): Promise<{ output: string; code: number | null }>;
   told: string[];
-  restarts(): number;
+  stops(): number;
 };
 
 export async function agentShell(world: ForgeWorld, helperFile: string, role: 'worker' | 'main', { switches, ask, more }: {
@@ -111,16 +106,10 @@ export async function agentShell(world: ForgeWorld, helperFile: string, role: 'w
   const door = await openDoor(request, { own, helperFile, runtimeFile: RUNTIME_FILE });
   if (door === null) throw new Error('No door was opened');
   const told: string[] = [];
-  let restarts = 0;
-  door.attach({ ask: ask ?? (() => Promise.reject(new Error('Nobody was to be asked'))), tell: (text) => told.push(text), restart: () => { restarts += 1; } });
+  let stops = 0;
+  door.attach({ ask: ask ?? (() => Promise.reject(new Error('Nobody was to be asked'))), tell: (text) => told.push(text), stopAfterTurn: () => { stops += 1; } });
   return {
-    door, told, restarts: () => restarts,
-    async run(text) {
-      const started = await start(world, { ...request, helpers: door.folder }, 'sh', '-c', text);
-      let output = '';
-      for (const stream of [started.process.stdout, started.process.stderr]) stream?.on('data', (piece: Buffer) => { output += piece.toString(); });
-      const { code } = await started.ended;
-      return { output, code };
-    },
+    door, told, stops: () => stops,
+    run: (text) => ran(world, { ...request, helpers: door.folder }, text),
   };
 }

@@ -26,7 +26,6 @@ type Entry = { key: string; value: string | null };
 export type OutsideRepository = {
   folder: string;
   environment: Record<string, string>;
-  settings: Entry[];
   // The last value of a setting, as git takes it.
   setting(key: string): string | undefined;
   // Where git goes for a remote, after the person's `insteadOf`. None for a remote there is not.
@@ -107,7 +106,7 @@ export async function outsideRepository(place: OutsidePlace): Promise<OutsideRep
     throw error;
   }
   return {
-    folder, environment, settings, remove,
+    folder, environment, remove,
     remotes: [...new Set(settings.flatMap(({ key }) => /^remote\.(.+)\.(?:url|pushurl)$/.exec(key)?.[1] ?? []))],
     setting: (key) => settings.findLast((one) => one.key === key)?.value ?? undefined,
     addresses: (remote, { isPush }) => answerOf('git', ['remote', 'get-url', '--all', ...(isPush ? ['--push'] : []), '--', remote], { cwd: folder, environment })

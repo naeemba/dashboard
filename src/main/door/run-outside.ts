@@ -2,19 +2,18 @@ import { execFile, spawn, type ChildProcess, type ChildProcessWithoutNullStreams
 import { once } from 'node:events';
 import type { Readable, Writable } from 'node:stream';
 import { promisify } from 'node:util';
-import { framed, type Frame } from './frames';
+import { framed, writeTo, type Frame } from './frames';
 
 // A program run outside the sandbox for an agent, with what it says sent to the helper that asked. Each is a
 // push, a fetch or a `gh` call: it ends with the helper that asked for it.
 
 export type OutsideRun = { program: string; words: string[]; cwd: string; environment: Record<string, string> };
 
-type Asked = { cwd: string; environment: Record<string, string>; encoding?: BufferEncoding; input?: Buffer };
+type Asked = { cwd: string; environment: Record<string, string>; encoding?: BufferEncoding };
 const run = promisify(execFile);
-export async function answerOf(program: string, words: string[], { cwd, environment, encoding = 'utf8', input }: Asked): Promise<string> {
+export async function answerOf(program: string, words: string[], { cwd, environment, encoding = 'utf8' }: Asked): Promise<string> {
   const running = run(program, words, { cwd, env: environment, encoding, maxBuffer: 64 * 1024 * 1024 });
-  running.child.stdin?.on('error', () => undefined);
-  running.child.stdin?.end(input);
+  running.child.stdin?.end();
   return (await running).stdout;
 }
 
@@ -38,10 +37,6 @@ export function endOutside({ pid }: Pick<ChildProcess, 'pid'>): void {
   } catch {
     // It is gone.
   }
-}
-
-export async function writeTo(sink: Writable, data: Buffer): Promise<void> {
-  if (!sink.destroyed && sink.writable && !sink.write(data)) await Promise.race([once(sink, 'drain'), once(sink, 'close')]);
 }
 
 // What a program left running can hold its error output open after it ended.

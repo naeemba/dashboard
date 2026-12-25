@@ -1,7 +1,6 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { configHome } from '../app/config-home';
-import { withoutKeys } from '../sandbox/sandbox-rules';
 import { repositoryAt, sshPlace, type Repository } from './address';
 import type { DoorReply, DoorRequest } from './door-protocol';
 import { ghRun } from './gh-command';
@@ -34,9 +33,10 @@ function signInFolder({ GH_TOKEN, GITHUB_TOKEN, GH_ENTERPRISE_TOKEN, GITHUB_ENTE
   return folder;
 }
 
-type GhOutside = { repository: OutsideRepository; environment: Record<string, string>; pushing: boolean; mayMerge: boolean };
+// `known`: the variables the agent has too. `environment` has the sign-in as well.
+type GhOutside = { repository: OutsideRepository; environment: Record<string, string>; known: Record<string, string>; pushing: boolean; mayMerge: boolean };
 
-export async function runGh({ words, files, branch }: Extract<DoorRequest, { type: 'gh' }>, { repository, environment, pushing, mayMerge }: GhOutside, caller: Caller): Promise<DoorReply> {
+export async function runGh({ words, files, branch }: Extract<DoorRequest, { type: 'gh' }>, { repository, environment, known, pushing, mayMerge }: GhOutside, caller: Caller): Promise<DoorReply> {
   const remotes = [...repository.remotes].sort((one, other) => rank(one) - rank(other));
   const led = await Promise.all(remotes.map(async (remote) => {
     const [address] = await repository.addresses(remote, { isPush: true });
@@ -50,25 +50,23 @@ export async function runGh({ words, files, branch }: Extract<DoorRequest, { typ
   const run = ghRun(words, files, { base, own: found.map(({ at }) => at), branch: branch !== null && isFork ? `${pushedTo.owner}:${branch}` : branch, mayWrite: pushing, mayMerge });
   if ('refused' in run) return run;
   const { folder } = repository;
-  const copies = new Map<string, string>();
-  const copyOf = (name: string): string => {
-    const copy = copies.get(name) ?? path.join(folder, `file-${copies.size}`);
-    if (!copies.has(name)) writeFileSync(copy, files[name] ?? '');
-    copies.set(name, copy);
-    return copy;
-  };
   const missing = run.words.find((word) => typeof word !== 'string' && !Object.hasOwn(files, word.file));
   if (typeof missing === 'object') return { refused: `there is no file ${missing.file}` };
   // Nothing in it that the agent does not have, as `--jq` can print all of it.
-  const known = Object.fromEntries(Object.entries(withoutKeys(environment)).filter(([name]) => !/^(GH|GITHUB|GIT)_|^(DEBUG|PAGER|BROWSER|EDITOR|VISUAL)$/.test(name)));
+  const plain = Object.fromEntries(Object.entries(known).filter(([name]) => !/^(GH|GITHUB|GIT)_|^(DEBUG|PAGER|BROWSER|EDITOR|VISUAL)$/.test(name)));
   const host = run.repository?.host ?? 'github.com';
   const signIn = signInFolder(environment, host, folder);
   return {
     code: await followed(startOutside({
       program: 'gh', cwd: folder,
-      words: run.words.map((word) => (typeof word === 'string' ? word : `${word.before}${copyOf(word.file)}`)),
+      words: run.words.map((word, at) => {
+        if (typeof word === 'string') return word;
+        const copy = path.join(folder, `file-${at}`);
+        writeFileSync(copy, files[word.file]);
+        return `${word.before}${copy}`;
+      }),
       environment: {
-        ...known, GH_CONFIG_DIR: signIn ?? environment.GH_CONFIG_DIR ?? path.join(configHome(environment, environment.HOME), 'gh'),
+        ...plain, GH_CONFIG_DIR: signIn ?? environment.GH_CONFIG_DIR ?? path.join(configHome(environment, environment.HOME), 'gh'),
         GH_HOST: host, ...(run.repository !== null && { GH_REPO: `${host}/${run.repository.owner}/${run.repository.name}` }),
         GH_PROMPT_DISABLED: '1', GH_NO_UPDATE_NOTIFIER: '1', GH_NO_EXTENSION_UPDATE_NOTIFIER: '1',
       },

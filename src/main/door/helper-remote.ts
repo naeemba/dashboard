@@ -1,12 +1,11 @@
 import { addressKind } from './address';
-import { callApp, codeOf, write, type Call } from './call-app';
-import type { DoorRequest, GitService } from './door-protocol';
+import { callApp, codeOf, type Call } from './call-app';
+import { HASH, type DoorRequest, type GitService } from './door-protocol';
+import { writeTo } from './frames';
 import type { RealGit } from './real-git';
 
 // What git starts for a remote of the project (`remote.<name>.vcs`): it hands git's side of the connection to
 // the app, which makes the connection outside with the person's sign-in.
-
-const HASH = /^([0-9a-f]{40}|[0-9a-f]{64})$/;
 
 // The app's side has none of the agent's branches, only the objects, so what is pushed goes by its hash.
 export function byHash(line: string, hashOf: (name: string) => string): string {
@@ -34,11 +33,11 @@ export async function runRemote(door: string, [remote, address]: string[], git: 
     if (kind === 'http') {
       isOpen = line.startsWith('stateless-connect ');
       await call?.say(Buffer.from(`${byHash(line, (name) => git.answer('rev-parse', '--verify', name))}\n`));
-    } else if (line === 'capabilities') await write(process.stdout, 'connect\n\n');
+    } else if (line === 'capabilities') await writeTo(process.stdout, 'connect\n\n');
     else if (line.startsWith('connect ')) {
       isOpen = true;
       await open({ type: 'ssh', remote, address, service: line.slice('connect '.length) as GitService });
-      await write(process.stdout, '\n');
+      await writeTo(process.stdout, '\n');
     } else if (line !== '') throw new Error(`git asked its helper for "${line}"`);
   }
 

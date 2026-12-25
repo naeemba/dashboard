@@ -3,7 +3,13 @@
 
 export type GitWords = { before: string[]; verb: string; words: string[] };
 
-const BEFORE_WITH_VALUE = ['-C', '-c', '--git-dir', '--work-tree', '--namespace', '--config-env', '--attr-source'];
+// Of git itself, before the command.
+export const BEFORE_WITH_VALUE = ['-C', '-c', '--git-dir', '--work-tree', '--namespace', '--config-env', '--attr-source'];
+
+// The commands that reach a remote, and the ones that can write the working folder's files (wishOf).
+export const PUSH = 'push';
+export const REACHES_REMOTE = [PUSH, 'fetch', 'pull', 'ls-remote', 'remote'];
+export const WRITES_FILES = ['merge', 'pull', 'rebase', 'reset', 'switch', 'checkout', 'cherry-pick', 'revert'];
 
 export function gitWords(all: readonly string[]): GitWords {
   let at = 0;
@@ -70,7 +76,8 @@ export function pushedBranch(refspec: string, current: string | null, isBranch: 
 // matters only when the command does change a closed file.
 export type Wish = { other?: string } & (
   | { verb: 'merge'; commits: string[]; fastForward: 'only' | 'never' | null }
-  | { verb: 'pull'; isRebase: boolean | null; fastForward: 'only' | 'never' | null }
+  // `from`: the remote and branches named.
+  | { verb: 'pull'; from: string[]; isRebase: boolean | null; fastForward: 'only' | 'never' | null }
   | { verb: 'rebase'; commits: string[] }
   | { verb: 'reset'; commits: string[] }
   | { verb: 'switch'; to: string | null; create: string | null; isDetached: boolean; isCheckout: boolean }
@@ -100,10 +107,10 @@ export function wishOf(verb: string, words: readonly string[]): Wish | null {
       return { verb, commits: plain, fastForward: fastForwardOf(options), ...unknownIn(options, ['--ff', '--ff-only', '--no-ff']) };
     }
     case 'pull': {
-      const { options } = plainWords(words, ['-s', '--strategy', '-X', '--strategy-option', '--depth', '--deepen', '-j', '--jobs', '-o', '--server-option', '--refmap']);
+      const { plain, options } = plainWords(words, ['-s', '--strategy', '-X', '--strategy-option', '--depth', '--deepen', '-j', '--jobs', '-o', '--server-option', '--refmap']);
       const last = options.findLast((option) => /^(-r|--rebase(=.*)?|--no-rebase)$/.test(option));
       const isRebase = last === undefined ? null : !['--no-rebase', '--rebase=false'].includes(last);
-      return { verb, isRebase, fastForward: fastForwardOf(options), ...unknownIn(options.filter((option) => !FETCH.test(option) && !/^\d+$/.test(option)), ['--ff', '--ff-only', '--no-ff', '-r', '--rebase', '--rebase=true', '--rebase=false', '--no-rebase']) };
+      return { verb, from: plain, isRebase, fastForward: fastForwardOf(options), ...unknownIn(options.filter((option) => !FETCH.test(option) && !/^\d+$/.test(option)), ['--ff', '--ff-only', '--no-ff', '-r', '--rebase', '--rebase=true', '--rebase=false', '--no-rebase']) };
     }
     case 'rebase': {
       const { plain, options } = plainWords(words, ['--onto', '-s', '--strategy', '-X', '--strategy-option', '-x', '--exec', '-C', '--whitespace']);

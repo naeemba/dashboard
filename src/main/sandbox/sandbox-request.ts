@@ -99,3 +99,8 @@ export function workingFolder(role: SandboxRole): string {
 }
 
 export const NO_SANDBOX_ON_WINDOWS = 'The sandbox cannot start: there is none on Windows.';
+
+// Each is a way to write past a project that is only read: a push, a project under /tmp, a container.
+const CLOSED_TO_READ_ONLY = { pushing: false, sharedTemporaryFolder: false, docker: false };
+export const heldSwitches = ({ readOnly, switches }: Pick<SandboxRequest, 'readOnly' | 'switches'>): SandboxSwitches =>
+  (readOnly ? { ...switches, ...CLOSED_TO_READ_ONLY } : switches);

@@ -3,9 +3,9 @@ import path from 'node:path';
 import { posixQuoted } from '../../shared/panes/shell';
 import { sshPlace } from './address';
 import { PUSHING_OFF, type DoorReply, type DoorRequest, type GitService } from './door-protocol';
-import { frame, type Frame } from './frames';
+import { frame, writeTo, type Frame } from './frames';
 import type { OutsideRepository } from './outside-repository';
-import { endOutside, feed, followed, startOutside, writeTo, type Caller } from './run-outside';
+import { endOutside, feed, followed, startOutside, type Caller } from './run-outside';
 
 // Git's own connection to a remote, made outside the sandbox. The agent's git does all the rest inside: it
 // runs the hooks, picks the options and prints what git prints. Only what needs the sign-in is here, for one
@@ -52,6 +52,7 @@ export async function overSsh({ remote, address, service }: Ssh, repository: Out
 // and sign with the person's key (`pushcert`).
 const OPTION = /^option (verbosity|progress|depth|deepen-since|deepen-not|deepen-relative|followtags|dry-run|check-connectivity|cas|force-if-includes|update-shallow|push-option|family|filter|object-format|refetch|atomic|from-promisor|no-dependents|cloning) /;
 const PUSH = /^push \+?([0-9a-f]{40}|[0-9a-f]{64})?:refs\/\S+$/;
+const OLD_SERVER = 'This server speaks only an old version of git\'s protocol, which does not work from the sandbox';
 const FETCH_ALL = 'stateless-connect git-upload-pack';
 
 type Said = 'pass' | 'reads' | 'writes' | 'unsupported' | { refused: string };
@@ -62,7 +63,7 @@ export function httpLine(line: string): Said {
   if (line === 'list for-push' || PUSH.test(line)) return 'writes';
   if (line === FETCH_ALL) return 'reads';
   // How git goes on when the server speaks no version 2: the objects would land outside.
-  if (/^(fetch|connect|stateless-connect) /.test(line)) return { refused: 'This server speaks only an old version of git\'s protocol, which does not work from the sandbox' };
+  if (/^(fetch|connect|stateless-connect) /.test(line)) return { refused: OLD_SERVER };
   return { refused: `git's helper is not asked for "${line.split(' ')[0]}" here` };
 }
 
@@ -120,7 +121,7 @@ export async function overHttp({ remote, address }: Http, repository: OutsideRep
     // An empty line: from here on it is the server's own words, both ways. Anything else, and it would go on
     // taking lines that nobody looks at.
     if (goesOn && heard.start === '\n') return 'everything';
-    refused = 'This server speaks only an old version of git\'s protocol, which does not work from the sandbox';
+    refused = OLD_SERVER;
     return 'over';
   }
 
