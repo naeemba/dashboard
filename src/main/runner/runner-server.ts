@@ -2,14 +2,17 @@ import type { ChildProcessWithoutNullStreams } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { failureText } from '../../shared/errors/failure';
 import { isAtWork, type AgentEvent, type Content, type Question, type QuestionAnswer, type SessionState } from '../../shared/agents/agent-record';
+import type { Refused } from '../../shared/app/bridge';
 import type { ClosedReason } from '../../shared/agents/session-line';
 import { answerRefusal, connectAgent, HeldMessageLost, SessionLost, type AgentConnection } from '../agents/acp/agent-connection';
+import { agentOffer, type AgentOffer } from '../agents/profiles/agent-offer';
 import { instructionText } from '../agents/instructions/instruction-parts';
 import type { Asked } from '../door/person-asked';
 import { workingFolder } from '../sandbox/sandbox-request';
+import { keepNotice, type Notice } from './kept-notices';
 import { isTimeToLook } from './look-time';
 import { answerAgain, answerFor, answerText } from './permission-level';
-import { NOT_RUNNING, type AgentStart, type FromRunner, type RunnerCall, type ToRunner } from './runner-protocol';
+import { NOT_RUNNING, type AgentAsk, type AgentStart, type FromRunner, type RunnerCall, type ToRunner } from './runner-protocol';
 import { createSpool, headerOf, spoolFile, type Spool } from './spool';
 import type { StartAgent, StartedAgent } from './start-agent';
 
@@ -79,6 +82,8 @@ export function runnerServer({ folder, start: startAgent, app, idle, stopScope, 
   const sessions = new Map<string, Held>();
   // Sessions whose agent is on its way up, which are in no list yet.
   let starting = 0;
+  // Agents asked what they have, until they are gone.
+  const asking = new Set<StartedAgent>();
   let send: ((message: FromRunner) => void) | null = null;
   let isTold = false;
   let limit: NodeJS.Timeout | undefined;
@@ -92,12 +97,14 @@ export function runnerServer({ folder, start: startAgent, app, idle, stopScope, 
   // Called whenever something ended or the app went: stops what has no reason to go on, and what must not.
   function settle(): void {
     const leaving = isLeaving();
+    // Nobody is there for its answer.
+    if (leaving) for (const { process: child } of asking) child.kill('SIGKILL');
     for (const held of sessions.values()) {
       if (!leaving && !held.isStale) continue;
       if (leaving && held.questions.size > 0) close(held, 'question');
       else if (!isBusy(held)) close(held, held.asked.size > 0 ? 'question' : 'finished');
     }
-    if (leaving && sessions.size === 0 && starting === 0) idle();
+    if (leaving && sessions.size === 0 && starting === 0 && asking.size === 0) idle();
   }
 
   function leave(): void {
@@ -310,6 +317,47 @@ export function runnerServer({ folder, start: startAgent, app, idle, stopScope, 
     }
   }
 
+  // Says what the agent has as soon as it is known, and stops it after that.
+  async function ask(asked: AgentAsk): Promise<AgentOffer | Refused> {
+    const started = await startAgent(asked);
+    if ('refused' in started) return started;
+    asking.add(started);
+    // The app may have gone while the agent came up.
+    settle();
+    const offer = await agentOffer(started.process as ChildProcessWithoutNullStreams, asked, workingFolder(asked.sandbox));
+    void endAsked(started).finally(() => {
+      asking.delete(started);
+      settle();
+    });
+    return offer;
+  }
+
+  // It got no message, and what is in its own folder can still have run a program there: so the same look.
+  async function endAsked(started: StartedAgent): Promise<void> {
+    const { process: child, ended, look: lookAt, release } = started;
+    // What an agent without a sandbox left running can hold them open, and `ended` waits for that.
+    const letGo = (): void => { for (const pipe of [child.stdin, child.stdout, child.stderr]) pipe?.destroy(); };
+    if (child.exitCode === null && child.signalCode === null) child.once('exit', letGo);
+    else letGo();
+    await stop(started);
+    await ended.catch(() => undefined);
+    await lookAt?.(tellApp);
+    release?.();
+  }
+
+  // On the disk first, as in `write`. On a full one the app that is there is told all the same.
+  function tellApp({ title, description }: Notice): boolean {
+    const notice = { title, description };
+    try {
+      keepNotice(folder, notice);
+      send?.({ type: 'found' });
+      return true;
+    } catch {
+      send?.({ type: 'found', unkept: notice });
+      return send !== null;
+    }
+  }
+
   function openedOf({ connection, session, closing }: Held): { connection: AgentConnection; session: string } {
     if (closing !== undefined) throw new Error(NOT_RUNNING);
     if (connection === undefined || session === undefined) throw new Error('This session is still starting');
@@ -330,11 +378,11 @@ export function runnerServer({ folder, start: startAgent, app, idle, stopScope, 
     });
   }
 
-  async function perform(call: RunnerCall): Promise<void> {
-    if (call.type === 'start') {
+  async function perform(call: RunnerCall): Promise<AgentOffer | Refused | void> {
+    if (call.type === 'start' || call.type === 'ask') {
       if (isLeaving()) throw new Error('The runner is finishing and starts nothing new');
       starting += 1;
-      return begin(call.start).finally(() => { starting -= 1; settle(); });
+      return (call.type === 'ask' ? ask(call.ask) : begin(call.start)).finally(() => { starting -= 1; settle(); });
     }
     const held = sessions.get(call.session);
     if (held === undefined) throw new Error(NOT_RUNNING);
@@ -385,7 +433,7 @@ export function runnerServer({ folder, start: startAgent, app, idle, stopScope, 
         return leave();
       }
       const { id } = message;
-      perform(message).then(() => send?.({ type: 'reply', id }), (error: unknown) => send?.({ type: 'reply', id, refused: failureText(error) }));
+      perform(message).then((offer) => send?.({ type: 'reply', id, ...(offer !== undefined && { offer }) }), (error: unknown) => send?.({ type: 'reply', id, refused: failureText(error) }));
     },
     // Nobody came: the app that started this process went before it could say hello.
     leaveIfAlone(): void {

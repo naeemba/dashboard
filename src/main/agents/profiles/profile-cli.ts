@@ -32,8 +32,9 @@ project, write it in settings.json:
 
 The rule "${EVERY_PURPOSE}" is for every purpose with none of its own.
 With no rule at all, a start uses the first agent that is installed and signed in. Each agent asked about
-is started for a moment, with no message. Nothing on the app's screens uses a profile yet: what its
-workers run on is \`dashboard workers\`. Needs no app.`;
+is started for a moment, with no message, by the app and in its sandbox: with the app closed only the
+profiles and their mistakes are told. Nothing on the app's screens uses a profile yet: what its workers
+run on is \`dashboard workers\`.`;
 
 // What projects.yaml says for the project in this folder, null when it has no entry.
 export function projectChoices({ text, filePath }: { text: string | null; filePath: string }, folder: string, home: string, realPath: (folder: string) => string): ProfileChoices | null {
@@ -86,12 +87,13 @@ export function projectHere(paneProject: string | undefined, folder: string, roo
   return root === null ? null : checkoutOf(root) ?? root;
 }
 
-// Asks about each model once: every purpose asks again, and each question is a start of the agent.
-export function askedOnce<Offer>(ask: (model: string | null) => Promise<Offer>): (model: string | null) => Promise<Offer> {
-  const offers = new Map<string | null, Promise<Offer>>();
-  return (model) => {
-    const offer = offers.get(model) ?? ask(model);
-    offers.set(model, offer);
+// Asks each question once: every purpose asks again, and each question is a start of the agent.
+export function askedOnce<Question extends unknown[], Offer>(ask: (...question: Question) => Promise<Offer>): (...question: Question) => Promise<Offer> {
+  const offers = new Map<string, Promise<Offer>>();
+  return (...question) => {
+    const key = JSON.stringify(question);
+    const offer = offers.get(key) ?? ask(...question);
+    offers.set(key, offer);
     return offer;
   };
 }

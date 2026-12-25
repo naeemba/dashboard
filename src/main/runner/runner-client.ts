@@ -3,7 +3,9 @@ import type net from 'node:net';
 import path from 'node:path';
 import { setTimeout as pause } from 'node:timers/promises';
 import type { Content, QuestionAnswer, SessionSetting } from '../../shared/agents/agent-record';
+import type { Refused } from '../../shared/app/bridge';
 import { failureText } from '../../shared/errors/failure';
+import type { AgentOffer } from '../agents/profiles/agent-offer';
 import { orMissing } from '../app/missing-file';
 import { attempt, greet, reachHost } from '../panes/host-socket';
 import { line } from '../panes/pane-host-protocol';
@@ -11,7 +13,8 @@ import { removeClosedPathsLeftBehind } from '../sandbox/closed-paths';
 import { putBackLinksLeftBehind, type Found } from '../sandbox/settings-links';
 import { endDeadHostAt, hostPidFile, recordedPid } from '../workers/dead-host';
 import type { AgentStore, SpoolPlace } from './agent-store';
-import { isRunnerSocket, NOT_RUNNING, type AgentStart, type FromRunner, type RunnerCall, type ToRunner } from './runner-protocol';
+import { takeNotices } from './kept-notices';
+import { isRunnerSocket, NOT_RUNNING, type AgentAsk, type AgentStart, type FromRunner, type RunnerCall, type ToRunner } from './runner-protocol';
 import { spoolFile, spoolFolder } from './spool';
 
 // The app's half of the runner: finds the ones that run, starts its own build's when there is work for
@@ -24,6 +27,8 @@ export type AgentRunners = {
   ready: Promise<void>;
   // Resolves when the agent has opened the session, and the records say so.
   start(start: AgentStart): Promise<void>;
+  // What an agent says it has, with no session.
+  ask(ask: AgentAsk): Promise<AgentOffer | Refused>;
   // Whether an agent has the session now, one that is being stopped included.
   holds(session: string): boolean;
   // The records have all that a session nobody holds or starts said, so it can start again. Throws when
@@ -38,7 +43,8 @@ export type AgentRunners = {
   choose(session: string, option: SessionSetting, value: string): Promise<void>;
   // One on its way up is stopped as soon as a runner has it. Throws SessionEnded when none does.
   stop(session: string): Promise<void>;
-  // Every agent stopped now, and settled once they are gone.
+  // For a quit: every agent stopped now, and settled once they are gone. What a question found from here
+  // on is told at the next launch.
   stopAll(): Promise<void>;
   // The app lets go: turns run to their end without it.
   leave(): void;
@@ -56,7 +62,7 @@ type Runner = {
   isOwn: boolean;
   sessions: Set<string>;
   send(message: ToRunner): void;
-  call(call: RunnerCall): Promise<void>;
+  call(call: RunnerCall): Promise<AgentOffer | Refused | void>;
   end(): void;
   gone: Promise<void>;
 };
@@ -98,6 +104,7 @@ export function agentRunners({ folder, socket: ownSocket, launch, store, warn, t
   const runners = new Set<Runner>();
   const places = new Map<string, SpoolPlace>();
   let hasLeft = false;
+  let isStoppingAll = false;
 
   // Copied once for the many lines of a burst: each copy waits for the disk, on the app's main thread.
   const waiting = new Set<string>();
@@ -155,11 +162,22 @@ export function agentRunners({ folder, socket: ownSocket, launch, store, warn, t
     }
   }
 
+  function tellKept(): void {
+    // Everything is stopped only to quit, and the window can be gone before the person has read it: the
+    // next launch tells it.
+    if (hasLeft || isStoppingAll) return;
+    try {
+      takeNotices(folder, tell);
+    } catch (error: unknown) {
+      warn(`What an agent changed as it was asked what it has was not told: ${failureText(error)}`);
+    }
+  }
+
   // The runners that went and whose spools are not finished yet.
   const goings = new Set<Promise<void>>();
 
   async function join(socketPath: string, socket: net.Socket): Promise<Runner | null> {
-    const calls = new Map<number, { call: RunnerCall; resolve(): void; reject(error: Error): void }>();
+    const calls = new Map<number, { call: RunnerCall; resolve(offer: AgentOffer | Refused | void): void; reject(error: Error): void }>();
     let lastCall = 0;
     let isGone: () => void = () => undefined;
     const send = (message: ToRunner): void => { socket.write(line(message)); };
@@ -195,10 +213,13 @@ export function agentRunners({ folder, socket: ownSocket, launch, store, warn, t
             calls.delete(id);
             reject(new SessionEnded());
           }
+        } else if (message.type === 'found') {
+          if (message.unkept !== undefined) tell(message.unkept);
+          tellKept();
         } else if (message.type === 'reply') {
           const pending = calls.get(message.id);
           calls.delete(message.id);
-          if (message.refused === undefined) pending?.resolve();
+          if (message.refused === undefined) pending?.resolve(message.offer);
           else pending?.reject(new Error(message.refused));
         }
       },
@@ -209,6 +230,7 @@ export function agentRunners({ folder, socket: ownSocket, launch, store, warn, t
         const going = endedWithIts(socketPath).then(async () => {
           runner.sessions.forEach(finish);
           tellInterrupted();
+          tellKept();
           await putBackLinks();
           goings.delete(going);
           isGone();
@@ -248,6 +270,7 @@ export function agentRunners({ folder, socket: ownSocket, launch, store, warn, t
       }
       return runner;
     }));
+    tellKept();
     // One of the spools is that runner's, and nothing says which.
     if (found.includes('not-taken')) throw new Error('a runner is there and did not answer');
     const held = heldSessions();
@@ -273,6 +296,11 @@ export function agentRunners({ folder, socket: ownSocket, launch, store, warn, t
     }
     throw new Error(noRunner(ownSocket));
   }
+  async function ownRunner(): Promise<Runner> {
+    await ready;
+    reaching ??= reach().finally(() => { reaching = null; });
+    return reaching;
+  }
 
   // From the call to the runner's answer. Its spool is there before the runner has said whose it is, and
   // looks like one left behind. Each settles once a runner has the session, or the start is over.
@@ -289,7 +317,7 @@ export function agentRunners({ folder, socket: ownSocket, launch, store, warn, t
     await ready;
     const runner = holding(session);
     if (runner === undefined) throw new SessionEnded();
-    return runner.call(call);
+    await runner.call(call);
   }
 
   return {
@@ -300,9 +328,7 @@ export function agentRunners({ folder, socket: ownSocket, launch, store, warn, t
       const held = Promise.withResolvers<void>();
       starting.set(session, held);
       try {
-        await ready;
-        reaching ??= reach().finally(() => { reaching = null; });
-        const runner = await reaching;
+        const runner = await ownRunner();
         if (holding(session) !== undefined) throw new Error(RUNS_ALREADY);
         await runner.call({ type: 'start', start });
         copy(session);
@@ -310,6 +336,11 @@ export function agentRunners({ folder, socket: ownSocket, launch, store, warn, t
         starting.delete(session);
         held.resolve();
       }
+    },
+    async ask(ask) {
+      const offer = await (await ownRunner()).call({ type: 'ask', ask });
+      if (offer === undefined) throw new Error('The runner did not say what the agent has');
+      return offer;
     },
     holds: (session) => holding(session) !== undefined,
     async catchUp(session) {
@@ -332,6 +363,7 @@ export function agentRunners({ folder, socket: ownSocket, launch, store, warn, t
       return callFor(session, { type: 'stop', session });
     },
     async stopAll() {
+      isStoppingAll = true;
       const gone = Promise.all([...runners].map((runner) => {
         runner.send({ type: 'stop-all' });
         return runner.gone;

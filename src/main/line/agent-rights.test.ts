@@ -4,6 +4,7 @@ import { BROWSER_REQUEST } from '../browser/browser-cli';
 import { FEEDBACK_REQUEST } from '../friction/feedback-cli';
 import { JOB_REQUEST } from '../jobs/job-cli';
 import { MESSAGE_REQUEST } from '../messages/message-cli';
+import { OFFER_REQUEST } from '../runner/offer-requests';
 import { FIRST_SWITCHES } from '../sandbox/sandbox-request';
 import { asAgent, type AskingSession, type RightsPorts } from './agent-rights';
 
@@ -94,6 +95,12 @@ describe('what an agent in the sandbox may ask', () => {
   it('starts no review and no ship, whoever asks, and says who does', () => {
     for (const verb of ['review', 'ship', 'move']) for (const who of [main, manager, worker, reader]) {
       expect(ask(who, BOARD_REQUEST, verb, '/work/api', 'c1f2', 'Review'), verb).toEqual({ refused: expect.stringMatching(/ready for the person to start its review/) as string });
+    }
+  });
+
+  it('has no agent asked what it has, whoever asks, and says so in words of its own', () => {
+    for (const who of [main, manager, worker, reader]) {
+      expect(ask(who, OFFER_REQUEST, 'claude', '{"model":null,"sandbox":{}}')).toEqual({ refused: expect.stringMatching(/^An agent in the sandbox may not have the app start another one/) as string });
     }
   });
 

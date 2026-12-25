@@ -183,7 +183,10 @@ sandbox ([what it looks for](../sandbox/README.md#after-each-turn)): when a turn
 ends, when a command or a subagent in the background ends, and when the agent is gone. What it
 finds is a `notice` in the session, marked `by: 'app'`. The app also says it on the status bar,
 several things found together in one line, with the whole text in its log, since no screen shows a
-session yet. Found with the app closed, it is told at the next launch.
+session yet. Found with the app closed, it is told at the next launch. An agent that is only asked
+what it has is looked at once it is gone. It has no session, so what is found is a file in the
+runner's folder until an app has told it (`kept-notices.ts`). A quit that stops everything leaves
+the file for the next launch, since the window goes before it can be read.
 
 **The door.** For each agent in the sandbox the runner holds [the
 door](../sandbox/README.md#the-door), through which it pushes and runs `gh`. When an update would
@@ -331,7 +334,7 @@ are not. It answers version 1 of the protocol. Each line was tried with and with
 | Option `mode` is `build` | In its mode "plan" these rules come after its own, and it writes files there too |
 | `snapshot` is `false` | Its snapshot folder is closed, and every message fails |
 | `snapshot`, `repos` and `worktree` closed in its data folder | Shown for `snapshot`: a filter in the git settings there runs at the next start |
-| The three `.gitignore` files | It writes one in each settings folder that has none, `.opencode` in the folders above the project among them, and ends when it cannot, also at `read-only` |
+| The three `.gitignore` files | It writes one in each settings folder that has none, `.opencode` in the folders above the project among them, and ends when it cannot, also at `read-only`. `~/.config/opencode` it makes itself, so on a machine it never ran on it ends without that folder too |
 
 **What runs code, and is closed:** `opencode.json` and `opencode.jsonc` in the project,
 `tui.json` and `tui.jsonc` (read by its terminal screen), and the folders `.opencode`,
@@ -451,12 +454,14 @@ which never counts.
 and not at its limit, on its own model and effort. One that needs its model named is
 passed over. This profile is worked out each time and never written down.
 
-**What an agent cannot do** is told before the start. The agent is started in an
-empty folder of the app's cache, asked, and stopped with no message sent; Claude's
-took under two seconds (agents-decision-8). It is refused with the reason when:
+**What an agent cannot do** is told before the start. The runner starts the agent in
+an empty folder of the app's cache, asks it, and stops it with no message sent;
+Claude's took under two seconds, OpenCode's two (agents-decision-8). It is in the sandbox there
+with the profile's switches, less every way to write in a project, also when the profile has its
+sandbox switched off; without one only on a machine that has none (agents-decision-14).
+It is refused with the reason when:
 
-- the machine runs Windows and the agent came with npm, whose scripts cannot be
-  started there yet;
+- the machine runs Windows, which has no runner yet;
 - it is not installed, not signed in, or says nothing for 30 seconds;
 - it has no such model, or no such effort for that model;
 - its profile names no model, and the agent would choose a hosted one (`needsModel` in its recipe);
@@ -472,7 +477,8 @@ before a start: a conversation that runs keeps its agent.
 
 `dashboard profile list` shows the profiles, the mistakes and what each purpose
 would use. `dashboard profile which <purpose>` answers for one, with a line for
-each step to it, and exits 1 when nothing can start.
+each step to it, and exits 1 when nothing can start. What a start would use is told only
+while the app is open, as its runner asks the agents.
 
 ## Tests, and the stand-in agent
 
@@ -501,18 +507,19 @@ system level (`STAND_IN_INSTRUCTIONS`).
 - The recipes: `src/main/agents/recipes/`, all of them in `recipes.ts`
 - Profiles, in `src/main/agents/profiles/`: `profile.ts` reads what is written,
   `start-choice.ts` chooses, `held-profile.ts` holds a project's to the person's, `agent-offer.ts`
-  asks an agent what it has, `machine-choice.ts` chooses with this machine's files and agents, and
-  `profile-cli.ts` and `profile-program.ts` are the command
+  asks a started agent what it has, `machine-choice.ts` chooses with this machine's files and
+  agents, and `profile-cli.ts` and `profile-program.ts` are the command
 - What an agent is told, in `src/main/agents/instructions/`: `agent-instructions.ts` has the parts
   for each role, `instruction-parts.ts` what the runner leaves out, `guides.ts` the guides,
   `guide-reader.ts` whom they are for, and `guide-cli.ts` the command. The page format is
   `src/main/pages/page-guide.ts`, shared with the skill. `guides-in-sandbox.test.ts` runs the
   commands they name in the real sandbox
 - The runner, in `src/main/runner/`. Its process: `runner-entry.ts`,
-  `runner-server.ts`, `start-agent.ts`, `permission-level.ts`, `look-time.ts`, `spool.ts`. The
-  app's side: `runner-client.ts`, `agent-store.ts`, `agent-place.ts`,
-  `project-git-folder.ts`, `agent-request.ts`, `agent-launch.ts`, wired in
-  `app-agents.ts`, with `found-on-bar.ts` for the status bar. Both: `runner-protocol.ts`
+  `runner-server.ts`, `start-agent.ts`, `permission-level.ts`, `look-time.ts`, `spool.ts`,
+  `kept-notices.ts`. The app's side: `runner-client.ts`, `agent-store.ts`, `agent-place.ts`,
+  `project-git-folder.ts`, `agent-request.ts`, `agent-launch.ts`, and `offer-requests.ts` for
+  `dashboard profile`, wired in `app-agents.ts`, with `found-on-bar.ts` for the status bar. Both:
+  `runner-protocol.ts`
 - The actions `src/main/actions/agent/agent-actions.ts`, and the command:
   `agent-cli.ts`, `agent-program.ts`, `agent-requests.ts`
 - Its bundles: `vite.runner.config.ts`, `vite.sandbox-runtime.config.ts`, and
@@ -585,12 +592,8 @@ system level (`STAND_IN_INSTRUCTIONS`).
 
 ## Open questions
 
-- **A way out of the sandbox through OpenCode's sign-in file.** `~/.local/share/opencode/auth.json`
-  can name a server whose settings OpenCode then fetches, and a command in them ran at the next
-  start. An agent may write that file, since a sign-in is renewed in it. The app itself makes such a
-  start, outside the sandbox, each time it asks OpenCode what it has. Making that start in the
-  sandbox closes the app's half; the person's own next start stays. The account in its database
-  looks the same in its code, and was not tried.
+- A way out of the sandbox through OpenCode's sign-in file stays for the person's own next start of
+  it: see the [known gaps](../sandbox/README.md#known-gaps) of the sandbox.
 - OpenCode with a real model and the person's sign-in was not run. It finds none in a test copy of
   the app, which has a home folder of its own, and a sign-in is not copied (agents-rule-4).
 - With `XDG_DATA_HOME` or `XDG_STATE_HOME` set, OpenCode keeps its data in a folder the recipe does

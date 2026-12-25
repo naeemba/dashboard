@@ -23,8 +23,8 @@ export function isExecutableFile(file: string): boolean {
 }
 
 // A relative entry is passed over: it would name a file of whatever folder this runs in.
-export function programOnPath(searchPath: string, program: string): string | undefined {
-  return searchPath.split(path.delimiter).filter((folder) => path.isAbsolute(folder)).map((folder) => path.join(folder, program)).find(isExecutableFile);
+export function programOnPath(searchPath: string, program: string, isExecutable: (file: string) => boolean = isExecutableFile): string | undefined {
+  return searchPath.split(path.delimiter).filter((folder) => path.isAbsolute(folder)).map((folder) => path.join(folder, program)).find(isExecutable);
 }
 
 export const NODE_MISSING = 'node was not found on the login shell\'s PATH: hooks, the dashboard MCP server and dashboard commands need it. Put it on PATH in the shell\'s non-interactive startup (~/.zshenv for zsh)';

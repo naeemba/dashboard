@@ -89,11 +89,11 @@ describe('the project a command is about', () => {
   });
 });
 
-it('asks an agent about each model once', async () => {
-  const asked: (string | null)[] = [];
-  const offer = askedOnce(async (model) => { asked.push(model); return model; });
-  expect(await Promise.all([offer(null), offer('large'), offer(null)])).toEqual([null, 'large', null]);
-  expect(asked).toEqual([null, 'large']);
+it('asks an agent about each model once in each sandbox', async () => {
+  const asked: unknown[] = [];
+  const offer = askedOnce(async (model: string | null, sandbox: object) => { asked.push([model, sandbox]); return model; });
+  expect(await Promise.all([offer(null, {}), offer('large', {}), offer(null, {}), offer(null, { localServers: false })])).toEqual([null, 'large', null, null]);
+  expect(asked).toEqual([[null, {}], ['large', {}], [null, { localServers: false }]]);
 });
 
 describe('the answers', () => {

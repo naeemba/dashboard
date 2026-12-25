@@ -9,14 +9,15 @@ import type { InstructionPart } from '../agents/instructions/instruction-parts';
 import type { AgentRecipe } from '../agents/recipes/recipe';
 import { isRefused } from '../actions/action';
 import { hashed } from '../app/hashed';
+import { programOnPath } from '../app/node-on-path';
 import { FEATURES_VARIABLE, featuresFor } from '../features/switches';
 import { mayBrowse } from '../line/agent-rights';
 import { LINE_VARIABLE } from '../line/line-words';
-import type { ScopeRequest, ScopedCommand } from '../processes/scope';
-import { workingFolder, type SandboxRequest } from '../sandbox/sandbox-request';
+import { UNSCOPED, type ScopeRequest, type ScopedCommand } from '../processes/scope';
+import { workingFolder, type SandboxRequest, type SandboxSwitches } from '../sandbox/sandbox-request';
 import type { AgentPlace } from './agent-place';
 import { agentRequest, type MachineFacts } from './agent-request';
-import type { AgentStart } from './runner-protocol';
+import type { AgentAsk, AgentStart } from './runner-protocol';
 
 // Everything a start of an agent needs but the session it is for.
 
@@ -41,14 +42,35 @@ type SessionSandbox = { recipe: AgentRecipe; program: string; sandbox: SandboxRe
 const notInstalled = ({ name, program, package: packageName }: AgentRecipe): string =>
   `${name} has no ${program} on the PATH of your login shell. Install it: npm install -g ${packageName}`;
 
+// Where the agent's program is on the login shell's PATH, or why it cannot be started.
+function programOf(recipe: AgentRecipe, { environment }: MachineFacts, isExecutable: (file: string) => boolean): string | Refused {
+  return programOnPath(environment.PATH ?? '', recipe.program, isExecutable) ?? { refused: notInstalled(recipe) };
+}
+
+// Asks an agent what it has, in `folder`: an empty one, the same each time, as an agent can keep something of its
+// own for every folder it was in. It can run a program that another session of the agent left in its folders, so it
+// may no more than a session of the profile, and write nothing of a project's (agents-decision-14).
+export async function prepareAsk(recipe: AgentRecipe, { model, sandbox, folder }: { model: string | null; sandbox: Partial<SandboxSwitches>; folder: string }, ports: Pick<LaunchPorts, 'recipes' | 'machine' | 'isExecutable'>): Promise<AgentAsk | Refused> {
+  const machine = await ports.machine();
+  const program = programOf(recipe, machine, ports.isExecutable);
+  if (typeof program !== 'string') return program;
+  const switches = { ...sandbox, sandbox: true };
+  const request = agentRequest({ recipe, recipes: ports.recipes, role: { role: 'manager', folder }, level: 'read-only', switches, gitFolder: null, cacheName: 'agent-offer' }, machine);
+  return {
+    name: recipe.name, model, options: recipe.options, meta: recipe.innerFenceOff,
+    program: { program, programArguments: recipe.arguments }, sandbox: { ...request, mayGoWithout: true },
+    // It ends within half a minute.
+    scope: UNSCOPED,
+  };
+}
+
 // The sandbox of the session, which a job it asks for gets as well (job-sandbox.ts).
 export async function sessionSandbox({ agent, level, sandbox: switches }: AgentSetup, { project, role }: AgentPlace, line: Line, ports: Omit<LaunchPorts, 'scoped'>): Promise<SessionSandbox | Refused> {
   const recipe = ports.recipes.find((each) => each.id === agent);
   if (recipe === undefined) return { refused: `There is no agent ${agent}. Known: ${ports.recipes.map(({ id }) => id).join(', ')}` };
   const machine = await ports.machine();
-  const program = (machine.environment.PATH ?? '').split(path.delimiter).filter((folder) => path.isAbsolute(folder))
-    .map((folder) => path.join(folder, recipe.program)).find(ports.isExecutable);
-  if (program === undefined) return { refused: notInstalled(recipe) };
+  const program = programOf(recipe, machine, ports.isExecutable);
+  if (typeof program !== 'string') return program;
   const gitFolder = role.role === 'manager' ? null : await ports.gitFolder(project);
   const cacheName = `${slug(path.basename(project))}-${hashed(project, 8)}`;
   const request = agentRequest({ recipe, recipes: ports.recipes, role, level, switches, gitFolder, cacheName }, machine);

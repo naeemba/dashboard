@@ -3,6 +3,7 @@ import { projectRoot } from '../../board/board-store';
 import { recordedCheckoutOf } from '../../board/linked-worktree';
 import { failureLine } from '../../command/failure-line';
 import { projectNamedInFile } from '../../projects/project-named';
+import { askAppFor } from '../../runner/offer-requests';
 import { RECIPES } from '../recipes/recipes';
 import { startPorts, writtenChoices } from './machine-choice';
 import { listLines, parseProfileCommand, printable, projectHere, purposesOf, whichAnswer } from './profile-cli';
@@ -21,7 +22,7 @@ export async function runProfileProgram(words: readonly string[]): Promise<numbe
     const folder = named === null ? projectHere(process.env.DASHBOARD_PANE_PROJECT, process.cwd(), (from) => projectRoot(from, recordedCheckoutOf), recordedCheckoutOf)
       : named.path;
     const choices = writtenChoices(folder);
-    const ports = startPorts(await loginShellSearchPath());
+    const ports = startPorts(await loginShellSearchPath(), askAppFor);
     if (command.verb === 'which') {
       const { text, code } = whichAnswer(await startChoice(command.asked, choices, ports));
       (code === 0 ? process.stdout : process.stderr).write(`${printable(text)}\n`);

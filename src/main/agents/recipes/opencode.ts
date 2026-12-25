@@ -24,10 +24,10 @@ export const opencode: AgentRecipe = {
     // `[]`, as none holds settings to watch, and a look at each file of a checkout after every turn is slow.
     ...['snapshot', 'repos', 'worktree'].map((name) => folder(`~/.local/share/opencode/${name}`, [])),
     ...FILES.map((name) => file(name)), folder('.opencode', [...FILES, ...FOLDERS]),
-    // OpenCode writes this one where it is missing, and ends when it cannot. The two in the home folder are mostly out
-    // of an agent's reach, and then not made here: OpenCode has made them by then, asked before a start what it has.
+    // OpenCode writes this one where it is missing, and ends when it cannot. The first folder it makes itself, and
+    // ends without that too: on a machine it never ran on, there is none.
     ...[SETTINGS, '~/.opencode', '.opencode'].map((name) => (
-      { ...file(`${name}/.gitignore`, 'node_modules\npackage.json\npackage-lock.json\nbun.lock\n.gitignore'), neededInFolder: true as const })),
+      { ...file(`${name}/.gitignore`, 'node_modules\npackage.json\npackage-lock.json\nbun.lock\n.gitignore'), needed: name === SETTINGS ? 'always' as const : 'in-folder' as const })),
   ],
   variables: {
     // It otherwise acts without a question. The last rule that matches counts, so the first is for all it does

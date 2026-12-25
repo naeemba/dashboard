@@ -4,8 +4,8 @@ import { plainProfile, type PermissionLevel } from '../agents/profiles/profile';
 import { claude } from '../agents/recipes/claude';
 import { opencode } from '../agents/recipes/opencode';
 import { featuresFor } from '../features/switches';
-import { FIRST_SWITCHES } from '../sandbox/sandbox-request';
-import { prepareLaunch, type LaunchPorts } from './agent-launch';
+import { FIRST_SWITCHES, type SandboxSwitches } from '../sandbox/sandbox-request';
+import { prepareAsk, prepareLaunch, type LaunchPorts } from './agent-launch';
 import type { AgentPlace } from './agent-place';
 
 const WORKER: AgentPlace = { project: '/work/api', role: { role: 'worker', worktree: '/work/api.worktrees/fix' } };
@@ -20,6 +20,29 @@ const ports = (changes: Partial<LaunchPorts> = {}): LaunchPorts => ({
   command: '/build/dashboard-cli-entry.js',
   scoped: ({ file, args }) => Promise.resolve({ file, args: [...args], unit: null }),
   ...changes,
+});
+
+describe('an agent asked what it has', () => {
+  const asked = (sandbox: Partial<SandboxSwitches> = {}, changes: Partial<LaunchPorts> = {}) => prepareAsk(claude, { model: 'large', sandbox, folder: '/cache/empty' }, ports({ recipes: [claude, opencode], ...changes }));
+
+  it('gets a sandbox in which it writes its own folders and nothing of a project\'s', async () => {
+    const ask = await asked();
+    expect(ask).toMatchObject({
+      name: 'Claude', model: 'large', options: claude.options, meta: claude.innerFenceOff, program: { program: path.join('/tools', claude.program), programArguments: claude.arguments },
+      sandbox: { role: 'manager', folder: '/cache/empty', gitFolder: null, readOnly: true, mayGoWithout: true, appFolders: ['/app'], recipe: { folders: claude.folders }, switches: { sandbox: true } },
+    });
+    if ('refused' in ask) throw new Error(ask.refused);
+    expect(Object.keys(ask.sandbox.environment).filter((name) => /^(DASHBOARD|ELECTRON)_/.test(name))).toEqual([]);
+  });
+
+  it('may no more than a session of the profile, and stays in the sandbox when that is switched off', async () => {
+    expect(await asked({ internet: ['example.com'], localServers: false, sandbox: false }))
+      .toMatchObject({ sandbox: { switches: { sandbox: true, internet: ['example.com'], localServers: false } } });
+  });
+
+  it('is refused when it is not installed', async () => {
+    expect(await asked({}, { isExecutable: () => false })).toEqual({ refused: expect.stringContaining(`Claude has no ${claude.program} on the PATH`) as string });
+  });
 });
 
 describe('a launch', () => {
@@ -49,7 +72,7 @@ describe('a launch', () => {
       if ('refused' in launch) throw new Error(launch.refused);
       const { folders, settings, projectSettings } = launch.sandbox.recipe;
       expect(projectSettings.map((one) => one.path)).toEqual(['.mcp.json', '.claude', 'opencode.json', 'opencode.jsonc', 'tui.json', 'tui.jsonc', '.opencode', '.opencode/.gitignore']);
-      expect(projectSettings.filter((one) => one.kind === 'file' && one.neededInFolder).map((one) => one.path)).toEqual(agent === opencode ? ['.opencode/.gitignore'] : []);
+      expect(projectSettings.filter((one) => one.kind === 'file' && one.needed).map((one) => one.path)).toEqual(agent === opencode ? ['.opencode/.gitignore'] : []);
       expect(folders).toEqual(agent.folders);
       expect(settings).toEqual(agent.closed.filter((one) => !projectSettings.includes(one)));
     }
