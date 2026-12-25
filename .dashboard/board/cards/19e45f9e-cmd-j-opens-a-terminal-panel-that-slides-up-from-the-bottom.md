@@ -1,12 +1,15 @@
 ---
 id: 19e45f9e-cd49-464a-9c7b-3afe0ded48da
 title: Cmd+J opens a terminal panel that slides up from the bottom, over everything, resizable
-column: Backlog
-order: 64
+column: Doing
+order: 1
 priority: medium
 parent: null
+branch: cmd-j-opens-a-terminal-panel-that-slides-up
+assignee: benyamin chehrazi
+agent: terminal 3
 createdAt: 2026-12-25T12:44:52.777Z
-updatedAt: 2026-12-25T12:44:52.778Z
+updatedAt: 2026-12-25T12:45:06.425Z
 ---
 
 Benyamin (2026-12-25), like VS Code's Cmd+J panel.
