@@ -16,6 +16,7 @@ function makeGlabWorld(open = '[{"iid":8,"source_project_id":6,"target_project_i
   script(path.join(world.programs, 'glab'), `case "$*" in
   'api -- projects/owner%2Fproject') echo '{"id":5}'; exit ;;
   'api -- projects/owner%2Fproject/merge_requests?state=opened&per_page=100&source_branch=one' | 'api -- projects/source%2Fproject/merge_requests?state=opened&per_page=100&source_branch=one') echo '${open}'; exit ;;
+  'api -- projects/owner%2Fproject/merge_requests?state=closed&per_page=100&source_branch=one') echo '[{"iid":4,"source_project_id":6,"target_project_id":5},{"iid":3,"source_project_id":5,"target_project_id":5}]'; exit ;;
 esac
 for word do echo "word $word"; done
 echo "at $(pwd -P)"; echo "host $GITLAB_HOST"
@@ -102,6 +103,13 @@ describeInSandbox('glab from the sandbox', () => {
     expect(output).not.toMatch(/^word/m);
   });
 
+  it('changes the merge request of the agent\'s own branch, not a fork\'s', async () => {
+    const { run } = await agentShell(makeGlabWorld(), helper, 'worker');
+    const { output } = await run('glab mr close; glab mr reopen');
+    expect(output).toContain('word close\nword --repo=https://forge.test/owner/project\nword --\nword 7\n');
+    expect(output).toContain('word reopen\nword --repo=https://forge.test/owner/project\nword --\nword 3\n');
+  });
+
   it('merges for a worker of a fork the merge request that comes from it', async () => {
     const world = makeGlabWorld('[{"iid":8,"source_project_id":9,"target_project_id":9},{"iid":7,"source_project_id":5,"target_project_id":9}]');
     git(world.project, 'remote', 'add', 'upstream', 'git@forge.test:source/project.git');
@@ -115,7 +123,7 @@ describeInSandbox('glab from the sandbox', () => {
       return (await run('glab mr merge')).output;
     }));
     expect(none).toBe('glab: the branch one has no open merge request.\n');
-    expect(two).toContain('more than one open merge request');
+    expect(two).toBe('glab: the branch one has more than one open merge request: 8 and 7.\n');
   });
 
   it('leaves out a remote on GitHub, and says so when there is no other', async () => {

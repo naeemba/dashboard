@@ -94,8 +94,9 @@ const GLAB: Forge = { program: 'glab', name: 'GitLab', request: 'merge request',
 // `pushedTo`: the project the agent's branch is in, the fork where there is one.
 export type GlabPlace = ForgePlace & { pushedTo: Repository | null };
 
-// `ownBranch`: in place of the merge request of a worker's own branch, for its number (glab-outside.ts).
-export type GlabRun = Omit<ForgeRun, 'words'> & { words: (ForgeRun['words'][number] | { ownBranch: string })[] };
+// `ownBranch`: in place of the merge request of the agent's own branch, for its number (glab-outside.ts).
+export type OwnBranch = { ownBranch: string; state: 'opened' | 'closed' };
+export type GlabRun = Omit<ForgeRun, 'words'> & { words: (ForgeRun['words'][number] | OwnBranch)[] };
 
 // Its groups can stand in each other, so an owner can have slashes.
 export const isOnGitLab = ({ host }: Repository): boolean => forgeOfUrl(host) === 'gitlab';
@@ -160,7 +161,8 @@ export function glabRun(words: readonly string[], files: Readonly<Record<string,
   let repository = named === undefined ? place.base : namedRepository(named, place);
   if (named !== undefined && repository === null) return { refused: `${named} is not a repository` };
   let positional = [...read.positional];
-  if (positional.length <= (command.after ?? 0) && command.without === 'branch') {
+  const isBranchMissing = positional.length <= (command.after ?? 0) && command.without === 'branch';
+  if (isBranchMissing) {
     if (place.branch === null) return { refused: 'name the merge request: the agent is on no branch' };
     positional.unshift(place.branch);
   }
@@ -195,7 +197,10 @@ export function glabRun(words: readonly string[], files: Readonly<Record<string,
 
   const ofBranch = branchWords(found, place.branch);
   if ('refused' in ofBranch) return ofBranch;
-  const isOwnMerge = said === 'mr merge' && typeof place.mayMerge === 'object';
+  // `glab` takes a number for one, and any other name for a branch, somebody's fork's too.
+  const isOwnBranch = command.writes && command.without === 'branch' && (isBranchMissing || (positional[0] === place.branch && !/^\d+$/.test(place.branch)));
+  const [first, ...after] = positional;
+  const about: GlabRun['words'] = isOwnBranch ? [{ ownBranch: first, state: said === 'mr reopen' ? 'closed' : 'opened' }, ...after] : positional;
   // With an address, as `host/group/name` would be a group called host.
   const address = `https://${nameOf(repository)}`;
   return {
@@ -206,7 +211,7 @@ export function glabRun(words: readonly string[], files: Readonly<Record<string,
       ...ofBranch,
       // Left to itself, `glab` works it out from the remotes where it stands, and can fall over there.
       ...(said === 'mr create' ? [`--head=${pathOf(place.pushedTo ?? repository)}`] : []),
-      ...(command.without === 'repository' ? ['--', address] : [`--repo=${address}`, ...(positional.length === 0 ? [] : ['--', ...(isOwnMerge ? positional.map((ownBranch) => ({ ownBranch })) : positional)])]),
+      ...(command.without === 'repository' ? ['--', address] : [`--repo=${address}`, ...(about.length === 0 ? [] : ['--', ...about])]),
     ],
   };
 }

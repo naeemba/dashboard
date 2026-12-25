@@ -265,9 +265,10 @@ What differs:
   the same holds with `GH_HOST` set.
 - **A text with a line that GitLab runs as a command is refused**: `/merge` in a comment merges, and
   `/move` takes an issue to another project. That holds for main as well.
-- With `workerMerging` open the app looks up the merge request of the worker's branch and merges it
-  by its number. `glab` looks for the branch's name alone, and would take one of the same name in
-  somebody's fork.
+- A change to the merge request of the agent's own branch (`mr close`, `mr note`, `mr merge` with no
+  number) is made by its number, which the app looks up. `glab` looks for the branch's name alone,
+  and would take one of the same name in somebody's fork. It finds an open one, and a closed one
+  for `mr reopen`; any other is named by its number.
 - `glab mr note create 7 < note.md` works: a text on the input is read in the sandbox.
 - A sign-in kept in `GITLAB_TOKEN` stays in a variable. `glab` shows a jq program none of its own,
   and `--jq env` is refused all the same. With `gitSettings` open it goes only to the person's

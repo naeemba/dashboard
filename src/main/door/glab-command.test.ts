@@ -13,6 +13,7 @@ const ran = (said: string[], more: Partial<GlabPlace> = {}, files: Record<string
 const run = (line: string, more: Partial<GlabPlace> = {}, files: Record<string, string> = {}): unknown => ran(words(line), more, files);
 const HERE = '--repo=https://git.work.test/group/below/project';
 const FORK = '--repo=https://git.work.test/person/project';
+const OWN = { ownBranch: 'work', state: 'opened' };
 const PROJECT = 'projects/group%2Fbelow%2Fproject';
 
 describe('a glab command of an agent', () => {
@@ -29,7 +30,12 @@ describe('a glab command of an agent', () => {
     ['mr note 7 -m hello', ['mr', 'note', '--message=hello', HERE, '--', '7']],
     ['mr note create 7 --file a.ts --line 3 -m hello', ['mr', 'note', 'create', '--file=a.ts', '--line=3', '--message=hello', HERE, '--', '7']],
     ['mr note list 7 -F json', ['mr', 'note', 'list', '--output=json', HERE, '--', '7']],
-    ['mr note resolve abcdef12', ['mr', 'note', 'resolve', HERE, '--', 'work', 'abcdef12']],
+    ['mr note resolve abcdef12', ['mr', 'note', 'resolve', HERE, '--', OWN, 'abcdef12']],
+    ['mr close', ['mr', 'close', HERE, '--', OWN]],
+    ['mr approve work', ['mr', 'approve', HERE, '--', OWN]],
+    ['mr close other', ['mr', 'close', HERE, '--', 'other']],
+    ['mr note -m hello -R person/project', ['mr', 'note', '--message=hello', FORK, '--', OWN]],
+    ['mr reopen', ['mr', 'reopen', HERE, '--', { ownBranch: 'work', state: 'closed' }]],
     ['mr note resolve 7 abcdef12', ['mr', 'note', 'resolve', HERE, '--', '7', 'abcdef12']],
     ['mr update 7 --ready -R person/project', ['mr', 'update', '--ready', FORK, '--', '7']],
     ['issue note 3 -m hello', ['issue', 'note', '--message=hello', HERE, '--', '3']],
@@ -130,12 +136,17 @@ describe('a glab command of an agent', () => {
     expect(run('api graphql -f query=mutation{createNote(input:{}){x}}', off)).toContain('createNote');
   });
 
+  it('takes a number for one, also on a branch with that name', () => {
+    expect(run('mr close 12', { branch: '12' })).toEqual(['mr', 'close', HERE, '--', '12']);
+    expect(run('mr close', { branch: '12' })).toEqual(['mr', 'close', HERE, '--', { ...OWN, ownBranch: '12' }]);
+  });
+
   it('merges by the same rule as gh', () => {
     expect(run('mr merge 7 --squash --yes', { mayMerge: 'any' })).toEqual(['mr', 'merge', '--squash', '--yes', HERE, '--', '7']);
     expect(run('mr merge 7')).toContain('the sandbox switch workerMerging');
     expect(run('mr create -t T --auto-merge')).toContain('Use `glab mr merge`');
     const mayMerge = { ownBranch: 'work' };
-    expect(run('mr merge --squash', { mayMerge })).toEqual(['mr', 'merge', '--squash', HERE, '--', { ownBranch: 'work' }]);
+    expect(run('mr merge --squash', { mayMerge })).toEqual(['mr', 'merge', '--squash', HERE, '--', OWN]);
     for (const line of ['mr merge 7', 'mr merge other', 'mr merge -R person/project', 'mr merge https://git.work.test/group/below/project/-/merge_requests/7']) {
       expect(run(line, { mayMerge }), line).toContain('only the merge request of the branch it was started on, work.');
     }

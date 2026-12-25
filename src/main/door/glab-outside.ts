@@ -3,7 +3,7 @@ import type { Repository } from './address';
 import type { DoorReply, ForgeRequest } from './door-protocol';
 import { isSame, type ForgeRun, type Refused } from './forge-command';
 import { mayHaveSignIn, plainVariables, repositoriesOf, runForge, type ForgeOutside } from './forge-outside';
-import { glabRun, isOnGitLab, projectPath, type GlabPlace } from './glab-command';
+import { glabRun, isOnGitLab, projectPath, type GlabPlace, type OwnBranch } from './glab-command';
 import { answerOf, type Caller } from './run-outside';
 
 // The order `glab` itself takes remotes in.
@@ -16,16 +16,19 @@ const CHOSEN = ['GLAB_CONFIG_DIR', 'GLAB_SEND_TELEMETRY'];
 
 type MergeRequest = { iid: number; source_project_id: number; target_project_id: number };
 
-// The number of the merge request of a worker's own branch. `glab` looks for the name alone, and a branch of the
-// same name in somebody's fork is another's.
-async function numberOf(branch: string, base: Repository, pushedTo: Repository, ask: (path: string) => Promise<unknown>): Promise<number | Refused> {
-  const [open, source] = await Promise.all([
-    ask(`${projectPath(base)}/merge_requests?state=opened&per_page=100&source_branch=${encodeURIComponent(branch)}`) as Promise<MergeRequest[]>,
-    isSame(base, pushedTo) ? null : ask(projectPath(pushedTo)) as Promise<{ id: number }>,
+const listed = new Intl.ListFormat('en');
+
+// The number of the merge request of the agent's own branch in `target`. `glab` looks for the name alone, and a
+// branch of the same name in somebody's fork is another's.
+async function numberOf({ ownBranch, state }: OwnBranch, target: Repository, pushedTo: Repository, ask: (path: string) => Promise<unknown>): Promise<number | Refused> {
+  const [found, source] = await Promise.all([
+    ask(`${projectPath(target)}/merge_requests?state=${state}&per_page=100&source_branch=${encodeURIComponent(ownBranch)}`) as Promise<MergeRequest[]>,
+    isSame(target, pushedTo) ? null : ask(projectPath(pushedTo)) as Promise<{ id: number }>,
   ]);
-  const own = open.filter((one) => one.source_project_id === (source?.id ?? one.target_project_id));
-  if (own.length !== 1) return { refused: `the branch ${branch} has ${own.length === 0 ? 'no open merge request' : 'more than one open merge request, so the project\'s main has to merge it'}` };
-  return own[0].iid;
+  const own = found.filter((one) => one.source_project_id === (source?.id ?? one.target_project_id));
+  if (own.length === 1) return own[0].iid;
+  const kind = `${state === 'opened' ? 'open' : 'closed'} merge request`;
+  return { refused: `the branch ${ownBranch} has ${own.length === 0 ? `no ${kind}` : `more than one ${kind}: ${listed.format(own.map(({ iid }) => String(iid)))}`}` };
 }
 
 export async function runGlab({ words, files, branch }: ForgeRequest, { repository, environment, known, pushing, isGitOpen, mayMerge }: ForgeOutside, caller: Caller): Promise<DoorReply> {
@@ -46,8 +49,7 @@ export async function runGlab({ words, files, branch }: ForgeRequest, { reposito
       asked.push(word);
       continue;
     }
-    const { base, pushedTo } = place;
-    const number = base === null || pushedTo === null ? { refused: 'the project has no remote on GitLab' } : await numberOf(word.ownBranch, base, pushedTo, ask);
+    const number = run.repository === null || place.pushedTo === null ? { refused: 'the project has no remote on GitLab' } : await numberOf(word, run.repository, place.pushedTo, ask);
     if (typeof number === 'object') return number;
     asked.push(String(number));
   }
