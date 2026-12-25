@@ -34,5 +34,5 @@ profiles. The fields it does not ask about stay as they are, and a rule for one 
 over it; the step names those.
 
 A person who goes on without an agent and takes the suggested freedom, whichever it is on their
-machine, gets no profile: a rule would name an
-agent that may never be installed, where a start with no rule takes the one that is.
+machine, gets no profile: a rule would name an agent that may never be installed, where a start with
+no rule takes the one that is.

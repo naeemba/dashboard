@@ -1,6 +1,7 @@
 import { relativeAge } from '../../shared/app/age';
 import { icon } from '../app/icons';
 import { choiceRow, groupBox } from '../parts/rows';
+import { openChosen } from './opened-project';
 import { part, type Step, type StepContext, type StepRow } from './welcome-step';
 
 // The first project: a repository changed lately, any other folder, or none yet.
@@ -49,22 +50,13 @@ async function pick({ state, ports, redraw }: StepContext): Promise<void> {
   redraw();
 }
 
-// Opened here and not at the end, so that somebody who stops early has it. One opened on an earlier visit to
-// this step, and changed for another, is closed again.
 async function open(project: { name: string; path: string } | null, { state, ports, redraw }: StepContext): Promise<boolean> {
-  const before = state.opened;
-  if (before !== null && before.path === project?.path) return true;
-  if (project !== null) {
-    const opened = await ports.openProject(project.path);
-    if ('refused' in opened) {
-      state.refusal = opened.refused;
-      redraw();
-      return false;
-    }
-    state.opened = { slot: opened.slot, path: project.path, name: project.name };
-  } else {
-    state.opened = null;
+  const opened = await openChosen(project, state.opened, ports);
+  if (opened !== null && 'refused' in opened) {
+    state.refusal = opened.refused;
+    redraw();
+    return false;
   }
-  if (before !== null) await ports.closeProject(before.slot, before.name);
+  state.opened = opened;
   return true;
 }

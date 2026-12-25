@@ -169,8 +169,8 @@ export type WorktreeList = { entries: WorktreeEntry[]; paneDirectories: Record<s
 export type ProjectOpen = { index: number; open: OpenProjects } | { refused: string } | null;
 
 // What the close key asks project.close: the project's name for its refusal, the page's names for its
-// panes (any you gave one among them), and whether only to check, before its question, closing nothing.
-export type ProjectClose = { slot: number; name: string; names: PaneName[]; onlyCheck: boolean };
+// panes (any you gave one among them; null for main's own names), and whether only to check, before its question, closing nothing.
+export type ProjectClose = { slot: number; name: string; names: PaneName[] | null; onlyCheck: boolean };
 
 // The settings and the shell main resolved from them, as it answers a read and pushes a change.
 // `projectFeatures` is what a project of this machine's says of a feature over the settings' own.

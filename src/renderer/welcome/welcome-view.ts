@@ -6,10 +6,11 @@ import { baseButton } from '../parts/button';
 import { agentStep, filterBox } from './agent-step';
 import { firstStep, readyStep } from './end-steps';
 import { freedomStep } from './freedom-step';
+import type { OpenedProject } from './opened-project';
 import { projectStep } from './project-step';
 import { lookStep, workersStep } from './setting-steps';
 import { welcomeCommand, type WelcomeCommand } from './welcome-keys';
-import { alertNote, part, type OpenedProject, type Step, type StepContext, type WelcomePorts, type WelcomeState } from './welcome-step';
+import { alertNote, part, type Step, type StepContext, type WelcomePorts, type WelcomeState } from './welcome-step';
 
 // The welcome screen (docs/welcome): seven steps over the whole window, one at a time.
 

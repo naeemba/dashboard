@@ -20,7 +20,7 @@ chosen no theme; nobody else's theme is touched.
 |---|---|
 | Welcome | Says what the app is, in one picture |
 | Your agent | The agents on this machine, as main has found them. The choice is written in the everyday profile (welcome-decision-4) |
-| First project | The five git repositories changed last, another folder, or not now. The project opens behind the screen, and the last step lands on it |
+| First project | The five git repositories changed last, another folder, or not now. The project opens behind the screen, and the last step lands on it. Choosing again closes one this visit opened, never one that was open before |
 | How much freedom agents get | The permission level and the sandbox's switches, in the same profile |
 | How many workers at once | `workers.cap` and `workers.totalCap`, with a picture of who then waits |
 | Look | The theme, the font, the text size, the sound and the error notifications, each at once |
@@ -83,8 +83,8 @@ The screen says each of these where it matters (welcome-decision-2):
 - The screen, `src/renderer/welcome/`: `show-welcome.ts` opens it, `welcome-view.ts` is the frame
   and the keys, `welcome-step.ts` what a step is, and the steps are `agent-step.ts`,
   `project-step.ts`, `freedom-step.ts`, `setting-steps.ts` and `end-steps.ts`
-- Its decisions, each with a test: `agent-choice.ts`, `freedom.ts`, `worker-seats.ts`,
-  `welcome-keys.ts`
+- Its decisions, each with a test: `agent-choice.ts`, `opened-project.ts`, `freedom.ts`,
+  `worker-seats.ts`, `welcome-keys.ts`
 
 Its rows, switches and boxes are [base parts](../conventions/README.md#base-parts).
 

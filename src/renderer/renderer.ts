@@ -605,7 +605,7 @@ function showSettings(): void {
 
 // The first steps, for a new user and again whenever they are asked for (docs/welcome).
 const welcome = createWelcome({
-  bridge, settings: () => settings, keepSettings, applyProjects, isAway: () => isRemoteHost(host()),
+  bridge, settings: () => settings, keepSettings, applyProjects, openSlots: () => pages.map(({ slot }) => slot), isAway: () => isRemoteHost(host()),
   land: (slot) => showPage(slot === null ? activeIndex : positionOfSlot(slot)), notice: (message) => showNotice('welcome', message),
 });
 

@@ -4,6 +4,7 @@ import type { ProfileChange, Repository, WelcomeRead } from '../../shared/welcom
 import { icon } from '../app/icons';
 import { part } from '../parts/part';
 import type { Freedom, Switches } from './freedom';
+import type { OpenedProject } from './opened-project';
 
 // What a step of the welcome screen is, and what it is given (docs/welcome). welcome-view.ts is the frame
 // around them.
@@ -43,12 +44,11 @@ export type WelcomePorts = {
   settings(): Settings;
   // Takes the settings at once; the refusal of the save, or null.
   keepSettings(next: Settings): Promise<string | null>;
-  // Opens a project without going to its page, so that nothing starts in it yet; the slot it got.
-  openProject(path: string): Promise<{ slot: number } | Refused>;
+  // Opens a project without going to its page, so that nothing starts in it yet: the slot it has, and whether
+  // it was not open before.
+  openProject(path: string): Promise<{ slot: number; isNew: boolean } | Refused>;
   closeProject(slot: number, name: string): Promise<void>;
 };
-
-export type OpenedProject = { slot: number; path: string; name: string };
 
 export type WelcomeState = {
   step: number;
