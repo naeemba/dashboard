@@ -89,6 +89,9 @@ describe('a glab command of an agent', () => {
     ['api graphql -f query={project{id\t#\r"""\nx:runnersToken\n#"""\n}}', 'where a comment in this query ends'],
     // The whole answer is the secret, and has no field to take out.
     ['api projects/:fullpath/terraform/state/production', 'secrets'], ['api projects/12/%74erraform/state/a/versions/3', 'secrets'], ['api packages/conan/v1/users/authenticate', 'secrets'],
+    // GitLab redirects these to an address that whoever made the release chose.
+    ['api projects/12/releases/v1/downloads/a.json', 'can lead to any address'], ['api projects/12/releases/a%2Fb/%64ownloads/x?y=1', 'can lead to any address'], ['api -X HEAD projects/:fullpath/releases/v1/downloads/x', 'can lead to any address'],
+    ['api projects/12/releases/permalink/latest/downloads/x', 'can lead to any address'], ['api projects/12/releases/permalink/latest/%2564ownloads/x', 'can lead to any address'], ['api projects/12/releases/permalink/latest%2Fdownloads/x', 'can lead to any address'], ['api projects/12/releases/permalink/latestdownloads/x', 'can lead to any address'],
     ['api graphql -f query={project{x:runnersToken}}', 'secrets'], ['api graphql -f query={group{externalAuditEventDestinations{nodes{headers{nodes{value}}}}}}', 'secrets'],
     ['api graphql -f query={node(id:"gid://gitlab/Ci::Variable/1"){...on@include(if:true){id}...{...on\tCiProjectVariable{value}}}}', 'secrets'], ['api graphql -f query={currentUser{workspaces{nodes{workspaceVariables{nodes{value}}}}}}', 'secrets'],
   ])('glab %s is refused', (line, why) => expect(run(line)).toContain(why));
@@ -101,12 +104,12 @@ describe('a glab command of an agent', () => {
     };
     for (const line of [
       'api projects/:fullpath', 'api groups/a --include', 'api projects --paginate', 'api projects/12/issues -f title=x -X GET', 'api projects/:fullpath/issues -f title=x', 'api projects/:fullpath --output ndjson --jq .',
-      'api projects/12/jobs/3', 'api projects/12?x=/repository/', 'api projects/12/merge_requests/7', 'api projects/12/releases/v1?x=/downloads/', 'repo view -F json', 'issue list --output-format json',
+      'api projects/12/jobs/3', 'api projects/12?x=/repository/', 'api projects/12/merge_requests/7', 'api projects/12/releases/v1?x=/downloads/', 'api projects/12/releases/permalink/latest', 'api projects/a%2Freleases/issues/downloads', 'repo view -F json', 'issue list --output-format json',
     ]) expect(isHidden(line), line).toBe(true);
     // Text as it is: a file or a log can have `"token": "x"` in it, and what a jq program gets has the secrets hidden.
     for (const line of [
       'api projects/12/repository/files/a.json/raw', 'api projects/12/jobs/3/trace', 'api projects/12/jobs/3/artifacts/a.json', 'api projects/12/jobs/artifacts/main/raw/a.json?job=x', 'api snippets/3/raw', 'api projects/12/packages/generic/a/1/b.txt', 'mr diff 7',
-      'api projects/12/merge_requests/7/raw_diffs', 'api projects/12/uploads/3', 'api projects/12/releases/v1/downloads/a.json',
+      'api projects/12/merge_requests/7/raw_diffs', 'api projects/12/uploads/3',
       'mr view 7', 'api projects/:fullpath --jq .name', 'repo view -F json --jq .name', 'api graphql -f query={project{id}}',
     ]) expect(isHidden(line), line).toBe(false);
     expect(run('api projects/:fullpath --jq .runners_token')).toEqual(['api', hidden('.runners_token'), '--', PROJECT]);

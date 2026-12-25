@@ -238,11 +238,15 @@ const SECRET_PART = /^(variables|triggers|secure_files|pipeline_schedules)\b/i;
 // Text files, where a secret has no name of its own: the state of what Terraform made, and the token that Conan
 // signs in with.
 const SECRET_ANSWER = /^projects\/[^/]+\/terraform\/state\b|\/conan\/v\d+\/users\/authenticate\b/i;
+// GitLab redirects it to whatever address the release has for the file, and `glab` goes there with the sign-in. What
+// stands below the latest release is decoded once more on the way, so none of it goes through.
+const RELEASE_FILE = /^projects\/[^/]+\/releases\/([^/]+\/downloads\b|permalink\/latest.)/is;
+const LEADS_AWAY = 'can lead to any address, and `glab` goes there with the sign-in. Read the release at projects/:fullpath/releases/<tag>, which has the address of each file';
 // Beside those whose name says it (secret-fields.ts): what holds a secret as its `value`, and the type of one, which
 // `node(id:)` answers without the field that has it.
 const SECRET_FIELD = /^(variables|(ci|inheritedCi|manual|workspace)Variables|pipelineTriggers|\w+Variable|\w*AuditEvent\w*(Destination|Header)s?)$/i;
 // Files, logs and archives, which come as they are: a file can have `"token": "x"` in it.
-const AS_IT_IS = /^(projects\/[^/?#]+\/(repository|jobs\/\d+\/(trace|artifacts)|jobs\/artifacts|packages|merge_requests\/\d+\/raw_diffs|uploads|releases\/[^?#]+\/downloads|snippets\/\d+\/(raw|files))|snippets\/\d+\/(raw|files))(\/|\?|$)/;
+const AS_IT_IS = /^(projects\/[^/?#]+\/(repository|jobs\/\d+\/(trace|artifacts)|jobs\/artifacts|packages|merge_requests\/\d+\/raw_diffs|uploads|snippets\/\d+\/(raw|files))|snippets\/\d+\/(raw|files))(\/|\?|$)/;
 
 // The project's own values for what `glab` would take from the git folder it stands in.
 function filled(text: string, base: Repository, branch: string | null, write: (value: string) => string): string {
@@ -277,7 +281,7 @@ function apiRun(read: Read, files: Readonly<Record<string, string>>, place: Glab
   const asked: Read = { flags, positional: [path] };
   const method = methodOf(asked);
   const refusal = path === 'graphql' ? queryRefusal(asked, files)
-    : method === 'GET' || method === 'HEAD' ? secretRefusal(path) : changeRefusal(path, method, host, place) ?? bodyRefusal(asked, files) ?? textRefusal({ read: asked, command: API }, files);
+    : method === 'GET' || method === 'HEAD' ? readRefusal(path) : changeRefusal(path, method, host, place) ?? bodyRefusal(asked, files) ?? textRefusal({ read: asked, command: API }, files);
   if (refusal !== null) return { refused: refusal };
   const isAsItIs = path === 'graphql' || AS_IT_IS.test(path);
   const isOtherFormat = OTHER_FORMAT.test(decoded(path) ?? '?format') || flags.some(({ name, value }) => name.endsWith('field') && FORMAT_FIELD.test(value ?? ''));
@@ -302,13 +306,14 @@ function bodyRefusal(read: Read, files: Readonly<Record<string, string>>): strin
 
 const partsOf = (path: string): string[] | undefined => decoded(path.replace(/\?.*$/s, ''))?.split('/');
 
-function secretRefusal(path: string): string | null {
+function readRefusal(path: string): string | null {
   const parts = partsOf(path);
   // Below it are names of files and branches, such as `variables.tf`. Looked for before decoding, as a project can
   // be called `repository` itself.
   const isInRepository = /^projects\/[^/?#]+\/repository\//.test(path);
   // A slash in a part is no end of it: a project can be called `terraform/state`.
   const plain = decoded(path.replace(/[?#].*$/s, '').replace(/%2f/gi, ' ')) ?? '';
+  if (RELEASE_FILE.test(plain)) return `${path} ${LEADS_AWAY}`;
   return parts === undefined || (!isInRepository && (SECRET_ANSWER.test(plain) || parts.some((part) => SECRET_PART.test(part)))) ? `${path} ${SHOWS_SECRETS}` : null;
 }
 

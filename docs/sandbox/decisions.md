@@ -189,6 +189,10 @@ refused.
 - **What a jq program prints is not looked at again.** `--jq .body` prints a comment, and one with
   `"token": "x"` in an example would come out changed. For the same reason files and logs are left
   alone.
+- **A GitLab release's file is refused, not hidden.** GitLab answers with a redirect to the address
+  in the release, which a CI job can set. Tried with `glab` 1.139: it sent the token to another
+  host, and printed the CI variables, whose `value` no name gives away. Below `permalink/latest`
+  GitLab decodes the rest once more, so `%2564ownloads` leads there too, and all of it is refused.
 - **`gh api --template` is refused** outside GraphQL: nothing can be put before it. The person's
   logs have it 13 times, and `--jq` more than 15,000.
 - **In GraphQL the query is refused**, as an alias (`x: runnersToken`) is part of the query.

@@ -277,7 +277,7 @@ What differs:
 | `issue` | create, view, list, note, update, close, reopen |
 | `ci` | status, get, list, trace, retry, trigger, run, cancel |
 | `repo view` | Reading only |
-| `api` | Reads any path, with secrets hidden (below), but not variables, trigger tokens, secure files, pipeline schedules, which show their variables, a Terraform state, and the token Conan signs in with. Changes merge requests, issues, their notes and discussions, and runs jobs and pipelines again. GraphQL only reads, with its query in `-f query=` |
+| `api` | Reads any path, with secrets hidden (below), but not variables, trigger tokens, secure files, pipeline schedules, which show their variables, a Terraform state, the token Conan signs in with, and a release's files (below). Changes merge requests, issues, their notes and discussions, and runs jobs and pipelines again. GraphQL only reads, with its query in `-f query=` |
 | Refused | `auth`, `config`, `token` and keys (the sign-in); `variable`, `securefile` (secrets); `alias`, `--web` (they run a program); `--fill` (it reads commits), `--template` (it reads a file), `mr create --auto-merge` (it merges); `ci view` (it draws a screen); `mr checkout` and `repo clone` (git does that) |
 
 - It works only on a GitLab the project has a remote on, reading too. A remote on GitHub is left
@@ -312,10 +312,13 @@ agent sees `"hidden from agents"` in place of such a text (sandbox-decision-9):
 - That holds for every answer of `gh api` and `glab api`, to a change too, and for every other
   `glab` command with `-F json`. With `--jq` the program gets the answer with the secrets hidden, so
   a new name for the field does not help.
-- Files, logs, artifacts, packages, snippets, diffs, and the files of a release come as they are.
-  From GitHub a diff or a release's file is asked for with its one `Accept`. For a commit named by a
-  branch with a slash (`commits/feature/x`) that does not hold: give its sha. Anything else of
-  GitLab's is read only as JSON: `.txt` or `format=` is refused.
+- Files, logs, artifacts, packages, snippets and diffs come as they are, and from GitHub the files
+  of a release. GitLab redirects `releases/<tag>/downloads/<file>` to any address the release names,
+  and `glab` sends the sign-in along, so that path is refused, as is anything below
+  `releases/permalink/latest`. The release itself has the address of each file. From GitHub a diff
+  or a release's file is asked for with its one `Accept`. For a commit named by a branch with a
+  slash (`commits/feature/x`) that does not hold: give its sha. Anything else of GitLab's is read
+  only as JSON: `.txt` or `format=` is refused.
 - `gh api --cache` is refused: `gh` keeps the answer on the disk with the secrets in it.
 - In GraphQL a query that asks for such a field is refused, as are an enterprise's `recoveryCodes`,
   GitLab's variables, trigger tokens and where audit events are sent. `gh api --template` works only
