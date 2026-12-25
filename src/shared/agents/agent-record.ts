@@ -34,7 +34,8 @@ export type AgentRecord = (
 ) & {
   // What the agent attached under ACP's `_meta`, unread. Core never looks here: it differs by agent. On a
   // record with an id, or one of usage or details, it changes only the keys it names, and one that is
-  // null is removed.
+  // null is removed. Not so with `append`, where it is about that piece alone, nor on a plan, which each
+  // record replaces whole.
   meta?: Record<string, unknown> | null;
 };
 
@@ -153,7 +154,7 @@ export type QuestionAnswer =
   | { none: 'declined' | 'cancelled' };
 
 // A subagent. Its own records come with its id as their session.
-type ChildRecord = {
+export type ChildRecord = {
   kind: 'child';
   id: string;
   title?: string | null;
