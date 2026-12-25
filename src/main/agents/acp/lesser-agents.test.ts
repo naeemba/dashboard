@@ -105,6 +105,16 @@ describe('an agent that can do less', () => {
     expect(states(ofChild(events))).toEqual(['needs-you', after]);
   });
 
+  it('starts a new message after its question', async () => {
+    const { agent, events, say } = await connected(1, opened);
+    await agent.open({ folder: '/' });
+    const chunk = { method: 'session/update', params: { sessionId: 's', update: { sessionUpdate: 'agent_message_chunk', content: words[0] } } };
+    for (const message of [chunk, permission(7), chunk, { method: 'after' }]) say(message);
+    await until(() => events.at(-1)?.record.kind === 'extra');
+    const messages = events.flatMap(({ record }) => (record.kind === 'message' ? [record.id] : []));
+    expect(new Set(messages).size).toBe(2);
+  });
+
   it('says why a child failed, also after a question that was open then', async () => {
     const { agent, events, say } = await connected(1, opened);
     await agent.open({ folder: '/' });

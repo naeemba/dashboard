@@ -34,11 +34,16 @@ export const version1: AcpDialect = {
   },
 };
 
+// `state_update` is the end of a turn, as agent-connection.ts reads it here. The agent can go on after it by
+// itself, with what a subagent reported.
+const ENDS_THE_MESSAGE = ['tool_call', 'session_message', 'session_message_chunk', 'compaction_update', 'state_update'];
+
 function updateReader(): (update: Record<string, unknown>) => Version2Update {
   // The message the last chunk belonged to. A chunk of another kind, or anything between two chunks
   // that has a place of its own in the conversation, starts a new one.
   let open: { kind: string; id: string } | undefined;
   return (raw) => {
+    if (ENDS_THE_MESSAGE.includes(String(raw.sessionUpdate))) open = undefined;
     const update = raw as kit.SessionUpdate;
     switch (update.sessionUpdate) {
       case 'user_message_chunk':
@@ -49,7 +54,6 @@ function updateReader(): (update: Record<string, unknown>) => Version2Update {
         return { ...update, messageId: open.id };
       }
       case 'tool_call':
-        open = undefined;
         return { ...toolCallOf(update), status: update.status ?? 'pending', sessionUpdate: 'tool_call_update' };
       case 'tool_call_update':
         return { ...toolCallOf(update), sessionUpdate: 'tool_call_update' };

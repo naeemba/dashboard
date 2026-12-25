@@ -225,6 +225,8 @@ export async function connectAgent(child: ChildProcessWithoutNullStreams, { app,
     // Version 2 says itself that it waits for the person.
     if (dialect.answerEndsTurn && question.session !== null) {
       const session = sessionOf(question.session);
+      // What the agent says after its question is a new message, though version 1 does not say so.
+      session.readUpdate = recordReader(dialect);
       if (session.state !== 'needs-you') session.beforeQuestion = { kind: 'state', state: session.state };
       emit(session.id, { kind: 'state', state: 'needs-you' });
     }

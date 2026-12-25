@@ -148,14 +148,26 @@ describe('an update of version 1', () => {
     expect(reader(version1)(update)).toEqual(record);
   });
 
-  it('starts a new message after a call, and with other words for who speaks', () => {
-    const read = reader(version1);
-    const chunk = (kind: string): string => (read({ sessionUpdate: kind, content: { type: 'text', text: 'x' } }) as { id: string }).id;
-    const [first, again, thought, back] = ['agent_message_chunk', 'agent_message_chunk', 'agent_thought_chunk', 'agent_message_chunk'].map(chunk);
-    read({ sessionUpdate: 'tool_call', toolCallId: 'c', title: 'ls' });
-    const later = chunk('agent_message_chunk');
+  const chunkOf = (read: ReturnType<typeof reader>) => (kind: string): string =>
+    (read({ sessionUpdate: kind, content: { type: 'text', text: 'x' } }) as { id: string }).id;
+
+  it('starts a new message with other words for who speaks', () => {
+    const [first, again, thought, back] = ['agent_message_chunk', 'agent_message_chunk', 'agent_thought_chunk', 'agent_message_chunk'].map(chunkOf(reader(version1)));
     expect(again).toBe(first);
-    expect(new Set([first, thought, back, later]).size).toBe(4);
+    expect(new Set([first, thought, back]).size).toBe(3);
+  });
+
+  it.each<[string, Update]>([
+    ['a call', { sessionUpdate: 'tool_call', toolCallId: 'c', title: 'ls' }],
+    ['a message between sessions', { sessionUpdate: 'session_message', messageId: 'm', content: [] }],
+    ['a piece of one', { sessionUpdate: 'session_message_chunk', messageId: 'm', content: { type: 'text', text: 'x' } }],
+    ['a compaction', { sessionUpdate: 'compaction_update', compactionId: 'c' }],
+    ['the end of a turn', { sessionUpdate: 'state_update', state: 'idle' }],
+  ])('starts a new message after %s', (_, between) => {
+    const read = reader(version1);
+    const before = chunkOf(read)('agent_message_chunk');
+    read(between);
+    expect(chunkOf(read)('agent_message_chunk')).not.toBe(before);
   });
 });
 
