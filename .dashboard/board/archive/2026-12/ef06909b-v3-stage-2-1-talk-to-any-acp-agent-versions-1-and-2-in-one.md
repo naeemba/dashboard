@@ -11,7 +11,7 @@ pullRequest: 760
 assignee: Naeem Baghi
 agent: terminal 4
 createdAt: 2026-12-24T22:59:06.315Z
-updatedAt: 2026-12-25T01:19:57.345Z
+updatedAt: 2026-12-25T01:24:46.292Z
 finishedAt: 2026-12-25T01:19:57.345Z
 ---
 
@@ -43,5 +43,9 @@ Pull request #760 opened: agents: talk to any ACP agent, versions 1 and 2, in on
 Review loop on #760 converged, ready to merge: 6 rounds, 34 findings fixed, 0 rejected, CI green on the head commit 06c5708c6. The last 3 low fixes passed a final check but no full re-review. The loop reported no new real run with Claude after its changes to agent-connection.ts.
 
 <!-- comment 2026-12-25T01:19:57.196Z -->
+
+Pull request #760 merged: agents: talk to any ACP agent, versions 1 and 2, in one message format https://github.com/naeemba/dashboard/pull/760
+
+<!-- comment 2026-12-25T01:24:46.219Z -->
 
 Pull request #760 merged: agents: talk to any ACP agent, versions 1 and 2, in one message format https://github.com/naeemba/dashboard/pull/760

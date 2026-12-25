@@ -2,7 +2,7 @@
 id: 6d247ce1-dd5b-4b4b-bec3-8e7b3b7e0775
 title: "v3 stage 2.2: start any program in the sandbox, with a switch for every limit"
 column: Done
-order: 761
+order: 763
 priority: high
 milestone: v3
 parent: null
@@ -11,7 +11,7 @@ pullRequest: 761
 assignee: Naeem Baghi
 agent: terminal 5
 createdAt: 2026-12-24T22:59:13.905Z
-updatedAt: 2026-12-25T01:16:57.742Z
+updatedAt: 2026-12-25T01:24:47.333Z
 finishedAt: 2026-12-25T01:16:57.742Z
 ---
 
@@ -49,5 +49,9 @@ Pull request #761 opened: Start any program in the sandbox, with a switch for ev
 Converged, ready to merge: #761 at bc25a31a2, CI green. 4 review rounds, 26 findings fixed, 0 rejected. After the loop, and read by no review round: '..' in a link's target (a9c5793e4), an empty TMPDIR (99b4fd1e0), and the merge of main (one conflict, bypasses.test.ts). The runner card has to check, before it starts an agent: that main's .git still leads to the project's own git folder, that a worker's folder is still the worktree the app made, and links another project's agent could have made. Listed in docs/sandbox/README.md. A later card is needed before the sandbox is on by default: find and put back a swapped settings link after each turn.
 
 <!-- comment 2026-12-25T01:16:57.594Z -->
+
+Pull request #761 merged: Start any program in the sandbox, with a switch for every limit https://github.com/naeemba/dashboard/pull/761
+
+<!-- comment 2026-12-25T01:24:47.260Z -->
 
 Pull request #761 merged: Start any program in the sandbox, with a switch for every limit https://github.com/naeemba/dashboard/pull/761

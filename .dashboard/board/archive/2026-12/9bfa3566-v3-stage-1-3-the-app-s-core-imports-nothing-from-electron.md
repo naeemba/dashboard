@@ -2,7 +2,7 @@
 id: 9bfa3566-752b-4464-bcae-54358a4df975
 title: "v3 stage 1.3: the app's core imports nothing from Electron"
 column: Done
-order: 760
+order: 764
 priority: high
 milestone: v3
 parent: null
