@@ -9,6 +9,7 @@ import { agentActions } from '../actions/agent/agent-actions';
 import { claude } from '../agents/recipes/claude';
 import { runProgram } from '../app/git';
 import { isExecutableFile } from '../app/node-on-path';
+import { readOnce } from '../app/read-once';
 import { realPath } from '../app/real-path';
 import { MANAGER_FOLDER } from '../manager/manager-terminals';
 import { launchPaneHost } from '../panes/pane-host-client';
@@ -69,13 +70,13 @@ export function appAgents(ports: AppAgentsPorts) {
   const managerFolder = realPath(MANAGER_FOLDER);
   const known = (): string[] => [...new Set([...ports.projects(), ...store.sessions().map(({ project }) => project)].map(realPath))].filter((project) => project !== managerFolder);
   const roots = (project: string): string[] => projectWorktreeRoots(project).map(realPath);
-  let stores: Promise<string[]> | undefined;
+  const stores = readOnce(() => packageStores(home));
 
   const machine = async (): Promise<MachineFacts> => ({
     // The second has the settings and the app's own keys.
     appFolders: [userData, configFolder(process.env, home), path.dirname(ports.sessionSocket), ...recordsFiles(recordsFile(userData, home, process.platform))],
     agentFolders: [managerFolder, ...known().flatMap((project) => [project, ...roots(project)])],
-    packageStores: await (stores ??= packageStores(home)),
+    packageStores: await stores(),
     cacheFolder: path.join(cacheHome(process.env, home), 'dashboard', 'agents'),
     runnerFolder: folder,
     environment: { ...process.env, PATH: await ports.searchPath() },

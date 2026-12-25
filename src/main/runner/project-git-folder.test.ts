@@ -2,10 +2,12 @@ import { mkdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { realPlace } from '../app/real-path';
-import { git } from '../board/create-task-git-fixture';
+import { git, useGitTestEnvironment } from '../board/create-task-git-fixture';
 import { temporaryFolder } from '../testing/temporary-folder';
 import type { Rows } from '../records/state';
 import { projectGitFolder } from './project-git-folder';
+
+useGitTestEnvironment();
 
 function kept() {
   let rows: Rows = {};

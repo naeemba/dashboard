@@ -1,5 +1,7 @@
+import { homedir } from 'node:os';
 import path from 'node:path';
 import type { AgentRecipe } from '../agents/recipes/recipe';
+import { wholePath } from '../app/whole-path';
 import { FIRST_SWITCHES, type SandboxRequest, type SandboxRole } from '../sandbox/sandbox-request';
 import type { PermissionLevel } from './runner-protocol';
 
@@ -33,7 +35,7 @@ export function agentRequest(
   { recipe, role, level, gitFolder, cacheName }: { recipe: AgentRecipe; role: SandboxRole; level: PermissionLevel; gitFolder: string | null; cacheName: string },
   machine: MachineFacts,
 ): SandboxRequest {
-  const isOfThePerson = ({ path: name }: { path: string }): boolean => name.startsWith('~/');
+  const isOfThePerson = ({ path: name }: { path: string }): boolean => wholePath(name, homedir()) !== undefined;
   return {
     ...role,
     gitFolder,
