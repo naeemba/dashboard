@@ -57,8 +57,10 @@ first `/`; one the recipe does not know is shown as it is written.
 | Choose myself | kept, or `go-ahead` | pushing, local servers, Docker, workers merging |
 
 A machine with no sandbox, Windows among them, has two choices under a plain warning: Ask me and No
-questions. A profile that none of these describes, such as a read-only one, is a row of its own, "As
-it is in settings.json", and going on keeps it.
+questions. Main asks the runner, which tries the sandbox once by itself, so a Linux that has its
+programs and refuses to run them says so with no agent installed. The step looks again while it is
+open, as the answer can come after it. A profile that none of these describes, such as a read-only
+one, is a row of its own, "As it is in settings.json", and going on keeps it.
 
 ## What it does not say yes to yet
 

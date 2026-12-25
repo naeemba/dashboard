@@ -11,7 +11,7 @@ import { workingFolder } from '../sandbox/sandbox-request';
 import { keepNotice, type Notice } from './kept-notices';
 import { isTimeToLook } from './look-time';
 import { answerAgain, answerFor, answerText } from './permission-level';
-import { NOT_RUNNING, type AgentAsk, type AgentStart, type FromRunner, type RunnerCall, type ToRunner } from './runner-protocol';
+import { NOT_RUNNING, type AgentAsk, type AgentStart, type FromRunner, type RunnerAnswer, type RunnerCall, type ToRunner } from './runner-protocol';
 import { createSpool, headerOf, spoolFile, type Spool } from './spool';
 import type { StartAgent, StartedAgent } from './start-agent';
 
@@ -68,6 +68,8 @@ type Held = {
 type RunnerPorts = {
   folder: string;
   start: StartAgent;
+  // Why this machine holds no agent in the sandbox, or null when it does.
+  machineRefusal(): Promise<string | null>;
   app: { name: string; version: string };
   // Nothing is left to run and nobody is there: the process exits.
   idle(): void;
@@ -77,7 +79,7 @@ type RunnerPorts = {
   openLimitMs?: number;
 };
 
-export function runnerServer({ folder, start: startAgent, app, idle, stopScope, finishLimitMs = FINISH_LIMIT_MS, openLimitMs = OPEN_LIMIT_MS }: RunnerPorts) {
+export function runnerServer({ folder, start: startAgent, machineRefusal, app, idle, stopScope, finishLimitMs = FINISH_LIMIT_MS, openLimitMs = OPEN_LIMIT_MS }: RunnerPorts) {
   const sessions = new Map<string, Held>();
   // Sessions whose agent is on its way up, which are in no list yet.
   let starting = 0;
@@ -328,8 +330,7 @@ export function runnerServer({ folder, start: startAgent, app, idle, stopScope, 
       asking.delete(started);
       settle();
     });
-    const { protection } = started;
-    return 'refused' in offer || protection.isProtected ? offer : { ...offer, unprotected: protection.reason };
+    return offer;
   }
 
   // It got no message, and what is in its own folder can still have run a program there: so the same look.
@@ -378,11 +379,12 @@ export function runnerServer({ folder, start: startAgent, app, idle, stopScope, 
     });
   }
 
-  async function perform(call: RunnerCall): Promise<OfferAnswer | void> {
+  async function perform(call: RunnerCall): Promise<RunnerAnswer | void> {
+    if (call.type === 'try-sandbox') return { unprotected: await machineRefusal() };
     if (call.type === 'start' || call.type === 'ask') {
       if (isLeaving()) throw new Error('The runner is finishing and starts nothing new');
       starting += 1;
-      return (call.type === 'ask' ? ask(call.ask) : begin(call.start)).finally(() => { starting -= 1; settle(); });
+      return (call.type === 'ask' ? ask(call.ask).then((offer) => ({ offer })) : begin(call.start)).finally(() => { starting -= 1; settle(); });
     }
     const held = sessions.get(call.session);
     if (held === undefined) throw new Error(NOT_RUNNING);
@@ -433,7 +435,7 @@ export function runnerServer({ folder, start: startAgent, app, idle, stopScope, 
         return leave();
       }
       const { id } = message;
-      perform(message).then((offer) => send?.({ type: 'reply', id, ...(offer !== undefined && { offer }) }), (error: unknown) => send?.({ type: 'reply', id, refused: failureText(error) }));
+      perform(message).then((answer) => send?.({ type: 'reply', id, ...answer }), (error: unknown) => send?.({ type: 'reply', id, refused: failureText(error) }));
     },
     // Nobody came: the app that started this process went before it could say hello.
     leaveIfAlone(): void {

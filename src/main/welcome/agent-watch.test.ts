@@ -44,18 +44,16 @@ describe('the agents the welcome screen lists', () => {
 
   it('say they are signed in only where the agent does, and where a model sends the code', async () => {
     const models = ['anthropic/some', 'mine/other'];
-    const { read, watch } = machine({ claude: { ...OFFER, signedIn: true }, opencode: { ...OFFER, models, unprotected: 'No namespaces' } });
+    const { read } = machine({ claude: { ...OFFER, signedIn: true }, opencode: { ...OFFER, models } });
     expect(await read()).toMatchObject({
       claude: { state: 'ready', isSignedIn: true },
       opencode: { state: 'ready', isSignedIn: false, needsModel: true, models: [{ id: 'anthropic/some', goesTo: 'Sent to Anthropic' }, { id: 'mine/other', goesTo: 'Through mine' }] },
     });
-    expect(watch.unprotected()).toBe('No namespaces');
   });
 
   it('are asked again until they say the person is signed in, and never while one is still answering', async () => {
-    const { at, asked, answers, read, watch } = machine({ claude: { refused: 'Claude is not signed in', signedOut: true }, opencode: undefined });
+    const { at, asked, answers, read } = machine({ claude: { refused: 'Claude is not signed in', signedOut: true }, opencode: undefined });
     expect(await read()).toMatchObject({ claude: { state: 'signed-out' }, opencode: { state: 'looking' } });
-    expect(watch.unprotected()).toBeNull();
     at.now = 4000;
     await read();
     expect(asked).toEqual(['claude', 'opencode']);

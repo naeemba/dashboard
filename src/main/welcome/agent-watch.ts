@@ -58,11 +58,6 @@ export function agentWatch({ recipes, isInstalled, ask, now }: AgentWatchPorts) 
       }
       return recipes.map((recipe) => shown(recipe, known.get(recipe.id) as Known));
     },
-    // Why the sandbox does not hold an agent that answered, though its programs are there.
-    unprotected: (): string | null => {
-      for (const { answer } of known.values()) if (answer !== undefined && 'unprotected' in answer && answer.unprotected !== undefined) return answer.unprotected;
-      return null;
-    },
   };
 }
 

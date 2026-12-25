@@ -555,7 +555,7 @@ export function startCore(ports: CorePorts) {
     turns: { notify: (id, state, waiting, told) => { workerAnswers.notify(id, state, waiting, told); }, turnOver: (id) => workerAnswers.turnOver(id), typedBefore: (id, isTyped) => workerAnswers.typedBefore(id, isTyped), atRest: (id, waiting, lastMessage, isNew) => workerAnswers.atRest(id, waiting, lastMessage, isNew), ended: (id, why) => { workerAnswers.ended(id, why); } },
   });
   registerWelcome(table, {
-    isDue: isNew, settingsFile, home, searchPath: async () => (await shellPathRead()).path, ask: agents.ask, openProjects: openProjectPaths, chooseFolder: ports.chooseFolder,
+    isDue: isNew, settingsFile, home, searchPath: async () => (await shellPathRead()).path, ask: agents.ask, machineRefusal: agents.machineRefusal, openProjects: openProjectPaths, chooseFolder: ports.chooseFolder,
   });
   // Every change to a pane, from every door: every agent a pane starts, of every kind (workers-decision-8),
   // a pane opened, closed, typed into, and each one back after a restart.

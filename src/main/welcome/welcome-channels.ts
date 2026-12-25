@@ -10,6 +10,7 @@ import type { Channels } from '../app/channels';
 import { programOnPath } from '../app/node-on-path';
 import { projectFromPath } from '../app/projects';
 import { writtenPath } from '../projects/projects-first';
+import { readUntilAnswered } from '../app/read-once';
 import { realPath } from '../app/real-path';
 import { ExpectedFailure } from '../command/failure-line';
 import { missingSandbox } from '../sandbox/missing-sandbox';
@@ -20,13 +21,15 @@ import { recentRepositories } from './recent-repositories';
 
 // The welcome screen's door to main (docs/welcome): what it reads, and the two things it sets that the
 // settings screen has no row for.
-export function registerWelcome(table: Channels, { isDue, settingsFile, home, searchPath, ask, openProjects, chooseFolder }: {
+export function registerWelcome(table: Channels, { isDue, settingsFile, home, searchPath, ask, machineRefusal, openProjects, chooseFolder }: {
   // It opens by itself at this launch.
   isDue: boolean;
   settingsFile: string;
   home: string;
   searchPath(): Promise<string>;
   ask: AskAgent;
+  // Why this machine holds no agent in the sandbox, found by trying it, or null when it does.
+  machineRefusal(): Promise<string | null>;
   // The paths of the projects open now.
   openProjects(): string[];
   chooseFolder(): Promise<string | null>;
@@ -38,6 +41,13 @@ export function registerWelcome(table: Channels, { isDue, settingsFile, home, se
     ask: (recipe) => ask(recipe, null, {}),
     now: Date.now,
   });
+  // Not waited for: the first try can have to start the runner.
+  let refusal: string | null = null;
+  const triedMachine = readUntilAnswered(() => machineRefusal().then((reason) => ({ ok: true, reason }), () => ({ ok: false, reason: null })));
+  const tryMachine = (): string | null => {
+    void triedMachine().then(({ reason }) => { refusal = reason; });
+    return refusal;
+  };
   const stored = (): Record<string, unknown> | Refused => {
     try {
       return storedSettings(settingsFile);
@@ -57,7 +67,7 @@ export function registerWelcome(table: Channels, { isDue, settingsFile, home, se
     const settings = stored();
     return {
       agents: agents.read(),
-      unprotected: missingSandbox(process.platform, await searchPath()) ?? agents.unprotected(),
+      unprotected: missingSandbox(process.platform, await searchPath()) ?? tryMachine(),
       ...everydayProfile(isRefused(settings) ? {} : settings),
     };
   });

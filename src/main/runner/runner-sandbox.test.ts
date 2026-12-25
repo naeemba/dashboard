@@ -41,6 +41,7 @@ describeInSandbox('an agent of the runner in the sandbox', () => {
     const app = place.app();
     await app.start(protectedStart(world, place, 'one', 'worker', { level: 'go-ahead' }));
     expect(await stateIs(app, 'one', 'idle')).toMatchObject({ role: 'worker', folder: world.worktree, protection: { isProtected: true } });
+    expect(await app.machineRefusal()).toBeNull();
     await app.send('one', text('ask'));
     await hasSaid(app, 'one', 'You chose yes');
     expect(recordsOf(app, 'one')).toContainEqual(expect.objectContaining({ kind: 'question', answer: { choice: 'yes' }, by: 'app' }));
@@ -358,6 +359,8 @@ runnerSuite('an agent on a machine with no sandbox', { timeout: 60_000 }, () => 
     symlinkSync(git, path.join(programs, 'git'));
     const place = machine(entry, { environment: { ...process.env, PATH: programs } });
     const app = place.app();
+    // Said with no agent on the machine.
+    expect(await app.machineRefusal()).toContain('The sandbox cannot start');
     const { sandbox } = place.start('one');
     await app.start(place.start('one', { level: 'go-ahead', sandbox: { ...sandbox, switches: FIRST_SWITCHES } }));
     const { protection } = await stateIs(app, 'one', 'idle');

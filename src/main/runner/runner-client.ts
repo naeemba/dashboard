@@ -13,7 +13,7 @@ import { putBackLinksLeftBehind, type Found } from '../sandbox/settings-links';
 import { endDeadHostAt, hostPidFile, recordedPid } from '../workers/dead-host';
 import type { AgentStore, SpoolPlace } from './agent-store';
 import { takeNotices } from './kept-notices';
-import { isRunnerSocket, NOT_RUNNING, type AgentAsk, type AgentStart, type FromRunner, type RunnerCall, type ToRunner } from './runner-protocol';
+import { isRunnerSocket, NOT_RUNNING, type AgentAsk, type AgentStart, type FromRunner, type RunnerAnswer, type RunnerCall, type ToRunner } from './runner-protocol';
 import { spoolFile, spoolFolder } from './spool';
 
 // The app's half of the runner: finds the ones that run, starts its own build's when there is work for
@@ -28,6 +28,8 @@ export type AgentRunners = {
   start(start: AgentStart): Promise<void>;
   // What an agent says it has, with no session.
   ask(ask: AgentAsk): Promise<OfferAnswer>;
+  // Why this machine holds no agent in the sandbox, or null when it does.
+  machineRefusal(): Promise<string | null>;
   // Whether an agent has the session now, one that is being stopped included.
   holds(session: string): boolean;
   // The records have all that a session nobody holds or starts said, so it can start again. Throws when
@@ -61,7 +63,7 @@ type Runner = {
   isOwn: boolean;
   sessions: Set<string>;
   send(message: ToRunner): void;
-  call(call: RunnerCall): Promise<OfferAnswer | void>;
+  call(call: RunnerCall): Promise<RunnerAnswer>;
   end(): void;
   gone: Promise<void>;
 };
@@ -178,7 +180,7 @@ export function agentRunners({ folder, socket: ownSocket, launch, store, warn, t
   const goings = new Set<Promise<void>>();
 
   async function join(socketPath: string, socket: net.Socket): Promise<Runner | null> {
-    const calls = new Map<number, { call: RunnerCall; resolve(offer: OfferAnswer | void): void; reject(error: Error): void }>();
+    const calls = new Map<number, { call: RunnerCall; resolve(answer: RunnerAnswer): void; reject(error: Error): void }>();
     let lastCall = 0;
     let isGone: () => void = () => undefined;
     const send = (message: ToRunner): void => { socket.write(line(message)); };
@@ -220,7 +222,7 @@ export function agentRunners({ folder, socket: ownSocket, launch, store, warn, t
         } else if (message.type === 'reply') {
           const pending = calls.get(message.id);
           calls.delete(message.id);
-          if (message.refused === undefined) pending?.resolve(message.offer);
+          if (message.refused === undefined) pending?.resolve(message);
           else pending?.reject(new Error(message.refused));
         }
       },
@@ -340,9 +342,14 @@ export function agentRunners({ folder, socket: ownSocket, launch, store, warn, t
       }
     },
     async ask(ask) {
-      const offer = await (await ownRunner()).call({ type: 'ask', ask });
+      const { offer } = await (await ownRunner()).call({ type: 'ask', ask });
       if (offer === undefined) throw new Error('The runner did not say what the agent has');
       return offer;
+    },
+    async machineRefusal() {
+      const { unprotected } = await (await ownRunner()).call({ type: 'try-sandbox' });
+      if (unprotected === undefined) throw new Error('The runner did not say whether the sandbox works');
+      return unprotected;
     },
     holds: (session) => holding(session) !== undefined,
     async catchUp(session) {

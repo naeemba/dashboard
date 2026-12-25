@@ -18,8 +18,6 @@ export type AgentOffer = {
   usedUp: string | null;
   // The agent itself says the person is signed in. Not every one does.
   signedIn?: true;
-  // Why the sandbox does not hold it on this machine; left out where it does.
-  unprotected?: string;
 };
 
 // `signedOut` tells the refusal the person can answer with a sign-in from every other.

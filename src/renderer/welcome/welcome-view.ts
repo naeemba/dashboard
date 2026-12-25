@@ -14,8 +14,9 @@ import { alertNote, part, type OpenedProject, type Step, type StepContext, type 
 // The welcome screen (docs/welcome): seven steps over the whole window, one at a time.
 
 const STEPS: ((context: StepContext) => Step)[] = [firstStep, agentStep, projectStep, freedomStep, workersStep, lookStep, readyStep];
-const AGENT_STEP = STEPS.indexOf(agentStep);
-// How often main is asked what it has found of the agents, while their step is on the screen.
+// The steps that show what main finds on this machine: its agents, and whether the sandbox works.
+const LOOKING_STEPS = [agentStep, freedomStep].map((step) => STEPS.indexOf(step));
+// How often main is asked what it has found, while one of them is on the screen.
 const LOOK_AGAIN_MS = 1000;
 // As often with another window in front, where each look can start an agent for nobody.
 const LOOK_AWAY_MS = 15_000;
@@ -48,7 +49,7 @@ export function openWelcome(ports: WelcomePorts): Promise<OpenedProject | null> 
       Object.assign(state, { step: next, lookedAt: null });
       atTop();
       draw();
-      if (next === AGENT_STEP) void look();
+      if (LOOKING_STEPS.includes(next)) void look();
     }
 
     function atTop(): void {
@@ -211,7 +212,7 @@ export function openWelcome(ports: WelcomePorts): Promise<OpenedProject | null> 
 
     let lookedAt = 0;
     const timer = setInterval(() => {
-      if (state.step !== AGENT_STEP || (!document.hasFocus() && Date.now() - lookedAt < LOOK_AWAY_MS)) return;
+      if (!LOOKING_STEPS.includes(state.step) || (!document.hasFocus() && Date.now() - lookedAt < LOOK_AWAY_MS)) return;
       lookedAt = Date.now();
       void look();
     }, LOOK_AGAIN_MS);

@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { expect, it } from 'vitest';
 import { WELCOME_CHANNELS, type WelcomeRead } from '../../shared/welcome/welcome';
 import { channels } from '../app/channels';
+import { missingSandbox } from '../sandbox/missing-sandbox';
 import { temporaryFolder } from '../testing/temporary-folder';
 import { registerWelcome } from './welcome-channels';
 
@@ -17,12 +18,13 @@ function door(name: string, settings?: string) {
     writeFileSync(join(path, '.git', 'HEAD'), '');
   }
   if (settings !== undefined) writeFileSync(settingsFile, settings);
-  const at: { picked: string | null } = { picked: null };
+  const at: { picked: string | null; machine: () => Promise<string | null> } = { picked: null, machine: () => Promise.resolve(null) };
   const table = channels();
   registerWelcome(table, {
     isDue: true, settingsFile, home,
-    searchPath: async () => folder,
+    searchPath: async () => process.env.PATH ?? '',
     ask: () => Promise.reject(new Error('no agent is installed')),
+    machineRefusal: () => at.machine(),
     openProjects: () => [repositories[0]],
     chooseFolder: async () => at.picked,
   });
@@ -47,6 +49,18 @@ it('reads a settings file with a mistake in it as empty, and leaves it as it is'
   expect(await call(WELCOME_CHANNELS.read)).toMatchObject({ profile: null, ruled: [] });
   expect(await call(WELCOME_CHANNELS.profile, { permissions: { level: 'ask', sandbox: {} } })).toHaveProperty('refused');
   expect(stored()).toBe('{"theme":');
+});
+
+// On any machine but one with the sandbox's programs, their absence is told first.
+it.skipIf(missingSandbox(process.platform, process.env.PATH ?? '') !== null)('says that the sandbox does not work with no agent there, and asks again only when nothing could try it', async () => {
+  const { at, call } = door('machine');
+  const unprotected = async () => (await call(WELCOME_CHANNELS.read) as WelcomeRead).unprotected;
+  at.machine = () => Promise.reject(new Error('no runner'));
+  expect(await unprotected()).toBeNull();
+  at.machine = () => Promise.resolve('No namespaces');
+  await expect.poll(unprotected).toBe('No namespaces');
+  at.machine = () => Promise.resolve(null);
+  expect(await unprotected()).toBe('No namespaces');
 });
 
 it('offers the repositories that are not open yet, and says which folder was picked', async () => {

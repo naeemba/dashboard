@@ -34,11 +34,12 @@ export function freedomStep(context: StepContext): Step {
   const before = permissionsIn(read?.profile ?? null);
   const isProtected = read === null || read.unprotected === null;
   const options = [...(isProtected ? PROTECTED : UNPROTECTED), ...(before !== null && freedomOf(before, isProtected) === 'written' ? [writtenOption(before)] : [])];
-  const freedom = state.freedom ?? freedomOf(before, isProtected);
-  const chosen = options.find(({ value }) => value === freedom) ?? options[0];
+  const optionOf = (freedom: Freedom | null): Option | undefined => options.find(({ value }) => value === freedom);
+  // One picked before main found that the sandbox does not work here is no choice any more.
+  const chosen = optionOf(state.freedom) ?? optionOf(freedomOf(before, isProtected)) ?? options[0];
   const switches = state.switches ?? switchesOf(before);
   const keep = (): Promise<void> => keepProfile({ permissions: permissionsFor(chosen.value, switches, before, isProtected) });
-  if (state.isInside) {
+  if (state.isInside && chosen.value === 'own') {
     const rows = SWITCHES.map(({ name, label, detail }): StepRow => (
       { element: switchRow({ name: label, detail, isOn: switches[name] }), press: () => {
         state.switches = { ...switches, [name]: !switches[name] };

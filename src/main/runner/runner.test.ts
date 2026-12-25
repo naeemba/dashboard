@@ -35,8 +35,7 @@ runnerSuite('the runner', { concurrent: true, timeout: 60_000 }, () => {
   it('asks an agent what it has, and keeps no session of it and no runner', async () => {
     const { userData, app: open, start, processes } = machine(entry);
     const app = open();
-    expect(await app.ask(askOf(start('one'), { model: 'large' })))
-      .toEqual({ models: ['small', 'large'], efforts: ['low', 'high'], usedUp: null, unprotected: 'The sandbox is switched off.' });
+    expect(await app.ask(askOf(start('one'), { model: 'large' }))).toEqual({ models: ['small', 'large'], efforts: ['low', 'high'], usedUp: null });
     // It ends at once and leaves a program of its own at the pipes.
     const leaving = "require('child_process').spawn(process.execPath, ['-e', 'setTimeout(() => {}, 60000)'], { stdio: 'inherit' }).on('spawn', () => process.exit(3))";
     expect(await app.ask(askOf(start('one'), { program: { program: process.execPath, programArguments: ['-e', leaving] } }))).toEqual({ refused: expect.stringContaining('Stand-in cannot start') as string });
@@ -315,7 +314,7 @@ runnerSuite('the runner', { concurrent: true, timeout: 60_000 }, () => {
     let comesUp: (agent: StartedAgent) => void = () => undefined;
     let isIdle = false;
     const server = runnerServer({
-      folder, app: { name: 'dashboard', version: 'one' }, idle: () => { isIdle = true; }, stopScope: () => Promise.resolve(),
+      folder, app: { name: 'dashboard', version: 'one' }, idle: () => { isIdle = true; }, stopScope: () => Promise.resolve(), machineRefusal: () => Promise.resolve(null),
       start: () => new Promise((resolve) => { comesUp = resolve; }),
     });
     server.connect(() => undefined);
