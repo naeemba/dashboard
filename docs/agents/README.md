@@ -284,6 +284,8 @@ session's lines in the records (agents-decision-11). What is its own:
   when the agent says that its background work ended. What a quit stops is told
   after the restart.
 - **`/new`** makes the pane `done` until its next message, whatever it was before.
+  A message of yours that the conversation before took just then is back in the box,
+  and one from main goes to the new conversation.
 - **Mail** from another session or the app goes to it like a message of yours, and
   counts as delivered once the agent has it. What it did not get goes again once
   an agent runs there, each message once, and until then the reason the last start

@@ -79,6 +79,7 @@ const NOT_STARTED = 'The agent has not started. Your first message starts it.';
 const NOT_RUNNING = 'its agent no longer runs';
 const WORK_LOST = 'its agent no longer runs, nor the work it had left in the background';
 const NOT_GIVEN = 'the app closed before its agent had the last message';
+const OTHER_CONVERSATION = 'A new conversation began as this was sent, and it went to the one before';
 const NOT_A_PANE: Refused = { refused: 'No agent is in this pane' };
 
 // How often an agent in the middle of a turn is said to be alive: a stall is counted in minutes.
@@ -299,10 +300,10 @@ export function agentPanes(ports: AgentPanePorts) {
     markGiven(kept);
     const { session } = kept;
     const answer = await actions.send.call({ session, content });
-    if (isRefused(answer)) {
-      const isReplaced = live.get(id) === kept && kept.session !== session && hasOpened(kept.session);
-      return isForWhoever && isReplaced ? sendTo(id, content, true) : answer;
-    }
+    const isReplaced = live.get(id) === kept && kept.session !== session;
+    if (isRefused(answer)) return isForWhoever && isReplaced && hasOpened(kept.session) ? sendTo(id, content, true) : answer;
+    // The agent that took it was stopped for the new conversation, so nobody works on it.
+    if (isReplaced) return isForWhoever ? sendTo(id, content, true) : { refused: OTHER_CONVERSATION };
     if (refusals.delete(session)) tellState(id, session);
     giveUndelivered(id);
     return null;

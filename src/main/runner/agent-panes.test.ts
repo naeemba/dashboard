@@ -621,6 +621,22 @@ describe('the panes that hold an agent of the runner\'s', () => {
     expect(await panes.read('2:3')).toMatchObject({ refused: null });
   });
 
+  it('takes no text for given that the conversation before took as it was replaced', async () => {
+    const { panes, told, heard, post, mail } = wired({ ...OLD, send: async () => { await settled(); return { output: '' }; } });
+    panes.comeBack(2, '/work/api');
+    await settled();
+    const given = post('2:3', 'Mail');
+    await settled();
+    panes.startAgain('2:3');
+    await given;
+    expect([told, mail]).toEqual([['send old', 'stop old', 'open s1', 'send s1'], []]);
+    const typed = panes.send('2:3', []);
+    await settled();
+    panes.startAgain('2:3');
+    expect(await typed).toHaveProperty('refused');
+    expect(heard.at(-1)).toContain('2:3 ended: A new conversation began');
+  });
+
   it('gives the reason of the last start while a text waits', async () => {
     let reason = 'Not installed';
     let isInRecords = false;
