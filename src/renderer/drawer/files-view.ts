@@ -13,7 +13,6 @@ import { sheetHost, type SheetHost } from './sheet-host';
 // the viewer the drawer used to open over the page (drawer-decision-10). A tab's file is read the first
 // time it is shown and again each time something opens it, so it is as it is on the disk then; walking
 // the tabs keeps each as it was, folds and all. What opens, closes and comes forward is file-tabs.ts's.
-// A file's changes are not a tab: they are read beside the worker (diff-panel.ts).
 export type FilesView = {
   element: HTMLElement;
   // The file in its tab, read now: brought forward when open, else opened beside the tab in front.

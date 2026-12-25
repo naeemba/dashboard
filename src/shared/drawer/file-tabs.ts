@@ -64,7 +64,7 @@ export function scrolledTab(state: FileTabs, index: number, scroll: number): Fil
   return { ...state, tabs: state.tabs.map((tab, each) => (each === index ? { ...tab, scroll } : tab)) };
 }
 
-// One with a `diff` was a file's changes, a tab for a day and now the diff panel's: dropped, not opened as the file.
+// A saved tab with a `diff` showed a file's changes: dropped, not opened as the file.
 function toTab(stored: unknown): FileTab | null {
   const { path, scroll, diff } = (stored ?? {}) as { path?: unknown; scroll?: unknown; diff?: unknown };
   if (typeof path !== 'string' || path === '' || diff !== undefined) return null;
@@ -76,8 +76,9 @@ function toTabs(stored: unknown): FileTab[] {
   return (Array.isArray(stored) ? stored : []).flatMap((tab) => toTab(tab) ?? []);
 }
 
-// The saved layout's entry read back: a tab that is not whole is dropped, the next coming forward for
-// one in front, and an `active` that names no tab lands on the first, so a layout saved wrong or before the view existed opens on what it can.
+// The saved layout's entry read back: a tab that is not whole is dropped, the next coming forward for one
+// in front, and an `active` that names no tab lands on the first, so a layout saved wrong or before the
+// view existed opens on what it can.
 export function parseFileTabs(stored: unknown): FileTabs {
   const { tabs, active, closed } = (stored ?? {}) as { tabs?: unknown; active?: unknown; closed?: unknown };
   const saved: unknown[] = Array.isArray(tabs) ? tabs : [];
