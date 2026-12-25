@@ -1,3 +1,4 @@
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { agentPlace } from './agent-place';
 
@@ -14,8 +15,8 @@ describe('the place of an agent', () => {
   });
 
   it('is a worker\'s in a worktree, wherever in it and wherever the project keeps them', () => {
-    expect(agentPlace('/work/api.worktrees/fix/src', known)).toEqual({ project: '/work/api', role: { role: 'worker', worktree: '/work/api.worktrees/fix' } });
-    expect(agentPlace('/work/web/.worktrees/fix', known)).toMatchObject({ role: { role: 'worker', worktree: '/work/web/.worktrees/fix' } });
+    expect(agentPlace('/work/api.worktrees/fix/src', known)).toEqual({ project: '/work/api', role: { role: 'worker', worktree: path.join('/work/api.worktrees', 'fix') } });
+    expect(agentPlace('/work/web/.worktrees/fix', known)).toMatchObject({ role: { role: 'worker', worktree: path.join('/work/web/.worktrees', 'fix') } });
   });
 
   it('is the manager\'s in its own folder', () => {

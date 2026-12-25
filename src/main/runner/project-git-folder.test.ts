@@ -1,9 +1,10 @@
 import { mkdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { expect, it } from 'vitest';
 import { realPlace } from '../app/real-path';
 import { git, useGitTestEnvironment } from '../board/create-task-git-fixture';
 import { temporaryFolder } from '../testing/temporary-folder';
+import { runnerSuite } from '../testing/windows-skips';
 import type { Rows } from '../records/state';
 import { projectGitFolder } from './project-git-folder';
 
@@ -19,7 +20,7 @@ function repository(folder: string): string {
   return realPlace(path.join(folder, '.git'));
 }
 
-describe('a project\'s own git folder', () => {
+runnerSuite('a project\'s own git folder', () => {
   it('is the one inside it, however often it is made anew', async () => {
     const project = temporaryFolder('git-folder-');
     const rows = kept();
