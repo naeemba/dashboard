@@ -1,8 +1,8 @@
 ---
 id: 662bd186-82de-4729-acf0-424230b10e10
 title: "v3 stage 2: OpenCode as the second agent, its recipe written from real runs"
-column: Review
-order: 9
+column: Done
+order: 780
 priority: high
 milestone: v3
 parent: null
@@ -11,7 +11,8 @@ pullRequest: 782
 assignee: Naeem Baghi
 agent: terminal 4
 createdAt: 2026-12-25T16:45:54.387Z
-updatedAt: 2026-12-25T18:03:36.678Z
+updatedAt: 2026-12-25T18:22:15.572Z
+finishedAt: 2026-12-25T18:22:15.572Z
 ---
 
 The second agent in the app after Claude, so that the agent picker (bc2243d9) has something to pick and the runner has met a real agent that is not Claude.
@@ -32,3 +33,7 @@ Pull request #782 opened: Add OpenCode as the second agent https://github.com/na
 <!-- comment 2026-12-25T18:03:36.678Z -->
 
 Review loop on #782 converged after 3 rounds: 9 findings fixed, 0 rejected, none open. CI passed on the head commit. Ready to merge. One design change from the review (5bb211f71): with Claude missing or at its limit and no profile written, a start is refused instead of falling to OpenCode; OpenCode needs a profile that names a model.
+
+<!-- comment 2026-12-25T18:22:15.355Z -->
+
+Pull request #782 merged: Add OpenCode as the second agent https://github.com/naeemba/dashboard/pull/782
