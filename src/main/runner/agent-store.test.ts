@@ -86,6 +86,23 @@ describe('the copying of a spool', () => {
     database.close();
   });
 
+  it('has how the last turn ended, until the agent is started again', () => {
+    const { store, database, file } = records();
+    const spool = createSpool(file, HEADER, 0);
+    const idle = (session: string, background?: { type: string; id: string }[]) => spool.append({ kind: 'event', session, record: { kind: 'state', state: 'idle', background } });
+    const last = () => { store.copy(file); return store.lastState('one'); };
+    spool.append({ kind: 'opened', session: 'theirs', protection: PROTECTED });
+    expect(last()).toBeUndefined();
+    idle('theirs', [{ type: 'terminal', id: 't' }]);
+    idle('a subagent');
+    expect(last()).toEqual({ kind: 'state', state: 'idle', background: [{ type: 'terminal', id: 't' }] });
+    expect([store.lastState('one', 1)?.state, store.lastState('one', 2)]).toEqual(['idle', undefined]);
+    spool.append({ kind: 'opened', session: 'theirs', protection: PROTECTED });
+    expect(last()).toBeUndefined();
+    spool.close();
+    database.close();
+  });
+
   it('leaves a file of a newer version, and one that is no spool', () => {
     const { store, database, file } = records();
     writeFileSync(file, `${JSON.stringify({ ...HEADER, version: SPOOL_VERSION + 1 })}\n`);

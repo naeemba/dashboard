@@ -1,13 +1,16 @@
 ---
 id: 03811285-c65e-4bc6-beb7-cc8c0b32a25e
 title: "Sandbox: hide cloud and GPG keys kept where a variable says (KUBECONFIG, AWS_SHARED_CREDENTIALS_FILE, GNUPGHOME and others)"
-column: Backlog
-order: 75
+column: Doing
+order: 6
 priority: medium
 milestone: v3
 parent: null
+branch: sandbox-hide-cloud-and-gpg-keys-kept-where
+assignee: Naeem Baghi
+agent: terminal 8
 createdAt: 2026-12-25T22:08:15.071Z
-updatedAt: 2026-12-25T22:53:34.178Z
+updatedAt: 2026-12-25T23:08:36.336Z
 ---
 
 Found while fixing 09efd1b0 (GH_CONFIG_DIR, GLAB_CONFIG_DIR), which covers only gh and glab.

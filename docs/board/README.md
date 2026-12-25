@@ -475,6 +475,8 @@ Folders: `src/main/board/`, `src/shared/board/`, `src/renderer/board/`.
   `card-editor.ts`, `board-saves.ts` (the screen's saves, one at a time, each beside the board it
   replays from), `last-line.ts` (whose message a read or a save clears), `board-wiring.ts` (the
   board's files written elsewhere, re-read on the page in front)
+- Scrolling to the selected card: `bring-into-view.ts`, the manager's board's too
+  (board-decision-18)
 - The delete key: `card-delete.ts`, Cancelled or gone
 - Narrowing: `board-filter.ts`, `filter-dialog.ts`, `card-search.ts`
 - Styles: `board.css`
@@ -527,6 +529,9 @@ board there does not parse, and when it cannot tell which branch on the remote i
 
 ## Scenarios
 
+- Given a board of several hundred cards with the selection deep in Done, when you leave it and come
+  back, or drop a card there, then the selected card is wholly in view, or fills its column when it
+  is the taller of the two (`bring-into-view.test.ts` for the second scroll; by hand in the app).
 - Given a plain terminal in a folder with no `.dashboard` and no git repository above it, when
   `dashboard board list` runs, then it is refused naming `--project` and no board is seeded there.
 - Given a worktree of a project that does not commit `.dashboard/`, when `board show <id>` runs

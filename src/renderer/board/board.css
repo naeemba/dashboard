@@ -12,6 +12,13 @@
   outline: none;
 }
 
+/* A board off screen is out of layout altogether, where other views are only invisible (index.css): it
+   holds no terminal to measure, and every pane's fit would lay all its cards out again. */
+.view.view-board[hidden],
+.page[hidden] .view-board {
+  display: none;
+}
+
 /* The top row: the milestone switcher and its status line on the left; search, sort and filter on the
    right. On a narrow window the status line is cut first, and the switcher never. */
 .board-top {
@@ -209,6 +216,10 @@
   line-height: 1.4;
   overflow-wrap: anywhere;
   cursor: default;
+  /* Laying out every card of a long board freezes each arrival and resize (board-decision-18). The
+     height is a guess, about what a card with a description takes, until the card has been drawn. */
+  content-visibility: auto;
+  contain-intrinsic-size: auto 220px;
   /* The priority reads as a stripe down the edge, so it is legible at a glance across five columns
      without spending a word of the card on it. The status bar names the one you are on. */
   border-left: 3px solid var(--priority);

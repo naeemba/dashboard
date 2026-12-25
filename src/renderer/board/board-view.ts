@@ -44,6 +44,7 @@ import {
   type Showing,
 } from './board-filter';
 import { sortedReorderRefusal } from './board-sort';
+import { bringIntoView } from './bring-into-view';
 import { createCardDragging } from './card-dragging';
 import { createCardAim } from './card-aim';
 import { createBoardSaves } from './board-saves';
@@ -578,7 +579,7 @@ export function createBoardView(options: BoardOptions): BoardView {
     }));
     const right = toolbar.element(filter, showing.sort, visible.flat().length, allCards(state.board).length);
     element.replaceChildren(milestones.element(state.board, shown, asked, right), columns);
-    element.querySelector(SELECTED_CARD)?.scrollIntoView({ block: 'nearest' });
+    bringIntoView(...element.querySelectorAll(SELECTED_CARD));
     options.onChanged();
   }
 
@@ -591,7 +592,7 @@ export function createBoardView(options: BoardOptions): BoardView {
     if (!item || !movesHighlightOnly(visible, drawn, state.selection)) return render();
     element.querySelector(SELECTED_CARD)?.classList.remove('selected');
     item.classList.add('selected');
-    item.scrollIntoView({ block: 'nearest' });
+    bringIntoView(item);
     options.onChanged();
   }
 
