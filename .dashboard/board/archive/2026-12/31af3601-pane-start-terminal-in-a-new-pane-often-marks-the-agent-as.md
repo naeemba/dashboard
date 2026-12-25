@@ -1,8 +1,8 @@
 ---
 id: 31af3601-98f7-4df7-a936-ca0c5bf1e12c
 title: pane start --terminal in a new pane often marks the agent as ended while it still runs
-column: Review
-order: 7
+column: Done
+order: 787
 priority: medium
 milestone: v3
 parent: null
@@ -11,7 +11,8 @@ pullRequest: 792
 assignee: Naeem Baghi
 agent: terminal 6
 createdAt: 2026-12-25T20:27:04.715Z
-updatedAt: 2026-12-25T22:32:13.651Z
+updatedAt: 2026-12-25T22:33:45.747Z
+finishedAt: 2026-12-25T22:33:45.747Z
 ---
 
 Seen in a demo copy of the app during the review of #786, not caused by it: 'killed by SIGHUP' is recorded for an agent that is still at work, so main would read the worker as over. Reproduce first, then look at whether 2.x has it too.
@@ -31,3 +32,7 @@ Pull request #792 opened: An agent started in a new pane no longer reads as ende
 <!-- comment 2026-12-25T22:32:13.650Z -->
 
 #792 converged, ready to merge: 2 review rounds, 3 findings fixed, none rejected, none open, CI passed on 450e1dece. The design is unchanged. Known limit: on Windows with a pane host from before this change, a replaced shell that ended with 127 is still taken for a failed spawn. After the merge, 2.x needs the same fix copied over.
+
+<!-- comment 2026-12-25T22:33:45.304Z -->
+
+Pull request #792 merged: An agent started in a new pane no longer reads as ended while it runs https://github.com/naeemba/dashboard/pull/792
