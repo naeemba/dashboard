@@ -45,6 +45,15 @@ describeInSandbox('a push from the sandbox', () => {
     expect(git(world.remote, 'log', '-1', '--format=%s', 'one')).toBe('three');
   });
 
+  it('goes over http with a lease on a branch whose name has a letter outside ASCII', async () => {
+    const world = makeForgeWorld();
+    git(world.project, 'remote', 'set-url', 'origin', await serveOverHttp(world));
+    const { run } = await agentShell(world, helper, 'worker');
+    const { output } = await run(`${COMMIT}; git push origin HEAD:refs/heads/café; git commit -q --amend -m three; git push --force-with-lease origin HEAD:refs/heads/café; echo "code $?"`);
+    expect(output).toMatch(/\(forced update\)\ncode 0\n$/);
+    expect(git(world.remote, 'log', '-1', '--format=%s', 'café')).toBe('three');
+  });
+
   it('runs the project\'s push hook inside, and skips it for --no-verify', async () => {
     const world = makeForgeWorld();
     script(path.join(world.project, '.git/hooks/pre-push'), 'echo "hook sees $(cat ~/.ssh/id_test 2>&1)"\nexit 1\n');

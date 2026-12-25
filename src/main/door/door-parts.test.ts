@@ -35,10 +35,10 @@ const hash = 'a'.repeat(40);
 describe('what git may say to its helper for http', () => {
   it.each([
     ['capabilities', 'pass'], ['option progress true', 'pass'], ['option pushcert true', 'unsupported'], ['list', 'reads'], ['list for-push', 'writes'],
-    [`option cas refs/heads/one:${hash}`, 'pass'], [`push +${hash}:refs/heads/one`, 'writes'], ['push :refs/heads/one', 'writes'], ['stateless-connect git-upload-pack', 'reads'],
+    [`option cas refs/heads/one:${hash}`, 'pass'], [`option cas "refs/heads/caf\\303\\251:${hash}"`, 'pass'], [`option cas "refs/heads/a\\"b:${hash}"`, 'pass'], [`push +${hash}:refs/heads/one`, 'writes'], ['push :refs/heads/one', 'writes'], ['stateless-connect git-upload-pack', 'reads'],
   ])('%s', (line, said) => expect(httpLine(line)).toBe(said));
 
-  it.each(['option cas refs/heads/one:abcd', `option cas refs/heads/one:abcd:${hash}`, `push ${hash}:refs/heads/one:refs/heads/two`, 'option cas refs/heads/one:HEAD^{/secret}', 'option cas "refs/heads/one:abcd"', 'get https://forge/file /home/person/.bashrc', `push refs/heads/one:refs/heads/one`, `fetch ${hash} refs/heads/one`, 'stateless-connect git-upload-archive', 'connect git-receive-pack'])(
+  it.each(['option cas refs/heads/one:abcd', `option cas refs/heads/one:abcd:${hash}`, `push ${hash}:refs/heads/one:refs/heads/two`, 'option cas refs/heads/one:HEAD^{/secret}', 'option cas "refs/heads/one:abcd"', `option cas "refs/heads/one\\072HEAD:${hash}"`, `option cas "refs/heads/one\\\\303:${hash}"`, `option cas "refs/heads/one:${hash}"x`, 'get https://forge/file /home/person/.bashrc', `push refs/heads/one:refs/heads/one`, `fetch ${hash} refs/heads/one`, 'stateless-connect git-upload-archive', 'connect git-receive-pack'])(
     '%s is refused', (line) => expect(httpLine(line)).toHaveProperty('refused'),
   );
 });

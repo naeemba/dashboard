@@ -48,7 +48,8 @@ export async function overSsh({ at, service, version }: Ssh, repository: Outside
 const OPTION = /^option (verbosity|progress|depth|deepen-since|deepen-not|deepen-relative|followtags|dry-run|check-connectivity|force-if-includes|update-shallow|push-option|family|filter|object-format|refetch|atomic|from-promisor|no-dependents|cloning) /;
 // What `--force-with-lease` expects there. By its whole hash: git takes the start of one too, and says whether it
 // found an object, which would spell out the hash of one the agent cannot see. A name has no colon: git splits at another one.
-const LEASE = /^option cas refs\/[^\s:]+:([0-9a-f]{40}|[0-9a-f]{64})$/;
+// In quotes where the name has a letter outside ASCII, then written `\303\251`. One below `\200` could be that colon.
+const LEASE = /^option cas ("?)refs\/([^\s:"\\]|\\[23][0-7]{2}|\\")+:([0-9a-f]{40}|[0-9a-f]{64})\1$/;
 const PUSH = /^push \+?([0-9a-f]{40}|[0-9a-f]{64})?:refs\/[^\s:]+$/;
 const OLD_SERVER = 'This server speaks only an old version of git\'s protocol, which does not work from the sandbox';
 const FETCH_ALL = 'stateless-connect git-upload-pack';
