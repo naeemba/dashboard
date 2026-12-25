@@ -1,3 +1,5 @@
+import { mkdirSync, symlinkSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { NO_CHOICE } from '../../shared/workers/worker-choice';
 import type { Project, WorktreeEntry } from '../../shared/app/bridge';
@@ -8,6 +10,7 @@ import type { PaneReading } from '../../shared/panes/pane-reading';
 import { terminalId } from '../../shared/panes/terminals';
 import { screenKey } from '../../shared/workers/screen-key';
 import type { BoundAction } from '../actions/action';
+import { temporaryFolder } from '../testing/temporary-folder';
 import type { PoolPorts } from './pane-pool-ports';
 import { sessionRequestPorts, type SessionRequestMain } from './session-request-ports';
 
@@ -80,6 +83,17 @@ describe('sessionRequestPorts', () => {
     expect(recorded).toEqual([{ ...entry, sandboxed: true }]);
     await ports.startWorker(terminalId(0, 4), { ...start, cardId: null, directory: entry.worktreePath });
     expect(recorded).toHaveLength(1);
+  });
+
+  it('marks it also when the folder is a link to it', async () => {
+    const folder = temporaryFolder('card-worktree-');
+    const [worktreePath, link] = [join(folder, 'worktree'), join(folder, 'link')];
+    mkdirSync(worktreePath);
+    symlinkSync(worktreePath, link);
+    const { main, recorded } = fakeMain();
+    const linked = { ...main, worktrees: { ...main.worktrees, entries: () => [{ ...entry, worktreePath }] } };
+    await sessionRequestPorts(linked).startWorker(terminalId(0, 4), { ...start, as: 'agent', cardId: null, directory: link });
+    expect(recorded).toEqual([{ ...entry, worktreePath, sandboxed: true }]);
   });
 
   it("gives a card's worker the card's record, its review over, and dispatches it in the project, named for the card", async () => {

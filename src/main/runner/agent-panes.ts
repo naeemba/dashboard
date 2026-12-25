@@ -159,7 +159,7 @@ export function agentPanes(ports: AgentPanePorts) {
   // The agent is started with the pane, so the screen knows what it can do before anything is said to it.
   function open(id: string, { session, directory, isWorker: isStartedAsWorker, startedBy }: Kept): Promise<Refused | null> {
     refusals.delete(session);
-    const started = actions.open.call({ folder: directory, session, ...(isStartedAsWorker && { isWorker: true, askedBy: startedBy }) }).then((answer) => {
+    const started = actions.open.call({ folder: directory, session, ...(isStartedAsWorker && { isWorker: true }), ...(startedBy !== undefined && { askedBy: startedBy }) }).then((answer) => {
       opening.delete(session);
       // Once a runner had it, the session says itself why it ended.
       if (isRefused(answer) && store.session(session) === undefined) refusals.set(session, answer.refused);

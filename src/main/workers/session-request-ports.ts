@@ -109,8 +109,8 @@ export function sessionRequestPorts(main: SessionRequestMain): SessionPorts {
         main.reviews.forget(entry.cardId);
         main.giveCardPane({ ...entry, reviewing: false, ...(as === 'agent' && { sandboxed: true }) }, index);
       } else {
-        // `--in` leads into a card's worktree too.
-        const around = as === 'agent' ? worktrees.entries().find(({ worktreePath }) => isInside(directory, worktreePath)) : undefined;
+        // `--in` leads into a card's worktree too, also through a link.
+        const around = as === 'agent' ? worktrees.entries().find(({ worktreePath }) => isInside(realPath(directory), realPath(worktreePath))) : undefined;
         if (around) worktrees.record({ ...around, sandboxed: true });
         worktrees.takePane(projectIn(slot)?.path ?? '', index, '');
       }
