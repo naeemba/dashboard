@@ -129,6 +129,11 @@
   font-size: 12px;
 }
 
+/* Holds its rows' margins, so the height kept for it while they are not drawn is the one it had. */
+.diff-chunk {
+  display: flow-root;
+}
+
 /* Narrower than a page: the numbers take what they need. */
 .diff-panel .data-number {
   min-width: 2.75em;

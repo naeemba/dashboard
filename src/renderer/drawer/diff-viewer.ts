@@ -7,9 +7,10 @@ import { highlightCode } from '../chat/chat-markdown';
 import { isModified } from '../keys/shortcuts';
 import { diffComments } from './comment-store';
 import { FOLD_SIZE_LIMIT, splitLines } from './data-folds';
+import { diffChunks, guessedHeight, placeRows } from './diff-chunks';
 import { diffLayout } from './diff-layout';
 import {
-  commentHere, diffKey, diffRows, entryRow, firstRow, lineNow, rowInSight, splitPlaces, stepHunk, stepRow, type DiffKey, type DiffRow,
+  commentHere, diffKey, diffRows, entryRow, firstRow, lineNow, rowInSight, splitPlaces, stepHunk, stepRow, type DiffKey, type DiffRow, type SplitPlace,
 } from './diff-rows';
 import type { ViewerHost } from './doc-viewer';
 
@@ -51,6 +52,9 @@ function highlighted(hunks: readonly Hunk[], language: string): Map<object, stri
 // in sight, once the diff has been drawn again. `typing` while a comment's box is open.
 export type DiffViewer = { line(): number | null; land(target: DiffTarget): void; keysInSight(line: number | null): void; typing(): boolean };
 
+// A stretch of the diff (diff-chunks.ts), and the height it keeps while it is not drawn.
+type Chunk = { element: HTMLElement; places: SplitPlace[]; height: number; isDrawn: boolean };
+
 // `top` is the row naming the file, stuck over its lines, and `scroller` what they scroll in.
 export function diffOverlay(
   { name, root, branch, patch, top, scroller }: { name: string; root: string; branch: string; patch: string; top: HTMLElement; scroller: HTMLElement },
@@ -68,8 +72,18 @@ export function diffOverlay(
   // A comment or the layout changed elsewhere while a box was open: drawn once it closes.
   let isStale = false;
   let isSplit = diffLayout.isSplit();
-  let items: HTMLElement[] = [];
+  // Each row's element, only while its stretch is drawn.
+  let items: (HTMLElement | undefined)[] = [];
+  let chunks: Chunk[] = [];
   let lit: HTMLElement[] = [];
+
+  // As far as a file is read ahead (diff-stack.ts), so a stretch is drawn before it is scrolled to.
+  const chunkSight = new IntersectionObserver((entries) => {
+    for (const { target, isIntersecting } of entries) {
+      const chunk = chunks.find(({ element }) => element === target);
+      if (chunk !== undefined) (isIntersecting ? drawChunk : dropChunk)(chunk);
+    }
+  }, { root: scroller, rootMargin: '100% 0px' });
 
   const body = document.createElement('div');
   body.className = 'data-viewer-text diff-text';
@@ -162,25 +176,76 @@ export function diffOverlay(
     return header;
   }
 
-  // Drawing scrolls nothing: a file drawn as it comes near is not the one being read.
+  // Drawing scrolls nothing: a file drawn as it comes near is not the one being read. Only the stretches
+  // near the view are built, the rest room of their height: all of them, built again for each comment and
+  // each turn of the layout, took the window past 2.5 GB on a 1.8 MB diff (drawer-decision-17).
   function draw(): void {
+    const isTurned = isSplit !== diffLayout.isSplit();
     isSplit = diffLayout.isSplit();
     body.classList.toggle('split', isSplit);
-    items = rows.map(rowElement);
-    // Through a fragment, not spread as arguments: a diff of a hundred thousand lines overflows the stack.
-    const fragment = document.createDocumentFragment();
-    const drawn = isSplit ? splitPlaces(rows).map((place) => ('full' in place ? items[place.full] : pairElement(place.left, place.right))) : items;
     // The file's own row stays over the lines, where the host put it.
-    for (const item of drawn) if (item !== top) fragment.append(item);
-    body.replaceChildren(fragment);
+    items = rows.map((row) => (row.kind === 'edit' ? top : undefined));
+    const places = isSplit ? splitPlaces(rows) : rows.map((_row, index): SplitPlace => ({ full: index }));
+    const heights = isTurned ? [] : chunks.map(heightOf);
+    chunkSight.disconnect();
+    chunks = diffChunks(rows, places.filter((place) => !('full' in place && rows[place.full].kind === 'edit'))).map((inside, index) => {
+      const element = document.createElement('div');
+      element.className = 'diff-chunk';
+      const chunk: Chunk = { element, places: inside, height: heights[index] ?? guessedHeight(inside), isDrawn: false };
+      element.style.height = `${chunk.height}px`;
+      return chunk;
+    });
+    body.replaceChildren(...chunks.map(({ element }) => element));
+    // The ones in sight at once, so what is scrolled to next is where it will be; the observer does the rest.
+    const sight = scroller.getBoundingClientRect();
+    const near = chunks.filter(({ element }) => {
+      const place = element.getBoundingClientRect();
+      return place.bottom > sight.top && place.top < sight.bottom;
+    });
+    for (const chunk of near) drawChunk(chunk);
+    for (const { element } of chunks) chunkSight.observe(element);
     mark();
+  }
+
+  // Not measured while the panel is out of sight, when everything is 0 high.
+  const heightOf = (chunk: Chunk): number => (chunk.isDrawn ? chunk.element.offsetHeight : 0) || chunk.height;
+
+  function drawChunk(chunk: Chunk): void {
+    if (chunk.isDrawn) return;
+    chunk.isDrawn = true;
+    chunk.element.style.height = '';
+    for (const index of chunk.places.flatMap(placeRows)) items[index] = rowElement(rows[index], index);
+    chunk.element.replaceChildren(...chunk.places.flatMap((place) => ('full' in place ? items[place.full] ?? [] : pairElement(place.left, place.right))));
+    mark();
+  }
+
+  // A comment being typed or text being selected in it keeps it.
+  function dropChunk(chunk: Chunk): void {
+    if (!chunk.isDrawn || scroller.clientHeight === 0 || chunk.element.querySelector('textarea') !== null) return;
+    const selection = getSelection();
+    if (selection !== null && !selection.isCollapsed && selection.containsNode(chunk.element, true)) return;
+    chunk.height = heightOf(chunk);
+    chunk.isDrawn = false;
+    chunk.element.style.height = `${chunk.height}px`;
+    chunk.element.replaceChildren();
+    for (const index of chunk.places.flatMap(placeRows)) items[index] = undefined;
+  }
+
+  // The row's element, its stretch drawn first when it was not.
+  function itemAt(index: number): HTMLElement | undefined {
+    if (items[index] === undefined) {
+      const chunk = chunks.find(({ places }) => places.some((place) => placeRows(place).includes(index)));
+      if (chunk !== undefined) drawChunk(chunk);
+    }
+    return items[index];
   }
 
   function pairElement(left: number | null, right: number | null): HTMLElement {
     const pair = document.createElement('div');
     pair.className = 'diff-pair';
     pair.append(...[left, right].map((index) => {
-      if (index !== null) return items[index];
+      const item = index === null ? undefined : items[index];
+      if (item !== undefined) return item;
       const blank = document.createElement('div');
       blank.className = 'diff-blank';
       return blank;
@@ -191,13 +256,13 @@ export function diffOverlay(
   // The row the keys are on, or every row of the range, brought into sight.
   function light(block: ScrollLogicalPosition = 'nearest'): void {
     mark();
-    items[at]?.scrollIntoView({ block });
+    itemAt(at)?.scrollIntoView({ block });
   }
 
   function mark(): void {
     for (const item of lit) item.classList.remove('highlighted');
     const [first, last] = rangeFrom === null ? [at, at] : [Math.min(at, rangeFrom), Math.max(at, rangeFrom)];
-    lit = items.slice(first, last + 1);
+    lit = items.slice(first, last + 1).filter((item) => item !== undefined);
     for (const item of lit) item.classList.add('highlighted');
   }
 
@@ -223,7 +288,8 @@ export function diffOverlay(
     if (box !== null) return;
     const here = commentHere(rows, at, rangeFrom);
     if (here === null) return;
-    const under = items[Math.max(at, rangeFrom ?? at)];
+    const under = itemAt(Math.max(at, rangeFrom ?? at));
+    if (under === undefined) return;
     const area = document.createElement('textarea');
     area.className = 'diff-comment-box';
     area.dir = 'auto';
@@ -300,6 +366,7 @@ export function diffOverlay(
     // Read again or its file gone from the panel with a comment half typed: what was typed is kept, never lost.
     closed: () => {
       for (const stop of stops) stop();
+      chunkSight.disconnect();
       sheet?.removeEventListener('focus', toBox);
       // Let go of first: saving tells every view of the comments, which may put this one away again.
       const open = box;
@@ -328,8 +395,8 @@ export function diffOverlay(
       const above = Math.max(top.getBoundingClientRect().bottom, scroller.getBoundingClientRect().top);
       const below = scroller.getBoundingClientRect().bottom;
       const next = rowInSight(rows, line, (index) => {
-        const place = items[index].getBoundingClientRect();
-        return place.height > 0 && place.top >= above && place.bottom <= below;
+        const place = items[index]?.getBoundingClientRect();
+        return place !== undefined && place.height > 0 && place.top >= above && place.bottom <= below;
       });
       if (next === null) return;
       at = next;

@@ -59,3 +59,5 @@
 - 2026-12-25 — A comment is copied into the message box of the branch's agent, or main's, as it is
   written, and taken out when deleted; the agent is asked to answer each in order. They went out
   with S unseen, with no chance to edit them together (drawer-decision-16)
+- 2026-12-25 — A diff in the changes panel draws only the rows near the view: a comment on a 1.8 MB
+  one took the window past 2.5 GB, now 207 MB (drawer-decision-17)

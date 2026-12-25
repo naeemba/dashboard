@@ -505,3 +505,20 @@ edit it and add more, and the agent answers them one by one. S used to send them
 
 Watch for: a text box drops carriage returns, so an entry must have none, or the comments on a CRLF
 file are never found in the box again.
+
+## drawer-decision-17: A diff draws only the rows near the view
+
+2026-12-25, the review of the changes panel. A demo window died at 3.3 GB on a branch with one 1.8
+MB diff. Each comment and each turn of the layout built all 48,000 rows again, the old ones not
+freed yet: opening it, turning the layout and writing one comment passed 2.5 GB. In the person's app
+that takes the whole window, every pane with it.
+
+- **Stretches of 200 lines** (`diff-chunks.ts`), drawn within a screen of the view, as a file is
+  read, and emptied past it to the height they had. The same steps now peak at 207 MB, and the diff
+  opens in 0.3 seconds, not 2.8. Many files scrolled through hold no more than the ones near.
+- **Not a lower size limit**: main's Files tab showed diffs up to 2 MB, and a lockfile is one.
+- **Cut by lines, not comments**, so writing a comment moves no line to another stretch and the page
+  stays where it was.
+
+Watch for: a row's element is there only while its stretch is drawn. Ask `itemAt`, which draws it. A
+stretch with a comment's box open, or with text selected in it, is never emptied.
