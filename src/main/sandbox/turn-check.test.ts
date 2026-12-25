@@ -222,6 +222,20 @@ describe.skipIf(process.platform !== 'linux')('the look after a turn', () => {
     expect(await looked(check)).toEqual([]);
   });
 
+  it('tells of a closed hooks folder in a new worktree too, and not of one that was there before any agent', async () => {
+    const { project, worktree, start } = place();
+    const [first, second] = [project, worktree].map((folder) => path.join(folder, '.githooks/lib'));
+    for (const library of [first, second]) {
+      write(path.join(library, 'run'), 'one\n');
+      chmodSync(library, 0o300);
+    }
+    expect(await looked(await start(project))).toEqual([]);
+    const check = await start(worktree);
+    expect((await looked(check)).map(({ title }) => title)).toEqual(['The project\'s own git hooks changed: .githooks/lib']);
+    expect(await looked(await start(worktree))).toEqual([]);
+    for (const library of [first, second]) chmodSync(library, 0o755);
+  });
+
   it('tells once of a folder in git\'s that cannot be opened, and of a submodule\'s, and looks at the rest', async () => {
     const { base, project, start } = place();
     const closed = path.join(project, '.git/objects/ab');

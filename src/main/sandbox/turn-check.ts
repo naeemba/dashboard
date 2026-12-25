@@ -3,7 +3,7 @@ import path from 'node:path';
 import { gitMessage } from '../app/git';
 import { isInside } from '../panes/shell-directory';
 import { namedHooksFolder, submoduleFolders } from './git-facts';
-import { hookDifference, lineLimit, readHookFiles, stateOf, withHidden, type HookFiles } from './hook-files';
+import { hookDifference, lineLimit, readHookFiles, stateOf, withHidden, type HookFile, type HookFiles } from './hook-files';
 import { changeLastShown, entryOf, readLastShown, type LastShown } from './last-shown';
 import { CANNOT_OPEN, isGone, isNewRepository, isSurelyPlanted, linksInGit, removeLink, submoduleState, type ListedFolders, type SubmoduleState } from './planted-in-git';
 import type { ClosedPath, GitFacts } from './sandbox-rules';
@@ -49,10 +49,14 @@ function noteFirst(shown: LastShown, git: Git, hooks: HookFiles, submodules: str
   if (shown.workingTrees[git.top] !== undefined) return;
   if (isFirst) for (const [name, file] of Object.entries(hooks)) noteSeen(repository.hooks, name, stateOf(file));
   shown.workingTrees[git.top] = {
-    hooks: Object.fromEntries(Object.entries(hooks).filter(([name, file]) => entryOf(repository.hooks, name)?.includes(stateOf(file)))),
+    hooks: isFirst ? hooks : Object.fromEntries(Object.entries(hooks).filter(([name, file]) => isSeen(repository.hooks, name, file))),
     submodules: Object.fromEntries(Object.entries(statesNow(git, submodules)).filter(([, state]) => isFirst || state !== 'own')),
   };
 }
+
+// A folder that cannot be opened is never the one that was seen before, as what is in it is not known.
+const isSeen = (seen: Record<string, string[]>, name: string, file: HookFile | undefined): boolean =>
+  file?.isClosedFolder !== true && entryOf(seen, name)?.includes(stateOf(file)) === true;
 
 function noteSeen(seen: Record<string, string[]>, name: string, state: string): void {
   const states = entryOf(seen, name) ?? [];
@@ -65,8 +69,7 @@ function lookAtHooks(shown: LastShown, git: Git, hooks: HookFiles, tell: Tell): 
   const changed = [...new Set([...Object.keys(tree.hooks), ...Object.keys(now)])].filter((name) => stateOf(tree.hooks[name]) !== stateOf(now[name]))
     // A folder that can be opened again is no news: what is in it is.
     .filter((name) => now[name] !== undefined || !tree.hooks[name].isClosedFolder);
-  // Such a folder is never the one that was seen before, as what is in it is not known.
-  const unseen = changed.filter((name) => now[name]?.isClosedFolder || !entryOf(repository.hooks, name)?.includes(stateOf(now[name])));
+  const unseen = changed.filter((name) => !isSeen(repository.hooks, name, now[name]));
   const isKnown = (name: string): boolean => (entryOf(repository.hooks, name) ?? []).some((state) => state !== stateOf(undefined));
   const limit = lineLimit();
   if (unseen.length > 0 && !tell({

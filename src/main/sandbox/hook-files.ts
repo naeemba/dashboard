@@ -10,7 +10,7 @@ import { digestFile, MOST_READ, readFolder, readLimit, statsOf, type ReadLimit }
 // `is` is for the person. `text` is what a difference is drawn from, where there is one.
 // `isClosedFolder` stands in place of the files in it. `isWayClosed`: the hooks folder itself cannot be
 // looked at, so nobody knows where it leads.
-type HookFile = { is: string; hash?: string; text?: string; isClosedFolder?: true; isWayClosed?: true };
+export type HookFile = { is: string; hash?: string; text?: string; isClosedFolder?: true; isWayClosed?: true };
 // By path from the working tree's top folder.
 export type HookFiles = Record<string, HookFile>;
 
