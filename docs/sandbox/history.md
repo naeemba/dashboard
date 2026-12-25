@@ -37,3 +37,6 @@
   closed: the person's `opencode.db` is held read-only and the app's agents keep sessions in a
   database of their own, so neither can an agent plant an account nor does the person's start read
   one (agents-decision-15). Known gaps names only the sign-in file now
+- 2026-12-26 — A sign-in kept where `GH_CONFIG_DIR` or `GLAB_CONFIG_DIR` says is hidden like one in
+  the usual folder. Before, an agent read the token with `cat "$GLAB_CONFIG_DIR/config.yml"` and
+  could do with `curl` everything the door refuses

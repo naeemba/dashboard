@@ -129,6 +129,8 @@ value says so, and passes `false` until they said yes.
 - It may read everything else that is not hidden.
 - The app's folders and `/run/user/<id>` are hidden. The session bus is in the second, and through
   it the service manager starts a program outside.
+- The sign-in of `gh` and `glab` is hidden in the usual folders and in the ones the person's
+  `GH_CONFIG_DIR` and `GLAB_CONFIG_DIR` name, while `readableKeys` or `pushing` is closed.
 - Two things of the app are shown again, when the request names them: its line (`appAddress`, one
   port on loopback, and through the sandbox's proxy only that port when there is a list of sites),
   and the folder of its commands (`commands`), read only. What a session may ask over the line is

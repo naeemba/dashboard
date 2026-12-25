@@ -77,6 +77,8 @@ function pushKeys(home: string, environment: Record<string, string>): string[] {
   return [
     ...['.ssh', '.git-credentials', '.netrc', '.git-credential-cache', '.local/share/keyrings', '.local/share/kwalletd', 'Library/Keychains'].map((name) => path.join(home, name)),
     ...['gh', 'glab-cli', 'git/credentials'].map((name) => path.join(configHome(environment, home), name)),
+    // Beside the usual folders, not in their place: an older sign-in can still be there.
+    ...[environment.GH_CONFIG_DIR, environment.GLAB_CONFIG_DIR].filter(Boolean),
     // git's own credential cache answers with the password over a socket.
     path.join(cacheHome(environment, home), 'git/credential'),
   ];

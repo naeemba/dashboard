@@ -162,6 +162,16 @@ describe('what a start hides', () => {
     expect(names(rulesFor({}, { environment: { XDG_CONFIG_HOME: '/home/me/elsewhere' } }).hidden)).toEqual(expect.arrayContaining(['/home/me/elsewhere/gh', '/home/me/elsewhere/gcloud']));
   });
 
+  it('finds the sign-in of gh and glab in the folder the person named for it, beside the usual one', () => {
+    const usual = ['/home/me/.config/gh', '/home/me/.config/glab-cli'];
+    const named = { environment: { GH_CONFIG_DIR: '/home/me/.gh-work', GLAB_CONFIG_DIR: '/home/me/.glab' } };
+    expect(names(rulesFor({}, named).hidden)).toEqual(expect.arrayContaining([...usual, '/home/me/.gh-work', '/home/me/.glab']));
+    expect(names(rulesFor({ pushing: false, readableKeys: true }, named).hidden)).toEqual(expect.arrayContaining(['/home/me/.gh-work', '/home/me/.glab']));
+    expect(names(rulesFor({ readableKeys: true }, named).hidden)).not.toContain('/home/me/.glab');
+    // Both programs take an empty one for none.
+    expect(rulesFor({}, { environment: { GH_CONFIG_DIR: '', GLAB_CONFIG_DIR: '' } }).hidden).toEqual(rulesFor().hidden);
+  });
+
   it('gives a program temporary files of its own with /tmp closed', () => {
     const rules = rulesFor({ sharedTemporaryFolder: false });
     expect(names([rules.environment.TMPDIR, rules.environment.TMP, rules.environment.TEMP])).toEqual(Array(3).fill('/home/me/cache/tmp'));
