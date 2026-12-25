@@ -224,6 +224,20 @@ describe('the children in a replay', () => {
     expect(told(events)).toEqual(NOTHING_KNOWN);
   });
 
+  const ends = (sessionId: string): object => ({ method: 'session/update', params: { sessionId, update: { sessionUpdate: 'replay_complete' } } });
+
+  it('keep the cancel their parent told of after its own history, before theirs ended', async () => {
+    const { agent, asked, events, say } = await connected(2, () => undefined);
+    const resumed = agent.resume('s', { folder: '/' });
+    await until(() => asked.length === 2);
+    const running = childHas({ ...CANCELLABLE, state: { state: 'running' } });
+    for (const message of [running, ends('s'), running, ends('child'), { id: asked[1].id, result: {} }]) say(message);
+    await resumed;
+    expect(events.some(({ record }) => record.kind === 'child' && record.cancel === false)).toBe(false);
+    agent.cancel('child');
+    await until(() => asked.at(-1)?.method === 'session/cancel');
+  });
+
   it('are unknown again at the next resume', async () => {
     const { agent, events, say, resumed } = await resuming({ result: {} });
     await resumed;

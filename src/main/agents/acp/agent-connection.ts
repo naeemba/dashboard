@@ -129,7 +129,8 @@ export async function connectAgent(child: ChildProcessWithoutNullStreams, { app,
       const { fromHistory, parent } = child;
       if (fromHistory === undefined || parent === undefined || child.replay !== undefined || sessions.get(parent)?.replay !== undefined) continue;
       child.fromHistory = undefined;
-      if (fromHistory.cancel) emit(parent, { kind: 'child', id: child.id, cancel: false });
+      // The parent's history can end first, and what it said since is no history.
+      if (fromHistory.cancel && !child.cancellable) emit(parent, { kind: 'child', id: child.id, cancel: false });
       if (fromHistory.state != null) emit(child.id, { kind: 'state', state: child.state });
     }
   }
