@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { settingOf, type AgentAbilities, type SessionOption } from '../../shared/agents/agent-record';
-import { agentLacks, agentMeters, choiceRows, namedChoice, nextChoice, ownCommands } from './agent-offers';
+import { agentLacks, agentMeters, choiceRows, imageRefusal, namedChoice, nextChoice, ownCommands } from './agent-offers';
 
 const ABILITIES: AgentAbilities = { resume: true, replay: true, messageDuringTurn: false, close: true, images: true, instructions: true, fork: false, quota: false, signInState: false };
 const MODELS: SessionOption = {
@@ -24,6 +24,12 @@ describe('what an agent offers', () => {
     expect(all.has('interrupt')).toBe(false);
     const bare = agentLacks({ abilities: null, options: [MODE] });
     expect(bare.has('attachments') && bare.has('model')).toBe(true);
+  });
+
+  it('refuses an image for an agent that takes none, and says so when it is not known yet', () => {
+    expect(imageRefusal(ABILITIES)).toBeNull();
+    expect(imageRefusal({ ...ABILITIES, images: false })).toBe('This agent takes no images.');
+    expect(imageRefusal(null)).toContain('once it has started');
   });
 
   it('lists the commands for the settings there are', () => {

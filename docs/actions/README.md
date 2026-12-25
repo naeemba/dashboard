@@ -187,8 +187,11 @@ Neither door holds any of the logic; each only asks.
   (processes-decision-6).
 
 - **agent.start**, **send**, **answer**, **cancel**, **stop**, **list**, **read** (the hidden
-  `dashboard agent`): a session of an agent over ACP, in the runner. send and answer start the
-  agent again when it is not running ([agents](../agents/README.md#the-runner)).
+  `dashboard agent`), **open**, **choose**, **withdraw** (an agent's pane): a session of an agent
+  over ACP, in the runner. The pane uses send, answer, cancel and stop too. open starts an agent
+  before anything is said to it, choose sets its model or effort, and withdraw takes back a message
+  that waits for the turn to end. send, answer and choose start the agent again when it is not
+  running ([agents](../agents/README.md#the-runner)).
 
 Everything else that changes state still does it from its door. Every one of
 them, the action it moves behind and the order the nouns move in are in

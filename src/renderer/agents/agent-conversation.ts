@@ -94,6 +94,8 @@ const isBadEnd = (stopped: string | undefined): boolean => stopped !== undefined
 export function agentConversation() {
   let transcript: Transcript = EMPTY_TRANSCRIPT;
   let abilities: AgentAbilities | null = null;
+  // The agent's own session, null until it has opened it.
+  let own: string | null = null;
   let options: SessionOption[] = [];
   let commands: AgentConversation['commands'] = [];
   let usage: AgentConversation['usage'] = { used: null, size: null };
@@ -126,6 +128,13 @@ export function agentConversation() {
     }
     const entry = parent.thread.entries[parent.at] as ToolEntry;
     replace(parent.thread, parent.at, { ...entry, steps: entries.slice() });
+  }
+
+  // The entry of a subagent, over or at work again. Its end can be told by its parent or by itself, or by neither.
+  function endEntry({ parent }: Thread, result: ToolResult | null): void {
+    if (parent === undefined) return;
+    const entry = parent.thread.entries[parent.at] as ToolEntry;
+    if ((entry.result === null) !== (result === null)) replace(parent.thread, parent.at, { ...entry, result });
   }
 
   const note = (into: Thread, text: string): void => put(into, { kind: 'notice', text });
@@ -227,10 +236,12 @@ export function agentConversation() {
     into.state = record.state;
     if (isAtWork(record.state)) {
       if (into === main && !transcript.busy) transcript = { ...transcript, busy: true, started: at, streamed: 0 };
+      endEntry(into, null);
       return;
     }
     settleMessage(into);
     endCalls(into, isBadEnd(stopped) ? 'cut' : 'over');
+    if (record.state === 'idle') endEntry(into, { text: error ?? '', images: [], isError: error !== undefined || isBadEnd(stopped) });
     if (into !== main) return;
     transcript = { ...transcript, busy: false, started: null };
     if (stopped === undefined || stopped === 'agent-ended') return;
@@ -305,12 +316,21 @@ export function agentConversation() {
     }
   }
 
+  // One of a session that nobody has introduced is no word of the agent's own. Its question is asked all the
+  // same: unseen, it would hold the agent up for ever.
+  function event({ session, record, time }: Extract<SessionLine, { kind: 'event' }>): void {
+    const child = children.get(session ?? '');
+    const isOwn = session === null || own === null || session === own;
+    if (child !== undefined || isOwn || record.kind === 'question') take(child ?? main, record, Date.parse(time));
+  }
+
   // The agent is gone, whatever it was doing.
   function end(): void {
     for (const into of [main, ...children.values()]) {
       settleMessage(into);
       endCalls(into, 'cut');
       into.state = 'idle';
+      endEntry(into, { text: '', images: [], isError: true });
     }
     for (const { content } of transcript.queued) {
       const said = typeof content === 'string' ? content : content.map((part) => (part.type === 'text' ? part.text : '[image]')).join(' ');
@@ -334,16 +354,18 @@ export function agentConversation() {
   return {
     take(line: SessionLine): void {
       if (line.kind === 'closed') closed(line);
-      if (line.kind === 'event') take(children.get(line.session ?? '') ?? main, line.record, Date.parse(line.time));
+      if (line.kind === 'event') event(line);
       if (line.kind !== 'opened') return;
+      own = line.session;
       abilities = line.abilities ?? null;
       questions.clear();
     },
     // Its runner went without a last line, so the records alone know that it is over.
     interrupted(): void {
-      if (!transcript.busy) return;
+      const wasBusy = transcript.busy;
+      // A subagent can work on after the turn.
       end();
-      note(main, 'The agent was cut off in the middle of its turn. A message starts it again.');
+      if (wasBusy) note(main, 'The agent was cut off in the middle of its turn. A message starts it again.');
     },
     read(): AgentConversation {
       drawn ??= main.entries.slice();

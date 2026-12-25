@@ -96,6 +96,8 @@ describe('a turn', () => {
     const lost = read(RUNNING, held, CLOSED('stopped')).transcript;
     expect(lost.queued).toEqual([]);
     expect(lost.entries).toMatchObject([{ text: 'This message was not sent:\n\nNext' }, { text: 'The agent was stopped. A message starts it again.' }]);
+    expect(drawn(RUNNING, held, idle('agent-ended'), { kind: 'notice', severity: 'error', title: 'The agent ended', description: 'SIGKILL' }, CLOSED('agent-ended', 'SIGKILL')))
+      .toMatchObject([{ text: 'The agent ended\n\nSIGKILL' }, { text: 'This message was not sent:\n\nNext' }]);
   });
 });
 
@@ -118,6 +120,26 @@ describe('a subagent', () => {
     expect(drawn(RUNNING, ...work)).toMatchObject([{ name: 'Agent', about: 'Explore', input: { description: 'Look around' }, result: null, steps: [{ text: 'Found it' }, { name: 'Run', result: null }] }]);
     expect(drawn(RUNNING, ...work, { kind: 'child', id: 'kid', state: 'idle', stopped: 'error', error: 'Lost' }))
       .toMatchObject([{ result: { text: 'Lost', isError: true }, steps: [{}, { result: { isError: true } }] }]);
+    // It says so itself, or its agent died, or the runner with it.
+    expect(drawn(RUNNING, ...work, inChild(idle()))).toMatchObject([{ result: { isError: false }, steps: [{}, { result: {} }] }]);
+    expect(drawn(RUNNING, ...work, inChild(idle()), inChild(RUNNING))).toMatchObject([{ result: null }]);
+    expect(drawn(RUNNING, ...work, inChild(idle('agent-ended', 'SIGKILL')), CLOSED('agent-ended', 'SIGKILL'))).toMatchObject([{ about: 'Explore', result: { text: 'SIGKILL', isError: true } }, { kind: 'notice' }]);
+    const cut = folded(RUNNING, ...work);
+    cut.interrupted();
+    expect(cut.read().transcript.entries).toMatchObject([{ result: { isError: true }, steps: [{}, { result: { isError: true } }] }, { kind: 'notice' }]);
+    const afterTurn = folded(RUNNING, ...work, idle());
+    afterTurn.interrupted();
+    expect(afterTurn.read().transcript.entries).toMatchObject([{ result: { isError: true } }]);
+  });
+});
+
+describe('a session nobody has introduced', () => {
+  const stranger = (record: AgentRecord): SessionEntry => ({ kind: 'event', session: 'stranger', record });
+  it('is not taken for the agent\'s own, and is asked for all the same', () => {
+    const going = read(RUNNING, CALL, stranger(said('Mine')), stranger(idle()));
+    expect(going.transcript).toMatchObject({ busy: true, live: '', entries: [{ result: null }] });
+    const question: AgentRecord = { kind: 'question', id: 'q', asks: 'permission', title: 'Remove?', choices: [] };
+    expect(read(stranger(question)).questions).toEqual([question]);
   });
 });
 

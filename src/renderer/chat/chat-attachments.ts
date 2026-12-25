@@ -33,7 +33,8 @@ export type Attachments = {
 
 export function createAttachments(
   screen: HTMLElement, prompt: HTMLTextAreaElement, bridge: DashboardBridge, say: Pick<Say, 'onNotice'>,
-  back: () => void, takesImages: () => boolean = () => true,
+  // Why no image can go with the prompt now, or null.
+  back: () => void, imageRefusal: () => string | null = () => null,
 ): Attachments {
   const element = document.createElement('div');
   element.className = 'chat-attached';
@@ -99,7 +100,8 @@ export function createAttachments(
   }
 
   function attach(files: File[]): void {
-    if (!takesImages()) return say.onNotice('This agent takes no images.');
+    const refusal = imageRefusal();
+    if (refusal !== null) return say.onNotice(refusal);
     for (const file of files) {
       const reader = new FileReader();
       reader.onload = () => {

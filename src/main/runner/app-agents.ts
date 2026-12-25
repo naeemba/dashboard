@@ -59,6 +59,8 @@ type AppAgentsPorts = {
   asked(session: string, request: SessionRequest): Promise<SessionReply>;
   // The pages' panes changed.
   panesChanged(): void;
+  // An agent runs in the pane that had not taken what the app has for it.
+  agentUp(id: string): void;
   push(channel: string, id: string, push: AgentPanePush): void;
   // The turns of the agents in the panes, for whoever waits on them (session-requests.ts).
   turns: Pick<AgentPanePorts, 'notify' | 'turnOver' | 'ended'>;
@@ -139,7 +141,7 @@ export function appAgents(ports: AppAgentsPorts) {
   });
 
   const panes = agentPanes({
-    kept: ports.panes, store, actions, ready: runners.ready, newId: randomUUID, changed: ports.panesChanged, push: (id, push) => ports.push('agent-pane:push', id, push),
+    kept: ports.panes, store, actions, ready: runners.ready, newId: randomUUID, changed: ports.panesChanged, agentUp: ports.agentUp, push: (id, push) => ports.push('agent-pane:push', id, push),
     ...ports.turns,
   });
   registerAgentChannels(ports.table, actions, panes, (folder) => store.prompts(projectOf.folder(folder) ?? folder));

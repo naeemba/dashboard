@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { failureText } from '../../shared/errors/failure';
 import { isAtWork, type AgentEvent, type Content, type Question, type QuestionAnswer, type SessionState } from '../../shared/agents/agent-record';
 import type { ClosedReason } from '../../shared/agents/session-line';
-import { answerRefusal, connectAgent, SessionLost, type AgentConnection } from '../agents/acp/agent-connection';
+import { answerRefusal, connectAgent, HeldMessageLost, SessionLost, type AgentConnection } from '../agents/acp/agent-connection';
 import { instructionText } from '../agents/instructions/instruction-parts';
 import type { Asked } from '../door/person-asked';
 import { workingFolder } from '../sandbox/sandbox-request';
@@ -322,7 +322,7 @@ export function runnerServer({ folder, start: startAgent, app, idle, stopScope, 
     const { connection, session } = openedOf(held);
     held.sending += 1;
     connection.send(session, content).catch((error: unknown) => {
-      if (held.closing !== undefined && held.closing !== 'agent-ended') return;
+      if (error instanceof HeldMessageLost || (held.closing !== undefined && held.closing !== 'agent-ended')) return;
       write(held, { kind: 'event', session, record: { kind: 'notice', severity: 'error', title: 'A message did not reach the agent', description: failureText(error) } });
     }).finally(() => {
       held.sending -= 1;

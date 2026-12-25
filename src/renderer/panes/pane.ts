@@ -48,11 +48,11 @@ export function paneScrollbackLines(index: number): number {
   return isWorker(index) ? WORKER_SCROLLBACK : PANE_SCROLLBACK;
 }
 
+export type ScreenKind = 'claude' | 'agent';
+
 // `index` is which pane this is — main, a worker's number, or the editor's — since workers come and go
 // and a page's list of panes has gaps. `element` is the box it is drawn in, which a worker that closes
 // takes off the page with it. What a worker's hooks last said is drawn on that box as `data-mark`.
-export type ScreenKind = 'claude' | 'agent';
-
 export type Pane = {
   // Its terminal id (terminals.ts's terminalId), what every message about it names.
   id: string;

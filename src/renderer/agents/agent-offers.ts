@@ -25,6 +25,11 @@ export function agentLacks({ abilities, options }: Pick<AgentConversation, 'abil
   return lacks;
 }
 
+export function imageRefusal(abilities: AgentConversation['abilities']): string | null {
+  if (abilities === null) return 'Whether this agent takes images is known once it has started. Attach it then.';
+  return abilities.images ? null : 'This agent takes no images.';
+}
+
 type Choice = ChoiceOption['choices'][number];
 
 export const currentChoice = ({ choices, value }: ChoiceOption): Choice | undefined => choices.find((choice) => choice.value === value);

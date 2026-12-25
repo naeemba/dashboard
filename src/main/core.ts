@@ -556,7 +556,7 @@ export function startCore(ports: CorePorts) {
     version, userData, home, buildFolder, command: commands.dashboard, sessionSocket, database: records, gitFolders: kept.rows('git-folders'),
     projects: () => [...openProjectPaths(), ...readRecentPaths(recentsFile)],
     searchPath: async () => (await shellPathRead()).path, scoped: scopes.whenReady, warn: appWarning,
-    say: hold, table, panes: kept.value('agent-panes'), line: kept.value('agent-line'), asked: (from, request) => panesReady.then(() => askedByAgent(from, request)), panesChanged: () => panesChanged(), push: sendToRenderer,
+    say: hold, table, panes: kept.value('agent-panes'), line: kept.value('agent-line'), asked: (from, request) => panesReady.then(() => askedByAgent(from, request)), panesChanged: () => panesChanged(), agentUp: mail.agentUp, push: sendToRenderer,
     turns: { notify: (id, state, waiting, told) => { workerAnswers.notify(id, state, waiting, told); }, turnOver: (id) => workerAnswers.turnOver(id), ended: (id, why) => { workerAnswers.ended(id, why); } },
   });
   // Every change to a pane, from every door: every agent a pane starts, of every kind (workers-decision-8),

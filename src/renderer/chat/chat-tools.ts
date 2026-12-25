@@ -49,10 +49,21 @@ export function toolDiff(name: string, input: Record<string, unknown>): DiffLine
 // The change as the agent told it: its patch, line by line, or the text before and after.
 export function changeDiff({ patch, before, after }: FileChange): DiffLine[] {
   if (patch === undefined) return lineDiff(before ?? '', after ?? '');
+  // How many lines the hunk still has, of the text before and of the text after. A file's header stands only
+  // where there are none left: inside a hunk, `--- x` is the line `-- x`, removed.
+  let left = { before: 0, after: 0 };
   return patch.split('\n').flatMap((line): DiffLine[] => {
-    if (line.startsWith('@@')) return [gap];
-    if (/^(--- |\+\+\+ )/.test(line)) return [];
+    if (line.startsWith('@@')) {
+      const counts = /^@@ -\d+(?:,(\d+))? \+\d+(?:,(\d+))? @@/.exec(line);
+      // One that gives no counts goes on to the next file.
+      left = counts === null ? { before: Infinity, after: Infinity } : { before: Number(counts[1] ?? 1), after: Number(counts[2] ?? 1) };
+      return [gap];
+    }
+    if (line.startsWith('diff ')) left = { before: 0, after: 0 };
+    if (left.before <= 0 && left.after <= 0 && /^(--- |\+\+\+ )/.test(line)) return [];
     const [sign] = line;
+    if (sign !== '+' && sign !== '\\') left.before -= 1;
+    if (sign !== '-' && sign !== '\\') left.after -= 1;
     return sign === '+' || sign === '-' || sign === ' ' ? [{ sign, text: line.slice(1) }] : [];
   });
 }
