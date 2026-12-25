@@ -7,8 +7,8 @@ import type { Refused } from '../../shared/app/bridge';
 import { hashed } from '../app/hashed';
 import type { ScopedCommand } from '../processes/scope';
 import type { SandboxRequest } from '../sandbox/sandbox-request';
-import type { Found } from '../sandbox/settings-links';
 import type { Program } from '../sandbox/start-in-sandbox';
+import type { Notice } from './kept-notices';
 
 // What the app and its runner say to each other: one JSON message per line over a unix socket, as the
 // pane host's do (pane-host-protocol.ts).
@@ -94,5 +94,6 @@ export type FromRunner =
   // The runner is done with the session, and writes no more in its spool.
   | { type: 'ended'; session: string }
   // What an agent changed that was only asked what it has: there is no session to tell it in.
-  | { type: 'found'; found: Pick<Found, 'title' | 'description'> }
+  // It is in a file (kept-notices.ts), or here when that could not be written.
+  | { type: 'found'; unkept?: Notice }
   | { type: 'reply'; id: number; refused?: string; offer?: AgentOffer | Refused };

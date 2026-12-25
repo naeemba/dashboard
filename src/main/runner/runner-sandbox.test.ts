@@ -255,6 +255,43 @@ describeInSandbox('what an agent of the runner changed that runs outside the san
     expect(after.found).toEqual([`${settings} was swapped for something else, and is a link again`]);
   });
 
+  // The question what an agent has, with a program that swaps the link as the agent starts.
+  const askSwapping = (start: AgentStart, swap: string) => {
+    const { program, programArguments } = start.program;
+    return askOf(start, { program: { program: 'sh', programArguments: ['-c', `${swap}; exec "$0" "$@"`, program, ...programArguments] } });
+  };
+
+  it('is undone and told after a question what the agent has, too', async () => {
+    const { settings, linked, swap } = linkedWorld();
+    const place = machine(entry);
+    const app = place.app();
+    expect(await app.ask(askSwapping(linked(place, 'one'), swap))).toMatchObject({ models: ['small', 'large'] });
+    await until(() => app.found.length > 0);
+    await app.stopAll();
+    expect(app.found).toEqual([`${settings} was swapped for something else, and is a link again`]);
+    expect(readlinkSync(settings)).toBe('../../dotfiles.json');
+  });
+
+  it('is undone when the app goes during such a question, and told once it is back', async () => {
+    const { settings, linked, swap } = linkedWorld();
+    const place = machine(entry);
+    const before = place.app();
+    const asked = before.ask(askSwapping(linked(place, 'one'), `${swap}; sleep 60`)).catch(() => 'gone');
+    await until(() => readdirSync(path.dirname(settings)).length === 1 && !isLink(settings));
+    before.leave();
+    await asked;
+    await exited(place.processes[0]);
+    expect(readlinkSync(settings)).toBe('../../dotfiles.json');
+    expect(before.found).toEqual([]);
+    const after = place.app();
+    await after.ready;
+    expect(after.found).toEqual([`${settings} was swapped for something else, and is a link again`]);
+    after.leave();
+    const next = place.app();
+    await next.ready;
+    expect(next.found).toEqual([]);
+  });
+
   it('is undone by the app when the runner was killed', async () => {
     const { settings, linked, swap } = linkedWorld();
     const place = machine(entry, { environment: { ...process.env, TMPDIR: temporaryFolder('killed-') } });

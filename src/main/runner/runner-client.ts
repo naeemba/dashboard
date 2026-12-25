@@ -13,6 +13,7 @@ import { removeClosedPathsLeftBehind } from '../sandbox/closed-paths';
 import { putBackLinksLeftBehind, type Found } from '../sandbox/settings-links';
 import { endDeadHostAt, hostPidFile, recordedPid } from '../workers/dead-host';
 import type { AgentStore, SpoolPlace } from './agent-store';
+import { takeNotices } from './kept-notices';
 import { isRunnerSocket, NOT_RUNNING, type AgentAsk, type AgentStart, type FromRunner, type RunnerCall, type ToRunner } from './runner-protocol';
 import { spoolFile, spoolFolder } from './spool';
 
@@ -159,6 +160,15 @@ export function agentRunners({ folder, socket: ownSocket, launch, store, warn, t
     }
   }
 
+  function tellKept(): void {
+    if (hasLeft) return;
+    try {
+      takeNotices(folder, tell);
+    } catch (error: unknown) {
+      warn(`What an agent changed as it was asked what it has was not told: ${failureText(error)}`);
+    }
+  }
+
   // The runners that went and whose spools are not finished yet.
   const goings = new Set<Promise<void>>();
 
@@ -199,8 +209,10 @@ export function agentRunners({ folder, socket: ownSocket, launch, store, warn, t
             calls.delete(id);
             reject(new SessionEnded());
           }
-        } else if (message.type === 'found') tell(message.found);
-        else if (message.type === 'reply') {
+        } else if (message.type === 'found') {
+          if (message.unkept !== undefined) tell(message.unkept);
+          tellKept();
+        } else if (message.type === 'reply') {
           const pending = calls.get(message.id);
           calls.delete(message.id);
           if (message.refused === undefined) pending?.resolve(message.offer);
@@ -214,6 +226,7 @@ export function agentRunners({ folder, socket: ownSocket, launch, store, warn, t
         const going = endedWithIts(socketPath).then(async () => {
           runner.sessions.forEach(finish);
           tellInterrupted();
+          tellKept();
           await putBackLinks();
           goings.delete(going);
           isGone();
@@ -253,6 +266,7 @@ export function agentRunners({ folder, socket: ownSocket, launch, store, warn, t
       }
       return runner;
     }));
+    tellKept();
     // One of the spools is that runner's, and nothing says which.
     if (found.includes('not-taken')) throw new Error('a runner is there and did not answer');
     const held = heldSessions();

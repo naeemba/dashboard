@@ -183,7 +183,9 @@ sandbox ([what it looks for](../sandbox/README.md#after-each-turn)): when a turn
 ends, when a command or a subagent in the background ends, and when the agent is gone. What it
 finds is a `notice` in the session, marked `by: 'app'`. The app also says it on the status bar,
 several things found together in one line, with the whole text in its log, since no screen shows a
-session yet. Found with the app closed, it is told at the next launch.
+session yet. Found with the app closed, it is told at the next launch. An agent that is only asked
+what it has is looked at once it is gone. It has no session, so what is found is a file in the
+runner's folder until an app has told it (`kept-notices.ts`).
 
 **The door.** For each agent in the sandbox the runner holds [the
 door](../sandbox/README.md#the-door), through which it pushes and runs `gh`. When an update would
@@ -512,8 +514,8 @@ system level (`STAND_IN_INSTRUCTIONS`).
   `src/main/pages/page-guide.ts`, shared with the skill. `guides-in-sandbox.test.ts` runs the
   commands they name in the real sandbox
 - The runner, in `src/main/runner/`. Its process: `runner-entry.ts`,
-  `runner-server.ts`, `start-agent.ts`, `permission-level.ts`, `look-time.ts`, `spool.ts`. The
-  app's side: `runner-client.ts`, `agent-store.ts`, `agent-place.ts`,
+  `runner-server.ts`, `start-agent.ts`, `permission-level.ts`, `look-time.ts`, `spool.ts`,
+  `kept-notices.ts`. The app's side: `runner-client.ts`, `agent-store.ts`, `agent-place.ts`,
   `project-git-folder.ts`, `agent-request.ts`, `agent-launch.ts`, and `offer-requests.ts` for
   `dashboard profile`, wired in `app-agents.ts`, with `found-on-bar.ts` for the status bar. Both:
   `runner-protocol.ts`

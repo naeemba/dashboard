@@ -9,6 +9,7 @@ import { agentOffer, type AgentOffer } from '../agents/profiles/agent-offer';
 import { instructionText } from '../agents/instructions/instruction-parts';
 import type { Asked } from '../door/person-asked';
 import { workingFolder } from '../sandbox/sandbox-request';
+import { keepNotice, type Notice } from './kept-notices';
 import { isTimeToLook } from './look-time';
 import { answerAgain, answerFor, answerText } from './permission-level';
 import { NOT_RUNNING, type AgentAsk, type AgentStart, type FromRunner, type RunnerCall, type ToRunner } from './runner-protocol';
@@ -340,11 +341,21 @@ export function runnerServer({ folder, start: startAgent, app, idle, stopScope, 
     else letGo();
     await stop(started);
     await ended.catch(() => undefined);
-    await lookAt?.(({ title, description }) => {
-      send?.({ type: 'found', found: { title, description } });
-      return send !== null;
-    });
+    await lookAt?.(tellApp);
     release?.();
+  }
+
+  // On the disk first, as in `write`. On a full one the app that is there is told all the same.
+  function tellApp({ title, description }: Notice): boolean {
+    const notice = { title, description };
+    try {
+      keepNotice(folder, notice);
+      send?.({ type: 'found' });
+      return true;
+    } catch {
+      send?.({ type: 'found', unkept: notice });
+      return send !== null;
+    }
   }
 
   function openedOf({ connection, session, closing }: Held): { connection: AgentConnection; session: string } {
