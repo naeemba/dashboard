@@ -393,7 +393,8 @@ still run on `workers.model` and `workers.effort` ([settings](../settings/README
 
 A **profile** is a name for these. A **rule** gives a purpose a profile. Both are
 written by hand, in settings.json (for one project under `projects`, below) or in
-a project's entry of projects.yaml:
+a project's entry of projects.yaml. The [welcome screen](../welcome/README.md) writes the person's
+everyday one:
 
 ```json
 "profiles": {

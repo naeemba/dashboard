@@ -32,3 +32,5 @@ One line per merged change: date and why.
 - 2026-12-26 — OpenCode's agents get their own session database (`OPENCODE_DB`) and the person's
   `opencode.db` is held read-only: an active account an agent wrote there ran a command from its
   server at the person's next start (agents-decision-15)
+- 2026-12-26 — An offer says when the agent is signed in, signed out, or not held by a sandbox, and
+  a recipe names who gets the code sent to a model, for the welcome screen
