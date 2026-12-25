@@ -730,7 +730,9 @@ system level (`STAND_IN_INSTRUCTIONS`), and in which words it refuses a session
   the app, which has a home folder of its own, and a sign-in is not copied (agents-rule-4).
 - Antigravity with a sign-in: [what is not known](#antigravity), and the list for whoever tries it.
   Started by the person in a folder below the project's top it reads the `.agents` there as well
-  (page), which is not closed.
+  (page), which is not closed. Nor is a personal folder that the project already names in its
+  `.gemini/config.json` (page): with `people/{user}` there, a worker of any agent can write
+  `people/ann/.agents/hooks.json`, and it runs when Ann next starts `agy` in that project.
 - With `XDG_DATA_HOME` or `XDG_STATE_HOME` set, OpenCode keeps its data in a folder the recipe does
   not open, so it cannot write there from the sandbox. Not tried.
 - By its code, and not tried: OpenCode reads settings in the folder it starts in, so one an agent
