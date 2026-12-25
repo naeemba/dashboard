@@ -11,7 +11,7 @@ pullRequest: 765
 assignee: Naeem Baghi
 agent: terminal 4
 createdAt: 2026-12-25T01:58:54.209Z
-updatedAt: 2026-12-25T02:20:24.989Z
+updatedAt: 2026-12-25T02:54:38.797Z
 ---
 
 Goal: the person says which agent does what, and the app can answer 'which agent, model and level for this start'. Rules and settings only; the screens for it are shaped with the person later.
@@ -42,3 +42,7 @@ Pull request #765 opened: Profiles and rules, so the person decides which agent 
 <!-- comment 2026-12-25T02:20:24.989Z -->
 
 Main's pick: projects.yaml may only tighten the sandbox; loosening, for one project too, is in settings.json. An agent may write projects.yaml, and the plan says agents cannot change the switches. Whichever of #764 and #765 lands second wires the dashboard agent command to profiles.
+
+<!-- comment 2026-12-25T02:54:38.797Z -->
+
+Review loop on #765 converged (floor-addressed): 2 rounds, 14 findings fixed, 0 rejected, CI passed on 779f41781, no conflict with main. One thing still open against this card: main's pick that projects.yaml may only tighten the sandbox is not in the branch. readChoices in src/main/agents/profiles/profile.ts reads a project's switches the same way as settings.json's, so a project profile there can open the sandbox, and docs/agents/README.md still lists this as an open question. No start uses profiles yet, so nothing is exposed today; it has to be done before one does. The review loop did not raise it.
