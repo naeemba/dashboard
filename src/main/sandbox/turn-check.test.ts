@@ -177,6 +177,25 @@ describe.skipIf(process.platform !== 'linux')('the look after a turn', () => {
     chmodSync(recordsFolder, 0o700);
     expect(await looked(check)).toEqual([]);
     expect(readLastShown(recordsFolder).workingTrees[project].hooks['.githooks/pre-commit'].text).toBe('new\n');
+    // The same trouble once more, after a look that worked.
+    writeFileSync(path.join(project, '.githooks/pre-commit'), 'newer\n');
+    chmodSync(recordsFolder, 0o500);
+    expect((await looked(check)).map(({ title }) => title)).toContain('What the agent changed could not be looked at');
+    chmodSync(recordsFolder, 0o700);
+  });
+
+  it('tells of a planted link that is removed again, also when the first time could not be noted', async () => {
+    const { base, project, recordsFolder, start } = place();
+    const check = await start(project);
+    const planted = path.join(project, '.git/SQUASH_MSG');
+    symlinkSync(path.join(base, 'bashrc'), planted);
+    symlinkSync(path.join(base, 'elsewhere'), path.join(project, '.git/objects/new'));
+    chmodSync(recordsFolder, 0o500);
+    expect(await looked(check)).toHaveLength(3);
+    chmodSync(recordsFolder, 0o700);
+    expect(await looked(check)).toEqual([]);
+    symlinkSync(path.join(base, 'bashrc'), planted);
+    expect((await looked(check)).map(({ title }) => title)).toEqual(['A link was planted in the project\'s git folder, and removed']);
   });
 
   it('does not read a hook that is too large, and tells it once', async () => {

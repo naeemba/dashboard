@@ -96,14 +96,15 @@ function lookAtSubmodules(shown: LastShown, git: Git, answers: Asked, tell: Tell
   for (const [name, state] of Object.entries(now)) if (state !== 'absent' || Object.hasOwn(known, name)) known[name] = state;
 }
 
-function lookAtLinks(shown: LastShown, git: Git, places: { open: string[]; closed: string[] }, tell: Tell): void {
+// `tellDone` is for what was undone: that is not found again, so the same once more is another one.
+function lookAtLinks(shown: LastShown, git: Git, places: { open: string[]; closed: string[] }, tell: Tell, tellDone: Tell): void {
   const known = shown.repositories[git.shared].links;
   for (const link of Object.keys(known)) if (linkTarget(link) === null) delete known[link];
   const planted = Object.entries(linksInGit(places.open, places.closed)).filter(([link, target]) => entryOf(known, link) !== target);
   const removed = planted.filter(([link, target]) => isSurelyPlanted(link, git) && removeLink(link, target));
   const left = planted.filter((each) => !removed.includes(each));
   const lines = (links: [string, string][]): string => links.map(([link, target]) => `${link} led to ${target}`).join('\n');
-  if (removed.length > 0) tell({
+  if (removed.length > 0) tellDone({
     title: `${removed.length === 1 ? 'A link was' : `${removed.length} links were`} planted in the project's git folder, and removed`,
     description: `Git writes in these files, so your next commit would have written where they led. Git makes them again by itself.\n${lines(removed)}`,
   });
@@ -157,12 +158,13 @@ export async function turnCheck({ recordsFolder, git, closed, mayWrite, hookNoti
         }
         // A worktree can go before the last look.
         if (git === null || !existsSync(git.top)) return;
-        change(tell, (shown, tellOnce) => lookAtLinks(shown, git, places, tellOnce));
+        change(tell, (shown, tellOnce) => lookAtLinks(shown, git, places, tellOnce, tell));
         const answers = await asked(git, hookNotice);
         change(tell, (shown, tellOnce) => {
           lookAtSubmodules(shown, git, answers, tellOnce);
           if (hookNotice) lookAtHooks(shown, git, answers, tellOnce);
         });
+        told.delete('the look');
       } catch (error: unknown) {
         const reason = gitMessage(error);
         // The file that could not be written has a new random name each time (`replaceFile`).
