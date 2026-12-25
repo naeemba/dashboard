@@ -53,7 +53,8 @@ export function slotPanes(sources: SlotPaneSources) {
     return projects.findIndex((project) => project !== undefined && realPath(project.path) === real);
   }
 
-  // The workers a project has open, ascending: every pane main holds a command for, less the editor.
+  // The workers a project has open, ascending: every pane main holds a command for, less the editor
+  // and the terminal panel.
   function openPanes(slot: number): number[] {
     return workersOfSlot(commands.keys(), slot);
   }

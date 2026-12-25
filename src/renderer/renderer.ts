@@ -155,7 +155,6 @@ const drawer = createDrawer({
 });
 document.getElementById('title')?.append(drawer.button, tabStrip.element, needsNotice.element, addPaneButton.element);
 pagesElement.append(drawer.element);
-// Cmd+J's shell over the page in front; terminal-panel.ts.
 const panel = createTerminalPanel({ page: () => pages[activeIndex], start: bridge.restart, focusPage: () => focusMode(pages[activeIndex], false) });
 // Where Ctrl+O goes back to. Held as a slot, the one thing about a page that never changes:
 // Ctrl+Shift+digit moves its position, and reopening a project rebuilds the page object itself.

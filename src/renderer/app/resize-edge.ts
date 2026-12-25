@@ -3,7 +3,7 @@ import { onDrag } from './pointer-drag';
 
 // An edge dragged to resize what it is on, and the step its keys take: the size drawn, as a CSS
 // variable on the root, kept in the window's storage, and whatever sits in it measured again at each
-// new size. Every number is edge-size.ts's; this measures and draws.
+// new size.
 export type ResizeEdge = {
   // Given the handle, an element of class `className`, which its CSS places.
   parent: HTMLElement;

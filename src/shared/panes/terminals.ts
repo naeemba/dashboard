@@ -153,7 +153,8 @@ export function isAskerPaneId(value: unknown): value is string {
   return isPaneId(value) && paneFromId(value).index !== EDITOR_INDEX;
 }
 
-// The workers of one slot among these pane ids, ascending: main and the editor left out.
+// The workers of one slot among these pane ids, ascending: main, the editor and the terminal
+// panel left out.
 export function workersOfSlot(ids: Iterable<string>, slot: number): number[] {
   return [...ids].map(paneFromId)
     .filter((pane) => pane.slot === slot && isWorker(pane.index))

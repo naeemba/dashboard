@@ -6,14 +6,9 @@ import type { Action, ActionEntry } from './actions';
 const SHELL_KEYS: ReadonlySet<Action['kind']> = new Set<Action['kind']>(['terminal-copy', 'terminal-paste', 'terminal-input']);
 export const panelHears = ({ scope, action }: ActionEntry): boolean => scope === 'global' || scope === 'panel' || SHELL_KEYS.has(action.kind);
 
-// The terminal panel's keys (panes-decision-10), in a file of their own beside the drawer's; ACTIONS
-// spreads them in after those.
+// The terminal panel's keys (panes-decision-10).
 export const PANEL_ACTIONS: ActionEntry[] = [
-  // Cmd+J on the mac, as VS Code has it: xterm sends no bytes for Cmd with a letter, and the menu bar
-  // has no item on it. Off a mac Ctrl+J is taken by the pane itself, a line feed: Enter to a shell, a
-  // new line in Claude Code's prompt. Ctrl+Shift+J is needs-you-next's, so it is Shift on the key
-  // VS Code's own panel has there, Ctrl+`, which is the scrollback's here. xterm sends nothing for it
-  // either (keys-decision-8).
+  // Why these two keys: keys-decision-8.
   {
     name: 'panel-toggle', description: "Show or hide this project's terminal panel, over any view",
     group: 'projects', scope: 'global',

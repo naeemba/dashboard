@@ -1,6 +1,5 @@
 // How large something with a dragged edge is drawn, in pixels, and what its edge and its keys make of
-// it: the drawer's panel (drawer-decision-12) and the terminal panel (panes-decision-10). Numbers in
-// and numbers out; resize-edge.ts measures and draws.
+// it: the drawer's panel (drawer-decision-12) and the terminal panel (panes-decision-10).
 //
 // `maxShare` is the most of the room around it that it may take. The share wins over the least where
 // the room is too small for both, as the CSS's min() does, so a window made smaller later still leaves

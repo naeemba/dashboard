@@ -6,8 +6,7 @@ import { fitPanes } from './pane';
 import { keyboardAfterHide } from './panel-keyboard';
 
 // The terminal panel: a shell of the project in front, slid up from the foot of the window over
-// whichever of its views is showing (panes-decision-10). page.ts builds a page's shell pane with the
-// page and puts it in `element`; this shows the one of the page in front and moves the keyboard.
+// whichever of its views is showing (panes-decision-10).
 //
 // A child of the body, so the browser's web page goes away under it (browser-rule-1), and first on it
 // after the app's own regions, so every dialog opened later is drawn over it.
