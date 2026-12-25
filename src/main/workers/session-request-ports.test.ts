@@ -70,6 +70,18 @@ function fakeMain(board: PoolPorts['board'] = () => null) {
 const start = { directory: '/work/crm', prompt: 'go', as: null, choice: NO_CHOICE, dispatcherPath: '/work/crm' };
 
 describe('sessionRequestPorts', () => {
+  // The app's own review runs outside, so it has to know whoever wrote in the worktree.
+  it('marks the worktree an agent in the sandbox is put in, by its card or its folder', async () => {
+    const { main, given, recorded } = fakeMain();
+    const ports = sessionRequestPorts(main);
+    await ports.startWorker(terminalId(0, 4), { ...start, as: 'agent', cardId: 'a' });
+    expect(given).toEqual([[{ ...entry, reviewing: false, sandboxed: true }, 4]]);
+    await ports.startWorker(terminalId(0, 4), { ...start, as: 'agent', cardId: null, directory: `${entry.worktreePath}/packages/web` });
+    expect(recorded).toEqual([{ ...entry, sandboxed: true }]);
+    await ports.startWorker(terminalId(0, 4), { ...start, cardId: null, directory: entry.worktreePath });
+    expect(recorded).toHaveLength(1);
+  });
+
   it("gives a card's worker the card's record, its review over, and dispatches it in the project, named for the card", async () => {
     const { main, dispatched, given, forgotten, taken } = fakeMain();
     await sessionRequestPorts(main).startWorker(terminalId(0, 4), { ...start, cardId: 'a' });

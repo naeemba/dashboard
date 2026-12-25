@@ -1230,7 +1230,8 @@ worktree again, installs, and starts Claude there with the person's rights, whic
 All of it is what the agent wrote. A test that copies a key would run outside the sandbox with
 nobody having asked for it.
 
-So the record says `sandboxed`, and the review refuses there, whoever asks: the sweep, the board or
+So the record says `sandboxed` once such an agent is put in the worktree, by the card or by
+`--in`, and the review refuses there, whoever asks: the sweep, the board or
 the command. The person can still review the branch themselves. A review that runs in the sandbox
 belongs to v3's own work stages. Not recording the worktree was the other way: the card would stay
 in Backlog with no branch, and its worker could not comment on it.

@@ -18,6 +18,7 @@ import { openPullRequests } from '../board/merge-request';
 import type { registerChatSessions } from '../chat/chat-sessions';
 import type { appMail } from '../messages/app-mail';
 import { projectInSlot, sessionSlot } from '../manager/manager-terminals';
+import { isInside } from '../panes/shell-directory';
 import type { SlotPanes } from '../panes/slot-panes';
 import { projectNamedInFile } from '../projects/project-named';
 import { entryForCard } from '../ship/worktree-store';
@@ -106,8 +107,11 @@ export function sessionRequestPorts(main: SessionRequestMain): SessionPorts {
       const { slot, index } = paneFromId(id);
       if (entry) {
         main.reviews.forget(entry.cardId);
-        main.giveCardPane({ ...entry, reviewing: false }, index);
+        main.giveCardPane({ ...entry, reviewing: false, ...(as === 'agent' && { sandboxed: true }) }, index);
       } else {
+        // `--in` leads into a card's worktree too.
+        const around = as === 'agent' ? worktrees.entries().find(({ worktreePath }) => isInside(directory, worktreePath)) : undefined;
+        if (around) worktrees.record({ ...around, sandboxed: true });
         worktrees.takePane(projectIn(slot)?.path ?? '', index, '');
       }
       return pane.dispatch.call({ id, projectPath: projectIn(slot)?.path ?? directory, directory, prompt, resume: null, cardId, dispatcherPath, as, choice, name: startName(name, entry?.title, prompt), asker });
