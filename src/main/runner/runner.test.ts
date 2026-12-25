@@ -397,6 +397,22 @@ runnerSuite('the runner', { concurrent: true, timeout: 60_000 }, () => {
     await app.stopAll();
   });
 
+  it('leaves a held message with its text to the end of the session when the agent is killed', async () => {
+    const { app: open, start, processes } = machine(entry);
+    const app = open();
+    await app.start(start('one', {}, 1));
+    await app.send('one', text('wait'));
+    await hasBegun(app, 'one');
+    await app.send('one', text('my long message'));
+    const held = () => recordsOf(app, 'one').filter((record) => record.kind === 'held');
+    await until(() => held().length === 1);
+    execFileSync('pkill', ['-KILL', '-P', String(processes[0].pid)]);
+    await stateIs(app, 'one', 'interrupted');
+    expect(held()).toEqual([{ kind: 'held', id: expect.any(String), content: text('my long message') }]);
+    expect(recordsOf(app, 'one').flatMap((record) => (record.kind === 'notice' ? [record.title] : []))).toEqual(['The agent ended']);
+    await app.stopAll();
+  });
+
   it('changes the model and the effort of a session, and keeps both for its resume', async () => {
     const environment = { ...process.env, STAND_IN_MODELS: 'small,large' } as Record<string, string>;
     const { app: open, start } = machine(entry, { environment });

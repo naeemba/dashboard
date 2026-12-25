@@ -63,6 +63,9 @@ export type AgentConnection = {
 };
 
 export class SessionLost extends Error {}
+// A message that waited for the turn to end, and its session or its agent went first. No record says so: the
+// `held` one still has its text, for whoever tells the end.
+export class HeldMessageLost extends Error {}
 
 type ConnectOptions = {
   // How the app names itself to the agent.
@@ -373,10 +376,7 @@ export async function connectAgent(child: ChildProcessWithoutNullStreams, { app,
   }
 
   function dropHeld(session: Session, error: Error): void {
-    for (const { id, reject } of session.held.splice(0)) {
-      emit(session.id, { kind: 'held', id, isGone: true });
-      reject(error);
-    }
+    for (const { reject } of session.held.splice(0)) reject(new HeldMessageLost(error.message, { cause: error }));
   }
 
   function endTurn(session: Session, answer: unknown, error?: string): void {

@@ -96,6 +96,8 @@ describe('a turn', () => {
     const lost = read(RUNNING, held, CLOSED('stopped')).transcript;
     expect(lost.queued).toEqual([]);
     expect(lost.entries).toMatchObject([{ text: 'This message was not sent:\n\nNext' }, { text: 'The agent was stopped. A message starts it again.' }]);
+    expect(drawn(RUNNING, held, idle('agent-ended'), { kind: 'notice', severity: 'error', title: 'The agent ended', description: 'SIGKILL' }, CLOSED('agent-ended', 'SIGKILL')))
+      .toMatchObject([{ text: 'The agent ended\n\nSIGKILL' }, { text: 'This message was not sent:\n\nNext' }]);
   });
 });
 
