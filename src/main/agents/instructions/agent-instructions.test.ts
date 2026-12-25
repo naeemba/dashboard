@@ -88,7 +88,6 @@ describe('what an agent is told', () => {
     expect(textFor('main', { level: 'read-only' })).toContain('Do not change the board');
   });
 
-  // Told to write, the manager got a file system error and said the board was broken.
   it('says how to change the board only to main, and of the sandbox what holds for the reader', () => {
     for (const reader of READERS) {
       const writes = reader.role === 'main' && !reader.readOnly;
