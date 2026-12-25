@@ -32,8 +32,8 @@ const pause = (milliseconds: number): Promise<void> => new Promise((resolve) => 
 const text = (value: string): Fields => ({ type: 'text', text: value });
 const USAGE = { totalTokens: 12, inputTokens: 10, outputTokens: 2 };
 // What a test starts it with, in its environment: the models it has, whether the person is signed in and how
-// its account's limit stands. The first model has no efforts.
-const { STAND_IN_MODELS, STAND_IN_SIGN_IN, STAND_IN_LIMIT = 'available' } = process.env;
+// its account's limit stands, and whether it takes instructions at system level. The first model has no efforts.
+const { STAND_IN_MODELS, STAND_IN_SIGN_IN, STAND_IN_LIMIT = 'available', STAND_IN_INSTRUCTIONS } = process.env;
 const models = STAND_IN_MODELS?.split(',') ?? [];
 let [model] = models;
 let effort = 'low';
@@ -45,6 +45,7 @@ const modelOptions = (): Fields[] => (models.length === 0 ? [] : [
 ]);
 const signIn = STAND_IN_SIGN_IN === undefined ? {} : { auth: { status: {} } };
 const signInState = () => ({ state: String(STAND_IN_SIGN_IN) });
+const takesInstructions = STAND_IN_INSTRUCTIONS === undefined ? {} : { systemPrompt: {} };
 const limits = () => ({ pools: [{ poolId: 'plan', label: 'Plan', state: STAND_IN_LIMIT, meters: [] }] });
 // A set of the model leaves the mode, and a new session has "auto".
 let modeNow = 'auto';
@@ -77,6 +78,8 @@ function askColor(client: Client, session: string): Promise<unknown> {
 }
 
 const SCRIPT: Record<string, (turn: Turn) => Promise<Outcome | void>> = {
+  // Says what it was told beside its messages, and how.
+  told: ({ session, say }) => say(sessions.get(session)?.told ?? 'Told nothing'),
   model: ({ say }) => say(`On ${model} with ${effort}`),
   // Runs the rest of the prompt, and says what that printed.
   shell: ({ prompt, say }) => new Promise((resolve) => {
@@ -169,9 +172,16 @@ const SCRIPT: Record<string, (turn: Turn) => Promise<Outcome | void>> = {
 // The kit numbers the requests it sends from 0. Its number for the latest is what a cancel has to name.
 let lastRequest = -1;
 // `kept-session` is an earlier one, there to be resumed.
-const sessions = new Map<string, { cancel?(): void; interject?(text: string): void }>([['kept-session', {}]]);
+const sessions = new Map<string, { cancel?(): void; interject?(text: string): void; told?: string }>([['kept-session', {}]]);
 
-const promptText = (prompt: unknown): string => (prompt as { text?: string }[]).map((block) => block.text ?? '').join('');
+// The last block is the person's. What stands ahead of it is the app's.
+function promptText(session: string, prompt: unknown): string {
+  const blocks = (prompt as { text?: string }[]).map((block) => block.text ?? '');
+  const last = blocks.pop() ?? '';
+  const state = sessions.get(session);
+  if (blocks.length > 0 && state !== undefined) state.told = `Ahead: ${[state.told, ...blocks].filter(Boolean).join('')}`;
+  return last;
+}
 
 function clientOf(context: unknown): Client {
   const client = context as Client;
@@ -219,8 +229,8 @@ async function replay(session: string, context: unknown): Promise<void> {
 function known(session: string): void {
   if (!sessions.has(session)) throw new kit1.RequestError(-32002, 'Resource not found', { sessionId: session });
 }
-function added(session: string): string {
-  sessions.set(session, {});
+function added(session: string, systemPrompt?: { mode: string; content: unknown[] } | null): string {
+  sessions.set(session, systemPrompt == null ? {} : { told: `${systemPrompt.mode}: ${(systemPrompt.content as { text: string }[]).map(({ text: words }) => words).join('')}` });
   return session;
 }
 
@@ -236,13 +246,13 @@ function serveVersion1(): kit1.AgentApp {
       protocolVersion: 1,
       agentInfo: { name: 'stand-in', version: '1' },
       // A form only for a client that says it shows one, as a real agent does.
-      agentCapabilities: { loadSession: true, sessionCapabilities: { close: {}, resume: {} }, ...signIn, _meta: { forms: params.clientCapabilities?.elicitation?.form != null } },
+      agentCapabilities: { loadSession: true, sessionCapabilities: { close: {}, resume: {}, ...takesInstructions }, ...signIn, _meta: { forms: params.clientCapabilities?.elicitation?.form != null } },
     }))
-    .onRequest('session/new', () => ({ sessionId: added(randomUUID()), configOptions: newOptions() }))
+    .onRequest('session/new', ({ params }) => ({ sessionId: added(randomUUID(), params.systemPrompt), configOptions: newOptions() }))
     .onRequest('auth/status', signInState)
     .onRequest('session/load', async ({ params, client }) => {
       known(params.sessionId);
-      added(params.sessionId);
+      added(params.sessionId, params.systemPrompt);
       await replay(params.sessionId, client);
       // An agent that has modes and no options, as some of version 1 are.
       return { modes: { currentModeId: 'auto', availableModes: [{ id: 'auto', name: 'Auto' }] } };
@@ -251,7 +261,7 @@ function serveVersion1(): kit1.AgentApp {
     .onRequest('session/close', ({ params }) => { known(params.sessionId); sessions.delete(params.sessionId); return {}; })
     .onRequest('session/prompt', async ({ params, client }) => {
       known(params.sessionId);
-      const { stopReason, error } = await runTurn(params.sessionId, promptText(params.prompt), client);
+      const { stopReason, error } = await runTurn(params.sessionId, promptText(params.sessionId, params.prompt), client);
       if (error !== undefined) throw new kit1.RequestError(-32603, error);
       return { stopReason: stopReason as kit1.StopReason, usage: USAGE };
     })
@@ -263,19 +273,19 @@ function serveVersion2(): kit2.AgentApp {
     .onRequest('initialize', () => ({
       protocolVersion: 2,
       info: { name: 'stand-in', version: '2' },
-      capabilities: { session: { prompt: { image: {} }, mcp: { stdio: {} } }, quota: {}, ...signIn },
+      capabilities: { session: { prompt: { image: {} }, mcp: { stdio: {} }, ...takesInstructions }, quota: {}, ...signIn },
     }))
     .onRequest('auth/status', signInState)
     .onRequest('quota/status', limits)
-    .onRequest('session/new', async ({ client }) => {
+    .onRequest('session/new', async ({ params, client }) => {
       const configOptions = newOptions();
-      const sessionId = added(randomUUID());
+      const sessionId = added(randomUUID(), params.systemPrompt);
       await askWhileOpening(client, sessionId);
       return { sessionId, configOptions, availableCommands: [{ type: 'command', name: 'context', description: 'Show it' }] };
     })
     .onRequest('session/resume', async ({ params, client }) => {
       known(params.sessionId);
-      added(params.sessionId);
+      added(params.sessionId, params.systemPrompt);
       await askWhileOpening(client, params.sessionId);
       const update = updaterOf(clientOf(client), params.sessionId);
       if (params.replayFrom != null) {
@@ -294,7 +304,7 @@ function serveVersion2(): kit2.AgentApp {
     .onRequest('session/prompt', async ({ params, client }) => {
       const { sessionId: session } = params;
       known(session);
-      const prompt = promptText(params.prompt);
+      const prompt = promptText(params.sessionId, params.prompt);
       const messageId = randomUUID();
       const update = updaterOf(clientOf(client), session);
       await update({ sessionUpdate: 'user_message', messageId, content: params.prompt });

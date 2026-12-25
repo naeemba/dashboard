@@ -23,9 +23,9 @@ afterEach(async () => {
   await gone;
 });
 
-function standIn(version: number, greeting?: string): ChildProcessWithoutNullStreams {
+function standIn(version: number, greeting?: string, environment: NodeJS.ProcessEnv = {}): ChildProcessWithoutNullStreams {
   if (child !== undefined) throw new Error('A test starts one agent');
-  child = spawn(process.execPath, [STAND_IN, String(version), ...(greeting === undefined ? [] : [greeting])]);
+  child = spawn(process.execPath, [STAND_IN, String(version), ...(greeting === undefined ? [] : [greeting])], { env: { ...process.env, ...environment } });
   return child;
 }
 
@@ -79,6 +79,35 @@ describe.each([1, 2] as const)('an agent of version %i', (version) => {
     expect(after).toEqual([{ ...before?.[0], value: 'default' }]);
     const tools = [{ name: 'dashboard', command: process.execPath, arguments: ['mcp'], variables: { SECRET: 'x' } }];
     await expect(agent.open({ folder: process.cwd(), tools, meta: claude.innerFenceOff })).resolves.toEqual(expect.any(String));
+  });
+
+  it('takes instructions at system level, again on a resume', async () => {
+    const { events, listen } = listener();
+    const agent = await connectAgent(standIn(version, undefined, { STAND_IN_INSTRUCTIONS: '1' }), { app, listen });
+    const request = { folder: process.cwd(), instructions: 'You are main.' };
+    await agent.send(await agent.open(request), text('told'));
+    await until(() => said(events).includes('agent: append: You are main.'));
+    await until(isIdle(events));
+    await agent.resume('kept-session', request);
+    await agent.send('kept-session', text('told'));
+    await until(() => said(events).filter((each) => each === 'agent: append: You are main.').length === 2);
+  });
+
+  it('gets instructions ahead of its first message only when it takes none, and they are told as nobody\'s message', async () => {
+    const { events, listen } = listener();
+    const agent = await connectAgent(standIn(version), { app, listen });
+    const request = { folder: process.cwd(), instructions: 'You are main.' };
+    const session = await agent.open(request);
+    const ahead = 'agent: Ahead: You are main.\n\nThe app said the above. The task follows.\n\n';
+    for (const count of [1, 2]) {
+      await agent.send(session, text('told'));
+      await until(() => said(events).filter((each) => each === ahead).length === count);
+      await until(isIdle(events));
+    }
+    expect(said(events).filter((each) => each.startsWith('person'))).toEqual(['person: told', 'person: told']);
+    await agent.resume('kept-session', request);
+    await agent.send('kept-session', text('told'));
+    await until(() => said(events).includes('agent: Told nothing'));
   });
 
   it('refuses a session that cannot have an option it has to have', async () => {
