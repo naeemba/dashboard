@@ -247,7 +247,8 @@ Folders: `src/main/drawer/`, `src/renderer/drawer/`, `src/shared/drawer/`.
 - Given a markdown file's tab, when you press the arrows or the Page keys, then
   the file scrolls; Escape closes nothing there.
 - Given a file's tab, when you press Enter or click its Edit row at the top, then
-  the file opens in the project's nvim.
+  the file opens in the project's nvim. With nvim turned off no tab has that row, a
+  diff's included.
 - Given the viewer over the manager's page, when you press Escape or click the
   dark margin, then the viewer goes and the keyboard is back in the drawer's
   filter.

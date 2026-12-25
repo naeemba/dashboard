@@ -58,3 +58,11 @@ export function editRow(name: string, keysLine: string): HTMLElement {
   row.append(icon('editor'), label, keys);
   return row;
 }
+
+// The keys line alone where the Edit row would be: the manager's viewer, and every one with nvim off.
+export function keysRow(keysLine: string): HTMLElement {
+  const row = document.createElement('div');
+  row.className = 'doc-viewer-edit drawer-detail';
+  row.textContent = keysLine;
+  return row;
+}
