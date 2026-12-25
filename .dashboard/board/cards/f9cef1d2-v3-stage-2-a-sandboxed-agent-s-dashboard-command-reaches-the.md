@@ -11,7 +11,7 @@ pullRequest: 777
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-25T09:43:50.104Z
-updatedAt: 2026-12-25T12:21:07.971Z
+updatedAt: 2026-12-25T12:41:48.514Z
 ---
 
 Found while building stage 2.8 (a5a58919). An agent of the new runner cannot reach the app: the sandbox hides the app's socket, and nothing replaces it. So pane, browser, job, message and feedback fail for it, and main or the manager on the runner cannot start a worker.
@@ -37,3 +37,7 @@ Pull request #777 opened: A sandboxed agent's dashboard command reaches the runn
 <!-- comment 2026-12-25T12:21:07.971Z -->
 
 The person decided, for #777 before it lands: a review the person starts by hand works on a branch that a sandboxed agent worked on, as for any other worker. Automatic reviews of such branches stay off, and the app says so with how to start one by hand. An agent of the runner must not be able to start that review itself. Docs, help and tests follow.
+
+<!-- comment 2026-12-25T12:41:48.514Z -->
+
+Review of #777 converged, ready to merge. 3 rounds, 16 findings addressed, none rejected, nothing open. CI passed on b71528691, which has main merged in. One fix came after the loop and no round reviewed it: 4078f4a14 drops a worker's asking agent when another project's main takes the worker over, so its reports no longer reach an unrelated agent.
