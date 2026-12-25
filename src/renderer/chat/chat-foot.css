@@ -160,7 +160,6 @@
 /* Each class above that sets display beats the browser's own [hidden] (conventions-rule-3). */
 .chat-foot[hidden],
 .chat-foot-side[hidden],
-.chat-foot-model[hidden],
 .chat-meter[hidden],
 .chat-foot-refresh[hidden] {
   display: none;
