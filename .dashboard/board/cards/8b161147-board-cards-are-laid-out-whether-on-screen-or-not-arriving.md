@@ -1,15 +1,16 @@
 ---
 id: 8b161147-e425-483a-887e-a46db948ebc6
 title: "Board cards are laid out whether on screen or not: arriving on a board freezes, and the drawer or a window resize relayouts every hidden board"
-column: Doing
-order: 5
+column: Review
+order: 11
 priority: high
 parent: null
 branch: board-cards-are-laid-out-whether-on-screen
+pullRequest: 796
 assignee: Naeem Baghi
 agent: terminal 8
 createdAt: 2026-12-23T00:45:58.318Z
-updatedAt: 2026-12-25T21:58:37.202Z
+updatedAt: 2026-12-25T22:17:33.827Z
 ---
 
 Performance review 2026-12-23 (v2.84.1 build 0272c4bc, includes #725), demo instance, headless weston with a fake seat, 712-card board in each of 5 projects (644 cards in Done), 4 workers streaming 200 lines/s on alpha.
@@ -39,3 +40,7 @@ Performance review 2026-12-23 (v2.84.1 build 0272c4bc, includes #725), demo inst
 **Fix (small).** In `src/renderer/board/board.css`, put `content-visibility: auto` and `contain-intrinsic-size: auto <card height>` on `.board-card`. Also `display: none` for a board view that is hidden or on a hidden page: it holds no terminal that needs measuring, unlike the views index.css:99–104 keeps laid out. Check by hand that selection scrolling (`scrollIntoView`) and drag and drop still land on the right card, since an off-screen card's size is an estimate until it is drawn.
 
 **Follow-up, not measured as costly.** Every arrival re-reads the board (712 files, 1.5 MB over IPC, ~14 ms in main) and rebuilds every card even when nothing changed. The manager's `board:peek` moves 15 MB per 20 s while idle (132 ms of main).
+
+<!-- comment 2026-12-25T22:17:33.648Z -->
+
+Pull request #796 opened: Lay out only the board cards on screen https://github.com/naeemba/dashboard/pull/796
