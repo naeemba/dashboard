@@ -1,7 +1,6 @@
 import { randomUUID } from 'node:crypto';
-import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { replaceFile } from '../app/replace-file';
+import type { KeptRows } from '../records/state';
 import { projectName } from './project-names';
 import { paneLabel, paneFromId } from '../../shared/panes/terminals';
 import {
@@ -13,8 +12,8 @@ import type { SessionPage, SessionRecord } from '../../shared/drawer/drawer';
 import type { PaneKind } from '../../shared/panes/pane-kind';
 import { NO_CHOICE, workerChoiceOf, type WorkerChoice } from '../../shared/workers/worker-choice';
 
-// session-index.json in the app's user data, read once at launch and written by main alone, plus what
-// is running now, which only main can see: the token sweep's latest reading of the panes and each
+// The session index in the records, a row per project, read once at launch and written by main alone,
+// plus what is running now, which only main can see: the token sweep's latest reading of the panes and each
 // project's main conversation. Every rule about the rows is session-index.ts's.
 
 export type SessionIndexStore = {
@@ -56,19 +55,10 @@ export type SessionIndexStore = {
   inPane(id: string): string | null;
 };
 
-function readIndex(file: string): SessionIndex {
-  try {
-    return parseSessionIndex(JSON.parse(readFileSync(file, 'utf8')));
-  } catch {
-    // No file yet, or one that does not parse: the drawer starts empty, as on a first launch.
-    return {};
-  }
-}
-
 // `onScreen` is the worker pane whose Claude screen runs the conversation (screen-workers.ts): its Claude
 // is the app's child, not the pane shell's, so the usage sweep never places it.
-export function sessionIndexStore(file: string, onScreen: (id: string) => string | undefined = () => undefined): SessionIndexStore {
-  let index = readIndex(file);
+export function sessionIndexStore(kept: KeptRows, onScreen: (id: string) => string | undefined = () => undefined): SessionIndexStore {
+  let index = parseSessionIndex(kept.read());
   let livePanes = new Map<string, string>();
   const mains = new Map<string, string>();
   const mainsNext = new Map<string, string>();
@@ -76,11 +66,7 @@ export function sessionIndexStore(file: string, onScreen: (id: string) => string
   function save(next: SessionIndex): void {
     if (next === index) return;
     index = next;
-    try {
-      replaceFile(file, JSON.stringify(index));
-    } catch {
-      // ponytail: a write that fails costs the rows since the last one on the next launch, nothing else.
-    }
+    kept.write(index);
   }
 
   const paneOf = (id: string): string | null => livePanes.get(id) ?? onScreen(id) ?? null;
@@ -106,7 +92,7 @@ export function sessionIndexStore(file: string, onScreen: (id: string) => string
     mainIs(projectPath, id) {
       if (id === undefined) return void mains.delete(projectPath);
       mains.set(projectPath, id);
-      // A row already there is left to the sweep, so an init does not rewrite the file.
+      // A row already there is left to the sweep, so an init writes nothing.
       if (index[projectPath]?.some((row) => row.id === id) !== true) record(projectPath, id, projectPath, null);
     },
     mainRemembers(projectPath, id) {

@@ -14,7 +14,7 @@ import { listedJobs } from '../chat/chat-job-view';
 import {
   cardCounts, FLEET_GLYPHS, lastEvent, openPullRequests, pullRequestText, workerGroups,
 } from './fleet-row';
-import { applySnoozes, parseSnoozes, storedSnoozes, withSnoozed } from './snooze';
+import { applySnoozes, snoozesAtLaunch, storedSnoozes, withSnoozed, type Snoozes } from './snooze';
 import { createAway } from './away-view';
 import { awayPartText } from '../../shared/manager/away';
 import type { ManagerReads } from './manager-reads';
@@ -59,6 +59,9 @@ export type ManagerOptions = {
   queue(): QueueStanding;
   // A failed job's log end, for its preview: undefined until read.
   jobTail(id: string): JobTail | undefined;
+  // The snoozes as the records keep them: a choice about this screen, which nothing in main reads
+  // (manager-decision-4). undefined when none were ever saved.
+  snoozes: { read(): Promise<unknown>; write(snoozes: Record<string, number>): void };
 };
 
 export type ManagerView = {
@@ -105,8 +108,7 @@ function labelledTokens(label: string, text: string): HTMLElement {
 // in `lines`, and it takes no click.
 const NEED_COLUMNS = ['Needs you', 'Project', 'What', 'Waiting'];
 
-// Kept in the window's own storage, which outlives a restart: a snooze is a choice about this screen,
-// which nothing in main reads (manager-decision-4).
+// Where 2.x kept the snoozes, in the window's own storage: read once, the first time the records hold none.
 const SNOOZES_KEY = 'manager-snoozes';
 
 // What the list itself holds; a project's panes and worktrees are in its preview (manager-decision-9).
@@ -224,8 +226,15 @@ export function createManagerView(options: ManagerOptions): ManagerView {
   // The selected line's detail, and the item in it the keyboard is on, or null while on the list.
   let preview: Preview | null = null;
   let previewFocused: number | null = null;
-  let snoozes = parseSnoozes(localStorage.getItem(SNOOZES_KEY));
-  let stored = storedSnoozes(snoozes);
+  let snoozes: Snoozes = {};
+  // What the records hold, as text; null until they have answered, since a save before then would write
+  // over the ones they are about to give back.
+  let stored: string | null = null;
+  void options.snoozes.read().then((kept) => {
+    stored = kept === undefined ? '' : JSON.stringify(kept);
+    keepSnoozes({ ...snoozesAtLaunch(kept, localStorage.getItem(SNOOZES_KEY)), ...snoozes });
+    options.onChanged();
+  }, () => undefined);
   // One item on the queue: what it is about, which project, what it wants and how long it has waited.
   function needLine(line: Extract<ManagerLine, { kind: 'need' }>): HTMLElement {
     const item = document.createElement('li');
@@ -251,12 +260,13 @@ export function createManagerView(options: ManagerOptions): ManagerView {
     needsNone.hidden = items.length > 0;
   }
 
-  function keepSnoozes(next: typeof snoozes): void {
+  function keepSnoozes(next: Snoozes): void {
     snoozes = next;
-    const text = storedSnoozes(next);
-    if (text === stored) return;
+    const kept = storedSnoozes(next);
+    const text = JSON.stringify(kept);
+    if (stored === null || text === stored) return;
     stored = text;
-    localStorage.setItem(SNOOZES_KEY, text);
+    options.snoozes.write(kept);
   }
 
   // Any line's element. Its click finds the line's place when it fires rather than when it was built:

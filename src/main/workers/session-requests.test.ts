@@ -576,7 +576,7 @@ describe('sessionRequests across projects', () => {
     expect(told).toEqual([`-2 ${doneReport('api-terminal-2', '2:1', rowOf('2:1'))}`]);
   });
 
-  // A restart forgets who ran it; the dispatcher main saved with the pane in session.json says.
+  // A restart forgets who ran it; the dispatcher main saved with the pane in the saved layout says.
   it('tells the main that dispatched a worker resumed on another page after a restart', async () => {
     const { answer, told, panes, working } = pages();
     panes.set(2, [0, 1]);

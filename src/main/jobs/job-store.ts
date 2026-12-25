@@ -1,12 +1,12 @@
-import { isRecord } from '../../shared/app/is-record';
+import { isRecord, textValues } from '../../shared/app/is-record';
 import { isFilledText } from '../actions/input';
 import { readText } from '../app/missing-file';
 import { replaceFile } from '../app/replace-file';
 import type { Job, JobAsker } from './jobs';
 
-// jobs.json in the app's user data, beside pane-queue.json: the job queue, written on every change, so a
-// restart keeps what waits and what runs, and a job's result still reaches its pane after one. Read
-// once at launch. Written private: a job's environment is the asking call's, tokens and all.
+// jobs.json in the app's user data: the job queue, written on every change, so a restart
+// keeps what waits and what runs, and a job's result still reaches its pane after one. Read once at
+// launch. Written private: a job's environment is the asking call's, tokens and all.
 
 export type SavedJobs = { next: number; jobs: readonly Job[] };
 
@@ -17,11 +17,6 @@ const isState = (value: unknown): value is Job['state'] => value === 'queued' ||
 function asker(stored: unknown): JobAsker[] {
   if (!isRecord(stored) || !isFilledText(stored.pane) || !isFilledText(stored.paneProject)) return [];
   return [{ pane: stored.pane, paneProject: stored.paneProject, gone: stored.gone === true }];
-}
-
-// A record's text values, an environment as the command sent it or the file kept it.
-export function textValues(stored: Record<string, unknown>): Record<string, string> {
-  return Object.fromEntries(Object.entries(stored).filter((entry): entry is [string, string] => typeof entry[1] === 'string'));
 }
 
 const optionalText = (value: unknown) => (typeof value === 'string' ? value : undefined);

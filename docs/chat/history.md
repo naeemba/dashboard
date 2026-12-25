@@ -143,3 +143,5 @@ One line per merged change: date and why.
   bundled CLI knows, so Opus 5.6 and Sonnet 5.6 were missing from its `/model` sheet and picker
 - 2026-12-24 — Up and Down walk the prompts sent from the box's top and bottom rows as it draws
   them: a long prompt that wrapped had no newline, so Up on its third row recalled an old prompt
+- 2026-12-25 — Information-only notices held for a main outlive a restart: they were in memory, so a
+  quit dropped them

@@ -34,7 +34,7 @@ describe('isClientChannel', () => {
   it('keeps what belongs to the screen on the screen', () => {
     for (const channel of [
       'link:open', 'notification:show', 'settings:read', 'settings:write', 'host:connect', 'host:disconnect', 'session:restored',
-      'markets:read', 'whats-new:record',
+      'markets:read', 'whats-new:record', 'snoozes:read', 'snoozes:write',
       // The app that updates, and whose terminals are replaced, is the one on this desk.
       'update:read', 'update:check', 'update:download', 'update:restart', 'update:terminals',
     ]) {

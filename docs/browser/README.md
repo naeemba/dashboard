@@ -382,8 +382,8 @@ Folders: `src/main/browser/`, `src/main/actions/browser/`, `src/renderer/browser
 - `address.ts`: what a tab may show, and what typing an address means
 - `local-files.ts`: a file named for a tab: its grant, the files it serves, the
   gallery, and whether a frame stays in it
-- `tab-memory.ts`: which tabs are saved for the next launch, in userData's
-  `browser-tabs.json`, and their reopening on the project's first show
+- `tab-memory.ts`: which tabs are saved for the next launch, in the app's
+  [records](../records/README.md), and their reopening on the project's first show
 - `proxy.ts` (shared), `proxy.ts` (actions): which hosts go through the proxy, the
   PAC script that says so, and browser.proxy, which gives it to every session
 - `proxy-cli.ts`: `browser proxy`'s words and what it prints; settings.proxy

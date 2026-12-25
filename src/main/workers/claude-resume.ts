@@ -6,7 +6,7 @@ import { isFilledText } from '../actions/input';
 
 // Which Claude Code conversation each pane was running, and how a launch gets it back.
 //
-// The token sweep places every live session on its pane; this turns that into what session.json keeps
+// The token sweep places every live session on its pane; this turns that into what the saved layout keeps
 // per pane, and back into the line typed into a pane's new shell. A session is resumed from the folder
 // it ran in because `claude --resume <id>` looks the id up under the folder it is run from: a session
 // started in a worktree pane is not found from the project's own checkout.
@@ -74,23 +74,6 @@ export function withClaude(
   };
 }
 
-// What session.json should now say, or null when nothing is to be written. Nothing until the renderer
-// has sent a layout: before that there is no list of pages to put the sessions on, and writing the
-// saved file back would be writing yesterday. A write that says what the last one said is skipped too.
-export function sessionToWrite(
-  layout: Session | null,
-  slotOf: (projectPath: string) => number,
-  held: ReadonlyMap<string, PaneConversation>,
-  dispatcherOf: (id: string) => string | undefined,
-  lastWritten: string,
-  nameOf: (id: string) => string | undefined,
-): { session: SavedSession; encoded: string } | null {
-  if (layout === null) return null;
-  const session = withClaude(layout, slotOf, held, dispatcherOf, nameOf);
-  const encoded = JSON.stringify(session);
-  return encoded === lastWritten ? null : { session, encoded };
-}
-
 // A conversation is resumed only from a folder that is still there. A worktree removed while the app
 // was closed would only print "No conversation found", so that pane gets the plain shell at the project
 // instead.
@@ -126,7 +109,7 @@ export function agentToResume(
 
 // What a project's saved first pane comes back as. Main resumes it when it ran in the project's
 // checkout, compared in real paths for the reason agentToResume gives. Anything else was not main's: a
-// session.json from before main existed held the first of five shells there, often a card's agent, and
+// layout saved before main existed held the first of five shells there, often a card's agent, and
 // that one comes back in a worker rather than being dropped or handed to main.
 export function mainResume(
   saved: PaneConversation | null,

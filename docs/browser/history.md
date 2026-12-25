@@ -123,6 +123,8 @@ One line per merged change: date and why.
   followed took the caret out of main's prompt for a moment, given back a turn later
 - 2026-12-23 — The manager's browser gives up the keys along its strip, so they walk off it as off
   every other tab
+- 2026-12-25 — Each project's tabs are in the app's records, not `browser-tabs.json`
+  (records-decision-5)
 - 2026-12-25 — Your saved tabs come back on a project whose browser has no tab open: it was never
   counted as on screen, so after a restart they stayed away until an agent opened one
 - 2026-12-25 — The browser can be turned off, its sign-ins and your tabs kept

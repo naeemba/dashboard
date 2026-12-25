@@ -5,8 +5,8 @@ import { setAsidePath } from '../app/set-aside';
 import { isFilledText } from '../actions/input';
 import type { WorktreeEntry } from '../../shared/app/bridge';
 
-// What is in flight right now: one entry per worktree the app has made. Kept beside session.json and
-// recents.json in the app's own folder rather than in the project, because it describes checkouts on
+// What is in flight right now: one entry per worktree the app has made. Kept beside recents.json
+// in the app's own folder rather than in the project, because it describes checkouts on
 // this machine. Nothing here is ever committed, so it can never take part in a merge.
 //
 // The board on main says what has been merged. This file is what stops that being the whole truth on

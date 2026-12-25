@@ -86,8 +86,8 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
   [actions](../actions/README.md))
 - The pane pool, which holds main's workers to `workers.cap` (4) in a project
   and `workers.totalCap` (8) in all and queues a start past either: the
-  decisions in `pane-pool.ts`, the queue's file
-  `pane-queue-store.ts` (`pane-queue.json` in the app's user data), what main
+  decisions in `pane-pool.ts`, the queue read back from the app's
+  [records](../records/README.md) `pane-queue-store.ts`, what main
   builds it on (settings, budget, boards) `pane-pool-ports.ts`, what is
   said when the usage cap starts or stops holding it `budget-hold.ts`, the
   pane.start, pane.queue and pane.unqueue actions and the drain in
@@ -634,7 +634,7 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
   `bypassPermissions` is refused: no start hands a worker a mode looser than auto. An effort or mode
   outside the set is refused, naming the ones there are; a model's name is passed on as typed. A
   queued start keeps them until it starts, and a worker resumed after a restart, in a terminal or on
-  a screen, starts on them again (the session index keeps them by conversation, screen-workers.json
+  a screen, starts on them again (the session index keeps them by conversation, the records
   by screen). A conversation resumed from the drawer does too; one opened by hand keeps its own
   mode. A pane closed for good forgets its model, so a shell later opened there names none.
 - Given `dashboard workers --every-model fable` (settings `workers.everyModel`), when main starts a

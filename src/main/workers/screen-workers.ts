@@ -1,5 +1,4 @@
 import type { HookCallbackMatcher, Options } from '@anthropic-ai/claude-agent-sdk';
-import { readFileSync } from 'node:fs';
 import type { WorkerState } from '../../shared/app/bridge';
 import type { ChatEvent } from '../../shared/chat/chat-transcript';
 import { isRecord } from '../../shared/app/is-record';
@@ -8,7 +7,7 @@ import { paneFromId, terminalId } from '../../shared/panes/terminals';
 import { screenKey } from '../../shared/workers/screen-key';
 import { choicePreferences, workerChoiceOf, type WorkerChoice } from '../../shared/workers/worker-choice';
 import type { StopWaiting } from '../../shared/workers/worker-roster';
-import { replaceFile } from '../app/replace-file';
+import type { KeptValue } from '../records/state';
 import type { ScreenSession } from '../chat/chat-sessions';
 import { hookTold, stopWaiting, type HookTold } from './session-cli';
 import type { ScreenHost } from './screen-host-client';
@@ -20,7 +19,7 @@ import { screenOwner } from './screen-owner';
 // process, where a terminal worker's run `session notify`: the Stop hook's input says what the session
 // still waits on, as PR #211 reads it from stdin. A question waiting on you is the screen's own ask.
 //
-// Each one is written to screen-workers.json by project and pane number, so a restart opens the pane
+// Each one is kept in the records by project and pane number, so a restart opens the pane
 // again on the same conversation, as main's worker, once its project opens. A screen opened by hand
 // with New Claude is saved the same way with no dispatcher, and comes back as yours (screen-owner.ts).
 
@@ -31,9 +30,9 @@ import { screenOwner } from './screen-owner';
 export type ScreenStart = { session: string; resume: boolean; name: string; prompt: string | null; choice: WorkerChoice; taskName: string | null };
 
 // `started` is whether the session has written its conversation, so a restart resumes it rather than
-// starting it fresh. A file from before it was saved names none, and was resumed then too.
+// starting it fresh. One from before it was saved names none, and was resumed then too.
 // `dispatcherPath` is null for a screen opened by hand. `choice` is what it started on, so a restart starts
-// it on the same model; a file from before them names none.
+// it on the same model; one from before it was saved names none.
 type Saved = {
   projectPath: string; index: number; directory: string; session: string; name: string;
   dispatcherPath: string | null; cardId: string | null; started?: boolean; choice?: WorkerChoice; taskName?: string | null;
@@ -43,7 +42,7 @@ type Saved = {
 type Worker = ScreenSession & { saved: Saved; done: boolean };
 
 export type ScreenPorts = {
-  file: string;
+  kept: KeptValue;
   // The pages' panes changed: every screen redraws them, this one now drawn as a Claude screen.
   changed(): void;
   // A message into the session under the key, which starts it: the worker's first prompt.
@@ -80,21 +79,16 @@ export function screenSignal(event: ChatEvent): WorkerState | 'started' | 'turn-
   return null;
 }
 
-// A file that is missing or not what this app wrote holds nobody to bring back.
-export function savedScreens(file: string): Saved[] {
-  try {
-    const read: unknown = JSON.parse(readFileSync(file, 'utf8'));
-    return Array.isArray(read) ? read.filter((each): each is Saved => (
-      isRecord(each) && typeof each.projectPath === 'string' && typeof each.index === 'number'
-      && typeof each.directory === 'string' && typeof each.session === 'string' && typeof each.name === 'string'
-      && screenOwner(each.dispatcherPath) !== undefined && (each.cardId === null || typeof each.cardId === 'string')
-      && (each.started === undefined || typeof each.started === 'boolean')
-      && workerChoiceOf(each.choice) !== undefined
-      && (each.taskName === undefined || isFilledTextOrNull(each.taskName))
-    )) : [];
-  } catch {
-    return [];
-  }
+// Nothing saved, or not what this app wrote, is nobody to bring back.
+export function savedScreens(read: unknown): Saved[] {
+  return Array.isArray(read) ? read.filter((each): each is Saved => (
+    isRecord(each) && typeof each.projectPath === 'string' && typeof each.index === 'number'
+    && typeof each.directory === 'string' && typeof each.session === 'string' && typeof each.name === 'string'
+    && screenOwner(each.dispatcherPath) !== undefined && (each.cardId === null || typeof each.cardId === 'string')
+    && (each.started === undefined || typeof each.started === 'boolean')
+    && workerChoiceOf(each.choice) !== undefined
+    && (each.taskName === undefined || isFilledTextOrNull(each.taskName))
+  )) : [];
 }
 
 export function screenWorkers(ports: ScreenPorts) {
@@ -102,15 +96,10 @@ export function screenWorkers(ports: ScreenPorts) {
   // The same workers by screen key, which every chat event and request names.
   const byKey = new Map<number, Worker>();
   // Saved by a run before this launch, until its project opens.
-  let waiting = savedScreens(ports.file);
+  let waiting = savedScreens(ports.kept.read());
 
   function save(): void {
-    const kept = [...live.values()].map((worker) => worker.saved);
-    try {
-      replaceFile(ports.file, JSON.stringify([...kept, ...waiting], null, 2));
-    } catch {
-      // ponytail: a write that fails costs the worker's return after a restart and nothing else.
-    }
+    ports.kept.write([...[...live.values()].map((worker) => worker.saved), ...waiting]);
   }
 
   // The worker's hooks, beside whatever the user's settings hold, saying what a terminal worker's

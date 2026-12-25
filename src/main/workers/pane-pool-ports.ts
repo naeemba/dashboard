@@ -1,4 +1,3 @@
-import path from 'node:path';
 import type { Refused } from '../../shared/app/bridge';
 import { workerCaps, type Settings } from '../../shared/settings/settings';
 import type { PaneQueuePorts, PaneStartInput } from '../actions/pane/queue';
@@ -9,9 +8,10 @@ import { WEEKLY_USAGE_FILE } from '../usage/weekly-usage-file';
 import { processAlive } from '../app/process-alive';
 import { recordFriction } from '../friction/friction-log';
 import { budgetHold, type CardWork, type QueueEntry } from './pane-pool';
-import { PANE_QUEUE_FILE, readQueue, writeQueue, type SavedQueue } from './pane-queue-store';
+import type { KeptValue } from '../records/state';
+import { parseQueue, type SavedQueue } from './pane-queue-store';
 
-// What the pane pool is built on from main: its file, the live settings and the budget reading, the
+// What the pane pool is built on from main: its saved queue, the live settings and the budget reading, the
 // boards, and the start of a ship or a review, which card-actions.ts holds. The rest is the session
 // command's (session-requests.ts).
 
@@ -30,16 +30,11 @@ export type CardStart = Omit<PaneStartInput, 'dispatcherPath'> & { askedFrom: st
 export type CardPool = Pick<PoolPorts, 'beginCard' | 'move' | 'gone'>;
 
 // `changed` is told after every save, for the workers popup to read the queue again.
-export function poolPorts(userData: string, settings: () => Settings, cards: CardPool, changed: () => void, status: PoolPorts['status']): PoolPorts {
-  const file = path.join(userData, PANE_QUEUE_FILE);
+export function poolPorts(kept: KeptValue, userData: string, settings: () => Settings, cards: CardPool, changed: () => void, status: PoolPorts['status']): PoolPorts {
   return {
-    saved: readQueue(file),
+    saved: parseQueue(kept.read()),
     save(saved) {
-      try {
-        writeQueue(file, saved);
-      } catch {
-        // The queue is live in this run; it just will not survive a restart.
-      }
+      kept.write(saved);
       changed();
     },
     cap: () => workerCaps(settings()),

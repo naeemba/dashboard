@@ -5,3 +5,6 @@ One line per merged change: date and why.
 - 2026-12-25 — One SQLite file for the app's own records, with numbered layout
   steps, copies before a change and a table of events: the first piece of v3's
   groundwork, before the state in a dozen JSON files moves in
+- 2026-12-25 — The layout, the queue, the sessions, held notices, browser tabs, snoozes and token
+  counts are in the records, read in once from 2.x's files: a dozen files could each be half written
+  or disagree, and v3's next stages need them in one place

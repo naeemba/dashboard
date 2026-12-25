@@ -1,26 +1,21 @@
-import { readFileSync, writeFileSync } from 'node:fs';
-import path from 'node:path';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { screenKey } from '../../shared/workers/screen-key';
 import { NO_CHOICE } from '../../shared/workers/worker-choice';
 import { savedScreens, screenSignal, screenWorkers } from './screen-workers';
 import { CLOCK_HOOKS } from './stall';
-import { temporaryFolder } from '../testing/temporary-folder';
-
-let folder: string;
-beforeEach(() => { folder = temporaryFolder('screen-workers-'); });
+import { testState } from '../testing/kept-state';
 
 const SESSION = 'ccaaf965-c864-48db-8044-30bf27d93087';
 const START = { session: SESSION, resume: false, name: 'api-terminal-2', prompt: 'fix it\n\nSendMessage to main-api when done', choice: NO_CHOICE, taskName: 'fix it' };
 // New Claude, as pane.dispatch starts it.
 const BY_HAND = { session: 'mine', resume: false, name: 'api-terminal-2', prompt: null, choice: NO_CHOICE, taskName: null };
 
-function workers(file = path.join(folder, 'screen-workers.json'), kept: Record<string, { busy: boolean }> = {}) {
+function workers(saved = testState().value('screen-workers'), kept: Record<string, { busy: boolean }> = {}) {
   const said: string[] = [];
   // The turns ended, for the watchdog, which tell main nothing.
   const over: string[] = [];
   const screens = screenWorkers({
-    file,
+    kept: saved,
     changed: () => said.push('changed'),
     tell: (key, text) => said.push(`tell ${key} ${text.split('\n')[0]}`),
     stop: (key) => said.push(`stop ${key}`),
@@ -32,7 +27,7 @@ function workers(file = path.join(folder, 'screen-workers.json'), kept: Record<s
     newSession: (projectPath) => { said.push(`new ${projectPath}`); return `new-${said.length}`; },
     ranAs: (session, kind) => said.push(`${session} ran as ${kind}`),
   });
-  return { screens, said, over, file };
+  return { screens, said, over, saved };
 }
 
 // What the SDK hands a hook callback; the abort signal is never read here.
@@ -164,13 +159,13 @@ describe('screenWorkers', () => {
   });
 
   it('stops the session when its pane goes, and forgets it', () => {
-    const { screens, said, file } = workers();
+    const { screens, said, saved } = workers();
     screens.start('2:1', '/work/api', '/work/api', START, null, '/work/api');
     screens.drop('2:1');
     screens.drop('2:1');
     expect(said.filter((line) => line.startsWith('stop'))).toEqual([`stop ${screenKey('2:1')}`]);
     expect(screens.has('2:1')).toBe(false);
-    expect(savedScreens(file)).toEqual([]);
+    expect(savedScreens(saved.read())).toEqual([]);
   });
 
   it('closes the screens working in a removed worktree, and only those', () => {
@@ -189,7 +184,7 @@ describe('screenWorkers', () => {
   it('brings a worker back after a restart under the slot its project opens in, resuming it', () => {
     const before = workers();
     before.screens.start('2:3', '/work/api', '/work/api.worktrees/fix', START, 'card-1', '/work/desk');
-    const after = workers(before.file);
+    const after = workers(before.saved);
     expect(after.screens.comeBack(5, '/work/other')).toEqual([]);
     expect(after.screens.comeBack(4, '/work/api')).toMatchObject([{ index: 3, directory: '/work/api.worktrees/fix', dispatcherPath: '/work/desk', cardId: 'card-1', taskName: 'fix it' }]);
     expect(after.screens.session(screenKey('4:3'))).toMatchObject({ session: SESSION, resume: false });
@@ -200,11 +195,11 @@ describe('screenWorkers', () => {
   it('brings a worker back on the model it was started on, and drops a saved mode no start may choose', () => {
     const before = workers();
     before.screens.start('2:3', '/work/api', '/work/api', { ...START, choice: { model: 'opus', effort: null, mode: null } }, null, '/work/desk');
-    const after = workers(before.file);
+    const after = workers(before.saved);
     expect(after.screens.comeBack(4, '/work/api')).toMatchObject([{ choice: { model: 'opus' } }]);
     expect(after.screens.session(screenKey('4:3'))?.preferences).toEqual({ permissionMode: 'auto', model: 'opus' });
     before.screens.start('2:3', '/work/api', '/work/api', { ...START, choice: { model: null, effort: null, mode: 'bypassPermissions' } }, null, '/work/desk');
-    expect(savedScreens(before.file)).toEqual([]);
+    expect(savedScreens(before.saved.read())).toEqual([]);
   });
 
   // The screen host kept the session through the restart: a turn still under way is counted working,
@@ -213,7 +208,7 @@ describe('screenWorkers', () => {
     const before = workers();
     before.screens.start('2:3', '/work/api', '/work/api', START, null, '/work/api');
     before.screens.start('2:4', '/work/api', '/work/api', { ...START, session: 'other' }, null, '/work/api');
-    const after = workers(before.file, { [SESSION]: { busy: true }, other: { busy: false } });
+    const after = workers(before.saved, { [SESSION]: { busy: true }, other: { busy: false } });
     after.screens.comeBack(4, '/work/api');
     expect(after.screens.working('4:3')).toBe(true);
     expect(after.screens.working('4:4')).toBe(false);
@@ -225,7 +220,7 @@ describe('screenWorkers', () => {
     const before = workers();
     before.screens.start('2:3', '/work/api', '/work/api', START, null, '/work/api');
     before.screens.observe(screenKey('2:3'), { kind: 'message', message: { type: 'system', subtype: 'init' } });
-    const after = workers(before.file);
+    const after = workers(before.saved);
     after.screens.comeBack(4, '/work/api');
     expect(after.screens.session(screenKey('4:3'))).toMatchObject({ resume: true });
   });
@@ -243,7 +238,7 @@ describe('screenWorkers', () => {
     before.screens.start('2:1', '/work/api', '/work/api', BY_HAND, null, null);
     before.screens.session(screenKey('2:1'))?.carryOnIn('picked');
     expect(before.screens.session(screenKey('2:1'))).toMatchObject({ session: 'picked', resume: true });
-    const after = workers(before.file);
+    const after = workers(before.saved);
     expect(after.screens.comeBack(3, '/work/api')).toMatchObject([{ session: 'picked', dispatcherPath: null }]);
     expect(after.screens.session(screenKey('3:1'))).toMatchObject({ session: 'picked', resume: true, owner: 'you' });
     after.screens.session(screenKey('3:1'))?.carryOnIn(null);
@@ -258,7 +253,7 @@ describe('screenWorkers', () => {
     const before = workers();
     before.screens.start('2:1', '/work/api', '/work/api', { ...BY_HAND, session: SESSION, resume: true }, null, null);
     expect(before.screens.session(screenKey('2:1'))).toMatchObject({ session: SESSION, resume: true, owner: 'you' });
-    const after = workers(before.file);
+    const after = workers(before.saved);
     after.screens.comeBack(3, '/work/api');
     expect(after.screens.session(screenKey('3:1'))).toMatchObject({ session: SESSION, resume: true });
   });
@@ -266,18 +261,17 @@ describe('screenWorkers', () => {
   it('brings main\'s worker back as main\'s', () => {
     const before = workers();
     before.screens.start('2:3', '/work/api', '/work/api', START, null, '/work/desk');
-    const after = workers(before.file);
+    const after = workers(before.saved);
     after.screens.comeBack(4, '/work/api');
     expect(after.screens.session(screenKey('4:3'))?.owner).toBe('main');
   });
 
-  it('reads a file that is missing or not its own as nobody to bring back', () => {
-    const file = path.join(folder, 'screen-workers.json');
-    expect(savedScreens(file)).toEqual([]);
-    writeFileSync(file, '{"not": "a list"}');
-    expect(savedScreens(file)).toEqual([]);
-    writeFileSync(file, JSON.stringify([{ projectPath: '/work/api', index: 'three' }]));
-    expect(savedScreens(file)).toEqual([]);
-    expect(readFileSync(file, 'utf8')).toContain('three');
+  it('reads nothing saved, or not its own, as nobody to bring back', () => {
+    const saved = testState().value('screen-workers');
+    expect(savedScreens(saved.read())).toEqual([]);
+    saved.write({ not: 'a list' });
+    expect(savedScreens(saved.read())).toEqual([]);
+    saved.write([{ projectPath: '/work/api', index: 'three' }]);
+    expect(savedScreens(saved.read())).toEqual([]);
   });
 });

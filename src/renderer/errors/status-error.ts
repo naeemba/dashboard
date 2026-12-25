@@ -11,7 +11,8 @@ export type StatusError = {
 };
 
 // `stays` is for a line that says how things stand rather than what just happened — a newer release is
-// out — and is gone by the time anyone looks if it fades. A click or a bare Escape still clears it.
+// out — and is gone by the time anyone looks if it fades. A click or a bare Escape still clears it, and
+// it waits under an error on the bar rather than covering it (writeStatus).
 // `held` stays too, and a click or Escape does not clear it either: only its owner does (dismissClears).
 // A newer message covers it for a while, and it comes back when that one goes (writeStatus).
 // `logged` is for a line main has already written to the log, so it is on record once, not twice.
@@ -52,7 +53,7 @@ export function createStatusError(bridge: DashboardBridge, notifies: () => boole
   // `kind` null is a line that stays until cleared.
   function draw(owner: string, message: string, kind: StatusKind | null, hold = false): void {
     const before = bar.shown;
-    bar = writeStatus(bar, { owner, message, held: hold });
+    bar = writeStatus(bar, { owner, message, held: hold, kind });
     const shown = bar.shown;
     if (shown === before) return;
     element.textContent = shown?.message ?? '';

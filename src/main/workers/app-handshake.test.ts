@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { APP_RESTART_REQUEST, awaitAcceptance, unacceptedLine, versionRefusal } from './app-handshake';
 import { temporaryFolder } from '../testing/temporary-folder';
 import { JOB_REQUEST } from '../jobs/job-cli';
+import { OPEN_FOLDERS, PROJECT_REQUEST } from '../projects/project-words';
 import { neverWithin } from '../../shared/testing/until';
 
 describe('versionRefusal', () => {
@@ -52,6 +53,12 @@ describe('versionRefusal', () => {
     expect(versionRefusal('2.53.0+372685450abc', '2.54.0+aaaaaaaaaaaa', [JOB_REQUEST, '2:3', '/work/crm', '{"verb":"list","later":1}'])).toBeUndefined();
     expect(versionRefusal('2.53.0+372685450abc', '2.54.0+aaaaaaaaaaaa', [JOB_REQUEST, '2:3', '/work/crm', 'not json'])).toContain('needs a restart');
     expect(versionRefusal('2.53.0+372685450abc', '2.54.0+aaaaaaaaaaaa', [JOB_REQUEST, '2:3', '/work/crm', '{"verb":"cancel","id":"j1"}'])).toContain('needs a restart');
+  });
+
+  // Refused, `project list` would mark nothing open from an install until the restart.
+  it('lets project list ask what is open from another build, and no other project request', () => {
+    expect(versionRefusal('3.0.0+372685450abc', '3.0.1+aaaaaaaaaaaa', [PROJECT_REQUEST, OPEN_FOLDERS])).toBeUndefined();
+    expect(versionRefusal('3.0.0+372685450abc', '3.0.1+aaaaaaaaaaaa', [PROJECT_REQUEST, 'close', '/work/crm', 'crm'])).toContain('needs a restart');
   });
 });
 

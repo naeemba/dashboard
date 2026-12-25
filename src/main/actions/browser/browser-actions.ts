@@ -10,9 +10,8 @@ import { browserRequests, type BrowserRequestPorts } from '../../browser/browser
 import { browserViews, type BrowserViewsMain } from '../../browser/browser-views';
 import { LOCAL_SCHEME, localFiles } from '../../browser/local-files';
 import { idleQuestion, tabClock, turnEndQuestion } from '../../browser/tab-idle';
-import { TABS_FILE, tabMemory } from '../../browser/tab-memory';
-import { replaceFile } from '../../app/replace-file';
-import { readText } from '../../app/missing-file';
+import { tabMemory } from '../../browser/tab-memory';
+import type { KeptRows } from '../../records/state';
 import { firstFile } from '../../nvim/file-open';
 import type { SessionReply, SessionRequest } from '../../workers/session-cli';
 import { bind, registerActions } from '../action';
@@ -46,8 +45,9 @@ type TabAsking = {
 
 const SWEEP_MS = 60_000;
 
-// `joined` is true while this screen is joined to a host: its projects' tabs are not ours to save.
-export function browserActions(table: Channels, main: Omit<BrowserViewsMain, 'localFile'>, panes: PaneLookups, asking: TabAsking, joined: () => boolean) {
+// `tabs` are each project's as last saved. `joined` is true while this screen is joined to a host: its
+// projects' tabs are not ours to save.
+export function browserActions(table: Channels, main: Omit<BrowserViewsMain, 'localFile'>, panes: PaneLookups, asking: TabAsking, tabs: KeptRows, joined: () => boolean) {
   // Before the app is ready, as Electron asks, which main.ts calls this before. Standard, so an .html
   // file's relative addresses resolve, and fetch reaches the files beside it (local-files.ts).
   protocol.registerSchemesAsPrivileged([{ scheme: LOCAL_SCHEME, privileges: { standard: true, supportFetchAPI: true, stream: true } }]);
@@ -59,12 +59,10 @@ export function browserActions(table: Channels, main: Omit<BrowserViewsMain, 'lo
     changed: (projectPath, state) => memory.saw(projectPath, state),
   });
   // Each project's tabs, reopened through browser.open and browser.switch the first time its browser
-  // is on screen (tab-memory.ts). Beside the sign-ins in userData, never the project's .dashboard,
+  // is on screen (tab-memory.ts). In the app's own records, never the project's .dashboard,
   // which is committed: a signed-in address does not belong in a repository (browser-decision-15).
-  const tabsFile = path.join(app.getPath('userData'), TABS_FILE);
   const memory = tabMemory({
-    read: () => readText(tabsFile),
-    write: (text) => replaceFile(tabsFile, text),
+    kept: tabs,
     open: async (projectPath, url) => {
       const answer = await open.call({ projectPath, url });
       return 'tab' in answer ? answer.tab : null;
