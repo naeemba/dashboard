@@ -241,3 +241,5 @@ One line per merged change: date and why.
 - 2026-12-23 — release.sh and the Release workflow cut alphas and betas from main and patches from
   `2.x`, and say which release is GitHub's latest: v3 is on main while 2.86 still takes fixes
   (workflow-decision-21)
+- 2026-12-26 — `core.test.ts` loads core before its test starts: on a busy machine the load alone
+  passed the 5 s limit and turned full checks red (workflow-decision-15)

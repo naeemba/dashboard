@@ -270,3 +270,5 @@ One line per merged change: date and why.
 - 2026-12-26 — With workers off no start is taken, a shipped card's and a review's included
 - 2026-12-26 — An agent in the sandbox is asked to leave the base to main and name its branch and
   commit. It was asked to push to the base, which the sandbox refuses (sandbox-decision-11)
+- 2026-12-26 — A worker whose screen host cannot start runs in the app at once, in place of after
+  five seconds of waiting for the host
