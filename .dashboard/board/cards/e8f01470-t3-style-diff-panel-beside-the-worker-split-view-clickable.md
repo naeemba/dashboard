@@ -10,7 +10,7 @@ pullRequest: 786
 assignee: benyamin chehrazi
 agent: terminal 4
 createdAt: 2026-12-25T17:57:34.162Z
-updatedAt: 2026-12-25T18:48:19.425Z
+updatedAt: 2026-12-25T18:49:15.179Z
 ---
 
 Benyamin: 'make it like t3 for me'. He can't work with the current flow, where Explorer opens a changed file's diff in a Files tab, one column, driven by keys (#781, drawer-decision-14). He chose three things from T3 Code's diff panel (github.com/pingdotgg/t3code, MIT; read its diff panel for reference, copy no code or look):
@@ -26,5 +26,9 @@ Reuse #781's code for changes, diff rows, comments and send-to-agent (src/render
 Alt+V, checked in a demo copy of the app: opening VS Code works, the key was the problem. It was heard only while Explorer's filter had the keyboard. In a diff it did nothing (the key there was a bare O), in a terminal pane it types ^[v, and on a Claude screen it is the summary view's key. The change makes it open VS Code from the changes panel and the Files view too. On a Claude screen it stays the summary key.
 
 <!-- comment 2026-12-25T18:48:19.329Z -->
+
+Pull request #786 opened: A branch's changes in a panel beside the worker, split or unified https://github.com/naeemba/dashboard/pull/786
+
+<!-- comment 2026-12-25T18:49:14.740Z -->
 
 Pull request #786 opened: A branch's changes in a panel beside the worker, split or unified https://github.com/naeemba/dashboard/pull/786
