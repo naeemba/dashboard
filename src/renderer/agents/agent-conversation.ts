@@ -94,6 +94,8 @@ const isBadEnd = (stopped: string | undefined): boolean => stopped !== undefined
 export function agentConversation() {
   let transcript: Transcript = EMPTY_TRANSCRIPT;
   let abilities: AgentAbilities | null = null;
+  // The agent's own session, null until it has opened it.
+  let own: string | null = null;
   let options: SessionOption[] = [];
   let commands: AgentConversation['commands'] = [];
   let usage: AgentConversation['usage'] = { used: null, size: null };
@@ -314,6 +316,14 @@ export function agentConversation() {
     }
   }
 
+  // One of a session that nobody has introduced is no word of the agent's own. Its question is asked all the
+  // same: unseen, it would hold the agent up for ever.
+  function event({ session, record, time }: Extract<SessionLine, { kind: 'event' }>): void {
+    const child = children.get(session ?? '');
+    const isOwn = session === null || own === null || session === own;
+    if (child !== undefined || isOwn || record.kind === 'question') take(child ?? main, record, Date.parse(time));
+  }
+
   // The agent is gone, whatever it was doing.
   function end(): void {
     for (const into of [main, ...children.values()]) {
@@ -344,8 +354,9 @@ export function agentConversation() {
   return {
     take(line: SessionLine): void {
       if (line.kind === 'closed') closed(line);
-      if (line.kind === 'event') take(children.get(line.session ?? '') ?? main, line.record, Date.parse(line.time));
+      if (line.kind === 'event') event(line);
       if (line.kind !== 'opened') return;
+      own = line.session;
       abilities = line.abilities ?? null;
       questions.clear();
     },

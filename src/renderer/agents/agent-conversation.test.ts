@@ -133,6 +133,16 @@ describe('a subagent', () => {
   });
 });
 
+describe('a session nobody has introduced', () => {
+  const stranger = (record: AgentRecord): SessionEntry => ({ kind: 'event', session: 'stranger', record });
+  it('is not taken for the agent\'s own, and is asked for all the same', () => {
+    const going = read(RUNNING, CALL, stranger(said('Mine')), stranger(idle()));
+    expect(going.transcript).toMatchObject({ busy: true, live: '', entries: [{ result: null }] });
+    const question: AgentRecord = { kind: 'question', id: 'q', asks: 'permission', title: 'Remove?', choices: [] };
+    expect(read(stranger(question)).questions).toEqual([question]);
+  });
+});
+
 describe('the rest of the screen', () => {
   const question: AgentRecord = { kind: 'question', id: 'q', asks: 'permission', title: 'Remove?', choices: [{ id: 'yes', name: 'Allow', effect: 'allow_once' }] };
   it('is the same list of entries until one of them changes', () => {
