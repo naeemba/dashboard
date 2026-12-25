@@ -1,16 +1,17 @@
 ---
 id: 9bfa3566-752b-4464-bcae-54358a4df975
 title: "v3 stage 1.3: the app's core imports nothing from Electron"
-column: Doing
-order: 0
+column: Review
+order: 4
 priority: high
 milestone: v3
 parent: null
 branch: v3-stage-1-3-the-app-s-core-imports-nothing
+pullRequest: 762
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-24T21:55:48.835Z
-updatedAt: 2026-12-25T00:16:02.213Z
+updatedAt: 2026-12-25T00:32:54.271Z
 ---
 
 Goal: the app's logic (the plan's Core: projects, cards, queue, messages, budget, settings, records) imports nothing from Electron, so stage 2 can run it and agents apart from the window. Nothing visible changes.
@@ -26,3 +27,7 @@ Tests: core starts in plain Node with a temporary folder and no Electron, in one
 Read first: docs/research/v3-plan.md, then parts 2, 3, 6 and 10 of docs/research/v3-plan-details.md. main is v3 now; do not touch the 2.x branch.
 
 Working rules: the person is asleep, so do not stop for a question that has a sensible answer: pick, and list the pick in the pull request. Stop only if the card turns out wrong. Keep the change to this card; a second problem becomes a line in your report. Update the feature docs in the same pull request. Never test against the real userData or the real ~/.dashboard: use a copy of the app with its own folders.
+
+<!-- comment 2026-12-25T00:32:53.948Z -->
+
+Pull request #762 opened: Start the app's core without Electron https://github.com/naeemba/dashboard/pull/762
