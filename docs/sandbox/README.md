@@ -130,8 +130,13 @@ value says so, and passes `false` until they said yes.
 - The app's folders and `/run/user/<id>` are hidden. The session bus is in the second, and through
   it the service manager starts a program outside.
 - The sign-in of `gh` and `glab` is hidden in the usual folders and in the ones the person's
-  `GH_CONFIG_DIR` and `GLAB_CONFIG_DIR` name, while `readableKeys` or `pushing` is closed. The two
-  have to name a folder by its whole path: a relative one is not hidden.
+  `GH_CONFIG_DIR` and `GLAB_CONFIG_DIR` name, while `readableKeys` or `pushing` is closed.
+- The cloud, cluster, Docker, GPG and `pass` keys are hidden while `readableKeys` is closed, in the
+  usual places and where the person's `AWS_SHARED_CREDENTIALS_FILE`, `AWS_CONFIG_FILE`,
+  `AZURE_CONFIG_DIR`, `CLOUDSDK_CONFIG`, `KUBECONFIG` (each file of its list), `DOCKER_CONFIG` (its
+  `config.json`), `GNUPGHOME` and `PASSWORD_STORE_DIR` say.
+- Any of these variables has to name its place by a whole path or one from `~`: a relative one is
+  not hidden.
 - Two things of the app are shown again, when the request names them: its line (`appAddress`, one
   port on loopback, and through the sandbox's proxy only that port when there is a list of sites),
   and the folder of its commands (`commands`), read only. What a session may ask over the line is
