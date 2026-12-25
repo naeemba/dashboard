@@ -11,7 +11,7 @@ pullRequest: 765
 assignee: Naeem Baghi
 agent: terminal 4
 createdAt: 2026-12-25T01:58:54.209Z
-updatedAt: 2026-12-25T03:16:56.729Z
+updatedAt: 2026-12-25T03:20:51.203Z
 finishedAt: 2026-12-25T03:16:56.729Z
 ---
 
@@ -53,5 +53,9 @@ Review loop on #765 converged (floor-addressed): 2 rounds, 14 findings fixed, 0 
 Ready to merge: #765 now holds projects.yaml to main's pick, CI green on 2ad5c7db6. A project profile there keeps the person's value wherever its sandbox switch or level is looser, and profile list and profile which name it (agents-decision-9). The person loosens one project in settings.json, under projects and its folder. A fresh reader of the commit found no looser value that gets past the hold; what it did find was fixed (a mistake list missed, a worktree listed as its own project, terminal codes in names), and so was a forged .git file claiming a loosened project. Left, both noted in the docs and not tried: with a site list and local servers closed, a listed name may reach a container network made after the start (older sandbox code); on a Mac a project written in another letter case may miss its settings.json entry.
 
 <!-- comment 2026-12-25T03:16:56.520Z -->
+
+Pull request #765 merged: Profiles and rules, so the person decides which agent does what https://github.com/naeemba/dashboard/pull/765
+
+<!-- comment 2026-12-25T03:20:51.109Z -->
 
 Pull request #765 merged: Profiles and rules, so the person decides which agent does what https://github.com/naeemba/dashboard/pull/765
