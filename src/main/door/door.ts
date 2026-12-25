@@ -154,7 +154,10 @@ export async function openDoor(sandbox: SandboxRequest, { own, helperFile, runti
       case 'update': {
         if (closed.length === 0) return { refused: 'no file here is closed to this agent' };
         const update = updating.then(() => updateClosed(request.update, {
-          place: { folder, gitFolder, closed, environment: outside }, sandbox, runtimeFile, own, ask: asked,
+          // An object that is missing is not fetched: git would start the program that a file the config includes
+          // names for it, and an agent can have written that file and taken the object away.
+          place: { folder, gitFolder, closed, environment: { ...outside, GIT_NO_LAZY_FETCH: '1', GIT_ALLOW_PROTOCOL: '' } },
+          sandbox, runtimeFile, helperFile, own, ask: asked,
           opened(names, files) {
             replaced.push({ names, files });
             void attached.promise.then(({ restart }) => restart());

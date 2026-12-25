@@ -163,6 +163,11 @@ function namedRepository(text: string, base: Repository | null): Repository | nu
   return { host: (parts[1] ?? base?.host ?? 'github.com').toLowerCase(), owner: parts[2], name: parts[3] };
 }
 
+function numberedAt(address: string): { repository: Repository; number: string } | null {
+  const [, host, owner, name, number] = /^https:\/\/([\w.:-]+)\/([\w.-]+)\/([\w.-]+)\/(?:pull|issues)\/(\d+)\/?$/.exec(address) ?? [];
+  return host === undefined || [owner, name].some((part) => /^\.+$/.test(part)) ? null : { repository: { host: host.toLowerCase(), owner, name }, number };
+}
+
 const NO_REPOSITORY = 'the project has no remote on GitHub. Name a repository with --repo <owner>/<name>';
 const notOwn = (repository: Repository, own: Repository[]): string =>
   `this changes ${nameOf(repository)}, which is no remote of this project. An agent changes only ${own.map(nameOf).join(' and ') || 'a remote of its project, and this one has none on GitHub'}`;
@@ -185,9 +190,9 @@ export function ghRun(words: readonly string[], files: Readonly<Record<string, s
   const read = readWords(words.slice(2), namesFor(command));
   if ('refused' in read) return read;
   const named = command.isSearch ? undefined : read.flags.findLast(({ name }) => name === 'repo')?.value;
-  const repository = typeof named === 'string' ? namedRepository(named, place.base) : place.base;
+  let repository = typeof named === 'string' ? namedRepository(named, place.base) : place.base;
   if (typeof named === 'string' && repository === null) return { refused: `${named} is not a repository` };
-  const positional = [...read.positional];
+  let positional = [...read.positional];
   if (positional.length === 0 && command.without === 'branch') {
     if (place.branch === null) return { refused: 'name the pull request: the agent is on no branch' };
     positional.push(place.branch);
@@ -195,12 +200,16 @@ export function ghRun(words: readonly string[], files: Readonly<Record<string, s
   if (command.writes) {
     if (!place.mayWrite) return { refused: PUSHING_OFF };
     if (said === 'pr merge' && !place.mayMerge) return { refused: 'a worker does not merge: the project\'s main does' };
-    // An address can name a pull request anywhere.
-    const elsewhere = positional.filter((word) => /^https?:/i.test(word)).map((word) => repositoryAt(word.replace(/\/(pull|issues|actions)\/.*$/, '')));
-    for (const target of [repository, ...elsewhere]) {
-      if (target === null) return { refused: elsewhere.includes(null) ? 'the address leads to no repository' : NO_REPOSITORY };
-      if (!place.own.some((one) => isSame(one, target))) return { refused: notOwn(target, place.own) };
+    // An address can name a pull request anywhere. `gh` gets only the number and the repository looked at here,
+    // since it could read an odd address in another way.
+    if (positional.some((word) => word.includes('://'))) {
+      const at = positional.length === 1 ? numberedAt(positional[0]) : null;
+      if (at === null) return { refused: 'name one pull request or issue, by its number or as https://<host>/<owner>/<name>/pull/<number>' };
+      repository = at.repository;
+      positional = [at.number];
     }
+    if (repository === null) return { refused: NO_REPOSITORY };
+    if (!place.own.some((one) => isSame(one, repository as Repository))) return { refused: notOwn(repository, place.own) };
   }
   if (command.without === 'repository') {
     if (positional.length === 0 && repository !== null) positional.push(`${repository.owner}/${repository.name}`);

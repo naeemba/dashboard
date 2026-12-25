@@ -17,6 +17,8 @@ export type UpdatePorts = {
   // The agent's own, which this run's is made from.
   sandbox: SandboxRequest;
   runtimeFile: string;
+  // What node runs in the update's sandbox to put a file right (agent-helper-cli-entry.ts).
+  helperFile: string;
   // A folder no agent sees.
   own: string;
   // The person's yes or no. Undefined when the helper that waited has gone.
@@ -66,15 +68,16 @@ const UNSCOPED = { file: '', args: [], unit: null };
 // What the agent's own hides, and more: nothing here needs the network or a shared /tmp.
 const SWITCHES = { sandbox: true, pushing: false, readableKeys: false, docker: false, sharedTemporaryFolder: false, localServers: false, agentSettings: false, internet: [] };
 
-async function runIt(update: Update, open: string[], { sandbox, runtimeFile }: UpdatePorts, caller: Caller): Promise<DoorReply> {
+async function runIt(run: { program: string; programArguments: string[]; input?: string }, open: string[], { sandbox, runtimeFile }: UpdatePorts, caller: Caller): Promise<DoorReply> {
   const { recipe } = sandbox;
   const request: SandboxRequest = {
     ...sandbox, readOnly: false, moreFolders: [], switches: { ...sandbox.switches, ...SWITCHES },
     recipe: { ...recipe, folders: [], projectSettings: recipe.projectSettings.filter((one) => !open.includes(path.normalize(one.path))) },
     environment: { ...sandbox.environment, GIT_EDITOR: 'true', GIT_TERMINAL_PROMPT: '0' },
   };
-  const started = await startInSandbox(request, { program: 'git', programArguments: [...SAFE_GIT, ...NO_HOOKS, ...updateWords(update)] }, { runtimeFile, scope: UNSCOPED });
+  const started = await startInSandbox(request, run, { runtimeFile, scope: UNSCOPED });
   if ('refused' in started) return started;
+  started.process.stdin?.on('error', () => undefined).end(run.input);
   // Not stopped when the helper goes: half an update is worse than one nobody waits for.
   const code = await followed(started.process, { ...caller, gone: new Promise(() => undefined) });
   await started.ended;
@@ -111,9 +114,15 @@ export async function updateClosed(update: Update, ports: UpdatePorts, caller: C
   }
   const touched = touchedBy(plan, place.closed);
   const identities = touched.map((name) => identityOf(path.join(place.folder, name)));
-  const reply = await runIt(update, touched, ports, caller);
+  const reply = await runIt({ program: 'git', programArguments: [...SAFE_GIT, ...NO_HOOKS, ...updateWords(update)] }, touched, ports, caller);
   const wrong = await heldToPlan(place, plan);
-  if (wrong.length > 0) tell(`${plural(wrong)} did not hold what the person agreed to afterwards, and was put right.`);
+  if (wrong.length > 0) {
+    // In the same kind of sandbox: the agent runs meanwhile, and can put a link in the way at any moment.
+    const input = JSON.stringify(wrong.map(({ name, found }) => ({ name, found: found && { mode: found.mode, text: found.text.toString('base64') } })));
+    await runIt({ program: process.execPath, programArguments: [ports.helperFile, place.folder, 'put'], input }, touched, ports, caller);
+    const left = await heldToPlan(place, plan);
+    tell(`${plural(wrong.map(({ name }) => name))} did not hold what the person agreed to afterwards, and ${left.length === 0 ? 'was put right' : 'could not all be put right'}.`);
+  }
   const replaced = touched.filter((name, at) => identityOf(path.join(place.folder, name)) !== identities[at]);
   if (replaced.length > 0) {
     opened(replaced, everythingAt(place.folder, replaced));

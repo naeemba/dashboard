@@ -131,6 +131,17 @@ describeInSandbox('an update that changes files closed to the agent', () => {
     expect(['written', 'ran', 'file'].filter((name) => existsSync(path.join(world.home, name)))).toEqual([]);
   });
 
+  it('fetches no missing object, which would start a program an agent can name', async () => {
+    const world = makeUpdateWorld();
+    git(world.project, 'config', 'include.path', '../one/.shared-config');
+    const ran = path.join(world.home, 'ran');
+    const { run } = await agentShell(world, helper, 'worker', { ask: yes });
+    const { output } = await run(`git fetch -q; blob=$(git rev-parse origin/main:.agent/rules.md); rm -f "$(git rev-parse --git-common-dir)/objects/$(echo $blob | cut -c1-2)/$(echo $blob | cut -c3-)"
+      printf '[core]\\n\\tsshCommand = touch ${ran};\\n[remote "origin"]\\n\\tpromisor = true\\n' > .shared-config; git merge origin/main; echo "code $?"`);
+    expect(output).toContain('code 1');
+    expect(existsSync(ran)).toBe(false);
+  });
+
   it('keeps an answer for a command that stopped waiting', async () => {
     const world = makeUpdateWorld();
     const answer = Promise.withResolvers<boolean>();

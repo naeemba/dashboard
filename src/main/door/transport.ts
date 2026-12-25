@@ -1,3 +1,4 @@
+import { once } from 'node:events';
 import path from 'node:path';
 import { posixQuoted } from '../../shared/panes/shell';
 import { sshPlace } from './address';
@@ -71,16 +72,36 @@ export async function overHttp({ remote, address }: Http, repository: OutsideRep
   if (!/^https?:\/\//i.test(address) || ![...fetched, ...pushed].includes(address)) return { refused: otherAddress(remote, address) };
   const child = startOutside({ program: 'git', words: [/^https/i.test(address) ? 'remote-https' : 'remote-http', remote, address], cwd: repository.folder, environment: repository.environment });
   let refused: string | undefined;
-  // Settled with the program's first words after a line, for the one whose answer decides what comes next.
-  let answered: ((words: string) => void) | undefined;
+  // What it said since the last line it was given: how much, how it began and how it ends.
+  let heard = { length: 0, start: '', end: '' };
+  let more = Promise.withResolvers<void>();
+  const ended = Promise.race([once(child, 'close'), caller.gone]).then(() => false);
   async function pass(): Promise<void> {
     for await (const piece of child.stdout as AsyncIterable<Buffer>) {
-      answered?.(piece.toString('latin1'));
-      answered = undefined;
+      const text = piece.toString('latin1');
+      heard = { length: heard.length + piece.length, start: heard.start || text[0], end: (heard.end + text.slice(-2)).slice(-2) };
+      more.resolve();
       if (refused === undefined) await writeTo(caller.outgoing, frame('output', piece));
     }
   }
 
+  // Gives it a line and waits for the whole answer: what is left of one could be taken for the next one's.
+  // False when it ended instead.
+  async function give(line: string, isWhole: () => boolean): Promise<boolean> {
+    heard = { length: 0, start: '', end: '' };
+    await writeTo(child.stdin, Buffer.from(`${line}\n`));
+    while (!isWhole()) {
+      more = Promise.withResolvers<void>();
+      if (!(await Promise.race([more.promise.then(() => true), ended]))) return false;
+    }
+    return true;
+  }
+  const isLine = (): boolean => heard.end.endsWith('\n');
+  // Up to an empty line, which can be all of it.
+  const isBlock = (): boolean => heard.end === '\n\n' || (heard.length === 1 && heard.end === '\n');
+
+  // Pushes come several together, and are answered after the empty line that ends them.
+  let isPushing = false;
   async function say(line: string): Promise<'lines' | 'everything' | 'over'> {
     const said = httpLine(line);
     if (said === 'unsupported') {
@@ -91,13 +112,14 @@ export async function overHttp({ remote, address }: Http, repository: OutsideRep
     else if (said === 'writes' && !pushing) refused = PUSHING_OFF;
     else if (said !== 'pass' && !(said === 'writes' ? pushed : fetched).includes(address)) refused = otherAddress(remote, address);
     if (refused !== undefined) return 'over';
-    const answer = line === FETCH_ALL ? new Promise<string>((resolve) => { answered = resolve; }) : null;
-    await writeTo(child.stdin, Buffer.from(`${line}\n`));
-    if (answer === null) return 'lines';
+    const isPush = PUSH.test(line);
+    const isAnswered = !isPush && (line !== '' || isPushing);
+    isPushing = isPush;
+    const goesOn = await give(line, !isAnswered ? () => true : line === FETCH_ALL ? () => heard.length > 0 : line.startsWith('option ') ? isLine : isBlock);
+    if (line !== FETCH_ALL) return goesOn ? 'lines' : 'over';
     // An empty line: from here on it is the server's own words, both ways. Anything else, and it would go on
     // taking lines that nobody looks at.
-    const first = await Promise.race([answer, caller.gone.then(() => 'gone')]);
-    if (first.startsWith('\n')) return 'everything';
+    if (goesOn && heard.start === '\n') return 'everything';
     refused = 'This server speaks only an old version of git\'s protocol, which does not work from the sandbox';
     return 'over';
   }

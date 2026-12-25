@@ -132,7 +132,7 @@ export async function shownChanges({ changes }: Plan, own: string, environment: 
 }
 
 // Puts `found` under `name` in `folder`, through no link: one on the way is taken away.
-function put(folder: string, name: string, found: Found): void {
+export function put(folder: string, name: string, found: Found): void {
   const file = path.join(folder, name);
   for (let link = linkBeneath(folder, path.dirname(file)); link !== null; link = linkBeneath(folder, path.dirname(file))) rmSync(link);
   if (found === null) {
@@ -151,18 +151,18 @@ function holds(folder: string, name: string, wanted: Found): boolean {
 }
 
 // After the command: each file holds what the person agreed to where the command got that far, and what it
-// held before where it did not. Anything else is put right. Answers the names that were.
-export async function heldToPlan(place: Place, { changes, passing }: Plan): Promise<string[]> {
+// held before where it did not. Answers what is to be put there instead of anything else.
+export type Repair = { name: string; found: Found };
+export async function heldToPlan(place: Place, { changes, passing }: Plan): Promise<Repair[]> {
   const listed = await read(place, 'ls-files', '-s', '-z', '--', ...place.closed);
   const inIndex = new Map(listed.split('\0').filter(Boolean).map((line) => [line.slice(line.indexOf('\t') + 1), line.split(' ')[1]]));
-  const wrong: string[] = [];
+  const wrong: Repair[] = [];
   for (const { name, before, after } of [...changes, ...passing]) {
     if (holds(place.folder, name, after)) continue;
     const blob = inIndex.get(name);
     const isDone = after === null ? blob === undefined : blob === (await blobOf(place, after.text));
     if (!isDone && holds(place.folder, name, before)) continue;
-    put(place.folder, name, isDone ? after : before);
-    wrong.push(name);
+    wrong.push({ name, found: isDone ? after : before });
   }
   return wrong;
 }
