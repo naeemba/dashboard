@@ -3,7 +3,7 @@ import type net from 'node:net';
 import path from 'node:path';
 import { inputQueue } from '../chat/input-queue';
 import { launchPaneHost } from '../panes/pane-host-client';
-import { attempt, greet, reachHost } from '../panes/host-socket';
+import { attempt, greet, reachHost, type LaunchFailure } from '../panes/host-socket';
 import { line } from '../panes/pane-host-protocol';
 import { endDeadHostUnlessAnswering } from './dead-host';
 import { screenHostSocket, type AskCallback, type FromScreenHost, type HostedParams, type HostedSession, type KeptSession, type ToScreenHost } from './screen-host-protocol';
@@ -31,7 +31,7 @@ const HOST_STOPPED = 'The screen host stopped';
 export const HOST_NOT_ANSWERING = 'The screen host is running for another Dashboard, or did not answer, and may still be running this worker: it was not started a second time';
 
 // `connectTries` is how long a launched host is waited for (reachHost); a test passes 0.
-export function screenHost(options: { socket: string | null; launch(): void; connectTries?: number }): ScreenHost {
+export function screenHost(options: { socket: string | null; launch(socket: string): LaunchFailure; connectTries?: number }): ScreenHost {
   let connection: net.Socket | null = null;
   let kept = new Map<string, KeptSession>();
   const listeners = new Map<string, Listener>();
@@ -75,7 +75,7 @@ export function screenHost(options: { socket: string | null; launch(): void; con
     if (connection !== null) return Promise.resolve(true);
     const socketPath = options.socket;
     if (socketPath === null) return Promise.resolve(false);
-    reaching ??= reachHost(socketPath, options.launch, options.connectTries).then((socket) => socket !== null && join(socket));
+    reaching ??= reachHost(socketPath, options.launch, options.connectTries).then((socket) => socket !== null && !('notStarted' in socket) && join(socket));
     return reaching;
   }
 
@@ -194,7 +194,6 @@ export function hostedQuery(key: string, params: HostedParams, send: (message: T
 // The app's screen host: started detached through the login shell's `node`, as the pane host is, from
 // the build folder the commands are unpacked to.
 export function workerScreenHost(userData: string, buildFolder: string, home: string): ScreenHost {
-  const socket = screenHostSocket(process.platform, userData);
   const entry = path.join(buildFolder, 'screen-host-entry.mjs');
-  return screenHost({ socket, launch: () => { if (socket !== null) launchPaneHost(process.env.SHELL, entry, socket, home); } });
+  return screenHost({ socket: screenHostSocket(process.platform, userData), launch: (socket) => launchPaneHost(process.env.SHELL, entry, socket, home) });
 }

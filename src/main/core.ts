@@ -253,9 +253,7 @@ export function startCore(ports: CorePorts) {
   const shellHost = paneHost({
     socket: paneAddress?.socket ?? null,
     token: paneAddress?.token, older: olderHostSockets(process.platform, userData, paneAddress?.token), build: version,
-    launch: () => {
-      if (paneAddress !== null) launchPaneHost(process.env.SHELL, paneHostEntry, paneAddress.socket, home, paneAddress.tokenFile);
-    },
+    launch: (socket) => launchPaneHost(process.env.SHELL, paneHostEntry, socket, home, paneAddress?.tokenFile),
     impostor: () => renewPipeToken(userData),
     lost: hold, stopScope: (unit) => void stopOrWarn({ stopScope, log: (draft) => logStore.log(draft) }, unit, 'pane-host.older', {}),
   });

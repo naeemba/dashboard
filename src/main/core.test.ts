@@ -10,11 +10,6 @@ import { temporaryFolder } from './testing/temporary-folder';
 
 // app-rule-3: whatever core reaches, however far down, none of it is Electron.
 vi.mock('electron', () => { throw new Error('core imported electron'); });
-// No pane host is there to answer, so none is waited for (workflow-decision-15).
-vi.mock('./panes/pane-host-client', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('./panes/pane-host-client')>();
-  return { ...actual, paneHost: (options: Parameters<typeof actual.paneHost>[0]) => actual.paneHost({ ...options, connectTries: 0 }) };
-});
 
 const refused = (what: string) => (): never => { throw new Error(`core started and asked to ${what}`); };
 

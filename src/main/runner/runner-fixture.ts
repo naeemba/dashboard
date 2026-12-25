@@ -56,7 +56,7 @@ afterAll(() => {
   }
 });
 
-export function machine(entry: string, { finishLimitMs, openLimitMs, environment }: { finishLimitMs?: number; openLimitMs?: number; environment?: NodeJS.ProcessEnv } = {}): Machine {
+export function machine(entry: string, { finishLimitMs, openLimitMs, environment, notStarted }: { finishLimitMs?: number; openLimitMs?: number; environment?: NodeJS.ProcessEnv; notStarted?: string } = {}): Machine {
   const userData = temporaryFolder('runner-');
   const project = temporaryFolder('project-');
   const database = openRecords(path.join(userData, 'dashboard.sqlite'), () => undefined);
@@ -70,9 +70,11 @@ export function machine(entry: string, { finishLimitMs, openLimitMs, environment
       const runners = agentRunners({
         folder: runnerFolder(userData), socket: runnerSocket(process.platform, userData, version), store, warn: (message) => warnings.push(message), tell: ({ title }) => found.push(title),
         launch(socket) {
+          if (notStarted !== undefined) return Promise.resolve(notStarted);
           const child = spawn(process.execPath, [entry, socket, ...[finishLimitMs, openLimitMs].filter((limit) => limit !== undefined).map(String)], { detached: true, stdio: ['ignore', 'ignore', 'inherit'], env: environment ?? process.env });
           child.unref();
           processes.push(child);
+          return undefined;
         },
       });
       const opened = Object.assign(runners, { store, warnings, found });

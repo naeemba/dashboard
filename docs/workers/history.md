@@ -271,3 +271,5 @@ One line per merged change: date and why.
 - 2026-12-26 — A Claude screen or terminal worker that had finished, paused or asked something comes
   back from a restart as that: every one read as running, kept its slot and was waited on
   (workers-decision-27)
+- 2026-12-26 — A worker whose screen host cannot start runs in the app at once, in place of after
+  five seconds of waiting for the host
