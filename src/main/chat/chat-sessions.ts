@@ -344,8 +344,7 @@ export function registerChatSessions(
             turns.stateChanged(slot, midTurn);
             if (!worker) host.mainTurn(slot, midTurn);
           }
-          // The screens read a turn's start off its init, and need the idle for a prompt that ran none.
-          if (midTurn !== true && relayed(record)) host.send(slot, { kind: 'message', message: withLastLine(record) });
+          if (relayed(record)) host.send(slot, { kind: 'message', message: withLastLine(record) });
         }
       } catch (thrown: unknown) {
         error = failureText(thrown);

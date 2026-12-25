@@ -31,6 +31,12 @@ describe('relayed', () => {
   it('relays a rate limit warning', () => expect(relayed({ type: 'rate_limit_event', rate_limit_info: { status: 'allowed_warning' } })).toBe(true));
   it('relays a finished message', () => expect(relayed({ type: 'assistant' })).toBe(true));
   it('relays the suggested next prompt', () => expect(relayed({ type: 'prompt_suggestion' })).toBe(true));
+  it('keeps a session state that says a turn is under way, and relays idle', () => {
+    const state = (value: string) => ({ type: 'system', subtype: 'session_state_changed', state: value });
+    expect(relayed(state('running'))).toBe(false);
+    expect(relayed(state('requires_action'))).toBe(false);
+    expect(relayed(state('idle'))).toBe(true);
+  });
   it('relays a prompt\'s lifecycle', () => expect(relayed({ type: 'command_lifecycle' })).toBe(true));
 });
 
