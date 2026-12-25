@@ -19,9 +19,13 @@ each with our order number and time.
 | `open` | Starts a session in a folder, with our tools and the options it has to have |
 | `resume` | Goes on with an earlier one. The kept conversation comes first |
 | `send` | Sends a message. Done when the agent took it in |
-| `cancel` | Stops the turn |
+| `cancel` | Stops the turn. A child takes one only when its `child` record says so |
 | `answer` | Answers a permission question or a form. A no to a permission is one of its choices |
 | `close` | Ends the session and its children. The agent goes on running |
+
+A child's session belongs to the agent. The protocol lets us answer its
+questions and, where the child allows it, cancel it: `send`, `resume` and
+`close` refuse one.
 
 **The version.** We ask for 2 and take 1 when the agent answers 1
 (agents-decision-2). Whatever comes in as version 1 is first said as version 2
@@ -33,7 +37,8 @@ two shapes.
 | A turn ends | with the answer to the prompt | with a state |
 | Our own message | is never repeated, so the connection records it | comes back from the agent |
 | A message during a turn | is held until the turn ends | goes to the agent at once |
-| An open question, a child's too, after `cancel` | is answered "cancelled" by us | is taken back by the agent |
+| An open question after `cancel` | is answered "cancelled" by us | is taken back by the agent |
+| A child's open question | stays until its parent says the child was cancelled | is taken back by the agent |
 | A child's state | comes only in its parent's `child` record | comes under its own session too |
 | A replay ends | with the answer to the resume | with `replay_complete` |
 
@@ -52,6 +57,9 @@ connects. The app asks it, and never the agent's name (agents-rule-1).
 - A session that cannot have an option it was to have, or loses it when another
   one is set, is closed, and `open` or `resume` fails. Claude left in "auto"
   would answer its own permission questions, so a warning is not enough.
+- An agent of version 1 that cannot close a session gets a cancel instead, for
+  the session and each child that takes one. A child that takes none may work on,
+  so it is told as `unknown` and not as cancelled.
 - An agent that does not say its version within a minute is given up on. The
   caller still has to stop the process.
 
@@ -68,7 +76,7 @@ place, and a turn's end is a state. The kinds:
 | `plan` | The agent's plan, as steps or in prose |
 | `state` | `running`, `idle`, `needs-you` or `unknown`, and why it stopped |
 | `question` | A permission or a form, and then its answer |
-| `child` | A subagent. Its own records come under its own session |
+| `child` | A subagent, its state and why it stopped. Its own records come under its own session |
 | `usage` | The context used, and the cost |
 | `quota` | The limits of the account, so it belongs to no session |
 | `notice` | Something the agent, or the connection, says about the session |
@@ -84,7 +92,9 @@ Three things a screen has to know, all seen with a real agent:
   20 seconds looks as if it waits.
 - **A command cut by a stop does not say so.** The replay tells it as `failed`,
   or in version 1 as `pending` for ever. Only whoever stopped the agent knows.
-- **Everything before `history-end` is history**, and marked `replayed`.
+- **Everything before `history-end` is history**, and marked `replayed`. A
+  child's state and whether it can be cancelled are taken back after it, and the
+  child is `unknown` until the agent says more.
 
 ## Recipes
 

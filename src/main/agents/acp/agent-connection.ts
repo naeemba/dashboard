@@ -1,10 +1,10 @@
 import { randomUUID } from 'node:crypto';
 import type { ChildProcessWithoutNullStreams } from 'node:child_process';
-import type { AgentAbilities, AgentEvent, AgentRecord, ChildRecord, Content, QuestionAnswer, SessionOption, SessionState } from '../../../shared/agents/agent-record';
+import type { AgentAbilities, AgentEvent, AgentRecord, ChildRecord, Content, QuestionAnswer, SessionOption, SessionState, StateRecord } from '../../../shared/agents/agent-record';
 import { isRecord } from '../../../shared/app/is-record';
 import type { AcpDialect, ToolProgram } from './dialect';
 import { messageLine, type IncomingRequest } from './message-line';
-import { askedToolCall, blockOf, permissionQuestion, quotaRecord, recordReader } from './records';
+import { askedToolCall, blockOf, known as given, permissionQuestion, quotaRecord, recordReader } from './records';
 import { version1 } from './version-1';
 import { version2 } from './version-2';
 
@@ -22,6 +22,8 @@ type SessionRequest = {
   meta?: Record<string, unknown>;
 };
 
+// A subagent's session is the agent's: `resume`, `send` and `close` refuse it, and so does `cancel` unless
+// its `child` record says it takes one.
 export type AgentConnection = {
   version: 1 | 2;
   // The agent's own name and version, for the log. What it can do is in `abilities`.
@@ -50,10 +52,14 @@ type Session = {
   id: string;
   // The session that named this one as its child.
   parent?: string;
+  // Set by the agent for a child that takes a `cancel` of its own.
+  cancellable: boolean;
+  // What a replay said of it as a child: true once, and not known to be true now.
+  fromHistory?: ChildRecord;
   state: SessionState;
   // What it goes back to once its open questions are answered. Work left in the background can ask one
   // when no turn runs, and nothing would say `idle` after that.
-  stateBeforeQuestion: SessionState;
+  beforeQuestion: StateRecord;
   // Set while a resume repeats its history: its own, or its parent's.
   replay?: Replay;
   readUpdate(update: Record<string, unknown>): AgentRecord;
@@ -65,6 +71,7 @@ type Session = {
 type Replay = { ended: Set<string> };
 type Question = { id: string; session: string | null; request: IncomingRequest; choices?: string[] };
 
+const UNKNOWN: StateRecord = { kind: 'state', state: 'unknown' };
 const PATIENCE_MS = 60_000;
 const NOT_SERVED = -32601;
 const SESSION_NOT_FOUND = -32002;
@@ -80,44 +87,86 @@ export async function connectAgent(child: ChildProcessWithoutNullStreams, { app,
   function emit(session: string | null, record: AgentRecord): void {
     const known = session === null ? undefined : sessions.get(session);
     if (known !== undefined && record.kind === 'state') known.state = record.state;
-    const child = known !== undefined && record.kind === 'child' ? childOf(known, record) : undefined;
+    if (known !== undefined && record.kind === 'child') noteChild(known, record);
     listen({ order: ++order, time: new Date().toISOString(), session, replayed: known?.replay !== undefined, record });
-    if (known !== undefined && record.kind === 'history-end') {
+    if (known === undefined) return;
+    if (record.kind === 'history-end') {
       known.replay?.ended.add(known.id);
       known.replay = undefined;
+      takeBackHistory();
     }
-    if (child?.state === 'idle') deliverHeld(child);
+    // Version 1 leaves the questions of a stopped child to us. One that is only idle can have work left
+    // that still waits for its answer.
+    if (record.kind === 'child' && record.stopped === 'cancelled' && known.replay === undefined && dialect.answerEndsTurn) withdrawQuestions([record.id]);
   }
 
-  function childOf(parent: Session, { id, state }: ChildRecord): Session {
-    const child = sessionOf(id);
+  function noteChild(parent: Session, record: ChildRecord): void {
+    // No session is below itself. Taken at its word, an agent that says so would shut the person out of it.
+    if (familyOf(record.id).has(parent.id)) return;
+    const child = sessionOf(record.id);
     child.parent = parent.id;
-    // A replay that names a child repeats the child's history as well.
-    if (parent.replay !== undefined && !parent.replay.ended.has(id)) child.replay = parent.replay;
-    if (state === undefined) return child;
+    if (parent.replay !== undefined) {
+      // A replay that names a child repeats the child's history as well.
+      if (!parent.replay.ended.has(child.id)) child.replay = parent.replay;
+      child.fromHistory = { ...child.fromHistory, ...record };
+      return;
+    }
+    const { state, stopped, error, cancel } = record;
+    if (cancel !== undefined) child.cancellable = cancel;
+    if (state === undefined) return;
     // Version 1 tells a child's state here and nowhere else. One that waits for the person is in the
     // middle of its work, and null takes back what was said.
     const told = state ?? 'unknown';
-    child.stateBeforeQuestion = told === 'needs-you' ? 'running' : told;
-    if (!dialect.answerEndsTurn || !isAsking(id)) child.state = told;
-    return child;
+    child.beforeQuestion = { kind: 'state', state: told === 'needs-you' ? 'running' : told, ...given({ stopped, error }) };
+    if (!dialect.answerEndsTurn || !isAsking(child.id)) child.state = told;
+  }
+
+  // Says what is known of the children a replay spoke of, once it is over: mostly that nothing is.
+  function takeBackHistory(): void {
+    for (const child of [...sessions.values()]) {
+      const { fromHistory, parent } = child;
+      if (fromHistory === undefined || parent === undefined || child.replay !== undefined || sessions.get(parent)?.replay !== undefined) continue;
+      child.fromHistory = undefined;
+      if (fromHistory.cancel) emit(parent, { kind: 'child', id: child.id, cancel: false });
+      if (fromHistory.state != null) emit(child.id, { kind: 'state', state: child.state });
+    }
+  }
+
+  // A resume can start a child's work anew or not at all, so what was said of it before no longer counts.
+  function forgetChildren(id: string): void {
+    for (const member of familyOf(id)) {
+      const child = sessionOf(member);
+      if (member === id || child.parent === undefined) continue;
+      child.beforeQuestion = UNKNOWN;
+      if (child.cancellable) emit(child.parent, { kind: 'child', id: member, cancel: false });
+      if (child.state !== 'unknown' && !isAsking(member)) emit(member, child.beforeQuestion);
+    }
   }
 
   const isAsking = (session: string): boolean => [...questions.values()].some((question) => question.session === session);
 
-  // The session and every one below it. A set, as an agent could name two sessions as each other's child.
+  // The session and every one below it.
   function familyOf(id: string): Set<string> {
     const family = new Set([id]);
     for (const member of family) for (const session of sessions.values()) if (session.parent === member) family.add(session.id);
     return family;
   }
 
-  // Made at the first word of it: a child session is only ever heard of, never opened.
+  // Made at the first word of it: a child session is only ever heard of, never opened. Nothing says yet
+  // whether it works.
   function sessionOf(id: string): Session {
     const known = sessions.get(id);
     if (known !== undefined) return known;
-    const session: Session = { id, state: 'idle', stateBeforeQuestion: 'idle', readUpdate: recordReader(dialect), held: [] };
+    const session: Session = { id, cancellable: false, state: 'unknown', beforeQuestion: UNKNOWN, readUpdate: recordReader(dialect), held: [] };
     sessions.set(id, session);
+    return session;
+  }
+
+  // One of ours, and no agent's child: it works only when it is sent something.
+  function ownSession(id: string): Session {
+    const session = sessionOf(id);
+    if (session.parent !== undefined) throw new Error('This is a subagent, and only the session that started it can direct it');
+    if (session.state === 'unknown') session.state = 'idle';
     return session;
   }
 
@@ -149,8 +198,9 @@ export async function connectAgent(child: ChildProcessWithoutNullStreams, { app,
       for (const session of sessions.values()) {
         session.replay = undefined;
         for (const { reject } of session.held.splice(0)) reject(gone);
-        if (session.state !== 'idle') emit(session.id, { kind: 'state', state: 'idle', stopped: 'agent-ended', error: reason });
+        if (isBusy(session)) emit(session.id, { kind: 'state', state: 'idle', stopped: 'agent-ended', error: reason });
       }
+      takeBackHistory();
       emit(null, { kind: 'notice', severity: 'error', title: 'The agent ended', description: reason });
     },
   });
@@ -167,7 +217,7 @@ export async function connectAgent(child: ChildProcessWithoutNullStreams, { app,
     // Version 2 says itself that it waits for the person.
     if (dialect.answerEndsTurn && question.session !== null) {
       const session = sessionOf(question.session);
-      if (session.state !== 'needs-you') session.stateBeforeQuestion = session.state;
+      if (session.state !== 'needs-you') session.beforeQuestion = { kind: 'state', state: session.state };
       emit(session.id, { kind: 'state', state: 'needs-you' });
     }
     return true;
@@ -197,8 +247,8 @@ export async function connectAgent(child: ChildProcessWithoutNullStreams, { app,
     if (!dialect.answerEndsTurn || gone !== undefined || question.session === null) return;
     const session = sessionOf(question.session);
     if (isAsking(session.id) || session.state !== 'needs-you') return;
-    emit(session.id, { kind: 'state', state: session.stateBeforeQuestion });
-    if (session.stateBeforeQuestion === 'idle') deliverHeld(session);
+    emit(session.id, session.beforeQuestion);
+    if (session.beforeQuestion.state === 'idle') deliverHeld(session);
   }
 
   function withdraw(requestId: unknown): void {
@@ -206,10 +256,9 @@ export async function connectAgent(child: ChildProcessWithoutNullStreams, { app,
     if (question !== undefined) settle(question, { none: 'cancelled' }, 'agent');
   }
 
-  // A child's questions go with its parent's turn: the agent waits for those as well.
-  function withdrawAll(id: string): void {
-    const family = familyOf(id);
-    for (const question of [...questions.values()]) if (question.session !== null && family.has(question.session)) settle(question, { none: 'cancelled' }, 'app');
+  function withdrawQuestions(of: Iterable<string>): void {
+    const askers = new Set<string | null>(of);
+    for (const question of [...questions.values()]) if (askers.has(question.session)) settle(question, { none: 'cancelled' }, 'app');
   }
 
   function deliver(session: Session, content: Content[]): Promise<void> {
@@ -279,19 +328,24 @@ export async function connectAgent(child: ChildProcessWithoutNullStreams, { app,
   }
 
   async function close(id: string): Promise<void> {
-    const session = sessionOf(id);
-    for (const member of familyOf(id)) for (const { reject } of sessionOf(member).held.splice(0)) reject(new Error('The session was closed'));
-    withdrawAll(id);
+    const session = ownSession(id);
+    for (const { reject } of session.held.splice(0)) reject(new Error('The session was closed'));
+    // A child can work on after its parent's turn. Read before the questions go, as one that asks works.
+    const unfinished = [...familyOf(id)].filter((member) => sessionOf(member).state !== 'idle');
+    withdrawQuestions(familyOf(id));
+    const isStopped = (member: string): boolean => abilities.close || member === id || sessionOf(member).cancellable;
     if (abilities.close) {
       await line.request('session/close', { sessionId: id }, () => undefined, (refusal) => {
         if (refusal.code !== SESSION_NOT_FOUND) throw refusal;
       });
-    } else if (session.state !== 'idle') {
-      line.notify('session/cancel', { sessionId: id });
+    } else if (unfinished.length > 0) {
+      for (const member of new Set([id, ...unfinished])) if (isStopped(member)) line.notify('session/cancel', { sessionId: member });
     }
     for (const member of familyOf(id)) {
-      if (sessionOf(member).state !== 'idle') emit(member, { kind: 'state', state: 'idle', stopped: 'cancelled' });
-      sessions.delete(member);
+      const stopped = isStopped(member);
+      if (isBusy(sessionOf(member))) emit(member, stopped ? { kind: 'state', state: 'idle', stopped: 'cancelled' } : UNKNOWN);
+      // One we could not stop can still be heard of, and is still a child.
+      if (stopped || sessionOf(member).state === 'idle') sessions.delete(member);
     }
   }
 
@@ -332,14 +386,15 @@ export async function connectAgent(child: ChildProcessWithoutNullStreams, { app,
     open: async (request) => {
       const { session, answer } = await line.request('session/new', setupParams(request), (opened) => {
         if (!isRecord(opened) || typeof opened.sessionId !== 'string') throw new Error('The agent started a session and did not say which');
-        return { session: sessionOf(opened.sessionId), answer: opened };
+        return { session: ownSession(opened.sessionId), answer: opened };
       });
       await setUp(session, answer, request.options);
       return session.id;
     },
     resume: async (id, request) => {
       if (!abilities.resume) throw new Error('This agent cannot go on with an earlier session');
-      const session = sessionOf(id);
+      const session = ownSession(id);
+      forgetChildren(id);
       const replay: Replay = { ended: new Set() };
       if (abilities.replay) session.replay = replay;
       const { method, params } = dialect.resume(abilities.replay);
@@ -348,21 +403,27 @@ export async function connectAgent(child: ChildProcessWithoutNullStreams, { app,
         for (const replayed of [...sessions.values()]) if (replayed.replay === replay) emit(replayed.id, { kind: 'history-end' });
         return isRecord(resumed) ? resumed : {};
       }, (refusal) => {
-        sessions.delete(id);
+        const family = familyOf(id);
+        for (const member of family) sessionOf(member).replay = undefined;
+        takeBackHistory();
+        for (const member of family) sessions.delete(member);
         throw refusal;
       });
       await setUp(session, answer, request.options);
     },
     send: async (id, content) => {
       if (gone !== undefined) throw gone;
-      const session = sessionOf(id);
-      if (abilities.messageDuringTurn || session.state === 'idle') return deliver(session, content);
+      const session = ownSession(id);
+      if (abilities.messageDuringTurn || !isBusy(session)) return deliver(session, content);
       return new Promise((taken, reject) => { session.held.push({ content, taken, reject }); });
     },
     cancel: (id) => {
+      const session = sessions.get(id);
+      if (session?.parent !== undefined && !session.cancellable) throw new Error('This subagent cannot be stopped on its own. Stop the session that started it');
       line.notify('session/cancel', { sessionId: id });
-      // Version 1 leaves its open questions to us. Version 2 takes back those it no longer needs.
-      if (dialect.answerEndsTurn) withdrawAll(id);
+      // Version 1 leaves its open questions to us. Version 2 takes back those it no longer needs. A child
+      // may go on, and then so do its questions.
+      if (dialect.answerEndsTurn) withdrawQuestions([id]);
     },
     answer: (id, answer, by) => {
       const question = questions.get(id);
@@ -374,6 +435,8 @@ export async function connectAgent(child: ChildProcessWithoutNullStreams, { app,
     close,
   };
 }
+
+const isBusy = ({ state }: Session): boolean => state === 'running' || state === 'needs-you';
 
 const isSetTo = (options: SessionOption[], id: string, value: string | boolean): boolean =>
   options.some((option) => option.id === id && 'value' in option && option.value === value);

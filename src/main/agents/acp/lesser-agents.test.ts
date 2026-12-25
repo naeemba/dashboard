@@ -11,7 +11,7 @@ import { connectAgent, type AgentConnection } from './agent-connection';
 type Asked = { id?: number; method: string; params: Record<string, unknown> };
 type Reply = { result: unknown } | { error: unknown } | undefined;
 
-async function connected(version: 1 | 2, reply: (asked: Asked) => Reply) {
+async function connected(version: 1 | 2, reply: (asked: Asked) => Reply, greeting: object = {}) {
   const [stdin, stdout, stderr] = [new PassThrough(), new PassThrough(), new PassThrough()];
   const child = Object.assign(new EventEmitter(), { stdin, stdout, stderr, pid: 1 }) as unknown as ChildProcessWithoutNullStreams;
   const asked: Asked[] = [];
@@ -20,7 +20,7 @@ async function connected(version: 1 | 2, reply: (asked: Asked) => Reply) {
   stdin.setEncoding('utf8').on('data', (line: string) => {
     const message = JSON.parse(line) as Asked;
     asked.push(message);
-    const answer = message.method === 'initialize' ? { result: { protocolVersion: version } } : reply(message);
+    const answer = message.method === 'initialize' ? { result: { protocolVersion: version, ...greeting } } : reply(message);
     if (message.id !== undefined && answer !== undefined) say({ id: message.id, ...answer });
   });
   const agent: AgentConnection = await connectAgent(child, { app: { name: 'dashboard', version: '3' }, listen: (event) => { events.push(event); } });
@@ -32,8 +32,10 @@ const states = (events: AgentEvent[]): string[] => events.flatMap(({ record }) =
 const openQuestions = (events: AgentEvent[]): string[] => events.flatMap(({ record }) => (record.kind === 'question' && 'asks' in record ? [record.id] : []));
 const permission = (id: number, sessionId = 's'): object =>
   ({ id, method: 'session/request_permission', params: { sessionId, toolCall: { toolCallId: 'c' }, options: [{ optionId: 'no', name: 'No', kind: 'reject_once' }] } });
-const childIs = (state: string): object =>
-  ({ method: 'session/update', params: { sessionId: 's', update: { sessionUpdate: 'subagent_update', sessionId: 'child', state: { state } } } });
+const childHas = (fields: object, parent = 's'): object =>
+  ({ method: 'session/update', params: { sessionId: parent, update: { sessionUpdate: 'subagent_update', sessionId: 'child', ...fields } } });
+const childIs = (state: string, more: object = {}): object => childHas({ state: { state, ...more } });
+const CANCELLABLE = { capabilities: { cancel: {} } };
 const ofChild = (events: AgentEvent[]): AgentEvent[] => events.filter(({ session }) => session === 'child');
 const words = [{ type: 'text' as const, text: 'hello' }];
 
@@ -77,7 +79,7 @@ describe('an agent that can do less', () => {
     await until(() => asked.filter(({ method }) => method === 'session/prompt').length === 2 && states(events.filter(({ session }) => session === 's')).at(-1) === 'idle');
     expect(states(events.filter(({ session }) => session === 's'))).toEqual(['running', 'idle', 'needs-you', 'needs-you', 'idle', 'running', 'idle']);
     agent.answer(third, { choice: 'no' }, 'person');
-    expect(states(events.filter(({ session }) => session === 'child'))).toEqual(['needs-you', 'idle']);
+    expect(states(events.filter(({ session }) => session === 'child'))).toEqual(['needs-you', 'unknown']);
   });
 
   it.each([
@@ -85,6 +87,7 @@ describe('an agent that can do less', () => {
     ['waiting before it asks', [childIs('requires_action'), permission(7, 'child')], 'running'],
     ['waiting after it asks', [permission(7, 'child'), childIs('requires_action')], 'running'],
     ['done while its question is open', [childIs('running'), permission(7, 'child'), childIs('idle')], 'idle'],
+    ['there and no more', [childHas({}), permission(7, 'child')], 'unknown'],
   ])('has a child it says is %s, which goes back to that', async (_, said, after) => {
     const { agent, events, say } = await connected(1, opened);
     await agent.open({ folder: '/' });
@@ -94,29 +97,72 @@ describe('an agent that can do less', () => {
     expect(states(ofChild(events))).toEqual(['needs-you', after]);
   });
 
-  it('gets a message for a child once its parent says the child is idle', async () => {
-    const { agent, events, say, methods } = await connected(1, opened);
+  it('says why a child failed, also after a question that was open then', async () => {
+    const { agent, events, say } = await connected(1, opened);
+    await agent.open({ folder: '/' });
+    for (const message of [permission(7, 'child'), childIs('idle', { stopReason: 'error', error: { code: 1, message: 'Overloaded' } })]) say(message);
+    await until(() => events.at(-1)?.record.kind === 'child');
+    agent.answer(openQuestions(events)[0], { choice: 'no' }, 'person');
+    expect(events.at(-1)?.record).toEqual({ kind: 'state', state: 'idle', stopped: 'error', error: 'Overloaded' });
+  });
+
+  it('lets nobody direct a child, and a cancel only stop one that takes it', async () => {
+    const { agent, asked, events, say } = await connected(1, opened);
     await agent.open({ folder: '/' });
     say(childIs('running'));
     await until(() => events.at(-1)?.record.kind === 'child');
-    const held = agent.send('child', words);
-    expect(ofChild(events)).toEqual([]);
-    say(childIs('idle'));
-    await held;
-    await until(() => methods().at(-1) === 'session/prompt');
+    await expect(agent.send('child', words)).rejects.toThrow('This is a subagent');
+    await expect(agent.close('child')).rejects.toThrow('This is a subagent');
+    expect(() => agent.cancel('child')).toThrow('cannot be stopped on its own');
+    expect(asked).toHaveLength(2);
+    say(childHas(CANCELLABLE));
+    say(permission(7, 'child'));
+    await until(() => openQuestions(events).length === 1);
+    agent.cancel('child');
+    await until(() => asked.length === 4);
+    expect(asked.slice(2)).toEqual([
+      expect.objectContaining({ method: 'session/cancel', params: { sessionId: 'child' } }), expect.objectContaining({ id: 7, result: { outcome: { outcome: 'cancelled' } } }),
+    ]);
   });
 
-  it.each(['cancel', 'close'] as const)('has the question of a child withdrawn by a %s', async (how) => {
+  it('keeps the question of a child after a cancel, until the child is said to be cancelled', async () => {
     const { agent, asked, events, say } = await connected(1, opened);
     await agent.open({ folder: '/' });
     await agent.send('s', words);
-    say(childIs('running'));
-    say(permission(7, 'child'));
+    for (const message of [childIs('running'), permission(7, 'child')]) say(message);
     await until(() => openQuestions(events).length === 1);
-    await agent[how]('s');
-    await until(() => asked.at(-1)?.id === 7 || asked.at(-2)?.id === 7);
+    agent.cancel('s');
+    say(childIs('running'));
+    await until(() => events.at(-1)?.record.kind === 'child' && asked.at(-1)?.method === 'session/cancel');
+    expect(asked.some(({ id, method }) => id === 7 && method === undefined)).toBe(false);
+    say(childIs('idle', { stopReason: 'cancelled' }));
+    await until(() => asked.at(-1)?.id === 7);
+    expect(asked.at(-1)).toMatchObject({ result: { outcome: { outcome: 'cancelled' } } });
+    expect(events.at(-1)?.record).toEqual({ kind: 'state', state: 'idle', stopped: 'cancelled' });
+  });
+
+  it.each([
+    ['takes a cancel', CANCELLABLE, ['s', 'child'], { kind: 'state', state: 'idle', stopped: 'cancelled' }],
+    ['takes none', {}, ['s'], { kind: 'state', state: 'unknown' }],
+  ])('has the work of a child that %s ended by a close, as far as that goes', async (_, fields, cancelled, last) => {
+    const { agent, asked, events, say } = await connected(1, opened);
+    await agent.open({ folder: '/' });
+    for (const message of [childIs('running'), childHas(fields), permission(7, 'child')]) say(message);
+    await until(() => openQuestions(events).length === 1);
+    await agent.close('s');
+    await until(() => asked.filter(({ method }) => method === 'session/cancel').length === cancelled.length);
+    expect(asked.filter(({ method }) => method === 'session/cancel').map(({ params }) => params.sessionId)).toEqual(cancelled);
     expect(asked.find(({ id, method }) => id === 7 && method === undefined)).toMatchObject({ result: { outcome: { outcome: 'cancelled' } } });
-    expect(states(ofChild(events))).toEqual(how === 'close' ? ['needs-you', 'running', 'idle'] : ['needs-you', 'running']);
+    expect(ofChild(events).at(-1)?.record).toEqual(last);
+  });
+
+  it('says a session is its own child, which changes nothing for the person', async () => {
+    const { agent, asked, events, say } = await connected(1, opened);
+    await agent.open({ folder: '/' });
+    say(childHas({ sessionId: 's' }));
+    await until(() => events.at(-1)?.record.kind === 'child');
+    await agent.send('s', words);
+    await until(() => asked.at(-1)?.method === 'session/prompt');
   });
 
   it('is not asked to go on with a session when it cannot', async () => {
@@ -128,6 +174,56 @@ describe('an agent that can do less', () => {
   it('that is not there is said to be so', async () => {
     const missing = spawn('/no/such/agent');
     await expect(connectAgent(missing, { app: { name: 'dashboard', version: '3' }, listen: () => undefined })).rejects.toThrow('ENOENT');
+  });
+});
+
+describe('the children in a replay', () => {
+  async function resuming(end: Reply) {
+    const connection = await connected(1, () => undefined, { agentCapabilities: { loadSession: true } });
+    const resumed = connection.agent.resume('s', { folder: '/' });
+    await until(() => connection.asked.length === 2);
+    connection.say(childHas({ ...CANCELLABLE, state: { state: 'running' } }));
+    if (end !== undefined) connection.say({ id: connection.asked[1].id, ...end });
+    return { ...connection, resumed };
+  }
+  const told = (events: AgentEvent[]): unknown[] => events.filter(({ record }) => record.kind === 'child' || record.kind === 'state').map(({ session, replayed, record }) => [session, replayed, record]);
+  const NOTHING_KNOWN = [
+    ['s', true, { kind: 'child', id: 'child', state: 'running', cancel: true }],
+    ['s', false, { kind: 'child', id: 'child', cancel: false }],
+    ['child', false, { kind: 'state', state: 'unknown' }],
+  ];
+
+  it('are not known to work, nor to take a cancel, once it is over', async () => {
+    const { agent, child, events, resumed } = await resuming({ result: {} });
+    await resumed;
+    expect(told(events)).toEqual(NOTHING_KNOWN);
+    expect(() => agent.cancel('child')).toThrow('cannot be stopped on its own');
+    child.emit('close', 0, null);
+    expect(told(events)).toEqual(NOTHING_KNOWN);
+  });
+
+  it('are taken back when the resume fails', async () => {
+    const { events, resumed } = await resuming({ error: { code: -32603, message: 'Busy' } });
+    await expect(resumed).rejects.toThrow('Busy');
+    expect(told(events)).toEqual(NOTHING_KNOWN);
+  });
+
+  it('are taken back when the agent ends in the middle of it', async () => {
+    const { child, events, resumed } = await resuming(undefined);
+    await until(() => events.length > 0);
+    child.emit('close', 0, null);
+    await expect(resumed).rejects.toThrow('The agent ended');
+    expect(told(events)).toEqual(NOTHING_KNOWN);
+  });
+
+  it('are unknown again at the next resume', async () => {
+    const { agent, events, say, resumed } = await resuming({ result: {} });
+    await resumed;
+    say(childHas({ ...CANCELLABLE, state: { state: 'running' } }));
+    await until(() => events.at(-1)?.record.kind === 'child');
+    const before = events.length;
+    void agent.resume('s', { folder: '/' }).catch(() => undefined);
+    expect(told(events.slice(before))).toEqual(NOTHING_KNOWN.slice(1));
   });
 });
 
@@ -157,7 +253,9 @@ describe('an agent that answers badly', () => {
     update('s', { sessionUpdate: 'replay_complete' });
     say({ id: asked[1].id, result: {} });
     await resumed;
-    expect(events.filter(({ session }) => session === 'child').map(({ record, replayed }) => [record.kind, replayed])).toEqual([['history-end', true], ['message', false]]);
+    expect(events.filter(({ session }) => session === 'child').map(({ record, replayed }) => [record.kind, replayed])).toEqual([['history-end', true], ['message', false], ['state', false]]);
+    // Its parent was still telling history when it named the state.
+    expect(ofChild(events).at(-1)?.record).toEqual({ kind: 'state', state: 'unknown' });
   });
 
   it('has something left running that prints after its end', async () => {
