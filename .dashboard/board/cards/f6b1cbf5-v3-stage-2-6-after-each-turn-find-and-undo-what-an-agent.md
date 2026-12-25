@@ -11,7 +11,7 @@ pullRequest: 767
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2026-12-25T01:16:40.842Z
-updatedAt: 2026-12-25T04:42:57.819Z
+updatedAt: 2026-12-25T04:54:33.623Z
 ---
 
 Goal: after each turn the app finds what an agent changed that would run outside the sandbox. Needed before agents run in the sandbox by default.
@@ -29,5 +29,9 @@ Tests: each case in a throwaway repository, and that an ordinary turn shows noth
 Working rules: main is v3 now; do not touch the 2.x branch. The person is asleep, so pick where there is a sensible answer and list the picks in the pull request. Stop only if the card turns out wrong. Docs in the same pull request. Test only in throwaway repositories with local bare remotes and a separate copy of the app with its own folders; never push to a real remote. Never more than one vitest run at a time, and subagents run no tests. The disk has about 5 GB free: clean up.
 
 <!-- comment 2026-12-25T04:42:57.650Z -->
+
+Pull request #767 opened: v3: after each turn, find and undo what an agent changed that runs outside the sandbox https://github.com/naeemba/dashboard/pull/767
+
+<!-- comment 2026-12-25T04:54:33.504Z -->
 
 Pull request #767 opened: v3: after each turn, find and undo what an agent changed that runs outside the sandbox https://github.com/naeemba/dashboard/pull/767
