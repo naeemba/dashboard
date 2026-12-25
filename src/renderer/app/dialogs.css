@@ -13,10 +13,10 @@
   backdrop-filter: blur(3px);
 }
 
-/* The theme list tries each theme on the whole app, so nothing may dim or blur it: not its own sheet,
-   nor the settings screen's under it. */
-.overlay:has(~ .theme-picker),
-.overlay.theme-picker {
+/* The theme and font lists try each row on the whole app, so nothing may dim or blur it: not their own
+   sheet, nor the settings screen's under it. */
+.overlay:has(~ :is(.theme-picker, .font-picker)),
+.overlay:is(.theme-picker, .font-picker) {
   background: none;
   backdrop-filter: none;
 }

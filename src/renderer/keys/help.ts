@@ -66,8 +66,8 @@ export const BLURBS: Record<Mode | ActionGroup, string> = {
     + 'key lands on its own, where it has one, and moving left or right past its last pane goes to the next tab.',
   projects: 'The first tab is the manager; the rest are projects, dragged to reorder. '
     + 'Worker shells outlive a quit or crash in a pane host. The close '
-    + 'key takes a project away unless a worker runs. Drawer: a rail of tools, always there; a tool\'s '
-    + 'icon or key toggles its panel. Explorer dims ignored files; Sessions\' Delete sends to Memory.',
+    + 'key takes a project away unless a worker runs. Drawer: a rail; a tool\'s '
+    + 'icon or key toggles its panel, the gear opens settings. Explorer dims ignored files; Sessions\' Delete sends to Memory.',
   log: 'What the app did and what went wrong, newest first. Type to filter: every word must appear, '
     + 'so `error ship` is the ships that failed. An entry opens formatted, or copies as JSON. Kept in dashboard.log in the app\'s data folder, '
     + LOG_FILE_COUNT + ' files of ' + LOG_FILE_LIMIT_SHOWN + '. Never what you type in a pane.',
@@ -84,7 +84,7 @@ export const BLURBS: Record<Mode | ActionGroup, string> = {
     + 'card; the link key ties it to a card, the tick key marks it handled; the filter keys walk triage, '
     + 'level, kind, project.',
   app: 'Hold Ctrl, Cmd or Alt alone to list its keys. '
-    + 'Settings come in sections, with a search; kept in ~/.config/dashboard/settings.json. '
+    + 'In Settings, Enter saves and Escape cancels; kept in ~/.config/dashboard/settings.json. '
     + 'The worktree list asks before losing unsynced board edits. What\'s new lists updates. The updates key '
     + 'checks for a release and can replace terminals on another version. Zoom outlives restarts. Bar messages fade; Escape or a click clears one.',
 };

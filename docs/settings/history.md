@@ -55,3 +55,7 @@ One line per merged change: date and why.
   row and per section (settings-decision-1, 2, 3)
 - 2026-12-25 — The Features section, with a Browser row that turns the browser off
 - 2026-12-25 — `profiles` and `rules`, which agent does what, kept as written (docs/agents)
+- 2026-12-25 — A row's box shows Save and Cancel with their keys, and Escape now cancels: nothing on
+  screen said how a typed value was kept (settings-decision-4)
+- 2026-12-25 — The Font row lists the installed monospace fonts, each tried live, and the budget's
+  Limit row lists its values, where Font was a bare box and Limit turned over unseen
