@@ -2,10 +2,13 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { chmodSync, mkdirSync, readdirSync, readFileSync, readlinkSync, rmSync, statSync, symlinkSync, truncateSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, it } from 'vitest';
+import { useGitTestEnvironment } from '../board/create-task-git-fixture';
 import { write } from '../sandbox/sandbox-fixture';
 import { temporaryFolder } from '../testing/temporary-folder';
 import { posixModesSuite } from '../testing/windows-skips';
 import { planOf, putBack, shownChanges, type Room } from './closed-files';
+
+useGitTestEnvironment();
 
 const NAMES = ['settings.json', 'rules', 'nested/deep.json'];
 
