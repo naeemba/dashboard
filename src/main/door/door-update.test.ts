@@ -143,6 +143,14 @@ describeInSandbox('an update that changes files closed to the agent', () => {
     expect(world.read('.agent.json')).toBe('{"new":1}\n');
   });
 
+  it('puts a replaced file back after the agent made a folder of it', async () => {
+    const world = makeUpdateWorld({ '.agent.json': '{"new":1}\n' });
+    const { run, door } = await agentShell(world, helper, 'worker', { ask: yes });
+    await run('git pull -q origin main; rm .agent.json; mkdir .agent.json; echo mine > .agent.json/x');
+    expect(door.close()).toHaveLength(2);
+    expect(world.read('.agent.json')).toBe('{"new":1}\n');
+  });
+
   it('writes through no link the agent left, and runs none of its programs', async () => {
     const world = makeUpdateWorld({ '.agent/rules.md': 'new rule\n', 'folder/file': 'new\n' });
     symlinkSync(world.home, path.join(world.worktree, 'folder'));

@@ -232,7 +232,7 @@ export async function openDoor(sandbox: SandboxRequest, { own, helperFile, runti
       for (const socket of connections) socket.destroy();
       rmSync(door, { recursive: true, force: true });
       told = putBack(folder, opened, held, own)
-        .map((description) => ({ title: 'A file closed to the agent was changed after the update you agreed to, and was put back', description }));
+        .map(({ description, isBack }) => ({ title: `A file closed to the agent was changed after the update you agreed to, and ${isBack ? 'was' : 'could not be'} put back`, description }));
       return told;
     },
   };

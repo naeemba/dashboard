@@ -1,5 +1,6 @@
 import { chmodSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { failureText } from '../../shared/errors/failure';
 import { SAFE_GIT } from '../app/git';
 import { isInside } from '../panes/shell-directory';
 import { linkBeneath } from '../sandbox/closed-paths';
@@ -214,29 +215,65 @@ export function everythingAt(folder: string, names: string[]): Files {
 }
 
 // Gives the person back what is theirs to read and write. Only with the agent gone: it could put a link here.
-function openUp(file: string): void {
-  const facts = lstatSync(file, { throwIfNoEntry: false });
-  if (facts === undefined || facts.isSymbolicLink()) return;
-  const needed = facts.isDirectory() ? 0o700 : 0o600;
-  if ((facts.mode & needed) !== needed) chmodSync(file, (facts.mode & 0o777) | needed);
-  if (facts.isDirectory()) for (const inside of readdirSync(file)) openUp(path.join(file, inside));
+// Answers whether it is a folder that can be looked into. One that cannot be opened is met again by `put`.
+function openOne(file: string): boolean {
+  try {
+    const facts = lstatSync(file);
+    if (facts.isSymbolicLink()) return false;
+    const needed = facts.isDirectory() ? 0o700 : 0o600;
+    if ((facts.mode & needed) !== needed) chmodSync(file, (facts.mode & 0o777) | needed);
+    return facts.isDirectory();
+  } catch {
+    return false;
+  }
 }
+
+function openAll(file: string): void {
+  if (openOne(file)) for (const inside of readdirSync(file)) openAll(path.join(file, inside));
+}
+
+// With the folders on the way to it, which the agent can have closed too.
+function openUp(folder: string, name: string): void {
+  const parts = name.split(path.sep);
+  if (parts.every((_part, at) => openOne(path.join(folder, ...parts.slice(0, at))))) openAll(path.join(folder, name));
+}
+
+export type PutBack = { description: string; isBack: boolean };
 
 // Once the agent that could write there is gone: what no longer is as `files` says is put back. What stood
 // there instead is set aside in `own` and not deleted, since the person may have written it. Answers where.
-export function putBack(folder: string, names: string[], files: Files, own: string): string[] {
-  for (const name of names) openUp(path.join(folder, name));
-  const now = everythingAt(folder, names);
-  const wrong = [...new Set([...files.keys(), ...now.keys()])].filter((name) => !isAsFound(now.get(name) ?? null, files.get(name) ?? null));
-  return wrong.map((name) => {
-    let kept = 'nothing was there';
-    if (now.has(name)) {
-      mkdirSync(path.join(own, 'aside'), { recursive: true });
-      kept = path.join(mkdtempSync(path.join(own, 'aside', 'file-')), path.basename(name));
-      // Not moved: the project can be on another disk.
-      put(path.dirname(kept), path.basename(kept), now.get(name) ?? null);
+// Never throws: whoever ends an agent goes on after it.
+export function putBack(folder: string, names: string[], files: Files, own: string): PutBack[] {
+  return names.flatMap((closed) => {
+    try {
+      openUp(folder, closed);
+      const now = everythingAt(folder, [closed]);
+      const expected = [...files.keys()].filter((name) => isInside(name, closed));
+      const wrong = [...new Set([...expected, ...now.keys()])]
+        .map((name) => ({ name, found: files.get(name) ?? null }))
+        .filter(({ name, found }) => !holds(folder, name, found))
+        // All of them before any is put back: a file that returns takes away the folder that stands in its place.
+        .map(({ name, found }) => ({ name, found, description: `${name}: ${setAside(own, name, now.get(name))}` }));
+      // What has to go first, since it can stand where a folder or a file has to be.
+      return [...wrong.filter(({ found }) => found === null), ...wrong.filter(({ found }) => found !== null)].map(({ name, found, description }) => {
+        try {
+          put(folder, name, found);
+          return { description, isBack: true };
+        } catch (error: unknown) {
+          return { description: `${description}: ${failureText(error)}`, isBack: false };
+        }
+      });
+    } catch (error: unknown) {
+      return [{ description: `${closed}: ${failureText(error)}`, isBack: false }];
     }
-    put(folder, name, files.get(name) ?? null);
-    return `${name}: ${kept}`;
   });
+}
+
+function setAside(own: string, name: string, found: Found | undefined): string {
+  if (found === undefined) return 'nothing was there';
+  mkdirSync(path.join(own, 'aside'), { recursive: true });
+  const kept = path.join(mkdtempSync(path.join(own, 'aside', 'file-')), path.basename(name));
+  // Not moved: the project can be on another disk.
+  put(path.dirname(kept), path.basename(kept), found);
+  return kept;
 }
