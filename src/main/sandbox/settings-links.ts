@@ -30,18 +30,22 @@ type Link = {
 // `process` and `boot`: the runner that watches it. With that gone, nobody does.
 export type HeldLink = Link & { id: string; process: number; boot: string };
 // `stays`: tells one version of it from another where the words do not, for what a later look can find again.
-// `behind`: what a link that was left leads to, to be told when that changes (behindChanged).
+// `behind`: what a link that was left leads to, to be told when that changes (tellBehind).
 export type Found = { title: string; description: string; stays?: string; behind?: Behind };
-type Behind = Pick<LookBehind, 'files' | 'order'> & { where: string };
+export type Behind = Pick<LookBehind, 'files' | 'order'> & { where: string };
 
 type HoldOptions = { closed: ClosedPath[]; mayWrite: string[]; git: Tree | null };
+
+// The settings an agent reads in a closed path, or all of it.
+export const readsIn = ({ path: name, made }: ClosedPath): string[] =>
+  (made?.kind === 'folder' ? made.reads?.map((read) => path.join(name, read)) : undefined) ?? [name];
 
 // Holds every link on the way to these paths that stands in a folder the program may write.
 export async function holdLinks(recordsFolder: string, { closed, mayWrite, git }: HoldOptions): Promise<{ links: Link[]; release: () => void }> {
   const id = randomUUID();
   const readsThrough = (link: string, targetOf: (file: string) => string | null): string[] => closed
     .filter((one) => followed(one.path, targetOf).links.includes(link))
-    .flatMap(({ path: name, made }) => (made?.kind === 'folder' ? made.reads?.map((read) => path.join(name, read)) : undefined) ?? [name]);
+    .flatMap(readsIn);
   const linksTo = (targetOf?: (file: string) => string | null): string[] => [...new Set(closed.flatMap((one) => followed(one.path, targetOf).links))]
     .filter((link) => mayWrite.some((folder) => link !== folder && isInside(link, folder)));
   const isInTree = (link: string): boolean => git !== null && isInside(link, git.top);
@@ -85,15 +89,18 @@ function notLookedAt({ files, order }: LookBehind): string[] {
   return [...closed].map(([is, names]) => (names.length === 1 ? `${names[0]} is ${is}.` : `Each of these is ${is}: ${namedFiles(names)}.`));
 }
 
+// `subject`: said where a link leads out.
+export const toBehind = (behind: LookBehind, subject: string): Behind => (
+  { files: behind.files, order: behind.order, where: [...(behind.leadsOut ? [subject] : []), ...notLookedAt(behind)].join(' ') });
+
 // A commit has what stands there, and nothing of what an agent writes behind a link: that link itself, or one
 // in a folder.
 async function lookBehind({ path: link, reads = [link] }: Link, top: string): Promise<Behind | null> {
   const behind = await readBehind(link, reads, top);
   if (behind === null) return null;
-  const { files, order, leadsOut } = behind;
   const target = linkTarget(link);
   const subject = target === null ? 'What links in it lead to' : `It leads to ${target} now, and what is there`;
-  return { files, order, where: [...(leadsOut ? [`${subject} can change without a commit.`] : []), ...notLookedAt(behind)].join(' ') };
+  return toBehind(behind, `${subject} can change without a commit.`);
 }
 
 const readNow = ({ files, order }: Behind, linkName: string): string => {
@@ -101,14 +108,14 @@ const readNow = ({ files, order }: Behind, linkName: string): string => {
   return names.length === 0 ? '' : ` An agent reads there: ${namedFiles(names)}.`;
 };
 
-// `before`: what the person was last told of. Null when nothing of it changed.
-export function behindChanged({ path: link }: Link, { where, files, order }: Behind, before: FilesBehind): Found | null {
-  const changed = new Set(changedNames(before, withHiddenBehind(before, files)));
+// `before`: what the person was last told of. Answers that as it is afterwards.
+export function tellBehind(title: string, { where, files, order }: Behind, before: FilesBehind, tell: (found: Found) => boolean): FilesBehind {
+  const now = withHiddenBehind(before, files);
+  const changed = new Set(changedNames(before, now));
+  if (changed.size === 0) return before;
   const inOrder = [...new Set([...order.filter((name) => changed.has(name)), ...changed])];
-  return changed.size === 0 ? null : {
-    title: `What ${link} leads to changed`,
-    description: `${where} Changed since you were last told: ${namedFiles(inOrder)}. Look at it before you start an agent outside the sandbox.`,
-  };
+  const isKept = tell({ title, description: `${where} Changed since you were last told: ${namedFiles(inOrder)}. Look at it before you start an agent outside the sandbox.` });
+  return isKept ? now : before;
 }
 
 // Null when the link is as it was, or went with its working tree.

@@ -43,6 +43,7 @@ export async function looked(check: TurnCheck): Promise<Found[]> {
   await check.look((each) => { found.push(each); return true; });
   return found;
 }
+export const titles = (found: { title: string }[]): string[] => found.map(({ title }) => title);
 export async function putBackLeft(recordsFolder: string): Promise<Found[]> {
   const found: Found[] = [];
   await putBackLinksLeftBehind(recordsFolder, (each) => found.push(each));

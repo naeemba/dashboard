@@ -7,8 +7,8 @@ import { changedNames, hookDifference, lineLimit, readHookFiles, stateOf, withHi
 import { changeLastShown, entryOf, readLastShown, type LastShown } from './last-shown';
 import { CANNOT_OPEN, isGone, isNewRepository, isSurelyPlanted, linksInGit, removeLink, submoduleState, type ListedFolders, type SubmoduleState } from './planted-in-git';
 import type { ClosedPath, GitFacts } from './sandbox-rules';
-import { withHiddenBehind, type FilesBehind } from './settings-behind';
-import { behindChanged, checkLink, holdLinks, type Found } from './settings-links';
+import type { FilesBehind } from './settings-behind';
+import { checkLink, holdLinks, tellBehind, type Found } from './settings-links';
 
 // Finds what an agent changed that would run, or write, outside its sandbox, and undoes what is surely not
 // the person's (docs/sandbox/README.md#after-each-turn). It asks nothing: what it finds is told once.
@@ -181,14 +181,10 @@ export async function turnCheck({ recordsFolder, git, closed, mayWrite, hookNoti
           const isNews = told.get(link.path) !== found.stays;
           tellNew(link.path, found.stays, found, tell);
           const { behind } = found;
-          const before = toldBehind.get(link.path) ?? {};
           if (behind === undefined) toldBehind.delete(link.path);
           // The notice of the link itself covers what it leads to at that time.
           else if (isNews) toldBehind.set(link.path, behind.files);
-          else {
-            const change = behindChanged(link, behind, before);
-            if (change !== null && tell(change)) toldBehind.set(link.path, withHiddenBehind(before, behind.files));
-          }
+          else toldBehind.set(link.path, tellBehind(`What ${link.path} leads to changed`, behind, toldBehind.get(link.path) ?? {}, tell));
           return;
         }
         told.delete(link.path);
