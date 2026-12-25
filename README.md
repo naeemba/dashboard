@@ -291,20 +291,25 @@ card or a conversation wider still, and an image, a PDF or a doc takes most of t
 
 ## Settings
 
-Ctrl+, opens a settings screen for every key, the theme, the font, the shell and the place the
-weather on the manager's foot line reads. Type to search every row by its name, what it does or its
-line in the file, or walk the sections down the left. A changed row shows its default, `r` puts it
-back, and each section ends with a row that resets it. The screen writes to
-`~/.config/dashboard/settings.json` (or `$XDG_CONFIG_HOME/dashboard/settings.json`), which you can
-also edit by hand. Every field is optional — leave one out and it falls back to what the app ships
-with. The file holds only what you changed; anything you left alone follows the app's default,
-including when that default moves. The app tidies the file each time it starts, so a line you write
-that already matches the default is taken out again.
+The gear at the foot of the drawer's rail, or Ctrl+, opens a settings screen for every key, the
+theme, the font, the shell and the place the weather on the manager's foot line reads. Type to
+search every row by its name, what it does or its line in the file, or walk the sections down the
+left. A changed row shows its default, `r` puts it back, and each section ends with a row that
+resets it. The screen writes to `~/.config/dashboard/settings.json` (or
+`$XDG_CONFIG_HOME/dashboard/settings.json`), which you can also edit by hand. Every field is
+optional — leave one out and it falls back to what the app ships with. The file holds only what you
+changed; anything you left alone follows the app's default, including when that default moves. The
+app tidies the file each time it starts, so a line you write that already matches the default is
+taken out again.
 
 A key binding is written the way you would say it, `Ctrl+Shift+K`, matching the physical key rather
 than whatever character the keyboard reports for it, so Option+H is Option+H on any layout. `null`
 means no key at all. Delete the file and everything — keys, theme, font, shell — goes back to how it
 shipped.
+
+A row you type into shows Save (Enter) and Cancel (Escape). The Font row lists the monospace fonts
+installed on this machine, the default first, and draws the terminals in each as you walk it; type a
+name to use one that is not listed.
 
 The settings screen's Theme row lists the built-in themes: Default, Near Black, Catppuccin
 Mocha and Latte, GitHub Dark and Light, One Light and Solarized Dark. Walking the list paints the

@@ -58,6 +58,8 @@ Folders: `src/main/drawer/`, `src/renderer/drawer/`, `src/shared/drawer/`.
 - Given any page, open or closed, then a rail down its left edge holds one icon per
   tool, Explorer, Sessions then Memory, the one shown lit while its panel shows, and
   the tool's name heads its panel.
+- Given any page, when you click the gear at the foot of the rail, then the settings screen opens,
+  as its key (Ctrl+,) does. It is no tool: it has no panel and never lights.
 - Given any page, when you press a tool's key (Ctrl+Shift+S Sessions,
   Ctrl+Shift+F Explorer, Ctrl+Shift+M Memory) or click its icon in the rail, then the panel opens
   on that tool, or the open panel shows it with the filter emptied; pressed or clicked again while

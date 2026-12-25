@@ -45,7 +45,7 @@ import type { MemorySnapshot } from '../shared/processes/scope-memory';
 import { bindingName, defaultSettings, type Settings } from '../shared/settings/settings';
 import { openSettings } from './settings/settings-view';
 import { publishAppearance } from './app/appearance';
-import { paintColours, paintedSettings, tryTheme } from './app/painted-theme';
+import { paintColours, paintedSettings, tryLook } from './app/painted-theme';
 import { nextZoom } from '../shared/app/zoom';
 import { switchFeatures } from './app/feature-pages';
 import { OVERLAY_SELECTOR, confirmOverlay, sheetOpen, promptOverlay, tabFrameHasKeyboard } from './app/overlay';
@@ -146,6 +146,7 @@ const drawer = createDrawer({
   report: (message) => showError('drawer', message),
   notice: (message) => showNotice('drawer', message),
   resized: fitAllPages,
+  openSettings: showSettings,
   closed: () => showPage(activeIndex),
   resumed: (page, index, open) => { applyProjects(open); if (pages[activeIndex] === page) { setMode('terminals'); focusTerminal(index); } },
 });
@@ -598,8 +599,7 @@ function report(task: Promise<void>): void {
 // a page like any other and has its own section in the dialog.
 function showHelp(): void {
   const page = pages[activeIndex];
-  openHelp(screenOf(page, settings.keys), isMac)
-    .then(() => showPage(activeIndex));
+  openHelp(screenOf(page, settings.keys), isMac).then(() => showPage(activeIndex));
 }
 
 // Taken at once and saved: the settings screen's way, and the zoom keys' (keys-decision-5). Null once
@@ -615,7 +615,7 @@ async function keepSettings(next: Settings): Promise<string | null> {
 }
 
 function showSettings(): void {
-  openSettings(() => settings, bridge.platform, keepSettings, (theme) => tryTheme(theme, settings)).then(() => {
+  openSettings(() => settings, bridge.platform, keepSettings, (look) => tryLook(look, settings, fitAllPages)).then(() => {
     showPage(activeIndex);
     // A rebinding changes the picker key the status bar names, which landing back on the page you
     // never left does not redraw.

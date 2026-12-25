@@ -15,7 +15,7 @@ export type SectionTitle = typeof SECTION_TITLES[number];
 export type SettingsGroup = { title: string; note?: string; rows: SettingsRow[] };
 export type SettingsSection = { title: SectionTitle; groups: SettingsGroup[] };
 
-const LIMIT_NAMES: Record<BudgetLimit, string> = { cap: 'the weekly cap', pace: 'the daily pace', none: 'no limit' };
+export const LIMIT_NAMES: Record<BudgetLimit, string> = { cap: 'the weekly cap', pace: 'the daily pace', none: 'no limit' };
 
 const GROUP_TITLES: Record<ActionGroup, string> = {
   app: 'Dashboard',
@@ -80,7 +80,7 @@ function groupsOf(settings: Settings, platform: string): Record<SectionTitle, Se
       {
         title: 'Font',
         rows: [
-          { kind: 'font-name', label: 'Font', about: 'What every terminal is drawn in. Empty for the default.', value: font.name },
+          { kind: 'font-name', label: 'Font', about: 'What every terminal is drawn in. Enter lists the monospace fonts on this machine.', value: font.name },
           { kind: 'font-size', label: 'Size', about: 'From 6 to 72.', value: String(font.size) },
         ],
       },
@@ -131,7 +131,7 @@ function groupsOf(settings: Settings, platform: string): Record<SectionTitle, Se
     Budget: [{
       title: 'Budget',
       rows: [
-        { kind: 'budget-limit', label: 'Limit', about: 'What to hold the 7-day usage to.', value: LIMIT_NAMES[budget.limit] },
+        { kind: 'budget-limit', label: 'Limit', about: 'What to hold the 7-day usage to. Enter lists the choices.', value: LIMIT_NAMES[budget.limit] },
         { kind: 'budget-percentage', field: 'weeklyCap', noun: 'cap', empty: 'not set', label: 'Weekly cap', about: 'A percentage of the 7-day usage.', value: String(budget.weeklyCap ?? '') },
         { kind: 'budget-percentage', field: 'dailyShare', noun: 'daily share', empty: 'a seventh of the week', label: 'Daily pace', about: 'A percentage for each day since the weekly reset.', value: String(budget.dailyShare ?? '') },
       ],

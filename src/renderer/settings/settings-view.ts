@@ -5,12 +5,16 @@ import { keycaps } from '../keys/keycaps';
 import { confirmOverlay, openOverlay, searchOverlay } from '../app/overlay';
 import { markedRows } from '../../shared/app/fuzzy';
 import { themeChoices, type ThemeChoice } from '../../shared/settings/theme-choice';
-import { bindKey, holderOfBinding, resetAll, type Settings } from '../../shared/settings/settings';
-import { canReset, editedSettings, nextBudgetLimit, resetRow, settingKey, shownValue, toggled, type EditableRow, type SettingsRow } from './settings-rows';
+import { failureText } from '../../shared/errors/failure';
+import { preloadFont } from '../app/font-preload';
+import type { TriedLook } from '../app/painted-theme';
+import { fontRows, installedMonospaceFonts } from './font-choice';
+import { bindKey, BUDGET_LIMITS, DEFAULT_FONT, holderOfBinding, resetAll, type BudgetLimit, type Settings } from '../../shared/settings/settings';
+import { canReset, editedSettings, resetRow, settingKey, shownValue, toggled, type EditableRow, type SettingsRow } from './settings-rows';
 import {
   keysLine, keyStep, onRow, openSection, putAway, rowsShown, searched, sectionAt, sectionsShown, stepRow, stepSection, titlesShown, type Place, type Zone,
 } from './settings-place';
-import { changedFrom, resetSection, settingsSections, shippedValues, type SettingsGroup } from './settings-sections';
+import { changedFrom, LIMIT_NAMES, resetSection, settingsSections, shippedValues, type SettingsGroup } from './settings-sections';
 import { openPartsDemo } from '../parts/parts-demo';
 import { caselessKey, isModified } from '../keys/shortcuts';
 import { rebindNotice } from './rebind-notice';
@@ -26,8 +30,8 @@ export function openSettings(
   platform: string,
   // Answers the save's refusal, shown on the screen, or null once it is saved.
   onChange: (next: Settings) => Promise<string | null>,
-  // Paints the app in this theme without saving it, until null puts the live one back.
-  preview: (theme: Settings['theme'] | null) => void,
+  // Paints the app in this theme or font without saving it, until an empty look puts the live one back.
+  preview: (look: TriedLook) => void,
 ): Promise<void> {
   const isMac = platform === 'darwin';
   return new Promise<void>((resolve) => {
@@ -55,7 +59,7 @@ export function openSettings(
     let armed: string | null = null;
     let message = '';
     let editor: HTMLInputElement | null = null;
-    // Ends the open text box as Enter would, false when what was typed is refused; null while none is open.
+    // Ends the open text box as Save would, false when what was typed is refused; null while none is open.
     let endEdit: (() => boolean) | null = null;
 
     function close(): void {
@@ -166,8 +170,8 @@ export function openSettings(
       item.classList.toggle('selected', selected);
       item.append(label, valueElement(row, selected && armed !== null));
       item.addEventListener('click', (event) => {
-        // In this row's own box, or beside one whose refusal is on screen to be read.
-        if (event.target === editor || endEdit?.() === false) return;
+        // In this row's own box or around its buttons, or beside one whose refusal is on screen to be read.
+        if (editor?.closest('.settings-value')?.contains(event.target as Node) || endEdit?.() === false) return;
         refresh();
         go(onRow(sections, place, row), 'rows');
         // As it is now: the file may have moved since this was drawn, and taken the row with it.
@@ -239,19 +243,25 @@ export function openSettings(
       render();
     }
 
-    // Enter opens a box in the row, Escape commits — the same gesture `t` makes on a card title.
-    // Enter commits too: unlike a card description there is never a newline to type here.
+    // Enter opens a box in the row with Save and Cancel under it, each named by its key: Enter keeps what
+    // was typed, Escape puts the old value back (settings-decision-4). Leaving the box keeps it too.
     function startEditing(row: EditableRow): void {
       const input = document.createElement('input');
       input.className = 'settings-edit';
       input.value = row.value;
-      // A shell or a font with a Persian name in it turns the box round as you type.
+      // A shell or a place with a Persian name in it turns the box round as you type.
       input.dir = 'auto';
       editor = input;
-      // Replaces the value in the row that is already on screen, so nothing moves under your hand.
-      selectedItem()?.querySelector('.settings-value')?.replaceChildren(input);
+      const actions = document.createElement('span');
+      actions.className = 'settings-edit-actions';
+      actions.append(editButton('Enter', 'Save', () => finish()), editButton('Escape', 'Cancel', cancel));
+      // In place, because drawing the rows again would take the box away.
+      selectedItem()?.querySelector('.settings-value')?.replaceChildren(input, actions);
+      footer.textContent = 'Type a value. Enter saves it, Escape puts the old one back.';
       input.focus();
       input.select();
+      // Save and Cancel make the row taller, past the pane's edge when it is the last in sight.
+      selectedItem()?.scrollIntoView({ block: 'nearest' });
 
       // Setting editor to null first, and moving the focus change to the very end, is what keeps this
       // safe to call twice: dialog.focus() fires this same input's blur synchronously, and the blur
@@ -266,17 +276,23 @@ export function openSettings(
         next.focus();
         return !('refused' in answer);
       }
+      function cancel(): void {
+        editor = null;
+        endEdit = null;
+        refresh();
+        render();
+        dialog.focus();
+      }
       endEdit = () => finish();
 
       input.addEventListener('keydown', (event) => {
         // A dialog has focus, so no pane can hear this anyway, and Cmd+Enter is not a commit.
         if (isModified(event)) return;
-        if (event.key !== 'Enter' && event.key !== 'Escape') return;
+        const end = event.key === 'Enter' ? finish : event.key === 'Escape' ? cancel : null;
+        if (end === null) return;
         event.preventDefault();
         event.stopPropagation();
-        // Enter and Escape both commit, exactly as the board's title editor does. Two screens that
-        // disagreed about what Escape means would be worse than either answer.
-        finish();
+        end();
       });
       // Guarded the same way the board guards its own editors: dialog.focus() inside finish moves focus
       // off this input, which fires this listener before finish has returned. Without the check that
@@ -287,29 +303,80 @@ export function openSettings(
       });
     }
 
-    // However the list closes without a choice, the live copy is painted back: the theme before, unless
-    // the file moved meanwhile.
+    // A row with a known set of values lists them. However the list closes, the live copy is painted back:
+    // the look before, unless the file moved meanwhile.
+    async function chosenFrom<Choice>(list: Parameters<typeof searchOverlay<Choice>>[0]): Promise<Choice | undefined> {
+      const chosen = await searchOverlay(list);
+      // The list had the keyboard; the settings screen needs it back either way.
+      dialog.focus();
+      refresh();
+      preview({});
+      if (chosen === undefined) render();
+      return chosen;
+    }
+
     async function pickTheme(): Promise<void> {
       const { on, choices } = themeChoices(current().theme);
-      const chosen = await searchOverlay<ThemeChoice>({
+      const chosen = await chosenFrom<ThemeChoice>({
         name: 'theme-picker',
         placeholder: 'Find a theme',
         rows: (query) => markedRows([...choices], on, (theme) => theme.name, query),
         empty: 'No theme by that name',
         glyph: () => 'sun',
         opensOn: on,
-        highlights: (theme) => preview(theme?.colours ?? null),
+        highlights: (theme) => preview(theme ? { theme: theme.colours } : {}),
       });
-      // The list had the keyboard; the settings screen needs it back either way.
-      dialog.focus();
-      refresh();
-      preview(null);
-      if (chosen === undefined) return render();
-      commit({ ...settings, theme: { ...chosen.colours } });
+      if (chosen !== undefined) commit({ ...settings, theme: { ...chosen.colours } });
+    }
+
+    // Opens at once on the default and the font on now; the installed ones join when Chromium has them.
+    async function pickFont(): Promise<void> {
+      const on = current().font.name;
+      let installed: string[] | null = null;
+      let problem = '';
+      const chosen = await chosenFrom<string>({
+        name: 'font-picker',
+        placeholder: 'Find a font, or type the name of one not listed',
+        rows: (query) => fontRows(installed, on, query),
+        empty: 'Reading the installed fonts…',
+        glyph: () => 'terminal',
+        opensOn: on,
+        preview: true,
+        highlights: (name = on) => {
+          // The sample beside the list, for a page with no terminal in sight.
+          document.documentElement.style.setProperty('--tried-font', JSON.stringify(name));
+          preview({ font: { ...current().font, name } });
+        },
+        watch: (changed) => {
+          let isOpen = true;
+          installedMonospaceFonts().then((fonts) => { installed = fonts; }, (error: unknown) => {
+            installed = [];
+            problem = `The installed fonts could not be listed: ${failureText(error)}`;
+          }).then(() => { if (isOpen) changed(); });
+          return () => { isOpen = false; };
+        },
+      });
+      if (chosen !== undefined) commit({ ...settings, font: { ...settings.font, name: chosen } });
+      if (problem !== '') say(problem);
+    }
+
+    async function pickBudgetLimit(): Promise<void> {
+      const on = current().budget.limit;
+      const limit = await chosenFrom<BudgetLimit>({
+        name: 'limit-picker',
+        placeholder: 'Find a limit',
+        rows: (query) => markedRows([...BUDGET_LIMITS], on, (each) => LIMIT_NAMES[each], query),
+        empty: 'No limit by that name',
+        glyph: () => 'settings',
+        opensOn: on,
+      });
+      if (limit !== undefined) commit({ ...settings, budget: { ...settings.budget, limit } });
     }
 
     function activate(row: SettingsRow): void {
       if (row.kind === 'theme') return void pickTheme();
+      if (row.kind === 'font-name') return void pickFont();
+      if (row.kind === 'budget-limit') return void pickBudgetLimit();
       if (row.kind === 'base-parts') return openPartsDemo(() => dialog.focus());
       if (row.kind === 'key') {
         armed = row.name;
@@ -318,7 +385,6 @@ export function openSettings(
       if (row.kind === 'reset-section' || row.kind === 'reset-all') return void resetMany(row);
       // On or off, so Enter turns it over rather than opening a box.
       if (row.kind === 'toggle') return commit(toggled(settings, row.name));
-      if (row.kind === 'budget-limit') return commit(nextBudgetLimit(settings));
       if (row.kind === 'host-token') {
         void navigator.clipboard.writeText(row.value);
         return say('Token copied');
@@ -391,10 +457,28 @@ export function openSettings(
       if (event.target !== editor) event.preventDefault();
     });
 
+    // The one font the page loads itself, ready before the list or a reset draws the terminals in it.
+    void preloadFont({ ...settings.font, name: DEFAULT_FONT.name });
+
     // The box has the keyboard from the start, which also takes it off the page behind, so the window
     // listener never sees a keystroke meant for this screen.
     go(place, 'box');
   });
+}
+
+// A key and what it does, clicked for the same. A click never reaches the row under it, and Tab stays out
+// of it, since leaving the box saves.
+function editButton(key: string, label: string, onClick: () => void): HTMLButtonElement {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'settings-edit-action';
+  button.tabIndex = -1;
+  button.append(keycaps(key), label);
+  button.addEventListener('click', (event) => {
+    event.stopPropagation();
+    onClick();
+  });
+  return button;
 }
 
 function textElement(tag: 'span' | 'h2' | 'h3' | 'p' | 'li', className: string, text: string): HTMLElement {

@@ -68,6 +68,11 @@
   cursor: pointer;
 }
 
+/* At the foot of the rail, away from the tools. */
+.drawer-settings {
+  margin-top: auto;
+}
+
 .drawer-tool:hover {
   background: var(--hover);
 }
