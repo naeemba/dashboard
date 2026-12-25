@@ -3,7 +3,8 @@ import { workerPrompt } from '../../workers/dispatch';
 import { action } from '../action';
 import { isPaneId } from '../../../shared/panes/terminals';
 import { screenCommand } from '../../../shared/chat/chat-commands';
-import { isFilledText, NO_PANE } from '../input';
+import { addressOrNull, isFilledText, NO_PANE } from '../input';
+import type { Address } from '../../messages/message-store';
 
 // Text into a pane, from `pane send`: whatever is in it is the asker's to know, an agent, a prompt, a
 // REPL. A worker screen takes it as a prompt; its hidden shell would only swallow it.
@@ -19,6 +20,8 @@ type PaneSendInput = {
   text: string;
   // The page whose main is sending.
   dispatcherPath: string;
+  // The session whose words they are, null for the app's own: the door's, never the text's.
+  from: Address | null;
 };
 
 export type PaneSendPorts = {
@@ -36,8 +39,8 @@ export type PaneSendPorts = {
   handTo(id: string, dispatcherPath: string): void;
   // The text as the screen's next prompt, or typed into the pane's shell when it has none, Enter
   // pressed a moment after (panePrompt). Answers why nothing was typed, for a pane whose session is
-  // being replaced (pane-handovers.ts), else null.
-  prompt(id: string, text: string): string | null;
+  // being replaced (pane-handovers.ts) or one that has answered `from` too often, else null.
+  prompt(id: string, text: string, from: Address | null): string | null;
 };
 
 // Whether the pane's agent says when its turn ends: a Claude screen always does, through its own
@@ -77,11 +80,11 @@ export const screenSettingRefusal = (id: string, setting: string): string => `/$
 // `handed`: the pane's agent is the sending main's worker now.
 export const paneSend = action<PaneSendPorts, PaneSendInput, { output: string; handed: boolean }>('pane.send', {
   words: [],
-  input({ id, text, dispatcherPath }) {
+  input({ id, text, dispatcherPath, from }) {
     if (!isPaneId(id)) return NO_PANE;
-    return typeof text === 'string' && isFilledText(dispatcherPath) ? { id, text, dispatcherPath } : { refused: 'no text or sending main was given' };
+    return typeof text === 'string' && isFilledText(dispatcherPath) ? { id, text, dispatcherPath, from: addressOrNull(from) } : { refused: 'no text or sending main was given' };
   },
-  async run(ports, { id, text, dispatcherPath }) {
+  async run(ports, { id, text, dispatcherPath, from }) {
     if (!ports.agentIn(id) && !ports.programRunsIn(id) && startsClaude(text)) return { refused: STARTS_CLAUDE_REFUSAL };
     const setting = settingCommand(text);
     if (setting !== null && ports.screenIn(id)) return { refused: screenSettingRefusal(id, setting) };
@@ -89,7 +92,7 @@ export const paneSend = action<PaneSendPorts, PaneSendInput, { output: string; h
     const typed = handed ? workerPrompt(text, dispatcherPath) : text;
     // Handed over only once typed: the session the text was refused for is not the main's worker.
     // Before any report of the turn, which the session's hooks and the Enter typed after both wait for.
-    const refused = ports.prompt(id, typed);
+    const refused = ports.prompt(id, typed, from);
     if (refused !== null) return { refused };
     if (handed) ports.handTo(id, dispatcherPath);
     return { output: `typed into ${id}`, handed };

@@ -61,8 +61,10 @@ function runner(kept: { survivor: Survivor; shell: PaneShell }[] = [], userData 
     promptWorker: (pane, text) => {
       said.push(`${pane} ${text.split('\n')[0]}`);
       prompts.push(text);
+      return null;
     },
     tellMain: (slot, text) => { said.push(`main ${slot} ${text.split('\n')[0]}`); },
+    tellProject: (projectPath, text) => { said.push(`main of ${projectPath} ${text.split('\n')[0]}`); },
     changed: () => undefined,
   };
   return { runs: jobRunner(main), spawned, said, prompts, stopped, scopes, userData };
@@ -158,7 +160,7 @@ describe('jobRunner', () => {
     await register(runs, '1:3');
     await settle();
     spawned[0].shell.exit(1);
-    expect(said).toEqual([expect.stringMatching(/^main 1 job j1 .*registered from pane 1:3/)]);
+    expect(said).toEqual([expect.stringMatching(/^main of \/work\/app job j1 .*registered from pane 1:3/)]);
   });
 
   it('ends a job whose pane host was lost with no exit code, not as a failing run', async () => {

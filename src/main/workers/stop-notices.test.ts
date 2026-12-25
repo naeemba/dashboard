@@ -7,6 +7,9 @@ function clock() {
   const timers: { at: number; run: () => void; cancelled: boolean }[] = [];
   const noticed: string[] = [];
   const paused: string[] = [];
+  // The notices written down before they are due, `2:1` or `2:1 paused`, and the ones called off.
+  const due: string[] = [];
+  const calledOff: string[] = [];
   const takenBack: string[] = [];
   // What the pane's finished mark was told: `2:1 read` or `2:1 unread`.
   const finished: string[] = [];
@@ -24,6 +27,8 @@ function clock() {
       if (pause) paused.push(id);
       return () => { takenBack.push(id); };
     },
+    due: (id, pause) => { due.push(pause ? `${id} paused` : id); },
+    calledOff: (id) => { calledOff.push(id); },
     finished: (id, read) => { finished.push(`${id} ${read ? 'read' : 'unread'}`); },
   }, 100, 10, 1000);
   function pass(ms: number) {
@@ -33,7 +38,7 @@ function clock() {
       timer.run();
     }
   }
-  return { notices, noticed, paused, takenBack, finished, busy, pass };
+  return { notices, noticed, paused, due, calledOff, takenBack, finished, busy, pass };
 }
 
 describe('stopNotices', () => {
@@ -44,6 +49,26 @@ describe('stopNotices', () => {
     expect(noticed).toEqual([]);
     pass(1);
     expect(noticed).toEqual(['2:1']);
+  });
+
+  it('has a stop\'s notice written down the moment it is heard, and called off when it is not told', () => {
+    const { notices, noticed, due, calledOff, pass } = clock();
+    notices.state('2:1', 'done');
+    expect(due).toEqual(['2:1']);
+    notices.state('2:1', 'running');
+    expect(calledOff).toEqual(['2:1']);
+    pass(200);
+    expect(noticed).toEqual([]);
+  });
+
+  it('keeps it written while main is mid-turn, and calls it off when that turn reads the report', () => {
+    const { notices, noticed, due, calledOff, busy, pass } = clock();
+    busy.add('2:1');
+    notices.state('2:1', 'done');
+    pass(100);
+    expect([due, noticed, calledOff]).toEqual([['2:1'], [], []]);
+    notices.reported('2:1');
+    expect(calledOff).toEqual(['2:1']);
   });
 
   it('says nothing for a pause the worker wakes from inside the grace period', () => {
@@ -372,6 +397,8 @@ describe('stopNotices finished', () => {
       midTurn: () => false,
       after: (_ms, run) => { run(); return () => undefined; },
       notice: () => undefined,
+      due: () => undefined,
+      calledOff: () => undefined,
       finished: (id, read) => { finished.push(`${id} ${read ? 'read' : 'unread'}`); },
     });
     notices.state('2:1', 'done', { background: 0, scheduled: 0 });
@@ -385,6 +412,8 @@ describe('stopNotices finished', () => {
       midTurn: (id) => busy.has(id),
       after: (_ms, run) => { run(); return () => undefined; },
       notice: () => undefined,
+      due: () => undefined,
+      calledOff: () => undefined,
       finished: (id, read) => { finished.push(`${id} ${read ? 'read' : 'unread'}`); },
     });
     notices.state('2:1', 'done', { background: 0, scheduled: 0 });

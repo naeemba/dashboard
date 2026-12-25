@@ -2,7 +2,10 @@ import type { OpenProjects } from '../../shared/app/bridge';
 import type { Channels } from '../app/channels';
 import { terminalId } from '../../shared/panes/terminals';
 import type { PaneActions } from '../actions/pane/pane-actions';
-import { isRefused } from '../actions/action';
+import { isRefused, registerActions } from '../actions/action';
+import { whileOn } from '../../shared/features/features';
+import type { sessionRequests } from './session-requests';
+import { STALL_SWEEP_MS, stallRedraws } from './stall';
 
 // The new-pane and close-pane channels: doors of pane.open and pane.close, which decide.
 export function registerWorkerChannels(table: Channels, main: Pick<PaneActions, 'open' | 'close'> & {
@@ -20,4 +23,20 @@ export function registerWorkerChannels(table: Channels, main: Pick<PaneActions, 
   table.handle('pane:close', async (_screen, slot: number, index: number) => {
     await main.close.call({ id: terminalId(slot, index) });
   });
+}
+
+type WorkerReadings = Pick<ReturnType<typeof sessionRequests>, 'tellStalls' | 'workers' | 'limits' | 'queued' | 'unqueue' | 'pool'>;
+
+// What the screens read of the workers and the queue, and the sweep that has the workers popup drawn again.
+export function registerWorkerReadings(table: Channels, workers: WorkerReadings, redraw: () => void): void {
+  // The stall sweep, which also redraws the workers popup when stallRedraws says (stall.ts).
+  const redraws = stallRedraws();
+  setInterval(whileOn('stalls', () => { if (redraws(workers.tellStalls())) redraw(); }), STALL_SWEEP_MS).unref();
+  // The workers each main ran, for its status line and workers popup (worker-roster.ts).
+  table.handle('workers:read', () => workers.workers());
+  table.handle('pane:limits', () => workers.limits());
+  table.handle('workers:queue', () => workers.queued());
+  table.handle('workers:unqueue', (_screen, slot: number, queueId: string) => workers.unqueue(slot, queueId));
+  // The manager's queues screen withdraws any project's start as you (pane.unqueue's source 'user').
+  registerActions(table, [workers.pool.unqueue]);
 }

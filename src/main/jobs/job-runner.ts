@@ -41,9 +41,12 @@ export type JobRunnerMain = {
   // Whether a worker pane's agent still runs: a Claude screen, or Claude Code in a shell that is up.
   workerAlive(pane: string): boolean;
   // The text as a worker's next prompt: its screen's, or typed into its terminal (panePrompt).
-  promptWorker(pane: string, text: string): void;
+  // Answers why it was not given, else null.
+  promptWorker(pane: string, text: string): string | null;
   // A message into the main session of the page in that slot, queued behind its turn.
   tellMain(slot: number, text: string): void;
+  // The same to the main of a project, kept until it opens for one that is closed.
+  tellProject(projectPath: string, text: string): void;
   // The jobs changed, for the manager's queues screen.
   changed(): void;
 };
@@ -128,11 +131,12 @@ export function jobRunner(main: JobRunnerMain): JobRunner {
     },
     // A main's pane is live while its page is open, which livePane has answered already.
     agentIn: (pane) => isMain(pane) || main.workerAlive(pane),
-    prompt: (pane, text) => (isMain(pane) ? main.tellMain(paneFromId(pane).slot, text) : main.promptWorker(pane, text)),
-    tellMain(projectPath, text) {
-      const slot = main.slotOfProject(projectPath);
-      if (slot !== -1) main.tellMain(slot, text);
+    prompt(pane, text) {
+      if (!isMain(pane)) return main.promptWorker(pane, text);
+      main.tellMain(paneFromId(pane).slot, text);
+      return null;
     },
+    tellMain: main.tellProject,
     now: Date.now,
     friction: (draft) => { recordFriction(main.userData, draft); },
     // Unref'd: a ceiling an hour off holds no quit.

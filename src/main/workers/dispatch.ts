@@ -1,6 +1,6 @@
 import { baseName } from '../../shared/app/base-name';
 import { claudeArguments } from '../../shared/panes/shell';
-import { paneLabel } from '../../shared/panes/terminals';
+import { MAIN_INDEX, paneLabel } from '../../shared/panes/terminals';
 import { projectName } from './project-names';
 import { MANAGER_FOLDER } from '../manager/manager-terminals';
 import { defaultPaneKind } from './pane-kind';
@@ -34,6 +34,11 @@ export function mainSessionName(projectPath: string): string {
 // After its pane, so the name in the title and the label on the pane say the same number.
 export function workerSessionName(projectPath: string, index: number): string {
   return `${projectName(projectPath)}-${paneLabel(index).replace(' ', '-')}`;
+}
+
+// The session at a place of the project's page, main or worker.
+export function sessionNameAt(projectPath: string, index: number): string {
+  return index === MAIN_INDEX ? mainSessionName(projectPath) : workerSessionName(projectPath, index);
 }
 
 // What every session the app starts is told about the board, appended to Claude Code's own system
@@ -90,6 +95,7 @@ const appCommandPermissions = (userData: string) => ({
     'Bash(node "$DASHBOARD_COMMAND" budget)',
     'Bash(node "$DASHBOARD_COMMAND" --version)',
     // What the prompt tells every session to run (FEEDBACK_PROMPT): asked, the report would itself be friction.
+    'Bash(node "$DASHBOARD_COMMAND" message send *)',
     'Bash(node "$DASHBOARD_COMMAND" feedback *)',
     // The same verbs as the dashboard server's tools (mcp-tools.ts); a project one that changes something is asked.
     ...allowedToolRules(),
@@ -167,12 +173,12 @@ export function mainPrompt(projectPath: string, platform: string = process.platf
     ),
     ...(manager ? [] : ['Other projects: work in another project goes to that project\'s main, never to a pane, a ship or a'
       + ' review you start on its page (the app refuses them). `node "$DASHBOARD_COMMAND" project open <name>` opens it if'
-      + ' it is closed and prints its main\'s session name; SendMessage that session the task, saying you are'
-      + ` ${mainSessionName(projectPath)}, and it reports back to you. A repository that is not a project yet is listed first`
+      + ' it is closed and prints its main\'s session name; give that session the task with `node "$DASHBOARD_COMMAND" message send <that name> "<the task>"`,'
+      + ' never with SendMessage: the app says it is from you, keeps it through a restart, and it reports back to you. A repository that is not a project yet is listed first'
       + ' with `node "$DASHBOARD_COMMAND" project add <path> --name <name>`; never a pane on this page working in'
       + ' another repository.', '']),
-    'A SendMessage from another project\'s main is a task I gave you through it: put it on your board, run it as'
-      + ' you would one of mine, and when it is done SendMessage that main what came of it.',
+    'A message from another project\'s main is a task I gave you through it: put it on your board, run it as'
+      + ' you would one of mine, and when it is done tell that main what came of it with `message send`.',
     '',
     'Every command below except pr land, pr wait, budget --cap and budget --pace is also a tool of the dashboard MCP server, named for its words'
       + ` (mcp__dashboard__pane_start, board_ship${guideLines('web-pages', projectPath, ', browser_screenshot').join('')}) and taking them as parameters: call the`

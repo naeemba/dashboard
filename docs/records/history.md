@@ -10,3 +10,5 @@ One line per merged change: date and why.
   or disagree, and v3's next stages need them in one place
 - 2026-12-25 — Tables for the agents' sessions and what was said in them, copied from the runner's
   files, and each project's own git folder
+- 2026-12-25 — A `messages` table, which takes over the held notices from `state`: what is on its
+  way to a session outlives a quit (messages-decision-1)

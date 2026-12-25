@@ -2,13 +2,13 @@ import type { Options, PermissionResult, Query, SDKUserMessage } from '@anthropi
 import { hidingSkills } from '../skills/hidden-skills';
 import { appSessionSettings, mainPrompt, mainSessionName, workerInstructions } from '../workers/dispatch';
 import type { WorkerOff } from '../workers/worker-off';
-import { turnUnderWay } from '../../shared/chat/chat-events';
+import { takenPrompt, turnUnderWay } from '../../shared/chat/chat-events';
 import { withReportsHeard } from './reports-heard';
 import { signingHooks } from './main-hooks';
 import type { HookTold } from '../workers/session-cli';
 import type { StopWaiting } from '../../shared/workers/worker-roster';
 import { loginShellSearchPath } from '../app/shell-path';
-import { randomUUID } from 'node:crypto';
+import { randomUUID, type UUID } from 'node:crypto';
 import type { ChatContent, ChatPreferences } from '../../shared/app/bridge';
 import type { Channels } from '../app/channels';
 import { conversationChange, reportedPreferences, type ChatEvent } from '../../shared/chat/chat-transcript';
@@ -42,7 +42,8 @@ import { resumeIsGone } from './resume-failure';
 import { NO_PROJECT_FOLDER, pageFolder } from '../projects/page-folder';
 import { isRefused } from '../actions/action';
 import type { ChatActionPorts } from '../actions/session/session-actions';
-import { noticeHold, wakesMain, type MainNotice } from './notice-hold';
+import type { Hand, Mailbox } from '../messages/mailbox';
+import type { Address } from '../messages/message-store';
 import { COMPACTION_INSTRUCTIONS, contextAfter, contextToSave, contextWhileCompacting, savedContext, type MainContext } from './idle-compaction';
 
 // The Claude screen's half in main: one Agent SDK session per project page, the project's main
@@ -92,9 +93,13 @@ export type ChatHost = {
   environment: Record<string, string>;
   leases: PaneLeases;
   userData: string;
-  // What the next launch reads back, by project path: each main's conversation, its context as of
-  // its last turn, and the notices held for it.
-  saved: { conversations: KeptRows; contexts: KeptRows; notices: KeptRows };
+  // What the next launch reads back, by project path: each main's conversation, and its context as of
+  // its last turn.
+  saved: { conversations: KeptRows; contexts: KeptRows };
+  // What the app has to say to the sessions here (docs/messages), told what became of each prompt.
+  mail: Pick<Mailbox, 'carrying' | 'deliver' | 'taken' | 'withdrawn' | 'dropDraft' | 'ended'>;
+  // You sent a prompt from the box of the session in `slot`.
+  personSpoke(slot: number): void;
   // What a worker screen starts with off (worker-off.ts).
   workerOff(): WorkerOff;
   // The conversation the main session is running now, for the app's session index: on every init,
@@ -139,7 +144,7 @@ type Session = {
 export function registerChatSessions(
   table: Channels,
   host: ChatHost,
-): { open(slot: number, adopt?: string): boolean; actionPorts: ChatActionPorts; stop(slot: number): void; interrupt(slot: number): void; stopAll(): void; tell(slot: number, notice: MainNotice): string; withdraw(slot: number, id: string): Promise<boolean>; units(): Promise<[number, string][]> } {
+): { open(slot: number, adopt?: string): boolean; actionPorts: ChatActionPorts; stop(slot: number): void; interrupt(slot: number): void; stopAll(): void; hand(slot: number): Hand; address(slot: number): Address | null; withdraw(slot: number, id: string): Promise<boolean>; units(): Promise<[number, string][]> } {
   // Promises, so a second prompt sent while the SDK is still loading joins the session the first one
   // is starting rather than starting a second process.
   const sessions = new Map<number, Promise<Session>>();
@@ -151,8 +156,9 @@ export function registerChatSessions(
   const reportedFast = new Map<number, boolean>();
   const turns = midTurns();
   const endings = slotEndings();
-  // Information-only notices waiting for a message that wakes main to carry them (notice-hold.ts).
-  const holds = noticeHold(host.saved.notices);
+  // The project whose main each slot is or was. Kept past the page's close, since a slot is never used
+  // again: a worker's report for a main whose project closed meanwhile waits for it to open.
+  const mains = new Map<number, string>();
   const remembered = textValues(host.saved.conversations.read());
   // Per project, the message a /rewind of the conversation resumes up to, until the next prompt's
   // turn names the forked conversation. Any change of conversation drops it.
@@ -180,6 +186,18 @@ export function registerChatSessions(
     if (isRefused(projectPath)) return slotConversation(host.worker(slot), undefined, undefined);
     return slotConversation(host.worker(slot), remembered[projectPath], rewound.get(projectPath));
   }
+
+  // Where the slot's session gets its messages, null for a slot that holds none.
+  function address(slot: number): Address | null {
+    const worker = host.worker(slot);
+    if (worker) return { project: worker.projectPath, place: paneFromId(worker.id).index };
+    const project = mains.get(slot);
+    return project === undefined ? null : { project, place: MAIN_INDEX };
+  }
+  const withAddress = (slot: number, run: (at: Address) => void): void => {
+    const at = address(slot);
+    if (at !== null) run(at);
+  };
 
   function ask(slot: number, asks: Session['asks'], asked: Omit<PermissionAsk, 'id'>, signal: AbortSignal): Promise<PermissionResult> {
     const id = randomUUID();
@@ -311,6 +329,8 @@ export function registerChatSessions(
             if (context) contexts.set(slot, context);
             else contexts.delete(slot);
           }
+          const taken = takenPrompt(record);
+          if (taken !== null) host.mail.taken(taken);
           const midTurn = turnUnderWay(record);
           if (record.type === 'result') {
             turns.resulted(slot);
@@ -323,7 +343,6 @@ export function registerChatSessions(
           if (midTurn !== undefined) {
             turns.stateChanged(slot, midTurn);
             if (!worker) host.mainTurn(slot, midTurn);
-            continue;
           }
           if (relayed(record)) host.send(slot, { kind: 'message', message: withLastLine(record) });
         }
@@ -343,6 +362,7 @@ export function registerChatSessions(
       // in a loop. The screen says it ended, and the next prompt starts it.
       if (session.stopped) return;
       sessions.delete(slot);
+      withAddress(slot, host.mail.ended);
       // A Claude the kernel killed at its scope's cap says only that it was killed. Asked once the
       // session is out of the map, so a prompt sent while the journal answers starts a new one, once
       // the screen has been told this one ended. Logged as a terminal agent's death is (dead-agent.ts).
@@ -369,23 +389,28 @@ export function registerChatSessions(
         if (sessions.get(slot) === session) {
           sessions.delete(slot);
           turns.ended(slot, false);
+          withAddress(slot, host.mail.ended);
         }
         host.send(slot, { kind: 'ended', error: failureText(error) });
       });
+      // What waited for a session here, behind the prompt this one is started for: that is pushed once
+      // the caller has its session.
+      queueMicrotask(() => withAddress(slot, host.mail.deliver));
     }
     return session;
   }
 
   // A prompt for this page's session, stamped with the uuid the session's queue reports it by. One sent
   // mid-turn waits in that queue (chat-decision-7), so it never cuts into what the session is doing.
-  // Whatever information-only notices are held for the slot ride in front of it (notice-hold.ts).
-  function send(slot: number, content: ChatContent): string {
-    return holds.carry(slot, content, (carried) => queue(slot, carried));
-  }
-  function queue(slot: number, content: ChatContent): string {
+  // Whatever information-only notices are held for the slot ride in front of it (mailbox.ts).
+  function send(slot: number, content: ChatContent): void {
     const id = randomUUID();
+    const at = address(slot);
+    queue(slot, id, at === null ? content : host.mail.carrying(at, id, content));
+  }
+  function queue(slot: number, id: UUID, content: ChatContent): void {
     const projectPath = pageFolder(host, slot);
-    if (isRefused(projectPath)) return id;
+    if (isRefused(projectPath)) return;
     endings.after(slot, () => {
       host.send(slot, { kind: 'prompt', content, id });
       const session = running(slot, projectPath);
@@ -395,7 +420,6 @@ export function registerChatSessions(
         () => undefined,
       );
     });
-    return id;
   }
   // The slot's query if a session is running or starting. Its start failing is running()'s to report,
   // so a caller that drops this promise does not raise it again as an unhandled rejection.
@@ -409,7 +433,12 @@ export function registerChatSessions(
     query(slot)?.then((running) => running.interrupt()).catch(() => undefined);
   }
   registerChatChannels(table, {
-    host, send, withdraw, conversation, working: turns.has,
+    host, withdraw, conversation,
+    send(slot, content) {
+      host.personSpoke(slot);
+      send(slot, content);
+    },
+    working: turns.has,
     running: (slot, projectPath) => running(slot, projectPath).then((session) => session.query),
     session: query,
     interrupt,
@@ -427,13 +456,15 @@ export function registerChatSessions(
     preferences: (slot) => shownPreferences(chosen(slot), reportedFast.get(slot)),
   });
 
-  // A prompt still waiting in the session's queue, taken back; false once the session has taken it.
+  // A prompt still waiting in the session's queue, or a message not yet given to it, taken back; false
+  // once the session has taken it.
   // cancelAsyncMessage is on Query in the pinned SDK but missing from its types.
   async function withdraw(slot: number, id: string): Promise<boolean> {
+    if (host.mail.dropDraft(id)) return true;
     const session = await sessions.get(slot)?.catch(() => undefined);
     if (!session) return false;
     const withdrawn = await (session.query as Query & { cancelAsyncMessage(uuid: string): Promise<boolean> }).cancelAsyncMessage(id);
-    if (withdrawn) holds.withdrawn(slot, id);
+    if (withdrawn) host.mail.withdrawn(id);
     return withdrawn;
   }
 
@@ -443,6 +474,7 @@ export function registerChatSessions(
     endings.drop(slot);
     turns.stopped(slot);
     contexts.delete(slot);
+    withAddress(slot, host.mail.ended);
     if (host.worker(slot) === undefined) host.mainStopped(slot, true);
     void session?.then((running) => {
       running.stopped = true;
@@ -504,7 +536,7 @@ export function registerChatSessions(
       // What its last turn left, for a notice to one whose cache went cold while the app was closed.
       const context = savedContext(savedContexts[projectPath], opening.resume);
       if (context) contexts.set(slot, context);
-      holds.opened(slot, projectPath);
+      mains.set(slot, projectPath);
       return opening.resume !== undefined;
     },
     // What the session actions ask of the page's session (actions/session/session-actions.ts).
@@ -538,7 +570,7 @@ export function registerChatSessions(
     },
     // A closed project's choices go with it: a project opened later into the same slot starts on
     // the defaults.
-    stop: (slot) => { stop(slot); holds.drop(slot); preferences.delete(slot); reportedFast.delete(slot); },
+    stop: (slot) => { stop(slot); preferences.delete(slot); reportedFast.delete(slot); },
     // A quit: the screen host's sessions stay up for the next launch to take back.
     stopAll: () => {
       for (const [slot, session] of [...sessions]) void session.then((running) => { if (closedAtQuit(running)) stop(slot); }, () => undefined);
@@ -546,17 +578,15 @@ export function registerChatSessions(
     // The scope of every session running now, by slot or screen key.
     units: () => runningUnits(sessions),
     interrupt,
-    // A message the app writes to the page's main, as a prompt: a worker's report (session-requests.ts).
-    // One that is information only is held for the next that wakes main, and answers no message id.
-    tell: (slot, notice) => {
-      if (!wakesMain(notice)) {
-        holds.hold(slot, notice.informationOnly);
-        return '';
-      }
+    address,
+    // How the mailbox gives the slot's session a prompt, starting the session when none runs: queued
+    // behind its turn, or folded into it (chat-decision-7).
+    hand: (slot) => (key, content) => {
       host.delivering(slot);
-      return send(slot, [{ type: 'text', text: notice }]);
+      queue(slot, key as UUID, content);
+      return 'queued';
     },
-    // One of those taken back while it still waits in the queue: a worker's report read after its notice.
+    // A message taken back while it still waits: a worker's report read after its notice.
     withdraw,
   };
 }

@@ -179,7 +179,7 @@ screenHostSuite('the screen host', () => {
     expect(sdk.sessions).toHaveLength(1);
   });
 
-  it('holds what a turn ended with while the app was away: a result clears busy, a hook keeps only its name and call but Stop', async () => {
+  it('holds what the app must hear while it is away: a prompt taken, a result, which clears busy; a hook keeps only its name and call but Stop', async () => {
     const sdk = fakeSdk();
     const socketPath = await host(sdk.start);
     await screenHost({ socket: socketPath, launch: () => undefined }).query(KEY, appSession([]));
@@ -191,6 +191,10 @@ screenHostSuite('the screen host', () => {
     await session.options.hooks?.PostToolUse?.[0].hooks[0]({
       hook_event_name: 'PostToolUse', tool_use_id: 'toolu_1', tool_name: 'Bash', tool_input: { command: 'pnpm check' }, tool_response: 'long',
     } as never, undefined, { signal });
+    // What says a message the app sent was taken: lost, it would be given to the worker again.
+    const taken = { type: 'command_lifecycle', command_uuid: 'message', state: 'started' };
+    session.stream.push({ type: 'assistant' });
+    session.stream.push(taken);
     session.stream.push({ type: 'result', subtype: 'error_during_execution' });
     await hook(session.options, 'Stop', { hook_event_name: 'Stop', last_assistant_message: 'done' });
     await nextTurn();
@@ -205,7 +209,8 @@ screenHostSuite('the screen host', () => {
       'hook {"hook_event_name":"PostToolUse"}', 'hook {"hook_event_name":"PostToolUse","tool_use_id":"toolu_1","tool_name":"Bash"}',
       'hook {"hook_event_name":"Stop","last_assistant_message":"done"}',
     ]);
-    expect((await after?.[Symbol.asyncIterator]().next())?.value).toEqual({ type: 'result', subtype: 'error_during_execution' });
+    const messages = after?.[Symbol.asyncIterator]();
+    expect([(await messages?.next())?.value, (await messages?.next())?.value]).toEqual([taken, { type: 'result', subtype: 'error_during_execution' }]);
   });
 
   it('ends the app\'s sessions when the host goes, and reaches for a host again on the next', async () => {

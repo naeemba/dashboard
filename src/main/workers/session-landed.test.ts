@@ -77,6 +77,16 @@ describe('pane landed', () => {
     expect((await ask(['list'])).output).toContain('2:1\tterminal 2\tdone, work in: pane finish 2:1');
   });
 
+  it('counts a kept worker at work again once its own main writes to it with message send, no other', async () => {
+    const { answer, ask, keyboard } = await finished();
+    keyboard.add('2:1');
+    await ask(['landed', '--branch', 'card-one']);
+    answer.gaveWork('2:1', 3);
+    expect((await ask(['list'])).output).toContain('work in: pane finish 2:1');
+    answer.gaveWork('2:1', 2);
+    expect((await ask(['list'])).output).toContain('2:1\tterminal 2\trunning');
+  });
+
   it('keeps a worker blocked on a question', async () => {
     const { answer, ask, closed } = await finished();
     answer.notify('2:1', 'blocked');

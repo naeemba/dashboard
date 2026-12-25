@@ -239,6 +239,30 @@ describe('LAYOUT_STEPS', () => {
           time TEXT NOT NULL,
           outcome TEXT NOT NULL
         ) STRICT;",
+        "CREATE TABLE messages (
+          id INTEGER PRIMARY KEY,
+          key TEXT NOT NULL UNIQUE,
+          time TEXT NOT NULL,
+          sender_project TEXT,
+          sender_place INTEGER,
+          receiver_project TEXT NOT NULL,
+          receiver_place INTEGER NOT NULL,
+          text TEXT NOT NULL,
+          urgency TEXT NOT NULL CHECK (urgency IN ('wakes', 'waits')),
+          state TEXT NOT NULL CHECK (state IN ('written', 'handed', 'delivered', 'dropped')),
+          carrier TEXT,
+          repeated INTEGER NOT NULL DEFAULT 0,
+          counted INTEGER NOT NULL DEFAULT 0
+        ) STRICT;
+        CREATE INDEX messages_by_receiver ON messages (receiver_project, receiver_place, state);
+        CREATE INDEX messages_by_carrier ON messages (carrier);
+        CREATE INDEX messages_counted ON messages (id) WHERE counted = 1;
+        INSERT INTO messages (key, time, receiver_project, receiver_place, text, urgency, state)
+          SELECT lower(hex(randomblob(16))), strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), state.name, 0, held.value, 'waits', 'written'
+          FROM state, json_each(state.value) AS held
+          WHERE state.kind = 'held-notices' AND held.type = 'text'
+          ORDER BY state.name, held.key;
+        DELETE FROM state WHERE kind = 'held-notices';",
         "CREATE TABLE agent_sessions (
           id TEXT PRIMARY KEY,
           agent TEXT NOT NULL,

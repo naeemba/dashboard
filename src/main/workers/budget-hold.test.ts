@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BUDGET_LET_GO, budgetHoldText, budgetNotices, LIMIT_LET_GO } from './budget-hold';
-import { informationOnly, noticeText } from '../chat/notice-hold';
+import { informationOnly, noticeText } from '../messages/notice';
 import { limitHoldText } from './usage-limit';
 import { NO_WAITS, type QueueEntry } from './pane-pool';
 

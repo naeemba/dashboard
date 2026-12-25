@@ -1,4 +1,4 @@
-// The block the app's held notices reach main in (notice-hold.ts): information-only notices, a review
+// The block the app's held notices reach main in (mailbox.ts): information-only notices, a review
 // started or held, a queued start started, that woke no turn of their own and ride along before the
 // next message that does. Built and recognised here, so the thread shows it as the notice it is and Up
 // never puts it in your box.

@@ -5,7 +5,7 @@ import { reviewSweep } from './review-flow';
 import { intoReview } from './review';
 import { CARD, boardWithCard, flight, heldBy, ports, sweepWith } from './review-flow-fixture';
 import { heldNotices, reviewHeldNotice, reviewStartedNotice, workingRefusal } from './review-notices';
-import { wakesMain } from '../chat/notice-hold';
+import { wakesMain } from '../messages/notice';
 
 const PAUSE = 'waiting on 1 background task (pnpm dev)';
 
