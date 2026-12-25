@@ -101,6 +101,7 @@ function createWindow(): void {
     beforeQuit: core.beforeQuit, quitCancelled: core.quitCancelled,
     loaded: () => { failures.drain(); core.windowLoaded(); },
     shellsDieAtQuit: core.shellsDieAtQuit, editorDiesAtQuit: core.editorDiesAtQuit,
+    agentsRunning: core.agentsRunning, stopAgents: core.stopAgents,
     isBrowserTab: (contents) => browserTabs?.owns(contents) ?? false, keys: () => core.settings().keys,
   });
   // Last, so a throw anywhere above is still the launch failing rather than a message sent to a window

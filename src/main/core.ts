@@ -110,6 +110,8 @@ import { readLaunchEnvironment } from './app/launch-environment';
 import { worktreeRecordAtLaunch } from './ship/worktree-record-at-launch';
 import { slotPanes } from './panes/slot-panes';
 import { sessionRequestPorts } from './workers/session-request-ports';
+import { agentRequests } from './runner/agent-requests';
+import { appAgents } from './runner/app-agents';
 
 // The app's logic, wired: projects, cards, the queue, messages, limits, settings and records. It imports
 // nothing from Electron, itself or through what it imports (app-rule-3), so it starts in plain Node:
@@ -778,7 +780,13 @@ export function startCore(ports: CorePorts) {
   table.handle('workers:unqueue', (_screen, slot: number, queueId: string) => workerAnswers.unqueue(slot, queueId));
   // The manager's queues screen withdraws any project's start as you (pane.unqueue's source 'user').
   registerActions(table, [workerAnswers.pool.unqueue]);
-  const answerSession = updates.requests(jobRequests({ slotOfProject, queue: jobs }, browser.requests(projectRequests({ slotOf: slotOfProject, openFolders: openProjectPaths, ...project }, actionRequests(cardActionList, workerAnswers)))));
+  // Agents over ACP, each in the sandbox and in a process that outlives this one (docs/agents).
+  const agents = appAgents({
+    version, userData, home, buildFolder, sessionSocket, database: records, gitFolders: kept.rows('git-folders'),
+    projects: () => [...openProjectPaths(), ...readRecentPaths(recentsFile)],
+    searchPath: async () => (await shellPathRead()).path, scoped: scopes.whenReady, warn: appWarning,
+  });
+  const answerSession = agentRequests(agents.actions, updates.requests(jobRequests({ slotOfProject, queue: jobs }, browser.requests(projectRequests({ slotOf: slotOfProject, openFolders: openProjectPaths, ...project }, actionRequests(cardActionList, workerAnswers))))));
   // Every answer waits for the pane host: a pane the command opens or runs in before it has said what it
   // kept would get a fresh shell over one it already has. They wait on the scope check too (panesReady),
   // so no pane starts unscoped for being early. project.open waits for the screen host as well.
@@ -846,6 +854,8 @@ export function startCore(ports: CorePorts) {
     // The transcripts this run put in the temp folder go with it, rather than sitting there until
     // something else tidies up.
     dropWrittenFiles();
+    // Copies nothing more into the records, which close below.
+    agents.leave();
     // Last: what stops above may still move a card.
     records.close();
   }
@@ -860,6 +870,7 @@ export function startCore(ports: CorePorts) {
     // The window has loaded and can be sent a message.
     windowLoaded: () => checkReviewLoop(sayReviewLoop),
     beforeQuit: quitSteps, quitCancelled: updates.quitCancelled,
+    agentsRunning: agents.running, stopAgents: agents.stopAll,
     shellsDieAtQuit: panes.workDiesAtQuit, editorDiesAtQuit: panes.editorDiesAtQuit,
     // A second launch is read the way this one was, once it has brought the window forward.
     launchedAgain,

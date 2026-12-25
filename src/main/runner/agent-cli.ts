@@ -1,0 +1,82 @@
+import type { QuestionAnswer } from '../../shared/agents/agent-record';
+import { isRecord } from '../../shared/app/is-record';
+import { readFlagMap } from '../command/flags';
+import type { SpoolLine } from './spool';
+
+// The words of `dashboard agent`, the development command that drives a session over ACP while it has no
+// screen: what each means, and when what a session says is over.
+
+// The first word on the session socket: [AGENT_REQUEST, verb, the action's input as JSON].
+export const AGENT_REQUEST = 'agent-request';
+
+export const AGENT_USAGE = `agent — try an agent over ACP, in the sandbox and in the runner (for development)
+
+  agent start [--agent claude] [--level ask|go-ahead|read-only] <prompt>
+                                  a session in this folder: a worktree of the app's, a project, or ~/.dashboard
+  agent send <session> <text>     a message; one whose agent is not running is resumed
+  agent answer <session> <question> <answer>
+                                  a choice's id, the values of a form as JSON, or decline, or cancel
+  agent cancel <session>          stop its turn
+  agent stop <session>            stop its agent
+  agent list                      every session, with its state
+  agent read <session> [<after>]  what it said, after the line of that number
+
+start, send and answer print what the session says, one JSON a line, until its turn ends or it asks.`;
+
+export type AgentCommand = {
+  verb: string;
+  input: Record<string, unknown>;
+  // Print what the session says from here on.
+  follows: boolean;
+};
+
+const usage = (line: string): { message: string } => ({ message: `usage: agent ${line}` });
+
+function answerOf(word: string): QuestionAnswer | null {
+  if (word === 'decline') return { none: 'declined' };
+  if (word === 'cancel') return { none: 'cancelled' };
+  if (!word.startsWith('{')) return { choice: word };
+  try {
+    const values: unknown = JSON.parse(word);
+    return isRecord(values) ? { values } : null;
+  } catch {
+    return null;
+  }
+}
+
+export function parseAgentCommand([verb = '', ...words]: readonly string[]): AgentCommand | { message: string } {
+  const read = readFlagMap(words, verb === 'start' ? ['agent', 'level'] : []);
+  if ('message' in read) return read;
+  const { flags, positional } = read;
+  const [session, second, third] = positional;
+  switch (verb) {
+    case 'start': return positional.length === 1 ? { verb, input: { prompt: session, ...Object.fromEntries(flags) }, follows: true } : usage('start [--agent <agent>] [--level <level>] <prompt>');
+    case 'send': return positional.length === 2 ? { verb, input: { session, text: second }, follows: true } : usage('send <session> <text>');
+    case 'answer': {
+      const answer = positional.length === 3 ? answerOf(third) : null;
+      return answer === null ? usage('answer <session> <question> <choice, JSON, decline or cancel>') : { verb, input: { session, question: second, answer }, follows: true };
+    }
+    case 'cancel':
+    case 'stop': return positional.length === 1 ? { verb, input: { session }, follows: false } : usage(`${verb} <session>`);
+    case 'list': return positional.length === 0 ? { verb, input: {}, follows: false } : usage('list');
+    case 'read': return positional.length === 1 || positional.length === 2 ? { verb, input: { session, after: second ?? 0 }, follows: false } : usage('read <session> [<after>]');
+    default: return { message: AGENT_USAGE };
+  }
+}
+
+// Reads a session's lines in order and says when there is nothing more to wait for: its turn ended, it
+// asks something, its agent is gone, or a message did not reach it. An idle from before the turn began
+// is no end.
+export function turnWatcher(): (line: SpoolLine) => boolean {
+  let hasRun = false;
+  return (line) => {
+    if (line.kind === 'closed') return true;
+    if (line.kind !== 'event') return false;
+    const { record } = line;
+    if (record.kind === 'question') return 'asks' in record;
+    if (record.kind === 'notice') return record.severity === 'error';
+    if (record.kind !== 'state') return false;
+    hasRun ||= record.state === 'running';
+    return hasRun && record.state === 'idle';
+  };
+}

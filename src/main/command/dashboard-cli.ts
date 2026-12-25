@@ -10,6 +10,7 @@ import { JOB_USAGE } from '../jobs/job-cli';
 import { FEEDBACK_USAGE } from '../friction/feedback-cli';
 import { APP_USAGE } from './app-cli';
 import { PAGE_USAGE } from '../pages/page-cli';
+import { AGENT_USAGE } from '../runner/agent-cli';
 import { commandRefusal, isCommandOn } from '../../shared/features/features';
 
 // The `dashboard` command's first word: which program the rest of the words go to, or whether they are
@@ -25,7 +26,7 @@ import { commandRefusal, isCommandOn } from '../../shared/features/features';
 // `session` is the old name of `pane`, kept so a skill written against the session command reads
 // the same with `dashboard` in front of it.
 
-export type Noun = 'board' | 'pane' | 'project' | 'pr' | 'docs' | 'budget' | 'workers' | 'browser' | 'job' | 'feedback' | 'page' | 'mcp' | 'app';
+export type Noun = 'board' | 'pane' | 'project' | 'pr' | 'docs' | 'budget' | 'workers' | 'browser' | 'job' | 'feedback' | 'page' | 'mcp' | 'app' | 'agent';
 
 export const NOUNS = new Map<string, Noun>([
   ['board', 'board'],
@@ -42,6 +43,8 @@ export const NOUNS = new Map<string, Noun>([
   ['page', 'page'],
   ['mcp', 'mcp'],
   ['app', 'app'],
+  // Left out of the usage: a way to try sessions over ACP until they have a screen.
+  ['agent', 'agent'],
 ]);
 
 export const DASHBOARD_USAGE = `dashboard — drive the Dashboard app from any terminal
@@ -124,6 +127,7 @@ its words, so it answers and refuses as the command does; a screenshot answers w
 Outside the app: claude mcp add dashboard -- dashboard mcp. board, project, budget and workers work there;
 pane and job need a pane's environment.`,
   app: `dashboard ${APP_USAGE}`,
+  agent: `dashboard ${AGENT_USAGE}`,
 };
 
 const HELP = new Set(['--help', '-h', 'help']);

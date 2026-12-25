@@ -1,0 +1,102 @@
+import { beforeAll, expect, it } from 'vitest';
+import { until } from '../../../shared/testing/until';
+import { agentRequests } from '../../runner/agent-requests';
+import { AGENT_REQUEST } from '../../runner/agent-cli';
+import { buildRunner, exited, hasSaid, machine, recordsOf, stateIs, type App, type Machine } from '../../runner/runner-fixture';
+import { runnerSuite } from '../../testing/windows-skips';
+import type { SessionReply } from '../../workers/session-cli';
+import { agentActions } from './agent-actions';
+
+runnerSuite('the actions on an agent\'s session', { concurrent: true }, () => {
+  let entry = '';
+  beforeAll(async () => { entry = await buildRunner(); }, 60_000);
+
+  // The actions as the socket hands them over, with the stand-in agent for every start.
+  function door(place: Machine, app: App) {
+    let made = 0;
+    const isWorktree = { is: false };
+    const actions = agentActions({
+      runners: app, store: app.store, newId: () => `session-${made += 1}`,
+      place: (folder) => (folder !== place.project ? { refused: 'no project' }
+        : { project: place.project, role: isWorktree.is ? { role: 'worker', worktree: folder } : { role: 'main', project: place.project } }),
+      prepare: (agent, _place, level) => {
+        // The action names the session, and the number to go on from, itself.
+        return Promise.resolve(agent === 'nobody' ? { refused: 'no such agent' } : place.start('', { level }));
+      },
+    });
+    const answer = agentRequests(actions, () => Promise.resolve({ ok: true, output: 'not mine' }));
+    const ask = (verb: string, input: unknown, directory = place.project): Promise<SessionReply> => answer({ directory, args: [AGENT_REQUEST, verb, JSON.stringify(input)] });
+    return { ask, isWorktree, answer };
+  }
+
+  it('starts a session in the folder it is asked from, and reads what it said', async () => {
+    const place = machine(entry);
+    const app = place.app();
+    const { ask, answer } = door(place, app);
+    expect(await ask('start', { prompt: 'hello', folder: '/elsewhere' })).toEqual({ ok: true, output: 'session-1' });
+    await hasSaid(app, 'session-1', 'Hello there');
+    await stateIs(app, 'session-1', 'idle');
+    const { output } = await ask('read', { session: 'session-1', after: 1 });
+    expect(output.split('\n')).toHaveLength(app.store.lines('session-1', 1).length);
+    expect((await ask('list', {})).output).toBe(`session-1  stand-in  idle  ${place.project}`);
+    expect(await answer({ directory: '/', args: ['other'] })).toEqual({ ok: true, output: 'not mine' });
+    await app.stopAll();
+  });
+
+  it('refuses what it cannot read or start', async () => {
+    const place = machine(entry);
+    const app = place.app();
+    const { ask } = door(place, app);
+    for (const [verb, input] of [
+      ['start', {}], ['start', { prompt: 'x', level: 'root' }], ['start', { prompt: 'x', agent: 'nobody' }], ['start', { prompt: 'x', agent: '' }],
+      ['send', { session: 'none', text: 'x' }], ['send', { session: 'none' }], ['send', {}],
+      ['answer', { session: 'none', question: 'q', answer: { choice: 'x' } }], ['answer', { session: 'none', question: 'q', answer: 'x' }], ['answer', { session: 'none' }], ['answer', {}],
+      ['stop', { session: 'none' }], ['cancel', {}], ['read', { session: 'none' }], ['read', { session: 'none', after: -1 }], ['read', {}], ['dance', {}], ['list', null],
+    ] as const) expect(await ask(verb, input), `${verb} ${JSON.stringify(input)}`).toMatchObject({ ok: false });
+    expect(await ask('start', { prompt: 'x' }, '/elsewhere')).toEqual({ ok: false, output: 'no project' });
+    expect(place.processes).toEqual([]);
+  });
+
+  it('resumes a session by a message, and by the answer it was stopped for', async () => {
+    const place = machine(entry);
+    const before = place.app();
+    const first = door(place, before);
+    await first.ask('start', { prompt: 'ask' });
+    await until(() => before.store.openQuestions('session-1').length === 1);
+    before.leave();
+    await exited(place.processes[0]);
+    // The stand-in knows only this one from an earlier run.
+    place.database.exec('UPDATE agent_sessions SET agent_session = \'kept-session\'');
+
+    const after = place.app();
+    const { ask, isWorktree } = door(place, after);
+    await after.ready;
+    place.database.exec('UPDATE agent_sessions SET agent_session = \'kept-session\'');
+    const [{ id }] = after.store.openQuestions('session-1');
+    expect(await ask('answer', { session: 'session-1', question: 'another', answer: { choice: 'yes' } })).toMatchObject({ ok: false, output: expect.stringContaining('not waiting') as string });
+    expect(await ask('answer', { session: 'session-1', question: id, answer: { choice: 'yes' } })).toEqual({ ok: true, output: 'session-1' });
+    await hasSaid(after, 'session-1', 'The answer is: Allow');
+    await stateIs(after, 'session-1', 'idle');
+
+    // Running: straight to the agent.
+    await ask('send', { session: 'session-1', text: 'ask' });
+    await until(() => after.store.openQuestions('session-1').length === 1);
+    await ask('answer', { session: 'session-1', question: after.store.openQuestions('session-1')[0].id, answer: { choice: 'no' } });
+    await hasSaid(after, 'session-1', 'You chose no');
+    await ask('send', { session: 'session-1', text: 'wait' });
+    await stateIs(after, 'session-1', 'running');
+    await ask('cancel', { session: 'session-1' });
+    await until(() => recordsOf(after, 'session-1').some((record) => record.kind === 'state' && record.stopped === 'cancelled'));
+
+    await ask('stop', { session: 'session-1' });
+    await until(() => !after.holds('session-1'));
+    isWorktree.is = true;
+    expect(await ask('send', { session: 'session-1', text: 'hello' })).toMatchObject({ ok: false, output: expect.stringContaining('no longer what it was') as string });
+    isWorktree.is = false;
+    expect(await ask('send', { session: 'session-1', text: 'hello' })).toMatchObject({ ok: true });
+    await hasSaid(after, 'session-1', 'Hello there');
+    await after.stopAll();
+    place.database.exec('UPDATE agent_sessions SET agent_session = NULL');
+    expect(await ask('send', { session: 'session-1', text: 'hello' })).toMatchObject({ ok: false, output: expect.stringContaining('never opened') as string });
+  });
+});
