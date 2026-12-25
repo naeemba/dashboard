@@ -37,3 +37,5 @@ One line per merged change: date and why.
   pane move past its last pane goes on along the strip
 - 2026-12-24 — The Claude screen's box keeps its caret keys: Cmd+Left/Right on a mac and
   Ctrl+Left/Right elsewhere switched the pane from it, and Cmd+Backspace sent Ctrl+U (keys-rule-3)
+- 2026-12-25 — Ctrl+Shift+Y opens an agent in a worker pane, and an agent's screen does not hear a
+  key its agent has nothing for; the help lists those

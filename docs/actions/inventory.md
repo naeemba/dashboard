@@ -155,7 +155,12 @@ settings, and stays.
 
 | Verb | Where | Doors | Bypass |
 |---|---|---|---|
-| start, send, answer, cancel, stop, list, read | agent.start and the rest, `actions/agent/agent-actions.ts`, bound in its `agentActions` | CLI `agent`, through `runner/agent-requests.ts` | no |
+| start, list, read | agent.start, agent.list, agent.read, `actions/agent/agent-actions.ts`, bound in its `agentActions` | CLI `agent`, through `runner/agent-requests.ts` | no |
+| answer, cancel | agent.answer, agent.cancel, the same file | CLI `agent`; `agent:answer`, `agent:cancel` (`runner/agent-channels.ts`) | no |
+| send, stop | agent.send, agent.stop, the same file | CLI `agent`; an agent's pane (`runner/agent-panes.ts`): a message or mail, closing it, a new conversation | no |
+| open | agent.open, the same file | an agent's pane: New Agent, a new conversation, a message to one that never started | no |
+| choose | agent.choose, the same file | `agent:choose`, `pane model` for an agent's pane | no |
+| withdraw | agent.withdraw, the same file | `agent:withdraw` | no |
 
 ### job
 
@@ -204,7 +209,10 @@ One row per noun.verb, and what it decides that its callers do not.
 | processes.install-slices | which slice units are missing, never one that is there; a reload only when one was written |
 | processes.stop-earlier-mains | which main scopes an earlier launch of this app (or an older build) left, never this launch's or another app folder's; what the stop left running |
 | agent.start, agent.send, agent.answer | the session's id; send and answer resume one whose agent is not running |
+| agent.open | an agent started for a session the caller names, before anything is said to it; why it got its profile |
+| agent.choose | the model or the effort the person picked, by the agent's own name for it; resumes as send does |
 | agent.cancel, agent.stop | end the turn, or the agent |
+| agent.withdraw | a message that waits for the turn to end taken back, refused once the agent has it |
 | agent.list, agent.read | every session with its state; what one said after a line |
 | job.run | a new job or the one already registered for the command in the worktree; its place and why it waits |
 | job.list | what runs, what waits and why, the latest done |

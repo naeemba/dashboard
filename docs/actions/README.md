@@ -49,7 +49,7 @@ Neither door holds any of the logic; each only asks.
   main's, an agent-start line in the log and the pane counted working; nothing
   types `claude --resume` into a shell (actions-decision-5).
 - **pane.open** (`pane:add`, the drawer's resume, `pane claim`): a new worker at
-  the lowest number going, a shell, New Claude or a conversation carried on.
+  the lowest number going, a shell, New Claude, New Agent or a conversation carried on.
 - **pane.close** (`pane:close`, `pane release`): an open worker dropped, and a
   card record's claim on it ended.
 - **pane.send** (`pane send`): a screen's prompt, or typed into the shell; an
@@ -57,7 +57,8 @@ Neither door holds any of the logic; each only asks.
   line telling it to report there, when it reports its turn ends (a Claude
   screen, or Claude Code started as a worker).
 - **pane.model** (`pane model`): a running worker moved onto another model, a
-  screen through session.configure, a terminal typed `/model <name>`.
+  screen through session.configure, an agent of the runner's through
+  agent.choose, a terminal typed `/model <name>`.
 - **pane.claim** and **pane.release** (`pane claim`, `pane release`): bound by
   the session command, `session-requests.ts`, on its ledger of who claimed and
   ran each pane; the asker's right to the pane is checked there first.
@@ -186,8 +187,11 @@ Neither door holds any of the logic; each only asks.
   (processes-decision-6).
 
 - **agent.start**, **send**, **answer**, **cancel**, **stop**, **list**, **read** (the hidden
-  `dashboard agent`): a session of an agent over ACP, in the runner. send and answer start the
-  agent again when it is not running ([agents](../agents/README.md#the-runner)).
+  `dashboard agent`), **open**, **choose**, **withdraw** (an agent's pane): a session of an agent
+  over ACP, in the runner. The pane uses send, answer, cancel and stop too. open starts an agent
+  before anything is said to it, choose sets its model or effort, and withdraw takes back a message
+  that waits for the turn to end. send, answer and choose start the agent again when it is not
+  running ([agents](../agents/README.md#the-runner)).
 
 Everything else that changes state still does it from its door. Every one of
 them, the action it moves behind and the order the nouns move in are in

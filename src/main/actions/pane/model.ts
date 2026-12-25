@@ -1,8 +1,8 @@
 import type { ModelInfo } from '@anthropic-ai/claude-agent-sdk';
-import type { ChatPreferences } from '../../../shared/app/bridge';
+import type { ChatPreferences, Refused } from '../../../shared/app/bridge';
 import { namedModel, pickedModel } from '../../../shared/chat/chat-commands';
 import { isPaneId } from '../../../shared/panes/terminals';
-import { action } from '../action';
+import { action, isRefused } from '../action';
 import { NO_PANE, trimmedTextOrNull } from '../input';
 
 // `pane model <id> <name>`: a running worker moved onto another model without losing its conversation.
@@ -11,9 +11,12 @@ import { NO_PANE, trimmedTextOrNull } from '../input';
 // own, which it reads as its command. Its models cannot be read, so the name is read against the ones
 // the project's main session offers; a main in a terminal has none to read, and then the name is typed
 // unchecked and pane list names no model for the pane, since only Claude Code knows whether it took.
+// An agent of the runner's is asked for it by the name it has for it, as its screen's menu asks.
 
 export type PaneModelPorts = {
   screenIn(id: string): boolean;
+  // The agent of the runner's in the pane put on the model; undefined when none is in it.
+  chooseModel(id: string, name: string): Promise<{ output: string } | Refused | undefined>;
   // Whether Claude Code runs in the pane's terminal, or a screen over it.
   agentIn(id: string): boolean;
   // The text typed into the pane's shell with Enter after it (panePrompt); why not, else null.
@@ -50,6 +53,12 @@ export const paneModel = action<PaneModelPorts, { id: string; name: string }, { 
       await ports.configureScreen(id, choice);
       ports.runsOn(id, choice.model);
       return { output: `${id} runs on ${choice.model ?? 'the default model'} now` };
+    }
+    const chosen = await ports.chooseModel(id, name);
+    if (chosen !== undefined) {
+      if (isRefused(chosen)) return chosen;
+      ports.runsOn(id, name);
+      return { output: `${id} runs on ${name} now` };
     }
     if (!ports.agentIn(id)) return { refused: `no Claude runs in ${id}` };
     const models = await ports.mainModels(id);

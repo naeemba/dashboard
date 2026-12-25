@@ -19,6 +19,12 @@ describe('sessionEdits', () => {
     expect(editsHeading(files[0])).toBe('/b.ts  +3 −1  2 edits');
   });
 
+  it('takes the changes an agent of the runner\'s told', () => {
+    const changes = [{ type: 'file-change' as const, files: [{ change: 'edit', path: '/a.ts' }], before: 'x', after: 'y' }];
+    const [file] = sessionEdits([{ kind: 'tool', id: '1', name: 'Edit', input: {}, result: done, changes }]);
+    expect(editsHeading(file)).toBe('/a.ts  +1 −1  1 edit');
+  });
+
   it('leaves out calls that changed nothing: running, failed, and tools that are not edits', () => {
     expect(sessionEdits([
       call('Edit', { file_path: '/a.ts', old_string: 'x', new_string: 'y' }, null),

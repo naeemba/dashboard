@@ -3,7 +3,7 @@ import type { KeyInput } from '../../shared/keys/binding';
 
 export type { Action };
 // The screen-by-screen lookup lives in src/shared so main asks it too; lookup.ts says why.
-export { boxKeeps, chatShadow, chatShadowPartner, heardOn, hears, mapShortcut, passesThrough, type KeyScreen } from '../../shared/keys/lookup';
+export { boxKeeps, chatShadow, chatShadowPartner, heardOn, hears, isLacked, mapShortcut, passesThrough, type KeyScreen } from '../../shared/keys/lookup';
 
 // What every keydown handler asks before it acts on `event.key`. A key with a modifier held is on its
 // way to whoever owns that combination, so a handler that reads `event.key` without asking this first

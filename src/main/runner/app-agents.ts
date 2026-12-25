@@ -2,7 +2,8 @@ import { randomUUID } from 'node:crypto';
 import { existsSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
-import type { Refused } from '../../shared/app/bridge';
+import type { AgentPanePush, PaneMark, Refused } from '../../shared/app/bridge';
+import type { Channels } from '../app/channels';
 import { cacheHome } from '../app/config-home';
 import { isRefused } from '../actions/action';
 import { agentActions } from '../actions/agent/agent-actions';
@@ -20,10 +21,12 @@ import { launchPaneHost } from '../panes/pane-host-client';
 import type { ScopeRequest, ScopedCommand } from '../processes/scope';
 import { projectWorktreeRoots } from '../projects/projects-file';
 import { recordsFile } from '../records/records-file';
-import type { KeptRows } from '../records/state';
+import type { KeptRows, KeptValue } from '../records/state';
 import { configFolder } from '../settings/settings-store';
 import type { SessionReply, SessionRequest } from '../workers/session-cli';
 import { prepareLaunch } from './agent-launch';
+import { agentPanes } from './agent-panes';
+import { registerAgentChannels } from './agent-channels';
 import { agentPlace, type AgentPlace } from './agent-place';
 import { agentRequests } from './agent-requests';
 import { agentStore } from './agent-store';
@@ -44,6 +47,13 @@ type AppAgentsPorts = {
   database: DatabaseSync;
   sessionSocket: string;
   gitFolders: KeptRows;
+  table: Channels;
+  panes: KeptValue;
+  // The pages' panes changed.
+  panesChanged(): void;
+  // An agent runs in the pane that had not taken what the app has for it.
+  agentUp(id: string): void;
+  push(channel: string, id: string, push: AgentPanePush | PaneMark): void;
   // Every project the app knows, open or not.
   projects(): string[];
   searchPath(): Promise<string>;
@@ -74,7 +84,9 @@ export function appAgents(ports: AppAgentsPorts) {
     warn(`${title}. ${description}`);
     onBar(title);
   };
-  const store = agentStore(database, ({ folder: at }, { title, description = '' }) => tell({ title, description: `In ${at}. ${description}` }));
+  const store = agentStore(database, ({ folder: at }, { title, description = '' }) => tell({ title, description: `In ${at}. ${description}` }), {
+    said: (session, lines) => panes.said(session, lines), interrupted: (session) => panes.interrupted(session),
+  });
   const runners = agentRunners({
     folder, socket: runnerSocket(process.platform, userData, version), store, warn, tell,
     launch: (socket) => launchPaneHost(process.env.SHELL, path.join(buildFolder, 'runner-entry.mjs'), socket, home),
@@ -113,7 +125,14 @@ export function appAgents(ports: AppAgentsPorts) {
     }),
   });
 
+  const panes = agentPanes({
+    kept: ports.panes, store, actions, ready: runners.ready, newId: randomUUID, changed: ports.panesChanged, agentUp: ports.agentUp, push: (id, push) => ports.push('agent-pane:push', id, push),
+    mark: (id, state) => ports.push('pane:mark', id, state),
+  });
+  registerAgentChannels(ports.table, actions, panes, (folder) => store.prompts(projectOf.folder(folder) ?? folder));
+
   return {
+    panes,
     // The `agent` command's door on the session socket.
     requests: (otherwise: (request: SessionRequest) => Promise<SessionReply>) => agentRequests(actions, projectOf, otherwise),
     // How many are at work or wait for the person, for the quit's question.

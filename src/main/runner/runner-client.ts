@@ -2,7 +2,7 @@ import { mkdirSync, readdirSync, rmSync } from 'node:fs';
 import type net from 'node:net';
 import path from 'node:path';
 import { setTimeout as pause } from 'node:timers/promises';
-import type { Content, QuestionAnswer } from '../../shared/agents/agent-record';
+import type { Content, QuestionAnswer, SessionSetting } from '../../shared/agents/agent-record';
 import { failureText } from '../../shared/errors/failure';
 import { orMissing } from '../app/missing-file';
 import { attempt, greet, reachHost } from '../panes/host-socket';
@@ -33,6 +33,9 @@ export type AgentRunners = {
   send(session: string, content: Content[]): Promise<void>;
   cancel(session: string): Promise<void>;
   answer(session: string, question: string, answer: QuestionAnswer): Promise<void>;
+  // Takes back a message that waits for the turn to end.
+  withdraw(session: string, message: string): Promise<void>;
+  choose(session: string, option: SessionSetting, value: string): Promise<void>;
   // One on its way up is stopped as soon as a runner has it. Throws SessionEnded when none does.
   stop(session: string): Promise<void>;
   // Every agent stopped now, and settled once they are gone.
@@ -322,6 +325,8 @@ export function agentRunners({ folder, socket: ownSocket, launch, store, warn, t
     send: (session, content) => callFor(session, { type: 'send', session, content }),
     cancel: (session) => callFor(session, { type: 'cancel', session }),
     answer: (session, question, answer) => callFor(session, { type: 'answer', session, question, answer }),
+    withdraw: (session, message) => callFor(session, { type: 'withdraw', session, message }),
+    choose: (session, option, value) => callFor(session, { type: 'choose', session, option, value }),
     async stop(session) {
       await starting.get(session)?.promise;
       return callFor(session, { type: 'stop', session });

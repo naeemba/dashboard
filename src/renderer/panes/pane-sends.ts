@@ -1,4 +1,5 @@
 import type { OpenProjects } from '../../shared/app/bridge';
+import type { NewPane } from '../../shared/panes/pane-kind';
 import { panesById, type Page } from '../app/page';
 import { MAIN_INDEX, terminalId } from '../../shared/panes/terminals';
 import { bellAfterAnswer } from '../../shared/panes/waiting';
@@ -9,18 +10,18 @@ import { bellAfterAnswer } from '../../shared/panes/waiting';
 export type PaneSendPorts = {
   projectPages(): Page[];
   // Main opens a worker and answers with its number and the list that has it on.
-  addPane(slot: number, claude?: boolean): Promise<{ index: number; open: OpenProjects } | null>;
+  addPane(slot: number, kind: NewPane): Promise<{ index: number; open: OpenProjects } | null>;
   applyProjects(open: OpenProjects): void;
   renderStatus(): void;
 };
 
 export function paneSends(ports: PaneSendPorts): {
   answerPane(slot: number, index: number, key: string): void;
-  openWorker(slot: number, claude?: boolean): Promise<number | null>;
+  openWorker(slot: number, kind: NewPane): Promise<number | null>;
 } {
-  // A new worker, a shell or a Claude screen, on its page before it is given the keyboard.
-  async function openWorker(slot: number, claude = false): Promise<number | null> {
-    const added = await ports.addPane(slot, claude);
+  // A new worker on its page before it is given the keyboard.
+  async function openWorker(slot: number, kind: NewPane): Promise<number | null> {
+    const added = await ports.addPane(slot, kind);
     if (!added) return null;
     ports.applyProjects(added.open);
     return added.index;

@@ -147,3 +147,7 @@ One line per merged change: date and why.
   quit dropped them
 - 2026-12-25 — What the app gives a session comes from the `messages` table, and another session's
   message is drawn under its sender's name (messages-decision-1)
+- 2026-12-25 — A question no longer takes the keyboard: it focused itself, so one that came up
+  while you typed into a worker got your next Enter as its answer
+- 2026-12-25 — The conversation, the box and the ask rows are pieces of their own, which an agent's
+  screen holds too (agents-decision-11)

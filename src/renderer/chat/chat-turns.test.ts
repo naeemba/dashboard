@@ -21,7 +21,7 @@ const turns = (entries: ChatEntry[]): Turn[] => turnsOf(entries, []) as Turn[];
 
 describe('turnsOf', () => {
   it('splits a prompt, its work and main\'s last message into a turn', () => {
-    const entries = [asked('land 12', 1000), said('Looking.', 2000), call('Bash'), call('Read'), call('Agent'), said('Landed #12.', 61_000)];
+    const entries = [asked('land 12', 1000), said('Looking.', 2000), call('Run'), call('Read'), call('Agent'), said('Landed #12.', 61_000)];
     expect(turns(entries)).toEqual([{
       kind: 'turn', opening: [entries[0]], work: entries.slice(1, 5), ending: [], last: entries[5],
       counts: { calls: 3, commands: 1, agents: 1, failed: 0 }, milliseconds: 60_000,

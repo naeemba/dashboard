@@ -1,5 +1,5 @@
 import type { DatabaseSync } from 'node:sqlite';
-import type { ChatContent } from '../../shared/app/bridge';
+import type { Refused } from '../../shared/app/bridge';
 import { MANAGER_SLOT } from '../../shared/manager/manager';
 import { MAIN_INDEX, paneFromId, terminalId } from '../../shared/panes/terminals';
 import { screenKey } from '../../shared/workers/screen-key';
@@ -34,6 +34,9 @@ export type AppMailPorts = {
   // A Claude session's prompt, by its slot or screen key, and where that one gets its messages.
   hand(key: number): Hand;
   address(key: number): Address | null;
+  // Text for the agent of the runner's in the pane, answered once the agent has it; undefined when there
+  // is none in it.
+  tellAgent(pane: string, text: string): Promise<Refused | null> | undefined;
   // Text typed into a pane's shell, Enter after it.
   type(pane: string, text: string): void;
   // pane.send's own way into a worker: refused while its session is being replaced.
@@ -57,12 +60,19 @@ export function appMail(ports: AppMailPorts) {
     if (to.place === MAIN_INDEX) return ports.hand(slot);
     const pane = terminalId(slot, to.place);
     if (ports.screenIn(pane)) return ports.hand(screenKey(pane));
-    return ports.agentIn(pane) ? typed(pane) : null;
+    return ports.agentIn(pane) ? words(pane) : null;
   }
-  // A terminal says nothing of what it took.
-  const typed = (pane: string): Hand => (_key, content: ChatContent) => {
-    ports.type(pane, content.flatMap((part) => (part.type === 'text' ? [part.text] : [])).join('\n\n'));
-    return 'given';
+  // An agent of the runner's says whether it has it, and what it did not get goes with the next. A
+  // terminal says nothing of what it took.
+  const words = (pane: string): Hand => (key, content) => {
+    const text = content.flatMap((part) => (part.type === 'text' ? [part.text] : [])).join('\n\n');
+    const told = ports.tellAgent(pane, text);
+    if (told === undefined) {
+      ports.type(pane, text);
+      return 'given';
+    }
+    void told.then((refused) => (refused === null ? store.taken(key) : store.refused(key)));
+    return 'queued';
   };
 
   const mail = mailbox({ store, reach });
@@ -175,6 +185,11 @@ export function appMail(ports: AppMailPorts) {
         mail.ended(to);
         mail.deliver(to);
       }
+    },
+    // An agent of the runner's is there that did not get what it was told before.
+    agentUp(pane: string): void {
+      const to = addressOfPane(pane);
+      if (to !== null) mail.deliver(to);
     },
     // The worker in the pane is gone.
     forgetPane(pane: string): void {

@@ -12,3 +12,5 @@ One line per merged change: date and why.
   files, and each project's own git folder
 - 2026-12-25 — A `messages` table, which takes over the held notices from `state`: what is on its
   way to a session outlives a quit (messages-decision-1)
+- 2026-12-25 — An index of what the person said to the agents: the search of earlier prompts
+  read every word any agent of the project ever said

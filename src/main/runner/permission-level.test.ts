@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { answerAgain, answerFor, answerText } from './permission-level';
-import type { Question } from './runner-protocol';
+import type { Question } from '../../shared/agents/agent-record';
 
 const PERMISSION: Question = {
   kind: 'question', id: 'q1', asks: 'permission', title: 'Remove notes.txt?', command: 'rm notes.txt',

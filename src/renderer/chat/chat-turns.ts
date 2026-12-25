@@ -36,6 +36,8 @@ export type Turn = {
 
 export type TurnItem = Turn | { kind: 'ask'; ask: PermissionAsk };
 
+// The second is a command of an agent that gives its tools no names (agent-conversation.ts).
+const COMMAND_TOOLS = new Set(['Bash', 'Run']);
 const AGENT_TOOLS = new Set(['Agent', 'Task']);
 
 function failed(entry: Extract<ChatEntry, { kind: 'tool' }>): boolean {
@@ -48,7 +50,7 @@ function counted(work: readonly ChatEntry[]): TurnCounts {
   for (const entry of work) {
     if (entry.kind !== 'tool') continue;
     counts.calls++;
-    if (entry.name === 'Bash') counts.commands++;
+    if (COMMAND_TOOLS.has(entry.name)) counts.commands++;
     if (AGENT_TOOLS.has(entry.name)) counts.agents++;
     if (failed(entry)) counts.failed++;
   }
