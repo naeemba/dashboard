@@ -12,3 +12,7 @@
 - 2026-12-25 — Agents push, fetch and use `gh` from the sandbox with the keys hidden, and the person
   is asked before an update changes `.claude` or `.mcp.json`. Before, a worker could commit and not
   deliver (sandbox-decision-5, sandbox-decision-6)
+- 2026-12-25 — Agents use `glab` from the sandbox by the same door as `gh`: some of the person's
+  projects are on GitLab, and there every command failed with the sign-in hidden
+  (sandbox-decision-7). A GitHub Enterprise token kept in a variable no longer goes to any host an
+  agent names
