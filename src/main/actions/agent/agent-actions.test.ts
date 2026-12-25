@@ -9,8 +9,7 @@ import { agentRequests } from '../../runner/agent-requests';
 import { AGENT_REQUEST } from '../../runner/agent-cli';
 import { runnerFolder, type AgentStart } from '../../runner/runner-protocol';
 import { asksWhileOpening, buildRunner, exited, hasSaid, machine, recordsOf, saidIn, stateIs, type App, type Machine } from '../../runner/runner-fixture';
-import { SPOOL_VERSION } from '../../runner/spool';
-import { FIRST_SWITCHES } from '../../sandbox/sandbox-request';
+import { headerOf } from '../../runner/spool';
 import { runnerSuite } from '../../testing/windows-skips';
 import type { SessionReply } from '../../workers/session-cli';
 import { agentActions } from './agent-actions';
@@ -111,7 +110,7 @@ runnerSuite('the actions on an agent\'s session', { concurrent: true, timeout: 6
     await app.ready;
     const { ask } = door(place, app);
     const forged = path.join(runnerFolder(place.userData), 'forged.jsonl');
-    const header = { version: SPOOL_VERSION, session: 'forged', agent: 'stand-in', project: place.project, role: 'main', folder: place.project, level: 'go-ahead', model: null, effort: null, switches: FIRST_SWITCHES };
+    const header = headerOf(place.start('forged', { level: 'go-ahead' }), place.project);
     writeFileSync(forged, `${JSON.stringify(header)}\n`);
     for (const [verb, input] of [['send', { text: 'x' }], ['answer', { question: 'q', answer: { choice: 'x' } }]] as const) {
       expect(await ask(verb, { session: '../forged', ...input }), verb).toEqual({ ok: false, output: 'There is no such session' });

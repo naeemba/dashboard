@@ -19,10 +19,9 @@ export async function runProfileProgram(words: readonly string[]): Promise<numbe
     const named = command.project === undefined ? null : projectNamedInFile(command.project);
     if (named !== null && !named.ok) return fail(named.message);
     const folder = named === null ? projectHere(process.env.DASHBOARD_PANE_PROJECT, process.cwd(), (from) => projectRoot(from, recordedCheckoutOf), recordedCheckoutOf)
-      // A worktree listed as a project of its own is still held to what the person says for its checkout.
-      : recordedCheckoutOf(named.path) ?? named.path;
+      : named.path;
     const choices = writtenChoices(folder);
-    const ports = startPorts(loginShellSearchPath, process.env.PATH ?? '');
+    const ports = startPorts(await loginShellSearchPath());
     if (command.verb === 'which') {
       const { text, code } = whichAnswer(await startChoice(command.asked, choices, ports));
       (code === 0 ? process.stdout : process.stderr).write(`${printable(text)}\n`);

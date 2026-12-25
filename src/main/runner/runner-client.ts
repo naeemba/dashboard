@@ -297,6 +297,8 @@ export function agentRunners({ folder, socket: ownSocket, launch, store, warn }:
     async catchUp(session) {
       await ready;
       await Promise.all(goings);
+      // The id can be anybody's word, and it names the file that is copied and then deleted.
+      if (store.session(session) === undefined) return;
       if (!existsSync(spoolFile(folder, session)) || starting.has(session) || holding(session) !== undefined) return;
       if (isUnsure || !finish(session)) throw new Error(NOT_COPIED);
     },

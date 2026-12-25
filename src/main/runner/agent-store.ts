@@ -1,8 +1,7 @@
 import type { DatabaseSync } from 'node:sqlite';
 import type { AgentRecord, SessionState } from '../../shared/agents/agent-record';
 import { inTransaction } from '../records/state';
-import type { PermissionLevel } from '../agents/profiles/profile';
-import type { SandboxRole, SandboxSwitches } from '../sandbox/sandbox-request';
+import type { SandboxSwitches } from '../sandbox/sandbox-request';
 import type { Protection, Question } from './runner-protocol';
 import { isSpoolHeader, readLines, SPOOL_VERSION, type ClosedReason, type SpoolHeader, type SpoolLine } from './spool';
 
@@ -15,18 +14,10 @@ import { isSpoolHeader, readLines, SPOOL_VERSION, type ClosedReason, type SpoolH
 // until somebody sends it something.
 type StoredState = SessionState | 'interrupted' | 'closed';
 
-export type StoredSession = {
+// What its first start was given is kept by a resume, whatever the rules say since.
+export type StoredSession = Omit<SpoolHeader, 'version' | 'session'> & {
   id: string;
-  agent: string;
   agentSession: string | null;
-  project: string;
-  role: SandboxRole['role'];
-  folder: string;
-  // What its first start was given, which a resume keeps whatever the rules say since.
-  level: PermissionLevel;
-  model: string | null;
-  effort: string | null;
-  switches: SandboxSwitches;
   state: StoredState;
   // Why it closed or was interrupted, in the runner's word or the agent's.
   reason: string | null;

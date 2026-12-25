@@ -69,11 +69,7 @@ async function told({ runners, store }: AgentPorts, session: string, tell: () =>
 }
 
 // What the records say of a session whose agent is not running, with the last of what it said.
-//
-// Only for a session the records know: the id is the caller's word, and it names the file that is copied
-// and then deleted.
 async function stopped({ runners, store }: AgentPorts, session: string): Promise<StoredSession | undefined> {
-  if (store.session(session) === undefined) return undefined;
   await runners.catchUp(session);
   return store.session(session);
 }

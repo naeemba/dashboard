@@ -15,7 +15,6 @@ import { agentsAtWork } from '../app/quit-question';
 import { readOnce } from '../app/read-once';
 import { realPath } from '../app/real-path';
 import { MANAGER_FOLDER } from '../manager/manager-terminals';
-import { recordedCheckoutOf } from '../board/linked-worktree';
 import { launchPaneHost } from '../panes/pane-host-client';
 import type { ScopeRequest, ScopedCommand } from '../processes/scope';
 import { projectWorktreeRoots } from '../projects/projects-file';
@@ -96,13 +95,8 @@ export function appAgents(ports: AppAgentsPorts) {
   };
   const actions = agentActions({
     runners, store, newId: randomUUID, place,
-    // The role is the purpose. A worktree opened as a project of its own is still held to what the person says
-    // for its checkout.
-    choose: async ({ project, role }, dispatch) => {
-      const searchPath = await ports.searchPath();
-      const choices = writtenChoices(role.role === 'manager' ? null : recordedCheckoutOf(project) ?? project);
-      return startChoice({ purpose: role.role, dispatch }, choices, startPorts(() => Promise.resolve(searchPath), searchPath));
-    },
+    // The role is the purpose.
+    choose: async ({ project, role }, dispatch) => startChoice({ purpose: role.role, dispatch }, writtenChoices(project), startPorts(await ports.searchPath())),
     prepare: (setup, place) => prepareLaunch(setup, place, {
       recipes: RECIPES, machine, gitFolder: (project) => projectGitFolder(project, ports.gitFolders), isExecutable: isExecutableFile, scoped: ports.scoped,
     }),

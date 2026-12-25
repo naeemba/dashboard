@@ -59,13 +59,13 @@ async function ask(child: ChildProcessWithoutNullStreams, recipe: AgentRecipe, f
     listen: ({ record }) => { if (record.kind === 'details' && record.options !== undefined) ({ options } = record); },
   });
   if (await agent.signedIn() === false) return notSignedIn(recipe);
-  const open = (more: Record<string, string>): Promise<string> => agent.open({ folder, options: { ...recipe.options, ...more }, meta: recipe.innerFenceOff });
-  const first = await open({});
+  const open = (wanted: string | null): Promise<string> => agent.open({ folder, options: recipe.options, model: wanted, meta: recipe.innerFenceOff });
+  const first = await open(null);
   const models = choiceOf(options, 'model');
   // The efforts are those of the model the session is on.
   if (models !== undefined && model !== null && model !== models.value && valuesOf(models)?.includes(model)) {
     await agent.close(first);
-    await open({ [models.id]: model });
+    await open(model);
   }
   const efforts = choiceOf(options, 'thought_level');
   // ponytail: a limit of one model alone counts for every model, as nothing in the protocol says which

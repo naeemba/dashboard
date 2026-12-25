@@ -350,16 +350,17 @@ export async function connectAgent(child: ChildProcessWithoutNullStreams, { app,
     if (answer.configOptions == null && answer.modes != null) emit(session.id, { kind: 'extra', name: 'modes', data: answer.modes });
     let options = readOptions(session, answer);
     const wanted = wantedOptions(request);
-    for (const { name, value, isIt } of wanted) {
-      const id = options.find(isIt)?.id;
+    for (const each of wanted) {
+      const { name, value } = each;
+      const id = wantedIn(options, each)?.id;
       if (id === undefined) throw new Error(`The agent has no option "${name}", which had to be "${value}"`);
-      if (isSetTo(options, isIt, value)) continue;
+      if (isSet(options, each)) continue;
       const change = { sessionId: session.id, configId: id, ...dialect.optionValue(value) };
       options = await line.request('session/set_config_option', change, (changed) => readOptions(session, isRecord(changed) ? changed : {}));
     }
     // Only now: setting one option can change another.
-    for (const { name, value, isIt } of wanted) {
-      if (!isSetTo(options, isIt, value)) throw new Error(`The agent did not set its option "${name}" to "${value}"`);
+    for (const each of wanted) {
+      if (!isSet(options, each)) throw new Error(`The agent did not set its option "${each.name}" to "${each.value}"`);
     }
   }
 
@@ -517,22 +518,23 @@ function limitsOf(answer: unknown): AccountLimit[] {
 
 const isBusy = ({ state }: Session): boolean => state === 'running' || state === 'needs-you';
 
-type WantedOption = { name: string; value: string | boolean; isIt(option: SessionOption): boolean };
+type WantedOption = { by: 'id' | 'category'; name: string; value: string | boolean };
 
 // The effort last: which efforts there are depends on the model.
 function wantedOptions({ options = {}, model = null, effort = null }: SessionRequest): WantedOption[] {
-  const ofCategory = (category: string, value: string | null): WantedOption[] =>
-    (value === null ? [] : [{ name: category, value, isIt: (option) => option.category === category }]);
   return [
-    ...Object.entries(options).map(([id, value]) => ({ name: id, value, isIt: (option: SessionOption) => option.id === id })),
-    ...ofCategory('model', model), ...ofCategory('thought_level', effort),
+    ...Object.entries(options).map(([name, value]) => ({ by: 'id' as const, name, value })),
+    ...(model === null ? [] : [{ by: 'category' as const, name: 'model', value: model }]),
+    ...(effort === null ? [] : [{ by: 'category' as const, name: 'thought_level', value: effort }]),
   ];
 }
 
-const isSetTo = (options: SessionOption[], isIt: WantedOption['isIt'], value: string | boolean): boolean => {
-  const option = options.find(isIt);
-  return option !== undefined && 'value' in option && option.value === value;
-};
+const wantedIn = (options: SessionOption[], { by, name }: WantedOption): SessionOption | undefined => options.find((option) => option[by] === name);
+
+function isSet(options: SessionOption[], wanted: WantedOption): boolean {
+  const option = wantedIn(options, wanted);
+  return option !== undefined && 'value' in option && option.value === wanted.value;
+}
 
 // Why the answer is none to its question, or null. `choices` is a permission's; a form has none. To a permission `declined` is no answer: the protocol only
 // has "cancelled" for it, which stops the turn. A no to the one call is a choice that rejects.

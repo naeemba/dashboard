@@ -38,12 +38,16 @@ export async function runAgentProgram(words: readonly string[]): Promise<number>
   const { verb, input, follows } = command;
   try {
     const answer = await ask(verb, input);
-    // Of one that is followed: the session, and the number of its last line before this.
-    const [first, ...why] = follows ? answer.split('\n') : [answer];
-    const [session, before] = follows ? first.split(' ') : [first];
+    if (!follows) {
+      if (answer !== '') process.stdout.write(`${answer}\n`);
+      return 0;
+    }
+    // The session and the number of its last line before this, then why a start took its profile, a line each.
+    const [first, ...why] = answer.split('\n');
+    const [session, before] = first.split(' ');
     if (why.length > 0) process.stderr.write(`${printable(why.join('\n'))}\n`);
-    if (session !== '') process.stdout.write(`${session}\n`);
-    if (follows) await follow(session, Number(before));
+    process.stdout.write(`${session}\n`);
+    await follow(session, Number(before));
     return 0;
   } catch (error: unknown) {
     process.stderr.write(`${failureText(error)}\n`);
