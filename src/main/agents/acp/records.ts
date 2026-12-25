@@ -143,7 +143,7 @@ function given<const Fields extends object>(fields: Fields): Fields {
 }
 
 // The same where a null says no more than leaving the field out.
-function known<Fields extends object>(fields: Fields): { [Field in keyof Fields]?: NonNullable<Fields[Field]> } {
+export function known<Fields extends object>(fields: Fields): { [Field in keyof Fields]?: NonNullable<Fields[Field]> } {
   return Object.fromEntries(Object.entries(fields).filter(([, value]) => value != null)) as { [Field in keyof Fields]?: NonNullable<Fields[Field]> };
 }
 

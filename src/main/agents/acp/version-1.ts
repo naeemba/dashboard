@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type * as kit from '@agentclientprotocol/sdk/unstable';
 import type * as next from '@agentclientprotocol/sdk/experimental/v2/unstable';
 import { programFields, type AcpDialect, type Version2Permission, type Version2Update } from './dialect';
+import { known } from './records';
 
 export const version1: AcpDialect = {
   version: 1,
@@ -69,7 +70,7 @@ const optionOf = ({ id, ...option }: kit.SessionConfigOption): next.SessionConfi
 
 // In version 1 a null means the same as leaving the field out; in version 2 it clears the field.
 function toolCallOf(call: kit.ToolCallUpdate | kit.ToolCall): next.ToolCallUpdate {
-  const given = Object.fromEntries(Object.entries(call).filter(([, value]) => value !== null)) as typeof call;
+  const given = known(call) as typeof call;
   if (given.content == null) return given as next.ToolCallUpdate;
   return { ...given, content: given.content.map((item) => (item.type === 'diff' ? changeOf(item) : item)) } as next.ToolCallUpdate;
 }
