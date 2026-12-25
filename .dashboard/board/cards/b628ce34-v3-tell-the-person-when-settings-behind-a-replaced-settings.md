@@ -11,7 +11,7 @@ pullRequest: 770
 assignee: Naeem Baghi
 agent: terminal 5
 createdAt: 2026-12-25T06:46:23.614Z
-updatedAt: 2026-12-25T09:51:10.803Z
+updatedAt: 2026-12-25T09:51:53.870Z
 ---
 
 Found in the last review of #767, open as three threads there; the two medium ones are in Known gaps in docs/sandbox/README.md. To be closed before agents run in the sandbox by default.
@@ -29,3 +29,7 @@ Working rules: main is v3 now; do not touch the 2.x branch. Pick where there is 
 <!-- comment 2026-12-25T09:51:10.596Z -->
 
 Pull request #770 opened: Tell of a change to the settings behind a replaced settings link https://github.com/naeemba/dashboard/pull/770
+
+<!-- comment 2026-12-25T09:51:53.870Z -->
+
+For #770 before it lands: measure the pause again on the final code with the 33,000 files, and put the number in the pull request. The under 2 ms was from before the last rewrite of the folder walk.
