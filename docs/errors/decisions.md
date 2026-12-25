@@ -135,3 +135,15 @@ minute says `shipping…` for 8 seconds, then nothing until it ends. And a failu
 whose cause is still there fades too: `Board not saved: EACCES` leaves the bar
 after 20 seconds while the card is still not on disk, so a condition that keeps
 failing has to show itself again (the next save does) or it is only in the log.
+
+## errors-decision-6: A line that says how things stand waits under an error
+
+2026-12-25. A first start with `session.json` damaged said so on the bar, and
+about a second later the check for a newer release answered and `Dashboard
+vX.Y.Z is out` took its place. The files are read in once, so it was never said
+again: the person saw an empty window and nothing on why.
+
+So a `stays` line written under another owner's error goes where a held line
+does, and is shown when the error fades or is dismissed. A notice still covers
+an error, as it answers what the person just did. Holding the error instead was
+turned down: it would stay on the bar for good, which errors-decision-5 ended.
