@@ -17,9 +17,10 @@ export type TaskStrip = {
   element: HTMLElement;
   render(tasks: ChatTasks, finished: readonly FinishedTask[]): void;
   step(): void;
-  // The picked task among those running now, as pickedTask in chat-tasks.ts decides it: an ended row's
-  // task is 'ended'.
-  picked(tasks: ChatTasks): ChatTask | 'ended' | null;
+  // The picked task, as pickedTask in chat-tasks.ts decides it: an ended row's task is 'ended'.
+  picked(): ChatTask | 'ended' | null;
+  // The running tasks last drawn.
+  tasks(): ChatTasks;
   holdsKeyboard(): boolean;
 };
 
@@ -171,7 +172,8 @@ export function createTaskStrip(actions: StripActions, back: () => void): TaskSt
       if (selected === null) back();
       else element.focus();
     },
-    picked: (tasks) => pickedTask(tasks, selected),
+    picked: () => pickedTask(running, selected),
+    tasks: () => running,
     holdsKeyboard,
   };
 }

@@ -387,7 +387,7 @@ export function createChatView(options: ChatViewOptions): ChatView {
     editor.takeBack();
   }
 
-  const taskScreen: TaskScreen = { options, slot, strip: tasks, running: () => transcript.tasks, agents, workflows, stop };
+  const taskScreen: TaskScreen = { options, slot, strip: tasks, agents, workflows, stop };
   const commandScreen: CommandScreen = {
     bridge, slot, options, prompt, configure, focus, showContext,
     transcript: () => transcript,
@@ -455,6 +455,8 @@ export function createChatView(options: ChatViewOptions): ChatView {
       if (command === 'context') showContext();
       if (command === 'usage') openUsage();
       if (command === 'refresh-usage') measures.refresh();
+      // The task keys act on the panel's rows, and a screen out of view has not painted them.
+      tasks.render(transcript.tasks, transcript.finished);
       runTaskCommand(command, taskScreen);
       if (command === 'model') configure({ model: next(MODELS, model) });
       if (command === 'permission-mode') configure({ permissionMode: next(MODES, mode) });

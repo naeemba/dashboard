@@ -14,8 +14,6 @@ export type TaskScreen = {
   options: ChatViewOptions;
   slot: number;
   strip: TaskStrip;
-  // The tasks running now. The strip's own are the last painted, and a screen out of view paints none.
-  running(): ChatTasks;
   agents: AgentsView;
   workflows: WorkflowView;
   stop(task: ChatTask | 'ended' | null): void;
@@ -23,14 +21,14 @@ export type TaskScreen = {
 
 export function runTaskCommand(command: ChatCommand, screen: TaskScreen): void {
   if (command === 'task-select') screen.strip.step();
-  if (command === 'task-stop') screen.stop(screen.strip.picked(screen.running()));
+  if (command === 'task-stop') screen.stop(screen.strip.picked());
   if (command === 'task-background') backgroundTask(screen);
   if (command === 'agents') screen.agents.show();
   if (command === 'workflow') showWorkflow(screen);
 }
 
-function showWorkflow({ options, strip, running, workflows }: TaskScreen): void {
-  const target = workflowTarget(running(), strip.picked(running()));
+function showWorkflow({ options, strip, workflows }: TaskScreen): void {
+  const target = workflowTarget(strip.tasks(), strip.picked());
   if (target.kind === 'refused') return options.onNotice(target.reason);
   workflows.open(target.task);
 }
@@ -53,8 +51,8 @@ export async function stopTask(options: ChatViewOptions, slot: number, task: Cha
   options.bridge.chatStopTask(slot, target.taskId).catch((error: unknown) => options.onError(`Task not stopped: ${failureText(error)}`));
 }
 
-function backgroundTask({ options, slot, strip, running }: TaskScreen): void {
-  const target = backgroundTarget(strip.picked(running()));
+function backgroundTask({ options, slot, strip }: TaskScreen): void {
+  const target = backgroundTarget(strip.picked());
   if (target.kind === 'refused') return options.onNotice(target.reason);
   options.bridge.chatBackgroundTasks(slot, target.kind === 'one' ? target.toolUseId : undefined).then((matched) => {
     if (!matched) options.onNotice(target.kind === 'one' ? 'That task is no longer in the foreground.' : 'Claude has no task running.');
