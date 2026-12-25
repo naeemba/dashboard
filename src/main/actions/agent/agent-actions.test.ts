@@ -1,10 +1,13 @@
+import { existsSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
 import { beforeAll, expect, it } from 'vitest';
 import { MAIN_INDEX } from '../../../shared/panes/terminals';
 import { until } from '../../../shared/testing/until';
 import { agentRequests } from '../../runner/agent-requests';
 import { AGENT_REQUEST } from '../../runner/agent-cli';
-import type { AgentStart } from '../../runner/runner-protocol';
+import { runnerFolder, type AgentStart } from '../../runner/runner-protocol';
 import { asksWhileOpening, buildRunner, exited, hasSaid, machine, recordsOf, saidIn, stateIs, type App, type Machine } from '../../runner/runner-fixture';
+import { SPOOL_VERSION } from '../../runner/spool';
 import { runnerSuite } from '../../testing/windows-skips';
 import type { SessionReply } from '../../workers/session-cli';
 import { agentActions } from './agent-actions';
@@ -67,6 +70,21 @@ runnerSuite('the actions on an agent\'s session', { concurrent: true, timeout: 6
     ] as const) expect(await ask(verb, input), `${verb} ${JSON.stringify(input)}`).toMatchObject({ ok: false });
     expect(await ask('start', { prompt: 'x' }, '/elsewhere')).toEqual({ ok: false, output: 'no project' });
     expect(place.processes).toEqual([]);
+  });
+
+  it('reads and deletes no file that a made-up session leads to', async () => {
+    const place = machine(entry);
+    const app = place.app();
+    await app.ready;
+    const { ask } = door(place, app);
+    const forged = path.join(runnerFolder(place.userData), 'forged.jsonl');
+    const header = { version: SPOOL_VERSION, session: 'forged', agent: 'stand-in', project: place.project, role: 'main', folder: place.project, level: 'go-ahead' };
+    writeFileSync(forged, `${JSON.stringify(header)}\n`);
+    for (const [verb, input] of [['send', { text: 'x' }], ['answer', { question: 'q', answer: { choice: 'x' } }]] as const) {
+      expect(await ask(verb, { session: '../forged', ...input }), verb).toEqual({ ok: false, output: 'There is no such session' });
+    }
+    expect(existsSync(forged)).toBe(true);
+    expect(app.store.sessions()).toEqual([]);
   });
 
   it('starts no work for the main of another project, by a new session or an old one', async () => {
