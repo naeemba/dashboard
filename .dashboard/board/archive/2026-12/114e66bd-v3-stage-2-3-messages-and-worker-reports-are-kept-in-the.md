@@ -46,3 +46,7 @@ Review of #763: converged, ready to merge. 2 rounds, 13 findings fixed, 0 reject
 <!-- comment 2026-12-25T02:15:59.238Z -->
 
 Pull request #763 merged: Keep every message to a session in the records, so a quit loses none https://github.com/naeemba/dashboard/pull/763
+
+<!-- comment 2026-12-25T02:15:56.333Z -->
+
+Pull request #763 merged: Keep every message to a session in the records, so a quit loses none https://github.com/naeemba/dashboard/pull/763
