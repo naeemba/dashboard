@@ -16,15 +16,18 @@ import { agentsAtWork } from '../app/quit-question';
 import { readOnce } from '../app/read-once';
 import { realPath } from '../app/real-path';
 import { MANAGER_FOLDER } from '../manager/manager-terminals';
-import { paneCommands } from '../command/pane-environment';
 import { launchPaneHost } from '../panes/pane-host-client';
+import { failureText } from '../../shared/errors/failure';
 import type { ScopeRequest, ScopedCommand } from '../processes/scope';
 import { projectWorktreeRoots } from '../projects/projects-file';
 import { recordsFile } from '../records/records-file';
 import type { KeptRows, KeptValue } from '../records/state';
 import { configFolder } from '../settings/settings-store';
 import type { SessionReply, SessionRequest } from '../workers/session-cli';
-import { prepareLaunch } from './agent-launch';
+import { prepareLaunch, sessionSandbox, type Line } from './agent-launch';
+import { agentLine } from '../line/agent-line';
+import type { Job } from '../jobs/jobs';
+import { sandboxedJob } from './job-sandbox';
 import { agentPanes, type AgentPanePorts } from './agent-panes';
 import { registerAgentChannels } from './agent-channels';
 import { agentPlace, type AgentPlace } from './agent-place';
@@ -44,11 +47,16 @@ type AppAgentsPorts = {
   userData: string;
   home: string;
   buildFolder: string;
+  // The `dashboard` command the panes run.
+  command: string;
   database: DatabaseSync;
   sessionSocket: string;
   gitFolders: KeptRows;
   table: Channels;
   panes: KeptValue;
+  // What the agents' line to the app keeps, and what is asked on it (app-agent-door.ts).
+  line: KeptValue;
+  asked(session: string, request: SessionRequest): Promise<SessionReply>;
   // The pages' panes changed.
   panesChanged(): void;
   push(channel: string, id: string, push: AgentPanePush): void;
@@ -79,6 +87,7 @@ function recordsFiles(file: string): string[] {
 export function appAgents(ports: AppAgentsPorts) {
   const { version, userData, home, buildFolder, database, warn } = ports;
   const folder = runnerFolder(userData);
+  const runnerEntry = path.join(buildFolder, 'runner-entry.mjs');
   const onBar = foundOnBar(ports.say);
   const tell = ({ title, description }: { title: string; description: string }): void => {
     warn(`${title}. ${description}`);
@@ -89,7 +98,7 @@ export function appAgents(ports: AppAgentsPorts) {
   });
   const runners = agentRunners({
     folder, socket: runnerSocket(process.platform, userData, version), store, warn, tell,
-    launch: (socket) => launchPaneHost(process.env.SHELL, path.join(buildFolder, 'runner-entry.mjs'), socket, home),
+    launch: (socket) => launchPaneHost(process.env.SHELL, runnerEntry, socket, home),
   });
   const managerFolder = realPath(MANAGER_FOLDER);
   const known = (): string[] => [...new Set([...ports.projects(), ...store.sessions().map(({ project }) => project)].map(realPath))].filter((project) => project !== managerFolder);
@@ -114,14 +123,19 @@ export function appAgents(ports: AppAgentsPorts) {
     },
     session: (id: string): string | undefined => store.session(id)?.project,
   };
+  const line = agentLine({
+    kept: ports.line, version, holds: (session) => panes.keeps(session), answer: ports.asked,
+    failed: (error) => tell({ title: 'Agents in the sandbox cannot reach this app', description: `No address on this machine could be opened for them: ${failureText(error)}` }),
+  });
+  // One in no pane has nobody's screen to act for, and nowhere to get an answer.
+  const lineOf = async (session: string): Promise<Line> => (panes.keeps(session) ? line.for(session) : null);
+  const launchPorts = {
+    recipes: RECIPES, machine, gitFolder: (project: string) => projectGitFolder(project, ports.gitFolders), isExecutable: isExecutableFile, command: ports.command,
+  };
   const actions = agentActions({
     runners, store, newId: randomUUID, place,
     choose: async ({ project }, purpose, dispatch) => startChoice({ purpose, dispatch }, writtenChoices(project), startPorts(await ports.searchPath())),
-    prepare: (_session, setup, place) => prepareLaunch(setup, place, {
-      recipes: RECIPES, machine, gitFolder: (project) => projectGitFolder(project, ports.gitFolders), isExecutable: isExecutableFile, scoped: ports.scoped,
-      // The build's own: the copy the panes run is in a folder no agent sees.
-      command: paneCommands(buildFolder).dashboard,
-    }),
+    prepare: async (session, setup, at) => prepareLaunch(setup, at, await lineOf(session), { ...launchPorts, scoped: ports.scoped }),
   });
 
   const panes = agentPanes({
@@ -132,11 +146,23 @@ export function appAgents(ports: AppAgentsPorts) {
 
   return {
     panes,
+    session: store.session,
+    // What a job of one of them runs as (jobs/job-runner.ts).
+    sandboxedJob: (job: Pick<Job, 'session' | 'folder' | 'command'>, file: string) => sandboxedJob({
+      entry: runnerEntry, session: store.session, place, environment: async () => (await machine()).environment,
+      async sandboxOf(session, setup, at) {
+        const prepared = await sessionSandbox(setup, at, await lineOf(session), launchPorts);
+        return isRefused(prepared) ? prepared : prepared.sandbox;
+      },
+    }, job, file),
     // The `agent` command's door on the session socket.
     requests: (otherwise: (request: SessionRequest) => Promise<SessionReply>) => agentRequests(actions, projectOf, otherwise),
     // How many are at work or wait for the person, for the quit's question.
     running: () => agentsAtWork(store.sessions(), runners.holds),
     stopAll: runners.stopAll,
-    leave: runners.leave,
+    leave(): void {
+      line.close();
+      runners.leave();
+    },
   };
 }

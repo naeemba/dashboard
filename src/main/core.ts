@@ -51,7 +51,7 @@ import { appMail } from './messages/app-mail';
 import { messageRequests } from './messages/message-requests';
 import { closeSessionSocket, listenForSessions, sessionSocketPath, socketsFolder } from './workers/session-socket';
 import { worktreeActions } from './actions/worktree/worktree-actions';
-import { folderDialogRefusal, keepsScreenCopies, screens, windowHears } from '../shared/remote-host/screens';
+import { keepsScreenCopies, screens, windowHears } from '../shared/remote-host/screens';
 import { appFeatureSwitches } from './features/switches';
 import { skillRefresh } from './skills/refresh-skills';
 import { launchScopes, stopMainsNow, stopScope } from './processes/launch-scopes';
@@ -111,6 +111,7 @@ import { worktreeRecordAtLaunch } from './ship/worktree-record-at-launch';
 import { slotPanes } from './panes/slot-panes';
 import { sessionRequestPorts } from './workers/session-request-ports';
 import { appAgents } from './runner/app-agents';
+import { appAgentDoor } from './line/app-agent-door';
 
 // The app's logic, wired: projects, cards, the queue, messages, limits, settings and records. It imports
 // nothing from Electron, itself or through what it imports (app-rule-3), so it starts in plain Node:
@@ -552,10 +553,10 @@ export function startCore(ports: CorePorts) {
   });
   // Agents over ACP, each in the sandbox and in a process that outlives this one (docs/agents).
   const agents = appAgents({
-    version, userData, home, buildFolder, sessionSocket, database: records, gitFolders: kept.rows('git-folders'),
+    version, userData, home, buildFolder, command: commands.dashboard, sessionSocket, database: records, gitFolders: kept.rows('git-folders'),
     projects: () => [...openProjectPaths(), ...readRecentPaths(recentsFile)],
     searchPath: async () => (await shellPathRead()).path, scoped: scopes.whenReady, warn: appWarning,
-    say: hold, table, panes: kept.value('agent-panes'), panesChanged: () => panesChanged(), push: sendToRenderer,
+    say: hold, table, panes: kept.value('agent-panes'), line: kept.value('agent-line'), asked: (from, request) => panesReady.then(() => askedByAgent(from, request)), panesChanged: () => panesChanged(), push: sendToRenderer,
     turns: { notify: (id, state, waiting, told) => { workerAnswers.notify(id, state, waiting, told); }, turnOver: (id) => workerAnswers.turnOver(id), ended: (id, why) => { workerAnswers.ended(id, why); } },
   });
   // Every change to a pane, from every door: every agent a pane starts, of every kind (workers-decision-8),
@@ -596,7 +597,7 @@ export function startCore(ports: CorePorts) {
   // The machine-wide job queue (docs/jobs): every heavy run an agent of the app's would make, run here a
   // few at a time, in the pane host so it outlives the app, its result typed into the pane that asked.
   const jobs = jobRunner({
-    userData, settings: () => settings.jobs, machine: readMachine, host: shellHost, scoped: scopes.whenReady, temporary: leases.temporary,
+    userData, settings: () => settings.jobs, machine: readMachine, host: shellHost, scoped: scopes.whenReady, sandboxed: (job, file) => agents.sandboxedJob(job, file), temporary: leases.temporary,
     stopJobScope: (unit, action) => void stopOrWarn({ stopScope, log: (draft) => logStore.log(draft) }, unit, action, {}),
     slotOfProject: (projectPath) => slotOfProject(projectPath), workerAlive: (pane) => agentIn(pane) && (workerScreens.has(pane) || shells.has(pane)),
     promptWorker: promptPane, tellMain: mail.tell, tellProject: mail.tellProject, changed: () => { if (!jobsChangeDue) { jobsChangeDue = true; setImmediate(() => { jobsChangeDue = false; sendToRenderer('jobs:change'); }); } },
@@ -761,12 +762,7 @@ export function startCore(ports: CorePorts) {
     land: (paneId) => landOnPane(window, paneId),
   });
   registerProjectChannels(table, project, {
-    chooseFolder: async (screen) => {
-      const refused = folderDialogRefusal(screen);
-      if (refused !== null) return { refused };
-      return ports.chooseFolder();
-    },
-    openProjects,
+    chooseFolder: ports.chooseFolder, openProjects,
   });
   // The `session` command, on ports made of the panes and the git that only main holds
   // (session-request-ports.ts). `dashboard project open`, `close` and `focus` come in on the same socket;
@@ -783,6 +779,9 @@ export function startCore(ports: CorePorts) {
   }));
   registerWorkerReadings(table, workerAnswers, () => sendToRenderer('workers:change'));
   const answerSession = agents.requests(messageRequests({ slotOfProject, agentIn, addressOfPane: mail.addressOfPane, send: mail.sendMessage }, updates.requests(jobRequests({ slotOfProject, queue: jobs }, browser.requests(projectRequests({ slotOf: slotOfProject, openFolders: openProjectPaths, ...project }, actionRequests(cardActionList, workerAnswers)))))));
+  const askedByAgent = appAgentDoor({
+    userData, agents, projectPath: (slot) => projectIn(slot)?.path, mainsWorkers, queued: () => workerAnswers.pool.entries().entries, worktrees: worktrees.entries, mail, browser, answer: answerSession,
+  });
   // Every answer waits for the pane host: a pane the command opens or runs in before it has said what it
   // kept would get a fresh shell over one it already has. They wait on the scope check too (panesReady),
   // so no pane starts unscoped for being early. project.open waits for the screen host as well.

@@ -209,6 +209,8 @@ export function agentPanes(ports: AgentPanePorts) {
       ports.changed();
     },
     has: (id: string): boolean => live.has(id),
+    // Also while its project is closed.
+    keeps: (session: string): boolean => [...live.values(), ...waiting].some((kept) => kept.session === session),
     ids: (): string[] => [...live.keys()],
     folder: (id: string): string | undefined => live.get(id)?.directory,
     // Where the agent under the screen key gets its messages.
