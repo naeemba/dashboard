@@ -182,8 +182,7 @@ sandbox ([what it looks for](../sandbox/README.md#after-each-turn)): when a turn
 ends, when a command or a subagent in the background ends, and when the agent is gone. What it
 finds is a `notice` in the session, marked `by: 'app'`. The app also says it on the status bar,
 several things found together in one line, with the whole text in its log, since no screen shows a
-session yet. Found with the app closed, it
-is told at the next launch.
+session yet. Found with the app closed, it is told at the next launch.
 
 ### Trying it
 
