@@ -10,7 +10,7 @@ import type { Channels } from '../app/channels';
 import { programOnPath } from '../app/node-on-path';
 import { projectFromPath } from '../app/projects';
 import { writtenPath } from '../projects/projects-first';
-import { readUntilAnswered } from '../app/read-once';
+import { readWithCoolDown } from '../app/read-once';
 import { realPath } from '../app/real-path';
 import { ExpectedFailure } from '../command/failure-line';
 import { missingSandbox } from '../sandbox/missing-sandbox';
@@ -18,6 +18,10 @@ import { storedSettings, writeStored } from '../settings/settings-store';
 import { agentWatch } from './agent-watch';
 import { everydayProfile, withEverydayProfile } from './everyday-profile';
 import { recentRepositories } from './recent-repositories';
+
+// With no Node on the login shell's PATH each try runs that shell's startup files to fail, and the screen looks
+// every second.
+const TRY_AGAIN_MS = 30_000;
 
 // The welcome screen's door to main (docs/welcome): what it reads, and the two things it sets that the
 // settings screen has no row for.
@@ -43,7 +47,7 @@ export function registerWelcome(table: Channels, { isDue, settingsFile, home, se
   });
   // Not waited for: the first try can have to start the runner.
   let refusal: string | null = null;
-  const triedMachine = readUntilAnswered(() => machineRefusal().then((reason) => ({ ok: true, reason }), () => ({ ok: false, reason: null })));
+  const triedMachine = readWithCoolDown(() => machineRefusal().then((reason) => ({ ok: true, reason }), () => ({ ok: false, reason: null })), TRY_AGAIN_MS);
   const tryMachine = (): string | null => {
     void triedMachine().then(({ reason }) => { refusal = reason; });
     return refusal;

@@ -1,6 +1,6 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { expect, it } from 'vitest';
+import { expect, it, onTestFinished, vi } from 'vitest';
 import { WELCOME_CHANNELS, type WelcomeRead } from '../../shared/welcome/welcome';
 import { channels } from '../app/channels';
 import { missingSandbox } from '../sandbox/missing-sandbox';
@@ -52,11 +52,19 @@ it('reads a settings file with a mistake in it as empty, and leaves it as it is'
 });
 
 // On any machine but one with the sandbox's programs, their absence is told first.
-it.skipIf(missingSandbox(process.platform, process.env.PATH ?? '') !== null)('says that the sandbox does not work with no agent there, and asks again only when nothing could try it', async () => {
+it.skipIf(missingSandbox(process.platform, process.env.PATH ?? '') !== null)('says that the sandbox does not work with no agent there, and tries again only when nothing could, once per cool-down', async () => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  onTestFinished(() => { vi.useRealTimers(); });
   const { at, call } = door('machine');
   const unprotected = async () => (await call(WELCOME_CHANNELS.read) as WelcomeRead).unprotected;
-  at.machine = () => Promise.reject(new Error('no runner'));
-  expect(await unprotected()).toBeNull();
+  let tries = 0;
+  at.machine = () => {
+    tries += 1;
+    return Promise.reject(new Error('no runner'));
+  };
+  for (let read = 0; read < 5; read += 1) expect(await unprotected()).toBeNull();
+  expect(tries).toBe(1);
+  vi.setSystemTime(Date.now() + 30_000);
   at.machine = () => Promise.resolve('No namespaces');
   await expect.poll(unprotected).toBe('No namespaces');
   at.machine = () => Promise.resolve(null);
