@@ -10,7 +10,7 @@ export type Role = SandboxRole['role'];
 export type GuideReader = { role: Role; readOnly: boolean };
 export const EVERYONE = ['main', 'manager', 'worker'] as const;
 
-// Only the main agent writes on the board, by choice (agents-decision-10).
+// Only the main agent writes on the board (agents-decision-10).
 export const changesBoard = ({ role, readOnly }: GuideReader): boolean => role === 'main' && !readOnly;
 // On the one its worktree was made for, through the app.
 export const commentsOnCard = ({ role, readOnly }: GuideReader): boolean => role === 'worker' && !readOnly;

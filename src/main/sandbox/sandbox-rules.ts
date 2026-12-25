@@ -156,7 +156,7 @@ function gitRules(git: GitFacts, { gitSettings, submoduleCommits }: SandboxReque
 
 // The settings git reads from the environment, which wins over every file. Added to any the caller
 // already passes that way.
-function gitEnvironment(git: GitFacts | null, { switches, environment }: SandboxRequest): Record<string, string> {
+function gitEnvironment(git: GitFacts | null, { role, switches, environment }: SandboxRequest): Record<string, string> {
   const settings: [string, string][] = [];
   if (git !== null && !switches.gitSettings) {
     // It writes the closed config, and `git switch -c <name> origin/<base>` then stays on the old branch.
@@ -166,6 +166,9 @@ function gitEnvironment(git: GitFacts | null, { switches, environment }: Sandbox
   }
   // The key a signature needs is hidden, and every commit would fail for it.
   if (hidesPushKeys(switches)) settings.push(['commit.gpgSign', 'false'], ['tag.gpgSign', 'false']);
+  // A worker's push with a tag or a signature is refused as a whole (sandbox-decision-11), and either can come from
+  // the person's own settings.
+  if (role === 'worker' && switches.pushing) settings.push(['push.followTags', 'false'], ['push.gpgSign', 'false']);
   // Every push address gets a protocol git does not have, so the refusal names the reason. A remote's own
   // push address wins over the first setting, so each gets another: the empty value drops the ones before.
   if (!switches.pushing) {

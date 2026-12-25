@@ -34,12 +34,10 @@ describeInSandbox('a push from the sandbox', () => {
     const address = await serveOverHttp(world);
     git(world.project, 'remote', 'set-url', 'origin', address);
     const { run } = await agentShell(world, helper, 'worker');
-    const { output } = await run(`${COMMIT}; git push origin one; echo "code $?"; git commit -q --amend -m three; git push origin one; git push --force-with-lease origin one; git tag v1; git push origin v1; git fetch origin; git ls-remote origin; git push origin --delete v1; cat ~/.git-credentials`);
+    const { output } = await run(`${COMMIT}; git push origin one; echo "code $?"; git commit -q --amend -m three; git push origin one; git push --force-with-lease origin one; git fetch origin; git ls-remote origin; cat ~/.git-credentials`);
     expect(output).toContain(`To ${address}\n * [new branch]      one -> one\ncode 0`);
     expect(output).toContain('[rejected]');
     expect(output).toContain('(forced update)');
-    expect(output).toContain(' * [new tag]         v1 -> v1');
-    expect(output).toContain(' - [deleted]         v1');
     expect(output).toContain('refs/heads/one');
     expect(output).not.toContain('the-password');
     expect(git(world.remote, 'log', '-1', '--format=%s', 'one')).toBe('three');
@@ -48,10 +46,45 @@ describeInSandbox('a push from the sandbox', () => {
   it('goes over http with a lease on a branch whose name has a letter outside ASCII', async () => {
     const world = makeForgeWorld();
     git(world.project, 'remote', 'set-url', 'origin', await serveOverHttp(world));
+    git(world.worktree, 'switch', '--quiet', '-c', 'café');
     const { run } = await agentShell(world, helper, 'worker');
     const { output } = await run(`${COMMIT}; git push origin HEAD:refs/heads/café; git commit -q --amend -m three; git push --force-with-lease origin HEAD:refs/heads/café; echo "code $?"`);
     expect(output).toMatch(/\(forced update\)\ncode 0\n$/);
     expect(git(world.remote, 'log', '-1', '--format=%s', 'café')).toBe('three');
+  });
+
+  it.each(['ssh', 'http'])('goes for a worker only to the branch it was started on, over %s', async (way) => {
+    const world = makeForgeWorld();
+    if (way === 'http') git(world.project, 'remote', 'set-url', 'origin', await serveOverHttp(world));
+    git(world.project, 'push', '--quiet', world.remote, 'main:add-search');
+    const { run } = await agentShell(world, helper, 'worker');
+    const refused = ['HEAD:add-search', ':add-search', 'HEAD:refs/tags/v1', 'HEAD:one HEAD:add-search'];
+    const { output } = await run(`${COMMIT}; ${refused.map((words) => `git push origin ${words}; echo "code $?"`).join('; ')}; git switch -q -c two; git push origin two; echo "code $?"`);
+    expect(output.match(/git: a worker pushes only to the branch it was started on, one, and not to refs\/(heads\/(add-search|two)|tags\/v1)\./g)).toHaveLength(5);
+    expect(output.match(/^code (?!0$)\d+$/gm)).toHaveLength(5);
+    expect(git(world.remote, 'for-each-ref', '--format=%(refname) %(subject)')).toBe('refs/heads/add-search start\nrefs/heads/main start');
+    expect((await run('git push origin two:one && git push origin :one; echo "code $?"')).output).toMatch(/two -> one\n[^]*\[deleted\] +one\n[^]*code 0\n$/);
+  });
+
+  it('leaves out a tag and a signature that the person\'s settings add to a worker\'s push', async () => {
+    const world = makeForgeWorld();
+    git(world.project, 'config', 'push.followTags', 'true');
+    git(world.project, 'config', 'push.gpgSign', 'if-asked');
+    git(world.remote, 'config', 'receive.certNonceSeed', 'seed');
+    const { run } = await agentShell(world, helper, 'worker');
+    expect((await run(`${COMMIT}; git tag -a v1 -m v1; git push origin one; echo "code $?"`)).output).toContain('code 0');
+    expect(git(world.remote, 'for-each-ref', '--format=%(refname)')).toBe('refs/heads/main\nrefs/heads/one');
+  });
+
+  it.each(['ssh', 'http'])('goes nowhere for a worker started on no branch, and anywhere for main, over %s', async (way) => {
+    const world = makeForgeWorld();
+    if (way === 'http') git(world.project, 'remote', 'set-url', 'origin', await serveOverHttp(world));
+    git(world.worktree, 'switch', '--quiet', '--detach');
+    const { run } = await agentShell(world, helper, 'worker');
+    expect((await run('git push origin HEAD:refs/heads/one')).output).toContain('git: a worker pushes only to the branch it was started on, and this one was started on none.');
+    const main = await agentShell(world, helper, 'main');
+    expect((await main.run('git push origin main:two main:refs/tags/v1 && git push origin :two; echo "code $?"')).output).toContain('code 0');
+    expect(git(world.remote, 'for-each-ref', '--format=%(refname)')).toBe('refs/heads/main\nrefs/tags/v1');
   });
 
   it('runs the project\'s push hook inside, and skips it for --no-verify', async () => {

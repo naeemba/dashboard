@@ -37,11 +37,12 @@ Folder: `src/main/sandbox/`.
   ([the door](#the-door)):
   - Outside: `door.ts`, what a request may ask in `door-protocol.ts`, the pieces on the socket in
     `frames.ts`, git's connections in `transport.ts`, which repositories they may go to in
-    `reach.ts`, the ssh to use in `ssh-program.ts`, the objects a push sends in `lent-objects.ts`,
-    the empty repository they are made from in `outside-repository.ts`, addresses in `address.ts`,
-    the upstream in `upstream.ts`, `gh` in `gh-outside.ts` and `glab-outside.ts` with their lists in
-    `gh-command.ts`, `glab-command.ts` and `graphql.ts`, what the two share in `forge-outside.ts`
-    and `forge-command.ts`, the secrets in their answers in `secret-fields.ts`, updates in
+    `reach.ts`, which branches a push may go to in `pushed-refs.ts`, the ssh to use in
+    `ssh-program.ts`, the objects a push sends in `lent-objects.ts`, the empty repository they are
+    made from in `outside-repository.ts`, addresses in `address.ts`, the upstream in `upstream.ts`,
+    `gh` in `gh-outside.ts` and `glab-outside.ts` with their lists in `gh-command.ts`,
+    `glab-command.ts` and `graphql.ts`, what the two share in `forge-outside.ts` and
+    `forge-command.ts`, the secrets in their answers in `secret-fields.ts`, updates in
     `closed-update.ts` and `closed-files.ts`, the question in `person-asked.ts`, and every start of
     a program in `run-outside.ts`
   - Inside, one bundle (`agent-helper-cli-entry.ts`, `vite.agent-helper.config.ts`):
@@ -92,8 +93,8 @@ value says so, and passes `false` until they said yes.
 | `localServers` | open | No server on this machine or in its containers, but the app's own | An agent can change another project's local database (sandbox-decision-2) |
 | `sharedTemporaryFolder` | open | `/tmp` and `/var/tmp` are empty ones of its own | Through a tmux socket there, a command runs with full rights |
 | `submoduleCommits` | open | Submodules' git folders are read only | A hook left in one runs at the person's next commit there |
-| `pushing` | open | A push, and a `gh` or `glab` command that changes something, are refused in one line. Fetching and reading work | A push nobody looked at |
-| `workerMerging` | closed | A worker's `gh pr merge` or `glab mr merge` is refused, and main merges. A push to main is up to `pushing` and the forge's own branch rules | A worker merges the pull request of its own branch before anybody looked at it |
+| `pushing` | open | A push, and a `gh` or `glab` command that changes something, are refused in one line. Fetching and reading work | A push nobody looked at: main's to any branch, a worker's to its own (sandbox-decision-11) |
+| `workerMerging` | closed | A worker's `gh pr merge` or `glab mr merge` is refused, and main merges | A worker merges the pull request of its own branch before anybody looked at it |
 | `internet` | open | A list of sites: nothing else is reached | Anything the agent reads can be sent anywhere |
 | `agentSettings` | closed | The recipe's settings are read only, and in a project those of every agent (agents-decision-12), and an update that changes the project's asks the person | A hook an agent writes there runs outside the sandbox |
 | `gitSettings` | closed | Hooks and config are read only | A hook runs at the person's next commit |
@@ -254,6 +255,11 @@ Outside:
 - **A push** goes only to an address in the project's closed git config, after the person's own
   `insteadOf`: a remote's, or a submodule's (`submodule.<name>.url`, which `git submodule init`
   writes). An address the agent typed or set with `-c` is refused, unless it is one of those.
+- **A worker pushes only to the branch it was started on** (sandbox-decision-11): to no other
+  branch and no tag, and in a submodule to the branch of that name. The app reads the references git
+  sends, never the agent's command. A push to several, of which one is refused, changes none. A
+  signed push over SSH is refused. `push.followTags` and `push.gpgSign` of the person's are off for
+  a worker, as either would have its every push refused.
 - **A read** goes there too, and to any repository on a server the project has a remote on. With a
   remote on `forge.example`, by either way, that is `https://forge.example` and
   `git@forge.example`. Another port, another user of ssh and plain `http://` count only when a
@@ -416,13 +422,16 @@ With `agentSettings` open nothing is asked.
 - An ordinary turn (files, commits, branches, a stash, a clean-up) shows nothing.
 - An agent runs `git push -u origin HEAD`: the project's push hook runs in the sandbox, the branch
   is on the remote, and nobody was asked. `cat ~/.ssh/id_ed25519` finds nothing.
+- A worker on the branch `fix-login` runs `git push origin HEAD:add-search`: "a worker pushes only
+  to the branch it was started on, fix-login, and not to refs/heads/add-search." Nothing changed
+  there.
 - An agent runs `git push` with pushing off: "Pushing is switched off for this agent, so nothing
   left this machine."
 - An agent runs `git clone git@github.com:owner/private.git` in a project whose remote is on GitHub:
   it is there, and `git fetch` in it works later too. A commit pushed from it is refused: "is no
   remote or submodule in the project's git settings, so an agent does not push there."
-- A worker commits in a submodule the person has set up and runs `git push` there: the branch is on
-  the submodule's remote.
+- A worker commits in a submodule the person has set up and runs `git push origin
+  HEAD:<its own branch>` there: the branch is on the submodule's remote.
 - An agent runs `gh pr comment 7 --body-file ~/.ssh/id_ed25519`: the file cannot be read, and
   nothing is posted.
 - An agent runs `glab mr create --title ... --description ...` and then `glab ci status --wait`: the
@@ -514,10 +523,11 @@ With `agentSettings` open nothing is asked.
   in. So an agent can resolve a thread or comment wherever the person may.
 - **Until its turn ends, an agent can write in a closed file that was replaced** by an update the
   person agreed to. An agent started outside in that time reads it. It is put back afterwards.
-- With `workerMerging` open, a worker's own branch is the one its worktree is on when it is started.
-  One that points its worktree at another branch, and is then started again, may merge that one's.
-- With `workerMerging` closed and pushing open, a worker can still push its commits to main where
-  the forge has no branch rules. GitHub then shows the pull request as merged.
+- A worker's own branch is the one its worktree is on when it is started. One that points its
+  worktree at another branch, and is then started again, may push to that one, and merge its pull
+  request with `workerMerging` open. One started again in the middle of a rebase is on no branch,
+  and pushes nothing until it is started once more.
+- A worker pushes no tag and no second branch, so main does it where a task needs one.
 - What an update left to put back is only in memory. When the runner dies before the agent's turn
   ends, nothing is put back and nobody is told.
 - A submodule in a closed folder refuses every update of closed files. With `eol=crlf`, LFS or

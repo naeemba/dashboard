@@ -60,7 +60,7 @@ describeInSandbox('a clone from the sandbox', () => {
     const world = makeForgeWorld();
     const address = await serveOverHttp(world);
     git(world.project, 'remote', 'set-url', 'origin', address);
-    const { run } = await agentShell(world, helper, 'worker');
+    const { run } = await agentShell(world, helper, 'main');
     const push = (folder: string, branch: string): string => `(git clone -q ${address} ${folder} && cd ${folder} && ${COMMIT} && git push origin HEAD:refs/heads/${branch}; echo "${branch} $?")`;
     const { output } = await run(`${push('t', 'inside')}; elsewhere=$(mktemp -d); ${push('$elsewhere/t', 'outside')}; rm -rf "$elsewhere"`);
     expect(output).toContain('inside 0');
@@ -89,11 +89,13 @@ describeInSandbox('a submodule in the sandbox', () => {
     const library = addForgeRepository(world, 'library');
     addSubmodule(world, 'git@forge.test:owner/library.git');
     const { run } = await agentShell(world, helper, 'worker');
-    const { output } = await run(`git submodule update --init 2>&1; cd library && git switch -q -c two && ${COMMIT} && git fetch origin && git push -u origin two; echo "code $?"; cd .. && git fetch --recurse-submodules; echo "code $?"`);
+    const { output } = await run(`git submodule update --init 2>&1; cd library && git switch -q -c one && ${COMMIT} && git push origin HEAD:two; git fetch origin && git push -u origin one; echo "code $?"; cd .. && git fetch --recurse-submodules; echo "code $?"`);
     expect(output).toContain('Submodule path \'library\': checked out');
-    expect(output).toContain('To forge.test:owner/library.git\n * [new branch]      two -> two');
+    // A submodule can be a project with cards of its own.
+    expect(output).toContain('the branch it was started on, one, and not to refs/heads/two');
+    expect(output).toContain('To forge.test:owner/library.git\n * [new branch]      one -> one');
     expect(output.match(/code 0/g)).toHaveLength(2);
-    expect(git(library, 'log', '-1', '--format=%s', 'two')).toBe('two');
+    expect(git(library, 'log', '-1', '--format=%s', 'one')).toBe('two');
   });
 
   it('is checked out and pushed over http', async () => {
@@ -102,9 +104,9 @@ describeInSandbox('a submodule in the sandbox', () => {
     const library = addForgeRepository(world, 'library');
     addSubmodule(world, address);
     const { run } = await agentShell(world, helper, 'worker');
-    const { output } = await run(`git submodule update --init 2>&1; cd library && ${COMMIT} && git push origin HEAD:refs/heads/two; echo "code $?"`);
-    expect(output).toContain(`To ${address}\n * [new branch]      HEAD -> two\ncode 0`);
-    expect(git(library, 'log', '-1', '--format=%s', 'two')).toBe('two');
+    const { output } = await run(`git submodule update --init 2>&1; cd library && ${COMMIT} && git push origin HEAD:refs/heads/one; echo "code $?"`);
+    expect(output).toContain(`To ${address}\n * [new branch]      HEAD -> one\ncode 0`);
+    expect(git(library, 'log', '-1', '--format=%s', 'one')).toBe('two');
   });
 
   it('that an agent names itself is read and not pushed', async () => {

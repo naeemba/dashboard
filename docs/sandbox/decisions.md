@@ -234,3 +234,25 @@ agent's `PATH`. Three others were looked at:
 
 What it costs: a folder of about 190 links for each agent, and that the agent's git is the one the
 app finds for itself, never one in a folder an agent may write.
+
+## sandbox-decision-11: A worker pushes only to the branch it was started on, and the app reads the references git sends
+
+2026-12-26. With pushing open a worker could push to any branch. Pushed to the branch of a card that
+no agent in the sandbox worked on, its commits were reviewed by the app without anybody's yes, which
+runs them with the person's rights (workers-decision-26). Pushed to main, they were merged.
+
+The other way was to hold back the review: record who pushed to which branch, and ask before each
+use of one. Everything that takes a branch for the person's would have to ask, also what is built
+later. One place refuses the push instead, as `workerMerging` limits a merge to the same branch
+(sandbox-decision-6).
+
+- **Checked on the connection, not on the command.** An agent can speak to the socket without our
+  `git`. Over HTTPS git names each reference in a line of its own. Over SSH they stand in the first
+  packets of the push, before the objects, so the app reads those and passes on only whole ones of
+  the form git writes. The server acts after the last of them, so nothing is half done.
+- **A signed push over SSH is refused.** Its references stand in another form, which would be a
+  second one to read right. Over HTTPS it never worked.
+- **In a submodule the same name counts.** It can be a project with cards of its own.
+- **No tag.** It is nobody's branch, but it often starts a release.
+- **No switch of its own.** It is a part of what `pushing` opens. Main pushes anywhere, and with the
+  sandbox off nothing here holds.
