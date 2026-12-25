@@ -51,6 +51,10 @@ export function write(file: string, text: string): void {
   writeFileSync(file, text);
 }
 
+export function addWorktree(project: string, branch: string, folder: string): void {
+  git(project, 'worktree', 'add', '--quiet', '-b', branch, folder);
+}
+
 // A person's machine in one folder: a home with an agent's folder and a key, a project with a remote and
 // two worktrees, and another project.
 export function makeWorld(): World {
@@ -69,8 +73,8 @@ export function makeWorld(): World {
   git(project, 'push', '--quiet', '-u', 'origin', 'main');
   // The plan's sparse checkout turns this on, and with it `git config --worktree` reads one more file.
   git(project, 'config', 'extensions.worktreeConfig', 'true');
-  git(project, 'worktree', 'add', '--quiet', '-b', 'one', worktree);
-  git(project, 'worktree', 'add', '--quiet', '-b', 'two', otherWorktree);
+  addWorktree(project, 'one', worktree);
+  addWorktree(project, 'two', otherWorktree);
 
   const request: World['request'] = (role, switches = {}, more = {}) => {
     const place: SandboxRole = role === 'worker' ? { role, worktree } : role === 'main' ? { role, project } : { role, folder: at('manager') };
