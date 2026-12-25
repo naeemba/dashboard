@@ -1,0 +1,19 @@
+---
+id: 03811285-c65e-4bc6-beb7-cc8c0b32a25e
+title: "Sandbox: hide cloud and GPG keys kept where a variable says (KUBECONFIG, AWS_SHARED_CREDENTIALS_FILE, GNUPGHOME and others)"
+column: Backlog
+order: 75
+priority: medium
+milestone: v3
+parent: null
+createdAt: 2026-12-25T22:08:15.071Z
+updatedAt: 2026-12-25T22:08:15.071Z
+---
+
+Found while fixing 09efd1b0 (GH_CONFIG_DIR, GLAB_CONFIG_DIR), which covers only gh and glab.
+
+`otherKeys` in `src/main/sandbox/sandbox-rules.ts` hides `~/.aws`, `~/.azure`, `~/.kube`, `~/.docker/config.json`, `~/.gnupg`, `~/.password-store` and `gcloud` in their usual places only.
+
+What happens: a person with `KUBECONFIG=~/clusters/work.yaml` starts an agent, which runs `cat "$KUBECONFIG"` and reads the cluster key, though `readableKeys` is closed.
+
+Variables to follow: `AWS_SHARED_CREDENTIALS_FILE`, `AWS_CONFIG_FILE`, `AZURE_CONFIG_DIR`, `KUBECONFIG` (a list of files, split at `path.delimiter`), `DOCKER_CONFIG` (a folder), `GNUPGHOME`, `PASSWORD_STORE_DIR`, `CLOUDSDK_CONFIG`.
