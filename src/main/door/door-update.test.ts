@@ -119,6 +119,19 @@ describeInSandbox('an update that changes files closed to the agent', () => {
     expect(world.read('.agent.json')).toBe('{"new":1}\n');
   });
 
+  it('puts a replaced file back even when the agent broke the index meanwhile', async () => {
+    const world = makeUpdateWorld({ '.agent.json': '{"new":1}\n' });
+    const { run, stops, door } = await agentShell(world, helper, 'worker', { ask: yes });
+    // Broken as soon as the file is the new one, for as long as the command goes on.
+    const { output } = await run(`index=$(git rev-parse --path-format=absolute --git-path index); git fetch -q
+      (while [ ! -e stop ]; do if grep -q new .agent.json; then echo broken > "$index"; fi; sleep 0.002; done) &
+      git merge origin/main; touch stop; wait; echo '{"mine":1}' > .agent.json`);
+    expect(output).toContain('.agent.json was replaced');
+    expect(stops()).toBe(1);
+    door.close();
+    expect(world.read('.agent.json')).not.toContain('mine');
+  });
+
   it('writes through no link the agent left, and runs none of its programs', async () => {
     const world = makeUpdateWorld({ '.agent/rules.md': 'new rule\n', 'folder/file': 'new\n' });
     symlinkSync(world.home, path.join(world.worktree, 'folder'));

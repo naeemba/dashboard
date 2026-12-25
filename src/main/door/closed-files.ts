@@ -158,14 +158,13 @@ export function holds(folder: string, name: string, wanted: Found): boolean {
 }
 
 // After the command: each file holds what the person agreed to where the command got that far, and what it
-// held before where it did not. `wrong`: the ones of them that hold anything else.
+// held before where it did not.
 export type Expected = { name: string; found: Found };
-export async function heldToPlan(place: Place, { changes, passing }: Plan): Promise<{ expected: Expected[]; wrong: Expected[] }> {
+export async function heldToPlan(place: Place, { changes, passing }: Plan): Promise<Expected[]> {
   const listed = await read(place, 'ls-files', '-s', '-z', '--', ...place.closed);
   const inIndex = new Map(listed.split('\0').filter(Boolean).map((line) => [line.slice(line.indexOf('\t') + 1), line.split(' ')[1]]));
-  const expected = [...changes, ...passing].map(({ name, blob, before, after }) =>
+  return [...changes, ...passing].map(({ name, blob, before, after }) =>
     ({ name, found: inIndex.get(name) === blob || holds(place.folder, name, after) ? after : before }));
-  return { expected, wrong: expected.filter(({ name, found }) => !holds(place.folder, name, found)) };
 }
 
 // The closed paths the files are in, as the sandbox knows them.

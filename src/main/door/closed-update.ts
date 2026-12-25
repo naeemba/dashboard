@@ -1,5 +1,6 @@
 import { existsSync } from 'node:fs';
 import path from 'node:path';
+import { failureText } from '../../shared/errors/failure';
 import { namedFiles } from '../../shared/ship/named-files';
 import { NO_HOOKS, SAFE_GIT } from '../app/git';
 import type { SandboxRequest } from '../sandbox/sandbox-request';
@@ -114,19 +115,27 @@ export async function updateClosed(update: Update, ports: UpdatePorts, caller: C
   }
   const touched = closedAbove([...plan.changes, ...plan.passing], place.closed);
   const identities = touched.map((name) => identityOf(path.join(place.folder, name)));
-  const reply = await runIt({ program: 'git', programArguments: [...SAFE_GIT, ...NO_HOOKS, ...updateWords(update)] }, touched, ports, caller);
-  const { expected, wrong } = await heldToPlan(place, plan);
-  let left: Expected[] = [];
-  if (wrong.length > 0) {
-    // In the same kind of sandbox: the agent runs meanwhile, and can put a link in the way at any moment.
-    const input = JSON.stringify(wrong.map(({ name, found }) => ({ name, found: found && { mode: found.mode, text: found.text.toString('base64') } })));
-    await runIt({ program: process.execPath, programArguments: [ports.helperFile, place.folder, 'put'], input }, touched, ports, caller);
-    left = expected.filter(({ name, found }) => !holds(place.folder, name, found));
-    tell(`${namedFiles(wrong.map(({ name }) => name))} did not hold what the person agreed to afterwards, and ${left.length === 0 ? 'was put right' : 'could not all be put right'}.`);
+  const reply = await runIt({ program: 'git', programArguments: [...SAFE_GIT, ...NO_HOOKS, ...updateWords(update)] }, touched, ports, caller)
+    .catch((error: unknown): DoorReply => ({ refused: failureText(error) }));
+  // Git may have replaced a file by now. So whatever fails from here on, what is open to the agent is noted
+  // below: an agent can break the index that is read here.
+  const isWrong = ({ name, found }: Expected): boolean => !holds(place.folder, name, found);
+  let expected = [...plan.changes, ...plan.passing].map(({ name, before, after }): Expected => ({ name, found: holds(place.folder, name, after) ? after : before }));
+  try {
+    expected = await heldToPlan(place, plan);
+    const wrong = expected.filter(isWrong);
+    if (wrong.length > 0) {
+      // In the same kind of sandbox: the agent runs meanwhile, and can put a link in the way at any moment.
+      const input = JSON.stringify(wrong.map(({ name, found }) => ({ name, found: found && { mode: found.mode, text: found.text.toString('base64') } })));
+      await runIt({ program: process.execPath, programArguments: [ports.helperFile, place.folder, 'put'], input }, touched, ports, caller);
+      tell(`${namedFiles(wrong.map(({ name }) => name))} did not hold what the person agreed to afterwards, and ${wrong.some(isWrong) ? 'could not all be put right' : 'was put right'}.`);
+    }
+  } catch (error: unknown) {
+    tell(`What the command left could not be looked at: ${failureText(error)}`);
   }
   const replaced = touched.filter((name, at) => identityOf(path.join(place.folder, name)) !== identities[at]);
   // One that could not be put right is put back once the agent is gone, and the person is told.
-  updated([...new Set([...replaced, ...closedAbove(left, place.closed)])], expected);
+  updated([...new Set([...replaced, ...closedAbove(expected.filter(isWrong), place.closed)])], expected);
   if (replaced.length > 0) tell(`${namedFiles(replaced)} was replaced, so this agent is stopped after its turn. A message starts it again.`);
   return reply;
 }
