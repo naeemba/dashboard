@@ -25,7 +25,8 @@ async function startedWith(put: (folder: string, project: string, base: string) 
   return { project, folder, check, title: `What links in ${folder} lead to changed`, startAgain: () => start(project, { closed }) };
 }
 
-describe('the links in a closed settings folder', () => {
+// Links are put back through an open folder in /proc (held-folder.ts), as the sandbox is Linux's so far.
+describe.skipIf(process.platform !== 'linux')('the links in a closed settings folder', () => {
   it('tells once of each change behind one that was there at the start', async () => {
     const { project, folder, check, title } = await startedWith((at, top) => {
       symlinkSync('../notes/x.json', path.join(at, 'settings.json'));
@@ -129,7 +130,7 @@ describe('the links in a closed settings folder', () => {
     expect(readLastShown(recordsFolder).heldLinks).toEqual([]);
   });
 
-  it.skipIf(process.platform !== 'linux')('starts from the folder a held link led to, when another agent has swapped that link', async () => {
+  it('starts from the folder a held link led to, when another agent has swapped that link', async () => {
     const { project, start } = place();
     const folder = path.join(project, '.agent');
     write(path.join(project, 'x.json'), '{}\n');
@@ -183,7 +184,7 @@ describe('the links in a closed settings folder', () => {
     expect(titles(await looked(check))).toEqual([`What links in ${skills} lead to changed`]);
   });
 
-  it.skipIf(process.platform !== 'linux')('leaves it to the notice of a link that a commit replaced, and does not tell it twice', async () => {
+  it('leaves it to the notice of a link that a commit replaced, and does not tell it twice', async () => {
     const { project, start } = place();
     const commitAll = (): void => {
       git(project, 'add', '.');
