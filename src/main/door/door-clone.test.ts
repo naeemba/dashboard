@@ -56,6 +56,18 @@ describeInSandbox('a clone from the sandbox', () => {
     expect(git(library, 'log', '-1', '--format=%s', 'main')).toBe('start of library');
   });
 
+  it('of the project itself pushes over http only from the project\'s folder', async () => {
+    const world = makeForgeWorld();
+    const address = await serveOverHttp(world);
+    git(world.project, 'remote', 'set-url', 'origin', address);
+    const { run } = await agentShell(world, helper, 'worker');
+    const push = (folder: string, branch: string): string => `(git clone -q ${address} ${folder} && cd ${folder} && ${COMMIT} && git push origin HEAD:refs/heads/${branch}; echo "${branch} $?")`;
+    const { output } = await run(`${push('t', 'inside')}; elsewhere=$(mktemp -d); ${push('$elsewhere/t', 'outside')}; rm -rf "$elsewhere"`);
+    expect(output).toContain('inside 0');
+    expect(output).toContain('git: the app pushes over http only from the project\'s folder');
+    expect(git(world.remote, 'branch', '--list', 'inside', 'outside')).toBe('inside');
+  });
+
   it('of another host is git\'s own, with no sign-in', async () => {
     const world = makeForgeWorld();
     const address = await serveOverHttp(world);

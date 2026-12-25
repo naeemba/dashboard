@@ -58,12 +58,11 @@ exec \${last%% *} ${world.base}/owner/$name
 // Another repository of the person's on the same forge, with one commit.
 export function addForgeRepository({ base }: World, name: string): string {
   const repository = path.join(base, `owner/${name}.git`);
-  git(base, 'init', '--quiet', '--bare', '-b', 'main', repository);
-  git(repository, 'config', 'http.receivepack', 'true');
   const checkout = path.join(base, `owner/${name}`);
-  git(base, 'clone', '--quiet', repository, checkout);
+  git(base, 'init', '--quiet', '-b', 'main', checkout);
   git(checkout, 'commit', '--quiet', '--allow-empty', '-m', `start of ${name}`);
-  git(checkout, 'push', '--quiet', 'origin', 'HEAD:main');
+  git(base, 'clone', '--quiet', '--bare', checkout, repository);
+  git(repository, 'config', 'http.receivepack', 'true');
   return repository;
 }
 

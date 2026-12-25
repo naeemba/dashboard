@@ -2,6 +2,7 @@ import { copyFileSync, lstatSync, mkdirSync, mkdtempSync, rmSync, writeFileSync 
 import path from 'node:path';
 import { realPlace } from '../app/real-path';
 import { SAFE_GIT } from '../app/git';
+import { PUSH } from './git-words';
 import { answerOf } from './run-outside';
 
 // The repository git, `gh` and `glab` run in outside the sandbox: an empty one made for one command, with the
@@ -99,7 +100,7 @@ async function addressesIn(submodules: string[], place: { cwd: string; environme
   const environment = { ...place.environment, ...Object.fromEntries(added), GIT_CONFIG_COUNT: String(submodules.length) };
   return (await answerOf('git', ['remote', '-v'], { ...place, environment })).split('\n').flatMap((line) => {
     const [, name, address, way] = /^(.+?)\t(.*) \((fetch|push)\)/.exec(line) ?? [];
-    return name === undefined ? [] : [{ remote: name.startsWith(AS_REMOTE) ? null : name, address, isPush: way === 'push' }];
+    return name === undefined ? [] : [{ remote: name.startsWith(AS_REMOTE) ? null : name, address, isPush: way === PUSH }];
   });
 }
 
