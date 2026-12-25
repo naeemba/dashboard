@@ -1,6 +1,6 @@
 import { baseName } from '../../../shared/app/base-name';
 import { workingFolder, type SandboxRole } from '../../sandbox/sandbox-request';
-import { projectWorkerLines } from '../../workers/project-brief';
+import { projectBrief } from '../../workers/project-brief';
 import type { PermissionLevel } from '../profiles/profile';
 import { COMMAND, guideList, guidesFor, type GuideTopic } from './guides';
 import type { InstructionPart, SessionAbility } from './instruction-parts';
@@ -74,7 +74,8 @@ export function agentInstructions(session: InstructedSession): { parts: Instruct
   // The sandbox part names its own guide, and goes when no sandbox holds the session.
   const listed = guides.filter((topic) => topic !== 'sandbox');
   const isReader = level === 'read-only';
-  const ofProject = role === 'worker' ? projectWorkerLines(project, workingFolder(place)).trim() : '';
+  // Without the line about the main checkout's codegraph index: the sandbox lets no worker open it from there.
+  const ofProject = role === 'worker' ? projectBrief(project) : '';
   return {
     guides,
     parts: [

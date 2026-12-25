@@ -95,8 +95,10 @@ describe('what an agent is told', () => {
   it('gives a worker the project\'s standing brief, and nobody else', () => {
     const project = temporaryFolder('brief-');
     mkdirSync(path.join(project, '.dashboard'));
+    mkdirSync(path.join(project, '.codegraph'));
     writeFileSync(path.join(project, '.dashboard/worker-brief.md'), 'Use pnpm.\n');
     expect(textFor('worker', { project })).toMatch(/Use pnpm\.$/);
+    expect(textFor('worker', { project })).not.toContain('codegraph');
     expect(textFor('main', { project })).not.toContain('Use pnpm.');
   });
 });

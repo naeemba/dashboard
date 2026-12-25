@@ -209,7 +209,8 @@ which folder, and what it can do there. The texts come from one list of parts
 The app knows the role, the profile and the features. Whether a sandbox holds the agent and what it
 declares is known once it has started, so the runner leaves those parts out
 (`instruction-parts.ts`). A worker also gets the project's `.dashboard/worker-brief.md`, as today's
-workers do.
+workers do. It is not told of the main checkout's codegraph index, as they are: the index cannot be
+opened from the sandbox.
 
 **No session of the runner reaches the app yet**: the sandbox hides its socket (`REACHES_APP` in
 `agent-launch.ts`). So none is told of workers, the browser, jobs or messages. Those texts are
