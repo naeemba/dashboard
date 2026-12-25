@@ -1,4 +1,4 @@
-import type { AgentConversation } from '../../shared/agents/agent-conversation';
+import type { AgentConversation } from './agent-conversation';
 import type { SessionOption } from '../../shared/agents/agent-record';
 import { markedRows, type SearchRow } from '../../shared/app/fuzzy';
 import type { CommandRow } from '../../shared/chat/chat-commands';
@@ -9,13 +9,14 @@ import type { ChatCommand } from '../../shared/keys/actions';
 // What the session in an agent's pane offers, read from what its agent said of itself and never from which
 // agent it is (agents-rule-1). The screen hides the rest, and the help lists it.
 
-// Of the Claude screen alone: nothing in ACP says them, or the records do not have them.
-const CLAUDE_ONLY: readonly ChatCommand[] = [
+// Keys of the Claude screen that this one has nothing for, whatever the agent: ACP does not say it, or the
+// records do not keep it.
+const NOT_HERE: readonly ChatCommand[] = [
   'permission-mode', 'fast', 'task-select', 'task-stop', 'task-background', 'agents', 'workflow', 'workers', 'workers-withdraw', 'context', 'usage', 'refresh-usage',
 ];
 
 export function agentLacks({ abilities, options }: Pick<AgentConversation, 'abilities' | 'options'>): ReadonlySet<ChatCommand> {
-  const lacks = new Set(CLAUDE_ONLY);
+  const lacks = new Set(NOT_HERE);
   if (abilities?.images !== true) lacks.add('attachments');
   if (settingOf(options, 'model') === undefined) lacks.add('model');
   return lacks;

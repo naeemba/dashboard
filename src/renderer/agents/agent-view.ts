@@ -247,7 +247,7 @@ export function createAgentView(options: ChatViewOptions): AgentView {
     }
     void searchOverlay({
       name: `chat-${setting}`, placeholder: `Search ${setting}s`, rows: (query) => choiceRows(option, query), empty: `No ${setting} matches.`,
-      glyph: () => 'claude', opensOn: currentChoice(option),
+      glyph: () => 'settings', opensOn: currentChoice(option),
     }).then((picked) => {
       if (picked !== undefined) choose(setting, picked.value);
       focus();

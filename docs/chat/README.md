@@ -375,19 +375,20 @@ Folders: `src/main/chat/`, `src/shared/chat/`, `src/renderer/chat/`.
   `held-notices.ts` and `session-message.ts` in shared (the app's words that are drawn as notices
   and not as yours; what is given to a session is [messages](../messages/README.md)),
   `src/main/actions/session/chat-rename.ts` (what /rename renames)
-- What is drawn: `chat-view.ts`, `chat-entries.ts`, `chat-markdown.ts`,
-  `chat-tools.ts`, `chat-diff.ts`, `chat-events.ts`, `chat-fold.ts`,
+- What is drawn: `chat-view.ts`, `chat-log-view.ts` (the conversation, which
+  [an agent's screen](../agents/README.md#the-screen) holds too), `chat-entries.ts`,
+  `chat-markdown.ts`, `chat-tools.ts`, `chat-diff.ts`, `chat-events.ts`, `chat-fold.ts`,
   `chat-tags.ts`, `chat-reveal.ts`, `chat-paint-gate.ts`, `chat-live-view.ts`, `chat-live-cut.ts`,
   `chat-stamp.ts`, `chat-screen-click.ts`, `chat-turns.ts` (the conversation split into turns for
   the summary view: what opened each, the work counted, main's last message, then each open
-  question; and which notices arrived together), `chat-summary.ts` (the summary view's rows and
-  its worked and notices rows' words),
-  `chat-summary-view.ts` (the rows laid over the drawn log, the view kept per screen),
-  `chat-live-line.ts` (what the summary view's live line names, and whether anything is still
-  going), `chat-live-line-view.ts` (the line drawn at the log's end, its tick and what opening it
-  does), `chat-selection.ts` (the selected entry or worked row, and the copy, paste and link keys'
-  walks)
-- Around the box: `chat-ask-view.ts`, `chat-menu-view.ts`, `chat-foot-view.ts`,
+  question; and which notices arrived together), `chat-summary.ts` (the summary view's rows and its
+  worked and notices rows' words), `chat-summary-view.ts` (the rows laid over the drawn log, the
+  view kept per screen), `chat-live-line.ts` (what the summary view's live line names, and whether
+  anything is still going), `chat-live-line-view.ts` (the line drawn at the log's end, its tick and
+  what opening it does), `chat-selection.ts` (the selected entry or worked row, and the copy, paste
+  and link keys' walks)
+- Around the box: `chat-prompt-view.ts` (the box itself), `chat-prompt-editor.ts`,
+  `chat-ask-view.ts`, `chat-ask-rows.ts`, `chat-pdf.ts`, `chat-menu-view.ts`, `chat-foot-view.ts`,
   `foot-choices.ts`, `chat-status.ts`, `chat-history.ts`, `chat-box-rows.ts`,
   `chat-history-view.ts`, `chat-tasks.ts`, `chat-task-strip.ts`, `chat-task-panel.ts`,
   `short-command.ts`, `chat-task-commands.ts`, `chat-agents.ts`, `chat-agents-view.ts`,

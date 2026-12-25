@@ -44,9 +44,9 @@ Each comes with the card that runs its agent.
 
 2026-12-25. `src/shared` is for what more than one process reaches (app-rule-2),
 and for now only main reaches the format. It is there all the same, since the
-session screen will draw it. `shared-sides.test.ts` lists it as awaiting the
-screen, and fails once the screen reaches it, so the entry cannot outlive its
-reason.
+session screen will draw it. `shared-sides.test.ts` listed it as awaiting the
+screen, and failed once the screen reached it, so the entry could not outlive its
+reason. The screen is there (agents-decision-11), and the entry is gone.
 
 ## agents-decision-5: The app copies from the spool, and the socket only says there is more
 
@@ -119,3 +119,18 @@ sends without a question, so neither may take the place of the other.
 A project is loosened in settings.json, under its folder. The cost: a rule in
 projects.yaml may name any profile the person wrote for every project, a loose one
 too. One meant for a single project belongs under that project.
+
+## agents-decision-11: An agent's screen folds the records into what the chat log draws
+
+2026-12-25. The Claude screen draws a `Transcript`, folded from the Agent SDK's
+messages. The agent's screen folds a session's lines into the same one, and holds the
+same conversation, box, queue and foot pieces, taken out of the Claude screen for it.
+
+Two other ways lost. A second set of views for the new format would have to be fixed
+twice until stage 3, and look different by accident. Turning the records into SDK
+messages would have kept one screen, and made every agent pretend to be Claude: a
+thing Claude has no message for could not be drawn.
+
+It opens in a worker pane, beside main's Claude screen, which stays until stage 3. The
+fold reads from the records only, so a pane drawn after a restart, and one drawn as
+the agent speaks, cannot differ.

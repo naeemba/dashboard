@@ -22,8 +22,12 @@ describe('a question on its manager row', () => {
     expect(questionLines(asked({ command: 'echo ok\n  rm -rf ~' }), '')[0]).toBe('echo ok ⏎ rm -rf ~');
   });
 
+  it('says where the command runs', () => {
+    expect(questionLines(asked({ folder: '/work/api' }), '')[0]).toBe('rm notes.txt (in /work/api)');
+  });
+
   it('takes no digit for what the row does not show whole', () => {
-    for (const question of [asked({ command: undefined }), asked({ command: 'x'.repeat(500) })]) {
+    for (const question of [asked({ command: undefined }), asked({ description: 'It reaches ~/.ssh, which is closed.' }), asked({ folder: `/${'x'.repeat(200)}` }), asked({ command: 'x'.repeat(500) })]) {
       expect(takesDigit(question)).toBe(false);
       expect(digitAnswer(question, '1')).toBeNull();
       expect(questionLines(question, 'Title')).toEqual(['Title']);

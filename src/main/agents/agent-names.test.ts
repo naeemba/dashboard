@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { codeOf, sourceFiles } from '../testing/source-files';
 
 // agents-rule-1: the core asks what an agent can do, never which one it is. The rest of the app still
-// has today's Claude screen, so this holds the v3 folders only.
+// has today's Claude screen, so this holds the v3 folders only, the screen of any agent among them.
 const AGENT_NAMES = /claude|codex|gemini|antigravity|opencode/i;
-const files = [...sourceFiles('src/main/agents'), ...sourceFiles('src/shared/agents')];
+const files = [...sourceFiles('src/main/agents'), ...sourceFiles('src/shared/agents'), ...sourceFiles('src/renderer/agents')];
 const code = files.filter((file) => !file.startsWith('src/main/agents/recipes/')).map((file) => ({ file, text: codeOf(file) }));
 
 describe('the agents folders', () => {

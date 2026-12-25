@@ -49,7 +49,7 @@ Neither door holds any of the logic; each only asks.
   main's, an agent-start line in the log and the pane counted working; nothing
   types `claude --resume` into a shell (actions-decision-5).
 - **pane.open** (`pane:add`, the drawer's resume, `pane claim`): a new worker at
-  the lowest number going, a shell, New Claude or a conversation carried on.
+  the lowest number going, a shell, New Claude, New Agent or a conversation carried on.
 - **pane.close** (`pane:close`, `pane release`): an open worker dropped, and a
   card record's claim on it ended.
 - **pane.send** (`pane send`): a screen's prompt, or typed into the shell; an

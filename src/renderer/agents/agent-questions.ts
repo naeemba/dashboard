@@ -22,21 +22,22 @@ export function questionTitle(question: Question, call: ToolEntry | undefined): 
   return question.title || call?.about || (call ? `May the agent use ${call.name}?` : 'The agent asks for your permission');
 }
 
-// The command as one line, null when the manager's row cannot show all of it.
-function wholeCommand(question: Question): string | null {
-  const command = question.asks === 'permission' ? question.command?.trim() : undefined;
-  if (!command) return null;
-  const line = command.split(/\s*\n\s*/).join(' ⏎ ');
+// All that the question is about on one line, the command and where it runs. Null when a row cannot show
+// that: it is too long, there is no command, or a description says more, such as which closed files the
+// command would reach.
+function wholeCall(question: Question): string | null {
+  if (question.asks !== 'permission' || !question.command?.trim() || question.description) return null;
+  const line = `${question.command.trim().split(/\s*\n\s*/).join(' ⏎ ')}${question.folder ? ` (in ${question.folder})` : ''}`;
   return line.length > CALL_WIDTH ? null : line;
 }
 
-// The choices a digit on the row picks. Only for a command the row shows whole: anything else is answered
-// on the screen, so nobody allows what they have not read.
+// The choices a digit on the row picks. Only for a call the row shows whole: anything else is answered on
+// the screen, so nobody allows what they have not read.
 const rowChoices = (question: Question): { id: string; name: string }[] =>
-  (question.asks === 'permission' && wholeCommand(question) !== null ? question.choices.slice(0, 9) : []);
+  (question.asks === 'permission' && wholeCall(question) !== null ? question.choices.slice(0, 9) : []);
 
 export function questionLines(question: Question, title: string): string[] {
-  return [wholeCommand(question) ?? title, ...rowChoices(question).map(({ name }, index) => `${index + 1}. ${name}`)];
+  return [wholeCall(question) ?? title, ...rowChoices(question).map(({ name }, index) => `${index + 1}. ${name}`)];
 }
 
 export const takesDigit = (question: Question): boolean => rowChoices(question).length > 0;

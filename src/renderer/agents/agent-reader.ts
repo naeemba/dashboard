@@ -1,4 +1,4 @@
-import { agentConversation, type AgentConversation } from '../../shared/agents/agent-conversation';
+import { agentConversation, type AgentConversation } from './agent-conversation';
 import type { SessionLine } from '../../shared/agents/session-line';
 import type { AgentPaneRead } from '../../shared/app/bridge';
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { agentConversation } from './agent-conversation';
-import type { AgentRecord } from './agent-record';
-import type { SessionEntry } from './session-line';
+import type { AgentRecord } from '../../shared/agents/agent-record';
+import type { SessionEntry } from '../../shared/agents/session-line';
 
 const ABILITIES = { resume: true, replay: true, messageDuringTurn: false, close: true, images: true, instructions: true, fork: false, quota: false, signInState: false };
 const OPENED: SessionEntry = { kind: 'opened', session: 'own', protection: { isProtected: true, notes: [] }, abilities: ABILITIES };

@@ -1,9 +1,9 @@
-import type { ChatContent } from '../app/bridge';
-import { cutOutput, EMPTY_TRANSCRIPT, type ChatEntry, type ChatImage, type ToolResult, type Transcript } from '../chat/chat-transcript';
+import type { ChatContent } from '../../shared/app/bridge';
+import { cutOutput, EMPTY_TRANSCRIPT, type ChatEntry, type ChatImage, type ToolResult, type Transcript } from '../../shared/chat/chat-transcript';
 import {
   isToolCallRunning, type AccountLimit, type AgentAbilities, type AgentRecord, type Content, type Question, type SessionOption, type SessionState, type StateRecord, type ToolCallRecord,
-} from './agent-record';
-import type { SessionLine } from './session-line';
+} from '../../shared/agents/agent-record';
+import type { SessionLine } from '../../shared/agents/session-line';
 
 // A session's lines folded into what its screen shows: the conversation as today's chat draws one, and
 // beside it what the foot, the menus and the questions need. Fed one line at a time, in order.
