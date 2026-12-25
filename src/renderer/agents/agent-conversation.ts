@@ -375,6 +375,7 @@ export function agentConversation() {
       questions.clear();
     },
     interrupted,
+    isUp: () => isUp,
     read(): AgentConversation {
       drawn ??= main.entries.slice();
       return { transcript: { ...transcript, entries: drawn }, abilities, options, commands, usage, limits, questions: [...questions.values()] };

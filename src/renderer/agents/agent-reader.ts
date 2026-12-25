@@ -28,7 +28,6 @@ export function agentReader(): AgentReader {
   let session: string | null = null;
   let refused: string | null = null;
   let isOpening = true;
-  let isUp = false;
   let last = 0;
   let early: (() => boolean)[] | null = null;
 
@@ -37,8 +36,7 @@ export function agentReader(): AgentReader {
     folded.take(line);
     if (line.kind !== 'opened' && line.kind !== 'closed') return;
     isOpening = false;
-    isUp = line.kind === 'opened';
-    if (isUp) refused = null;
+    if (line.kind === 'opened') refused = null;
   }
 
   function add(lines: SessionLine[]): boolean {
@@ -57,10 +55,7 @@ export function agentReader(): AgentReader {
   function stands(state: AgentPaneState): boolean {
     if (state.session !== session) return false;
     ({ isOpening, refused } = state);
-    if (state.isInterrupted) {
-      isUp = false;
-      folded.interrupted();
-    }
+    if (state.isInterrupted) folded.interrupted();
     return true;
   }
 
@@ -77,7 +72,6 @@ export function agentReader(): AgentReader {
     landed(read) {
       folded = agentConversation();
       last = 0;
-      isUp = false;
       ({ session } = read);
       read.lines.forEach(fold);
       stands(read);
@@ -90,7 +84,7 @@ export function agentReader(): AgentReader {
     session: () => session,
     refused: () => refused,
     isOpening: () => isOpening,
-    isUp: () => isUp,
+    isUp: () => folded.isUp(),
     conversation: () => folded.read(),
   };
 }
