@@ -1,12 +1,15 @@
 ---
 id: 583b3b50-5745-40c4-830b-2737e3573a21
 title: Let a sandboxed worker push only to its own branch
-column: Backlog
-order: 64
+column: Doing
+order: 4
 priority: medium
 parent: null
+branch: let-a-sandboxed-worker-push-only-to-its-own
+assignee: Naeem Baghi
+agent: terminal 12
 createdAt: 2026-12-25T13:02:29.339Z
-updatedAt: 2026-12-25T13:02:29.340Z
+updatedAt: 2026-12-25T22:56:47.388Z
 ---
 
 **[medium]** [out-of-scope] A worker in the sandbox can push to any branch while `pushing` is open, also to another card's. The door passes the push on without asking which branch it is for (`docs/sandbox/README.md`, "With `workerMerging` closed and pushing open…", says the same of main).
