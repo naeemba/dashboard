@@ -11,7 +11,7 @@ pullRequest: 789
 assignee: Naeem Baghi
 agent: terminal 4
 createdAt: 2026-12-25T10:00:40.987Z
-updatedAt: 2026-12-25T20:56:17.046Z
+updatedAt: 2026-12-25T20:56:29.411Z
 ---
 
 Left out of 9be6c3f2 (#772); see Known gaps in docs/sandbox/README.md. Needed before agents run in the sandbox by default. For GitHub and GitLab alike.
@@ -22,5 +22,9 @@ Left out of 9be6c3f2 (#772); see Known gaps in docs/sandbox/README.md. Needed be
 No question to the person. Tests with local stand-ins only.
 
 <!-- comment 2026-12-25T20:56:16.844Z -->
+
+Pull request #789 opened: sandbox: clone private repositories, and fetch and push submodules https://github.com/naeemba/dashboard/pull/789
+
+<!-- comment 2026-12-25T20:56:29.290Z -->
 
 Pull request #789 opened: sandbox: clone private repositories, and fetch and push submodules https://github.com/naeemba/dashboard/pull/789
