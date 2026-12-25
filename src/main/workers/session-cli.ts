@@ -13,7 +13,7 @@ import { sessionMessage } from '../../shared/chat/session-message';
 import { asksForReport, oneLine } from '../../shared/workers/done-report';
 import { isAppQuestion } from './app-question';
 import { parsedJson } from '../app/parsed-json';
-import { limitInTranscript, limitLine, type LimitRead } from './usage-limit';
+import { limitInTranscript, limitLine, limitResetsAt, type LimitRead } from './usage-limit';
 import { isFilledText, isProcessId } from '../actions/input';
 import { isAskerPaneId, isCommandPaneId, paneTaskLabel } from '../../shared/panes/terminals';
 import { flagOf, readFlagList, readFlagMap, readFlagWords, type FlagMap } from '../command/flags';
@@ -420,7 +420,9 @@ function failureError(input: string | undefined): string {
 
 // The usage limit a StopFailure hook's input says a `rate_limit` turn ended on: the line from its last
 // message or its details, else from its transcript's last API error while that is minutes old, and the
-// reset and window from that entry (usage-limit.ts's limitInTranscript). `transcriptEnd` reads the
+// reset and window from that entry (usage-limit.ts's limitInTranscript). With no reset there it is read
+// off the line now: the app may hear this hours later (hooks-left.ts), when the line's time of day would
+// be tomorrow's. `transcriptEnd` reads the
 // file's end. Any other error is no limit, whatever an older line in the transcript says.
 function failureLimit(input: string | undefined, transcriptEnd: (file: string) => string, now: number): string[] {
   const parsed = input === undefined ? undefined : parsedJson(input);
@@ -430,9 +432,10 @@ function failureLimit(input: string | undefined, transcriptEnd: (file: string) =
   const entry = isFilledText(transcript) ? limitInTranscript(transcriptEnd(transcript), now) : null;
   const line = said.find((each) => each !== null) ?? entry?.line;
   if (line === undefined) return [];
+  const resetsAt = entry?.resetsAt ?? limitResetsAt(line, now);
   return [
     LIMIT_FLAG, line,
-    ...(entry?.resetsAt === undefined ? [] : [RESETS_FLAG, String(entry.resetsAt)]),
+    ...(resetsAt === null ? [] : [RESETS_FLAG, String(resetsAt)]),
     ...(entry?.window === undefined ? [] : [WINDOW_FLAG, entry.window]),
   ];
 }
