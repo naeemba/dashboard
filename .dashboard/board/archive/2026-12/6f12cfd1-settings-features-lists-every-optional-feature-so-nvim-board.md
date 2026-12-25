@@ -10,7 +10,7 @@ pullRequest: 788
 assignee: benyamin chehrazi
 agent: terminal 2
 createdAt: 2026-12-25T20:19:01.395Z
-updatedAt: 2026-12-25T21:41:19.986Z
+updatedAt: 2026-12-25T21:41:25.807Z
 finishedAt: 2026-12-25T21:41:19.986Z
 ---
 
@@ -25,5 +25,9 @@ Pull request #788 opened: settings: a row for every optional feature, and each o
 Pull request #788 opened: settings: a row for every optional feature, and each one turns off cleanly https://github.com/naeemba/dashboard/pull/788
 
 <!-- comment 2026-12-25T21:41:19.829Z -->
+
+Pull request #788 merged: settings: a row for every optional feature, and each one turns off cleanly https://github.com/naeemba/dashboard/pull/788
+
+<!-- comment 2026-12-25T21:41:25.641Z -->
 
 Pull request #788 merged: settings: a row for every optional feature, and each one turns off cleanly https://github.com/naeemba/dashboard/pull/788
