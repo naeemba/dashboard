@@ -387,7 +387,8 @@ top row shows one milestone's cards at a time with how it goes: M walks them, Sh
 of a file in another worktree is refused too, naming the agent at work there, if one is, to hand the
 change to with `pane send`. [Board](docs/board/README.md) has the rest.
 
-The same command carries the rest of what an agent asks the app: `pane`, `pr` (`create`, `wait`,
+The same command carries the rest of what an agent asks the app: `pane`, `message send <session>
+"<text>"`, which writes to any other session, of this project or another, `pr` (`create`, `wait`,
 `land`), `job`, `browser`, `feedback` and `docs next-id <feature> <decision|rule>`, the next docs
 id free on the base branch and in every open pull request. Each but `pr` is an MCP tool of the
 `dashboard` server too. [Command](docs/command/README.md) has every verb.

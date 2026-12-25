@@ -18,6 +18,7 @@ its own verbs; this feature only picks the program.
 | `budget` | the `budget` program, here | none, --cap or --pace |
 | `browser` | the `browser` program ([browser](../browser/README.md)) | open [--project], tabs, claim, release, go, back, forward, reload, resize, reset, read, screenshot, snapshot, click, type, press, console, network |
 | `job` | the `job` program ([jobs](../jobs/README.md)) | run -- <command>, list, cancel |
+| `message` | the `message` program ([messages](../messages/README.md)) | send <session> "<text>", from a session only |
 | `feedback` | the `feedback` program ([friction](../friction/README.md)) | [--level] <text>, list [--since] [--level] [--kind] [--project] |
 | `app` | the `app` program, here (`app-cli.ts`, `app-program.ts`) | restart: onto a build installed over the app, only on the person's yes ([updates](../updates/README.md#after-a-rebuild)) |
 

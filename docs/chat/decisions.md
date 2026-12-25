@@ -24,7 +24,7 @@ turn. Every other measure reads null from a page with no session, so a model pic
 does not start a CLI, and a session that fails to start is not started again on each visit. A prompt
 or a worker report through the app (`tell`) starts it too, as before. So does
 `dashboard project open`, and it answers only once the session has initialised (project.open,
-`actions/project/open.ts`): a manager opens a project to hand it to that project's main, whose
+`actions/project/open.ts`): a manager opened a project to hand it to that project's main, whose
 SendMessage otherwise failed with "No agent named main-<name> is reachable" until someone showed the
 page. An explicit open starts main; a restore at launch does not, so ten restored pages still run no
 Claude.
@@ -426,7 +426,7 @@ from the warm rule.
 
 **A notice that only says something began or waits, a review started, a review held on an agent at
 work or paused, a queued start started, is marked information only where it is built
-(`informationOnly` in `src/main/chat/notice-hold.ts`) and never typed into main by itself: it is
+(`informationOnly` in `src/main/messages/notice.ts`) and never typed into main by itself: it is
 held, and goes in one block before the next notice that wakes main, or the next message you type.**
 Measured over 7 days of session logs (2026-12-08): about 18% of all usage was mains answering app
 notices, each wake re-reading a 200k+ context for a one-line acknowledgement; one main took 5 empty

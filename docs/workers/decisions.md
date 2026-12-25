@@ -1022,9 +1022,10 @@ live test in a pane on ledgeria's page; the worker reported to ledger's main, wh
 task, filed a card and released the pane, and the user had to relay. Accounting then tried five
 lookups, and `pane report 4:1` answered `not a pane of this project` for the released pane.
 
-- **No new door.** SendMessage already reaches `main-<project>`, and `project open` already prints
-  that name once the session can be reached (projects README). A `project ask` command would have
-  been a second way to type into a main.
+- **No new door**, until messages-decision-7 gave sessions `dashboard message send`, which the
+  refusal and the prompt name now. SendMessage already reaches `main-<project>`, and `project
+  open` already prints that name once the session can be reached (projects README). A `project
+  ask` command would have been a second way to type into a main.
 - **Who asked is the request's pane, not its folder.** The command now sends its `DASHBOARD_PANE`
   beside `DASHBOARD_PANE_PROJECT`; only place 0 of a project's page is a main. The manager's main is
   about no project and dispatches into every one by `--project`, so it is left alone, as are a
