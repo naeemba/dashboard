@@ -34,8 +34,8 @@ export type LogViewOptions = {
 export type LogView = {
   element: HTMLElement;
   drawn(): DrawnEntry[];
-  // Whether the screen's page and view are the ones shown. A folded or scrolled-out worker's still is.
-  onScreen(): boolean;
+  // True for a folded or scrolled-out worker too, whose paints are held.
+  onShownPage(): boolean;
   // Asks for a paint, and `paint` does one now.
   render(): void;
   paint(): void;
@@ -156,7 +156,7 @@ export function createLogView(options: LogViewOptions): LogView {
   return {
     element: log,
     drawn: () => drawn,
-    onScreen: () => log.closest('[hidden]') === null,
+    onShownPage: () => log.closest('[hidden]') === null,
     render,
     paint,
     draw(transcript, turnStarted) {

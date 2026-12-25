@@ -73,7 +73,7 @@ export function createAgentView(options: ChatViewOptions): ChatView {
   const question = (): Question | null => shown.questions[0] ?? null;
   const titleOf = (asked: Question): string => questionTitle(asked, callAsked(asked, shown.transcript.entries));
   const turnState = (): FootState => (question() ? 'waiting' : shown.transcript.busy ? 'working' : 'ready');
-  const seen = () => document.hasFocus() && log.onScreen();
+  const seen = () => document.hasFocus() && log.onShownPage();
   const holdsKeyboard = () => element.contains(document.activeElement);
 
   // Says a refusal, and what went wrong, of something asked of main. True when it was done.
