@@ -147,7 +147,7 @@ describeInSandbox('a program in the sandbox', () => {
 
   it('makes the file a read-only agent would write itself, where its folder is there', async () => {
     const world = makeWorld();
-    const ignore = { path: '.agent/.gitignore', kind: 'file', text: '.gitignore', neededInFolder: true } as const;
+    const ignore = { path: '.agent/.gitignore', kind: 'file', text: '.gitignore', needed: 'in-folder' } as const;
     const file = path.join(world.worktree, ignore.path);
     const elsewhere = path.join(world.base, 'elsewhere');
     mkdirSync(elsewhere);
@@ -166,6 +166,15 @@ describeInSandbox('a program in the sandbox', () => {
     }
   });
 
+  it('makes the file an agent would write in the home folder, with its folder for one it always needs', async () => {
+    const world = makeWorld();
+    const ignore = { kind: 'file', text: '.gitignore' } as const;
+    const asked = world.request('manager');
+    const request = { ...asked, recipe: { ...asked.recipe, settings: [{ ...ignore, path: '~/.config/agent/.gitignore', needed: 'always' as const }, { ...ignore, path: '~/.other/.gitignore', needed: 'in-folder' as const }] } };
+    expect(await tried(world, request, { found: 'test -e ~/.config/agent/.gitignore', write: 'echo x > ~/.config/agent/.gitignore', other: 'test -e ~/.other' })).toEqual({ found: true, write: false, other: false });
+    expect(existsSync(path.join(world.home, '.config'))).toBe(false);
+  });
+
   it('makes that file above a project in a subfolder of its repository, at every level', async () => {
     const world = makeWorld();
     const project = path.join(world.project, 'packages/x');
@@ -173,7 +182,7 @@ describeInSandbox('a program in the sandbox', () => {
     write(path.join(world.project, '.agent/mine'), '');
     for (const readOnly of [false, true]) {
       const asked = world.request('main', {}, { readOnly });
-      const ignore = { path: '.agent/.gitignore', kind: 'file', text: '.gitignore', neededInFolder: true } as const;
+      const ignore = { path: '.agent/.gitignore', kind: 'file', text: '.gitignore', needed: 'in-folder' } as const;
       const request = { ...asked, role: 'main' as const, project, recipe: { ...asked.recipe, projectSettings: [ignore] } };
       expect(await tried(world, request, { found: 'test -e ../../.agent/.gitignore', write: 'echo x > ../../.agent/.gitignore' })).toEqual({ found: true, write: false });
       expect(existsSync(path.join(world.project, '.agent/.gitignore'))).toBe(false);

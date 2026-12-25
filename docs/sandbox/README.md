@@ -145,8 +145,9 @@ a line in `.git/info/exclude`. What was made is noted in `closed-paths.json` bef
 It is taken away, unless somebody has written in it or it is a `.gitignore` with a `node_modules`
 beside it by then, once the project's last program has ended and no other project's program relies
 on it: an agent's own settings are shared by all of them. In a project that is only read, just the
-files the agent would write itself are made (`neededInFolder`), where their folder is there: it ends
-when it cannot write them. At every level they are made in the folders above the project too, up to
+files the agent would write itself are made (`needed`), where their folder is there: it ends
+when it cannot write them. Those in the home folder are made at every start, and one marked `always`
+together with its folder. At every level they are made in the folders above the project too, up to
 the top of its repository, since a project can be a subfolder of one. Outside a repository that goes
 on to the root, as OpenCode does. What each process's programs rely on is in `holds-<pid>.json`
 beside it, with the boot it is from, since an update has two runners at work for a while.

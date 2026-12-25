@@ -108,7 +108,7 @@ async function startProtected(asked: SandboxRequest, { program, programArguments
   for (const name of [...rules.foldersToMake, request.recordsFolder]) mkdirSync(name, { recursive: true });
   const closed = withinReach(rules.closed, rules.mayWrite);
   // Not under a link: the file would be made wherever it leads.
-  const needed = rules.needed.filter(({ path: name }) => lstatSync(path.dirname(name), { throwIfNoEntry: false })?.isDirectory());
+  const needed = rules.needed.filter(({ path: name, made }) => (made?.kind === 'file' && made.needed === 'always') || lstatSync(path.dirname(name), { throwIfNoEntry: false })?.isDirectory());
   const { giveBack, links } = makeClosedPaths([...closed, ...rules.opened, ...needed], {
     project: git?.shared ?? folder, repository: git, recordsFolder: request.recordsFolder, mayWrite: rules.mayWrite,
   });

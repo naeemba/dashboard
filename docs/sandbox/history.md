@@ -28,3 +28,5 @@
   there at the agent's start. Before, only a link that a commit replaced meanwhile was followed, so
   an agent in a project with `.claude/settings.json -> ../notes/x.json` could write a hook there
   without a word
+- 2026-12-25 — A file an agent writes in the person's home folder and cannot do without is made for
+  it: OpenCode ended in the sandbox on a machine it had never run on
