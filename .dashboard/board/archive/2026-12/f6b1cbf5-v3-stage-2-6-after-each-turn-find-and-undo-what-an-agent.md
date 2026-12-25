@@ -11,7 +11,7 @@ pullRequest: 767
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2026-12-25T01:16:40.842Z
-updatedAt: 2026-12-25T08:41:02.440Z
+updatedAt: 2026-12-25T08:41:25.560Z
 finishedAt: 2026-12-25T08:41:02.440Z
 ---
 
@@ -62,5 +62,9 @@ Main is merged into #767 after #768, with an agent's last look now after the doo
 The person decided: a settings link that a commit replaced is left as it is and told, not put back. #767 is landing.
 
 <!-- comment 2026-12-25T08:41:02.119Z -->
+
+Pull request #767 merged: v3: after each turn, find and undo what an agent changed that runs outside the sandbox https://github.com/naeemba/dashboard/pull/767
+
+<!-- comment 2026-12-25T08:41:25.438Z -->
 
 Pull request #767 merged: v3: after each turn, find and undo what an agent changed that runs outside the sandbox https://github.com/naeemba/dashboard/pull/767
