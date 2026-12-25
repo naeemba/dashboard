@@ -48,8 +48,10 @@ export type ScreenPorts = {
   changed(): void;
   // A message into the session under the key, which starts it, from the session `from`, null for the app.
   tell(key: number, text: string, from: Address | null): void;
-  // Whether something the app or a session said to a worker that did not outlive the app is still owed it.
+  // Whether something the app or a session said to the worker is still owed it.
   owed(key: number): boolean;
+  // The worker's session did not outlive the app: what it never said it took is owed it again.
+  sessionLost(key: number): void;
   // What was still on its way to a worker that sat here before.
   forgetMail(id: string): void;
   stop(key: number): void;
@@ -249,7 +251,9 @@ export function screenWorkers(ports: ScreenPorts) {
       for (const saved of back) {
         const id = terminalId(slot, saved.index);
         add(id, saved, true);
-        if (ports.host.kept(saved.session) || ports.owed(screenKey(id))) ports.start(screenKey(id));
+        const kept = ports.host.kept(saved.session) !== undefined;
+        if (!kept) ports.sessionLost(screenKey(id));
+        if (kept || ports.owed(screenKey(id))) ports.start(screenKey(id));
       }
       if (back.length > 0) save();
       return back;

@@ -16,11 +16,14 @@ function workers(saved = testState().value('screen-workers'), kept: Record<strin
   const over: string[] = [];
   // The panes whose earlier worker's messages were dropped.
   const forgotten: string[] = [];
+  // The screen keys whose session did not outlive the app.
+  const lost: number[] = [];
   const screens = screenWorkers({
     kept: saved,
     changed: () => said.push('changed'),
     tell: (key, text) => said.push(`tell ${key} ${text.split('\n')[0]}`),
     owed,
+    sessionLost: (key) => lost.push(key),
     forgetMail: (id) => forgotten.push(id),
     stop: (key) => said.push(`stop ${key}`),
     start: (key) => said.push(`start ${key}`),
@@ -31,7 +34,7 @@ function workers(saved = testState().value('screen-workers'), kept: Record<strin
     newSession: (projectPath) => { said.push(`new ${projectPath}`); return `new-${said.length}`; },
     ranAs: (session, kind) => said.push(`${session} ran as ${kind}`),
   });
-  return { screens, said, over, forgotten, saved };
+  return { screens, said, over, forgotten, lost, saved };
 }
 
 // What the SDK hands a hook callback; the abort signal is never read here.
@@ -217,6 +220,8 @@ describe('screenWorkers', () => {
     expect(after.screens.working('4:3')).toBe(true);
     expect(after.screens.working('4:4')).toBe(false);
     expect(after.said).toEqual([`start ${screenKey('4:3')}`, `start ${screenKey('4:4')}`]);
+    // What it was given it still has: said to be lost, it would be given it twice.
+    expect(after.lost).toEqual([]);
   });
 
   // It was given a message, or was about to be, when the app quit.
@@ -227,6 +232,7 @@ describe('screenWorkers', () => {
     const after = workers(before.saved, {}, (key) => key === screenKey('4:3'));
     after.screens.comeBack(4, '/work/api');
     expect(after.said).toEqual([`start ${screenKey('4:3')}`]);
+    expect(after.lost).toEqual([screenKey('4:3'), screenKey('4:4')]);
   });
 
   it('drops what was on its way to the worker before this one in the pane', () => {

@@ -140,14 +140,15 @@ export function appMail(ports: AppMailPorts) {
       const [worker, main] = [addressOfPane(pane), ports.address(slot)];
       if (worker !== null && main !== null) talk.reported(worker, main);
     },
-    // Whether there is anything to start the session under the key for. Asked of a worker's screen once,
-    // as it comes back without the session it had, and of a main as often as any page opens, one already
-    // running included: a main's were recovered at launch.
+    // Whether there is anything to start the session under the key for.
     owed(key: number): boolean {
       const to = ports.address(key);
-      if (to === null) return false;
-      if (to.place !== MAIN_INDEX) mail.ended(to);
-      return mail.waiting(to);
+      return to !== null && mail.waiting(to);
+    },
+    // The worker's session under the key did not outlive the app. The mains' were recovered at launch.
+    sessionLost(key: number): void {
+      const at = ports.address(key);
+      if (at !== null) mail.ended(at);
     },
     // The project's panes are back after a restart: what waited for an agent in a terminal is typed. A
     // Claude session is given its own when it starts.
