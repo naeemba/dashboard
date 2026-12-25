@@ -17,7 +17,7 @@ const listed = new Intl.ListFormat('en');
 
 // The number of the merge request of the agent's own branch in `target`. `glab` looks for the name alone, and a
 // branch of the same name in somebody's fork is another's.
-async function numberOf({ ownBranch, state }: OwnBranch, target: Repository, pushedTo: Repository, ask: (path: string) => Promise<unknown>): Promise<number | Refused> {
+export async function numberOf({ ownBranch, state }: OwnBranch, target: Repository, pushedTo: Repository, ask: (path: string) => Promise<unknown>): Promise<number | Refused> {
   const [found, source] = await Promise.all([
     ask(`${projectPath(target)}/merge_requests?state=${state}&per_page=100&source_branch=${encodeURIComponent(ownBranch)}`) as Promise<MergeRequest[]>,
     isSame(target, pushedTo) ? null : ask(projectPath(pushedTo)) as Promise<{ id: number }>,
