@@ -376,6 +376,58 @@ describe('paneHost over a socket', () => {
     listener.close();
   });
 
+  // `pane start --terminal` in a new pane kills the plain shell it opened with and starts the agent there.
+  // Taken for the agent's, that shell's end told main a worker still at work was killed by SIGHUP.
+  it('gives a shell nothing of the one it replaced, whose end was on its way as it was spawned', async () => {
+    const socketPath = hostSocket();
+    const { host, spawned } = server();
+    const listener = await listen(host, socketPath);
+    const client = paneHost({ socket: socketPath, launch: () => undefined, lost: () => undefined });
+    await client.ready;
+    const key = paneKey('/project', 1);
+    const plain = client.spawn(request(key));
+    await until(() => plain.pid === 100);
+    plain.kill();
+    await until(() => spawned[0].killed() === 1);
+    spawned[0].print('last words');
+    spawned[0].exit(0, 1);
+    const agent = client.spawn(request(key));
+    const exits: ShellExit[] = [];
+    let printed = '';
+    agent.onExit((event) => exits.push(event));
+    agent.onData((data) => { printed += data; });
+    await until(() => spawned.length === 2);
+    spawned[1].print('at work');
+    await until(() => printed.includes('at work'));
+    expect({ printed, exits, pid: agent.pid, live: client.liveKeys() }).toEqual({ printed: 'at work', exits: [], pid: 101, live: [key] });
+    spawned[1].exit(3);
+    await until(() => exits.length > 0);
+    expect(exits).toMatchObject([{ exitCode: 3 }]);
+    listener.close();
+  });
+
+  it('gives the later of two shells spawned at once nothing of the first, answered before it', async () => {
+    const socketPath = hostSocket();
+    let made = 0;
+    // Each prints its number as the host starts to listen to it, so the first is heard before it is replaced.
+    const host = paneHostServer(() => {
+      made += 1;
+      const { shell } = fakeShell(made);
+      return { ...shell, onData: (listener) => listener(`shell ${shell.pid}`) };
+    }, () => undefined);
+    const listener = await listen(host, socketPath);
+    const client = paneHost({ socket: socketPath, launch: () => undefined, lost: () => undefined });
+    await client.ready;
+    const key = paneKey('/project', 1);
+    client.spawn(request(key));
+    const second = client.spawn(request(key));
+    let printed = '';
+    second.onData((data) => { printed += data; });
+    await until(() => printed.includes('shell 2'));
+    expect(printed).toBe('shell 2');
+    listener.close();
+  });
+
   it('turns a second app away while one is connected, and the first keeps hearing its shells', async () => {
     const socketPath = hostSocket();
     const { host, spawned } = server();

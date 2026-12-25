@@ -90,3 +90,6 @@ One line per merged change: date and why.
   moved it
 - 2026-12-26 — A pane host that cannot start is no longer waited for: with no `$SHELL`, or no
   `node` to run it on, the first project took five seconds to open, and nothing said why
+- 2026-12-26 — An agent started in a new pane no longer reads as ended: the end of the plain shell
+  it replaced, on its way as the agent was spawned, was taken for the agent's, so main was told a
+  worker still at work was killed by SIGHUP

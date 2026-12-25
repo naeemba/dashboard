@@ -1,15 +1,16 @@
 ---
 id: 0cade6c9-e3b5-409c-920f-1962e03e4d25
 title: Folded and scrolled-out worker screens still repaint while you type
-column: Doing
-order: 6
+column: Review
+order: 10
 priority: medium
 parent: null
 branch: folded-and-scrolled-out-worker-screens-stil
+pullRequest: 795
 assignee: Naeem Baghi
 agent: terminal 9
 createdAt: 2026-12-22T22:26:45.056Z
-updatedAt: 2026-12-25T22:08:03.344Z
+updatedAt: 2026-12-25T22:14:35.014Z
 ---
 
 The paint gate from #725 holds a Claude screen's paint only while it is under [hidden]. A folded worker (.pane.folded > .chat is display: none) and a worker scrolled out of the .workers column still run paint every 80 ms and reveal every frame, with markdown and innerHTML each time. Fold a worker mid turn and type in main on the same page: the renderer does its markdown work under every key you type. Fix: the IntersectionObserver chat-view.ts already has on the log becomes the gate's onScreen port (true until the first callback); closest('[hidden]') stays for seen() only. Issue: https://github.com/naeemba/dashboard/issues/726 Review: https://github.com/naeemba/dashboard/pull/725#discussion_r5024786561
@@ -18,3 +19,7 @@ The paint gate from #725 holds a Claude screen's paint only while it is under [h
 
 Overlap with #790 (e0dd55f1, worker cards with a state dot): no shared functions, but the two meet in behaviour. #790 redraws the header's state dot from onTurn, which it calls only in drawFoot, and drawFoot runs in the gated paint. With this card's fix a folded worker paints nothing until it is unfolded, so its dot, still visible on the folded bar, would stay on "working" after the turn ended. Whichever merges second should call onTurn where the turn changes (chat-view.ts receive, agent-view.ts update), not from the paint.
 Not covered here: a worker behind a zoomed pane still paints, since an IntersectionObserver does not see that it is covered.
+
+<!-- comment 2026-12-25T22:14:34.540Z -->
+
+Pull request #795 opened: Hold a folded or scrolled-out worker screen's paint until it is back in view https://github.com/naeemba/dashboard/pull/795
