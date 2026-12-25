@@ -89,7 +89,7 @@ Folders: `src/shared/keys/`, `src/renderer/keys/`.
 - Quick open: `src/renderer/app/file-match.ts` (the matching and ranking),
   `src/renderer/app/quick-open.ts` (the box and its file rows)
 - Window zoom: `src/shared/app/zoom.ts` (the steps and the stored range),
-  `window-zoom-actions.ts` (its rows)
+  `window-zoom-actions.ts` (its rows), `src/renderer/app/window-zoom.ts` (a step kept and said)
 - Pane layout: `pane-layout-actions.ts` (the zoom, grow, shrink and move keys'
   rows; what they change is in `docs/panes/README.md`)
 - Table and modes: `actions.ts`, `browser-actions.ts` (the browser screen's rows),

@@ -35,7 +35,7 @@ import { isRemoteHost, showPicker as runPicker, typedHostFolder } from './remote
 import { openWorktrees, type WorktreeDialog } from './ship/worktree-view';
 import { TITLE_BAR_HEIGHT } from '../shared/app/theme';
 import {
-  EDITOR_INDEX, paneFromId, paneName, startsEditor, terminalId,
+  EDITOR_INDEX, paneFromId, paneName, startsWhenShown, terminalId,
 } from '../shared/panes/terminals';
 import { terminalStatus, type StatusPage } from './app/status';
 import type { LoadedSettings, WorktreeList, Project, Session, WorktreeEntry } from '../shared/app/bridge';
@@ -46,7 +46,7 @@ import { bindingName, defaultSettings, type Settings } from '../shared/settings/
 import { openSettings } from './settings/settings-view';
 import { publishAppearance } from './app/appearance';
 import { paintColours, paintedSettings, tryLook } from './app/painted-theme';
-import { nextZoom } from '../shared/app/zoom';
+import { zoomWindow } from './app/window-zoom';
 import { switchFeatures } from './app/feature-pages';
 import { OVERLAY_SELECTOR, confirmOverlay, sheetOpen, promptOverlay, tabFrameHasKeyboard } from './app/overlay';
 import { waitingNames } from '../shared/panes/waiting';
@@ -339,7 +339,7 @@ function moveSection(page: Page, direction: 'previous' | 'next'): void {
 // nothing is going to create before telling you nvim did not start.
 function startEditor(page: Page): void {
   if (!page.editor) return;
-  if (!startsEditor({ started: page.editorStarted, exited: page.editor.exited })) return;
+  if (!startsWhenShown({ started: page.editorStarted, exited: page.editor.exited })) return;
   page.editorStarted = true;
   // The pane is cleared when main says the new nvim has started (page.ts's restartPane).
   bridge.restart(terminalId(page.slot, EDITOR_INDEX));
@@ -632,16 +632,7 @@ function apply(action: Action): void {
   if (action.kind === 'updates') return void openUpdates(bridge, (message) => showError('update', message)).then(() => showPage(activeIndex));
   if (action.kind === 'project-drawer') return drawer.toggle(action.tool);
   if (action.kind === 'quick-open') return openQuickOpen(pages[activeIndex]);
-  if (action.kind === 'window-zoom') {
-    const zoom = nextZoom(settings.zoom, action.direction);
-    const said = `Zoom ${Math.round(zoom * 100)}%`;
-    // At an end, or a key held down: nothing to write or refit.
-    if (zoom === settings.zoom) return showNotice('zoom', said);
-    return void keepSettings({ ...settings, zoom }).then(
-      (refused) => (refused === null ? showNotice('zoom', said) : showError('zoom', refused)),
-      (error: unknown) => showError('zoom', `Could not save the zoom: ${failureText(error)}`),
-    );
-  }
+  if (action.kind === 'window-zoom') return zoomWindow(action.direction, { settings: () => settings, keepSettings, onNotice: showNotice, onError: showError });
   if (action.kind === 'needs-you-next') return needsNotice.goToAsking() ? undefined : showNotice('manager', pages[0].manager?.goToNextNeed(currentManagerRows()) ?? '');
   if (action.kind === 'worktrees') {
     worktreeDialog = openWorktrees(bridge, () => worktrees, jumpToWorktree);

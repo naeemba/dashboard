@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_PANE_SIZE, closeQuestion, EDITOR_INDEX, MAIN_INDEX, branchOfPane, isPaneId, isCommandPaneId, isWorker, modeOfPane, paneFromId,
-  cardPaneName, paneLabel, paneName, startName, workerAbout, sizeOfPane, paneTaskLabel, startsEditor, terminalId, workersOfSlot,
+  cardPaneName, paneLabel, paneName, startName, workerAbout, sizeOfPane, paneTaskLabel, startsWhenShown, terminalId, workersOfSlot,
 } from './terminals';
 
 describe('paneLabel', () => {
@@ -175,19 +175,19 @@ describe('modeOfPane', () => {
 
 });
 
-describe('startsEditor', () => {
+describe('startsWhenShown', () => {
   it('starts nvim the first time it is asked for', () => {
-    expect(startsEditor({ started: false, exited: false })).toBe(true);
+    expect(startsWhenShown({ started: false, exited: false })).toBe(true);
   });
 
   it('leaves a running nvim alone, so coming back to it does not throw away what is open', () => {
-    expect(startsEditor({ started: true, exited: false })).toBe(false);
+    expect(startsWhenShown({ started: true, exited: false })).toBe(false);
   });
 
   // Quit nvim, go and look at a test run, come back: the pane restarts rather than sitting on its
   // exit line. The scrollback key needs this — it has nothing to hand a file to otherwise.
   it('starts it again after it has been quit', () => {
-    expect(startsEditor({ started: true, exited: true })).toBe(true);
+    expect(startsWhenShown({ started: true, exited: true })).toBe(true);
   });
 });
 
