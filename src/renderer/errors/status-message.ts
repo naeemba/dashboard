@@ -41,7 +41,8 @@ export type StatusBar = { shown: StatusLine | null; held: StatusLine | null };
 // The bar after `line.owner` writes `line.message`; an empty message clears. Only the owner of what is
 // shown clears it: a clean read elsewhere must not wipe another owner's failure. A held line stays under
 // a newer message and is shown again once that one clears, until its own owner clears or replaces it,
-// so a job failing mid-download does not leave the bar blank for the rest of the download.
+// so a job failing mid-download does not leave the bar blank for the rest of the download. Its owner
+// rewriting it there (the download's progress) moves it on underneath, and the newer message stays.
 //
 // A line that says how things stand waits the same way under another owner's error: it is as true a
 // minute later, and an error said once (a file of 2.x's not read in) would be gone unread, as the check
@@ -51,6 +52,9 @@ export function writeStatus(bar: StatusBar, line: StatusLine): StatusBar {
   const stands = line.message !== '' && line.kind === null && !line.held;
   if (stands && bar.shown?.kind === 'error' && bar.shown.owner !== line.owner) {
     return { shown: bar.shown, held: bar.held?.held === true && !ownHeld ? bar.held : line };
+  }
+  if (line.held && line.message !== '' && ownHeld && bar.held?.held === true && bar.shown !== null && bar.shown.owner !== line.owner) {
+    return { shown: bar.shown, held: line };
   }
   const held = line.held && line.message !== '' ? line : ownHeld ? null : bar.held;
   if (line.message !== '') return { shown: line, held };

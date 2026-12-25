@@ -126,7 +126,7 @@ const showNotice = statusError.notice;
 const statusVoices = (owner: string): HandoverVoices => (
   { onNotice: (message) => showNotice(owner, message), onError: (message) => showError(owner, message) }
 );
-watchUpdates(bridge, (message, held) => showNotice('update', message, { stays: true, held }), () => bindingName(settings, 'updates'));
+watchUpdates(bridge, (message, options) => showNotice('update', message, options), () => bindingName(settings, 'updates'));
 statusElement.append(modeSwitch.element, statusError.element, statusTerminal);
 // The job queue every Claude screen's job cards draw from (chat-job-view.ts).
 followJobs(bridge, (message) => showError('jobs', message), redrawJobCards);
@@ -622,7 +622,8 @@ function apply(action: Action): void {
   if (action.kind === 'help') return showHelp();
   if (action.kind === 'settings') return showSettings();
   if (action.kind === 'whats-new') return void openWhatsNew(bridge).then(() => showPage(activeIndex));
-  if (action.kind === 'updates') return void openUpdates(bridge, (message) => showError('update', message)).then(() => showPage(activeIndex));
+  // Another owner than the download's line (watchUpdates), whose next figure would replace the error.
+  if (action.kind === 'updates') return void openUpdates(bridge, (message) => showError('update-dialog', message)).then(() => showPage(activeIndex));
   if (action.kind === 'project-drawer') return drawer.toggle(action.tool);
   if (action.kind === 'panel-toggle') return panel.toggle();
   if (action.kind === 'panel-resize') return panel.resize(action.step);

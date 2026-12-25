@@ -1,4 +1,4 @@
-import type { Release, UpdateState } from '../../../shared/app/update';
+import { progressText, type DownloadProgress, type Release, type UpdateState } from '../../../shared/app/update';
 import { failureText } from '../../../shared/errors/failure';
 import { action } from '../action';
 import type { UpdateStatePorts } from './check';
@@ -9,7 +9,8 @@ import type { UpdateStatePorts } from './check';
 
 type UpdateDownloadPorts = UpdateStatePorts & {
   // Downloaded, verified and staged. A machine that cannot install the release was refused by the check.
-  stage(release: Release): Promise<void>;
+  // `progress` is told the bytes on disk as they come, where the platform says.
+  stage(release: Release, progress: (progress: DownloadProgress) => void): Promise<void>;
 };
 
 function refusal(state: Exclude<UpdateState, { kind: 'available' }>): string {
@@ -25,9 +26,18 @@ export const updateDownload = action<UpdateDownloadPorts, Record<string, never>,
     const current = ports.state();
     if (current.kind !== 'available') return { refused: refusal(current) };
     const { release } = current;
-    ports.set({ kind: 'downloading', release });
+    let said = '';
     try {
-      await ports.stage(release);
+      const staging = ports.stage(release, (progress) => {
+        // Told for every chunk; the window only for a figure that reads differently.
+        if (progressText(progress) === said) return;
+        said = progressText(progress);
+        ports.set({ kind: 'downloading', release, progress });
+      });
+      // After the stage has begun, which says its first figure before it waits: the window logs only the
+      // first line of a download, and without a figure that line says a quit loses it.
+      if (said === '') ports.set({ kind: 'downloading', release });
+      await staging;
     } catch (error: unknown) {
       ports.set({ kind: 'available', release, failure: `Not downloaded: ${failureText(error)}` });
       throw error;

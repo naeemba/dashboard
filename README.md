@@ -206,11 +206,13 @@ Download the build for your system from [Releases](https://github.com/naeemba/da
 - Windows: SmartScreen says "Windows protected your PC". Click More info, then Run anyway.
 
 After that the app keeps itself up to date: when a newer release is out the status bar says so, and
-Ctrl+Shift+G downloads it and restarts into it when you pick Restart. Terminals kept running across
-the restart are started again on the new version as it opens: an agent pane resumes its
-conversation, a shell pane starts its shell, and a running job ends. Ones it could not stop stay on
-the older version until the last of them ends or you replace them from the same dialog. A Linux zip
-install updates in place wherever you unpacked it. [Updates](docs/updates/README.md) has the rest.
+Ctrl+Shift+G downloads it and restarts into it when you pick Restart. The status bar says how much
+is down, and a download cut off by a drop or a quit carries on from there when you pick Update again
+(not on Windows). Terminals kept running across the restart are started again on the new version as
+it opens: an agent pane resumes its conversation, a shell pane starts its shell, and a running job
+ends. Ones it could not stop stay on the older version until the last of them ends or you replace
+them from the same dialog. A Linux zip install updates in place wherever you unpacked it.
+[Updates](docs/updates/README.md) has the rest.
 
 To build and install from this checkout instead:
 

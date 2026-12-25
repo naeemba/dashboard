@@ -33,3 +33,5 @@ One line per merged change: date and why.
   without node, was said in the log at most
 - 2026-12-25 — The update line no longer covers an error on the bar; it waits
   until the error goes (errors-decision-6)
+- 2026-12-25 — A held line rewritten by its owner stays under a newer message, since the update's
+  download now rewrites it with each figure and would cover a failure within seconds

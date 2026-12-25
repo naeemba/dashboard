@@ -15,7 +15,7 @@ export type StatusError = {
 // it waits under an error on the bar rather than covering it (writeStatus).
 // `held` stays too, and a click or Escape does not clear it either: only its owner does (dismissClears).
 // A newer message covers it for a while, and it comes back when that one goes (writeStatus).
-// `logged` is for a line main has already written to the log, so it is on record once, not twice.
+// `logged` is for a line already on record: one main has written to the log, or a held line's progress.
 export type NoticeOptions = { stays?: boolean; held?: boolean; logged?: boolean };
 
 // The status bar's error span. Out of renderer.ts, which had reached its 600-line ceiling.
