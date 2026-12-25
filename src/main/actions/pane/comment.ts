@@ -34,8 +34,8 @@ function projectAway(ports: CommentAgentPorts, slot: number, id: string): string
   return isRefused(folder) ? undefined : baseName(folder);
 }
 
-// The agent at work in the folder, else the page's main. Main only for a folder of its own project: the page in
-// front can have changed since the comment was written.
+// The agent at work in the folder, else the page's main. Main only for a folder still of its own project: a
+// worktree can have gone since its diff was drawn.
 export async function commentAgent(ports: CommentAgentPorts, { slot, root, focused }: CommentPlace): Promise<CommentAgent | Refused> {
   const everywhere = ports.agentsAtWorkIn(root);
   // A repository can be open as two projects, so the folder's agents can be on another page than this one.
