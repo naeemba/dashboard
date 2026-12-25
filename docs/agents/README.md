@@ -178,7 +178,8 @@ A rule there may name any profile of the person's own, however loose.
 
 **To loosen one project**, write it in settings.json under the project's folder.
 A name would not do: projects.yaml says which project has it. It counts for the
-project's worktrees too, one that projects.yaml lists by itself included.
+project's worktrees too, one that projects.yaml lists by itself included, if the project's git keeps
+a record of it: an agent can write a `.git` file that names any project.
 
 ```json
 "projects": { "~/crm": { "profiles": { "open": { "agent": "claude", "sandbox": { "docker": true } } }, "rules": { "worker": "open" } } }

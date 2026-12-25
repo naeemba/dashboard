@@ -2,7 +2,8 @@ import { mkdirSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { temporaryFolder } from '../testing/temporary-folder';
-import { isLinkedWorktree, onProjectBoard, worktreeCheckoutOf } from './linked-worktree';
+import { isLinkedWorktree, onProjectBoard, recordedCheckoutOf, worktreeCheckoutOf } from './linked-worktree';
+import { projectRoot } from './board-store';
 import { worktreeRoots } from '../ship/worktree-roots';
 
 function folderWithGit(git: string | null, folder = temporaryFolder('linked-worktree-')): string {
@@ -65,6 +66,36 @@ describe('worktreeCheckoutOf', () => {
     expect(worktreeCheckoutOf(nested)).toBe(join(work, 'api'));
     expect(worktreeCheckoutOf(folderWithGit(null))).toBeUndefined();
     expect(worktreeCheckoutOf(folderWithGit('gitdir: ../.git/modules/vendor\n'))).toBeUndefined();
+  });
+});
+
+describe('recordedCheckoutOf', () => {
+  const work = temporaryFolder('linked-worktree-');
+  const checkout = folderWithGit(null, join(work, 'api'));
+  const record = join(checkout, '.git', 'worktrees', 'card');
+  const card = folderWithGit(`gitdir: ${record}\n`, join(work, 'card'));
+  mkdirSync(record, { recursive: true });
+  writeFileSync(join(record, 'gitdir'), `${join(card, '.git')}\n`);
+
+  it('names the checkout whose repository keeps the folder as its worktree', () => {
+    expect(recordedCheckoutOf(card)).toBe(checkout);
+    symlinkSync(card, join(work, 'link'));
+    expect(recordedCheckoutOf(join(work, 'link'))).toBe(checkout);
+    expect(recordedCheckoutOf(checkout)).toBeUndefined();
+  });
+
+  it('is none for a folder that only says so', () => {
+    const written = folderWithGit(`gitdir: ${record}\n`, join(work, 'written'));
+    const unrecorded = folderWithGit(`gitdir: ${join(checkout, '.git', 'worktrees', 'none')}\n`, join(work, 'unrecorded'));
+    const linked = join(work, 'linked');
+    mkdirSync(linked);
+    symlinkSync(join(card, '.git'), join(linked, '.git'));
+    for (const folder of [written, unrecorded, linked]) {
+      expect(worktreeCheckoutOf(folder), folder).toBe(checkout);
+      expect(recordedCheckoutOf(folder), folder).toBeUndefined();
+      expect(projectRoot(folder, recordedCheckoutOf), folder).toBe(folder);
+    }
+    expect(projectRoot(card, recordedCheckoutOf)).toBe(checkout);
   });
 });
 

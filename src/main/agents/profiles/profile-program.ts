@@ -5,7 +5,7 @@ import { readText } from '../../app/missing-file';
 import { realPath } from '../../app/real-path';
 import { loginShellSearchPath } from '../../app/shell-path';
 import { projectRoot } from '../../board/board-store';
-import { worktreeCheckoutOf } from '../../board/linked-worktree';
+import { recordedCheckoutOf } from '../../board/linked-worktree';
 import { failureLine } from '../../command/failure-line';
 import { projectNamedInFile } from '../../projects/project-named';
 import { readProjectsFile } from '../../projects/projects-file';
@@ -37,9 +37,9 @@ export async function runProfileProgram(words: readonly string[]): Promise<numbe
   try {
     const named = command.project === undefined ? null : projectNamedInFile(command.project);
     if (named !== null && !named.ok) return fail(named.message);
-    const folder = named === null ? projectHere(process.env.DASHBOARD_PANE_PROJECT, process.cwd(), projectRoot, worktreeCheckoutOf)
+    const folder = named === null ? projectHere(process.env.DASHBOARD_PANE_PROJECT, process.cwd(), (from) => projectRoot(from, recordedCheckoutOf), recordedCheckoutOf)
       // A worktree listed as a project of its own is still held to what the person says for its checkout.
-      : worktreeCheckoutOf(named.path) ?? named.path;
+      : recordedCheckoutOf(named.path) ?? named.path;
     const settingsFile = settingsFilePath(process.env, homedir());
     const choices = {
       project: folder === null ? null : projectChoices(readProjectsFile(), folder, homedir(), realPath),
