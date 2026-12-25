@@ -277,4 +277,23 @@ describe('the panes that hold an agent of the runner\'s', () => {
   it('starts an agent that ends as it opens once for each of two texts, and not for ever', async () => {
     expect(await twoTexts(() => 'ends as it opened')).toEqual({ got: [], starts: 2, waiting: ['ONE', 'TWO'] });
   });
+
+  it('gives a text refused by the conversation before to the one that is open by then, and not a message of the person\'s', async () => {
+    const { panes, told, post, mail } = wired({ ...OLD, send: async ({ session }) => {
+      if (session !== 'old') return { output: '' };
+      await settled();
+      await settled();
+      return { refused: 'Stopped' };
+    } });
+    panes.comeBack(2, '/work/api');
+    const [given, typed] = [post('2:3', 'Mail'), panes.send('2:3', [])];
+    await settled();
+    panes.startAgain('2:3');
+    panes.said('s1', UP);
+    await given;
+    expect(await typed).toEqual({ refused: 'Stopped' });
+    expect(told).toEqual(['send old', 'send old', 'stop old', 'open s1', 'send s1']);
+    expect(mail).toEqual([]);
+    expect(await panes.read('2:3')).toMatchObject({ refused: null });
+  });
 });

@@ -123,7 +123,9 @@ export function agentPanes(ports: AgentPanePorts) {
     return NOT_A_PANE;
   }
 
-  async function send(id: string, content: unknown): Promise<Refused | null> {
+  // `isForWhoever`: a text for the agent in the pane, whichever that is by now. What the person writes is
+  // for the conversation they see.
+  async function send(id: string, content: unknown, isForWhoever = false): Promise<Refused | null> {
     const kept = live.get(id);
     if (kept === undefined) return NOT_A_PANE;
     await ports.ready;
@@ -131,7 +133,10 @@ export function agentPanes(ports: AgentPanePorts) {
     if (notOpen !== null) return notOpen;
     const { session } = kept;
     const answer = await actions.send.call({ session, content });
-    if (isRefused(answer)) return answer;
+    if (isRefused(answer)) {
+      const isReplaced = live.get(id) === kept && kept.session !== session && hasOpened(kept.session);
+      return isForWhoever && isReplaced ? send(id, content, true) : answer;
+    }
     if (refusals.delete(session)) tellState(id, session);
     giveUndelivered(id);
     return null;
@@ -162,7 +167,7 @@ export function agentPanes(ports: AgentPanePorts) {
       const { session } = kept;
       return { ...stateOf(id, session), lines: joinedLines(store.lines(session, 0)) };
     },
-    send,
+    send: (id: string, content: unknown): Promise<Refused | null> => send(id, content),
     // The conversation there is stays in the records.
     startAgain(id: string): Refused | null {
       const kept = live.get(id);
@@ -177,7 +182,7 @@ export function agentPanes(ports: AgentPanePorts) {
       const kept = live.get(id);
       if (kept === undefined) return undefined;
       telling.push(kept);
-      return send(id, [{ type: 'text', text }]).finally(() => telling.splice(telling.indexOf(kept), 1)).then((refused) => {
+      return send(id, [{ type: 'text', text }], true).finally(() => telling.splice(telling.indexOf(kept), 1)).then((refused) => {
         if (live.get(id) !== kept) return refused;
         // Nobody in front of the screen asked for it, so the screen says that it waits.
         if (refused !== null) undelivered.set(id, `A message for this agent has not arrived yet: ${refused.refused}`);
