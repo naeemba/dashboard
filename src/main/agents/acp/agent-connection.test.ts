@@ -23,9 +23,9 @@ afterEach(async () => {
   await gone;
 });
 
-function standIn(version: number, greeting?: string): ChildProcessWithoutNullStreams {
+function standIn(version: number, greeting?: string, environment: NodeJS.ProcessEnv = {}): ChildProcessWithoutNullStreams {
   if (child !== undefined) throw new Error('A test starts one agent');
-  child = spawn(process.execPath, [STAND_IN, String(version), ...(greeting === undefined ? [] : [greeting])]);
+  child = spawn(process.execPath, [STAND_IN, String(version), ...(greeting === undefined ? [] : [greeting])], { env: { ...process.env, ...environment } });
   return child;
 }
 
@@ -79,6 +79,68 @@ describe.each([1, 2] as const)('an agent of version %i', (version) => {
     expect(after).toEqual([{ ...before?.[0], value: 'default' }]);
     const tools = [{ name: 'dashboard', command: process.execPath, arguments: ['mcp'], variables: { SECRET: 'x' } }];
     await expect(agent.open({ folder: process.cwd(), tools, meta: claude.innerFenceOff })).resolves.toEqual(expect.any(String));
+  });
+
+  it('takes instructions at system level, again on a resume', async () => {
+    const { events, listen } = listener();
+    const agent = await connectAgent(standIn(version, undefined, { STAND_IN_INSTRUCTIONS: '1' }), { app, listen });
+    const request = { folder: process.cwd(), instructions: 'You are main.' };
+    await agent.send(await agent.open(request), text('told'));
+    await until(() => said(events).includes('agent: append: You are main.'));
+    await until(isIdle(events));
+    await agent.resume('kept-session', request);
+    await agent.send('kept-session', text('told'));
+    await until(() => said(events).filter((each) => each === 'agent: append: You are main.').length === 2);
+  });
+
+  it('gets instructions ahead of its first message only when it takes none, and they are told as nobody\'s message', async () => {
+    const { events, listen } = listener();
+    const agent = await connectAgent(standIn(version), { app, listen });
+    const request = { folder: process.cwd(), instructions: 'You are main.' };
+    const session = await agent.open(request);
+    const ahead = 'agent: Ahead: You are main.\n\nThe app said the above. The task follows.\n\n';
+    for (const count of [1, 2]) {
+      await agent.send(session, text('told'));
+      await until(() => said(events).filter((each) => each === ahead).length === count);
+      await until(isIdle(events));
+    }
+    expect(said(events).filter((each) => each.startsWith('person'))).toEqual(['person: told', 'person: told']);
+    await agent.resume('kept-session', request);
+    await agent.send('kept-session', text('told'));
+    await until(() => said(events).includes('agent: Told nothing'));
+    await until(isIdle(events));
+    if (version === 1) return;
+    // As a history repeats it that began under other instructions.
+    await agent.send('kept-session', [...text(ahead.replace('main', 'old')), ...text('told')]);
+    await until(() => said(events).filter((each) => each === 'person: told').length === 4);
+    expect(said(events).filter((each) => each.startsWith('person') && each.includes('You are old.'))).toEqual([]);
+  });
+
+  it('gets them again after a first message it refused, and on a resume of a session nobody spoke in', async () => {
+    const { events, listen } = listener();
+    const agent = await connectAgent(standIn(version), { app, listen });
+    const request = { folder: process.cwd(), instructions: 'You are main.' };
+    const session = await agent.open(request);
+    const sent = agent.send(session, text('refused'));
+    // Version 1 says it as the end of the turn.
+    await (version === 1 ? until(isIdle(events)) : expect(sent).rejects.toThrow('Authentication required'));
+    const isTold = (times: number) => (): boolean => said(events).filter((each) => each.startsWith('agent: Ahead: You are main.')).length === times;
+    await agent.send(session, text('told'));
+    await until(isTold(1));
+    await until(isIdle(events));
+    await agent.resume('silent-session', request);
+    await agent.send('silent-session', text('told'));
+    await until(isTold(2));
+  });
+
+  it('knows them after its model refused the first message', async () => {
+    const { events, listen } = listener();
+    const agent = await connectAgent(standIn(version), { app, listen });
+    const session = await agent.open({ folder: process.cwd(), instructions: 'You are main.' });
+    await agent.send(session, text('decline'));
+    await until(isIdle(events));
+    await agent.send(session, text('told'));
+    await until(() => said(events).includes('agent: Ahead: You are main.\n\nThe app said the above. The task follows.\n\n'));
   });
 
   it('refuses a session that cannot have an option it has to have', async () => {

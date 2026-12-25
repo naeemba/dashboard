@@ -4,9 +4,9 @@ The base of v3's agent layer: a connection to any coding agent that speaks
 [ACP](https://agentclientprotocol.com), version 1 or 2, and one format for all
 that an agent says. It needs no Claude.
 
-It has no screen yet: `dashboard profile` and a hidden command ([below](#trying-it)) use it.
-Today's Claude screen (`docs/chat`) is separate. The plan is in
-[part 4 of the details](../research/v3-plan-details.md#4-the-agent-layer).
+It has no screen yet: `dashboard profile`, `dashboard guide` and a hidden command
+([below](#trying-it)) use it. Today's Claude screen (`docs/chat`) is separate. The plan is in [part
+4 of the details](../research/v3-plan-details.md#4-the-agent-layer).
 
 ## The connection
 
@@ -18,7 +18,7 @@ each with our order number and time.
 |---|---|
 | `signedIn` | Whether the person is signed in, or that the agent does not say. Claude opens a session without it |
 | `limits` | The limits of the account, as far as the agent tells. Claude knows them once a session is open |
-| `open` | Starts a session in a folder, with our tools and the options it has to have |
+| `open` | Starts a session in a folder, with our tools, its [instructions](#instructions-and-guides) and the options it has to have |
 | `resume` | Goes on with an earlier one. The kept conversation comes first |
 | `send` | Sends a message. Done when the agent took it in |
 | `cancel` | Stops the turn. A child takes one only when its `child` record says so |
@@ -191,6 +191,51 @@ change a file closed to the agent, the question in its session is the app's (its
 kept like any other, and its answer counts until the agent runs that command again. After an update
 that opened a file to it, the agent is stopped once its turn ends, and a message starts it again.
 
+### Instructions and guides
+
+Each agent of the runner is told its place: that it is the main agent, the manager or a worker, in
+which folder, and what it can do there. The texts come from one list of parts
+(`agent-instructions.ts`), and a part about something the session cannot do is left out:
+
+| Part | Left out when |
+|---|---|
+| The sandbox, `git push` and `gh` | No sandbox holds the session |
+| Pushing | The profile closes it: the text then says so. Always for the manager and a reader |
+| A message in the middle of a turn | The agent takes none (`messageDuringTurn`) |
+| Changing the board | Only the main agent is told how, and not as a reader. The manager and a worker are told to read it |
+| The page guide | The session only reads |
+| The list of guides | It would be empty. The sandbox's guide is named with the sandbox |
+| Workers, the browser, the job queue, messages | The session cannot reach the app, or the feature is [off](../features/README.md) |
+
+The app knows the role, the profile and the features. Whether a sandbox holds the agent and what it
+declares is known once it has started, so the runner leaves those parts out
+(`instruction-parts.ts`). A worker also gets the project's `.dashboard/worker-brief.md`, as today's
+workers do. It is not told of the main checkout's codegraph index, as they are: the index cannot be
+opened from the sandbox.
+
+**No session of the runner reaches the app yet**: the sandbox hides its socket (`REACHES_APP` in
+`agent-launch.ts`). So none is told of workers, the browser, jobs or messages. Those texts are
+written and have not been followed by an agent.
+
+**How it gets there.** At system level when the agent declares that, and again on each resume, as
+the protocol asks. Else ahead of the session's first message, once. They go again with the next
+message when the agent or its model refused that one, and after a resume whose history holds
+nothing the person said. An agent that repeats no history gets them after each resume. The records
+keep only what the person said (agents-decision-10).
+
+**Guides.** The details are read when they are needed: `dashboard guide` lists the session's guides,
+and `dashboard guide <topic>` prints one: `board`, `sandbox`, `pages` (the manager's), and with the
+app in reach `workers`, `browser`, `jobs` and `messages`. Any agent that runs a command can read
+them, and nothing is written to an agent's home. The start puts the command's file in
+`DASHBOARD_COMMAND` and the session's guides in `DASHBOARD_GUIDES`, since the sandbox hides the
+settings that decide them. The board's and the sandbox's differ by role and level, which are in
+`DASHBOARD_GUIDE_READER`: the manager is in no repository and nothing signs in for it, and a reader
+can write nothing of the project. In a terminal every guide whose feature is on can be read, as the
+main agent has it.
+
+Today's Claude screens keep the texts they have (`workers/dispatch.ts`,
+[skills](../skills/README.md)).
+
 ### Trying it
 
 `dashboard agent`, left out of `dashboard --help`, starts a session in the folder
@@ -204,10 +249,10 @@ why it took the profile it did. Then there are `send`, `answer`, `cancel`, `stop
 
 A recipe is what an agent's name stands for, as data: how to find it, start it
 and sign in, the version it was tried with, the folders it writes, the files
-that stay closed, its variables, the options a session starts with, and how to
-turn off its own sandbox. It also names what a session of the agent sets for its
-programs, so an app started inside one does not hand that on. One is written only after its agent
-has been run (agents-decision-3), so there is one.
+that stay closed and what it reads in a folder of them, its variables, the
+options a session starts with, and how to turn off its own sandbox. It also names what a session of
+the agent sets for its programs, so an app started inside one does not hand that on. One is written
+only after its agent has been run (agents-decision-3), so there is one.
 
 ### Claude
 
@@ -326,7 +371,8 @@ picks what it does. It is built on the protocol's own kit, which refuses a
 request of ours that breaks the protocol. The tests start it as a real process,
 on Windows too, and put both versions through the same cases. Its environment says
 which models it has, whether the person is signed in and how its limit stands
-(`STAND_IN_MODELS`, `STAND_IN_SIGN_IN`, `STAND_IN_LIMIT`).
+(`STAND_IN_MODELS`, `STAND_IN_SIGN_IN`, `STAND_IN_LIMIT`), and whether it takes instructions at
+system level (`STAND_IN_INSTRUCTIONS`).
 
 ## Files
 
@@ -339,6 +385,10 @@ which models it has, whether the person is signed in and how its limit stands
   `start-choice.ts` chooses, `held-profile.ts` holds a project's to the person's, `agent-offer.ts`
   asks an agent what it has, `machine-choice.ts` chooses with this machine's files and agents, and
   `profile-cli.ts` and `profile-program.ts` are the command
+- What an agent is told, in `src/main/agents/instructions/`: `agent-instructions.ts` has the parts
+  for each role, `instruction-parts.ts` what the runner leaves out, `guides.ts` the guides and
+  `guide-cli.ts` the command. The page format is `src/main/pages/page-guide.ts`, shared with the
+  skill. `guides-in-sandbox.test.ts` runs the commands they name in the real sandbox
 - The runner, in `src/main/runner/`. Its process: `runner-entry.ts`,
   `runner-server.ts`, `start-agent.ts`, `permission-level.ts`, `look-time.ts`, `spool.ts`. The
   app's side: `runner-client.ts`, `agent-store.ts`, `agent-place.ts`,
@@ -350,7 +400,7 @@ which models it has, whether the person is signed in and how its limit stands
   `vite.agent-helper.config.ts` for the programs behind the door
 - Its tests, against real processes: `runner.test.ts`, `runner-sandbox.test.ts`,
   `runner-fixture.ts`
-- What holds the rules: `src/main/agents/agent-names.test.ts`
+- What holds the rules: `src/main/agents/agent-names.test.ts`, `agent-instructions.test.ts`
 
 ## Scenarios
 
@@ -390,8 +440,19 @@ which models it has, whether the person is signed in and how its limit stands
 - Given a profile with a second choice, when its agent is signed out or its account
   is at its limit, then the second choice is used and the answer says why.
 
+- Given an agent that takes no instructions, when its session gets the first message, then they go
+  ahead of it, once, and the records hold the person's words alone.
+- Given such an agent whose sign-in ran out, when it refuses the first message and the person signs
+  in and sends again, then the instructions go ahead of that message.
+- Given a worker in the sandbox, when it asks for `dashboard guide browser`, then it is told that
+  this session does not have it, and which guides it has.
+
 ## Open questions
 
+- An agent that was told its place ahead of its first message can lose it when it shortens a long
+  conversation. Nothing tells it again.
+- The project's own `.dashboard/worker-brief.md` can name what only one agent has. It is the
+  person's text, and goes to every worker as it is.
 - Still to do: a real Claude started through a profile, quit during a turn, reopened and
   resumed. Only the stand-in agent has done it. It has to use the person's own
   `~/.claude`, with them present: a renewal in a copy of the sign-in can sign them out

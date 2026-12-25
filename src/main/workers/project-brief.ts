@@ -1,6 +1,7 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { dashboardPath, DASHBOARD_FOLDER_NAME } from '../app/dashboard-folder';
+import { readTextInside, statsOf } from '../sandbox/ordinary-file';
 
 // A project's standing worker brief: the rules its main would otherwise retype into every brief. On
 // pragma main typed the same zsh, pnpm, job queue and codegraph rules into 16 briefs by hand, and
@@ -10,17 +11,27 @@ const WORKER_BRIEF_FILE = 'worker-brief.md';
 export const WORKER_BRIEF_PATH = `${DASHBOARD_FOLDER_NAME}/${WORKER_BRIEF_FILE}`;
 
 // A file of the project's .dashboard folder, read from its checkout, under `heading`: '' when it is
-// missing or blank, the usual case, since most projects have neither.
+// missing or blank, the usual case, since most projects have neither. An agent can write that folder, and
+// what is read here goes to another agent: a link to a key of the person's, hidden from both, is not followed.
+// A file that is there and not taken is said, or a project's rules would be gone without a word.
+const LONGEST_FILE = 256 * 1024;
+const NOT_READ = '(The app could not read it. It takes a file of up to 256 KB, and follows a link only inside the project, and none in a'
+  + ' project that holds keys of the person, such as the home folder. Say so in your report.)';
 function projectFile(projectPath: string, file: string, heading: string): string {
+  const place = dashboardPath(projectPath, file);
+  if (statsOf(place) === undefined) return '';
+  const text = (textOf(projectPath, place) ?? NOT_READ).trim();
+  return text === '' ? '' : `${heading} ${DASHBOARD_FOLDER_NAME}/${file} in ${projectPath}:\n${text}`;
+}
+function textOf(projectPath: string, place: string): string | null {
   try {
-    const text = readFileSync(dashboardPath(projectPath, file), 'utf8').trim();
-    return text === '' ? '' : `${heading} ${DASHBOARD_FOLDER_NAME}/${file} in ${projectPath}:\n${text}`;
+    return readTextInside(projectPath, place, LONGEST_FILE);
   } catch {
-    return '';
+    return null;
   }
 }
 
-const projectBrief = (projectPath: string) => projectFile(projectPath, WORKER_BRIEF_FILE, "This project's standing brief, from");
+export const projectBrief = (projectPath: string) => projectFile(projectPath, WORKER_BRIEF_FILE, "This project's standing brief, from");
 
 // How a project's app runs in one of its worktrees: what to copy into it, the start command on the
 // pane's $PORT, how to get a signed-in tab. ledger-cli-ui's worktrees have no .env, database or

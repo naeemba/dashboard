@@ -150,6 +150,9 @@ right](docs/screenshots/terminals.png)
 - **Usage.** Tokens per project and per pane, from Claude Code's own logs: this five-hour window,
   this week and all time. Alt+Q on a Claude screen, or a click on its plan meters, opens every
   plan window by model with the budget and each project's tokens. [Usage](docs/usage/README.md)
+- **Guides.** `dashboard guide` lists short texts on how to use a part of the app, and `dashboard
+  guide board` prints one. They are written for any coding agent.
+  [Agents](docs/agents/README.md#instructions-and-guides)
 - **Settings and updates.** Ctrl+, edits every key, the theme, the font and the shell and turns the
   browser off or on, in sections with a search over every row; the window's opacity is set in the
   file. A newer release is named on the status bar and installed with Ctrl+Shift+G; alphas and betas
@@ -286,20 +289,25 @@ card or a conversation wider still, and an image, a PDF or a doc takes most of t
 
 ## Settings
 
-Ctrl+, opens a settings screen for every key, the theme, the font, the shell and the place the
-weather on the manager's foot line reads. Type to search every row by its name, what it does or its
-line in the file, or walk the sections down the left. A changed row shows its default, `r` puts it
-back, and each section ends with a row that resets it. The screen writes to
-`~/.config/dashboard/settings.json` (or `$XDG_CONFIG_HOME/dashboard/settings.json`), which you can
-also edit by hand. Every field is optional — leave one out and it falls back to what the app ships
-with. The file holds only what you changed; anything you left alone follows the app's default,
-including when that default moves. The app tidies the file each time it starts, so a line you write
-that already matches the default is taken out again.
+The gear at the foot of the drawer's rail, or Ctrl+, opens a settings screen for every key, the
+theme, the font, the shell and the place the weather on the manager's foot line reads. Type to
+search every row by its name, what it does or its line in the file, or walk the sections down the
+left. A changed row shows its default, `r` puts it back, and each section ends with a row that
+resets it. The screen writes to `~/.config/dashboard/settings.json` (or
+`$XDG_CONFIG_HOME/dashboard/settings.json`), which you can also edit by hand. Every field is
+optional — leave one out and it falls back to what the app ships with. The file holds only what you
+changed; anything you left alone follows the app's default, including when that default moves. The
+app tidies the file each time it starts, so a line you write that already matches the default is
+taken out again.
 
 A key binding is written the way you would say it, `Ctrl+Shift+K`, matching the physical key rather
 than whatever character the keyboard reports for it, so Option+H is Option+H on any layout. `null`
 means no key at all. Delete the file and everything — keys, theme, font, shell — goes back to how it
 shipped.
+
+A row you type into shows Save (Enter) and Cancel (Escape). The Font row lists the monospace fonts
+installed on this machine, the default first, and draws the terminals in each as you walk it; type a
+name to use one that is not listed.
 
 The settings screen's Theme row lists the built-in themes: Default, Near Black, Catppuccin
 Mocha and Latte, GitHub Dark and Light, One Light and Solarized Dark. Walking the list paints the

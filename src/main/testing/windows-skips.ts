@@ -23,6 +23,9 @@ export const posixRootsOnly = it.skipIf(process.platform === 'win32');
 // one. Its Windows twin runs beside it under `it.runIf`.
 export const posixDriveLettersOnly = it.skipIf(process.platform === 'win32');
 
+// A test that makes a link to a file skips on Windows, where that needs a right most accounts lack.
+export const fileLinksOnly = it.skipIf(process.platform === 'win32');
+
 // Suite-level skips, for a describe whose every test shares the reason. A suite that runs a POSIX
 // shell or command (`sh -c`, a login `/bin/sh`, `zip` and `unzip`) skips on Windows, as above.
 export const posixCommandsSuite = describe.skipIf(process.platform === 'win32');

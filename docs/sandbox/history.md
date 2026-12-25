@@ -16,3 +16,6 @@
   projects are on GitLab, and there every command failed with the sign-in hidden
   (sandbox-decision-7). A GitHub Enterprise token kept in a variable no longer goes to any host an
   agent names
+- 2026-12-25 — A change behind a settings link that a commit replaced is told wherever the link
+  leads, and behind links in a folder that took its place. The recipe names what the agent reads
+  there. Before, an agent could commit `.claude -> .` and write a hook later without a word

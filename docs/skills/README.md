@@ -176,7 +176,8 @@ Folders: `src/main/skills/`.
 - The text of `dashboard-browser`, built from the browser tools, the read limit and the browser
   key it names: `dashboard-browser-skill.ts`; `dashboard-browser-skill.test.ts` fails on a tool
   or parameter name in it the server does not have
-- The text of `dashboard-pages`: `dashboard-pages-skill.ts`; `dashboard-pages-skill.test.ts` fails
+- The text of `dashboard-pages`: `dashboard-pages-skill.ts` round `src/main/pages/page-guide.ts`,
+  which `dashboard guide pages` prints too; `dashboard-pages-skill.test.ts` fails
   when its example page or a tag it lists does not pass `dashboard page check`
 - Where a skill's folder and its SKILL.md are: `skill-folder.ts`
 - Run at `ready`, after the window opens, and as a switch turns, in the packaged app only:

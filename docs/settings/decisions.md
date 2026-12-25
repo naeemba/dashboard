@@ -24,3 +24,10 @@ wanted under either look, and keeping the one long list as well would mean two s
 setting to. The screen uses the v3 spacing, radius and type tokens with today's dialog colours.
 Moving its colours and its switch to the new look is a change of its own, and that one follows
 conventions-decision-1.
+
+## settings-decision-4: Escape in a row's box cancels, unlike the board's
+
+Escape used to keep what was typed, as the board's title editor does, so the two screens agreed. The
+user, 2026-12-25, saw no way to save in a bare box: "Enter saves, Escape cancels, and say so on the
+row". So the box has Save and Cancel under it, each with its key. **Leaving the box by a click still
+keeps the text**: a click elsewhere is not a cancel, and what was typed would be lost with no word.

@@ -335,7 +335,7 @@ export function searchOverlay<Choice>(options: {
   // A pane beside the list showing the highlighted row's preview, in a wider dialog to make the room.
   preview?: boolean;
   // Told the highlighted row's choice each time the list is drawn, undefined when nothing matched:
-  // for a list that tries each row on as you walk it, the theme picker.
+  // for a list that tries each row on as you walk it, the theme and font lists.
   highlights?: (choice: Choice | undefined) => void;
 }): Promise<Choice | undefined> {
   let rows: SearchRow<Choice>[] = [];
