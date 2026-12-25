@@ -5,7 +5,7 @@ import { promisify } from 'node:util';
 import { framed, writeTo, type Frame } from './frames';
 
 // A program run outside the sandbox for an agent, with what it says sent to the helper that asked. Each is a
-// push, a fetch or a `gh` call: it ends with the helper that asked for it.
+// push, a fetch or a call of `gh` or `glab`: it ends with the helper that asked for it.
 
 export type OutsideRun = { program: string; words: string[]; cwd: string; environment: Record<string, string> };
 

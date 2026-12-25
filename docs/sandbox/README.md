@@ -38,14 +38,15 @@ Folder: `src/main/sandbox/`.
   - Outside: `door.ts`, what a request may ask in `door-protocol.ts`, the pieces on the socket in
     `frames.ts`, git's connections in `transport.ts`, the empty repository they are made from in
     `outside-repository.ts`, addresses in `address.ts`, the upstream in `upstream.ts`, `gh` in
-    `gh-outside.ts` with its lists in `gh-command.ts` and `graphql.ts`, updates in
+    `gh-outside.ts` and `glab-outside.ts` with their lists in `gh-command.ts`, `glab-command.ts` and
+    `graphql.ts`, what the two share in `forge-outside.ts` and `forge-command.ts`, updates in
     `closed-update.ts` and `closed-files.ts`, the question in `person-asked.ts`, and every start of
     a program in `run-outside.ts`
   - Inside, one bundle (`agent-helper-cli-entry.ts`, `vite.agent-helper.config.ts`):
-    `helper-git.ts`, `helper-remote.ts`, `helper-gh.ts`, `git-words.ts`, `real-git.ts`,
+    `helper-git.ts`, `helper-remote.ts`, `helper-forge.ts`, `git-words.ts`, `real-git.ts`,
     `call-app.ts`
-  - Tests: `door-push.test.ts`, `door-gh.test.ts` and `door-update.test.ts` against the real sandbox
-    (`door-fixture.ts`), `door-parts.test.ts`, and one beside each list
+  - Tests: `door-push.test.ts`, `door-gh.test.ts`, `door-glab.test.ts` and `door-update.test.ts`
+    against the real sandbox (`door-fixture.ts`), `door-parts.test.ts`, and one beside each list
 - Real starts, in throwaway repositories: `sandbox-fixture.ts`, `sandbox-switches.test.ts` (each
   switch both ways), `package-store.test.ts` (an install)
 
@@ -88,8 +89,8 @@ value says so, and passes `false` until they said yes.
 | `localServers` | open | No server on this machine or in its containers, but the app's own | An agent can change another project's local database (sandbox-decision-2) |
 | `sharedTemporaryFolder` | open | `/tmp` and `/var/tmp` are empty ones of its own | Through a tmux socket there, a command runs with full rights |
 | `submoduleCommits` | open | Submodules' git folders are read only | A hook left in one runs at the person's next commit there |
-| `pushing` | open | A push, and a `gh` command that changes something, are refused in one line. Fetching and reading work | A push nobody looked at |
-| `workerMerging` | closed | A worker's `gh pr merge` is refused, and main merges. A push to main is up to `pushing` and the forge's own branch rules | A worker merges the pull request of its own branch before anybody looked at it |
+| `pushing` | open | A push, and a `gh` or `glab` command that changes something, are refused in one line. Fetching and reading work | A push nobody looked at |
+| `workerMerging` | closed | A worker's `gh pr merge` or `glab mr merge` is refused, and main merges. A push to main is up to `pushing` and the forge's own branch rules | A worker merges the pull request of its own branch before anybody looked at it |
 | `internet` | open | A list of sites: nothing else is reached | Anything the agent reads can be sent anywhere |
 | `agentSettings` | closed | The recipe's settings are read only, and an update that changes the project's asks the person | A hook an agent writes there runs outside the sandbox |
 | `gitSettings` | closed | Hooks and config are read only | A hook runs at the person's next commit |
@@ -218,10 +219,10 @@ An agent without the sandbox has the person's full rights, and nothing is looked
 ## The door
 
 A push needs the person's sign-in, which is hidden from the agent. So the runner opens a door for
-each agent it starts in the sandbox: a socket and three small programs (`git`, `gh` and
-`git-remote-dashboard`) in a folder that only this agent sees, cannot write, and has first on its
-`PATH`. It is the runner's, so all of it works with the app closed. An agent in no repository has
-none, and without a sandbox git and `gh` work by themselves.
+each agent it starts in the sandbox: a socket and four small programs (`git`, `gh`, `glab`
+and `git-remote-dashboard`) in a folder that only this agent sees, cannot write, and has first on
+its `PATH`. It is the runner's, so all of it works with the app closed. An agent in no repository
+has none, and without a sandbox git, `gh` and `glab` work by themselves.
 
 An agent can speak to the socket without the programs. So whatever they say is only the agent's
 word, and every check that counts is made outside.
@@ -263,7 +264,43 @@ on one too (sandbox-decision-6). Any other is refused with the reason.
 - A file (`--body-file`, `--input`, `-F key=@file`) is read in the sandbox, so a hidden one cannot
   be posted.
 - `gh` gets no token in its variables, since `--jq env` prints them. One the person keeps in
-  `GH_TOKEN` is handed over in a file.
+  `GH_TOKEN` is handed over in a file. One for GitHub Enterprise goes only to the host in the
+  person's `GH_HOST` or one the project has a remote on, as the agent can name any. With
+  `gitSettings` open only `GH_HOST` counts: the agent can have made the remote.
+
+**`glab`.** GitLab's program goes through the same door, by the same rules (sandbox-decision-7).
+What differs:
+
+| | |
+|---|---|
+| `mr` | create, view, list, diff, note (create, list, resolve, reopen), update, close, reopen, approve, revoke, approvers; merge, for a worker only with `workerMerging` open |
+| `issue` | create, view, list, note, update, close, reopen |
+| `ci` | status, get, list, trace, retry, trigger, run, cancel |
+| `repo view` | Reading only |
+| `api` | Reads any path but variables, trigger tokens, secure files and pipeline schedules, which show their variables. Changes merge requests, issues, their notes and discussions, and runs jobs and pipelines again. GraphQL only reads, with its query in `-f query=` |
+| Refused | `auth`, `config`, `token` and keys (the sign-in); `variable`, `securefile` (secrets); `alias`, `--web` (they run a program); `--fill` (it reads commits), `--template` (it reads a file), `mr create --auto-merge` (it merges); `ci view` (it draws a screen); `mr checkout` and `repo clone` (git does that) |
+
+- It works only on a GitLab the project has a remote on, reading too. A remote on GitHub is left
+  out. Any other host can be a GitLab, so for a person with a token in a variable
+  (`GITLAB_TOKEN`) and a remote on their `GITLAB_HOST` (gitlab.com without one) only the remotes
+  there count: the token does not go to an `upstream` on Codeberg. With such a token, a project on
+  a GitLab of its own with a mirror on gitlab.com needs `GITLAB_HOST` set, and a refusal says so.
+  A sign-in from `glab auth login` is kept per host, and leaves no remote out: `GITLAB_HOST` then
+  says only which remote comes first. `gh` takes `GH_HOST` the same way. With
+  `GH_ENTERPRISE_TOKEN` and a remote on that host, it changes nothing on another GitHub Enterprise
+  server, while github.com and `ghe.com`, which never get this token, still count.
+- **A text with a line that GitLab runs as a command is refused**: `/merge` in a comment merges, and
+  `/move` takes an issue to another project. That holds for main as well.
+- A change to the merge request of the agent's own branch (`mr close`, `mr note`, `mr merge` with no
+  number) is made by its number, which the app looks up. `glab` looks for the branch's name alone,
+  and would take one of the same name in somebody's fork. The branch counts as pushed to the project
+  `origin` (or `remote.pushDefault`) names, on the host the command works on, as a GitLab can
+  answer ssh under another name. It finds an open one, and a closed one for `mr reopen`; any other
+  is named by its number.
+- `glab mr note create 7 < note.md` works: a text on the input is read in the sandbox.
+- A sign-in kept in `GITLAB_TOKEN` stays in a variable. `glab` shows a jq program none of its own,
+  and `--jq env` is refused all the same. With `gitSettings` open it goes only to the person's
+  `GITLAB_HOST`, or gitlab.com without one.
 
 **An update that changes a closed file.** The project's own `.claude` or `.mcp.json` are often in
 git, and a pull that changes them would stop half way
@@ -324,6 +361,9 @@ With `agentSettings` open nothing is asked.
   left this machine."
 - An agent runs `gh pr comment 7 --body-file ~/.ssh/id_ed25519`: the file cannot be read, and
   nothing is posted.
+- An agent runs `glab mr create --title ... --description ...` and then `glab ci status --wait`: the
+  merge request of its branch is opened, and it sees how the pipeline ended.
+- A worker runs `glab mr note 7 -m /merge`: refused, and nothing is merged.
 - Main pulls a commit that changes `.claude/settings.json`: the person sees the lines, says no, and
   no file has changed.
 - A worker commits in its worktree. It cannot write in the project's checkout or another worktree.
@@ -367,11 +407,25 @@ With `agentSettings` open nothing is asked.
 - **What does not go through the door**, and fails where a sign-in is needed:
   - git started by its full path, through an alias, or by a program that puts another `git` first
     on the `PATH`, as a shell's start file can;
-  - a clone, and a fetch from an address typed by hand; a submodule's own remotes;
-  - Git LFS, whose push hook signs in by itself;
+  - a clone, and a fetch from an address typed by hand. The door knows only addresses in the
+    project's closed config. It would take a second rule, reading from any repository on a host the
+    project has a remote on, `git clone` given the helper for the remote it is about to make, and
+    the same for every later fetch in the new clone, whose config is the agent's own;
+  - a submodule's own remotes. The same second rule, as their addresses are in files the agent may
+    write, and a way in for the git that `git submodule` starts, which is not the one on the `PATH`;
+  - Git LFS, whose push hook signs in by itself. It speaks HTTP of its own and never asks git for a
+    connection, so it takes a request of its own: the app runs `git lfs push` and `fetch` outside
+    for objects named by their hash;
   - a server that speaks only git's old protocol over HTTPS;
-  - `gh pr create --fill`, which reads commits: the agent gives `--title` and `--body`;
-  - GitLab's `glab`.
+  - `gh pr create --fill`, which reads commits: the agent gives `--title` and `--body`.
+- **`glab`**: a GitLab that answers ssh under another name than its web pages, with the remote over
+  ssh, is asked at the wrong name. A file is not attached (`--attach`), and `ci lint` is not run. A
+  number of a project (`projects/12`) is refused for a change, as it does not say whose it is. A
+  maintainer's `glab api projects/:fullpath`, or one of a group, still shows its old runner token. A
+  path alone on a line of a comment (`/login`) reads as a command of GitLab's, and is refused with
+  the reason. With `origin` on another forge (not GitHub) under another path, `mr create` and a
+  change with no number answer only "404 Not Found", until the person sets `remote.pushDefault` to
+  the GitLab remote.
 - A GraphQL change names its comment or thread by an id, which does not say whose repository it is
   in. So an agent can resolve a thread or comment wherever the person may.
 - **Until its turn ends, an agent can write in a closed file that was replaced** by an update the
