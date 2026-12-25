@@ -10,7 +10,9 @@ import type { PaneReading } from '../../shared/panes/pane-reading';
 import { terminalId } from '../../shared/panes/terminals';
 import { screenKey } from '../../shared/workers/screen-key';
 import type { BoundAction } from '../actions/action';
+import { testState } from '../testing/kept-state';
 import { temporaryFolder } from '../testing/temporary-folder';
+import { leaveHook } from './hooks-left';
 import type { PoolPorts } from './pane-pool-ports';
 import { sessionRequestPorts, type SessionRequestMain } from './session-request-ports';
 
@@ -66,6 +68,8 @@ function fakeMain(board: PoolPorts['board'] = () => null) {
     stallMinutes: () => 20,
     interrupt: () => undefined,
     jobsWaiting: () => [],
+    stopsKept: testState().value('worker-stops'),
+    userData: temporaryFolder('user-data-'),
     reported: () => undefined,
   };
   return { main, dispatched, taken, given, forgotten, sent, logged, recorded };
@@ -74,6 +78,19 @@ function fakeMain(board: PoolPorts['board'] = () => null) {
 const start = { directory: '/work/crm', prompt: 'go', as: null, choice: NO_CHOICE, dispatcherPath: '/work/crm' };
 
 describe('sessionRequestPorts', () => {
+  it('keeps a worker\'s stop under its project and number, and none of a project that has closed', () => {
+    const { main } = fakeMain();
+    const { stops } = sessionRequestPorts(main);
+    for (const id of [terminalId(0, 2), terminalId(1, 2)]) stops.set(id, { state: 'done', since: 1, byUser: false });
+    expect(main.stopsKept.read()).toEqual([{ projectPath: '/work/crm', index: 2, state: 'done', byUser: false }]);
+  });
+
+  it('reads the hooks a project\'s terminals left while no app ran', () => {
+    const { main } = fakeMain();
+    leaveHook(main.userData, ['notify', '4:2', 'done'], '/work/crm');
+    expect([...sessionRequestPorts(main).hooksLeft('/work/crm')]).toEqual([[2, ['notify', '4:2', 'done']]]);
+  });
+
   // The app's own review runs outside, so it has to know whoever wrote in the worktree.
   it('marks the worktree an agent in the sandbox is put in, by its card or its folder', async () => {
     const { main, given, recorded, forgotten } = fakeMain();

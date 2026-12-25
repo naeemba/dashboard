@@ -27,6 +27,7 @@ import { workHanded } from './work-handed';
 import { worktreeHeldText, type WorktreeHeld } from './worktree-held';
 import { workerFolder } from './worker-folder';
 import { isTyped, promptSources } from './prompt-source';
+import { turnsBack, type PaneBack } from './turns-back';
 import { bind, isRefused, sessionReply } from '../actions/action';
 import { pageFolder } from '../projects/page-folder';
 import { paneClaim } from '../actions/pane/claim';
@@ -94,6 +95,8 @@ export type SessionAnswers = ((request: SessionRequest) => Promise<SessionReply>
   // again. Without this the pane has no word of its own and reads as at work. `waiting` is what still runs.
   // `isNew`: a new conversation is in the pane, so what was said of the one before no longer holds.
   atRest(id: string, waiting: StopWaiting, lastMessage: string, isNew?: boolean): void;
+  // The Claudes of a project a restart brought back, each pane open again (turns-back.ts).
+  cameBack(slot: number, projectPath: string, panes: readonly PaneBack[]): void;
   // What the pane's last stop waits on, as `pane list` says it, while worker-roster.ts's pausedAtWork
   // holds for it, else null: the review sweep counts a pause as working and names what it waits on.
   pausedOn(id: string, now: number): string | null;
@@ -131,7 +134,7 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
   // What each worker's hooks last said, until it is run again or released. Cleared rather than kept,
   // because a worker run a second time has not finished the second task, with what a done's Stop hook
   // said the session still waits on.
-  const states = new Map<string, { state: WorkerState; waiting?: StopWaiting; since: number }>();
+  const states = ports.stops;
   function worktreeHeld(worktree: string, except?: string): WorktreeHeld | undefined {
     const holder = ports.agentAtWorkIn(worktree, except);
     return holder === undefined ? undefined : { holder, refused: worktreeHeldText(holder, worktree, states.get(holder)?.state) };
@@ -538,10 +541,11 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
   // A hook's word: a stop's waits counting the jobs the worker registered and waits on, each a wait the
   // app wakes it from by typing the job's result in (jobs-decision-4).
   function notify(id: string, state: WorkerState, waiting?: StopWaiting, told: HookTold = {}): SessionReply {
-    return record(id, state, state === 'done' ? withJobs(waiting, ports.jobsWaiting(id)) : waiting, told);
+    return record(id, state, waiting, told, state === 'done' ? ports.jobsWaiting(id) : []);
   }
 
-  function record(id: string, state: WorkerState, waiting?: StopWaiting, told: HookTold = {}): SessionReply {
+  function record(id: string, state: WorkerState, left?: StopWaiting, told: HookTold = {}, jobs: readonly string[] = []): SessionReply {
+    const waiting = withJobs(left, jobs);
     const closed = notOpen(id);
     if (closed) return closed;
     stalls.sign(id, told);
@@ -561,7 +565,7 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
       prompts.prompted(id, told.promptSource, told.handed === true);
       if (isTyped(told.promptSource) && prompts.fromUser(id)) ports.personTyped(id);
       states.delete(id);
-    } else states.set(id, { state, waiting, since: Date.now() });
+    } else states.set(id, { state, waiting, left, since: Date.now(), byUser: prompts.fromUser(id) });
     if (state === 'done') pool.settle(id, waiting?.background ?? 0);
     // Main's worker is marked finished by its notice's verdict (stopNotices' finished), any other
     // worker on a stop that waits on nothing: a turn ended on a CI wait is not a finish.
@@ -630,7 +634,7 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     return answered('');
   }
 
-  return Object.assign(async (request: SessionRequest): Promise<SessionReply> => {
+  const answerRequest = async (request: SessionRequest): Promise<SessionReply> => {
     const parsed = parseSessionCommand(request.args);
     if (!parsed.ok) return refused(parsed.message);
     const command = liveOwnPane(ports, parsed.command, request.paneProject);
@@ -699,7 +703,13 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
       // worker with its work in.
       pool.drain();
     }
-  }, {
+  };
+  const back = turnsBack({
+    stops: states, hooksLeft: ports.hooksLeft, jobsWaiting: (id) => ports.jobsWaiting(id), mainsWorker, prompts, lastMessages, notices, notify, hear: answerRequest,
+    drainSoon: () => { setTimeout(pool.drain, STOP_SETTLE_MS).unref(); },
+  });
+  return Object.assign(answerRequest, {
+    ...back,
     workers: lines.workers,
     statusOf: lines.statusOf,
     limits: limits.states,
@@ -722,16 +732,6 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     notify,
     ended,
     turnOver: (id: string) => stalls.over(id),
-    typedBefore: prompts.restore,
-    atRest(id: string, left: StopWaiting, lastMessage: string, isNew = false) {
-      if (isNew) notices.forget(id);
-      else if (states.has(id)) return;
-      const waiting = withJobs(left, ports.jobsWaiting(id));
-      states.set(id, { state: 'done', waiting, since: Date.now() });
-      if (lastMessage !== '') lastMessages.set(id, lastMessage);
-      if (mainsWorker(id) && isPaused(waiting)) notices.state(id, 'done', waiting);
-      setTimeout(pool.drain, STOP_SETTLE_MS).unref();
-    },
     worktreeHeld,
     pausedOn(id: string, now: number) {
       const said = states.get(id);

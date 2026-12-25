@@ -4,6 +4,8 @@ import type { SessionPorts, WorkerStart } from './session-ports';
 import { noticeText } from '../messages/notice';
 import { paneFromId, paneLabel } from '../../shared/panes/terminals';
 import { agentAtWorkIn } from '../panes/agent-in-worktree';
+import type { KeptValue } from '../records/state';
+import { workerStops } from './worker-stops';
 
 // The session command's fake app for session-requests.test.ts and session-landed.test.ts.
 
@@ -18,8 +20,14 @@ export function readyRequests(ports: SessionPorts) {
   return answer;
 }
 
+// A kept value in memory. Handed to a second project(), it is what a restart finds.
+export function keptInMemory(): KeptValue {
+  let value: unknown;
+  return { read: () => value, write: (next) => { value = JSON.parse(JSON.stringify(next)); } };
+}
+
 // One project, api, in slot 2, with main open and nothing else until a test opens a worker.
-export function project(overrides: Partial<SessionPorts> = {}) {
+export function project(overrides: Partial<SessionPorts> = {}, kept = keptInMemory()) {
   const open = [0];
   const agents = new Set<string>(['2:0']);
   // Main's record of its workers and whose main dispatched each, which core.ts keeps: added by a run,
@@ -160,9 +168,11 @@ export function project(overrides: Partial<SessionPorts> = {}) {
     shellsAlive: () => null,
     lastWorkflowRun: () => null,
     jobsWaiting: () => [],
+    stops: workerStops(kept, (id) => ({ projectPath: '/work/api', index: paneFromId(id).index })),
+    hooksLeft: () => new Map(),
     ...overrides,
   };
   const answer = readyRequests(ports);
   const ask = (commandArguments: string[], directory = '/work/api') => answer({ directory, args: commandArguments });
-  return { ports, ask, open, agents, workers, started, closed, marked, turnsEnded, removed, told, withdrawn, drafts, personTyped, reportsGiven, typed, prompted, released, keyboard, finishedCards, interrupted };
+  return { ports, answer, ask, open, agents, workers, started, closed, marked, turnsEnded, removed, told, withdrawn, drafts, personTyped, reportsGiven, typed, prompted, released, keyboard, finishedCards, interrupted };
 }

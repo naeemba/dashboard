@@ -31,6 +31,9 @@ import { projectOfFolder } from './project-of-folder';
 import { projectWorktreeRoots } from '../projects/projects-file';
 import { paneCardIn } from './status-lines';
 import { lastWorkflowRun, shellsOfPane } from './watchdog-readings';
+import { takeHooksLeft } from './hooks-left';
+import { workerStops } from './worker-stops';
+import type { KeptValue } from '../records/state';
 
 // The `session` command's ports, built from what main holds. Every decision is session-requests.ts's;
 // what is handed over here is the panes and the git that only main holds. Git runs on the project's
@@ -62,6 +65,9 @@ export type SessionRequestMain = {
   interrupt: SessionPorts['interrupt'];
   // The job queue's jobs a pane's agent waits on (job-queue.ts's waitingFor).
   jobsWaiting(pane: string): string[];
+  // The state and the folder a restart reads each worker's last stop back from.
+  stopsKept: KeptValue;
+  userData: string;
   // session.report's door: a Stop hook's last message, kept on its row for Memory.
   reported: SessionPorts['reported'];
 };
@@ -210,5 +216,11 @@ export function sessionRequestPorts(main: SessionRequestMain): SessionPorts {
     },
     lastWorkflowRun,
     jobsWaiting: main.jobsWaiting,
+    stops: workerStops(main.stopsKept, (id) => {
+      const { slot, index } = paneFromId(id);
+      const projectPath = projectIn(slot)?.path;
+      return projectPath === undefined ? undefined : { projectPath, index };
+    }),
+    hooksLeft: (projectPath) => takeHooksLeft(main.userData, projectPath),
   };
 }

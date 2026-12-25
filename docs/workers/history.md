@@ -268,3 +268,6 @@ One line per merged change: date and why.
 - 2026-12-25 — Main and the manager on the runner start workers, each an agent in the sandbox, and
   only the person starts a review of what they wrote (workers-decision-26)
 - 2026-12-26 — With workers off no start is taken, a shipped card's and a review's included
+- 2026-12-26 — A Claude screen or terminal worker that had finished, paused or asked something comes
+  back from a restart as that: every one read as running, kept its slot and was waited on
+  (workers-decision-27)

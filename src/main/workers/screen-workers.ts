@@ -13,6 +13,7 @@ import type { Address } from '../messages/message-store';
 import { hookTold, stopWaiting, type HookTold } from './session-cli';
 import type { ScreenHost } from './screen-host-client';
 import { screenOwner } from './screen-owner';
+import type { TurnBack } from './turns-back';
 
 // Worker panes run as Claude screens (`pane run`, off Windows). The pane keeps its shell, hidden, and the
 // renderer draws a Claude screen over it, run by chat-sessions.ts under the pane's screen key the way a
@@ -244,19 +245,21 @@ export function screenWorkers(ports: ScreenPorts) {
     // The project opened in `slot`: the workers saved for it, back under this slot's pane ids, each to
     // be opened again as main's worker, or as yours for one with no dispatcher. Their sessions start
     // when shown or told something, except one the screen host kept, taken up at once so what it did
-    // while the app was away is heard, and one a message is still owed.
-    comeBack(slot: number, projectPath: string): Saved[] {
+    // while the app was away is heard, and one a message is still owed. Each says what is known of its turn.
+    comeBack(slot: number, projectPath: string): (Saved & { turn: TurnBack })[] {
       const back = waiting.filter((saved) => saved.projectPath === projectPath);
       waiting = waiting.filter((saved) => saved.projectPath !== projectPath);
-      for (const saved of back) {
+      const turns = back.map((saved): TurnBack => {
         const id = terminalId(slot, saved.index);
         add(id, saved, true);
-        const kept = ports.host.kept(saved.session) !== undefined;
-        if (!kept) ports.sessionLost(screenKey(id));
-        if (kept || ports.owed(screenKey(id))) ports.start(screenKey(id));
-      }
+        const kept = ports.host.kept(saved.session);
+        if (kept === undefined) ports.sessionLost(screenKey(id));
+        if (kept !== undefined || ports.owed(screenKey(id))) ports.start(screenKey(id));
+        if (kept === undefined) return 'lost';
+        return kept.busy ? 'going' : 'over';
+      });
       if (back.length > 0) save();
-      return back;
+      return back.map((saved, at) => ({ ...saved, turn: turns[at] }));
     },
   };
 }

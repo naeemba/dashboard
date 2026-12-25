@@ -8,6 +8,7 @@ import type { MainNotice } from '../messages/notice';
 import type { Address } from '../messages/message-store';
 import type { AskingAgent } from './asking-agent';
 import type { WorkflowRun } from './watchdog';
+import type { WorkerStops } from './worker-stops';
 
 // What session-requests.ts is handed by core.ts (session-request-ports.ts), and by its tests' fixture.
 
@@ -153,6 +154,10 @@ export type SessionPorts = {
   // The jobs of the job queue the pane's agent registered and waits on, each named, while they are
   // queued or running (job-queue.ts's waitingFor).
   jobsWaiting(pane: string): string[];
+  // What each worker's hooks last said (worker-stops.ts), and what those of a project's terminals said to
+  // no app (hooks-left.ts).
+  stops: WorkerStops;
+  hooksLeft(projectPath: string): ReadonlyMap<number, string[]>;
   // Where a path really is (real-path.ts): git lists a throwaway by it, a pane's folder keeps the
   // spelling its project was opened by.
   realPath(path: string): string;
