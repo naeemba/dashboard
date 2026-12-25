@@ -90,7 +90,11 @@ export type HookTold = {
   transcript?: string;
 };
 // Claude Code's tool_use_id, its tool_name, and what its tool_input says the call does.
-export type ToolCall = { id: string; name: string; about: string };
+export type ToolCall = {
+  id: string; name: string; about: string;
+  // When it started, from one who tells of a call more than once. A hook tells of it as it starts.
+  since?: number;
+};
 
 // What goes over the socket and what comes back. The folder is where the command was run, which is how
 // main tells which project is asking; a worker's hook runs in its worktree and is found the same way.
