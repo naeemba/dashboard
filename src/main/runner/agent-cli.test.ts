@@ -5,7 +5,7 @@ import type { SpoolLine } from './spool';
 
 describe('the agent command', () => {
   it.each([
-    [['start', '--level', 'read-only', 'look around'], { verb: 'start', input: { prompt: 'look around', level: 'read-only' }, follows: true }],
+    [['start', '--profile', 'quick', 'look around'], { verb: 'start', input: { prompt: 'look around', profile: 'quick' }, follows: true }],
     [['send', 's1', 'go on'], { verb: 'send', input: { session: 's1', text: 'go on' }, follows: true }],
     [['answer', 's1', 'q1', 'yes'], { verb: 'answer', input: { session: 's1', question: 'q1', answer: { choice: 'yes' } }, follows: true }],
     [['answer', 's1', 'q1', '{"color":"red"}'], { verb: 'answer', input: { session: 's1', question: 'q1', answer: { values: { color: 'red' } } }, follows: true }],
@@ -17,7 +17,7 @@ describe('the agent command', () => {
     expect(parseAgentCommand(words)).toEqual(command);
   });
 
-  it.each([[['start']], [['start', 'one', 'two']], [['send', 's1']], [['answer', 's1', 'q1', '{bent']], [['cancel']], [['read']], [['list', 'all']], [['dance']], [['send', '--level', 'ask', 's1', 'x']]])('refuses %j', (words) => {
+  it.each([[['start']], [['start', 'one', 'two']], [['start', '--level', 'go-ahead', 'one']], [['send', 's1']], [['answer', 's1', 'q1', '{bent']], [['cancel']], [['read']], [['list', 'all']], [['dance']], [['send', '--level', 'ask', 's1', 'x']]])('refuses %j', (words) => {
     expect(parseAgentCommand(words)).toHaveProperty('message');
   });
 });

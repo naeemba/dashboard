@@ -147,7 +147,12 @@ agent then repeats is not stored again. When the last of a spool cannot be copie
 (a full disk), the file stays, and the session's next message or answer copies it
 first, or is refused.
 
-**Levels.** A session has one, set at its start:
+**The profile.** A start asks which [profile](#profiles-and-rules) the rules give the
+folder's role (`worker`, `main` or `manager`) and uses its agent, model, effort, level
+and switches. The records keep them with the session, and a resume uses those, whatever
+the rules say since: a session started with pushing closed keeps it closed.
+
+**Levels.** A session has one, its profile's:
 
 | Level | Permission questions | What the sandbox adds |
 |---|---|---|
@@ -158,7 +163,7 @@ first, or is refused.
 A form always goes to the person. Without a sandbox `go-ahead` asks as `ask`
 does, and `read-only` does not start.
 
-**The sandbox.** Every agent starts in it with the switches' first values
+**The sandbox.** Every agent starts in it with its profile's switches
 ([sandbox](../sandbox/README.md)). Where this machine has none, the session runs
 without, is marked not protected and says why. Only the machine may be the
 reason: the runner tries the sandbox once by itself, and a refusal it did not get
@@ -175,10 +180,11 @@ each start, a resume included:
 ### Trying it
 
 `dashboard agent`, left out of `dashboard --help`, starts a session in the folder
-it is run in and prints what it says, a JSON value a line: `agent start
-[--level <level>] "<prompt>"`, then `send`, `answer`, `cancel`, `stop`, `list`,
-`read`. `dashboard agent --help` has them all. Claude needs `npm install -g
-@agentclientprotocol/claude-agent-acp`.
+it is run in and prints what it says, a JSON value a line. `agent start` takes the
+prompt, and `--profile <name>` for a profile other than the rules' own; it also says
+why it took the profile it did. Then there are `send`, `answer`, `cancel`, `stop`,
+`list` and `read`. `dashboard agent --help` has them all. Claude needs
+`npm install -g @agentclientprotocol/claude-agent-acp`.
 
 ## Recipes
 
@@ -205,10 +211,10 @@ killed runner, a resume, and the app gone and back. Each line below was tried wi
 
 ## Profiles and rules
 
-The person says which agent does what. Nothing starts through this yet
-([the plan](../research/v3-plan-details.md#profiles-and-rules)): the workers of
-today's Claude connection still run on `workers.model` and `workers.effort`
-([settings](../settings/README.md)).
+The person says which agent does what. Only the sessions of
+[the runner](#the-runner) start through this ([the
+plan](../research/v3-plan-details.md#profiles-and-rules)): the workers of today's Claude connection
+still run on `workers.model` and `workers.effort` ([settings](../settings/README.md)).
 
 A **profile** is a name for these. A **rule** gives a purpose a profile. Both are
 written by hand, in settings.json (for one project under `projects`, below) or in
@@ -317,7 +323,8 @@ which models it has, whether the person is signed in and how its limit stands
 - The recipes: `src/main/agents/recipes/`, all of them in `recipes.ts`
 - Profiles, in `src/main/agents/profiles/`: `profile.ts` reads what is written,
   `start-choice.ts` chooses, `held-profile.ts` holds a project's to the person's, `agent-offer.ts`
-  asks an agent what it has, and `profile-cli.ts` and `profile-program.ts` are the command
+  asks an agent what it has, `machine-choice.ts` chooses with this machine's files and agents, and
+  `profile-cli.ts` and `profile-program.ts` are the command
 - The runner, in `src/main/runner/`. Its process: `runner-entry.ts`,
   `runner-server.ts`, `start-agent.ts`, `permission-level.ts`, `spool.ts`. The
   app's side: `runner-client.ts`, `agent-store.ts`, `agent-place.ts`,
@@ -347,6 +354,8 @@ which models it has, whether the person is signed in and how its limit stands
   the next app reads the turn's end.
 - Given an agent that asks while the app is closed, when the person answers after
   the next launch, then the agent starts again with the answer.
+- Given a session started on one profile, when the rules name another and the session
+  is resumed, then it keeps the model, effort, level and switches it started with.
 - Given the runner is killed, then its agents end, the sessions are interrupted, and
   a message resumes one.
 - Given an update while an agent works, then the old build's runner finishes the

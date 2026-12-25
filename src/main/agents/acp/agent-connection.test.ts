@@ -85,6 +85,7 @@ describe.each([1, 2] as const)('an agent of version %i', (version) => {
     const { events, agent } = await connected();
     await expect(agent.open({ folder: process.cwd(), options: { speed: true } })).rejects.toThrow('The agent has no option "speed", which had to be "true"');
     await expect(agent.open({ folder: process.cwd(), options: { mode: 'plan' } })).rejects.toThrow('The agent did not set its option "mode" to "plan"');
+    await expect(agent.open({ folder: process.cwd(), model: 'large' })).rejects.toThrow('The agent has no option "model", which had to be "large"');
     // Closed at the agent as well: it no longer knows the session.
     const refused = events.at(-1)?.session ?? '';
     await expect(agent.resume(refused, { folder: process.cwd() })).rejects.toMatchObject({ code: -32002 });

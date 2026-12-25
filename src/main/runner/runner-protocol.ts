@@ -1,5 +1,6 @@
 import path from 'node:path';
 import type { AgentRecord, Content, QuestionAnswer } from '../../shared/agents/agent-record';
+import type { PermissionLevel } from '../agents/profiles/profile';
 import { hashed } from '../app/hashed';
 import type { ScopedCommand } from '../processes/scope';
 import type { SandboxRequest } from '../sandbox/sandbox-request';
@@ -26,10 +27,6 @@ export function runnerSocket(platform: string, userData: string, build: string):
 
 export const isRunnerSocket = (name: string): boolean => /^[0-9a-f]{12}\.sock$/.test(name);
 
-// Ask me, go ahead inside the sandbox, read only.
-export const PERMISSION_LEVELS = ['ask', 'go-ahead', 'read-only'] as const;
-export type PermissionLevel = (typeof PERMISSION_LEVELS)[number];
-
 export type Protection = { isProtected: true; notes: string[] } | { isProtected: false; reason: string };
 
 export type Question = Extract<AgentRecord, { kind: 'question'; asks: string }>;
@@ -47,6 +44,9 @@ export type AgentStart = {
   agent: string;
   project: string;
   level: PermissionLevel;
+  // In the agent's own words. Null is its own choice.
+  model: string | null;
+  effort: string | null;
   program: Program;
   sandbox: SandboxRequest;
   scope: ScopedCommand;

@@ -1,11 +1,12 @@
 import { appendFileSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { FIRST_SWITCHES } from '../sandbox/sandbox-request';
 import { temporaryFolder } from '../testing/temporary-folder';
 import { posixModesOnly } from '../testing/windows-skips';
 import { createSpool, isSpoolHeader, readLines, SPOOL_VERSION, type SpoolHeader } from './spool';
 
-const HEADER: SpoolHeader = { version: SPOOL_VERSION, session: 'one', agent: 'stand-in', project: '/work', role: 'main', folder: '/work', level: 'ask' };
+const HEADER: SpoolHeader = { version: SPOOL_VERSION, session: 'one', agent: 'stand-in', project: '/work', role: 'main', folder: '/work', level: 'ask', model: null, effort: null, switches: FIRST_SWITCHES };
 const newFile = (): string => path.join(temporaryFolder('spool-'), 'spool', 'one.jsonl');
 
 describe('the spool', () => {

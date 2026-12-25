@@ -86,7 +86,7 @@ export function machine(entry: string, { finishLimitMs, openLimitMs, environment
       return opened;
     },
     start: (session, changes = {}, protocol = 2) => ({
-      session, after: 0, agent: 'stand-in', project, level: 'ask', options: {}, meta: {},
+      session, after: 0, agent: 'stand-in', project, level: 'ask', model: null, effort: null, options: {}, meta: {},
       program: standIn(String(protocol)),
       scope: NO_SCOPE,
       sandbox: {

@@ -1,9 +1,9 @@
 import { homedir } from 'node:os';
 import path from 'node:path';
 import { outsideSession, type AgentRecipe } from '../agents/recipes/recipe';
+import type { PermissionLevel } from '../agents/profiles/profile';
 import { wholePath } from '../app/whole-path';
-import { FIRST_SWITCHES, type SandboxRequest, type SandboxRole } from '../sandbox/sandbox-request';
-import type { PermissionLevel } from './runner-protocol';
+import { FIRST_SWITCHES, type SandboxRequest, type SandboxRole, type SandboxSwitches } from '../sandbox/sandbox-request';
 
 // What a session's agent may do, from its recipe, its place and its level: the request the sandbox takes
 // (docs/sandbox/README.md). Everything the runner has to know is in it.
@@ -32,7 +32,7 @@ function agentEnvironment(environment: MachineFacts['environment'], recipe: Pick
 }
 
 export function agentRequest(
-  { recipe, role, level, gitFolder, cacheName }: { recipe: AgentRecipe; role: SandboxRole; level: PermissionLevel; gitFolder: string | null; cacheName: string },
+  { recipe, role, level, switches, gitFolder, cacheName }: { recipe: AgentRecipe; role: SandboxRole; level: PermissionLevel; switches: Partial<SandboxSwitches>; gitFolder: string | null; cacheName: string },
   machine: MachineFacts,
 ): SandboxRequest {
   const isOfThePerson = ({ path: name }: { path: string }): boolean => wholePath(name, homedir()) !== undefined;
@@ -42,7 +42,7 @@ export function agentRequest(
     agentFolders: machine.agentFolders,
     readOnly: level === 'read-only',
     recipe: { folders: recipe.folders, settings: recipe.closed.filter(isOfThePerson), projectSettings: recipe.closed.filter((one) => !isOfThePerson(one)) },
-    switches: FIRST_SWITCHES,
+    switches: { ...FIRST_SWITCHES, ...switches },
     moreFolders: machine.packageStores,
     appFolders: machine.appFolders,
     cacheFolder: path.join(machine.cacheFolder, cacheName),

@@ -3,11 +3,12 @@ import type { QuestionAnswer } from '../../../shared/agents/agent-record';
 import { isRecord } from '../../../shared/app/is-record';
 import { failureText } from '../../../shared/errors/failure';
 import { answerRefusal } from '../../agents/acp/agent-connection';
+import type { StartChoice } from '../../agents/profiles/start-choice';
 import type { AgentPlace } from '../../runner/agent-place';
-import type { Launch } from '../../runner/agent-launch';
+import type { AgentSetup, Launch } from '../../runner/agent-launch';
 import type { AgentStore, StoredSession } from '../../runner/agent-store';
 import { SessionEnded, type AgentRunners } from '../../runner/runner-client';
-import { PERMISSION_LEVELS, type AnsweredQuestion, type PermissionLevel } from '../../runner/runner-protocol';
+import type { AnsweredQuestion } from '../../runner/runner-protocol';
 import { oneAtATime } from '../../ship/ship';
 import { action, bind, isRefused } from '../action';
 import { isFilledText } from '../input';
@@ -21,7 +22,9 @@ type AgentPorts = {
   store: AgentStore;
   newId(): string;
   place(folder: string): AgentPlace | Refused;
-  prepare(agent: string, place: AgentPlace, level: PermissionLevel): Promise<Launch | Refused>;
+  // The profile a new session gets there: the one named for it, or what the rules give the place.
+  choose(place: AgentPlace, named?: string): Promise<StartChoice | Refused>;
+  prepare(setup: AgentSetup, place: AgentPlace): Promise<Launch | Refused>;
 };
 
 // A message, and whatever starts an agent again, goes in turn per session: two that come together would
@@ -85,7 +88,7 @@ async function resume({ runners, place, prepare }: AgentPorts, stored: StoredSes
   const placed = place(stored.folder);
   if (isRefused(placed)) return placed;
   if (placed.role.role !== stored.role || placed.project !== stored.project) return { refused: `${stored.folder} is no longer what it was when this session started` };
-  const launch = await prepare(stored.agent, placed, stored.level);
+  const launch = await prepare({ ...stored, sandbox: stored.switches }, placed);
   if (isRefused(launch)) return launch;
   if (said.isStopped) return STOPPED_SINCE;
   await runners.start({ ...launch, session: stored.id, after: stored.copied, resume: { session: stored.agentSession, ...(answered && { answered }) } });
@@ -94,24 +97,26 @@ async function resume({ runners, place, prepare }: AgentPorts, stored: StoredSes
 
 const agentStart = action('agent.start', {
   words: ['prompt'],
-  input(raw): { folder: string; agent: string; level: PermissionLevel; prompt: string } | Refused {
-    const { folder, agent = 'claude', level = 'ask', prompt } = raw;
+  input(raw): { folder: string; profile?: string; prompt: string } | Refused {
+    const { folder, profile, prompt } = raw;
     if (!isFilledText(folder)) return { refused: 'no folder was given' };
-    if (!isFilledText(agent)) return { refused: 'no agent was given' };
+    if (profile !== undefined && !isFilledText(profile)) return { refused: 'no profile was given' };
     if (!isFilledText(prompt)) return { refused: 'no prompt was given' };
-    const known = PERMISSION_LEVELS.find((each) => each === level);
-    return known === undefined ? { refused: `the level is one of ${PERMISSION_LEVELS.join(', ')}` } : { folder, agent, level: known, prompt };
+    return { folder, profile, prompt };
   },
-  async run({ runners, newId, place, prepare }: AgentPorts, { folder, agent, level, prompt }) {
+  async run({ runners, newId, place, choose, prepare }: AgentPorts, { folder, profile, prompt }) {
     const placed = place(folder);
     if (isRefused(placed)) return placed;
     const session = newId();
     try {
-      const launch = await prepare(agent, placed, level);
+      const choice = await choose(placed, profile);
+      if (isRefused(choice)) return choice;
+      const launch = await prepare(choice.profile, placed);
       if (isRefused(launch)) return launch;
       await runners.start({ ...launch, session, after: 0 });
       await runners.send(session, [{ type: 'text', text: prompt }]);
-      return following(session, 0);
+      // Why this profile, after the line the command follows: a rule passed over is told at the start.
+      return { output: [following(session, 0).output, ...choice.why].join('\n') };
     } catch (error: unknown) {
       return failed(error);
     }

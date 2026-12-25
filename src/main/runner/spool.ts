@@ -2,8 +2,9 @@ import { appendFileSync, closeSync, fstatSync, mkdirSync, openSync, readSync } f
 import path from 'node:path';
 import type { AgentRecord } from '../../shared/agents/agent-record';
 import { isRecord } from '../../shared/app/is-record';
-import type { SandboxRole } from '../sandbox/sandbox-request';
-import type { AgentStart, PermissionLevel, Protection } from './runner-protocol';
+import type { PermissionLevel } from '../agents/profiles/profile';
+import type { SandboxRole, SandboxSwitches } from '../sandbox/sandbox-request';
+import type { AgentStart, Protection } from './runner-protocol';
 
 // A session's events on their way from the runner to the records: a plain file, one JSON value per line,
 // only added to. The runner may be of an older build than the app and must not write in a database whose
@@ -22,6 +23,9 @@ export type SpoolHeader = {
   role: SandboxRole['role'];
   folder: string;
   level: PermissionLevel;
+  model: string | null;
+  effort: string | null;
+  switches: SandboxSwitches;
 };
 
 // Why the runner let a session go. `question`: it waits for the person's answer, and nobody was there.
@@ -40,8 +44,8 @@ export type Spool = { append(entry: SpoolEntry): void; close(): void };
 export const spoolFolder = (runnerFolder: string): string => path.join(runnerFolder, 'spool');
 export const spoolFile = (runnerFolder: string, session: string): string => path.join(spoolFolder(runnerFolder), `${session}.jsonl`);
 
-export function headerOf({ session, agent, project, level, sandbox }: AgentStart, folder: string): SpoolHeader {
-  return { version: SPOOL_VERSION, session, agent, project, role: sandbox.role, folder, level };
+export function headerOf({ session, agent, project, level, model, effort, sandbox }: AgentStart, folder: string): SpoolHeader {
+  return { version: SPOOL_VERSION, session, agent, project, role: sandbox.role, folder, level, model, effort, switches: sandbox.switches };
 }
 
 // Refuses a file that is there: the app has not read it to its end, or another runner writes in it.

@@ -12,8 +12,9 @@ export const AGENT_REQUEST = 'agent-request';
 
 export const AGENT_USAGE = `agent — try an agent over ACP, in the sandbox and in the runner (for development)
 
-  agent start [--agent claude] [--level ask|go-ahead|read-only] <prompt>
-                                  a session in this folder: a worktree of the app's, a project, or ~/.dashboard
+  agent start [--profile <name>] <prompt>
+                                  a session in this folder: a worktree of the app's, a project, or ~/.dashboard,
+                                  on the profile your rules give a worker, a main or the manager, or on the one named
   agent send <session> <text>     a message; one whose agent is not running is resumed
   agent answer <session> <question> <answer>
                                   a choice's id, the values of a form as JSON, or decline, or cancel
@@ -42,7 +43,7 @@ function answerOf(word: string): QuestionAnswer | null {
 }
 
 export function parseAgentCommand([verb = '', ...words]: readonly string[]): AgentCommand | { message: string } {
-  const read = readFlagMap(words, verb === 'start' ? ['agent', 'level'] : []);
+  const read = readFlagMap(words, verb === 'start' ? ['profile'] : []);
   if ('message' in read) return read;
   const { flags, positional } = read;
   const [session, second, third] = positional;

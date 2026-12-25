@@ -209,8 +209,8 @@ export function runnerServer({ folder, start: startAgent, app, idle, stopScope, 
       held.connection = connection;
       // The app may have gone while the agent came up.
       settle();
-      const { resume, options, meta } = start;
-      const request = { folder: workingFolder(start.sandbox), options, meta };
+      const { resume, options, model, effort, meta } = start;
+      const request = { folder: workingFolder(start.sandbox), options, model, effort, meta };
       if (resume !== undefined) await inTime(held, connection.resume(resume.session, request));
       const session = resume?.session ?? await inTime(held, connection.open(request));
       if (held.closing !== undefined) throw new Error(NOT_RUNNING);

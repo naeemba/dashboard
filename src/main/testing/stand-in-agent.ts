@@ -34,25 +34,28 @@ const USAGE = { totalTokens: 12, inputTokens: 10, outputTokens: 2 };
 const { STAND_IN_MODELS, STAND_IN_SIGN_IN, STAND_IN_LIMIT = 'available' } = process.env;
 const models = STAND_IN_MODELS?.split(',') ?? [];
 let [model] = models;
+let effort = 'low';
 const idField = version === 1 ? 'id' : 'configId';
 const choice = (id: string, category: string, currentValue: string, values: string[]): Fields =>
   ({ [idField]: id, name: id, category, type: 'select', currentValue, options: values.map((value) => ({ value, name: value })) });
 const modelOptions = (): Fields[] => (models.length === 0 ? [] : [
-  choice('which-model', 'model', model, models), ...(model === models[0] ? [] : [choice('how-hard', 'thought_level', 'low', ['low', 'high'])]),
+  choice('which-model', 'model', model, models), ...(model === models[0] ? [] : [choice('how-hard', 'thought_level', effort, ['low', 'high'])]),
 ]);
 const signIn = STAND_IN_SIGN_IN === undefined ? {} : { auth: { status: {} } };
 const signInState = () => ({ state: String(STAND_IN_SIGN_IN) });
 const limits = () => ({ pools: [{ poolId: 'plan', label: 'Plan', state: STAND_IN_LIMIT, meters: [] }] });
-// Only the mode and the model can be set. A set of the model leaves the mode, and a new session has "auto".
+// A set of the model leaves the mode, and a new session has "auto".
 let modeNow = 'auto';
 const newOptions = (): never => {
   if (STAND_IN_SIGN_IN === 'needed') throw new kit1.RequestError(-32000, 'Authentication required');
   [model] = models;
+  effort = 'low';
   modeNow = 'auto';
   return optionsNow() as never;
 };
 function optionsWith(id: string, value: string): never {
-  if (id !== 'which-model') modeNow = value;
+  if (id === 'mode') modeNow = value;
+  else if (id === 'how-hard') effort = value;
   else if (models.includes(value)) model = value;
   return optionsNow() as never;
 }
@@ -72,6 +75,7 @@ function askColor(client: Client, session: string): Promise<unknown> {
 }
 
 const SCRIPT: Record<string, (turn: Turn) => Promise<Outcome | void>> = {
+  model: ({ say }) => say(`On ${model} with ${effort}`),
   hello: async ({ say, update }) => {
     await update({ sessionUpdate: 'agent_thought_chunk', messageId: randomUUID(), content: text('A greeting.') });
     await say('Hello there');

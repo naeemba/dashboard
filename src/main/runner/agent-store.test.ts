@@ -2,11 +2,12 @@ import { writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { openRecords } from '../records/open-records';
+import { FIRST_SWITCHES } from '../sandbox/sandbox-request';
 import { temporaryFolder } from '../testing/temporary-folder';
 import { agentStore } from './agent-store';
 import { createSpool, SPOOL_VERSION, type SpoolHeader } from './spool';
 
-const HEADER: SpoolHeader = { version: SPOOL_VERSION, session: 'one', agent: 'stand-in', project: '/work', role: 'main', folder: '/work', level: 'ask' };
+const HEADER: SpoolHeader = { version: SPOOL_VERSION, session: 'one', agent: 'stand-in', project: '/work', role: 'main', folder: '/work', level: 'ask', model: null, effort: null, switches: FIRST_SWITCHES };
 const PROTECTED = { isProtected: true as const, notes: [] };
 
 function records() {
@@ -27,7 +28,7 @@ describe('the copying of a spool', () => {
     store.copy(file);
     spool.close();
     expect(store.lines('one', 0).map(({ order }) => order)).toEqual([1, 2]);
-    expect(store.session('one')).toMatchObject({ state: 'running', agentSession: 'theirs', copied: 2, protection: PROTECTED });
+    expect(store.session('one')).toMatchObject({ state: 'running', agentSession: 'theirs', copied: 2, protection: PROTECTED, model: null, effort: null, switches: FIRST_SWITCHES });
     database.close();
   });
 

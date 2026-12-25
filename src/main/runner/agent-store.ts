@@ -1,8 +1,9 @@
 import type { DatabaseSync } from 'node:sqlite';
 import type { AgentRecord, SessionState } from '../../shared/agents/agent-record';
 import { inTransaction } from '../records/state';
-import type { SandboxRole } from '../sandbox/sandbox-request';
-import type { PermissionLevel, Protection, Question } from './runner-protocol';
+import type { PermissionLevel } from '../agents/profiles/profile';
+import type { SandboxRole, SandboxSwitches } from '../sandbox/sandbox-request';
+import type { Protection, Question } from './runner-protocol';
 import { isSpoolHeader, readLines, SPOOL_VERSION, type ClosedReason, type SpoolHeader, type SpoolLine } from './spool';
 
 // The agents' sessions in the app's records, and the copying of their spools into them. A line and the
@@ -21,7 +22,11 @@ export type StoredSession = {
   project: string;
   role: SandboxRole['role'];
   folder: string;
+  // What its first start was given, which a resume keeps whatever the rules say since.
   level: PermissionLevel;
+  model: string | null;
+  effort: string | null;
+  switches: SandboxSwitches;
   state: StoredState;
   // Why it closed or was interrupted, in the runner's word or the agent's.
   reason: string | null;
@@ -62,11 +67,11 @@ export type AgentStore = {
 };
 
 export function agentStore(database: DatabaseSync): AgentStore {
-  const select = 'SELECT id, agent, agent_session AS agentSession, project, role, folder, level, state, reason, protection, copied FROM agent_sessions';
+  const select = 'SELECT id, agent, agent_session AS agentSession, project, role, folder, level, model, effort, switches, state, reason, protection, copied FROM agent_sessions';
   const one = database.prepare(`${select} WHERE id = ?`);
   const all = database.prepare(`${select} ORDER BY rowid`);
-  const insert = database.prepare(`INSERT INTO agent_sessions (id, agent, project, role, folder, level, state, copied) VALUES (?, ?, ?, ?, ?, ?, 'idle', 0)
-    ON CONFLICT (id) DO UPDATE SET level = excluded.level`);
+  const insert = database.prepare(`INSERT INTO agent_sessions (id, agent, project, role, folder, level, model, effort, switches, state, copied)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'idle', 0) ON CONFLICT (id) DO NOTHING`);
   const update = database.prepare('UPDATE agent_sessions SET agent_session = ?, state = ?, reason = ?, protection = ?, copied = ? WHERE id = ?');
   const add = database.prepare('INSERT INTO agent_events (session, number, time, event) VALUES (?, ?, ?, ?)');
   const read = database.prepare('SELECT number, time, event FROM agent_events WHERE session = ? AND number > ? ORDER BY number');
@@ -77,7 +82,7 @@ export function agentStore(database: DatabaseSync): AgentStore {
     WHERE state NOT IN ('interrupted', 'closed') AND NOT (state = 'needs-you' AND reason = 'question') AND id NOT IN (SELECT value FROM json_each(?))`);
 
   const sessionOf = (row: Record<string, unknown>): StoredSession =>
-    ({ ...row, protection: row.protection === null ? null : JSON.parse(String(row.protection)) as Protection }) as StoredSession;
+    ({ ...row, switches: JSON.parse(String(row.switches)) as SandboxSwitches, protection: row.protection === null ? null : JSON.parse(String(row.protection)) as Protection }) as StoredSession;
   const session = (id: string): StoredSession | undefined => {
     const row = one.get(id);
     return row === undefined ? undefined : sessionOf(row);
@@ -105,7 +110,7 @@ export function agentStore(database: DatabaseSync): AgentStore {
       if (header.version > SPOOL_VERSION) throw new Error(`${file} was written by a newer Dashboard (version ${header.version}), so it was left for that`);
       if (place !== undefined && values.length === 0) return place;
       inTransaction(database, () => {
-        if (place === undefined) insert.run(header.session, header.agent, header.project, header.role, header.folder, header.level);
+        if (place === undefined) insert.run(header.session, header.agent, header.project, header.role, header.folder, header.level, header.model, header.effort, JSON.stringify(header.switches));
         keep(header.session, values as SpoolLine[]);
       });
       return { header, next };

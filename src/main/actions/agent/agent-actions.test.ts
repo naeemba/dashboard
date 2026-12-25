@@ -3,11 +3,14 @@ import path from 'node:path';
 import { beforeAll, expect, it } from 'vitest';
 import { MAIN_INDEX } from '../../../shared/panes/terminals';
 import { until } from '../../../shared/testing/until';
+import { readChoices } from '../../agents/profiles/profile';
+import { startChoice } from '../../agents/profiles/start-choice';
 import { agentRequests } from '../../runner/agent-requests';
 import { AGENT_REQUEST } from '../../runner/agent-cli';
 import { runnerFolder, type AgentStart } from '../../runner/runner-protocol';
 import { asksWhileOpening, buildRunner, exited, hasSaid, machine, recordsOf, saidIn, stateIs, type App, type Machine } from '../../runner/runner-fixture';
 import { SPOOL_VERSION } from '../../runner/spool';
+import { FIRST_SWITCHES } from '../../sandbox/sandbox-request';
 import { runnerSuite } from '../../testing/windows-skips';
 import type { SessionReply } from '../../workers/session-cli';
 import { agentActions } from './agent-actions';
@@ -17,16 +20,20 @@ runnerSuite('the actions on an agent\'s session', { concurrent: true, timeout: 6
   beforeAll(async () => { entry = await buildRunner(); }, 60_000);
 
   // The actions as the socket hands them over, with the stand-in agent for every start.
-  function door(place: Machine, app: App, changes: Partial<AgentStart> = {}) {
+  function door(place: Machine, app: App, changes: Partial<AgentStart> = {}, written: { profiles: unknown; rules: unknown } = { profiles: {}, rules: {} }) {
     let made = 0;
     const isWorktree = { is: false };
     const actions = agentActions({
       runners: app, store: app.store, newId: () => `session-${made += 1}`,
       place: (folder) => (folder !== place.project ? { refused: 'no project' }
         : { project: place.project, role: isWorktree.is ? { role: 'worker', worktree: folder } : { role: 'main', project: place.project } }),
-      prepare: (agent, _place, level) => {
-        // The action names the session, and the number to go on from, itself.
-        return Promise.resolve(agent === 'nobody' ? { refused: 'no such agent' } : place.start('', { level, ...changes }));
+      choose: ({ role }, dispatch) => startChoice({ purpose: role.role, dispatch }, { project: null, personHere: null, person: readChoices('settings.json', written) }, {
+        agents: [{ id: 'stand-in', name: 'Stand-in', asks: true, offer: () => Promise.resolve({ models: ['small', 'large'], efforts: ['low', 'high'], usedUp: null }) }], noSandbox: null,
+      }),
+      prepare: ({ level, model, effort, sandbox }) => {
+        const start = place.start('', { level, model, effort, ...changes });
+        // The action names the session, and the number to go on from, itself. No test here has a sandbox.
+        return Promise.resolve({ ...start, sandbox: { ...start.sandbox, switches: { ...start.sandbox.switches, ...sandbox, sandbox: false } } });
       },
     });
     const answer = agentRequests(actions, { folder: (folder) => folder, session: (id) => app.store.session(id)?.project }, () => Promise.resolve({ ok: true, output: 'not mine' }));
@@ -48,7 +55,7 @@ runnerSuite('the actions on an agent\'s session', { concurrent: true, timeout: 6
     const place = machine(entry);
     const app = place.app();
     const { ask, answer } = door(place, app);
-    expect(await ask('start', { prompt: 'hello', folder: '/elsewhere' })).toEqual({ ok: true, output: 'session-1 0' });
+    expect(await ask('start', { prompt: 'hello', folder: '/elsewhere' })).toEqual({ ok: true, output: expect.stringMatching(/^session-1 0\nno rule names a profile/) as string });
     await hasSaid(app, 'session-1', 'Hello there');
     await stateIs(app, 'session-1', 'idle');
     const { output } = await ask('read', { session: 'session-1', after: 1 });
@@ -63,7 +70,7 @@ runnerSuite('the actions on an agent\'s session', { concurrent: true, timeout: 6
     const app = place.app();
     const { ask } = door(place, app);
     for (const [verb, input] of [
-      ['start', {}], ['start', { prompt: 'x', level: 'root' }], ['start', { prompt: 'x', agent: 'nobody' }], ['start', { prompt: 'x', agent: '' }],
+      ['start', {}], ['start', { prompt: 'x', profile: 'nobody' }], ['start', { prompt: 'x', profile: '' }],
       ['send', { session: 'none', text: 'x' }], ['send', { session: 'none' }], ['send', {}],
       ['answer', { session: 'none', question: 'q', answer: { choice: 'x' } }], ['answer', { session: 'none', question: 'q', answer: 'x' }], ['answer', { session: 'none' }], ['answer', {}],
       ['stop', { session: 'none' }], ['cancel', {}], ['read', { session: 'none' }], ['read', { session: 'none', after: -1 }], ['read', {}], ['dance', {}], ['list', null],
@@ -72,13 +79,39 @@ runnerSuite('the actions on an agent\'s session', { concurrent: true, timeout: 6
     expect(place.processes).toEqual([]);
   });
 
+  it('starts on the profile the rules give the folder, and resumes on it whatever they say since', async () => {
+    const environment = { ...process.env, STAND_IN_MODELS: 'small,large' } as Record<string, string>;
+    const place = machine(entry, { environment });
+    const app = place.app();
+    const changes = { sandbox: { ...place.start('').sandbox, environment } };
+    const profiles = { careful: { agent: 'stand-in', model: 'large', effort: 'high', level: 'ask', sandbox: { pushing: false } }, quick: { agent: 'stand-in', model: 'small' } };
+    const { ask } = door(place, app, changes, { profiles, rules: { main: 'careful' } });
+    expect(await ask('start', { prompt: 'model' })).toEqual({ ok: true, output: 'session-1 0\nthe rule for main in settings.json names it' });
+    await hasSaid(app, 'session-1', 'On large with high');
+    const kept = { agent: 'stand-in', level: 'ask', model: 'large', effort: 'high', switches: { pushing: false } };
+    expect(app.store.session('session-1')).toMatchObject(kept);
+    await ask('start', { prompt: 'model', profile: 'quick' });
+    await hasSaid(app, 'session-2', 'On small with low');
+
+    await stateIs(app, 'session-1', 'idle');
+    await ask('stop', { session: 'session-1' });
+    await until(() => !app.holds('session-1'));
+    place.database.exec("UPDATE agent_sessions SET agent_session = 'kept-session' WHERE id = 'session-1'");
+    const since = door(place, app, changes, { profiles, rules: { main: 'quick' } });
+    const before = saidIn(app, 'session-1').length;
+    expect(await since.ask('send', { session: 'session-1', text: 'model' })).toMatchObject({ ok: true });
+    await until(() => saidIn(app, 'session-1').slice(before).includes('On large with high'));
+    expect(app.store.session('session-1')).toMatchObject(kept);
+    await app.stopAll();
+  });
+
   it('reads and deletes no file that a made-up session leads to', async () => {
     const place = machine(entry);
     const app = place.app();
     await app.ready;
     const { ask } = door(place, app);
     const forged = path.join(runnerFolder(place.userData), 'forged.jsonl');
-    const header = { version: SPOOL_VERSION, session: 'forged', agent: 'stand-in', project: place.project, role: 'main', folder: place.project, level: 'go-ahead' };
+    const header = { version: SPOOL_VERSION, session: 'forged', agent: 'stand-in', project: place.project, role: 'main', folder: place.project, level: 'go-ahead', model: null, effort: null, switches: FIRST_SWITCHES };
     writeFileSync(forged, `${JSON.stringify(header)}\n`);
     for (const [verb, input] of [['send', { text: 'x' }], ['answer', { question: 'q', answer: { choice: 'x' } }]] as const) {
       expect(await ask(verb, { session: '../forged', ...input }), verb).toEqual({ ok: false, output: 'There is no such session' });

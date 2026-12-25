@@ -32,7 +32,7 @@ project, write it in settings.json:
 
 The rule "${EVERY_PURPOSE}" is for every purpose with none of its own.
 With no rule at all, a start uses the first agent that is installed and signed in. Each agent asked about
-is started for a moment, with no message. Nothing the app starts today uses a profile yet: what its
+is started for a moment, with no message. Nothing on the app's screens uses a profile yet: what its
 workers run on is \`dashboard workers\`. Needs no app.`;
 
 // What projects.yaml says for the project in this folder, null when it has no entry.

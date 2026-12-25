@@ -1,5 +1,6 @@
 import { setTimeout as pause } from 'node:timers/promises';
 import { failureText } from '../../shared/errors/failure';
+import { printable } from '../agents/profiles/profile-cli';
 import { askNeverStarting } from '../workers/session-socket';
 import { AGENT_REQUEST, parseAgentCommand, turnWatcher } from './agent-cli';
 import type { SpoolLine } from './spool';
@@ -38,7 +39,9 @@ export async function runAgentProgram(words: readonly string[]): Promise<number>
   try {
     const answer = await ask(verb, input);
     // Of one that is followed: the session, and the number of its last line before this.
-    const [session, before] = follows ? answer.split(' ') : [answer];
+    const [first, ...why] = follows ? answer.split('\n') : [answer];
+    const [session, before] = follows ? first.split(' ') : [first];
+    if (why.length > 0) process.stderr.write(`${printable(why.join('\n'))}\n`);
     if (session !== '') process.stdout.write(`${session}\n`);
     if (follows) await follow(session, Number(before));
     return 0;

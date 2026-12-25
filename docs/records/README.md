@@ -63,10 +63,11 @@ the app goes on with what it holds in memory.
 
 ## The agents' sessions
 
-`agent_sessions` has a row for each session of an agent over ACP: its project, folder, level and
-state, and whether the sandbox held it. `agent_events` has what was said in it, by number. Both are
-copied from the runner's files, `copied` being the last number the row has
-([agents](../agents/README.md#the-runner), agents-decision-5).
+`agent_sessions` has a row for each session of an agent over ACP: its project, folder and
+state, the level, model, effort and sandbox switches it started with, and whether the sandbox held
+it. `agent_events` has what was said in it, by number. Both are copied from the runner's files,
+`copied` being the last number the row has ([agents](../agents/README.md#the-runner),
+agents-decision-5).
 
 ## The first start after 2.x
 

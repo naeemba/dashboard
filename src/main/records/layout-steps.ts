@@ -64,7 +64,8 @@ export const LAYOUT_STEPS: readonly string[] = [
   DELETE FROM state WHERE kind = 'held-notices';`,
   // The agents' sessions and what was said in them, copied from the runner's spool (agent-store.ts, which
   // has the words of `state`). `copied` is the number of the last line it has, and changes with it.
-  // `agent_session` is the agent's own id, null until it opened one.
+  // `agent_session` is the agent's own id, null until it opened one. A resume starts the agent with the
+  // level, model, effort and sandbox switches of the session's start, null being the agent's own choice.
   `CREATE TABLE agent_sessions (
     id TEXT PRIMARY KEY,
     agent TEXT NOT NULL,
@@ -73,6 +74,9 @@ export const LAYOUT_STEPS: readonly string[] = [
     role TEXT NOT NULL,
     folder TEXT NOT NULL,
     level TEXT NOT NULL,
+    model TEXT,
+    effort TEXT,
+    switches TEXT NOT NULL CHECK (json_valid(switches)),
     state TEXT NOT NULL,
     reason TEXT,
     protection TEXT CHECK (json_valid(protection)),
