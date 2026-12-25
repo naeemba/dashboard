@@ -41,7 +41,7 @@ export type AgentWork = { prompt: string; dispatcherPath: string; taskName: stri
 
 export type AgentPanePorts = {
   kept: KeptValue;
-  store: Pick<AgentStore, 'session' | 'lines' | 'openQuestions'>;
+  store: Pick<AgentStore, 'session' | 'lines' | 'openQuestions' | 'leftRunning'>;
   actions: Pick<AgentActions, 'open' | 'send' | 'stop' | 'cancel' | 'choose'>;
   // Settled once the records have what was said while the app was away.
   ready: Promise<void>;
@@ -55,6 +55,8 @@ export type AgentPanePorts = {
   notify(id: string, state: WorkerState, waiting?: StopWaiting, told?: HookTold): void;
   // Its turn ended by the person's stop, which nobody is told of, and by an error.
   turnOver(id: string): void;
+  // Its turn was over before the app restarted, and that was told then.
+  atRest(id: string, waiting: StopWaiting): void;
   ended(id: string, why: string): void;
 };
 
@@ -256,8 +258,12 @@ export function agentPanes(ports: AgentPanePorts) {
   // From a main, another session or the app.
   const hand = (id: string, text: string): Promise<Refused | null> => give(id, [{ type: 'text', text }], { promptSource: 'sdk', handed: true }, true);
 
-  function tellEndMissed(id: string, session: string): void {
+  // What a pane that is back does now, as the app has heard nothing of it since its restart.
+  function tellBack(id: string, session: string): void {
     const stored = store.session(session);
+    if (isAtWork(stored?.state) && store.openQuestions(session).length > 0) return ports.notify(id, 'blocked');
+    if (isInTurn(session)) return;
+    if (live.get(id)?.isAtWork !== true) return ports.atRest(id, { background: stored?.state === 'idle' ? store.leftRunning(session) : 0, scheduled: 0 });
     if (stored?.state === 'interrupted' || stored === undefined) failed(id, stored?.reason ?? NOT_RUNNING);
     else tellDone(id, session);
   }
@@ -387,7 +393,7 @@ export function agentPanes(ports: AgentPanePorts) {
       void ports.ready.then(() => {
         for (const { index, session } of back) {
           const id = terminalId(slot, index);
-          if (live.get(id)?.session === session && !isInTurn(session)) tellEndMissed(id, session);
+          if (live.get(id)?.session === session) tellBack(id, session);
         }
       });
       return back.map(({ index, directory, session, worker }) => ({ index, directory, session, dispatcherPath: worker?.dispatcherPath ?? null, taskName: worker?.taskName ?? null }));

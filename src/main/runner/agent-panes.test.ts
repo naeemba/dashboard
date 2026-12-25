@@ -8,8 +8,8 @@ import type { StoredSession } from './agent-store';
 type Answer = { refused: string } | { output: string };
 const settled = () => new Promise((resolve) => { setImmediate(resolve); });
 
-function wired({ kept = null, sessions = {}, open = async () => ({ output: '' }), send = async () => ({ output: '' }) }: {
-  kept?: unknown; sessions?: Record<string, { state: StoredSession['state']; agentSession: string | null; reason?: string }>; open?: (input: { session: string }) => Promise<Answer>; send?: (input: { session: string; content: unknown }) => Promise<Answer>;
+function wired({ kept = null, left = 0, sessions = {}, open = async () => ({ output: '' }), send = async () => ({ output: '' }) }: {
+  kept?: unknown; left?: number; sessions?: Record<string, { state: StoredSession['state']; agentSession: string | null; reason?: string }>; open?: (input: { session: string }) => Promise<Answer>; send?: (input: { session: string; content: unknown }) => Promise<Answer>;
 } = {}) {
   const known = new Map(Object.entries(sessions));
   const pushed: [string, AgentPanePush][] = [];
@@ -25,7 +25,7 @@ function wired({ kept = null, sessions = {}, open = async () => ({ output: '' })
   const post = (id: string, text: string) => panes.tell(id, text)?.then((refused) => { if (refused !== null) mail.push(text); });
   const panes = agentPanes({
     kept: { read: () => written, write: (value) => { written = value; } },
-    store: { session: (id) => known.get(id) as unknown as StoredSession | undefined, lines: () => lines, openQuestions: () => asked },
+    store: { session: (id) => known.get(id) as unknown as StoredSession | undefined, lines: () => lines, openQuestions: () => asked, leftRunning: () => left },
     actions: {
       open: { call: async (input: { session: string }) => {
         told.push(`open ${input.session}`);
@@ -40,7 +40,7 @@ function wired({ kept = null, sessions = {}, open = async () => ({ output: '' })
     } as unknown as Parameters<typeof agentPanes>[0]['actions'],
     ready: Promise.resolve(), newId: () => { made += 1; return `s${made}`; }, changed: () => undefined, agentUp: (id) => { for (const text of mail.splice(0)) void post(id, text); }, push: (id, push) => pushed.push([id, push]),
     notify: (id, state, waiting, { lastMessage, toolStarted } = {}) => { heard.push([id, state, ...(toolStarted ? [`in ${toolStarted.name}`] : []), ...(waiting ? [`waits on ${waiting.background}`] : []), ...(lastMessage === undefined ? [] : [lastMessage])].join(' ')); },
-    turnOver: (id) => heard.push(`${id} over`), ended: (id, why) => heard.push(`${id} ended: ${why}`),
+    atRest: (id, waiting) => heard.push(`${id} at rest${waiting.background > 0 ? `, waits on ${waiting.background}` : ''}`), turnOver: (id) => heard.push(`${id} over`), ended: (id, why) => heard.push(`${id} ended: ${why}`),
   });
   return { panes, told, heard, lines, pushed, known, asked, mail, post, kept: () => written };
 }
@@ -307,7 +307,25 @@ describe('the panes that hold an agent of the runner\'s', () => {
     });
     expect(panes.comeBack(2, '/work/api')).toMatchObject([{ dispatcherPath: '/work/api' }, {}, {}, {}]);
     await settled();
-    expect(heard).toEqual(['2:3 done', '2:4 ended: its agent no longer runs']);
+    expect(heard).toEqual(['2:3 done', '2:4 ended: its agent no longer runs', '2:6 at rest']);
+  });
+
+  // The ledger is empty after a restart, and reads a pane it knows nothing of as one at work.
+  it.each([['closed', '2:3 at rest'], ['interrupted', '2:3 at rest'], ['idle', '2:3 at rest, waits on 1']] as const)('says after a restart that a pane whose session is %s is at rest, with what its agent left running', async (state, said) => {
+    const { panes, heard } = wired({ kept: [{ projectPath: '/work/api', index: 3, directory: '/work/api', session: 'old' }], sessions: { old: { state, agentSession: 'theirs' } }, left: 1 });
+    panes.comeBack(2, '/work/api');
+    await settled();
+    expect(heard).toEqual([said]);
+  });
+
+  it.each([['with its agent there', undefined], ['with its agent stopped at it', 'question']])('says after a restart that a question waits, %s', async (_, reason) => {
+    const { panes, heard, asked } = wired({
+      kept: [{ projectPath: '/work/api', index: 3, directory: '/work/api', session: 'old', isAtWork: true }], sessions: { old: { state: 'needs-you', agentSession: 'theirs', reason } },
+    });
+    asked.push({ kind: 'question', id: 'q' } as unknown as Question);
+    panes.comeBack(2, '/work/api');
+    await settled();
+    expect(heard).toEqual(['2:3 blocked']);
   });
 
   // Its line answers only while a pane holds it (app-agents.ts).

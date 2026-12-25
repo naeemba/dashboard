@@ -87,6 +87,9 @@ export type SessionAnswers = ((request: SessionRequest) => Promise<SessionReply>
   // The pane's turn ended by its program's own word, a turn stopped with Escape among them, which runs
   // no Stop hook: neither the stall sweep nor the watchdog reads its silence until its next hook.
   turnOver(id: string): void;
+  // A restart brought the pane back with its worker's turn over since before it, which main heard of then.
+  // Without this the pane has no word of its own and reads as at work. `waiting` is what still runs of it.
+  atRest(id: string, waiting: StopWaiting): void;
   // What the pane's last stop waits on, as `pane list` says it, while worker-roster.ts's pausedAtWork
   // holds for it, else null: the review sweep counts a pause as working and names what it waits on.
   pausedOn(id: string, now: number): string | null;
@@ -715,6 +718,11 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     notify,
     ended,
     turnOver: (id: string) => stalls.over(id),
+    atRest(id: string, waiting: StopWaiting) {
+      if (states.has(id)) return;
+      states.set(id, { state: 'done', waiting: withJobs(waiting, ports.jobsWaiting(id)), since: Date.now() });
+      setTimeout(pool.drain, STOP_SETTLE_MS).unref();
+    },
     worktreeHeld,
     pausedOn(id: string, now: number) {
       const said = states.get(id);

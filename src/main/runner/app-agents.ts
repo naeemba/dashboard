@@ -64,7 +64,7 @@ type AppAgentsPorts = {
   agentUp(id: string): void;
   push(channel: string, id: string, push: AgentPanePush): void;
   // The turns of the agents in the panes, for whoever waits on them (session-requests.ts).
-  turns: Pick<AgentPanePorts, 'notify' | 'turnOver' | 'ended'>;
+  turns: Pick<AgentPanePorts, 'notify' | 'turnOver' | 'atRest' | 'ended'>;
   // Every project the app knows, open or not.
   projects(): string[];
   searchPath(): Promise<string>;
