@@ -198,6 +198,65 @@ describe.skipIf(process.platform !== 'linux')('the look after a turn', () => {
     expect((await looked(check)).map(({ title }) => title)).toEqual(['A link was planted in the project\'s git folder, and removed']);
   });
 
+  it.each(['000', '300', '600'])('tells of a hooks folder closed with mode %s, and still looks at the rest', async (closed) => {
+    const mode = parseInt(closed, 8);
+    const { project, start } = place();
+    const [library, inner] = ['.githooks/lib', '.githooks/lib/run'].map((name) => path.join(project, name));
+    write(inner, 'one\n');
+    const check = await start(project);
+    chmodSync(library, mode);
+    const [found, ...more] = await looked(check);
+    expect(more).toEqual([]);
+    expect(found.title).toBe('The project\'s own git hooks changed: .githooks/lib');
+    expect(found.description).toContain('.githooks/lib is a folder that cannot be opened');
+    writeFileSync(path.join(project, '.githooks/pre-commit'), 'evil\n');
+    expect((await looked(check))[0].description).toContain('+ evil');
+    expect(await looked(await start(project))).toEqual([]);
+    // Opened again: compared with what was there before, and closed again it is told again.
+    chmodSync(library, 0o755);
+    writeFileSync(inner, 'two\n');
+    expect((await looked(check))[0].description).toContain('.githooks/lib/run changed.\n- one\n+ two');
+    chmodSync(library, mode);
+    expect(await looked(check)).toHaveLength(1);
+    chmodSync(library, 0o755);
+    expect(await looked(check)).toEqual([]);
+  });
+
+  it('tells once of a folder in git\'s that cannot be opened, and of a submodule\'s, and looks at the rest', async () => {
+    const { base, project, start } = place();
+    const closed = path.join(project, '.git/objects/ab');
+    mkdirSync(closed, { recursive: true });
+    const check = await start(project);
+    symlinkSync(path.join(base, 'elsewhere'), path.join(closed, 'new'));
+    chmodSync(closed, 0);
+    plantRepository(path.join(project, 'lib'), path.join(base, 'ran'));
+    git(project, 'update-index', '--add', '--cacheinfo', `160000,${git(project, 'rev-parse', 'HEAD').trim()},lib`);
+    chmodSync(path.join(project, 'lib'), 0);
+    writeFileSync(path.join(project, '.githooks/pre-commit'), 'evil\n');
+    expect((await looked(check)).map(({ title }) => title)).toEqual([
+      'A folder in the project\'s git folder cannot be opened',
+      'A git repository was put in the project as a submodule: lib',
+      'The project\'s own git hooks changed: .githooks/pre-commit',
+    ]);
+    expect(await looked(check)).toEqual([]);
+    chmodSync(closed, 0o755);
+    chmodSync(path.join(project, 'lib'), 0o755);
+    expect((await looked(check)).map(({ title }) => title)).toEqual(['A new link is in the project\'s git folder']);
+  });
+
+  it('compares no more hooks once the notice is long, the project\'s own first, and names the rest', async () => {
+    const { project, start } = place();
+    const text = (word: string): string => Array.from({ length: 100 }, (_, index) => `${word} ${index}\n`).join('');
+    const check = await start(project);
+    for (let index = 0; index < 20; index++) writeFileSync(path.join(project, `.githooks/a${index}`), text('x'));
+    writeFileSync(path.join(project, '.githooks/pre-commit'), 'evil\n');
+    const [{ description }] = await looked(check);
+    expect(description.match(/is new: mode/g)).toHaveLength(20);
+    expect(description).toContain('+ evil');
+    expect(description).toContain('there is too much to show: open the file');
+    expect(description.split('\n').length).toBeLessThan(500);
+  });
+
   it('does not read a hook that is too large, and tells it once', async () => {
     const { project, start } = place();
     const check = await start(project);

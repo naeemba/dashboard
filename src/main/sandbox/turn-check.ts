@@ -1,12 +1,11 @@
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { gitMessage } from '../app/git';
-import { linkTarget } from '../app/real-path';
 import { isInside } from '../panes/shell-directory';
 import { namedHooksFolder, submoduleFolders } from './git-facts';
-import { hookDifference, readHookFiles, stateOf, type HookFiles } from './hook-files';
-import { changeLastShown, entryOf, type LastShown } from './last-shown';
-import { isNewRepository, isSurelyPlanted, linksInGit, removeLink, submoduleState, type SubmoduleState } from './planted-in-git';
+import { hookDifference, lineLimit, readHookFiles, stateOf, withHidden, type HookFiles } from './hook-files';
+import { changeLastShown, entryOf, readLastShown, type LastShown } from './last-shown';
+import { CANNOT_OPEN, isGone, isNewRepository, isSurelyPlanted, linksInGit, removeLink, submoduleState, type SubmoduleState } from './planted-in-git';
 import type { ClosedPath, GitFacts } from './sandbox-rules';
 import { checkLink, holdLinks, type Found } from './settings-links';
 
@@ -67,14 +66,19 @@ function noteSeen(seen: Record<string, string[]>, name: string, state: string): 
   if (!states.includes(state)) seen[name] = [...states, state];
 }
 
-function lookAtHooks(shown: LastShown, git: Git, { hooks: now }: Asked, tell: Tell): void {
+function lookAtHooks(shown: LastShown, git: Git, { hooks }: Asked, tell: Tell): void {
   const [repository, tree] = [shown.repositories[git.shared], shown.workingTrees[git.top]];
-  const changed = [...new Set([...Object.keys(tree.hooks), ...Object.keys(now)])].filter((name) => stateOf(tree.hooks[name]) !== stateOf(now[name]));
-  const unseen = changed.filter((name) => !entryOf(repository.hooks, name)?.includes(stateOf(now[name])));
+  const now = withHidden(tree.hooks, hooks);
+  const changed = [...new Set([...Object.keys(tree.hooks), ...Object.keys(now)])].filter((name) => stateOf(tree.hooks[name]) !== stateOf(now[name]))
+    // A folder that can be opened again is no news: what is in it is.
+    .filter((name) => now[name] !== undefined || !tree.hooks[name].isFolder);
+  // Such a folder is never the one that was seen before, as what is in it is not known.
+  const unseen = changed.filter((name) => now[name]?.isFolder || !entryOf(repository.hooks, name)?.includes(stateOf(now[name])));
   const isKnown = (name: string): boolean => (entryOf(repository.hooks, name) ?? []).some((state) => state !== stateOf(undefined));
+  const limit = lineLimit();
   if (unseen.length > 0 && !tell({
     title: `The project's own git hooks changed: ${unseen.join(', ')}`,
-    description: [`Git runs these with your full rights at your next commit or push in ${git.top}. They changed since you were last shown them.`, ...unseen.map((name) => hookDifference(name, tree.hooks[name], now[name], isKnown(name)))].join('\n\n'),
+    description: [`Git runs these with your full rights at your next commit or push in ${git.top}. They changed since you were last shown them.`, ...unseen.map((name) => hookDifference(name, tree.hooks[name], now[name], isKnown(name), limit))].join('\n\n'),
   })) return;
   for (const name of changed) noteSeen(repository.hooks, name, stateOf(now[name]));
   tree.hooks = now;
@@ -99,10 +103,11 @@ function lookAtSubmodules(shown: LastShown, git: Git, answers: Asked, tell: Tell
 // `tellDone` is for what was undone: that is not found again, so the same once more is another one.
 function lookAtLinks(shown: LastShown, git: Git, places: { open: string[]; closed: string[] }, tell: Tell, tellDone: Tell): void {
   const known = shown.repositories[git.shared].links;
-  for (const link of Object.keys(known)) if (linkTarget(link) === null) delete known[link];
+  for (const [link, target] of Object.entries(known)) if (isGone(link, target)) delete known[link];
   const planted = Object.entries(linksInGit(places.open, places.closed)).filter(([link, target]) => entryOf(known, link) !== target);
   const removed = planted.filter(([link, target]) => isSurelyPlanted(link, git) && removeLink(link, target));
-  const left = planted.filter((each) => !removed.includes(each));
+  const unopened = planted.filter(([, target]) => target === CANNOT_OPEN);
+  const left = planted.filter((each) => !removed.includes(each) && !unopened.includes(each));
   const lines = (links: [string, string][]): string => links.map(([link, target]) => `${link} led to ${target}`).join('\n');
   if (removed.length > 0) tellDone({
     title: `${removed.length === 1 ? 'A link was' : `${removed.length} links were`} planted in the project's git folder, and removed`,
@@ -112,11 +117,16 @@ function lookAtLinks(shown: LastShown, git: Git, places: { open: string[]; close
     title: `${left.length === 1 ? 'A new link is' : `${left.length} new links are`} in the project's git folder`,
     description: `Git can write where they lead. They were left, since you or a tool of yours may have made them. If not, delete them before your next commit.\n${lines(left)}`,
   })) for (const [link, target] of left) known[link] = target;
+  if (unopened.length > 0 && tell({
+    title: `${unopened.length === 1 ? 'A folder' : `${unopened.length} folders`} in the project's git folder cannot be opened`,
+    description: `Git may still write in it, and through a link that could not be seen. Open it again, and look at what is in it, before your next commit.\n${unopened.map(([folder]) => folder).join('\n')}`,
+  })) for (const [folder, target] of unopened) known[folder] = target;
 }
 
 export async function turnCheck({ recordsFolder, git, closed, mayWrite, hookNotice }: CheckOptions): Promise<TurnCheck> {
   if (git !== null) {
-    const answers = await asked(git, true);
+    // Hooks can be large, and those of a working tree seen before are not noted again.
+    const answers = await asked(git, readLastShown(recordsFolder).workingTrees[git.top] === undefined);
     changeLastShown(recordsFolder, (shown) => noteFirst(shown, git, answers));
   }
   // What this agent may write of the git folder, as the sandbox has it.

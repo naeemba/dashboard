@@ -17,7 +17,7 @@ type Repository = {
   // Each state of each hook that was shown in any of its working trees, or was there before: a rebase
   // brings a hook the person has seen in one tree to all the others.
   hooks: Record<string, string[]>;
-  // The links in its git folder, with where each leads.
+  // The links in its git folder, with where each leads, and the folders there that cannot be opened.
   links: Record<string, string>;
 };
 type WorkingTree = { hooks: HookFiles; submodules: Record<string, SubmoduleState> };

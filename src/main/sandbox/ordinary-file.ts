@@ -1,6 +1,7 @@
-import { closeSync, constants, fstatSync, openSync, readFileSync } from 'node:fs';
+import { accessSync, closeSync, constants, fstatSync, openSync, readdirSync, readFileSync, type Dirent } from 'node:fs';
 import { open } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
+import { orMissing } from '../app/missing-file';
 
 // Reads files an agent can have put there. Neither a link nor a pipe is opened, also when it took the
 // file's place since it was listed: the first could lead to a key, and the second would never answer.
@@ -39,6 +40,20 @@ export async function digestFile(file: string, limit: ReadLimit, algorithm = 'sh
     return { hash: hash.digest('hex'), size: stats.size, start };
   } finally {
     await handle.close();
+  }
+}
+
+// Nothing for a folder that is gone, and null for one without the right to list it or to open what is in
+// it: an agent can take that away, and what else is looked at must not depend on it.
+export function readFolder(folder: string): Dirent[] | null {
+  try {
+    return orMissing(() => {
+      accessSync(folder, constants.R_OK | constants.X_OK);
+      return readdirSync(folder, { withFileTypes: true });
+    }) ?? [];
+  } catch (error: unknown) {
+    if ((error as NodeJS.ErrnoException).code === 'EACCES') return null;
+    throw error;
   }
 }
 

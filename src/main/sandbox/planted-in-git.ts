@@ -1,10 +1,9 @@
-import { existsSync, lstatSync, readdirSync, statSync, unlinkSync } from 'node:fs';
+import { existsSync, lstatSync, statSync, unlinkSync } from 'node:fs';
 import path from 'node:path';
-import { orMissing } from '../app/missing-file';
 import { linkTarget, realPlace } from '../app/real-path';
 import { isInside } from '../panes/shell-directory';
 import { inHeldFolder } from './held-folder';
-import { readPointer } from './ordinary-file';
+import { readFolder, readPointer } from './ordinary-file';
 import type { GitFacts } from './sandbox-rules';
 
 // What an agent can leave in a repository that acts later, in the person's own terminal: a link in the git
@@ -12,6 +11,9 @@ import type { GitFacts } from './sandbox-rules';
 // settings name a command that `git status` runs (rule 1 and open point 6 of docs/research/v3-trial.md).
 
 type GitFolders = Pick<GitFacts, 'shared' | 'own'>;
+
+// In the place of where a link leads, which is never empty: a folder that links cannot be looked for in.
+export const CANNOT_OPEN = '';
 
 // Every link in these parts of the git folder, and each part that is one, with where it leads. None is
 // followed, and what is closed to the agent is passed over.
@@ -21,14 +23,19 @@ export function linksInGit(parts: string[], closed: string[] = []): Record<strin
     if (closed.includes(file)) return;
     const target = linkTarget(file);
     if (target !== null) found.push([file, target]);
-    // Git deletes folders of its own while this reads.
-    else if (isFolder) for (const entry of orMissing(() => readdirSync(file, { withFileTypes: true })) ?? []) {
+    if (target !== null || !isFolder) return;
+    const entries = readFolder(file);
+    if (entries === null) found.push([file, CANNOT_OPEN]);
+    for (const entry of entries ?? []) {
       if (entry.isDirectory() || entry.isSymbolicLink()) look(path.join(file, entry.name), entry.isDirectory());
     }
   };
   for (const part of parts) look(part, lstatSync(part, { throwIfNoEntry: false })?.isDirectory() ?? false);
   return Object.fromEntries(found);
 }
+
+// Whether what was found there before is gone: the link, or what kept the folder from being opened.
+export const isGone = (file: string, target: string): boolean => (target === CANNOT_OPEN ? readFolder(file) !== null : linkTarget(file) === null);
 
 // Files git writes by itself, and never as a link.
 const GITS_OWN_FILES = [
@@ -72,13 +79,14 @@ export type SubmoduleState = 'absent' | 'module' | 'own';
 
 export function submoduleState(folder: string, { shared, own }: GitFolders): SubmoduleState {
   const pointer = path.join(folder, '.git');
-  const stats = lstatSync(pointer, { throwIfNoEntry: false });
-  if (stats === undefined) return 'absent';
-  if (!stats.isFile()) return 'own';
   let text: string;
   try {
+    const stats = lstatSync(pointer, { throwIfNoEntry: false });
+    if (stats === undefined) return 'absent';
+    if (!stats.isFile()) return 'own';
     text = readPointer(pointer) ?? '';
   } catch {
+    // Also a folder that cannot be opened: what is in it can be a repository.
     return 'own';
   }
   const place = realPlace(path.resolve(folder, /^gitdir: (.+)/.exec(text)?.[1] ?? '.'));

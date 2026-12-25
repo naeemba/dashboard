@@ -1,16 +1,16 @@
-import { lstatSync, readdirSync } from 'node:fs';
+import { lstatSync } from 'node:fs';
 import path from 'node:path';
 import { lineDiff } from '../../shared/app/line-diff';
-import { orMissing } from '../app/missing-file';
 import { linkTarget, realPlace } from '../app/real-path';
 import { isInside } from '../panes/shell-directory';
-import { digestFile, MOST_READ, readLimit, type ReadLimit } from './ordinary-file';
+import { digestFile, MOST_READ, readFolder, readLimit, type ReadLimit } from './ordinary-file';
 
 // A project's own hook files, read from the disk. Git is not asked what changed: an agent can write what
 // it answers from (rule 1 of docs/research/v3-trial.md).
 
-// `is` is for the person. `text` is what a difference is drawn from, where there is one.
-type HookFile = { is: string; hash?: string; text?: string };
+// `is` is for the person. `text` is what a difference is drawn from, where there is one. `isFolder`: a
+// folder that cannot be opened, in place of the files in it.
+type HookFile = { is: string; hash?: string; text?: string; isFolder?: true };
 // By path from the working tree's top folder.
 export type HookFiles = Record<string, HookFile>;
 
@@ -22,6 +22,8 @@ const MOST_TEXT = 64 * 1024;
 // Of all hooks together: it is kept in one file, which is read and written with nothing else going on.
 const MOST_TEXT_IN_ALL = 1024 * 1024;
 const MOST_LINES = 200;
+// Of all hooks in one notice. It also bounds the time of comparing, which nothing else can go on in.
+const MOST_LINES_IN_ALL = 400;
 
 async function readHookFile(file: string, limit: ReadLimit, textLimit: ReadLimit): Promise<HookFile | null> {
   const stats = lstatSync(file, { throwIfNoEntry: false });
@@ -48,16 +50,22 @@ function foldersOf(named: string, top: string, gitFolder: string): string[] {
 
 export async function readHookFiles(named: string | null, top: string, gitFolder: string): Promise<HookFiles> {
   const listed: { file: string; size: number }[] = [];
+  const found: [string, HookFile][] = [];
   const list = (file: string): void => {
     const stats = lstatSync(file, { throwIfNoEntry: false });
-    if (stats?.isDirectory()) for (const name of orMissing(() => readdirSync(file)) ?? []) list(path.join(file, name));
-    else if (stats !== undefined) listed.push({ file, size: stats.size });
+    if (stats === undefined) return;
+    if (!stats.isDirectory()) {
+      listed.push({ file, size: stats.size });
+      return;
+    }
+    const entries = readFolder(file);
+    if (entries === null) found.push([path.relative(top, file), { is: 'a folder that cannot be opened, so what is in it is not known', isFolder: true }]);
+    for (const { name } of entries ?? []) list(path.join(file, name));
   };
   if (named !== null) foldersOf(named, top, gitFolder).forEach(list);
   // The smallest first, so that no large file an agent adds keeps a real hook from being read.
   listed.sort((one, other) => one.size - other.size);
   const [limit, textLimit] = [readLimit(), { left: MOST_TEXT_IN_ALL }];
-  const found: [string, HookFile][] = [];
   for (const { file } of listed) {
     const hook = await readHookFile(file, limit, textLimit);
     if (hook !== null) found.push([path.relative(top, file), hook]);
@@ -65,11 +73,21 @@ export async function readHookFiles(named: string | null, top: string, gitFolder
   return Object.fromEntries(found);
 }
 
+// The hooks as they are now, with those in a folder that cannot be opened as they were last seen: nobody
+// knows that they are gone, and their next change is compared with that.
+export function withHidden(before: HookFiles, now: HookFiles): HookFiles {
+  const folders = Object.keys(now).filter((name) => now[name].isFolder);
+  const hidden = Object.entries(before).filter(([name]) => folders.some((folder) => name !== folder && isInside(name, folder)));
+  return { ...Object.fromEntries(hidden), ...now };
+}
+
 // Of a long change what was added comes first, so that no removed lines crowd out one that will run.
-function changedLines(before: string, now: string): string {
+function changedLines(before: string, now: string, limit: ReadLimit): string {
   const all = lineDiff(before, now);
   const [added, removed] = ['+', '-'].map((sign) => all.filter((line) => line.sign === sign));
-  const shown = all.length > MOST_LINES ? [...added, ...removed].slice(0, MOST_LINES) : all;
+  const most = Math.min(MOST_LINES, limit.left);
+  const shown = all.length > most ? [...added, ...removed].slice(0, most) : all;
+  limit.left -= shown.length;
   const left = (lines: typeof all, what: string): string[] => {
     const count = lines.filter((line) => !shown.includes(line)).length;
     return count === 0 ? [] : [`and ${count} more ${count === 1 ? 'line was' : 'lines were'} ${what}, not shown here`];
@@ -77,13 +95,17 @@ function changedLines(before: string, now: string): string {
   return [...shown.map(({ sign, text }) => `${sign} ${text}`), ...left(added, 'added'), ...left(removed, 'removed')].join('\n').trimEnd();
 }
 
+export const lineLimit = (): ReadLimit => ({ left: MOST_LINES_IN_ALL });
+
 // `isKnown`: the person has seen this hook before, in whatever version, in this or another worktree.
-export function hookDifference(name: string, before: HookFile | undefined, now: HookFile | undefined, isKnown: boolean): string {
+// `limit`: of the lines of one notice, which takes what is shown here from it.
+export function hookDifference(name: string, before: HookFile | undefined, now: HookFile | undefined, isKnown: boolean, limit: ReadLimit): string {
   if (now === undefined) return `${name} is gone.`;
+  if (now.isFolder) return `${name} is ${now.is}.`;
   const head = before === undefined
     ? isKnown ? `${name} changed, and this worktree has no earlier version to compare with: ${now.is}.` : `${name} is new: ${now.is}.`
     : before.is === now.is ? `${name} changed.` : `${name} changed: it was ${before.is}, and is now ${now.is}.`;
   if (before?.text !== undefined && before.text === now.text) return head;
-  if (now.text !== undefined) return `${head}\n${changedLines(before?.text ?? '', now.text)}`;
-  return now.hash === undefined ? head : `${head}\nIts content is not shown, as it is no text or too long: open the file.`;
+  if (now.text !== undefined && limit.left > 0) return `${head}\n${changedLines(before?.text ?? '', now.text, limit)}`;
+  return now.hash === undefined ? head : `${head}\nIts content is not shown, as it is no text or there is too much to show: open the file.`;
 }

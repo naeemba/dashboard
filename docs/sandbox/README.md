@@ -22,9 +22,9 @@ Folder: `src/main/sandbox/`.
   `closed-paths.test.ts`
 - The look after a turn: `turn-check.ts`, `turn-check.test.ts`. What it uses: the project's hooks in
   `hook-files.ts`, git's folder and submodules in `planted-in-git.ts`, links to settings in
-  `settings-links.ts`, what the checked out commit has in `committed-files.ts`, and what the person
-  was last shown in `last-shown.ts`. `held-folder.ts` keeps a folder from being swapped while the
-  app changes something in it
+  `settings-links.ts` (`settings-links.test.ts`), what the checked out commit has in
+  `committed-files.ts`, and what the person was last shown in `last-shown.ts`. `held-folder.ts`
+  keeps a folder from being swapped while the app changes something in it
 - The start: `start-in-sandbox.ts`, `start-in-sandbox.test.ts`, `cannot-start.test.ts`
 - What a machine lacks for one, told without a start: `missing-sandbox.ts`
 - The one file that knows the library, run as a thread for each program (sandbox-decision-1):
@@ -142,6 +142,7 @@ app closed ([when, and how the person hears of it](../agents/README.md#the-runne
 | A new submodule entry with a repository in it, or a known one whose repository was swapped for one of its own | A warning that names its settings. Nothing is undone |
 | A new link in git's folder, in place of a file only git writes: a log, `MERGE_MSG`, `index` and the like | The link is removed, and what it led to is told |
 | Any other new link in git's folder | A warning. People share `objects` or `logs/refs` between checkouts that way |
+| A folder among the hooks or in git's folder that cannot be opened | It is named, and the rest is still looked at. Hooks in it are compared with what was last seen once it opens again |
 
 - **Nothing is written through a link.** A swapped one is moved as it is, whatever it leads to. When
   the folder it is in is itself reached through a link by now, nothing is changed, and that is told.
@@ -153,7 +154,8 @@ app closed ([when, and how the person hears of it](../agents/README.md#the-runne
   read. One look reads 256 MB of hooks, the smallest first. Past that a file's size and time of
   change tell its versions apart. Other agents go on while the look reads.
 - **A long change is cut** at 200 lines, the added ones first. How many added and removed lines are
-  left out is said.
+  left out is said. One notice shows 400 lines of all hooks, those that were there before first; the
+  rest are only named.
 - **Each thing is told once**, also while `last-shown.json` cannot be written. It is compared with
   what the person was last shown, or with what was there before the first agent. That is in
   `last-shown.json`, in the runner's folder, which no agent sees (sandbox-decision-4). A hook shown
