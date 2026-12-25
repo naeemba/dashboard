@@ -26,7 +26,8 @@ export const opencode: AgentRecipe = {
     ...FILES.map((name) => file(name)), folder('.opencode', [...FILES, ...FOLDERS]),
     // OpenCode writes this one where it is missing, and ends when it cannot. The two in the home folder are mostly out
     // of an agent's reach, and then not made here: OpenCode has made them by then, asked before a start what it has.
-    ...[SETTINGS, '~/.opencode', '.opencode'].map((name) => file(`${name}/.gitignore`, 'node_modules\npackage.json\npackage-lock.json\nbun.lock\n.gitignore')),
+    ...[SETTINGS, '~/.opencode', '.opencode'].map((name) => (
+      { ...file(`${name}/.gitignore`, 'node_modules\npackage.json\npackage-lock.json\nbun.lock\n.gitignore'), neededInFolder: true as const })),
   ],
   variables: {
     // It otherwise acts without a question. The last rule that matches counts, so the first is for all it does
@@ -43,9 +44,9 @@ export const opencode: AgentRecipe = {
   // AGENT is a name others use too, so it goes only where the mark is.
   sessionVariables: { marker: 'OPENCODE', names: /^(AGENT|OPENCODE(_(PID|CLIENT|PERMISSION|CONFIG_CONTENT|CONSOLE_TOKEN|PURE|PRINT_LOGS|LOG_LEVEL))?)$/ },
   asks: true,
-  // Its mode "plan" is held by a rule that the ones above come after, so it would write there too.
   // It takes a free one its makers host, also when the person has a key of their own.
   needsModel: true,
+  // Its mode "plan" is held by a rule that the ones above come after, so it would write there too.
   options: { mode: 'build' },
   innerFenceOff: {},
 };

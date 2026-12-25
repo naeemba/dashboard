@@ -331,7 +331,7 @@ are not. It answers version 1 of the protocol. Each line was tried with and with
 | Option `mode` is `build` | In its mode "plan" these rules come after its own, and it writes files there too |
 | `snapshot` is `false` | Its snapshot folder is closed, and every message fails |
 | `snapshot`, `repos` and `worktree` closed in its data folder | Shown for `snapshot`: a filter in the git settings there runs at the next start |
-| The three `.gitignore` files | It writes one in each settings folder that has none, and ends when it cannot |
+| The three `.gitignore` files | It writes one in each settings folder that has none, and ends when it cannot, also at `read-only` |
 
 **What runs code, and is closed:** `opencode.json` and `opencode.jsonc` in the project,
 `tui.json` and `tui.jsonc` (read by its terminal screen), and the folders `.opencode`,

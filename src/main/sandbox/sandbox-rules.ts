@@ -56,6 +56,9 @@ export type SandboxRules = {
   // Settings a switch opens where no open folder holds them. A missing one is made first: it could not be
   // opened otherwise.
   opened: ClosedPath[];
+  // Files the agent would write in the project's folders by itself, where the project is only read. Made where
+  // their folder is there, whatever the switches say.
+  needed: ClosedPath[];
   hidden: string[];
   // Sockets inside a hidden folder that a switch opens again.
   shown: string[];
@@ -213,9 +216,10 @@ export function sandboxRules(request: SandboxRequest, { home, userId, git }: Mac
   // One inside an open folder is open already, and opened by itself it could not be replaced.
   const opened = switches.agentSettings ? made(recipe.settings).filter((one) => !openFolders.some((open) => isInside(one.path, open))) : [];
 
+  const projectSettings = recipe.projectSettings.map((one) => ({ ...one, path: path.join(folder, one.path) }));
   const closedSettings = switches.agentSettings ? [] : [
     ...made(recipe.settings),
-    ...made(recipe.projectSettings.map((one) => ({ ...one, path: path.join(folder, one.path) }))),
+    ...made(projectSettings),
   ];
   const closedLinks = git?.isPointerLink && !switches.gitSettings ? [{ path: path.join(git.top, '.git') }] : [];
   return {
@@ -224,6 +228,7 @@ export function sandboxRules(request: SandboxRequest, { home, userId, git }: Mac
     mayWrite: [...openFolders, ...opened.map((one) => one.path)],
     foldersToMake,
     opened,
+    needed: request.readOnly ? made(projectSettings.filter((one) => one.kind === 'file' && one.neededInFolder)) : [],
     closed: [
       ...ofGit.closed,
       ...(switches.gitSettings ? [] : (git?.unseenHooksFolders ?? []).map((name): ClosedPath => ({ path: name, made: { kind: 'folder' } }))),
