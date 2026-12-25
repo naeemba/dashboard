@@ -1,13 +1,16 @@
 ---
 id: 15856097-fd93-401b-9ef0-043e2a697cb5
 title: "v3: ask an agent what it has inside the sandbox"
-column: Backlog
-order: 65
+column: Doing
+order: 3
 priority: high
 milestone: v3
 parent: null
+branch: v3-ask-an-agent-what-it-has-inside-the-sand
+assignee: Naeem Baghi
+agent: terminal 4
 createdAt: 2026-12-25T17:22:33.137Z
-updatedAt: 2026-12-25T17:22:33.137Z
+updatedAt: 2026-12-25T18:22:29.169Z
 ---
 
 Found with #782. OpenCode's sign-in file can hold an entry that makes OpenCode run a command at its next start, and an agent in the sandbox can write that file. The app starts OpenCode outside the sandbox when it asks which models and sign-ins it has, so the app itself would run that command with the person's full rights.

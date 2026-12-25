@@ -1,4 +1,4 @@
-import { chmodSync, existsSync, mkdirSync, readFileSync, readlinkSync, renameSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, readFileSync, readlinkSync, renameSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, it } from 'vitest';
 import { git, useGitTestEnvironment } from '../board/create-task-git-fixture';
@@ -143,6 +143,41 @@ describeInSandbox('a program in the sandbox', () => {
       })).toEqual({ 'read': true, 'keep a session': true, 'use a temporary file': true, 'write a file': false, 'commit': false, 'move a branch': false });
     }
     expect(git(world.project, 'status', '--short')).toBe('');
+  });
+
+  it('makes the file a read-only agent would write itself, where its folder is there', async () => {
+    const world = makeWorld();
+    const ignore = { path: '.agent/.gitignore', kind: 'file', text: '.gitignore', neededInFolder: true } as const;
+    const file = path.join(world.worktree, ignore.path);
+    const elsewhere = path.join(world.base, 'elsewhere');
+    mkdirSync(elsewhere);
+    for (const agentSettings of [false, true]) {
+      const asked = world.request('worker', { agentSettings }, { readOnly: true });
+      const request = { ...asked, recipe: { ...asked.recipe, projectSettings: [ignore] } };
+      expect(await tried(world, request, { found: 'test -e .agent' })).toEqual({ found: false });
+      write(path.join(world.worktree, '.agent/mine'), '');
+      expect(await tried(world, request, { found: 'test -e .agent/.gitignore', write: 'echo x > .agent/.gitignore' })).toEqual({ found: true, write: false });
+      expect(existsSync(file)).toBe(false);
+      rmSync(path.dirname(file), { recursive: true });
+      // Through a link it would be made wherever that leads, such as the person's dotfiles.
+      symlinkSync(elsewhere, path.dirname(file));
+      expect(await tried(world, request, { found: 'test -e .agent/.gitignore' })).toEqual({ found: false });
+      unlinkSync(path.dirname(file));
+    }
+  });
+
+  it('makes that file above a project in a subfolder of its repository, at every level', async () => {
+    const world = makeWorld();
+    const project = path.join(world.project, 'packages/x');
+    mkdirSync(project, { recursive: true });
+    write(path.join(world.project, '.agent/mine'), '');
+    for (const readOnly of [false, true]) {
+      const asked = world.request('main', {}, { readOnly });
+      const ignore = { path: '.agent/.gitignore', kind: 'file', text: '.gitignore', neededInFolder: true } as const;
+      const request = { ...asked, role: 'main' as const, project, recipe: { ...asked.recipe, projectSettings: [ignore] } };
+      expect(await tried(world, request, { found: 'test -e ../../.agent/.gitignore', write: 'echo x > ../../.agent/.gitignore' })).toEqual({ found: true, write: false });
+      expect(existsSync(path.join(world.project, '.agent/.gitignore'))).toBe(false);
+    }
   });
 
   it('writes in folders the request names through a link', async () => {

@@ -46,6 +46,21 @@ describe('closed paths', () => {
     expect(existsSync(path.join(folder.path, 'mine'))).toBe(true);
   });
 
+  it('leaves a .gitignore that hides installed packages by then, and takes one that does not', () => {
+    const { top, exclude, options } = place();
+    const file = path.join(top, '.agent/.gitignore');
+    const ignore: ClosedPath = { path: file, made: { kind: 'file', text: 'node_modules\npackage.json\n.gitignore' } };
+    const { giveBack: first } = makeClosedPaths([ignore], options);
+    writeFileSync(path.join(top, '.agent/package.json'), '{}');
+    first();
+    expect(existsSync(file)).toBe(false);
+    const { giveBack: second } = makeClosedPaths([ignore], options);
+    mkdirSync(path.join(top, '.agent/node_modules'));
+    second();
+    expect(existsSync(file)).toBe(true);
+    expect(readFileSync(exclude, 'utf8')).toBe('# mine\n/build\n');
+  });
+
   it('waits for the last program of the project', () => {
     const { settings, options, recordsFolder } = place();
     const { giveBack: first } = makeClosedPaths([settings], options);

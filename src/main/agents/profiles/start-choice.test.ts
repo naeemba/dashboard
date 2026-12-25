@@ -12,7 +12,7 @@ function ports(offers: Offers, more: Partial<StartPorts> = {}): StartPorts {
     return typeof offer === 'string' ? { refused: offer } : { ...OFFER, ...offer };
   };
   return {
-    agents: [{ id: 'one', name: 'One', asks: true, offer: offerOf('one') }, { id: 'two', name: 'Two', asks: false, offer: offerOf('two') }],
+    agents: [{ id: 'one', name: 'One', asks: true, needsModel: false, offer: offerOf('one') }, { id: 'two', name: 'Two', asks: false, needsModel: false, offer: offerOf('two') }],
     noSandbox: null,
     ...more,
   };
@@ -179,6 +179,13 @@ describe('what an agent cannot do', () => {
     const given = ports({ one: { models: null, efforts: null } });
     expect(await whyNot({ model: 'small' }, given)).toBe('mine cannot start: One lets no model be chosen');
     expect(await whyNot({ effort: 'low' }, given)).toBe('mine cannot start: One lets no effort be chosen');
+  });
+
+  it('is told of a model left out, for an agent that needs one named, once it is known to be there', async () => {
+    const needing = (offers: Offers): StartPorts => { const given = ports(offers); return { ...given, agents: given.agents.map((agent) => ({ ...agent, needsModel: true })) }; };
+    expect(await whyNot({}, needing({}))).toContain('mine cannot start: One would choose a model by itself');
+    expect(await whyNot({ model: 'small' }, needing({}))).toBe('this start names it');
+    expect(await whyNot({}, needing({ one: 'One is not installed' }))).toBe('mine cannot start: One is not installed');
   });
 
   it('is told of a machine without a sandbox, where going ahead asks', async () => {

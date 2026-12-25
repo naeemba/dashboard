@@ -29,15 +29,22 @@ export type AgentRecipe = {
   sessionVariables: { marker: string; names: RegExp };
   // Whether it asks before it acts, with `options` set. ACP has no word for it, so it is what the run showed.
   asks: boolean;
+  // Whether a start has to name the model: with none, the agent sends the project's text to a service the person
+  // did not choose.
+  needsModel: boolean;
   // Options each session has to start with, by the agent's own ids.
   options: Record<string, string | boolean>;
   // Sent with each session, to turn off the agent's own sandbox: it can fail inside ours.
   innerFenceOff: Record<string, unknown>;
 };
 
-// The environment without what a session of the agent set in it. Without the mark all of it is the person's
-// own: a sign-in or a provider can be named the same way.
-export function outsideSession(environment: NodeJS.ProcessEnv, { sessionVariables: { marker, names } }: Pick<AgentRecipe, 'sessionVariables'>): NodeJS.ProcessEnv {
-  if (environment[marker] === undefined) return environment;
-  return Object.fromEntries(Object.entries(environment).filter(([name]) => !names.test(name)));
+// `text` is what a missing one is made with.
+export const file = (path: string, text = '{}\n'): SettingsPath => ({ path, kind: 'file', text });
+export const folder = (path: string, reads?: string[]): SettingsPath => ({ path, kind: 'folder', reads });
+
+// The environment without what a session of any of the agents set in it. Without an agent's mark all of it is
+// the person's own: a sign-in or a provider can be named the same way.
+export function outsideSession(environment: NodeJS.ProcessEnv, recipes: readonly Pick<AgentRecipe, 'sessionVariables'>[]): NodeJS.ProcessEnv {
+  const around = recipes.map(({ sessionVariables }) => sessionVariables).filter(({ marker }) => environment[marker] !== undefined);
+  return Object.fromEntries(Object.entries(environment).filter(([name]) => !around.some(({ names }) => names.test(name))));
 }

@@ -1,8 +1,4 @@
-import type { SettingsPath } from '../../sandbox/sandbox-request';
-import type { AgentRecipe } from './recipe';
-
-const file = (path: string, text: string): SettingsPath => ({ path, kind: 'file', text });
-const folder = (path: string, reads?: string[]): SettingsPath => ({ path, kind: 'folder', reads });
+import { file, folder, type AgentRecipe } from './recipe';
 
 // Folders of settings, the person's own and a project's. The last three are read by the person's own
 // sessions, outside any sandbox, and were not tried in the trial.
@@ -20,10 +16,10 @@ export const claude: AgentRecipe = {
   signIn: { arguments: ['--cli', 'auth', 'login', '--claudeai'] },
   folders: ['~/.claude'],
   closed: [
-    file('~/.claude/settings.json', '{}\n'), file('~/.claude/settings.local.json', '{}\n'), file('~/.claude/CLAUDE.md', ''), file('~/.claude/keybindings.json', '{"bindings":[]}\n'),
+    file('~/.claude/settings.json'), file('~/.claude/settings.local.json'), file('~/.claude/CLAUDE.md', ''), file('~/.claude/keybindings.json', '{"bindings":[]}\n'),
     ...FOLDERS.map((name) => folder(`~/.claude/${name}`)),
     // Both can hold MCP servers, which are commands run at every start.
-    file('~/.claude.json', '{}\n'), file('.mcp.json', '{"mcpServers":{}}\n'),
+    file('~/.claude.json'), file('.mcp.json', '{"mcpServers":{}}\n'),
     // The names are those in the program of Claude Code 2.1.355.
     folder('.claude', ['settings.json', 'settings.local.json', 'scheduled_tasks.json', 'CLAUDE.md', 'AGENTS.md', 'loop.md', ...FOLDERS, 'agent-memory', 'agent-memory-local']),
   ],
@@ -37,6 +33,7 @@ export const claude: AgentRecipe = {
   // A sign-in kept in a variable is the person's and stays: without it Claude answers that it is signed out.
   sessionVariables: { marker: 'CLAUDECODE', names: /^(CLAUDECODE$|CLAUDE_PID$|CLAUDE_CODE_(?!OAUTH_TOKEN$|USE_))/ },
   asks: true,
+  needsModel: false,
   // A session otherwise starts in "auto", where Claude answers its own permission questions.
   options: { mode: 'default' },
   innerFenceOff: { claudeCode: { options: { settings: { sandbox: { enabled: false } } } } },

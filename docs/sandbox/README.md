@@ -92,7 +92,7 @@ value says so, and passes `false` until they said yes.
 | `pushing` | open | A push, and a `gh` or `glab` command that changes something, are refused in one line. Fetching and reading work | A push nobody looked at |
 | `workerMerging` | closed | A worker's `gh pr merge` or `glab mr merge` is refused, and main merges. A push to main is up to `pushing` and the forge's own branch rules | A worker merges the pull request of its own branch before anybody looked at it |
 | `internet` | open | A list of sites: nothing else is reached | Anything the agent reads can be sent anywhere |
-| `agentSettings` | closed | The recipe's settings are read only, and an update that changes the project's asks the person | A hook an agent writes there runs outside the sandbox |
+| `agentSettings` | closed | The recipe's settings are read only, and in a project those of every agent (agents-decision-12), and an update that changes the project's asks the person | A hook an agent writes there runs outside the sandbox |
 | `gitSettings` | closed | Hooks and config are read only | A hook runs at the person's next commit |
 | `hookNotice` | on | | Off: nobody is told that an agent changed a hook of the project's own |
 | `docker` | closed, asked once per project | Its sockets are hidden | A container can mount the whole disk |
@@ -142,11 +142,15 @@ value says so, and passes `false` until they said yes.
 
 A closed path that is missing is made first: a folder, or a file with the text the recipe gives, and
 a line in `.git/info/exclude`. What was made is noted in `closed-paths.json` before it is made.
-It is taken away, unless somebody has written in it, once the project's last program has ended and
-no other project's program relies on it: an agent's own settings are shared by all of them.
-What each process's programs rely on is in `holds-<pid>.json` beside it, with the boot it is from,
-since an update has two runners at work for a while. `removeClosedPathsLeftBehind` does the same
-after a crash, and the app calls it at launch.
+It is taken away, unless somebody has written in it or it is a `.gitignore` with a `node_modules`
+beside it by then, once the project's last program has ended and no other project's program relies
+on it: an agent's own settings are shared by all of them. In a project that is only read, just the
+files the agent would write itself are made (`neededInFolder`), where their folder is there: it ends
+when it cannot write them. At every level they are made in the folders above the project too, up to
+the top of its repository, since a project can be a subfolder of one. Outside a repository that goes
+on to the root, as OpenCode does. What each process's programs rely on is in `holds-<pid>.json`
+beside it, with the boot it is from, since an update has two runners at work for a while.
+`removeClosedPathsLeftBehind` does the same after a crash, and the app calls it at launch.
 
 ## After each turn
 

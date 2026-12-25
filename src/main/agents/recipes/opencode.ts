@@ -1,0 +1,52 @@
+import path from 'node:path';
+import { configHome } from '../../app/config-home';
+import { file, folder, type AgentRecipe } from './recipe';
+
+const FILES = ['opencode.json', 'opencode.jsonc', 'tui.json', 'tui.jsonc'];
+// It takes each of them by both names.
+const FOLDERS = ['agent', 'command', 'mode', 'plugin', 'skill', 'tool'].flatMap((name) => [name, `${name}s`]);
+
+const SETTINGS = `${configHome(process.env, '~', path.posix.join)}/opencode`;
+
+// What each line rests on is in docs/agents/README.md#opencode.
+export const opencode: AgentRecipe = {
+  id: 'opencode',
+  name: 'OpenCode',
+  program: 'opencode',
+  arguments: ['acp'],
+  package: 'opencode-ai',
+  tested: { version: '1.19.6', protocol: 1 },
+  signIn: { arguments: ['auth', 'login'] },
+  folders: ['~/.local/share/opencode', '~/.local/state/opencode'],
+  closed: [
+    folder(SETTINGS, [...FILES, 'config.json', 'AGENTS.md', ...FOLDERS]), folder('~/.opencode', [...FILES, ...FOLDERS]),
+    // Git folders and checkouts of its own. A filter in the settings of one runs the next time the person opens it.
+    // `[]`, as none holds settings to watch, and a look at each file of a checkout after every turn is slow.
+    ...['snapshot', 'repos', 'worktree'].map((name) => folder(`~/.local/share/opencode/${name}`, [])),
+    ...FILES.map((name) => file(name)), folder('.opencode', [...FILES, ...FOLDERS]),
+    // OpenCode writes this one where it is missing, and ends when it cannot. The two in the home folder are mostly out
+    // of an agent's reach, and then not made here: OpenCode has made them by then, asked before a start what it has.
+    ...[SETTINGS, '~/.opencode', '.opencode'].map((name) => (
+      { ...file(`${name}/.gitignore`, 'node_modules\npackage.json\npackage-lock.json\nbun.lock\n.gitignore'), neededInFolder: true as const })),
+  ],
+  variables: {
+    // It otherwise acts without a question. The last rule that matches counts, so the first is for all it does
+    // not name, the tools of the person's MCP servers among them.
+    OPENCODE_PERMISSION: JSON.stringify({
+      '*': 'ask', read: { '*': 'allow', '*.env': 'ask', '*.env.*': 'ask', '*.env.example': 'allow' }, glob: 'allow', grep: 'allow', list: 'allow', skill: 'allow', todowrite: 'allow',
+      // It tells nobody of a subagent's question, and the turn then waits for ever.
+      task: 'deny',
+      question: 'deny', plan_enter: 'deny', plan_exit: 'deny',
+    }),
+    // With the snapshot folder closed, every message fails unless it takes none.
+    OPENCODE_CONFIG_CONTENT: JSON.stringify({ snapshot: false }),
+  },
+  // AGENT is a name others use too, so it goes only where the mark is.
+  sessionVariables: { marker: 'OPENCODE', names: /^(AGENT|OPENCODE(_(PID|CLIENT|PERMISSION|CONFIG_CONTENT|CONSOLE_TOKEN|PURE|PRINT_LOGS|LOG_LEVEL))?)$/ },
+  asks: true,
+  // It takes a free one its makers host, also when the person has a key of their own.
+  needsModel: true,
+  // Its mode "plan" is held by a rule that the ones above come after, so it would write there too.
+  options: { mode: 'build' },
+  innerFenceOff: {},
+};

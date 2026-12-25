@@ -1,4 +1,4 @@
-import { mkdirSync, statSync } from 'node:fs';
+import { lstatSync, mkdirSync, statSync } from 'node:fs';
 import { homedir, userInfo } from 'node:os';
 import path from 'node:path';
 import { Worker } from 'node:worker_threads';
@@ -107,7 +107,9 @@ async function startProtected(asked: SandboxRequest, { program, programArguments
   if (scopeFile === undefined) return cannotStart(`${scope.file} is not installed.`);
   for (const name of [...rules.foldersToMake, request.recordsFolder]) mkdirSync(name, { recursive: true });
   const closed = withinReach(rules.closed, rules.mayWrite);
-  const { giveBack, links } = makeClosedPaths([...closed, ...rules.opened], {
+  // Not under a link: the file would be made wherever it leads.
+  const needed = rules.needed.filter(({ path: name }) => lstatSync(path.dirname(name), { throwIfNoEntry: false })?.isDirectory());
+  const { giveBack, links } = makeClosedPaths([...closed, ...rules.opened, ...needed], {
     project: git?.shared ?? folder, repository: git, recordsFolder: request.recordsFolder, mayWrite: rules.mayWrite,
   });
   // What is there now is what the first look compares with, so before anything of the program runs.
