@@ -132,3 +132,5 @@ One line per merged change: date and why.
 - 2026-12-25 — A worker of the runner comments on its own card, through the app
 - 2026-12-26 — `$DASHBOARD_BOARD` is refused with the board off, as `dashboard board` is; its guard
   still answers
+- 2026-12-26 — Cards off screen, and boards on hidden pages, are not laid out: arriving on a board
+  froze for half a second and the drawer for up to ten (board-decision-18)

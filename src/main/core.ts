@@ -558,7 +558,7 @@ export function startCore(ports: CorePorts) {
     projects: () => [...openProjectPaths(), ...readRecentPaths(recentsFile)],
     searchPath: async () => (await shellPathRead()).path, scoped: scopes.whenReady, warn: appWarning,
     say: hold, table, panes: kept.value('agent-panes'), line: kept.value('agent-line'), asked: (from, request) => panesReady.then(() => askedByAgent(from, request)), panesChanged: () => panesChanged(), agentUp: mail.agentUp, push: sendToRenderer,
-    turns: { notify: (id, state, waiting, told) => { workerAnswers.notify(id, state, waiting, told); }, turnOver: (id) => workerAnswers.turnOver(id), ended: (id, why) => { workerAnswers.ended(id, why); } },
+    turns: { notify: (id, state, waiting, told) => { workerAnswers.notify(id, state, waiting, told); }, turnOver: (id) => workerAnswers.turnOver(id), typedBefore: (id, isTyped) => workerAnswers.typedBefore(id, isTyped), atRest: (id, waiting, lastMessage, isNew) => workerAnswers.atRest(id, waiting, lastMessage, isNew), ended: (id, why) => { workerAnswers.ended(id, why); } },
   });
   // Every change to a pane, from every door: every agent a pane starts, of every kind (workers-decision-8),
   // a pane opened, closed, typed into, and each one back after a restart.

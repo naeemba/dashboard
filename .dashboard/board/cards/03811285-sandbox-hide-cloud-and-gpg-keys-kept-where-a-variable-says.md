@@ -7,7 +7,7 @@ priority: medium
 milestone: v3
 parent: null
 createdAt: 2026-12-25T22:08:15.071Z
-updatedAt: 2026-12-25T22:08:15.071Z
+updatedAt: 2026-12-25T22:53:34.178Z
 ---
 
 Found while fixing 09efd1b0 (GH_CONFIG_DIR, GLAB_CONFIG_DIR), which covers only gh and glab.
@@ -17,3 +17,7 @@ Found while fixing 09efd1b0 (GH_CONFIG_DIR, GLAB_CONFIG_DIR), which covers only 
 What happens: a person with `KUBECONFIG=~/clusters/work.yaml` starts an agent, which runs `cat "$KUBECONFIG"` and reads the cluster key, though `readableKeys` is closed.
 
 Variables to follow: `AWS_SHARED_CREDENTIALS_FILE`, `AWS_CONFIG_FILE`, `AZURE_CONFIG_DIR`, `KUBECONFIG` (a list of files, split at `path.delimiter`), `DOCKER_CONFIG` (a folder), `GNUPGHOME`, `PASSWORD_STORE_DIR`, `CLOUDSDK_CONFIG`.
+
+<!-- comment 2026-12-25T22:53:34.178Z -->
+
+CLOUDSDK_CONFIG belongs here too (left open by #794): with CLOUDSDK_CONFIG=~/.gcloud-work an agent can read the Google Cloud sign-in there. #794 hides gcloud below XDG_CONFIG_HOME and ~/.config.
