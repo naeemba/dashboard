@@ -1,0 +1,57 @@
+import { writeFileSync } from 'node:fs';
+import path from 'node:path';
+import { repositoryAt, sshPlace, type Repository } from './address';
+import type { DoorReply } from './door-protocol';
+import type { ForgeRun, MayMerge } from './forge-command';
+import type { OutsideRepository } from './outside-repository';
+import { answerOf, followed, startOutside, type Caller } from './run-outside';
+
+// Runs a forge's own program for an agent outside the sandbox, with the person's sign-in. It stands in the empty
+// repository made for it, never in the project: `gh` and `glab` run git where they stand.
+
+// `known`: the variables the agent has too. `environment` has the sign-in as well.
+export type ForgeOutside = { repository: OutsideRepository; environment: Record<string, string>; known: Record<string, string>; pushing: boolean; mayMerge: MayMerge };
+
+// `git@work:owner/name`, where the person's ssh settings say what `work` is.
+async function onForge(address: string, repository: OutsideRepository): Promise<Repository | null> {
+  const found = repositoryAt(address);
+  if (found === null || found.host.includes('.') || sshPlace(address) === null) return found;
+  const answer = await answerOf('ssh', ['-G', found.host], { cwd: repository.folder, environment: repository.environment }).catch(() => '');
+  return { ...found, host: /^hostname (.+)$/m.exec(answer)?.[1].toLowerCase() ?? found.host };
+}
+
+// The project's repositories on the forge. `first`: the remotes its program looks at before the others when nobody
+// is there to choose.
+export async function repositoriesOf(repository: OutsideRepository, first: string[]): Promise<{ base: Repository | null; pushedTo: Repository | null; own: Repository[] }> {
+  const rank = (remote: string): number => (first.includes(remote) ? first.indexOf(remote) : first.length);
+  const remotes = [...repository.remotes].sort((one, other) => rank(one) - rank(other));
+  const led = await Promise.all(remotes.map(async (remote) => {
+    const [address] = await repository.addresses(remote, { isPush: true });
+    return { remote, at: address === undefined ? null : await onForge(address, repository) };
+  }));
+  const found = led.flatMap(({ remote, at }) => (at === null ? [] : [{ remote, at }]));
+  const base = found[0]?.at ?? null;
+  // A branch is pushed to `origin` or the one the person named, and looked for in the base repository.
+  const pushedTo = found.find(({ remote }) => remote === (repository.setting('remote.pushdefault') ?? 'origin'))?.at ?? base;
+  return { base, pushedTo, own: found.map(({ at }) => at) };
+}
+
+// What the agent has too, without what is the program's own.
+export const plainVariables = (known: Record<string, string>): Record<string, string> =>
+  Object.fromEntries(Object.entries(known).filter(([name]) => !/^(GH|GITHUB|GIT)_|^(DEBUG|PAGER|BROWSER|EDITOR|VISUAL)$/.test(name)));
+
+export async function runForge(program: 'gh', { words }: ForgeRun, { files, folder, environment }: { files: Record<string, string>; folder: string; environment: Record<string, string> }, caller: Caller): Promise<DoorReply> {
+  const missing = words.find((word) => typeof word !== 'string' && !Object.hasOwn(files, word.file));
+  if (typeof missing === 'object') return { refused: `there is no file ${missing.file}` };
+  return {
+    code: await followed(startOutside({
+      program, cwd: folder, environment,
+      words: words.map((word, at) => {
+        if (typeof word === 'string') return word;
+        const copy = path.join(folder, `file-${at}`);
+        writeFileSync(copy, files[word.file]);
+        return `${word.before}${copy}`;
+      }),
+    }), caller),
+  };
+}

@@ -18,8 +18,8 @@ import { agentVariables, sandboxRules, TEMPORARY_FOLDERS } from '../sandbox/sand
 import { putBack, type Expected, type Files } from './closed-files';
 import { updateClosed } from './closed-update';
 import { factsIn, PUSHING_OFF, REMOTE_HELPER, socketIn, type DoorFacts, type DoorReply, type DoorRequest } from './door-protocol';
+import { mayMergeFor } from './forge-command';
 import { frame, frames } from './frames';
-import { mayMergeFor } from './gh-command';
 import { runGh } from './gh-outside';
 import { BEFORE_WITH_VALUE, REACHES_REMOTE, WRITES_FILES } from './git-words';
 import { outsideRepository, type OutsideRepository } from './outside-repository';

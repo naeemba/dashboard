@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { PUSHING_OFF } from './door-protocol';
-import { ghFiles, ghRun, mayMergeFor, type GhPlace } from './gh-command';
+import { mayMergeFor, type ForgePlace } from './forge-command';
+import { ghFiles, ghRun } from './gh-command';
 
 const base = { host: 'github.com', owner: 'owner', name: 'project' };
-const place: GhPlace = { base, own: [base, { ...base, owner: 'fork' }], branch: 'work', mayWrite: true, mayMerge: 'none' };
+const place: ForgePlace = { base, own: [base, { ...base, owner: 'fork' }], branch: 'work', mayWrite: true, mayMerge: 'none' };
 const words = (line: string): string[] => line.split(' ');
-const run = (line: string, more: Partial<GhPlace> = {}, files: Record<string, string> = {}): unknown => {
+const run = (line: string, more: Partial<ForgePlace> = {}, files: Record<string, string> = {}): unknown => {
   const answer = ghRun(words(line), files, { ...place, ...more });
   return 'refused' in answer ? answer.refused : answer.words;
 };

@@ -3,7 +3,7 @@ import { text } from 'node:stream/consumers';
 import { failureText } from '../../shared/errors/failure';
 import { put } from './closed-files';
 import { factsIn, type DoorFacts } from './door-protocol';
-import { runGhHelper } from './helper-gh';
+import { runForgeHelper } from './helper-forge';
 import { runGit } from './helper-git';
 import { runRemote } from './helper-remote';
 import { realGit } from './real-git';
@@ -32,7 +32,7 @@ async function putThem(folder: string): Promise<number> {
 async function run(): Promise<number> {
   if (which === 'put') return putThem(door);
   const facts = JSON.parse(readFileSync(factsIn(door), 'utf8')) as DoorFacts;
-  if (which === 'gh') return runGhHelper(door, facts, words);
+  if (which === 'gh') return runForgeHelper(door, facts, words);
   return which === 'git' ? runGit(door, facts, words) : runRemote(door, words, realGit(facts.git, []));
 }
 

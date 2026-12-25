@@ -11,7 +11,7 @@ import { currentBranch, realGit } from './real-git';
 
 const ABOUT_ITSELF = ['help', 'version', '--version', '--help', '-h', 'completion'];
 
-export async function runGhHelper(door: string, facts: DoorFacts, words: string[]): Promise<number> {
+export async function runForgeHelper(door: string, facts: DoorFacts, words: string[]): Promise<number> {
   if (facts.gh !== null && (words.length === 0 || ABOUT_ITSELF.includes(words[0]) || words.includes('--help'))) return realGit(facts.gh, []).run(words);
   const files: Record<string, string> = {};
   for (const name of ghFiles(words)) {
