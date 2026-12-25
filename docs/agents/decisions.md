@@ -164,7 +164,9 @@ Claude there. So the files closed in a project are those of all recipes together
 nothing had to change, since an agent writes only its own folders there.
 
 The cost: a project that has never seen OpenCode gets an empty `opencode.json` and `.opencode` while
-an agent works in it, hidden from git and taken away after.
+an agent works in it, hidden from git and taken away after. OpenCode run there by the person
+meanwhile installs its plugin package into that `.opencode`, thousands of files. The folder then
+stays, and so does its `.gitignore`, which keeps them out of git.
 
 Closing only the settings of agents installed on this machine lost: the branch is pulled on another
 machine, and an agent installed tomorrow finds the file.
