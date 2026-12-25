@@ -8,11 +8,12 @@ import { CALL_FIELD, CALL_WIDTH } from './chat-tools';
 // answered on the screen itself.
 
 // A command's later lines are joined on with ⏎ rather than dropped, so `echo ok` above `rm -rf ~` never
-// reads as `echo ok`. A line too long for the row is cut and ends with an ellipsis, and is not `whole`:
-// what was cut off can be the part that matters, as in `cd x && <150 harmless characters> && rm -rf ~`,
-// so a cut call takes no digit either. The row still prints the cut line, to say what is asking.
+// reads as `echo ok`.
 export const onOneLine = (command: string): string => command.trim().split(/\s*\n\s*/).join(' ⏎ ');
 
+// A line too long for the row is cut and ends with an ellipsis, and is not `whole`: what was cut off can be
+// the part that matters, as in `cd x && <150 harmless characters> && rm -rf ~`, so a cut call takes no digit
+// either. The row still prints the cut line, to say what is asking.
 export type RowCall = { line: string; whole: boolean };
 
 export function rowCall(ask: PermissionAsk): RowCall | null {

@@ -155,9 +155,9 @@ export function showsAddPane(mode: string, hasWorkers: boolean): boolean {
   return mode === 'terminals' && hasWorkers;
 }
 
-// The two new-pane keys' twin, at the right end of the title row: in the worker list it would cost the
-// list a row of its own. New Terminal opens a shell, New Claude a Claude screen. Neither half takes the
-// keyboard, so a click leaves it where it was until the new pane takes it.
+// The new-pane keys' twin, at the right end of the title row: in the worker list it would cost the
+// list a row of its own. New Terminal opens a shell, New Claude a Claude screen, New Agent an agent
+// of the runner's. No part takes the keyboard, so a click leaves it where it was until the new pane takes it.
 export function createAddPaneButton(onClick: (kind: NewPane) => void): { element: HTMLElement; render(shown: boolean): void } {
   const element = document.createElement('div');
   element.className = 'add-pane';

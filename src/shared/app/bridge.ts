@@ -127,8 +127,6 @@ export type ShipResult = { ok: true; entry: WorktreeEntry; pane: string } | { ok
 // An action's refusal, answered as a value (errors-rule-2). docs/actions/README.md says what an action is.
 export type Refused = { refused: string };
 
-// What a new worker pane holds: a shell, a Claude screen, or an agent in the runner.
-
 // The session in an agent's pane, with all it said. `refused` is why its agent is not there, when the
 // session itself does not say so. `isInterrupted`: it ended with no last line.
 export type AgentPaneState = { session: string; isOpening: boolean; isInterrupted: boolean; refused: string | null };

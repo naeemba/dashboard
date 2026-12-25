@@ -56,8 +56,6 @@ export type AgentStart = {
   resume?: { session: string; answered?: AnsweredQuestion };
 };
 
-// The two of a session's options that the person picks.
-
 export const NOT_RUNNING = 'This session is not running';
 
 // Each is answered by a `reply` with its id. A `send` or an `answer` to a session that is being stopped has
