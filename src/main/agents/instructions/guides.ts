@@ -10,23 +10,33 @@ export const COMMAND = 'node "$DASHBOARD_COMMAND"';
 // The guides a session has, by topic with commas between. Its command reads them here, since the sandbox hides
 // the settings they come from.
 export const GUIDES_VARIABLE = 'DASHBOARD_GUIDES';
+// Whom they are for, as readerWords writes it: what a guide says can differ by role and level.
+export const GUIDE_READER_VARIABLE = 'DASHBOARD_GUIDE_READER';
+
+type Role = SandboxRole['role'];
+export type GuideReader = { role: Role; readOnly: boolean };
 
 type Guide = {
   // One line, for the list.
   about: string;
   // The feature list's name for it, so it goes with its feature. None for what is always there.
   feature?: GuideName;
-  roles: readonly SandboxRole['role'][];
+  roles: readonly Role[];
   // Its commands ask the running app, which not every session reaches.
   asksApp?: true;
-  text: string;
+  // It is about writing files, which a session that only reads cannot.
+  writes?: true;
+  text: string | ((reader: GuideReader) => string);
 };
 
 const EVERYONE = ['main', 'manager', 'worker'] as const;
 
-const BOARD = `The board holds the project's cards, one file each under .dashboard/board/.
-Never edit those files: the command keeps them whole and shares each change with
-the project's remote, so it needs no commit, pull or push of yours.
+// Only the main agent writes on the board, by choice (agents-decision-10).
+export const changesBoard = ({ role, readOnly }: GuideReader): boolean => role === 'main' && !readOnly;
+
+const board = (reader: GuideReader): string => `The board holds the project's cards, one file each under .dashboard/board/.
+Never edit those files: the command keeps them whole${changesBoard(reader) ? ` and shares each change with
+the project's remote, so it needs no commit, pull or push of yours` : ''}.
 
 An <id> is a card's id, or any start of it that only one card has.
 
@@ -37,8 +47,13 @@ Reading:
     ${COMMAND} board list --milestone <name>   the cards planned for it
     ${COMMAND} board show <id>                 its description, subtasks and comments
 
-Writing, unless your instructions say not to change the board. Then put what you
-would write in your last message:
+${reader.role === 'manager' ? 'You are in no project: add' : 'For another project, add'} \`--project <name>\`, as ~/.dashboard/projects.yaml
+names it.
+
+${changesBoard(reader) ? WRITING_ON_BOARD : `Do not change ${reader.role === 'manager' ? 'a' : 'the'} board. Put what belongs on a card in your last message.
+`}`;
+
+const WRITING_ON_BOARD = `Writing:
 
     ${COMMAND} board add "<title>" --column Todo --priority high --notes "<text>"
     ${COMMAND} board comment <id> "<text>"     what you found; it takes nothing away
@@ -51,37 +66,61 @@ would write in your last message:
 - Leave the columns Ship and Review to the person: a card moved there starts
   work in the app.
 - A card that will not be done goes to Cancelled. None is deleted.
-- Elsewhere than in the project, add \`--project <name>\`, as
-  ~/.dashboard/projects.yaml names it.
 `;
 
-const SANDBOX = `Your session runs in a sandbox: you, your commands and all they start have the
-same limits. Some are the person's settings, so another session can have others.
+const OPEN_TO_READER = `What you can write: your temporary folder ($TMPDIR), your own cache and the folder
+your program keeps its sessions in. The project and its git data can only be read,
+and so can the package managers' stores: nothing can be installed.`;
+const OPEN_TO_MANAGER = `What you can write: your own folder, your temporary folder ($TMPDIR), your own cache
+and the package managers' stores. The projects can only be read.`;
+const OPEN = `What you can write: your own folder, the project's git data, your temporary
+folder ($TMPDIR), your own cache and the package managers' stores.`;
+const CLOSED_TO_MANAGER = `What is closed inside your folder: the settings of coding agents.
 
-What you can write: your own folder, the project's git data, your temporary
-folder ($TMPDIR), your own cache and the package managers' stores. The rest of the
-machine can be read, except keys, passwords and the app's own records, which are
-hidden: a file you expect and do not find may be one of those.
-
-What is closed inside your folder: git's hooks and settings, and the settings of
+`;
+const CLOSED = `What is closed inside your folder: git's hooks and settings, and the settings of
 coding agents. \`git config\` and \`git remote add\` fail there.
 
-Git and GitHub:
-
-- \`git commit\` works as always. \`git push\`, \`fetch\` and \`pull\` go through the
+`;
+const GIT_OF_MANAGER = `You are in no repository, and the app signs in to git and GitHub only for the agents
+of a project. So \`git fetch\`, \`git push\` and \`gh\` fail here where they need a
+sign-in.`;
+const GIT_OF_READER = `- What only reads works: \`git log\`, \`git diff\`, \`git show\`. \`git commit\`, \`fetch\`,
+  \`pull\` and \`push\` fail.
+- \`gh\` goes through the app with the person's sign-in, for reading: pull requests,
+  issues and runs. What changes one is refused.`;
+const GIT = `- \`git commit\` works as always. \`git push\`, \`fetch\` and \`pull\` go through the
   app with the person's sign-in, to the remotes the project already has. A push
-  is refused where your instructions say that pushing is off, or that you only read.
+  is refused where your instructions say that pushing is off.
 - \`gh\` goes the same way, for pull requests, issues and runs of this project, and
   for reading. \`gh auth\`, \`gh secret\` and \`gh pr checkout\` are refused.
 - A merge, pull or switch that would change a closed file asks the person, and your
   command waits for the answer. If it gives up first, run the same command again
-  later: the answer is kept.
+  later: the answer is kept.`;
+
+function sandbox({ role, readOnly }: GuideReader): string {
+  const isManager = role === 'manager';
+  const open = readOnly ? OPEN_TO_READER : isManager ? OPEN_TO_MANAGER : OPEN;
+  const closed = readOnly ? '' : isManager ? CLOSED_TO_MANAGER : CLOSED;
+  const git = isManager ? GIT_OF_MANAGER : readOnly ? GIT_OF_READER : GIT;
+  return `Your session runs in a sandbox: you, your commands and all they start have the
+same limits. Some are the person's settings, so another session can have others.
+
+${open}
+
+The rest of the machine can be read, except keys, passwords and the app's own
+records, which are hidden: a file you expect and do not find may be one of those.
+
+${closed}Git and GitHub:
+
+${git}
 
 When something is refused, read the reason and do not look for a way round it. If
 the task needs it, say what was refused and why you need it, and go on with what
 you can do. Changes that would run outside the sandbox are looked for after your
 turns and undone, and the person is told.
 `;
+}
 
 const WORKERS = `A worker is an agent in a pane of its own, with one task. Give it work the person
 asked for. What you only need to look up, look up yourself.
@@ -150,9 +189,9 @@ is a task the person gave you through it: do it, and send back what came of it.
 `;
 
 export const GUIDES = {
-  board: { about: 'the project\'s cards: read, add and change them', feature: 'board-command', roles: EVERYONE, text: BOARD },
-  sandbox: { about: 'what is closed to you, and how git and gh work in it', roles: EVERYONE, text: SANDBOX },
-  pages: { about: 'write a page of the manager: a plan, a report, a chart', feature: 'dashboard-pages', roles: ['manager'], text: pageGuide(`\`${COMMAND} page check <name>.md\``) },
+  board: { about: 'the project\'s cards, and the command for them', feature: 'board-command', roles: EVERYONE, text: board },
+  sandbox: { about: 'what is closed to you, and how git and gh work in it', roles: EVERYONE, text: sandbox },
+  pages: { about: 'write a page of the manager: a plan, a report, a chart', feature: 'dashboard-pages', roles: ['manager'], writes: true, text: pageGuide(`\`${COMMAND} page check <name>.md\``) },
   workers: { about: 'give tasks to other agents, each in a pane of its own', feature: 'dispatching', roles: ['main', 'manager'], asksApp: true, text: WORKERS },
   browser: { about: 'open, read and work in web pages', feature: 'web-pages', roles: EVERYONE, asksApp: true, text: BROWSER },
   jobs: { about: 'run whole test suites and builds in turn', feature: 'heavy-runs', roles: EVERYONE, asksApp: true, text: JOBS },
@@ -163,12 +202,24 @@ export type GuideTopic = keyof typeof GUIDES;
 const TOPICS = Object.keys(GUIDES) as GuideTopic[];
 export const isGuideTopic = (word: string): word is GuideTopic => Object.hasOwn(GUIDES, word);
 
+export function guideText(topic: GuideTopic, reader: GuideReader): string {
+  const { text }: Guide = GUIDES[topic];
+  return typeof text === 'string' ? text : text(reader);
+}
+
+export const readerWords = ({ role, readOnly }: GuideReader): string => (readOnly ? `${role} read-only` : role);
+// A terminal names nobody, and reads what a project's main agent does.
+export function readerOf(words: string | undefined): GuideReader {
+  const [role, level] = (words ?? '').split(' ');
+  return { role: EVERYONE.find((each) => each === role) ?? 'main', readOnly: level === 'read-only' };
+}
+
 const isOn = ({ feature }: Guide, project: string | null): boolean => feature === undefined || isGuideOn(feature, project);
 
-export function guidesFor({ role, project, reachesApp }: { role: SandboxRole['role']; project: string; reachesApp: boolean }): GuideTopic[] {
+export function guidesFor({ role, readOnly, project, reachesApp }: GuideReader & { project: string; reachesApp: boolean }): GuideTopic[] {
   return TOPICS.filter((topic) => {
     const guide: Guide = GUIDES[topic];
-    return guide.roles.includes(role) && (reachesApp || guide.asksApp === undefined) && isOn(guide, project);
+    return guide.roles.includes(role) && (reachesApp || guide.asksApp === undefined) && !(readOnly && guide.writes) && isOn(guide, project);
   });
 }
 

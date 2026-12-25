@@ -202,7 +202,8 @@ which folder, and what it can do there. The texts come from one list of parts
 | The sandbox, `git push` and `gh` | No sandbox holds the session |
 | Pushing | The profile closes it: the text then says so. Always for the manager and a reader |
 | A message in the middle of a turn | The agent takes none (`messageDuringTurn`) |
-| Changing the board | A worker and a reader are told to read it only |
+| Changing the board | Only the main agent is told how, and not as a reader. The manager and a worker are told to read it |
+| The page guide | The session only reads |
 | The list of guides | It would be empty. The sandbox's guide is named with the sandbox |
 | Workers, the browser, the job queue, messages | The session cannot reach the app, or the feature is [off](../features/README.md) |
 
@@ -227,7 +228,10 @@ and `dashboard guide <topic>` prints one: `board`, `sandbox`, `pages` (the manag
 app in reach `workers`, `browser`, `jobs` and `messages`. Any agent that runs a command can read
 them, and nothing is written to an agent's home. The start puts the command's file in
 `DASHBOARD_COMMAND` and the session's guides in `DASHBOARD_GUIDES`, since the sandbox hides the
-settings that decide them. In a terminal every guide whose feature is on can be read.
+settings that decide them. The board's and the sandbox's differ by role and level, which are in
+`DASHBOARD_GUIDE_READER`: the manager is in no repository and nothing signs in for it, and a reader
+can write nothing of the project. In a terminal every guide whose feature is on can be read, as the
+main agent has it.
 
 Today's Claude screens keep the texts they have (`workers/dispatch.ts`,
 [skills](../skills/README.md)).

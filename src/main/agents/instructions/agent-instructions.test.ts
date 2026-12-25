@@ -6,7 +6,7 @@ import { routeDashboardCommand } from '../../command/dashboard-cli';
 import type { SandboxRole } from '../../sandbox/sandbox-request';
 import { temporaryFolder } from '../../testing/temporary-folder';
 import { agentInstructions, type InstructedSession } from './agent-instructions';
-import { COMMAND, GUIDES, isGuideTopic, type GuideTopic } from './guides';
+import { COMMAND, GUIDES, guideText, isGuideTopic, readerOf, readerWords, type GuideReader, type GuideTopic } from './guides';
 import { instructionText, type SessionAbility } from './instruction-parts';
 
 vi.mock('../../../shared/features/is-feature-on', () => import('../../../shared/testing/features-off'));
@@ -27,13 +27,16 @@ const sessionOf = (role: Role, changes: Partial<InstructedSession> = {}): Instru
 const textFor = (role: Role, changes: Partial<InstructedSession> = {}, has: Partial<Record<SessionAbility, boolean>> = {}): string =>
   instructionText(agentInstructions(sessionOf(role, changes)).parts, { ...EVERY_ABILITY, ...has });
 
+const READERS: GuideReader[] = NAMES.flatMap((role) => [{ role, readOnly: false }, { role, readOnly: true }]);
+const TOPICS = Object.keys(GUIDES).filter(isGuideTopic);
+
 // Everything an agent can be told, by where it stands.
 const everyText: [string, string][] = [
   ...NAMES.flatMap((role): [string, string][] => [
     [role, textFor(role)], [`${role}, without the app`, textFor(role, { reachesApp: false })],
     [`${role}, reading`, textFor(role, { level: 'read-only' })], [`${role}, not pushing`, textFor(role, { pushing: false })],
   ]),
-  ...Object.entries(GUIDES).map(([topic, { text }]): [string, string] => [`the guide ${topic}`, text]),
+  ...TOPICS.flatMap((topic) => READERS.map((reader): [string, string] => [`the guide ${topic} for ${readerWords(reader)}`, guideText(topic, reader)])),
 ];
 
 describe('what an agent is told', () => {
@@ -67,6 +70,24 @@ describe('what an agent is told', () => {
     expect(textFor('worker')).toContain('Do not change the board');
     expect(textFor('main')).toContain(`changed only with \`${COMMAND} board\``);
     expect(textFor('main', { level: 'read-only' })).toContain('Do not change the board');
+  });
+
+  // Told to write, the manager got a file system error and said the board was broken.
+  it('says how to change the board only to main, and of the sandbox what holds for the reader', () => {
+    for (const reader of READERS) {
+      const writes = reader.role === 'main' && !reader.readOnly;
+      expect(guideText('board', reader).includes('board add'), readerWords(reader)).toBe(writes);
+      expect(guideText('board', reader).includes('Do not change'), readerWords(reader)).toBe(!writes);
+      const sandbox = guideText('sandbox', reader);
+      expect(/`git push`, `fetch` and `pull` go through/.test(sandbox), readerWords(reader)).toBe(reader.role !== 'manager' && !reader.readOnly);
+      expect(sandbox.includes('You are in no repository'), readerWords(reader)).toBe(reader.role === 'manager');
+      expect(sandbox.includes('write: your own folder'), readerWords(reader)).toBe(!reader.readOnly);
+      expect(textFor(reader.role, { level: reader.readOnly ? 'read-only' : 'ask' }).includes('Your own folder is open'), readerWords(reader)).toBe(!reader.readOnly);
+      expect(readerOf(readerWords(reader))).toEqual(reader);
+    }
+    expect(textFor('manager')).toContain('Do not change a board');
+    expect(agentInstructions(sessionOf('manager', { level: 'read-only', reachesApp: false })).guides).toEqual(['board', 'sandbox']);
+    expect(readerOf(undefined)).toEqual({ role: 'main', readOnly: false });
   });
 
   it('leaves out what a missing ability is about', () => {

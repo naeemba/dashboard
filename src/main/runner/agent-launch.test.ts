@@ -34,7 +34,7 @@ describe('a launch', () => {
     expect(environment).toMatchObject({ HOME: '/home/ann', ...claude.variables });
     // Of the app's own, only what the agent's `dashboard` command reads.
     expect(Object.entries(environment).filter(([name]) => /^(DASHBOARD|ELECTRON)_|GONE/.test(name)))
-      .toEqual([['DASHBOARD_COMMAND', '/build/dashboard-cli-entry.js'], ['DASHBOARD_GUIDES', 'board,sandbox']]);
+      .toEqual([['DASHBOARD_COMMAND', '/build/dashboard-cli-entry.js'], ['DASHBOARD_GUIDES', 'board,sandbox'], ['DASHBOARD_GUIDE_READER', 'worker']]);
     expect(path.basename(cacheFolder)).toMatch(/^api-[0-9a-f]{8}$/);
   });
 

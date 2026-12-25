@@ -5,7 +5,7 @@ import { useGitTestEnvironment } from '../../board/create-task-git-fixture';
 import { describeInSandbox, makeWorld, newWorld, ran, write, type World } from '../../sandbox/sandbox-fixture';
 import type { SandboxRequest } from '../../sandbox/sandbox-request';
 import { bundleForNode } from '../../testing/bundle-for-node';
-import { COMMAND, GUIDES, GUIDES_VARIABLE } from './guides';
+import { COMMAND, GUIDE_READER_VARIABLE, GUIDES_VARIABLE, guideText } from './guides';
 
 useGitTestEnvironment();
 
@@ -25,7 +25,7 @@ function requestOf(world: World, role: 'main' | 'worker' | 'manager', guides: st
   const own = Object.fromEntries(Object.entries(request.environment).filter(([name]) => !name.startsWith('DASHBOARD_')));
   return {
     ...request, appFolders: [...request.appFolders, settings],
-    environment: { ...own, XDG_CONFIG_HOME: settings, DASHBOARD_COMMAND: command, [GUIDES_VARIABLE]: guides },
+    environment: { ...own, XDG_CONFIG_HOME: settings, DASHBOARD_COMMAND: command, [GUIDES_VARIABLE]: guides, [GUIDE_READER_VARIABLE]: role },
   };
 }
 const BOARD = `${COMMAND} board`;
@@ -40,7 +40,7 @@ describeInSandbox('what an agent in the sandbox is told to run', () => {
       ${BOARD} comment "$id" "found it" >/dev/null; echo "comment $?"
       ${BOARD} move "$id" Done >/dev/null; echo "move $?"
       ${BOARD} show "$id"`);
-    expect(output).toContain(`${GUIDES.sandbox.text}guide 0`);
+    expect(output).toContain(`${guideText('sandbox', { role: 'main', readOnly: false })}guide 0`);
     expect(output).toContain('something this session does not have');
     for (const line of ['closed 1', 'add 0', 'comment 0', 'move 0', 'First card', 'found it']) expect(output).toContain(line);
   });
@@ -53,13 +53,15 @@ describeInSandbox('what an agent in the sandbox is told to run', () => {
     expect(output).toContain('add 1');
   });
 
-  it('works for the manager: a page to check, and the board of a project by its name', async () => {
+  it('works for the manager: a page to check, and the boards to read, which is all it is told of', async () => {
     const world = makeWorld();
     write(path.join(world.home, '.dashboard/projects.yaml'), `- name: api\n  path: ${world.project}\n`);
     await ran(world, requestOf(world, 'main', 'board'), `${BOARD} add "First card"`);
     const { output } = await ran(world, requestOf(world, 'manager', 'board,sandbox,pages'), `
       ${BOARD} list --project api; echo "list $?"
+      ${BOARD} add "Second" --project api; echo "add $?"
+      ${COMMAND} guide board; ${COMMAND} guide sandbox;
       printf '# Plan\\n' > plan.md; ${COMMAND} page check ./plan.md; echo "check $?"`);
-    expect(output).toMatch(/First card[^]*list 0[^]*check 0/);
+    expect(output).toMatch(/First card[^]*list 0[^]*add 1[^]*Do not change a board[^]*You are in no repository[^]*check 0/);
   });
 });

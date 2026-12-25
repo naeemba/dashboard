@@ -2,7 +2,7 @@ import { baseName } from '../../../shared/app/base-name';
 import { workingFolder, type SandboxRole } from '../../sandbox/sandbox-request';
 import { projectBrief } from '../../workers/project-brief';
 import type { PermissionLevel } from '../profiles/profile';
-import { COMMAND, guideList, guidesFor, type GuideTopic } from './guides';
+import { changesBoard, COMMAND, guideList, guidesFor, type GuideTopic } from './guides';
 import type { InstructionPart, SessionAbility } from './instruction-parts';
 
 // What the app tells an agent of the runner about its place, from one source for the main agent, the manager
@@ -37,7 +37,7 @@ const PLACE: Record<SandboxRole['role'], (session: InstructedSession) => string>
 const READ_ONLY = 'This session only reads: every change to the project is refused, and so is every push. Answer with what you'
   + ' found, and with what you would change.';
 
-const SANDBOX = 'You run in a sandbox. Your own folder is open to you, and much of the rest of the machine is closed or hidden.'
+const sandboxPart = (readOnly: boolean): string => `You run in a sandbox. ${readOnly ? 'Much' : 'Your own folder is open to you, and much of the rest'} of the machine is closed or hidden.`
   + ` When something is refused, pass the reason on and do not look for a way round it. \`${COMMAND} guide sandbox\` says`
   + ' what is closed.';
 const PUSHING = '`git push` works as in any terminal, and so does `gh` for a project on GitHub: the app signs in for you.';
@@ -50,7 +50,8 @@ const BOARD = `The project's board is read and changed only with \`${COMMAND} bo
   + ' .dashboard/board/.';
 const BOARD_TO_READ = `Read the project's cards with \`${COMMAND} board list\` and \`${COMMAND} board show <id>\`. Do not change the`
   + ' board: put what belongs on a card in your last message.';
-const BOARDS = `Read the cards of a project with \`${COMMAND} board list --project <name>\`.`;
+const BOARDS = `Read the cards of a project with \`${COMMAND} board list --project <name>\`. Do not change a board: its files are`
+  + ' closed to you. Say in your last message what belongs on which one.';
 
 const WORKERS = 'You can give tasks to workers, agents in panes of their own. Work the person asked for that changes the project'
   + ' goes to a worker. What you only need to look up, look up yourself.';
@@ -58,22 +59,18 @@ const BROWSER = `Look at web pages in the project's own browser, with \`${COMMAN
 const JOBS = `Whole test suites, builds, type checks and lints go through the app's queue, with \`${COMMAND} job run\`, never in a`
   + ' command of your own.';
 
-function boardPart({ role: { role }, level }: InstructedSession): string {
-  if (role === 'manager') return BOARDS;
-  return role === 'main' && level !== 'read-only' ? BOARD : BOARD_TO_READ;
-}
-
 const when = (isSo: boolean, text: string, needs?: SessionAbility): InstructionPart[] => (isSo ? [{ text, needs }] : []);
 
 export function agentInstructions(session: InstructedSession): { parts: InstructionPart[]; guides: GuideTopic[] } {
   const { role: place, project, level, pushing, reachesApp } = session;
   const { role } = place;
-  const guides = guidesFor({ role, project, reachesApp });
+  const isReader = level === 'read-only';
+  const reader = { role, readOnly: isReader };
+  const guides = guidesFor({ ...reader, project, reachesApp });
   // The part about a guide's subject goes where the guide goes.
   const on = (topic: GuideTopic, text: string): InstructionPart[] => when(guides.includes(topic), text);
   // The sandbox part names its own guide, and goes when no sandbox holds the session.
   const listed = guides.filter((topic) => topic !== 'sandbox');
-  const isReader = level === 'read-only';
   // Without the line about the main checkout's codegraph index: the sandbox lets no worker open it from there.
   const ofProject = role === 'worker' ? projectBrief(project) : '';
   return {
@@ -81,11 +78,11 @@ export function agentInstructions(session: InstructedSession): { parts: Instruct
     parts: [
       { text: PLACE[role](session) },
       ...when(isReader, READ_ONLY),
-      { text: SANDBOX, needs: 'sandbox' },
+      { text: sandboxPart(isReader), needs: 'sandbox' },
       // The manager is in no repository.
       ...when(!isReader && role !== 'manager', pushing ? PUSHING : NO_PUSHING, 'sandbox'),
       { text: MESSAGE_DURING_TURN, needs: 'messageDuringTurn' },
-      ...on('board', boardPart(session)),
+      ...on('board', role === 'manager' ? BOARDS : changesBoard(reader) ? BOARD : BOARD_TO_READ),
       ...on('workers', WORKERS),
       ...on('browser', BROWSER),
       ...on('jobs', JOBS),

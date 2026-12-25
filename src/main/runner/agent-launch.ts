@@ -3,7 +3,7 @@ import type { Refused } from '../../shared/app/bridge';
 import { slug } from '../../shared/app/slug';
 import type { Profile } from '../agents/profiles/profile';
 import { agentInstructions } from '../agents/instructions/agent-instructions';
-import { GUIDES_VARIABLE } from '../agents/instructions/guides';
+import { GUIDE_READER_VARIABLE, GUIDES_VARIABLE, readerWords } from '../agents/instructions/guides';
 import type { AgentRecipe } from '../agents/recipes/recipe';
 import { hashed } from '../app/hashed';
 import type { ScopeRequest, ScopedCommand } from '../processes/scope';
@@ -45,7 +45,10 @@ export async function prepareLaunch({ agent, model, effort, level, sandbox: swit
   const cacheName = `${slug(path.basename(project))}-${hashed(project, 8)}`;
   const request = agentRequest({ recipe, role, level, switches, gitFolder, cacheName }, machine);
   const { parts, guides } = agentInstructions({ role, project, level, pushing: request.switches.pushing, reachesApp: REACHES_APP });
-  const sandbox = { ...request, environment: { ...request.environment, DASHBOARD_COMMAND: ports.command, [GUIDES_VARIABLE]: guides.join(',') } };
+  const ofCommand = {
+    DASHBOARD_COMMAND: ports.command, [GUIDES_VARIABLE]: guides.join(','), [GUIDE_READER_VARIABLE]: readerWords({ role: role.role, readOnly: level === 'read-only' }),
+  };
+  const sandbox = { ...request, environment: { ...request.environment, ...ofCommand } };
   const scope = await ports.scoped({
     kind: 'agent', id: `${path.basename(workingFolder(role))}-${agent}`, projectPath: project, file: program, args: recipe.arguments, environment: sandbox.environment,
   });
