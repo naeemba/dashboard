@@ -56,7 +56,8 @@ async function endedWithIts(socketPath: string): Promise<void> {
 
 // Too short to see on a screen, and a few chunks of an answer long.
 const COPY_PAUSE_MS = 50;
-const BUSY_TRIES = 20;
+// A silent one takes seconds to give up on, and every command waits for this.
+const BUSY_LIMIT_MS = 2000;
 const BUSY_PAUSE_MS = 100;
 // Longer than an agent is given to go by itself (runner-server.ts).
 const STOP_WAIT_MS = 10_000;
@@ -179,7 +180,7 @@ export function agentRunners({ folder, socket: ownSocket, launch, store, warn }:
   // The runner on the socket, or why there is none: nothing answers there, or what does took no app. An app
   // that just went can still count as connected, so that one is asked again for a while.
   async function reached(socketPath: string): Promise<Runner | 'none' | 'not-taken'> {
-    for (let tried = 0; tried < BUSY_TRIES; tried += 1) {
+    for (const start = Date.now(); Date.now() - start < BUSY_LIMIT_MS;) {
       const socket = await attempt(socketPath);
       if (socket === null) return 'none';
       const runner = await join(socketPath, socket);
@@ -196,7 +197,7 @@ export function agentRunners({ folder, socket: ownSocket, launch, store, warn }:
     const found = await Promise.all(sockets.map(async (socketPath) => {
       const runner = await reached(socketPath);
       if (runner === 'none') {
-        endDeadHostAt(socketPath);
+        await endedWithIts(socketPath);
         rmSync(socketPath, { force: true });
       }
       return runner;
