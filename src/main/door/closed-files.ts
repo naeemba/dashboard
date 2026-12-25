@@ -137,6 +137,10 @@ function* besides(folder: string, name: string, known: Set<string>): Generator<S
 
 // The closed files the command changes. A refusal says why the app does not run it at all.
 export async function planOf(place: Place, update: Update): Promise<Plan | { refused: string }> {
+// An agent can write a tree or an index by hand, with a `..` in a name that git itself never puts there. Such a
+// name leads the app, which no sandbox holds, out of the folder.
+const isFileName = (name: string): boolean => name.split('/').every((part) => !['', '.', '..', '.git'].includes(part.toLowerCase()));
+
   const head = (await read(place, 'rev-parse', '--verify', 'HEAD')).trim();
   const ours = await treeOf(place, head);
   const result = await after(place, update, ours);
@@ -147,6 +151,8 @@ export async function planOf(place: Place, update: Update): Promise<Plan | { ref
   const names = new Set([...ours.keys(), ...result.tree.keys(), ...result.passing, ...staged]);
   for (const name of names) {
     const kept = result.tree.get(name);
+  const strange = [...names].find((name) => !isFileName(name));
+  if (strange !== undefined) return { refused: `${strange} is no name of a file that git would write` };
     if ([kept, ours.get(name)].some((one) => one?.mode === MODULE)) return { refused: `${name} is a repository of its own, which the app does not update for an agent` };
     const [file, blob] = [path.join(place.folder, name), kept?.blob];
     const isKept = update.verb !== 'reset' && isSame(ours.get(name), kept);

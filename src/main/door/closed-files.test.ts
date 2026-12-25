@@ -1,11 +1,11 @@
-import { spawnSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { chmodSync, mkdirSync, readdirSync, readFileSync, readlinkSync, rmSync, statSync, symlinkSync, truncateSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, it } from 'vitest';
 import { write } from '../sandbox/sandbox-fixture';
 import { temporaryFolder } from '../testing/temporary-folder';
 import { posixModesSuite } from '../testing/windows-skips';
-import { putBack, type Room } from './closed-files';
+import { planOf, putBack, shownChanges, type Room } from './closed-files';
 
 const NAMES = ['settings.json', 'rules', 'nested/deep.json'];
 
@@ -158,4 +158,23 @@ posixModesSuite('files put back once the agent is gone', () => {
     ]);
     expect(statSync(at('settings.json/large')).size).toBe(500);
   });
+});
+
+// An agent can write a tree by hand, with names that git itself never would.
+it.each(['..', '.git', '.'])('refuses a commit with a file under a folder named %s, and writes nothing beside the closed files', async (part) => {
+  const [folder, own] = [temporaryFolder('closed-'), temporaryFolder('own-')];
+  const run = (input: string | Buffer, ...words: string[]): string =>
+    execFileSync('git', ['-c', 'user.name=agent', '-c', 'user.email=agent@example.com', ...words], { cwd: folder, input, encoding: 'utf8' }).trim();
+  run('', 'init', '--quiet');
+  run('', 'commit', '--quiet', '--allow-empty', '-m', 'first');
+  const tree = (mode: string, name: string, hash: string): string =>
+    run(Buffer.concat([Buffer.from(`${mode} ${name}\0`), Buffer.from(hash, 'hex')]), 'hash-object', '-t', 'tree', '--literally', '-w', '--stdin');
+  let hash = tree('100644', 'escaped', run('mine\n', 'hash-object', '-w', '--stdin'));
+  // Out of the closed folder, the side of the question and the question's own folder.
+  for (let one = 0; one < 3; one += 1) hash = tree('40000', part, hash);
+  const commit = run('', 'commit-tree', '-m', 'escape', '-p', 'HEAD', tree('40000', 'closed', hash));
+  const plan = await planOf({ folder, closed: ['closed'], environment: {} }, { verb: 'reset', commit });
+  if (!('refused' in plan)) await shownChanges(plan, own, {}).catch(() => undefined);
+  expect(readdirSync(own)).toEqual([]);
+  expect(plan).toEqual({ refused: expect.stringContaining('is no name of a file') as string });
 });
