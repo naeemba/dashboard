@@ -7,6 +7,7 @@ import { isProjectPage } from '../../shared/manager/manager';
 import { icon, iconOnlyButton, type IconName } from '../app/icons';
 import { markedText, promptOverlay } from '../app/overlay';
 import { diffComments } from './comment-store';
+import type { LineComment } from './line-comments';
 import { explorerBranch } from './explorer-branch';
 import { changedFile, explorerRows, firstTreeRow, rowChange, rowChangedFile } from './explorer-changes';
 import { fillCommentRow, fillHeadRow, markChanged } from './explorer-rows-view';
@@ -26,7 +27,7 @@ import { isManagerPath } from '../../shared/manager/manager';
 import type { Settings } from '../../shared/settings/settings';
 import { toggled } from '../settings/settings-rows';
 import {
-  drawerFollows, drawerKey, drawerRows, drawerToggle, filterHighlight, landedHighlight, refreshDraws, revealedFolders, rowEntry, rowKey, rowLook, rowName, sessionDetail,
+  drawerFollows, drawerKey, drawerRows, drawerToggle, filterHighlight, landedHighlight, refreshDraws, revealedFolders, rowEntry, rowKey, rowLook, sessionDetail,
   listsSessions, memoryDetail, showsNotice, showsRemove, toggledFolders, treeStep, type DrawerRow, type ExplorerShows,
 } from './drawer-rows';
 
@@ -54,7 +55,7 @@ type DrawerPorts = {
   // A project's file in a tab of its Files view; the manager's, which has none, over the page.
   viewFile(page: Page, path: string): void;
   // A changed file's diff there, on the branch checked out in `root`.
-  viewDiff(page: Page, root: string, name: string, line?: number): void;
+  viewDiff(page: Page, root: string, name: string, comment?: LineComment): void;
   report(message: string): void;
   notice(message: string): void;
   // The page's width changed, opening, closing or resizing the panel: its panes are measured again.
@@ -530,8 +531,7 @@ export function createDrawer(ports: DrawerPorts): Drawer {
     if (row.kind === 'file') return openEntry(page, row.file);
     if (row.kind === 'match') return reveal(page, row.match.item);
     if (row.kind === 'comment') {
-      const { root, name, side, from } = row.comment;
-      ports.viewDiff(page, root, name, side === 'after' ? from : undefined);
+      ports.viewDiff(page, row.comment.root, row.comment.name, row.comment);
       return box.focus();
     }
     if (row.kind === 'pull') {
@@ -587,7 +587,7 @@ export function createDrawer(ports: DrawerPorts): Drawer {
     const root = rootOf(shownFor);
     const open = toggledFolders(foldersOpen(root), folder);
     openFolders.set(root, open);
-    draw();
+    draw(folder);
     if (open.has(folder)) load(true, false);
   }
 
@@ -687,7 +687,7 @@ export function createDrawer(ports: DrawerPorts): Drawer {
       case 'show':
         if (asked !== undefined) return command(asked, row);
         if (setting !== undefined) showToggled(setting);
-        return draw(rowName(row));
+        return draw(rowKey(row));
       case 'resize':
         if (widthStep !== undefined) stepWidth(widthStep);
         return;
@@ -714,7 +714,7 @@ export function createDrawer(ports: DrawerPorts): Drawer {
       const follow = drawerFollows(isOpen, shownFor, front);
       if (follow === 'show' && front !== null) show(front);
       else if (follow === 'conceal') conceal();
-      else if (isOpen && ports.settings().explorer !== drawnShows) draw();
+      else if (isOpen && ports.settings().explorer !== drawnShows) draw(isUntouched ? undefined : rowKey(rows[highlighted]));
       // Another worker focused beside it: Explorer goes to that one's worktree.
       if (isOpen && shownFor !== null) branch.focused(focusedPane(shownFor));
     },

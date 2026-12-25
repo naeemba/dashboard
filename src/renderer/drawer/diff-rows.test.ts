@@ -31,6 +31,12 @@ describe('diffRows once the file has changed', () => {
     expect([placed(1), placed(3), placed(9)]).toEqual([3, 5, 5]);
   });
 
+  it('numbers a comment by where its lines are now, one off the diff by where it was written', () => {
+    const spans = diffRows(hunks, [comment({ from: 9, to: 10, quote: ['+new', ' last'] }), comment({ id: 'gone', from: 9, to: 9, quote: ['+was here'] })])
+      .flatMap((row) => (row.kind === 'comment' ? [row.span] : []));
+    expect(spans).toEqual(['9', '21-22']);
+  });
+
   it('keeps a range under its last quoted line, one the branch removed included', () => {
     const range = comment({ from: 3, to: 4, quote: [' three', ' four', '-five'] });
     const shown = diffRows(hunks, [range]).map(text);
@@ -59,9 +65,15 @@ describe('walking the diff', () => {
     expect(stepHunk(rows, at('two'), -1)).toBe(at('two'));
   });
 
-  it('opens on the line asked for, else the first change, else the top', () => {
-    expect(firstRow(rows, 21)).toBe(at('new'));
-    expect(firstRow(rows, 900)).toBe(at('two'));
+  it('opens on the comment asked for wherever its lines are now, else its line, else the first change, else the top', () => {
+    const moved = comment({ from: 2, to: 2, quote: ['+new'] });
+    const removed = comment({ id: 'old', side: 'before', from: 5, to: 5, quote: ['-five'] });
+    const adrift = comment({ id: 'gone', quote: ['+was here'] });
+    const commented = diffRows(hunks, [moved, removed, adrift]);
+    expect([moved, removed, adrift].map((each) => text(commented[firstRow(commented, each)]))).toEqual(['"c1"', '"old"', '"gone"']);
+    expect(firstRow(rows, comment({ from: 21, to: 21 }))).toBe(at('new'));
+    expect(firstRow(rows, removed)).toBe(at('five'));
+    expect(firstRow(rows, comment({ from: 900, to: 900 }))).toBe(at('two'));
     expect(firstRow(rows, undefined)).toBe(at('two'));
     expect(firstRow(diffRows([], []), undefined)).toBe(0);
   });

@@ -1,5 +1,5 @@
 import type { NumberedLine, Hunk } from '../../shared/drawer/changes';
-import { linesPlace, quotedAt, type LineComment } from './line-comments';
+import { linesPlace, lineSpan, quotedAt, type LineComment } from './line-comments';
 import { caselessKey } from '../keys/shortcuts';
 
 // A file's diff as the rows its viewer draws and the keys walk (drawer-decision-14). diff-viewer.ts puts
@@ -7,23 +7,28 @@ import { caselessKey } from '../keys/shortcuts';
 
 // `edit` is the row at the top, as every viewer's; a hunk's header is drawn and never landed on; a comment
 // follows the last line it is on, or, once its lines are no longer in the diff as it quotes them, comes first.
+// Its `span` is the numbers of those lines now, or the ones it was written at.
 export type DiffRow =
   | { kind: 'edit' }
   | { kind: 'hunk'; header: string }
   | { kind: 'line'; line: NumberedLine }
-  | { kind: 'comment'; comment: LineComment };
+  | { kind: 'comment'; comment: LineComment; span: string };
 
 export function diffRows(hunks: readonly Hunk[], comments: readonly LineComment[]): DiffRow[] {
   const lines = hunks.flatMap((hunk) => hunk.lines);
-  const places = comments.map((comment) => ({ comment, at: quotedAt(comment, lines) }));
+  const places = comments.map((comment) => {
+    const at = quotedAt(comment, lines);
+    const now = at === null ? null : linesPlace(lines.slice(at + 1 - comment.quote.length, at + 1));
+    return { at, row: { kind: 'comment', comment, span: lineSpan(now ?? comment) } satisfies DiffRow };
+  });
   const body = hunks.flatMap((hunk): DiffRow[] => [
     { kind: 'hunk', header: hunk.header },
     ...hunk.lines.flatMap((line): DiffRow[] => {
       const under = places.filter(({ at }) => at !== null && lines[at] === line);
-      return [{ kind: 'line', line }, ...under.map(({ comment }): DiffRow => ({ kind: 'comment', comment }))];
+      return [{ kind: 'line', line }, ...under.map(({ row }) => row)];
     }),
   ]);
-  const adrift = places.filter(({ at }) => at === null).map(({ comment }): DiffRow => ({ kind: 'comment', comment }));
+  const adrift = places.filter(({ at }) => at === null).map(({ row }) => row);
   return [{ kind: 'edit' }, ...adrift, ...body];
 }
 
@@ -48,10 +53,14 @@ export function stepHunk(rows: readonly DiffRow[], at: number, step: 1 | -1): nu
   return (step === 1 ? starts.find((start) => start > at) : starts.filter((start) => start < at).at(-1)) ?? at;
 }
 
-// Where the viewer opens: on the line asked for, by its number in the file now, else on the first change.
-export function firstRow(rows: readonly DiffRow[], line: number | undefined): number {
-  const asked = line === undefined ? -1 : rows.findIndex((row) => row.kind === 'line' && row.line.after === line);
-  return asked === -1 ? changeStarts(rows)[0] ?? 0 : asked;
+// Where the viewer opens: on the comment asked for, else on the line it was written at, for one no longer
+// kept on this branch, else on the first change.
+export function firstRow(rows: readonly DiffRow[], asked: LineComment | undefined): number {
+  const indexes = asked === undefined ? [] : [
+    rows.findIndex((row) => row.kind === 'comment' && row.comment.id === asked.id),
+    rows.findIndex((row) => row.kind === 'line' && row.line[asked.side] === asked.from),
+  ];
+  return indexes.find((index) => index !== -1) ?? changeStarts(rows)[0] ?? 0;
 }
 
 // Where the keys go in a diff drawn scrolled: the line they were on while that is in sight, else the first

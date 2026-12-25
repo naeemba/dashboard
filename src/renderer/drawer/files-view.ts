@@ -8,6 +8,7 @@ import { icon } from '../app/icons';
 import { answerKeys, type ClosedBy } from '../app/overlay';
 import { diffOverlay, type DiffViewer } from './diff-viewer';
 import type { ViewerHost } from './doc-viewer';
+import type { LineComment } from './line-comments';
 import { showFile } from './open-in-viewer';
 
 // A project's Files view: a row of tabs, one per open file, over the file in front, drawn read only by
@@ -20,8 +21,9 @@ export type FilesView = {
   // The file in its tab, read now: brought forward when open, else opened beside the tab in front.
   // `line` scrolls there and marks it.
   open(path: string, line?: number): void;
-  // The changes to `name` on the branch checked out in `root`, in a tab of its own, read now.
-  openDiff(root: string, name: string, line?: number): void;
+  // The changes to `name` on the branch checked out in `root`, in a tab of its own, read now and opened on
+  // `comment` when one is given.
+  openDiff(root: string, name: string, comment?: LineComment): void;
   run(command: FilesCommand): void;
   // The keyboard to the tab in front, back where it was scrolled to.
   focus(): void;
@@ -108,22 +110,24 @@ export function createFilesView(ports: FilesPorts): FilesView {
     return sheet;
   }
 
-  function read(tab: Pick<FileTab, 'path' | 'diff'>, sheet: HTMLElement, line?: number): void {
+  function read(tab: Pick<FileTab, 'path' | 'diff'>, sheet: HTMLElement, target?: number | LineComment): void {
     const { path, diff } = tab;
     const ticket = (reads.get(sheet) ?? 0) + 1;
     reads.set(sheet, ticket);
     const edit = (): void => ports.edit(path);
     const show = (reply: ViewerReply, at?: number): void => showFile(baseName(path), path, reply, edit, (url) => ports.bridge.openExternal(url), at, hostOn(sheet));
-    const drawn = diff === undefined ? ports.bridge.readForViewer(path).then((reply) => () => show(reply, line)) : readDiff(diff, path, sheet, show, line);
+    const drawn = diff === undefined
+      ? ports.bridge.readForViewer(path).then((reply) => () => show(reply, typeof target === 'number' ? target : undefined))
+      : readDiff(diff, path, sheet, show, typeof target === 'object' ? target : undefined);
     drawn.then((draw) => {
       if (reads.get(sheet) !== ticket || !sheet.isConnected) return;
       const before = diffs.get(sheet);
       const keysAt = before?.line() ?? null;
       draw();
-      // With a line the viewer has scrolled to it, which the sheet's scrollend keeps; a diff opened for the
+      // With a target the viewer has scrolled to it, which the sheet's scrollend keeps; a diff opened for the
       // first time has gone to its first change.
       const scroll = tabs.tabs.find((each) => tabKey(each) === tabKey(tab))?.scroll ?? 0;
-      if (line !== undefined || (diff !== undefined && scroll === 0 && before === undefined)) return;
+      if (target !== undefined || (diff !== undefined && scroll === 0 && before === undefined)) return;
       sheet.scrollTop = scroll;
       diffs.get(sheet)?.keysInSight(keysAt);
     }, (error: unknown) => {
@@ -136,7 +140,7 @@ export function createFilesView(ports: FilesPorts): FilesView {
   }
 
   // A file's changes, answered as what draws them once the read is known to be the newest.
-  async function readDiff(root: string, path: string, sheet: HTMLElement, show: (reply: ViewerReply) => void, line?: number): Promise<() => void> {
+  async function readDiff(root: string, path: string, sheet: HTMLElement, show: (reply: ViewerReply) => void, comment?: LineComment): Promise<() => void> {
     const name = path.slice(root.length + 1);
     // A VS Code that cannot be asked about is one row fewer, never a diff not shown.
     const [reply, hasCode] = await Promise.all([ports.bridge.readChangeDiff(root, name), ports.bridge.hasCode().catch(() => false)]);
@@ -149,7 +153,7 @@ export function createFilesView(ports: FilesPorts): FilesView {
         if ('text' in file) ports.onNotice(reply.unshown);
       };
     }
-    return () => void diffs.set(sheet, diffOverlay({ name, root, branch: reply.branch, patch: reply.patch, line }, {
+    return () => void diffs.set(sheet, diffOverlay({ name, root, branch: reply.branch, patch: reply.patch, comment }, {
       edit: () => ports.edit(path),
       openFile: (at) => open(path, at ?? undefined),
       openCode: hasCode ? (at) => openCode(root, name, at) : null,
@@ -164,8 +168,8 @@ export function createFilesView(ports: FilesPorts): FilesView {
     );
   }
 
-  function openIn(tab: Pick<FileTab, 'path' | 'diff'>, line?: number): void {
-    read(tab, sheets.get(tabKey(tab)) ?? addSheet(tabKey(tab)), line);
+  function openIn(tab: Pick<FileTab, 'path' | 'diff'>, target?: number | LineComment): void {
+    read(tab, sheets.get(tabKey(tab)) ?? addSheet(tabKey(tab)), target);
     change(openTab(tabs, tab.path, 0, tab.diff));
   }
   const open = (path: string, line?: number): void => openIn({ path }, line);
@@ -226,7 +230,7 @@ export function createFilesView(ports: FilesPorts): FilesView {
   return {
     element,
     open,
-    openDiff: (root, name, line) => openIn({ path: `${root}/${name}`, diff: root }, line),
+    openDiff: (root, name, comment) => openIn({ path: `${root}/${name}`, diff: root }, comment),
     run(command) {
       if (command === 'tab-next' || command === 'tab-previous') return change(stepTab(tabs, command === 'tab-next' ? 1 : -1));
       if (command === 'tab-close') return change(closeTab(tabs));

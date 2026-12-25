@@ -1,7 +1,7 @@
 import { escapeHtml } from '../../shared/app/escape-html';
 import { parseDiff, type Hunk } from '../../shared/drawer/changes';
 import { fileLanguage } from '../../shared/drawer/drawer';
-import { commentsOn, lineSpan, unsentIn, type LineComment } from './line-comments';
+import { commentsOn, unsentIn, type LineComment } from './line-comments';
 import { icon } from '../app/icons';
 import { highlightCode } from '../chat/chat-markdown';
 import { isModified } from '../keys/shortcuts';
@@ -47,14 +47,14 @@ function highlighted(hunks: readonly Hunk[], language: string): Map<object, stri
 export type DiffViewer = { line(): number | null; keysInSight(line: number | null): void };
 
 export function diffOverlay(
-  { name, root, branch, patch, line }: { name: string; root: string; branch: string; patch: string; line?: number }, ports: DiffViewerPorts, host: ViewerHost,
+  { name, root, branch, patch, comment: asked }: { name: string; root: string; branch: string; patch: string; comment?: LineComment }, ports: DiffViewerPorts, host: ViewerHost,
 ): DiffViewer {
   const hunks = parseDiff(patch);
   const html = highlighted(hunks, fileLanguage(name));
   const ownComments = (): LineComment[] => commentsOn(diffComments.all(), root, branch).filter((comment) => comment.name === name);
   let drawnComments = ownComments();
   let rows = diffRows(hunks, drawnComments);
-  let at = firstRow(rows, line);
+  let at = firstRow(rows, asked);
   let rangeFrom: number | null = null;
   // The box a comment is typed in, while it is open: `save` keeps what is in it.
   let box: { save(): void; focus(): void } | null = null;
@@ -102,7 +102,7 @@ export function diffOverlay(
     return item;
   }
 
-  function commentElement({ comment }: Extract<DiffRow, { kind: 'comment' }>, index: number): HTMLElement {
+  function commentElement({ comment, span }: Extract<DiffRow, { kind: 'comment' }>, index: number): HTMLElement {
     const item = document.createElement('div');
     item.className = 'diff-comment';
     item.classList.toggle('sent', comment.sent === true);
@@ -112,7 +112,7 @@ export function diffOverlay(
     text.textContent = comment.text;
     const detail = document.createElement('span');
     detail.className = 'drawer-detail';
-    detail.textContent = `${comment.sent ? 'sent · ' : ''}line ${lineSpan(comment)}`;
+    detail.textContent = `${comment.sent ? 'sent · ' : ''}line ${span}`;
     const remove = icon('reset');
     remove.classList.add('diff-comment-remove');
     remove.setAttribute('role', 'button');

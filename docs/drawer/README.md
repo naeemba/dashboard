@@ -171,6 +171,8 @@ Folders: `src/main/drawer/`, `src/renderer/drawer/`, `src/shared/drawer/`.
   typed. V, or a Shift click, chooses a range first. Enter on a comment not sent yet edits
   it, and Delete, there or on its row in Explorer, removes it. That row is under the file,
   or over the tree with the file's name when the file has no row there.
+- Given a comment's row in Explorer, when you press Enter on it, then its file's diff opens on
+  the comment, under its lines wherever they are now, with their numbers now.
 - Given comments waiting, when you press S on the diff, or Alt+S or Enter on `Send to
   agent` in Explorer, then the agent at work in that folder gets them all as one prompt,
   each with its file, lines and the code quoted, the keyboard goes to its pane, and the
