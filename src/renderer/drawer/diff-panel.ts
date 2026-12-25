@@ -117,6 +117,9 @@ export function createDiffPanel(ports: DiffPanelPorts): DiffPanel {
   let wanted: { name: string; comment?: LineComment } | null = null;
   // Where the keys land once a file come into is drawn. One for the panel: the last file asked for wins.
   let landing: { section: Section; target: DiffTarget } | null = null;
+  // The file last asked for by name, put back at the top as one near it is first drawn, taller or shorter
+  // than the room kept for it. Until the person scrolls or presses a key there.
+  let asked: { section: Section; target: DiffTarget } | null = null;
 
   const branch = explorerBranch({
     bridge: ports.bridge,
@@ -265,6 +268,7 @@ export function createDiffPanel(ports: DiffPanelPorts): DiffPanel {
     section.sheet.close();
     section.element.remove();
     if (landing?.section === section) landing = null;
+    if (asked?.section === section) asked = null;
   }
 
   function isInSight({ element }: Section): boolean {
@@ -305,7 +309,8 @@ export function createDiffPanel(ports: DiffPanelPorts): DiffPanel {
       const isHeld = section.element.contains(document.activeElement);
       put();
       if (isHeld) section.element.focus({ preventScroll: true });
-      if (landing?.section === section) return land();
+      if (landing?.section === section) land();
+      if (isFirst && asked !== null) return toAsked(asked);
       if (!isFirst && isHeld) section.viewer?.keysInSight(line);
     };
     const say = (message: string, image: string | null = null): void => {
@@ -343,6 +348,7 @@ export function createDiffPanel(ports: DiffPanelPorts): DiffPanel {
   // The keys into a file: at its top for one asked for by name, or only as far as it takes to see where they land.
   function arrive(section: Section, target: DiffTarget, { toTop, focuses }: { toTop: boolean; focuses: boolean }): void {
     landing = { section, target };
+    asked = toTop ? landing : null;
     if (toTop || section.drawn === null) section.element.scrollIntoView({ block: toTop ? 'start' : 'nearest' });
     if (focuses) section.element.focus({ preventScroll: true });
     if (section.drawn === null) read(section);
@@ -356,6 +362,12 @@ export function createDiffPanel(ports: DiffPanelPorts): DiffPanel {
     if (section.viewer !== null) section.viewer.land(target);
     else section.element.scrollIntoView({ block: 'nearest' });
   }
+
+  function toAsked({ section, target }: { section: Section; target: DiffTarget }): void {
+    section.element.scrollIntoView({ block: 'start' });
+    if (landing === null) section.viewer?.land(target);
+  }
+  for (const type of ['wheel', 'pointerdown', 'keydown']) scroller.addEventListener(type, () => { asked = null; }, { passive: true });
 
   function cross(section: Section, step: 1 | -1, byChange: boolean): void {
     const next = sections.get(neighborFile(panelFiles(branch.view().changes), section.file.name, step) ?? '');
@@ -454,7 +466,7 @@ export function createDiffPanel(ports: DiffPanelPorts): DiffPanel {
   function open(): boolean {
     const page = ports.page();
     if (!isProjectPage(page) || page.project.missing) {
-      ports.onError('Changes are shown beside a project\'s terminals: open a project first');
+      ports.onNotice('Changes are shown beside a project\'s terminals: open a project first');
       return false;
     }
     ports.showTerminals();

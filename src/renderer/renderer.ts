@@ -518,13 +518,9 @@ const { applyProjects, host } = createPageSync({
 // Closing a project: project.close in main refuses; close-project.ts relays it and asks the question.
 const closeProject = createProjectCloser({
   closeProject: (request) => bridge.closeProject(request),
-  pages: () => pages,
-  positionOfSlot,
-  activeIndex: () => activeIndex,
-  namedPanes,
-  showNotice,
+  pages: () => pages, activeIndex: () => activeIndex,
+  positionOfSlot, namedPanes, showNotice, showPage,
   confirm: confirmOverlay,
-  showPage,
 });
 
 // Moves a project to a position: the one on screen by its key, any tab by dragging it. Slots and shells

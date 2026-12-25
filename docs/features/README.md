@@ -32,7 +32,7 @@ Folders: `src/shared/features/`, `src/main/features/`.
 | board | yes | The board view, `board`, `/create-task`, following pull requests |
 | workers | yes | `pane` and `workers`, dispatching, reviews, the worktree list |
 | browser | yes | The browser view, `browser`, the `dashboard-browser` skill |
-| files | yes | The files view, quick open, Explorer |
+| files | yes | The files view, quick open, Explorer, the changes panel |
 | notes | yes | The notes view, its text and its handwriting |
 | editor | yes | The nvim view, a pane's scrollback in it, a prompt edited in it |
 | manager | yes | The manager's screens, its pages, `page` |

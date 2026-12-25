@@ -89,6 +89,13 @@ global keys and its own are heard, with copy, paste and clear line, and nothing 
 (`panelHears` in `panel-actions.ts`, keyed on `panelFocused`). The settings screen asks it too, so a
 height key never takes the copy key without a word.
 
+### The changes panel's keys
+
+While the [changes panel](../drawer/README.md#the-changes-panel) has the keyboard, the global keys
+and its own are heard, with the numbered ones that go to a pane, and nothing of the terminals beside
+it (`diffHears` in `diff-actions.ts`, keyed on `diffFocused`): the page still counts its pane as
+focused, and Escape there stops a turn.
+
 ## Files
 
 Folders: `src/shared/keys/`, `src/renderer/keys/`.

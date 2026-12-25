@@ -74,15 +74,15 @@ against the next open one below, or the one above at the bottom of the list. A l
 worker under it takes no hold. Neither column goes under a fifth of the page, and a resize leaves no
 worker under a quarter of an even share, drawn or once a folded worker opens; a close beside it can,
 and the keys grow it back (panes-decision-7). The workers left open fill the list between them when
-one folds or closes. Drag a worker by the grip in its top right corner, beside the fold and close
-buttons, to another place in the list (a blue line says where it will land), or press Alt+Shift+K
-and Alt+Shift+J to move it up or down a place. Escape, or the window losing focus, gives up a drag
-and leaves everything where it was. Main always keeps the left column. Taking hold of a worker's
-grip or edge puts the keyboard in it first, the way a click on a row selects it. The focus keys and
-the up and down keys follow the list as it is drawn, and a new worker opens at the bottom of it. A
-worker that did not come back after a restart takes its place and height with it. The manager page's
-layout lasts until the app quits: no session page holds it. A host change starts the workers' order
-and heights over and keeps the split.
+one folds or closes. Drag a worker by the grip in its top right corner, beside the changes, fold and
+close buttons, to another place in the list (a blue line says where it will land), or press
+Alt+Shift+K and Alt+Shift+J to move it up or down a place. Escape, or the window losing focus, gives
+up a drag and leaves everything where it was. Main always keeps the left column. Taking hold of a
+worker's grip or edge puts the keyboard in it first, the way a click on a row selects it. The focus
+keys and the up and down keys follow the list as it is drawn, and a new worker opens at the bottom
+of it. A worker that did not come back after a restart takes its place and height with it. The
+manager page's layout lasts until the app quits: no session page holds it. A host change starts the
+workers' order and heights over and keeps the split.
 
 One of them at a time can be zoomed to fill the page and put back; while one is
 zoomed the pane holding the keyboard is the one you see, so moving between panes
