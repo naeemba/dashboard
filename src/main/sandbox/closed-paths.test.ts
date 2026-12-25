@@ -46,12 +46,12 @@ describe('closed paths', () => {
     expect(existsSync(path.join(folder.path, 'mine'))).toBe(true);
   });
 
-  it('leaves a .gitignore that hides something by then, and takes one that does not', () => {
+  it('leaves a .gitignore that hides installed packages by then, and takes one that does not', () => {
     const { top, exclude, options } = place();
     const file = path.join(top, '.agent/.gitignore');
-    const ignore: ClosedPath = { path: file, made: { kind: 'file', text: 'node_modules\n.gitignore' } };
+    const ignore: ClosedPath = { path: file, made: { kind: 'file', text: 'node_modules\npackage.json\n.gitignore' } };
     const { giveBack: first } = makeClosedPaths([ignore], options);
-    writeFileSync(path.join(top, '.agent/mine'), '');
+    writeFileSync(path.join(top, '.agent/package.json'), '{}');
     first();
     expect(existsSync(file)).toBe(false);
     const { giveBack: second } = makeClosedPaths([ignore], options);

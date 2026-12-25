@@ -142,14 +142,14 @@ value says so, and passes `false` until they said yes.
 
 A closed path that is missing is made first: a folder, or a file with the text the recipe gives, and
 a line in `.git/info/exclude`. What was made is noted in `closed-paths.json` before it is made.
-It is taken away, unless somebody has written in it or it is a `.gitignore` that hides something by
-then, once the project's last program has ended and no other project's program relies on it: an
-agent's own settings are shared by all of them. In a project that is only read, just the files the
-agent would write itself are made (`neededInFolder`), where their folder is there: it ends when it
-cannot write them. At every level they are made in the folders above the project too, up to the top
-of its repository, since a project can be a subfolder of one. Outside a repository that goes on to
-the root, as OpenCode does. What each process's programs rely on is in `holds-<pid>.json` beside it,
-with the boot it is from, since an update has two runners at work for a while.
+It is taken away, unless somebody has written in it or it is a `.gitignore` with a `node_modules`
+beside it by then, once the project's last program has ended and no other project's program relies
+on it: an agent's own settings are shared by all of them. In a project that is only read, just the
+files the agent would write itself are made (`neededInFolder`), where their folder is there: it ends
+when it cannot write them. At every level they are made in the folders above the project too, up to
+the top of its repository, since a project can be a subfolder of one. Outside a repository that goes
+on to the root, as OpenCode does. What each process's programs rely on is in `holds-<pid>.json`
+beside it, with the boot it is from, since an update has two runners at work for a while.
 `removeClosedPathsLeftBehind` does the same after a crash, and the app calls it at launch.
 
 ## After each turn
