@@ -53,7 +53,11 @@ export function agentPanes(ports: AgentPanePorts) {
 
   const save = (): void => ports.kept.write([...live.values(), ...waiting]);
   const paneOf = (session: string): string | undefined => [...live].find(([, kept]) => kept.session === session)?.[0];
-  const isInTurn = (session: string): boolean => isAtWork(store.session(session)?.state);
+  // One that was stopped at its question waits for the answer with no agent running.
+  function isInTurn(session: string): boolean {
+    const { state, reason } = store.session(session) ?? {};
+    return isAtWork(state) && reason !== 'question';
+  }
 
   function stateOf(session: string): AgentPaneState {
     const stored = store.session(session);

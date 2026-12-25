@@ -8,7 +8,7 @@ type Answer = { refused: string } | { output: string };
 const settled = () => new Promise((resolve) => { setImmediate(resolve); });
 
 function wired({ kept = null, sessions = {}, open = async () => ({ output: '' }) }: {
-  kept?: unknown; sessions?: Record<string, { state: StoredSession['state']; agentSession: string | null }>; open?: (input: { session: string }) => Promise<Answer>;
+  kept?: unknown; sessions?: Record<string, { state: StoredSession['state']; agentSession: string | null; reason?: string }>; open?: (input: { session: string }) => Promise<Answer>;
 } = {}) {
   const known = new Map(Object.entries(sessions));
   const pushed: [string, AgentPanePush][] = [];
@@ -117,6 +117,13 @@ describe('the panes that hold an agent of the runner\'s', () => {
     expect(panes.startAgain('2:3')).toBeNull();
     expect(told).toEqual(['open s1', 'stop s1', 'open s2']);
     expect(panes.startAgain('2:9')).toHaveProperty('refused');
+    await settled();
+    known.set('s2', { state: 'needs-you', agentSession: 'theirs' });
+    expect(panes.startAgain('2:3')).toHaveProperty('refused');
+    // Stopped at its question when the app went: nothing runs that could be stopped first.
+    known.set('s2', { state: 'needs-you', agentSession: 'theirs', reason: 'question' });
+    expect(panes.working('2:3')).toBe(false);
+    expect(panes.startAgain('2:3')).toBeNull();
   });
 
   it('passes on what its own session says, and takes text for the agent only in its own pane', async () => {
