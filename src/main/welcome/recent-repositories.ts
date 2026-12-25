@@ -16,7 +16,8 @@ const TIME_LIMIT_MS = 1500;
 const SHOWN = 5;
 const PASSED_OVER = new Set(['node_modules', 'Library', 'Applications', 'Documents', 'Desktop', 'Downloads', 'Pictures', 'Music', 'Movies', 'Videos', 'Public', 'AppData']);
 
-export async function recentRepositories(home: string, now: () => number = Date.now, timeLimitMs = TIME_LIMIT_MS): Promise<Repository[]> {
+// `isOpen`: a project already, which is left out before the list is cut.
+export async function recentRepositories(home: string, isOpen: (folder: string) => boolean, now: () => number = Date.now, timeLimitMs = TIME_LIMIT_MS): Promise<Repository[]> {
   const until = now() + timeLimitMs;
   const found: Repository[] = [];
   const seen = new Set<string>();
@@ -34,7 +35,7 @@ export async function recentRepositories(home: string, now: () => number = Date.
       // A link is no directory here, so none is followed. A `.git` that is a file is a worktree or a submodule.
       const folders = entries.filter((entry) => entry.isDirectory()).map(({ name }) => name);
       if (folder !== home && folders.includes('.git')) {
-        found.push({ name: path.basename(folder), path: folder, place: writtenPath(folder, home), changedAt: await changedAt(folder) });
+        if (!isOpen(folder)) found.push({ name: path.basename(folder), path: folder, place: writtenPath(folder, home), changedAt: await changedAt(folder) });
         continue;
       }
       if (depth === 0) continue;

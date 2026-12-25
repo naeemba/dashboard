@@ -73,7 +73,7 @@ export function registerWelcome(table: Channels, { isDue, settingsFile, home, se
   });
   table.handle(WELCOME_CHANNELS.repositories, async (): Promise<Repository[]> => {
     const open = new Set(openProjects().map(realPath));
-    return (await recentRepositories(home)).filter(({ path }) => !open.has(realPath(path)));
+    return recentRepositories(home, (folder) => open.has(realPath(folder)));
   });
   // The folder alone: the project opens when the person goes on.
   table.handle(WELCOME_CHANNELS.folder, async (screen): Promise<FolderPick> => {
