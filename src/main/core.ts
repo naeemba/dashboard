@@ -779,7 +779,7 @@ export function startCore(ports: CorePorts) {
     version, userData, home, buildFolder, sessionSocket, database: records, gitFolders: kept.rows('git-folders'),
     projects: () => [...openProjectPaths(), ...readRecentPaths(recentsFile)],
     searchPath: async () => (await shellPathRead()).path, scoped: scopes.whenReady, warn: appWarning,
-    tell: (title, description) => { appWarning(`${title}. ${description}`); hold(`${title}. The log says more`); },
+    say: hold,
   });
   const answerSession = agents.requests(messageRequests({ slotOfProject, agentIn, addressOfPane: mail.addressOfPane, send: mail.sendMessage }, updates.requests(jobRequests({ slotOfProject, queue: jobs }, browser.requests(projectRequests({ slotOf: slotOfProject, openFolders: openProjectPaths, ...project }, actionRequests(cardActionList, workerAnswers)))))));
   // Every answer waits for the pane host: a pane the command opens or runs in before it has said what it

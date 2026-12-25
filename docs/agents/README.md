@@ -181,7 +181,8 @@ each start, a resume included:
 sandbox ([what it looks for](../sandbox/README.md#after-each-turn)): when a turn begins and
 ends, when a command or a subagent in the background ends, and when the agent is gone. What it
 finds is a `notice` in the session, marked `by: 'app'`. The app also says it on the status bar,
-with the whole text in its log, since no screen shows a session yet. Found with the app closed, it
+several things found together in one line, with the whole text in its log, since no screen shows a
+session yet. Found with the app closed, it
 is told at the next launch.
 
 ### Trying it
@@ -336,7 +337,7 @@ which models it has, whether the person is signed in and how its limit stands
   `runner-server.ts`, `start-agent.ts`, `permission-level.ts`, `look-time.ts`, `spool.ts`. The
   app's side: `runner-client.ts`, `agent-store.ts`, `agent-place.ts`,
   `project-git-folder.ts`, `agent-request.ts`, `agent-launch.ts`, wired in
-  `app-agents.ts`. Both: `runner-protocol.ts`
+  `app-agents.ts`, with `found-on-bar.ts` for the status bar. Both: `runner-protocol.ts`
 - The actions `src/main/actions/agent/agent-actions.ts`, and the command:
   `agent-cli.ts`, `agent-program.ts`, `agent-requests.ts`
 - Its bundles: `vite.runner.config.ts`, `vite.sandbox-runtime.config.ts`

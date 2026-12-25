@@ -27,6 +27,7 @@ import { agentPlace, type AgentPlace } from './agent-place';
 import { agentRequests } from './agent-requests';
 import { agentStore } from './agent-store';
 import type { MachineFacts } from './agent-request';
+import { foundOnBar } from './found-on-bar';
 import { projectGitFolder } from './project-git-folder';
 import { agentRunners } from './runner-client';
 import { runnerFolder, runnerSocket } from './runner-protocol';
@@ -47,8 +48,8 @@ type AppAgentsPorts = {
   searchPath(): Promise<string>;
   scoped(request: ScopeRequest): Promise<ScopedCommand>;
   warn(message: string): void;
-  // Something the person has to know: `title` is enough for a line, `description` says what to do.
-  tell(title: string, description: string): void;
+  // A line on the status bar.
+  say(message: string): void;
 };
 
 const STORE_ANSWER_MS = 10_000;
@@ -67,9 +68,14 @@ function recordsFiles(file: string): string[] {
 export function appAgents(ports: AppAgentsPorts) {
   const { version, userData, home, buildFolder, database, warn } = ports;
   const folder = runnerFolder(userData);
-  const store = agentStore(database, ({ folder: at }, { title, description = '' }) => ports.tell(title, `In ${at}. ${description}`));
+  const onBar = foundOnBar(ports.say);
+  const tell = ({ title, description }: { title: string; description: string }): void => {
+    warn(`${title}. ${description}`);
+    onBar(title);
+  };
+  const store = agentStore(database, ({ folder: at }, { title, description = '' }) => tell({ title, description: `In ${at}. ${description}` }));
   const runners = agentRunners({
-    folder, socket: runnerSocket(process.platform, userData, version), store, warn, tell: ({ title, description }) => ports.tell(title, description),
+    folder, socket: runnerSocket(process.platform, userData, version), store, warn, tell,
     launch: (socket) => launchPaneHost(process.env.SHELL, path.join(buildFolder, 'runner-entry.mjs'), socket, home),
   });
   const managerFolder = realPath(MANAGER_FOLDER);
