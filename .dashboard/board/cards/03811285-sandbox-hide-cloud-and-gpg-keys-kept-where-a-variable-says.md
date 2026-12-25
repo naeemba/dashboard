@@ -9,9 +9,9 @@ parent: null
 branch: sandbox-hide-cloud-and-gpg-keys-kept-where
 pullRequest: 802
 assignee: Naeem Baghi
-agent: terminal 8
+agent: terminal 9
 createdAt: 2026-12-25T22:08:15.071Z
-updatedAt: 2026-12-25T23:14:21.469Z
+updatedAt: 2026-12-25T23:22:30.901Z
 ---
 
 Found while fixing 09efd1b0 (GH_CONFIG_DIR, GLAB_CONFIG_DIR), which covers only gh and glab.
