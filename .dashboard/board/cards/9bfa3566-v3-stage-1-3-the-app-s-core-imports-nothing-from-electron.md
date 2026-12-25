@@ -1,13 +1,16 @@
 ---
 id: 9bfa3566-752b-4464-bcae-54358a4df975
 title: "v3 stage 1.3: the app's core imports nothing from Electron"
-column: Todo
-order: 9
+column: Doing
+order: 0
 priority: high
 milestone: v3
 parent: null
+branch: v3-stage-1-3-the-app-s-core-imports-nothing
+assignee: Naeem Baghi
+agent: terminal 2
 createdAt: 2026-12-24T21:55:48.835Z
-updatedAt: 2026-12-24T21:55:48.836Z
+updatedAt: 2026-12-25T00:16:02.213Z
 ---
 
 Goal: the app's logic (the plan's Core: projects, cards, queue, messages, budget, settings, records) imports nothing from Electron, so stage 2 can run it and agents apart from the window. Nothing visible changes.
