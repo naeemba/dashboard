@@ -88,9 +88,15 @@ export type GhPlace = {
   mayWrite: boolean;
   mayMerge: MayMerge;
 };
-// `ownBranch`: only the pull request of the branch the worker was started on, named as `gh` names it. Read by the
-// app before the agent ran: the branch it is on now is only its word.
+// `ownBranch`: only the pull request of the branch the worker was started on. The local name at first, and as `gh`
+// names it from gh-outside.ts on.
 export type MayMerge = 'any' | 'none' | { ownBranch: string | null };
+
+// `startBranch` is asked before the agent runs: the branch it is on later is only its word.
+export async function mayMergeFor(role: 'worker' | 'main' | 'manager', isOpen: boolean, startBranch: () => Promise<string | null>): Promise<MayMerge> {
+  if (role !== 'worker') return 'any';
+  return isOpen ? { ownBranch: await startBranch() } : 'none';
+}
 
 const MERGING_OFF = 'merging is switched off for workers, by the sandbox switch workerMerging in the person\'s settings.json. The project\'s main merges';
 function mergeRefusal(positional: readonly string[], repository: Repository | null, { mayMerge, base }: GhPlace): string | null {
@@ -99,7 +105,7 @@ function mergeRefusal(positional: readonly string[], repository: Repository | nu
   const { ownBranch } = mayMerge;
   if (ownBranch === null) return 'a worker merges only the pull request of the branch it was started on, and this one was started on none';
   // `gh` takes such a name for the number of a pull request, whoever made it.
-  if (/^#?\d+$/.test(ownBranch)) return `gh takes the branch ${ownBranch} for a number, so the project's main has to merge it`;
+  if (/^#?[+-]?\d+$/.test(ownBranch)) return `gh takes the branch ${ownBranch} for a number, so the project's main has to merge it`;
   // The same name in another repository is another's branch.
   const isOwn = positional.length === 1 && positional[0] === ownBranch && base !== null && repository !== null && isSame(repository, base);
   return isOwn ? null : `a worker merges only the pull request of the branch it was started on, ${ownBranch}. Be on that branch, and name no number, address or repository`;
@@ -168,7 +174,7 @@ function readWords(words: readonly string[], { values, switches }: Names): Read 
   return read;
 }
 
-const isSame = (one: Repository, other: Repository): boolean =>
+export const isSame = (one: Repository, other: Repository): boolean =>
   one.host === other.host && one.owner.toLowerCase() === other.owner.toLowerCase() && one.name.toLowerCase() === other.name.toLowerCase();
 const nameOf = ({ host, owner, name }: Repository): string => `${host}/${owner}/${name}`;
 

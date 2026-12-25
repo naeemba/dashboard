@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PUSHING_OFF } from './door-protocol';
-import { ghFiles, ghRun, type GhPlace } from './gh-command';
+import { ghFiles, ghRun, mayMergeFor, type GhPlace } from './gh-command';
 
 const base = { host: 'github.com', owner: 'owner', name: 'project' };
 const place: GhPlace = { base, own: [base, { ...base, owner: 'fork' }], branch: 'work', mayWrite: true, mayMerge: 'none' };
@@ -69,10 +69,18 @@ describe('a gh command of an agent', () => {
     // It went to another branch, was started on none, or on one that reads as a number.
     expect(run('pr merge', { mayMerge, branch: 'other' })).toContain('was started on, work.');
     expect(run('pr merge', { mayMerge: { ownBranch: null } })).toContain('started on none');
-    for (const name of ['7', '#7']) expect(run('pr merge', { branch: name, mayMerge: { ownBranch: name } })).toContain('for a number');
+    for (const name of ['7', '#7', '+7', '#-7']) expect(run('pr merge', { branch: name, mayMerge: { ownBranch: name } })).toContain('for a number');
     expect(run('pr merge', { mayMerge, mayWrite: false })).toBe(PUSHING_OFF);
     expect(run('api -X PUT repos/{owner}/{repo}/pulls/7/merge', { mayMerge })).toContain('does not send PUT');
     expect(run('api graphql -f query=mutation{mergePullRequest(input:{}){x}}', { mayMerge })).toContain('mergePullRequest');
+  });
+
+  it('may be a merge of anything for main, and for a worker with the switch on of the branch it started on', async () => {
+    const start = () => Promise.resolve('work');
+    for (const role of ['main', 'manager'] as const) expect(await mayMergeFor(role, false, start)).toBe('any');
+    expect(await mayMergeFor('worker', false, start)).toBe('none');
+    expect(await mayMergeFor('worker', true, start)).toEqual({ ownBranch: 'work' });
+    expect(await mayMergeFor('worker', true, () => Promise.resolve(null))).toEqual({ ownBranch: null });
   });
 
   it('asks for what it cannot find', () => {

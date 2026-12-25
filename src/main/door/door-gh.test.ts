@@ -87,6 +87,17 @@ socket.on('data', (data) => { console.log(data.toString()); socket.destroy(); })
     expect(output).not.toContain('word');
   });
 
+  it('merges for main, and for a worker of a fork by the name gh has for its branch', async () => {
+    const world = makeGhWorld();
+    const main = await agentShell(world, helper, 'main');
+    expect((await main.run('gh pr merge 7 --squash')).output).toContain('word merge\nword --squash\nword --repo=forge.test/owner/project\nword --\nword 7\n');
+    // The same owner: the branch of that name in the other repository is somebody else's.
+    git(world.project, 'remote', 'add', 'upstream', 'git@forge.test:owner/source.git');
+    const worker = await agentShell(world, helper, 'worker', { switches: { workerMerging: true } });
+    // A tag of the same name does not hide the branch.
+    expect((await worker.run('git tag one; gh pr merge --squash')).output).toContain('word --repo=forge.test/owner/source\nword --\nword owner:one\n');
+  });
+
   it('works on the repository a fork came from, with the fork\'s branch, and reads with pushing off', async () => {
     const world = makeGhWorld();
     git(world.project, 'remote', 'add', 'upstream', 'git@forge.test:source/project.git');

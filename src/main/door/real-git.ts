@@ -32,4 +32,9 @@ export function realGit(program: string, before: string[]): RealGit {
   };
 }
 
-export const currentBranch = (git: RealGit): string | null => git.tryAnswer('symbolic-ref', '--short', '-q', 'HEAD');
+// Not with `--short`, which says `heads/one` where a tag is named `one` too.
+export const branchOf = (reference: string): string => reference.trim().replace(/^refs\/heads\//, '');
+export function currentBranch(git: RealGit): string | null {
+  const reference = git.tryAnswer('symbolic-ref', '-q', 'HEAD');
+  return reference === null ? null : branchOf(reference);
+}

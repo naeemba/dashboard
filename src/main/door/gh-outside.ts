@@ -3,7 +3,7 @@ import path from 'node:path';
 import { configHome } from '../app/config-home';
 import { repositoryAt, sshPlace, type Repository } from './address';
 import type { DoorReply, DoorRequest } from './door-protocol';
-import { ghRun, type MayMerge } from './gh-command';
+import { ghRun, isSame, type MayMerge } from './gh-command';
 import type { OutsideRepository } from './outside-repository';
 import { answerOf, followed, startOutside, type Caller } from './run-outside';
 
@@ -46,7 +46,7 @@ export async function runGh({ words, files, branch }: Extract<DoorRequest, { typ
   const base = found[0]?.at ?? null;
   // A branch is pushed to `origin` or the one the person named, and `gh` looks for it in the base repository.
   const pushedTo = found.find(({ remote }) => remote === (repository.setting('remote.pushdefault') ?? 'origin'))?.at ?? base;
-  const isFork = base !== null && pushedTo !== null && pushedTo.owner.toLowerCase() !== base.owner.toLowerCase();
+  const isFork = base !== null && pushedTo !== null && !isSame(pushedTo, base);
   const named = (one: string | null): string | null => (one !== null && isFork ? `${pushedTo.owner}:${one}` : one);
   const run = ghRun(words, files, {
     base, own: found.map(({ at }) => at), branch: named(branch), mayWrite: pushing,
