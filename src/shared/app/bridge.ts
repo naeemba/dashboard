@@ -33,7 +33,7 @@ import type { FileLink } from '../panes/links';
 import type { DispatchedWorker } from '../workers/worker-roster';
 import type { ListedJob } from '../jobs/listed-job';
 import type { QueueStanding } from '../workers/worker-roster';
-import type { BranchChanges, BranchPullRequest, ChangeDiff, CommentReply, ExplorerPlace } from '../drawer/changes';
+import type { BranchChanges, BranchPullRequest, ChangeDiff, CommentAgent, ExplorerPlace } from '../drawer/changes';
 import type { FileEntry, ViewerReply, DrawerReply, ResumeReply, SessionList } from '../drawer/drawer';
 import type { LastShown, ShownRecord } from './whats-new';
 import type { UpdateView } from './update';
@@ -237,8 +237,10 @@ export type DashboardBridge = {
   readChanges(folder: string): Promise<BranchChanges | null>;
   readChangeDiff(folder: string, name: string): Promise<ChangeDiff>;
   branchPull(folder: string, branch: string): Promise<BranchPullRequest | null>;
-  // The person's comments typed to the agent in the folder, or with `start` a new one opened there on them.
-  sendComments(slot: number, root: string, text: string, start: boolean, focused: string): Promise<CommentReply | Refused>;
+  // Whose the comments on the branch in the folder are, and those comments typed to a worker in a terminal,
+  // which has no message box for them to be copied into.
+  commentAgent(slot: number, root: string, focused: string): Promise<CommentAgent | Refused>;
+  sendComments(slot: number, root: string, text: string, focused: string): Promise<CommentAgent | Refused>;
   // Whether this screen can open VS Code, and a folder opened in it, at a file's line when one is named.
   hasCode(): Promise<boolean>;
   openCode(root: string, name: string | null, line: number | null): Promise<Refused | null>;

@@ -48,13 +48,6 @@ describe('pane.open', () => {
     expect(await open.call({ slot: 2, kind: 'claude', resume: 'session-3', as: 'window' })).toEqual({ refused: 'a pane runs a screen or a terminal' });
   });
 
-  it('starts a Claude on a first prompt that is the person\'s, reporting to nobody', async () => {
-    const { open, dispatched } = opener(API);
-    await open.call({ slot: 2, directory: '/work/api.worktrees/fix', kind: 'claude', prompt: 'why four?' });
-    expect(dispatched).toMatchObject([{ directory: '/work/api.worktrees/fix', prompt: 'why four?', resume: null, dispatcherPath: null }]);
-    expect(await open.call({ slot: 2, kind: 'claude', prompt: 7 })).toHaveProperty('refused');
-  });
-
   it('refuses a closed page, and a shell in a project folder that is not there', async () => {
     expect(await opener(undefined).open.call({ slot: 2 })).toEqual({ refused: NO_PROJECT_FOLDER });
     const missing = opener({ path: '/work/gone', missing: true });

@@ -56,3 +56,6 @@
 - 2026-12-25 — A branch's diffs open in a panel right of the terminals, every file in one scroll
   under a list, split or in one column, instead of a Files tab: that tab covered the worker being
   read. Alt+V answers there and in the Files view too (drawer-decision-15, keys-decision-9)
+- 2026-12-25 — A comment is copied into the message box of the branch's agent, or main's, as it is
+  written, and taken out when deleted; the agent is asked to answer each in order. They went out
+  with S unseen, with no chance to edit them together (drawer-decision-16)

@@ -85,7 +85,8 @@ puts it back; kills one straight after another join into one, the yank-pop key
 straight after a yank swaps it for the kill before, and undo takes any of them
 back.
 
-Enter sends what is in the box and Shift+Enter starts a new line; you can send
+A comment on a line of the changes panel is copied into the box, not sent
+(drawer-decision-16). Enter sends what is in the box and Shift+Enter starts a new line; you can send
 while Claude is working: the message waits grey under the conversation until the
 turn gets to it, and Up in the empty box takes the last one waiting back to
 edit. Paste an image or drop one on the screen to attach it; any other file or

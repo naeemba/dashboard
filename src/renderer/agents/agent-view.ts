@@ -213,7 +213,8 @@ export function createAgentView(options: ChatViewOptions): ChatView {
     // The message comes back among the session's lines, which is what draws it.
     void toldAgent(bridge.agentSend(paneId, content), 'Message not sent').then((isSent) => {
       sending -= 1;
-      if (!isSent) putBack(text, images);
+      if (isSent) box.wasSent(text);
+      else putBack(text, images);
     });
   }
 
@@ -278,6 +279,7 @@ export function createAgentView(options: ChatViewOptions): ChatView {
 
   return {
     element,
+    box,
     open: read,
     shown: () => undefined,
     focus,

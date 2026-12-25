@@ -126,8 +126,9 @@ right](docs/screenshots/terminals.png)
   resize it, and the width is kept. [Drawer](docs/drawer/README.md)
 - **The changes panel.** Cmd+D (Ctrl+Shift+R off a mac), or the branch button on a worker, opens its
   branch's changes to the right of it: the changed files in a list, a click jumping to one, and
-  every diff under it, old and new side by side or in one column. A line's + comments on it, and the
-  comments go to that worker as one prompt. [Drawer](docs/drawer/README.md#the-changes-panel)
+  every diff under it, old and new side by side or in one column. A line's + comments on it, and
+  each comment is copied into that worker's message box, or main's, to edit and send.
+  [Drawer](docs/drawer/README.md#the-changes-panel)
 - **The terminal panel.** Cmd+J (Ctrl+Shift+` off a mac) slides a shell of the project up over any
   view, and hides it again; it runs on while hidden and through a restart. Its top edge, or Alt+=
   and Alt+-, resizes it. [Panes](docs/panes/README.md#the-terminal-panel)

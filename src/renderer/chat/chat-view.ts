@@ -8,7 +8,7 @@ import { createAttachments } from './chat-attachments';
 import { createLogView } from './chat-log-view';
 import { openTilePdf } from './chat-pdf';
 import { createPromptEditor } from './chat-prompt-editor';
-import { createPromptBox } from './chat-prompt-view';
+import { createPromptBox, type WrittenBox } from './chat-prompt-view';
 import { footEffort, screenCommand, type ChosenEffort, type CommandRow } from '../../shared/chat/chat-commands';
 import { sentPrompts } from '../../shared/chat/chat-history';
 import { runBoxCommand } from './chat-box-commands';
@@ -92,6 +92,8 @@ export type ChatView = {
   // The keys an agent's screen does not answer, as its agent offers nothing for them. Left out for the
   // Claude screen, which has every one.
   lacks?(): ReadonlySet<ChatCommand>;
+  // Its message box, for what is written there from another view.
+  box: WrittenBox;
   // When the session last sent this screen anything, 0 before it has: the age on its manager row.
   lastEventAt(): number;
 };
@@ -282,6 +284,7 @@ export function createChatView(options: ChatViewOptions): ChatView {
     bridge.chatSend(slot, content);
     box.askAgain();
     box.empty(text);
+    box.wasSent(text);
     attachments.clear();
     log.forgetSelection();
     log.toEnd();
@@ -390,6 +393,7 @@ export function createChatView(options: ChatViewOptions): ChatView {
 
   return {
     element,
+    box,
     question: () => (asks.length > 0 ? rowTitle(asks[0]) : null),
     seen,
     questionLines: () => (asks.length > 0 ? rowLines(asks[0]) : []),

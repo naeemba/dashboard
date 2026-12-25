@@ -26,7 +26,18 @@ export type PromptBoxOptions = {
   dropAttachment(): void;
 };
 
-export type PromptBox = {
+// The box as something else writes in it: a diff's comments (send-comments.ts).
+export type WrittenBox = {
+  text(): string;
+  // The text changed from outside, which the keyboard need not be in; what Up had brought back stays as a draft.
+  edit(change: (text: string) => string): void;
+  // Sends what is in the box, as Enter does.
+  submit(): void;
+  // Told what was typed in every message that went out of it.
+  onSent(listener: (text: string) => void): void;
+};
+
+export type PromptBox = WrittenBox & {
   element: HTMLTextAreaElement;
   menu: HTMLElement;
   menuOpen(): boolean;
@@ -37,6 +48,8 @@ export type PromptBox = {
   empty(sent?: string): void;
   // After a prompt went out: a list that never arrived is asked for again.
   askAgain(): void;
+  // The message went out, for whoever onSent named.
+  wasSent(text: string): void;
   // Tab: the picked row of the open list, else the suggestion, into an empty box.
   accept(suggestion: string | null): void;
   stash(): void;
@@ -59,6 +72,7 @@ export function createPromptBox(options: PromptBoxOptions): PromptBox {
   let recalled: number | null = null;
   let draft = '';
   let stashed: string[] = [];
+  const sentListeners: ((text: string) => void)[] = [];
 
   const closeMenu = (): void => menu.update('', []);
 
@@ -164,6 +178,16 @@ export function createPromptBox(options: PromptBoxOptions): PromptBox {
   return {
     element: prompt,
     menu: menu.element,
+    text: () => prompt.value,
+    edit(change) {
+      prompt.value = change(prompt.value);
+      recalled = null;
+      closeMenu();
+      prompt.scrollTop = prompt.scrollHeight;
+    },
+    submit: options.send,
+    onSent(listener) { sentListeners.push(listener); },
+    wasSent(text) { for (const listener of sentListeners) listener(text); },
     menuOpen: menu.open,
     closeMenu,
     setCommands(rows) { commands = rows; },

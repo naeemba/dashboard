@@ -1,11 +1,10 @@
 import { existsSync } from 'node:fs';
-import type { OpenProjects, Refused } from '../../shared/app/bridge';
-import type { BranchPullRequest, CommentReply } from '../../shared/drawer/changes';
+import type { Refused } from '../../shared/app/bridge';
+import type { BranchPullRequest, CommentAgent } from '../../shared/drawer/changes';
 import { terminalId } from '../../shared/panes/terminals';
 import { parseEveryWorktree } from '../../shared/ship/git-worktrees';
 import { bind, isRefused } from '../actions/action';
-import { paneComment } from '../actions/pane/comment';
-import type { PaneActions } from '../actions/pane/pane-actions';
+import { commentAgent, paneComment } from '../actions/pane/comment';
 import type { Channels } from '../app/channels';
 import { runProgram } from '../app/git';
 import { realPath } from '../app/real-path';
@@ -14,7 +13,6 @@ import { branchPullRequest } from '../board/merge-request';
 import { pullRequestStatus } from '../board/pull-request-status';
 import type { SlotPanes } from '../panes/slot-panes';
 import { listWorktrees } from '../ship/worktree-scan';
-import { checkRunFolder } from '../workers/run-folder';
 import { readChangeDiff, readChanges } from './branch-changes';
 import { explorerPlaces } from './explorer-places';
 import { codeArguments, hasCode, NO_CODE } from './open-code';
@@ -23,11 +21,9 @@ const FORGE_ANSWER_TIMEOUT_MS = 20_000;
 const CODE_TIMEOUT_MS = 15_000;
 
 export type ChangesMain = {
-  open: PaneActions['open'];
   prompt(id: string, text: string): string | null;
   panes: Pick<SlotPanes, 'slotOfProject' | 'openPanes' | 'directoryOf' | 'agentsAtWorkIn'>;
   projectPath(slot: number): string | undefined;
-  openProjects(): OpenProjects;
 };
 
 // Explorer's channels for a branch's changes. Wiring only: what each answers is branch-changes.ts's,
@@ -51,13 +47,12 @@ export function registerChanges(table: Channels, main: ChangesMain): void {
     return pull === null || pull.state !== 'OPEN' ? null : { number: pull.number, url: pull.url, status: pullRequestStatus(pull) };
   });
 
-  const comment = bind(paneComment, {
-    projectPath: main.projectPath, agentsAtWorkIn: main.panes.agentsAtWorkIn, prompt: main.prompt, checkFolder: checkRunFolder, open: main.open.call,
-  });
-  table.handle('changes:comment', async (_screen, slot: number, root: string, text: string, start: boolean, focused: string): Promise<CommentReply | Refused> => {
-    const sent = await comment.call({ slot, root, text, start, focused });
-    if (isRefused(sent)) return sent;
-    return { pane: sent.pane ?? null, ...(sent.project !== undefined && { project: sent.project }), opened: sent.index === undefined ? null : { index: sent.index, open: main.openProjects() } };
+  const ports = { projectPath: main.projectPath, agentsAtWorkIn: main.panes.agentsAtWorkIn, prompt: main.prompt };
+  table.handle('changes:agent', (_screen, slot: number, root: string, focused: string): CommentAgent | Refused => commentAgent(ports, { slot, root, focused }));
+  const comment = bind(paneComment, ports);
+  table.handle('changes:comment', async (_screen, slot: number, root: string, text: string, focused: string): Promise<CommentAgent | Refused> => {
+    const sent = await comment.call({ slot, root, text, focused });
+    return isRefused(sent) ? sent : sent.agent;
   }, comment.name);
 
   table.handle('code:check', async (screen) => hasCode(screen, await loginShellSearchPath()));

@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
+import type { OpenProjects } from '../../shared/app/bridge';
 import type { Channels } from '../app/channels';
 import { registerChanges, type ChangesMain } from './changes-ipc';
 import { listFiles, projectEntries, readForViewer } from './drawer-files';
@@ -23,6 +24,7 @@ const MANAGER_ROOTS = [MANAGER_FOLDER, path.join(homedir(), '.claude')];
 // session.rename's, on its own door (session-actions.ts).
 export function registerDrawer(table: Channels, main: Pick<PaneActions, 'open'> & ChangesMain & {
   sessions: SessionIndexStore;
+  openProjects(): OpenProjects;
   // What the agent in a pane is doing, by the roster's rule (session-lines.ts).
   statusOf(pane: string): WorkerStatus;
 }): void {

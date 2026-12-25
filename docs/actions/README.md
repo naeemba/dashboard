@@ -53,10 +53,9 @@ Neither door holds any of the logic; each only asks.
   types `claude --resume` into a shell (actions-decision-5).
 - **pane.open** (`pane:add`, the drawer's resume, `pane claim`): a new worker at
   the lowest number going, a shell, New Claude, New Agent or a conversation carried on.
-  New Claude may be given its first prompt, which pane.comment does.
 - **pane.comment** (`changes:comment`, a diff's comments): typed as the person's own prompt to
-  the agent at work in a folder, or, once they say so, to one started there
-  (drawer-decision-14).
+  the worker at work in a folder when it runs in a terminal. A screen's are in its message box and
+  go out with it (drawer-decision-16).
 - **pane.close** (`pane:close`, `pane release`): an open worker dropped, and a
   card record's claim on it ended.
 - **pane.send** (`pane send`): a screen's prompt, or typed into the shell; an

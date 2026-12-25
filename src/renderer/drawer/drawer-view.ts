@@ -17,8 +17,8 @@ import { addDrawerEdge } from './drawer-edge';
 import { followRoster } from '../chat/chat-workers-view';
 import { SESSION_DOTS } from '../../shared/drawer/session-state';
 import { WORKING_REPORT_MS } from '../../shared/panes/working-panes';
-import type { Page } from '../app/page';
-import { terminalId } from '../../shared/panes/terminals';
+import { panesById, type Page } from '../app/page';
+import { MAIN_INDEX, paneFromId, terminalId } from '../../shared/panes/terminals';
 import { isModified } from '../keys/shortcuts';
 import { matchesBinding } from '../../shared/keys/binding';
 import { DRAWER_ACTIONS, drawerToolAction, type ExplorerCommand } from '../../shared/keys/drawer-actions';
@@ -65,8 +65,8 @@ type DrawerPorts = {
   openSettings(): void;
   // The keyboard back to the page once the panel goes.
   closed(): void;
-  // A resume opened this worker on the page, or a branch's comments went to it: the keyboard goes to it, on
-  // the terminals view. `open` is null for one that was open already.
+  // A resume opened this worker on the page, or a branch's comments went to it or to main: the keyboard goes
+  // to it, on the terminals view. `open` is null for one that was open already.
   resumed(page: Page, index: number, open: OpenProjects | null): void;
 };
 
@@ -218,7 +218,9 @@ export function createDrawer(ports: DrawerPorts): Drawer {
   }
   const sendComments = commentSender({
     bridge: ports.bridge, report: ports.report, notice: ports.notice,
-    landed: (page, index, open) => ports.resumed(page, index, open),
+    page: ports.page,
+    boxOf: (page, pane) => (paneFromId(pane).index === MAIN_INDEX ? page.chat : panesById.get(pane)?.screen)?.box,
+    landed: (page, index) => ports.resumed(page, index, null),
   });
 
   function heading(text: string, empty: boolean, emptyText: string): HTMLElement[] {

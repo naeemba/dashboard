@@ -452,9 +452,10 @@ rows, and a diff is a tab beside the file's own (`tabKey` keeps the two apart).
   lines have since changed is still shown, over the diff, and still makes sense when sent. Each is
   kept under its branch as well as its folder: a checkout switched to another branch keeps the first
   one's back.
-- **Sending is the person typing.** pane.comment uses the prompt door but adds no line telling the
-  agent to report to main, as pane.send does for a main: that line would make the turn main's
-  (`prompt-source.ts`), and the point is to talk it through in that pane.
+- **Sending is the person typing** (into the message box since drawer-decision-16). pane.comment
+  uses the prompt door but adds no line telling the agent to report to main, as pane.send does for a
+  main: that line would make the turn main's (`prompt-source.ts`), and the point is to talk it
+  through in that pane.
 - **VS Code only on the machine the app runs on.** A window on another machine would open it out of
   sight there. On Windows `code` is a `.cmd`, which needs a shell to run, so it is left out.
 
@@ -466,7 +467,7 @@ refused send loses them from the next one.
 Benyamin, 2026-12-25: "make it like t3 for me". A diff in a Files tab covered the worker whose work
 it was, so reading and talking to it took turns. It is a panel right of the terminals now, and the
 only home a diff has: the Files tab of drawer-decision-14 is gone, and a saved one is dropped. The
-rest of 14 stands: which folder, measured from where, comments, sending, VS Code.
+rest of 14 stands: which folder, measured from where, comments, VS Code.
 
 - **Every file in one scroll**, the list over it, so a click jumps and the wheel reads on. A file's
   diff is read when it comes within a screen of sight, so a branch of 300 files asks git for a few.
@@ -480,3 +481,26 @@ rest of 14 stands: which folder, measured from where, comments, sending, VS Code
   both and a comment made in one is under the same lines in the other.
 
 Not built, on his word: the changes of one turn.
+
+## drawer-decision-16: A comment is copied into the agent's message box as it is written
+
+Benyamin, 2026-12-25, after commenting in the panel: each comment goes into the message box of the
+agent the diff belongs to, "the agent at work in that worktree, else main", where he can read it,
+edit it and add more, and the agent answers them one by one. S used to send them out of sight.
+
+- **Main takes them when nobody is at work there**, so the question whether to start an agent on
+  them is gone, and pane.open's first prompt with it. An entry in main's box names the branch and
+  folder, since main is in neither.
+- **The box is the person's text.** An entry is found by its own words, or by its heading once
+  edited, and only that much is replaced or taken out. Nothing hidden marks it.
+- **Sent is what left the box.** The screens tell `onSent` what went out, whoever pressed Enter,
+  and the comments found in it are marked. An agent's screen tells it only once main took the
+  message, for the reason under drawer-decision-14's Watch for.
+- **S fills the box and sends it.** The box is not kept across a restart and the comments are, so
+  those never copied go in first. One taken out by hand is left out of that message.
+- **A worker in a terminal is typed to only by S.** Its prompt is the program's: the app can paste
+  into it, but not read it back or take one entry out, and clearing it would lose what else was
+  typed. Its comments wait in the panel and go through pane.comment, still the person's own words.
+
+Watch for: a text box drops carriage returns, so an entry must have none, or the comments on a CRLF
+file are never found in the box again.

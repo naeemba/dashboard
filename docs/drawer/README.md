@@ -53,9 +53,9 @@ Folders: `src/main/drawer/`, `src/renderer/drawer/`, `src/shared/drawer/`.
   `diff-layout.ts` (split or one column, kept), `diff-panel.css`, its keys in
   `src/shared/keys/diff-actions.ts`
 - A diff and its comments: `diff-rows.ts` (its rows, keys, changes, ranges and split halves),
-  `diff-viewer.ts`, `line-comments.ts` (a comment, and the message they are sent as),
-  `comment-store.ts` (kept in the window's storage), `send-comments.ts`; the sending is
-  pane.comment (`actions/pane/comment.ts`)
+  `diff-viewer.ts`, `line-comments.ts` (a comment), `comment-store.ts` (kept in the window's
+  storage), `comment-box.ts` (a comment as an entry in a message box), `send-comments.ts` (copied
+  in, and sent); whose they are, and typing them to a terminal, is `actions/pane/comment.ts`
 - How a file is opened, from Explorer, quick open or a link: `file-doors.ts`
 - The width: `drawer-edge.ts` (its bounds and where it is measured), over
   `src/renderer/app/edge-size.ts` (a size kept, held to a least and a share, stepped) and
@@ -206,14 +206,23 @@ Folders: `src/main/drawer/`, `src/renderer/drawer/`, `src/shared/drawer/`.
   or over the tree with the file's name when the file has no row there.
 - Given a comment's row in Explorer, when you press Enter on it, then the changes panel opens on
   the comment, under its lines wherever they are now, with their numbers now.
-- Given comments waiting, when you press S on the diff, or Alt+S or Enter on `Send to
-  agent` in Explorer, then the agent at work in that folder gets them all as one prompt,
-  each with its file, lines and the code quoted, the keyboard goes to its pane, and the
-  comments stay, marked sent. With no agent there you are asked whether to start one on
-  them; Escape keeps them waiting. With several there they go to the focused one, and
-  with none of them focused nothing is sent and you are told which to choose from. An agent
-  on this project's page is taken over one on another's. Text that could not be typed leaves
-  them waiting too.
+- Given a comment, when Enter keeps it, then it is copied into the message box of the agent at work
+  in that folder, or main's when none is, and not sent: its file, lines, the code quoted and your
+  words, under those before it. One line over them asks for an answer to each in order, headed by
+  its comment. Main is told the branch and folder too. What else is in the box stays, and you may
+  edit an entry there.
+- Given a comment not sent yet, when you edit or delete it in the panel, then its entry in the box
+  follows, found by its heading if you changed it there. The line over them goes with the last.
+- Given comments in the box, when you press Enter there, S on the diff, or Alt+S or Enter on `Send
+  to agent` in Explorer, then the box goes as one message, and the comments in it stay in the
+  panel, marked sent; S, Alt+S and the row also take the keyboard to the pane. They put any waiting
+  one in first that was never copied, or all of them in a box that holds none, as after a restart.
+  An entry you took out of the box by hand waits for the next time.
+- Given a worker running in a terminal, when you keep a comment, then it waits in the panel and you
+  are told so; S types them all to it as one prompt.
+- Given several agents in the folder, then the focused one gets them. With none of them focused
+  nothing is copied or sent and you are told which to choose from. An agent on this project's page
+  is taken over one on another's. Text that could not be typed leaves them waiting.
 - Given VS Code's `code` command on this machine, when you press Alt+V, then it opens the
   highlighted file, a comment's at its line, and Enter on `Open in VS Code` the folder.
   Without `code`, on Windows, or in a window on another machine, the row is not there. In the

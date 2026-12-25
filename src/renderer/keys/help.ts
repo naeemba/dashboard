@@ -45,9 +45,9 @@ export const BLURBS: Record<Mode | ActionGroup | 'agent' | 'lacking', string> = 
   files: 'A project\'s files open read only, one tab each, from Explorer, quick open or a file link on the '
     + 'Claude screen. Markdown, images and PDFs are rendered. Tabs and scroll survive a '
     + 'restart. Enter on the Edit row opens nvim. A changed file\'s diff is not here: it opens beside the terminals.',
-  diff: 'A worker\'s branch against its base, right of the terminals: its files listed, their diffs under them. '
-    + 'It follows the focused worker. Click a file to jump to it, a line\'s + to comment, a comment to edit it; '
-    + 'send them to the branch\'s agent. Split shows old and new side by side, and is remembered. Drag its left edge.',
+  diff: 'A worker\'s branch against its base, beside the terminals: its files listed, their diffs under them. '
+    + 'It follows the focused worker. Click a file to jump to it, a line\'s + to comment, a comment to edit it. '
+    + 'Each comment is copied into its agent\'s message box, or main\'s, unsent. Split view is remembered. Drag its left edge.',
   manager: 'No project, shells or nvim. Top line: week against budget, usage limit, held starts; '
     + 'queue key unfolds what waits and why. Needs you: what waits (red checks, failed jobs, near-cap '
     + 'panes), oldest first; snooze key hides one awhile. Projects, away line; beside, the selected '
@@ -126,7 +126,7 @@ export const DIFF_SHORTCUTS: Shortcut[] = [
   { keys: 'Up, Down, N, P', action: 'On a diff: the next line or the one before, or the next change' },
   { keys: 'C, V, Delete', action: 'On a diff: comment on the line, choose a range first, or delete a comment' },
   { keys: 'T', action: 'Split or one column' },
-  { keys: 'S', action: 'Send every waiting comment to the branch\'s agent' },
+  { keys: 'S', action: 'Send the message box the waiting comments are in, to the branch\'s agent' },
   { keys: 'F, O', action: 'On a diff: open the whole file, or VS Code at the line' },
   { keys: 'Escape', action: 'Back to the pane beside them' },
 ];

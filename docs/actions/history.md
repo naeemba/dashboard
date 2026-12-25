@@ -15,3 +15,5 @@ One line per merged change: date and why.
 - 2026-12-25 — card.comment: a worker in the sandbox writes on its own card through the app
 - 2026-12-25 — pane.comment, for a diff's comments sent to the agent on its branch, and a first
   prompt for pane.open's New Claude (drawer-decision-14)
+- 2026-12-25 — pane.comment types to a worker in a terminal only, and pane.open's first prompt is
+  gone: a screen's comments are in its message box (drawer-decision-16)
