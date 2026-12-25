@@ -1,7 +1,7 @@
 import { lstatSync, mkdirSync, readFileSync, rmdirSync, unlinkSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { readText } from '../app/missing-file';
-import { realPlace } from '../app/real-path';
+import { followed, realPlace } from '../app/real-path';
 import { replaceFile } from '../app/replace-file';
 import { isInside } from '../panes/shell-directory';
 import { excludeWith } from '../ship/worktree-roots';
@@ -41,15 +41,10 @@ export function withinReach(closed: ClosedPath[], mayWrite: string[]): ClosedPat
   return closed.filter(({ path: name }) => [name, realPlace(name)].some((place) => [...mayWrite, ...open].some((folder) => isInside(place, folder))));
 }
 
-// The first link on the way from `root` down to `file`, or null.
+// The first link on the way from `root`, a real path, down to `file`, or null.
 export function linkBeneath(root: string, file: string): string | null {
   if (!isInside(file, root)) return null;
-  let current = root;
-  for (const part of path.relative(root, file).split(path.sep)) {
-    current = path.join(current, part);
-    if (lstatSync(current, { throwIfNoEntry: false })?.isSymbolicLink()) return current;
-  }
-  return null;
+  return followed(file).links.find((link) => link !== root && isInside(link, root)) ?? null;
 }
 
 function excludeFor(file: string, repository: Repository | null): Made['exclude'] {
