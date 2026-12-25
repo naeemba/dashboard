@@ -258,7 +258,8 @@ then nobody who has one could try it.
   agy's built-in plugins. A line added to one was still there after the next start, so an agent that
   may write that folder leaves code for the person's own use of the plugin. Closing the parts that
   run was the other way: agy unpacks some of them itself, and which others it writes once signed in
-  is not known.
+  is not known. In the app's own folder the built-in plugins are closed, since one session could
+  leave a hook there for the next. The cost: agy cannot unpack them, and goes on without.
 - **A second sign-in is the price, and mostly due anyway.** agy keeps its sign-in in the system's
   keyring, which the sandbox closes, since the session's bus also starts programs outside. A filter
   on the bus would hand an agent every password in the keyring. So the person signs in once more,

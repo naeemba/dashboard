@@ -402,6 +402,7 @@ Nothing below that is marked "page" has been seen to work.
 | No `--process-per-session` | Run | With it three processes hold 690 MB after a session was asked for, without it one holds 240 MB. Each session here has a process of its own already |
 | `~/.gemini/config` closed | Run | An MCP server in its `mcp_config.json` was started, also with nobody signed in. With the folder read-only it logs that it cannot write there, and goes on |
 | Its own `settings.json` and `skills` closed | Page | The settings hold permission rules, so an agent could answer the person's questions for all later ones |
+| Its own `builtin` closed | Run | agy unpacks its built-in plugins there, and a file added to one is still there after the next starts. By agy's own guide a plugin's `hooks.json` is run, so one session could leave a command for the next. With the folder read-only and empty it greets as before and logs "failed to populate builtins" |
 | `~/.gemini/skills`, `~/.agents/skills`, `~/.gemini/GEMINI.md` and `AGENTS.md` closed | Page | [What it reads](https://antigravity.google/docs/customization-discovery.md) in the home folder |
 | `.agents`, `.agent`, `_agents`, `_agent` and `.gemini` closed in a project | Page | Hooks, plugins, MCP servers, agents, rules and skills, by any of the four names; `.gemini/config.json` can name another folder for them |
 | `AGY_CLI_DISABLE_AUTO_UPDATE` | [Page](https://antigravity.google/docs/cli/troubleshooting.md) | It otherwise updates itself |
@@ -437,11 +438,11 @@ sign-in counts as one only with the protocol's own words for it, with or without
 them, so "not available in your location" is told as it is, whichever code it comes with. A reason
 is told with the command that signs in.
 
-**What it writes** (run): its own folder only, with its sessions, its log and its built-in skills
-and plugins. Nothing in the project. In the sandbox a write to anything closed above was refused,
-and to the person's `antigravity-cli`. It ends within 1.2 s, with code 0, when its input is closed,
-and within 1.4 s on SIGTERM. In the sandbox it holds 245 MB with nobody signed in; what it holds in
-a turn is not known.
+**What it writes** (run): its own folder only, with its sessions, its log and, where they are
+not closed, its built-in skills and plugins. Nothing in the project. In the sandbox a write to
+anything closed above was refused, and to the person's `antigravity-cli`. It ends within 1.2 s, with
+code 0, when its input is closed, and within 1.4 s on SIGTERM. In the sandbox it holds 245 MB with
+nobody signed in; what it holds in a turn is not known.
 
 **Not known without a sign-in:**
 
@@ -449,6 +450,7 @@ a turn is not known.
   there, with permissions in them, so an agent may not write them;
 - whether its models and efforts are drawn, what its questions look like, a stop and a resume;
 - a message during a turn. It steers the turn (page). Version 1 of the protocol has no word to
+- what it misses without its built-in skills and plugins, which it cannot unpack here;
   declare it, so here it waits for the turn's end, as with OpenCode;
 - whether it goes through the sandbox's proxy, with a list of sites.
 

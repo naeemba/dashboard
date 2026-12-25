@@ -76,8 +76,8 @@ describe('Antigravity\'s own folder', () => {
     expect(antigravity.folders).not.toContain('~/.gemini/antigravity-cli');
   });
 
-  it('has its settings closed, as they could answer its questions for the person', () => {
-    expect(antigravity.closed.map((one) => one.path)).toEqual(expect.arrayContaining([`${antigravity.folders[0]}/settings.json`, '~/.gemini/config']));
+  it('has its settings and built-in plugins closed, as they could answer its questions for the person or run', () => {
+    expect(antigravity.closed.map((one) => one.path)).toEqual(expect.arrayContaining([`${antigravity.folders[0]}/settings.json`, `${antigravity.folders[0]}/builtin`, '~/.gemini/config']));
     expect(antigravity.options).toEqual({ mode: 'default' });
   });
 });
