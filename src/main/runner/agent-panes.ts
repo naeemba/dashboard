@@ -152,9 +152,7 @@ export function agentPanes(ports: AgentPanePorts) {
   // What the lines say of the turn. A subagent's own state is not the session's.
   function follow(id: string, session: string, lines: SessionLine[]): void {
     const own = store.session(session)?.agentSession;
-    const isFirstRead = callsIn.get(id)?.session !== session;
-    const calls = callsOf(id, session);
-    const isCallChanged = followCalls(calls, lines, own) || (isFirstRead && runningIn(calls).length > 0);
+    const isCallChanged = followCalls(callsOf(id, session), lines, own);
     for (const line of lines) {
       if (line.kind === 'closed') {
         if (line.reason !== 'question') failed(id, line.detail ?? `the agent ended (${line.reason})`);
