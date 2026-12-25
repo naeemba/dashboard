@@ -62,6 +62,8 @@ export function project(overrides: Partial<SessionPorts> = {}) {
     busyWith: (id) => (agents.has(id) ? 'an agent' : null),
     directoryOf: () => '/work/api',
     dispatcherOf: (id) => workers.get(id),
+    agentHearing: () => undefined,
+    agentAt: () => undefined,
     open: async () => {
       const index = open.length;
       open.push(index);

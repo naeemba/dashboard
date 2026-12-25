@@ -1,6 +1,7 @@
 import { workerSessionName } from './dispatch';
 import type { SessionPorts } from './session-ports';
 import type { Address } from '../messages/message-store';
+import type { AskingAgent } from './asking-agent';
 import { sessionWorktrees } from './session-worktrees';
 import { sessionLines } from './session-lines';
 import { failureText } from '../../shared/errors/failure';
@@ -24,9 +25,9 @@ import { stalledState, stallWatch, type Stall } from './stall';
 import { watchdog } from './watchdog';
 import { workHanded } from './work-handed';
 import { worktreeHeldText, type WorktreeHeld } from './worktree-held';
-import { neighboursCaveat, worktreeNeighbours, worktreePrompt, type Neighbour } from './worktree-neighbours';
+import { workerFolder } from './worker-folder';
 import { isTyped, promptSources } from './prompt-source';
-import { bind, isRefused, sessionReply, wholeCardId } from '../actions/action';
+import { bind, isRefused, sessionReply } from '../actions/action';
 import { pageFolder } from '../projects/page-folder';
 import { paneClaim } from '../actions/pane/claim';
 import { paneRelease } from '../actions/pane/release';
@@ -201,7 +202,8 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
   // Whether the worker is on main's turn: main's, and not on a turn you typed (prompt-source.ts).
   const onMainsTurn = (id: string) => mainsWorker(id) && !prompts.fromUser(id);
   // The main a worker's notice goes to.
-  const noticeSlot = (id: string) => reportsTo.get(id) ?? mainOf(id);
+  const reportKey = (id: string) => ports.agentHearing(id) ?? mainOf(id);
+  const noticeSlot = (id: string) => reportsTo.get(id) ?? reportKey(id);
   const drafts = noticeDrafts(ports);
   // What a worker's stop is told as, by its row, or null for one main is told nothing of. Not for a turn
   // you typed into the worker yourself (prompt-source.ts), nor a pause of one that already reported or
@@ -273,13 +275,13 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     log: ports.log,
     resume: (id) => resumeWith(id, LIMIT_RESUME_TEXT),
     stopped(id, until, line) {
-      if (paneFromId(id).index !== MAIN_INDEX && mainsWorker(id)) ports.tell(mainOf(id), informationOnly(limitText(nameOfPane(id), id, until, line)));
+      if (paneFromId(id).index !== MAIN_INDEX && mainsWorker(id)) ports.tell(reportKey(id), informationOnly(limitText(nameOfPane(id), id, until, line)));
     },
     marked: ports.limited,
   });
   // A notice to the worker's main carrying its `pane status` line (row-notice.ts), and how to take it back.
   const rowOf = (id: string) => ({ head: lines.paneHead(id), directory: ports.directoryOf(id) ?? '', card: ports.paneCard(id) });
-  const tellRow = (id: string, text: (row: string) => string, slot = mainOf(id), draft?: string): (() => void) => tellWithRow({
+  const tellRow = (id: string, text: (row: string) => string, slot = reportKey(id), draft?: string): (() => void) => tellWithRow({
     draft: (said) => ports.draft(slot, said),
     tell: (key, said) => ports.tellDraft(slot, key, said),
     withdraw: (messageId) => ports.withdraw(slot, messageId),
@@ -333,7 +335,7 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
   const nameOfPane = (id: string): string => workerSessionName(paneProject(id) ?? '', paneFromId(id).index);
 
   async function run(id: string, slot: number, dispatcherPath: string, words: RunWords): Promise<SessionReply> {
-    const { prompt, card: typedCard, worktree, from, folder, as, choice, name } = words;
+    const { prompt, as, choice, name, asker } = words;
     const refusal = worker(id, slot);
     if (refusal !== null) return refused(refusal);
     const projectPath = pageFolder(ports, paneFromId(id).slot);
@@ -341,65 +343,29 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     if (ports.agentIn(id)) return refused(`${id} already has a worker running — release it or claim another`);
     const program = ports.busyWith(id);
     if (program !== null) return refused(`${id} is running ${program} — claim another`);
-    // One throwaway per pane, or release would forget the first.
-    const held = throwaways.get(id);
-    if (worktree && held !== undefined) return refused(`${id} still holds ${held.worktreePath} — release it first`);
-    let directory = projectPath;
-    let caveats = '';
-    // Set only for a --worktree run: every worktree worker is asked to pull before it pushes.
-    let neighbours: Neighbour[] | null = null;
-    const card = typedCard === null ? null : wholeCardId(projectPath, typedCard, ports.pool.board);
-    if (isRefused(card)) return refused(card.refused);
-    if (card !== null) {
-      const found = ports.cardWorktree(projectPath, card);
-      if (found === undefined) return refused(`card ${card} has no worktree — moving it to Ship makes one`);
-      // Two agents in one checkout write over each other's work.
-      const holding = worktreeHeld(found);
-      if (holding !== undefined) return refused(holding.refused);
-      directory = found;
-    } else if (worktree) {
-      const made = await ports.makeWorktree(projectPath, prompt, from);
-      directory = made.worktreePath;
-      if (made.warning !== undefined) caveats = ` (${made.warning})`;
-      throwaways.set(id, { worktreePath: directory, projectPath });
-      neighbours = worktreeNeighbours(projectPath, throwaways, ports.agentIn, (other) => dispatched.get(other)?.about, (other) => states.get(other)?.state);
-      // Marked only once held here, so the sweep never takes one still being made for a pane. A mark
-      // that fails costs only the sweep finding it after a restart, so the worker starts anyway.
-      caveats += await ports.markThrowaway(directory).then(
-        () => '',
-        (error: unknown) => ` (not marked a throwaway, so a restart will not sweep it: ${failureText(error)})`,
-      );
-    } else if (folder !== null) {
-      // The caller's folder: never a throwaway, so release leaves it on disk.
-      const checked = await ports.checkRunFolder(projectPath, folder);
-      if (isRefused(checked)) return refused(checked.refused);
-      const { worktree: folderWorktree } = checked;
-      if (folderWorktree !== undefined) {
-        // Two agents in one checkout write over each other's work, as with --card. The project's own
-        // checkout is left out: main's agent stands there, and a plain run starts one beside it.
-        const holding = worktreeHeld(folderWorktree);
-        if (holding !== undefined) return refused(holding.refused);
-      }
-      directory = folder;
-    }
+    const place = await workerFolder(id, projectPath, words, ports, {
+      throwaways, worktreeHeld, about: (other) => dispatched.get(other)?.about, state: (other) => states.get(other)?.state,
+    });
+    if (isRefused(place)) return refused(place.refused);
+    const { directory, cardId, addedPrompt, caveats } = place;
     const { index } = paneFromId(id);
     states.delete(id);
     forgetWorker(id);
-    const started = await ports.startWorker(id, { directory, prompt: prompt + worktreePrompt(neighbours), as, choice, cardId: card, dispatcherPath, name });
+    const started = await ports.startWorker(id, { directory, prompt: prompt + addedPrompt, as, choice, cardId, dispatcherPath, name, asker });
     if (isRefused(started)) return refused(started.refused);
     dispatched.set(id, { dispatcher: slot, about: workerAbout(prompt) });
     handedWork(id);
     // As its hooks would say it, so a status line counting the asker's workers counts this one now.
     ports.mark(id, 'running');
-    return answered(`started ${workerSessionName(projectPath, index)} in ${id}, in ${directory}${caveats}${neighboursCaveat(neighbours)} ${paneLink(id)}`);
+    return answered(`started ${workerSessionName(projectPath, index)} in ${id}, in ${directory}${caveats} ${paneLink(id)}`);
   }
 
   // `pane start`: `asked` is its --project's folder, null for the asker's own.
   function start(command: Extract<SessionCommand, { kind: 'start' }>, projectPath: string, folder: string | null, asked: string | null): Promise<{ output: string } | Refused> | Refused {
-    const { project, first, after, prompt, card, worktree, from, as, choice, name } = command;
+    const { project, first, after, prompt, card, worktree, from, as, choice, name, asker } = command;
     return pool.start.call({
       dispatcherPath: projectPath, projectPath: asked ?? projectPath, cardId: card, after, first, returnTo: null,
-      work: { kind: 'run', project, prompt, card, worktree, from, folder, as, choice, ...(name === undefined ? {} : { name }) },
+      work: { kind: 'run', project, prompt, card, worktree, from, folder, as, choice, ...(name === undefined ? {} : { name }), ...(asker && { asker }) },
     });
   }
 
@@ -443,8 +409,8 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
 
   // Text main sends an agent is work handed to it (pane.send): listed as main's worker if no run made
   // it one, and at work from now, as its prompt hook will say, so nothing closes it on its last stop.
-  async function send(id: string, slot: number, dispatcherPath: string, text: string, from: Address | null = null): Promise<{ output: string } | Refused> {
-    const sent = await ports.send(id, text, dispatcherPath, from);
+  async function send(id: string, slot: number, dispatcherPath: string, text: string, from: Address | null = null, asker?: AskingAgent): Promise<{ output: string } | Refused> {
+    const sent = await ports.send(id, text, dispatcherPath, from, asker);
     if (isRefused(sent) || !sent.handed) return sent;
     if (!dispatched.has(id)) dispatched.set(id, { dispatcher: slot, about: workerAbout(text) });
     putToWork(id);
@@ -516,7 +482,11 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     holds,
     open: (projectPath) => ports.slotOf(projectPath) !== -1,
     begin: (entry) => (entry.work.kind === 'run' ? startRun(entry.dispatcherPath, { ...entry.work, card: entry.cardId }) : ports.pool.beginCard(entry, entry.work)),
-    tell: ports.tellProject,
+    tell(dispatcherPath, notice, asker) {
+      const agent = asker && ports.agentAt(dispatcherPath, asker);
+      if (agent === undefined) ports.tellProject(dispatcherPath, notice);
+      else ports.tell(agent, notice);
+    },
   });
 
   // Send and release are refused a pane the asker may not touch before the action is asked.
@@ -574,7 +544,7 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     // Main's worker is marked finished by its notice's verdict (stopNotices' finished), any other
     // worker on a stop that waits on nothing: a turn ended on a CI wait is not a finish.
     if (state !== 'done' || (!mainsWorker(id) && !isPaused(waiting))) ports.mark(id, state);
-    if (mainsWorker(id)) reportsTo.set(id, mainOf(id));
+    if (mainsWorker(id)) reportsTo.set(id, reportKey(id));
     if (mainsWorker(id)) notices.state(id, state, waiting);
     if (state === 'done' && !isPaused(waiting)) ports.turnEnded(id);
     pool.drain();
@@ -665,9 +635,9 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
       switch (command.kind) {
         case 'claim': return sessionReply(await claim.call({ slot, project: command.project }));
         case 'list': return lines.list(slot, command.all, command.reports);
-        case 'send': return await onWorker(command.id, slot, () => send(command.id, slot, projectPath, command.text, askerAddress(request)));
+        case 'send': return await onWorker(command.id, slot, () => send(command.id, slot, projectPath, command.text, askerAddress(request), request.asker));
         case 'model': return await onWorker(command.id, slot, () => ports.model(command.id, command.name));
-        case 'start': return sessionReply(await start(command, projectPath, folder, asked));
+        case 'start': return sessionReply(await start({ ...command, asker: request.asker }, projectPath, folder, asked));
         case 'queue': return sessionReply(await pool.queue.call({ queueId: command.queueId }));
         case 'unqueue': return sessionReply(await pool.unqueue.call({ queueId: command.queueId, dispatcherPath: projectPath }));
         case 'run': {

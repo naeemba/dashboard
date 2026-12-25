@@ -6,7 +6,8 @@ import type { WorkerState } from '../../shared/app/bridge';
 import type { StopWaiting } from '../../shared/workers/worker-roster';
 import { isRecord } from '../../shared/app/is-record';
 import { DEFAULT_TOTAL_WORKER_CAP, DEFAULT_WORKER_CAP } from '../../shared/settings/settings';
-import type { PaneKind } from '../../shared/panes/pane-kind';
+import type { WorkerKind } from '../../shared/panes/pane-kind';
+import type { AskingAgent } from './asking-agent';
 import { EFFORTS, PERMISSION_MODES, typedChoice, type WorkerChoice } from '../../shared/workers/worker-choice';
 import { sessionMessage } from '../../shared/chat/session-message';
 import { asksForReport, oneLine } from '../../shared/workers/done-report';
@@ -20,7 +21,7 @@ import { LONGEST_BASH_MS } from '../jobs/job-cli';
 
 export type SessionCommand =
   | { kind: 'claim'; project: string | null }
-  // `as` is --screen or --terminal, or null for neither: pane.dispatch picks then (workers-decision-5).
+  // `as` is --screen, --terminal or --agent, or null for none: pane.dispatch picks then (workers-decision-5).
   // `folder` is --in's, as typed: the app resolves it from the folder the command ran in.
   | { kind: 'run'; id: string } & RunWords
   // run's words with no pane: the pool claims one when the start comes (actions/pane/queue.ts). `first`
@@ -73,7 +74,8 @@ export const HOOK_VERBS: readonly string[] = ['notify', 'failed'];
 // `choice` is --model, --effort and --mode (worker-choice.ts). `from` is --from, the ref a --worktree
 // one is made at, left out for the base branch.
 // `name` is --name, what the pane is called while the worker is in it, left out for its card's or prompt's.
-export type RunWords = { prompt: string; card: string | null; worktree: boolean; from?: string; folder: string | null; as: PaneKind | null; choice: WorkerChoice; name?: string };
+// `asker` is never typed: it is the agent of the runner's that asked, when one did.
+export type RunWords = { prompt: string; card: string | null; worktree: boolean; from?: string; folder: string | null; as: WorkerKind | null; choice: WorkerChoice; name?: string; asker?: AskingAgent };
 
 // What a worker's hooks say beside its state: a Stop hook its last message, a prompt hook who put the
 // prompt in (UserPromptSubmit's `source`) and whether the prompt is one main handed the worker, ending
@@ -97,7 +99,9 @@ export type ToolCall = { id: string; name: string; about: string };
 // DASHBOARD_PANE_PROJECT (set by leasedPaneEnvironment), never the folder its shell runs in; left out outside a
 // pane, and an app from before it reads past it (own-pane.ts). pane is the pane's id, its DASHBOARD_PANE,
 // which says whether a project's main asked (cross-project.ts).
-export type SessionRequest = { directory: string; args: readonly string[]; version?: string; paneProject?: string; pane?: string };
+// asker is the agent of the runner's whose session sent it, set by the app for what comes in on the line
+// (agent-door.ts) and by no command.
+export type SessionRequest = { directory: string; args: readonly string[]; version?: string; paneProject?: string; pane?: string; asker?: AskingAgent };
 // recorded: the refusal is already in the friction log, written by the queue (job-requests.ts), so the
 // heavy-run guard that asked leaves it there; an app from before it never says so.
 export type SessionReply = { ok: boolean; output: string; recorded?: true };
@@ -107,13 +111,13 @@ export const refused = (output: string): SessionReply => ({ ok: false, output })
 
 export const SESSION_USAGE = `pane — the Dashboard panes of the project you are in
 
-  pane start [--project <name|aka>] [--card <card id> | --worktree [--from <ref>] | --in <folder>] [--terminal]
+  pane start [--project <name|aka>] [--card <card id> | --worktree [--from <ref>] | --in <folder>] [--terminal | --agent]
              [--model <name|alias>] [--effort <level>] [--mode <permission mode>] [--name <words>]
              [--first] [--after <card id>] "<prompt>"
   pane queue [<queue id>]
   pane unqueue <queue id>
   pane claim [--project <name|aka>]
-  pane run <id> [--card <card id> | --worktree [--from <ref>] | --in <folder>] [--terminal]
+  pane run <id> [--card <card id> | --worktree [--from <ref>] | --in <folder>] [--terminal | --agent]
            [--model <name|alias>] [--effort <level>] [--mode <permission mode>] [--name <words>] "<prompt>"
   pane list [--all] [--reports]
   pane send <id> "<text>"
@@ -156,7 +160,9 @@ detached at it;
 a branch you keep yourself), which nothing makes or removes, and none of them in the project itself.
 The worker is a Claude screen; --terminal runs Claude Code in the
 pane's terminal. On Windows the terminal is the default, since a screen's turn there ends with the
-app, and --screen asks for a screen. --model (a name or an alias, passed on as typed), --effort
+app, and --screen asks for a screen. --agent runs the agent the person's profile for workers names,
+in the sandbox, on that profile's own model and effort; one started in the project itself only
+reads. An agent in the sandbox starts no other kind. --model (a name or an alias, passed on as typed), --effort
 (${EFFORTS.join(', ')}) and --mode (${PERMISSION_MODES.join(', ')}) are what the worker
 runs on, on a screen its foot shows them; left out, settings workers.model and workers.effort, else
 Claude Code's own, and auto mode. settings workers.everyModel, when set (dashboard workers), replaces
@@ -210,8 +216,10 @@ function paneId(word: string | undefined, command: string): string | Parsed {
 }
 
 // run's flags, which start takes too, and start's own.
-const RUN_FLAGS = ['card', 'in', 'from', 'model', 'effort', 'mode', 'name'];
-const RUN_SWITCHES = ['worktree', 'screen', 'terminal'];
+const RUN_CHOICES = ['model', 'effort', 'mode'];
+const RUN_FLAGS = ['card', 'in', 'from', ...RUN_CHOICES, 'name'];
+const KINDS = ['screen', 'terminal', 'agent'] as const satisfies readonly WorkerKind[];
+const RUN_SWITCHES = ['worktree', ...KINDS];
 const START_FLAGS = [...RUN_FLAGS, 'project', 'after'];
 const START_SWITCHES = [...RUN_SWITCHES, 'first'];
 
@@ -223,8 +231,8 @@ function parseRunWords(read: FlagMap, verb: 'run' | 'start'): RunWords | Parsed 
   const folder = flags.get('in') ?? null;
   const worktree = flags.has('worktree');
   const from = flags.get('from')?.trim();
-  if (flags.has('screen') && flags.has('terminal')) return refuse('a worker runs as a Claude screen or in the terminal, not both');
-  const as: PaneKind | null = flags.has('screen') ? 'screen' : flags.has('terminal') ? 'terminal' : null;
+  const [as = null, ...more] = KINDS.filter((kind) => flags.has(kind));
+  if (more.length > 0) return refuse('a worker runs as a Claude screen, in the terminal or as an agent in the sandbox, only one of them');
   if (card === '') return refuse('--card needs the card id, the one `board list` prints');
   if (folder !== null && folder.trim() === '') return refuse('--in needs the folder the worker runs in');
   if ([card !== null, worktree, folder !== null].filter(Boolean).length > 1) {
@@ -234,6 +242,7 @@ function parseRunWords(read: FlagMap, verb: 'run' | 'start'): RunWords | Parsed 
   if (from === '') return refuse('--from needs a branch or a commit');
   const choice = typedChoice(flags.get('model') ?? null, flags.get('effort') ?? null, flags.get('mode') ?? null);
   if (typeof choice === 'string') return refuse(choice);
+  if (as === 'agent' && RUN_CHOICES.some((name) => flags.has(name))) return refuse('an agent in the sandbox runs on what its profile says; it takes no --model, --effort or --mode');
   // Cleaned here, where it enters, so a queued one lists as the pane's bar will show it.
   const typedName = flags.get('name');
   const name = typedName === undefined ? undefined : paneTaskLabel(typedName);

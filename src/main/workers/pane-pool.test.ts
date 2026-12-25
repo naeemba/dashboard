@@ -282,6 +282,13 @@ describe('queuedWork', () => {
     expect(queuedWork({ ...run, from: '' })).toBeUndefined();
   });
 
+  it('keeps the agent that asked for a run, and drops an entry whose asker does not read', () => {
+    const run = { kind: 'run', project: null, prompt: 'p', card: null, worktree: true, folder: null, as: 'agent', choice: NO_CHOICE };
+    expect(queuedWork({ ...run, asker: { session: 's1', place: 3 } })).toMatchObject({ as: 'agent', asker: { session: 's1', place: 3 } });
+    expect(queuedWork(run)).not.toHaveProperty('asker');
+    expect(queuedWork({ ...run, asker: 's1' })).toBeUndefined();
+  });
+
   it('keeps a run\'s --name, which pane queue lists it by', () => {
     const run = { kind: 'run', project: null, prompt: 'research the cache', card: null, worktree: false, folder: null, as: null, choice: NO_CHOICE };
     expect(queuedWork({ ...run, name: 'cache study' })).toMatchObject({ name: 'cache study' });

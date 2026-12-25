@@ -2,9 +2,11 @@ import type { Refused } from '../../../shared/app/bridge';
 import { agentArguments, agentResumeArguments } from '../../../shared/panes/shell';
 import { isPaneId, paneFromId, paneTaskLabel } from '../../../shared/panes/terminals';
 import { workerArguments, workerPrompt, workerResumeArguments, workerSessionName } from '../../workers/dispatch';
-import { isPaneKindOrNull, type PaneKind } from '../../../shared/panes/pane-kind';
+import { isWorkerKindOrNull, type PaneKind, type WorkerKind } from '../../../shared/panes/pane-kind';
+import { readAskingAgent, type AskingAgent } from '../../workers/asking-agent';
 import { defaultPaneKind } from '../../workers/pane-kind';
 import type { ScreenStart } from '../../workers/screen-workers';
+import type { AgentWork } from '../../runner/agent-panes';
 import type { WorkerOff } from '../../workers/worker-off';
 import { choiceArguments, withDefaults, withEveryModel, workerChoiceOf, type WorkerChoice } from '../../../shared/workers/worker-choice';
 import type { Settings } from '../../../shared/settings/settings';
@@ -30,14 +32,16 @@ export type PaneDispatchInput = {
   // The page whose main the agent reports to, or null for a Claude opened by hand, which reports to
   // nobody. A ship's and the review loop's agent report to their project's main.
   dispatcherPath: string | null;
-  // `pane run --screen` or `--terminal`; for a resume, what the conversation last ran as. Null leaves it
-  // to the platform.
-  as: PaneKind | null;
+  // `pane run --screen`, `--terminal` or `--agent`; for a resume, what the conversation last ran as. Null
+  // leaves it to the platform.
+  as: WorkerKind | null;
   // The model, effort and mode main chose, none for a door that chooses nothing (startChoice).
   choice: WorkerChoice;
   // What the pane is called while the agent works there (paneTaskLabel): a card's title, `pane start
   // --name` or its prompt's first words; null for none, as New Claude and a plain worker's resume have.
   name: string | null;
+  // The agent of the runner's that asked for the worker. It hears the report in place of the page's main.
+  asker?: AskingAgent;
 };
 
 type PaneStarting = { projectPath: string; dispatcherPath: string | null; model: string | null; name: string | null };
@@ -71,12 +75,14 @@ export type PaneDispatchPorts = {
   plainShell(id: string, directory: string): void;
   // The screen half: a Claude screen drawn over the pane (screen-workers.ts).
   screen(id: string, projectPath: string, directory: string, start: ScreenStart, cardId: string | null, dispatcherPath: string | null): void;
+  // The third: an agent of the runner's over the pane (agent-panes.ts).
+  agent(id: string, projectPath: string, directory: string, work: AgentWork): void;
 };
 
 // New Claude, no prompt and nothing to carry on, is a screen. Anything else is what the door asked for,
 // or the platform's default: a resume asks for what the conversation last ran as (the drawer reads the
 // session index, a restart's are terminals'), so one of unknown kind opens the way pane run would.
-export function paneKind(input: Pick<PaneDispatchInput, 'resume' | 'prompt' | 'as'>, platform: string): PaneKind {
+export function paneKind(input: Pick<PaneDispatchInput, 'resume' | 'prompt' | 'as'>, platform: string): WorkerKind {
   if (input.prompt === null && input.resume === null) return 'screen';
   return input.as ?? defaultPaneKind(platform);
 }
@@ -110,10 +116,17 @@ function paneDispatchInput(raw: Record<string, unknown>): PaneDispatchInput | Re
   if (!isFilledTextOrNull(prompt) || !isFilledTextOrNull(resume) || !isFilledTextOrNull(cardId) || !isFilledTextOrNull(dispatcherPath) || !isFilledTextOrNull(name)) {
     return { refused: 'the pane request was not one the app could read' };
   }
-  if (!isPaneKindOrNull(as)) return NOT_A_PANE_KIND;
+  const asker = readAskingAgent(raw.asker);
+  if (!isWorkerKindOrNull(as) || asker === null) return NOT_A_PANE_KIND;
+  // Its conversations are the runner's, which start again by themselves.
+  if (as === 'agent' && (prompt === null || resume !== null || dispatcherPath === null)) return { refused: 'an agent is started here on a task of a main\'s' };
+  if (asker !== undefined && as !== 'agent') return { refused: ONLY_AGENTS };
   if (choice === undefined) return { refused: 'the worker\'s model, effort or mode was not one the app could read' };
-  return { id, projectPath, directory, prompt, resume, cardId, dispatcherPath, as, choice, name };
+  return { id, projectPath, directory, prompt, resume, cardId, dispatcherPath, as, choice, name, ...(asker && { asker }) };
 }
+
+// The last check of it: the doors in front ask for an agent themselves (agent-rights.ts).
+const ONLY_AGENTS = 'an agent in the sandbox starts only agents in the sandbox';
 
 // The action's whole run, synchronous: every pane it touches is set before the first await, so a door
 // that goes on after the call (a restart's next pane, a ship's record) sees the agent started. A throw
@@ -125,7 +138,13 @@ function startPane(ports: PaneDispatchPorts, input: PaneDispatchInput): { output
   const kind = paneKind(input, ports.platform);
   const choice = startChoice(input, ports);
   const taskName = paneTaskLabel(input.name) ?? null;
-  ports.starting(id, { projectPath, dispatcherPath, model: choice.model, name: taskName });
+  ports.starting(id, { projectPath, dispatcherPath, model: kind === 'agent' ? null : choice.model, name: taskName });
+  if (kind === 'agent') {
+    if (prompt === null || dispatcherPath === null) throw new Error(`${id} was to start an agent with no task`);
+    if (screenNeedsShell(ports.shellOf(id), directory)) ports.plainShell(id, directory);
+    ports.agent(id, projectPath, directory, { prompt, dispatcherPath, taskName, asker: input.asker });
+    return { output: `started an agent in ${id}` };
+  }
   if (resume !== null) ports.ranAs(resume, kind);
   if (kind === 'terminal') {
     ports.terminal(id, directory, terminalArguments(ports, input, index, choice));
