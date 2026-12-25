@@ -3,7 +3,7 @@ import { openOverlay } from '../app/overlay';
 import { failureText } from '../../shared/errors/failure';
 import { isModified } from '../keys/shortcuts';
 import { baseButton } from '../parts/button';
-import { agentStep, commandShown } from './agent-step';
+import { agentStep, filterBox } from './agent-step';
 import { firstStep, readyStep } from './end-steps';
 import { freedomStep } from './freedom-step';
 import { projectStep } from './project-step';
@@ -17,12 +17,14 @@ const STEPS: ((context: StepContext) => Step)[] = [firstStep, agentStep, project
 const AGENT_STEP = STEPS.indexOf(agentStep);
 // How often main is asked what it has found of the agents, while their step is on the screen.
 const LOOK_AGAIN_MS = 1000;
+// As often with another window in front, where each look can start an agent for nobody.
+const LOOK_AWAY_MS = 15_000;
 
 // Answers the project it opened, for the app to land on.
 export function openWelcome(ports: WelcomePorts): Promise<OpenedProject | null> {
   return new Promise((resolve) => {
     const state: WelcomeState = {
-      step: 0, isInside: false, row: 0, read: null, agent: null, lookedAt: null, model: null, filter: '', isModelMissing: false, copied: null,
+      step: 0, isInside: false, row: 0, read: null, agent: null, lookedAt: null, model: null, filter: filterBox(() => context.redraw()), isModelMissing: false, copied: null,
       freedom: null, switches: null, repositories: null, picked: null, folder: null, opened: null, fonts: [], refusal: '',
     };
     let step: Step;
@@ -43,15 +45,21 @@ export function openWelcome(ports: WelcomePorts): Promise<OpenedProject | null> 
 
     function goTo(next: number): void {
       if (next >= STEPS.length || next < 0) return close();
-      Object.assign(state, { step: next, isInside: false, row: 0, lookedAt: null, filter: '', isModelMissing: false });
+      Object.assign(state, { step: next, lookedAt: null });
+      atTop();
       draw();
       if (next === AGENT_STEP) void look();
+    }
+
+    function atTop(): void {
+      Object.assign(state, { isInside: false, row: 0, isModelMissing: false, refusal: '' });
+      state.filter.value = '';
     }
 
     const canGoBack = (): boolean => state.step > 0 || ports.isAgain;
     function back(): void {
       if (state.isInside) {
-        Object.assign(state, { isInside: false, row: 0, filter: '', isModelMissing: false });
+        atTop();
         draw();
       } else if (canGoBack()) goTo(state.step - 1);
     }
@@ -155,16 +163,15 @@ export function openWelcome(ports: WelcomePorts): Promise<OpenedProject | null> 
       state.row = index;
       if (button !== null) return;
       const row = step.rows[index];
-      if (row.arrive === undefined) return press();
+      if (row.arrive === undefined) {
+        draw();
+        return press();
+      }
       row.arrive();
       draw();
     }
 
-    function press(): void {
-      const row = step.rows[state.row];
-      row?.press?.();
-      if (row?.press !== undefined && dialog.closest('.overlay') === document.body.lastElementChild) draw();
-    }
+    const press = (): void => step.rows[state.row]?.press?.();
 
     const DOES: Record<WelcomeCommand, () => void> = {
       next: () => { void goOn(); },
@@ -172,7 +179,7 @@ export function openWelcome(ports: WelcomePorts): Promise<OpenedProject | null> 
       up: () => move(-1), down: () => move(1),
       left: () => change(-1), right: () => change(1),
       press,
-      copy: () => { if (state.step === AGENT_STEP) commandShown(context)?.(); },
+      copy: () => step.copy?.(),
       none: () => undefined,
     };
 
@@ -202,7 +209,12 @@ export function openWelcome(ports: WelcomePorts): Promise<OpenedProject | null> 
       DOES[command]();
     });
 
-    const timer = setInterval(() => { if (state.step === AGENT_STEP) void look(); }, LOOK_AGAIN_MS);
+    let lookedAt = 0;
+    const timer = setInterval(() => {
+      if (state.step !== AGENT_STEP || (!document.hasFocus() && Date.now() - lookedAt < LOOK_AWAY_MS)) return;
+      lookedAt = Date.now();
+      void look();
+    }, LOOK_AGAIN_MS);
     draw();
     // Both take a moment, and nobody is at their step yet.
     void look();

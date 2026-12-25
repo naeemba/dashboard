@@ -18,7 +18,7 @@ const PASSED_OVER = new Set(['node_modules', 'Library', 'Applications', 'Documen
 
 export async function recentRepositories(home: string, now: () => number = Date.now, timeLimitMs = TIME_LIMIT_MS): Promise<Repository[]> {
   const until = now() + timeLimitMs;
-  const found = new Map<string, Repository>();
+  const found: Repository[] = [];
   const seen = new Set<string>();
   // Wide before deep: the time running out costs the folders furthest down.
   let level = PLACES.map((place) => ({ folder: path.join(home, place), depth: place === '' ? 1 : DEPTH }));
@@ -34,7 +34,7 @@ export async function recentRepositories(home: string, now: () => number = Date.
       // A link is no directory here, so none is followed. A `.git` that is a file is a worktree or a submodule.
       const folders = entries.filter((entry) => entry.isDirectory()).map(({ name }) => name);
       if (folder !== home && folders.includes('.git')) {
-        found.set(folder, { name: path.basename(folder), path: folder, place: writtenPath(folder, home), changedAt: await changedAt(folder) });
+        found.push({ name: path.basename(folder), path: folder, place: writtenPath(folder, home), changedAt: await changedAt(folder) });
         continue;
       }
       if (depth === 0) continue;
@@ -45,7 +45,7 @@ export async function recentRepositories(home: string, now: () => number = Date.
   return newest(found);
 }
 
-const newest = (found: Map<string, Repository>): Repository[] => [...found.values()].sort((one, other) => other.changedAt - one.changedAt).slice(0, SHOWN);
+const newest = (found: Repository[]): Repository[] => found.sort((one, other) => other.changedAt - one.changedAt).slice(0, SHOWN);
 
 async function identityOf(folder: string): Promise<string | null> {
   const facts = await stat(folder).catch(() => null);

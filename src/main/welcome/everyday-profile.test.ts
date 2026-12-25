@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SHOWN_SWITCHES } from '../../shared/welcome/welcome';
+import { LOOSER_SWITCHES, SHOWN_SWITCHES } from '../../shared/welcome/welcome';
 import { FIRST_SWITCHES } from '../sandbox/sandbox-request';
 import { everydayProfile, withEverydayProfile } from './everyday-profile';
 
@@ -8,6 +8,7 @@ const PROTECTED = { level: 'go-ahead', sandbox: {} } as const;
 describe('the profile the welcome screen writes', () => {
   it('starts from the switches every sandbox has', () => {
     expect(FIRST_SWITCHES).toMatchObject(SHOWN_SWITCHES);
+    expect(FIRST_SWITCHES).toMatchObject(Object.fromEntries(LOOSER_SWITCHES.map((name) => [name, false])));
   });
 
   it('is a first one with the rule for every purpose, and reads back', () => {
@@ -30,10 +31,10 @@ describe('the profile the welcome screen writes', () => {
 
   it('keeps the effort only with its model', () => {
     const stored = { profiles: { mine: { agent: 'opencode', model: 'x/y', effort: 'high' } }, rules: { default: 'mine' } };
-    const effortWith = (model: string | null) => withEverydayProfile(stored, { agent: 'opencode', model }, 'claude');
-    expect(effortWith('x/y')).toMatchObject({ profiles: { mine: { effort: 'high' } } });
+    const effortWith = (model: string) => withEverydayProfile(stored, { agent: 'opencode', model }, 'claude');
+    expect(effortWith('x/y')).toBeNull();
     expect(effortWith('x/z')).toEqual({ profiles: { mine: { agent: 'opencode', model: 'x/z' } }, rules: stored.rules });
-    expect(effortWith(null)).toEqual({ profiles: { mine: { agent: 'opencode' } }, rules: stored.rules });
+    expect(withEverydayProfile(stored, { agent: 'opencode', permissions: { level: 'ask', sandbox: {} } }, 'claude')).toMatchObject({ profiles: { mine: { model: 'x/y', effort: 'high' } } });
   });
 
   it('is not written for the permissions every start has, so an agent installed later is used', () => {

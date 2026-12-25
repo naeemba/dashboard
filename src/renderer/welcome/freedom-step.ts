@@ -29,7 +29,7 @@ const SWITCHES: { name: SwitchName; label: string; detail: string }[] = [
 ];
 
 export function freedomStep(context: StepContext): Step {
-  const { state, ports, goOn, goInside, keepProfile } = context;
+  const { state, ports, redraw, goInside, keepProfile } = context;
   const { read } = state;
   const before = permissionsIn(read?.profile ?? null);
   const isProtected = read === null || read.unprotected === null;
@@ -37,13 +37,13 @@ export function freedomStep(context: StepContext): Step {
   const freedom = state.freedom ?? freedomOf(before, isProtected);
   const chosen = options.find(({ value }) => value === freedom) ?? options[0];
   const switches = state.switches ?? switchesOf(before);
-  const keep = (): void | Promise<void> => {
-    const after = permissionsFor(chosen.value, switches, before, isProtected);
-    return before !== null && isSame(before, after) ? goOn() : keepProfile({ permissions: after });
-  };
+  const keep = (): Promise<void> => keepProfile({ permissions: permissionsFor(chosen.value, switches, before, isProtected) });
   if (state.isInside) {
     const rows = SWITCHES.map(({ name, label, detail }): StepRow => (
-      { element: switchRow({ name: label, detail, isOn: switches[name] }), press: () => { state.switches = { ...switches, [name]: !switches[name] }; } }));
+      { element: switchRow({ name: label, detail, isOn: switches[name] }), press: () => {
+        state.switches = { ...switches, [name]: !switches[name] };
+        redraw();
+      } }));
     return {
       title: 'What agents may do',
       text: 'Agents stay inside the project and never see your keys. These are the doors you can open or close.',
@@ -77,11 +77,6 @@ const writtenOption = (before: Permissions): Option => ({
   value: 'written', name: 'As it is in settings.json', detail: writtenText(before),
   example: before.sandbox.sandbox === false ? 'With the sandbox off, an agent can reach everything you can.' : 'Going on keeps it. Another choice takes its place.',
 });
-
-const isSame = (one: Permissions, other: Permissions): boolean => {
-  const written = ({ level, sandbox }: Permissions): string => JSON.stringify([level, Object.entries(sandbox).sort(([first], [second]) => first.localeCompare(second))]);
-  return written(one) === written(other);
-};
 
 function warning(platform: string, reason: string): HTMLElement {
   const [title, text] = platform === 'win32'

@@ -1,9 +1,10 @@
 import type { WelcomeAgent, WelcomeRead } from '../../shared/welcome/welcome';
 import { bindingName } from '../../shared/settings/settings';
+import { ranked } from '../../shared/app/fuzzy';
 import { icon } from '../app/icons';
 import { baseButton } from '../parts/button';
 import { choiceRow, groupBox, plainRow } from '../parts/rows';
-import { chosenAgent, isFound, isKept, wayOn } from './agent-choice';
+import { chosenAgent, isFound, wayOn } from './agent-choice';
 import { alertNote, caption, note, part, type Step, type StepContext, type StepRow } from './welcome-step';
 
 // The agent that everything else runs on, and the model of one that needs it named.
@@ -50,15 +51,6 @@ function copyCommand(command: string, state: StepContext['state'], redraw: () =>
   }, () => undefined);
 }
 
-// The command the key C copies, or null.
-export function commandShown(context: StepContext): (() => void) | null {
-  const { state, redraw } = context;
-  if (state.read === null || state.isInside) return null;
-  const agent = currentAgent(context, state.read);
-  const shown = agent === null ? null : commandOf(agent);
-  return shown === null ? null : () => copyCommand(shown.command, state, redraw);
-}
-
 function currentAgent({ state }: StepContext, { agents, profile }: WelcomeRead): WelcomeAgent | null {
   const looked = agents.find((agent) => agent.id === state.lookedAt && !isFound(agent));
   return looked ?? chosenAgent(agents, state.agent, profile) ?? agents[0] ?? null;
@@ -74,10 +66,8 @@ export function agentStep(context: StepContext): Step {
   const chosen = chosenAgent(read.agents, state.agent, read.profile);
   if (state.isInside && chosen !== null) return modelStep(chosen, context);
   const current = currentAgent(context, read);
-  const below = (agent: WelcomeAgent): HTMLElement | null => {
-    const command = agent === current ? commandOf(agent) : null;
-    return command === null ? null : commandBox(command, context);
-  };
+  const command = current === null ? null : commandOf(current);
+  const below = (agent: WelcomeAgent): HTMLElement | null => (agent === current && command !== null ? commandBox(command, context) : null);
   const found = read.agents.filter(isFound);
   const missing = read.agents.filter((agent) => !isFound(agent));
   const foundRows = found.map((agent): StepRow => ({
@@ -106,10 +96,11 @@ export function agentStep(context: StepContext): Step {
     next: text,
     go: () => {
       if (way === 'models') return goInside();
-      if (way === 'go-on' || chosen === null || isKept(read.profile, chosen.id, null)) return goOn();
-      return keepProfile({ agent: chosen.id, model: null });
+      if (way === 'go-on' || chosen === null) return goOn();
+      return keepProfile({ agent: chosen.id });
     },
-    hints: [['↑↓', 'choose'], ...(current !== null && commandOf(current) !== null ? [['C', 'copy'] as [string, string]] : [])],
+    hints: [['↑↓', 'choose'], ...(command === null ? [] : [['C', 'copy'] as [string, string]])],
+    ...(command === null ? {} : { copy: () => copyCommand(command.command, state, context.redraw) }),
   };
 }
 
@@ -120,9 +111,8 @@ function reach(chosen: WelcomeAgent | null, newAgent: string): string {
 }
 
 function modelStep(agent: WelcomeAgent, context: StepContext): Step {
-  const { state, redraw, goOn, keepProfile } = context;
-  const typed = state.filter.trim().toLowerCase();
-  const shown = agent.models.filter(({ id }) => id.toLowerCase().includes(typed));
+  const { state, redraw, keepProfile } = context;
+  const shown = ranked(agent.models, ({ id }) => id, state.filter.value);
   // One that is no longer there is no choice.
   const wanted = modelOf(agent, context);
   const model = agent.models.some(({ id }) => id === wanted) ? wanted : null;
@@ -136,40 +126,30 @@ function modelStep(agent: WelcomeAgent, context: StepContext): Step {
     title: `A model for ${agent.name}`,
     text: `${agent.name} can use many models, and your code goes to whoever runs the one it uses. So this choice is yours.`,
     body: [
-      filterBox(state, redraw),
+      state.filter,
       state.isModelMissing ? alertNote('Choose a model first: press ↓, or click one.') : null,
       shown.length === 0 ? note(none) : groupBox({ role: 'radiogroup', label: 'Models' }, ...rows.map(({ element }) => element)),
     ],
-    rows, at: shown.findIndex(({ id }) => id === model), box: filterBox(state, redraw),
+    rows, at: shown.findIndex(({ id }) => id === model), box: state.filter,
     next: model === null ? 'Choose a model' : 'Continue with this model',
     go: () => {
       if (model === null) {
         state.isModelMissing = true;
         return redraw();
       }
-      return isKept(state.read?.profile ?? null, agent.id, model) ? goOn() : keepProfile({ agent: agent.id, model });
+      return keepProfile({ agent: agent.id, model });
     },
     hints: [['↑↓', 'choose']],
   };
 }
 
-// One box for the whole visit: made again at each letter, it would lose the caret and a word being composed.
-let box: HTMLInputElement | null = null;
-let changed: () => void = () => undefined;
-function filterBox(state: StepContext['state'], redraw: () => void): HTMLInputElement {
-  changed = () => {
-    if (box !== null) state.filter = box.value;
-    redraw();
-  };
-  if (box === null) {
-    box = document.createElement('input');
-    box.className = 'base-text-box welcome-filter';
-    box.placeholder = 'Type to filter';
-    box.dir = 'auto';
-    box.setAttribute('aria-label', 'Filter the models');
-    box.addEventListener('input', (event) => { if (!(event as InputEvent).isComposing) changed(); });
-    box.addEventListener('compositionend', () => { changed(); });
-  }
-  if (box.value !== state.filter) box.value = state.filter;
+export function filterBox(changed: () => void): HTMLInputElement {
+  const box = document.createElement('input');
+  box.className = 'base-text-box welcome-filter';
+  box.placeholder = 'Type to filter';
+  box.dir = 'auto';
+  box.setAttribute('aria-label', 'Filter the models');
+  box.addEventListener('input', (event) => { if (!(event as InputEvent).isComposing) changed(); });
+  box.addEventListener('compositionend', changed);
   return box;
 }

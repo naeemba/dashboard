@@ -1,4 +1,5 @@
 import './parts.css';
+import { part } from './part';
 
 // The v3 look's box of rows, and the rows in it: one to choose out of several, one with a switch, and one that
 // ends in any other control. A row is an element with a role rather than a <button>, since it can hold one.
@@ -18,23 +19,10 @@ type RowText = {
   onPress?: () => void;
 };
 
-function part(className: string, ...content: (Node | string | null | undefined)[]): HTMLElement {
-  const element = document.createElement('div');
-  element.className = className;
-  element.append(...content.filter((each) => each !== null && each !== undefined));
-  return element;
-}
-
 function row(role: string, { name, detail, tag, end, below, isShort = false, onPress }: RowText, lead?: Node): HTMLElement {
-  const label = part('base-row-name', name);
-  if (tag !== undefined) {
-    const word = document.createElement('span');
-    word.className = 'base-row-tag';
-    word.textContent = tag;
-    label.append(word);
-  }
-  const made = part(`base-row${isShort ? ' short' : ''}`,
-    part('base-row-line', lead, part('base-row-words', label, detail === undefined ? null : part('base-row-detail', detail)), end ? part('base-row-end', end) : null),
+  const label = part('div', 'base-row-name', name, tag === undefined ? null : part('span', 'base-row-tag', tag));
+  const made = part('div', `base-row${isShort ? ' short' : ''}`,
+    part('div', 'base-row-line', lead, part('div', 'base-row-words', label, detail === undefined ? null : part('div', 'base-row-detail', detail)), end ? part('div', 'base-row-end', end) : null),
     below);
   made.setAttribute('role', role);
   made.setAttribute('aria-label', detail === undefined ? name : `${name}. ${detail}`);
@@ -58,7 +46,7 @@ function checked(element: HTMLElement, isOn: boolean): HTMLElement {
 
 // One of several, in a group of the role `radiogroup`.
 export function choiceRow({ isOn, ...text }: RowText & { isOn: boolean }): HTMLElement {
-  return checked(row('radio', text, part(`base-radio${isOn ? ' on' : ''}`)), isOn);
+  return checked(row('radio', text, part('div', `base-radio${isOn ? ' on' : ''}`)), isOn);
 }
 
 // On or off by itself.
@@ -70,11 +58,11 @@ export function switchRow({ isOn, ...text }: Omit<RowText, 'end'> & { isOn: bool
 export const plainRow = (text: RowText): HTMLElement => row('group', text);
 
 // The drawing alone: the row it is in is what a person presses and what a screen reader reads.
-export const baseSwitch = (isOn: boolean): HTMLElement => part(`base-switch${isOn ? ' on' : ''}`);
+export const baseSwitch = (isOn: boolean): HTMLElement => part('div', `base-switch${isOn ? ' on' : ''}`);
 
 // `label` names the box for a screen reader; nothing of it is drawn.
 export function groupBox({ role = 'group', label }: { role?: 'group' | 'radiogroup'; label: string }, ...rows: HTMLElement[]): HTMLElement {
-  const box = part('base-group', ...rows);
+  const box = part('div', 'base-group', ...rows);
   box.setAttribute('role', role);
   box.setAttribute('aria-label', label);
   return box;

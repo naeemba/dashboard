@@ -2,6 +2,7 @@ import type { ProfileChange, WelcomeProfile } from '../../shared/welcome/welcome
 import { isRecord } from '../../shared/app/is-record';
 import type { Refused } from '../../shared/app/bridge';
 import { trimmedTextOrNull } from '../actions/input';
+import { uniqueName } from '../projects/projects-first';
 import { EVERY_PURPOSE, FIRST_LEVEL, readChoices } from '../agents/profiles/profile';
 
 // The one profile the welcome screen reads and writes, in the text of settings.json: the one the person's
@@ -26,7 +27,7 @@ export function everydayProfile(stored: Stored): { profile: WelcomeProfile | nul
 export function withEverydayProfile(stored: Stored, change: ProfileChange, firstAgent: string): { profiles: Stored; rules: Stored } | Refused | null {
   const { profiles = {}, rules = {} } = stored;
   if (!isRecord(profiles) || !isRecord(rules)) return { refused: 'The profiles or the rules in settings.json are not a set of names. Correct them there, then choose again.' };
-  const name = trimmedTextOrNull(rules[EVERY_PURPOSE]) ?? freeName(profiles);
+  const name = trimmedTextOrNull(rules[EVERY_PURPOSE]) ?? uniqueName(FIRST_NAME, new Set(Object.keys(profiles).map((each) => each.toLowerCase())));
   const before = Object.hasOwn(profiles, name) ? profiles[name] : {};
   if (!isRecord(before)) return { refused: `The profile ${name} in settings.json is not a set of fields. Correct it there, then choose again.` };
   // What a start with no rule has already, on whichever agent is ready then. A rule would name one that may
@@ -40,24 +41,17 @@ export function withEverydayProfile(stored: Stored, change: ProfileChange, first
   }
   if (change.model !== undefined) {
     // An effort belongs to its model.
-    if (change.model !== (before.model ?? null)) delete after.effort;
-    if (change.model === null) delete after.model;
-    else after.model = change.model;
+    if (change.model !== before.model) delete after.effort;
+    after.model = change.model;
   }
   if (change.permissions !== undefined) {
     after.level = change.permissions.level;
     after.sandbox = change.permissions.sandbox;
     if (Object.keys(change.permissions.sandbox).length === 0) delete after.sandbox;
   }
+  if (rules[EVERY_PURPOSE] === name && JSON.stringify(after) === JSON.stringify(before)) return null;
   return { profiles: { ...profiles, [name]: after }, rules: { ...rules, [EVERY_PURPOSE]: name } };
 }
 
 const isFirst = (permissions: ProfileChange['permissions']): boolean =>
   permissions === undefined || (permissions.level === FIRST_LEVEL && Object.keys(permissions.sandbox).length === 0);
-
-// A profile of that name with no rule for it is some other one the person wrote.
-function freeName(profiles: Stored): string {
-  let name = FIRST_NAME;
-  for (let count = 2; Object.hasOwn(profiles, name); count += 1) name = `${FIRST_NAME}-${count}`;
-  return name;
-}

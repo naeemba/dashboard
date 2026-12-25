@@ -1,12 +1,14 @@
 import { WELCOME_CHANNELS, type FolderPick, type Repository, type WelcomeRead } from '../../shared/welcome/welcome';
-import { folderDialogRefusal } from '../../shared/remote-host/screens';
+import type { Refused } from '../../shared/app/bridge';
+import { failureText } from '../../shared/errors/failure';
 import { bind, isRefused, registerActions } from '../actions/action';
+import { folderFromDialog } from '../actions/project/project-actions';
 import { settingsProfile } from '../actions/settings/profile';
 import type { AskAgent } from '../agents/profiles/machine-choice';
 import { RECIPES } from '../agents/recipes/recipes';
 import type { Channels } from '../app/channels';
 import { programOnPath } from '../app/node-on-path';
-import { pickedFolder, projectFromPath } from '../app/projects';
+import { projectFromPath } from '../app/projects';
 import { writtenPath } from '../projects/projects-first';
 import { realPath } from '../app/real-path';
 import { ExpectedFailure } from '../command/failure-line';
@@ -36,12 +38,11 @@ export function registerWelcome(table: Channels, { isDue, settingsFile, home, se
     ask: (recipe) => ask(recipe, null, {}),
     now: Date.now,
   });
-  // Null for a file somebody is still correcting.
-  const stored = (): Record<string, unknown> | null => {
+  const stored = (): Record<string, unknown> | Refused => {
     try {
       return storedSettings(settingsFile);
     } catch (error: unknown) {
-      if (error instanceof ExpectedFailure) return null;
+      if (error instanceof ExpectedFailure) return { refused: failureText(error) };
       throw error;
     }
   };
@@ -51,30 +52,29 @@ export function registerWelcome(table: Channels, { isDue, settingsFile, home, se
     due = false;
     return answer;
   });
-  table.handle(WELCOME_CHANNELS.read, async (): Promise<WelcomeRead> => ({
-    agents: agents.read(),
-    unprotected: missingSandbox(process.platform, await searchPath()) ?? agents.unprotected(),
-    ...everydayProfile(stored() ?? {}),
-  }));
+  table.handle(WELCOME_CHANNELS.read, async (): Promise<WelcomeRead> => {
+    // One somebody is still correcting by hand reads as empty.
+    const settings = stored();
+    return {
+      agents: agents.read(),
+      unprotected: missingSandbox(process.platform, await searchPath()) ?? agents.unprotected(),
+      ...everydayProfile(isRefused(settings) ? {} : settings),
+    };
+  });
   table.handle(WELCOME_CHANNELS.repositories, async (): Promise<Repository[]> => {
     const open = new Set(openProjects().map(realPath));
     return (await recentRepositories(home)).filter(({ path }) => !open.has(realPath(path)));
   });
   // The folder alone: the project opens when the person goes on.
   table.handle(WELCOME_CHANNELS.folder, async (screen): Promise<FolderPick> => {
-    const refused = folderDialogRefusal(screen);
-    if (refused !== null) return { refused };
-    const chosen = await chooseFolder();
-    if (chosen === null) return null;
-    const folder = pickedFolder(chosen);
-    return isRefused(folder) ? folder : { name: projectFromPath(folder.path).name, path: folder.path, place: writtenPath(folder.path, home) };
+    const folder = await folderFromDialog(screen, chooseFolder);
+    return folder === null || isRefused(folder) ? folder : { name: projectFromPath(folder.path).name, path: folder.path, place: writtenPath(folder.path, home) };
   });
   registerActions(table, [bind(settingsProfile, {
-    agents: RECIPES.map(({ id }) => id),
-    needModel: RECIPES.filter(({ needsModel }) => needsModel).map(({ id }) => id),
+    agents: RECIPES,
     writeFile(change) {
       const before = stored();
-      if (before === null) return { refused: `${settingsFile} does not read as a set of settings. Correct it, then choose again.` };
+      if (isRefused(before)) return before;
       const written = withEverydayProfile(before, change, RECIPES[0].id);
       if (written === null) return undefined;
       return isRefused(written) ? written : writeStored(settingsFile, { ...before, ...written });

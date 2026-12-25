@@ -56,3 +56,5 @@ export function outsideSession(environment: NodeJS.ProcessEnv, recipes: readonly
   const around = recipes.map(({ sessionVariables }) => sessionVariables).filter(({ marker }) => environment[marker] !== undefined);
   return Object.fromEntries(Object.entries(environment).filter(([name]) => !around.some(({ names }) => names.test(name))));
 }
+
+export const installCommand = ({ package: name }: Pick<AgentRecipe, 'package'>): string => `npm install -g ${name}`;

@@ -67,6 +67,15 @@ describe('the agents the welcome screen lists', () => {
     expect(asked).toEqual(['claude', 'opencode', 'claude']);
   });
 
+  it('are asked less often once they work, though they never say who is signed in', async () => {
+    const { at, asked, read } = machine({ opencode: OFFER });
+    for (const now of [0, 6000, 29_000, 31_000]) {
+      at.now = now;
+      await read();
+    }
+    expect(asked).toEqual(['opencode', 'opencode']);
+  });
+
   it('are noticed when they come and when they go', async () => {
     const { answers, read } = machine({ opencode: { refused: 'It is too old' } });
     expect(await read()).toMatchObject({ claude: { state: 'missing' }, opencode: { state: 'cannot-start', reason: 'It is too old' } });

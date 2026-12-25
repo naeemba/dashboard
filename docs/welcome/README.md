@@ -29,8 +29,10 @@ chosen no theme; nobody else's theme is touched.
 ### Your agent
 
 It lists the agents the app has a [recipe](../agents/README.md#recipes) for and no other. Main asks
-each one the way `dashboard profile` does, in the sandbox, and asks again every 5 seconds while the
-step is open, so an agent installed or signed in meanwhile shows up. Claude comes first where it is
+each one the way `dashboard profile` does, in the sandbox. While the step is open it looks for new
+programs every second, and asks again an agent that is signed out or cannot start every 5 seconds,
+and one that works but does not say who is signed in every 30, as each question starts the agent.
+With another window in front it looks every 15 seconds. Claude comes first where it is
 signed in.
 
 | It says | When |

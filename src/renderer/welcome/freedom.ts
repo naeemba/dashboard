@@ -1,4 +1,5 @@
-import { SHOWN_SWITCHES, type Permissions, type SwitchName, type WelcomeProfile } from '../../shared/welcome/welcome';
+import { switchText } from '../../shared/agents/switch-text';
+import { LOOSER_SWITCHES, SHOWN_SWITCHES, type Permissions, type SwitchName, type WelcomeProfile } from '../../shared/welcome/welcome';
 
 // What the step "How much freedom agents get" shows for the permissions in the profile, and what each
 // choice writes there.
@@ -9,8 +10,6 @@ export type Freedom = 'protected' | 'ask' | 'none' | 'own' | 'written';
 export type Switches = Record<SwitchName, boolean>;
 
 const SWITCH_NAMES = Object.keys(SHOWN_SWITCHES) as SwitchName[];
-// With one of these on, "stays inside the project and never sees your keys" is not true.
-const LOOSER = ['readableKeys', 'agentSettings', 'gitSettings'];
 
 // What the person has chosen, null where that is nothing yet: a profile that has only its agent so far, as after
 // the agent's own step, is not a choice of the level it falls back to.
@@ -26,7 +25,7 @@ export function freedomOf(permissions: Permissions | null, isProtected: boolean)
   if (level === 'read-only') return 'written';
   if (level === 'go-ahead' && turned.length === 1 && sandbox.sandbox === false) return 'none';
   if (turned.length === 0) return level === 'ask' ? 'ask' : isProtected ? 'protected' : 'none';
-  return !isProtected || sandbox.sandbox === false || LOOSER.some((name) => sandbox[name] === true) ? 'written' : 'own';
+  return !isProtected || sandbox.sandbox === false || LOOSER_SWITCHES.some((name) => sandbox[name] === true) ? 'written' : 'own';
 }
 
 export const switchesOf = (permissions: Permissions | null): Switches =>
@@ -42,7 +41,7 @@ export function permissionsFor(freedom: Freedom, switches: Switches, before: Per
   if (freedom === 'none') return { level: 'go-ahead', sandbox: isProtected ? { sandbox: false } : {} };
   if (freedom === 'protected') return { level: 'go-ahead', sandbox: {} };
   const own = before !== null && (was === 'own' || was === 'written') ? before : { level: 'go-ahead' as const, sandbox: {} };
-  const kept = Object.entries(own.sandbox).filter(([name]) => !Object.hasOwn(SHOWN_SWITCHES, name) && name !== 'sandbox' && !LOOSER.includes(name));
+  const kept = Object.entries(own.sandbox).filter(([name]) => !Object.hasOwn(SHOWN_SWITCHES, name) && name !== 'sandbox' && !LOOSER_SWITCHES.includes(name));
   const turned = SWITCH_NAMES.filter((name) => switches[name] !== SHOWN_SWITCHES[name]).map((name) => [name, switches[name]]);
   return { level: own.level === 'go-ahead' ? 'go-ahead' : 'ask', sandbox: Object.fromEntries([...kept, ...turned]) as Record<string, unknown> };
 }
@@ -50,5 +49,5 @@ export function permissionsFor(freedom: Freedom, switches: Switches, before: Per
 // In the file's own names, since the person wrote them there.
 export const writtenText = ({ level, sandbox }: Permissions): string => [
   `level ${level}`,
-  ...Object.entries(sandbox).map(([name, value]) => `${name} ${value === true ? 'on' : value === false ? 'off' : Array.isArray(value) ? value.join(' ') : String(value)}`),
+  ...Object.entries(sandbox).map(([name, value]) => `${name} ${switchText(value as boolean | 'open' | string[])}`),
 ].join(', ');

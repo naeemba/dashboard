@@ -1,11 +1,12 @@
 import type { Settings } from '../../shared/settings/settings';
-import { DEFAULT_FONT } from '../../shared/settings/settings';
+import { DEFAULT_FONT, isOn } from '../../shared/settings/settings';
 import { themeChoices } from '../../shared/settings/theme-choice';
 import { chime } from '../app/needs-notice-view';
 import { selectControl } from '../parts/button';
 import { groupBox, plainRow, switchRow } from '../parts/rows';
 import { chooseOption, type SelectOption } from '../parts/select';
 import { installedMonospaceFonts } from '../settings/font-choice';
+import { toggled } from '../settings/settings-rows';
 import { limits, seats, seatsText } from './worker-seats';
 import { caption, part, type Step, type StepContext, type StepRow } from './welcome-step';
 
@@ -58,26 +59,30 @@ export function lookStep({ state, ports, keepSettings, redraw }: StepContext): S
       redraw();
     }, () => undefined);
   }
-  const { on, choices } = themeChoices(settings.theme);
-  const { font, notices, errors } = settings;
+  const { on: theme, choices } = themeChoices(settings.theme);
+  const { font } = settings;
   const setFont = (changed: Partial<Settings['font']>): void => keepSettings({ ...settings, font: { ...font, ...changed } });
   const sizes = [...new Set([...SIZES, font.size])].sort((one, other) => one - other);
   const rows: StepRow[] = [
-    selectRow('Theme', 'The colours of the whole app', choices.map((theme) => ({ name: theme.name, value: theme.name })), on.name,
-      (name) => keepSettings({ ...settings, theme: { ...choices.find((theme) => theme.name === name)?.colours } }), redraw),
+    selectRow('Theme', 'The colours of the whole app', choices.map(({ name }) => ({ name, value: name })), theme.name,
+      (name) => keepSettings({ ...settings, theme: { ...choices.find((each) => each.name === name)?.colours } }), redraw),
     selectRow('Font', 'For terminals and code', [...new Set([...state.fonts, font.name])].map((name) => ({ name, value: name })), font.name, (name) => setFont({ name }), redraw),
     selectRow('Text size', 'For terminals and code, in pixels', sizes.map((size) => ({ name: String(size), value: size })), font.size, (size) => setFont({ size }), redraw),
     {
-      element: switchRow({ name: 'Sound', detail: 'A short sound when an agent needs you', isOn: notices.sound }),
+      element: switchRow({ name: 'Sound', detail: 'A short sound when an agent needs you', isOn: isOn(settings, 'sound') }),
       press: () => {
-        keepSettings({ ...settings, notices: { ...notices, sound: !notices.sound } });
+        keepSettings(toggled(settings, 'sound'));
         // Heard as it will be. A machine with no sound device has nothing to say about it.
-        if (!notices.sound) try { chime(); } catch { /* no audio device */ }
+        if (!isOn(settings, 'sound')) try { chime(); } catch { /* no audio device */ }
+        redraw();
       },
     },
     {
-      element: switchRow({ name: 'Desktop notifications for errors', detail: 'When something fails while you are in another window', isOn: errors.notify }),
-      press: () => keepSettings({ ...settings, errors: { ...errors, notify: !errors.notify } }),
+      element: switchRow({ name: 'Desktop notifications for errors', detail: 'When something fails while you are in another window', isOn: isOn(settings, 'errors') }),
+      press: () => {
+        keepSettings(toggled(settings, 'errors'));
+        redraw();
+      },
     },
   ];
   return {

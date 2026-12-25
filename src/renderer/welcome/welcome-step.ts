@@ -1,7 +1,8 @@
 import type { DashboardBridge, Refused } from '../../shared/app/bridge';
 import type { Settings } from '../../shared/settings/settings';
-import type { Permissions, Repository, WelcomeRead } from '../../shared/welcome/welcome';
+import type { ProfileChange, Repository, WelcomeRead } from '../../shared/welcome/welcome';
 import { icon } from '../app/icons';
+import { part } from '../parts/part';
 import type { Freedom, Switches } from './freedom';
 
 // What a step of the welcome screen is, and what it is given (docs/welcome). welcome-view.ts is the frame
@@ -13,7 +14,7 @@ export type StepRow = {
   arrive?: () => void;
   // Left and right.
   change?: (step: -1 | 1) => void;
-  // Space, and a click on a row that is not chosen by coming to it.
+  // Space, and a click on a row that is not chosen by coming to it. It draws what it changed itself.
   press?: () => void;
 };
 
@@ -29,6 +30,8 @@ export type Step = {
   go?: () => void | Promise<void>;
   // The keys of this step, before Enter and Escape: each key with what it does.
   hints: [string, string][];
+  // What C copies.
+  copy?: () => void;
   // The box to type in, which then has the keyboard.
   box?: HTMLInputElement;
 };
@@ -58,14 +61,15 @@ export type WelcomeState = {
   // The row the arrows are on among those not installed.
   lookedAt: string | null;
   model: string | null;
-  filter: string;
+  // One for the whole visit: made again at each letter, it would lose the caret and a word being composed.
+  filter: HTMLInputElement;
   isModelMissing: boolean;
   // The command that was copied, whose button says so.
   copied: string | null;
   freedom: Freedom | null;
   switches: Switches | null;
   repositories: Repository[] | null;
-  picked: { name: string; path: string; place: string } | null;
+  picked: Omit<Repository, 'changedAt'> | null;
   // A path, `other` or `later`; null for the first that is listed.
   folder: string | null;
   opened: OpenedProject | null;
@@ -81,16 +85,11 @@ export type StepContext = {
   goOn(): void;
   goInside(): void;
   // Goes on once the change is written, and says why on the screen when it was not.
-  keepProfile(change: { agent?: string; model?: string | null; permissions?: Permissions }): Promise<void>;
+  keepProfile(change: ProfileChange): Promise<void>;
   keepSettings(next: Settings): void;
 };
 
-export function part(tag: string, className = '', ...content: (Node | string | null)[]): HTMLElement {
-  const element = document.createElement(tag);
-  if (className !== '') element.className = className;
-  element.append(...content.filter((each) => each !== null));
-  return element;
-}
+export { part };
 
 export const caption = (text: string): HTMLElement => part('p', 'welcome-caption', text);
 export const note = (...content: (Node | string)[]): HTMLElement => part('p', 'welcome-note', ...content);

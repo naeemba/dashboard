@@ -1,14 +1,15 @@
 import type { WelcomeAgent, WelcomeModel } from '../../shared/welcome/welcome';
 import type { OfferAnswer } from '../agents/profiles/agent-offer';
-import type { AgentRecipe } from '../agents/recipes/recipe';
+import { installCommand, type AgentRecipe } from '../agents/recipes/recipe';
 
 // Which agents are on this machine and what each has, kept up to date while the welcome screen looks. A
 // read answers at once with what is known and starts the next look, so nothing waits on an agent and none
 // is asked with the screen away.
 
 // One that did not say the person is signed in is asked again this long after its last answer: they may be
-// signing in, or adding a provider whose models it then has.
+// signing in now. One that works may still get a provider whose models it then has, but each question starts it.
 const ASK_AGAIN_MS = 5000;
+const ASK_READY_AGAIN_MS = 30_000;
 
 type AgentWatchPorts = {
   recipes: readonly AgentRecipe[];
@@ -44,7 +45,8 @@ export function agentWatch({ recipes, isInstalled, ask, now }: AgentWatchPorts) 
         continue;
       }
       const isSignedIn = held.answer !== undefined && 'signedIn' in held.answer;
-      if (!held.asking && !isSignedIn && now() - held.answeredAt >= ASK_AGAIN_MS) void askOne(recipe, held).catch(() => undefined);
+      const isReady = held.answer !== undefined && !('refused' in held.answer);
+      if (!held.asking && !isSignedIn && now() - held.answeredAt >= (isReady ? ASK_READY_AGAIN_MS : ASK_AGAIN_MS)) void askOne(recipe, held).catch(() => undefined);
     }
   }
 
@@ -73,7 +75,7 @@ function shown(recipe: AgentRecipe, { installed, answer }: Known): WelcomeAgent 
     isSignedIn: offer?.signedIn === true,
     reason: refusal?.refused ?? null,
     signIn: [recipe.program, ...recipe.signIn.arguments].join(' '),
-    install: `npm install -g ${recipe.package}`, installNote: recipe.installNote ?? null,
+    install: installCommand(recipe), installNote: recipe.installNote ?? null,
     needsModel: recipe.needsModel,
     models: (offer?.models ?? []).map((id): WelcomeModel => ({ id, goesTo: goesTo(id, recipe) })),
   };

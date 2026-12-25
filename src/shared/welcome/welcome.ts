@@ -31,6 +31,8 @@ export type WelcomeAgent = {
 // The switches of the sandbox the screen has a row for, as a new user has them (FIRST_SWITCHES in main).
 export const SHOWN_SWITCHES = { pushing: true, localServers: true, docker: false, workerMerging: false };
 export type SwitchName = keyof typeof SHOWN_SWITCHES;
+// With one of these on, "stays inside the project and never sees your keys" is not true.
+export const LOOSER_SWITCHES = ['readableKeys', 'agentSettings', 'gitSettings'];
 export type Permissions = { level: 'ask' | 'go-ahead' | 'read-only'; sandbox: Record<string, unknown> };
 
 // The profile a start with no other rule uses, as settings.json has it.
@@ -49,10 +51,10 @@ export type WelcomeRead = {
 // `place` is the path as a person writes it, from `~/`.
 export type Repository = { name: string; path: string; place: string; changedAt: number };
 
-export type ProfileChange = { agent?: string; model?: string | null; permissions?: Permissions };
+export type ProfileChange = { agent?: string; model?: string; permissions?: Permissions };
 
 // Null for a dialog closed with nothing chosen.
-export type FolderPick = { name: string; path: string; place: string } | Refused | null;
+export type FolderPick = Omit<Repository, 'changedAt'> | Refused | null;
 
 export type WelcomeBridge = {
   // Whether it opens by itself. True once, for a new user's first launch.

@@ -9,10 +9,7 @@ import { trimmedTextOrNull } from '../input';
 // uses. Only the named fields change; the port writes every other line of settings.json back as it was.
 
 export type SettingsProfilePorts = {
-  // The ids an agent may have.
-  agents: readonly string[];
-  // Those of `agents` that cannot be written without a model.
-  needModel: readonly string[];
+  agents: readonly { id: string; needsModel: boolean }[];
   writeFile(change: ProfileChange): Refused | undefined;
 };
 
@@ -23,7 +20,9 @@ export const settingsProfile = action<SettingsProfilePorts, ProfileChange, { out
     if (agent !== undefined) {
       const id = trimmedTextOrNull(agent);
       if (id === null) return { refused: 'No agent was named' };
-      Object.assign(change, { agent: id, model: trimmedTextOrNull(model) });
+      change.agent = id;
+      const named = trimmedTextOrNull(model);
+      if (named !== null) change.model = named;
     }
     if (permissions !== undefined) {
       const read = readPermissions(permissions);
@@ -32,10 +31,11 @@ export const settingsProfile = action<SettingsProfilePorts, ProfileChange, { out
     }
     return change;
   },
-  async run({ agents, needModel, writeFile }, change) {
+  async run({ agents, writeFile }, change) {
     const { agent } = change;
-    if (agent !== undefined && !agents.includes(agent)) return { refused: `There is no agent ${agent}` };
-    if (agent !== undefined && needModel.includes(agent) && !change.model) return { refused: `Choose a model for ${agent}: without one it sends your code to a service you did not choose` };
+    const known = agents.find(({ id }) => id === agent);
+    if (agent !== undefined && known === undefined) return { refused: `There is no agent ${agent}` };
+    if (known?.needsModel === true && change.model === undefined) return { refused: `Choose a model for ${agent}: without one it sends your code to a service you did not choose` };
     return writeFile(change) ?? { output: 'the profile is in settings.json' };
   },
 });

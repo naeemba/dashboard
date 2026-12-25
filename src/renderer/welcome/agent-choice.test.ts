@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { WelcomeAgent } from '../../shared/welcome/welcome';
-import { chosenAgent, isKept, wayOn } from './agent-choice';
+import { chosenAgent, wayOn } from './agent-choice';
 
 const agent = (id: string, state: WelcomeAgent['state'], needsModel = false): WelcomeAgent =>
   ({ id, name: id.toUpperCase(), state, needsModel, isSignedIn: false, reason: null, signIn: '', install: '', installNote: null, models: [] });
@@ -30,10 +30,5 @@ describe('the way on from it', () => {
     expect([wayOf('ready', false), wayOf('looking', false), wayOf('signed-out', false), wayOf('cannot-start', false)]).toEqual(['keep', 'keep', 'keep', 'go-on']);
     expect(wayOn(null)).toEqual({ way: 'go-on', text: 'Go on without one' });
     expect(wayOn(agent('one', 'ready')).text).toBe('Continue with ONE');
-  });
-
-  it('writes nothing the profile says already', () => {
-    expect([isKept(PROFILE, 'two', null), isKept(PROFILE, 'two', 'a/b'), isKept(PROFILE, 'two', 'a/c'), isKept(PROFILE, 'one', null), isKept(null, 'two', null)])
-      .toEqual([true, true, false, false, false]);
   });
 });

@@ -22,7 +22,3 @@ export function wayOn(agent: WelcomeAgent | null): AgentWay {
   if (state === 'signed-out') return { way: needsModel ? 'go-on' : 'keep', text: 'Sign in later' };
   return needsModel ? { way: 'models', text: 'Choose its model' } : { way: 'keep', text: `Continue with ${name}` };
 }
-
-// Whether the profile already says so: writing it again would take the model and effort a person gave it by hand.
-export const isKept = (profile: WelcomeProfile | null, agent: string, model: string | null): boolean =>
-  profile?.agent === agent && (model === null || profile.model === model);
