@@ -352,7 +352,7 @@ export function startCore(ports: CorePorts) {
     file: worktreesFile,
     entries: recordAtLaunch,
     commands: terminalCommands,
-    shells, closeScreensIn: (worktreePath) => workerScreens.closeIn(worktreePath), letGo: forgetPane,
+    shells, closeScreensIn: (worktreePath) => { workerScreens.closeIn(worktreePath); agents.panes.closeIn(worktreePath); }, letGo: forgetPane,
     announce: (list) => sendToRenderer('worktree:change', list),
   });
 

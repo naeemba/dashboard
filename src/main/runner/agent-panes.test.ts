@@ -82,6 +82,17 @@ describe('the panes that hold an agent of the runner\'s', () => {
     expect(kept()).toEqual([]);
   });
 
+  it('lets go of the agents in a folder that is gone', async () => {
+    const { panes, told } = wired();
+    panes.start('2:3', '/work/api', '/work/api.worktrees/fix/packages/web');
+    panes.start('2:4', '/work/api', '/work/api.worktrees/fix-more');
+    await settled();
+    told.splice(0);
+    panes.closeIn('/work/api.worktrees/fix');
+    expect([panes.has('2:3'), panes.has('2:4')]).toEqual([false, true]);
+    expect(told).toEqual(['stop s1']);
+  });
+
   it('starts one agent for the messages that waited for a start that failed', async () => {
     let isInstalled = false;
     const { panes, told } = wired({ open: async () => { await settled(); return isInstalled ? { output: '' } : { refused: 'Not installed' }; } });

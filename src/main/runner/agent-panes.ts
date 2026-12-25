@@ -6,6 +6,7 @@ import { isRecord } from '../../shared/app/is-record';
 import { terminalId, paneFromId } from '../../shared/panes/terminals';
 import { screenKey } from '../../shared/workers/screen-key';
 import { isRefused } from '../actions/action';
+import { isInside } from '../panes/shell-directory';
 import type { AgentActions } from '../actions/agent/agent-actions';
 import type { KeptValue } from '../records/state';
 import { readAskingAgent, type AskingAgent } from '../workers/asking-agent';
@@ -261,6 +262,17 @@ export function agentPanes(ports: AgentPanePorts) {
     else tellDone(id, session);
   }
 
+  function drop(id: string): void {
+    const kept = live.get(id);
+    if (kept === undefined) return;
+    live.delete(id);
+    undelivered.delete(id);
+    callsIn.delete(id);
+    stopping.delete(id);
+    save();
+    letGo(kept);
+  }
+
   return {
     // `work` is a worker's; without it the pane waits for what the person types.
     start(id: string, projectPath: string, directory: string, work?: AgentWork): void {
@@ -357,15 +369,13 @@ export function agentPanes(ports: AgentPanePorts) {
       return hasOpened(session) ? actions.choose.call({ session, option: 'model', value: name }) : { refused: NOT_STARTED };
     },
     // The pane closed: its agent goes with it.
-    drop(id: string): void {
-      const kept = live.get(id);
-      if (kept === undefined) return;
-      live.delete(id);
-      undelivered.delete(id);
-      callsIn.delete(id);
-      stopping.delete(id);
-      save();
-      letGo(kept);
+    drop,
+    // The folder is gone, and its agents go with it: a review makes the worktree again, and one left behind
+    // would work beside it.
+    closeIn(folder: string): void {
+      const inside = [...live].filter(([, kept]) => isInside(kept.directory, folder)).map(([id]) => id);
+      inside.forEach(drop);
+      if (inside.length > 0) ports.changed();
     },
     // The project opened in `slot`: its panes, back on the sessions they had. An agent starts again when it is
     // told something.

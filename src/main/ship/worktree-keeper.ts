@@ -29,7 +29,7 @@ type WorktreeKeeperPorts = {
   entries: WorktreeEntry[];
   commands: Map<string, PaneCommand>;
   shells: ReadonlyMap<string, { kill(): void }>;
-  // The Claude screens working in the folder, closed: killing the hidden shell under one leaves it open.
+  // The Claude screens and the runner's agents working in the folder, closed: killing the hidden shell under one leaves it open.
   closeScreensIn(worktreePath: string): void;
   // A pane standing in a folder being removed, let go of while its agent is still in it, as a pane closed
   // for good is (core.ts's dropPane): a worker's finished stop is told to its main then, with its own
