@@ -216,7 +216,9 @@ workers do.
 written and have not been followed by an agent.
 
 **How it gets there.** At system level when the agent declares that, and again on each resume, as
-the protocol asks. Else ahead of the session's first message, once. The records keep only what the
+the protocol asks. Else ahead of the session's first message, once. They go again with the next
+message when the agent refused that one, and after a resume whose history holds nothing the person
+said. An agent that repeats no history gets them after each resume. The records keep only what the
 person said (agents-decision-10).
 
 **Guides.** The details are read when they are needed: `dashboard guide` lists the session's guides,
@@ -435,6 +437,8 @@ system level (`STAND_IN_INSTRUCTIONS`).
 
 - Given an agent that takes no instructions, when its session gets the first message, then they go
   ahead of it, once, and the records hold the person's words alone.
+- Given such an agent whose sign-in ran out, when it refuses the first message and the person signs
+  in and sends again, then the instructions go ahead of that message.
 - Given a worker in the sandbox, when it asks for `dashboard guide browser`, then it is told that
   this session does not have it, and which guides it has.
 

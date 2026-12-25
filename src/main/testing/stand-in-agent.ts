@@ -171,13 +171,14 @@ const SCRIPT: Record<string, (turn: Turn) => Promise<Outcome | void>> = {
 
 // The kit numbers the requests it sends from 0. Its number for the latest is what a cancel has to name.
 let lastRequest = -1;
-// `kept-session` is an earlier one, there to be resumed.
-const sessions = new Map<string, { cancel?(): void; interject?(text: string): void; told?: string }>([['kept-session', {}]]);
+// Earlier ones, there to be resumed. Nobody ever said anything in `silent-session`.
+const sessions = new Map<string, { cancel?(): void; interject?(text: string): void; told?: string }>([['kept-session', {}], ['silent-session', {}]]);
 
 // The last block is the person's. What stands ahead of it is the app's.
 function promptText(session: string, prompt: unknown): string {
   const blocks = (prompt as { text?: string }[]).map((block) => block.text ?? '');
   const last = blocks.pop() ?? '';
+  if (last === 'refused') throw new kit1.RequestError(-32000, 'Authentication required');
   const state = sessions.get(session);
   if (blocks.length > 0 && state !== undefined) state.told = `Ahead: ${[state.told, ...blocks].filter(Boolean).join('')}`;
   return last;
@@ -220,6 +221,7 @@ async function runTurn(session: string, prompt: string, context: unknown): Promi
 // What was kept of an earlier session: a turn whose command was cut when the agent was stopped, which is
 // told as failed, with nothing to say it was cut.
 async function replay(session: string, context: unknown): Promise<void> {
+  if (session === 'silent-session') return;
   const update = updaterOf(clientOf(context), session);
   await update({ sessionUpdate: 'user_message_chunk', messageId: 'old-1', content: text('run the long one') });
   await update({ sessionUpdate: 'agent_message_chunk', messageId: 'old-2', content: text('Running it') });

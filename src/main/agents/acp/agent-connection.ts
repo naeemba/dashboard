@@ -86,7 +86,11 @@ type Session = {
 };
 // One resume, shared by its session and that one's children. A child can be named again after its history
 // ended, as its parent repeats its state.
-type Replay = { ended: Set<string> };
+type Replay = {
+  ended: Set<string>;
+  // The sessions in whose history the person said something.
+  spokenTo: Set<string>;
+};
 type Question = { id: string; session: string | null; request: IncomingRequest; choices?: string[] };
 
 const AHEAD_ENDS = '\n\nThe app said the above. The task follows.\n\n';
@@ -122,6 +126,7 @@ export async function connectAgent(child: ChildProcessWithoutNullStreams, { app,
     if (existing !== undefined && record.kind === 'child') noteChild(existing, record);
     listen({ order: ++order, time: new Date().toISOString(), session, replayed: isUpdate && existing?.replay !== undefined, record });
     if (existing === undefined) return;
+    if (isUpdate && record.kind === 'message' && record.who === 'person') existing.replay?.spokenTo.add(existing.id);
     if (record.kind === 'history-end') {
       existing.replay?.ended.add(existing.id);
       existing.replay = undefined;
@@ -317,16 +322,25 @@ export async function connectAgent(child: ChildProcessWithoutNullStreams, { app,
   }
 
   function deliver(session: Session, content: Content[]): Promise<void> {
-    const ahead: Content[] = session.ahead === undefined ? [] : [{ type: 'text', text: session.ahead }];
+    const { ahead } = session;
     session.ahead = undefined;
-    const params = { sessionId: session.id, prompt: [...ahead, ...content].map(blockOf) };
-    if (!dialect.answerEndsTurn) return line.request('session/prompt', params, () => undefined);
+    const prompt: Content[] = ahead === undefined ? content : [{ type: 'text', text: ahead }, ...content];
+    const params = { sessionId: session.id, prompt: prompt.map(blockOf) };
+    // A refused message may be in no conversation, so the next one carries it again.
+    const putBack = (): void => { session.ahead ??= ahead; };
+    if (!dialect.answerEndsTurn) {
+      return line.request('session/prompt', params, () => undefined, (refusal) => {
+        putBack();
+        throw refusal;
+      });
+    }
     endMessage(session);
     // Version 1 repeats no message of ours, and says neither that a turn began nor that it ended.
     emit(session.id, { kind: 'message', id: randomUUID(), who: 'person', content });
     emit(session.id, { kind: 'state', state: 'running' });
     // It fails only when the agent ended, and `ended` has told that.
     line.request('session/prompt', params, (answer) => endTurn(session, answer), (refusal) => {
+      putBack();
       endTurn(session, { stopReason: 'error' }, refusal.message);
     }).catch(() => undefined);
     return Promise.resolve();
@@ -415,6 +429,8 @@ export async function connectAgent(child: ChildProcessWithoutNullStreams, { app,
     ...(instructions && abilities.instructions && { systemPrompt: { mode: 'append', content: [{ type: 'text', text: instructions }] } satisfies kit2.SystemPrompt }),
   });
 
+  const aheadOf = ({ instructions }: SessionRequest): string | undefined => (instructions && !abilities.instructions ? instructions + AHEAD_ENDS : undefined);
+
   async function greet(): Promise<{ identity: string; abilities: AgentAbilities }> {
     // Both versions' fields in one request: an agent of version 1 reads its own, and answers 1. Sent
     // version 2's alone, it would think we can show no form (agents-decision-2).
@@ -455,8 +471,7 @@ export async function connectAgent(child: ChildProcessWithoutNullStreams, { app,
         if (!isRecord(opened) || typeof opened.sessionId !== 'string') throw new Error('The agent started a session and did not say which');
         return { session: ownSession(opened.sessionId), answer: opened };
       });
-      // A resume sends none: the conversation it goes on with has it.
-      if (request.instructions && !abilities.instructions) session.ahead = request.instructions + AHEAD_ENDS;
+      session.ahead = aheadOf(request);
       await setUp(session, answer, request);
       return session.id;
     },
@@ -466,7 +481,7 @@ export async function connectAgent(child: ChildProcessWithoutNullStreams, { app,
       const wasOpen = sessions.get(id)?.isOurs === true;
       const session = ownSession(id);
       forgetChildren(id);
-      const replay: Replay = { ended: new Set() };
+      const replay: Replay = { ended: new Set(), spokenTo: new Set() };
       if (abilities.replay) {
         session.replay = replay;
         endMessage(session);
@@ -476,6 +491,9 @@ export async function connectAgent(child: ChildProcessWithoutNullStreams, { app,
       const answer = await line.request(method, { sessionId: id, ...params, ...setupParams(request) }, (resumed) => {
         // Version 2 has marked the end of the history by now. In version 1 this answer is the mark.
         for (const replayed of [...sessions.values()]) if (replayed.replay === replay) emit(replayed.id, { kind: 'history-end' }, true);
+        // It can have been stopped before its first message arrived. An agent that repeats no history cannot
+        // say, and is told again: twice does no harm, and never does.
+        session.ahead = replay.spokenTo.has(id) ? undefined : aheadOf(request);
         return isRecord(resumed) ? resumed : {};
       }, (refusal) => {
         const family = familyOf(id);

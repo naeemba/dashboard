@@ -116,6 +116,23 @@ describe.each([1, 2] as const)('an agent of version %i', (version) => {
     expect(said(events).filter((each) => each.startsWith('person') && each.includes('You are old.'))).toEqual([]);
   });
 
+  it('gets them again after a first message it refused, and on a resume of a session nobody spoke in', async () => {
+    const { events, listen } = listener();
+    const agent = await connectAgent(standIn(version), { app, listen });
+    const request = { folder: process.cwd(), instructions: 'You are main.' };
+    const session = await agent.open(request);
+    const sent = agent.send(session, text('refused'));
+    // Version 1 says it as the end of the turn.
+    await (version === 1 ? until(isIdle(events)) : expect(sent).rejects.toThrow('Authentication required'));
+    const isTold = (times: number) => (): boolean => said(events).filter((each) => each.startsWith('agent: Ahead: You are main.')).length === times;
+    await agent.send(session, text('told'));
+    await until(isTold(1));
+    await until(isIdle(events));
+    await agent.resume('silent-session', request);
+    await agent.send('silent-session', text('told'));
+    await until(isTold(2));
+  });
+
   it('refuses a session that cannot have an option it has to have', async () => {
     const { events, agent } = await connected();
     await expect(agent.open({ folder: process.cwd(), options: { speed: true } })).rejects.toThrow('The agent has no option "speed", which had to be "true"');
