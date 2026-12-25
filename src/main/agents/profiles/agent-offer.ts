@@ -31,6 +31,9 @@ const PATIENCE_MS = 30_000;
 
 const valuesOf = (choice: ChoiceOption | undefined): string[] | null => choice?.choices.map(({ value }) => value) ?? null;
 const notSignedIn = (name: string): Refused => ({ refused: `${name} is not signed in` });
+// The code alone does not say it: an agent may send it with a reason no sign-in mends, such as that its makers
+// do not offer it in the person's country, and that reason is what the person has to read.
+const needsSignIn = (error: unknown): boolean => error instanceof AgentRefusal && error.code === SIGN_IN_NEEDED && /^authentication required\.?$/i.test(error.message.trim());
 
 async function ask(child: ChildProcessWithoutNullStreams, { name, model, options: wantedOptions, meta }: OfferQuestion, folder: string): Promise<AgentOffer | Refused> {
   let options: SessionOption[] = [];
@@ -63,7 +66,7 @@ export async function agentOffer(child: ChildProcessWithoutNullStreams, question
   try {
     return await Promise.race([ask(child, question, folder), tooLate]);
   } catch (error: unknown) {
-    if (error instanceof AgentRefusal && error.code === SIGN_IN_NEEDED) return notSignedIn(name);
+    if (needsSignIn(error)) return notSignedIn(name);
     return { refused: `${name} cannot start: ${failureText(error)}` };
   } finally {
     clearTimeout(timer);

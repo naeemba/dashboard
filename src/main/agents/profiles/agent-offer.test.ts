@@ -44,4 +44,10 @@ describe('what an agent says it has before a start', { concurrent: true }, () =>
   it('is refused by one whose session needs a sign-in', async () => {
     expect(await offerOf({ STAND_IN_SIGN_IN: 'needed' })).toEqual({ refused: 'Stand-in is not signed in' });
   });
+
+  // The agent's makers can refuse a person who is signed in, with the same code.
+  it.each(['1', '2'])('is refused in the agent\'s own words when no sign-in would mend it, in version %s', async (version) => {
+    const words = 'Your account is not eligible: this is not available in your location.';
+    expect(await offerOf({ STAND_IN_SIGN_IN: 'needed', STAND_IN_REFUSAL: words }, { words: [version] })).toEqual({ refused: `Stand-in cannot start: ${words}` });
+  });
 });
