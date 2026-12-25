@@ -32,7 +32,7 @@ export type OfferQuestion = AgentToSignIn & {
 const PATIENCE_MS = 30_000;
 
 const valuesOf = (choice: ChoiceOption | undefined): string[] | null => choice?.choices.map(({ value }) => value) ?? null;
-const notSignedIn = ({ name, signIn: { command, note } }: AgentToSignIn, reason = ''): string =>
+export const notSignedIn = ({ name, signIn: { command, note } }: AgentToSignIn, reason = ''): string =>
   `${name} is not signed in${reason && ` (${reason})`}. ${note === undefined ? '' : `${note} `}Run this in a terminal: ${command}`;
 
 // Why a session did not open, when a sign-in would mend it. Null for any other failure.

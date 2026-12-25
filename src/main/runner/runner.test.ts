@@ -227,11 +227,13 @@ runnerSuite('the runner', { concurrent: true, timeout: 60_000 }, () => {
     await exited(processes[0]);
   });
 
-  it.each([1, 2] as const)('says how to sign in when the sign-in of an earlier session has run out, in version %i', async (protocol) => {
+  it.each([
+    [1, 'needed'], [2, 'needed'], [1, 'unauthenticated'], [2, 'unauthenticated'],
+  ] as const)('says how to sign in when the sign-in of an earlier session has run out, in version %i with a sign-in that is %s', async (protocol, signIn) => {
     const { app: open, start } = machine(entry);
     const app = open();
     const { sandbox, ...rest } = start('one', { resume: { session: 'kept-session' } }, protocol);
-    const signedOut = { ...rest, sandbox: { ...sandbox, environment: { ...sandbox.environment, STAND_IN_SIGN_IN: 'needed' } } };
+    const signedOut = { ...rest, sandbox: { ...sandbox, environment: { ...sandbox.environment, STAND_IN_SIGN_IN: signIn } } };
     const words = 'Stand-in is not signed in. Run this in a terminal: stand-in login';
     await expect(app.start(signedOut)).rejects.toThrow(words);
     await stateIs(app, 'one', 'closed');

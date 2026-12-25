@@ -5,7 +5,7 @@ import { isAtWork, type AgentEvent, type Content, type Question, type QuestionAn
 import type { Refused } from '../../shared/app/bridge';
 import type { ClosedReason } from '../../shared/agents/session-line';
 import { answerRefusal, connectAgent, HeldMessageLost, SessionLost, type AgentConnection } from '../agents/acp/agent-connection';
-import { agentOffer, signInRefusal, type AgentOffer } from '../agents/profiles/agent-offer';
+import { agentOffer, notSignedIn, signInRefusal, type AgentOffer } from '../agents/profiles/agent-offer';
 import { instructionText } from '../agents/instructions/instruction-parts';
 import type { Asked } from '../door/person-asked';
 import { workingFolder } from '../sandbox/sandbox-request';
@@ -301,7 +301,11 @@ export function runnerServer({ folder, start: startAgent, app, idle, stopScope, 
       const { resume, options, model, effort, meta } = start;
       const instructions = instructionText(start.instructions, { ...connection.abilities, sandbox: started.protection.isProtected });
       const request = { folder: workingFolder(start.sandbox), options, model, effort, meta, instructions };
-      if (resume !== undefined) await inTime(held, connection.resume(resume.session, request));
+      if (resume !== undefined) {
+        // No offer was asked before a resume, and an agent can open a session signed out and refuse its first message.
+        if (await inTime(held, connection.signedIn()) === false) throw new Error(notSignedIn(start));
+        await inTime(held, connection.resume(resume.session, request));
+      }
       const session = resume?.session ?? await inTime(held, connection.open(request));
       if (held.closing !== undefined) throw new Error(NOT_RUNNING);
       held.session = session;
@@ -312,7 +316,7 @@ export function runnerServer({ folder, start: startAgent, app, idle, stopScope, 
       say(held, [{ type: 'text', text: answerText(resume.answered) }]);
     } catch (error: unknown) {
       if (held.closing === 'stopped') throw new Error('The session was stopped as it started', { cause: error });
-      // A resume asks the agent nothing before it, so a sign-in that ran out is first told here.
+      // An agent that does not say whether the person is signed in refuses the session instead.
       const reason = signInRefusal(error, start) ?? failureText(error);
       close(held, 'could-not-start', reason);
       throw new Error(reason, { cause: error });
