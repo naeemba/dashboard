@@ -159,10 +159,13 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     const slot = dispatcherPath === undefined ? -1 : ports.slotOf(dispatcherPath);
     return slot === -1 ? paneFromId(id).slot : slot;
   }
-  // The agent that goes on hearing of the worker when the app sends it something for this project's main.
-  // None once the worker passes to another project: an asker is a place on its own project's page, and
-  // the same place on another page is somebody else.
-  const askerUnder = (id: string, dispatcherPath: string) => (ports.dispatcherOf(id) === dispatcherPath ? ports.askerOf(id) : undefined);
+  // Who hears of the worker after the app sends it something for the main of `dispatcherPath`: still the
+  // agent that asked for it, with the project of that agent's page. An asker is a place there, and the
+  // same place on another page is somebody else.
+  function hearerAfter(id: string, dispatcherPath: string) {
+    const asker = ports.askerOf(id);
+    return { asker, path: asker === undefined ? dispatcherPath : ports.dispatcherOf(id) ?? dispatcherPath };
+  }
   // The mains mid-turn now, by slot, each with whether the turn has run PAUSE_CEILING_MS and the
   // timer that says so. One past it counts as idle, and every notice held for it is told then:
   // `idle` waits on main's background work too, which may never end. One clock for the turn, so a
@@ -255,8 +258,8 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     if (index === MAIN_INDEX) return void ports.tell(slot, text);
     if (!onMainsTurn(id)) return ports.prompt(id, text);
     const notSent = (why: string) => ports.log(id, `\`${oneLine(text).slice(0, 60)}\` not sent: ${why}`);
-    const dispatcherPath = ports.projectPath(mainOf(id)) ?? '';
-    ports.send(id, text, dispatcherPath, null, askerUnder(id, dispatcherPath)).then(
+    const { path: dispatcherPath, asker } = hearerAfter(id, ports.projectPath(mainOf(id)) ?? '');
+    ports.send(id, text, dispatcherPath, null, asker).then(
       (sent) => { if (isRefused(sent)) notSent(sent.refused); },
       (error: unknown) => notSent(failureText(error)),
     );
@@ -442,7 +445,10 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
   });
   const worktrees = sessionWorktrees(ports, {
     paneProject, worker, openPaneIds, look,
-    send: (id, slot, dispatcherPath, text) => send(id, slot, dispatcherPath, text, null, askerUnder(id, dispatcherPath)),
+    send(id, slot, dispatcherPath, text) {
+      const { path: hearer, asker } = hearerAfter(id, dispatcherPath);
+      return send(id, slot, hearer, text, null, asker);
+    },
     release: (id) => release.call({ id }),
     keepWithWorkIn,
   });

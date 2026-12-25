@@ -101,8 +101,8 @@ describe('an agent of the runner\'s that starts a worker', () => {
     expect(world.told.map((line) => Number.parseInt(line))).toEqual([AGENT_KEY]);
   });
 
-  // Its place on its own page would name whoever sits at that place on the other one.
-  it('hears no more of a worker that passes to another project\'s main', async () => {
+  // With the other project its place would name whoever sits there on that page.
+  it('still hears, on its own page, of a worker another project\'s main told to go on', async () => {
     const senders: unknown[] = [];
     const world = project({ askerOf: () => asker, dispatcherOf: () => '/work/web', directoryOf: () => '/work/api.worktrees/fix-the-tests' });
     const { send } = world.ports;
@@ -112,6 +112,6 @@ describe('an agent of the runner\'s that starts a worker', () => {
     await answer({ directory: '/work/api', args: ['conflicted', 'main', '7'] });
     await answer({ directory: '/work/api', args: ['failed', world.started[0].id, '--project', '/work/api', '--error', 'server_error'] });
     await vi.advanceTimersByTimeAsync(10 * 60_000);
-    expect(senders).toEqual([['/work/api', undefined], ['/work/api', undefined]]);
+    expect(senders).toEqual([['/work/web', asker], ['/work/web', asker]]);
   });
 });
