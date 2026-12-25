@@ -114,8 +114,12 @@ function recordOf(update: Version2Update, outputs: Map<string, StringDecoder>): 
       return given({ kind: 'notice', severity, title, description: description ?? undefined });
     }
     case 'subagent_update': {
-      const { sessionId, title, description, state } = update as kit.SubagentUpdate;
-      return given({ kind: 'child', id: sessionId, title, description, state: state ? stateRecord(state as StateFields).state : state });
+      const { sessionId, title, description, state, capabilities } = update as kit.SubagentUpdate;
+      const told = state ? stateRecord(state as StateFields) : undefined;
+      return given({
+        kind: 'child', id: sessionId, title, description, state: state ? told?.state : state, stopped: told?.stopped, error: told?.error,
+        ...(capabilities !== undefined && { cancel: isRecord(capabilities?.cancel) }),
+      });
     }
     case 'cursor_update': {
       const { cursorId, anchor, capabilities } = update as kit.CursorUpdate;

@@ -160,6 +160,11 @@ export type ChildRecord = {
   title?: string | null;
   description?: string | null;
   state?: SessionState | null;
+  // Of that state, as a StateRecord has them: a new `state` replaces both.
+  stopped?: string;
+  error?: string;
+  // Whether the person can stop it on its own. A new child cannot be until it says so.
+  cancel?: boolean;
 };
 
 type UsageRecord = {

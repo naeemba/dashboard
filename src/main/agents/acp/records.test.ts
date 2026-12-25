@@ -54,6 +54,12 @@ describe('an update of version 2', () => {
     ['a cost taken back', { sessionUpdate: 'usage_update', cost: null }, { kind: 'usage', cost: null }],
     ['a notice', { sessionUpdate: 'notice', severity: 'warning', title: 'Slow', description: null }, { kind: 'notice', severity: 'warning', title: 'Slow' }],
     ['a subagent', { sessionUpdate: 'subagent_update', sessionId: 's', title: 'Look', state: { state: 'requires_action' } }, { kind: 'child', id: 's', title: 'Look', state: 'needs-you' }],
+    [
+      'a subagent that failed, and can be stopped',
+      { sessionUpdate: 'subagent_update', sessionId: 's', state: { state: 'idle', stopReason: 'error', error: { code: 1, message: 'Overloaded' } }, capabilities: { cancel: {} } },
+      { kind: 'child', id: 's', state: 'idle', stopped: 'error', error: 'Overloaded', cancel: true },
+    ],
+    ['a subagent that can no longer be stopped, in a state taken back', { sessionUpdate: 'subagent_update', sessionId: 's', state: null, capabilities: null }, { kind: 'child', id: 's', state: null, cancel: false }],
     ['a place to go back to', { sessionUpdate: 'cursor_update', cursorId: 'x', anchor: { type: 'user_message', messageId: 'm', position: 'before' }, capabilities: { rewind: {} } }, { kind: 'cursor', id: 'x', at: { type: 'user_message', id: 'm', position: 'before' }, fork: false, rewind: true }],
     ['a place with no more to it', { sessionUpdate: 'cursor_update', cursorId: 'x' }, { kind: 'cursor', id: 'x' }],
     ['a place that can do nothing any more', { sessionUpdate: 'cursor_update', cursorId: 'x', capabilities: null }, { kind: 'cursor', id: 'x', fork: false, rewind: false }],
@@ -125,13 +131,13 @@ describe('an update of version 1', () => {
     ['a new call, with no state', { sessionUpdate: 'tool_call', toolCallId: 'c', title: 'ls' }, { kind: 'tool-call', id: 'c', title: 'ls', status: 'pending' }],
     ['a null, which clears nothing', { sessionUpdate: 'tool_call_update', toolCallId: 'c', title: null, content: null, status: 'failed' }, { kind: 'tool-call', id: 'c', status: 'failed' }],
     ['a null attached, which clears nothing', { sessionUpdate: 'tool_call_update', toolCallId: 'c', _meta: null }, { kind: 'tool-call', id: 'c' }],
+    ['a null attached to a subagent, which clears', { sessionUpdate: 'subagent_update', sessionId: 's', _meta: null }, { kind: 'child', id: 's', meta: null }],
     [
       'the texts of a change',
       { sessionUpdate: 'tool_call_update', toolCallId: 'c', content: [{ type: 'diff', path: '/a', oldText: 'x', newText: 'y' }, { type: 'diff', path: '/b', newText: 'z' }] },
       { kind: 'tool-call', id: 'c', content: [
         { type: 'file-change', files: [{ change: 'modify', path: '/a' }], before: 'x', after: 'y' },
         { type: 'file-change', files: [{ change: 'add', path: '/b' }], before: null, after: 'z' },
-    ['a null attached to a subagent, which clears', { sessionUpdate: 'subagent_update', sessionId: 's', _meta: null }, { kind: 'child', id: 's', meta: null }],
       ] },
     ],
     ['its one plan', { sessionUpdate: 'plan', entries: [{ content: 'Look', status: 'pending', priority: 'low' }] }, { kind: 'plan', id: 'plan', entries: [{ text: 'Look', status: 'pending', priority: 'low' }] }],
