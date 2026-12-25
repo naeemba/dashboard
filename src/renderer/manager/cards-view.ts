@@ -1,4 +1,5 @@
 import type { Action } from '../../shared/keys/actions';
+import { bringIntoView } from '../board/bring-into-view';
 import { isActionOf } from '../keys/action-of';
 import { SELECTED_CARD, createBoardView, type BoardView } from '../board/board-view';
 import type { DashboardBridge, WorktreeEntry } from '../../shared/app/bridge';
@@ -113,8 +114,7 @@ export function createCardsView(options: CardsOptions): BoardView {
   function focusActive(): void {
     const board = boards.get(activePath);
     (board?.view.element ?? element).focus();
-    board?.section.scrollIntoView({ block: 'nearest' });
-    board?.section.querySelector(SELECTED_CARD)?.scrollIntoView({ block: 'nearest' });
+    if (board) bringIntoView(board.section, ...board.section.querySelectorAll(SELECTED_CARD));
   }
 
   return {

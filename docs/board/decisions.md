@@ -607,3 +607,19 @@ opens no list. The comment trail stays append-only: its Add a comment row opens
 the board's comment box, as c does. The branch and the pull request number are
 the app's to write, so a click copies one and opens the other, and b and r go
 out to their boxes on the board.
+
+## board-decision-18: Only the cards on screen are laid out
+
+**A card off screen is skipped by `content-visibility: auto`, and a board on a hidden page or view
+is `display: none`.** Every card used to be laid out wherever it was, so arriving on a board of 790
+froze for half a second, and one drawer toggle with six boards drawn froze for ten: each pane's fit
+measures itself, which lays out every board again. The other views stay laid out while hidden
+because their terminals are measured; a board holds none.
+
+A skipped card has a guessed height, 220px, about what a card with a description takes. Its real one
+comes only once it is near the screen, which moves the cards beside it. So the scroll to the
+selected card runs twice, the second time after that layout and before the paint. Scrolled once, a
+dropped card sat 69px past the foot of its column.
+
+Drawing only the rows on screen by hand was the other way. It needs its own scroll bar arithmetic
+and its own answer for a drag over cards that are not there; the browser does both here.
