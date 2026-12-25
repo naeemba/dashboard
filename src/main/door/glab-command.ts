@@ -197,7 +197,9 @@ export function glabRun(words: readonly string[], files: Readonly<Record<string,
   const ofBranch = branchWords(found, place.branch);
   if ('refused' in ofBranch) return ofBranch;
   // `glab` takes a number for one, and any other name for a branch, somebody's fork's too.
-  const isOwnBranch = command.writes && command.without === 'branch' && (isBranchMissing || (positional[0] === place.branch && !/^\d+$/.test(place.branch)));
+  // A worker's merge got past `mergeRefusal` only with the branch it was started on, which it may have left since.
+  const isOwnMerge = said === 'mr merge' && typeof place.mayMerge === 'object';
+  const isOwnBranch = command.writes && command.without === 'branch' && (isBranchMissing || isOwnMerge || (positional[0] === place.branch && !/^\d+$/.test(place.branch)));
   const [first, ...after] = positional;
   const about: GlabRun['words'] = isOwnBranch ? [{ ownBranch: first, state: said === 'mr reopen' ? 'closed' : 'opened' }, ...after] : positional;
   // With an address, as `host/group/name` would be a group called host.

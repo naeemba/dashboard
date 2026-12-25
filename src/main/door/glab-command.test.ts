@@ -148,6 +148,7 @@ describe('a glab command of an agent', () => {
     expect(run('mr create -t T --auto-merge')).toContain('Use `glab mr merge`');
     const mayMerge = { ownBranch: 'work' };
     expect(run('mr merge --squash', { mayMerge })).toEqual(['mr', 'merge', '--squash', HERE, '--', OWN]);
+    for (const branch of ['work', 'elsewhere', null]) expect(run('mr merge work', { mayMerge, branch }), String(branch)).toEqual(['mr', 'merge', HERE, '--', OWN]);
     for (const line of ['mr merge 7', 'mr merge other', 'mr merge -R person/project', 'mr merge https://git.work.test/group/below/project/-/merge_requests/7']) {
       expect(run(line, { mayMerge }), line).toContain('only the merge request of the branch it was started on, work.');
     }
