@@ -10,9 +10,8 @@ import { pageProject } from '../../projects/page-folder';
 
 // A new worker pane on a page, at the lowest number going: a plain shell, a Claude screen waiting for
 // its first prompt (New Claude), started on one (pane.comment) or carrying a conversation on (the
-// drawer's resume), or an agent of the
-// runner's (New Agent). Every Claude in it is started by pane.dispatch, so nothing here types
-// `claude --resume` into a shell.
+// drawer's resume), or an agent of the runner's (New Agent). Every Claude in it is started by
+// pane.dispatch, so nothing here types `claude --resume` into a shell.
 
 type PaneOpenInput = {
   slot: number;

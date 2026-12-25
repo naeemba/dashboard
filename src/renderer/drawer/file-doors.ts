@@ -5,7 +5,7 @@ import { quickOpen } from '../app/quick-open';
 import { openInViewer } from './open-in-viewer';
 
 // The ways a file is put on screen that no one view owns: Explorer, quick open and a Claude screen's file
-// link all come here. Out of renderer.ts at its 600-line ceiling.
+// link all come here.
 type FileDoorPorts = {
   bridge: DashboardBridge;
   inFront(page: Page): boolean;

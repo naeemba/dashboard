@@ -134,7 +134,6 @@ const needsNotice = createNeedsNotice({ soundOn: () => settings.notices.sound, g
 const pagesElement = document.getElementById('pages') as HTMLElement;
 const pages: Page[] = [];
 let activeIndex = 0;
-// Explorer, quick open and a Claude screen's file link; file-doors.ts.
 const { viewFile, viewDiff, openQuickOpen } = createFileDoors({
   bridge, inFront: (page) => pages[activeIndex] === page, showFiles: () => setMode('files'), showPage: () => showPage(activeIndex),
   report: (message) => showError('file', message),

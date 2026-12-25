@@ -1,10 +1,10 @@
 import {
   changeTotals, type BranchChanges, type BranchPullRequest, type ChangedFile, type ChangeStatus, type ExplorerPlace,
 } from '../../shared/drawer/changes';
-import type { FileEntry } from '../../shared/drawer/drawer';
+import { NO_SESSIONS, type FileEntry } from '../../shared/drawer/drawer';
 import { commentsOn, lineSpan, unsentIn, type LineComment } from './line-comments';
 import { PULL_REQUEST_GLYPHS, PULL_REQUEST_WORDS } from '../../shared/board/pull-request-status';
-import { drawerRows, rowEntry, type DrawerRow, type ExplorerShows } from './drawer-rows';
+import { drawerRows, rowEntry, SHOW_ALL, type DrawerRow, type ExplorerShows } from './drawer-rows';
 
 // What Explorer shows of a branch (drawer-decision-14): which folder it stands in, the rows over its tree,
 // and how the tree takes in what the branch changed. Decisions only; drawer-view.ts draws them and
@@ -65,11 +65,8 @@ export function openChanged(files: readonly ChangedFile[], folded: ReadonlySet<s
   return new Set(folders.filter((folder) => !folded.has(folder)));
 }
 
-const SHOW_ALL: ExplorerShows = { showIgnored: true, showHidden: true };
-const NO_SESSIONS = { rows: [], more: false };
-
 // Explorer's rows on a project page. Filtering, only the matches; else the head rows, then the tree, each
-// file followed by the comments on it. Changed only, the tree is made of what git named, whatever the
+// file followed by the comments on it, those whose file has no row between the two. Changed only, the tree is made of what git named, whatever the
 // folders read so far and the settings hide.
 export function explorerRows(
   view: BranchView, files: readonly FileEntry[], open: ReadonlySet<string>, query: string, projectPath: string,
@@ -80,7 +77,7 @@ export function explorerRows(
   const searched = changed === null ? whole && withDeleted(whole, view) : listed;
   const folders = changed === null ? open : openChanged(changed, view.folded);
   const rows = drawerRows('explorer', listed, folders, NO_SESSIONS, query, projectPath, searched, changed === null ? shows : SHOW_ALL);
-  return query === '' ? [...headRows(view), ...withComments(rows, view)] : rows;
+  return query === '' ? [...headRows(view), ...looseComments(rows, view), ...withComments(rows, view)] : rows;
 }
 
 // Whether the folders are read again for these changes: a file has come or gone since the ones before.
@@ -90,8 +87,24 @@ export function isRelisted(before: BranchChanges | null, now: BranchChanges | nu
   return before !== null && now !== null && comings(before) !== comings(now);
 }
 
-function withComments(rows: readonly DrawerRow[], { root, changes, comments }: BranchView): DrawerRow[] {
-  const here = commentsOn(comments, root, changes?.branch ?? '').sort((one, other) => one.from - other.from);
+const commentsHere = ({ root, changes, comments }: BranchView): LineComment[] => (
+  commentsOn(comments, root, changes?.branch ?? '').sort((one, other) => one.from - other.from)
+);
+
+// The comments whose file is in no row: gone since, put back as it was, or a dot file the settings hide.
+// They are still sent, so they are still there to read and delete. A changed file in a closed folder is
+// only out of sight.
+function looseComments(rows: readonly DrawerRow[], view: BranchView): DrawerRow[] {
+  if (view.changes === null) return [];
+  const listed = new Set(rows.flatMap((row) => (row.kind === 'file' ? [row.file.name] : [])));
+  const closed = rows.flatMap((row) => (row.kind === 'folder' && !row.open ? [`${row.path}/`] : []));
+  const isFolded = (name: string): boolean => changedFile(name, view.changes) !== undefined && closed.some((folder) => name.startsWith(folder));
+  return commentsHere(view).filter(({ name }) => !listed.has(name) && !isFolded(name))
+    .sort((one, other) => one.name.localeCompare(other.name)).map((comment) => ({ kind: 'comment', comment, depth: 0, loose: true }));
+}
+
+function withComments(rows: readonly DrawerRow[], view: BranchView): DrawerRow[] {
+  const here = commentsHere(view);
   if (here.length === 0) return [...rows];
   return rows.flatMap((row): DrawerRow[] => {
     if (row.kind !== 'file') return [row];
@@ -99,8 +112,9 @@ function withComments(rows: readonly DrawerRow[], { root, changes, comments }: B
   });
 }
 
-export function commentRowText(comment: LineComment): { name: string; detail: string } {
-  return { name: comment.text.split('\n')[0], detail: `${comment.sent ? 'sent · ' : ''}line ${lineSpan(comment)}` };
+// A `loose` one names its file, which no row over it does.
+export function commentRowText(comment: LineComment, loose = false): { name: string; detail: string } {
+  return { name: comment.text.split('\n')[0], detail: `${comment.sent ? 'sent · ' : ''}${loose ? `${comment.name} ` : ''}line ${lineSpan(comment)}` };
 }
 
 // How a row is marked, as VS Code marks one: a file with its letter and line counts, a folder by colour
@@ -110,10 +124,10 @@ const LETTERS: Record<ChangeStatus, string> = { added: 'A', modified: 'M', delet
 
 export function rowChange(row: DrawerRow, changes: BranchChanges | null): RowChange | null {
   if (changes === null) return null;
-  if (row.kind === 'folder') {
+  const file = rowChangedFile(row, changes);
+  if (file === undefined && row.kind === 'folder') {
     return changes.files.some((file) => file.name.startsWith(`${row.path}/`)) ? { status: 'modified', letter: '', counts: '' } : null;
   }
-  const file = changedFile(rowEntry(row)?.name, changes);
   if (file === undefined) return null;
   const counts = [file.added > 0 ? `+${file.added}` : '', file.removed > 0 ? `−${file.removed}` : ''].filter(Boolean).join(' ');
   return { status: file.status, letter: LETTERS[file.status], counts };
@@ -123,20 +137,30 @@ export function changedFile(name: string | undefined, changes: BranchChanges | n
   return name === undefined ? undefined : changes?.files.find((file) => file.name === name);
 }
 
+// The changed file a row is. A folder is one when git tracks it as one entry: a submodule, or a link to a
+// folder. A file deleted for a folder of its name to take its place has a row of its own.
+export function rowChangedFile(row: DrawerRow, changes: BranchChanges | null): ChangedFile | undefined {
+  if (row.kind !== 'folder') return changedFile(rowEntry(row)?.name, changes);
+  const file = changedFile(row.path, changes);
+  return file?.status === 'deleted' ? undefined : file;
+}
+
 // Where the highlight starts: the first row of the tree, past the rows over it, so Enter on a drawer just
-// opened is a file's as before.
+// opened is a file's.
 export function firstTreeRow(rows: readonly DrawerRow[]): number {
-  return Math.max(0, rows.findIndex((row) => !isHeadRow(row)));
+  return Math.max(0, rows.findIndex((row) => !isHeadRow(row) && row.kind !== 'comment'));
 }
 
 // The folder picked by hand, and the pane that had the keyboard then.
 export type PlacePick = { root: string; focused: string };
 
 // The folder Explorer stands in as it opens: the one picked, for as long as the same pane is focused and
-// the folder is there; else the focused worker's own worktree; else the project's checkout.
-export function placeAtOpen(places: readonly ExplorerPlace[], focused: string, pick: PlacePick | undefined, projectPath: string): string {
+// the folder is there; else what focusing that pane does to the folder last shown.
+export function placeAtOpen(
+  places: readonly ExplorerPlace[], focused: string, pick: PlacePick | undefined, shown: string, projectPath: string,
+): string {
   if (pick?.focused === focused && places.some((place) => place.path === pick.root)) return pick.root;
-  return places.find((place) => place.panes.includes(focused))?.path ?? projectPath;
+  return placeAfterFocus(places, focused, shown, projectPath);
 }
 
 // The folder once another pane is focused with Explorer open: that worker's worktree, and otherwise the

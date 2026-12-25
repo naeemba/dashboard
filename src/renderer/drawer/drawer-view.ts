@@ -2,13 +2,13 @@ import type { DashboardBridge, OpenProjects } from '../../shared/app/bridge';
 import { relativeAge } from '../../shared/app/age';
 import { baseName } from '../../shared/app/base-name';
 import { failureText } from '../../shared/errors/failure';
-import { DRAWER_TOOLS, FILE_LIST_EMPTY, SESSION_PAGE_SIZE, type DrawerToolId, type FileEntry, type SessionList } from '../../shared/drawer/drawer';
+import { DRAWER_TOOLS, FILE_LIST_EMPTY, NO_SESSIONS, SESSION_PAGE_SIZE, type DrawerToolId, type FileEntry } from '../../shared/drawer/drawer';
 import { isProjectPage } from '../../shared/manager/manager';
 import { icon, iconOnlyButton, type IconName } from '../app/icons';
 import { markedText, promptOverlay } from '../app/overlay';
 import { diffComments } from './comment-store';
 import { explorerBranch } from './explorer-branch';
-import { changedFile, explorerRows, firstTreeRow, rowChange } from './explorer-changes';
+import { changedFile, explorerRows, firstTreeRow, rowChange, rowChangedFile } from './explorer-changes';
 import { fillCommentRow, fillHeadRow, markChanged } from './explorer-rows-view';
 import { commentSender } from './send-comments';
 import { fileLook } from './file-icons';
@@ -74,8 +74,6 @@ type Drawer = {
   // The comments waiting on a branch sent to its agent, from its diff.
   sendComments(page: Page, root: string): void;
 };
-
-const NO_SESSIONS: SessionList = { rows: [], more: false };
 
 // How the session stands, as a coloured dot with its word as the tooltip and what a screen reader says.
 function sessionDot(state: keyof typeof SESSION_DOTS): HTMLElement {
@@ -199,10 +197,17 @@ export function createDrawer(ports: DrawerPorts): Drawer {
     },
     moved: () => {
       files = [];
+      // What is typed in the filter stays, looked for in the new folder: the folder can move as you type.
+      const query = box.value;
       clearFilter();
       highlighted = 0;
       isUntouched = true;
       revealing = null;
+      if (query !== '') {
+        box.value = query;
+        beforeFilter = 0;
+        search();
+      }
       draw();
       load(true, false);
     },
@@ -285,7 +290,7 @@ export function createDrawer(ports: DrawerPorts): Drawer {
     if (change !== null) markChanged(item, change);
     // A click moves the highlight there, then does what Enter does there (conventions-rule-1).
     item.addEventListener('click', () => {
-      highlighted = index;
+      highlight(index);
       act(row);
     });
     return item;
@@ -517,7 +522,11 @@ export function createDrawer(ports: DrawerPorts): Drawer {
       return load(false);
     }
     isUntouched = false;
-    if (row.kind === 'folder') return fold(row.path);
+    if (row.kind === 'folder') {
+      // A submodule's own change; Right still opens the folder.
+      if (rowChangedFile(row, branch.view().changes) === undefined) return fold(row.path);
+      return openEntry(page, { path: `${rootOf(page)}/${row.path}`, name: row.path });
+    }
     if (row.kind === 'file') return openEntry(page, row.file);
     if (row.kind === 'match') return reveal(page, row.match.item);
     if (row.kind === 'comment') {

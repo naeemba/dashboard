@@ -151,7 +151,7 @@ Folders: `src/main/drawer/`, `src/renderer/drawer/`, `src/shared/drawer/`.
   first row below them.
 - Given a focused worker at work in a worktree, when Explorer opens or that worker takes
   the focus, then Explorer shows that worktree. Focusing main, or a shell in no worktree,
-  leaves the folder shown.
+  leaves the folder shown, and so does going to another tab and back.
 - Given Explorer, when you press Enter on the branch's row or Alt+W, then a list of the
   checkout and every worktree opens, the panes at work in each beside it, and the chosen
   one is shown until another worker is focused.
@@ -164,18 +164,21 @@ Folders: `src/main/drawer/`, `src/renderer/drawer/`, `src/shared/drawer/`.
 - Given a changed file, when you press Enter on it, then its tab shows the diff from the
   base, the number before and after beside each line. The arrows walk the lines, N and P
   the changes, F opens the whole file and O VS Code at the line; Enter on the Edit row
-  opens nvim. An image, a PDF or a file with no changed line to show opens as itself.
+  opens nvim. Enter on a changed submodule shows the commit it moved to, and Right opens
+  its folder. An image, a PDF or a file with no changed line to show opens as itself.
 - Given a line of a diff, when you press C or click the + in its gutter, then a box opens
   under it: Enter keeps the comment, Shift+Enter starts a line, Escape drops what was
-  typed. V, or a Shift click, chooses a range first. Enter on a comment edits it and
-  Delete, there or on its row under the file in Explorer, removes it.
+  typed. V, or a Shift click, chooses a range first. Enter on a comment not sent yet edits
+  it, and Delete, there or on its row in Explorer, removes it. That row is under the file,
+  or over the tree with the file's name when the file has no row there.
 - Given comments waiting, when you press S on the diff, or Alt+S or Enter on `Send to
   agent` in Explorer, then the agent at work in that folder gets them all as one prompt,
   each with its file, lines and the code quoted, the keyboard goes to its pane, and the
   comments stay, marked sent. With no agent there you are asked whether to start one on
   them; Escape keeps them waiting. With several there they go to the focused one, and
-  with none of them focused nothing is sent and you are told which to choose from. Text that could
-  not be typed leaves them waiting too.
+  with none of them focused nothing is sent and you are told which to choose from. An agent
+  on this project's page is taken over one on another's. Text that could not be typed leaves
+  them waiting too.
 - Given VS Code's `code` command on this machine, when you press Alt+V, then it opens the
   highlighted file, a comment's at its line, and Enter on `Open in VS Code` the folder.
   Without `code`, on Windows, or in a window on another machine, the row is not there.

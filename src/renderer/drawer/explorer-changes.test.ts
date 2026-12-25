@@ -51,6 +51,19 @@ describe('explorerRows', () => {
     expect(names(rows)).toEqual(['[place]', '[only]', '[send]', 'src', 'src/old', 'src/a.ts', '"first"', '"why?\nreally"', 'b.ts']);
   });
 
+  it('puts a comment whose file has no row over the tree, naming the file, and not one in a closed folder', () => {
+    const comments = [comment({ id: 'c2', name: 'src/draft.ts', text: 'gone' }), comment()];
+    const closed = explorerRows(view({ comments }), onDisk, new Set(), '', '/p', null, SHOWS);
+    expect(names(closed)).toEqual(['[place]', '[only]', '[send]', '"gone"', 'src', 'b.ts']);
+    expect(commentRowText(comments[0], true).detail).toBe('src/draft.ts line 4');
+    expect(rowName(closed[firstTreeRow(closed)])).toBe('src');
+    const hidden = [comment({ name: '.env.sample', text: 'dot' })];
+    expect(names(explorerRows(view({ comments: hidden }), [...onDisk, { path: '/w/.env.sample', name: '.env.sample' }], new Set(), '', '/p', null, { showIgnored: true, showHidden: false }))).toContain('"dot"');
+    const putBack = [comment({ name: 'b.ts', text: 'as it was' })];
+    expect(names(explorerRows(view({ comments: putBack, only: true, folded: new Set(['src']) }), onDisk, new Set(), '', '/p', null, SHOWS)))
+      .toEqual(['[place]', '[only]', '[send]', '"as it was"', 'src', '.env.sample']);
+  });
+
   it('is the changed files alone, folders open but the ones closed, with a dot file the settings hide', () => {
     const only = (folded: string[]) => names(explorerRows(view({ only: true, folded: new Set(folded) }), onDisk, new Set(), '', '/p', null, { showIgnored: false, showHidden: false }));
     expect(only([])).toEqual(['[place]', '[only]', 'src', 'src/old', 'src/old/gone.ts', 'src/a.ts', '.env.sample']);
@@ -82,6 +95,13 @@ describe('rowChange', () => {
     expect(rowChange(rows[0], view().changes)).toBeNull();
     expect(rowChange(rows[3], null)).toBeNull();
   });
+
+  it('marks a submodule as the one file git has it as, and not a folder that took a deleted file\'s place', () => {
+    const folder: DrawerRow = { kind: 'folder', path: 'vendor/lib', name: 'lib', depth: 1, open: false };
+    const changed = (status: ChangedFile['status']) => ({ branch: 'fix', base: 'origin/main', files: [file('vendor/lib', status, 1, 1)] });
+    expect(rowChange(folder, changed('modified'))).toEqual({ status: 'modified', letter: 'M', counts: '+1 −1' });
+    expect(rowChange(folder, changed('deleted'))).toBeNull();
+  });
 });
 
 describe('the rows as the keys see them', () => {
@@ -108,14 +128,20 @@ describe('where Explorer stands', () => {
   ];
 
   it('opens on the focused worker\'s worktree, else the checkout', () => {
-    expect(placeAtOpen(places, '0:2', undefined, '/p')).toBe('/w');
-    expect(placeAtOpen(places, '0:0', undefined, '/p')).toBe('/p');
+    expect(placeAtOpen(places, '0:2', undefined, '/p', '/p')).toBe('/w');
+    expect(placeAtOpen(places, '0:0', undefined, '/p', '/p')).toBe('/p');
+  });
+
+  it('opens where it was left for a pane in no worktree, until that folder is removed', () => {
+    expect(placeAtOpen(places, '0:0', undefined, '/x', '/p')).toBe('/x');
+    expect(placeAtOpen(places, '0:2', undefined, '/x', '/p')).toBe('/w');
+    expect(placeAtOpen(places, '0:0', undefined, '/gone', '/p')).toBe('/p');
   });
 
   it('keeps a pick while the same pane is focused and the folder is there', () => {
-    expect(placeAtOpen(places, '0:0', { root: '/x', focused: '0:0' }, '/p')).toBe('/x');
-    expect(placeAtOpen(places, '0:2', { root: '/x', focused: '0:0' }, '/p')).toBe('/w');
-    expect(placeAtOpen(places, '0:0', { root: '/gone', focused: '0:0' }, '/p')).toBe('/p');
+    expect(placeAtOpen(places, '0:0', { root: '/x', focused: '0:0' }, '/p', '/p')).toBe('/x');
+    expect(placeAtOpen(places, '0:2', { root: '/x', focused: '0:0' }, '/p', '/p')).toBe('/w');
+    expect(placeAtOpen(places, '0:0', { root: '/gone', focused: '0:0' }, '/p', '/p')).toBe('/p');
   });
 
   it('follows a worker focused while open, stays for any other pane, and leaves a folder removed', () => {

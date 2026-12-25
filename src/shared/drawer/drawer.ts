@@ -41,6 +41,7 @@ export type SessionReport = { outcome: string; pullRequest?: string; fromOutcome
 export type SessionPage = { rows: SessionRecord[]; more: boolean };
 export type ListedSession = SessionRecord & { state: SessionState };
 export type SessionList = { rows: ListedSession[]; more: boolean };
+export const NO_SESSIONS: SessionList = { rows: [], more: false };
 
 // How many rows the drawer asks for at first, and how many more each Load more adds.
 export const SESSION_PAGE_SIZE = 50;

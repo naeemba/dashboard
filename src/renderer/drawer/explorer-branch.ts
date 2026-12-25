@@ -28,6 +28,8 @@ export function explorerBranch(ports: BranchPorts) {
   // Each project's folders as last read, so Explorer opens on the right one at once.
   const placesOf = new Map<string, ExplorerPlace[]>();
   const picks = new Map<string, PlacePick>();
+  // The folder last shown on each, come back to from another project's tab or another tool.
+  const shownOn = new Map<string, string>();
   const foldedIn = new Map<string, ReadonlySet<string>>();
   let root = '';
   let changes: BranchChanges | null = null;
@@ -40,8 +42,14 @@ export function explorerBranch(ports: BranchPorts) {
 
   const places = (): ExplorerPlace[] => placesOf.get(project?.path ?? '') ?? [];
 
+  // A pick lasts while the pane it was made from is focused; the folder it left in sight is shownOn's.
+  function dropPick(path: string, focused: string): void {
+    if (picks.get(path)?.focused !== focused) picks.delete(path);
+  }
+
   function settle(next: string): void {
     root = next;
+    if (project !== null) shownOn.set(project.path, next);
     stand += 1;
     changes = null;
     pull = null;
@@ -117,7 +125,8 @@ export function explorerBranch(ports: BranchPorts) {
     // files of `root()` itself then.
     open(path: string, focused: string): void {
       project = { path, focused };
-      const at = (known: ExplorerPlace[]): string => placeAtOpen(known, focused, picks.get(path), path);
+      dropPick(path, focused);
+      const at = (known: ExplorerPlace[]): string => placeAtOpen(known, focused, picks.get(path), shownOn.get(path) ?? path, path);
       settle(at(places()));
       readPlaces(true, (next) => standIn(at(next)));
       ports.bridge.hasCode().then((has) => {
@@ -140,6 +149,7 @@ export function explorerBranch(ports: BranchPorts) {
       if (project === null || project.focused === focused) return;
       project = { ...project, focused };
       const { path } = project;
+      dropPick(path, focused);
       readPlaces(true, (next) => { if (project?.focused === focused) standIn(placeAfterFocus(next, focused, root, path)); });
     },
     root: (): string => root,
@@ -157,18 +167,24 @@ export function explorerBranch(ports: BranchPorts) {
     unfold(name: string): void {
       foldedIn.set(root, new Set([...(foldedIn.get(root) ?? [])].filter((folder) => !name.startsWith(`${folder}/`))));
     },
-    // The list of folders, the one shown highlighted, and Explorer in the one chosen.
+    // The list of folders, the one shown highlighted, and Explorer in the one chosen. The folders last read
+    // are there at once, and read again: a worktree made since is there to choose.
     async pick(): Promise<void> {
       if (project === null) return;
       const { path, focused } = project;
-      const listed = places().map((place) => ({
+      const listed = () => places().map((place) => ({
         name: place.checkout ? 'Project checkout' : place.branch,
         detail: [place.checkout ? place.branch : '', ...place.panes.map((id) => paneLabel(paneFromId(id).index))].filter(Boolean).join(' · '),
         choice: place.path,
       }));
       const chosen = await searchOverlay({
         name: 'explorer-place', placeholder: 'Show the checkout or a worktree', empty: 'No worktree matches',
-        rows: (query) => ranked(listed, (row) => `${row.name} ${row.detail}`, query), glyph: (row) => (row.choice === path ? 'folder' : 'branch'), opensOn: root,
+        rows: (query) => ranked(listed(), (row) => `${row.name} ${row.detail}`, query), glyph: (row) => (row.choice === path ? 'folder' : 'branch'), opensOn: root,
+        watch: (changed) => {
+          let isOpen = true;
+          readPlaces(true, () => { if (isOpen) changed(); });
+          return () => { isOpen = false; };
+        },
       });
       if (chosen === undefined || project?.path !== path) return;
       picks.set(path, { root: chosen, focused });

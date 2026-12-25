@@ -15,14 +15,14 @@ import { treeOrder } from './tree-order';
 // One line the arrows walk. The tool's heading is drawn by the view and is not a row: there is
 // nothing to press Enter on.
 // A file's depth is where it sits in the tree. Filtered, the list is flat matches, each its name then
-// its folder, quick open's way. A comment sits under its file, and a head row over the tree; both are
-// explorer-changes.ts's.
+// its folder, quick open's way. A comment sits under its file, or, `loose`, over the tree when its file has
+// no row there, and a head row over the tree; both are explorer-changes.ts's.
 export type DrawerRow =
   | { kind: 'folder'; path: string; name: string; depth: number; open: boolean; ignored?: true }
   | { kind: 'file'; file: FileEntry; depth: number }
   | { kind: 'match'; match: FileMatch<FileEntry> }
   | { kind: 'session'; session: ListedSession }
-  | { kind: 'comment'; comment: LineComment; depth: number }
+  | { kind: 'comment'; comment: LineComment; depth: number; loose?: true }
   | HeadRow
   | { kind: 'more' };
 
@@ -36,7 +36,7 @@ export function sessionDetail(session: SessionRecord, projectPath: string): stri
 
 // What the Explorer lists of what git ignores and of dot files (drawer-decision-11).
 export type ExplorerShows = Settings['explorer'];
-const SHOW_ALL: ExplorerShows = { showIgnored: true, showHidden: true };
+export const SHOW_ALL: ExplorerShows = { showIgnored: true, showHidden: true };
 
 // What the status bar says once an Explorer key has saved what it lists, so a key pressed by accident
 // on a tree with nothing of that kind in view still says what changed.

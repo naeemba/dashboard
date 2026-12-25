@@ -13,8 +13,8 @@ export function fillHeadRow(item: HTMLElement, row: HeadRow, name: HTMLElement, 
   item.append(icon(HEAD_ICONS[row.kind]), name, detail);
 }
 
-export function fillCommentRow(item: HTMLElement, { comment }: Extract<DrawerRow, { kind: 'comment' }>, name: HTMLElement, detail: HTMLElement): void {
-  const text = commentRowText(comment);
+export function fillCommentRow(item: HTMLElement, { comment, loose }: Extract<DrawerRow, { kind: 'comment' }>, name: HTMLElement, detail: HTMLElement): void {
+  const text = commentRowText(comment, loose);
   item.classList.add('drawer-comment');
   item.classList.toggle('sent', comment.sent === true);
   item.title = comment.text;
