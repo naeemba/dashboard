@@ -10,7 +10,7 @@ branch: pane-start-terminal-in-a-new-pane-often-mar
 assignee: Naeem Baghi
 agent: terminal 6
 createdAt: 2026-12-25T20:27:04.715Z
-updatedAt: 2026-12-25T21:52:33.261Z
+updatedAt: 2026-12-25T22:02:12.295Z
 ---
 
 Seen in a demo copy of the app during the review of #786, not caused by it: 'killed by SIGHUP' is recorded for an agent that is still at work, so main would read the worker as over. Reproduce first, then look at whether 2.x has it too.
@@ -18,3 +18,7 @@ Seen in a demo copy of the app during the review of #786, not caused by it: 'kil
 <!-- comment 2026-12-25T21:52:17.084Z -->
 
 Another card on what the app says of an agent's state is worked on at the same time (955bc94e: running after a restart, agents of the runner; 31af3601: ended while still at work, terminal panes). Reproduce first in a separate copy of the app, stay on your own case, and say so on the card if both turn out to have one cause.
+
+<!-- comment 2026-12-25T22:02:12.295Z -->
+
+Reproduced in a demo copy (terminal agents started in new panes, stand-in claude): 5 of 60 starts logged 'killed by SIGHUP' and listed the pane idle while the agent ran. Cause: the pane host's exit for the plain shell the agent replaced arrives after the agent is spawned under the same key, and pane-host-client.ts took it for the agent's. In since 4714b7b66 (2026-11-02). 2.x has the same file, so the same bug: the fix needs copying there once merged. Not the cause of 955bc94e by reading: that one is agents of the runner, which have no pane-host shell.
