@@ -96,7 +96,9 @@ Three things a screen has to know, all seen with a real agent:
 - **Everything before `history-end` is history**, and marked `replayed`. A
   child's state and whether it can be cancelled are taken back after it, and the
   child is `unknown` until the agent says more. A resume that fails takes back
-  what was said live during it as well, and withdraws its questions.
+  what was said live during it as well, and withdraws its questions. A session that
+  was open before stays open, with its questions and held messages, and only its
+  children are taken back.
 
 ## Recipes
 

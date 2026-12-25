@@ -271,10 +271,35 @@ describe('the children in a replay', () => {
     const { agent, asked, events, say } = await connected(2, () => undefined);
     const resumed = agent.resume('s', { folder: '/' });
     await until(() => asked.length === 2);
-    for (const message of [running, ends('child'), ends('s'), running, { id: asked[1].id, error: { code: -32603, message: 'Busy' } }]) say(message);
+    const works = { method: 'session/update', params: { sessionId: 's', update: { sessionUpdate: 'state_update', state: 'running' } } };
+    for (const message of [running, ends('child'), ends('s'), running, works, { id: asked[1].id, error: { code: -32603, message: 'Busy' } }]) say(message);
     await expect(resumed).rejects.toThrow('Busy');
     expect(events.findLast(({ record }) => record.kind === 'child')?.record).toEqual({ kind: 'child', id: 'child', cancel: false });
     expect(ofChild(events).at(-1)?.record).toEqual({ kind: 'state', state: 'unknown' });
+    expect(events.at(-1)).toMatchObject({ session: 's', record: { kind: 'state', state: 'unknown' } });
+  });
+
+  it.each([1, 2] as const)('are all a failed resume changes in a session of version %i that was open', async (version) => {
+    const { agent, asked, events, say } = await connected(version, opened, { agentCapabilities: { loadSession: true } });
+    await agent.open({ folder: '/' });
+    const sent = agent.send('s', words);
+    await until(() => asked.at(-1)?.method === 'session/prompt');
+    const prompt = asked.at(-1)?.id;
+    for (const message of [permission(7), permission(8, 'child')]) say(message);
+    await until(() => openQuestions(events).length === 2);
+    const held = version === 1 ? agent.send('s', words) : undefined;
+    const resumed = agent.resume('s', { folder: '/' });
+    await until(() => asked.length === 4);
+    for (const message of [running, { id: asked[3].id, error: { code: -32603, message: 'Busy' } }]) say(message);
+    await expect(resumed).rejects.toThrow('Busy');
+    expect(asked).toHaveLength(4);
+    expect(events.findLast(({ record }) => record.kind === 'child')?.record).toEqual({ kind: 'child', id: 'child', cancel: false });
+    for (const question of openQuestions(events)) agent.answer(question, { choice: 'no' }, 'person');
+    await until(() => asked.length === 6);
+    expect(asked.slice(4).map(({ id }) => id)).toEqual([7, 8]);
+    say({ id: prompt, result: { stopReason: 'end_turn' } });
+    await Promise.all([sent, held]);
+    if (version === 1) expect(states(events.filter(({ session }) => session === 's')).slice(-3)).toEqual(['running', 'idle', 'running']);
   });
 
   it.each([['succeeds', { result: {} }], ['fails', { error: { code: -32603, message: 'Busy' } }]])('and its session add to no message from before or after it, when it %s', async (_, end) => {
