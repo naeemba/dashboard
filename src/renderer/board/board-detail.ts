@@ -455,6 +455,8 @@ export function openCardDetail(options: CardDetailOptions): CardDetail {
       // Nothing to carry means the box was asked for just now. preventScroll, so a click halfway down a
       // long description is not answered with a jump to its caret at the end.
       openBox.focus({ preventScroll: true });
+      // It is drawn under the list, away from the lit row, and can be past the window's edge.
+      if (adding) openBox.scrollIntoView({ block: 'nearest' });
       if (editing?.caret === 'all') openBox.select();
       else if (editing) openBox.setSelectionRange(editing.caret, editing.caret);
     }
