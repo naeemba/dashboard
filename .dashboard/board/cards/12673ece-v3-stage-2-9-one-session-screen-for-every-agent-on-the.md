@@ -1,16 +1,17 @@
 ---
 id: 12673ece-feae-46d4-8716-a69b9830ecec
 title: "v3 stage 2.9: one session screen for every agent, on the shared message format"
-column: Doing
-order: 1
+column: Review
+order: 3
 priority: high
 milestone: v3
 parent: null
 branch: v3-stage-2-9-one-session-screen-for-every-a
+pullRequest: 774
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2026-12-25T09:32:45.810Z
-updatedAt: 2026-12-25T09:37:57.922Z
+updatedAt: 2026-12-25T10:34:09.804Z
 ---
 
 Goal: chat with any agent started through the new runner. The biggest piece left before the first alpha.
@@ -39,3 +40,7 @@ Why there: the app has one recipe, Claude's, so nobody can see part 2 until a se
 <!-- comment 2026-12-25T09:37:57.921Z -->
 
 Split agreed: this card is the session screen itself; choosing between agents is its own card, v3 stage 2.10.
+
+<!-- comment 2026-12-25T10:34:09.018Z -->
+
+Pull request #774 opened: One session screen for any agent of the runner's, in a worker pane https://github.com/naeemba/dashboard/pull/774
