@@ -14,7 +14,8 @@ right](docs/screenshots/terminals.png)
   [ACP](https://agentclientprotocol.com) in a worker pane, on the same screen with the same keys. It
   has the models, efforts and images the agent offers, and the help lists what it does not. It goes
   on while the app is closed and comes back with its conversation. It needs the agent's ACP program;
-  Claude's is `npm install -g @agentclientprotocol/claude-agent-acp`. Not on Windows yet. It works
+  Claude's is `npm install -g @agentclientprotocol/claude-agent-acp`, and OpenCode has it built in.
+  Claude is used unless your rules name another. Not on Windows yet. It works
   in a sandbox, and from there its `dashboard` command starts more agents, runs jobs and uses
   the project's browser.
 - **The Claude screen.** A project's main session is Claude Code drawn as a page rather than a
@@ -342,8 +343,11 @@ where the project's win: `"profiles": { "quick": { "agent": "claude", "effort": 
 loosen one project, put its profiles and rules in settings.json:
 `"projects": { "~/crm": { "rules": … } }`. `dashboard profile list` names each one and any mistake
 in it, and `dashboard profile which worker` says what a start would use, and why. A New Agent
-pane starts by the rule for `main`; workers still run on `workers.model` and `workers.effort`. The
-fields are in [docs/agents](docs/agents/README.md#profiles-and-rules).
+pane starts by the rule for `main`: with
+`"profiles": { "open": { "agent": "opencode", "model": "openai/gpt-5-nano" } }` and
+`"rules": { "main": "open" }` it is OpenCode. Name its model: with none it takes a free one that its
+makers host, also when you have a key of your own. Workers still run on `workers.model` and
+`workers.effort`. The fields are in [docs/agents](docs/agents/README.md#profiles-and-rules).
 
 ## Second screen
 

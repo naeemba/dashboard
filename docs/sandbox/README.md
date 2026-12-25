@@ -92,7 +92,7 @@ value says so, and passes `false` until they said yes.
 | `pushing` | open | A push, and a `gh` or `glab` command that changes something, are refused in one line. Fetching and reading work | A push nobody looked at |
 | `workerMerging` | closed | A worker's `gh pr merge` or `glab mr merge` is refused, and main merges. A push to main is up to `pushing` and the forge's own branch rules | A worker merges the pull request of its own branch before anybody looked at it |
 | `internet` | open | A list of sites: nothing else is reached | Anything the agent reads can be sent anywhere |
-| `agentSettings` | closed | The recipe's settings are read only, and an update that changes the project's asks the person | A hook an agent writes there runs outside the sandbox |
+| `agentSettings` | closed | The recipe's settings are read only, and in a project those of every agent (agents-decision-12), and an update that changes the project's asks the person | A hook an agent writes there runs outside the sandbox |
 | `gitSettings` | closed | Hooks and config are read only | A hook runs at the person's next commit |
 | `hookNotice` | on | | Off: nobody is told that an agent changed a hook of the project's own |
 | `docker` | closed, asked once per project | Its sockets are hidden | A container can mount the whole disk |

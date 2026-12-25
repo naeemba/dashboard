@@ -33,7 +33,7 @@ the agent twice, which for Claude is a second or more at each start. An agent
 that only knows version 1 need not accept a second greeting on the same line.
 Both versions say unknown fields are to be ignored.
 
-## agents-decision-3: One recipe, Claude's
+## agents-decision-3: A recipe comes from runs of its agent
 
 2026-12-25. The recipes for Antigravity, Codex and the rest are not written from
 their documentation. A closed file missing from a list is a way out of the
@@ -155,3 +155,25 @@ thing Claude has no message for could not be drawn.
 It opens in a worker pane, beside main's Claude screen, which stays until stage 3. The
 fold reads from the records only, so a pane drawn after a restart, and one drawn as
 the agent speaks, cannot differ.
+
+## agents-decision-12: A project's settings are closed for every agent, not only the one at work
+
+2026-12-25. With two recipes, an OpenCode worker could write a hook into `.claude/settings.json`:
+its own recipe does not name that file. The hook runs with the person's rights when they next open
+Claude there. So the files closed in a project are those of all recipes together. In the home folder
+nothing had to change, since an agent writes only its own folders there.
+
+The cost: a project that has never seen OpenCode gets an empty `opencode.json` and `.opencode` while
+an agent works in it, hidden from git and taken away after.
+
+Closing only the settings of agents installed on this machine lost: the branch is pulled on another
+machine, and an agent installed tomorrow finds the file.
+
+## agents-decision-13: OpenCode has no subagents and takes no snapshots here
+
+2026-12-25. OpenCode does not pass a subagent's question on, so with "ask" the turn waits for an
+answer nobody was asked for. Letting subagents act without a question would keep them, and make the
+level "ask" untrue. They come back when OpenCode passes the question on.
+
+Its snapshots are what its own undo goes back to, and the app has no such undo. They are a git
+folder an agent can write, whose settings ran a program at the next start.

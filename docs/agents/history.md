@@ -23,3 +23,6 @@ One line per merged change: date and why.
   nothing to go by (agents-decision-10, agents-rule-3)
 - 2026-12-25 — Agents of the runner reach the app: they are told of workers, the browser, jobs and
   messages, and main on the runner starts workers (command-decision-19)
+- 2026-12-25 — OpenCode, the second agent, with a recipe from real runs, and every agent's project
+  settings closed to each: an agent choice needs two, and one could write the other's hooks
+  (agents-rule-4, agents-decision-12, agents-decision-13)
