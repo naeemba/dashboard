@@ -20,17 +20,17 @@ describe('worktreeNeighbours', () => {
 
 describe('neighbours text', () => {
   it('still asks the first worker to pull and name its commit, and tells main nothing', () => {
-    expect(worktreePrompt([])).toBe(
+    expect(worktreePrompt([], false)).toBe(
       "\n\nOther workers may push to this project's base from worktrees of their own. Pull before you push, and tell main the commit you pushed.",
     );
-    expect(neighboursCaveat([])).toBe('');
+    expect(neighboursCaveat([], false)).toBe('');
   });
 
   it('names each, with its task when known and done when finished, and asks for a pull and the commit', () => {
     const neighbours = [{ id: '2:2', about: 'fix the avatar', done: false }, { id: '2:3', about: undefined, done: true }, { id: '2:4', about: undefined, done: false }];
-    expect(worktreePrompt(neighbours)).toBe(
+    expect(worktreePrompt(neighbours, false)).toBe(
       '\n\nOthers in worktrees of this project: 2:2 (fix the avatar), 2:3 (done), 2:4. Pull before you push, and tell main the commit you pushed.',
     );
-    expect(neighboursCaveat(neighbours)).toBe(' (others in worktrees: 2:2 (fix the avatar), 2:3 (done), 2:4; told to pull before it pushes and name the commit it pushed)');
+    expect(neighboursCaveat(neighbours, false)).toBe(' (others in worktrees: 2:2 (fix the avatar), 2:3 (done), 2:4; told to pull before it pushes and name the commit it pushed)');
   });
 });
