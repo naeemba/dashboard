@@ -4,7 +4,7 @@ import type { AgentEvent, Content, SessionState } from '../../shared/agents/agen
 import { connectAgent, type AgentConnection } from '../agents/acp/agent-connection';
 import { workingFolder } from '../sandbox/sandbox-request';
 import { answerAgain, answerFor, answerText } from './permission-level';
-import type { AgentStart, FromRunner, Question, RunnerCall, ToRunner } from './runner-protocol';
+import { NOT_RUNNING, type AgentStart, type FromRunner, type Question, type RunnerCall, type ToRunner } from './runner-protocol';
 import { createSpool, headerOf, spoolFile, type ClosedReason, type Spool } from './spool';
 import type { StartAgent, StartedAgent } from './start-agent';
 
@@ -17,6 +17,8 @@ import type { StartAgent, StartedAgent } from './start-agent';
 
 // How long turns may go on after the app went.
 const FINISH_LIMIT_MS = 2 * 60 * 60 * 1000;
+// How long an agent has to open a session. Long, as one it resumes can have hours to tell again.
+const OPEN_LIMIT_MS = 3 * 60 * 1000;
 // How long an agent has to go by itself once its input ends, and then once it is told to.
 const GO_BY_ITSELF_MS = 2000;
 // What an agent left running can hold its output open after it ended (message-line.ts).
@@ -37,6 +39,8 @@ type Held = {
   // Why it is being stopped. Nothing it says from then on is written: it would tell the stop as an answer
   // or an end of the agent's own.
   closing?: ClosedReason;
+  // Settled once the agent is gone and the app has been told.
+  over?: Promise<void>;
 };
 
 type RunnerPorts = {
@@ -48,9 +52,10 @@ type RunnerPorts = {
   // Ends what an agent without a sandbox left running.
   stopScope(unit: string): Promise<void>;
   finishLimitMs?: number;
+  openLimitMs?: number;
 };
 
-export function runnerServer({ folder, start: startAgent, app, idle, stopScope, finishLimitMs = FINISH_LIMIT_MS }: RunnerPorts) {
+export function runnerServer({ folder, start: startAgent, app, idle, stopScope, finishLimitMs = FINISH_LIMIT_MS, openLimitMs = OPEN_LIMIT_MS }: RunnerPorts) {
   const sessions = new Map<string, Held>();
   // Sessions whose agent is on its way up, which are in no list yet.
   let starting = 0;
@@ -59,14 +64,17 @@ export function runnerServer({ folder, start: startAgent, app, idle, stopScope, 
   let limit: NodeJS.Timeout | undefined;
   const isLeaving = (): boolean => send === null || isTold;
 
-  const isBusy = ({ state, sending }: Held): boolean => state === 'running' || state === 'needs-you' || sending > 0;
+  // One that opens its session is busy only with an answer to hand over: a message comes after the start,
+  // and the app that would send it has gone.
+  const isBusy = ({ state, sending, session, start }: Held): boolean =>
+    state === 'running' || state === 'needs-you' || sending > 0 || (session === undefined && start.resume?.answered !== undefined);
 
   // Called whenever something ended or the app went: stops what has no reason to go on.
   function settle(): void {
     if (!isLeaving()) return;
     for (const held of sessions.values()) {
       if (held.questions.size > 0) close(held, 'question');
-      else if (held.session !== undefined && !isBusy(held)) close(held, 'finished');
+      else if (!isBusy(held)) close(held, 'finished');
     }
     if (sessions.size === 0 && starting === 0) idle();
   }
@@ -161,6 +169,18 @@ export function runnerServer({ folder, start: startAgent, app, idle, stopScope, 
     if (isLeaving()) close(held, 'question');
   }
 
+  // What the person takes over a question asked meanwhile does not count.
+  async function inTime<Answer>(held: Held, opening: Promise<Answer>): Promise<Answer> {
+    let timer: NodeJS.Timeout | undefined;
+    const tooLate = new Promise<never>((_, reject) => {
+      const wait = (): void => {
+        timer = setTimeout(() => (held.questions.size > 0 ? wait() : reject(new Error(`The agent did not open the session in ${openLimitMs / 1000} s`))), openLimitMs);
+      };
+      wait();
+    });
+    return Promise.race([opening, tooLate]).finally(() => clearTimeout(timer));
+  }
+
   async function begin(start: AgentStart): Promise<void> {
     if (sessions.has(start.session)) throw new Error('This session is running already');
     const started = await startAgent(start);
@@ -174,15 +194,19 @@ export function runnerServer({ folder, start: startAgent, app, idle, stopScope, 
     }
     const held: Held = { start, spool, process: started, state: 'unknown', sending: 0, questions: new Map() };
     sessions.set(start.session, held);
-    void whenEnded(held);
+    held.over = whenEnded(held);
+    // Its first line says whose it is: from here on the app knows the session, and can stop it.
+    send?.({ type: 'grew', session: start.session });
     try {
       const connection = await connectAgent(started.process as ChildProcessWithoutNullStreams, { app, listen: (event) => hear(held, event) });
       held.connection = connection;
+      // The app may have gone while the agent came up.
+      settle();
       const { resume, options, meta } = start;
       const request = { folder: workingFolder(start.sandbox), options, meta };
-      if (resume !== undefined) await connection.resume(resume.session, request);
-      const session = resume?.session ?? await connection.open(request);
-      if (held.closing !== undefined) throw new Error('The session was stopped as it started');
+      if (resume !== undefined) await inTime(held, connection.resume(resume.session, request));
+      const session = resume?.session ?? await inTime(held, connection.open(request));
+      if (held.closing !== undefined) throw new Error(NOT_RUNNING);
       held.session = session;
       write(held, { kind: 'opened', session, protection: started.protection });
       if (resume?.answered === undefined) return;
@@ -190,21 +214,22 @@ export function runnerServer({ folder, start: startAgent, app, idle, stopScope, 
       write(held, { kind: 'event', session, record: { kind: 'question', id: question.id, answer, by: 'person' } });
       say(held, [{ type: 'text', text: answerText(resume.answered) }]);
     } catch (error: unknown) {
+      if (held.closing === 'stopped') throw new Error('The session was stopped as it started', { cause: error });
       close(held, 'could-not-start', failureText(error));
       throw error;
     }
   }
 
-  const heldBy = (id: string): { held: Held; connection: AgentConnection; session: string } => {
-    const held = sessions.get(id);
-    if (held?.connection === undefined || held.session === undefined || held.closing !== undefined) throw new Error('This session is not running');
-    return { held, connection: held.connection, session: held.session };
-  };
+  function openedOf({ connection, session, closing }: Held): { connection: AgentConnection; session: string } {
+    if (closing !== undefined) throw new Error(NOT_RUNNING);
+    if (connection === undefined || session === undefined) throw new Error('This session is still starting');
+    return { connection, session };
+  }
 
   // Not waited for: an agent that takes no message during a turn takes this one after it, maybe hours
   // later. One it never took is said in the session, where the person looks.
   function say(held: Held, content: Content[]): void {
-    const { connection, session } = heldBy(held.start.session);
+    const { connection, session } = openedOf(held);
     held.sending += 1;
     connection.send(session, content).catch((error: unknown) => {
       if (held.closing !== undefined && held.closing !== 'agent-ended') return;
@@ -221,11 +246,23 @@ export function runnerServer({ folder, start: startAgent, app, idle, stopScope, 
       starting += 1;
       return begin(call.start).finally(() => { starting -= 1; settle(); });
     }
-    const { held, connection, session } = heldBy(call.session);
-    if (call.type === 'send') say(held, call.content);
-    else if (call.type === 'cancel') connection.cancel(session);
-    else if (call.type === 'answer') connection.answer(call.question, call.answer, 'person');
-    else close(held, 'stopped');
+    const held = sessions.get(call.session);
+    if (held === undefined) throw new Error(NOT_RUNNING);
+    // Both start the session again once its agent is gone, and `ended` tells the app that it is
+    // (runner-client.ts).
+    if (held.closing !== undefined && (call.type === 'send' || call.type === 'answer')) await held.over;
+    if (call.type === 'send') return say(held, call.content);
+    if (call.type === 'stop') return close(held, 'stopped');
+    if (call.type === 'answer') {
+      if (held.closing !== undefined || held.connection === undefined) throw new Error(NOT_RUNNING);
+      return held.connection.answer(call.question, call.answer, 'person');
+    }
+    if (call.type === 'cancel') {
+      const { connection, session } = openedOf(held);
+      return connection.cancel(session);
+    }
+    // From an app of a later build.
+    throw new Error('This runner does not know what it was asked');
   }
 
   return {

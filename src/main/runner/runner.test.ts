@@ -1,9 +1,9 @@
 import { execFileSync } from 'node:child_process';
 import { appendFileSync, readFileSync } from 'node:fs';
 import { beforeAll, expect, it } from 'vitest';
-import { until } from '../../shared/testing/until';
+import { neverWithin, until } from '../../shared/testing/until';
 import { runnerSuite } from '../testing/windows-skips';
-import { buildRunner, exited, hasBegun, hasSaid, isWhole, machine, recordsOf, saidIn, spoolsIn, stateIs, text } from './runner-fixture';
+import { asksWhileOpening, buildRunner, exited, hasBegun, hasSaid, isWhole, machine, recordsOf, saidIn, silentAfterGreeting, spoolsIn, stateIs, text } from './runner-fixture';
 import { runnerFolder } from './runner-protocol';
 import { spoolFile } from './spool';
 
@@ -179,7 +179,72 @@ runnerSuite('the runner', { concurrent: true }, () => {
     await newer.stopAll();
   });
 
-  it('keeps a question asked while nobody was there, and hands its answer over on the resume', async () => {
+  it('stops an agent that asks while nobody is there, and keeps the question', async () => {
+    const { app: open, start, processes } = machine(entry);
+    const before = open();
+    await before.start(start('one'));
+    await before.send('one', text('later'));
+    await hasBegun(before, 'one');
+    before.leave();
+    await exited(processes[0]);
+    const after = open();
+    await after.ready;
+    expect(after.store.session('one')).toMatchObject({ state: 'needs-you', reason: 'question' });
+    expect(after.store.openQuestions('one')).toHaveLength(1);
+  });
+
+  it('stops an agent that never opens its session, by hand and when the app goes', async () => {
+    const { app: open, start, processes } = machine(entry);
+    const app = open();
+    const stopped = expect(app.start(start('one', { program: silentAfterGreeting }))).rejects.toThrow('stopped as it started');
+    await until(() => app.holds('one'));
+    await expect(app.send('one', text('hello'))).rejects.toThrow('still starting');
+    await app.stop('one');
+    await stopped;
+    expect(await stateIs(app, 'one', 'closed')).toMatchObject({ reason: 'stopped' });
+    void app.start(start('two', { program: silentAfterGreeting })).catch(() => undefined);
+    await until(() => app.holds('two'));
+    app.leave();
+    await exited(processes[0]);
+  });
+
+  it('gives up on an agent that does not open its session in time', async () => {
+    const { app: open, start } = machine(entry, { finishLimitMs: 60_000, openLimitMs: 100 });
+    const app = open();
+    await expect(app.start(start('one', { program: silentAfterGreeting }))).rejects.toThrow('did not open the session in 0.1 s');
+    await app.stopAll();
+  });
+
+  it('hands over the answer to a question asked while the session opens, however long it takes', async () => {
+    const { app: open, start } = machine(entry, { finishLimitMs: 60_000, openLimitMs: 1000 });
+    const app = open();
+    const started = app.start(start('one', { program: asksWhileOpening }));
+    const { id } = await questionIn(app, 'one');
+    await neverWithin(1500, () => !app.holds('one'));
+    await app.answer('one', id, { values: { color: 'red' } });
+    await started;
+    expect(await stateIs(app, 'one', 'idle')).toMatchObject({ reason: null });
+    await app.stopAll();
+  });
+
+  it('copies a spool that could not be copied before its session goes on', async () => {
+    const { userData, app: open, start } = machine(entry);
+    const app = open();
+    await app.start(start('one'));
+    const { copy } = app.store;
+    app.store.copy = () => { throw new Error('the disk is full'); };
+    await app.stop('one');
+    await until(() => !app.holds('one'));
+    await expect(app.catchUp('one')).rejects.toThrow('not in the records yet');
+    app.store.copy = copy;
+    await app.catchUp('one');
+    expect(app.store.session('one')).toMatchObject({ state: 'closed', reason: 'stopped' });
+    expect(spoolsIn(userData)).toEqual([]);
+    expect(isWhole(app.store.lines('one', 0))).toBe(true);
+    await app.stopAll();
+  });
+
+  it('keeps the question an agent was stopped at, and hands its answer over on the resume', async () => {
     const { app: open, start, processes } = machine(entry);
     const before = open();
     await before.start(start('one'));

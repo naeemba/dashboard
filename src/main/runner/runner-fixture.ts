@@ -21,6 +21,11 @@ import { spoolFolder, type SpoolLine } from './spool';
 
 const repository = path.resolve(import.meta.dirname, '../../..');
 const STAND_IN = path.join(repository, 'src/main/testing/stand-in-agent.ts');
+// What an agent runs as: one that says which version it speaks and nothing after that, and one that asks
+// something while it opens a session.
+const standIn = (...words: string[]) => ({ program: process.execPath, programArguments: [STAND_IN, ...words] });
+export const silentAfterGreeting = standIn('2', JSON.stringify({ protocolVersion: 2, info: { name: 'silent', version: '1' }, capabilities: {} }));
+export const asksWhileOpening = standIn('2', 'asks');
 const NODE_MODULES = new Set(builtinModules);
 
 // Forge makes them with these two files. It adds only what stays outside a bundle for node.
@@ -58,7 +63,7 @@ afterAll(() => {
   }
 });
 
-export function machine(entry: string, { finishLimitMs, environment }: { finishLimitMs?: number; environment?: NodeJS.ProcessEnv } = {}): Machine {
+export function machine(entry: string, { finishLimitMs, openLimitMs, environment }: { finishLimitMs?: number; openLimitMs?: number; environment?: NodeJS.ProcessEnv } = {}): Machine {
   const userData = temporaryFolder('runner-');
   const project = temporaryFolder('project-');
   const database = openRecords(path.join(userData, 'dashboard.sqlite'), () => undefined);
@@ -71,7 +76,7 @@ export function machine(entry: string, { finishLimitMs, environment }: { finishL
       const runners = agentRunners({
         folder: runnerFolder(userData), socket: runnerSocket(process.platform, userData, version), store, warn: (message) => warnings.push(message),
         launch(socket) {
-          const child = spawn(process.execPath, [entry, socket, ...(finishLimitMs === undefined ? [] : [String(finishLimitMs)])], { detached: true, stdio: ['ignore', 'ignore', 'inherit'], env: environment ?? process.env });
+          const child = spawn(process.execPath, [entry, socket, ...[finishLimitMs, openLimitMs].filter((limit) => limit !== undefined).map(String)], { detached: true, stdio: ['ignore', 'ignore', 'inherit'], env: environment ?? process.env });
           child.unref();
           processes.push(child);
         },
@@ -82,7 +87,7 @@ export function machine(entry: string, { finishLimitMs, environment }: { finishL
     },
     start: (session, changes = {}, protocol = 2) => ({
       session, after: 0, agent: 'stand-in', project, level: 'ask', options: {}, meta: {},
-      program: { program: process.execPath, programArguments: [STAND_IN, String(protocol)] },
+      program: standIn(String(protocol)),
       scope: NO_SCOPE,
       sandbox: {
         role: 'main', project, gitFolder: null, agentFolders: [], moreFolders: [], appFolders: [userData],

@@ -34,7 +34,7 @@ runnerSuite('the actions on an agent\'s session', { concurrent: true }, () => {
     const place = machine(entry);
     const app = place.app();
     const { ask, answer } = door(place, app);
-    expect(await ask('start', { prompt: 'hello', folder: '/elsewhere' })).toEqual({ ok: true, output: 'session-1' });
+    expect(await ask('start', { prompt: 'hello', folder: '/elsewhere' })).toEqual({ ok: true, output: 'session-1 0' });
     await hasSaid(app, 'session-1', 'Hello there');
     await stateIs(app, 'session-1', 'idle');
     const { output } = await ask('read', { session: 'session-1', after: 1 });
@@ -90,7 +90,10 @@ runnerSuite('the actions on an agent\'s session', { concurrent: true }, () => {
     place.database.exec('UPDATE agent_sessions SET agent_session = \'kept-session\'');
     const [{ id }] = after.store.openQuestions('session-1');
     expect(await ask('answer', { session: 'session-1', question: 'another', answer: { choice: 'yes' } })).toMatchObject({ ok: false, output: expect.stringContaining('not waiting') as string });
-    expect(await ask('answer', { session: 'session-1', question: id, answer: { choice: 'yes' } })).toEqual({ ok: true, output: 'session-1' });
+    // No answer to this question, which stays open.
+    for (const answer of [{ choice: 'allow' }, { values: {} }]) expect(await ask('answer', { session: 'session-1', question: id, answer })).toEqual({ ok: false, output: 'That is no answer to this question' });
+    const { copied } = await stateIs(after, 'session-1', 'needs-you');
+    expect(await ask('answer', { session: 'session-1', question: id, answer: { choice: 'yes' } })).toEqual({ ok: true, output: `session-1 ${copied}` });
     await hasSaid(after, 'session-1', 'The answer is: Allow');
     await stateIs(after, 'session-1', 'idle');
 
@@ -104,6 +107,12 @@ runnerSuite('the actions on an agent\'s session', { concurrent: true }, () => {
     await ask('cancel', { session: 'session-1' });
     await until(() => recordsOf(after, 'session-1').some((record) => record.kind === 'state' && record.stopped === 'cancelled'));
 
+    // Right behind the stop, with the agent still there: it waits, and starts the session again.
+    await ask('stop', { session: 'session-1' });
+    expect(after.holds('session-1')).toBe(true);
+    place.database.exec('UPDATE agent_sessions SET agent_session = \'kept-session\'');
+    expect(await ask('send', { session: 'session-1', text: 'once more' })).toMatchObject({ ok: true });
+    await hasSaid(after, 'session-1', 'You said once more');
     await ask('stop', { session: 'session-1' });
     await until(() => !after.holds('session-1'));
     isWorktree.is = true;

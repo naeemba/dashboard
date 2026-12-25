@@ -483,8 +483,8 @@ export async function connectAgent(child: ChildProcessWithoutNullStreams, { app,
     answer: (id, answer, by) => {
       const question = questions.get(id);
       if (question === undefined) throw new Error('This question is no longer open');
-      const { choices } = question;
-      if (!fits(answer, choices)) throw new Error('That is no answer to this question');
+      const refusal = answerRefusal(answer, question.choices);
+      if (refusal !== null) throw new Error(refusal);
       settle(question, answer, by);
     },
     close,
@@ -496,11 +496,12 @@ const isBusy = ({ state }: Session): boolean => state === 'running' || state ===
 const isSetTo = (options: SessionOption[], id: string, value: string | boolean): boolean =>
   options.some((option) => option.id === id && 'value' in option && option.value === value);
 
-// `choices` is a permission's; a form has none. To a permission `declined` is no answer: the protocol only
+// Why the answer is none to its question, or null. `choices` is a permission's; a form has none. To a permission `declined` is no answer: the protocol only
 // has "cancelled" for it, which stops the turn. A no to the one call is a choice that rejects.
-function fits(answer: QuestionAnswer, choices: string[] | undefined): boolean {
-  if (choices === undefined) return !('choice' in answer);
-  return 'choice' in answer ? choices.includes(answer.choice) : 'none' in answer && answer.none === 'cancelled';
+export function answerRefusal(answer: QuestionAnswer, choices: string[] | undefined): string | null {
+  const fits = choices === undefined ? !('choice' in answer)
+    : 'choice' in answer ? choices.includes(answer.choice) : 'none' in answer && answer.none === 'cancelled';
+  return fits ? null : 'That is no answer to this question';
 }
 
 function permissionOutcome(answer: QuestionAnswer): unknown {

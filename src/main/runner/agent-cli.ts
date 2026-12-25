@@ -63,17 +63,23 @@ export function parseAgentCommand([verb = '', ...words]: readonly string[]): Age
 
 // Reads a session's lines in order and says when there is nothing more to wait for: its turn ended, it
 // asks something, its agent is gone, or a message did not reach it. An idle from before the turn began
-// is no end.
-export function turnWatcher(): (line: SpoolLine) => boolean {
+// is no end, and neither is a question answered in the same lines: the app answers some by itself.
+export function turnWatcher(): (lines: readonly SpoolLine[]) => boolean {
   let hasRun = false;
-  return (line) => {
+  const open = new Set<string>();
+  const isEnd = (line: SpoolLine): boolean => {
     if (line.kind === 'closed') return true;
     if (line.kind !== 'event') return false;
     const { record } = line;
-    if (record.kind === 'question') return 'asks' in record;
+    if (record.kind === 'question') {
+      if ('asks' in record) open.add(record.id);
+      else open.delete(record.id);
+      return false;
+    }
     if (record.kind === 'notice') return record.severity === 'error';
     if (record.kind !== 'state') return false;
     hasRun ||= record.state === 'running';
     return hasRun && record.state === 'idle';
   };
+  return (lines) => lines.some(isEnd) || open.size > 0;
 }

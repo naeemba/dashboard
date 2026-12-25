@@ -19,11 +19,10 @@ const linesAfter = async (session: string, after: number): Promise<SpoolLine[]> 
 async function follow(session: string, after: number): Promise<void> {
   const isOver = turnWatcher();
   for (let number = after; ;) {
-    for (const line of await linesAfter(session, number)) {
-      process.stdout.write(`${JSON.stringify(line)}\n`);
-      number = line.order;
-      if (isOver(line)) return;
-    }
+    const lines = await linesAfter(session, number);
+    for (const line of lines) process.stdout.write(`${JSON.stringify(line)}\n`);
+    if (isOver(lines)) return;
+    number = lines.at(-1)?.order ?? number;
     await pause(PAUSE_MS);
   }
 }
@@ -37,10 +36,11 @@ export async function runAgentProgram(words: readonly string[]): Promise<number>
   }
   const { verb, input, follows } = command;
   try {
-    const before = follows && verb !== 'start' ? (await linesAfter(String(input.session), 0)).at(-1)?.order ?? 0 : 0;
     const answer = await ask(verb, input);
-    if (answer !== '') process.stdout.write(`${answer}\n`);
-    if (follows) await follow(answer, before);
+    // Of one that is followed: the session, and the number of its last line before this.
+    const [session, before] = follows ? answer.split(' ') : [answer];
+    if (session !== '') process.stdout.write(`${session}\n`);
+    if (follows) await follow(session, Number(before));
     return 0;
   } catch (error: unknown) {
     process.stderr.write(`${failureText(error)}\n`);

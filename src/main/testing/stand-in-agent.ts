@@ -1,6 +1,7 @@
 // An agent with no model and no sign-in, for tests: `node stand-in-agent.ts <1|2> [greeting]`, spoken to
-// over stdin and stdout like a real one. The first word of a prompt picks what it does (SCRIPT). It is
-// built on the protocol's own kit, which refuses a request of ours that breaks the protocol.
+// over stdin and stdout like a real one. The first word of a prompt picks what it does (SCRIPT), and
+// the greeting `asks` has version 2 ask something while it opens a session. It is built on the protocol's
+// own kit, which refuses a request of ours that breaks the protocol.
 //
 // Run by plain node, which only takes the types out, so it imports nothing of ours.
 import { randomUUID } from 'node:crypto';
@@ -36,6 +37,11 @@ const optionsAt = (mode: string): Fields[] => [{
 
 // A call as each version tells it: version 1 has a kind of update for the first word of a call.
 const call = (fields: Fields, first = false): Fields => ({ sessionUpdate: version === 1 && first ? 'tool_call' : 'tool_call_update', ...fields });
+
+function askColor(client: Client, session: string): Promise<unknown> {
+  const requestedSchema = { type: 'object', properties: { color: { type: 'string', title: 'Color', enum: ['red', 'blue'] } }, required: ['color'] };
+  return client.request('elicitation/create', { sessionId: session, mode: 'form', message: 'Which color?', requestedSchema });
+}
 
 const SCRIPT: Record<string, (turn: Turn) => Promise<Outcome | void>> = {
   hello: async ({ say, update }) => {
@@ -76,10 +82,13 @@ const SCRIPT: Record<string, (turn: Turn) => Promise<Outcome | void>> = {
     if (version === 2) await update({ sessionUpdate: 'state_update', state: 'running' });
     await say(`You chose ${first.outcome.optionId}`);
   },
+  // Asks a moment after its turn began.
+  later: async (turn) => {
+    await pause(300);
+    return SCRIPT.ask(turn);
+  },
   form: async ({ client, session, say }) => {
-    const requestedSchema = { type: 'object', properties: { color: { type: 'string', title: 'Color', enum: ['red', 'blue'] } }, required: ['color'] };
-    const answer = await client.request('elicitation/create', { sessionId: session, mode: 'form', message: 'Which color?', requestedSchema });
-    await say(JSON.stringify(answer));
+    await say(JSON.stringify(await askColor(client, session)));
   },
   odd: async ({ update, client, session, say }) => {
     await update({ sessionUpdate: 'weather_update', sky: 'clear' });
@@ -206,7 +215,11 @@ function serveVersion2(): kit2.AgentApp {
       info: { name: 'stand-in', version: '2' },
       capabilities: { session: { prompt: { image: {} }, mcp: { stdio: {} } }, quota: {} },
     }))
-    .onRequest('session/new', () => ({ sessionId: added(randomUUID()), configOptions: optionsAt('auto') as never, availableCommands: [{ type: 'command', name: 'context', description: 'Show it' }] }))
+    .onRequest('session/new', async ({ client }) => {
+      const sessionId = added(randomUUID());
+      if (greeting === 'asks') await askColor(clientOf(client), sessionId);
+      return { sessionId, configOptions: optionsAt('auto') as never, availableCommands: [{ type: 'command', name: 'context', description: 'Show it' }] };
+    })
     .onRequest('session/resume', async ({ params, client }) => {
       known(params.sessionId);
       added(params.sessionId);
@@ -248,7 +261,7 @@ function serveVersion2(): kit2.AgentApp {
 if (greeting === 'silent') {
   print('Welcome! Checking for updates...');
   process.stdin.resume();
-} else if (greeting !== 'normal') {
+} else if (greeting !== 'normal' && greeting !== 'asks') {
   // Answers the greeting with what it was started with, whatever that is.
   process.stdin.once('data', () => print(JSON.stringify({ jsonrpc: '2.0', id: 1, result: JSON.parse(greeting) })));
 } else {

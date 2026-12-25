@@ -25,17 +25,25 @@ describe('the agent command', () => {
 describe('the end of what is followed', () => {
   const event = (record: AgentRecord): SpoolLine => ({ order: 1, time: '', kind: 'event', session: 's', record });
 
+  const asked: AgentRecord = { kind: 'question', id: 'q', asks: 'form', title: '', form: {} };
+
   it('is the idle after a turn, not one before it', () => {
     const isOver = turnWatcher();
     const ends = [{ kind: 'state', state: 'idle' }, { kind: 'state', state: 'running' }, { kind: 'message', id: 'm', who: 'agent' }, { kind: 'state', state: 'idle' }] as const;
-    expect(ends.map((record) => isOver(event(record)))).toEqual([false, false, false, true]);
+    expect(ends.map((record) => isOver([event(record)]))).toEqual([false, false, false, true]);
   });
 
   it('is a question, a closed session or a message that did not arrive', () => {
-    expect(turnWatcher()(event({ kind: 'question', id: 'q', asks: 'form', title: '', form: {} }))).toBe(true);
-    expect(turnWatcher()(event({ kind: 'question', id: 'q', answer: { choice: 'yes' }, by: 'person' }))).toBe(false);
-    expect(turnWatcher()(event({ kind: 'notice', severity: 'error', title: '' }))).toBe(true);
-    expect(turnWatcher()({ order: 1, time: '', kind: 'closed', reason: 'stopped' })).toBe(true);
-    expect(turnWatcher()({ order: 1, time: '', kind: 'opened', session: 's', protection: { isProtected: true, notes: [] } })).toBe(false);
+    expect(turnWatcher()([event(asked)])).toBe(true);
+    expect(turnWatcher()([event({ kind: 'question', id: 'q', answer: { choice: 'yes' }, by: 'person' })])).toBe(false);
+    expect(turnWatcher()([event({ kind: 'notice', severity: 'error', title: '' })])).toBe(true);
+    expect(turnWatcher()([{ order: 1, time: '', kind: 'closed', reason: 'stopped' }])).toBe(true);
+    expect(turnWatcher()([{ order: 1, time: '', kind: 'opened', session: 's', protection: { isProtected: true, notes: [] } }])).toBe(false);
+  });
+
+  it('is no question the app answered itself, and is another one beside it', () => {
+    const answered = event({ kind: 'question', id: 'q', answer: { choice: 'yes' }, by: 'app' });
+    expect(turnWatcher()([event(asked), answered])).toBe(false);
+    expect(turnWatcher()([event(asked), event({ ...asked, id: 'other' }), answered])).toBe(true);
   });
 });

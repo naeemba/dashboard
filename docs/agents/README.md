@@ -104,8 +104,8 @@ Three things a screen has to know, all seen with a real agent:
 ## The runner
 
 A process that holds the agents, so a turn goes on while the app is closed. The
-app starts it when the first agent starts, never at login, and it exits when it
-has nothing left to do. There is one for each build of the app, told apart by
+app starts it when the first agent starts, never at login, and it exits once no
+app is connected and nothing is left to do. There is one for each build of the app, told apart by
 its socket's name. It is found, claimed and replaced the way the pane host is
 (`host-socket.ts`, `dead-host.ts`; `docs/panes`). None on Windows yet.
 
@@ -131,9 +131,16 @@ starts new work in a runner of its own. The quit asks which it shall be when
 agents are at work: "Let 2 running finish", or "Stop everything". A restart for
 an update lets them finish.
 
+**Starting and stopping.** An agent has three minutes to open its session, not
+counting what the person takes over a question it asks meanwhile, and can be
+stopped before that. A message or an answer to a session that is being stopped
+waits until its agent is gone, and then starts it again.
+
 **When it ends badly.** An agent that dies, or a killed runner and every agent in
 it, leaves the session `interrupted`. The next message resumes it. The history an
-agent then repeats is not stored again.
+agent then repeats is not stored again. When the last of a spool cannot be copied
+(a full disk), the file stays, and the session's next message or answer copies it
+first, or is refused.
 
 **Levels.** A session has one, set at its start:
 
@@ -173,8 +180,9 @@ it is run in and prints what it says, a JSON value a line: `agent start
 A recipe is what an agent's name stands for, as data: how to find it, start it
 and sign in, the version it was tried with, the folders it writes, the files
 that stay closed, its variables, the options a session starts with, and how to
-turn off its own sandbox. One is written only after its agent has been run
-(agents-decision-3), so there is one.
+turn off its own sandbox. It also names what a session of the agent sets for its
+programs, so an app started inside one does not hand that on. One is written only after its agent
+has been run (agents-decision-3), so there is one.
 
 ### Claude
 

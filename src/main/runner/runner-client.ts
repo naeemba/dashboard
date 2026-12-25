@@ -1,4 +1,4 @@
-import { mkdirSync, readdirSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
 import type net from 'node:net';
 import path from 'node:path';
 import { setTimeout as pause } from 'node:timers/promises';
@@ -10,7 +10,7 @@ import { line } from '../panes/pane-host-protocol';
 import { removeClosedPathsLeftBehind } from '../sandbox/closed-paths';
 import { endDeadHostAt, hostPidFile, recordedPid } from '../workers/dead-host';
 import type { AgentStore, SpoolPlace } from './agent-store';
-import { isRunnerSocket, type AgentStart, type FromRunner, type RunnerCall, type ToRunner } from './runner-protocol';
+import { isRunnerSocket, NOT_RUNNING, type AgentStart, type FromRunner, type RunnerCall, type ToRunner } from './runner-protocol';
 import { spoolFile, spoolFolder } from './spool';
 
 // The app's half of the runner: finds the ones that run, starts its own build's when there is work for
@@ -23,8 +23,11 @@ export type AgentRunners = {
   ready: Promise<void>;
   // Resolves when the agent has opened the session, and the records say so.
   start(start: AgentStart): Promise<void>;
-  // Whether an agent has the session now.
+  // Whether an agent has the session now, one that is being stopped included.
   holds(session: string): boolean;
+  // The records have all that a session nobody holds said, so it can start again. Throws when they cannot.
+  catchUp(session: string): Promise<void>;
+  // Both throw SessionEnded for a session that was being stopped, once its agent is gone.
   send(session: string, content: Content[]): Promise<void>;
   cancel(session: string): Promise<void>;
   answer(session: string, question: string, answer: QuestionAnswer): Promise<void>;
@@ -34,6 +37,14 @@ export type AgentRunners = {
   // The app lets go: turns run to their end without it.
   leave(): void;
 };
+
+// Nothing was done with the call, and the session can be started again.
+export class SessionEnded extends Error {
+  constructor() {
+    super(NOT_RUNNING);
+    this.name = 'SessionEnded';
+  }
+}
 
 type Runner = {
   isOwn: boolean;
@@ -61,9 +72,11 @@ const BUSY_LIMIT_MS = 2000;
 const BUSY_PAUSE_MS = 100;
 // Longer than an agent is given to go by itself (runner-server.ts).
 const STOP_WAIT_MS = 10_000;
-const NO_RUNNER = 'No runner started, so no agent can: see the log of the app';
+const noRunner = (socketPath: string): string =>
+  `No runner started, so no agent can. It needs \`node\` on the PATH of your login shell (${process.env.SHELL ?? '$SHELL is not set'}), and a socket at ${socketPath}, a path of about 100 letters at most.`;
 const NOT_ON_WINDOWS = 'Agents over ACP do not run on Windows yet';
 const RUNNER_ENDED = 'The runner ended';
+const NOT_COPIED = 'What this session said last is not in the records yet, so it cannot go on. The log of the app says why.';
 
 export function agentRunners({ folder, socket: ownSocket, launch, store, warn }: {
   folder: string;
@@ -101,13 +114,14 @@ export function agentRunners({ folder, socket: ownSocket, launch, store, warn }:
     }
   }
 
-  // The last copy of a spool nobody writes in any more, and the end of it.
-  function finish(session: string): void {
-    if (hasLeft) return;
+  // The last copy of a spool nobody writes in any more, and the end of it. False when it has to stay.
+  function finish(session: string): boolean {
+    if (hasLeft) return false;
     waiting.delete(session);
     const isWhole = copy(session);
     places.delete(session);
     if (isWhole) rmSync(spoolFile(folder, session), { force: true });
+    return isWhole;
   }
 
   const heldSessions = (): string[] => [...runners].flatMap(({ sessions }) => [...sessions]);
@@ -122,8 +136,11 @@ export function agentRunners({ folder, socket: ownSocket, launch, store, warn }:
     }
   }
 
+  // The runners that went and whose spools are not finished yet.
+  const goings = new Set<Promise<void>>();
+
   async function join(socketPath: string, socket: net.Socket): Promise<Runner | null> {
-    const calls = new Map<number, { resolve(): void; reject(error: Error): void }>();
+    const calls = new Map<number, { call: RunnerCall; resolve(): void; reject(error: Error): void }>();
     let lastCall = 0;
     let isGone: () => void = () => undefined;
     const send = (message: ToRunner): void => { socket.write(line(message)); };
@@ -131,7 +148,7 @@ export function agentRunners({ folder, socket: ownSocket, launch, store, warn }:
       isOwn: socketPath === ownSocket, sessions: new Set(), send,
       call: (call) => new Promise((resolve, reject) => {
         const id = (lastCall += 1);
-        calls.set(id, { resolve, reject });
+        calls.set(id, { call, resolve, reject });
         send({ ...call, id });
       }),
       end: () => socket.end(),
@@ -152,6 +169,12 @@ export function agentRunners({ folder, socket: ownSocket, launch, store, warn }:
           runner.sessions.delete(message.session);
           finish(message.session);
           tellInterrupted();
+          // It waited for this: the runner answers any other at once.
+          for (const [id, { call, reject }] of calls) {
+            if ((call.type !== 'send' && call.type !== 'answer') || call.session !== message.session) continue;
+            calls.delete(id);
+            reject(new SessionEnded());
+          }
         } else if (message.type === 'reply') {
           const pending = calls.get(message.id);
           calls.delete(message.id);
@@ -163,11 +186,13 @@ export function agentRunners({ folder, socket: ownSocket, launch, store, warn }:
         runners.delete(runner);
         for (const pending of calls.values()) pending.reject(new Error(RUNNER_ENDED));
         // Killed, or done and gone before its last word was read. What it left running ends first.
-        void endedWithIts(socketPath).then(() => {
+        const going = endedWithIts(socketPath).then(() => {
           runner.sessions.forEach(finish);
           tellInterrupted();
+          goings.delete(going);
           isGone();
         });
+        goings.add(going);
       },
     });
     if (!isTaken) return null;
@@ -224,15 +249,20 @@ export function agentRunners({ folder, socket: ownSocket, launch, store, warn }:
       if (runner !== null) return runner;
       await pause(BUSY_PAUSE_MS);
     }
-    throw new Error(NO_RUNNER);
+    throw new Error(noRunner(ownSocket));
   }
 
-  const ready = takeUp().catch((error: unknown) => warn(`The agents that ran while the app was closed were not looked up: ${failureText(error)}`));
+  // Set when a spool here may be one that a runner still writes in.
+  let isUnsure = false;
+  const ready = takeUp().catch((error: unknown) => {
+    isUnsure = true;
+    warn(`The agents that ran while the app was closed were not looked up: ${failureText(error)}`);
+  });
 
   async function callFor(session: string, call: RunnerCall): Promise<void> {
     await ready;
     const runner = holding(session);
-    if (runner === undefined) throw new Error('This session is not running');
+    if (runner === undefined) throw new SessionEnded();
     return runner.call(call);
   }
 
@@ -247,6 +277,12 @@ export function agentRunners({ folder, socket: ownSocket, launch, store, warn }:
       copy(start.session);
     },
     holds: (session) => holding(session) !== undefined,
+    async catchUp(session) {
+      await ready;
+      await Promise.all(goings);
+      if (!existsSync(spoolFile(folder, session)) || holding(session) !== undefined) return;
+      if (isUnsure || !finish(session)) throw new Error(NOT_COPIED);
+    },
     send: (session, content) => callFor(session, { type: 'send', session, content }),
     cancel: (session) => callFor(session, { type: 'cancel', session }),
     answer: (session, question, answer) => callFor(session, { type: 'answer', session, question, answer }),

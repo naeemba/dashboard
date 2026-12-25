@@ -8,9 +8,10 @@ import type { Program } from '../sandbox/start-in-sandbox';
 // What the app and its runner say to each other: one JSON message per line over a unix socket, as the
 // pane host's do (pane-host-protocol.ts).
 //
-// The build is in the socket's name, so an app only ever starts work in a runner of its own build. To an
-// older one it says `hello`, `finish` and `stop-all`, and hears `runner`, `grew` and `ended`: the shape of
-// those six never changes. What the agents said it reads from the spool, which has a version (spool.ts).
+// The build is in the socket's name, so an app only ever starts work in a runner of its own build. With an
+// older one, which is finishing its turns, it exchanges all the rest: the shape of every message but
+// `start` never changes, and a new one is refused there. What the agents said it reads from the spool,
+// which has a version (spool.ts).
 
 export function runnerFolder(userData: string): string {
   return path.join(userData, 'runner');
@@ -55,7 +56,10 @@ export type AgentStart = {
   resume?: { session: string; answered?: AnsweredQuestion };
 };
 
-// Each is answered by a `reply` with its id.
+export const NOT_RUNNING = 'This session is not running';
+
+// Each is answered by a `reply` with its id. A `send` or an `answer` to a session that is being stopped has
+// its reply after the `ended`.
 export type RunnerCall =
   | { type: 'start'; start: AgentStart }
   | { type: 'send'; session: string; content: Content[] }

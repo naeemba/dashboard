@@ -56,7 +56,8 @@ that was there would come to different records whenever one of the two had a bug
 So the socket says `grew`, and the app always reads the file.
 
 - An older runner never writes in a database whose layout just changed. The file
-  has a version, and six messages of the socket never change their shape.
+  has a version, and the messages of the socket never change their shape, but for
+  the one that starts an agent: only a runner of the app's own build gets that.
 - A line is known by its number, which goes on from the session's last run, so a
   line read twice is stored once.
 - It costs a file write and a read for each burst of events, on this machine's disk.

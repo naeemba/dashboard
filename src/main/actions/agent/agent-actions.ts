@@ -2,10 +2,11 @@ import type { Refused } from '../../../shared/app/bridge';
 import type { QuestionAnswer } from '../../../shared/agents/agent-record';
 import { isRecord } from '../../../shared/app/is-record';
 import { failureText } from '../../../shared/errors/failure';
+import { answerRefusal } from '../../agents/acp/agent-connection';
 import type { AgentPlace } from '../../runner/agent-place';
 import type { Launch } from '../../runner/agent-launch';
 import type { AgentStore, StoredSession } from '../../runner/agent-store';
-import type { AgentRunners } from '../../runner/runner-client';
+import { SessionEnded, type AgentRunners } from '../../runner/runner-client';
 import { PERMISSION_LEVELS, type AnsweredQuestion, type PermissionLevel } from '../../runner/runner-protocol';
 import { action, bind, isRefused } from '../action';
 import { isFilledText } from '../input';
@@ -25,15 +26,35 @@ type AgentPorts = {
 const NO_SESSION: Refused = { refused: 'There is no such session' };
 const NEVER_OPENED: Refused = { refused: 'Its agent never opened this session, so there is nothing to go on with. Start a new one.' };
 
-const refusal = (error: unknown): Refused => ({ refused: failureText(error) });
+const failed = (error: unknown): Refused => ({ refused: failureText(error) });
 const isAnswer = (value: unknown): value is QuestionAnswer =>
   isRecord(value) && (isFilledText(value.choice) || isRecord(value.values) || value.none === 'declined' || value.none === 'cancelled');
 
 type SessionInput = { session: string };
 const sessionInput = (raw: Record<string, unknown>): SessionInput | Refused => (isFilledText(raw.session) ? { session: raw.session } : NO_SESSION);
 
+// Says something to the session's agent, and answers the number of its last line before that. Null when it
+// has none: one that was being stopped is gone by then, and the records have the last of it.
+async function told({ runners, store }: AgentPorts, session: string, tell: () => Promise<void>): Promise<number | null> {
+  await runners.ready;
+  if (runners.holds(session)) {
+    const before = store.session(session)?.copied ?? 0;
+    try {
+      await tell();
+      return before;
+    } catch (error: unknown) {
+      if (!(error instanceof SessionEnded)) throw error;
+    }
+  }
+  await runners.catchUp(session);
+  return null;
+}
+
+// The session, and the number of its last line before this: what comes after it is what the caller asked for.
+const following = (session: string, after: number): { output: string } => ({ output: `${session} ${after}` });
+
 // Starts the agent of a session that is not running, with what it was when it last ran.
-async function resume({ runners, store, place, prepare }: AgentPorts, stored: StoredSession, answered?: AnsweredQuestion): Promise<Refused | null> {
+async function resume({ runners, place, prepare }: AgentPorts, stored: StoredSession, answered?: AnsweredQuestion): Promise<Refused | null> {
   if (stored.agentSession === null) return NEVER_OPENED;
   // Asked again, not kept: the folder may be no worktree of the app's any more.
   const placed = place(stored.folder);
@@ -41,9 +62,7 @@ async function resume({ runners, store, place, prepare }: AgentPorts, stored: St
   if (placed.role.role !== stored.role || placed.project !== stored.project) return { refused: `${stored.folder} is no longer what it was when this session started` };
   const launch = await prepare(stored.agent, placed, stored.level);
   if (isRefused(launch)) return launch;
-  // Read again: the last run may have been copied since.
-  const after = store.session(stored.id)?.copied ?? stored.copied;
-  await runners.start({ ...launch, session: stored.id, after, resume: { session: stored.agentSession, ...(answered && { answered }) } });
+  await runners.start({ ...launch, session: stored.id, after: stored.copied, resume: { session: stored.agentSession, ...(answered && { answered }) } });
   return null;
 }
 
@@ -66,9 +85,9 @@ const agentStart = action('agent.start', {
       if (isRefused(launch)) return launch;
       await runners.start({ ...launch, session, after: 0 });
       await runners.send(session, [{ type: 'text', text: prompt }]);
-      return { output: session };
+      return following(session, 0);
     } catch (error: unknown) {
-      return refusal(error);
+      return failed(error);
     }
   },
 });
@@ -80,16 +99,17 @@ const agentSend = action('agent.send', {
   async run(ports: AgentPorts, { session, text }) {
     const { runners, store } = ports;
     try {
-      await runners.ready;
-      if (!runners.holds(session)) {
-        const stored = store.session(session);
-        const refused = stored === undefined ? NO_SESSION : await resume(ports, stored);
-        if (refused !== null) return refused;
-      }
-      await runners.send(session, [{ type: 'text', text }]);
-      return { output: session };
+      const say = (): Promise<void> => runners.send(session, [{ type: 'text', text }]);
+      const before = await told(ports, session, say);
+      if (before !== null) return following(session, before);
+      const stored = store.session(session);
+      if (stored === undefined) return NO_SESSION;
+      const refused = await resume(ports, stored);
+      if (refused !== null) return refused;
+      await say();
+      return following(session, stored.copied);
     } catch (error: unknown) {
-      return refusal(error);
+      return failed(error);
     }
   },
 });
@@ -102,30 +122,29 @@ const agentAnswer = action('agent.answer', {
   async run(ports: AgentPorts, { session, question, answer }) {
     const { runners, store } = ports;
     try {
-      await runners.ready;
-      if (runners.holds(session)) {
-        await runners.answer(session, question, answer);
-        return { output: session };
-      }
+      const before = await told(ports, session, () => runners.answer(session, question, answer));
+      if (before !== null) return following(session, before);
       const stored = store.session(session);
       if (stored === undefined) return NO_SESSION;
       const asked = store.openQuestions(session).find(({ id }) => id === question);
       if (asked === undefined) return { refused: 'This question is not waiting for an answer' };
-      return await resume(ports, stored, { question: asked, answer }) ?? { output: session };
+      const refusal = answerRefusal(answer, asked.asks === 'permission' ? asked.choices.map(({ id }) => id) : undefined);
+      if (refusal !== null) return { refused: refusal };
+      return await resume(ports, stored, { question: asked, answer }) ?? following(session, stored.copied);
     } catch (error: unknown) {
-      return refusal(error);
+      return failed(error);
     }
   },
 });
 
 // The two that only a running agent takes.
-const told = (name: 'agent.cancel' | 'agent.stop', tell: (runners: AgentRunners, session: string) => Promise<void>) => action(name, {
+const onRunning = (name: 'agent.cancel' | 'agent.stop', tell: (runners: AgentRunners, session: string) => Promise<void>) => action(name, {
   words: ['session'],
   input: sessionInput,
-  run: ({ runners }: AgentPorts, { session }) => tell(runners, session).then(() => ({ output: session }), refusal),
+  run: ({ runners }: AgentPorts, { session }) => tell(runners, session).then(() => ({ output: session }), failed),
 });
-const agentCancel = told('agent.cancel', (runners, session) => runners.cancel(session));
-const agentStop = told('agent.stop', (runners, session) => runners.stop(session));
+const agentCancel = onRunning('agent.cancel', (runners, session) => runners.cancel(session));
+const agentStop = onRunning('agent.stop', (runners, session) => runners.stop(session));
 
 const agentList = action('agent.list', {
   words: [],

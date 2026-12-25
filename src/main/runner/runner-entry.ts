@@ -10,9 +10,9 @@ import { agentStarter } from './start-agent';
 
 // The runner: a node process the app starts detached, so an agent's turn goes on while the app is closed
 // (docs/agents/README.md#the-runner). runner-server.ts holds what it does; this is its socket. Run as
-// `node runner-entry.mjs <socket>`, with the longest a turn may go on after the app went, in
-// milliseconds, after it for a test.
-const [socketPath, finishLimit] = process.argv.slice(2);
+// `node runner-entry.mjs <socket>`, with the longest a turn may go on after the app went and the longest
+// an agent may take to open a session, in milliseconds, after it for a test.
+const [socketPath, finishLimit, openLimit] = process.argv.slice(2);
 const folder = path.dirname(socketPath);
 const HELLO_WAIT_MS = 60_000;
 
@@ -32,6 +32,7 @@ const server = runnerServer({
   },
   stopScope,
   ...(finishLimit !== undefined && { finishLimitMs: Number(finishLimit) }),
+  ...(openLimit !== undefined && { openLimitMs: Number(openLimit) }),
 });
 
 net.createServer(acceptApps<ToRunner>(server))
