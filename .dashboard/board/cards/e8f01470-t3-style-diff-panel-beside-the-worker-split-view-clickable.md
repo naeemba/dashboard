@@ -1,12 +1,15 @@
 ---
 id: e8f01470-869c-447e-9d44-2a4611d2b8fa
 title: "T3-style diff panel beside the worker: split view, clickable file list, comments"
-column: Backlog
-order: 68
+column: Doing
+order: 2
 priority: medium
 parent: null
+branch: t3-style-diff-panel-beside-the-worker-split
+assignee: benyamin chehrazi
+agent: terminal 4
 createdAt: 2026-12-25T17:57:34.162Z
-updatedAt: 2026-12-25T17:57:34.164Z
+updatedAt: 2026-12-25T17:57:44.907Z
 ---
 
 Benyamin: 'make it like t3 for me'. He can't work with the current flow, where Explorer opens a changed file's diff in a Files tab, one column, driven by keys (#781, drawer-decision-14). He chose three things from T3 Code's diff panel (github.com/pingdotgg/t3code, MIT; read its diff panel for reference, copy no code or look):
