@@ -2,9 +2,9 @@ import net from 'node:net';
 import { canConnect } from '../app/can-connect';
 import { hostProof, line, lineReader, prepareHostSocket } from './pane-host-protocol';
 
-// The socket code the pane host and the screen host share: an app reaching a host, starting it when
+// The socket code the pane host, the screen host and the runner share: an app reaching a host, starting it when
 // nothing answers, and a host taking one app at a time. Kept apart from pane-host-server.ts and
-// pane-host-client.ts, which load node-pty, so the screen host's bundle does not.
+// pane-host-client.ts, which load node-pty, so the bundles of the other two do not.
 
 // A first launch starts the host through a login shell, which takes most of a second.
 const CONNECT_TRIES = 50;

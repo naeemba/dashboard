@@ -27,8 +27,8 @@ type Started = {
   notes: string[];
 };
 
-// `refused`: nothing was started, and why. The caller starts it again with the sandbox switched off if
-// the person wants it all the same; this never does that by itself.
+// `refused`: nothing was started, and why. Starting it with the sandbox switched off is for the caller
+// to decide (agents-decision-6); this never does that by itself.
 export type SandboxStart =
   | { refused: string }
   | (Started & { isProtected: true })

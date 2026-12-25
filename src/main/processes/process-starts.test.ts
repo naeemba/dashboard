@@ -37,8 +37,9 @@ const STARTS_PROCESSES = [
   // The sandbox's thread: `ip` for the machine's addresses, and `true` to see that the sandbox starts.
   // The agent itself starts through the scope (start-in-sandbox.ts).
   'src/main/sandbox/sandbox-runtime-worker.mts',
-  // The tests' look for bubblewrap.
+  // The runner and its stand-in agents, for the tests.
   'src/main/runner/runner-fixture.ts',
+  // The tests' look for bubblewrap.
   'src/main/sandbox/sandbox-fixture.ts',
 ];
 
