@@ -1,13 +1,16 @@
 ---
 id: 864a9d66-f8f7-428f-83d3-dbd3157731ba
 title: "Sandbox: glab api must not show a project's or group's runner token"
-column: Todo
-order: 7
+column: Doing
+order: 4
 priority: high
 milestone: v3
 parent: null
+branch: sandbox-glab-api-must-not-show-a-project-s
+assignee: Naeem Baghi
+agent: terminal 6
 createdAt: 2026-12-25T11:34:10.573Z
-updatedAt: 2026-12-25T11:34:10.574Z
+updatedAt: 2026-12-25T11:34:23.635Z
 ---
 
 Found after #772 was merged, by reading the code. src/main/door/glab-command.ts refuses runnersToken in GraphQL, but a plain `glab api projects/<id>` answers with runners_token when the person is a maintainer, and so may groups/<id> and lists of either. With it an agent could register a runner that gets the project's CI secrets.
