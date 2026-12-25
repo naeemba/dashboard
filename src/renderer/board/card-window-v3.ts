@@ -11,7 +11,8 @@ import type { WindowField } from './card-window-edit';
 type KeyHint = [key: string, does: string];
 
 const WINDOW_KEYS: KeyHint[] = [
-  ['↑↓', 'walk'], ['Enter', 'edit or open'], ['t', 'title'], ['e', 'description'], ['a', 'person'], ['n', 'subtask'], ['c', 'comment'], ['Esc', 'close'],
+  ['↑↓', 'walk'], ['Enter', 'edit or open'], ['t', 'title'], ['e', 'description'], ['a', 'person'], ['b', 'branch'], ['r', 'pull request'],
+  ['n', 'subtask'], ['c', 'comment'], ['Page keys', 'scroll'], ['Esc', 'close'],
 ];
 const EDITING_KEYS: Record<WindowField, KeyHint[]> = {
   title: [['Enter', 'save'], ['Esc', 'cancel']],
