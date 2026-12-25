@@ -52,6 +52,8 @@ export type DoorPorts = {
   runtimeFile: string;
 };
 
+const OPEN_NOW = 'a file closed to agents was just replaced, so the next update of one waits until this agent was started again. That is once its turn is over and it gets a message';
+
 const folderName = /^(?:door|outside|shown)-(\d+)-/;
 let doors = 0;
 
@@ -139,14 +141,13 @@ export async function openDoor(sandbox: SandboxRequest, { own, helperFile, runti
     tell: (text) => void attached.promise.then(({ tell }) => tell(text)),
   });
   // The names that are open to the agent since an update, and what the files there have to hold.
-  const opened = new Set<string>();
-  const held: Files = new Map();
+  let opened: string[] = [];
+  let held: Files = new Map();
   function updated(replaced: string[], expected: Expected[]): void {
-    const names = replaced.filter((name) => !opened.has(name));
-    for (const name of names) opened.add(name);
-    for (const [name, found] of everythingAt(folder, names)) held.set(name, found);
+    opened = replaced;
+    held = everythingAt(folder, replaced);
     for (const { name, found } of expected) {
-      if (![...opened].some((one) => isInside(name, one))) continue;
+      if (!replaced.some((one) => isInside(name, one))) continue;
       if (found === null) held.delete(name);
       else held.set(name, found);
     }
@@ -177,7 +178,8 @@ export async function openDoor(sandbox: SandboxRequest, { own, helperFile, runti
         return withRepository((repository) => recordUpstream(request, gitFolder, repository));
       case 'update': {
         if (closed.length === 0) return { refused: 'no file here is closed to this agent' };
-        const update = updating.then(() => updateClosed(request.update, {
+        // What stands in an opened file by now can be the agent's own, and would count as what was there before.
+        const update = updating.then((): Promise<DoorReply> | DoorReply => (opened.length > 0 ? { refused: OPEN_NOW } : updateClosed(request.update, {
           // An object that is missing is not fetched: git would start the program that a file the config includes
           // names for it, and an agent can have written that file and taken the object away.
           place: { folder, closed, environment: { ...outside, GIT_NO_LAZY_FETCH: '1', GIT_ALLOW_PROTOCOL: '' } },
@@ -187,7 +189,7 @@ export async function openDoor(sandbox: SandboxRequest, { own, helperFile, runti
             await attached.promise;
             return person.ask(question, asker);
           },
-        }, caller));
+        }, caller)));
         updating = update.catch(() => undefined);
         return update;
       }
@@ -229,7 +231,7 @@ export async function openDoor(sandbox: SandboxRequest, { own, helperFile, runti
       server.close();
       for (const socket of connections) socket.destroy();
       rmSync(door, { recursive: true, force: true });
-      told = putBack(folder, [...opened], held, own)
+      told = putBack(folder, opened, held, own)
         .map((description) => ({ title: 'A file closed to the agent was changed after the update you agreed to, and was put back', description }));
       return told;
     },

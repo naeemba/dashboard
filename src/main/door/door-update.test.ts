@@ -110,10 +110,11 @@ describeInSandbox('an update that changes files closed to the agent', () => {
   it('stops the agent after its turn once a file closed by its name was replaced, and puts back what was written there', async () => {
     const world = makeUpdateWorld({ '.agent.json': '{"new":1}\n' });
     const { run, stops, door } = await agentShell(world, helper, 'worker', { ask: yes });
-    // Twice in one turn: what the later one left is what is held.
-    const { output } = await run('git pull -q origin main; git reset -q --hard HEAD^; git merge -q origin/main; echo "{\\"mine\\":1}" > .agent.json');
+    // A second update, so what the agent wrote is not taken for what was there.
+    const { output } = await run('git pull -q origin main; echo "{\\"mine\\":1}" > .agent.json; git reset -q --hard HEAD^');
+    expect(output).toContain('the next update of one waits until this agent was started again');
     expect(output).toContain('.agent.json was replaced, so this agent is stopped after its turn.');
-    expect(stops()).toBeGreaterThan(0);
+    expect(stops()).toBe(1);
     expect(door.close()).toEqual([{ title: expect.stringContaining('was put back') as string, description: expect.stringMatching(/^\.agent\.json: .*aside/) as string }]);
     expect(world.read('.agent.json')).toBe('{"new":1}\n');
   });
