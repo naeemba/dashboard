@@ -52,7 +52,7 @@ type Refusal = ReturnType<typeof hookRefusal>;
 // in the sessions the app starts, less of it while the job queue is off (`queue`), the shared-tooling one only in a worker's.
 function guardRefusal(
   inputText: string, boardVariable: string | undefined, programPath: string, machine: GuardMachine, startFolder: string | undefined,
-  queue: boolean, worker: boolean,
+  jobs: boolean, queue: boolean, worker: boolean,
 ): { refused: Refusal; kind: GuardKind; jobsOnly: boolean } | null {
   const input = JSON.parse(inputText) as { tool_name?: unknown; tool_input?: unknown; cwd?: unknown; agent_id?: unknown };
   const toolName = String(input.tool_name);
@@ -64,7 +64,11 @@ function guardRefusal(
     ['running-app', false, () => runningAppGuard(toolName, input.tool_input, machine.listProcesses, machine.appFolders)],
     ['package-manager', false, () => packageManagerGuard(toolName, input.tool_input, folder, machine.exists)],
     ['worktree', false, () => worktreeGuard(toolName, input.tool_input, folder ?? '', machine.listWorktrees, startFolder)],
-    ['heavy-run', true, () => (queue ? heavyRunGuard(toolName, input.tool_input, fromSubagent(input)) : paneMemoryGuard(toolName, input.tool_input))],
+    ['heavy-run', true, () => {
+      // The plain entry is the user's own sessions' too, which have no pane and no memory cap.
+      if (!jobs) return undefined;
+      return queue ? heavyRunGuard(toolName, input.tool_input, fromSubagent(input)) : paneMemoryGuard(toolName, input.tool_input);
+    }],
     ['job-wait', true, () => (queue ? jobWaitGuard(toolName, input.tool_input, fromSubagent(input)) : undefined)],
     ['shared-tooling', true, () => (worker
       ? sharedToolingGuard(toolName, input.tool_input, folder ?? startFolder ?? '', toolingDisk(machine, startFolder ?? folder))
@@ -159,7 +163,7 @@ export async function hookAnswer(
   // The subagent's folder is its session's root, not where the session last cd'd: the rule it is told
   // is that project's (knowsChecks), and `src/main` holds no package.json.
   if (input.hook_event_name === 'SubagentStart') return queue ? subagentStartAnswer(startFolder ?? (typeof input.cwd === 'string' ? input.cwd : '.')) : '';
-  const refusal = guardRefusal(inputText, boardVariable, programPath, machine, startFolder, queue, worker);
+  const refusal = guardRefusal(inputText, boardVariable, programPath, machine, startFolder, jobs, queue, worker);
   const approval = queue && refusal === null ? jobRunApproval(String(input.tool_name), input.tool_input) : undefined;
   if (approval !== undefined) return JSON.stringify(approval);
   const { answer, queueRefused } = await guardAnswer(input, refusal, machine);

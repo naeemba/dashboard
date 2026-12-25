@@ -45,6 +45,12 @@ describe('board guard', () => {
   it('sends a heavy run to the job queue only as the entry of a session the app started', async () => {
     const build = JSON.stringify({ tool_name: 'Bash', tool_input: { command: 'pnpm build' } });
     expect(await hookAnswer(build, undefined, 'board.js', nothing, undefined)).toBe('');
+    // The plain entry runs in sessions with no pane, so nothing there leaves a pane's scope.
+    const unscoped = JSON.stringify({ tool_name: 'Bash', tool_input: { command: 'systemd-run --user --scope pnpm test' } });
+    expect(await hookAnswer(unscoped, undefined, 'board.js', nothing, undefined)).toBe('');
+    off.add('jobs');
+    expect(await hookAnswer(unscoped, undefined, 'board.js', nothing, undefined)).toBe('');
+    off.clear();
     expect(JSON.parse(await hookAnswer(build, '/app/board.js', 'board.js', nothing, undefined, true)).hookSpecificOutput.permissionDecisionReason).toContain('job run');
     // The board's own refusal first, whichever entry asks.
     const write = JSON.stringify({ tool_name: 'Bash', tool_input: { command: 'pnpm build > .dashboard/board/cards/a.json' } });
