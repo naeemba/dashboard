@@ -21,7 +21,7 @@ each with our order number and time.
 | `send` | Sends a message. Done when the agent took it in |
 | `cancel` | Stops the turn |
 | `answer` | Answers a permission question or a form. A no to a permission is one of its choices |
-| `close` | Ends the session. The agent goes on running |
+| `close` | Ends the session and its children. The agent goes on running |
 
 **The version.** We ask for 2 and take 1 when the agent answers 1
 (agents-decision-2). Whatever comes in as version 1 is first said as version 2
@@ -33,7 +33,8 @@ two shapes.
 | A turn ends | with the answer to the prompt | with a state |
 | Our own message | is never repeated, so the connection records it | comes back from the agent |
 | A message during a turn | is held until the turn ends | goes to the agent at once |
-| An open question, after `cancel` | is answered "cancelled" by us | is taken back by the agent |
+| An open question, a child's too, after `cancel` | is answered "cancelled" by us | is taken back by the agent |
+| A child's state | comes only in its parent's `child` record | comes under its own session too |
 | A replay ends | with the answer to the resume | with `replay_complete` |
 
 **Abilities.** `AgentAbilities` is read from what the agent declares when it

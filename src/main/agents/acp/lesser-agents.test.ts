@@ -32,6 +32,9 @@ const states = (events: AgentEvent[]): string[] => events.flatMap(({ record }) =
 const openQuestions = (events: AgentEvent[]): string[] => events.flatMap(({ record }) => (record.kind === 'question' && 'asks' in record ? [record.id] : []));
 const permission = (id: number, sessionId = 's'): object =>
   ({ id, method: 'session/request_permission', params: { sessionId, toolCall: { toolCallId: 'c' }, options: [{ optionId: 'no', name: 'No', kind: 'reject_once' }] } });
+const childIs = (state: string): object =>
+  ({ method: 'session/update', params: { sessionId: 's', update: { sessionUpdate: 'subagent_update', sessionId: 'child', state: { state } } } });
+const ofChild = (events: AgentEvent[]): AgentEvent[] => events.filter(({ session }) => session === 'child');
 const words = [{ type: 'text' as const, text: 'hello' }];
 
 describe('an agent that can do less', () => {
@@ -65,7 +68,7 @@ describe('an agent that can do less', () => {
     say(permission(8));
     say(permission(9, 'child'));
     await until(() => openQuestions(events).length === 3);
-    const [first, second, ofChild] = openQuestions(events);
+    const [first, second, third] = openQuestions(events);
     const held = agent.send('s', words);
     agent.answer(first, { choice: 'no' }, 'person');
     expect(events.filter(({ session }) => session === 's').at(-1)?.record).toMatchObject({ kind: 'question', id: first });
@@ -73,8 +76,47 @@ describe('an agent that can do less', () => {
     await held;
     await until(() => asked.filter(({ method }) => method === 'session/prompt').length === 2 && states(events.filter(({ session }) => session === 's')).at(-1) === 'idle');
     expect(states(events.filter(({ session }) => session === 's'))).toEqual(['running', 'idle', 'needs-you', 'needs-you', 'idle', 'running', 'idle']);
-    agent.answer(ofChild, { choice: 'no' }, 'person');
+    agent.answer(third, { choice: 'no' }, 'person');
     expect(states(events.filter(({ session }) => session === 'child'))).toEqual(['needs-you', 'idle']);
+  });
+
+  it.each([
+    ['running before it asks', [childIs('running'), permission(7, 'child')], 'running'],
+    ['waiting before it asks', [childIs('requires_action'), permission(7, 'child')], 'running'],
+    ['waiting after it asks', [permission(7, 'child'), childIs('requires_action')], 'running'],
+    ['done while its question is open', [childIs('running'), permission(7, 'child'), childIs('idle')], 'idle'],
+  ])('has a child it says is %s, which goes back to that', async (_, said, after) => {
+    const { agent, events, say } = await connected(1, opened);
+    await agent.open({ folder: '/' });
+    for (const message of [...said, { method: 'after' }]) say(message);
+    await until(() => events.at(-1)?.record.kind === 'extra');
+    agent.answer(openQuestions(events)[0], { choice: 'no' }, 'person');
+    expect(states(ofChild(events))).toEqual(['needs-you', after]);
+  });
+
+  it('gets a message for a child once its parent says the child is idle', async () => {
+    const { agent, events, say, methods } = await connected(1, opened);
+    await agent.open({ folder: '/' });
+    say(childIs('running'));
+    await until(() => events.at(-1)?.record.kind === 'child');
+    const held = agent.send('child', words);
+    expect(ofChild(events)).toEqual([]);
+    say(childIs('idle'));
+    await held;
+    await until(() => methods().at(-1) === 'session/prompt');
+  });
+
+  it.each(['cancel', 'close'] as const)('has the question of a child withdrawn by a %s', async (how) => {
+    const { agent, asked, events, say } = await connected(1, opened);
+    await agent.open({ folder: '/' });
+    await agent.send('s', words);
+    say(childIs('running'));
+    say(permission(7, 'child'));
+    await until(() => openQuestions(events).length === 1);
+    await agent[how]('s');
+    await until(() => asked.at(-1)?.id === 7 || asked.at(-2)?.id === 7);
+    expect(asked.find(({ id, method }) => id === 7 && method === undefined)).toMatchObject({ result: { outcome: { outcome: 'cancelled' } } });
+    expect(states(ofChild(events))).toEqual(how === 'close' ? ['needs-you', 'running', 'idle'] : ['needs-you', 'running']);
   });
 
   it('is not asked to go on with a session when it cannot', async () => {
