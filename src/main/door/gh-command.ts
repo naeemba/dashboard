@@ -297,8 +297,8 @@ function queryRefusal(flags: Read['flags'], files: Readonly<Record<string, strin
 
 function bodyQuery(text: string): string | null {
   try {
-    const { query } = JSON.parse(text) as { query?: unknown };
-    return typeof query === 'string' ? query : null;
+    const body = JSON.parse(text) as { query?: unknown };
+    return typeof body.query === 'string' ? body.query : null;
   } catch {
     return null;
   }

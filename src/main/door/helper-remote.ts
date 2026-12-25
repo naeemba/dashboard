@@ -19,20 +19,19 @@ export async function runRemote(door: string, [remote, address]: string[], git: 
   let left = Buffer.alloc(0);
   // One line of git's at a time, until one opens the connection: after that nothing more is a line.
   let isOpen = false;
-  let call: Call | undefined;
-  let over: Promise<number> | undefined;
+  let to: { app: Call; over: Promise<number> } | undefined;
   // The reply ends this process, though git may still have its end open.
   async function open(request: DoorRequest): Promise<void> {
-    call = await callApp(door, request);
-    over = call.reply.then((reply) => codeOf(reply, 'git'));
-    void over.then((code) => process.exit(code));
+    const app = await callApp(door, request);
+    to = { app, over: app.reply.then((reply) => codeOf(reply, 'git')) };
+    void to.over.then((code) => process.exit(code));
   }
   if (kind === 'http') await open({ type: 'http', remote, address });
 
   async function hear(line: string): Promise<void> {
     if (kind === 'http') {
       isOpen = line.startsWith('stateless-connect ');
-      await call?.say(Buffer.from(`${byHash(line, (name) => git.answer('rev-parse', '--verify', name))}\n`));
+      await to?.app.say(Buffer.from(`${byHash(line, (name) => git.answer('rev-parse', '--verify', name))}\n`));
     } else if (line === 'capabilities') await writeTo(process.stdout, 'connect\n\n');
     else if (line.startsWith('connect ')) {
       isOpen = true;
@@ -49,9 +48,9 @@ export async function runRemote(door: string, [remote, address]: string[], git: 
       await hear(line);
     }
     if (!isOpen || left.length === 0) continue;
-    await call?.say(left);
+    await to?.app.say(left);
     left = Buffer.alloc(0);
   }
-  call?.end();
-  return over ?? 0;
+  to?.app.end();
+  return to?.over ?? 0;
 }

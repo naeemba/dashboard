@@ -87,8 +87,10 @@ describe('fastForwardCheckout', () => {
 // Every fast-forward of a checkout (a ship, `pr land`, a board sync, a `--from` throwaway) goes through
 // fastForwardWords, so each refusal names what git names. A door that runs its own `merge --ff-only` is silent again.
 describe('the fast-forward of a checkout', () => {
+  // The door reads the option in an agent's own git command and hands it on, for the agent's branch.
+  const ofAgents = ['src/main/door/closed-update.ts', 'src/main/door/git-words.ts'];
   it('is written in one file of src/main, outside the tests', () => {
     const writers = sourceFiles('src/main').filter((file) => codeOf(file).includes('--ff-only'));
-    expect(writers).toEqual(['src/main/command/fast-forward-checkout.ts']);
+    expect(writers).toEqual(['src/main/command/fast-forward-checkout.ts', ...ofAgents]);
   });
 });
