@@ -272,6 +272,18 @@ describeInSandbox('what an agent of the runner changed that runs outside the san
     expect(readlinkSync(settings)).toBe('../../dotfiles.json');
   });
 
+  it('is told after such a question when the disk takes no notice of it', async () => {
+    const { settings, linked, swap } = linkedWorld();
+    const place = machine(entry);
+    // Not a folder, so nothing can be written in it.
+    write(path.join(runnerFolder(place.userData), 'notices'), '');
+    const app = place.app();
+    await app.ask(askSwapping(linked(place, 'one'), swap));
+    await until(() => app.found.length > 0);
+    await app.stopAll();
+    expect(app.found).toEqual([`${settings} was swapped for something else, and is a link again`]);
+  });
+
   it('is undone when the app goes during such a question, and told once it is back', async () => {
     const { settings, linked, swap } = linkedWorld();
     const place = machine(entry);
