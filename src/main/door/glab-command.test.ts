@@ -94,7 +94,10 @@ describe('a glab command of an agent', () => {
 
   it('is quick with a text of empty lines, as it runs beside the other agents', () => {
     const start = performance.now();
-    expect(ran(['mr', 'note', '7', '-m', '\n'.repeat(100_000)])).toContain('note');
+    for (const end of ['\n', '\u2028']) {
+      expect(ran(['mr', 'note', '7', '-m', end.repeat(100_000)])).toContain('note');
+      expect(ran(['api', 'projects/:fullpath/issues', '-f', `title=[${end.repeat(100_000)}`])).toContain('api');
+    }
     expect(performance.now() - start).toBeLessThan(1000);
   });
 

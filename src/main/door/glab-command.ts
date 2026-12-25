@@ -131,11 +131,11 @@ function hasQuickAction(text: string): boolean {
   // GitLab takes these away before it looks. No pattern below goes over a line's end: a text of empty lines would
   // hold up the runner for seconds.
   const lines = text.replaceAll('\r', '');
-  if (/^[^\S\n]*\/[a-z]\w*(?=\s|$)/im.test(lines)) return true;
+  if (/^[^\S\n\u2028\u2029]*\/[a-z]\w*(?=\s|$)/im.test(lines)) return true;
   if (!/^\s*[[{]/.test(lines)) return false;
   const written = lines.replace(/\\(?:u([\da-f]{4})|(.))/gis, (_, code: string | undefined, letter: string) =>
     (code === undefined ? { n: '\n', r: '', t: '\t' }[letter] ?? letter : String.fromCharCode(Number.parseInt(code, 16)))).replaceAll('\r', '');
-  return /(?:^|")[^\S\n]*\/[a-z]\w*(?=\s|"|$)/im.test(written);
+  return /(?:^|")[^\S\n\u2028\u2029]*\/[a-z]\w*(?=\s|"|$)/im.test(written);
 }
 function textRefusal({ read, command }: Pick<Said, 'read' | 'command'>, files: Readonly<Record<string, string>>): string | null {
   const withText = read.flags.find((flag) => {
