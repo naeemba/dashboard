@@ -1,6 +1,7 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { dashboardPath, DASHBOARD_FOLDER_NAME } from '../app/dashboard-folder';
+import { readTextInside } from '../sandbox/ordinary-file';
 
 // A project's standing worker brief: the rules its main would otherwise retype into every brief. On
 // pragma main typed the same zsh, pnpm, job queue and codegraph rules into 16 briefs by hand, and
@@ -10,10 +11,12 @@ const WORKER_BRIEF_FILE = 'worker-brief.md';
 export const WORKER_BRIEF_PATH = `${DASHBOARD_FOLDER_NAME}/${WORKER_BRIEF_FILE}`;
 
 // A file of the project's .dashboard folder, read from its checkout, under `heading`: '' when it is
-// missing or blank, the usual case, since most projects have neither.
+// missing or blank, the usual case, since most projects have neither. An agent can write that folder, and
+// what is read here goes to another agent: a link to a key of the person's, hidden from both, is not followed.
+const LONGEST_FILE = 256 * 1024;
 function projectFile(projectPath: string, file: string, heading: string): string {
   try {
-    const text = readFileSync(dashboardPath(projectPath, file), 'utf8').trim();
+    const text = (readTextInside(projectPath, dashboardPath(projectPath, file), LONGEST_FILE) ?? '').trim();
     return text === '' ? '' : `${heading} ${DASHBOARD_FOLDER_NAME}/${file} in ${projectPath}:\n${text}`;
   } catch {
     return '';

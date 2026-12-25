@@ -1,7 +1,8 @@
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, symlinkSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { temporaryFolder } from '../testing/temporary-folder';
+import { fileLinksOnly } from '../testing/windows-skips';
 import { previewRecipe, projectWorkerLines, RECIPE_LIMIT } from './project-brief';
 import { mainPrompt, workerInstructions } from './dispatch';
 
@@ -22,6 +23,17 @@ describe('projectWorkerLines', () => {
     expect(lines).toContain(`This project's standing brief, from .dashboard/worker-brief.md in ${project}:`);
     expect(lines).toContain('The shell is zsh: brace variables before a colon.');
     expect(workerInstructions(project, worktree)).toContain('The shell is zsh: brace variables before a colon.');
+  });
+
+  // A sandboxed main can write the folder, and the app that reads it is outside the sandbox.
+  fileLinksOnly('follows no link out of the project, of the file or of its folder', () => {
+    const outside = temporaryFolder('project-brief-outside-');
+    writeFileSync(path.join(outside, 'worker-brief.md'), 'the key\n');
+    const [byFile, byFolder] = [temporaryFolder('project-brief-'), temporaryFolder('project-brief-')];
+    mkdirSync(path.join(byFile, '.dashboard'));
+    symlinkSync(path.join(outside, 'worker-brief.md'), path.join(byFile, '.dashboard', 'worker-brief.md'));
+    symlinkSync(outside, path.join(byFolder, '.dashboard'));
+    for (const project of [byFile, byFolder]) expect(projectWorkerLines(project, project)).toBe('');
   });
 
   it('leaves out a brief file that holds only blank lines', () => {

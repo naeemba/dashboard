@@ -1,7 +1,8 @@
-import { accessSync, closeSync, constants, fstatSync, lstatSync, openSync, readdirSync, readFileSync, type Dirent, type Stats } from 'node:fs';
+import { accessSync, closeSync, constants, fstatSync, lstatSync, openSync, readdirSync, readFileSync, realpathSync, type Dirent, type Stats } from 'node:fs';
 import { open } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { orMissing } from '../app/missing-file';
+import { isInside } from '../panes/shell-directory';
 
 // Reads files an agent can have put there. Neither a link nor a pipe is opened, also when it took the
 // file's place since it was listed: the first could lead to a key, and the second would never answer.
@@ -67,13 +68,25 @@ export function readFolder(folder: string): Dirent[] | null {
   }
 }
 
-// The text of a file that holds one path, or null, also for one too large for that.
-export function readPointer(file: string): string | null {
+function readText(file: string, most: number, isWanted: (stats: Stats) => boolean = () => true): string | null {
   const descriptor = openSync(file, FLAGS);
   try {
     const stats = fstatSync(descriptor);
-    return stats.isFile() && stats.size <= 16 * 1024 ? readFileSync(descriptor, 'utf8') : null;
+    return stats.isFile() && stats.size <= most && isWanted(stats) ? readFileSync(descriptor, 'utf8') : null;
   } finally {
     closeSync(descriptor);
   }
+}
+
+// The text of a file that holds one path, or null, also for one too large for that.
+export const readPointer = (file: string): string | null => readText(file, 16 * 1024);
+
+// The text of a file that really is in the folder, or null: a folder on the way can be a link as well. What
+// was opened is compared with what stands there, as the way can change between the two.
+export function readTextInside(folder: string, file: string, most: number): string | null {
+  return readText(file, most, ({ dev, ino }) => {
+    const real = realpathSync(file);
+    const there = lstatSync(real);
+    return isInside(real, realpathSync(folder)) && there.dev === dev && there.ino === ino;
+  });
 }
