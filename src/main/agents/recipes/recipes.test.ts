@@ -5,6 +5,7 @@ import { readChoices } from '../profiles/profile';
 import { startChoice, type StartChoice } from '../profiles/start-choice';
 import { antigravity } from './antigravity';
 import { opencode } from './opencode';
+import { outsideSession } from './recipe';
 import { RECIPES } from './recipes';
 
 const READY = { models: null, efforts: null, usedUp: null };
@@ -79,5 +80,10 @@ describe('Antigravity\'s own folder', () => {
   it('has its settings and built-in plugins closed, as they could answer its questions for the person or run', () => {
     expect(antigravity.closed.map((one) => one.path)).toEqual(expect.arrayContaining([`${antigravity.folders[0]}/settings.json`, `${antigravity.folders[0]}/builtin`, '~/.gemini/config']));
     expect(antigravity.options).toEqual({ mode: 'default' });
+  });
+
+  it('is told apart from the ids of a session the app was started in', () => {
+    const ids = { ANTIGRAVITY_CONVERSATION_ID: '1', ANTIGRAVITY_ROOT_CONVERSATION_ID: '1', ANTIGRAVITY_TRAJECTORY_ID: '2' };
+    expect(outsideSession({ ...ids, ANTIGRAVITY_PYTHON: 'python3' }, RECIPES)).toEqual({ ANTIGRAVITY_PYTHON: 'python3' });
   });
 });

@@ -48,7 +48,7 @@ export const antigravity: AgentRecipe = {
   // Page.
   variables: { AGY_CLI_DISABLE_AUTO_UPDATE: 'true' },
   // From the names in the program: nobody has seen a session of it set them. ANTIGRAVITY_PYTHON is the person's.
-  sessionVariables: { marker: 'ANTIGRAVITY_CONVERSATION_ID', names: /^(AGY_CLI_DISABLE_AUTO_UPDATE|ANTIGRAVITY_(CONVERSATION_ID|PROJECT_ID|LS_ADDRESS|CSRF_TOKEN|AGENTAPI_EXE))$/ },
+  sessionVariables: { marker: 'ANTIGRAVITY_CONVERSATION_ID', names: /^(AGY_CLI_DISABLE_AUTO_UPDATE|ANTIGRAVITY_((ROOT_)?CONVERSATION_ID|TRAJECTORY_ID|PROJECT_ID|LS_ADDRESS|CSRF_TOKEN|AGENTAPI_EXE))$/ },
   // Page.
   asks: true,
   needsModel: false,
