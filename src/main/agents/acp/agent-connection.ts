@@ -410,6 +410,10 @@ export async function connectAgent(child: ChildProcessWithoutNullStreams, { app,
       }, (refusal) => {
         const family = familyOf(id);
         for (const member of family) sessionOf(member).replay = undefined;
+        // What came after the history goes too: nothing said during a failed resume counts.
+        for (const { reject } of session.held.splice(0)) reject(refusal);
+        withdrawQuestions(family);
+        forgetChildren(id);
         takeBackHistory();
         for (const member of family) sessions.delete(member);
         throw refusal;

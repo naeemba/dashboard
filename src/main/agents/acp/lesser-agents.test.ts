@@ -216,6 +216,31 @@ describe('the children in a replay', () => {
     expect(told(events)).toEqual(NOTHING_KNOWN);
   });
 
+  it('are taken back when the resume fails after their history', async () => {
+    const { agent, asked, events, say } = await connected(2, () => undefined);
+    const resumed = agent.resume('s', { folder: '/' });
+    await until(() => asked.length === 2);
+    const running = childHas({ ...CANCELLABLE, state: { state: 'running' } });
+    for (const message of [running, ends('child'), ends('s'), running, { id: asked[1].id, error: { code: -32603, message: 'Busy' } }]) say(message);
+    await expect(resumed).rejects.toThrow('Busy');
+    expect(events.findLast(({ record }) => record.kind === 'child')?.record).toEqual({ kind: 'child', id: 'child', cancel: false });
+    expect(ofChild(events).at(-1)?.record).toEqual({ kind: 'state', state: 'unknown' });
+  });
+
+  it('have their questions withdrawn when the resume fails, and a held message is refused', async () => {
+    const { agent, asked, events, say } = await connected(1, () => undefined, { agentCapabilities: { sessionCapabilities: { resume: {} } } });
+    const resumed = agent.resume('s', { folder: '/' });
+    await until(() => asked.length === 2);
+    for (const message of [childIs('running'), permission(7), permission(8, 'child')]) say(message);
+    await until(() => openQuestions(events).length === 2);
+    const held = agent.send('s', words);
+    say({ id: asked[1].id, error: { code: -32603, message: 'Busy' } });
+    await Promise.all([expect(resumed).rejects.toThrow('Busy'), expect(held).rejects.toThrow('Busy')]);
+    await until(() => asked.length === 4);
+    expect(asked.slice(2)).toEqual([7, 8].map((id) => expect.objectContaining({ id, result: { outcome: { outcome: 'cancelled' } } })));
+    expect(ofChild(events).at(-1)?.record).toEqual({ kind: 'state', state: 'unknown' });
+  });
+
   it('are taken back when the agent ends in the middle of it', async () => {
     const { child, events, resumed } = await resuming(undefined);
     await until(() => events.length > 0);
