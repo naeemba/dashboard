@@ -54,6 +54,8 @@ export function agentPanes(ports: AgentPanePorts) {
   const refusals = new Map<string, string>();
   // By pane, for as long as a text for its agent has not arrived: why.
   const undelivered = new Map<string, string>();
+  // The panes a text for their agent is on its way to, once for each.
+  const telling: Kept[] = [];
 
   const save = (): void => ports.kept.write([...live.values(), ...waiting]);
   const paneOf = (session: string): string | undefined => [...live].find(([, kept]) => kept.session === session)?.[0];
@@ -174,7 +176,8 @@ export function agentPanes(ports: AgentPanePorts) {
     tell(id: string, text: string): Promise<Refused | null> | undefined {
       const kept = live.get(id);
       if (kept === undefined) return undefined;
-      return send(id, [{ type: 'text', text }]).then((refused) => {
+      telling.push(kept);
+      return send(id, [{ type: 'text', text }]).finally(() => telling.splice(telling.indexOf(kept), 1)).then((refused) => {
         if (live.get(id) !== kept) return refused;
         // Nobody in front of the screen asked for it, so the screen says that it waits.
         if (refused !== null) undelivered.set(id, `A message for this agent has not arrived yet: ${refused.refused}`);
@@ -217,7 +220,10 @@ export function agentPanes(ports: AgentPanePorts) {
       ports.push(id, { kind: 'lines', session, lines });
       const own = store.session(session)?.agentSession;
       if (lines.some((line) => isMarking(line, own))) mark(id, session);
-      if (lines.some((line) => line.kind === 'opened')) giveUndelivered(id);
+      // One on its way gives the rest once it is through. Given here as well, an agent that ends each time it
+      // opens would be started for ever, by one text after the other.
+      const kept = live.get(id);
+      if (kept !== undefined && !telling.includes(kept) && lines.some((line) => line.kind === 'opened')) giveUndelivered(id);
     },
     interrupted(session: string): void {
       const id = paneOf(session);

@@ -63,6 +63,7 @@ function app({ records = testRecords(), web = true, webFolder = '/work/web', ref
   const says = (pane: string, to: string, text: string) => answer({ ...from(pane), args: [MESSAGE_REQUEST, to, text] });
   return {
     mail, given, told, worked, answer, from, says,
+    refuse: (reason: string | null) => { refused = reason; },
     closes: (slot: number) => { mail.projectClosed(paths.get(slot) ?? ''); paths.delete(slot); },
     states: () => records.database.prepare('SELECT state FROM messages ORDER BY id').all().map((row) => row.state),
     restart: () => app({ records: testRecords(copyAsKilled(records.file)), webFolder }),
@@ -77,6 +78,18 @@ describe('a message for an agent of the runner\'s', () => {
     await Promise.resolve();
     expect(given).toEqual([[RUNNER, 'the build is green']]);
     expect(states()).toEqual(['delivered']);
+  });
+
+  it('waits again alone when another is still on its way', async () => {
+    const { mail, states, refuse } = app();
+    refuse('Not installed');
+    mail.tellTerminal(RUNNER, 'the build is green');
+    refuse(null);
+    mail.tellTerminal(RUNNER, 'rebase on main');
+    expect(states()).toEqual(['handed', 'handed']);
+    // The first is answered before the second.
+    await Promise.resolve();
+    expect(states()).toEqual(['written', 'delivered']);
   });
 
   it('waits when the agent did not get it, and is given again once one is up', async () => {
