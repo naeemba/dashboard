@@ -12,6 +12,7 @@ import './app/index.css';
 import './ship/worktrees.css';
 import './drawer/drawer.css';
 import './drawer/diff-panel.css';
+import './drawer/comment-chips.css';
 import './panes/terminal-panel.css';
 import './usage/usage.css';
 import './manager/manager.css';
@@ -465,7 +466,7 @@ const builder = createPageBuilder({
   openFile: (page, index, link) => openFileLink(page, index, link),
   showEditor: (page) => showEditor(page),
   viewFile, openCode, toggleChanges: (page, index) => diffPanel.toggleBeside(page, index),
-  closePane: (page, index) => closePane(page, index, panePorts),
+  closePane: (page, index) => closePane(page, index, panePorts), sendComments: drawer.sendComments,
   goToPane: (id) => goToPaneId(id),
   panelElement: panel.element,
 });

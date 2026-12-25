@@ -151,5 +151,5 @@ One line per merged change: date and why.
   while you typed into a worker got your next Enter as its answer
 - 2026-12-25 — The conversation, the box and the ask rows are pieces of their own, which an agent's
   screen holds too (agents-decision-11)
-- 2026-12-25 — The box can be written in from another view and says what went out of it, for a
-  diff's comments (drawer-decision-16)
+- 2026-12-25 — A diff's comments stand as chips over the box and go with the next message
+  (drawer-decision-16)

@@ -452,7 +452,7 @@ rows, and a diff is a tab beside the file's own (`tabKey` keeps the two apart).
   lines have since changed is still shown, over the diff, and still makes sense when sent. Each is
   kept under its branch as well as its folder: a checkout switched to another branch keeps the first
   one's back.
-- **Sending is the person typing** (into the message box since drawer-decision-16). pane.comment
+- **Sending is the person typing** (with the message box since drawer-decision-16). pane.comment
   uses the prompt door but adds no line telling the agent to report to main, as pane.send does for a
   main: that line would make the turn main's (`prompt-source.ts`), and the point is to talk it
   through in that pane.
@@ -482,29 +482,26 @@ rest of 14 stands: which folder, measured from where, comments, VS Code.
 
 Not built, on his word: the changes of one turn.
 
-## drawer-decision-16: A comment is copied into the agent's message box as it is written
+## drawer-decision-16: A comment is a chip on its agent's message box, written out when it goes
 
-Benyamin, 2026-12-25, after commenting in the panel: each comment goes into the message box of the
-agent the diff belongs to, "the agent at work in that worktree, else main", where he can read it,
-edit it and add more, and the agent answers them one by one. S used to send them out of sight.
+Benyamin, 2026-12-25, after commenting in the panel: each comment goes to the message box of the
+agent the diff belongs to, "the agent at work in that worktree, else main", and the agent answers
+them one by one. Copied in as text they filled the box, so: "exactly like T3 Code", a short chip per
+comment, its text shown when pointed at or clicked, an x to remove it, and the whole written out
+only in the message that goes.
 
+- **The box is the person's text alone.** The chips are the comments kept for the panel, drawn by
+  which pane each is for, so one reworded or deleted in either place is so in both. The x deletes
+  the comment. T3 sets its chips among the words; a plain text box holds none, so they are over it.
 - **Main takes them when nobody is at work there**, so the question whether to start an agent on
-  them is gone, and pane.open's first prompt with it. An entry in main's box names the branch and
-  folder, since main is in neither.
-- **The box is the person's text.** An entry is found by its heading, down to the next empty line,
-  and only that much is replaced or taken out. So a comment's own empty lines are closed up in it,
-  and a second comment on the same lines is headed `(2)`. Nothing hidden marks it. An entry edited
-  there keeps those words when the branch gets another agent and it moves to that one's box.
-- **Sent is what reached the agent.** The box tells what went out of it, whoever pressed Enter, and
-  the comments found in it are marked. One that did not get there, or was taken back with Up before
-  it was read, has its comments waiting again. A Claude screen's message has no answer to wait for,
-  so it counts once it leaves the box, though a session that cannot start loses it.
-- **Nothing goes in behind a slash command**, which would take the comments as what it is told.
-- **S fills the box and sends it.** The box is not kept across a restart and the comments are, so
-  those never copied go in first. One taken out by hand is left out of that message.
-- **A worker in a terminal is typed to only by S.** Its prompt is the program's: the app can paste
-  into it, but not read it back or take one entry out, and clearing it would lose what else was
-  typed. Its comments wait in the panel and go through pane.comment, still the person's own words.
-
-Watch for: a text box drops carriage returns, so an entry must have none, or the comments on a CRLF
-file are never found in the box again.
+  them is gone, and pane.open's first prompt with it. To main each names its branch and folder.
+- **Sent is what reached the agent.** An agent's message that is refused, and any taken back with Up
+  before it was read, has its comments waiting on the box again. A Claude screen's message has no
+  answer to wait for, so it counts once it leaves the box, though a session that cannot start loses
+  it.
+- **A slash command goes alone**: it would take the comments as what it is told.
+- **A worker in a terminal has the chips in the foot of its frame**, under the program's prompt,
+  which can hold none and cannot be read back. Enter in that prompt is the program's, so the
+  strip's button or S types the comments out, through pane.comment, still the person's own words.
+- **Which pane a comment is for is not kept across a restart**, since the agent may have gone. The
+  send key asks again and takes every waiting one.

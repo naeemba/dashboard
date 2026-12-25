@@ -41,7 +41,7 @@ export type DiffPanelPorts = Pick<FileDoors, 'viewFile' | 'openCode'> & Handover
   // A file in the project's nvim.
   edit(page: Page, path: string): void;
   sendComments(page: Page, root: string): void;
-  // A comment written on the page's branch, for its agent's message box.
+  // A comment written on the page's branch, to go with its agent's next message.
   copyComment(page: Page, comment: LineComment): void;
   // The terminals view's width changed: its panes are measured again.
   resized(): void;

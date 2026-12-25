@@ -75,7 +75,7 @@ type Drawer = {
   button: HTMLButtonElement; element: HTMLElement; toggle(tool?: DrawerToolId): void; render(): void;
   // The comments waiting on a branch sent to its agent, from its diff.
   sendComments(page: Page, root: string): void;
-  // One just written, copied into its agent's message box.
+  // One just written, put over its agent's message box.
   copyComment(page: Page, comment: LineComment): void;
 };
 

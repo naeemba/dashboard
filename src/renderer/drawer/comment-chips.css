@@ -1,0 +1,142 @@
+/* The comments that go with a pane's next message, a chip each (comment-chip-strip.ts). */
+.comment-chips {
+  position: relative;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  font: 12px/1.5 var(--ui-font);
+}
+
+.comment-chip-list {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  min-width: 0;
+  max-height: 84px;
+  overflow-y: auto;
+}
+
+.comment-chip {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  min-width: 0;
+  max-width: 260px;
+  padding: 1px 4px 1px 7px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface-raised);
+  color: var(--blue);
+  cursor: pointer;
+}
+
+.comment-chip:focus {
+  outline: var(--focus-outline);
+  outline-offset: -1px;
+}
+
+.comment-chip .icon svg {
+  width: 12px;
+  height: 12px;
+}
+
+.comment-chip-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.comment-chip-remove,
+.comment-chips-send {
+  display: grid;
+  flex: none;
+  place-items: center;
+  padding: 2px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.comment-chip-remove:hover,
+.comment-chips-send:hover {
+  background: var(--tint);
+  color: var(--text);
+}
+
+/* A chip's comment whole, over the strip. */
+.comment-preview {
+  position: absolute;
+  right: 0;
+  bottom: 100%;
+  left: 0;
+  z-index: 4;
+  max-height: 260px;
+  padding: 8px 10px;
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface-raised);
+  color: var(--text);
+}
+
+.comment-preview-place {
+  margin-bottom: 4px;
+  color: var(--muted);
+}
+
+.comment-preview-line {
+  font-family: var(--mono-font);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.comment-preview-line.diff-added {
+  background: color-mix(in srgb, var(--green) 14%, transparent);
+}
+
+.comment-preview-line.diff-removed {
+  background: color-mix(in srgb, var(--red) 14%, transparent);
+}
+
+.comment-preview-text {
+  margin-top: 6px;
+  white-space: pre-wrap;
+}
+
+/* A worker in a terminal holds its chips in the foot of its frame, on one line, and the terminal ends above. */
+.pane.has-comments {
+  --comments-row: 30px;
+}
+
+.pane > .comment-chips {
+  position: absolute;
+  right: var(--frame-edge);
+  bottom: var(--frame-edge);
+  left: var(--frame-edge);
+  z-index: 3;
+  height: 26px;
+  padding: 0 6px;
+}
+
+.pane > .comment-chips .comment-chip-list {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+}
+
+.pane > .comment-chips .comment-chip {
+  flex: none;
+}
+
+/* Each class above that sets display beats the browser's own [hidden] (conventions-rule-3). */
+.comment-chips[hidden],
+.comment-chip-list[hidden],
+.comment-chip[hidden],
+.comment-chip-remove[hidden],
+.comment-chips-send[hidden],
+.pane.folded > .comment-chips {
+  display: none;
+}

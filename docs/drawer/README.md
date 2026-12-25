@@ -54,8 +54,10 @@ Folders: `src/main/drawer/`, `src/renderer/drawer/`, `src/shared/drawer/`.
   `src/shared/keys/diff-actions.ts`
 - A diff and its comments: `diff-rows.ts` (its rows, keys, changes, ranges and split halves),
   `diff-viewer.ts`, `line-comments.ts` (a comment), `comment-store.ts` (kept in the window's
-  storage), `comment-box.ts` (a comment as an entry in a message box), `send-comments.ts` (copied
-  in, and sent); whose they are, and typing them to a terminal, is `actions/pane/comment.ts`
+  storage), `comment-message.ts` (a chip's words, and the comments written out), `comment-chips.ts`
+  (which pane each is for), `comment-chip-strip.ts` (the chips over a box or in a pane's foot),
+  `comment-chips.css`, `send-comments.ts`; whose they are, and typing them to a terminal, is
+  `actions/pane/comment.ts`
 - How a file is opened, from Explorer, quick open or a link: `file-doors.ts`
 - The width: `drawer-edge.ts` (its bounds and where it is measured), over
   `src/renderer/app/edge-size.ts` (a size kept, held to a least and a share, stepped) and
@@ -206,24 +208,27 @@ Folders: `src/main/drawer/`, `src/renderer/drawer/`, `src/shared/drawer/`.
   or over the tree with the file's name when the file has no row there.
 - Given a comment's row in Explorer, when you press Enter on it, then the changes panel opens on
   the comment, under its lines wherever they are now, with their numbers now.
-- Given a comment, when Enter keeps it, then it is copied into the message box of the agent at work
-  in that folder, or main's when none is, and not sent: its file, lines, the code quoted and your
-  words, under those before it. One line over them asks for an answer to each in order, headed by
-  its comment. Main is told the branch and folder too. What else is in the box stays, and you may
-  edit an entry there.
-- Given a comment not sent yet, when you edit or delete it in the panel, then its entry in the box
-  follows, found by its heading if you changed it there. The line over them goes with the last.
-- Given a slash command in the box, then the comment waits in the panel and you are told so.
-- Given comments in the box, when you press Enter there, S on the diff, or Alt+S or Enter on `Send
-  to agent` in Explorer, then the box goes as one message, and the comments in it stay in the
-  panel, marked sent; S, Alt+S and the row also take the keyboard to the pane. They put any waiting
-  one in first that was never copied, or all of them in a box that holds none, as after a restart.
-  An entry you took out of the box by hand waits for the next time.
-- Given a worker running in a terminal, when you keep a comment, then it waits in the panel and you
-  are told so; S types them all to it as one prompt.
+- Given a comment, when Enter keeps it, then it is a chip over the message box of the agent at work
+  in that folder, or of main when none is: the file's name, the line and your words, cut short.
+  Several stand in the order written, and what you type in the box is left alone.
+- Given a chip, when you point at it, click it, or select it with the attachments key (Alt+D, again
+  to go on from the images), then the file, lines, quoted code and comment show over it. The arrows
+  walk the chips; the x, Delete, or Backspace in the empty box deletes the comment, in the panel
+  too. One edited in the panel changes on its chip.
+- Given chips, when you press Enter in the box, S on the diff, or Alt+S or Enter on `Send to agent`
+  in Explorer, then what you typed goes with every comment written out under it, asking for an
+  answer to each in order, headed by its comment. They stay in the panel, marked sent. To main each
+  names its branch and folder. S, Alt+S and the row also take the keyboard to the pane, and take in
+  comments from before a restart, which have no chip yet.
+- Given a slash command in the box, then it goes alone and the chips stay; S says so instead.
+- Given a message taken back with Up before it was read, then your words are in the box and the
+  comments are chips again.
+- Given a worker running in a terminal, then its chips are at the foot of its pane, and its prompt
+  holds nothing of them. The arrow at their end, or S, types them out to it as one prompt; Enter in
+  the prompt sends only what is typed there.
 - Given several agents in the folder, then the focused one gets them. With none of them focused
-  nothing is copied or sent and you are told which to choose from. An agent on this project's page
-  is taken over one on another's. Text that could not be typed leaves them waiting.
+  a comment gets no chip and is not sent, and you are told which to choose from. An agent on this
+  project's page is taken over one on another's. Text that could not be typed leaves them waiting.
 - Given VS Code's `code` command on this machine, when you press Alt+V, then it opens the
   highlighted file, a comment's at its line, and Enter on `Open in VS Code` the folder.
   Without `code`, on Windows, or in a window on another machine, the row is not there. In the

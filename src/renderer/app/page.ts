@@ -5,6 +5,7 @@ import { createBoardView, type BoardView } from '../board/board-view';
 import { createBrowserView, listenForBrowsers, type BrowserView } from '../browser/browser-view';
 import type { DashboardBridge, PaneMark, Project, WorktreeEntry } from '../../shared/app/bridge';
 import { focusedBox } from '../chat/chat-line-editing';
+import { addPaneChips } from '../drawer/comment-chip-strip';
 import { createAgentView } from '../agents/agent-view';
 import { createChatView, type ChatView, type ChatViewOptions } from '../chat/chat-view';
 import type { OpenCode } from '../drawer/file-doors';
@@ -79,6 +80,8 @@ export type PageOptions = {
   openCode: OpenCode;
   // A worker's changes button: its branch's diffs beside it (diff-panel.ts).
   toggleChanges(page: Page, index: number): void;
+  // The comments on the branch checked out in the folder, sent to its agent, from a worker's strip of them.
+  sendComments(page: Page, root: string): void;
   // A worker's close button, which does what the close key does.
   closePane(page: Page, index: number): void;
   // Where every page's terminal panel shell is drawn (terminal-panel.ts).
@@ -555,6 +558,7 @@ export function createPageBuilder(options: PageOptions): PageBuilder {
     // Whether the keyboard is in this pane: its terminal, or the Claude screen drawn over it.
     const hasKeyboard = (): boolean => (pane.screen ? container.contains(document.activeElement) : terminal.textarea === document.activeElement);
     if (isWorker(index) && screenPanes.has(id)) addScreen(pane, id, page);
+    else if (isWorker(index)) addPaneChips(pane, (root) => options.sendComments(page, root));
     terminal.onData((data) => {
       if (!pane.exited) {
         options.bridge.sendInput(id, data);

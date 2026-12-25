@@ -238,7 +238,7 @@ export type DashboardBridge = {
   readChangeDiff(folder: string, name: string): Promise<ChangeDiff>;
   branchPull(folder: string, branch: string): Promise<BranchPullRequest | null>;
   // Whose the comments on the branch in the folder are, and those comments typed to a worker in a terminal,
-  // which has no message box for them to be copied into.
+  // which has no message box for them to go with.
   commentAgent(slot: number, root: string, focused: string): Promise<CommentAgent | Refused>;
   sendComments(slot: number, root: string, text: string, focused: string): Promise<CommentAgent | Refused>;
   // Whether this screen can open VS Code, and a folder opened in it, at a file's line when one is named.
