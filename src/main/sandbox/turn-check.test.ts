@@ -244,6 +244,16 @@ describe.skipIf(process.platform !== 'linux')('the look after a turn', () => {
     expect((await looked(check)).map(({ title }) => title)).toEqual(['A new link is in the project\'s git folder']);
   });
 
+  it('does not call a closed folder with the name of one of git\'s files a planted link', async () => {
+    const { project, start } = place();
+    const check = await start(project);
+    const closed = path.join(project, '.git/MERGE_MSG');
+    mkdirSync(closed);
+    chmodSync(closed, 0);
+    expect((await looked(check)).map(({ title }) => title)).toEqual(['A folder in the project\'s git folder cannot be opened']);
+    chmodSync(closed, 0o755);
+  });
+
   it('tells of a hooks folder in a closed one, and still looks at the rest', async () => {
     const { base, project, start } = place();
     const [tools, hook] = ['tools', 'tools/hooks/pre-commit'].map((name) => path.join(project, name));

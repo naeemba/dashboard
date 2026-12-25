@@ -104,7 +104,7 @@ function lookAtLinks(shown: LastShown, git: Git, places: { open: string[]; close
   const listed: ListedFolders = new Map();
   for (const [link, target] of Object.entries(known)) if (isGone(link, target, listed)) delete known[link];
   const planted = Object.entries(linksInGit(places.open, places.closed)).filter(([link, target]) => entryOf(known, link) !== target);
-  const sure = planted.filter(([link]) => isSurelyPlanted(link, git));
+  const sure = planted.filter(([link, target]) => target !== CANNOT_OPEN && isSurelyPlanted(link, git));
   const removed = sure.filter(([link, target]) => removeLink(link, target));
   const stuck = sure.filter((each) => !removed.includes(each));
   const unopened = planted.filter(([, target]) => target === CANNOT_OPEN);
