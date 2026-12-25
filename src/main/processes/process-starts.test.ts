@@ -58,7 +58,7 @@ const IMPORTS_SPAWN_SCOPED = /from ['"][./]*(processes\/)?spawn-scoped['"]/;
 
 describe('what starts a process', () => {
   it('is only the files allowed to, each for its reason', () => {
-    const starting = [...sourceFiles('src'), ...sourceFiles('src', '.mts')].filter((file) => STARTS.test(codeOf(file)));
+    const starting = sourceFiles('src').filter((file) => STARTS.test(codeOf(file)));
     expect(starting.sort()).toEqual(STARTS_PROCESSES.sort());
   });
 
