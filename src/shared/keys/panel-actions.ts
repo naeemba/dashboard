@@ -1,4 +1,10 @@
-import type { ActionEntry } from './actions';
+import type { Action, ActionEntry } from './actions';
+
+// What the terminal panel hears while it has the keyboard: its own keys, the global ones, and the three
+// terminals keys that are about the shell typed in rather than the view. Never the screen under it: the
+// board's bare D would delete a card, and Escape stop the Claude turn, while you type in the shell.
+const SHELL_KEYS: ReadonlySet<Action['kind']> = new Set<Action['kind']>(['terminal-copy', 'terminal-paste', 'terminal-input']);
+export const panelHears = ({ scope, action }: ActionEntry): boolean => scope === 'global' || scope === 'panel' || SHELL_KEYS.has(action.kind);
 
 // The terminal panel's keys (panes-decision-10), in a file of their own beside the drawer's; ACTIONS
 // spreads them in after those.

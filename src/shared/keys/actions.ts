@@ -8,7 +8,7 @@ import { ARROW_KEYS, LIST_SECTION_ACTIONS } from './list-section-actions';
 import type { ZoomDirection } from '../app/zoom';
 import { WINDOW_ZOOM_ACTIONS } from './window-zoom-actions';
 import { DRAWER_ACTIONS } from './drawer-actions';
-import { PANEL_ACTIONS } from './panel-actions';
+import { PANEL_ACTIONS, panelHears } from './panel-actions';
 import type { DrawerToolId } from '../drawer/drawer';
 import { PANE_LAYOUT_ACTIONS } from './pane-layout-actions';
 import { NOTES_ACTIONS } from './notes-actions';
@@ -165,6 +165,14 @@ export function scopesOverlap(one: ActionScope, other: ActionScope): boolean {
   if (HEARD_TOGETHER.some((pair) => pair.includes(one) && pair.includes(other))) return true;
   if (one === 'manager-page') return isSection(other);
   return other === 'manager-page' && isSection(one);
+}
+
+// Whether two rows can be heard at the same moment. Their scopes say it, but for the panel's rows: it
+// hears a few of the terminals rows and not the others, so its Alt+= may be a pane's grow key and may
+// not be the copy key.
+export function heardTogether(one: ActionEntry, other: ActionEntry): boolean {
+  return scopesOverlap(one.scope, other.scope)
+    || (one.scope === 'panel' && panelHears(other)) || (other.scope === 'panel' && panelHears(one));
 }
 
 // Which heading the help dialog and the settings screen list it under. Not the same thing as scope:

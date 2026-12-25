@@ -9,7 +9,7 @@ import { failureText } from '../../shared/errors/failure';
 import { preloadFont } from '../app/font-preload';
 import type { TriedLook } from '../app/painted-theme';
 import { fontRows, installedMonospaceFonts } from './font-choice';
-import { bindKey, BUDGET_LIMITS, DEFAULT_FONT, holderOfBinding, resetAll, type BudgetLimit, type Settings } from '../../shared/settings/settings';
+import { bindKey, BUDGET_LIMITS, DEFAULT_FONT, holdersOfBinding, resetAll, type BudgetLimit, type Settings } from '../../shared/settings/settings';
 import { canReset, editedSettings, resetRow, settingKey, shownValue, toggled, type EditableRow, type SettingsRow } from './settings-rows';
 import {
   keysLine, keyStep, onRow, openSection, putAway, rowsShown, searched, sectionAt, sectionsShown, stepRow, stepSection, titlesShown, type Place, type Zone,
@@ -127,10 +127,10 @@ export function openSettings(
 
     // Asked first when the key is another action's, whether it was pressed or is the row's own default.
     async function bind(name: string, binding: string): Promise<void> {
-      const taken = holderOfBinding(settings, name, binding);
-      if (taken !== null) {
-        const takenLabel = actionByName(taken)?.description ?? taken;
-        if (!await confirmed(`${binding} is already "${takenLabel}".`, 'Enter takes the key and leaves that one unbound. Escape cancels.')) return;
+      const taken = holdersOfBinding(settings, name, binding);
+      if (taken.length > 0) {
+        const labels = taken.map((holder) => `"${actionByName(holder)?.description ?? holder}"`).join(' and ');
+        if (!await confirmed(`${binding} is already ${labels}.`, `Enter takes the key and leaves ${taken.length === 1 ? 'that one' : 'those'} unbound. Escape cancels.`)) return;
       }
       const bound = bindKey(settings, name, binding);
       commit(bound);

@@ -319,6 +319,15 @@ describe('holderOfBinding, across overlapping scopes', () => {
     expect(scopesOverlap('panel', 'terminals')).toBe(false);
   });
 
+  it('sees the terminal panel\'s keys and the shell keys it hears as holding the same key', () => {
+    const settings = defaultSettings(false);
+    expect(holderOfBinding(settings, 'panel-taller', 'Ctrl+Shift+C')).toBe('terminal-copy');
+    expect(holderOfBinding(settings, 'panel-shorter', 'Ctrl+Shift+V')).toBe('terminal-paste');
+    // A pane's grow key and the panel's share Alt+= and never meet; the copy key meets both.
+    expect(holderOfBinding(settings, 'panel-taller', 'Alt+=')).toBeNull();
+    expect(bindKey(settings, 'terminal-copy', 'Alt+=').keys).toMatchObject({ 'terminal-copy': 'Alt+=', 'terminal-grow': null, 'panel-taller': null });
+  });
+
   it('sees two screens that are never on at once as free of each other', () => {
     expect(scopesOverlap('terminals', 'board')).toBe(false);
     expect(scopesOverlap('terminals', 'manager-page')).toBe(false);

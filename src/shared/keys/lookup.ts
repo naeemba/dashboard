@@ -4,6 +4,7 @@ import { isActionOn } from '../features/features';
 import { isSection } from '../manager/manager-sections';
 import { editsText } from './text-edit-keys';
 import type { Mode } from './modes';
+import { panelHears } from './panel-actions';
 import type { Settings } from '../settings/settings';
 
 // Which action a keystroke is, on which screen. Moved out of the renderer's shortcuts.ts, which
@@ -108,12 +109,6 @@ export function matchesShiftToo(entry: ActionEntry, input: KeyInput, binding: st
   return entry.shiftToo === true && input.shiftKey
     && matchesBinding({ key: input.key, code: input.code, metaKey: input.metaKey, ctrlKey: input.ctrlKey, altKey: input.altKey, shiftKey: false }, binding);
 }
-
-// What the terminal panel hears while it has the keyboard: its own keys, the global ones, and the three
-// terminals keys that are about the shell typed in rather than the view. Never the screen under it: the
-// board's bare D would delete a card, and Escape stop the Claude turn, while you type in the shell.
-const SHELL_KEYS: ReadonlySet<Action['kind']> = new Set<Action['kind']>(['terminal-copy', 'terminal-paste', 'terminal-input']);
-const panelHears = ({ scope, action }: ActionEntry): boolean => scope === 'global' || scope === 'panel' || SHELL_KEYS.has(action.kind);
 
 // Whether the screen you are on answers this row's key. The lookup and the which-key strip both ask it,
 // so the strip never offers a key that would not fire.
