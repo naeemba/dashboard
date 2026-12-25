@@ -140,8 +140,7 @@ right](docs/screenshots/terminals.png)
   scope of its own, `--until` waits on it, `--timeout` bounds the waits and the script, up to 120
   seconds, and an answer prints inline up to 10,000 characters; `upload` answers a button's file
   chooser. `browser.proxy` in the settings sends the sites it lists through a proxy; `browser proxy`
-  shows, sets and clears it. The Browser row under Features in the settings turns it off, your tabs
-  and sign-ins kept, and `features` in a project's projects.yaml entry differs for one project.
+  shows, sets and clears it. Turned off in the settings, your tabs and sign-ins are kept.
   [Browser](docs/browser/README.md)
 - **The manager.** Its tabs are its own terminals, its own browser, your pages, then More, which
   lists the rest; Alt+H and Alt+L walk them. The overview, under More, has a status line led by the
@@ -309,12 +308,15 @@ The gear at the foot of the drawer's rail, or Ctrl+, opens a settings screen for
 theme, the font, the shell and the place the weather on the manager's foot line reads. Type to
 search every row by its name, what it does or its line in the file, or walk the sections down the
 left. A changed row shows its default, `r` puts it back, and each section ends with a row that
-resets it. The screen writes to `~/.config/dashboard/settings.json` (or
-`$XDG_CONFIG_HOME/dashboard/settings.json`), which you can also edit by hand. Every field is
-optional — leave one out and it falls back to what the app ships with. The file holds only what you
-changed; anything you left alone follows the app's default, including when that default moves. The
-app tidies the file each time it starts, so a line you write that already matches the default is
-taken out again.
+resets it. Features turns off what you do not use: Board, Workers, Browser, Files, Notes, nvim,
+Manager, Jobs, Usage, Remote host, and Markets and weather. Its tab, its keys and its commands go at
+once and come back the same way, nothing on disk lost, and `features` in a project's
+`~/.dashboard/projects.yaml` entry differs for one project. The screen writes to
+`~/.config/dashboard/settings.json` (or `$XDG_CONFIG_HOME/dashboard/settings.json`), which you can
+also edit by hand. Every field is optional — leave one out and it falls back to what the app ships
+with. The file holds only what you changed; anything you left alone follows the app's default,
+including when that default moves. The app tidies the file each time it starts, so a line you write
+that already matches the default is taken out again.
 
 A key binding is written the way you would say it, `Ctrl+Shift+K`, matching the physical key rather
 than whatever character the keyboard reports for it, so Option+H is Option+H on any layout. `null`

@@ -701,6 +701,10 @@ const runAfter = (after: string, body: boolean) => (after === ''
   ? ''
   : `Run \`${after}\`${body ? ', with its heredoc body as you wrote it,' : ''} only once the job has ended, never before it. `);
 
+const LEAVES_SCOPE = 'Nothing ran: a command that leaves this pane\'s scope (systemd-run, cgroup.procs) is refused.';
+const ROOTED_RUN = 'A test runner rooted at /, the home folder or /tmp crawls every file under it, even for one'
+  + ' test file, past the memory a pane has: put the test file in the worktree and run it there with no root option.';
+
 // Why a command line is no call of its own, worded for the agent, or undefined when it runs there.
 // The line is read with its literal variables
 // substituted (withLiterals), and the lines it hands back are too: only here, as a literal assignment
@@ -721,7 +725,7 @@ function heavyRunAdvice(written: string, subagent: boolean): string | undefined 
   };
   const register = (line: string) => registerLine(line, subagent);
   if (leavesScope(command)) {
-    return `Nothing ran: a command that leaves this pane's scope (systemd-run, cgroup.procs) is refused. A heavy run`
+    return `${LEAVES_SCOPE} A heavy run`
       + ` goes to the app's job queue: ${register('<command>')}`;
   }
   if (!startsHeavyRun(command)) return undefined;
@@ -743,8 +747,7 @@ function heavyRunAdvice(written: string, subagent: boolean): string | undefined 
       + ` folder in a call of its own first), then register the rest with ${register('<command>')}`;
   }
   if (startsRootedRun(command)) {
-    return `${opens} A test runner rooted at /, the home folder or /tmp crawls every file under it, even for one`
-      + ' test file, past the memory a pane has: put the test file in the worktree and run it there with no root option.';
+    return `${opens} ${ROOTED_RUN}`;
   }
   // A line job run takes as it is, a targeted run beside the whole one, is handed back whole.
   const whole = withoutHeap(command);
@@ -762,6 +765,15 @@ export function heavyRunGuard(toolName: string, toolInput: unknown, subagent = f
   if (toolName !== 'Bash') return undefined;
   const advice = heavyRunAdvice(textField(toolInput, 'command').trim(), subagent);
   return advice === undefined ? undefined : hookRefusal(advice);
+}
+
+// The guard with the job queue turned off: a heavy run goes in the pane, and what takes it past the
+// pane's memory is refused as ever, with no queue named.
+export function paneMemoryGuard(toolName: string, toolInput: unknown) {
+  if (toolName !== 'Bash') return undefined;
+  const command = withoutHeredocBodies(withLiterals(textField(toolInput, 'command').trim()), new Set());
+  if (leavesScope(command)) return hookRefusal(LEAVES_SCOPE);
+  return startsRootedRun(command) ? hookRefusal(`Nothing ran. ${ROOTED_RUN}`) : undefined;
 }
 
 // What a subagent is told as it starts (the SubagentStart hook, guard-program.ts): the worker's line

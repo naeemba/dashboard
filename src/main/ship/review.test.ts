@@ -1,6 +1,6 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { HEAVY_RUNS } from '../jobs/job-cli';
 import { NO_KNOWN_CHECKS } from '../jobs/known-checks';
 import { temporaryFolder } from '../testing/temporary-folder';
@@ -9,6 +9,9 @@ import { BACKLOG_COLUMN, CANCELLED_COLUMN, columnNamed, moveCardById, type Board
 import { boardWith } from '../../shared/board/test-board';
 import { awaitsReview, followedPullRequest, intoReview, reviewPrompt, reviewRefused } from './review';
 import type { DraftMark } from './review-mark';
+import { off } from '../../shared/testing/features-off';
+
+vi.mock('../../shared/features/is-feature-on', () => import('../../shared/testing/features-off'));
 
 const CARD = '7bd176c4-65d3-45b6-8237-58625797ea93';
 
@@ -141,6 +144,10 @@ describe('reviewPrompt', () => {
     writeFileSync(path.join(node, 'package.json'), '{}');
     const known = reviewPrompt(CARD, 12, node, true, 'github', WORKFLOW, 'was ready');
     expect(known).toContain(HEAVY_RUNS);
+    off.add('jobs');
+    const unqueued = reviewPrompt(CARD, 12, node, true, 'github', WORKFLOW, 'was ready');
+    expect(unqueued).not.toContain(HEAVY_RUNS);
+    expect(unqueued).not.toContain('Never register');
     expect(known).not.toContain(NO_KNOWN_CHECKS);
   });
 

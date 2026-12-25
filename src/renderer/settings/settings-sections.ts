@@ -1,4 +1,6 @@
 import { ACTIONS, actionByName, type ActionGroup } from '../../shared/keys/actions';
+import { FEATURES, type Feature } from '../../shared/features/feature-list';
+import { SWITCHED_FEATURES, type SwitchedFeature } from '../../shared/features/feature-switches';
 import { isActionOn, isSettingOn } from '../../shared/features/features';
 import { defaultSettings, isOn, type BudgetLimit, type Settings, type ToggleName } from '../../shared/settings/settings';
 import { shippedTheme, themeLabel } from '../../shared/settings/theme-choice';
@@ -50,6 +52,15 @@ function keyGroups(settings: Settings): SettingsGroup[] {
   }));
 }
 
+// What a feature's row adds to its sentence: the features that go off with it, or the one it is off with.
+function needsNote({ features }: Settings, name: SwitchedFeature): string {
+  const needsOf = (each: SwitchedFeature) => (FEATURES[each] as Feature).needs ?? [];
+  const labels = (names: readonly SwitchedFeature[]) => names.map((each) => FEATURES[each].label).join(', ');
+  const lacks = SWITCHED_FEATURES.filter((each) => needsOf(name).includes(each) && !features[each]);
+  const takes = SWITCHED_FEATURES.filter((each) => needsOf(each).includes(name));
+  return `${lacks.length > 0 ? ` Off while ${labels(lacks)} is.` : ''}${takes.length > 0 ? ` ${labels(takes)} goes with it.` : ''}`;
+}
+
 // `platform` is the app's: an agent's caps are a systemd scope's, so off Linux the Agents group says
 // there are none and the job queue is the only limit (processes-decision-9).
 function groupsOf(settings: Settings, platform: string): Record<SectionTitle, SettingsGroup[]> {
@@ -70,10 +81,8 @@ function groupsOf(settings: Settings, platform: string): Record<SectionTitle, Se
     ],
     Features: [{
       title: 'Features',
-      note: 'A project\'s features entry in projects.yaml wins. An agent running now keeps its tools and instructions until its next session.',
-      rows: [
-        toggle('browser', 'Browser', 'Each project\'s own web browser, for you and its agents. Off, its pages close; your tabs and sign-ins stay.'),
-      ],
+      note: 'A project\'s features entry in projects.yaml wins, but Remote host, Markets and weather, the Manager\'s screens and Usage\'s counts and budget are the whole app\'s. An agent running now keeps its tools and instructions until its next session.',
+      rows: SWITCHED_FEATURES.map((name) => toggle(name, FEATURES[name].label, `${FEATURES[name].about}${needsNote(settings, name)}`)),
     }],
     Keys: keyGroups(settings),
     'Terminals and shell': [

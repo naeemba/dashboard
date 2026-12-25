@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { SWITCHED_FEATURES } from '../../shared/features/feature-switches';
 import { ACTIONS } from '../../shared/keys/actions';
 import { bindKey, defaultSettings, parseSettings, type Settings } from '../../shared/settings/settings';
 import { editedSettings, settingKey, type SettingsRow } from './settings-rows';
@@ -76,6 +77,25 @@ describe('settingsSections', () => {
   it('says off Linux that no cap holds an agent and the job queue is the only limit', () => {
     const agents = settingsSections(settings, 'darwin').flatMap(({ groups }) => groups).find(({ title }) => title === 'Agents');
     expect(agents).toEqual({ title: 'Agents', note: 'No memory cap on this system. The job queue is the only limit.', rows: [] });
+  });
+});
+
+describe('the Features section', () => {
+  const rows = (features: Partial<Settings['features']> = {}) => {
+    const shipped = defaultSettings(false);
+    const section = settingsSections({ ...shipped, features: { ...shipped.features, ...features } }, 'linux').find(({ title }) => title === 'Features');
+    return new Map(section?.groups.flatMap((group) => group.rows).flatMap((row) => (row.kind === 'toggle' ? [[row.name as string, row]] : [])));
+  };
+
+  it('has a switch for every optional feature, each saying what it is', () => {
+    expect([...rows().keys()]).toEqual(SWITCHED_FEATURES);
+    for (const [name, row] of rows()) expect(row, name).toMatchObject({ value: 'on', about: expect.stringMatching(/\.$/) });
+  });
+
+  it('names what goes off with a feature, and the one a feature is off with', () => {
+    expect(rows().get('manager')?.about).toContain('Markets and weather goes with it.');
+    expect(rows().get('markets')?.about).not.toContain('Off while');
+    expect(rows({ manager: false }).get('markets')).toMatchObject({ value: 'on', about: expect.stringContaining('Off while Manager is.') });
   });
 });
 

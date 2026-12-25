@@ -83,3 +83,5 @@ One line per merged change: date and why.
   board, the queues, the feedback and the log; the command and notes sections, never used, are gone
 - 2026-12-25 — Snoozes are in the app's records with the rest of its state, not in the window's
   storage (manager-decision-4)
+- 2026-12-26 — With the manager off its strip names only its terminals and its browser, and More's
+  list is read each time it is shown

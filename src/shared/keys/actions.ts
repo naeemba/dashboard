@@ -465,7 +465,7 @@ export const ACTIONS: readonly ActionEntry[] = [
   // Alt+O, for open, in the Alt family with the other pane keys. The cost in the pane is whatever the
   // shell does with Esc O, the same cost Alt+F and Alt+N already pay.
   {
-    name: 'terminal-file-hints', description: 'Open a file path on the pane in nvim, or one on a Claude screen in the viewer',
+    name: 'terminal-file-hints', description: 'Open a file path on the pane in nvim (in Files with nvim off), or one on a Claude screen in the viewer',
     group: 'terminals', scope: 'terminals',
     action: { kind: 'terminal-file-hints' }, mac: 'Alt+O', other: 'Alt+O',
   },

@@ -8,6 +8,9 @@ import { showMode, type Page } from './page';
 export function switchFeatures(person: FeatureChoices, sent: FeatureSwitches['projects'] | undefined, pages: readonly Page[], inFront: Page): boolean {
   setFeatureSwitches({ person, projects: sent ?? featureSwitches().projects });
   const { mode } = inFront;
-  for (const page of pages) showMode(page, page.mode);
+  for (const page of pages) {
+    showMode(page, page.mode);
+    page.markets?.follow();
+  }
   return inFront.mode !== mode;
 }

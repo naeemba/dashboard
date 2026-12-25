@@ -3,7 +3,7 @@ import { runningAppGuard, type ProcessList } from './running-app-guard';
 import { procProcesses } from '../processes/process-table';
 import { packageManagerGuard } from './package-manager-guard';
 import { namedEditRefusal, worktreeGuard, type WorktreeList } from './worktree-guard';
-import { fromSubagent, heavyRunGuard, loneHeavyRun, registeredRefusal, subagentStartAnswer, unregisteredRefusal } from './heavy-runs';
+import { fromSubagent, heavyRunGuard, paneMemoryGuard, loneHeavyRun, registeredRefusal, subagentStartAnswer, unregisteredRefusal } from './heavy-runs';
 import { FILE_FIELDS, textField, type hookRefusal } from './hook-answer';
 import { jobWaitGuard } from './job-wait-guard';
 import { jobRunApproval } from './job-approval';
@@ -11,6 +11,8 @@ import type { FrictionKind } from '../../shared/friction/friction-entry';
 import { paneContext, recordFriction } from '../friction/friction-log';
 import { appUserDataFolder, installedUserDataFolder } from '../command/app-address';
 import { jobRequestWords } from '../jobs/job-program';
+import { isCommandOn } from '../../shared/features/features';
+import { loadFeatureSwitches } from '../features/switches';
 import { askNeverStarting } from '../workers/session-socket';
 import type { SessionReply } from '../workers/session-cli';
 import { gitNow } from '../app/git';
@@ -47,10 +49,11 @@ type GuardKind = Extract<FrictionKind, 'board' | 'running-app' | 'package-manage
 type Refusal = ReturnType<typeof hookRefusal>;
 
 // The first guard's refusal, in their order, and which guard it was; the heavy-run guard is asked only
-// in the sessions the app starts (`jobs`), the shared-tooling one only in a worker's.
+// in the sessions the app starts (`jobs`), less of it while the job queue is off (`queue`), the
+// shared-tooling one only in a worker's.
 function guardRefusal(
   inputText: string, boardVariable: string | undefined, programPath: string, machine: GuardMachine, startFolder: string | undefined,
-  jobs: boolean, worker: boolean,
+  jobs: boolean, queue: boolean, worker: boolean,
 ): { refused: Refusal; kind: GuardKind; jobsOnly: boolean } | null {
   const input = JSON.parse(inputText) as { tool_name?: unknown; tool_input?: unknown; cwd?: unknown; agent_id?: unknown };
   const toolName = String(input.tool_name);
@@ -62,8 +65,12 @@ function guardRefusal(
     ['running-app', false, () => runningAppGuard(toolName, input.tool_input, machine.listProcesses, machine.appFolders)],
     ['package-manager', false, () => packageManagerGuard(toolName, input.tool_input, folder, machine.exists)],
     ['worktree', false, () => worktreeGuard(toolName, input.tool_input, folder ?? '', machine.listWorktrees, startFolder)],
-    ['heavy-run', true, () => (jobs ? heavyRunGuard(toolName, input.tool_input, fromSubagent(input)) : undefined)],
-    ['job-wait', true, () => (jobs ? jobWaitGuard(toolName, input.tool_input, fromSubagent(input)) : undefined)],
+    ['heavy-run', true, () => {
+      // The plain entry is the user's own sessions' too, which have no pane and no memory cap.
+      if (!jobs) return undefined;
+      return queue ? heavyRunGuard(toolName, input.tool_input, fromSubagent(input)) : paneMemoryGuard(toolName, input.tool_input);
+    }],
+    ['job-wait', true, () => (queue ? jobWaitGuard(toolName, input.tool_input, fromSubagent(input)) : undefined)],
     ['shared-tooling', true, () => (worker
       ? sharedToolingGuard(toolName, input.tool_input, folder ?? startFolder ?? '', toolingDisk(machine, startFolder ?? folder))
       : undefined)],
@@ -151,12 +158,14 @@ export async function hookAnswer(
   startFolder: string | undefined, jobs = false, worker = false,
 ): Promise<string> {
   const input = JSON.parse(inputText) as Record<string, unknown>;
-  if (input.hook_event_name === 'PostToolUseFailure') return jobs ? killedAnswer(input, machine) : '';
+  // With the queue turned off there is nowhere to send a heavy run, so it runs in the agent's own call.
+  const queue = jobs && isCommandOn('job', process.env.DASHBOARD_PANE_PROJECT || null);
+  if (input.hook_event_name === 'PostToolUseFailure') return jobs ? killedAnswer(input, machine, queue) : '';
   // The subagent's folder is its session's root, not where the session last cd'd: the rule it is told
   // is that project's (knowsChecks), and `src/main` holds no package.json.
-  if (input.hook_event_name === 'SubagentStart') return jobs ? subagentStartAnswer(startFolder ?? (typeof input.cwd === 'string' ? input.cwd : '.')) : '';
-  const refusal = guardRefusal(inputText, boardVariable, programPath, machine, startFolder, jobs, worker);
-  const approval = jobs && refusal === null ? jobRunApproval(String(input.tool_name), input.tool_input) : undefined;
+  if (input.hook_event_name === 'SubagentStart') return queue ? subagentStartAnswer(startFolder ?? (typeof input.cwd === 'string' ? input.cwd : '.')) : '';
+  const refusal = guardRefusal(inputText, boardVariable, programPath, machine, startFolder, jobs, queue, worker);
+  const approval = queue && refusal === null ? jobRunApproval(String(input.tool_name), input.tool_input) : undefined;
   if (approval !== undefined) return JSON.stringify(approval);
   const { answer, queueRefused } = await guardAnswer(input, refusal, machine);
   // A registration the queue refused is already in the log, as job-refused, from main (job-queue.ts).
@@ -196,6 +205,7 @@ async function registerJob(command: string, folder: string): Promise<SessionRepl
 // The `board guard` program, which runBoardProgram (board-program.ts) hands the `guard` word to: the
 // hook's input on stdin, the refusal, the notice or '' on stdout, exit 0.
 export async function runGuardProgram(jobs: boolean, worker: boolean): Promise<number> {
+  if (jobs) loadFeatureSwitches(process.env.DASHBOARD_PANE_PROJECT || null);
   const machine = {
     listProcesses: procProcesses, appFolders: [appUserDataFolder(), installedUserDataFolder()], exists: existsSync, listWorktrees: gitWorktrees,
     tooling: { claude: claudeFolder(process.env, os.homedir()), realPath: existingRealPath, linkTargets },

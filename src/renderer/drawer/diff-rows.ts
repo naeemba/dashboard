@@ -5,16 +5,17 @@ import { caselessKey } from '../keys/shortcuts';
 // A file's diff as the rows its viewer draws and the keys walk (drawer-decision-14). diff-viewer.ts puts
 // them on screen; every rule with a branch is here.
 
-// `edit` is the row at the top, as every viewer's; a hunk's header is drawn and never landed on; a comment
-// follows the last line it is on, or, once its lines are no longer in the diff as it quotes them, comes first.
-// Its `span` is the numbers of those lines now, or the ones it was written at.
+// `edit` is the row at the top, as every viewer's, left out with no nvim to open the file in; a hunk's header
+// is drawn and never landed on; a comment follows the last line it is on, or, once its lines are no longer in
+// the diff as it quotes them, comes first. Its `span` is the numbers of those lines now, or the ones it was
+// written at.
 export type DiffRow =
   | { kind: 'edit' }
   | { kind: 'hunk'; header: string }
   | { kind: 'line'; line: NumberedLine }
   | { kind: 'comment'; comment: LineComment; span: string };
 
-export function diffRows(hunks: readonly Hunk[], comments: readonly LineComment[]): DiffRow[] {
+export function diffRows(hunks: readonly Hunk[], comments: readonly LineComment[], isEditable = true): DiffRow[] {
   const lines = hunks.flatMap((hunk) => hunk.lines);
   const places = comments.map((comment) => {
     const at = quotedAt(comment, lines);
@@ -29,7 +30,7 @@ export function diffRows(hunks: readonly Hunk[], comments: readonly LineComment[
     }),
   ]);
   const adrift = places.filter(({ at }) => at === null).map(({ row }) => row);
-  return [{ kind: 'edit' }, ...adrift, ...body];
+  return [...(isEditable ? [{ kind: 'edit' } as const] : []), ...adrift, ...body];
 }
 
 // The next row a key lands on, or the same one at either end: a diff is read from top to bottom, so the
@@ -37,6 +38,13 @@ export function diffRows(hunks: readonly Hunk[], comments: readonly LineComment[
 export function stepRow(rows: readonly DiffRow[], at: number, step: 1 | -1): number {
   for (let next = at + step; next >= 0 && next < rows.length; next += step) if (rows[next].kind !== 'hunk') return next;
   return at;
+}
+
+// Where the keys go once the comment they were on is gone: the row above it, else, with no Edit row to
+// stop on, the first one under the top header.
+export function rowLeft(rows: readonly DiffRow[], at: number): number {
+  const above = stepRow(rows, Math.min(at, rows.length), -1);
+  return rows[above]?.kind === 'hunk' ? stepRow(rows, above, 1) : above;
 }
 
 const isChange = (row: DiffRow | undefined): boolean => row?.kind === 'line' && row.line.kind !== 'same';

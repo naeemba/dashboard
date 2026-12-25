@@ -1,5 +1,6 @@
 import type { DashboardBridge } from '../../shared/app/bridge';
 import { baseName } from '../../shared/app/base-name';
+import { isViewOn } from '../../shared/features/features';
 import { failureText } from '../../shared/errors/failure';
 import { closeTab, NO_FILE_TABS, openTab, reopenTab, scrolledTab, stepTab, tabKey, type FileTab, type FileTabs } from '../../shared/drawer/file-tabs';
 import type { ViewerReply } from '../../shared/drawer/drawer';
@@ -110,11 +111,14 @@ export function createFilesView(ports: FilesPorts): FilesView {
     return sheet;
   }
 
+  // What the Edit row at the top of a file's viewer does, null with nvim off: there is no row then.
+  const editOf = (path: string): (() => void) | null => (isViewOn('nvim', ports.projectPath) ? () => ports.edit(path) : null);
+
   function read(tab: Pick<FileTab, 'path' | 'diff'>, sheet: HTMLElement, target?: number | LineComment): void {
     const { path, diff } = tab;
     const ticket = (reads.get(sheet) ?? 0) + 1;
     reads.set(sheet, ticket);
-    const edit = (): void => ports.edit(path);
+    const edit = editOf(path);
     const show = (reply: ViewerReply, at?: number): void => showFile(baseName(path), path, reply, edit, (url) => ports.bridge.openExternal(url), at, hostOn(sheet));
     const drawn = diff === undefined
       ? ports.bridge.readForViewer(path).then((reply) => () => show(reply, typeof target === 'number' ? target : undefined))
@@ -154,7 +158,7 @@ export function createFilesView(ports: FilesPorts): FilesView {
       };
     }
     return () => void diffs.set(sheet, diffOverlay({ name, root, branch: reply.branch, patch: reply.patch, comment }, {
-      edit: () => ports.edit(path),
+      edit: editOf(path),
       openFile: (at) => open(path, at ?? undefined),
       openCode: hasCode ? (at) => openCode(root, name, at) : null,
       send: () => ports.sendComments(root),

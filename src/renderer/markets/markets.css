@@ -11,6 +11,10 @@
   --page-bottom-inset: 48px;
 }
 
+.page-manager:has(> .markets[hidden]) {
+  --page-bottom-inset: 0px;
+}
+
 .markets {
   position: absolute;
   inset: auto 0 0;

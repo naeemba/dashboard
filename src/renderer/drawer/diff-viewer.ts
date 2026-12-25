@@ -8,17 +8,18 @@ import { isModified } from '../keys/shortcuts';
 import { diffComments } from './comment-store';
 import { FOLD_SIZE_LIMIT, splitLines } from './data-folds';
 import {
-  commentHere, diffKey, diffKeysLine, diffRows, firstRow, lineNow, rowInSight, stepHunk, stepRow, type DiffRow,
+  commentHere, diffKey, diffKeysLine, diffRows, firstRow, lineNow, rowInSight, rowLeft, stepHunk, stepRow, type DiffRow,
 } from './diff-rows';
-import { editRow, type ViewerHost } from './doc-viewer';
+import { editRow, keysRow, type ViewerHost } from './doc-viewer';
 
 // A file's changes on a branch in a Files tab, unified, each line with its number before and after
 // (drawer-decision-14). The keys walk the lines and the changes; C, or the + in a line's gutter, opens a
 // box under it to comment on it, or on the range V started. What a key does and where it lands is
 // diff-rows.ts's; the comments are comment-store.ts's, so Explorer lists the same ones.
 export type DiffViewerPorts = {
-  // The file in nvim, and the file itself in a tab of its own.
-  edit(): void;
+  // The file in nvim, null with nvim turned off.
+  edit: (() => void) | null;
+  // The file itself in a tab of its own.
   openFile(line: number | null): void;
   // Null where VS Code cannot be opened.
   openCode: ((line: number | null) => void) | null;
@@ -53,7 +54,8 @@ export function diffOverlay(
   const html = highlighted(hunks, fileLanguage(name));
   const ownComments = (): LineComment[] => commentsOn(diffComments.all(), root, branch).filter((comment) => comment.name === name);
   let drawnComments = ownComments();
-  let rows = diffRows(hunks, drawnComments);
+  const { edit } = ports;
+  let rows = diffRows(hunks, drawnComments, edit !== null);
   let at = firstRow(rows, asked);
   let rangeFrom: number | null = null;
   // The box a comment is typed in, while it is open: `save` keeps what is in it.
@@ -63,10 +65,10 @@ export function diffOverlay(
   let items: HTMLElement[] = [];
   let lit: HTMLElement[] = [];
 
-  const top = editRow(name, '');
+  const top = edit === null ? keysRow('') : editRow(name, '');
   // Lit only while the keys are on it, which light() says.
   top.classList.remove('highlighted');
-  const keysLine = top.querySelector('.drawer-detail');
+  const keysLine = edit === null ? top : top.querySelector('.drawer-detail');
   const body = document.createElement('div');
   body.className = 'data-viewer-text diff-text';
   const shown = document.createElement('div');
@@ -176,10 +178,10 @@ export function diffOverlay(
     if (own.length === drawnComments.length && own.every((comment, index) => comment === drawnComments[index])) return drawKeysLine();
     drawnComments = own;
     const was = rows[at];
-    rows = diffRows(hunks, own);
+    rows = diffRows(hunks, own, edit !== null);
     const now = rows.findIndex((row) => (row.kind === 'line' && was.kind === 'line' && row.line === was.line)
       || (row.kind === 'comment' && was.kind === 'comment' && row.comment.id === was.comment.id));
-    at = now !== -1 ? now : was.kind === 'edit' ? 0 : stepRow(rows, Math.min(at, rows.length), -1);
+    at = now !== -1 ? now : was.kind === 'edit' ? 0 : rowLeft(rows, at);
     rangeFrom = null;
     draw();
   }
@@ -222,7 +224,7 @@ export function diffOverlay(
 
   function enter(): void {
     if (box !== null) return;
-    if (rows[at]?.kind === 'edit') return ports.edit();
+    if (rows[at]?.kind === 'edit') return edit?.();
     if (rows[at]?.kind === 'comment') openBox();
   }
 
@@ -267,7 +269,7 @@ export function diffOverlay(
   const sheet = shown.parentElement;
   const toBox = (): void => box?.focus();
   sheet?.addEventListener('focus', toBox);
-  top.addEventListener('click', () => ports.edit());
+  if (edit !== null) top.addEventListener('click', edit);
   draw();
   items[at]?.scrollIntoView({ block: 'center' });
 

@@ -1,11 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { ACTIONS, actionByName, type ActionEntry } from '../keys/actions';
 import { MODES } from '../keys/modes';
-import { SWITCHED_FEATURES } from './feature-switches';
 import { defaultSettings, type Settings } from '../settings/settings';
-import {
-  actionOwners, FEATURES, isActionOn, ownersOf, type Feature, type FeatureName,
-} from './features';
+import { FEATURES, type Feature, type FeatureName } from './feature-list';
+import { actionOwners, isActionOn, ownersOf } from './features';
 
 const entries = Object.entries(FEATURES) as [FeatureName, Feature][];
 const named = (field: 'actions' | 'guides' | 'timers' | 'needs') => entries.flatMap(([, feature]) => feature[field] ?? []);
@@ -36,11 +34,9 @@ describe('the feature list', () => {
     for (const name of named('needs')) expect(FEATURES[name as FeatureName].optional, name).toBe(true);
   });
 
-  // The settings screen warns of nothing: before a feature another needs gets a switch, its row has to
-  // name what goes with it.
-  it('needs no feature that has a switch', () => {
-    for (const name of named('needs')) expect(SWITCHED_FEATURES, name).not.toContain(name);
-    for (const name of SWITCHED_FEATURES) expect(FEATURES[name].optional, name).toBe(true);
+  // isOwnerOn asks a feature's needs, not theirs in turn.
+  it('needs only features that need none', () => {
+    for (const name of named('needs')) expect((FEATURES[name as FeatureName] as Feature).needs, name).toBeUndefined();
   });
 
   it('gives a key that opens a view to the view, and a named one to who names it', () => {
