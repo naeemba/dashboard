@@ -34,11 +34,6 @@ export type TurnCheck = {
 
 const readHooks = async ({ top, shared }: Git): Promise<HookFiles> => readHookFiles(await namedHooksFolder(top), top, shared);
 
-function answerOf<Answer>(settled: PromiseSettledResult<Answer>): Answer {
-  if (settled.status === 'rejected') throw settled.reason;
-  return settled.value;
-}
-
 const statesNow = (git: Git, submodules: string[]): Record<string, SubmoduleState> =>
   Object.fromEntries(submodules.map((folder) => [path.relative(git.top, folder), submoduleState(folder, git)]));
 
@@ -185,14 +180,13 @@ export async function turnCheck({ recordsFolder, git, closed, mayWrite, hookNoti
       // A worktree can go before the last look.
       if (git !== null && existsSync(git.top)) {
         await attempt(() => change(tell, (shown, tellOnce) => lookAtLinks(shown, git, places, tellOnce, tell)));
-        const [submodules, hooks] = await Promise.allSettled([submoduleFolders(git.top), hookNotice ? readHooks(git) : null]);
-        await attempt(() => {
-          const folders = answerOf(submodules);
+        await attempt(async () => {
+          const folders = await submoduleFolders(git.top);
           change(tell, (shown, tellOnce) => lookAtSubmodules(shown, git, folders, tellOnce));
         });
-        await attempt(() => {
-          const files = answerOf(hooks);
-          if (files !== null) change(tell, (shown, tellOnce) => lookAtHooks(shown, git, files, tellOnce));
+        if (hookNotice) await attempt(async () => {
+          const files = await readHooks(git);
+          change(tell, (shown, tellOnce) => lookAtHooks(shown, git, files, tellOnce));
         });
       }
       if (failures.size === 0) told.delete('the look');
