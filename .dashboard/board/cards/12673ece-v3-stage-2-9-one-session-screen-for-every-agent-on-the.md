@@ -10,7 +10,7 @@ branch: v3-stage-2-9-one-session-screen-for-every-a
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2026-12-25T09:32:45.810Z
-updatedAt: 2026-12-25T09:37:34.847Z
+updatedAt: 2026-12-25T09:37:57.922Z
 ---
 
 Goal: chat with any agent started through the new runner. The biggest piece left before the first alpha.
@@ -35,3 +35,7 @@ This should be two pull requests.
 2. Follow-up card: choosing between agents. The models grouped by agent, "Continue on <agent> in a new chat?" with the summary and the saved conversation, and the setting for the agent each new chat starts with.
 
 Why there: the app has one recipe, Claude's, so nobody can see part 2 until a second one lands (Antigravity). Part 1 is enough to chat with any agent the runner starts. I am going on with part 1; say so if you want it cut another way.
+
+<!-- comment 2026-12-25T09:37:57.921Z -->
+
+Split agreed: this card is the session screen itself; choosing between agents is its own card, v3 stage 2.10.
