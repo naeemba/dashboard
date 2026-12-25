@@ -22,7 +22,8 @@ Folder: `src/main/sandbox/`.
   `closed-paths.test.ts`
 - The look after a turn: `turn-check.ts`, `turn-check.test.ts`. What it uses: the project's hooks in
   `hook-files.ts`, git's folder and submodules in `planted-in-git.ts`, links to settings in
-  `settings-links.ts`, and what the person was last shown in `last-shown.ts`
+  `settings-links.ts`, and what the person was last shown in `last-shown.ts`. `held-folder.ts` keeps
+  a folder from being swapped while the app changes something in it
 - The start: `start-in-sandbox.ts`, `start-in-sandbox.test.ts`, `cannot-start.test.ts`
 - What a machine lacks for one, told without a start: `missing-sandbox.ts`
 - The one file that knows the library, run as a thread for each program (sandbox-decision-1):
@@ -142,6 +143,8 @@ app closed ([when, and how the person hears of it](../agents/README.md#the-runne
 
 - **Nothing is written through a link.** A swapped one is moved as it is, whatever it leads to. When
   the folder it is in is itself reached through a link by now, nothing is changed, and that is told.
+  On a Mac nothing is put back or removed yet, only told: holding a folder in place needs Linux's
+  `/proc`.
 - **Hooks are read from the disk**, never asked of git: an agent can write what git answers from.
   All files of the folder `core.hooksPath` names count, with their mode, and for a link where it
   leads. For Husky 9's `.husky/_` it is the folder above. One outside the project is closed, not
