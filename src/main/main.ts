@@ -6,6 +6,7 @@ import { openAppWindow, raiseWindow } from './electron/app-window';
 import { browserViews } from './electron/browser-views';
 import { squirrel } from './electron/squirrel-installer';
 import { registerWithIpc } from './electron/window-channels';
+import { relaunchDetached } from './update/relaunch';
 import { failureReporter } from '../shared/errors/failure';
 import { isSeeThrough, openWindowBackground, windowBackground } from '../shared/settings/settings';
 
@@ -77,7 +78,11 @@ const core = startCore({
     views: (asks, page) => (browserTabs = browserViews({ ...asks, window: liveWindow }, page)),
     fetchFile: (url) => net.fetch(url),
   },
-  updates: { squirrel, relaunch: () => app.relaunch() },
+  updates: {
+    squirrel,
+    // Electron's own relaunch everywhere but Linux, where it leaves sudo refused in every terminal (updates-rule-2).
+    relaunch: () => (process.platform === 'linux' ? relaunchDetached() : app.relaunch()),
+  },
   quit: () => app.quit(),
   quitNow() {
     liveWindow()?.destroy();
@@ -105,7 +110,6 @@ function createWindow(): void {
 
 app.on('ready', () => {
   app.setAboutPanelOptions({ applicationVersion: __BUILD_VERSION__ });
-  core.log({ level: 'info', kind: 'app', message: `started v${__BUILD_VERSION__}` });
   createWindow();
   // After the window, since nothing on screen needs it: /create-task with its program, /adopt-docs
   // and /start-task, under ~/.claude, refreshed from this build (install-skills.ts).

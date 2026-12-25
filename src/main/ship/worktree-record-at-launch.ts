@@ -32,6 +32,8 @@ export function worktreeRecordAtLaunch(file: string, stop: (title: string, detai
       'Dashboard cannot read its worktree record',
       `${file}\n\n${failureText(error)}\n\nNothing has been changed. Open Dashboard again once that file can be read.`,
     );
+    // Never on to the write below: an empty list would replace the file that could not be read.
+    return atLaunch;
   }
   // Outside the try: a failed write is worktree-store's to swallow, and inside it would read as a write
   // that can stop the launch.

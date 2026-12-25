@@ -60,22 +60,19 @@ const bareWindowsSkips = [
   { selector: "CallExpression[callee.property.name='skipIf'] > BinaryExpression.arguments[operator=/^===?$/][left.object.name='process'][left.property.name='platform'][right.value='win32']", message: windowsSkipMessage },
   { selector: "CallExpression[callee.property.name='runIf'] > BinaryExpression.arguments[operator=/^!==?$/][left.object.name='process'][left.property.name='platform'][right.value='win32']", message: windowsSkipMessage },
 ];
-const side = ({ folders, folderMessage, packages, packageMessage: message, builtins = [], formatsErrors = false, tests = false, testSelectors = [], shellOnly = [], shellMessage = '' }) => ({
+const side = ({ folders, folderMessage, packages, packageMessage: message, builtins = [], formatsErrors = false, tests = false, testSelectors = [], patterns = [], selectors = [] }) => ({
   '@typescript-eslint/no-restricted-imports': ['error', {
     patterns: [
       { group: folders.map((folder) => `**/${folder}/**`), message: folderMessage },
       { group: packages, message, allowTypeImports: true },
-      ...(shellOnly.length === 0 ? [] : [{ group: [...shellOnly, '**/electron/**'], message: shellMessage }]),
+      ...patterns,
     ],
     paths: builtins.map((name) => ({ name, message, allowTypeImports: true })),
   }],
   'no-restricted-syntax': ['error',
     { selector: `:matches(ImportExpression, TSImportType)[source.value=/${folderRegex(folders)}/]`, message: folderMessage },
     { selector: `ImportExpression[source.value=/${packageRegex(packages, builtins)}/]`, message },
-    ...(shellOnly.length === 0 ? [] : [
-      { selector: `:matches(ImportExpression, TSImportType)[source.value=/${packageRegex(shellOnly)}|${folderRegex(['electron'])}/]`, message: shellMessage },
-      { selector: "TSQualifiedName[left.name='Electron']", message: shellMessage },
-    ]),
+    ...selectors,
     ...(formatsErrors ? [] : stringError),
     ...(tests ? [sleepInTest, ...testSelectors] : []),
   ],
@@ -91,9 +88,16 @@ const mainSide = {
 };
 // Main's own line (app-rule-3): only main.ts and src/main/electron/ reach Electron, for a type too. The rest,
 // core, starts in plain Node and is handed what it needs of a desktop app (CorePorts in core.ts).
+const electronOnly = ['electron', 'electron-squirrel-startup'];
+const coreMessage = 'Core imports nothing from Electron: take it through CorePorts in src/main/core.ts, or move the file to src/main/electron/.';
 const coreSide = {
-  ...mainSide, shellOnly: ['electron', 'electron-squirrel-startup'],
-  shellMessage: 'Core imports nothing from Electron: take it through CorePorts in src/main/core.ts, or move the file to src/main/electron/.',
+  ...mainSide,
+  // A name with no slash matches any part of a path, so `electron` is the folder's files too.
+  patterns: [{ group: electronOnly, message: coreMessage }],
+  selectors: [
+    { selector: `:matches(ImportExpression, TSImportType)[source.value=/${packageRegex(electronOnly)}|${folderRegex(['electron'])}/]`, message: coreMessage },
+    { selector: "TSQualifiedName[left.name='Electron']", message: coreMessage },
+  ],
 };
 // The preload runs in the window with `electron` and nothing else of Node's.
 const preloadSide = {

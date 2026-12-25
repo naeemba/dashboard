@@ -123,6 +123,7 @@ export type CorePorts = {
     // The app's own files, `.vite/build` among them, and the folder an install unpacks them in.
     app: string; resources: string;
   };
+  // The clock of what is wired here; what is only called from here still reads its own.
   now(): number;
   // Something that failed at a known cost, said on the bar now or once there is one (failure.ts).
   hold(message: string): void;
@@ -313,6 +314,7 @@ export function startCore(ports: CorePorts) {
   // Which page a project is on, the panes it has open, what each runs and whether an agent works in one:
   // slot-panes.ts.
   const slotReadings = slotPanes({
+    now,
     projects, commands: terminalCommands, shells, foregroundOf: panes.foregroundOf, startedWith: panes.startedWith,
     workerScreens: () => workerScreens, agentsAtWork, pausedOn: (id, now) => workerAnswers.pausedOn(id, now), names: () => pane.names(),
   });
@@ -848,12 +850,12 @@ export function startCore(ports: CorePorts) {
     records.close();
   }
 
+  logStore.log({ level: 'info', kind: 'app', message: `started v${version}` });
   return {
     table,
     // The host this app is a screen of, null while it shows its own session (window-channels.ts).
     remote: remote.current,
     settings: () => settings,
-    log: logStore.log,
     refreshSkills,
     // The window has loaded and can be sent a message.
     windowLoaded: () => checkReviewLoop(sayReviewLoop),

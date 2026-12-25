@@ -6,7 +6,6 @@ import type { Channels } from '../../app/channels';
 import type { HostReplace } from '../../panes/pane-host-client';
 import type { SessionReply, SessionRequest } from '../../workers/session-cli';
 import { clearQuarantine, download, swapInto, unpack, verifyStaged } from '../../update/install';
-import { relaunchDetached } from '../../update/relaunch';
 import { assetFor, CHECK_EVERY_MS, installFolder, releasesUrl, stagingFolder, updateRefusal } from '../../update/release';
 import { bind, isRefused, registerActions } from '../action';
 import { scheduledCheck, updateCheck } from './check';
@@ -37,7 +36,7 @@ type UpdateMain = {
   packaged: boolean;
   resources: string;
   userData: string;
-  // Electron's updater on Windows, its relaunch, and its quit, which asks its question first.
+  // Electron's updater on Windows, the relaunch right for this platform, and the quit, which asks its question first.
   squirrel: Installer;
   relaunch(): void;
   quit(): void;
@@ -112,12 +111,7 @@ export function updateActions(main: UpdateMain): UpdateQuit {
     set(next: UpdateState) { state = next; pushView(); },
   };
   const installed = installFolder(process.platform, process.execPath, main.packaged, existsSync);
-  // Electron's own relaunch everywhere but Linux, where it leaves sudo refused in every terminal (updates-rule-2).
-  const relaunch = (): void => {
-    if (process.platform === 'linux') relaunchDetached();
-    else main.relaunch();
-  };
-  const installer = process.platform === 'win32' ? main.squirrel : isRefused(installed) ? null : zipInstaller(installed, main.userData, relaunch);
+  const installer = process.platform === 'win32' ? main.squirrel : isRefused(installed) ? null : zipInstaller(installed, main.userData, main.relaunch);
   const refusal = (release: Release) => updateRefusal(installed, release, process.platform, process.arch);
   // The release Restart was picked for, until the quit question is answered.
   let armed: Release | null = null;
@@ -154,7 +148,7 @@ export function updateActions(main: UpdateMain): UpdateQuit {
     restarting: () => restarting,
     restart() {
       restarting = true;
-      relaunch();
+      main.relaunch();
       main.quitUnasked();
     },
   });

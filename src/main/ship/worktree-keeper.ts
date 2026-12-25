@@ -39,7 +39,7 @@ type WorktreeKeeperPorts = {
 };
 
 // The worktree record after launch, and every change to it. core.ts holds the launch read, because a
-// record it cannot read stops the app with a dialog only main can show.
+// record it cannot read stops the launch with a box, before anything else runs.
 export function worktreeKeeper({ file, entries: recordAtLaunch, commands, shells, closeScreensIn, letGo, announce }: WorktreeKeeperPorts) {
   let entries = recordAtLaunch;
   // The worktrees a removal is part way through. `git worktree remove` is awaited, and git unlinks the

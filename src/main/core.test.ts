@@ -4,6 +4,7 @@ import path from 'node:path';
 import { expect, it, vi } from 'vitest';
 import type { ProjectOpen } from '../shared/app/bridge';
 import { addCard, columnNamed, emptyBoard, TODO_COLUMN } from '../shared/board/board';
+import { LOCAL_SCREEN } from '../shared/remote-host/screens';
 import { fakePorts } from './actions/browser/browser-fixture';
 import { temporaryFolder } from './testing/temporary-folder';
 
@@ -12,8 +13,8 @@ vi.mock('electron', () => { throw new Error('core imported electron'); });
 
 const refused = (what: string) => (): never => { throw new Error(`core started and asked to ${what}`); };
 
-// Longer than the two waits for a host that is not there, five seconds each.
-const HOSTS_GIVEN_UP_MS = 30_000;
+// Past the five seconds a project's first open waits for a pane host that is not there.
+const HOST_GIVEN_UP_MS = 30_000;
 
 it('starts in plain Node on a temporary folder, opens and closes a project, keeps a card and stops', async () => {
   // Everything core finds for itself, from a home of its own: no program on the PATH reaches this
@@ -44,7 +45,7 @@ it('starts in plain Node on a temporary folder, opens and closes a project, keep
     quit: refused('quit'), quitNow: refused('quit'),
   });
   try {
-    const ask = (channel: string, ...asked: unknown[]): Promise<unknown> => core.table.invoke('local', channel, asked);
+    const ask = (channel: string, ...asked: unknown[]): Promise<unknown> => core.table.invoke(LOCAL_SCREEN, channel, asked);
     expect(await ask('settings:read')).toMatchObject({ settings: core.settings() });
 
     const opened = await ask('projects:open', folders.project) as ProjectOpen;
@@ -63,4 +64,4 @@ it('starts in plain Node on a temporary folder, opens and closes a project, keep
   } finally {
     core.stop();
   }
-}, HOSTS_GIVEN_UP_MS);
+}, HOST_GIVEN_UP_MS);

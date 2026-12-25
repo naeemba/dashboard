@@ -39,10 +39,11 @@ function withinLoadWait<T>(promise: Promise<T>, otherwise: T): Promise<T> {
   return Promise.race([promise, late]).finally(() => timer.abort());
 }
 
-// Called before the app is ready, as Electron asks of the scheme. Standard, so an .html file's relative
-// addresses resolve, and fetch reaches the files beside it (local-files.ts).
+// As the file is imported, since Electron takes it only before the app is ready. Standard, so an .html
+// file's relative addresses resolve, and fetch reaches the files beside it (local-files.ts).
+protocol.registerSchemesAsPrivileged([{ scheme: LOCAL_SCHEME, privileges: { standard: true, supportFetchAPI: true, stream: true } }]);
+
 export function browserViews(main: BrowserViewsCore & { window(): BrowserWindow | undefined }, page: BrowserPageDoors) {
-  protocol.registerSchemesAsPrivileged([{ scheme: LOCAL_SCHEME, privileges: { standard: true, supportFetchAPI: true, stream: true } }]);
   const browsers = new Map<string, BrowserState>();
   const views = new Map<number, WebContentsView>();
   let placed: BrowserPlacement | null = null;
