@@ -15,11 +15,6 @@
   pointer-events: none;
 }
 
-/* Visibility, not display: come back to, it is scrolled where it was. */
-.diff-dock[hidden] {
-  visibility: hidden;
-}
-
 .diff-panel {
   position: absolute;
   inset: 0 0 0 auto;
