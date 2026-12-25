@@ -41,7 +41,7 @@
   the usual folder. Before, an agent read the token with `cat "$GLAB_CONFIG_DIR/config.yml"` and
   could do with `curl` everything the door refuses. The same goes for the sign-ins of `glab` and
   `gcloud` that stay in `~/.config` when `XDG_CONFIG_HOME` is elsewhere, and `glab`'s on a Mac
-- 2026-12-26 — Cloud, cluster, Docker, GPG and `pass` keys kept where a variable says (`KUBECONFIG`,
-  `AWS_SHARED_CREDENTIALS_FILE`, `GNUPGHOME` and six more) are hidden like those in the usual
-  places. Before, with `KUBECONFIG=~/clusters/work.yaml` an agent read the cluster's key with
-  `cat "$KUBECONFIG"`
+- 2026-12-26 — Cloud, cluster, Docker, GPG and `pass` keys kept where a variable in the app's
+  environment says (`KUBECONFIG`, `AWS_SHARED_CREDENTIALS_FILE`, `GNUPGHOME` and six more) are
+  hidden like those in the usual places. Before, with `KUBECONFIG=~/clusters/work.yaml` an agent
+  read the cluster's key with `cat "$KUBECONFIG"`
