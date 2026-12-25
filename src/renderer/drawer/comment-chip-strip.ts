@@ -105,17 +105,13 @@ export function createChipStrip(pane: string, back: () => void, drawn: (count: n
     if (answer === null) return;
     event.preventDefault();
     event.stopPropagation();
+    // The key held down deletes one: there is no way back.
+    if (answer.remove !== null && event.repeat) return;
     if (answer.remove !== null) diffComments.remove(comments[answer.remove].id);
     selectAt(answer.select);
   });
 
-  let hasBeenShown = false;
-  const stop = paneChips.onChange(() => {
-    // Its pane is gone.
-    if (hasBeenShown && !element.isConnected) return stop();
-    hasBeenShown ||= element.isConnected;
-    draw();
-  });
+  paneChips.onChange(pane, draw);
   draw();
 
   return {
@@ -137,8 +133,8 @@ export function createChipStrip(pane: string, back: () => void, drawn: (count: n
 }
 
 // The strip of a worker in a terminal, with a button that types the comments to it. The terminal gives up
-// a row for it, so it is measured again.
-export function addPaneChips(pane: Pane, send: (root: string) => void): void {
+// a row for it, so it is measured again. The keyboard on a chip is in the pane: `arrived`.
+export function addPaneChips(pane: Pane, send: (root: string, pane: string) => void, arrived: () => void): void {
   let wasShown = false;
   const strip = createChipStrip(pane.id, () => pane.terminal.focus(), (count) => {
     if (count > 0 === wasShown) return;
@@ -149,7 +145,8 @@ export function addPaneChips(pane: Pane, send: (root: string) => void): void {
   strip.element.append(iconOnlyButton('comment-chips-send', 'forward', 'Send the comments (S in the changes)', () => {
     const [first] = paneChips.on(pane.id);
     pane.terminal.focus();
-    send(first.root);
+    send(first.root, pane.id);
   }));
+  strip.element.addEventListener('focusin', arrived);
   pane.element.append(strip.element);
 }

@@ -22,8 +22,9 @@ type SenderPorts = {
 export type CommentSender = {
   // A comment just written or reworded on the page's diff, onto its agent's pane.
   copy(page: Page, comment: LineComment): void;
-  // The send key: every comment waiting on the branch goes with what is in its agent's message box.
-  send(page: Page, root: string): void;
+  // The send key: every comment waiting on the branch goes with what is in its agent's message box. Given
+  // a pane, by the button beside its chips, those are the ones, whatever is checked out there now.
+  send(page: Page, root: string, pane?: string): void;
 };
 
 // The comments on a branch's diff and the agent they are for (drawer-decision-16): the one at work in its
@@ -38,7 +39,7 @@ export function commentSender(ports: SenderPorts): CommentSender {
   function place(page: Page, pane: string, { id, root, branch }: LineComment): void {
     const { path } = page.project;
     const isThere = isWorker(paneFromId(pane).index) || root === path;
-    paneChips.place(id, pane, isThere ? null : { branch, folder: root.startsWith(`${path}/`) ? root.slice(path.length + 1) : root });
+    paneChips.place(id, pane, isThere ? { branch } : { branch, folder: root.startsWith(`${path}/`) ? root.slice(path.length + 1) : root });
   }
 
   async function putOn(page: Page, comment: LineComment): Promise<void> {
@@ -49,9 +50,13 @@ export function commentSender(ports: SenderPorts): CommentSender {
     if (agent.project !== undefined) ports.notice(`Comment added to ${nameOf(agent)}, to go with your next message`);
   }
 
-  async function sendWaiting(page: Page, root: string): Promise<void> {
+  async function waitingOn(root: string): Promise<LineComment[]> {
     const changes = await ports.bridge.readChanges(root);
-    const waiting = changes === null ? [] : unsentIn(diffComments.all(), root, changes.branch).filter(paneChips.isWaiting);
+    return changes === null ? [] : unsentIn(diffComments.all(), root, changes.branch).filter(paneChips.isWaiting);
+  }
+
+  async function sendWaiting(page: Page, root: string, pane?: string): Promise<void> {
+    const waiting = pane === undefined ? await waitingOn(root) : paneChips.on(pane);
     if (waiting.length === 0) return ports.notice('No comment is waiting to be sent');
     const agent = await agentFor(page, root);
     if ('refused' in agent) return ports.report(`The comments were not sent: ${agent.refused}`);
@@ -59,7 +64,7 @@ export function commentSender(ports: SenderPorts): CommentSender {
     const said = (): void => ports.notice(`Comments sent to ${nameOf(agent)}`);
     const box = ports.boxOf(page, agent.pane);
     if (box === undefined) {
-      const message = paneChips.leave(agent.pane, '');
+      const message = paneChips.leave(agent.pane, '', waiting);
       const sent = await ports.bridge.sendComments(page.slot, root, message.text, terminalId(page.slot, page.focused))
         .catch((error: unknown) => ({ refused: failureText(error) }));
       message.settled(!('refused' in sent));
@@ -80,11 +85,11 @@ export function commentSender(ports: SenderPorts): CommentSender {
     copy(page, comment) {
       putOn(page, comment).catch((error: unknown) => ports.report(`The comment was not added to its agent: ${failureText(error)}`));
     },
-    send(page, root) {
+    send(page, root, pane) {
       // The key pressed twice sends once.
       if (sending.has(root)) return;
       sending.add(root);
-      sendWaiting(page, root)
+      sendWaiting(page, root, pane)
         .catch((error: unknown) => ports.report(`The comments were not sent: ${failureText(error)}`))
         .finally(() => sending.delete(root));
     },

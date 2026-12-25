@@ -74,7 +74,7 @@ type DrawerPorts = {
 type Drawer = {
   button: HTMLButtonElement; element: HTMLElement; toggle(tool?: DrawerToolId): void; render(): void;
   // The comments waiting on a branch sent to its agent, from its diff.
-  sendComments(page: Page, root: string): void;
+  sendComments(page: Page, root: string, pane?: string): void;
   // One just written, put over its agent's message box.
   copyComment(page: Page, comment: LineComment): void;
 };

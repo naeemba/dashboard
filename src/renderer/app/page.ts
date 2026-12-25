@@ -6,6 +6,7 @@ import { createBrowserView, listenForBrowsers, type BrowserView } from '../brows
 import type { DashboardBridge, PaneMark, Project, WorktreeEntry } from '../../shared/app/bridge';
 import { focusedBox } from '../chat/chat-line-editing';
 import { addPaneChips } from '../drawer/comment-chip-strip';
+import { paneChips } from '../drawer/comment-chips';
 import { createAgentView } from '../agents/agent-view';
 import { createChatView, type ChatView, type ChatViewOptions } from '../chat/chat-view';
 import type { OpenCode } from '../drawer/file-doors';
@@ -81,7 +82,7 @@ export type PageOptions = {
   // A worker's changes button: its branch's diffs beside it (diff-panel.ts).
   toggleChanges(page: Page, index: number): void;
   // The comments on the branch checked out in the folder, sent to its agent, from a worker's strip of them.
-  sendComments(page: Page, root: string): void;
+  sendComments(page: Page, root: string, pane: string): void;
   // A worker's close button, which does what the close key does.
   closePane(page: Page, index: number): void;
   // Where every page's terminal panel shell is drawn (terminal-panel.ts).
@@ -121,6 +122,7 @@ function discardPane(id: string, pane: Pane): void {
   pane.element.remove();
   panesById.delete(id);
   markersById.delete(id);
+  paneChips.forget(id);
 }
 
 // Every pane of one slot, let go for good. What a closed project's panes need, and the maps are why it
@@ -129,6 +131,7 @@ function discardPane(id: string, pane: Pane): void {
 export function discardPanes(slot: number): void {
   chatsBySlot.delete(slot);
   mainNamesBySlot.delete(slot);
+  paneChips.forget(terminalId(slot, MAIN_INDEX));
   for (const [id, pane] of [...panesById]) if (paneFromId(id).slot === slot) discardPane(id, pane);
 }
 
@@ -558,7 +561,6 @@ export function createPageBuilder(options: PageOptions): PageBuilder {
     // Whether the keyboard is in this pane: its terminal, or the Claude screen drawn over it.
     const hasKeyboard = (): boolean => (pane.screen ? container.contains(document.activeElement) : terminal.textarea === document.activeElement);
     if (isWorker(index) && screenPanes.has(id)) addScreen(pane, id, page);
-    else if (isWorker(index)) addPaneChips(pane, (root) => options.sendComments(page, root));
     terminal.onData((data) => {
       if (!pane.exited) {
         options.bridge.sendInput(id, data);
@@ -657,6 +659,8 @@ export function createPageBuilder(options: PageOptions): PageBuilder {
     };
     if (pane.screen) container.addEventListener('focusin', arrive);
     else terminal.textarea?.addEventListener('focus', arrive);
+    // After onResize is listened to: chips already waiting take a row from the terminal at once.
+    if (isWorker(index) && !pane.screen) addPaneChips(pane, (root, from) => options.sendComments(page, root, from), arrive);
     // A worker's hooks. Blocked is a question waiting on you, so it rings the way a bell that turned
     // out to be a question does; done is drawn on the box and nothing more — main is the one it is
     // for, though the pane is marked done for you too: a report to read. The pane you are looking at is

@@ -494,7 +494,8 @@ only in the message that goes.
   which pane each is for, so one reworded or deleted in either place is so in both. The x deletes
   the comment. T3 sets its chips among the words; a plain text box holds none, so they are over it.
 - **Main takes them when nobody is at work there**, so the question whether to start an agent on
-  them is gone, and pane.open's first prompt with it. To main each names its branch and folder.
+  them is gone, and pane.open's first prompt with it. Each comment names its
+  branch, which its worker may have left by the time it goes, and to main its folder.
   Only the main of that folder's own project: a comment half typed as you switch to another is kept
   on the way, for the page it was written on.
 - **Sent is what reached the agent.** An agent's message that is refused, and any taken back with Up
@@ -505,5 +506,6 @@ only in the message that goes.
 - **A worker in a terminal has the chips in the foot of its frame**, under the program's prompt,
   which can hold none and cannot be read back. Enter in that prompt is the program's, so the
   strip's button or S types the comments out, through pane.comment, still the person's own words.
-- **Which pane a comment is for is not kept across a restart**, since the agent may have gone. The
-  send key asks again and takes every waiting one.
+- **Which pane a comment is for is not kept across a restart**, since the agent may have gone, nor
+  past the pane: the next worker opened takes its number. The send key asks again and takes every
+  waiting one.

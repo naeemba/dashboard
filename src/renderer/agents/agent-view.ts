@@ -282,7 +282,7 @@ export function createAgentView(options: ChatViewOptions): ChatView {
 
   return {
     element,
-    box: { text: () => prompt.value, submit: send },
+    box: { text: box.ownText, submit: send },
     open: read,
     shown: () => undefined,
     focus,

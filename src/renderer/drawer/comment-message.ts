@@ -7,8 +7,9 @@ import { lineSpan, type LineComment } from './line-comments';
 const HOW_TO_ANSWER = 'Answer my comments below one by one, in order. Head each answer with its comment: the file and line, then my words. '
   + 'Where one asks for a change, make it and say what you did. Line numbers are from when I wrote each; go by the quoted lines.';
 
-// Whose lines they are, for an agent that is not in that folder, main; null for one that is.
-export type CommentFolder = { branch: string; folder: string } | null;
+// The branch the lines are on, which may not be the one its agent has checked out by now, and the folder for
+// an agent that is not in it, main. Null before any agent has the comment.
+export type CommentFolder = { branch: string; folder?: string } | null;
 
 export function chipLabel(comment: LineComment): string {
   return `${baseName(comment.name)}:${lineSpan(comment)} · ${comment.text.replace(/\s+/g, ' ')}`;
@@ -16,7 +17,8 @@ export function chipLabel(comment: LineComment): string {
 
 export function commentPlace(comment: LineComment, at: CommentFolder): string {
   const lines = `${comment.name}:${lineSpan(comment)}${comment.side === 'before' ? ' (removed)' : ''}`;
-  return at === null ? lines : `${lines}, ${at.branch === '' ? '' : `branch ${at.branch} `}in ${at.folder}`;
+  const whose = [...(at?.branch ? [`branch ${at.branch}`] : []), ...(at?.folder === undefined ? [] : [`in ${at.folder}`])];
+  return [lines, ...(whose.length === 0 ? [] : [whose.join(' ')])].join(', ');
 }
 
 // The message as it goes: what was typed, then the comments in the order they were written.

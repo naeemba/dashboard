@@ -58,7 +58,7 @@ function sender(boxes: Record<string, ChatView['box'] | undefined>, first: Comme
     for (let each = 0; each < times; each += 1) made.send(page, '/w');
     await nextTurn();
   };
-  return { put, send, at, typed, said, landed };
+  return { put, made, send, at, typed, said, landed };
 }
 
 const on = (pane: string): string[] => paneChips.on(pane).map(({ id }) => id);
@@ -80,7 +80,7 @@ describe('commentSender', () => {
   it('tells main which branch and folder they are on', async () => {
     const { put } = sender({}, { pane: '0:0' });
     await put(comment('a'), comment('b', { root: '/api/.worktrees/fix' }), comment('c', { root: '/api' }));
-    expect(['a', 'b', 'c'].map(paneChips.folderOf)).toEqual([{ branch: 'fix', folder: '/w' }, { branch: 'fix', folder: '.worktrees/fix' }, null]);
+    expect(['a', 'b', 'c'].map(paneChips.folderOf)).toEqual([{ branch: 'fix', folder: '/w' }, { branch: 'fix', folder: '.worktrees/fix' }, { branch: 'fix' }]);
   });
 
   it('sends the box once for the key pressed twice, the comments with it, and goes to the pane', async () => {
@@ -99,7 +99,7 @@ describe('commentSender', () => {
     await put(comment('a'));
     at.agent = { pane: '0:2' };
     await send();
-    expect(sent[0]).toMatch(/### old\.ts:1\n[^]*### a\.ts:1\n/);
+    expect(sent[0]).toMatch(/### old\.ts:1, branch fix\n[^]*### a\.ts:1, branch fix\n/);
     expect([on('0:0'), waiting()]).toEqual([[], []]);
   });
 
@@ -109,6 +109,17 @@ describe('commentSender', () => {
     await send();
     expect(typed.mock.calls[0][2]).toMatch(/one by one[^]*### a\.ts:1/);
     expect([landed, waiting()]).toEqual([[2], []]);
+  });
+
+  it('sends a terminal those of the branch checked out, and from its own button all it has', async () => {
+    const { put, made, send, typed } = sender({}, { pane: '0:2' });
+    await put(comment('a'), comment('old', { branch: 'before' }));
+    await send();
+    expect([typed.mock.calls[0][2].includes('old.ts'), on('0:2')]).toEqual([false, ['old']]);
+    made.send(page, '/w', '0:2');
+    await nextTurn();
+    expect(typed.mock.calls[1][2]).toMatch(/### old\.ts:1, branch before\n/);
+    expect(waiting()).toEqual([]);
   });
 
   it('sends none behind a slash command in the box', async () => {

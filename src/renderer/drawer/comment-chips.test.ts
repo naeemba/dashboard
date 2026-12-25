@@ -31,15 +31,35 @@ describe('commentChips', () => {
   it('writes them out in the message that leaves, and marks them sent once it is there', () => {
     const { made, on, sent } = chips('a', 'b');
     const told = vi.fn();
-    const stop = made.onChange(told);
+    made.onChange('0:2', told);
     const message = made.leave('0:2', 'Look');
     expect(message.text).toMatch(/^Look\n\nAnswer my[^]*### a\.ts:1[^]*### b\.ts:1/);
     expect([on(), sent()]).toEqual([[], []]);
     message.settled(true);
     expect([on(), sent(), told.mock.calls.length]).toEqual([[], ['a', 'b'], 2]);
-    stop();
-    made.place('a', '0:2', null);
-    expect(told).toHaveBeenCalledTimes(2);
+  });
+
+  it('sends only the ones asked for, and leaves the rest on the pane', () => {
+    const { made, on } = chips('a', 'b');
+    const message = made.leave('0:2', '', [comment('b')]);
+    message.settled(true);
+    expect([message.text.includes('a.ts'), on()]).toEqual([false, ['a']]);
+  });
+
+  it('leaves a pane that is gone, so the next one with its number gets none of them', () => {
+    const { store, made, on, sent } = chips('a', 'b');
+    const told = vi.fn();
+    made.onChange('0:2', told);
+    const message = made.leave('0:2', '', [comment('a')]);
+    message.settled(true);
+    told.mockClear();
+    made.place('c', '0:3', null);
+    store.put(comment('c'));
+    told.mockClear();
+    made.forget('0:2');
+    store.put(comment('b', 'reworded'));
+    expect([on(), on('0:3'), sent(), told.mock.calls.length]).toEqual([[], ['c'], ['a'], 0]);
+    expect(made.back('0:2', message.text)).toBe(message.text);
   });
 
   it('has them on the pane again when the message did not get there', () => {

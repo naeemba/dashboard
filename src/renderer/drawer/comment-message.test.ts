@@ -18,6 +18,7 @@ describe('commentPlace', () => {
     expect(commentPlace(comment({ from: 2, side: 'before' }), null)).toBe('src/a.ts:2-4 (removed)');
     expect(commentPlace(comment(), { branch: 'fix', folder: '.worktrees/fix' })).toBe('src/a.ts:4, branch fix in .worktrees/fix');
     expect(commentPlace(comment(), { branch: '', folder: '/w/fix' })).toBe('src/a.ts:4, in /w/fix');
+    expect(commentPlace(comment(), { branch: 'fix' })).toBe('src/a.ts:4, branch fix');
   });
 });
 

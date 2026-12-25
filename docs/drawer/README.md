@@ -219,15 +219,17 @@ Folders: `src/main/drawer/`, `src/renderer/drawer/`, `src/shared/drawer/`.
   too. One edited in the panel changes on its chip.
 - Given chips, when you press Enter in the box, S on the diff, or Alt+S or Enter on `Send to agent`
   in Explorer, then what you typed goes with every comment written out under it, asking for an
-  answer to each in order, headed by its comment. They stay in the panel, marked sent. To main each
-  names its branch and folder. S, Alt+S and the row also take the keyboard to the pane, and take in
-  comments from before a restart, which have no chip yet.
+  answer to each in order, headed by its comment. They stay in the panel, marked sent. Each names
+  its branch, and to main its folder too. S, Alt+S and the row also take the keyboard to the pane,
+  and take in comments from before a restart, which have no chip yet.
 - Given a slash command in the box, then it goes alone and the chips stay; S says so instead.
 - Given a message taken back with Up before it was read, then your words are in the box and the
   comments are chips again.
 - Given a worker running in a terminal, then its chips are at the foot of its pane, and its prompt
-  holds nothing of them. The arrow at their end, or S, types them out to it as one prompt; Enter in
-  the prompt sends only what is typed there.
+  holds nothing of them. The arrow at their end types all of them out to it as one prompt, S those
+  of the branch checked out there now; Enter in the prompt sends only what is typed there.
+- Given a worker closed with chips on it, then its comments wait in the panel, and the next pane
+  given its number has none of them.
 - Given a comment half typed, when you switch to another project, then it is a chip on its own
   project's agent: the other project's main never gets it.
 - Given several agents in the folder, then the focused one gets them. With none of them focused

@@ -398,7 +398,7 @@ export function createChatView(options: ChatViewOptions): ChatView {
 
   return {
     element,
-    box: { text: () => prompt.value, submit: send },
+    box: { text: box.ownText, submit: send },
     question: () => (asks.length > 0 ? rowTitle(asks[0]) : null),
     seen,
     questionLines: () => (asks.length > 0 ? rowLines(asks[0]) : []),

@@ -23,8 +23,9 @@ export function commentChips(store: ReturnType<typeof commentStore>) {
   let going: LineComment[] = [];
   let left: { pane: string; text: string; typed: string; comments: LineComment[] }[] = [];
   const whenSent = new Map<string, () => void>();
-  const listeners = new Set<() => void>();
-  const changed = (): void => { for (const listener of listeners) listener(); };
+  // What draws each pane's chips.
+  const listeners = new Map<string, () => void>();
+  const changed = (): void => { for (const listener of listeners.values()) listener(); };
   store.onChange(changed);
 
   // One reworded on its way is waiting: the agent is getting its older words.
@@ -40,9 +41,9 @@ export function commentChips(store: ReturnType<typeof commentStore>) {
       homes.set(id, { pane, at });
       changed();
     },
-    // A message leaves the pane with every comment on it; a command goes alone.
-    leave(pane: string, typed: string): LeavingMessage {
-      const comments = startsCommand(typed) ? [] : on(pane);
+    // A message leaves the pane with every comment on it, or those of `only`; a command goes alone.
+    leave(pane: string, typed: string, only?: readonly LineComment[]): LeavingMessage {
+      const comments = startsCommand(typed) ? [] : on(pane).filter(({ id }) => only === undefined || only.some((each) => each.id === id));
       const text = withComments(typed, comments.map((comment) => ({ comment, at: homes.get(comment.id)?.at ?? null })));
       going = [...going, ...comments];
       if (comments.length > 0) changed();
@@ -73,9 +74,16 @@ export function commentChips(store: ReturnType<typeof commentStore>) {
       for (const comment of message.comments) if (kept.has(comment.id)) store.put(comment);
       return text.replace(message.text, () => message.typed);
     },
-    onChange(listener: () => void): () => void {
-      listeners.add(listener);
-      return () => listeners.delete(listener);
+    onChange(pane: string, listener: () => void): void {
+      listeners.set(pane, listener);
+    },
+    // The pane is gone. Its number is the next one opened's, whose agent has nothing to do with its
+    // comments: they wait in the changes panel for the send key.
+    forget(pane: string): void {
+      listeners.delete(pane);
+      whenSent.delete(pane);
+      left = left.filter((message) => message.pane !== pane);
+      for (const [id, home] of homes) if (home.pane === pane) homes.delete(id);
     },
   };
 }
