@@ -185,8 +185,9 @@ on one too (sandbox-decision-6). Any other is refused with the reason.
 **An update that changes a closed file.** The project's own `.claude` or `.mcp.json` are often in
 git, and a pull that changes them would stop half way
 ([rule 7](../research/v3-trial.md#rules-the-trial-added)). For `merge`, `pull`, `rebase`, `switch`,
-`checkout`, `reset --hard`, `cherry-pick` and `revert` the app works out from the commits which
-closed files would change:
+`checkout`, `reset --hard`, `cherry-pick` and `revert` the app works out from the commits, and for
+`reset --hard` from what is staged too, which closed files would change. One that git would delete
+to make room, and that is in no commit, is a refusal:
 
 1. None: git runs as always, and nobody is asked.
 2. Some: the person sees the lines in the agent's session and says yes or no. No permission level

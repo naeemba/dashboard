@@ -91,6 +91,28 @@ describeInSandbox('an update that changes files closed to the agent', () => {
     expect([world.read('.agent/rules.md'), world.read('code.txt')]).toEqual(['new rule\n', 'new code\n']);
   });
 
+  it('shows a staged file of the person that a hard reset deletes', async () => {
+    const world = makeUpdateWorld();
+    write(path.join(world.worktree, '.agent/mine.local'), 'mine\n');
+    const asked: Question[] = [];
+    const { run } = await agentShell(world, helper, 'worker', { ask: (question) => { asked.push(question); return Promise.resolve(false); } });
+    await run('git add -f .agent/mine.local; git fetch -q; git reset --hard origin/main');
+    expect(asked).toEqual([expect.objectContaining({ description: expect.stringContaining('-mine\n') as string })]);
+    expect(world.read('.agent/mine.local')).toBe('mine\n');
+  });
+
+  it.each([
+    ['a file where a folder has to be', '.agent/mine', '.agent/mine/rule.md'],
+    ['a folder where a file has to be', '.agent/rule.md/mine', '.agent/rule.md'],
+  ])('refuses a hard reset that would delete %s', async (_name, mine, newer) => {
+    const world = makeUpdateWorld({ [newer]: 'new\n' });
+    write(path.join(world.worktree, mine), 'mine\n');
+    const { run } = await agentShell(world, helper, 'worker', { ask: yes });
+    const { output } = await run('git fetch -q; git reset --hard origin/main');
+    expect(output).toContain(`${mine} is in no commit, and git could delete it to write ${newer}`);
+    expect(world.read(mine)).toBe('mine\n');
+  });
+
   it('takes one back with a revert', async () => {
     const world = makeUpdateWorld();
     const { run } = await agentShell(world, helper, 'worker', { ask: yes });

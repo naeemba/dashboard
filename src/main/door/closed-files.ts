@@ -107,6 +107,15 @@ const isAsFound = (one: Found, other: Found): boolean => (one === null || other 
 // `passing` hold the same before and after, and are written in between.
 export type Plan = { head: string; changes: Change[]; passing: Change[] };
 
+// What git takes away to write `name`: a file where a folder on the way has to be, or what a folder under that
+// very name holds.
+function* inTheWay({ folder, closed }: Place, name: string): Generator<string> {
+  for (let above = path.dirname(name); closedAbove([{ name: above }], closed).length > 0; above = path.dirname(above)) {
+    if (factsOf(path.join(folder, above))?.isDirectory() === false) yield above;
+  }
+  for (const standing of standingAt(folder, name)) if (standing.name !== name) yield standing.name;
+}
+
 // The closed files the command changes. A refusal says why the app does not run it at all.
 export async function planOf(place: Place, update: Update): Promise<Plan | { refused: string }> {
   const head = (await read(place, 'rev-parse', '--verify', 'HEAD')).trim();
@@ -114,12 +123,20 @@ export async function planOf(place: Place, update: Update): Promise<Plan | { ref
   const result = await after(place, update, ours);
   if ('both' in result) return { refused: `${result.both} was changed on both sides, so only the person can put the two together` };
   const plan: Plan = { head, changes: [], passing: [] };
-  for (const name of new Set([...ours.keys(), ...result.tree.keys(), ...result.passing])) {
+  // A hard reset also deletes what is staged and in neither commit.
+  const staged = update.verb === 'reset' ? (await read(place, 'ls-files', '-z', '--', ...place.closed)).split('\0').filter(Boolean) : [];
+  const names = new Set([...ours.keys(), ...result.tree.keys(), ...result.passing, ...staged]);
+  for (const name of names) {
     const kept = result.tree.get(name);
     if ([kept, ours.get(name)].some((one) => one?.mode === MODULE)) return { refused: `${name} is a repository of its own, which the app does not update for an agent` };
     const [file, blob] = [path.join(place.folder, name), kept?.blob];
     const isKept = update.verb !== 'reset' && isSame(ours.get(name), kept);
     if (isKept && !result.passing.includes(name)) continue;
+    if (kept !== undefined || result.passing.includes(name)) {
+      for (const one of inTheWay(place, name)) {
+        if (!names.has(one)) return { refused: `${one} is in no commit, and git could delete it to write ${name}. Only the person can move it away` };
+      }
+    }
     const before = foundAt(file);
     if (before?.mode === UNREADABLE) return { refused: `${name} cannot be read` };
     if (isKept) {
