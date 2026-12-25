@@ -145,7 +145,9 @@ describe('reviewPrompt', () => {
     const known = reviewPrompt(CARD, 12, node, true, 'github', WORKFLOW, 'was ready');
     expect(known).toContain(HEAVY_RUNS);
     off.add('jobs');
-    expect(reviewPrompt(CARD, 12, node, true, 'github', WORKFLOW, 'was ready')).not.toContain('Never register');
+    const unqueued = reviewPrompt(CARD, 12, node, true, 'github', WORKFLOW, 'was ready');
+    expect(unqueued).not.toContain(HEAVY_RUNS);
+    expect(unqueued).not.toContain('Never register');
     expect(known).not.toContain(NO_KNOWN_CHECKS);
   });
 
