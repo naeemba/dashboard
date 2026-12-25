@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, readlinkSync, symlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readlinkSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { beforeAll, expect, it, vi } from 'vitest';
 import { git, useGitTestEnvironment } from '../board/create-task-git-fixture';
@@ -140,6 +140,27 @@ describeInSandbox('an update that changes files closed to the agent', () => {
     const { run } = await agentShell(world, helper, 'worker', { ask: yes });
     expect((await run('git fetch -q; git reset --hard origin/main')).code).toBe(0);
     expect(world.read('.agent/foo')).toBe('new\n');
+  });
+
+  it("leaves the person's link in place of a folder whose file is deleted, and does not show what is behind it", async () => {
+    const world = makeUpdateWorld();
+    commit(world.project, 'skill', { '.agent/skills/x.md': 'skill\n' });
+    git(world.worktree, 'reset', '--quiet', '--hard', 'main');
+    git(world.project, 'rm', '--quiet', '.agent/skills/x.md');
+    commit(world.project, 'no skill', { '.agent/rules.md': 'newest rule\n' });
+    git(world.project, 'push', '--quiet', world.remote, 'main');
+    const [shared, link] = [path.join(world.base, 'shared'), path.join(world.worktree, '.agent/skills')];
+    write(path.join(shared, 'x.md'), 'shared\n');
+    rmSync(link, { recursive: true });
+    symlinkSync(shared, link);
+    const asked: Question[] = [];
+    const { run, stops } = await agentShell(world, helper, 'worker', { ask: (question) => { asked.push(question); return yes(); } });
+    const { output, code } = await run('git fetch -q; git reset --hard origin/main');
+    expect(code).toBe(0);
+    expect(output).not.toContain('put right');
+    expect(asked).toEqual([expect.objectContaining({ description: expect.not.stringContaining('shared') as string })]);
+    expect([world.read('.agent/rules.md'), readlinkSync(link), readFileSync(path.join(shared, 'x.md'), 'utf8')]).toEqual(['newest rule\n', shared, 'shared\n']);
+    expect(stops()).toBe(0);
   });
 
   it('takes one back with a revert', async () => {

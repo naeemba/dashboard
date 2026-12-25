@@ -155,7 +155,8 @@ export async function planOf(place: Place, update: Update): Promise<Plan | { ref
         if (!names.has(one)) return { refused: `${one} is in no commit, and git could delete it to write ${name}. Only the person can move it away` };
       }
     }
-    const before = foundAt(file);
+    // Git sees no file behind a link, and deletes none there.
+    const before = linkBeneath(place.folder, path.dirname(file)) === null ? foundAt(file) : null;
     if (before?.mode === UNREADABLE) return { refused: `${name} cannot be read` };
     if (isKept) {
       plan.passing.push({ name, blob, before, after: before });
