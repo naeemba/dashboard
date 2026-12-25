@@ -1,6 +1,7 @@
+import { writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { temporaryFolder } from '../../testing/temporary-folder';
 import type { AgentRecipe } from '../recipes/recipe';
 import { agentOffer } from './agent-offer';
@@ -38,6 +39,28 @@ describe('what an agent says it has before a start', () => {
     expect(await agentOffer(standIn({ STAND_IN_SIGN_IN: 'unauthenticated' }), null, place)).toEqual({ refused: 'Stand-in is not signed in' });
     expect(await agentOffer({ ...standIn({}), arguments: ['--no-such-flag'] }, null, place)).toEqual({ refused: expect.stringContaining('Stand-in cannot start: The agent ended') });
     expect(await agentOffer(standIn({}, 2, ['silent']), null, { ...place, patienceMs: 300 })).toEqual({ refused: 'Stand-in did not say what it has in 0.3 s' });
+  });
+
+  it('leaves no pipe open to a program the agent left running', async () => {
+    const pipes = (): number => process.getActiveResourcesInfo().filter((name) => name === 'PipeWrap').length;
+    const before = pipes();
+    const leaving = `require('child_process').spawn(process.execPath, ['-e', 'setTimeout(() => {}, 8000)'], { stdio: 'inherit' }).on('spawn', () => process.exit(3))`;
+    expect(await agentOffer({ ...standIn({}), arguments: ['-e', leaving] }, null, place)).toEqual({ refused: expect.stringContaining('Stand-in cannot start') });
+    await expect.poll(pipes).toBeLessThanOrEqual(before);
+  });
+
+  it('is refused on Windows for a program npm put there, which cannot be started', async () => {
+    const searchPath = temporaryFolder('agent-offer-npm-');
+    writeFileSync(path.join(searchPath, 'no-such-agent'), '', { mode: 0o755 });
+    expect(await agentOffer(missing, null, { ...place, searchPath, platform: 'win32' })).toEqual({ refused: 'Missing cannot start: agents installed with npm are not supported on Windows yet' });
+  });
+
+  it('gives the agent none of the variables of a session it was asked from', async () => {
+    const show = 'process.stderr.write(Object.keys(process.env).filter((name) => /^(CLAUDE_CODE|DASHBOARD|ELECTRON)_OFFER/.test(name)).join() || "none"); process.exit(3)';
+    for (const owner of ['CLAUDE_CODE', 'DASHBOARD', 'ELECTRON']) vi.stubEnv(`${owner}_OFFER`, 'x');
+    const answer = await agentOffer({ ...standIn({}), arguments: ['-e', show] }, null, place);
+    vi.unstubAllEnvs();
+    expect(answer).toEqual({ refused: expect.stringMatching(/: none\)$/) });
   });
 
   // An agent may open a session only for who is signed in, and not say so before.

@@ -5,13 +5,14 @@ import type { SessionOption } from '../../../shared/agents/agent-record';
 import type { Refused } from '../../../shared/app/bridge';
 import { failureText } from '../../../shared/errors/failure';
 import { programOnPath } from '../../app/node-on-path';
+import { appEnvironment } from '../../command/start-app';
 import { connectAgent } from '../acp/agent-connection';
 import { AgentRefusal, SIGN_IN_NEEDED } from '../acp/message-line';
 import type { AgentRecipe } from '../recipes/recipe';
 
 // What an agent says it has, asked before a start: whether the person is signed in, its models, its
 // efforts and its account's limits. It is started, opened in an empty folder with no message, and
-// stopped, which took Claude's under two seconds. Outside the sandbox, as nobody tells it to do anything.
+// stopped (agents-decision-8). Outside the sandbox, as nobody tells it to do anything.
 
 // Null: the agent has no such choice.
 export type AgentOffer = {
@@ -28,20 +29,22 @@ type OfferPlace = {
   // An empty one, the same each time: an agent can keep something of its own for every folder it was in.
   folder: string;
   patienceMs?: number;
+  platform?: NodeJS.Platform;
 };
 
 const PATIENCE_MS = 30_000;
 const STOP_MS = 2000;
-// What the app sets for its own programs.
-const OF_THE_APP = /^(DASHBOARD|ELECTRON)_/;
 
 async function stop(child: ChildProcessWithoutNullStreams): Promise<void> {
-  if (child.pid === undefined || child.exitCode !== null || child.signalCode !== null) return;
-  const gone = once(child, 'exit');
-  child.kill();
-  const timer = setTimeout(() => child.kill('SIGKILL'), STOP_MS);
-  await gone;
-  clearTimeout(timer);
+  if (child.pid !== undefined && child.exitCode === null && child.signalCode === null) {
+    const gone = once(child, 'exit');
+    child.kill();
+    const timer = setTimeout(() => child.kill('SIGKILL'), STOP_MS);
+    await gone;
+    clearTimeout(timer);
+  }
+  // A program the agent left running can hold the other ends, and this command would then not end.
+  for (const pipe of [child.stdin, child.stdout, child.stderr]) pipe.destroy();
 }
 
 type Choice = Extract<SessionOption, { type: 'choice' }>;
@@ -73,11 +76,13 @@ async function ask(child: ChildProcessWithoutNullStreams, recipe: AgentRecipe, f
 
 const notSignedIn = ({ name }: AgentRecipe): Refused => ({ refused: `${name} is not signed in` });
 
-export async function agentOffer(recipe: AgentRecipe, model: string | null, { searchPath, folder, patienceMs = PATIENCE_MS }: OfferPlace): Promise<AgentOffer | Refused> {
+export async function agentOffer(recipe: AgentRecipe, model: string | null, { searchPath, folder, patienceMs = PATIENCE_MS, platform = process.platform }: OfferPlace): Promise<AgentOffer | Refused> {
   const program = programOnPath(searchPath, recipe.program);
   if (program === undefined) return { refused: `${recipe.name} is not installed: there is no ${recipe.program} on the PATH of your login shell (npm install -g ${recipe.package})` };
+  // npm puts a shell script and a .cmd there, and `spawn` runs neither on Windows.
+  if (platform === 'win32' && !/\.exe$/i.test(program)) return { refused: `${recipe.name} cannot start: agents installed with npm are not supported on Windows yet` };
   mkdirSync(folder, { recursive: true });
-  const own = Object.fromEntries(Object.entries(process.env).filter(([name]) => !OF_THE_APP.test(name)));
+  const own = Object.fromEntries(Object.entries(appEnvironment(process.env)).filter(([name]) => !name.startsWith('ELECTRON_')));
   const child = spawn(program, recipe.arguments, { cwd: folder, env: { ...own, PATH: searchPath, ...recipe.variables }, stdio: 'pipe' });
   let timer: NodeJS.Timeout | undefined;
   const tooLate = new Promise<Refused>((resolve) => {
