@@ -45,6 +45,11 @@ describe('what an agent says it has before a start', { concurrent: true }, () =>
     expect(await offerOf({ STAND_IN_SIGN_IN: 'needed' })).toEqual({ refused: 'Stand-in is not signed in. Run this in a terminal: stand-in login' });
   });
 
+  it('is refused with the reason the agent adds to the protocol\'s words', async () => {
+    expect(await offerOf({ STAND_IN_SIGN_IN: 'needed', STAND_IN_REFUSAL: 'Authentication required: provider authentication required' }))
+      .toEqual({ refused: 'Stand-in is not signed in (provider authentication required). Run this in a terminal: stand-in login' });
+  });
+
   it('says why, where being signed in elsewhere does not count', async () => {
     const signIn = { command: 'stand-in login --here', note: 'It needs one of its own.' };
     expect(await offerOf({ STAND_IN_SIGN_IN: 'needed' }, { words: ['1'], signIn })).toEqual({ refused: 'Stand-in is not signed in. It needs one of its own. Run this in a terminal: stand-in login --here' });

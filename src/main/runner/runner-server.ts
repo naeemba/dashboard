@@ -5,7 +5,7 @@ import { isAtWork, type AgentEvent, type Content, type Question, type QuestionAn
 import type { Refused } from '../../shared/app/bridge';
 import type { ClosedReason } from '../../shared/agents/session-line';
 import { answerRefusal, connectAgent, HeldMessageLost, SessionLost, type AgentConnection } from '../agents/acp/agent-connection';
-import { agentOffer, type AgentOffer } from '../agents/profiles/agent-offer';
+import { agentOffer, signInRefusal, type AgentOffer } from '../agents/profiles/agent-offer';
 import { instructionText } from '../agents/instructions/instruction-parts';
 import type { Asked } from '../door/person-asked';
 import { workingFolder } from '../sandbox/sandbox-request';
@@ -312,8 +312,10 @@ export function runnerServer({ folder, start: startAgent, app, idle, stopScope, 
       say(held, [{ type: 'text', text: answerText(resume.answered) }]);
     } catch (error: unknown) {
       if (held.closing === 'stopped') throw new Error('The session was stopped as it started', { cause: error });
-      close(held, 'could-not-start', failureText(error));
-      throw error;
+      // A resume asks the agent nothing before it, so a sign-in that ran out is first told here.
+      const reason = signInRefusal(error, start) ?? failureText(error);
+      close(held, 'could-not-start', reason);
+      throw new Error(reason, { cause: error });
     }
   }
 

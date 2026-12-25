@@ -51,8 +51,9 @@ const limits = () => ({ pools: [{ poolId: 'plan', label: 'Plan', state: STAND_IN
 // A set of the model leaves the mode, but for one called `slips`, and `sticks`, which takes no other mode
 // after it. A new session has "auto".
 let modeNow = 'auto';
+const askSignIn = (): void => { if (STAND_IN_SIGN_IN === 'needed') throw new kit1.RequestError(-32000, STAND_IN_REFUSAL); };
 const newOptions = (): never => {
-  if (STAND_IN_SIGN_IN === 'needed') throw new kit1.RequestError(-32000, STAND_IN_REFUSAL);
+  askSignIn();
   [model] = models;
   effort = 'low';
   modeNow = 'auto';
@@ -262,6 +263,7 @@ function serveVersion1(): kit1.AgentApp {
     .onRequest('session/new', ({ params }) => ({ sessionId: added(randomUUID(), params.systemPrompt), configOptions: newOptions() }))
     .onRequest('auth/status', signInState)
     .onRequest('session/load', async ({ params, client }) => {
+      askSignIn();
       known(params.sessionId);
       added(params.sessionId, params.systemPrompt);
       await replay(params.sessionId, client);

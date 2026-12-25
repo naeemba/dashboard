@@ -49,7 +49,7 @@ describe('a launch', () => {
   it('turns a recipe and a place into a request for the sandbox', async () => {
     const launch = await prepareLaunch(plainProfile('claude'), WORKER, null, ports());
     expect(launch).toMatchObject({
-      agent: 'claude', project: '/work/api', program: { program: path.join('/tools', claude.program) }, options: claude.options, meta: claude.innerFenceOff,
+      agent: 'claude', name: claude.name, signIn: claude.signIn, project: '/work/api', program: { program: path.join('/tools', claude.program) }, options: claude.options, meta: claude.innerFenceOff,
       sandbox: { role: 'worker', worktree: '/work/api.worktrees/fix', gitFolder: path.join('/work/api', '.git'), readOnly: false, moreFolders: ['/store'], recordsFolder: '/app/runner' },
     });
     if ('refused' in launch) throw new Error(launch.refused);

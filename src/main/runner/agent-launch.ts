@@ -92,5 +92,5 @@ export async function prepareLaunch(setup: AgentSetup, place: AgentPlace, line: 
   const scope = await ports.scoped({
     kind: 'agent', id: `${path.basename(workingFolder(role))}-${agent}`, projectPath: project, file: program, args: recipe.arguments, environment: sandbox.environment,
   });
-  return { agent, project, level, model, effort, program: { program, programArguments: recipe.arguments }, sandbox, scope, options: recipe.options, meta: recipe.innerFenceOff, instructions };
+  return { agent, name: recipe.name, signIn: recipe.signIn, project, level, model, effort, program: { program, programArguments: recipe.arguments }, sandbox, scope, options: recipe.options, meta: recipe.innerFenceOff, instructions };
 }

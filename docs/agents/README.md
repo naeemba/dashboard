@@ -433,8 +433,9 @@ is not that command:
 
 **An error it gives is shown in its own words.** Google's servers can refuse someone who is signed
 in, for their location or their plan. How agy passes that on is not known. The code of a missing
-sign-in counts as one only with the protocol's own words for it, so "not available in your location"
-is told as it is, whichever code it comes with.
+sign-in counts as one only with the protocol's own words for it, with or without a reason after
+them, so "not available in your location" is told as it is, whichever code it comes with. A reason
+is told with the command that signs in.
 
 **What it writes** (run): its own folder only, with its sessions, its log and its built-in skills
 and plugins. Nothing in the project. In the sandbox a write to anything closed above was refused,
@@ -714,6 +715,8 @@ system level (`STAND_IN_INSTRUCTIONS`), and in which words it refuses a session
 
 ## Open questions
 
+- Given a session whose sign-in ran out while its pane was closed, when the person sends a message
+  in it, then they read which agent is not signed in and the command that signs in.
 - A way out of the sandbox through OpenCode's sign-in file stays for the person's own next start of
   it in a terminal: see the [known gaps](../sandbox/README.md#known-gaps) of the sandbox. The
   account in its database was a second such way, now closed for a release build

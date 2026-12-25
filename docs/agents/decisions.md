@@ -266,7 +266,7 @@ then nobody who has one could try it.
   (agents-rule-4).
 - **Without `--process-per-session`**, which Google's entry in the ACP registry has. It keeps
   sessions of one process apart, and here each has its own.
-- **A refusal counts as a missing sign-in only in the protocol's own words**, for every agent. The
-  code alone would turn "not available in your location" into "not signed in", and send the person
-  to sign in again and again. The cost: an agent with other words for a missing sign-in is told as
-  "cannot start", with those words.
+- **A refusal counts as a missing sign-in only in the protocol's own words**, with or without a
+  reason after them, for every agent. OpenCode gives one. The code alone would turn "not available
+  in your location" into "not signed in", and send the person to sign in again and again. The cost:
+  an agent with other words for a missing sign-in is told as "cannot start", with those words.
