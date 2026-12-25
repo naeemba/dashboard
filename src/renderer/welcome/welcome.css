@@ -204,12 +204,12 @@
   box-shadow: inset 0 0 0 1px var(--base-line);
 }
 
+/* Whole, however long: it is what the person is about to run. */
 .welcome-command code {
-  overflow: hidden;
+  min-width: 0;
   color: var(--base-strong);
   font: var(--type-small)/var(--type-small-line) var(--mono-font);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
   user-select: all;
 }
 

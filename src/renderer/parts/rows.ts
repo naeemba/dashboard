@@ -26,7 +26,7 @@ function row(role: string, { name, detail, tag, end, below, isShort = false, onP
     part('div', 'base-row-line', lead, part('div', 'base-row-words', label, detail === undefined ? null : part('div', 'base-row-detail', detail)), end ? part('div', 'base-row-end', end) : null),
     below);
   made.setAttribute('role', role);
-  made.setAttribute('aria-label', detail === undefined ? name : `${name}. ${detail}`);
+  made.setAttribute('aria-label', [name, tag, detail].filter((text) => text !== undefined).join('. '));
   made.tabIndex = -1;
   if (onPress !== undefined) {
     made.tabIndex = 0;

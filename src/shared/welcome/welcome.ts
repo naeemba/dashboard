@@ -16,10 +16,13 @@ export type WelcomeAgent = {
   state: 'looking' | 'ready' | 'signed-out' | 'cannot-start' | 'missing';
   // It said the person is signed in, which not every agent does.
   isSignedIn: boolean;
+  // Nobody has run it through this app yet: said on its row, and never chosen for the person.
+  isUntried: boolean;
   // Of `cannot-start`.
   reason: string | null;
   // The agent's own commands, for the person to run.
   signIn: string;
+  signInNote: string | null;
   install: string;
   installNote: string | null;
   // It cannot be left without a model.

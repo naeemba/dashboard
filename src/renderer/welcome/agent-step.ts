@@ -31,11 +31,14 @@ function detailOf({ state, isSignedIn, needsModel, reason }: WelcomeAgent, model
   return isSignedIn ? `${HERE}, ready to work` : HERE;
 }
 
+const before = (reason: string | null): string => (reason === null ? '' : `${reason} `);
+const tagOf = ({ isUntried }: WelcomeAgent): string | undefined => (isUntried ? 'Not tried yet' : undefined);
+
 // The command under the row the keyboard is on, which the person runs themselves (agents-rule-4).
-function commandOf({ state, isSignedIn, signIn, install, installNote }: WelcomeAgent): { words: string; command: string } | null {
-  if (state === 'missing') return { words: `${installNote === null ? '' : `${installNote} `}Install it with this, then come back.`, command: install };
-  if (state === 'signed-out') return { words: 'Run this in a terminal to sign in. Then come back.', command: signIn };
-  if (state === 'ready' && !isSignedIn) return { words: 'It does not say whether you are signed in. If you are not, run this in a terminal.', command: signIn };
+function commandOf({ state, isSignedIn, signIn, signInNote, install, installNote }: WelcomeAgent): { words: string; command: string } | null {
+  if (state === 'missing') return { words: `${before(installNote)}Install it with this, then come back.`, command: install };
+  if (state === 'signed-out') return { words: `${before(signInNote)}Run this in a terminal to sign in. Then come back.`, command: signIn };
+  if (state === 'ready' && !isSignedIn) return { words: `${before(signInNote)}It does not say whether you are signed in. If you are not, run this in a terminal.`, command: signIn };
   return null;
 }
 
@@ -72,11 +75,11 @@ export function agentStep(context: StepContext): Step {
   const missing = read.agents.filter((agent) => !isFound(agent));
   const foundRows = found.map((agent): StepRow => ({
     arrive: () => { Object.assign(state, { agent: agent.id, lookedAt: null, model: agent === chosen ? state.model : null }); },
-    element: choiceRow({ name: agent.name, detail: detailOf(agent, modelOf(agent, context)), isOn: agent === chosen, end: statusOf(agent), below: below(agent) }),
+    element: choiceRow({ name: agent.name, tag: tagOf(agent), detail: detailOf(agent, modelOf(agent, context)), isOn: agent === chosen, end: statusOf(agent), below: below(agent) }),
   }));
   const missingRows = missing.map((agent): StepRow => ({
     arrive: () => { state.lookedAt = agent.id; },
-    element: plainRow({ name: agent.name, end: statusOf(agent), below: below(agent), isShort: true }),
+    element: plainRow({ name: agent.name, tag: tagOf(agent), end: statusOf(agent), below: below(agent), isShort: true }),
   }));
   const { way, text } = wayOn(chosen);
   return {

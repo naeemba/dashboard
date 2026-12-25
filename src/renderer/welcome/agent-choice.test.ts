@@ -3,7 +3,7 @@ import type { WelcomeAgent } from '../../shared/welcome/welcome';
 import { chosenAgent, wayOn } from './agent-choice';
 
 const agent = (id: string, state: WelcomeAgent['state'], needsModel = false): WelcomeAgent =>
-  ({ id, name: id.toUpperCase(), state, needsModel, isSignedIn: false, reason: null, signIn: '', install: '', installNote: null, models: [] });
+  ({ id, name: id.toUpperCase(), state, needsModel, isSignedIn: false, isUntried: false, reason: null, signIn: '', signInNote: null, install: '', installNote: null, models: [] });
 const PROFILE = { agent: 'two', model: 'a/b', level: 'go-ahead', sandbox: {} } as const;
 
 describe('the agent that is chosen', () => {
@@ -20,6 +20,14 @@ describe('the agent that is chosen', () => {
     expect(chosenAgent(agents, 'one', PROFILE)?.id).toBe('one');
     expect(chosenAgent(agents, null, PROFILE)?.id).toBe('two');
     expect(chosenAgent(agents, 'three', null)?.id).toBe('one');
+  });
+
+  it('is one nobody has tried only when the person or their profile says so', () => {
+    const untried = { ...agent('two', 'ready'), isUntried: true };
+    expect(chosenAgent([agent('one', 'signed-out'), untried], null, null)?.id).toBe('one');
+    expect(chosenAgent([untried], null, null)).toBeNull();
+    expect(chosenAgent([untried], 'two', null)?.id).toBe('two');
+    expect(chosenAgent([untried], null, PROFILE)?.id).toBe('two');
   });
 });
 

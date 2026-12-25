@@ -74,6 +74,8 @@ function shown(recipe: AgentRecipe, { installed, answer }: Known): WelcomeAgent 
     state: installed === false ? 'missing' : offer !== null ? 'ready' : refusal === null ? 'looking' : refusal.signedOut === true ? 'signed-out' : 'cannot-start',
     isSignedIn: offer?.signedIn === true,
     reason: refusal?.refused ?? null,
+    // No recipe says either yet. The list words both, and never chooses an untried agent itself.
+    isUntried: false, signInNote: null,
     signIn: [recipe.program, ...recipe.signIn.arguments].join(' '),
     install: installCommand(recipe), installNote: recipe.installNote ?? null,
     needsModel: recipe.needsModel,
