@@ -122,7 +122,7 @@ export async function outsideRepository(place: OutsidePlace): Promise<OutsideRep
   try {
     for (const name of ['objects/info', 'refs']) mkdirSync(path.join(folder, name), { recursive: true });
     writeFileSync(path.join(folder, 'HEAD'), 'ref: refs/heads/none\n');
-    if (place.objectsOf !== undefined) lendObjects(place.objectsOf, folder, place.hidden);
+    if (place.objectsOf !== undefined) lendObjects(place.objectsOf, folder, { hidden: place.hidden, opened: [place.folder, place.gitFolder] });
     // The last wins: no hook of the person's own settings runs either.
     writeFileSync(path.join(folder, 'config'), configText([
       { key: 'core.repositoryformatversion', value: objectFormat === null ? '0' : '1' }, { key: 'core.bare', value: 'true' },

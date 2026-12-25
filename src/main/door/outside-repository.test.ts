@@ -82,4 +82,28 @@ posixCommandsSuite('the repository outside', () => {
     expect(await says(() => undefined, second)).toBe('one\nborrowed\n');
     expect(await says(() => undefined, second, [first])).not.toContain('borrowed');
   });
+
+  it('reads those a link in the folder of objects leads to, but for hidden ones', async () => {
+    const linked = async (isHidden: boolean): Promise<string> => {
+      const [first, second] = [temporaryFolder('outside-first-'), temporaryFolder('outside-second-')];
+      git(first, 'init', '--quiet');
+      git(first, 'commit', '--quiet', '--allow-empty', '-m', 'linked');
+      git(first, 'repack', '--quiet', '-a', '-d');
+      rmSync(second, { recursive: true });
+      git(first, 'clone', '--quiet', '--shared', first, second);
+      return says((gitFolder) => {
+        rmSync(path.join(gitFolder, 'objects/info/alternates'));
+        rmSync(path.join(gitFolder, 'objects/pack'), { recursive: true });
+        symlinkSync(path.join(first, '.git/objects/pack'), path.join(gitFolder, 'objects/pack'));
+      }, second, isHidden ? [first] : []);
+    };
+    expect(await linked(false)).toBe('one\nlinked\n');
+    expect(await linked(true)).not.toContain('linked');
+  });
+
+  it('reads the project\'s own below a hidden folder, and none hidden in the project', async () => {
+    const folder = temporaryFolder('outside-');
+    expect(await says(() => undefined, folder, [path.dirname(folder)])).toBe('one\n');
+    expect(await says(() => undefined, folder, [path.dirname(folder), path.join(folder, '.git/objects')])).not.toContain('one\n');
+  });
 });

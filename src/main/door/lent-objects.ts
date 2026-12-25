@@ -62,9 +62,12 @@ function objectFolders(first: string, isHidden: (place: string) => boolean): str
   return [...found];
 }
 
-export function lendObjects(gitFolder: string, folder: string, hidden: string[]): void {
-  const closed = hidden.map((one) => whereIs(one) ?? realPlace(one));
-  const isHidden = (place: string): boolean => closed.some((one) => isInside(place, one));
+// `opened` are folders the sandbox shows though one above them is hidden, as a project in a hidden `/tmp`.
+export function lendObjects(gitFolder: string, folder: string, { hidden, opened }: { hidden: string[]; opened: string[] }): void {
+  const real = (one: string): string => whereIs(one) ?? realPlace(one);
+  const [closed, open] = [hidden.map(real), opened.map(real)];
+  const isOpenedBelow = (place: string, one: string): boolean => open.some((shown) => shown !== one && isInside(shown, one) && isInside(place, shown));
+  const isHidden = (place: string): boolean => closed.some((one) => isInside(place, one) && !isOpenedBelow(place, one));
   const lent = objectFolders(path.join(gitFolder, 'objects'), isHidden).map((objects, at) => {
     const copy = path.join(folder, `lent-${at}`);
     mkdirSync(copy);
