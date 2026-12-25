@@ -157,6 +157,11 @@ screenHostSuite('the screen host', () => {
     await until(() => idle === 1);
   });
 
+  it('runs a worker in the app at once when the host could not start', async () => {
+    const app = screenHost({ socket: path.join(temporaryFolder('screen-host-'), 'none.sock'), launch: () => Promise.resolve('$SHELL is not set'), connectTries: 10_000 });
+    expect(await app.query(KEY, appSession([]))).toBeNull();
+  });
+
   it('answers null when no host can be reached, so the session runs in the app', async () => {
     const folder = temporaryFolder('screen-host-');
     let launched = 0;

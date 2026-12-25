@@ -9,9 +9,9 @@ parent: null
 branch: v3-stage-2-the-welcome-screen-for-a-first-l
 pullRequest: 800
 assignee: Naeem Baghi
-agent: terminal 7
+agent: terminal 11
 createdAt: 2026-12-25T21:10:03.811Z
-updatedAt: 2026-12-25T23:08:34.220Z
+updatedAt: 2026-12-25T23:22:30.862Z
 ---
 
 Build the welcome screen from the approved mockup: ~/Documents/dashboard-v3/welcome-screen/ on this machine (welcome-screen.html, the PNGs, source/). It is the first launch of stage 2 in docs/research/v3-plan-details.md. Read the mockup and its source first; it holds the words, the spacing and the keys.
