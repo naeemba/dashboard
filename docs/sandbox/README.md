@@ -186,17 +186,17 @@ on one too (sandbox-decision-6). Any other is refused with the reason.
 git, and a pull that changes them would stop half way
 ([rule 7](../research/v3-trial.md#rules-the-trial-added)). For `merge`, `pull`, `rebase`, `switch`,
 `checkout`, `reset --hard`, `cherry-pick` and `revert` the app works out from the commits, and for
-`reset --hard` from what is staged too, which closed files would change. One that git would delete
-to make room, and that is in no commit, is a refusal:
+`reset --hard` from what is staged too, which closed files would change:
 
 1. None: git runs as always, and nobody is asked.
 2. Some: the person sees the lines in the agent's session and says yes or no. No permission level
    answers it. The agent's command waits. If it stops waiting, the answer is kept for the next
    time it runs the same.
 3. On a yes the app runs the command, built from the commits, in a sandbox of its own: no hooks,
-   no keys, no network, and only those files open. Afterwards each has to hold what the person
-   saw, or is put right, in such a sandbox too. A missing object is never fetched on the way: git
-   would start a program that an agent can have named.
+   no keys, no network, and in the closed folders only the files git knows open. So a file of the
+   person's that the agent stages after the last look stays. Afterwards each has to hold what the
+   person saw, or is put right, in such a sandbox too. A missing object is never fetched on the
+   way: git would start a program that an agent can have named.
 4. A file closed by its own name, such as `.mcp.json`, is open to the agent once another stands
    there. So the agent is stopped after its turn, and its next message starts it again. What it
    wrote in the file meanwhile is moved to `aside` in the runner's folder, and the person is told,
@@ -204,6 +204,9 @@ to make room, and that is in no commit, is a refusal:
    1000 files beside the ones that are put back are looked at.
    What is over that, or has a name that is not UTF-8, is left where it is, and the person is told.
    Until then a second update of closed files is refused.
+
+A file that is in neither commit nor staged, and that git would delete to make room for another, is
+not asked about: the update is refused and names it.
 
 With `agentSettings` open nothing is asked.
 
