@@ -37,6 +37,14 @@ export function turnUnderWay(message: Record<string, unknown>): boolean | undefi
   return message.state === 'running' || message.state === 'requires_action';
 }
 
+// The key of the prompt a session message says the session has, or null. Any word past `queued` says so,
+// one already in the conversation it resumed included; `queued` is still lost with the session, and a
+// withdrawal is heard from its own answer.
+export function takenPrompt(message: Record<string, unknown>): string | null {
+  if (message.type !== 'command_lifecycle' || message.state === 'queued' || message.state === 'cancelled') return null;
+  return typeof message.command_uuid === 'string' ? message.command_uuid : null;
+}
+
 // What a user message is when Claude Code injected it, or null when a person typed it. A message with
 // no origin is a person's: text pasted from elsewhere can hold the same tags, and must stay theirs.
 export function injectedMessage(origin: unknown, text: string): InjectedMessage | null {

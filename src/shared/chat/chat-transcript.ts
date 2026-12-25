@@ -1,7 +1,7 @@
 import type { PermissionMode } from '@anthropic-ai/claude-agent-sdk';
 import type { ChatContent, ChatPreferences } from '../app/bridge';
 import { localCommandOutput, shellExchange, typedCommand } from './chat-commands';
-import { notifiedTask, notTypedMessage, WOKEN, type InjectedMessage } from './chat-events';
+import { notifiedTask, notTypedMessage, turnUnderWay, WOKEN, type InjectedMessage } from './chat-events';
 import { rateLimitNotice, retryNotice } from './chat-notices';
 import { applyTaskMessage, messageUsage, quiet, withCalls, type AgentUsage, type ChatTasks } from './chat-tasks';
 import { finishedAfter, keptConversations, resultUsage, type FinishedTask } from './chat-agents';
@@ -118,7 +118,8 @@ export type Transcript = {
   // The text block being streamed. It is shown under the entries and dropped when the finished
   // message arrives, which carries the same text whole.
   live: string;
-  // From a turn's start, a prompt sent or the init of one the session starts by itself, to its result.
+  // From a turn's start, a prompt sent or the init of one the session starts by itself, to its result,
+  // or to the session's idle for a prompt that ran no turn.
   // What Escape has something to interrupt in.
   busy: boolean;
   // The model the session says it is on, for the foot line until a model is picked there.
@@ -497,6 +498,9 @@ export function applyMessage(transcript: Transcript, message: Record<string, unk
         const entries = opening.length > 0 ? [...transcript.entries, ...opening] : transcript.entries;
         return { ...transcript, entries, notified: [], ...underWay(transcript, Date.now()), model: text(message.model) || transcript.model, version: text(message.claude_code_version) || transcript.version };
       }
+      // A repeat of a prompt the conversation already has runs no turn, so no result ever comes
+      // (messages-decision-3). After a result this changes nothing.
+      if (turnUnderWay(message) === false) return transcript.busy ? { ...transcript, ...IDLE } : transcript;
       if (message.subtype === 'compact_boundary') {
         return { ...transcript, entries: [...transcript.entries, { kind: 'notice', text: 'Conversation compacted.' }] };
       }

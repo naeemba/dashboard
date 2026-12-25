@@ -2,7 +2,7 @@ import type { Options, PermissionResult, Query, SDKUserMessage } from '@anthropi
 import { hidingSkills } from '../skills/hidden-skills';
 import { appSessionSettings, mainPrompt, mainSessionName, workerInstructions } from '../workers/dispatch';
 import type { WorkerOff } from '../workers/worker-off';
-import { turnUnderWay } from '../../shared/chat/chat-events';
+import { takenPrompt, turnUnderWay } from '../../shared/chat/chat-events';
 import { withReportsHeard } from './reports-heard';
 import { signingHooks } from './main-hooks';
 import type { HookTold } from '../workers/session-cli';
@@ -329,9 +329,8 @@ export function registerChatSessions(
             if (context) contexts.set(slot, context);
             else contexts.delete(slot);
           }
-          // Any word past `queued` says the session has the prompt, one already in the conversation it
-          // resumed included. A withdrawal is heard from its own answer.
-          if (record.type === 'command_lifecycle' && record.state !== 'queued' && record.state !== 'cancelled') host.mail.taken(String(record.command_uuid));
+          const taken = takenPrompt(record);
+          if (taken !== null) host.mail.taken(taken);
           const midTurn = turnUnderWay(record);
           if (record.type === 'result') {
             turns.resulted(slot);
@@ -344,9 +343,9 @@ export function registerChatSessions(
           if (midTurn !== undefined) {
             turns.stateChanged(slot, midTurn);
             if (!worker) host.mainTurn(slot, midTurn);
-            continue;
           }
-          if (relayed(record)) host.send(slot, { kind: 'message', message: withLastLine(record) });
+          // The screens read a turn's start off its init, and need the idle for a prompt that ran none.
+          if (midTurn !== true && relayed(record)) host.send(slot, { kind: 'message', message: withLastLine(record) });
         }
       } catch (thrown: unknown) {
         error = failureText(thrown);
