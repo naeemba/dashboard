@@ -52,6 +52,8 @@ export type CardActionsMain = Omit<ShipPorts, 'forgetReview' | 'bumpsVersion' | 
     pullRequestOf(projectPath: string, branch: string): Promise<PullRequest | null>;
     // pane.start (actions/pane/queue.ts): a ship's or a review's start, now or once a worker slot frees.
     startWork(start: CardStart): Promise<{ output: string } | Refused>;
+    // Whether the card's review waits in that queue: one the person asked for is not said to be held.
+    reviewQueued(cardId: string): boolean;
   };
 
 export type CardActions = {
@@ -103,9 +105,9 @@ export function cardActions(main: CardActionsMain): CardActions {
     unmarkStarted: (projectPath, pullRequest, mark) => unmarkReviewStarted(gitHubIn(projectPath), pullRequest, mark),
     commentStarted: (projectPath, pullRequest) => commentReviewStarted(gitHubIn(projectPath), pullRequest),
     follow: (projectPath, id) => follow.call({ projectPath, id }),
-    retry: (id) => {
+    retry: (id, byHand) => {
       const entry = entryForCard(main.worktrees(), id);
-      return entry === undefined ? Promise.resolve() : review.call({ projectPath: entry.projectPath, id });
+      return entry === undefined ? Promise.resolve() : review.call({ projectPath: entry.projectPath, id, source: byHand ? 'user' : 'automatic' });
     },
   });
   const shipCard = shipFlow({
@@ -139,11 +141,15 @@ export function cardActions(main: CardActionsMain): CardActions {
   });
   const review = bind(cardReview, {
     board,
-    review: ({ projectPath, id, returnTo, askedFrom }) => main.startWork({ askedFrom, projectPath, cardId: id, after: null, first: false, returnTo, work: { kind: 'review' } }),
+    review: async ({ projectPath, id, returnTo, askedFrom, source }) => {
+      const byHand = source !== 'automatic';
+      return (byHand || main.reviewQueued(id) ? null : reviews.holdBack(id))
+        ?? main.startWork({ askedFrom, projectPath, cardId: id, after: null, first: false, returnTo, work: { kind: 'review', ...(byHand && { byHand }) } });
+    },
   });
   async function begin({ projectPath, cardId }: QueueEntry, work: CardWork): Promise<{ output: string } | Refused> {
     if (cardId === null) return { refused: 'no card was queued' };
-    if (work.kind === 'review') return reviews.review(cardId);
+    if (work.kind === 'review') return reviews.review(cardId, work.byHand);
     // The page it is on now: a project closed and opened again since it was queued has a new one.
     const slot = main.slotOf(projectPath);
     if (slot === -1) return { refused: notOpenRefusal(work.title) };

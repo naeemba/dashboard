@@ -34,7 +34,8 @@ Done or Cancelled. Every command takes --project <name|aka> to work on that proj
 ship, review and a move into Ship or Review ask the running app, starting it when none answers: a
 move into Ship ships the card to an agent in a worktree, and one into Review starts its review loop.
 ship and review start them without a move; review is how to start a loop with the review.autoLoop
-setting off. Each answers only once the project's packages are installed in the card's worktree,
+setting off, or of a card that an agent in the sandbox worked on, whose review the app never starts
+by itself. An agent in the sandbox can start neither. Each answers only once the project's packages are installed in the card's worktree,
 which can take minutes: give those Bash calls the longest timeout (${LONGEST_BASH_MS} ms). With the worker cap
 full (settings workers.cap, ${DEFAULT_WORKER_CAP} in a project, or workers.totalCap, ${DEFAULT_TOTAL_WORKER_CAP} in all, by default) each is
 queued instead, answering \`queued <queue id>, <position>: <why it waits>\` at once, and the project's

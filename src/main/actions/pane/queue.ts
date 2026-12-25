@@ -370,6 +370,8 @@ export type PanePoolActions = {
   hold<T>(projectPath: string, start: () => Promise<T>): Promise<T> | string;
   // Whether this card's review is queued while the usage cap holds the queue, for its worker's done notice.
   reviewHeld(cardId: string): boolean;
+  // Whether this card's review waits for a slot.
+  reviewQueued(cardId: string): boolean;
   // A worker's CI wait begun and over (ci-wait.ts), and how many it has now, for holdsSlot.
   ciWait: BoundAction;
   ciResume: BoundAction;
@@ -398,6 +400,7 @@ export function panePool(saved: SavedQueue, main: Omit<PaneQueuePorts, 'pool'>):
       return { entries: ports.pool.entries.map((entry) => ({ entry, waits: waits.each.get(entry.id) ?? null })), held: waits.all, heldBy: gateOf(waits) };
     },
     drain,
+    reviewQueued: (cardId) => ports.pool.entries.some((entry) => entry.work.kind === 'review' && entry.cardId === cardId),
     reviewHeld: (cardId) => ports.pool.entries.some((entry) => entry.work.kind === 'review' && entry.cardId === cardId && ports.pool.budgetHolds.has(entry.id)),
     ciWait: bind(paneCiWait, ports),
     ciResume: bind(paneCiResume, ports),

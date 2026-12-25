@@ -95,6 +95,11 @@ export function reviewRefused(board: Board, cardId: string, reason: string): Boa
   return commentOnce(board, cardId, `No review worktree: ${reason}`);
 }
 
+// The same for a review the app does not start by itself, which is no failure.
+export function reviewHeldBack(board: Board, cardId: string, reason: string): Board | null {
+  return commentOnce(board, cardId, `Review not started: ${reason}`);
+}
+
 // The project's board with a line on the card saying why its worktree is still on disk after the card
 // reached Done. The same card-only reason as above, and the same once-only guard.
 export function worktreeKept(board: Board, cardId: string, reason: string): Board | null {

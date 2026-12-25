@@ -269,6 +269,7 @@ until it gets a rule:
 | `message send` | To an agent of the runner that may do no more than it | The same, in its own project |
 | `feedback` | Yes | Yes |
 | `board comment` | It writes the board itself | A worker, on its own card, unless pushing is off |
+| `board ship`, `board review`, `board move` into Ship or Review | No: only the person starts these (workers-decision-26) | No |
 
 - **`pane start` starts only an agent in a sandbox**, and it may do no more than the one that asks:
   a switch closed for that one is closed for the worker. `--screen` and `--terminal` are refused.

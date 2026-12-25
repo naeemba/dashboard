@@ -41,8 +41,11 @@ Main and the manager on the runner start workers with `pane start`, which is the
   otherwise. It comes 10 seconds after the turn ends when the agent says that it left nothing
   running, and after 3 minutes when it does not say, as with a Claude that does not. The
   app's own words to the worker (`continue` after a failure) leave it with that agent.
-- **Nothing reviews its card by itself** (workers-decision-26). The card follows its pull request
-  into Review and Done as any other.
+- **Only the person starts a review of its card** (workers-decision-26), or a main on a Claude
+  screen, which has their rights. The card follows its pull request into Review and Done as any
+  other. Where `review.autoLoop` would start the review, the app tells the project's main and the
+  card, once, that it is held and how to start it: move the card out of Review and back, or run
+  `dashboard board review <id>`. Nothing an agent of the runner can run starts it.
 
 ## Files
 
@@ -836,8 +839,12 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
   `pane start --card <id> "<task>"`, then a worktree is made, nothing is installed in it, the card
   is in Doing, and the agent works in the sandbox.
 - Given that worker, when it writes in the project's own folder, then it is refused by the system.
-- Given that card's pull request open and `review.autoLoop` on, then the card goes to Review and no
-  review starts. `board review <id>` says why.
+- Given that card's pull request open and `review.autoLoop` on, then the card goes to Review, no
+  review starts, and main and the card are told once why and how to start it
+  (`review-flow-sandboxed.test.ts`).
+- Given that card, when the person moves it into Review or runs `dashboard board review <id>`, then
+  its review starts as any other's; when an agent of the runner runs that or `board move <id>
+  Review`, then it is refused (`ship.test.ts`, `agent-rights.test.ts`).
 
 ## Open questions
 

@@ -64,7 +64,8 @@ const WRITING_ON_BOARD = `Writing:
 - A card with a branch is moved by the app, from its pull request. Move only a
   card without one.
 - Leave the columns Ship and Review to the person: a card moved there starts
-  work in the app.
+  work in the app, which refuses it from you. A card that you or your workers
+  worked on is reviewed only once the person starts it: say when it is ready.
 - A card that will not be done goes to Cancelled. None is deleted.
 `;
 

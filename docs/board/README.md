@@ -164,7 +164,9 @@ reviewed again.
 With the settings screen's Review loop row off (`review.autoLoop` in settings.json), a card whose
 pull request opens is moved into Review and waits there. Moving a card into Review yourself, with
 Shift and an arrow, a drop or `dashboard board move <id> Review`, starts its review loop whatever
-the setting, and so does `dashboard board review <id>`. A start that finds no pull request on the
+the setting, and so does `dashboard board review <id>`. On a branch that an agent in the sandbox
+worked on, only these start one: the app holds its own back and says so on the card
+(workers-decision-26). A start that finds no pull request on the
 card asks gh for it first, as the pull request sweep would on its next check, so the review of a
 pull request opened a moment ago is not refused. A card with no worktree, no pull request on its
 branch (it moves the card into Review once one opens, and the refusal says so), an agent still

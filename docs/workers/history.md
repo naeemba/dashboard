@@ -266,4 +266,4 @@ One line per merged change: date and why.
   told to use `message send` for another project's main: both were in memory, or past the app, and a
   quit lost them (messages-decision-6, messages-decision-7)
 - 2026-12-25 — Main and the manager on the runner start workers, each an agent in the sandbox, and
-  the app starts no review of what they wrote (workers-decision-26)
+  only the person starts a review of what they wrote (workers-decision-26)

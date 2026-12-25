@@ -1222,16 +1222,25 @@ restarted them by hand.
 - **Not kept through a restart**: the first start after one ends on the limit again and puts the
   state back. A second account through `CLAUDE_CONFIG_DIR` is out of scope.
 
-## workers-decision-26: The app reviews nothing that an agent in the sandbox wrote
+## workers-decision-26: Only the person starts a review of what an agent in the sandbox wrote
 
-2026-12-25. A card's worktree made for an agent of the runner is on record, so its column and its
-pull request are followed. The review the app starts by itself would come with that: it makes the
-worktree again, installs, and starts Claude there with the person's rights, which runs the tests.
-All of it is what the agent wrote. A test that copies a key would run outside the sandbox with
-nobody having asked for it.
+2026-12-25. A review makes the card's worktree again, installs, and starts Claude there with the
+person's rights, which runs the tests. On a branch that an agent of the runner worked on, all of it
+is what that agent wrote. A test that copies a key would run outside the sandbox with nobody having
+asked for it. So the record of the worktree says `sandboxed` once such an agent is put in it, by the
+card or by `--in`, and the app starts no review there by itself.
 
-So the record says `sandboxed` once such an agent is put in the worktree, by the card or by
-`--in`, and the review refuses there, whoever asks: the sweep, the board or
-the command. The person can still review the branch themselves. A review that runs in the sandbox
-belongs to v3's own work stages. Not recording the worktree was the other way: the card would stay
-in Backlog with no branch, and its worker could not comment on it.
+The person may, and it then works as for any other branch: from the board, or with
+`dashboard board review`. They decided so the same day, over refusing every review of such a branch.
+A main on a Claude screen may too, as it acts with their rights already. An agent of the runner may
+not, by any command: asking for the review would be its way out of the sandbox.
+
+- Who asked goes with the start, through the queue and its file, and through a retry and a restart.
+  One that does not say counts as the app's own.
+- The app says once that it held a review back, to the project's main and on the card, and how to
+  start it. A card that sat in Review with nothing said would look forgotten.
+- The mark stays after a review by hand: the next push by such an agent is again its own.
+
+A review that runs in the sandbox belongs to v3's own work stages. Not recording the worktree was
+the other way: the card would stay in Backlog with no branch, and its worker could not comment on
+it.

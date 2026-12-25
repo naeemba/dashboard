@@ -154,6 +154,7 @@ describe('pane.start', () => {
   it('starts a saved queue\'s reviews ahead of its ships and runs', async () => {
     const run = { id: 'q1', dispatcherPath: '/work/api', projectPath: '/work/api', cardId: null, after: null, returnTo: null, queuedAt: '2026-11-26T12:00:00.000Z', work: { kind: 'run' as const, project: null, prompt: 'fix it', card: null, worktree: false, folder: null, as: null, choice: NO_CHOICE } };
     const { actions, begun } = pool({ cap: total(1) }, { next: 3, entries: [run, { ...run, id: 'q2', cardId: 'a', work: { kind: 'review' } }] });
+    expect(['a', 'b'].map((cardId) => actions.reviewQueued(cardId))).toEqual([true, false]);
     actions.ready();
     actions.drain();
     expect(begun).toEqual(['q2']);

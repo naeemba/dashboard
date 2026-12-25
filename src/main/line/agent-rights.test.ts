@@ -90,6 +90,13 @@ describe('what an agent in the sandbox may ask', () => {
     expect(asAgent({ directory: '/work/api', args: [{ kind: 'list' }] as unknown as string[] }, main, ports)).toEqual(refusal);
   });
 
+  // The app would run it with the person's rights.
+  it('starts no review and no ship, whoever asks, and says who does', () => {
+    for (const verb of ['review', 'ship', 'move']) for (const who of [main, manager, worker, reader]) {
+      expect(ask(who, BOARD_REQUEST, verb, '/work/api', 'c1f2', 'Review'), verb).toEqual({ refused: expect.stringMatching(/ready for the person to start its review/) as string });
+    }
+  });
+
   it('runs a job in its own sandbox, from its own folder, with none of its words about either', () => {
     const job = (who: AskingSession, request: object) => {
       const answer = ask(who, JOB_REQUEST, '0:0', '/work/other', JSON.stringify(request));

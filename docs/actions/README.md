@@ -229,7 +229,9 @@ and starts nothing.
 `review.autoLoop` in settings.json, the Review loop row on the settings screen,
 default on. Off, a card whose pull request opens is moved into Review by the
 sweep and waits; a move into Review by hand or `dashboard board review <id>`
-starts its loop.
+starts its loop. A card whose branch an agent in the sandbox worked on waits the
+same way with the setting on, and says so (workers-decision-26): `card.review`
+goes by the source of the move or the command that asked.
 
 ## How one is written
 

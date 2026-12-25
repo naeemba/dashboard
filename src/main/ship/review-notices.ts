@@ -34,6 +34,13 @@ export function workingRefusal(title: string, pane: string, pause: string | null
     + 'stop anything it left running, such as a dev server, if its work is done';
 }
 
+// Why the app starts no review by itself on a branch that an agent in the sandbox worked on, and how the
+// person does (workers-decision-26).
+export function sandboxedHold({ branch, cardId }: { branch: string; cardId: string }): string {
+  return `an agent in the sandbox worked on ${branch}, and a review runs that code outside the sandbox with the person's rights, so only the person starts it: `
+    + `move the card out of Review and back into it on the board, or run \`dashboard board review ${cardId}\``;
+}
+
 // `passes` is whether the hold ends by itself, an agent at work or paused; one that does not, a missing
 // /pr-loop or a failed swap, asks main to act and wakes it.
 export function reviewHeldNotice(title: string, pullRequest: number | null, reason: string, passes: boolean): MainNotice {

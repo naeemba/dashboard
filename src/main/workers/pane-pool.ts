@@ -26,7 +26,8 @@ export type QueuedWork =
   | { kind: 'run'; project: string | null } & RunWords
   // `choice` is board ship's --model, --effort and --mode, kept until the agent starts.
   | { kind: 'ship'; title: string; choice: WorkerChoice }
-  | { kind: 'review' };
+  // `byHand` when a person or a session with their rights asked for it, not the app itself.
+  | { kind: 'review'; byHand?: true };
 
 export type ReturnTo = { from: string; into: string };
 
@@ -61,7 +62,7 @@ export function columnsBack(stored: unknown): ReturnTo | null | undefined {
 // What an entry starts, as the queue's file and pane.start's door both read it, or undefined.
 export function queuedWork(stored: unknown): QueuedWork | undefined {
   if (!isRecord(stored)) return undefined;
-  if (stored.kind === 'review') return { kind: 'review' };
+  if (stored.kind === 'review') return { kind: 'review', ...(stored.byHand === true && { byHand: true }) };
   const choice = workerChoiceOf(stored.choice);
   if (choice === undefined) return undefined;
   if (stored.kind === 'ship') return isFilledText(stored.title) ? { kind: 'ship', title: stored.title, choice } : undefined;
