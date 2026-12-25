@@ -13,7 +13,8 @@ import { temporaryFolder } from '../testing/temporary-folder';
 import { agentStore, type AgentStore, type StoredSession } from './agent-store';
 import { agentRunners, type AgentRunners } from './runner-client';
 import { runnerFolder, runnerSocket, type AgentStart } from './runner-protocol';
-import { spoolFolder, type SpoolLine } from './spool';
+import { spoolFolder } from './spool';
+import type { SessionLine } from '../../shared/agents/session-line';
 
 // The runner as the app starts it, in a process of its own from its real bundle, with the stand-in agent
 // in another. Not a .test.ts, so vitest runs it only through the files that import it.
@@ -105,7 +106,7 @@ export const saidIn = (app: App, session: string): string =>
     .map((content) => (content.type === 'text' ? content.text : '')).join('');
 
 // Each line there once, with none left out.
-export const isWhole = (lines: SpoolLine[]): boolean => lines.every(({ order }, index) => order === index + 1);
+export const isWhole = (lines: SessionLine[]): boolean => lines.every(({ order }, index) => order === index + 1);
 
 export async function stateIs(app: App, session: string, state: StoredSession['state']): Promise<StoredSession> {
   await until(() => app.store.session(session)?.state === state);

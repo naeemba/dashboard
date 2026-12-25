@@ -14,12 +14,14 @@ function records() {
   const folder = temporaryFolder('agent-store-');
   const database = openRecords(path.join(folder, 'dashboard.sqlite'), () => undefined);
   const found: string[] = [];
-  return { store: agentStore(database, ({ session }, { title }) => found.push(`${session}: ${title}`)), found, database, file: path.join(folder, 'one.jsonl') };
+  const heard: string[] = [];
+  const follow = { said: (session: string, lines: { order: number }[]) => heard.push(`${session}: ${lines.map(({ order }) => order).join(' ')}`), interrupted: (session: string) => heard.push(`${session}: interrupted`) };
+  return { store: agentStore(database, ({ session }, { title }) => found.push(`${session}: ${title}`), follow), found, heard, database, file: path.join(folder, 'one.jsonl') };
 }
 
 describe('the copying of a spool', () => {
   it('repeats nothing when the file is read again from its start', () => {
-    const { store, database, file } = records();
+    const { store, database, file, heard } = records();
     const spool = createSpool(file, HEADER, 0);
     spool.append({ kind: 'opened', session: 'theirs', protection: PROTECTED });
     const place = store.copy(file);
@@ -29,6 +31,7 @@ describe('the copying of a spool', () => {
     store.copy(file);
     spool.close();
     expect(store.lines('one', 0).map(({ order }) => order)).toEqual([1, 2]);
+    expect(heard).toEqual(['one: 1', 'one: 2']);
     expect(store.session('one')).toMatchObject({ state: 'running', agentSession: 'theirs', copied: 2, protection: PROTECTED, model: null, effort: null, switches: FIRST_SWITCHES });
     database.close();
   });
@@ -42,6 +45,17 @@ describe('the copying of a spool', () => {
     store.copy(file);
     spool.close();
     expect(found).toEqual(['one: A hook changed']);
+    database.close();
+  });
+
+  it('takes the model and the effort that the person picked', () => {
+    const { store, database, file } = records();
+    const spool = createSpool(file, HEADER, 0);
+    spool.append({ kind: 'opened', session: 'theirs', protection: PROTECTED });
+    spool.append({ kind: 'chosen', model: 'large', effort: 'high' });
+    spool.close();
+    store.copy(file);
+    expect(store.session('one')).toMatchObject({ state: 'idle', model: 'large', effort: 'high' });
     database.close();
   });
 
@@ -79,7 +93,7 @@ describe('the copying of a spool', () => {
   });
 
   it('interrupts what nobody holds, but for a question that waits', () => {
-    const { store, database, file } = records();
+    const { store, database, file, heard } = records();
     for (const [session, reason] of [['held', null], ['lost', null], ['asks', 'question'], ['done', 'finished']] as const) {
       const own = `${file}.${session}`;
       const spool = createSpool(own, { ...HEADER, session }, 0);
@@ -90,6 +104,7 @@ describe('the copying of a spool', () => {
     }
     store.interruptOthers(['held']);
     expect(Object.fromEntries(store.sessions().map(({ id, state }) => [id, state]))).toEqual({ held: 'idle', lost: 'interrupted', asks: 'needs-you', done: 'closed' });
+    expect(heard.at(-1)).toBe('lost: interrupted');
     database.close();
   });
 });

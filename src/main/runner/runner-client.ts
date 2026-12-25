@@ -11,7 +11,7 @@ import { removeClosedPathsLeftBehind } from '../sandbox/closed-paths';
 import { putBackLinksLeftBehind, type Found } from '../sandbox/settings-links';
 import { endDeadHostAt, hostPidFile, recordedPid } from '../workers/dead-host';
 import type { AgentStore, SpoolPlace } from './agent-store';
-import { isRunnerSocket, NOT_RUNNING, type AgentStart, type FromRunner, type RunnerCall, type ToRunner } from './runner-protocol';
+import { isRunnerSocket, NOT_RUNNING, type AgentStart, type ChosenOption, type FromRunner, type RunnerCall, type ToRunner } from './runner-protocol';
 import { spoolFile, spoolFolder } from './spool';
 
 // The app's half of the runner: finds the ones that run, starts its own build's when there is work for
@@ -33,6 +33,9 @@ export type AgentRunners = {
   send(session: string, content: Content[]): Promise<void>;
   cancel(session: string): Promise<void>;
   answer(session: string, question: string, answer: QuestionAnswer): Promise<void>;
+  // Takes back a message that waits for the turn to end.
+  withdraw(session: string, message: string): Promise<void>;
+  choose(session: string, option: ChosenOption, value: string): Promise<void>;
   // One on its way up is stopped as soon as a runner has it. Throws SessionEnded when none does.
   stop(session: string): Promise<void>;
   // Every agent stopped now, and settled once they are gone.
@@ -322,6 +325,8 @@ export function agentRunners({ folder, socket: ownSocket, launch, store, warn, t
     send: (session, content) => callFor(session, { type: 'send', session, content }),
     cancel: (session) => callFor(session, { type: 'cancel', session }),
     answer: (session, question, answer) => callFor(session, { type: 'answer', session, question, answer }),
+    withdraw: (session, message) => callFor(session, { type: 'withdraw', session, message }),
+    choose: (session, option, value) => callFor(session, { type: 'choose', session, option, value }),
     async stop(session) {
       await starting.get(session)?.promise;
       return callFor(session, { type: 'stop', session });

@@ -1,5 +1,5 @@
 import path from 'node:path';
-import type { AgentRecord, Content, QuestionAnswer } from '../../shared/agents/agent-record';
+import type { Content, Question, QuestionAnswer } from '../../shared/agents/agent-record';
 import type { PermissionLevel } from '../agents/profiles/profile';
 import { hashed } from '../app/hashed';
 import type { ScopedCommand } from '../processes/scope';
@@ -27,9 +27,6 @@ export function runnerSocket(platform: string, userData: string, build: string):
 
 export const isRunnerSocket = (name: string): boolean => /^[0-9a-f]{12}\.sock$/.test(name);
 
-export type Protection = { isProtected: true; notes: string[] } | { isProtected: false; reason: string };
-
-export type Question = Extract<AgentRecord, { kind: 'question'; asks: string }>;
 // A question the agent was stopped at, and what the person said to it since.
 export type AnsweredQuestion = { question: Question; answer: QuestionAnswer };
 
@@ -56,6 +53,9 @@ export type AgentStart = {
   resume?: { session: string; answered?: AnsweredQuestion };
 };
 
+// The two of a session's options that the person picks.
+export type ChosenOption = 'model' | 'effort';
+
 export const NOT_RUNNING = 'This session is not running';
 
 // Each is answered by a `reply` with its id. A `send` or an `answer` to a session that is being stopped has
@@ -65,6 +65,9 @@ export type RunnerCall =
   | { type: 'send'; session: string; content: Content[] }
   | { type: 'cancel'; session: string }
   | { type: 'answer'; session: string; question: string; answer: QuestionAnswer }
+  // `message` is the id of a `held` record. Refused when the agent has it already.
+  | { type: 'withdraw'; session: string; message: string }
+  | { type: 'choose'; session: string; option: ChosenOption; value: string }
   | { type: 'stop'; session: string };
 
 export type ToRunner =

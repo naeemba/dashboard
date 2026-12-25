@@ -1,14 +1,15 @@
 import type { ChildProcessWithoutNullStreams } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { failureText } from '../../shared/errors/failure';
-import type { AgentEvent, Content, QuestionAnswer, SessionState } from '../../shared/agents/agent-record';
+import type { AgentEvent, Content, Question, QuestionAnswer, SessionState } from '../../shared/agents/agent-record';
+import type { ClosedReason } from '../../shared/agents/session-line';
 import { answerRefusal, connectAgent, type AgentConnection } from '../agents/acp/agent-connection';
 import type { Asked } from '../door/person-asked';
 import { workingFolder } from '../sandbox/sandbox-request';
 import { isTimeToLook } from './look-time';
 import { answerAgain, answerFor, answerText } from './permission-level';
-import { NOT_RUNNING, type AgentStart, type FromRunner, type Question, type RunnerCall, type ToRunner } from './runner-protocol';
-import { createSpool, headerOf, spoolFile, type ClosedReason, type Spool } from './spool';
+import { NOT_RUNNING, type AgentStart, type FromRunner, type RunnerCall, type ToRunner } from './runner-protocol';
+import { createSpool, headerOf, spoolFile, type Spool } from './spool';
 import type { StartAgent, StartedAgent } from './start-agent';
 
 // The runner's half: the agents, each with its sandbox and its spool, kept working whether or not an app
@@ -295,7 +296,7 @@ export function runnerServer({ folder, start: startAgent, app, idle, stopScope, 
       const session = resume?.session ?? await inTime(held, connection.open(request));
       if (held.closing !== undefined) throw new Error(NOT_RUNNING);
       held.session = session;
-      write(held, { kind: 'opened', session, protection: started.protection });
+      write(held, { kind: 'opened', session, protection: started.protection, abilities: connection.abilities });
       if (resume?.answered === undefined) return;
       const { question, answer } = resume.answered;
       write(held, { kind: 'event', session, record: { kind: 'question', id: question.id, answer, by: 'person' } });
@@ -345,9 +346,13 @@ export function runnerServer({ folder, start: startAgent, app, idle, stopScope, 
       if (answerOwn(held, call.question, call.answer)) return;
       return held.connection.answer(call.question, call.answer, 'person');
     }
-    if (call.type === 'cancel') {
-      const { connection, session } = openedOf(held);
-      return connection.cancel(session);
+    const { connection, session } = openedOf(held);
+    if (call.type === 'cancel') return connection.cancel(session);
+    if (call.type === 'withdraw') return connection.withdraw(session, call.message);
+    if (call.type === 'choose') {
+      const choice = call.option === 'model' ? { model: call.value } : { effort: call.value };
+      write(held, { kind: 'chosen', ...await connection.choose(session, choice) });
+      return;
     }
     // From an app of a later build.
     throw new Error('This runner does not know what it was asked');

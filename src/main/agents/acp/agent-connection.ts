@@ -44,8 +44,12 @@ export type AgentConnection = {
   // earlier resume of the session is on its way.
   resume(session: string, request: SessionRequest): Promise<void>;
   // Resolves when the agent took the message in. Without the `messageDuringTurn` ability a message sent
-  // in a turn is held until the turn ends; to send it at once, cancel the turn.
+  // in a turn is held until the turn ends, and told as `held`; to send it at once, cancel the turn.
   send(session: string, content: Content[]): Promise<void>;
+  // Takes a held message back, by the id it was told with. Its `send` resolves, though nothing was sent.
+  withdraw(session: string, message: string): void;
+  // Sets the model or the effort, and answers what both are now: one can change the other.
+  choose(session: string, choice: { model: string } | { effort: string }): Promise<{ model: string | null; effort: string | null }>;
   cancel(session: string): void;
   answer(question: string, answer: QuestionAnswer, by: 'person' | 'app'): void;
   close(session: string): Promise<void>;
@@ -76,8 +80,10 @@ type Session = {
   // Set while a resume repeats its history: its own, or its parent's.
   replay?: Replay;
   readonly readUpdate: (update: Record<string, unknown>) => AgentRecord;
+  // As the agent last told them.
+  options: SessionOption[];
   // Messages for after the turn, for an agent that takes none during it.
-  held: { content: Content[]; taken(): void; reject(error: Error): void }[];
+  held: { id: string; content: Content[]; taken(): void; reject(error: Error): void }[];
 };
 // One resume, shared by its session and that one's children. A child can be named again after its history
 // ended, as its parent repeats its state.
@@ -105,6 +111,7 @@ export async function connectAgent(child: ChildProcessWithoutNullStreams, { app,
     const existing = session === null ? undefined : sessions.get(session);
     if (existing !== undefined && record.kind === 'state') existing.state = record.state;
     if (existing !== undefined && record.kind === 'child') noteChild(existing, record);
+    if (existing !== undefined && record.kind === 'details') existing.options = record.options ?? existing.options;
     listen({ order: ++order, time: new Date().toISOString(), session, replayed: isUpdate && existing?.replay !== undefined, record });
     if (existing === undefined) return;
     if (record.kind === 'history-end') {
@@ -192,7 +199,7 @@ export async function connectAgent(child: ChildProcessWithoutNullStreams, { app,
   function sessionOf(id: string): Session {
     const existing = sessions.get(id);
     if (existing !== undefined) return existing;
-    const session: Session = { id, isOurs: false, cancellable: false, state: 'unknown', beforeQuestion: UNKNOWN, readUpdate: recordReader(dialect), held: [] };
+    const session: Session = { id, isOurs: false, cancellable: false, state: 'unknown', beforeQuestion: UNKNOWN, readUpdate: recordReader(dialect), options: [], held: [] };
     sessions.set(id, session);
     return session;
   }
@@ -235,7 +242,7 @@ export async function connectAgent(child: ChildProcessWithoutNullStreams, { app,
       for (const question of [...questions.values()]) settle(question, { none: 'cancelled' }, 'agent');
       for (const session of sessions.values()) {
         session.replay = undefined;
-        for (const { reject } of session.held.splice(0)) reject(gone);
+        dropHeld(session, gone);
         if (isBusy(session)) emit(session.id, { kind: 'state', state: 'idle', stopped: 'agent-ended', error: reason });
       }
       takeBackHistory();
@@ -317,7 +324,16 @@ export async function connectAgent(child: ChildProcessWithoutNullStreams, { app,
 
   function deliverHeld(session: Session): void {
     const next = session.held.shift();
-    if (next !== undefined) deliver(session, next.content).then(next.taken, next.reject);
+    if (next === undefined) return;
+    emit(session.id, { kind: 'held', id: next.id, isGone: true });
+    deliver(session, next.content).then(next.taken, next.reject);
+  }
+
+  function dropHeld(session: Session, error: Error): void {
+    for (const { id, reject } of session.held.splice(0)) {
+      emit(session.id, { kind: 'held', id, isGone: true });
+      reject(error);
+    }
   }
 
   function endTurn(session: Session, answer: unknown, error?: string): void {
@@ -348,8 +364,11 @@ export async function connectAgent(child: ChildProcessWithoutNullStreams, { app,
     }
     // Version 1's older way to say the mode. Kept, and not offered: no agent we have tried needs it.
     if (answer.configOptions == null && answer.modes != null) emit(session.id, { kind: 'extra', name: 'modes', data: answer.modes });
-    let options = readOptions(session, answer);
-    const wanted = wantedOptions(request);
+    await setOptions(session, readOptions(session, answer), wantedOptions(request));
+  }
+
+  async function setOptions(session: Session, before: SessionOption[], wanted: WantedOption[]): Promise<SessionOption[]> {
+    let options = before;
     for (const each of wanted) {
       const { name, value } = each;
       const id = wantedIn(options, each)?.id;
@@ -362,17 +381,18 @@ export async function connectAgent(child: ChildProcessWithoutNullStreams, { app,
     for (const each of wanted) {
       if (!isSet(options, each)) throw new Error(`The agent did not set its option "${each.name}" to "${each.value}"`);
     }
+    return options;
   }
 
   function readOptions(session: Session, { configOptions }: Record<string, unknown>): SessionOption[] {
     const details = session.readUpdate({ sessionUpdate: 'config_option_update', configOptions: configOptions ?? [] });
     emit(session.id, details);
-    return details.kind === 'details' ? details.options ?? [] : [];
+    return session.options;
   }
 
   async function close(id: string): Promise<void> {
     const session = ownSession(id);
-    for (const { reject } of session.held.splice(0)) reject(new Error('The session was closed'));
+    dropHeld(session, new Error('The session was closed'));
     // A child can work on after its parent's turn. Read before the questions go, as one that asks works.
     const unfinished = [...familyOf(id)].filter((member) => sessionOf(member).state !== 'idle');
     withdrawQuestions(familyOf(id));
@@ -466,7 +486,7 @@ export async function connectAgent(child: ChildProcessWithoutNullStreams, { app,
         // One that was open stays open, with its questions and the messages it holds. Of any other, what
         // came after the history goes too.
         if (!wasOpen) {
-          for (const { reject } of session.held.splice(0)) reject(refusal);
+          dropHeld(session, refusal);
           withdrawQuestions(family);
         }
         forgetChildren(id);
@@ -483,7 +503,25 @@ export async function connectAgent(child: ChildProcessWithoutNullStreams, { app,
       if (gone !== undefined) throw gone;
       const session = ownSession(id);
       if (abilities.messageDuringTurn || !isBusy(session)) return deliver(session, content);
-      return new Promise((taken, reject) => { session.held.push({ content, taken, reject }); });
+      const message = randomUUID();
+      emit(id, { kind: 'held', id: message, content });
+      return new Promise((taken, reject) => { session.held.push({ id: message, content, taken, reject }); });
+    },
+    withdraw: (id, message) => {
+      const { held } = ownSession(id);
+      const at = held.findIndex((each) => each.id === message);
+      if (at === -1) throw new Error('The agent has already read that message');
+      emit(id, { kind: 'held', id: message, isGone: true });
+      held.splice(at, 1)[0].taken();
+    },
+    choose: async (id, choice) => {
+      const session = ownSession(id);
+      const options = await setOptions(session, session.options, wantedOptions(choice));
+      const valueOf = (category: string): string | null => {
+        const option = options.find((each) => each.category === category);
+        return option?.type === 'choice' ? option.value : null;
+      };
+      return { model: valueOf(MODEL), effort: valueOf(EFFORT) };
     },
     cancel: (id) => {
       const session = sessions.get(id);
@@ -518,14 +556,16 @@ function limitsOf(answer: unknown): AccountLimit[] {
 
 const isBusy = ({ state }: Session): boolean => state === 'running' || state === 'needs-you';
 
+// ACP's names for them, among a session's options.
+const [MODEL, EFFORT] = ['model', 'thought_level'];
 type WantedOption = { by: 'id' | 'category'; name: string; value: string | boolean };
 
 // The effort last: which efforts there are depends on the model.
-function wantedOptions({ options = {}, model = null, effort = null }: SessionRequest): WantedOption[] {
+function wantedOptions({ options = {}, model = null, effort = null }: Pick<SessionRequest, 'options' | 'model' | 'effort'>): WantedOption[] {
   return [
     ...Object.entries(options).map(([name, value]) => ({ by: 'id' as const, name, value })),
-    ...(model === null ? [] : [{ by: 'category' as const, name: 'model', value: model }]),
-    ...(effort === null ? [] : [{ by: 'category' as const, name: 'thought_level', value: effort }]),
+    ...(model === null ? [] : [{ by: 'category' as const, name: MODEL, value: model }]),
+    ...(effort === null ? [] : [{ by: 'category' as const, name: EFFORT, value: effort }]),
   ];
 }
 

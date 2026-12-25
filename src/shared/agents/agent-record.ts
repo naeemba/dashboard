@@ -23,6 +23,7 @@ export type AgentRecord = (
   | PlanRecord
   | StateRecord
   | QuestionRecord
+  | HeldRecord
   | ChildRecord
   | UsageRecord
   | QuotaRecord
@@ -81,7 +82,7 @@ export type ToolCallContent =
   | { type: 'session'; id: string }
   | FileChange;
 // Version 2 sends a patch, version 1 the whole text before and after.
-type FileChange = {
+export type FileChange = {
   type: 'file-change';
   files: { change: string; path: string; from?: string }[];
   patch?: string;
@@ -147,11 +148,16 @@ type QuestionRecord = { kind: 'question'; id: string } & (
   // `agent`: it no longer needs one, or it ended.
   | { answer: QuestionAnswer; by: 'person' | 'app' | 'agent' }
 );
+export type Question = Extract<QuestionRecord, { asks: string }>;
 // `declined` is for a form. A no to a permission is a choice that rejects; `cancelled` can stop the turn.
 export type QuestionAnswer =
   | { choice: string }
   | { values: Record<string, unknown> }
   | { none: 'declined' | 'cancelled' };
+
+// A message of the person's that waits for the turn to end, as the agent takes none during it. Ours, not
+// the agent's. `isGone`: it was sent, or taken back.
+type HeldRecord = { kind: 'held'; id: string } & ({ content: Content[] } | { isGone: true });
 
 // A subagent. Its own records come with its id as their session.
 export type ChildRecord = {

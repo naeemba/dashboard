@@ -41,7 +41,7 @@ runnerSuite('the actions on an agent\'s session', { concurrent: true, timeout: 6
     });
     const answer = agentRequests(actions, { folder: (folder) => folder, session: (id) => app.store.session(id)?.project }, () => Promise.resolve({ ok: true, output: 'not mine' }));
     const ask = (verb: string, input: unknown, directory = place.project): Promise<SessionReply> => answer({ directory, args: [AGENT_REQUEST, verb, JSON.stringify(input)] });
-    return { ask, isWorktree, answer, prepared };
+    return { ask, isWorktree, answer, prepared, actions };
   }
 
   // `session-1`, stopped, as one the stand-in knows from an earlier run.
@@ -65,6 +65,29 @@ runnerSuite('the actions on an agent\'s session', { concurrent: true, timeout: 6
     expect(output.split('\n')).toHaveLength(app.store.lines('session-1', 1).length);
     expect((await ask('list', {})).output).toBe(`session-1  stand-in  idle  ${place.project}`);
     expect(await answer({ directory: '/', args: ['other'] })).toEqual({ ok: true, output: 'not mine' });
+    await app.stopAll();
+  });
+
+  it('opens a session for a screen, and tells it what it was sent and which model was picked', async () => {
+    const environment = { ...process.env, STAND_IN_MODELS: 'small,large' } as Record<string, string>;
+    const place = machine(entry, { environment });
+    const app = place.app();
+    const { actions, ask } = door(place, app, { sandbox: { ...place.start('').sandbox, environment } });
+    const session = 'mine';
+    expect(await actions.open.call({ folder: place.project, session })).toMatchObject({ output: expect.stringContaining('no rule') as string });
+    expect(app.store.lines(session, 0).some((line) => line.kind === 'opened' && line.abilities?.resume)).toBe(true);
+    expect(await actions.open.call({ folder: place.project, session })).toMatchObject({ refused: expect.stringContaining('already') as string });
+    expect(await actions.open.call({ folder: '/elsewhere', session: 'other' })).toEqual({ refused: 'no project' });
+    expect(await actions.open.call({ folder: place.project })).toHaveProperty('refused');
+    expect(await actions.choose.call({ session, option: 'model', value: 'large' })).toHaveProperty('output');
+    expect(await actions.choose.call({ session, option: 'mood', value: 'fine' })).toHaveProperty('refused');
+    expect(await actions.send.call({ session, content: [{ type: 'text', text: 'model' }] })).toHaveProperty('output');
+    expect(await actions.send.call({ session, content: [{ type: 'image' }] })).toHaveProperty('refused');
+    await hasSaid(app, session, 'On large with low');
+    expect(await actions.withdraw.call({ session, message: 'none' })).toMatchObject({ refused: expect.stringContaining('already read') as string });
+    expect(await actions.withdraw.call({ session })).toHaveProperty('refused');
+    // The command has no way to them: they check no project.
+    expect(await ask('open', { folder: place.project, session: 'theirs' })).toMatchObject({ ok: false });
     await app.stopAll();
   });
 
