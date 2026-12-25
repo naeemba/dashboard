@@ -10,7 +10,7 @@ pullRequest: 801
 assignee: Naeem Baghi
 agent: terminal 13
 createdAt: 2026-12-25T13:02:29.339Z
-updatedAt: 2026-12-25T23:46:41.708Z
+updatedAt: 2026-12-25T23:47:24.087Z
 finishedAt: 2026-12-25T23:46:41.708Z
 ---
 
@@ -38,5 +38,9 @@ No review worktree: 1:11 is idle (done) and holds /home/sharp/Workspace/personal
 Converged, ready to merge. The review loop on #801 ran 2 rounds: 4 findings, all fixed (d050e0d31, 29afeed51, f482b352c, 16da641c5), no thread open. origin/main was merged in afterwards without conflicts (ba88be444), and CI passed on that commit.
 
 <!-- comment 2026-12-25T23:46:41.310Z -->
+
+Pull request #801 merged: Let a sandboxed worker push only to its own branch https://github.com/naeemba/dashboard/pull/801
+
+<!-- comment 2026-12-25T23:47:24.009Z -->
 
 Pull request #801 merged: Let a sandboxed worker push only to its own branch https://github.com/naeemba/dashboard/pull/801
