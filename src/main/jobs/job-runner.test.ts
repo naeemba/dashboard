@@ -51,6 +51,7 @@ function runner(kept: { survivor: Survivor; shell: PaneShell }[] = [], userData 
       killKept: (key) => { said.push(`kill ${key}`); },
     },
     temporary,
+    sandboxed: async ({ session, command }, file) => ({ folder: path.dirname(file), command: `sandboxed ${session} ${path.basename(file)} ${command}`, environment: { SHELL: '/bin/app-shell' } }),
     scoped: async (request) => {
       scopes.push(request);
       return { file: 'systemd-run', args: ['--', request.file, ...request.args], unit: `job-${request.id}-x.scope` };
@@ -86,6 +87,17 @@ describe('jobRunner', () => {
     // The scope reads the asker's environment, so a NODE_OPTIONS heap the asker set wins over the job's.
     expect(scopes[0].environment).toEqual(request.env);
     expect(request.args.slice(-3)).toEqual(['/bin/zsh', '-c', 'pnpm check']);
+  });
+
+  it('runs a job of an agent in the sandbox as what makes it one, with none of the call\'s environment', async () => {
+    const { runs, spawned } = runner();
+    runs.start();
+    await runs.run.call({ command: 'pnpm check', folder: PROJECT, environment: { SHELL: '/bin/zsh', PATH: '/tmp/mine' }, pane: '1:2', paneProject: PROJECT, session: 's1' });
+    await settle();
+    const { request } = spawned[0];
+    expect(request.args.slice(-3)).toEqual(['/bin/app-shell', '-c', 'sandboxed s1 j1.start.json pnpm check']);
+    expect(request.env).not.toHaveProperty('PATH');
+    expect(request.cwd).toBe(path.dirname(request.args[3]));
   });
 
   // A job outlives the pane that asked for it, so it runs in a folder of its own, which the pane's

@@ -1,4 +1,5 @@
-import { GUIDE_READER_VARIABLE, GUIDES_VARIABLE, guideList, guidesHere, guideText, isGuideTopic, readerOf, type GuideReader } from './guides';
+import { GUIDE_READER_VARIABLE, readerOf, type GuideReader } from './guide-reader';
+import { GUIDES_VARIABLE, guideList, guidesHere, guideText, isGuideTopic } from './guides';
 
 export const GUIDE_USAGE = `guide — how to use one part of the app, for an agent
 

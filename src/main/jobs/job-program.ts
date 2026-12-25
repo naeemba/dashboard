@@ -1,11 +1,14 @@
 import { askRunningApp } from '../workers/session-socket';
+import { isOnLine } from '../line/line-words';
 import { JOB_REQUEST, OUTSIDE_PANE, parseJobCommand, type JobCommand, type JobRequest } from './job-cli';
 
 // The words on the session socket that send the command for the pane this process runs in, with
 // `folder` and this process's environment, which is what the job runs with: the node and pnpm on its
 // PATH, the worktree it stands in. null outside a pane the app opened. The `job` program and the
 // heavy-run guard, which registers a lone whole run itself (jobs-decision-11), send the same request.
+// An agent in the sandbox names no pane and hands on no environment: the app knows both (agent-rights.ts).
 export function jobRequestWords(command: JobCommand, folder: string): string[] | null {
+  if (isOnLine()) return [JOB_REQUEST, '', '', JSON.stringify(command)];
   // Every pane the app opens carries these, and nothing else does.
   const pane = process.env.DASHBOARD_PANE;
   const paneProject = process.env.DASHBOARD_PANE_PROJECT;

@@ -67,7 +67,10 @@ describe('parseSessionCommand', () => {
     expect(parseSessionCommand(['start', '--card=', 'work it'])).toMatchObject({ ok: false, message: expect.stringContaining('--card needs the card id') });
     expect(parseSessionCommand(['claim', '--project=crm'])).toEqual({ ok: true, command: { kind: 'claim', project: 'crm' } });
     expect(parseSessionCommand(['run', '2:3', 'fix', '--crad', 'abc'])).toMatchObject({ ok: false, message: expect.stringContaining('no --crad here') });
-    expect(parseSessionCommand(['start', '--screen', '--terminal', 'go'])).toMatchObject({ ok: false, message: expect.stringContaining('not both') });
+    expect(parseSessionCommand(['start', '--agent', 'go'])).toMatchObject({ ok: true, command: { as: 'agent' } });
+    expect(parseSessionCommand(['start', '--agent', '--terminal', 'go'])).toMatchObject({ ok: false, message: expect.stringContaining('only one of them') });
+    expect(parseSessionCommand(['start', '--agent', '--mode', 'plan', 'go'])).toMatchObject({ ok: false, message: expect.stringContaining('takes no --model, --effort or --mode') });
+    expect(parseSessionCommand(['start', '--screen', '--terminal', 'go'])).toMatchObject({ ok: false, message: expect.stringContaining('only one of them') });
   });
 
   it('reads the model, effort and mode a run or start is to run on, refusing an effort or mode not in their set', () => {

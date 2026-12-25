@@ -93,6 +93,9 @@ export type ScopeRequest = { kind: ScopeKind; id: string; projectPath: string; f
 // or read later, or null when the command runs as it was asked, outside any scope.
 export type ScopedCommand = { file: string; args: string[]; unit: string | null };
 
+// What a program starts in when it gets no scope of its own.
+export const UNSCOPED: ScopedCommand = { file: '', args: [], unit: null };
+
 export function scopedCommand(request: ScopeRequest, support: ScopeSupport): ScopedCommand {
   const unchanged = { file: request.file, args: [...request.args], unit: null };
   if (!support.available) return unchanged;

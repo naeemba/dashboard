@@ -2,7 +2,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import type { AgentRecord, NoticeRecord, Question, SessionState } from '../../shared/agents/agent-record';
 import type { ClosedReason, Protection, SessionLine } from '../../shared/agents/session-line';
 import { inTransaction } from '../records/state';
-import type { SandboxSwitches } from '../sandbox/sandbox-request';
+import { FIRST_SWITCHES, type SandboxSwitches } from '../sandbox/sandbox-request';
 import { isSpoolHeader, readLines, SPOOL_VERSION, type SpoolHeader } from './spool';
 
 // The agents' sessions in the app's records, and the copying of their spools into them. A line and the
@@ -91,7 +91,8 @@ export function agentStore(database: DatabaseSync, found: (session: SpoolHeader,
     WHERE state NOT IN ('interrupted', 'closed') AND NOT (state = 'needs-you' AND reason = 'question') AND id NOT IN (SELECT value FROM json_each(?)) RETURNING id`);
 
   const sessionOf = (row: Record<string, unknown>): StoredSession =>
-    ({ ...row, switches: JSON.parse(String(row.switches)) as SandboxSwitches, protection: row.protection === null ? null : JSON.parse(String(row.protection)) as Protection }) as StoredSession;
+    // One stored before a switch was there has it as a start then had.
+    ({ ...row, switches: { ...FIRST_SWITCHES, ...JSON.parse(String(row.switches)) as Partial<SandboxSwitches> }, protection: row.protection === null ? null : JSON.parse(String(row.protection)) as Protection }) as StoredSession;
   const session = (id: string): StoredSession | undefined => {
     const row = one.get(id);
     return row === undefined ? undefined : sessionOf(row);

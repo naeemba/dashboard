@@ -40,8 +40,9 @@ function maker(files: string[] = [], failing?: string, fetchFailures = 0, fetchE
       if (program === failing) throw PNPM_FAILURE;
     },
     log: (draft) => logged.push(draft),
-    async git(gitArguments, _cwd, options) {
-      ran.push(gitArguments.join(' '));
+    async git(typed, _cwd, options) {
+      ran.push(typed.join(' '));
+      const gitArguments = typed[0] === '-c' ? typed.slice(2) : typed;
       if (gitArguments[0] === 'fetch') fetchTimeouts.push(options?.timeout);
       if (gitArguments[0] === 'fetch' && fetchesLeftToFail-- > 0) throw Object.assign(new Error(`Command failed: git ${gitArguments.join(' ')}\n${fetchError}\n`), { stderr: `${fetchError}\n` });
       if (gitArguments[0] === 'merge' && world.mergeError !== undefined) throw Object.assign(new Error('Command failed: git merge'), { stderr: world.mergeError });
@@ -289,5 +290,19 @@ describe('worktree.make', () => {
     expect(await make.call({ kind: 'card', projectPath: '/code/api', title: 'no id' })).toHaveProperty('refused');
     expect(await make.call({ kind: 'throwaway', projectPath: '/code/api', title: 'try', from: '' })).toHaveProperty('refused');
     expect(ran).toEqual([]);
+  });
+
+  // An install the app ran there would run what an agent in the sandbox wrote, with the person's rights.
+  it('installs nothing in a worktree whose worker sets it up, and answers the command', async () => {
+    const make = (world: MakerWorld, files: string[]) => {
+      const worktree = maker(files, undefined, 0, '', world);
+      return { ...worktree, made: worktree.make.call({ kind: 'throwaway', projectPath: '/code/api', title: 'Fix', leavesSetUp: true }) };
+    };
+    const set = make({ setup: 'make deps' }, []);
+    expect(await set.made).toMatchObject({ toSetUp: "export DASHBOARD_PROJECT_PATH='/code/api'; make deps" });
+    const bare = make({}, []);
+    expect(await bare.made).toMatchObject({ toSetUp: undefined });
+    expect([...set.installed, ...bare.installed]).toEqual([]);
+    expect(set.ran.find((words) => words.includes('worktree add'))).toMatch(/^-c core\.hooksPath=\/dev\/null /);
   });
 });

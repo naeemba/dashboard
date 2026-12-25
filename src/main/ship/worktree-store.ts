@@ -36,6 +36,8 @@ function toEntry(stored: unknown): WorktreeEntry | null {
     // Anything but true reads as false, so a file written before this field existed describes what it
     // actually holds: worktrees a card was worked in, none of them a review.
     reviewing: record.reviewing === true,
+    ...(record.sandboxed === true && { sandboxed: true }),
+    ...(isFilledText(record.toSetUp) && { toSetUp: record.toSetUp }),
   };
 }
 

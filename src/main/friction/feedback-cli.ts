@@ -5,6 +5,10 @@ import { readFlagWords } from '../command/flags';
 // The `feedback` command's words (docs/friction): an agent saying what got in its way, and the log read
 // back for a research card. The feedback_ tools of the dashboard MCP server run it.
 
+// The first word on the line of an agent in the sandbox, which cannot write the log itself: [FEEDBACK_REQUEST,
+// level, text].
+export const FEEDBACK_REQUEST = 'feedback-request';
+
 export const FEEDBACK_USAGE = `feedback — what got in an agent's way, kept in the app's friction log beside the app's own refusals
 
   feedback [--level info|warn|error] <text>

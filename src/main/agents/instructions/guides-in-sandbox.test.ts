@@ -6,7 +6,8 @@ import { agentShell, buildHelper, makeForgeWorld } from '../../door/door-fixture
 import { describeInSandbox, makeWorld, newWorld, ran, write, type World } from '../../sandbox/sandbox-fixture';
 import type { SandboxRequest } from '../../sandbox/sandbox-request';
 import { bundleForNode } from '../../testing/bundle-for-node';
-import { COMMAND, GUIDE_READER_VARIABLE, GUIDES_VARIABLE, guideText } from './guides';
+import { GUIDE_READER_VARIABLE } from './guide-reader';
+import { COMMAND, GUIDES_VARIABLE, guideText } from './guides';
 
 useGitTestEnvironment();
 

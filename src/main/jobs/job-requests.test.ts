@@ -25,6 +25,13 @@ describe('the job door', () => {
     expect(calls).toEqual([['job.run', { ...request, pane: '3:2', paneProject: '/work/app' }]]);
   });
 
+  // Without it an agent in the sandbox would stop any job of the project.
+  it('hands on whose job is cancelled', async () => {
+    const { queue, calls } = recording();
+    await jobRequests({ slotOfProject, queue }, otherwise)({ directory: '/work/app', args: [JOB_REQUEST, '1:2', '/work/app', '{"verb":"cancel","id":"j7","session":"s1"}'] });
+    expect(calls).toEqual([['job.cancel', { id: 'j7', session: 's1', pane: '3:2', paneProject: '/work/app' }]]);
+  });
+
   it('marks a refusal from the queue as recorded, and a throw as not', async () => {
     const run = (call: BoundAction['call']) => jobRequests({ slotOfProject, queue: { ...recording().queue, run: { name: 'job.run', words: [], call } } }, otherwise)(
       { directory: '/work/app', args: [JOB_REQUEST, '1:2', '/work/app', '{"verb":"run"}'] },

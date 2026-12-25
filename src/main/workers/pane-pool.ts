@@ -6,13 +6,14 @@ import { columnEntry } from '../../shared/board/column-entry';
 import { isPaused, pausedOnlyOnCi, type HoldKind, type StopWaiting } from '../../shared/workers/worker-roster';
 import { paneTaskLabel, workerAbout } from '../../shared/panes/terminals';
 import { isRecord } from '../../shared/app/is-record';
-import { isPaneKindOrNull } from '../../shared/panes/pane-kind';
+import { isWorkerKindOrNull } from '../../shared/panes/pane-kind';
 import { workerChoiceOf, type WorkerChoice } from '../../shared/workers/worker-choice';
 import type { Settings, WorkerCaps } from '../../shared/settings/settings';
 import { isFilledText, isFilledTextOrNull } from '../actions/input';
 import type { BudgetVerdict } from '../command/budget-cli';
 import { finishedColumnOf } from './auto-release';
 import type { RunWords } from './session-cli';
+import { readAskingAgent } from './asking-agent';
 
 // The app-held pane pool's decisions (workers-decision-11): which workers hold one of the cap's
 // slots, which queued entry starts next or why each waits, and what a pool answers. The pool
@@ -25,7 +26,8 @@ export type QueuedWork =
   | { kind: 'run'; project: string | null } & RunWords
   // `choice` is board ship's --model, --effort and --mode, kept until the agent starts.
   | { kind: 'ship'; title: string; choice: WorkerChoice }
-  | { kind: 'review' };
+  // `byHand` when a person or a session with their rights asked for it, not the app itself.
+  | { kind: 'review'; byHand?: true };
 
 export type ReturnTo = { from: string; into: string };
 
@@ -60,14 +62,16 @@ export function columnsBack(stored: unknown): ReturnTo | null | undefined {
 // What an entry starts, as the queue's file and pane.start's door both read it, or undefined.
 export function queuedWork(stored: unknown): QueuedWork | undefined {
   if (!isRecord(stored)) return undefined;
-  if (stored.kind === 'review') return { kind: 'review' };
+  if (stored.kind === 'review') return { kind: 'review', ...(stored.byHand === true && { byHand: true }) };
   const choice = workerChoiceOf(stored.choice);
   if (choice === undefined) return undefined;
   if (stored.kind === 'ship') return isFilledText(stored.title) ? { kind: 'ship', title: stored.title, choice } : undefined;
   const { project, prompt, card, worktree, from, folder, as, name } = stored;
-  if (stored.kind !== 'run' || !isFilledText(prompt) || !isFilledTextOrNull(project) || !isFilledTextOrNull(card) || typeof worktree !== 'boolean' || !isFilledTextOrNull(folder) || !isPaneKindOrNull(as)) return undefined;
+  if (stored.kind !== 'run' || !isFilledText(prompt) || !isFilledTextOrNull(project) || !isFilledTextOrNull(card) || typeof worktree !== 'boolean' || !isFilledTextOrNull(folder) || !isWorkerKindOrNull(as)) return undefined;
   if ((from !== undefined && !isFilledText(from)) || (name !== undefined && !isFilledText(name))) return undefined;
-  return { kind: 'run', project, prompt, card, worktree, ...(from === undefined ? {} : { from }), folder, as, choice, ...(name === undefined ? {} : { name }) };
+  const asker = readAskingAgent(stored.asker);
+  if (asker === null) return undefined;
+  return { kind: 'run', project, prompt, card, worktree, ...(from === undefined ? {} : { from }), folder, as, choice, ...(name === undefined ? {} : { name }), ...(asker && { asker }) };
 }
 
 export type SlotLook = {

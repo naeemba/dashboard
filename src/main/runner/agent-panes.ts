@@ -1,14 +1,20 @@
-import type { AgentPanePush, AgentPaneRead, AgentPaneState, PaneMark, Refused } from '../../shared/app/bridge';
+import type { AgentPanePush, AgentPaneRead, AgentPaneState, Refused, WorkerState } from '../../shared/app/bridge';
+import type { StopWaiting } from '../../shared/workers/worker-roster';
 import { isAtWork } from '../../shared/agents/agent-record';
 import type { SessionLine } from '../../shared/agents/session-line';
 import { isRecord } from '../../shared/app/is-record';
 import { terminalId, paneFromId } from '../../shared/panes/terminals';
 import { screenKey } from '../../shared/workers/screen-key';
 import { isRefused } from '../actions/action';
+import { isInside } from '../panes/shell-directory';
 import type { AgentActions } from '../actions/agent/agent-actions';
 import type { KeptValue } from '../records/state';
+import { readAskingAgent, type AskingAgent } from '../workers/asking-agent';
+import type { HookTold } from '../workers/session-cli';
 import type { AgentStore } from './agent-store';
 import { joinedLines } from './joined-lines';
+import { lastMessage } from './last-message';
+import { followCalls, runningIn, type ToolCalls } from './running-calls';
 
 // Panes that hold a session of the runner's (docs/agents/README.md#the-screen). As under a Claude screen, the
 // pane keeps its shell, hidden, and the renderer draws the session over it. Which session is in which pane
@@ -16,12 +22,27 @@ import { joinedLines } from './joined-lines';
 
 // One object for as long as the pane is there, whichever session it holds: whoever waited can tell by it
 // that the pane closed meanwhile, also when the next one has its id.
-type Kept = { projectPath: string; index: number; directory: string; session: string };
+type Kept = {
+  projectPath: string; index: number; directory: string; session: string;
+  // The work a main or an agent gave it last. Left out for one that was given none.
+  worker?: Omit<AgentWork, 'prompt'>;
+  // Whether that is why it is there. One the person opened stays theirs when it is handed work.
+  isWorker?: true;
+  // The session of the agent that started it, which its own switches are held to. Work from another changes
+  // who hears of it, and not this.
+  startedBy?: string;
+  // Its turn's end is still to be told: the app can be closed when it comes.
+  isAtWork?: boolean;
+};
+
+// A worker's task, the page whose main it is on the books of, and the agent that hears its report in place
+// of that main, when one asked for it.
+export type AgentWork = { prompt: string; dispatcherPath: string; taskName: string | null; asker?: AskingAgent };
 
 export type AgentPanePorts = {
   kept: KeptValue;
   store: Pick<AgentStore, 'session' | 'lines' | 'openQuestions'>;
-  actions: Pick<AgentActions, 'open' | 'send' | 'stop' | 'choose'>;
+  actions: Pick<AgentActions, 'open' | 'send' | 'stop' | 'cancel' | 'choose'>;
   // Settled once the records have what was said while the app was away.
   ready: Promise<void>;
   newId(): string;
@@ -30,18 +51,24 @@ export type AgentPanePorts = {
   // An agent runs in the pane, which had not taken a text for it: `tell` it again.
   agentUp(id: string): void;
   push(id: string, push: AgentPanePush): void;
-  mark(id: string, state: PaneMark): void;
+  // What a Claude screen's hooks say of it (session-requests.ts): its state, with its last message at a stop.
+  notify(id: string, state: WorkerState, waiting?: StopWaiting, told?: HookTold): void;
+  // Its turn ended by the person's stop, which nobody is told of, and by an error.
+  turnOver(id: string): void;
+  ended(id: string, why: string): void;
 };
 
+const isWorker = (value: unknown): boolean => isRecord(value) && typeof value.dispatcherPath === 'string'
+  && (value.taskName === null || typeof value.taskName === 'string') && readAskingAgent(value.asker) !== null;
 const isKept = (value: unknown): value is Kept => isRecord(value) && typeof value.projectPath === 'string' && typeof value.index === 'number'
-  && typeof value.directory === 'string' && typeof value.session === 'string';
+  && typeof value.directory === 'string' && typeof value.session === 'string' && (value.worker === undefined || isWorker(value.worker)) && (value.startedBy === undefined || typeof value.startedBy === 'string');
 
 const NOT_STARTED = 'The agent has not started. Your first message starts it.';
+const NOT_RUNNING = 'its agent no longer runs';
 const NOT_A_PANE: Refused = { refused: 'No agent is in this pane' };
 
-// Whether the line can change the pane's mark. A subagent's own state is not the session's.
-const isMarking = (line: SessionLine, own: string | null | undefined): boolean =>
-  line.kind === 'event' && (line.record.kind === 'question' || (line.record.kind === 'state' && line.session === own));
+// How often an agent in the middle of a turn is said to be alive: a stall is counted in minutes.
+const SIGN_EVERY_MS = 30_000;
 
 export function agentPanes(ports: AgentPanePorts) {
   const { store, actions } = ports;
@@ -59,6 +86,7 @@ export function agentPanes(ports: AgentPanePorts) {
 
   const save = (): void => ports.kept.write([...live.values(), ...waiting]);
   const paneOf = (session: string): string | undefined => [...live].find(([, kept]) => kept.session === session)?.[0];
+  const keptAt = (key: number): Kept | undefined => [...live].find(([id]) => screenKey(id) === key)?.[1];
   // One that was stopped at its question waits for the answer with no agent running.
   function isInTurn(session: string): boolean {
     const { state, reason } = store.session(session) ?? {};
@@ -79,17 +107,85 @@ export function agentPanes(ports: AgentPanePorts) {
     if (live.get(id)?.session === session) ports.push(id, { kind: 'state', ...stateOf(id, session) });
   };
 
-  const giveUndelivered = (id: string): void => { if (undelivered.has(id)) ports.agentUp(id); };
-
-  // A question waits on the person, and a turn that ended is there to read.
-  function mark(id: string, session: string): void {
-    ports.mark(id, store.openQuestions(session).length > 0 ? 'blocked' : isInTurn(session) ? 'running' : 'done');
+  // The tool calls of each pane's session. Read from the records once, for a turn that began before this launch.
+  const callsIn = new Map<string, { session: string; calls: ToolCalls }>();
+  function callsOf(id: string, session: string): ToolCalls {
+    const known = callsIn.get(id);
+    if (known?.session === session) return known.calls;
+    const calls: ToolCalls = new Map();
+    followCalls(calls, store.lines(session, 0), store.session(session)?.agentSession);
+    callsIn.set(id, { session, calls });
+    return calls;
   }
 
+  // The panes whose turn is being stopped. What the agent still says before that turn ends is no sign that
+  // it goes on, and taken for one it would call off the `continue` that is to follow (turn-failures.ts).
+  const stopping = new Set<string>();
+
+  const signs = new Map<string, number>();
+  function atWork(id: string, told?: HookTold): void {
+    const kept = live.get(id);
+    if (kept === undefined || stopping.has(id)) return;
+    signs.set(id, Date.now());
+    if (kept.isAtWork !== true) {
+      kept.isAtWork = true;
+      save();
+    }
+    ports.notify(id, 'running', undefined, told);
+    // A sign that names no call says that none runs (stall.ts), and a quiet command would pass for an agent that hangs.
+    for (const toolStarted of runningIn(callsOf(id, kept.session))) ports.notify(id, 'running', undefined, { toolStarted });
+  }
+  // Whether there was a turn to end.
+  function endWork(id: string): boolean {
+    stopping.delete(id);
+    const kept = live.get(id);
+    if (kept?.isAtWork !== true) return false;
+    kept.isAtWork = false;
+    save();
+    return true;
+  }
+  function failed(id: string, why: string): void {
+    if (endWork(id)) ports.ended(id, why);
+  }
+  // `until`: the line that ended the turn. A message that waited for that end is in the records after it.
+  function tellDone(id: string, session: string, background?: readonly unknown[], until = Infinity): void {
+    if (!endWork(id)) return;
+    // ponytail: reads the whole conversation, about 80 ms at 30,000 lines; ask the store for the last turn if that shows.
+    const said = lastMessage(joinedLines(store.lines(session, 0).filter(({ order }) => order <= until)), store.session(session)?.agentSession);
+    ports.notify(id, 'done', background && { background: background.length, scheduled: 0 }, said === '' ? {} : { lastMessage: said });
+  }
+
+  // What the lines say of the turn. A subagent's own state is not the session's.
+  function follow(id: string, session: string, lines: SessionLine[]): void {
+    const own = store.session(session)?.agentSession;
+    const isCallChanged = followCalls(callsOf(id, session), lines, own);
+    for (const line of lines) {
+      if (line.kind === 'closed') {
+        if (line.reason !== 'question') failed(id, line.detail ?? `the agent ended (${line.reason})`);
+      } else if (line.kind === 'event' && line.record.kind === 'state' && line.session === own) {
+        const { state, stopped, error, background } = line.record;
+        if (state === 'running') atWork(id);
+        else if (state !== 'idle') continue;
+        else if (error !== undefined) failed(id, error);
+        else if (stopped !== 'cancelled') {
+          // It ended by itself after all, so the `continue` that was to follow its stop is called off.
+          if (stopping.delete(id)) atWork(id);
+          tellDone(id, session, background, line.order);
+        }
+        else if (endWork(id)) ports.turnOver(id);
+      }
+    }
+    const isAsked = lines.some((line) => line.kind === 'event' && line.record.kind === 'question');
+    if (isAsked && store.openQuestions(session).length > 0) ports.notify(id, 'blocked');
+    else if (isInTurn(session) && (isAsked || isCallChanged || Date.now() - (signs.get(id) ?? 0) >= SIGN_EVERY_MS)) atWork(id);
+  }
+
+  const giveUndelivered = (id: string): void => { if (undelivered.has(id)) ports.agentUp(id); };
+
   // The agent is started with the pane, so the screen knows what it can do before anything is said to it.
-  function open(id: string, { session, directory }: Kept): Promise<Refused | null> {
+  function open(id: string, { session, directory, isWorker: isStartedAsWorker, startedBy }: Kept): Promise<Refused | null> {
     refusals.delete(session);
-    const started = actions.open.call({ folder: directory, session }).then((answer) => {
+    const started = actions.open.call({ folder: directory, session, ...(isStartedAsWorker && { isWorker: true }), ...(startedBy !== undefined && { askedBy: startedBy }) }).then((answer) => {
       opening.delete(session);
       // Once a runner had it, the session says itself why it ended.
       if (isRefused(answer) && store.session(session) === undefined) refusals.set(session, answer.refused);
@@ -132,7 +228,7 @@ export function agentPanes(ports: AgentPanePorts) {
 
   // `isForWhoever`: a text for the agent in the pane, whichever that is by now. What the person writes is
   // for the conversation they see.
-  async function send(id: string, content: unknown, isForWhoever = false): Promise<Refused | null> {
+  async function sendTo(id: string, content: unknown, isForWhoever = false): Promise<Refused | null> {
     const kept = live.get(id);
     if (kept === undefined) return NOT_A_PANE;
     await ports.ready;
@@ -142,26 +238,69 @@ export function agentPanes(ports: AgentPanePorts) {
     const answer = await actions.send.call({ session, content });
     if (isRefused(answer)) {
       const isReplaced = live.get(id) === kept && kept.session !== session && hasOpened(kept.session);
-      return isForWhoever && isReplaced ? send(id, content, true) : answer;
+      return isForWhoever && isReplaced ? sendTo(id, content, true) : answer;
     }
     if (refusals.delete(session)) tellState(id, session);
     giveUndelivered(id);
     return null;
   }
 
+  // It is at work from here, so one that cannot start is told of. `told` says whose words they are.
+  async function give(id: string, content: unknown, told: HookTold, isForWhoever = false): Promise<Refused | null> {
+    stopping.delete(id);
+    atWork(id, told);
+    const refused = await sendTo(id, content, isForWhoever);
+    if (refused !== null) failed(id, refused.refused);
+    return refused;
+  }
+  // From a main, another session or the app.
+  const hand = (id: string, text: string): Promise<Refused | null> => give(id, [{ type: 'text', text }], { promptSource: 'sdk', handed: true }, true);
+
+  function tellEndMissed(id: string, session: string): void {
+    const stored = store.session(session);
+    if (stored?.state === 'interrupted' || stored === undefined) failed(id, stored?.reason ?? NOT_RUNNING);
+    else tellDone(id, session);
+  }
+
+  function drop(id: string): void {
+    const kept = live.get(id);
+    if (kept === undefined) return;
+    live.delete(id);
+    undelivered.delete(id);
+    callsIn.delete(id);
+    stopping.delete(id);
+    save();
+    letGo(kept);
+  }
+
   return {
-    start(id: string, projectPath: string, directory: string): void {
+    // `work` is a worker's; without it the pane waits for what the person types.
+    start(id: string, projectPath: string, directory: string, work?: AgentWork): void {
       const before = live.get(id);
       if (before !== undefined) letGo(before);
-      const kept = { projectPath, index: paneFromId(id).index, directory, session: '' };
+      const kept: Kept = { projectPath, index: paneFromId(id).index, directory, session: '' };
+      if (work !== undefined) {
+        const { dispatcherPath, taskName, asker } = work;
+        kept.worker = { dispatcherPath, taskName, asker };
+        kept.isWorker = true;
+        kept.startedBy = asker?.session;
+      }
       live.set(id, kept);
       void begin(id, kept);
+      if (work !== undefined) void hand(id, work.prompt);
       ports.changed();
     },
     has: (id: string): boolean => live.has(id),
+    // Also while its project is closed.
+    keeps: (session: string): boolean => [...live.values(), ...waiting].some((kept) => kept.session === session),
     ids: (): string[] => [...live.keys()],
     folder: (id: string): string | undefined => live.get(id)?.directory,
-    directoryOf: (key: number): string | undefined => [...live].find(([id]) => screenKey(id) === key)?.[1].directory,
+    // Where the agent under the screen key gets its messages.
+    addressOf(key: number): { project: string; place: number } | null {
+      const kept = keptAt(key);
+      return kept === undefined ? null : { project: kept.projectPath, place: kept.index };
+    },
+    directoryOf: (key: number): string | undefined => keptAt(key)?.directory,
     // Undefined for a pane with no agent of the runner's in it.
     working(id: string): boolean | undefined {
       const kept = live.get(id);
@@ -174,7 +313,16 @@ export function agentPanes(ports: AgentPanePorts) {
       const { session } = kept;
       return { ...stateOf(id, session), lines: joinedLines(store.lines(session, 0)) };
     },
-    send: (id: string, content: unknown): Promise<Refused | null> => send(id, content),
+    // The person's own words.
+    send: (id: string, content: unknown): Promise<Refused | null> => give(id, content, { promptSource: 'user' }),
+    // Its turn is stopped, as the person would. Whether an agent of the runner's is in the pane.
+    cancel(id: string): boolean {
+      const kept = live.get(id);
+      if (kept === undefined) return false;
+      if (isInTurn(kept.session)) stopping.add(id);
+      void actions.cancel.call({ session: kept.session });
+      return true;
+    },
     // The conversation there is stays in the records.
     startAgain(id: string): Refused | null {
       const kept = live.get(id);
@@ -189,7 +337,7 @@ export function agentPanes(ports: AgentPanePorts) {
       const kept = live.get(id);
       if (kept === undefined) return undefined;
       telling.push(kept);
-      return send(id, [{ type: 'text', text }], true).finally(() => telling.splice(telling.indexOf(kept), 1)).then((refused) => {
+      return hand(id, text).finally(() => telling.splice(telling.indexOf(kept), 1)).then((refused) => {
         if (live.get(id) !== kept) return refused;
         // Nobody in front of the screen asked for it, so the screen says that it waits.
         if (refused !== null) undelivered.set(id, refused.refused);
@@ -197,6 +345,18 @@ export function agentPanes(ports: AgentPanePorts) {
         tellState(id, kept.session);
         return refused;
       });
+    },
+    // The session in the pane, and the pane of one.
+    sessionIn: (id: string): string | undefined => live.get(id)?.session,
+    paneOf,
+    // Who hears of the worker in the pane: the agent that started it or handed it work last. Undefined when
+    // that is its page's main.
+    askerOf: (id: string): AskingAgent | undefined => live.get(id)?.worker?.asker,
+    handTo(id: string, dispatcherPath: string, asker?: AskingAgent): void {
+      const kept = live.get(id);
+      if (kept === undefined) return;
+      kept.worker = { taskName: kept.worker?.taskName ?? null, dispatcherPath, ...(asker && { asker }) };
+      save();
     },
     // `name` as the agent has it. Undefined when no agent of the runner's is in the pane.
     async chooseModel(id: string, name: string): Promise<{ output: string } | Refused | undefined> {
@@ -209,29 +369,35 @@ export function agentPanes(ports: AgentPanePorts) {
       return hasOpened(session) ? actions.choose.call({ session, option: 'model', value: name }) : { refused: NOT_STARTED };
     },
     // The pane closed: its agent goes with it.
-    drop(id: string): void {
-      const kept = live.get(id);
-      if (kept === undefined) return;
-      live.delete(id);
-      undelivered.delete(id);
-      save();
-      letGo(kept);
+    drop,
+    // The folder is gone, and its agents go with it: a review makes the worktree again, and one left behind
+    // would work beside it.
+    closeIn(folder: string): void {
+      const inside = [...live].filter(([, kept]) => isInside(kept.directory, folder)).map(([id]) => id);
+      inside.forEach(drop);
+      if (inside.length > 0) ports.changed();
     },
     // The project opened in `slot`: its panes, back on the sessions they had. An agent starts again when it is
     // told something.
-    comeBack(slot: number, projectPath: string): { index: number; directory: string; session: string; dispatcherPath: null }[] {
+    comeBack(slot: number, projectPath: string): { index: number; directory: string; session: string; dispatcherPath: string | null; taskName: string | null }[] {
       const back = waiting.filter((kept) => kept.projectPath === projectPath);
       waiting = waiting.filter((kept) => kept.projectPath !== projectPath);
-      for (const kept of back) live.set(terminalId(slot, kept.index), kept);
-      return back.map(({ index, directory, session }) => ({ index, directory, session, dispatcherPath: null }));
+      for (const kept of back) live.set(terminalId(slot, kept.index), { ...kept });
+      // Once its pane is open again and the records have what was said meanwhile.
+      void ports.ready.then(() => {
+        for (const { index, session } of back) {
+          const id = terminalId(slot, index);
+          if (live.get(id)?.session === session && !isInTurn(session)) tellEndMissed(id, session);
+        }
+      });
+      return back.map(({ index, directory, session, worker }) => ({ index, directory, session, dispatcherPath: worker?.dispatcherPath ?? null, taskName: worker?.taskName ?? null }));
     },
     // What the records have since (agentStore's follower).
     said(session: string, lines: SessionLine[]): void {
       const id = paneOf(session);
       if (id === undefined) return;
       ports.push(id, { kind: 'lines', session, lines });
-      const own = store.session(session)?.agentSession;
-      if (lines.some((line) => isMarking(line, own))) mark(id, session);
+      follow(id, session, lines);
       // One on its way gives the rest once it is through. Given here as well, an agent that ends each time it
       // opens would be started for ever, by one text after the other.
       const kept = live.get(id);
@@ -241,7 +407,7 @@ export function agentPanes(ports: AgentPanePorts) {
       const id = paneOf(session);
       if (id === undefined) return;
       tellState(id, session);
-      mark(id, session);
+      failed(id, NOT_RUNNING);
     },
   };
 }

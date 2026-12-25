@@ -37,6 +37,9 @@ Neither door holds any of the logic; each only asks.
   written and the card into Doing, unless it is there or past it. No door of
   its own; every door that gives a card's agent a pane (`giveCardPane` in
   core.ts: a ship, the review, `pane run --card`, a restore) calls it.
+- **card.comment**: a comment from a worker in the sandbox, on the card its worktree was made for.
+  Asked over the worker's line only (`agent-rights.ts`); everyone else's `board comment` writes the
+  file itself.
 - **card.follow**: one card's column from its pull request, asked of `gh` from
   its branch (board-decision-6); the move goes through card.move as the app's
   own. Called by the sweep in `pull-request-sweep.ts`, and by the review start
@@ -230,7 +233,9 @@ and starts nothing.
 `review.autoLoop` in settings.json, the Review loop row on the settings screen,
 default on. Off, a card whose pull request opens is moved into Review by the
 sweep and waits; a move into Review by hand or `dashboard board review <id>`
-starts its loop.
+starts its loop. A card whose branch an agent in the sandbox worked on waits the
+same way with the setting on, and says so (workers-decision-26): `card.review`
+goes by the source of the move or the command that asked.
 
 ## How one is written
 

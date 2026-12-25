@@ -1,3 +1,4 @@
+import { realPath } from '../app/real-path';
 import { existsSync } from 'node:fs';
 import { baseName } from '../../shared/app/base-name';
 import { failureText } from '../../shared/errors/failure';
@@ -29,8 +30,9 @@ type WorktreeKeeperPorts = {
   entries: WorktreeEntry[];
   commands: Map<string, PaneCommand>;
   shells: ReadonlyMap<string, { kill(): void }>;
-  // The Claude screens working in the folder, closed: killing the hidden shell under one leaves it open.
-  closeScreensIn(worktreePath: string): void;
+  // The Claude screens and the runner's agents working in the folder, closed: killing the hidden shell under one leaves it open.
+  // `real` has every link followed, as an agent of the runner keeps its folder.
+  closeScreensIn(worktreePath: string, real: string): void;
   // A pane standing in a folder being removed, let go of while its agent is still in it, as a pane closed
   // for good is (core.ts's dropPane): a worker's finished stop is told to its main then, with its own
   // row, rather than after the kill finds the pane cleared (workers-decision-18).
@@ -177,6 +179,8 @@ export function worktreeKeeper({ file, entries: recordAtLaunch, commands, shells
       const { dirty, forced } = removalChanges(status, force);
       const reason = forced && kept ? await kept(worktreePath, dirty) : null;
       if (dirty.length > 0 || reason !== null) return { ok: false, message: reason ?? '', dirty };
+      // Before the folder goes: a link in a path that is not there cannot be followed.
+      const real = realPath(worktreePath);
       await git(['worktree', 'remove', ...(forced ? ['--force'] : []), worktreePath], project);
       forgetSize(worktreePath);
       // A worktree with no record has no agent of the app's in it, so a shell of yours standing there is
@@ -186,7 +190,7 @@ export function worktreeKeeper({ file, entries: recordAtLaunch, commands, shells
       // directory git has just deleted. Only here, where the folder was deleted on purpose.
       for (const [id, command] of commands) if (command.directory === worktreePath) letGo(id);
       for (const id of shellsIn(worktreePath)) shells.get(id)?.kill();
-      closeScreensIn(worktreePath);
+      closeScreensIn(worktreePath, real);
       releasePanes(entry);
       set(withoutWorktree(entries, worktreePath));
       return { ok: true, message: `removed ${entry.branch}`, dirty: [] };

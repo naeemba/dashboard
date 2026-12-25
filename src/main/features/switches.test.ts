@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ALL_ON } from '../../shared/features/feature-switches';
 import { featureSwitches, isFeatureOn, setFeatureSwitches } from '../../shared/features/is-feature-on';
 import { temporaryFolder } from '../testing/temporary-folder';
-import { appFeatureSwitches, loadFeatureSwitches } from './switches';
+import { appFeatureSwitches, FEATURES_VARIABLE, featuresFor, loadFeatureSwitches } from './switches';
 
 // Both files under a home of the test's own: os.homedir() is where the reader looks.
 let home = '';
@@ -35,6 +35,19 @@ describe('loadFeatureSwitches', () => {
     loadFeatureSwitches('/work/api');
     expect(isFeatureOn('browser', '/work/api')).toBe(true);
     expect(isFeatureOn('browser', '/work/web')).toBe(false);
+  });
+
+  it('takes what the app handed over, where the sandbox hides both files', () => {
+    writeFileSync(projectsFile(), entry('false'));
+    loadFeatureSwitches('/work/api');
+    vi.stubEnv(FEATURES_VARIABLE, featuresFor('/work/api'));
+    writeFileSync(projectsFile(), entry('true'));
+    loadFeatureSwitches('/work/api');
+    expect(isFeatureOn('browser', '/work/api')).toBe(false);
+    // Words of another version, which may name other features.
+    vi.stubEnv(FEATURES_VARIABLE, '{"board":"off"}');
+    loadFeatureSwitches('/work/api');
+    expect(isFeatureOn('browser', '/work/api')).toBe(true);
   });
 
   it('falls back on the person\'s setting when projects.yaml does not read', () => {

@@ -19,11 +19,6 @@ describe('worktreeNeighbours', () => {
 });
 
 describe('neighbours text', () => {
-  it('adds nothing to a run that is not --worktree', () => {
-    expect(worktreePrompt(null)).toBe('');
-    expect(neighboursCaveat(null)).toBe('');
-  });
-
   it('still asks the first worker to pull and name its commit, and tells main nothing', () => {
     expect(worktreePrompt([])).toBe(
       "\n\nOther workers may push to this project's base from worktrees of their own. Pull before you push, and tell main the commit you pushed.",

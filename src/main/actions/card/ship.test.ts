@@ -94,13 +94,14 @@ describe('card.ship', () => {
 
 // The doors card-actions.ts builds on the pane pool, and the start the pool calls back.
 describe('the card actions on the pane pool', () => {
-  function cards(slot = 2) {
+  function cards(slot = 2, over: Partial<CardActionsMain> = {}) {
     const started: Record<string, unknown>[] = [];
     const projectPath = temporaryFolder('dashboard-card-ship-');
     writeBoard(projectPath, boardWithCard());
     const built = cardActions({
       table: channels(), worktrees: () => [], slotOf: () => slot, log: () => undefined,
       startWork: async (raw: Record<string, unknown>) => { started.push(raw); return { output: 'queued q1, 1st' }; },
+      reviewQueued: () => false, tellMain: () => undefined, agentWorksIn: () => false, ...over,
     } as unknown as CardActionsMain);
     const verb = (name: string) => built.actions.find((each) => each.name === name)!;
     return { built, verb, started, projectPath };
@@ -113,7 +114,7 @@ describe('the card actions on the pane pool', () => {
     await verb('card.review').call({ projectPath, id: 'card', source: 'command' });
     expect(started).toEqual([
       { askedFrom: '/home/u/.dashboard', projectPath, cardId: 'card', after: null, first: false, returnTo: null, work: { kind: 'ship', title: 'Fix login', choice: NO_CHOICE } },
-      { askedFrom: null, projectPath, cardId: 'card', after: null, first: false, returnTo: null, work: { kind: 'review' } },
+      { askedFrom: null, projectPath, cardId: 'card', after: null, first: false, returnTo: null, work: { kind: 'review', byHand: true } },
     ]);
   });
 
@@ -122,6 +123,31 @@ describe('the card actions on the pane pool', () => {
     const { verb, started, projectPath } = cards();
     await verb('card.review').call({ projectPath, id: 'ca', source: 'command' });
     expect(started).toMatchObject([{ cardId: 'card', work: { kind: 'review' } }]);
+  });
+
+  // The person's from the board or the command goes on, the app's own does not, and it says nothing of a
+  // hold while the person's waits for a slot.
+  it('queues a review of a sandboxed agent\'s branch for the person alone', async () => {
+    const entry = { cardId: 'card', title: 'Fix login', projectPath: '/work/api', branch: 'fix-login', worktreePath: '/work/api.worktrees/fix-login', pane: null, startedAt: '', reviewing: false, sandboxed: true as const };
+    let isQueued = false;
+    const { verb, started, projectPath } = cards(2, { worktrees: () => [entry], reviewQueued: () => isQueued });
+    const ask = (source?: string) => verb('card.review').call({ projectPath, id: 'card', source });
+    await expect(ask('automatic')).resolves.toMatchObject({ refused: expect.stringContaining('it waits for the person') });
+    await expect(ask()).resolves.toHaveProperty('refused');
+    expect(started).toEqual([]);
+    for (const source of ['command', 'user']) await expect(ask(source)).resolves.toHaveProperty('output');
+    isQueued = true;
+    await ask('automatic');
+    expect(started.map(({ work }) => work)).toEqual([{ kind: 'review', byHand: true }, { kind: 'review', byHand: true }, { kind: 'review' }]);
+  });
+
+  // Lost here, the review the person asked for would be held as the app's own, however often they ask.
+  it('begins a queued review as whoever asked for it', async () => {
+    const entry = { cardId: 'card', title: 'Fix login', projectPath: '/work/api', branch: 'fix-login', worktreePath: '/work/api.worktrees/fix-login', pane: null, startedAt: '', reviewing: false, sandboxed: true as const };
+    const queued = { id: 'q1', dispatcherPath: '/work/api', projectPath: '/work/api', cardId: 'card', after: null, queuedAt: '', returnTo: null, work: { kind: 'review' } as const };
+    const { built } = cards(2, { worktrees: () => [entry], agentWorksIn: () => false, worktreeHeld: () => ({ holder: '2:4', refused: '2:4 is in it' }) });
+    await expect(built.pool.beginCard(queued, { kind: 'review', byHand: true })).resolves.toEqual({ refused: '2:4 is in it' });
+    await expect(built.pool.beginCard(queued, { kind: 'review' })).resolves.toMatchObject({ refused: expect.stringContaining('is held') });
   });
 
   it('refuses to begin a ship whose project closed while queued, and a review with no worktree', async () => {

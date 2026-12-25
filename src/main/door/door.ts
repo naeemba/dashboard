@@ -1,6 +1,6 @@
 import { chmodSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import net from 'node:net';
-import { homedir, userInfo } from 'node:os';
+import { homedir } from 'node:os';
 import path from 'node:path';
 import { failureText } from '../../shared/errors/failure';
 import { posixQuoted } from '../../shared/panes/shell';
@@ -11,10 +11,10 @@ import { processAlive } from '../app/process-alive';
 import { readOnce } from '../app/read-once';
 import { realPath, realPlace } from '../app/real-path';
 import { isInside } from '../panes/shell-directory';
-import { outsidePrograms } from '../sandbox/outside-programs';
+import { outsideEveryAgent } from '../sandbox/outside-programs';
 import { realRequest } from '../sandbox/real-request';
 import { heldSwitches, workingFolder, type SandboxRequest } from '../sandbox/sandbox-request';
-import { agentVariables, sandboxRules, TEMPORARY_FOLDERS } from '../sandbox/sandbox-rules';
+import { agentVariables } from '../sandbox/sandbox-rules';
 import { putBack, type Expected, type Files } from './closed-files';
 import { updateClosed } from './closed-update';
 import { factsIn, PUSHING_OFF, REMOTE_HELPER, socketIn, type DoorFacts, type DoorReply, type DoorRequest } from './door-protocol';
@@ -135,11 +135,7 @@ export async function openDoor(sandbox: SandboxRequest, { own, helperFile, runti
   writeHelpers(door, helperFile, { git: realPath(git), gh: programOnPath(environment.PATH ?? '', 'gh') ?? null, glab: programOnPath(environment.PATH ?? '', 'glab') ?? null, folder, gitFolder, pushing, isGitOpen: switches.gitSettings, closed });
 
   // What runs outside is looked up where no agent of any project can put a program.
-  const { searchPath, find } = outsidePrograms(environment.PATH ?? '', [
-    ...sandboxRules(real.request, { home: homedir(), userId: userInfo().uid, git: null }).mayWrite,
-    // Of other agents too, whatever is open to this one.
-    folder, gitFolder, ...sandbox.agentFolders, ...sandbox.moreFolders, ...TEMPORARY_FOLDERS,
-  ]);
+  const { searchPath, find } = outsideEveryAgent(real.request, environment.PATH ?? '');
   // The person's own, less the settings of git that are about one repository.
   const outside: Record<string, string> = {
     ...Object.fromEntries(Object.entries(environment).filter(([name]) => !name.startsWith('GIT_') || /^GIT_(SSH|ASKPASS|SSL|PROXY|HTTP)/.test(name))),

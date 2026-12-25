@@ -162,8 +162,25 @@ scope the app starts. There the guard and the queue are the only limit. A
 Windows machine needs Git's `sh` on its `PATH` to run a job, as Claude Code's
 own Bash does.
 
+### A job from the sandbox
+
+An agent of the runner registers a job as any session does
+([over its line](../command/README.md#from-the-sandbox)), and its result comes back into its
+conversation. The command itself runs in a sandbox like the agent's, made again from what the
+session was started with, so a job is no way out (jobs-decision-17). For the agent that means:
+
+- The job writes where the agent may, and the same is hidden from it.
+- Its environment is the session's. A variable the agent set in its own shell is not in it: it goes
+  in the command (`job run -- 'CI=1 pnpm test'`).
+- git and `gh` have no sign-in in a job, as there is no [door](../sandbox/README.md#the-door) in it.
+- What makes that sandbox runs outside it, so it starts in the app's own folder and on a `node` no
+  agent can write. With no such `node` the job does not start, and says so.
+- It is the session's own: another agent, or a new conversation in the same pane, cannot stop it.
+
 ## Files
 
+- `src/main/runner/job-sandbox.ts`, `sandboxed-job.ts`: the sandbox of an agent's job, and the
+  program that starts it, tested in a real one.
 - `src/main/jobs/jobs.ts`: what the queue decides — which job a registration
   is, the gate, the next start and why each other waits, and what `job list`
   and a result say. Tested beside it.

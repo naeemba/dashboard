@@ -7,7 +7,10 @@ import { canConnect } from '../app/can-connect';
 import { appUserDataFolder, clearSocketPointer, readSocketPointer } from '../command/app-address';
 import { mayStartApp, reachApp } from '../command/reach-app';
 import { appStarter } from '../command/start-app';
-import { ACCEPTANCE_TIMEOUT, ACCEPTED, awaitAcceptance, unacceptedLine, versionRefusal } from './app-handshake';
+import { ACCEPTANCE_TIMEOUT, ACCEPTED, versionRefusal } from './app-handshake';
+import { askOver, REQUEST_END } from './ask-over';
+import { askOnLine } from '../line/ask-on-line';
+import { lineEnd, LINE_VARIABLE } from '../line/line-words';
 
 // The `session` command's way into the running app. A pane's command is a separate node process and
 // the panes and their ptys are main's, so it has to ask: one request in, one answer out, over a socket
@@ -52,70 +55,73 @@ export function closeSessionSocket(server: net.Server, platform: string, userDat
   if (folder !== null) rmSync(folder, { recursive: true, force: true });
 }
 
-// What ends a request: one line. JSON.stringify writes a newline inside a string as `\n`, so the first
-// real one is the end of the request. Not the command closing its side, which is what said it before:
-// a Windows named pipe does not stay half open, so closing one side closed both, and the answer was
-// written into a pipe nobody was reading — every `pane` command came back with an empty reply.
-const REQUEST_END = '\n';
+type Answer = (request: SessionRequest) => Promise<SessionReply>;
 
 // One JSON request per connection, read to its first newline, then one JSON answer, after which the app
 // closes the connection and that is the command's sign the answer is whole. A request that is not JSON
 // is answered as a refusal rather than dropped, so the command says what went wrong, and so is one of
-// the wrong shape, one cut off before its newline, or an answer that throws: any of them would
-// otherwise leave the command waiting for good. A command of another build than appVersion is refused
-// too, and one the app will answer hears ACCEPTED first: app-handshake.ts says why.
+// the wrong shape, one cut off before its newline, one longer than `longest` characters, or an answer
+// that throws: any of them would otherwise leave the command waiting for good. A command of another build
+// than appVersion is refused too, and one the app will answer hears ACCEPTED first: app-handshake.ts says why.
+export function answerConnection(connection: net.Socket, appVersion: string, answer: Answer, longest = Infinity): void {
+  const chunks: string[] = [];
+  let length = 0;
+  // One request per connection: anything after its newline, or a close after it, is not another.
+  let read = false;
+  const refuse = (output: string) => connection.end(JSON.stringify({ ok: false, output }));
+  function handle(line: string): void {
+    if (read) return;
+    read = true;
+    let request: SessionRequest | undefined;
+    try {
+      request = JSON.parse(line) as SessionRequest;
+    } catch {
+      request = undefined;
+    }
+    if (!Array.isArray(request?.args) || typeof request.directory !== 'string' || ![request.paneProject, request.pane].every((each) => ['string', 'undefined'].includes(typeof each))) {
+      refuse('the request was not one the app could read');
+      return;
+    }
+    const refusal = versionRefusal(appVersion, request.version, request.args);
+    if (refusal !== undefined) {
+      refuse(refusal);
+      return;
+    }
+    connection.write(ACCEPTED);
+    void answer(request)
+      .catch((error: unknown): SessionReply => ({ ok: false, output: failureText(error) }))
+      .then((reply) => connection.end(JSON.stringify(reply)));
+  }
+  connection.setEncoding('utf8');
+  connection.on('data', (chunk: string) => {
+    if (read) return;
+    const end = chunk.indexOf(REQUEST_END);
+    chunks.push(end === -1 ? chunk : chunk.slice(0, end));
+    length += chunk.length;
+    if (length > longest) {
+      read = true;
+      refuse('the request is too long for the app to read');
+    } else if (end !== -1) handle(chunks.join(''));
+  });
+  // Closed before the newline: a request cut off on its way, or one from a command before #196, which
+  // ended its request by closing its side. The first does not parse and is refused as unreadable; the
+  // second does, and is refused as another build.
+  connection.on('end', () => handle(chunks.join('')));
+  // A command killed mid-answer is nobody's to tell.
+  connection.on('error', () => undefined);
+}
+
 export function listenForSessions(
   socketPath: string,
   appVersion: string,
-  answer: (request: SessionRequest) => Promise<SessionReply>,
+  answer: Answer,
   failed: (error: Error) => void,
   listening: () => void = () => undefined,
 ): net.Server {
-  // Half open only for the refusal below: a command that closed its side before the newline would
-  // otherwise have the socket's own write shut before the refusal is written. A whole request needs
-  // none of it — the answer goes back over a connection both sides still hold open.
-  const server = net.createServer({ allowHalfOpen: true }, (connection) => {
-    let text = '';
-    // One request per connection: anything after its newline, or a close after it, is not another.
-    let read = false;
-    const refuse = (output: string) => connection.end(JSON.stringify({ ok: false, output }));
-    function handle(line: string): void {
-      if (read) return;
-      read = true;
-      let request: SessionRequest | undefined;
-      try {
-        request = JSON.parse(line) as SessionRequest;
-      } catch {
-        request = undefined;
-      }
-      if (!Array.isArray(request?.args) || typeof request.directory !== 'string' || ![request.paneProject, request.pane].every((each) => ['string', 'undefined'].includes(typeof each))) {
-        refuse('the request was not one the app could read');
-        return;
-      }
-      const refusal = versionRefusal(appVersion, request.version, request.args);
-      if (refusal !== undefined) {
-        refuse(refusal);
-        return;
-      }
-      connection.write(ACCEPTED);
-      void answer(request)
-        .catch((error: unknown): SessionReply => ({ ok: false, output: failureText(error) }))
-        .then((reply) => connection.end(JSON.stringify(reply)));
-    }
-    connection.setEncoding('utf8');
-    connection.on('data', (chunk: string) => {
-      if (read) return;
-      text += chunk;
-      const end = text.indexOf(REQUEST_END);
-      if (end !== -1) handle(text.slice(0, end));
-    });
-    // Closed before the newline: a request cut off on its way, or one from a command before #196, which
-    // ended its request by closing its side. The first does not parse and is refused as unreadable; the
-    // second does, and is refused as another build.
-    connection.on('end', () => handle(text));
-    // A command killed mid-answer is nobody's to tell.
-    connection.on('error', () => undefined);
-  });
+  // Half open only for a refusal: a command that closed its side before the newline would otherwise have
+  // the socket's own write shut before the refusal is written. A whole request needs none of it: the
+  // answer goes back over a connection both sides still hold open.
+  const server = net.createServer({ allowHalfOpen: true }, (connection) => answerConnection(connection, appVersion, answer));
   server.on('error', failed);
   // 0600 on top of the 0700 folder: the folder is what keeps others out, and the socket's own mode,
   // which the umask decides, should not be the one thing left saying otherwise. listening is when a
@@ -131,8 +137,14 @@ export function listenForSessions(
 // printed, the exit code back. `older` is the same request in an older app's words, sent instead when
 // the app refuses this one's words: a notify whose hook grew words an app from before them does not
 // take (workers-decision-4).
-export async function askRunningApp(commandArguments: readonly string[], older: readonly string[] = commandArguments): Promise<number> {
-  const reply = await runningAppReply(commandArguments, process.cwd(), older, mayStartApp(commandArguments));
+export const askRunningApp = (commandArguments: readonly string[], older: readonly string[] = commandArguments): Promise<number> =>
+  runningAppReply(commandArguments, process.cwd(), older, mayStartApp(commandArguments)).then(printed);
+
+// The same for a command that has something to do with the answer before it is printed.
+export const askThen = (commandArguments: readonly string[], answered: (reply: SessionReply) => Promise<SessionReply>): Promise<number> =>
+  runningAppReply(commandArguments, process.cwd(), commandArguments, mayStartApp(commandArguments)).then(answered).then(printed);
+
+function printed(reply: SessionReply): number {
   if (reply.output !== '') (reply.ok ? process.stdout : process.stderr).write(`${reply.output}\n`);
   return reply.ok ? 0 : 1;
 }
@@ -140,6 +152,9 @@ export async function askRunningApp(commandArguments: readonly string[], older: 
 // The app's answer to the words, asked from `directory`. Which app, and starting it when none answers
 // and `mayStart` allows, is reach-app.ts's; not reaching one is a refusal saying so.
 async function runningAppReply(commandArguments: readonly string[], directory: string, older: readonly string[], mayStart: boolean): Promise<SessionReply> {
+  // The sandbox hides the socket, and an app started in there would run in the sandbox itself.
+  const line = process.env[LINE_VARIABLE];
+  if (line !== undefined) return askOnLine(lineEnd(line), { directory, args: commandArguments, version: __BUILD_VERSION__ }, process.env.HTTP_PROXY);
   const userData = appUserDataFolder();
   const reached = await reachApp({
     paneSocket: process.env.DASHBOARD_SOCKET,
@@ -198,21 +213,6 @@ export const askNeverStarting = (words: readonly string[], directory: string): P
 // error here is the app going away mid-request. An app that has not taken the request in
 // acceptanceTimeout is one that never will.
 export function askApp(socketPath: string, request: SessionRequest, acceptanceTimeout = ACCEPTANCE_TIMEOUT): Promise<SessionReply> {
-  return new Promise((resolve) => {
-    let text = '';
-    const connection = net.connect(socketPath, () => connection.write(JSON.stringify(request) + REQUEST_END));
-    awaitAcceptance(connection, acceptanceTimeout, () => resolve({ ok: false, output: unacceptedLine(acceptanceTimeout) }));
-    connection.setEncoding('utf8');
-    connection.on('data', (chunk: string) => { text += chunk; });
-    connection.on('end', () => {
-      try {
-        resolve(JSON.parse(text) as SessionReply);
-      } catch {
-        resolve({ ok: false, output: 'the app answered with something that was not a reply' });
-      }
-    });
-    connection.on('error', (error) => {
-      resolve({ ok: false, output: `the running Dashboard stopped answering: ${failureText(error)}` });
-    });
-  });
+  const connection = net.connect(socketPath);
+  return askOver(connection, 'connect', request, acceptanceTimeout);
 }

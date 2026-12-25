@@ -28,7 +28,7 @@ export type CardMovePorts = CardIdPorts & {
   // Each with the move that started it, for a withdrawal from the pane pool's queue to undo, and the
   // folder a `board move` ran in, whose main the start tells.
   ship(input: CardInput & { returnTo: ReturnTo | null; askedFrom: string | null }): Promise<{ output: string } | Refused>;
-  review(input: CardInput & { returnTo: ReturnTo | null; askedFrom: string | null }): Promise<{ output: string } | Refused>;
+  review(input: CardInput & { returnTo: ReturnTo | null; askedFrom: string | null; source: MoveSource }): Promise<{ output: string } | Refused>;
 };
 
 // Every move of a card between columns, from the board, `dashboard board move` and the review sweep:
@@ -85,7 +85,8 @@ export const cardMove = action<CardMovePorts, CardMoveInput, CardMoveResult>('ca
     // included: the worktree's board then shows the card where main has it. The ship itself writes no
     // board on the branch (ship-decision-3).
     await ports.published(projectPath);
-    const started = await (entry === 'ship' ? ports.ship : ports.review)({ projectPath, id, returnTo: back, askedFrom });
+    const work = { projectPath, id, returnTo: back, askedFrom };
+    const started = await (entry === 'ship' ? ports.ship(work) : ports.review({ ...work, source }));
     // The move stays written: a card refused a ship or a review is still where it was put, and the
     // refusal says why nothing started there.
     if (isRefused(started)) return { refused: `${moved.output}; ${started.refused}` };

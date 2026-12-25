@@ -2,6 +2,7 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { plainProfile, type PermissionLevel } from '../agents/profiles/profile';
 import { claude } from '../agents/recipes/claude';
+import { featuresFor } from '../features/switches';
 import { FIRST_SWITCHES } from '../sandbox/sandbox-request';
 import { prepareLaunch, type LaunchPorts } from './agent-launch';
 import type { AgentPlace } from './agent-place';
@@ -22,7 +23,7 @@ const ports = (changes: Partial<LaunchPorts> = {}): LaunchPorts => ({
 
 describe('a launch', () => {
   it('turns a recipe and a place into a request for the sandbox', async () => {
-    const launch = await prepareLaunch(plainProfile('claude'), WORKER, ports());
+    const launch = await prepareLaunch(plainProfile('claude'), WORKER, null, ports());
     expect(launch).toMatchObject({
       agent: 'claude', project: '/work/api', program: { program: path.join('/tools', claude.program) }, options: claude.options, meta: claude.innerFenceOff,
       sandbox: { role: 'worker', worktree: '/work/api.worktrees/fix', gitFolder: path.join('/work/api', '.git'), readOnly: false, moreFolders: ['/store'], recordsFolder: '/app/runner' },
@@ -35,14 +36,23 @@ describe('a launch', () => {
     expect(environment).toMatchObject({ HOME: '/home/ann', ...claude.variables });
     // Of the app's own, only what the agent's `dashboard` command reads.
     expect(Object.entries(environment).filter(([name]) => /^(DASHBOARD|ELECTRON)_|GONE/.test(name)))
-      .toEqual([['DASHBOARD_COMMAND', '/build/dashboard-cli-entry.js'], ['DASHBOARD_GUIDES', 'board,sandbox'], ['DASHBOARD_GUIDE_READER', 'worker']]);
+      .toEqual([['DASHBOARD_FEATURES', featuresFor('/work/api')], ['DASHBOARD_COMMAND', '/build/dashboard-cli-entry.js'], ['DASHBOARD_GUIDES', 'board,sandbox'], ['DASHBOARD_GUIDE_READER', 'worker']]);
+    expect(launch.sandbox).toMatchObject({ commands: '/build' });
+    expect(launch.sandbox.appAddress).toBeUndefined();
     expect(path.basename(cacheFolder)).toMatch(/^api-[0-9a-f]{8}$/);
+  });
+
+  it('gives a session its line to the app, and tells it of the commands that ask on it', async () => {
+    const launch = await prepareLaunch(plainProfile('claude'), WORKER, { address: '127.0.0.1:4100', words: '4100 one abc' }, ports());
+    if ('refused' in launch) throw new Error(launch.refused);
+    expect(launch.sandbox).toMatchObject({ appAddress: '127.0.0.1:4100', environment: { DASHBOARD_LINE: '4100 one abc' } });
+    expect(launch.sandbox.environment.DASHBOARD_GUIDES).toMatch(/jobs/);
   });
 
   it('hands on nothing of a session the app was started from, and keeps the person\'s own', async () => {
     const facts = await ports().machine();
     const environmentWith = async (more: Record<string, string>): Promise<Record<string, string>> => {
-      const launch = await prepareLaunch(plainProfile('claude'), WORKER, ports({ machine: () => Promise.resolve({ ...facts, environment: { ...facts.environment, ...more } }) }));
+      const launch = await prepareLaunch(plainProfile('claude'), WORKER, null, ports({ machine: () => Promise.resolve({ ...facts, environment: { ...facts.environment, ...more } }) }));
       return 'refused' in launch ? {} : launch.sandbox.environment;
     };
     const own = { CLAUDE_CODE_USE_BEDROCK: '1', CLAUDE_CONFIG_DIR: '/c' };
@@ -53,12 +63,12 @@ describe('a launch', () => {
 
   it('takes the model, the effort, the level and the switches of the profile', async () => {
     const profile = { ...plainProfile('claude'), model: 'haiku', effort: 'low', level: 'ask' as const, sandbox: { pushing: false } };
-    expect(await prepareLaunch(profile, WORKER, ports())).toMatchObject({ model: 'haiku', effort: 'low', level: 'ask', sandbox: { switches: { ...FIRST_SWITCHES, pushing: false } } });
+    expect(await prepareLaunch(profile, WORKER, null, ports())).toMatchObject({ model: 'haiku', effort: 'low', level: 'ask', sandbox: { switches: { ...FIRST_SWITCHES, pushing: false } } });
   });
 
   it('tells the agent its place, and only of what it can do there', async () => {
     const told = async (level: PermissionLevel, pushing: boolean): Promise<string> => {
-      const launch = await prepareLaunch({ ...plainProfile('claude'), level, sandbox: { pushing } }, WORKER, ports());
+      const launch = await prepareLaunch({ ...plainProfile('claude'), level, sandbox: { pushing } }, WORKER, null, ports());
       return 'refused' in launch ? launch.refused : launch.instructions.map(({ text }) => text).join('\n');
     };
     expect(await told('go-ahead', true)).toMatch(/You are a worker.*project api\..*\/work\/api\.worktrees\/fix/);
@@ -69,16 +79,16 @@ describe('a launch', () => {
   });
 
   it('closes the project to a reader', async () => {
-    expect(await prepareLaunch({ ...plainProfile('claude'), level: 'read-only' }, WORKER, ports())).toMatchObject({ sandbox: { readOnly: true } });
+    expect(await prepareLaunch({ ...plainProfile('claude'), level: 'read-only' }, WORKER, null, ports())).toMatchObject({ sandbox: { readOnly: true } });
   });
 
   it('asks for no git folder for the manager', async () => {
     const place: AgentPlace = { project: '/home/ann/.dashboard', role: { role: 'manager', folder: '/home/ann/.dashboard' } };
-    expect(await prepareLaunch(plainProfile('claude'), place, ports({ gitFolder: () => Promise.reject(new Error('asked')) }))).toMatchObject({ sandbox: { gitFolder: null } });
+    expect(await prepareLaunch(plainProfile('claude'), place, null, ports({ gitFolder: () => Promise.reject(new Error('asked')) }))).toMatchObject({ sandbox: { gitFolder: null } });
   });
 
   it('says how to install a program that is not there, and which agents it knows', async () => {
-    expect(await prepareLaunch(plainProfile('claude'), WORKER, ports({ isExecutable: () => false }))).toEqual({ refused: expect.stringContaining(`npm install -g ${claude.package}`) as string });
-    expect(await prepareLaunch(plainProfile('nobody'), WORKER, ports())).toEqual({ refused: 'There is no agent nobody. Known: claude' });
+    expect(await prepareLaunch(plainProfile('claude'), WORKER, null, ports({ isExecutable: () => false }))).toEqual({ refused: expect.stringContaining(`npm install -g ${claude.package}`) as string });
+    expect(await prepareLaunch(plainProfile('nobody'), WORKER, null, ports())).toEqual({ refused: 'There is no agent nobody. Known: claude' });
   });
 });

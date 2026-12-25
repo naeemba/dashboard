@@ -2,6 +2,7 @@ import { failureText } from '../../../shared/errors/failure';
 import { baseName } from '../../../shared/app/base-name';
 import { parseEveryWorktree } from '../../../shared/ship/git-worktrees';
 import type { LogDraft } from '../../../shared/app/log-entry';
+import { posixQuoted } from '../../../shared/panes/shell';
 import { isRecord } from '../../../shared/app/is-record';
 import { action } from '../action';
 import { join, resolve } from 'node:path';
@@ -12,7 +13,7 @@ import { isFilledText } from '../input';
 import { posixShell } from '../../jobs/job-command';
 import { fastForwardWords } from '../../command/fast-forward-checkout';
 import type { BaseBranch } from '../../app/base-branch';
-import type { GitOptions } from '../../app/git';
+import { NO_HOOKS, type GitOptions } from '../../app/git';
 
 // Every worktree the app makes, in the project's worktrees folder (beside it, or where its projects.yaml
 // `worktrees` says), made only here, so a ship, a dispatched task and a review cannot come to put their
@@ -30,17 +31,19 @@ import type { GitOptions } from '../../app/git';
 //   takes the queue and fetches itself, a second later once more if the first fails (an SSH key the
 //   agent lost for a moment); after a second failure it is cut from the remote-tracking ref as the last
 //   fetch left it, with a warning that it may be stale, rather than refused.
+//   `leavesSetUp` installs nothing in it: an agent in the sandbox writes the project's branches, so an install the
+//   app runs there would run what the agent wrote with the person's full rights. The worker does it itself.
 // - again: a reviewed card's branch checked out at the same path once more. No new branch and no base:
 //   the branch is there with the pull request on it. The review holds the queue already.
 //
-// Each gets the project's packages installed from its lockfile once it is added, so the agent in it can
+// Every other one gets the project's packages installed from its lockfile once it is added, so the agent in it can
 // run the checks straight away rather than meeting `vitest: command not found` (workflow-decision-3 says
 // what it costs), or, when its projects.yaml entry names a `worktreeSetup`, that command run by the shell
 // in its place. A failed install or setup is logged; the worktree stays.
 
 type WorktreeMakeInput =
   | { kind: 'card'; projectPath: string; title: string; cardId: string; base: BaseBranch }
-  | { kind: 'throwaway'; projectPath: string; title: string; from?: string }
+  | { kind: 'throwaway'; projectPath: string; title: string; from?: string; leavesSetUp?: boolean }
   | { kind: 'again'; projectPath: string; worktreePath: string; branch: string };
 
 type WorktreeMakePorts = {
@@ -66,7 +69,8 @@ type WorktreeMakePorts = {
 };
 
 // `warning`: what the caller should say beside the path, as the throwaway's stale base.
-export type MadeWorktree = { output: string; branch: string; worktreePath: string; warning?: string };
+// `toSetUp`: the command that was left to its worker, when there is one.
+export type MadeWorktree = { output: string; branch: string; worktreePath: string; warning?: string; toSetUp?: string };
 
 // What card.ship asks for and gets back: the card kind of the input and the answer, so a field added
 // here reaches the ship's port without another copy to keep in step.
@@ -81,8 +85,9 @@ function read(raw: Record<string, unknown>): WorktreeMakeInput | null {
     return { kind, projectPath, title: raw.title, cardId: raw.cardId, base: { remote: base.remote, branch: base.branch } };
   }
   if (kind === 'throwaway' && isFilledText(raw.title)) {
-    if (raw.from === undefined) return { kind, projectPath, title: raw.title };
-    return isFilledText(raw.from) ? { kind, projectPath, title: raw.title, from: raw.from } : null;
+    const words = { kind, projectPath, title: raw.title, leavesSetUp: raw.leavesSetUp === true } as const;
+    if (raw.from === undefined) return words;
+    return isFilledText(raw.from) ? { ...words, from: raw.from } : null;
   }
   if (kind === 'again' && isFilledText(raw.worktreePath) && isFilledText(raw.branch)) {
     return { kind, projectPath, worktreePath: raw.worktreePath, branch: raw.branch };
@@ -119,6 +124,12 @@ export function installFailure(error: unknown): string {
 // A projects.yaml worktreeSetup as the program that runs it: the sh a job runs by.
 export function setupCommand(setup: string, platform: NodeJS.Platform): string[] {
   return [posixShell(platform), '-c', setup];
+}
+
+// The same for the worker the setup was left to, as it types it.
+function setupLeft(ports: WorktreeMakePorts, projectPath: string, worktreePath: string): string | undefined {
+  const setup = ports.setup(projectPath);
+  return setup === '' ? frozenInstall(worktreePath, ports.exists)?.join(' ') : `export DASHBOARD_PROJECT_PATH=${posixQuoted(projectPath)}; ${setup}`;
 }
 
 // The project's worktreeSetup in the worktree, else its frozen install if it has a lockfile; a failure
@@ -160,9 +171,11 @@ async function newPath(ports: WorktreeMakePorts, projectPath: string, name: stri
   return join(root, name);
 }
 
-async function made(ports: WorktreeMakePorts, projectPath: string, branch: string, worktreePath: string): Promise<MadeWorktree> {
-  await installed(ports, projectPath, worktreePath);
-  return { output: `made ${worktreePath} on ${branch}`, branch, worktreePath };
+const made = (branch: string, worktreePath: string): MadeWorktree => ({ output: `made ${worktreePath} on ${branch}`, branch, worktreePath });
+
+async function setUp(ports: WorktreeMakePorts, projectPath: string, worktree: MadeWorktree): Promise<MadeWorktree> {
+  await installed(ports, projectPath, worktree.worktreePath);
+  return worktree;
 }
 
 // A worktree at a ref that is there already: git checks a branch out, and stands detached at anything else.
@@ -187,10 +200,9 @@ async function atRef(ports: WorktreeMakePorts, projectPath: string, title: strin
   const worktreePath = await newPath(ports, projectPath, await freeName(ports, projectPath, title, id));
   await addAt(ports, projectPath, worktreePath, from);
   const branch = (await ports.git(['rev-parse', '--abbrev-ref', 'HEAD'], worktreePath)).trim();
-  if (branch === 'HEAD') return made(ports, projectPath, from, worktreePath);
+  if (branch === 'HEAD') return made(from, worktreePath);
   const warning = await fastForwarded(ports, projectPath, worktreePath, branch);
-  const worktree = await made(ports, projectPath, branch, worktreePath);
-  return warning === undefined ? worktree : { ...worktree, warning };
+  return { ...made(branch, worktreePath), ...(warning !== undefined && { warning }) };
 }
 
 // git checks out a local branch as it stands, and an earlier `--from` of the same branch left one
@@ -216,7 +228,7 @@ async function newBranch(ports: WorktreeMakePorts, projectPath: string, title: s
   const branch = await freeName(ports, projectPath, title, id);
   const worktreePath = await newPath(ports, projectPath, branch);
   await ports.git(['worktree', 'add', '-b', branch, worktreePath, `${base.remote}/${base.branch}`], projectPath);
-  return made(ports, projectPath, branch, worktreePath);
+  return made(branch, worktreePath);
 }
 
 // Each try at the base's fetch is stopped at this, so a dead network holds the queue two minutes, not
@@ -269,24 +281,27 @@ export const worktreeMake = action<WorktreeMakePorts, WorktreeMakeInput, MadeWor
   input: (raw) => read(raw) ?? { refused: 'the worktree to make was not one the app could read' },
   async run(ports, input) {
     const { projectPath } = input;
-    if (input.kind === 'card') return newBranch(ports, projectPath, input.title, input.cardId, input.base);
+    if (input.kind === 'card') return setUp(ports, projectPath, await newBranch(ports, projectPath, input.title, input.cardId, input.base));
     if (input.kind === 'throwaway') {
       // The only kind whose caller holds no queue, so the only one that takes it. The queue is not
       // re-entrant: the ship's and the review's taking it again would wait on themselves.
       return ports.queue(projectPath, async () => {
         const base = await ports.baseBranch(projectPath);
-        const { from, title } = input;
+        const { from, title, leavesSetUp } = input;
+        // A hook the agent put on its branch would run here as an install does.
+        const own: WorktreeMakePorts = leavesSetUp ? { ...ports, git: (words, cwd, options) => ports.git([...NO_HOOKS, ...words], cwd, options) } : ports;
         const id = ports.newId();
         // With --from, the base's whole remote, so a branch pushed there since is there to work on.
         const fetchWarning = from === undefined
           ? await fetchedBase(ports, projectPath, [base.remote, base.branch], `${base.remote}/${base.branch}`)
           : await fetchedBase(ports, projectPath, [base.remote], from);
-        const worktree = from === undefined ? await newBranch(ports, projectPath, title, id, base) : await atRef(ports, projectPath, title, id, from);
+        const added = from === undefined ? await newBranch(own, projectPath, title, id, base) : await atRef(own, projectPath, title, id, from);
+        const worktree = leavesSetUp ? { ...added, toSetUp: setupLeft(ports, projectPath, added.worktreePath) } : await setUp(ports, projectPath, added);
         const warning = [fetchWarning, worktree.warning].filter((line) => line !== undefined).join('; ');
         return warning === '' ? worktree : { ...worktree, warning };
       });
     }
     await addAt(ports, projectPath, input.worktreePath, input.branch);
-    return made(ports, projectPath, input.branch, input.worktreePath);
+    return setUp(ports, projectPath, made(input.branch, input.worktreePath));
   },
 });

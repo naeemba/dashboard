@@ -35,7 +35,7 @@ describe('card ids at every action', () => {
 // The doors that are no action's. A card id typed as a flag is parsed only in session-cli.ts, read
 // through readFlagWords (`get('card')`, `get('after')`) or, for the app's own `landed`, by its word:
 // `pane start --card` and `--after`, which reach pane.start's cardIds, and `pane run --card` and
-// `pane landed --card`, which session-requests.ts and session-worktrees.ts make whole with
+// `pane landed --card`, which worker-folder.ts and session-worktrees.ts make whole with
 // wholeCardId (a test for each is in session-requests-pool.test.ts). A new card flag, or one
 // parsed anywhere else, raises a count here: it names its field in an action's cardIds or calls
 // wholeCardId, with a test, and the count moves.
@@ -45,7 +45,7 @@ const CARD_FLAG_DOORS: { call: string; allowed: Record<string, number> }[] = [
   { call: "'--card'", allowed: { 'src/main/workers/session-cli.ts': 1 } },
   { call: "get('card')", allowed: { 'src/main/workers/session-cli.ts': 1 } },
   { call: "get('after')", allowed: { 'src/main/workers/session-cli.ts': 1 } },
-  { call: 'wholeCardId(', allowed: { 'src/main/actions/action.ts': 1, 'src/main/workers/session-requests.ts': 1, 'src/main/workers/session-worktrees.ts': 1 } },
+  { call: 'wholeCardId(', allowed: { 'src/main/actions/action.ts': 1, 'src/main/workers/worker-folder.ts': 1, 'src/main/workers/session-worktrees.ts': 1 } },
 ];
 
 describe('card ids at the doors that are no action\'s', () => {

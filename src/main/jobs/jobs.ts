@@ -30,6 +30,8 @@ export type Job = {
   worktree: string;
   environment: Record<string, string>;
   askers: JobAsker[];
+  // The session of the agent of the runner's that asked, whose sandbox the job runs in (job-sandbox.ts).
+  session?: string;
   queuedAt: string;
   log: string;
   state: 'queued' | 'running' | 'done';
@@ -47,9 +49,9 @@ export type Job = {
 
 // The job already queued or running for this command in this folder, which a second registration
 // joins rather than running it twice: a worker that asks again, or two panes in one folder. Another
-// folder of the worktree (a monorepo's package) is another run.
-export function sameJob(jobs: readonly Job[], wanted: Pick<Job, 'command' | 'folder'>): Job | undefined {
-  return jobs.find((job) => job.state !== 'done' && job.folder === wanted.folder && job.command === wanted.command);
+// folder of the worktree (a monorepo's package) is another run, and so is one in an agent's sandbox.
+export function sameJob(jobs: readonly Job[], wanted: Pick<Job, 'command' | 'folder' | 'session'>): Job | undefined {
+  return jobs.find((job) => job.state !== 'done' && job.session === wanted.session && job.folder === wanted.folder && job.command === wanted.command);
 }
 
 // A heavy run going on the machine outside the queue: a terminal of your own, a pre-commit hook's tsc.

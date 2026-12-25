@@ -1,6 +1,6 @@
 import { isGuideOn, type GuideName } from '../../../shared/features/features';
 import { pageGuide } from '../../pages/page-guide';
-import type { SandboxRole } from '../../sandbox/sandbox-request';
+import { changesBoard, commentsOnCard, EVERYONE, type GuideReader, type Role } from './guide-reader';
 
 // The guides an agent reads when it needs one: `dashboard guide <topic>` (docs/agents/README.md#instructions-and-guides).
 // A guide stands by itself: the usages of the nouns are written for today's sessions, and name tools that only
@@ -10,11 +10,6 @@ export const COMMAND = 'node "$DASHBOARD_COMMAND"';
 // The guides a session has, by topic with commas between. Its command reads them here, since the sandbox hides
 // the settings they come from.
 export const GUIDES_VARIABLE = 'DASHBOARD_GUIDES';
-// Whom they are for, as readerWords writes it: what a guide says can differ by role and level.
-export const GUIDE_READER_VARIABLE = 'DASHBOARD_GUIDE_READER';
-
-type Role = SandboxRole['role'];
-export type GuideReader = { role: Role; readOnly: boolean };
 
 type Guide = {
   // One line, for the list.
@@ -24,15 +19,12 @@ type Guide = {
   roles: readonly Role[];
   // Its commands ask the running app, which not every session reaches.
   asksApp?: true;
-  // It is about writing files, which a session that only reads cannot.
+  // It is about what a session that only reads cannot do: write files, or have a worker do it.
   writes?: true;
+  // It needs the open internet and this machine's servers (agent-rights.ts).
+  browses?: true;
   text: string | ((reader: GuideReader) => string);
 };
-
-const EVERYONE = ['main', 'manager', 'worker'] as const;
-
-// Only the main agent writes on the board, by choice (agents-decision-10).
-export const changesBoard = ({ role, readOnly }: GuideReader): boolean => role === 'main' && !readOnly;
 
 const board = (reader: GuideReader): string => `The board holds the project's cards, one file each under .dashboard/board/.
 Never edit those files: the command keeps them whole${changesBoard(reader) ? ` and shares each change with
@@ -50,8 +42,16 @@ Reading:
 ${reader.role === 'manager' ? 'You are in no project: add' : 'For another project, add'} \`--project <name>\`, as ~/.dashboard/projects.yaml
 names it.
 
-${changesBoard(reader) ? WRITING_ON_BOARD : `Do not change ${reader.role === 'manager' ? 'a' : 'the'} board. Put what belongs on a card in your last message.
+${changesBoard(reader) ? WRITING_ON_BOARD : commentsOnCard(reader) ? COMMENTING : `Do not change ${reader.role === 'manager' ? 'a' : 'the'} board. Put what belongs on a card in your last message.
 `}`;
+
+const COMMENTING = `Do not change the board, but for one thing: when your worktree was made for a card,
+you can comment on that card.
+
+    ${COMMAND} board comment <id> "<text>"     what you found; it takes nothing away
+
+Put what belongs on another card in your last message.
+`;
 
 const WRITING_ON_BOARD = `Writing:
 
@@ -64,7 +64,8 @@ const WRITING_ON_BOARD = `Writing:
 - A card with a branch is moved by the app, from its pull request. Move only a
   card without one.
 - Leave the columns Ship and Review to the person: a card moved there starts
-  work in the app.
+  work in the app, which refuses it from you. A card your workers worked on is
+  reviewed only once the person starts it: say when it is ready.
 - A card that will not be done goes to Cancelled. None is deleted.
 `;
 
@@ -127,20 +128,23 @@ const WORKERS = `A worker is an agent in a pane of its own, with one task. Give 
 asked for. What you only need to look up, look up yourself.
 
     ${COMMAND} pane start --worktree "<prompt>"   a new worktree on a new branch
-    ${COMMAND} pane start "<prompt>"              in this checkout, for research
+    ${COMMAND} pane start --card <id> "<prompt>"  the same for a card, which it moves to Doing
+    ${COMMAND} pane start "<prompt>"              in this checkout, only to read
     ${COMMAND} pane list                          every pane, and whether its worker runs
-    ${COMMAND} pane report <id>                   the last message a worker ended a turn with
-    ${COMMAND} pane send <id> "<text>"            say something to a worker
+    ${COMMAND} pane report <id>                   the last message your worker ended a turn with
+    ${COMMAND} pane send <id> "<text>"            say something to your worker
     ${COMMAND} pane finish <id>                   close it once its work is in
     ${COMMAND} pane queue                         what waits for a place, and why
 
 - The prompt is all the worker knows: the goal, where to look, what you ruled out,
   and what counts as done. It does not see this conversation.
+- It runs in a sandbox like yours, and can do nothing there that you cannot.
 - With as many workers as the person allows, a start is queued, and you are told
   when it starts.
 - You are told when a worker's turn ends, with its last message. Do not poll.
-- \`--worktree\` answers once the packages are installed there, which can take
-  minutes: give the command that long.
+- A new worktree has no packages yet. The worker is told how to install them.
+- Only the workers you started are yours to work with. One from an earlier
+  conversation here can be read and closed, and is told nothing more.
 - \`--after <card id>\` holds a start until that card is done, for work that would
   change the same files.
 `;
@@ -165,6 +169,7 @@ fill in a form.
 - click and type print what changed on the page, so no new snapshot is needed.
 - The person signs in, never you: ask them, and reload once they have.
 - Leave a filled form in its tab for the person. Never submit it unless told to.
+- It opens no file of this machine. Serve the folder on a port, and open that.
 - Close each tab you are done with.
 `;
 
@@ -178,12 +183,18 @@ command of your own.
 
 After \`job run\`, end your turn. The result comes to you as a message: the exit
 code, the last lines and where the log is. Do not wait, poll or sleep for it.
+
+A job runs in a sandbox like yours, with the environment your session started with.
+Write any other variable in the command: \`job run -- 'CI=1 pnpm test'\`.
 `;
 
 const MESSAGES = `    ${COMMAND} message send <session> "<text>"
 
 writes to another session, of this project or any other. The main agent of a project
 is main-<project>. The app says it is from you and keeps it until it is read.
+
+A session that may do more than you takes no message from you, as it would do what
+you ask: the command says so. Put it in your last message then.
 
 Work in another project goes to that project's main agent this way. A message from one
 is a task the person gave you through it: do it, and send back what came of it.
@@ -193,8 +204,8 @@ export const GUIDES = {
   board: { about: 'the project\'s cards, and the command for them', feature: 'board-command', roles: EVERYONE, text: board },
   sandbox: { about: 'what is closed to you, and how git and gh work in it', roles: EVERYONE, text: sandbox },
   pages: { about: 'write a page of the manager: a plan, a report, a chart', feature: 'dashboard-pages', roles: ['manager'], writes: true, text: pageGuide(`\`${COMMAND} page check <name>.md\``) },
-  workers: { about: 'give tasks to other agents, each in a pane of its own', feature: 'dispatching', roles: ['main', 'manager'], asksApp: true, text: WORKERS },
-  browser: { about: 'open, read and work in web pages', feature: 'web-pages', roles: EVERYONE, asksApp: true, text: BROWSER },
+  workers: { about: 'give tasks to other agents, each in a pane of its own', feature: 'dispatching', roles: ['main', 'manager'], asksApp: true, writes: true, text: WORKERS },
+  browser: { about: 'open, read and work in web pages', feature: 'web-pages', roles: EVERYONE, asksApp: true, browses: true, text: BROWSER },
   jobs: { about: 'run whole test suites and builds in turn', feature: 'heavy-runs', roles: EVERYONE, asksApp: true, text: JOBS },
   messages: { about: 'write to other sessions', roles: EVERYONE, asksApp: true, text: MESSAGES },
 } as const satisfies Record<string, Guide>;
@@ -208,19 +219,12 @@ export function guideText(topic: GuideTopic, reader: GuideReader): string {
   return typeof text === 'string' ? text : text(reader);
 }
 
-export const readerWords = ({ role, readOnly }: GuideReader): string => (readOnly ? `${role} read-only` : role);
-// A terminal names nobody, and reads what a project's main agent does.
-export function readerOf(words: string | undefined): GuideReader {
-  const [role, level] = (words ?? '').split(' ');
-  return { role: EVERYONE.find((each) => each === role) ?? 'main', readOnly: level === 'read-only' };
-}
-
 const isOn = ({ feature }: Guide, project: string | null): boolean => feature === undefined || isGuideOn(feature, project);
 
-export function guidesFor({ role, readOnly, project, reachesApp }: GuideReader & { project: string; reachesApp: boolean }): GuideTopic[] {
+export function guidesFor({ role, readOnly, project, reachesApp, browses }: GuideReader & { project: string; reachesApp: boolean; browses: boolean }): GuideTopic[] {
   return TOPICS.filter((topic) => {
     const guide: Guide = GUIDES[topic];
-    return guide.roles.includes(role) && (reachesApp || guide.asksApp === undefined) && !(readOnly && guide.writes) && isOn(guide, project);
+    return guide.roles.includes(role) && (reachesApp || guide.asksApp === undefined) && !(readOnly && guide.writes) && (browses || guide.browses === undefined) && isOn(guide, project);
   });
 }
 

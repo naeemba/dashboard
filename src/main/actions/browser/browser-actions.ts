@@ -4,16 +4,17 @@ import { homedir } from 'node:os';
 import type { BrowserProxy } from '../../../shared/browser/proxy';
 import type { Channels } from '../../app/channels';
 import { browserFileFolder } from '../../browser/browser-files';
+import { tabFound } from '../../browser/browser-holds';
 import { browserPage } from '../../browser/browser-page';
 import { browserRequests, type BrowserRequestPorts } from '../../browser/browser-requests';
 import type { BrowserViewsCore, MakeBrowserViews } from '../../browser/view-ports';
-import { localFiles } from '../../browser/local-files';
+import { isLocalTab, localFiles } from '../../browser/local-files';
 import { idleQuestion, tabClock, turnEndQuestion } from '../../browser/tab-idle';
 import { tabMemory } from '../../browser/tab-memory';
 import type { KeptRows } from '../../records/state';
 import { firstFile } from '../../nvim/file-open';
 import type { SessionReply, SessionRequest } from '../../workers/session-cli';
-import { bind, registerActions } from '../action';
+import { bind, isRefused, registerActions } from '../action';
 import type { BrowserPorts } from './browser-ports';
 import { browserClaim, browserRelease, browserRevoke } from './claims';
 import { browserNavigate, browserStep } from './navigate';
@@ -132,6 +133,11 @@ export function browserActions(table: Channels, main: BrowserMain, panes: PaneLo
     turnEnded(pane: string): void {
       const tabs = clock.ended(views.ports.allBrowsers(), pane, views.shown());
       if (tabs.length > 0) asking.tellWorker(pane, turnEndQuestion(tabs));
+    },
+    // The project whose browser has the tab, and whether it shows a file of this machine.
+    tabOf(tab: number): { project: string; showsFile: boolean } | undefined {
+      const found = tabFound(views.ports.allBrowsers(), tab);
+      return isRefused(found) ? undefined : { project: found.projectPath, showsFile: isLocalTab(found.tab.url) };
     },
     requests: (otherwise: (request: SessionRequest) => Promise<SessionReply>) => browserRequests({
       ...panes, actions, reads: page.reads, used: (pane, tab) => clock.calledOn(views.ports.allBrowsers(), pane, tab, Date.now()),

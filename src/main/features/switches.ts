@@ -1,7 +1,10 @@
 import { homedir } from 'node:os';
 import path from 'node:path';
-import type { FeatureChoices } from '../../shared/features/feature-switches';
-import { featureSwitches, setFeatureSwitches } from '../../shared/features/is-feature-on';
+import { isRecord } from '../../shared/app/is-record';
+import { SWITCHED_FEATURES, type FeatureChoices } from '../../shared/features/feature-switches';
+import { askedProject } from '../../shared/features/features';
+import { featureSwitches, isFeatureOn, setFeatureSwitches } from '../../shared/features/is-feature-on';
+import { parsedJson } from '../app/parsed-json';
 import { realPath } from '../app/real-path';
 import { watchFolder } from '../app/watch-folder';
 import { projectFeatures, projectsFilePath, readProjectsFile } from '../projects/projects-file';
@@ -21,9 +24,21 @@ function anyChooses(): boolean {
   }
 }
 
+// What is on for the project of an agent of the runner's, in its environment: the sandbox hides the settings.
+export const FEATURES_VARIABLE = 'DASHBOARD_FEATURES';
+export const featuresFor = (project: string): string =>
+  JSON.stringify(Object.fromEntries(SWITCHED_FEATURES.map((name) => [name, isFeatureOn(name, askedProject(project))])));
+
+function featuresGiven(words: string | undefined): FeatureChoices | undefined {
+  const given = parsedJson(words ?? '');
+  return isRecord(given) && SWITCHED_FEATURES.every((name) => typeof given[name] === 'boolean') ? given as FeatureChoices : undefined;
+}
+
 // For a command, before it asks any door: `project` is the folder its pane's project is in, null
 // outside one. An app that is running asks its own switches again (browser-requests.ts).
 export function loadFeatureSwitches(project: string | null): void {
+  const given = featuresGiven(process.env[FEATURES_VARIABLE]);
+  if (given !== undefined) return setFeatureSwitches({ person: given, projects: {} });
   const person = readSettings(settingsFilePath(process.env, homedir()), process.platform === 'darwin').features;
   setFeatureSwitches({ person, projects: anyChooses() ? readProjectFeatures(project === null ? [] : [project]) ?? {} : {} });
 }

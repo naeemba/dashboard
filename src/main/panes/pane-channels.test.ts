@@ -88,15 +88,16 @@ describe('typeIntoPane', () => {
 describe('paneInterrupt', () => {
   // A page's main runs under its slot and a Claude screen under its screen key; a terminal's agent
   // stops on Escape, as you would stop it.
-  it('stops main and a screen through their session, a terminal with Escape', () => {
+  it('stops main, a screen and an agent through their session, a terminal with Escape', () => {
     const keys: number[] = [];
     const written: string[] = [];
     const interrupt = paneInterrupt({
       shell: () => ({ write: (data) => { written.push(data); } }),
       isScreen: (id) => id === '2:2',
       interrupt: (key) => { keys.push(key); },
+      cancelAgent: (id) => id === '2:3',
     });
-    for (const id of ['2:0', '2:2', '2:1']) interrupt(id);
+    for (const id of ['2:0', '2:2', '2:1', '2:3']) interrupt(id);
     expect(keys).toEqual([2, screenKey('2:2')]);
     expect(written).toEqual(['\x1b']);
   });

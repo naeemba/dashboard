@@ -34,8 +34,22 @@ export function workingRefusal(title: string, pane: string, pause: string | null
     + 'stop anything it left running, such as a dev server, if its work is done';
 }
 
+// Why the app starts no review by itself on a branch that an agent in the sandbox worked on, and how the
+// person does (workers-decision-26).
+export function sandboxedHold({ branch, cardId }: { branch: string; cardId: string }): string {
+  return `an agent in the sandbox worked on ${branch}, and a review runs that code outside the sandbox with the person's rights, so it waits for the person: `
+    + `move the card out of Review and back into it on the board, or run \`dashboard board review ${cardId}\``;
+}
+
+// Why the app starts no review by itself of a pull request that is not on the card's own branch.
+export function otherBranchHold(pullRequest: number, branch: string, entry: { branch: string; sandboxed?: true; cardId: string }): string {
+  const how = entry.sandboxed ? 'set the card\'s number right first' : `run \`dashboard board review ${entry.cardId}\` if that is the one to review`;
+  return `pull request #${pullRequest} is on ${branch}, not on this card's branch ${entry.branch}: ${how}`;
+}
+
 // `passes` is whether the hold ends by itself, an agent at work or paused; one that does not, a missing
-// /pr-loop or a failed swap, asks main to act and wakes it.
+// /pr-loop or a failed swap, asks main to act and wakes it. One that waits for the
+// person asks nothing of main, and passes as the first kind.
 export function reviewHeldNotice(title: string, pullRequest: number | null, reason: string, passes: boolean): MainNotice {
   const text = `The review of "${title}"${pullRequest === null ? '' : ` (pull request #${pullRequest})`} is held: ${reason}.`;
   return passes ? informationOnly(text) : text;

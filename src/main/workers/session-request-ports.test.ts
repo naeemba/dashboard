@@ -1,3 +1,5 @@
+import { mkdirSync, symlinkSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { NO_CHOICE } from '../../shared/workers/worker-choice';
 import type { Project, WorktreeEntry } from '../../shared/app/bridge';
@@ -6,7 +8,9 @@ import { addCard, columnNamed, emptyBoard } from '../../shared/board/board';
 import { MANAGER_SLOT } from '../../shared/manager/manager';
 import type { PaneReading } from '../../shared/panes/pane-reading';
 import { terminalId } from '../../shared/panes/terminals';
+import { screenKey } from '../../shared/workers/screen-key';
 import type { BoundAction } from '../actions/action';
+import { temporaryFolder } from '../testing/temporary-folder';
 import type { PoolPorts } from './pane-pool-ports';
 import { sessionRequestPorts, type SessionRequestMain } from './session-request-ports';
 
@@ -28,6 +32,7 @@ function fakeMain(board: PoolPorts['board'] = () => null) {
   const forgotten: string[] = [];
   const sent: unknown[][] = [];
   const logged: LogDraft[] = [];
+  const recorded: WorktreeEntry[] = [];
   const readings: PaneReading[] = [
     { index: 1, foreground: 'zsh', shell: 'zsh', command: { args: [], directory: '/work/crm' }, inWorktree: false, screen: false },
     { index: 2, foreground: 'zsh', shell: 'zsh', command: { args: ['claude'], directory: entry.worktreePath }, inWorktree: true, screen: false },
@@ -35,6 +40,7 @@ function fakeMain(board: PoolPorts['board'] = () => null) {
   ];
   const main: SessionRequestMain = {
     projects: [crm, undefined],
+    agents: { has: () => false, askerOf: () => undefined },
     readings: {
       slotOfProject: () => 0, openPanes: () => [1, 2, 3], agentIn: () => false, inTurn: () => false,
       agentAtWorkIn: (worktree) => (worktree === entry.worktreePath ? terminalId(0, 2) : undefined),
@@ -43,30 +49,75 @@ function fakeMain(board: PoolPorts['board'] = () => null) {
     mainsWorkers: new Map([[terminalId(0, 2), '/work/crm']]),
     openProject: async () => 0,
     pane: { open: action([]), dispatch: action(dispatched), close: action([]), send: action([]), model: action([]), modelOf: () => null, nameOf: () => undefined },
-    worktrees: { entries: () => [entry], takePane: (...args) => { taken.push(args); return []; } },
-    reviews: { forget: (cardId) => { forgotten.push(cardId); } },
+    worktrees: { entries: () => [entry, ...recorded], record: (made) => { recorded.push(made); return made; }, takePane: (...args) => { taken.push(args); return []; } },
+    reviews: { forget: (cardId) => { forgotten.push(cardId); }, starting: () => [] },
     giveCardPane: (...args) => { given.push(args); return args[0]; },
     sendToRenderer: (...args) => { sent.push(args); },
     prompt: () => null,
     browser: { turnEnded: () => undefined },
     mail: { tell: () => 'm1', tellProject: () => undefined, draftTo: () => 'd1', sendDraftTo: () => 'd1', reported: () => undefined, personTyped: () => undefined },
     chats: { withdraw: async () => { throw new Error('already sent'); } },
-    worktree: { makeThrowaway: async () => ({ output: '', worktreePath: '/tmp/w', branch: 'w' }), throwawayPorts: {} as SessionRequestMain['worktree']['throwawayPorts'] },
+    worktree: { makeThrowaway: async () => ({ output: '', worktreePath: '/tmp/w', branch: 'w', toSetUp: 'pnpm install' }), throwawayPorts: {} as SessionRequestMain['worktree']['throwawayPorts'] },
     hasKeyboard: () => false,
     log: (draft) => { logged.push(draft); },
     boardLog: { latest: () => null },
     pool: { board } as Pick<PoolPorts, 'board'> as PoolPorts,
+    reviewQueued: () => false,
     stallMinutes: () => 20,
     interrupt: () => undefined,
     jobsWaiting: () => [],
     reported: () => undefined,
   };
-  return { main, dispatched, taken, given, forgotten, sent, logged };
+  return { main, dispatched, taken, given, forgotten, sent, logged, recorded };
 }
 
 const start = { directory: '/work/crm', prompt: 'go', as: null, choice: NO_CHOICE, dispatcherPath: '/work/crm' };
 
 describe('sessionRequestPorts', () => {
+  // The app's own review runs outside, so it has to know whoever wrote in the worktree.
+  it('marks the worktree an agent in the sandbox is put in, by its card or its folder', async () => {
+    const { main, given, recorded, forgotten } = fakeMain();
+    const ports = sessionRequestPorts(main);
+    await ports.startWorker(terminalId(0, 4), { ...start, as: 'agent', cardId: 'a' });
+    expect(given).toEqual([[{ ...entry, reviewing: false, sandboxed: true }, 4]]);
+    await ports.startWorker(terminalId(0, 4), { ...start, as: 'agent', cardId: null, directory: `${entry.worktreePath}/packages/web` });
+    expect(recorded).toEqual([{ ...entry, sandboxed: true }]);
+    // A yes to the review of the branch before is over, by either way in.
+    expect(forgotten).toEqual(['a', 'a']);
+    await ports.startWorker(terminalId(0, 4), { ...start, cardId: null, directory: entry.worktreePath });
+    expect(recorded).toHaveLength(1);
+  });
+
+  // Its yes was to the branch without this agent's work, and the worktree has no record while its packages go in.
+  it('puts no agent in the sandbox where a review is about to start, queued or starting', async () => {
+    const { main, dispatched, given, recorded } = fakeMain(() => addCard(emptyBoard(), { column: 1, card: 0 }, 'a', 'Fix login').board);
+    const queued = sessionRequestPorts({ ...main, reviewQueued: (cardId) => cardId === 'a' });
+    const starting = sessionRequestPorts({
+      ...main, reviews: { ...main.reviews, starting: () => [{ cardId: 'a', worktreePath: entry.worktreePath }] }, worktrees: { ...main.worktrees, entries: () => [] },
+    });
+    const refused = { refused: expect.stringContaining('a review of card a is about to start') as string };
+    for (const ports of [queued, starting]) {
+      expect(await ports.startWorker(terminalId(0, 4), { ...start, as: 'agent', cardId: null, directory: entry.worktreePath })).toEqual(refused);
+      expect(await ports.startWorker(terminalId(0, 4), { ...start, as: 'agent', cardId: 'a', directory: entry.worktreePath })).toEqual(refused);
+      expect(await ports.makeCardWorktree('/work/crm', 'a')).toEqual(refused);
+    }
+    expect([dispatched, given, recorded]).toEqual([[], [], []]);
+    await queued.startWorker(terminalId(0, 4), { ...start, as: 'agent', cardId: null, directory: '/work/crm.worktrees/other' });
+    expect(dispatched).toHaveLength(1);
+  });
+
+  it('marks it also when the folder is a link to it', async () => {
+    const folder = temporaryFolder('card-worktree-');
+    const [worktreePath, link] = [join(folder, 'worktree'), join(folder, 'link')];
+    mkdirSync(worktreePath);
+    symlinkSync(worktreePath, link);
+    const { main, recorded, dispatched } = fakeMain();
+    const linked = { ...main, worktrees: { ...main.worktrees, entries: () => [{ ...entry, worktreePath }] } };
+    await sessionRequestPorts(linked).startWorker(terminalId(0, 4), { ...start, as: 'agent', cardId: null, directory: link });
+    expect(recorded).toEqual([{ ...entry, worktreePath, sandboxed: true }]);
+    expect(dispatched).toMatchObject([{ directory: worktreePath }]);
+  });
+
   it("gives a card's worker the card's record, its review over, and dispatches it in the project, named for the card", async () => {
     const { main, dispatched, given, forgotten, taken } = fakeMain();
     await sessionRequestPorts(main).startWorker(terminalId(0, 4), { ...start, cardId: 'a' });
@@ -89,6 +140,18 @@ describe('sessionRequestPorts', () => {
     expect(ports.cardWorktree('/work/crm', 'a')).toBe(entry.worktreePath);
     expect(ports.cardWorktree('/work/api', 'a')).toBeUndefined();
     expect(ports.cardWorktree('/work/crm', 'b')).toBeUndefined();
+  });
+
+  it('makes a worktree for a card that has none, once, and keeps it as the card\'s', async () => {
+    const { board } = addCard(emptyBoard(), { column: 1, card: 0 }, 'b', 'Fix logout');
+    const { main, recorded } = fakeMain(() => board);
+    const ports = sessionRequestPorts(main);
+    expect(await Promise.all([ports.makeCardWorktree('/work/crm', 'b'), ports.makeCardWorktree('/work/crm', 'b'), ports.makeCardWorktree('/work/crm', 'c')])).toEqual([
+      expect.objectContaining({ worktreePath: '/tmp/w' }), { refused: 'card b is getting its worktree now' }, { refused: 'card c is not on the board' },
+    ]);
+    expect(recorded).toMatchObject([{ cardId: 'b', title: 'Fix logout', projectPath: '/work/crm', branch: 'w', worktreePath: '/tmp/w', pane: null, reviewing: false, sandboxed: true, toSetUp: 'pnpm install' }]);
+    expect([ports.setUpLeft('/tmp/w'), ports.setUpLeft(entry.worktreePath)]).toEqual(['pnpm install', undefined]);
+    expect(ports.cardWorktree('/work/crm', 'b')).toBe('/tmp/w');
   });
 
   it('names what keeps a pane busy, and nothing for an idle or unknown one', () => {
@@ -147,5 +210,16 @@ describe('sessionRequestPorts', () => {
     const ports = sessionRequestPorts(fakeMain(() => done).main);
     expect(ports.finishedCard(terminalId(0, 2))).toBeNull();
     expect(ports.finishedCard(terminalId(0, 2), { fresh: true })).toBe('Done');
+  });
+
+  it('finds the agent that hears of a worker while it sits in its pane, and the page\'s main after', () => {
+    const { main } = fakeMain();
+    const inPanes = new Set([terminalId(0, 1), terminalId(MANAGER_SLOT, 2)]);
+    const ports = sessionRequestPorts({ ...main, agents: { has: (id) => inPanes.has(id), askerOf: (id) => (id === terminalId(0, 2) ? { session: 's1', place: 1 } : undefined) } });
+    expect(ports.agentHearing(terminalId(0, 2))).toBe(screenKey(terminalId(0, 1)));
+    expect(ports.agentHearing(terminalId(0, 3))).toBeUndefined();
+    expect(ports.agentAt('/work/crm', { session: 's1', place: 5 })).toBeUndefined();
+    inPanes.clear();
+    expect(ports.agentHearing(terminalId(0, 2))).toBeUndefined();
   });
 });

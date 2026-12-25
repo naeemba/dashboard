@@ -288,6 +288,27 @@ describe('the run-time ceiling', () => {
   });
 });
 
+describe('a job of an agent in the sandbox', () => {
+  it('is no other session\'s, and none of a call outside: each has a sandbox of its own', async () => {
+    const { queue, run, saved } = queueWith();
+    const from = (session: string) => queue.run.call({ command: 'pnpm check', folder: '/work/app', environment: {}, pane: '1:3', paneProject: PROJECT, session });
+    await run('pnpm check');
+    expect([await from('s1'), await from('s1'), await from('s2')]).toEqual([
+      { output: expect.stringContaining('registered job j2') }, { output: expect.stringContaining('already registered as job j2') }, { output: expect.stringContaining('registered job j3') },
+    ]);
+    expect(saved().jobs.map(({ session }) => session)).toEqual([undefined, 's1', 's2']);
+    expect(await queue.run.call({ command: 'pnpm check', folder: '/work/app', environment: {}, pane: '1:3', paneProject: PROJECT, session: 7 })).toHaveProperty('refused');
+  });
+
+  it('is cancelled by its own session, which cancels no other', async () => {
+    const { queue, run } = queueWith();
+    await run('pnpm build');
+    await queue.run.call({ command: 'pnpm check', folder: '/work/app', environment: {}, pane: '1:3', paneProject: PROJECT, session: 's1' });
+    const cancel = (id: string) => queue.cancel.call({ id, pane: '1:3', paneProject: PROJECT, session: 's1' });
+    expect([await cancel('j1'), await cancel('j2')]).toEqual([{ refused: 'j1 is not a job of this session' }, { output: 'withdrew j2' }]);
+  });
+});
+
 describe('job.cancel', () => {
   it('withdraws a queued job, telling every other pane that asked', async () => {
     const { queue, run, prompts } = queueWith();

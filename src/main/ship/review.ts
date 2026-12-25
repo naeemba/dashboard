@@ -1,4 +1,4 @@
-import { addComment, CANCELLED_COLUMN, cardAt, isColumnNamed, moveCardById, reviewColumnIndex, selectionOf, type Board } from '../../shared/board/board';
+import { addComment, CANCELLED_COLUMN, cardAt, cardById, isColumnNamed, moveCardById, reviewColumnIndex, selectionOf, type Board } from '../../shared/board/board';
 import { posixQuoted } from '../../shared/panes/shell';
 import type { Forge } from '../app/forge';
 import { FINISHED } from './review-finished';
@@ -93,6 +93,13 @@ export function awaitsReview(board: Board, cardId: string): boolean | null {
 // written again only when the set of files changes.
 export function reviewRefused(board: Board, cardId: string, reason: string): Board | null {
   return commentOnce(board, cardId, `No review worktree: ${reason}`);
+}
+
+// The same for a review the app does not start by itself, which is no failure.
+export function reviewHeldBack(board: Board, cardId: string, reason: string): Board | null {
+  // Said anywhere on the card is enough: each launch of the app comes here again.
+  const line = `Review not started: ${reason}`;
+  return cardById(board, cardId)?.comments?.some(({ body }) => body === line) ? null : commentOnce(board, cardId, line);
 }
 
 // The project's board with a line on the card saying why its worktree is still on disk after the card

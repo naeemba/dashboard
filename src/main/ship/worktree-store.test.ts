@@ -150,6 +150,11 @@ describe('parseWorktrees', () => {
     expect(parseWorktrees({ entries: [{ ...entry, reviewing: true }] })[0].reviewing).toBe(true);
   });
 
+  // Lost, the app's own review would run what an agent in the sandbox wrote with the person's rights.
+  it('keeps that an agent in the sandbox writes in it', () => {
+    expect(parseWorktrees({ entries: [{ ...entry, sandboxed: true }, { ...entry, sandboxed: 'yes' }] }).map((each) => each.sandboxed)).toEqual([true, undefined]);
+  });
+
   // Every worktrees file written before the field existed. None of them is a review.
   it('reads a record with no reviewing field as not the review', () => {
     const written: Record<string, unknown> = { ...entry };

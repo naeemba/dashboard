@@ -21,3 +21,5 @@ One line per merged change: date and why.
 - 2026-12-25 — Main, the manager and workers of the runner are told their place in the app's own
   words, and `dashboard guide` prints the rest: an agent without Claude's skills and tools had
   nothing to go by (agents-decision-10, agents-rule-3)
+- 2026-12-25 — Agents of the runner reach the app: they are told of workers, the browser, jobs and
+  messages, and main on the runner starts workers (command-decision-19)

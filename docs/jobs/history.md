@@ -73,3 +73,5 @@ One line per merged change: date and why.
   4G cap with no queue to send it to (jobs-decision-16)
 - 2026-12-25 — A job's result for a worker being replaced goes to its main, and one whose project is
   closed waits for it to open: both were dropped (messages-decision-1)
+- 2026-12-25 — An agent of the runner registers jobs, each run in a sandbox like the agent's
+  (jobs-decision-17)

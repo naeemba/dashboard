@@ -14,7 +14,8 @@ function wired({ kept = null, sessions = {}, open = async () => ({ output: '' })
   const known = new Map(Object.entries(sessions));
   const pushed: [string, AgentPanePush][] = [];
   const told: string[] = [];
-  const marks: string[] = [];
+  const heard: string[] = [];
+  const lines: SessionLine[] = [];
   let written = kept;
   let made = 0;
   const asked: Question[] = [];
@@ -24,7 +25,7 @@ function wired({ kept = null, sessions = {}, open = async () => ({ output: '' })
   const post = (id: string, text: string) => panes.tell(id, text)?.then((refused) => { if (refused !== null) mail.push(text); });
   const panes = agentPanes({
     kept: { read: () => written, write: (value) => { written = value; } },
-    store: { session: (id) => known.get(id) as unknown as StoredSession | undefined, lines: () => [], openQuestions: () => asked },
+    store: { session: (id) => known.get(id) as unknown as StoredSession | undefined, lines: () => lines, openQuestions: () => asked },
     actions: {
       open: { call: async (input: { session: string }) => {
         told.push(`open ${input.session}`);
@@ -34,11 +35,14 @@ function wired({ kept = null, sessions = {}, open = async () => ({ output: '' })
       } },
       send: { call: async (input: { session: string; content: unknown }) => { told.push(`send ${input.session}`); return send(input); } },
       choose: { call: async (input: { session: string; option: string; value: string }) => { told.push(`choose ${input.session} ${input.option} ${input.value}`); return { output: '' }; } },
+      cancel: { call: async (input: { session: string }) => { told.push(`cancel ${input.session}`); return { output: '' }; } },
       stop: { call: async (input: { session: string }) => { told.push(`stop ${input.session}`); return { output: '' }; } },
     } as unknown as Parameters<typeof agentPanes>[0]['actions'],
-    ready: Promise.resolve(), newId: () => { made += 1; return `s${made}`; }, changed: () => undefined, agentUp: (id) => { for (const text of mail.splice(0)) void post(id, text); }, push: (id, push) => pushed.push([id, push]), mark: (id, state) => marks.push(`${id} ${state}`),
+    ready: Promise.resolve(), newId: () => { made += 1; return `s${made}`; }, changed: () => undefined, agentUp: (id) => { for (const text of mail.splice(0)) void post(id, text); }, push: (id, push) => pushed.push([id, push]),
+    notify: (id, state, waiting, { lastMessage, toolStarted } = {}) => { heard.push([id, state, ...(toolStarted ? [`in ${toolStarted.name}`] : []), ...(waiting ? [`waits on ${waiting.background}`] : []), ...(lastMessage === undefined ? [] : [lastMessage])].join(' ')); },
+    turnOver: (id) => heard.push(`${id} over`), ended: (id, why) => heard.push(`${id} ended: ${why}`),
   });
-  return { panes, told, marks, pushed, known, asked, mail, post, kept: () => written };
+  return { panes, told, heard, lines, pushed, known, asked, mail, post, kept: () => written };
 }
 
 describe('the panes that hold an agent of the runner\'s', () => {
@@ -78,6 +82,17 @@ describe('the panes that hold an agent of the runner\'s', () => {
     expect(kept()).toEqual([]);
   });
 
+  it('lets go of the agents in a folder that is gone', async () => {
+    const { panes, told } = wired();
+    panes.start('2:3', '/work/api', '/work/api.worktrees/fix/packages/web');
+    panes.start('2:4', '/work/api', '/work/api.worktrees/fix-more');
+    await settled();
+    told.splice(0);
+    panes.closeIn('/work/api.worktrees/fix');
+    expect([panes.has('2:3'), panes.has('2:4')]).toEqual([false, true]);
+    expect(told).toEqual(['stop s1']);
+  });
+
   it('starts one agent for the messages that waited for a start that failed', async () => {
     let isInstalled = false;
     const { panes, told } = wired({ open: async () => { await settled(); return isInstalled ? { output: '' } : { refused: 'Not installed' }; } });
@@ -101,7 +116,7 @@ describe('the panes that hold an agent of the runner\'s', () => {
   it('comes back on the session it had when its project opens, and starts nothing', async () => {
     const pane = { projectPath: '/work/api', index: 3, directory: '/work/api', session: 'old' };
     const { panes, told, kept } = wired({ kept: [pane, { ...pane, projectPath: '/work/other' }, 'broken'], sessions: { old: { state: 'interrupted', agentSession: 'theirs' } } });
-    expect(panes.comeBack(2, '/work/api')).toEqual([{ index: 3, directory: '/work/api', session: 'old', dispatcherPath: null }]);
+    expect(panes.comeBack(2, '/work/api')).toEqual([{ index: 3, directory: '/work/api', session: 'old', dispatcherPath: null, taskName: null }]);
     expect(panes.ids()).toEqual(['2:3']);
     expect(await panes.read('2:3')).toMatchObject({ session: 'old', isInterrupted: true, refused: null });
     await panes.send('2:3', []);
@@ -145,17 +160,20 @@ describe('the panes that hold an agent of the runner\'s', () => {
     expect(panes.tell('2:4', 'Mail')).toBeUndefined();
   });
 
-  it('marks its pane as its turns and its questions go, and not as a subagent\'s do', async () => {
-    const { panes, marks, known, asked } = wired();
+  it('says how its turns and its questions go, and not how a subagent\'s do', async () => {
+    const { panes, heard, known, asked, lines } = wired();
     panes.start('2:3', '/work/api', '/work/api');
     await settled();
-    const say = (session: string, record: AgentRecord) => panes.said('s1', [{ order: 1, time: '', kind: 'event', session, record }]);
+    const say = (session: string, record: AgentRecord) => {
+      lines.push({ order: 1, time: '', kind: 'event', session, record });
+      panes.said('s1', lines.slice(-1));
+    };
     const question: Question = { kind: 'question', id: 'q', asks: 'permission', title: 'Run it?', choices: [] };
     const answered = { kind: 'question', id: 'q', answer: { choice: 'yes' }, by: 'person' } as const;
     known.set('s1', { state: 'running', agentSession: 'theirs' });
     say('theirs', { kind: 'state', state: 'running' });
     say('child', { kind: 'state', state: 'idle' });
-    say('theirs', { kind: 'message', id: 'm', who: 'agent', append: [] });
+    say('theirs', { kind: 'message', id: 'm', who: 'agent', append: [{ type: 'text', text: 'It works' }] });
     asked.push(question, { ...question, id: 'other' });
     say('theirs', question);
     asked.shift();
@@ -165,7 +183,141 @@ describe('the panes that hold an agent of the runner\'s', () => {
     say('theirs', answered);
     known.set('s1', { state: 'idle', agentSession: 'theirs' });
     say('theirs', { kind: 'state', state: 'idle', stopped: 'end_turn' });
-    expect(marks).toEqual(['2:3 running', '2:3 blocked', '2:3 blocked', '2:3 running', '2:3 done']);
+    expect(heard).toEqual(['2:3 running', '2:3 blocked', '2:3 blocked', '2:3 running', '2:3 done It works']);
+  });
+
+  // Without it the app takes a quiet command for an agent that hangs, and stops it.
+  it('says which command runs, again after a message to it, and stops the turn when asked', async () => {
+    const { panes, heard, told, known, lines } = wired();
+    panes.start('2:3', '/work/api', '/work/api');
+    await settled();
+    const say = (record: AgentRecord) => {
+      lines.push({ order: lines.length + 1, time: '', kind: 'event', session: 'theirs', record });
+      panes.said('s1', lines.slice(-1));
+    };
+    known.set('s1', { state: 'running', agentSession: 'theirs' });
+    say({ kind: 'tool-call', id: 'c', name: 'Bash' });
+    await panes.tell('2:3', 'And this');
+    say({ kind: 'tool-call', id: 'c', status: 'completed' });
+    expect(heard).toEqual(['2:3 running', '2:3 running in Bash', '2:3 running', '2:3 running in Bash', '2:3 running']);
+    expect([panes.cancel('2:3'), panes.cancel('2:4'), told.at(-1)]).toEqual([true, false, 'cancel s1']);
+  });
+
+  // A sign calls off the `continue` the app sends after it stopped a turn that hung.
+  it('takes nothing for a sign of life from its stop of a turn to that turn\'s end, or to the next message', async () => {
+    const { panes, heard, known } = wired();
+    panes.start('2:3', '/work/api', '/work/api');
+    await settled();
+    const say = (...records: AgentRecord[]) => { panes.said('s1', records.map((record) => ({ order: 1, time: '', kind: 'event', session: 'theirs', record }))); };
+    const runs = (id: string): AgentRecord => ({ kind: 'tool-call', id, name: 'Bash' });
+    await panes.tell('2:3', 'Fix it');
+    known.set('s1', { state: 'running', agentSession: 'theirs' });
+    panes.cancel('2:3');
+    say(runs('a'), { kind: 'state', state: 'running' });
+    expect(heard.splice(0)).toEqual(['2:3 running']);
+    say({ kind: 'state', state: 'idle', stopped: 'cancelled' }, { kind: 'state', state: 'running' });
+    expect(heard.splice(0)).toEqual(['2:3 over', '2:3 running']);
+    panes.cancel('2:3');
+    await panes.tell('2:3', 'continue');
+    say(runs('b'));
+    expect(heard).toEqual(['2:3 running', '2:3 running', '2:3 running in Bash']);
+  });
+
+  it('gives a sign of life for a turn that ended by itself after its stop, before its report', async () => {
+    const { panes, heard, known } = wired();
+    panes.start('2:3', '/work/api', '/work/api');
+    await panes.tell('2:3', 'Fix it');
+    known.set('s1', { state: 'running', agentSession: 'theirs' });
+    panes.cancel('2:3');
+    heard.splice(0);
+    panes.said('s1', [{ order: 1, time: '', kind: 'event', session: 'theirs', record: { kind: 'state', state: 'idle', stopped: 'end_turn' } }]);
+    expect(heard).toEqual(['2:3 running', '2:3 done']);
+  });
+
+  it('reports the turn that ended when a message waited for its end', async () => {
+    const { panes, heard, known, lines } = wired();
+    panes.start('2:3', '/work/api', '/work/api');
+    await settled();
+    await panes.tell('2:3', 'Fix it');
+    known.set('s1', { state: 'running', agentSession: 'theirs' });
+    const says = (id: string, who: 'agent' | 'person', text: string): AgentRecord => ({ kind: 'message', id, who, append: [{ type: 'text', text }] });
+    lines.push(...[says('a', 'agent', 'Fixed'), { kind: 'state', state: 'idle' } as const, says('b', 'person', 'And this'), { kind: 'state', state: 'running' } as const]
+      .map((record, at): SessionLine => ({ order: at + 1, time: '', kind: 'event', session: 'theirs', record })));
+    panes.said('s1', lines.slice(1));
+    expect(heard).toEqual(['2:3 running', '2:3 done Fixed', '2:3 running']);
+  });
+
+  const work = { prompt: 'Fix it', dispatcherPath: '/work/api', taskName: 'the fix', asker: { session: 'main', place: 1 } };
+  const state = (record: object) => [{ order: 1, time: '', kind: 'event', session: 'theirs', record: { kind: 'state', ...record } }] as SessionLine[];
+
+  it('gives a worker its task, and tells once how its turn ended', async () => {
+    const { panes, heard, told, known, kept } = wired();
+    panes.start('2:3', '/work/api', '/work/api.worktrees/fix', work);
+    await settled();
+    expect(told).toEqual(['open s1', 'send s1']);
+    expect(panes.askerOf('2:3')).toEqual({ session: 'main', place: 1 });
+    known.set('s1', { state: 'idle', agentSession: 'theirs' });
+    panes.said('s1', state({ state: 'idle', background: [{ type: 'command', id: 'c' }] }));
+    panes.said('s1', [{ order: 2, time: '', kind: 'closed', reason: 'finished' }]);
+    expect(heard).toEqual(['2:3 running', '2:3 done waits on 1']);
+    expect(kept()).toMatchObject([{ session: 's1', isAtWork: false, worker: { dispatcherPath: '/work/api', taskName: 'the fix' } }]);
+    await panes.tell('2:3', 'And this');
+    panes.said('s1', state({ state: 'idle', stopped: 'cancelled' }));
+    await panes.tell('2:3', 'And this');
+    panes.said('s1', state({ state: 'idle', error: 'No credit' }));
+    expect(heard.slice(2)).toEqual(['2:3 running', '2:3 over', '2:3 running', '2:3 ended: No credit']);
+  });
+
+  // Work from a main or another agent changes who hears of it, never what it may do.
+  it('holds a worker to the agent that started it, whoever gives it work after', async () => {
+    const opened: unknown[] = [];
+    const { panes } = wired({ open: async (input) => { opened.push((input as { askedBy?: string }).askedBy); return { output: '' }; } });
+    panes.start('2:3', '/work/api', '/work/api.worktrees/fix', work);
+    await settled();
+    panes.handTo('2:3', '/work/api', { session: 'other', place: 2 });
+    expect(panes.askerOf('2:3')).toEqual({ session: 'other', place: 2 });
+    panes.handTo('2:3', '/work/api');
+    expect(panes.askerOf('2:3')).toBeUndefined();
+    expect(panes.startAgain('2:3')).toBeNull();
+    expect(opened).toEqual(['main', 'main']);
+  });
+
+  it('stays the person\'s when it is handed work', async () => {
+    const opened: unknown[] = [];
+    const { panes } = wired({ open: async (input) => { opened.push((input as { isWorker?: true }).isWorker); return { output: '' }; } });
+    panes.start('2:3', '/work/api', '/work/api');
+    await settled();
+    panes.handTo('2:3', '/work/api', { session: 'main', place: 1 });
+    expect(panes.startAgain('2:3')).toBeNull();
+    expect(opened).toEqual([undefined, undefined]);
+  });
+
+  it('tells that a worker could not start', async () => {
+    const { panes, heard } = wired({ open: async () => ({ refused: 'Not installed' }) });
+    panes.start('2:3', '/work/api', '/work/api', work);
+    await settled();
+    expect(heard).toEqual(['2:3 running', '2:3 ended: Not installed']);
+  });
+
+  it('tells after a restart of the turn that ended meanwhile, and only of that one', async () => {
+    const pane = { projectPath: '/work/api', index: 3, directory: '/work/api', session: 'one', isAtWork: true, worker: { dispatcherPath: '/work/api', taskName: null } };
+    const { panes, heard } = wired({
+      kept: [pane, { ...pane, index: 4, session: 'two' }, { ...pane, index: 5, session: 'three' }, { ...pane, index: 6, session: 'one', isAtWork: false }],
+      sessions: { one: { state: 'idle', agentSession: 'theirs' }, two: { state: 'interrupted', agentSession: 'theirs' }, three: { state: 'running', agentSession: 'theirs' } },
+    });
+    expect(panes.comeBack(2, '/work/api')).toMatchObject([{ dispatcherPath: '/work/api' }, {}, {}, {}]);
+    await settled();
+    expect(heard).toEqual(['2:3 done', '2:4 ended: its agent no longer runs']);
+  });
+
+  // Its line answers only while a pane holds it (app-agents.ts).
+  it('keeps a session for as long as a pane has it, its project open or not', () => {
+    const { panes } = wired({ kept: [{ projectPath: '/work/api', index: 3, directory: '/work/api', session: 'old' }] });
+    expect([panes.keeps('old'), panes.keeps('other')]).toEqual([true, false]);
+    panes.comeBack(2, '/work/api');
+    expect([panes.keeps('old'), panes.paneOf('old'), panes.sessionIn('2:3')]).toEqual([true, '2:3', 'old']);
+    panes.drop('2:3');
+    expect(panes.keeps('old')).toBe(false);
   });
 
   it('puts its agent on the model named, and says so when none has started', async () => {

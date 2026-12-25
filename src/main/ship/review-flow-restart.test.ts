@@ -20,7 +20,7 @@ async function reviewing(progress: LoopProgress | null, over: Partial<ReviewPort
   const marked: DraftMark[] = [];
   const built: { sweep?: ReviewSweep } = {};
   const made = ports(entry, {
-    retry: (id) => built.sweep?.review(id) ?? Promise.resolve(),
+    retry: (id, byHand) => built.sweep?.review(id, byHand) ?? Promise.resolve(),
     worktrees: () => [current],
     loopProgress: async () => progress,
     removeWorktree: async (worktreePath) => { swaps.push(worktreePath); return { ok: true, message: '', dirty: [] }; },

@@ -108,6 +108,7 @@ conversation itself, not changes to app state.
 | move into Review | `editProjectBoard`, `ship/review-flow.ts:97` | sweep | then card.move with `automatic`; the write itself bypasses |
 | start, into Doing with its branch | card.start, `actions/card/start.ts` | `giveCardPane` in core.ts: a ship, the review, `pane run --card`, a restore | no |
 | follow its pull request | card.follow, `actions/card/follow.ts` | the pull-request sweep (report, board shown, timer) | no; the move is card.move with `automatic` |
+| comment, by a worker in the sandbox | card.comment, `actions/card/comment.ts` | CLI `board comment` over its line, through `line/agent-rights.ts` | no |
 | add, set, comment, edit, delete | `board-cli.ts`, `board:write` | CLI, IPC | file edits through `board-store.ts` (board-rule-1); no action needed until one starts something |
 
 ### settings and notes
