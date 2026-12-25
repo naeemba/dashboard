@@ -47,6 +47,8 @@ describe('a glab command of an agent', () => {
     ['repo view somebody/else', ['repo', 'view', '--', 'https://git.work.test/somebody/else']],
     ['api projects/:fullpath/merge_requests/7/discussions --paginate', ['api', '--paginate', '--', `${PROJECT}/merge_requests/7/discussions`]],
     ['api --hostname git.work.test /projects/:id/repository/branches/:branch', ['api', '--', `${PROJECT}/repository/branches/work`]],
+    ['api projects/:fullpath/repository/files/variables.tf/raw', ['api', '--', `${PROJECT}/repository/files/variables.tf/raw`]],
+    ['api projects/12/repository/files/src%2Fvariables.css/raw', ['api', '--', 'projects/12/repository/files/src%2Fvariables.css/raw']],
     ['api projects/12/jobs/3/trace', ['api', '--', 'projects/12/jobs/3/trace']],
     ['api -X PUT projects/group%2Fbelow%2Fproject/merge_requests/7/discussions/ab12 -f resolved=true', ['api', '--method=PUT', '--raw-field=resolved=true', '--', `${PROJECT}/merge_requests/7/discussions/ab12`]],
     ['api projects/person%2Fproject/merge_requests/7/notes -F body=@note.md', ['api', { before: '--field=body=@', file: 'note.md' }, '--', 'projects/person%2Fproject/merge_requests/7/notes']],
@@ -76,6 +78,7 @@ describe('a glab command of an agent', () => {
     ['api user -H X-HTTP-Method-Override:DELETE', 'the header X-HTTP-Method-Override'], ['api user -H Content-Type:text/plain', 'the header Content-Type'],
     ['api graphql -f query=mutation{createNote(input:{}){x}}', 'createNote'], ['api graphql -f query={project{ciVariables{nodes{value}}}}', 'secrets'], ['api graphql -f other=x', 'needs its query'], ['api graphql --input a', 'takes its query as'], ['api graphql -f query={a} -F _json=[{"query":"mutation{x}"}]', '_json is no name'],
     ['api graphql -X GET -f query={a} -f _json[][query]=mutation{x}', 'is no name'], ['api graphql -f query={project{pipelineSchedules{nodes{variables{nodes{value}}}}}}', 'secrets'], ['api graphql -f query={project{pipelineSchedules{nodes{variables,@include(if:true){nodes{value}}}}}}', 'secrets'],
+    ['api projects/a%2Frepository/variables', 'secrets'], ['api projects/a%2Frepository%2Fb/variables', 'secrets'], ['api projects/12/repository/../variables', 'cannot tell where it leads'],
     ['api projects/:fullpath/variables.json', 'secrets'], ['api projects/:fullpath/variables#x', 'secrets'], ['api projects/:fullpath/pipeline_schedules/3', 'secrets'],
     ['api projects/:fullpath/issues --input a', 'has to be JSON'],
   ])('glab %s is refused', (line, why) => expect(run(line)).toContain(why));

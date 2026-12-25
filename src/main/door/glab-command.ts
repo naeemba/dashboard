@@ -282,7 +282,10 @@ const partsOf = (path: string): string[] | undefined => decoded(path.replace(/\?
 
 function secretRefusal(path: string): string | null {
   const parts = partsOf(path);
-  return parts === undefined || parts.some((part) => SECRET_PART.test(part)) ? `${path} ${SHOWS_SECRETS}` : null;
+  // Below it are names of files and branches, such as `variables.tf`. Looked for before decoding, as a project can
+  // be called `repository` itself.
+  const isInRepository = /^projects\/[^/?#]+\/repository\//.test(path);
+  return parts === undefined || (!isInRepository && parts.some((part) => SECRET_PART.test(part))) ? `${path} ${SHOWS_SECRETS}` : null;
 }
 
 function changeRefusal(path: string, method: string, host: string, { own, mayWrite }: GlabPlace): string | null {
