@@ -232,5 +232,10 @@ door of the sign-in-file gap (sandbox Known gaps), now closed.
 - **Two costs.** A console account the person signed in to in their own `opencode.db` is not seen by
   the app's agents, so they do not get a model that account would give; and the app's own chats are
   in `OPENCODE_DB`, not the person's session list in a terminal.
+- **Only the release name is held.** By its code, OpenCode 1.19.6 names the file `opencode.db` on
+  its `latest`, `beta` and `prod` channels, and `opencode-<channel>.db` on any other. A person who
+  runs such a build, or sets an `OPENCODE_DB` of their own in the data folder, reads a file an agent
+  may write, so there the door stays open. A hold names a path, not a pattern, and a channel can
+  have any name.
 - **The sign-in file is not closed this way.** OpenCode renews its OAuth sign-in in `auth.json` in
   the same data folder, so that file stays writable to the agent and its own door stays open.

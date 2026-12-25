@@ -597,7 +597,8 @@ system level (`STAND_IN_INSTRUCTIONS`).
 
 - A way out of the sandbox through OpenCode's sign-in file stays for the person's own next start of
   it in a terminal: see the [known gaps](../sandbox/README.md#known-gaps) of the sandbox. The
-  account in its database was a second such way, now closed (agents-decision-15).
+  account in its database was a second such way, now closed for a release build
+  (agents-decision-15).
 - OpenCode with a real model and the person's sign-in was not run. It finds none in a test copy of
   the app, which has a home folder of its own, and a sign-in is not copied (agents-rule-4).
 - With `XDG_DATA_HOME` or `XDG_STATE_HOME` set, OpenCode keeps its data in a folder the recipe does
