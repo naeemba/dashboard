@@ -131,6 +131,7 @@ describe('an update of version 1', () => {
       { kind: 'tool-call', id: 'c', content: [
         { type: 'file-change', files: [{ change: 'modify', path: '/a' }], before: 'x', after: 'y' },
         { type: 'file-change', files: [{ change: 'add', path: '/b' }], before: null, after: 'z' },
+    ['a null attached to a subagent, which clears', { sessionUpdate: 'subagent_update', sessionId: 's', _meta: null }, { kind: 'child', id: 's', meta: null }],
       ] },
     ],
     ['its one plan', { sessionUpdate: 'plan', entries: [{ content: 'Look', status: 'pending', priority: 'low' }] }, { kind: 'plan', id: 'plan', entries: [{ text: 'Look', status: 'pending', priority: 'low' }] }],

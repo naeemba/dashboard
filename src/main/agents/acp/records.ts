@@ -23,11 +23,13 @@ export function recordReader(dialect: AcpDialect): (update: Record<string, unkno
   return (update) => {
     const record = read(update);
     const { _meta: meta } = update;
-    // A null clears what was attached only in version 2, and not on a chunk: elsewhere it means nothing.
-    const clears = meta === null && dialect.version === 2 && !('append' in record);
+    // A null clears what was attached, but not on a chunk, and in version 1 for a few kinds only.
+    const clears = meta === null && (dialect.version === 2 ? !('append' in record) : CLEARED_IN_VERSION_1.includes(String(update.sessionUpdate)));
     return isRecord(meta) || clears ? { ...record, meta } : record;
   };
 }
+
+const CLEARED_IN_VERSION_1 = ['cursor_update', 'session_message', 'subagent_update'];
 
 // The fields a record cannot be made without. A wrong one elsewhere either fails its reading or is
 // harmless to keep.
