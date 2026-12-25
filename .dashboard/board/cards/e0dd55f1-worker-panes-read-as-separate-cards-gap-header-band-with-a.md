@@ -1,12 +1,15 @@
 ---
 id: e0dd55f1-6ffe-4361-b4f9-703c2e735760
 title: "Worker panes read as separate cards: gap, header band with a state dot, focus, one-line footer"
-column: Backlog
-order: 71
+column: Doing
+order: 2
 priority: medium
 parent: null
+branch: worker-panes-read-as-separate-cards-gap-hea
+assignee: benyamin chehrazi
+agent: terminal 5
 createdAt: 2026-12-25T21:22:24.266Z
-updatedAt: 2026-12-25T21:22:24.268Z
+updatedAt: 2026-12-25T21:22:46.250Z
 ---
 
 Benyamin (screenshot of three stacked Claude-screen workers): the panes aren't clear, they run into each other. He asked for padding and margin, and approved all six:
