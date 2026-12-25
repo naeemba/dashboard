@@ -6,3 +6,5 @@ One line per merged change: date and why.
   session can write to any other: a report queued behind a main's turn was in memory only, so a quit
   lost it
 - 2026-12-25 — Mail for an agent of the runner's counts as delivered once the agent has it
+- 2026-12-25 — An agent of the runner sends messages, only to one that may do no more than it, and
+  its key says who sent it (command-decision-19)

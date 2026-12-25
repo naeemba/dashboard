@@ -7,6 +7,8 @@ import { notSyncedRefusal, notSyncedWarning } from './board-sync';
 import { rebaseBoardChange } from '../../shared/board/board-merge';
 import { failureText } from '../../shared/errors/failure';
 import type { Board } from '../../shared/board/board';
+import { commentsOnCard, GUIDE_READER_VARIABLE, readerOf } from '../agents/instructions/guide-reader';
+import { isOnLine } from '../line/line-words';
 import { askLanded, askRunningApp } from '../workers/session-socket';
 import { boardTarget } from './board-target';
 import { onProjectBoard } from './linked-worktree';
@@ -35,8 +37,10 @@ async function run(words: readonly string[]): Promise<number> {
   // when none answers. asksApp says which; on a worktree's board, or run from a worktree, a move is
   // only a move (onProjectBoard).
   // A prefix of a card's id goes as typed: the app makes it whole (wholeCardIds).
-  if (asksApp(commandArguments, onProjectBoard(project, process.cwd()))) {
-    const [verb, ...rest] = commandArguments;
+  const [verb, ...rest] = commandArguments;
+  // A worker in the sandbox cannot write the board, and the app writes its comment on its own card.
+  const isWorkersComment = verb === 'comment' && isOnLine() && commentsOnCard(readerOf(process.env[GUIDE_READER_VARIABLE]));
+  if (isWorkersComment || asksApp(commandArguments, onProjectBoard(project, process.cwd()))) {
     return askRunningApp([BOARD_REQUEST, verb, project, ...rest]);
   }
   // Without salvage: a file that does not parse stays where it is under its own name, so every run

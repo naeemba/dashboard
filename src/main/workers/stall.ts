@@ -74,7 +74,7 @@ export type StallWatch = {
   forget(id: string): void;
 };
 
-type RunningCall = ToolCall & { since: number };
+type RunningCall = Required<ToolCall>;
 
 export function stallWatch(stallMinutes: () => number, now: () => number = Date.now): StallWatch {
   const signs = new Map<string, number>();
@@ -121,7 +121,7 @@ export function stallWatch(stallMinutes: () => number, now: () => number = Date.
       signs.set(id, now());
       takeBack(id);
       const running = calls.get(id) ?? new Map<string, RunningCall>();
-      if (toolStarted !== undefined) calls.set(id, running.set(toolStarted.id, { ...toolStarted, since: now() }));
+      if (toolStarted !== undefined) calls.set(id, running.set(toolStarted.id, { ...toolStarted, since: toolStarted.since ?? now() }));
       else if (toolEnded !== undefined) running.delete(toolEnded);
       else calls.delete(id);
     },

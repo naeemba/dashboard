@@ -153,10 +153,10 @@ const UNANSWERED_FOR_MS = 5 * 60_000;
 // The latest done job of this command in this folder, ended within UNANSWERED_FOR_MS, whose result the
 // asker's pane waited on and never took: it ended between the cap's answer and the same line run
 // again, which answers with it rather than running the job twice.
-function endedUnanswered(ports: Ports, wanted: Pick<Job, 'command' | 'folder'>, asker: JobAsker): { job: Job; asker: JobAsker } | undefined {
+function endedUnanswered(ports: Ports, wanted: Pick<Job, 'command' | 'folder' | 'session'>, asker: JobAsker): { job: Job; asker: JobAsker } | undefined {
   const since = ports.now() - UNANSWERED_FOR_MS;
   for (const job of [...ports.state.jobs].reverse()) {
-    if (job.state !== 'done' || job.command !== wanted.command || job.folder !== wanted.folder) continue;
+    if (job.state !== 'done' || job.session !== wanted.session || job.command !== wanted.command || job.folder !== wanted.folder) continue;
     if (Date.parse(job.endedAt ?? '') < since) continue;
     const waited = job.askers.find((each) => each.waits === true && each.pane === asker.pane && each.paneProject === asker.paneProject);
     if (waited !== undefined) return { job, asker: waited };
@@ -202,17 +202,17 @@ function recordRefusal(ports: Ports, raw: Record<string, unknown>, refused: stri
 const NEVER_ENDS = 'job run takes a run that ends: a dev server, a watcher or `docker compose up` without -d never does,'
   + ' and would hold a machine-wide slot for good. Run it in the background of your own call, and stop it before you report.';
 
-type RunInput = { command: string; folder: string; environment: Record<string, string>; asker: JobAsker };
+type RunInput = { command: string; folder: string; environment: Record<string, string>; asker: JobAsker; session?: string };
 
 function runInput(raw: Record<string, unknown>): RunInput | Refused {
   const { folder, environment, pane, paneProject } = raw;
   const command = isFilledText(raw.command) ? withoutHeap(raw.command) : '';
   if (command === '') return { refused: NO_COMMAND };
   if (!isFilledText(folder) || !isFilledText(pane) || !isFilledText(paneProject)) return { refused: 'job run runs only in a pane the app opened' };
-  if (!isRecord(environment)) return { refused: 'the job was not one the app could read' };
+  if (!isRecord(environment) || (raw.session !== undefined && !isFilledText(raw.session))) return { refused: 'the job was not one the app could read' };
   // No onlyChecks here: auto mode judged the call of any command that is no known check (jobs-decision-16).
   if (startsForever(command)) return { refused: NEVER_ENDS };
-  return { command, folder, environment: textValues(environment), asker: { pane, paneProject, gone: false, ...(raw.wait === true && { waits: true }) } };
+  return { command, folder, environment: textValues(environment), asker: { pane, paneProject, gone: false, ...(raw.wait === true && { waits: true }) }, ...(raw.session !== undefined && { session: raw.session }) };
 }
 
 // Under the Bash tool's longest timeout, ten minutes, so the waiting command answers before it is killed.
@@ -240,7 +240,7 @@ function waitFor(ports: Ports, job: Job, asker: JobAsker): Promise<{ output: str
 const jobRun = action<Ports, RunInput, { output: string }>('job.run', {
   words: [],
   input: runInput,
-  async run(ports, { command, folder, environment, asker }) {
+  async run(ports, { command, folder, environment, asker, session }) {
     const wait = asker.waits === true;
     const worktree = ports.worktreeOf(folder);
     // A cd written from the worktree's top but registered from a subfolder (`cd backend` from
@@ -250,8 +250,8 @@ const jobRun = action<Ports, RunInput, { output: string }>('job.run', {
       const top = worktree === folder ? '' : `, nor from ${worktree}, the top of its worktree`;
       return { refused: `job run starts in ${folder}, the folder it was registered from, where its cd finds no ${missingFolder(command, folder, ports.exists)}${top}. Nothing was registered: fix or drop the cd.` };
     }
-    let job = sameJob(ports.state.jobs, { command, folder: start });
-    const missed = job === undefined && wait ? endedUnanswered(ports, { command, folder: start }, asker) : undefined;
+    let job = sameJob(ports.state.jobs, { command, folder: start, session });
+    const missed = job === undefined && wait ? endedUnanswered(ports, { command, folder: start, session }, asker) : undefined;
     if (missed !== undefined) {
       delete missed.asker.waits;
       save(ports);
@@ -263,7 +263,7 @@ const jobRun = action<Ports, RunInput, { output: string }>('job.run', {
     if (job === undefined) {
       const id = `j${ports.state.next}`;
       ports.state.next += 1;
-      job = { id, command, folder: start, worktree, environment, askers: [asker], queuedAt: isoNow(ports), log: jobLog(ports.logFolder, id), state: 'queued' };
+      job = { id, command, folder: start, worktree, environment, askers: [asker], ...(session !== undefined && { session }), queuedAt: isoNow(ports), log: jobLog(ports.logFolder, id), state: 'queued' };
       ports.state.jobs.push(job);
       save(ports);
       drain(ports);
@@ -288,12 +288,12 @@ const jobList = action<Ports, Record<string, never>, { output: string }>('job.li
 
 // A pane's cancel names it and its project; the manager's queues screen (source 'user', which only the
 // screen's door sets) is you, and needs neither.
-// You are CANCELLED_BY_YOU of no project.
-type CancelInput = { id: string; pane: string; paneProject: string | null };
+// You are CANCELLED_BY_YOU of no project. An agent in the sandbox cancels what its session asked for, no more.
+type CancelInput = { id: string; pane: string; paneProject: string | null; session?: string };
 
-function cancelInput({ id, pane, paneProject, source }: Record<string, unknown>): CancelInput | Refused {
+function cancelInput({ id, pane, paneProject, source, session }: Record<string, unknown>): CancelInput | Refused {
   if (isFilledText(id) && source === 'user') return { id, pane: CANCELLED_BY_YOU, paneProject: null };
-  return isFilledText(id) && isFilledText(pane) && isFilledText(paneProject) ? { id, pane, paneProject } : { refused: 'job cancel needs the id job list prints' };
+  return isFilledText(id) && isFilledText(pane) && isFilledText(paneProject) ? { id, pane, paneProject, ...(isFilledText(session) && { session }) } : { refused: 'job cancel needs the id job list prints' };
 }
 
 // A pane cancels only a job its own project registered; you cancel any. A queued job is withdrawn; a
@@ -301,10 +301,11 @@ function cancelInput({ id, pane, paneProject, source }: Record<string, unknown>)
 const jobCancel = action<Ports, CancelInput, { output: string }>('job.cancel', {
   words: [],
   input: cancelInput,
-  async run(ports, { id, pane, paneProject }) {
+  async run(ports, { id, pane, paneProject, session }) {
     const job = ports.state.jobs.find((each) => each.id === id);
     if (job === undefined || job.state === 'done') return { refused: `no job ${id} is queued or running` };
     if (paneProject !== null && !job.askers.some((asker) => asker.paneProject === paneProject)) return { refused: `${id} was registered in another project` };
+    if (session !== undefined && job.session !== session) return { refused: `${id} is not a job of this session` };
     job.cancelledBy = pane;
     if (job.state === 'running') {
       ports.kill(job);

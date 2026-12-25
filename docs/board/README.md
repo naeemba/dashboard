@@ -164,7 +164,9 @@ reviewed again.
 With the settings screen's Review loop row off (`review.autoLoop` in settings.json), a card whose
 pull request opens is moved into Review and waits there. Moving a card into Review yourself, with
 Shift and an arrow, a drop or `dashboard board move <id> Review`, starts its review loop whatever
-the setting, and so does `dashboard board review <id>`. A start that finds no pull request on the
+the setting, and so does `dashboard board review <id>`. On a branch that an agent in the sandbox
+worked on, only these start one: the app holds its own back and says so on the card
+(workers-decision-26). A start that finds no pull request on the
 card asks gh for it first, as the pull request sweep would on its next check, so the review of a
 pull request opened a moment ago is not refused. A card with no worktree, no pull request on its
 branch (it moves the card into Review once one opens, and the refusal says so), an agent still
@@ -413,6 +415,11 @@ told what to know about the board in their system prompt, not in a
 `CLAUDE.md`: the command, `board comment` for a finding, and that the app moves
 a shipped card and finds its pull request, so an agent does neither. A person
 editing the files in an editor is not stopped.
+
+Main on the runner writes the board by the same command, in its own project. A worker there cannot
+write the project's board from its worktree: `board comment` on its own card is asked of the app,
+which writes it (card.comment), and any other card is refused
+([command](../command/README.md#from-the-sandbox)).
 
 Asked to start the Todo cards, main and a worker start those of the milestone named, or the one the
 person's board shows, and ask which when neither is said: the board command's usage says so. The

@@ -1,6 +1,7 @@
 import { workerSessionName } from './dispatch';
 import type { SessionPorts } from './session-ports';
 import type { Address } from '../messages/message-store';
+import { kindRefusal, type AskingAgent } from './asking-agent';
 import { sessionWorktrees } from './session-worktrees';
 import { sessionLines } from './session-lines';
 import { failureText } from '../../shared/errors/failure';
@@ -24,9 +25,9 @@ import { stalledState, stallWatch, type Stall } from './stall';
 import { watchdog } from './watchdog';
 import { workHanded } from './work-handed';
 import { worktreeHeldText, type WorktreeHeld } from './worktree-held';
-import { neighboursCaveat, worktreeNeighbours, worktreePrompt, type Neighbour } from './worktree-neighbours';
+import { workerFolder } from './worker-folder';
 import { isTyped, promptSources } from './prompt-source';
-import { bind, isRefused, sessionReply, wholeCardId } from '../actions/action';
+import { bind, isRefused, sessionReply } from '../actions/action';
 import { pageFolder } from '../projects/page-folder';
 import { paneClaim } from '../actions/pane/claim';
 import { paneRelease } from '../actions/pane/release';
@@ -158,6 +159,13 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     const slot = dispatcherPath === undefined ? -1 : ports.slotOf(dispatcherPath);
     return slot === -1 ? paneFromId(id).slot : slot;
   }
+  // Who hears of the worker after the app sends it something for the main of `dispatcherPath`: still the
+  // agent that asked for it, with the project of that agent's page. An asker is a place there, and the
+  // same place on another page is somebody else.
+  function hearerAfter(id: string, dispatcherPath: string) {
+    const asker = ports.askerOf(id);
+    return { asker, path: asker === undefined ? dispatcherPath : ports.dispatcherOf(id) ?? dispatcherPath };
+  }
   // The mains mid-turn now, by slot, each with whether the turn has run PAUSE_CEILING_MS and the
   // timer that says so. One past it counts as idle, and every notice held for it is told then:
   // `idle` waits on main's background work too, which may never end. One clock for the turn, so a
@@ -201,7 +209,8 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
   // Whether the worker is on main's turn: main's, and not on a turn you typed (prompt-source.ts).
   const onMainsTurn = (id: string) => mainsWorker(id) && !prompts.fromUser(id);
   // The main a worker's notice goes to.
-  const noticeSlot = (id: string) => reportsTo.get(id) ?? mainOf(id);
+  const reportKey = (id: string) => ports.agentHearing(id) ?? mainOf(id);
+  const noticeSlot = (id: string) => reportsTo.get(id) ?? reportKey(id);
   const drafts = noticeDrafts(ports);
   // What a worker's stop is told as, by its row, or null for one main is told nothing of. Not for a turn
   // you typed into the worker yourself (prompt-source.ts), nor a pause of one that already reported or
@@ -249,7 +258,8 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     if (index === MAIN_INDEX) return void ports.tell(slot, text);
     if (!onMainsTurn(id)) return ports.prompt(id, text);
     const notSent = (why: string) => ports.log(id, `\`${oneLine(text).slice(0, 60)}\` not sent: ${why}`);
-    ports.send(id, text, ports.projectPath(mainOf(id)) ?? '', null).then(
+    const { path: dispatcherPath, asker } = hearerAfter(id, ports.projectPath(mainOf(id)) ?? '');
+    ports.send(id, text, dispatcherPath, null, asker).then(
       (sent) => { if (isRefused(sent)) notSent(sent.refused); },
       (error: unknown) => notSent(failureText(error)),
     );
@@ -260,7 +270,7 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     resume: (id) => resumeWith(id, RESUME_TEXT),
     gaveUp(id, apiError, tries) {
       const isMain = paneFromId(id).index === MAIN_INDEX;
-      ports.tell(mainOf(id), gaveUpText(isMain ? 'main' : nameOfPane(id), id, apiError, tries));
+      ports.tell(reportKey(id), gaveUpText(isMain ? 'main' : nameOfPane(id), id, apiError, tries));
       return isMain;
     },
   });
@@ -273,13 +283,13 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     log: ports.log,
     resume: (id) => resumeWith(id, LIMIT_RESUME_TEXT),
     stopped(id, until, line) {
-      if (paneFromId(id).index !== MAIN_INDEX && mainsWorker(id)) ports.tell(mainOf(id), informationOnly(limitText(nameOfPane(id), id, until, line)));
+      if (paneFromId(id).index !== MAIN_INDEX && mainsWorker(id)) ports.tell(reportKey(id), informationOnly(limitText(nameOfPane(id), id, until, line)));
     },
     marked: ports.limited,
   });
   // A notice to the worker's main carrying its `pane status` line (row-notice.ts), and how to take it back.
   const rowOf = (id: string) => ({ head: lines.paneHead(id), directory: ports.directoryOf(id) ?? '', card: ports.paneCard(id) });
-  const tellRow = (id: string, text: (row: string) => string, slot = mainOf(id), draft?: string): (() => void) => tellWithRow({
+  const tellRow = (id: string, text: (row: string) => string, slot = reportKey(id), draft?: string): (() => void) => tellWithRow({
     draft: (said) => ports.draft(slot, said),
     tell: (key, said) => ports.tellDraft(slot, key, said),
     withdraw: (messageId) => ports.withdraw(slot, messageId),
@@ -333,73 +343,40 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
   const nameOfPane = (id: string): string => workerSessionName(paneProject(id) ?? '', paneFromId(id).index);
 
   async function run(id: string, slot: number, dispatcherPath: string, words: RunWords): Promise<SessionReply> {
-    const { prompt, card: typedCard, worktree, from, folder, as, choice, name } = words;
-    const refusal = worker(id, slot);
+    const { prompt, as, choice, name, asker } = words;
+    // First: a worktree made for another kind is set up with the person's full rights.
+    const refusal = kindRefusal(asker, as) ?? worker(id, slot);
     if (refusal !== null) return refused(refusal);
     const projectPath = pageFolder(ports, paneFromId(id).slot);
     if (isRefused(projectPath)) return refused(`${id} is not in a project open in Dashboard`);
     if (ports.agentIn(id)) return refused(`${id} already has a worker running — release it or claim another`);
     const program = ports.busyWith(id);
     if (program !== null) return refused(`${id} is running ${program} — claim another`);
-    // One throwaway per pane, or release would forget the first.
-    const held = throwaways.get(id);
-    if (worktree && held !== undefined) return refused(`${id} still holds ${held.worktreePath} — release it first`);
-    let directory = projectPath;
-    let caveats = '';
-    // Set only for a --worktree run: every worktree worker is asked to pull before it pushes.
-    let neighbours: Neighbour[] | null = null;
-    const card = typedCard === null ? null : wholeCardId(projectPath, typedCard, ports.pool.board);
-    if (isRefused(card)) return refused(card.refused);
-    if (card !== null) {
-      const found = ports.cardWorktree(projectPath, card);
-      if (found === undefined) return refused(`card ${card} has no worktree — moving it to Ship makes one`);
-      // Two agents in one checkout write over each other's work.
-      const holding = worktreeHeld(found);
-      if (holding !== undefined) return refused(holding.refused);
-      directory = found;
-    } else if (worktree) {
-      const made = await ports.makeWorktree(projectPath, prompt, from);
-      directory = made.worktreePath;
-      if (made.warning !== undefined) caveats = ` (${made.warning})`;
-      throwaways.set(id, { worktreePath: directory, projectPath });
-      neighbours = worktreeNeighbours(projectPath, throwaways, ports.agentIn, (other) => dispatched.get(other)?.about, (other) => states.get(other)?.state);
-      // Marked only once held here, so the sweep never takes one still being made for a pane. A mark
-      // that fails costs only the sweep finding it after a restart, so the worker starts anyway.
-      caveats += await ports.markThrowaway(directory).then(
-        () => '',
-        (error: unknown) => ` (not marked a throwaway, so a restart will not sweep it: ${failureText(error)})`,
-      );
-    } else if (folder !== null) {
-      // The caller's folder: never a throwaway, so release leaves it on disk.
-      const checked = await ports.checkRunFolder(projectPath, folder);
-      if (isRefused(checked)) return refused(checked.refused);
-      const { worktree: folderWorktree } = checked;
-      if (folderWorktree !== undefined) {
-        // Two agents in one checkout write over each other's work, as with --card. The project's own
-        // checkout is left out: main's agent stands there, and a plain run starts one beside it.
-        const holding = worktreeHeld(folderWorktree);
-        if (holding !== undefined) return refused(holding.refused);
-      }
-      directory = folder;
-    }
+    const place = await workerFolder(id, projectPath, words, ports, {
+      throwaways, worktreeHeld, about: (other) => dispatched.get(other)?.about, state: (other) => states.get(other)?.state,
+    });
+    if (isRefused(place)) return refused(place.refused);
+    const { directory, cardId, addedPrompt, caveats } = place;
     const { index } = paneFromId(id);
     states.delete(id);
     forgetWorker(id);
-    const started = await ports.startWorker(id, { directory, prompt: prompt + worktreePrompt(neighbours), as, choice, cardId: card, dispatcherPath, name });
+    const started = await ports.startWorker(id, { directory, prompt: prompt + addedPrompt, as, choice, cardId, dispatcherPath, name, asker });
     if (isRefused(started)) return refused(started.refused);
     dispatched.set(id, { dispatcher: slot, about: workerAbout(prompt) });
     handedWork(id);
     // As its hooks would say it, so a status line counting the asker's workers counts this one now.
     ports.mark(id, 'running');
-    return answered(`started ${workerSessionName(projectPath, index)} in ${id}, in ${directory}${caveats}${neighboursCaveat(neighbours)} ${paneLink(id)}`);
+    return answered(`started ${workerSessionName(projectPath, index)} in ${id}, in ${directory}${caveats} ${paneLink(id)}`);
   }
 
   // `pane start`: `asked` is its --project's folder, null for the asker's own.
   function start(command: Extract<SessionCommand, { kind: 'start' }>, projectPath: string, folder: string | null, asked: string | null): Promise<{ output: string } | Refused> | Refused {
-    const { project, first, after, prompt, card, worktree, from, as, choice, name } = command;
+    const { project, first, after, prompt, card, worktree, from, as, choice, name, asker } = command;
+    const refusedKind = kindRefusal(asker, as);
+    if (refusedKind !== null) return { refused: refusedKind };
     return pool.start.call({
       dispatcherPath: projectPath, projectPath: asked ?? projectPath, cardId: card, after, first, returnTo: null,
-      work: { kind: 'run', project, prompt, card, worktree, from, folder, as, choice, ...(name === undefined ? {} : { name }) },
+      work: { kind: 'run', project, prompt, card, worktree, from, folder, as, choice, ...(name === undefined ? {} : { name }), ...(asker && { asker }) },
     });
   }
 
@@ -443,8 +420,8 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
 
   // Text main sends an agent is work handed to it (pane.send): listed as main's worker if no run made
   // it one, and at work from now, as its prompt hook will say, so nothing closes it on its last stop.
-  async function send(id: string, slot: number, dispatcherPath: string, text: string, from: Address | null = null): Promise<{ output: string } | Refused> {
-    const sent = await ports.send(id, text, dispatcherPath, from);
+  async function send(id: string, slot: number, dispatcherPath: string, text: string, from: Address | null = null, asker?: AskingAgent): Promise<{ output: string } | Refused> {
+    const sent = await ports.send(id, text, dispatcherPath, from, asker);
     if (isRefused(sent) || !sent.handed) return sent;
     if (!dispatched.has(id)) dispatched.set(id, { dispatcher: slot, about: workerAbout(text) });
     putToWork(id);
@@ -467,7 +444,11 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     typedByUser: prompts.fromUser(id),
   });
   const worktrees = sessionWorktrees(ports, {
-    paneProject, worker, openPaneIds, look, send,
+    paneProject, worker, openPaneIds, look,
+    send(id, slot, dispatcherPath, text) {
+      const { path: hearer, asker } = hearerAfter(id, dispatcherPath);
+      return send(id, slot, hearer, text, null, asker);
+    },
     release: (id) => release.call({ id }),
     keepWithWorkIn,
   });
@@ -516,7 +497,11 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     holds,
     open: (projectPath) => ports.slotOf(projectPath) !== -1,
     begin: (entry) => (entry.work.kind === 'run' ? startRun(entry.dispatcherPath, { ...entry.work, card: entry.cardId }) : ports.pool.beginCard(entry, entry.work)),
-    tell: ports.tellProject,
+    tell(dispatcherPath, notice, asker) {
+      const agent = asker && ports.agentAt(dispatcherPath, asker);
+      if (agent === undefined) ports.tellProject(dispatcherPath, notice);
+      else ports.tell(agent, notice);
+    },
   });
 
   // Send and release are refused a pane the asker may not touch before the action is asked.
@@ -574,7 +559,7 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     // Main's worker is marked finished by its notice's verdict (stopNotices' finished), any other
     // worker on a stop that waits on nothing: a turn ended on a CI wait is not a finish.
     if (state !== 'done' || (!mainsWorker(id) && !isPaused(waiting))) ports.mark(id, state);
-    if (mainsWorker(id)) reportsTo.set(id, mainOf(id));
+    if (mainsWorker(id)) reportsTo.set(id, reportKey(id));
     if (mainsWorker(id)) notices.state(id, state, waiting);
     if (state === 'done' && !isPaused(waiting)) ports.turnEnded(id);
     pool.drain();
@@ -665,9 +650,9 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
       switch (command.kind) {
         case 'claim': return sessionReply(await claim.call({ slot, project: command.project }));
         case 'list': return lines.list(slot, command.all, command.reports);
-        case 'send': return await onWorker(command.id, slot, () => send(command.id, slot, projectPath, command.text, askerAddress(request)));
+        case 'send': return await onWorker(command.id, slot, () => send(command.id, slot, projectPath, command.text, askerAddress(request), request.asker));
         case 'model': return await onWorker(command.id, slot, () => ports.model(command.id, command.name));
-        case 'start': return sessionReply(await start(command, projectPath, folder, asked));
+        case 'start': return sessionReply(await start({ ...command, asker: request.asker }, projectPath, folder, asked));
         case 'queue': return sessionReply(await pool.queue.call({ queueId: command.queueId }));
         case 'unqueue': return sessionReply(await pool.unqueue.call({ queueId: command.queueId, dispatcherPath: projectPath }));
         case 'run': {
@@ -675,7 +660,7 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
           // already holds as well; pane start queues past them. The pane counts against its page's
           // project, which a claim --project makes another than main's, and holds its slot from here:
           // a --worktree run takes minutes before its agent is in the pane.
-          const held = pool.hold(paneProject(command.id) ?? projectPath, () => run(command.id, slot, projectPath, { ...command, folder }));
+          const held = pool.hold(paneProject(command.id) ?? projectPath, () => run(command.id, slot, projectPath, { ...command, folder, asker: request.asker }));
           return typeof held === 'string' ? refused(held) : await held;
         }
         case 'release': return await releaseAsked(command.id, slot, request, () => release.call({ id: command.id }));

@@ -21,7 +21,40 @@ When the file is there and cannot be read, or is over 256 KB, the worker is told
 says it in its report. Main's prompt names the file so it stops retyping it into briefs
 (workers-decision-24).
 
+## A worker an agent of the runner starts
+
+Main and the manager on the runner start workers with `pane start`, which is there always
+`pane start --agent`: the worker is an agent of the runner, in the sandbox
+([what may be asked](../command/README.md#from-the-sandbox)). Main on a Claude screen can use
+`--agent` too. It takes a slot and a place in the queue as any other worker does.
+
+- **Which agent, and how free.** The person's profile for `worker` says
+  ([agents](../agents/README.md)). Every switch closed for the agent that asks is closed for the
+  worker. The permission level is not compared: it is the person's own choice for workers.
+- **Where it works.** With `--worktree`, in one made for it. With `--card <id>`, in the card's, made
+  when there is none, and the card goes to Doing with its branch. With neither it only reads, since
+  it would write beside whoever is in the project's folder.
+- **The app installs nothing in such a worktree and runs no git hook there.** Both would run what an
+  agent wrote with the person's rights. The worker is told to install, and does it in its sandbox.
+  The next agent in a card's worktree is told too, as the first may have ended before it did.
+- **Its report** goes to the agent that asked, while that pane has an agent, and to the page's main
+  otherwise. It comes 10 seconds after the turn ends when the agent says that it left nothing
+  running, and after 3 minutes when it does not say, as with a Claude that does not. The
+  app's own words to the worker (`continue` after a failure) leave it with that agent, and so does
+  another project's main taking the worker over.
+- **Only the person starts a review of its card** (workers-decision-26), or a session outside the
+  sandbox, which has their rights: a main or a worker on a Claude screen. The card follows its pull
+  request into Review and Done as any other. Where `review.autoLoop` would start the review, the app
+  tells the project's main, once the worker has stopped, that it is held and how to start it: move
+  the card out of Review and back, or run `dashboard board review <id>`. The card gets that line
+  once, main again after a restart of the app. Nothing an agent of the runner can run starts it.
+- **It is let go with its worktree**: a review that takes the worktree, or the removal of a finished
+  one, closes the worker first.
+
 ## Files
+
+- What a worker of the runner is started in: `src/main/workers/worker-folder.ts`, and who hears of
+  it: `asking-agent.ts`, `session-request-ports.ts`, tested in `session-requests-agents.test.ts`
 
 Folders: `src/main/workers/`, `src/shared/workers/`.
 
@@ -474,8 +507,9 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
   to land it, then main asks the user first instead of relaying the change.
 - Given a worker reports a pull request a review will start on, when its turn
   ends, then the app tells main when the review starts, or once what holds it
-  when a start is coming (none is with review.autoLoop off),
-  and main's system prompt tells it never to poll for a start (ship README).
+  when a start is coming (none is with review.autoLoop off, nor by itself
+  on a branch an agent in the sandbox worked on), and main's system prompt tells it never to poll
+  for a start (ship README).
 - Given a worker main handed work in a worktree on branch `fix-it`, when
   main's `pr land 12` merges that branch, then the app releases the pane through
   pane.release, the status bar says `Closed pane 2:3: fix-it merged`, and a
@@ -789,13 +823,14 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
   run for 15 minutes and no tool call of its is running, and it is not paused
   on a background agent, a Monitor or a workflow, which the CLI holds mid-turn
   (workers-decision-1), then the app
-  interrupts the turn as Escape would and resumes it as a turn that ended on an
-  API error: `continue` a minute later, the tries and the notice to main as
-  above, the error logged as `unanswered`. An interrupt that does not take is
-  not sent again; the stall's notice tells main at 20 minutes. A turn you
-  stopped with Escape, which its pane's status or the screen's result says is
-  over, is neither interrupted nor called stalled until its next hook
-  (workers-decision-16).
+  interrupts the turn as Escape would (an agent of the runner's by its cancel)
+  and resumes it as a turn that ended on an API error: `continue` a minute
+  later, the tries and the notice to main as above, the error logged as `unanswered`. What an agent
+  of the runner's still says before the stopped turn ends does not call that off, but a turn that
+  ends by itself after all does, and main gets its report. An interrupt
+  that does not take is not sent again; the stall's notice tells main at 20 minutes. A turn you
+  stopped with Escape, which its pane's status or the screen's result says is over, is neither
+  interrupted nor called stalled until its next hook (workers-decision-16).
 - Given a worker or a main paused on background shell or monitor tasks, when two sweeps a
   minute apart find no shell of its session left, then it is sent, once per
   pause, that their process is gone and to read their output. A main's pause
@@ -804,6 +839,18 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
   its session wrote last has written nothing for 60 minutes, then it is sent,
   once per pause, to stop it with TaskStop and run it again with
   `resumeFromRunId` and the run's id (workers-decision-16).
+
+- Given main on the runner and a card with no worktree, when it runs
+  `pane start --card <id> "<task>"`, then a worktree is made, nothing is installed in it, the card
+  is in Doing, and the agent works in the sandbox.
+- Given that worker, when it writes in the project's own folder, then it is refused by the system.
+- Given that card's pull request open and `review.autoLoop` on, then the card goes to Review, no
+  review starts, and main and the card are told once why and how to start it
+  (`review-flow-sandboxed.test.ts`).
+- Given that card, when the person moves it into Review or runs `dashboard board review <id>`, then
+  its review starts as any other's; when an agent of the runner runs that, or its main `board move
+  <id> Review`, then it is refused (`ship.test.ts`, `agent-rights.test.ts`). A worker's own `board
+  move` writes only its worktree's board, and starts nothing.
 
 ## Open questions
 

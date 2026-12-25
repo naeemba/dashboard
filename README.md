@@ -14,7 +14,9 @@ right](docs/screenshots/terminals.png)
   [ACP](https://agentclientprotocol.com) in a worker pane, on the same screen with the same keys. It
   has the models, efforts and images the agent offers, and the help lists what it does not. It goes
   on while the app is closed and comes back with its conversation. It needs the agent's ACP program;
-  Claude's is `npm install -g @agentclientprotocol/claude-agent-acp`. Not on Windows yet.
+  Claude's is `npm install -g @agentclientprotocol/claude-agent-acp`. Not on Windows yet. It works
+  in a sandbox, and from there its `dashboard` command starts more agents, runs jobs and uses
+  the project's browser.
 - **The Claude screen.** A project's main session is Claude Code drawn as a page rather than a
   terminal: tables as tables, highlighted code, diffs, images, slash commands and rewind. A worker's
   report is one line until you unfold it, and main's answers stand out from the notices around them.

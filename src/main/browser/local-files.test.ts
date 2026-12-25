@@ -3,7 +3,11 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { temporaryFolder } from '../testing/temporary-folder';
-import { galleryPage, localFiles, localPath, sameGrant, tooWideForAPage } from './local-files';
+import { galleryPage, isLocalTab, localFiles, localPath, sameGrant, tooWideForAPage } from './local-files';
+
+it('tells a tab that shows a file from a page', () => {
+  expect(['dashboard-file://a1/page.html', 'https://example.com/dashboard-file:', ''].map(isLocalTab)).toEqual([true, false, false]);
+});
 
 // A file's bytes as net.fetch would answer them: here, the path it was asked for.
 const fetchFile = async (url: string): Promise<Response> => new Response(fileURLToPath(url));

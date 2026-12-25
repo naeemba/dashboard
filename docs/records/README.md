@@ -51,6 +51,7 @@ costs that value.
 | `main-contexts` | How full each main's conversation was | At the end of its turn |
 | `screen-workers` | The workers on a Claude screen | When it changes |
 | `agent-panes` | The panes with an agent of the runner's, each with its folder and session | When one opens, closes or gets a new conversation |
+| `agent-line` | The secret the agents' keys are worked out from, and the port they ask at | At the first launch, and when the port changes |
 | `session-index` | The drawer's list of past sessions | When a row changes |
 | `project-names` | The name each project's sessions go by | When one is given |
 | `browser-tabs` | Your tabs in each project's browser | A second after a change |
@@ -109,7 +110,7 @@ Still files, in userData:
 |---|---|---|
 | `recents.json` | The projects opened before | Commands find a project's name in it with the app closed |
 | `worktrees.json` | The worktrees the app made | The guard hook and `dashboard feedback` name the worktree by it, the app open or not |
-| `jobs.json`, `jobs/` | The job queue, and each job's output | A job carries its shell's environment, tokens included, which the records' copies would keep; stage 2 moves jobs to the runner |
+| `jobs.json`, `jobs/` | The job queue, and each job's output | A job carries its shell's environment, tokens included, which the records' copies would keep |
 | `friction.log`, `friction.log.1`, `friction-triage.json` | What confused an agent, and what was done about it | Commands write and read them |
 | `dashboard.log`, and `.1` to `.4` | The log | Read when the app will not start |
 | `skills-written.json` | The hash of each one-file skill the app wrote under `~/.claude` (not `/create-task`) | About those files: lost, a skill of a feature turned off can stay until it is written again |

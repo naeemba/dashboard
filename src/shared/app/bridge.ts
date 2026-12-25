@@ -57,6 +57,11 @@ export type WorktreeEntry = {
   // so without it the sweep that starts a review would find the review it just started and start
   // another one, every five seconds, for as long as the app is open.
   reviewing: boolean;
+  // An agent in the sandbox writes in it. A review runs outside, with the person's rights, and the agent's
+  // tests and install scripts with it, so the app starts none here by itself (workers-decision-26).
+  sandboxed?: true;
+  // The command that sets it up, for one the app made and installed nothing in.
+  toSetUp?: string;
 };
 
 // The layout the renderer sends for a restart to put back; session.ts says what that covers.

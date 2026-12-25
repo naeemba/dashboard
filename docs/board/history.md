@@ -129,3 +129,4 @@ One line per merged change: date and why.
 - 2026-12-23 — In a card's window a click or Enter edits the title, description, column, priority,
   milestone and who works it, where only keys did: the owner wanted the mouse to edit what it can
   already open (board-decision-17)
+- 2026-12-25 — A worker of the runner comments on its own card, through the app

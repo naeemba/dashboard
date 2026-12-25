@@ -94,13 +94,14 @@ export function appMail(ports: AppMailPorts) {
     MAIN_INDEX, ...ports.openPanes(slot).filter((index) => ports.agentIn(terminalId(slot, index))),
   ].flatMap((index) => addressOfPane(terminalId(slot, index)) ?? []));
 
+  function addressNamed(name: string): Address | null {
+    // A project whose folder is gone never opens again, so nothing is kept for it.
+    const closed = () => existingProjects(openedProjects()).map(({ path }) => ({ project: path, place: MAIN_INDEX }));
+    const named = (at: Address) => nameOf(at) === name;
+    return running().find(named) ?? closed().find(named) ?? null;
+  }
   const sendMessage = bind(messageSend, {
-    addressOf(name) {
-      // A project whose folder is gone never opens again, so nothing is kept for it.
-      const closed = () => existingProjects(openedProjects()).map(({ path }) => ({ project: path, place: MAIN_INDEX }));
-      const named = (at: Address) => nameOf(at) === name;
-      return running().find(named) ?? closed().find(named) ?? null;
-    },
+    addressOf: addressNamed,
     nameOf,
     names: () => running().map(nameOf),
     isOpen: (to) => slotOf(to.project) !== -1,
@@ -121,6 +122,11 @@ export function appMail(ports: AppMailPorts) {
     ...mail,
     sendMessage,
     addressOfPane,
+    // The pane of the session of that name, while its project is open.
+    paneNamed(name: string): string | undefined {
+      const at = addressNamed(name);
+      return at === null || slotOf(at.project) === -1 ? undefined : terminalId(slotOf(at.project), at.place);
+    },
     cardDone: talk.cardDone,
     // Said to the session under the slot or screen key.
     tell(key: number, notice: MainNotice, from: Address | null = null): string {

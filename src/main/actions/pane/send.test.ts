@@ -34,6 +34,16 @@ describe('pane.send', () => {
     expect(typed).toEqual([`2:3 fix it${reportLine}`]);
   });
 
+  it('hands an agent of the runner\'s its text as it is, and names the agent that sent it', async () => {
+    const askers: unknown[] = [];
+    const { send, typed } = panes({ handTo: (id, _dispatcherPath, asker) => { askers.push([id, asker]); } });
+    const asker = { session: 's1', place: 3 };
+    expect(await send.call({ id: '2:9', text: 'fix it', dispatcherPath: '/work/api', asker })).toEqual({ output: 'typed into 2:9', handed: true });
+    expect(typed).toEqual(['2:9 fix it']);
+    expect(askers).toEqual([['2:9', asker]]);
+    expect(await send.call({ id: '2:9', text: 'fix it', dispatcherPath: '/work/api', asker: 's1' })).toEqual({ refused: expect.any(String) });
+  });
+
   it('types a main\'s text into a shell, or an agent with no worker hooks, as it is, and hands nothing over', async () => {
     const { send, typed, handed } = panes();
     expect(await send.call({ id: '2:2', text: 'npm test', dispatcherPath: '/work/api' })).toEqual({ output: 'typed into 2:2', handed: false });

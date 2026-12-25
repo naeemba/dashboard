@@ -113,6 +113,17 @@ describe('stallWatch', () => {
     expect(stalls.silentFor('2:1')).toEqual({ minutes: 25, since: 80 * MINUTE });
   });
 
+  it('counts a call told of again from the start it is told with', () => {
+    const watched = watch();
+    const { stalls } = watched;
+    const at = awake(watched);
+    at(90);
+    stalls.sign('2:1');
+    stalls.sign('2:1', { toolStarted: { id: 'call-1', name: 'Bash', about: 'pnpm test', since: 0 } });
+    at(120);
+    expect(stalls.silentFor('2:1')).toEqual({ minutes: 30, since: 90 * MINUTE, tool: { name: 'Bash', about: 'pnpm test', minutes: 120 } });
+  });
+
   it('counts only the minutes the machine was awake, after a gap between sweeps', () => {
     const watched = watch();
     const { clock, stalls } = watched;

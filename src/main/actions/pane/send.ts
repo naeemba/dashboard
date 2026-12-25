@@ -4,6 +4,7 @@ import { action } from '../action';
 import { isPaneId } from '../../../shared/panes/terminals';
 import { screenCommand } from '../../../shared/chat/chat-commands';
 import { addressOrNull, isFilledText, NO_PANE } from '../input';
+import { readAskingAgent, type AskingAgent } from '../../workers/asking-agent';
 import type { Address } from '../../messages/message-store';
 
 // Text into a pane, from `pane send`: whatever is in it is the asker's to know, an agent, a prompt, a
@@ -22,6 +23,8 @@ type PaneSendInput = {
   dispatcherPath: string;
   // The session whose words they are, null for the app's own: the door's, never the text's.
   from: Address | null;
+  // The agent of the runner's that sends, which hears the worker's report in place of the page's main.
+  asker?: AskingAgent;
 };
 
 export type PaneSendPorts = {
@@ -38,7 +41,7 @@ export type PaneSendPorts = {
   // the worker hooks (pane.dispatch with a dispatcher) or handed work since.
   mainsWorkerIn(id: string): boolean;
   // The pane is that main's worker from now on: its stop is told there and main may release it.
-  handTo(id: string, dispatcherPath: string): void;
+  handTo(id: string, dispatcherPath: string, asker?: AskingAgent): void;
   // The text as the screen's next prompt, or typed into the pane's shell when it has none, Enter
   // pressed a moment after (panePrompt). Answers why nothing was typed, for a pane whose session is
   // being replaced (pane-handovers.ts) or one that has answered `from` too often, else null.
@@ -46,10 +49,10 @@ export type PaneSendPorts = {
 };
 
 // Whether the pane's agent says when its turn ends: a Claude screen always does, through its own
-// hooks; Claude Code in the terminal only when it was started as a worker. One you resumed from the
+// hooks, and so does an agent of the runner's; Claude Code in the terminal only when it was started as a worker. One you resumed from the
 // drawer or a Claude opened in a terminal by hand has no hooks.
-function reportsTurns(ports: Pick<PaneSendPorts, 'agentIn' | 'screenIn' | 'mainsWorkerIn'>, id: string): boolean {
-  return ports.screenIn(id) || (ports.agentIn(id) && ports.mainsWorkerIn(id));
+function reportsTurns(ports: Pick<PaneSendPorts, 'agentIn' | 'screenIn' | 'runnerAgentIn' | 'mainsWorkerIn'>, id: string): boolean {
+  return ports.screenIn(id) || ports.runnerAgentIn(id) || (ports.agentIn(id) && ports.mainsWorkerIn(id));
 }
 
 // Whether text typed into a shell starts Claude Code: `claude` as the first word of any of its commands,
@@ -82,21 +85,24 @@ export const screenSettingRefusal = (id: string, setting: string): string => `/$
 // `handed`: the pane's agent is the sending main's worker now.
 export const paneSend = action<PaneSendPorts, PaneSendInput, { output: string; handed: boolean }>('pane.send', {
   words: [],
-  input({ id, text, dispatcherPath, from }) {
+  input({ id, text, dispatcherPath, from, ...raw }) {
+    const asker = readAskingAgent(raw.asker);
+    if (asker === null) return { refused: 'the sending agent was not one the app could read' };
     if (!isPaneId(id)) return NO_PANE;
-    return typeof text === 'string' && isFilledText(dispatcherPath) ? { id, text, dispatcherPath, from: addressOrNull(from) } : { refused: 'no text or sending main was given' };
+    return typeof text === 'string' && isFilledText(dispatcherPath) ? { id, text, dispatcherPath, from: addressOrNull(from), ...(asker && { asker }) } : { refused: 'no text or sending main was given' };
   },
-  async run(ports, { id, text, dispatcherPath, from }) {
+  async run(ports, { id, text, dispatcherPath, from, asker }) {
     if (!ports.agentIn(id) && !ports.programRunsIn(id) && startsClaude(text)) return { refused: STARTS_CLAUDE_REFUSAL };
     const setting = settingCommand(text);
     if (setting !== null && (ports.screenIn(id) || ports.runnerAgentIn(id))) return { refused: screenSettingRefusal(id, setting) };
     const handed = setting === null && reportsTurns(ports, id);
-    const typed = handed ? workerPrompt(text, dispatcherPath) : text;
+    // An agent of the runner's has been told that its last message is its report.
+    const typed = handed && !ports.runnerAgentIn(id) ? workerPrompt(text, dispatcherPath) : text;
     // Handed over only once typed: the session the text was refused for is not the main's worker.
     // Before any report of the turn, which the session's hooks and the Enter typed after both wait for.
     const refused = ports.prompt(id, typed, from);
     if (refused !== null) return { refused };
-    if (handed) ports.handTo(id, dispatcherPath);
+    if (handed) ports.handTo(id, dispatcherPath, asker);
     return { output: `typed into ${id}`, handed };
   },
 });

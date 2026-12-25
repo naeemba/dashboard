@@ -86,6 +86,7 @@ on a feature with a switch that another needs, whose row has to say so first.
 | A key pressed (`heardOn`; the drawer matches its own, see Open questions), the rows of the help dialog and the which-key strip (`shortcutRows`) | `isActionOn` |
 | The settings screen's rows, keys included; a group left with none goes | `isSettingOn`, `isActionOn` |
 | `dashboard <noun>` and its usage (`routeDashboardCommand`) | `isCommandOn`, `commandRefusal` |
+| A command in the sandbox, where the settings are hidden: what the session was handed at its start (`DASHBOARD_FEATURES`) | `isCommandOn`, `commandRefusal` |
 | The MCP server's list of tools (`toolsFor`), and what a new build added (`buildChangeNote`) | `isCommandOn` |
 | Main's and a worker's prompt, the MCP server's instructions, the skills installed at launch | `guideLines`, `isGuideOn` |
 | What an optional feature runs on a clock, and each project a clock walks | `whileOn`, `isTimerOn` |

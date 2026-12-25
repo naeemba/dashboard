@@ -1,5 +1,5 @@
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, mkdirSync, realpathSync, symlinkSync, writeFileSync } from 'node:fs';
+import { join, sep } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { readWorktrees } from './worktree-store';
 import { worktreeKeeper } from './worktree-keeper';
@@ -23,9 +23,10 @@ function keeperWith(entries: WorktreeEntry[], commands: Map<string, PaneCommand>
   const sent: WorktreeList[] = [];
   // What happened to each pane, in order: let go of with the command it held then, or killed.
   const events: string[] = [];
+  const closed: string[] = [];
   const letGo = (id: string) => { events.push(`let go of ${id} running ${String(commands.get(id)?.args)}`); };
-  const keeper = worktreeKeeper({ file, entries, commands, shells, closeScreensIn: () => undefined, letGo, announce: (list) => sent.push(list) });
-  return { keeper, file, sent, events };
+  const keeper = worktreeKeeper({ file, entries, commands, shells, closeScreensIn: (_worktreePath, real) => { closed.push(real); }, letGo, announce: (list) => sent.push(list) });
+  return { keeper, file, sent, events, closed };
 }
 
 describe('dropDead', () => {
@@ -107,6 +108,17 @@ describe('remove', () => {
       expect(await keeper.remove(worktreePath, false)).toMatchObject({ ok: true });
       expect(events).toEqual(['let go of 0-2 running claude', 'killed 0-2']);
       expect(commands.get('0-2')).toEqual({ args: [], directory: project });
+    });
+
+    // An agent of the runner keeps its folder with the links followed, and lived on in a project behind one.
+    it('names the folder with its links followed, which are gone with it', async () => {
+      const { project, worktreePath } = boardOnlyWorktree();
+      git(worktreePath, 'commit', '--quiet', '-am', 'board: move a1');
+      const link = join(temporaryFolder('dashboard-keeper-link-'), 'projects');
+      symlinkSync(join(project, '..'), link);
+      const { keeper, closed } = keeperWith([{ ...entry(join(link, 'card'), 'card'), projectPath: project }], new Map());
+      expect(await keeper.remove(join(link, 'card'), false)).toMatchObject({ ok: true });
+      expect(closed).toEqual([realpathSync(join(project, '..')) + sep + 'card']);
     });
 
     it('removes it when the check has no reason', async () => {

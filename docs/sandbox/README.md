@@ -125,6 +125,10 @@ value says so, and passes `false` until they said yes.
 - It may read everything else that is not hidden.
 - The app's folders and `/run/user/<id>` are hidden. The session bus is in the second, and through
   it the service manager starts a program outside.
+- Two things of the app are shown again, when the request names them: its line (`appAddress`, one
+  port on loopback, and through the sandbox's proxy only that port when there is a list of sites),
+  and the folder of its commands (`commands`), read only. What a session may ask over the line is
+  [the command's](../command/README.md#from-the-sandbox) to say.
 - Folders on the `PATH` are passed by where they really are. fnm's are links in `/run/user/<id>`,
   and the program would quietly get another version of Node.
 - What makes the sandbox (`bwrap`, `socat`, `systemd-run`) is looked up on the app's `PATH`, not the

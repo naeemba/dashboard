@@ -5,6 +5,9 @@
 
 import { projectForge } from '../app/forge';
 import type { runProgram } from '../app/git';
+import { parsedJson } from '../app/parsed-json';
+import { isFilledText } from '../actions/input';
+import { isRecord } from '../../shared/app/is-record';
 
 export type Ended = 'merged' | 'closed';
 
@@ -20,13 +23,25 @@ export function endedState(view: string): Ended | null {
   }
 }
 
+// The branch it is on, as gh's `{"headRefName":"fix"}` or GitLab's `{"source_branch":"fix"}` says it.
+export async function pullRequestBranch(run: typeof runProgram, folder: string, pullRequest: number, timeout: number): Promise<string | null> {
+  const view = parsedJson(await viewed(run, folder, pullRequest, 'headRefName', timeout) ?? '');
+  const branch = isRecord(view) ? view.headRefName ?? view.source_branch : undefined;
+  return isFilledText(branch) ? branch : null;
+}
+
 export async function pullRequestEnded(run: typeof runProgram, folder: string, pullRequest: number, timeout: number): Promise<Ended | null> {
+  const view = await viewed(run, folder, pullRequest, 'state', timeout);
+  return view === null ? null : endedState(view);
+}
+
+async function viewed(run: typeof runProgram, folder: string, pullRequest: number, field: string, timeout: number): Promise<string | null> {
   try {
     const gitlab = (await projectForge(folder, run)) === 'gitlab';
     const [program, words] = gitlab
       ? ['glab', ['api', `projects/:id/merge_requests/${pullRequest}`]]
-      : ['gh', ['pr', 'view', String(pullRequest), '--json', 'state']];
-    return endedState(await run(program, words, folder, { timeout }));
+      : ['gh', ['pr', 'view', String(pullRequest), '--json', field]];
+    return await run(program, words, folder, { timeout });
   } catch {
     return null;
   }

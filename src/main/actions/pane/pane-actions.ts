@@ -23,7 +23,7 @@ type PaneActionsMain = Pick<PaneDispatchPorts, 'platform' | 'shellCommand' | 'us
   & Omit<PaneClosePorts, 'project'> & Pick<PaneOpenPorts, 'project'> & Omit<PaneSendPorts, 'handTo' | 'mainsWorkerIn' | 'runnerAgentIn'> & Pick<PaneModelPorts, 'screenIn' | 'agentIn' | 'prompt'>
   & Omit<PaneRestorePorts, 'dispatch' | 'mainsWorkers' | 'hasCommand' | 'reserve' | 'name'> & Pick<PaneReapPorts, 'unclaimed' | 'keep' | 'inSession' | 'killKept' | 'pruneLeases'> & {
     // The panes with an agent of the runner's.
-    agents: Pick<AgentPanes, 'start' | 'has' | 'chooseModel'>;
+    agents: Pick<AgentPanes, 'start' | 'has' | 'chooseModel' | 'handTo'>;
     // The session command's answers about the pane, forgotten: it is the new agent's.
     forgetAnswers(id: string): void;
     // Main's claim on each pane: the main its worker reports to.
@@ -105,6 +105,7 @@ export function paneActions(main: PaneActionsMain): PaneActions {
     },
     plainShell,
     screen: main.startScreen,
+    agent: main.agents.start,
   });
 
   return {
@@ -117,7 +118,10 @@ export function paneActions(main: PaneActionsMain): PaneActions {
       ...main,
       runnerAgentIn: main.agents.has,
       mainsWorkerIn: (id) => main.mainsWorkers.has(id),
-      handTo: (id, dispatcherPath) => main.mainsWorkers.set(id, dispatcherPath),
+      handTo(id, dispatcherPath, asker) {
+        main.mainsWorkers.set(id, dispatcherPath);
+        main.agents.handTo(id, dispatcherPath, asker);
+      },
     }),
     model: bind(paneModel, {
       ...main,

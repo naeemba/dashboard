@@ -14,7 +14,7 @@ import { isLinkedWorktree } from '../../board/linked-worktree';
 import { gitUserName, runProgram } from '../../app/git';
 import { projectForge } from '../../app/forge';
 import { loopProgressOn, reviewFinished } from '../../ship/review-finished';
-import { pullRequestEnded } from '../../ship/pull-request-ended';
+import { pullRequestBranch, pullRequestEnded } from '../../ship/pull-request-ended';
 import { commentReviewStarted, markReviewStarted, unmarkReviewStarted } from '../../ship/review-mark';
 import { gitHubIn } from '../../command/gh-answer';
 import { reviewSweep, type ReviewPorts, type ReviewSweep } from '../../ship/review-flow';
@@ -28,6 +28,7 @@ import { notOpenRefusal } from '../../ship/ship';
 import type { CardWork, QueueEntry } from '../../workers/pane-pool';
 import type { CardPool, CardStart } from '../../workers/pane-pool-ports';
 import { bind, registerActions, type BoundAction } from '../action';
+import { cardComment } from './comment';
 import { cardFollow } from './follow';
 import { cardMove } from './move';
 import { cardReview } from './review';
@@ -37,7 +38,7 @@ import { cardStart } from './start';
 // What only core.ts holds, handed over once. Main-process wiring (workflow-rule-2's exemption): every
 // decision is in the actions, ship-flow.ts and review-flow.ts.
 export type CardActionsMain = Omit<ShipPorts, 'forgetReview' | 'bumpsVersion' | 'board'>
-  & Omit<ReviewPorts, 'worktrees' | 'queue' | 'writeBoard' | 'arrived' | 'landsPullRequest' | 'reviewFinished' | 'loopProgress' | 'pullRequestEnded' | 'forgeOf' | 'loopMissing' | 'workflow' | 'markStarted' | 'unmarkStarted' | 'commentStarted' | 'follow' | 'retry' | 'setAsideUntracked' | 'now'> & {
+  & Omit<ReviewPorts, 'worktrees' | 'queue' | 'writeBoard' | 'arrived' | 'landsPullRequest' | 'reviewFinished' | 'loopProgress' | 'pullRequestEnded' | 'pullRequestBranch' | 'forgeOf' | 'loopMissing' | 'workflow' | 'markStarted' | 'unmarkStarted' | 'commentStarted' | 'follow' | 'retry' | 'setAsideUntracked' | 'now'> & {
     table: Channels;
     boardLog: BoardChanges;
     // Every board write here goes to origin behind it (board-sync-queue.ts).
@@ -93,6 +94,7 @@ export function cardActions(main: CardActionsMain): CardActions {
     reviewFinished: (projectPath, pullRequest) => reviewFinished(runProgram, projectPath, pullRequest, 20_000),
     loopProgress: (projectPath, pullRequest, since) => loopProgressOn(runProgram, projectPath, pullRequest, since, 20_000),
     pullRequestEnded: (projectPath, pullRequest) => pullRequestEnded(runProgram, projectPath, pullRequest, 20_000),
+    pullRequestBranch: (projectPath, pullRequest) => pullRequestBranch(runProgram, projectPath, pullRequest, 20_000),
     forgeOf: (projectPath) => projectForge(projectPath, runProgram),
     loopMissing: () => reviewLoopMissing(CLAUDE_FOLDER),
     setAsideUntracked,
@@ -102,9 +104,9 @@ export function cardActions(main: CardActionsMain): CardActions {
     unmarkStarted: (projectPath, pullRequest, mark) => unmarkReviewStarted(gitHubIn(projectPath), pullRequest, mark),
     commentStarted: (projectPath, pullRequest) => commentReviewStarted(gitHubIn(projectPath), pullRequest),
     follow: (projectPath, id) => follow.call({ projectPath, id }),
-    retry: (id) => {
+    retry: (id, byHand) => {
       const entry = entryForCard(main.worktrees(), id);
-      return entry === undefined ? Promise.resolve() : review.call({ projectPath: entry.projectPath, id });
+      return entry === undefined ? Promise.resolve() : review.call({ projectPath: entry.projectPath, id, source: byHand ? 'user' : 'automatic' });
     },
   });
   const shipCard = shipFlow({
@@ -128,6 +130,7 @@ export function cardActions(main: CardActionsMain): CardActions {
     ship: (input) => ship.call(input),
     review: (input) => review.call(input),
   });
+  const comment = bind(cardComment, { read, board, write: (projectPath, commented) => writeAndSync(projectPath, commented, true) });
   // Both start through the pane pool, which calls `begin` below when a slot is free.
   const ship = bind(cardShip, {
     board,
@@ -137,11 +140,15 @@ export function cardActions(main: CardActionsMain): CardActions {
   });
   const review = bind(cardReview, {
     board,
-    review: ({ projectPath, id, returnTo, askedFrom }) => main.startWork({ askedFrom, projectPath, cardId: id, after: null, first: false, returnTo, work: { kind: 'review' } }),
+    review: async ({ projectPath, id, returnTo, askedFrom, source }) => {
+      const byHand = source !== 'automatic';
+      return (byHand ? null : reviews.holdBack(id))
+        ?? main.startWork({ askedFrom, projectPath, cardId: id, after: null, first: false, returnTo, work: { kind: 'review', ...(byHand && { byHand }) } });
+    },
   });
   async function begin({ projectPath, cardId }: QueueEntry, work: CardWork): Promise<{ output: string } | Refused> {
     if (cardId === null) return { refused: 'no card was queued' };
-    if (work.kind === 'review') return reviews.review(cardId);
+    if (work.kind === 'review') return reviews.review(cardId, work.byHand);
     // The page it is on now: a project closed and opened again since it was queued has a new one.
     const slot = main.slotOf(projectPath);
     if (slot === -1) return { refused: notOpenRefusal(work.title) };
@@ -190,5 +197,5 @@ export function cardActions(main: CardActionsMain): CardActions {
     move: (projectPath, id, column) => move.call({ projectPath, id, column, source: 'automatic' }),
     gone: ({ cardId, work }) => { if (cardId !== null && work.kind === 'review') reviews.unqueued(cardId); },
   };
-  return { reviews, pullRequests, start, actions: [move, ship, review], pool };
+  return { reviews, pullRequests, start, actions: [move, ship, review, comment], pool };
 }

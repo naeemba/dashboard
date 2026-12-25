@@ -14,7 +14,7 @@ const DEFAULTS = { model: null, effort: null, everyModel: null };
 function started(platform = 'linux', shell: PaneShell = { directory: '/work/api', running: true }, defaults: ReturnType<PaneDispatchPorts['defaults']> = DEFAULTS) {
   const seen: {
     claimed?: string | null; model?: string | null; recorded?: WorkerChoice; plainShell?: string;
-    terminal?: { id: string; directory: string; words: string }; screen?: unknown[]; ranAs?: string; order: string[];
+    terminal?: { id: string; directory: string; words: string }; screen?: unknown[]; agent?: unknown[]; ranAs?: string; order: string[];
   } = { order: [] };
   const ports: PaneDispatchPorts = {
     platform,
@@ -30,6 +30,7 @@ function started(platform = 'linux', shell: PaneShell = { directory: '/work/api'
     terminal: (id, directory, agentArguments) => { seen.terminal = { id, directory, words: agentArguments.join(' ') }; },
     plainShell: (_id, directory) => { seen.plainShell = directory; seen.order.push('plainShell'); },
     screen: (...given) => { seen.screen = given; seen.order.push('screen'); },
+    agent: (...given) => { seen.agent = given; },
   };
   return { seen, dispatch: bind(paneDispatch, ports) };
 }
@@ -217,5 +218,24 @@ describe('screenNeedsShell', () => {
   it('leaves one already running in the screen\'s folder', () => {
     expect(screenNeedsShell({ directory: '/work/api', running: true }, '/work/api')).toBe(false);
     expect(screenNeedsShell({ directory: '/work/api.worktrees/fix', running: true }, '/work/api.worktrees/fix')).toBe(false);
+  });
+
+  it('starts an agent of the runner\'s on a main\'s task, with the agent that asked for it', async () => {
+    const { seen, dispatch } = started('linux', { directory: '/work/other', running: true });
+    const asker = { session: 's1', place: 3 };
+    expect(await dispatch.call({ ...RUN, as: 'agent', name: 'Cache study', asker })).toEqual({ output: 'started an agent in 2:3' });
+    expect(seen.agent).toEqual(['2:3', '/work/api', '/work/api', { prompt: 'research the cache', dispatcherPath: '/work/desk', taskName: 'Cache study', asker }]);
+    expect([seen.screen, seen.terminal, seen.model]).toEqual([undefined, undefined, null]);
+    expect(seen.plainShell).toBe('/work/api');
+  });
+
+  it('starts nothing but an agent of the runner\'s for an agent in the sandbox', async () => {
+    const { seen, dispatch } = started();
+    for (const as of [null, 'screen', 'terminal']) {
+      expect(await dispatch.call({ ...RUN, as, asker: { session: 's1', place: 3 } })).toEqual({ refused: 'an agent in the sandbox starts only agents in the sandbox' });
+    }
+    expect(await dispatch.call({ ...RUN, as: 'agent', asker: 's1' })).toEqual({ refused: expect.any(String) });
+    expect(await dispatch.call({ ...RUN, as: 'agent', prompt: null })).toEqual({ refused: expect.any(String) });
+    expect([seen.screen, seen.terminal, seen.agent]).toEqual([undefined, undefined, undefined]);
   });
 });

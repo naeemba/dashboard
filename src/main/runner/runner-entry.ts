@@ -7,13 +7,18 @@ import { removeClosedPathsLeftBehind } from '../sandbox/closed-paths';
 import { endDeadHostAt, forgetHost, recordHost } from '../workers/dead-host';
 import type { ToRunner } from './runner-protocol';
 import { runnerServer } from './runner-server';
+import { runSandboxedJob } from './sandboxed-job';
 import { agentStarter } from './start-agent';
 
 // The runner: a node process the app starts detached, so an agent's turn goes on while the app is closed
 // (docs/agents/README.md#the-runner). runner-server.ts holds what it does; this is its socket. Run as
 // `node runner-entry.mjs <socket>`, with the longest a turn may go on after the app went and the longest
-// an agent may take to open a session, in milliseconds, after it for a test.
+// an agent may take to open a session, in milliseconds, after it for a test. `--job <file>` is another
+// program in the same bundle: it needs the same sandbox beside it.
 const [socketPath, finishLimit, openLimit] = process.argv.slice(2);
+const runtimeFile = path.join(import.meta.dirname, 'sandbox-runtime-worker.mjs');
+if (socketPath === '--job') process.exit(await runSandboxedJob(finishLimit, runtimeFile));
+
 const folder = path.dirname(socketPath);
 const HELLO_WAIT_MS = 60_000;
 
@@ -27,7 +32,7 @@ removeDoorsLeftBehind(folder);
 const server = runnerServer({
   folder,
   start: agentStarter(folder, {
-    runtimeFile: path.join(import.meta.dirname, 'sandbox-runtime-worker.mjs'), helperFile: path.join(import.meta.dirname, 'agent-helper-cli-entry.js'),
+    runtimeFile, helperFile: path.join(import.meta.dirname, 'agent-helper-cli-entry.js'),
   }),
   app: { name: 'dashboard', version: __BUILD_VERSION__ },
   idle: () => {

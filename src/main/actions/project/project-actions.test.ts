@@ -10,7 +10,7 @@ const folder = temporaryFolder('dashboard-projects-open-');
 
 // A refusal comes back as a value: a throw would reach the screen behind Electron's "Error invoking
 // remote method 'projects:open'" prefix (errors-rule-2).
-function setUp(chosen: string | null | Refused = null, opened: { output: string; index: number } | Refused = { output: 'opened', index: 3 }) {
+function setUp(chosen: string | null = null, opened: { output: string; index: number } | Refused = { output: 'opened', index: 3 }) {
   const table = channels();
   const call = vi.fn(async () => opened);
   const chooseFolder = vi.fn(async () => chosen);
@@ -21,9 +21,9 @@ function setUp(chosen: string | null | Refused = null, opened: { output: string;
 
 describe('projects:open', () => {
   it('answers the dialog\'s refusal and its cancel, opening nothing', async () => {
-    const refusing = setUp({ refused: "Type the folder's path on the host" });
+    const refusing = setUp();
     await expect(refusing.open('mac', null)).resolves.toEqual({ refused: "Type the folder's path on the host" });
-    expect(refusing.chooseFolder).toHaveBeenCalledWith('mac');
+    expect(refusing.chooseFolder).not.toHaveBeenCalled();
     const cancelled = setUp(null);
     await expect(cancelled.open('local', null)).resolves.toBeNull();
     expect(refusing.call).not.toHaveBeenCalled();

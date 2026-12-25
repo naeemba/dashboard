@@ -37,7 +37,7 @@ export function jobRequests(
         (error: unknown) => refused(failureText(error)),
       );
       case 'list': return answer(queue.list.call({}));
-      case 'cancel': return answer(queue.cancel.call({ id: asked.id, pane, paneProject }));
+      case 'cancel': return answer(queue.cancel.call({ id: asked.id, session: asked.session, pane, paneProject }));
       default: return refused(UNREADABLE);
     }
   };

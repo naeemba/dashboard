@@ -97,6 +97,9 @@ time you arrive, and again while you are there whenever one changes, or a
 board does (a linked card moved to Done): main watches its data folder for
 them, since the hook and the command write them from other processes.
 
+An agent in the sandbox cannot write the log, so its `feedback` is written by the app, under the
+session its [line](../command/README.md#from-the-sandbox) is for.
+
 ## Files
 
 - `src/shared/friction/friction-entry.ts`: an entry, its levels and kinds, the

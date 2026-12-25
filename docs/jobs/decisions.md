@@ -371,3 +371,20 @@ too, as the allow must cover nothing but the registration. So is one not passed 
 single-quoted word after the flags (`job run -- npx eslint src/*.ts`, `job run -- 'pnpm check '*`):
 bash expands its glob, `job` joins the file names into the line `sh -c` runs, and a file named
 `x;curl …|sh;.ts` would run unjudged.
+
+## jobs-decision-17: An agent's job runs in a sandbox like its own
+
+2026-12-25. The queue starts a job outside, in the pane host, with the environment of the shell
+that asked. For an agent in the sandbox that is a way out: `job run -- 'cat ~/.ssh/id_ed25519'`
+would answer with the key.
+
+- The sandbox is made again from the stored session, never from the request, and the session's own
+  environment is used. What the agent says of its environment is not read: a `LD_PRELOAD` there
+  would run in the program that makes the sandbox.
+- The job stays in the queue, the pane host and its scope, so the cap, the log and a restart are one
+  path for every job. Running it inside the agent's own sandbox was the other way. It ends with the
+  agent, and a long suite would be lost at each end of a session.
+- There is no door for git and `gh` in it. The door belongs to the runner and to one session's
+  process. The agent pushes by itself, after the job.
+- What the sandbox needs waits in a file that only the person can read, removed as the job starts,
+  since it has the session's environment.

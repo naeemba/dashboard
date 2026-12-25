@@ -239,6 +239,53 @@ and never starts it either, `pr` needs only gh and `budget`,
 or replacing the app is never the command's, and restarting it only `app restart`'s, onto a build
 installed over it, on the person's yes; it never starts an app.
 
+## From the sandbox
+
+An agent of the runner is in a sandbox that hides the app's socket. Its commands reach the app over
+a **line** instead (command-decision-19):
+
+- The app listens on the machine's loopback address, on a port it keeps from one launch to the next
+  where it can. The line is TLS with a key both ends already have, made for that one session.
+- The session's environment has the port, the session's name and the key (`DASHBOARD_LINE`). The
+  command uses it first. In a sandbox with a network of its own it goes through the sandbox's proxy,
+  which lets it to this one port.
+- With the app closed it says so and exits 1. It never starts the app from inside.
+- A session gets a line only in a pane of an open project. One started by `dashboard agent`, in no
+  pane, has none, and is told of nothing that needs one.
+
+**Who asks is known by the key, never by the request.** The app puts in the pane, the project and
+the folder itself, whatever the request says of them.
+
+**What it may ask** is a list (`agent-rights.ts`). Anything not on it is refused, a new command too
+until it gets a rule:
+
+| Command | Main and the manager | A worker, and a session that only reads |
+|---|---|---|
+| `pane start`, `queue`, `list`, `status` | Yes. `--project` and `list --all` are the manager's | No |
+| `pane report`, `finish`, `release`, `unqueue` | For workers and starts it asked for | No |
+| `pane send` | To a worker it started in this conversation | No |
+| `job run`, `list`, `cancel` | Yes | Yes |
+| `browser` | Its own project's. The manager any project's | The same as main |
+| `message send` | To an agent of the runner that may do no more than it | The same, in its own project |
+| `feedback` | Yes | Yes |
+| `board comment` | It writes the board itself | A worker, on its own card, unless pushing is off |
+| `board ship`, `board review`, `board move` into Ship or Review | No: only the person starts these (for a review, workers-decision-26) | No |
+
+- **`pane start` starts only an agent in a sandbox**, and it may do no more than the one that asks:
+  a switch closed for that one is closed for the worker. `--screen` and `--terminal` are refused.
+  The rest is in [workers](../workers/README.md#a-worker-an-agent-of-the-runner-starts).
+- **A job runs in a sandbox like the agent's** ([jobs](../jobs/README.md#a-job-from-the-sandbox)).
+- **The browser** is refused to a session whose internet or local servers are limited, as the app's
+  browser is not. It opens no file of this machine and no tab that shows one. A file for an upload,
+  a script and a saved picture go over the line, so an agent can send only what it can read itself.
+- `queue` and `job list` name what waits in other projects too, as they do for today's sessions.
+
+**What the command goes by.** The sandbox hides the settings, so the session is handed which
+features are on (`DASHBOARD_FEATURES`), and the command prefers that: with the board turned off,
+`board add` is refused inside as it is outside. The command itself is run from the app's
+[kept copy](#which-files-a-pane-runs), which the sandbox shows read only, so a rebuild changes
+nothing under an agent at work.
+
 ## Outside a pane
 
 A pane knows its project; a plain terminal does not, and the command never
@@ -283,6 +330,10 @@ The socket lets anything that reaches it start Claude in any project with any
 prompt. It lives in a fresh `mkdtemp` folder (0700) and is chmod 0600 once
 listening; the pointer file holds only its path and is written 0600. No TCP
 and no world-readable path. On Windows it is the named pipe, as before.
+
+The line for [agents in the sandbox](#from-the-sandbox) is the one TCP port, on loopback only. Any
+program on the machine can connect to it, and without a session's key the greeting fails before a
+word of a request is read. A key opens the app only for what that session may ask.
 
 ## MCP tools
 
@@ -335,6 +386,11 @@ Folders: `src/main/command/`.
 - Which socket, and starting the app when none answers: `reach-app.ts`,
   `reach-app.test.ts`, `start-app.ts`, `start-app.test.ts`
 - Where the app says its socket is: `app-address.ts`, `app-address.test.ts`
+- The line of an agent in the sandbox, in `src/main/line/`: the app's end `agent-line.ts`, the
+  command's `ask-on-line.ts`, the variable both read `line-words.ts`, what each session may ask
+  `agent-rights.ts`, what the app knows of it `agent-door.ts` and `app-agent-door.ts`, the browser's
+  files `browser-line.ts`. `commands-in-sandbox.test.ts` runs every command the guides name in the
+  real sandbox
 - What every pane is handed to reach the app, and its ports: `pane-environment.ts`,
   `pane-environment.test.ts`, `pane-environment-doors.test.ts`, `pane-ports.ts`,
   `pane-ports.test.ts`, `pane-temporary.ts`, `pane-temporary.test.ts`

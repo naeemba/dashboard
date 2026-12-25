@@ -1,6 +1,7 @@
 import { basename } from 'node:path';
 import type { OpenProjects, ProjectOpen, Refused } from '../../../shared/app/bridge';
 import { isRecord } from '../../../shared/app/is-record';
+import { folderDialogRefusal } from '../../../shared/remote-host/screens';
 import { pickedFolder } from '../../app/projects';
 import type { Channels } from '../../app/channels';
 import { bind, isRefused } from '../action';
@@ -32,13 +33,15 @@ export type ProjectActions = ReturnType<typeof projectActions>;
 // picker skips it, and is refused unless it is a folder (pickedFolder). A refusal is answered, not
 // thrown: a throw reaches the screen behind Electron's "Error invoking remote method" prefix.
 export function registerProjectChannels(table: Channels, actions: ProjectActions, main: {
-  // The folder dialog on the screen that asked: the folder, null for a cancel, or why there is none.
-  chooseFolder(screen: string): Promise<string | null | Refused>;
+  // The folder dialog on the host's desk: the folder, or null for a cancel.
+  chooseFolder(): Promise<string | null>;
   openProjects(): OpenProjects;
 }): void {
   table.handle('projects:open', async (screen, projectPath: string | null): Promise<ProjectOpen> => {
-    const chosen = projectPath ?? await main.chooseFolder(screen);
-    if (chosen === null || isRefused(chosen)) return chosen;
+    const refused = projectPath === null ? folderDialogRefusal(screen) : null;
+    if (refused !== null) return { refused };
+    const chosen = projectPath ?? await main.chooseFolder();
+    if (chosen === null) return null;
     const folder = pickedFolder(chosen);
     if (isRefused(folder)) return folder;
     const opened = await actions.open.call({ projectPath: folder.path, name: basename(folder.path), from: 'picker' });

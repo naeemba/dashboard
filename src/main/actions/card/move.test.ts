@@ -84,6 +84,13 @@ describe('card.move', () => {
     expect(seen.ran).toEqual(['published', 'review', 'published', 'review']);
   });
 
+  it('says to the review whose move started it', async () => {
+    const asked: string[] = [];
+    const { ports } = fakePorts({ review: async (input) => { asked.push(input.source); return { output: '' }; } });
+    for (const source of ['command', 'user', 'automatic'] as const) await move(ports, 'Review', source);
+    expect(asked).toEqual(['command', 'user', 'automatic']);
+  });
+
   it('asks the review it starts about the whole id a short one named', async () => {
     const asked: string[] = [];
     const { ports } = fakePorts({ review: async (input) => { asked.push(input.id); return { output: '' }; } });

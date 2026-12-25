@@ -137,7 +137,8 @@ them, some have none, and the copies stay behind.
   does not hold it: where git tracks the board, a worker's `board add` is a commit on the remote's
   default branch, and nobody is asked. What a worker found is in its report, and the main agent
   decides what goes on a card. A worker does the same in every project this way, and nothing of an
-  unfinished task is on the default branch.
+  unfinished task is on the default branch. Since the app is in reach, a worker may comment on the
+  card its worktree was made for: the app writes that one, and refuses any other card.
 - `append` and never `override`: the agent's own instructions say how its tools work.
 
 ## agents-decision-11: An agent's screen folds the records into what the chat log draws

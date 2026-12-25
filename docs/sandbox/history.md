@@ -19,6 +19,8 @@
 - 2026-12-25 — A change behind a settings link that a commit replaced is told wherever the link
   leads, and behind links in a folder that took its place. The recipe names what the agent reads
   there. Before, an agent could commit `.claude -> .` and write a hook later without a word
+- 2026-12-25 — The app's line and the folder of its commands are shown in the sandbox: a session
+  could ask the app nothing, and ran its commands from a build that a rebuild changes under it
 - 2026-12-25 — `glab api` and `gh api` hide the tokens and secrets in an answer
   (sandbox-decision-9). Before, a maintainer's agent that read its project got the runner token with
   it, and `glab repo view -F json` showed it too

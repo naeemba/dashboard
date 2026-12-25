@@ -18,4 +18,11 @@ describe('card.review', () => {
     expect(asked).toMatchObject([{ id: 'card' }]);
     await expect(review(board(['card', 'cart'])).call({ projectPath: '/work/api', id: 'ca' })).resolves.toMatchObject({ refused: expect.stringContaining('more than one') });
   });
+
+  // The app's own start does less, so one that does not say who asked is taken for it.
+  it('says whose start it is, and takes one that does not say as the app\'s', async () => {
+    const { call, asked } = review(board(['card']));
+    for (const source of ['user', 'command', 'automatic', undefined, 'robot']) await call({ projectPath: '/work/api', id: 'card', source });
+    expect(asked.map(({ source }) => source)).toEqual(['user', 'command', 'automatic', 'automatic', 'automatic']);
+  });
 });
