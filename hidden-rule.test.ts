@@ -43,7 +43,7 @@ function hiddenRuleProblems(css: string): string[] {
   ];
 }
 
-const stylesheets = sourceFiles('src', '.css');
+const stylesheets = sourceFiles('src', { extensions: ['.css'] });
 
 describe('a class that sets display', () => {
   it('has a [hidden] rule in its stylesheet, and every [hidden] rule has its class', () => {

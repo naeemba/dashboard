@@ -19,11 +19,12 @@ const BYPASSES: { call: string; allowed: Record<string, number> }[] = [
   // worktree.remove and worktree.make: only the actions and the remove's port. /create-task makes none:
   // its card goes up through publishBoard's scratch index (board-decision-5).
   { call: 'worktrees.remove', allowed: { 'src/main/core.ts': 1 } },
-  { call: "'worktree', 'add'", allowed: { 'src/main/actions/worktree/make.ts': 2 } },
+  // The sandbox tests' throwaway repository has worktrees of its own.
+  { call: "'worktree', 'add'", allowed: { 'src/main/actions/worktree/make.ts': 2, 'src/main/sandbox/sandbox-fixture.ts': 2 } },
   // A push: a board edit onto the default branch only through publishBoard, which the `board` command,
   // the app's sync and /create-task share; the others are `pr wait` and `pr land`'s clean merge and the
-  // create-task tests' remote.
-  { call: "'push'", allowed: { 'src/main/board/board-publish-git.ts': 1, 'src/main/board/create-task-git-fixture.ts': 1, 'src/main/command/pull-request-cli.ts': 1 } },
+  // create-task and sandbox tests' remotes.
+  { call: "'push'", allowed: { 'src/main/board/board-publish-git.ts': 1, 'src/main/board/create-task-git-fixture.ts': 1, 'src/main/command/pull-request-cli.ts': 1, 'src/main/sandbox/sandbox-fixture.ts': 1 } },
   // A pull request marked ready or a draft only through `pr ready`, which refuses a conflicting one; a
   // prompt that typed gh's own skipped that (new-crm #1353).
   { call: "'pr', 'ready'", allowed: { 'src/main/command/pull-request-write-cli.ts': 2 } },

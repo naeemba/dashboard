@@ -9,7 +9,7 @@ const RUNS_GIT = /execFile(Sync)?\(\s*'git'|spawn(Sync)?\(\s*'git'|from '[./]*(b
 
 const testFiles = (): string[] => [
   ...readdirSync('.').filter((file) => file.endsWith('.test.ts')),
-  ...sourceFiles('src', '.ts', { tests: true }).filter((file) => file.endsWith('.test.ts')),
+  ...sourceFiles('src', { tests: true }).filter((file) => file.endsWith('.test.ts')),
 ];
 
 describe('tests that run git', () => {

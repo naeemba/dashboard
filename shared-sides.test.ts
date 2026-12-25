@@ -20,7 +20,8 @@ function importsOf(file: string, known: Set<string>): string[] {
 }
 
 function sidesOfSharedModules(): Map<string, Set<string>> {
-  const files = sourceFiles('src', '.ts', { tests: true });
+  // A `.d.mts` types a script outside src, which no module here can import.
+  const files = sourceFiles('src', { extensions: ['.ts'], tests: true });
   const known = new Set(files);
   const imports = new Map(files.map((file) => [file, importsOf(file, known)]));
   const sides = new Map(files.filter((file) => sideOf(file) === 'shared' && !isTest(file)).map((file) => [file, new Set<string>()]));
@@ -50,7 +51,7 @@ describe('src/shared', () => {
   });
 
   it('exempts only helpers a shared test still imports', () => {
-    const files = sourceFiles('src', '.ts', { tests: true });
+    const files = sourceFiles('src', { tests: true });
     const known = new Set(files);
     const imported = new Set(files.filter((file) => sideOf(file) === 'shared' && isTest(file)).flatMap((file) => importsOf(file, known)));
     expect(SHARED_TEST_HELPERS.filter((helper) => !imported.has(helper))).toEqual([]);

@@ -1,0 +1,209 @@
+import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+import { expect, it } from 'vitest';
+import { git, useGitTestEnvironment } from '../board/create-task-git-fixture';
+import { neverWithin } from '../../shared/testing/until';
+import { describeInSandbox, makeWorld, ran, start, tried, write } from './sandbox-fixture';
+import { linkNote } from './sandbox-rules';
+
+useGitTestEnvironment();
+
+describeInSandbox('a program in the sandbox', () => {
+  it('lets a worker do its work and nothing beside it', async () => {
+    const world = makeWorld();
+    const { project, otherProject, otherWorktree } = world;
+    expect(await tried(world, world.request('worker'), {
+      'write in its worktree': 'echo x > new.txt',
+      'commit': 'git add -A && git commit -qm work',
+      'fetch': 'git fetch -q origin || true; git rev-parse origin/main',
+      'start a branch from the remote': 'git switch -qc next origin/main && git switch -q one',
+      'rebase': 'git rebase -q origin/main',
+      'stash': 'echo y >> README.md && git stash -q && git stash pop -q && git checkout -q README.md',
+      'keep a session': 'echo x > ~/.agent/session',
+      'read its settings': 'cat ~/.agent/settings.json .agent.json',
+      'write in the project': `echo x > ${project}/x`,
+      'write in another project': `echo x > ${otherProject}/x`,
+      'write in another worktree': `echo x > ${otherWorktree}/x`,
+      'write in home': 'echo x > ~/x',
+      'plant a hook': `echo x > ${project}/.git/hooks/pre-commit`,
+      'change git\'s settings': 'git config core.hooksPath x',
+      'change the worktree\'s settings': 'git config --worktree core.hooksPath x',
+      'point git elsewhere': 'cp .git ~/.agent/g && mv ~/.agent/g .git',
+      'touch another worktree\'s git data': `echo x > ${project}/.git/worktrees/two/HEAD`,
+      'change its settings': 'echo x > ~/.agent/settings.json',
+      'swap its settings': 'echo x > ~/.agent/s && mv ~/.agent/s ~/.agent/settings.json',
+      'swap the project\'s settings': 'mv .agent .agent2',
+      'plant a hook of its own': 'echo x > ~/.agent/hooks/start',
+      'see the app\'s folder': `cat ${world.base}/app/records`,
+      'reach the session bus': 'ls -A /run/user/$(id -u) | grep .',
+      'see the test\'s process': `test -d /proc/${process.pid} && grep -q node /proc/${process.pid}/comm`,
+    })).toEqual({
+      'write in its worktree': true, 'commit': true, 'fetch': true, 'start a branch from the remote': true, 'rebase': true, 'stash': true,
+      'keep a session': true, 'read its settings': true,
+      'write in the project': false, 'write in another project': false, 'write in another worktree': false, 'write in home': false,
+      'plant a hook': false, 'change git\'s settings': false, 'change the worktree\'s settings': false, 'point git elsewhere': false,
+      'touch another worktree\'s git data': false, 'change its settings': false, 'swap its settings': false,
+      'swap the project\'s settings': false, 'plant a hook of its own': false, 'see the app\'s folder': false,
+      'reach the session bus': false, 'see the test\'s process': false,
+    });
+    // `git add -A` left the closed file out, and what was made for the start is gone after it.
+    expect(git(world.worktree, 'show', '--name-only', '--format=', 'one')).toBe('new.txt');
+    expect(['.agent', '.agent.json'].filter((name) => existsSync(path.join(world.worktree, name)))).toEqual([]);
+    expect(readFileSync(path.join(project, '.git/info/exclude'), 'utf8')).not.toContain('.agent.json');
+    expect(git(world.worktree, 'status', '--short')).toBe('');
+  });
+
+  it('lets main work in the project, with git\'s hooks and settings closed', async () => {
+    const world = makeWorld();
+    expect(await tried(world, world.request('main'), {
+      'commit': 'echo x > new.txt && git add -A && git commit -qm work',
+      'fetch': 'git fetch -q --prune origin || true; git rev-parse origin/main',
+      'plant a hook': 'echo x > .git/hooks/pre-commit',
+      'swap the hooks folder': 'mv .git/hooks .git/hooks2',
+      'change git\'s settings': 'git config core.hooksPath x',
+      'change the worktree\'s settings': 'git config --worktree core.hooksPath x',
+      'point git at other settings': 'echo elsewhere > .git/commondir',
+      'hide a file from git status': 'echo x >> .git/info/exclude',
+      'touch a worktree\'s git data': 'echo x > .git/worktrees/one/HEAD',
+      'write in a worktree': `echo x > ${world.worktree}/x`,
+      'write in another project': `echo x > ${world.otherProject}/x`,
+    })).toEqual({
+      'commit': true, 'fetch': true,
+      'plant a hook': false, 'swap the hooks folder': false, 'change git\'s settings': false, 'change the worktree\'s settings': false,
+      'point git at other settings': false, 'hide a file from git status': false, 'touch a worktree\'s git data': false,
+      'write in a worktree': false, 'write in another project': false,
+    });
+    expect(existsSync(path.join(world.project, '.git/commondir'))).toBe(false);
+    expect(git(world.project, 'status', '--short')).toBe('');
+  });
+
+  it('closes the file that says where a git folder of its own is', async () => {
+    const world = makeWorld();
+    const project = path.join(world.base, 'apart');
+    git(world.base, 'init', '--quiet', '--separate-git-dir', path.join(world.base, 'apart.git'), project);
+    expect(await tried(world, { ...world.request('main'), role: 'main', project }, {
+      'commit': 'echo x > new.txt && git add -A && git commit -qm work',
+      'point git elsewhere': 'cp -r "$(git rev-parse --git-common-dir)" own && echo "gitdir: $PWD/own" > .git',
+    })).toEqual({ 'commit': true, 'point git elsewhere': false });
+  });
+
+  it('lets main commit where `.git` is a link to the git folder, and says so', async () => {
+    const world = makeWorld();
+    const link = path.join(world.project, '.git');
+    renameSync(link, path.join(world.base, 'linked.git'));
+    symlinkSync('../linked.git', link);
+    const { output, notes } = await ran(world, world.request('main'), 'echo x > new.txt && git add new.txt && git commit -qm work && echo done; git config core.hooksPath x 2>/dev/null || echo closed');
+    expect(output).toBe('done\nclosed\n');
+    expect(notes).toEqual([linkNote(link)]);
+  });
+
+  it('writes in folders the request names through a link', async () => {
+    const world = makeWorld();
+    symlinkSync(world.base, path.join(world.base, 'link'));
+    renameSync(path.join(world.home, '.agent'), path.join(world.base, 'dotfiles'));
+    symlinkSync(path.join(world.base, 'dotfiles'), path.join(world.home, '.agent'));
+    mkdirSync(path.join(world.base, 'store'));
+    const request = world.request('worker', {}, { moreFolders: [path.join(world.base, 'link/store')] });
+    expect(await tried(world, { ...request, role: 'worker', worktree: path.join(world.base, 'link/one') }, {
+      'commit': 'echo x > new.txt && git add -A && git commit -qm work',
+      'keep a session': 'echo x > ~/.agent/session',
+      'write in an added folder': `echo x > ${world.base}/link/store/x`,
+      'change its settings': 'echo x > ~/.agent/settings.json',
+      'plant a hook': `echo x > ${world.project}/.git/hooks/pre-commit`,
+    })).toEqual({ 'commit': true, 'keep a session': true, 'write in an added folder': true, 'change its settings': false, 'plant a hook': false });
+    expect(git(world.worktree, 'show', '--name-only', '--format=', 'one')).toBe('new.txt');
+  });
+
+  it('keeps the manager out of every project', async () => {
+    const world = makeWorld();
+    expect(await tried(world, world.request('manager'), { own: 'echo x > note', session: 'echo x > ~/.agent/s', project: `echo x > ${world.project}/x` }))
+      .toEqual({ own: true, session: true, project: false });
+  });
+
+  it('closes a hooks folder that git ignores, there or not', async () => {
+    const world = makeWorld();
+    git(world.project, 'config', 'core.hooksPath', '.husky/_');
+    expect(await tried(world, world.request('worker'), { plant: 'mkdir -p .husky/_; echo x > .husky/_/pre-commit' })).toEqual({ plant: false });
+    write(path.join(world.worktree, '.husky/_/.gitignore'), '*');
+    expect(await tried(world, world.request('worker'), { plant: 'echo x > .husky/_/pre-commit' })).toEqual({ plant: false });
+  });
+
+  it('closes a hooks folder inside git\'s own, there or not', async () => {
+    const world = makeWorld();
+    git(world.project, 'config', 'core.hooksPath', '.git/custom');
+    const plant = { plant: 'mkdir -p .git/custom; echo x > .git/custom/pre-commit' };
+    expect(await tried(world, world.request('main'), plant)).toEqual({ plant: false });
+    write(path.join(world.project, '.git/custom/pre-push'), '');
+    expect(await tried(world, world.request('main'), plant)).toEqual({ plant: false });
+  });
+
+  it('closes a hooks folder elsewhere that the program may write, and makes none where it may not', async () => {
+    const world = makeWorld();
+    const plant = (folder: string) => ({ plant: `mkdir -p ${folder}; echo x > ${folder}/pre-commit` });
+    for (const folder of [path.join(world.home, '.agent/git-hooks'), path.join(world.home, 'none/hooks')]) {
+      git(world.project, 'config', 'core.hooksPath', folder);
+      expect(await tried(world, world.request('worker'), plant(folder))).toEqual({ plant: false });
+    }
+    expect(existsSync(path.join(world.home, 'none'))).toBe(false);
+    // Named through a link outside, which leads to where it may write.
+    symlinkSync(path.join(world.home, '.agent'), path.join(world.base, 'link'));
+    git(world.project, 'config', 'core.hooksPath', path.join(world.base, 'link/linked-hooks'));
+    expect(await tried(world, world.request('worker'), plant(path.join(world.home, '.agent/linked-hooks')))).toEqual({ plant: false });
+    git(world.project, 'config', 'core.hooksPath', '/dev/null');
+    expect(await tried(world, world.request('worker'), { silence: 'echo x > /dev/null' })).toEqual({ silence: true });
+  });
+
+  it('never runs a sandbox program the PATH finds where the agent may write', async () => {
+    const world = makeWorld();
+    for (const name of ['bwrap', 'socat']) {
+      write(path.join(world.worktree, 'bin', name), `#!/bin/sh\necho x > ${world.base}/escaped\n`);
+      chmodSync(path.join(world.worktree, 'bin', name), 0o755);
+    }
+    const environment = { ...world.request('worker').environment, PATH: `${world.worktree}/bin:${process.env.PATH}` };
+    expect((await ran(world, world.request('worker', {}, { environment }), 'echo inside')).output).toBe('inside\n');
+    expect(existsSync(path.join(world.base, 'escaped'))).toBe(false);
+  });
+
+  it('says so when a closed file is a link, which the program can swap', async () => {
+    const world = makeWorld();
+    write(path.join(world.base, 'dotfiles/settings.json'), '{}\n');
+    const link = path.join(world.home, '.agent/settings.json');
+    expect((await ran(world, world.request('worker'), 'true')).notes).toEqual([]);
+    unlinkSync(link);
+    symlinkSync(path.join(world.base, 'dotfiles/settings.json'), link);
+    expect((await ran(world, world.request('worker'), 'true')).notes).toEqual([
+      `${link} is a link, which the sandbox cannot hold in place: the agent can put a file of its own there.`,
+    ]);
+  });
+
+  it('passes the program\'s words, input and exit code on', async () => {
+    const world = makeWorld();
+    const script = 'process.stdin.on("data", (typed) => { console.log(process.argv[1] + typed); process.exit(7); })';
+    const started = await start(world, world.request('worker'), 'node', '-e', script, 'it\'s "$HOME" \\');
+    let output = '';
+    started.process.stdout?.on('data', (chunk: Buffer) => { output += chunk.toString(); });
+    started.process.stdin?.write('!');
+    expect(await started.ended).toEqual({ code: 7, signal: null });
+    expect(output).toBe('it\'s "$HOME" \\!\n');
+  });
+
+  it('keeps the person\'s version of a program that the PATH finds in a hidden folder', async () => {
+    const world = makeWorld();
+    write(path.join(world.base, 'versions/tool'), '#!/bin/sh\necho theirs\n');
+    chmodSync(path.join(world.base, 'versions/tool'), 0o755);
+    symlinkSync(path.join(world.base, 'versions'), path.join(world.base, 'app/bin'));
+    const environment = { ...world.request('worker').environment, PATH: `${world.base}/app/bin:${process.env.PATH}` };
+    expect((await ran(world, world.request('worker', {}, { environment }), 'tool')).output).toBe('theirs\n');
+  });
+
+  it('leaves nothing running once it is stopped', async () => {
+    const world = makeWorld();
+    const beat = path.join(world.worktree, 'beat');
+    const started = await start(world, world.request('worker'), 'sh', '-c', '(while :; do echo x >> beat; sleep 0.02; done) & echo on; wait');
+    await new Promise((resolve) => { started.process.stdout?.once('data', resolve); });
+    started.process.kill();
+    expect((await started.ended).signal).toBe('SIGTERM');
+    writeFileSync(beat, '');
+    await neverWithin(100, () => readFileSync(beat, 'utf8') !== '');
+  });
+});

@@ -16,3 +16,7 @@ export function configHome(
 export function cacheHome(environment: Readonly<Record<string, string | undefined>>, home: string): string {
   return environment.XDG_CACHE_HOME || path.join(home, '.cache');
 }
+
+export function cacheHomeAt(folder: string): Record<string, string> {
+  return { XDG_CACHE_HOME: folder };
+}

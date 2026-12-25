@@ -11,7 +11,7 @@ describe('exports under src/main/actions', () => {
   it('are each named by another file', () => {
     // How many files name each word: an export's own file always does, so a second one is a reader.
     const filesNaming = new Map<string, number>();
-    for (const file of sourceFiles('src', '.ts', { tests: true })) {
+    for (const file of sourceFiles('src', { tests: true })) {
       for (const word of new Set(codeOf(file).match(/[\w$]+/g))) filesNaming.set(word, (filesNaming.get(word) ?? 0) + 1);
     }
     const unnamed = sourceFiles('src/main/actions')

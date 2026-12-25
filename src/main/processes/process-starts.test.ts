@@ -34,6 +34,11 @@ const STARTS_PROCESSES = [
   // `dashboard mcp`'s tool calls, each the dashboard command run once with the tool's words; one ends
   // when the command does, as the same command in the session's Bash would.
   'src/main/command/mcp-program.ts',
+  // The sandbox's thread: `ip` for the machine's addresses, and `true` to see that the sandbox starts.
+  // The agent itself starts through the scope (start-in-sandbox.ts).
+  'src/main/sandbox/sandbox-runtime-worker.mts',
+  // The tests' look for bubblewrap.
+  'src/main/sandbox/sandbox-fixture.ts',
 ];
 
 // Any quoted mention, so a dynamic import, a require or double quotes cannot slip past.
@@ -45,6 +50,8 @@ const STARTS = /['"](node:)?child_process['"]|['"]node-pty['"]/;
 const STARTS_THROUGH_SCOPE = [
   // The Agent SDK's Claude, retargeted into the scope main chose.
   'src/main/chat/claude-process.ts',
+  // Any agent, inside the sandbox: retargeted into the scope its caller names.
+  'src/main/sandbox/start-in-sandbox.ts',
 ];
 
 const IMPORTS_SPAWN_SCOPED = /from ['"][./]*(processes\/)?spawn-scoped['"]/;
