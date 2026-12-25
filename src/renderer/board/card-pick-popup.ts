@@ -18,7 +18,6 @@ const MENU_HEADINGS: Record<PickedField, string> = {
   column: 'Change column…', priority: 'Change priority…', milestone: 'Change milestone…', assignee: 'Assign to…',
 };
 
-// The same rows in the v3 look's menu.
 async function chooseRow(rows: readonly CardPickRow[], field: PickedField, anchor: HTMLElement): Promise<CardPick | undefined> {
   const chosen = await chooseOption<CardPick>(anchor, {
     heading: MENU_HEADINGS[field],

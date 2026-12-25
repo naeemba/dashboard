@@ -360,7 +360,6 @@ export function openCardDetail(options: CardDetailOptions): CardDetail {
       return body;
     }
 
-    // The box a new subtask is named in.
     function subtaskBox(): EditBox {
       const input = document.createElement('input');
       input.className = 'card-detail-add';
