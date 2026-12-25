@@ -32,6 +32,9 @@ const states = (events: AgentEvent[]): string[] => events.flatMap(({ record }) =
 const openQuestions = (events: AgentEvent[]): string[] => events.flatMap(({ record }) => (record.kind === 'question' && 'asks' in record ? [record.id] : []));
 const permission = (id: number, sessionId = 's'): object =>
   ({ id, method: 'session/request_permission', params: { sessionId, toolCall: { toolCallId: 'c' }, options: [{ optionId: 'no', name: 'No', kind: 'reject_once' }] } });
+const chunk = (sessionId: string): object =>
+  ({ method: 'session/update', params: { sessionId, update: { sessionUpdate: 'agent_message_chunk', content: words[0] } } });
+const messageIds = (events: AgentEvent[]): string[] => events.flatMap(({ record }) => (record.kind === 'message' ? [record.id] : []));
 const childHas = (fields: object, parent = 's'): object =>
   ({ method: 'session/update', params: { sessionId: parent, update: { sessionUpdate: 'subagent_update', sessionId: 'child', ...fields } } });
 const childIs = (state: string, more: object = {}): object => childHas({ state: { state, ...more } });
@@ -108,11 +111,19 @@ describe('an agent that can do less', () => {
   it('starts a new message after its question', async () => {
     const { agent, events, say } = await connected(1, opened);
     await agent.open({ folder: '/' });
-    const chunk = { method: 'session/update', params: { sessionId: 's', update: { sessionUpdate: 'agent_message_chunk', content: words[0] } } };
-    for (const message of [chunk, permission(7), chunk, { method: 'after' }]) say(message);
+    for (const message of [chunk('s'), permission(7), chunk('s'), { method: 'after' }]) say(message);
     await until(() => events.at(-1)?.record.kind === 'extra');
-    const messages = events.flatMap(({ record }) => (record.kind === 'message' ? [record.id] : []));
-    expect(new Set(messages).size).toBe(2);
+    expect(new Set(messageIds(events)).size).toBe(2);
+  });
+
+  it('has a child start a new message after its turn, and not when it is said to run still', async () => {
+    const { agent, events, say } = await connected(1, opened);
+    await agent.open({ folder: '/' });
+    for (const message of [chunk('child'), childIs('running'), chunk('child'), childIs('idle'), childIs('running'), chunk('child'), { method: 'after' }]) say(message);
+    await until(() => events.at(-1)?.record.kind === 'extra');
+    const [first, second, third] = messageIds(events);
+    expect(second).toBe(first);
+    expect(third).not.toBe(first);
   });
 
   it('says why a child failed, also after a question that was open then', async () => {
@@ -264,6 +275,19 @@ describe('the children in a replay', () => {
     await expect(resumed).rejects.toThrow('Busy');
     expect(events.findLast(({ record }) => record.kind === 'child')?.record).toEqual({ kind: 'child', id: 'child', cancel: false });
     expect(ofChild(events).at(-1)?.record).toEqual({ kind: 'state', state: 'unknown' });
+  });
+
+  it.each([['succeeds', { result: {} }], ['fails', { error: { code: -32603, message: 'Busy' } }]])('and its session add to no message from before or after it, when it %s', async (_, end) => {
+    const { agent, asked, events, say } = await connected(1, opened, { agentCapabilities: { loadSession: true } });
+    await agent.open({ folder: '/' });
+    for (const message of [chunk('s'), childIs('running'), chunk('child')]) say(message);
+    await until(() => messageIds(events).length === 2);
+    const resumed = agent.resume('s', { folder: '/' }).catch(() => undefined);
+    await until(() => asked.length === 3);
+    for (const message of [chunk('s'), childIs('running'), chunk('child'), { id: asked[2].id, ...end }, chunk('s'), chunk('child')]) say(message);
+    await resumed;
+    await until(() => messageIds(events).length === 6);
+    expect(new Set(messageIds(events)).size).toBe(6);
   });
 
   it('have their questions withdrawn when the resume fails, and a held message is refused', async () => {

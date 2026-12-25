@@ -66,7 +66,7 @@ type Session = {
   beforeQuestion: StateRecord;
   // Set while a resume repeats its history: its own, or its parent's.
   replay?: Replay;
-  readUpdate(update: Record<string, unknown>): AgentRecord;
+  readonly readUpdate: (update: Record<string, unknown>) => AgentRecord;
   // Messages for after the turn, for an agent that takes none during it.
   held: { content: Content[]; taken(): void; reject(error: Error): void }[];
 };
@@ -97,6 +97,7 @@ export async function connectAgent(child: ChildProcessWithoutNullStreams, { app,
     if (record.kind === 'history-end') {
       existing.replay?.ended.add(existing.id);
       existing.replay = undefined;
+      endMessage(existing);
       takeBackHistory();
     }
     // Version 1 leaves the questions of a stopped child to us. One that is only idle can have work left
@@ -111,12 +112,23 @@ export async function connectAgent(child: ChildProcessWithoutNullStreams, { app,
     return !familyOf(id).has(parent) && !session?.isOurs && (session?.parent === undefined || session.parent === parent);
   }
 
+  // Version 1 does not say where a message ends. To its reader any state is an end, and this one is told to
+  // nobody. A new reader would lose the half letter a terminal's output can stop at.
+  function endMessage(session: Session): void {
+    session.readUpdate({ sessionUpdate: 'state_update', state: 'idle' });
+  }
+
   function noteChild(parent: Session, record: ChildRecord): void {
     const child = sessionOf(record.id);
     child.parent = parent.id;
+    // Only at its end: a parent can repeat `running` in the middle of the child's message.
+    if (record.state === 'idle') endMessage(child);
     if (parent.replay !== undefined) {
       // A replay that names a child repeats the child's history as well.
-      if (!parent.replay.ended.has(child.id)) child.replay = parent.replay;
+      if (!parent.replay.ended.has(child.id) && child.replay !== parent.replay) {
+        child.replay = parent.replay;
+        endMessage(child);
+      }
       child.fromHistory = { ...child.fromHistory, ...record };
       return;
     }
@@ -231,7 +243,7 @@ export async function connectAgent(child: ChildProcessWithoutNullStreams, { app,
     if (dialect.answerEndsTurn && question.session !== null) {
       const session = sessionOf(question.session);
       // What the agent says after its question is a new message, though version 1 does not say so.
-      session.readUpdate = recordReader(dialect);
+      endMessage(session);
       if (session.state !== 'needs-you') session.beforeQuestion = { kind: 'state', state: session.state };
       emit(session.id, { kind: 'state', state: 'needs-you' });
     }
@@ -279,7 +291,7 @@ export async function connectAgent(child: ChildProcessWithoutNullStreams, { app,
   function deliver(session: Session, content: Content[]): Promise<void> {
     const params = { sessionId: session.id, prompt: content.map(blockOf) };
     if (!dialect.answerEndsTurn) return line.request('session/prompt', params, () => undefined);
-    session.readUpdate = recordReader(dialect);
+    endMessage(session);
     // Version 1 repeats no message of ours, and says neither that a turn began nor that it ended.
     emit(session.id, { kind: 'message', id: randomUUID(), who: 'person', content });
     emit(session.id, { kind: 'state', state: 'running' });
@@ -413,7 +425,10 @@ export async function connectAgent(child: ChildProcessWithoutNullStreams, { app,
       const session = ownSession(id);
       forgetChildren(id);
       const replay: Replay = { ended: new Set() };
-      if (abilities.replay) session.replay = replay;
+      if (abilities.replay) {
+        session.replay = replay;
+        endMessage(session);
+      }
       const { method, params } = dialect.resume(abilities.replay);
       const answer = await line.request(method, { sessionId: id, ...params, ...setupParams(request) }, (resumed) => {
         // Version 2 has marked the end of the history by now. In version 1 this answer is the mark.
@@ -421,7 +436,10 @@ export async function connectAgent(child: ChildProcessWithoutNullStreams, { app,
         return isRecord(resumed) ? resumed : {};
       }, (refusal) => {
         const family = familyOf(id);
-        for (const member of family) sessionOf(member).replay = undefined;
+        for (const member of family) {
+          sessionOf(member).replay = undefined;
+          endMessage(sessionOf(member));
+        }
         // What came after the history goes too: nothing said during a failed resume counts.
         for (const { reject } of session.held.splice(0)) reject(refusal);
         withdrawQuestions(family);
