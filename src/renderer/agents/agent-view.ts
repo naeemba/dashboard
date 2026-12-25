@@ -7,6 +7,7 @@ import { sentPrompts } from '../../shared/chat/chat-history';
 import { workingLine, type FootState } from '../../shared/chat/chat-status';
 import { turnTokens } from '../../shared/chat/chat-transcript';
 import { failureText } from '../../shared/errors/failure';
+import { paneFromId } from '../../shared/panes/terminals';
 import { searchOverlay } from '../app/overlay';
 import { createAttachments } from '../chat/chat-attachments';
 import { runBoxCommand } from '../chat/chat-box-commands';
@@ -45,7 +46,7 @@ export function createAgentView(options: ChatViewOptions): ChatView {
   let sending = 0;
 
   const log = createLogView({
-    viewKey: `agent-view:${paneId}`, paint, onNotice: options.onNotice, openTask: () => undefined,
+    viewKey: `agent-view:${options.projectPath}:${paneFromId(paneId).index}`, paint, onNotice: options.onNotice, openTask: () => undefined,
     openPdf: (tile) => openTilePdf(bridge, slot, tile, options.onError), openJobLog: (id, file) => showJobLog(bridge, id, file, options),
   });
   const ask = createAgentAsk(answer);
