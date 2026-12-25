@@ -33,5 +33,5 @@ export async function fileHere(reply: SessionReply, out: string | null, folder: 
   } catch (error: unknown) {
     return refused(`the app answered, and its file could not be written: ${failureText(error)}`);
   }
-  return { ...reply, output: reply.output.replaceAll(saved, file) };
+  return { ...reply, output: reply.output.replaceAll(saved, () => file) };
 }

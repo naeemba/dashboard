@@ -17,7 +17,7 @@ it('writes what the app saved where the command can, and drops what is a day old
   const old = path.join(folder, 'old.png');
   writeFileSync(old, '');
   utimesSync(old, 0, 0);
-  const named = path.join(folder, '..', 'mine.png');
+  const named = path.join(folder, '..', 'price$$.png');
   expect(await fileHere(saved, named, folder)).toMatchObject({ output: `${named}\ntoo tall` });
   expect(existsSync(old)).toBe(true);
   await fileHere(saved, null, folder);
