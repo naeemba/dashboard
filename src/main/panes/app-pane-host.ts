@@ -15,9 +15,7 @@ export function appPaneHost({ userData, home, version, buildFolder, lost, log }:
   return paneHost({
     socket: address?.socket ?? null,
     token: address?.token, older: olderHostSockets(process.platform, userData, address?.token), build: version,
-    launch: () => {
-      if (address !== null) launchPaneHost(process.env.SHELL, entry, address.socket, home, address.tokenFile);
-    },
+    launch: (socket) => launchPaneHost(process.env.SHELL, entry, socket, home, address?.tokenFile),
     impostor: () => renewPipeToken(userData),
     lost,
     stopScope: (unit) => void stopOrWarn({ stopScope, log }, unit, 'pane-host.older', {}),

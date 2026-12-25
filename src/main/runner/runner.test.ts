@@ -50,6 +50,11 @@ runnerSuite('the runner', { concurrent: true, timeout: 60_000 }, () => {
     await exited(processes[0]);
   });
 
+  it('says why at once when the runner could not start', async () => {
+    const { app: open, start } = machine(entry, { notStarted: '$SHELL is not set' });
+    await expect(open().ask(askOf(start('one')))).rejects.toThrow('No runner started ($SHELL is not set), so no agent can. It needs a socket at ');
+  });
+
   it('goes on with a turn while the app is away, and tells all of it once', async () => {
     const { app: open, start, processes } = machine(entry);
     const before = open();

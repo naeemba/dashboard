@@ -1,15 +1,16 @@
 ---
 id: 583b3b50-5745-40c4-830b-2737e3573a21
 title: Let a sandboxed worker push only to its own branch
-column: Doing
-order: 4
+column: Review
+order: 13.5
 priority: medium
 parent: null
 branch: let-a-sandboxed-worker-push-only-to-its-own
+pullRequest: 801
 assignee: Naeem Baghi
-agent: terminal 12
+agent: terminal 13
 createdAt: 2026-12-25T13:02:29.339Z
-updatedAt: 2026-12-25T22:56:47.388Z
+updatedAt: 2026-12-25T23:27:29.589Z
 ---
 
 **[medium]** [out-of-scope] A worker in the sandbox can push to any branch while `pushing` is open, also to another card's. The door passes the push on without asking which branch it is for (`docs/sandbox/README.md`, "With `workerMerging` closed and pushing open…", says the same of main).
@@ -22,3 +23,11 @@ Found by reading the code; not run against a real remote.
 
 Issue: https://github.com/naeemba/dashboard/issues/779
 Review: https://github.com/naeemba/dashboard/pull/777#issuecomment-8066964156
+
+<!-- comment 2026-12-25T23:11:20.584Z -->
+
+Pull request #801 opened: Let a sandboxed worker push only to its own branch https://github.com/naeemba/dashboard/pull/801
+
+<!-- comment 2026-12-25T23:27:29.589Z -->
+
+No review worktree: 1:11 is idle (done) and holds /home/sharp/Workspace/personal/dashboard.worktrees/let-a-sandboxed-worker-push-only-to-its-own: pane send 1:11 to continue it, or pane release 1:11

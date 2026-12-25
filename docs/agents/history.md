@@ -37,3 +37,5 @@ One line per merged change: date and why.
 - 2026-12-26 — A pane of the runner's comes back from a restart as done, blocked or paused, as it
   was: it read as running, so main waited for a worker that was not working, which also kept its
   slot
+- 2026-12-26 — An agent whose runner cannot start is refused at once with the reason, in place of
+  after three waits of five seconds

@@ -88,6 +88,8 @@ One line per merged change: date and why.
 - 2026-12-25 — The line between main and the workers can be dragged: placed by column alone it had
   sat in a second grid row, no pixels tall, since the day it was added, so only Alt+= and Alt+-
   moved it
+- 2026-12-26 — A pane host that cannot start is no longer waited for: with no `$SHELL`, or no
+  `node` to run it on, the first project took five seconds to open, and nothing said why
 - 2026-12-26 — An agent started in a new pane no longer reads as ended: the end of the plain shell
   it replaced, on its way as the agent was spawned, was taken for the agent's, so main was told a
   worker still at work was killed by SIGHUP

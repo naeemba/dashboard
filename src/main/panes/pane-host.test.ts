@@ -3,7 +3,8 @@ import net from 'node:net';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { hostCommand, hostLaunch, hostShell, launchPaneHost, paneHost } from './pane-host-client';
-import { hostProof, line, lineReader, paneHostAddress, paneKey, pipeName, pipeTokenFile, prepareHostSocket, renewPipeToken, type FromHost, type SpawnRequest, type ToHost } from './pane-host-protocol';
+import { hostSocketIn } from './pane-host-fixture';
+import { hostProof, line, lineReader, paneHostAddress, paneKey, pipeName, pipeTokenFile, renewPipeToken, type FromHost, type SpawnRequest, type ToHost } from './pane-host-protocol';
 import { acceptApps } from './host-socket';
 import { hostLeaves, paneHostServer } from './pane-host-server';
 import type { PaneShell, ShellExit } from './pane-shell';
@@ -304,12 +305,9 @@ describe('paneHost over a socket', () => {
     for (const socket of accepted.splice(0)) socket.destroy();
   });
 
-  // The socket the app would use with this folder as its user data, made ready as the host makes it.
   function hostSocket(): string {
     folder = temporaryFolder('pane-host-');
-    const socketPath = paneHostAddress(process.platform, folder)?.socket ?? '';
-    prepareHostSocket(process.platform, socketPath);
-    return socketPath;
+    return hostSocketIn(folder);
   }
 
   // The host's socket, with the server above behind it, wired the way pane-host-entry.ts wires it.
