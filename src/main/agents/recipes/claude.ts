@@ -25,7 +25,7 @@ export const claude: AgentRecipe = {
     // Both can hold MCP servers, which are commands run at every start.
     file('~/.claude.json', '{}\n'), file('.mcp.json', '{"mcpServers":{}}\n'),
     // The names are those in the program of Claude Code 2.1.355.
-    folder('.claude', ['settings.json', 'settings.local.json', 'scheduled_tasks.json', 'CLAUDE.md', 'loop.md', ...FOLDERS]),
+    folder('.claude', ['settings.json', 'settings.local.json', 'scheduled_tasks.json', 'CLAUDE.md', 'AGENTS.md', 'loop.md', ...FOLDERS, 'agent-memory', 'agent-memory-local']),
   ],
   variables: {
     DISABLE_AUTOUPDATER: '1',

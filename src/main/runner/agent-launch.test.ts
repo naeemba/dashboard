@@ -30,7 +30,7 @@ describe('a launch', () => {
     const { recipe, environment, cacheFolder } = launch.sandbox;
     expect(recipe.settings.map((one) => one.path)).toContain('~/.claude/settings.json');
     expect(recipe.projectSettings.map((one) => one.path)).toEqual(['.mcp.json', '.claude']);
-    expect(recipe.projectSettings[1]).toMatchObject({ reads: expect.arrayContaining(['settings.json', 'settings.local.json', 'skills']) as string[] });
+    expect(recipe.projectSettings[1]).toMatchObject({ reads: expect.arrayContaining(['settings.json', 'settings.local.json', 'AGENTS.md', 'skills', 'agent-memory']) as string[] });
     expect(environment).toMatchObject({ HOME: '/home/ann', ...claude.variables });
     expect(Object.keys(environment).filter((name) => /^(DASHBOARD|ELECTRON)_|GONE/.test(name))).toEqual([]);
     expect(path.basename(cacheFolder)).toMatch(/^api-[0-9a-f]{8}$/);
