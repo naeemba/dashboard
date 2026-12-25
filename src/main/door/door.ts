@@ -13,7 +13,7 @@ import { outsidePrograms } from '../sandbox/outside-programs';
 import { realRequest } from '../sandbox/real-request';
 import { heldSwitches, workingFolder, type SandboxRequest } from '../sandbox/sandbox-request';
 import { agentVariables, sandboxRules, TEMPORARY_FOLDERS } from '../sandbox/sandbox-rules';
-import { everythingAt, putBack, type Expected, type Files } from './closed-files';
+import { putBack, type Expected, type Files } from './closed-files';
 import { updateClosed } from './closed-update';
 import { factsIn, PUSHING_OFF, REMOTE_HELPER, socketIn, type DoorFacts, type DoorReply, type DoorRequest } from './door-protocol';
 import { frame, frames } from './frames';
@@ -146,12 +146,9 @@ export async function openDoor(sandbox: SandboxRequest, { own, helperFile, runti
   function updated(replaced: string[], expected: Expected[]): void {
     opened = replaced;
     if (replaced.length > 0) void attached.promise.then(({ stopAfterTurn }) => stopAfterTurn());
-    held = everythingAt(folder, replaced);
-    for (const { name, found } of expected) {
-      if (!replaced.some((one) => isInside(name, one))) continue;
-      if (found === null) held.delete(name);
-      else held.set(name, found);
-    }
+    // Nothing else is read from there: the agent can have written it already. Git takes a folder away only when
+    // no other file is in it.
+    held = new Map(expected.filter(({ name, found }) => found !== null && replaced.some((one) => isInside(name, one))).map(({ name, found }) => [name, found]));
   }
 
   async function withRepository(use: (repository: OutsideRepository) => Promise<DoorReply>): Promise<DoorReply> {

@@ -1,19 +1,20 @@
-import { chmodSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { chmodSync, mkdirSync, readdirSync, readFileSync, readlinkSync, rmSync, statSync, symlinkSync, truncateSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { write } from '../sandbox/sandbox-fixture';
 import { temporaryFolder } from '../testing/temporary-folder';
-import { everythingAt, putBack } from './closed-files';
+import { putBack, type Room } from './closed-files';
 
 const NAMES = ['settings.json', 'rules', 'nested/deep.json'];
 
 function makePlace() {
   const [folder, own] = [temporaryFolder('closed-'), temporaryFolder('own-')];
   for (const name of ['settings.json', 'rules/one.md', 'nested/deep.json']) write(path.join(folder, name), 'agreed\n');
-  const files = everythingAt(folder, NAMES);
+  const files = new Map(['settings.json', 'rules/one.md', 'nested/deep.json'].map((name) => [name, { mode: '100644', text: Buffer.from('agreed\n') }]));
   return {
     folder, own, at: (name: string) => path.join(folder, name),
-    back: () => putBack(folder, NAMES, files, own),
+    back: (room?: Room) => putBack(folder, NAMES, files, own, room),
     isRight: () => ['settings.json', 'rules/one.md', 'nested/deep.json'].every((name) => readFileSync(path.join(folder, name), 'utf8') === 'agreed\n'),
   };
 }
@@ -69,7 +70,74 @@ describe('files put back once the agent is gone', () => {
     rmSync(at('settings.json'));
     mkdirSync(at('settings.json'));
     writeFileSync(at('settings.json/mine'), 'mine\n');
-    expect(back()).toEqual([{ description: expect.stringMatching(/^settings\.json: /) as string, isBack: false }]);
+    expect(back().map(({ description, isBack }) => [description.split(':')[0], isBack])).toEqual([['settings.json/mine', false], ['settings.json', false]]);
     expect(readFileSync(at('settings.json/mine'), 'utf8')).toBe('mine\n');
+  });
+
+  it('are put back beside one that cannot be kept, which is told of by its own name', () => {
+    const { at, back, isRight } = makePlace();
+    writeFileSync(at('rules/one.md'), 'mine\n');
+    writeFileSync(at('rules/large'), '');
+    truncateSync(at('rules/large'), 1000);
+    expect(back({ files: 10, bytes: 100 })).toEqual([
+      { description: expect.stringMatching(/^rules\/large: too much/) as string, isBack: false },
+      { description: expect.stringMatching(/^rules\/one\.md: .*aside/) as string, isBack: true },
+    ]);
+    expect(isRight()).toBe(true);
+    expect(statSync(at('rules/large')).size).toBe(1000);
+  });
+
+  it('are put back first, however many others stand there', () => {
+    const { at, back, isRight } = makePlace();
+    writeFileSync(at('rules/one.md'), 'mine\n');
+    for (let one = 0; one < 5; one += 1) writeFileSync(at(`rules/${one}`), 'mine\n');
+    const told = back({ files: 3, bytes: 100 });
+    expect(told.filter(({ isBack }) => isBack)).toHaveLength(3);
+    expect(told.filter(({ isBack }) => !isBack)).toEqual([{ description: expect.stringMatching(/^rules: more files/) as string, isBack: false }]);
+    expect(isRight()).toBe(true);
+    expect(readdirSync(at('rules'))).toHaveLength(4);
+  });
+
+  it('are not read to see that they are too large', () => {
+    const { at, back } = makePlace();
+    // More than node reads into one buffer, and it takes no disk.
+    truncateSync(at('settings.json'), 3 * 1024 ** 3);
+    expect(back()).toEqual([{ description: expect.stringMatching(/^settings\.json: too much/) as string, isBack: false }]);
+    expect(statSync(at('settings.json')).size).toBe(3 * 1024 ** 3);
+  });
+
+  it('take the place of a pipe, and no copy is told of', () => {
+    const { own, at, back, isRight } = makePlace();
+    rmSync(at('settings.json'));
+    for (const name of ['settings.json', 'rules/pipe']) spawnSync('mkfifo', [at(name)]);
+    expect(back()).toEqual(['settings.json', 'rules/pipe'].map((name) => ({ description: `${name}: what was there holds no text to keep`, isBack: true })));
+    expect(isRight()).toBe(true);
+    expect(readdirSync(own)).toEqual([]);
+    expect(readdirSync(at('rules'))).toEqual(['one.md']);
+  });
+
+  // Only Linux lets a name or a link hold any bytes.
+  it.runIf(process.platform === 'linux')('are told of beside a name that is not UTF-8, and a link to one is kept as it is', () => {
+    const { at, back, isRight } = makePlace();
+    const target = Buffer.alloc(2000, 0xff);
+    writeFileSync(Buffer.concat([Buffer.from(at('rules/')), Buffer.from([0xff])]), 'mine\n');
+    symlinkSync(target, at('rules/link'));
+    const told = back();
+    expect(told).toHaveLength(2);
+    expect(told).toContainEqual({ description: expect.stringContaining('its name is not UTF-8') as string, isBack: false });
+    const kept = told.find(({ isBack }) => isBack)?.description.replace('rules/link: ', '') ?? '';
+    expect(readlinkSync(kept, { encoding: 'buffer' }).equals(target)).toBe(true);
+    expect(isRight()).toBe(true);
+  });
+
+  it('delete no file that was left in their place', () => {
+    const { at, back } = makePlace();
+    rmSync(at('settings.json'));
+    write(at('settings.json/large'), 'mine\n'.repeat(100));
+    expect(back({ files: 10, bytes: 100 })).toEqual([
+      { description: expect.stringMatching(/^settings\.json\/large: too much/) as string, isBack: false },
+      { description: 'settings.json: a folder was there: settings.json/large was left and stands in its place', isBack: false },
+    ]);
+    expect(statSync(at('settings.json/large')).size).toBe(500);
   });
 });

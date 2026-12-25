@@ -199,7 +199,9 @@ closed files would change:
 4. A file closed by its own name, such as `.mcp.json`, is open to the agent once another stands
    there. So the agent is stopped after its turn, and its next message starts it again. What it
    wrote in the file meanwhile is moved to `aside` in the runner's folder, and the person is told,
-   also of a file that could not be put back. Until then a second update of closed files is refused.
+   also of a file that could not be put back. At most 1000 files and 256 MB are kept for one agent.
+   What is over that, or has a name that is not UTF-8, is left where it is, and the person is told.
+   Until then a second update of closed files is refused.
 
 With `agentSettings` open nothing is asked.
 

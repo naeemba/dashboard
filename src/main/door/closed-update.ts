@@ -3,6 +3,7 @@ import path from 'node:path';
 import { failureText } from '../../shared/errors/failure';
 import { namedFiles } from '../../shared/ship/named-files';
 import { NO_HOOKS, SAFE_GIT } from '../app/git';
+import { isInside } from '../panes/shell-directory';
 import type { SandboxRequest } from '../sandbox/sandbox-request';
 import { startInSandbox } from '../sandbox/start-in-sandbox';
 import { heldToPlan, holds, identityOf, isSamePlan, planOf, shownChanges, closedAbove, type Expected, type Plan, type Place } from './closed-files';
@@ -28,6 +29,7 @@ export type UpdatePorts = {
   ask: PersonAsked['ask'];
   // It has run. What was closed by the names in `replaced` is another file or folder now, and the agent that
   // runs could write there.
+  // In a folder that is still the same one, only the files that could not be put right are named.
   // `expected`: what each file the command was about has to hold.
   updated(replaced: string[], expected: Expected[]): void;
 };
@@ -138,7 +140,9 @@ export async function updateClosed(update: Update, ports: UpdatePorts, caller: C
   }
   const replaced = touched.filter((name, at) => identityOf(path.join(place.folder, name)) !== identities[at]);
   // One that could not be put right is put back once the agent is gone, and the person is told.
-  updated([...new Set([...replaced, ...closedAbove(expected.filter(isWrong), place.closed)])], expected);
+  // By its own name: what else is in a folder that was not replaced is the person's.
+  const stillWrong = expected.filter(isWrong).map(({ name }) => name).filter((name) => !replaced.some((one) => isInside(name, one)));
+  updated([...replaced, ...stillWrong], expected);
   if (replaced.length > 0) tell(`${namedFiles(replaced)} was replaced, so this agent is stopped after its turn. A message starts it again.`);
   return reply;
 }

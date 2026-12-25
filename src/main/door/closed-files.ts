@@ -1,4 +1,5 @@
-import { chmodSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { isUtf8 } from 'node:buffer';
+import { chmodSync, copyFileSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, rmSync, symlinkSync, writeFileSync, type Stats } from 'node:fs';
 import path from 'node:path';
 import { failureText } from '../../shared/errors/failure';
 import { SAFE_GIT } from '../app/git';
@@ -79,8 +80,18 @@ type Found = { mode: string; text: Buffer } | null;
 // `blob`: what git calls the text it has afterwards.
 export type Change = { name: string; before: Found; after: Found; blob: string | undefined };
 
+function factsOf(file: string): Stats | undefined {
+  try {
+    return lstatSync(file, { throwIfNoEntry: false });
+  } catch (error: unknown) {
+    // A file stands where a folder on the way would be.
+    if ((error as NodeJS.ErrnoException).code === 'ENOTDIR') return undefined;
+    throw error;
+  }
+}
+
 function foundAt(file: string): Found {
-  const facts = lstatSync(file, { throwIfNoEntry: false });
+  const facts = factsOf(file);
   if (facts === undefined) return null;
   if (facts.isSymbolicLink()) return { mode: LINK, text: Buffer.from(readlinkSync(file)) };
   if (!facts.isFile()) return null;
@@ -107,12 +118,14 @@ export async function planOf(place: Place, update: Update): Promise<Plan | { ref
     const kept = result.tree.get(name);
     if ([kept, ours.get(name)].some((one) => one?.mode === MODULE)) return { refused: `${name} is a repository of its own, which the app does not update for an agent` };
     const [file, blob] = [path.join(place.folder, name), kept?.blob];
-    if (update.verb !== 'reset' && isSame(ours.get(name), kept)) {
-      if (result.passing.includes(name)) plan.passing.push({ name, blob, before: foundAt(file), after: foundAt(file) });
-      continue;
-    }
+    const isKept = update.verb !== 'reset' && isSame(ours.get(name), kept);
+    if (isKept && !result.passing.includes(name)) continue;
     const before = foundAt(file);
     if (before?.mode === UNREADABLE) return { refused: `${name} cannot be read` };
+    if (isKept) {
+      plan.passing.push({ name, blob, before, after: before });
+      continue;
+    }
     // `git cat-file` and not `git show`: no filter the repository names runs.
     const wanted = kept === undefined ? null
       : { mode: kept.mode, text: Buffer.from(await answerOf('git', [...READING, 'cat-file', 'blob', kept.blob], { cwd: place.folder, environment: place.environment, encoding: 'latin1' }), 'latin1') };
@@ -161,8 +174,14 @@ export function put(folder: string, name: string, found: Found): void {
 
 // Whether the file is reached through no link and holds what it has to.
 export function holds(folder: string, name: string, wanted: Found): boolean {
+  const file = path.join(folder, name);
   try {
-    return linkBeneath(folder, path.dirname(path.join(folder, name))) === null && isAsFound(foundAt(path.join(folder, name)), wanted);
+    if (linkBeneath(folder, path.dirname(file)) !== null) return false;
+    const facts = factsOf(file);
+    if (wanted === null) return facts === undefined || facts.isDirectory();
+    // Before the text is read: an agent can have left more there than fits in memory.
+    if (facts?.isFile() && facts.size !== wanted.text.length) return false;
+    return isAsFound(foundAt(file), wanted);
   } catch {
     // A folder on the way that the agent closed.
     return false;
@@ -193,27 +212,6 @@ export function identityOf(file: string): string | null {
   }
 }
 
-// Every file under the names, each a file or a folder in `folder`, with what it holds. Without what cannot be
-// read.
-export type Files = Map<string, Found>;
-export function everythingAt(folder: string, names: string[]): Files {
-  const files: Files = new Map();
-  const add = (name: string): void => {
-    const file = path.join(folder, name);
-    try {
-      if (lstatSync(file).isDirectory()) for (const inside of readdirSync(file)) add(path.join(name, inside));
-      else {
-        const found = foundAt(file);
-        if (found?.mode !== UNREADABLE) files.set(name, found);
-      }
-    } catch {
-      // Not there, or a folder the agent closed.
-    }
-  };
-  names.forEach(add);
-  return files;
-}
-
 // Gives the person back what is theirs to read and write. Only with the agent gone: it could put a link here.
 // Answers whether it is a folder that can be looked into. One that cannot be opened is met again by `put`.
 function openOne(file: string): boolean {
@@ -238,42 +236,114 @@ function openUp(folder: string, name: string): void {
   if (parts.every((_part, at) => openOne(path.join(folder, ...parts.slice(0, at))))) openAll(path.join(folder, name));
 }
 
-export type PutBack = { description: string; isBack: boolean };
+type Standing = { name: string; problem?: string };
 
-// Once the agent that could write there is gone: what no longer is as `files` says is put back. What stood
-// there instead is set aside in `own` and not deleted, since the person may have written it. Answers where.
-// Never throws: whoever ends an agent goes on after it.
-export function putBack(folder: string, names: string[], files: Files, own: string): PutBack[] {
-  return names.flatMap((closed) => {
-    try {
-      openUp(folder, closed);
-      const now = everythingAt(folder, [closed]);
-      const expected = [...files.keys()].filter((name) => isInside(name, closed));
-      const wrong = [...new Set([...expected, ...now.keys()])]
-        .map((name) => ({ name, found: files.get(name) ?? null }))
-        .filter(({ name, found }) => !holds(folder, name, found))
-        // All of them before any is put back: a file that returns takes away the folder that stands in its place.
-        .map(({ name, found }) => ({ name, found, description: `${name}: ${setAside(own, name, now.get(name))}` }));
-      // What has to go first, since it can stand where a folder or a file has to be.
-      return [...wrong.filter(({ found }) => found === null), ...wrong.filter(({ found }) => found !== null)].map(({ name, found, description }) => {
-        try {
-          put(folder, name, found);
-          return { description, isBack: true };
-        } catch (error: unknown) {
-          return { description: `${description}: ${failureText(error)}`, isBack: false };
-        }
-      });
-    } catch (error: unknown) {
-      return [{ description: `${closed}: ${failureText(error)}`, isBack: false }];
-    }
-  });
+// What stands under a name and is no folder, by name only: what it holds may not fit in memory. `problem`: why
+// it cannot be looked at.
+function* standingAt(folder: string, name: string): Generator<Standing> {
+  const file = path.join(folder, name);
+  let inside: Buffer[];
+  try {
+    const facts = factsOf(file);
+    if (facts === undefined) return;
+    if (!facts.isDirectory()) return yield { name };
+    inside = readdirSync(file, { encoding: 'buffer' });
+  } catch (error: unknown) {
+    return yield { name, problem: failureText(error) };
+  }
+  for (const one of inside) {
+    const below = path.join(name, one.toString());
+    // Such a name is not found again by its text.
+    if (isUtf8(one)) yield* standingAt(folder, below);
+    else yield { name: below, problem: 'its name is not UTF-8, so it was left where it is' };
+  }
 }
 
-function setAside(own: string, name: string, found: Found | undefined): string {
-  if (found === undefined) return 'nothing was there';
+// How much is set aside for one agent: it chose how much there is, and the disk is the person's.
+export type Room = { files: number; bytes: number };
+const ROOM: Room = { files: 1000, bytes: 256 * 1024 * 1024 };
+
+// Copies what stands under `name` into `own`, and answers where. Throws when no copy can be kept.
+function setAside(folder: string, name: string, own: string, room: Room): string {
+  const file = path.join(folder, name);
+  if (linkBeneath(folder, path.dirname(file)) !== null) return 'a link stood on the way to it';
+  const facts = factsOf(file);
+  if (facts === undefined) return 'nothing was there';
+  if (facts.isDirectory()) return 'a folder was there';
+  if (!facts.isFile() && !facts.isSymbolicLink()) return 'what was there holds no text to keep';
+  if (room.files < 1 || facts.size > room.bytes) throw new Error('too much stands there to keep a copy, so it was left where it is');
   mkdirSync(path.join(own, 'aside'), { recursive: true });
-  const kept = path.join(mkdtempSync(path.join(own, 'aside', 'file-')), path.basename(name));
-  // Not moved: the project can be on another disk.
-  put(path.dirname(kept), path.basename(kept), found);
+  const place = mkdtempSync(path.join(own, 'aside', 'file-'));
+  const kept = path.join(place, path.basename(name));
+  try {
+    // Not moved: the project can be on another disk.
+    if (facts.isSymbolicLink()) symlinkSync(readlinkSync(file, { encoding: 'buffer' }), kept);
+    else copyFileSync(file, kept);
+  } catch (error: unknown) {
+    rmSync(place, { recursive: true, force: true });
+    throw error;
+  }
+  room.files -= 1;
+  room.bytes -= facts.size;
   return kept;
+}
+
+// What was left where it is, since no copy of it could be kept, is not deleted for a file that returns.
+function refuseOverLeft(folder: string, name: string): void {
+  if (linkBeneath(folder, path.dirname(path.join(folder, name))) !== null) throw new Error('a link that was left stands on the way to it');
+  const left = standingAt(folder, name).next().value as Standing | undefined;
+  if (left !== undefined && (left.name !== name || left.problem !== undefined)) throw new Error(`${left.name} was left and stands in its place`);
+}
+
+export type PutBack = { description: string; isBack: boolean };
+
+// What the files hold that the person agreed to, by name.
+export type Files = Map<string, Found>;
+
+// Once the agent that could write there is gone: what no longer is as `files` says is put back, and what is in
+// none of them is taken away. What stood there is set aside in `own` first, since the person may have written
+// it, and is left alone where that fails. Answers where. Never throws: whoever ends an agent goes on after it.
+export function putBack(folder: string, names: string[], files: Files, own: string, limit = ROOM): PutBack[] {
+  const room = { ...limit };
+  const told: PutBack[] = [];
+  // Each step by itself: an agent picks what fails, and must not keep the next file from being put back.
+  function attempt<Result>(description: string, step: () => Result): Result | undefined {
+    try {
+      return step();
+    } catch (error: unknown) {
+      told.push({ description: `${description}: ${failureText(error)}`, isBack: false });
+      return undefined;
+    }
+  }
+  function replace(name: string, found: Found, where: string): void {
+    const description = `${name}: ${where}`;
+    attempt(description, () => {
+      if (found !== null) refuseOverLeft(folder, name);
+      put(folder, name, found);
+      told.push({ description, isBack: true });
+    });
+  }
+  for (const closed of names) {
+    attempt(closed, () => { openUp(folder, closed); });
+    // The ones that return come first, so that no number of other files takes their room.
+    const returning = [...files].filter(([name, found]) => isInside(name, closed) && !holds(folder, name, found))
+      .map(([name, found]) => ({ name, found, where: attempt(name, () => setAside(folder, name, own, room)) }));
+    const link = linkBeneath(folder, path.dirname(path.join(folder, closed)));
+    for (const { name, problem } of standingAt(folder, link === null ? closed : path.relative(folder, link))) {
+      if (files.has(name)) continue;
+      if (room.files < 1) {
+        told.push({ description: `${closed}: more files stand there than are kept, and the others were left where they are`, isBack: false });
+        break;
+      }
+      if (problem !== undefined) {
+        room.files -= 1;
+        told.push({ description: `${name}: ${problem}`, isBack: false });
+        continue;
+      }
+      const where = attempt(name, () => setAside(folder, name, own, room));
+      if (where !== undefined) replace(name, null, where);
+    }
+    for (const { name, found, where } of returning) if (where !== undefined) replace(name, found, where);
+  }
+  return told;
 }
