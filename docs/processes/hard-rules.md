@@ -10,7 +10,8 @@ Every file that can start a process, by naming `node:child_process` or
 reason it may: it starts through the scope, it starts the app or one of its
 hosts, or it is a short call (git, `ps`, a probe) that ends in seconds. A new
 file fails the test. A card that moves a site behind the scope deletes its row;
-a row is never added without its reason.
+a row is never added without its reason. An `import type` starts nothing and needs
+no row.
 
 What breaking it looks like: a new runner spawns `pnpm test` with `spawn`
 directly. It runs in Dashboard's own scope, uncapped, beside the main process.
