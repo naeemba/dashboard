@@ -87,6 +87,9 @@ describe('commentSender', () => {
     diffComments.put(comment('a'));
     await nextTurn();
     expect(box.text()).toContain('### a.ts:1, branch fix in /w\n');
+    diffComments.put(comment('b', { root: '/api/.worktrees/fix' }));
+    await nextTurn();
+    expect(box.text()).toContain('### b.ts:1, branch fix in .worktrees/fix\n');
   });
 
   it('marks sent what went out of the box, by its own Enter too, and not one taken out by hand', async () => {

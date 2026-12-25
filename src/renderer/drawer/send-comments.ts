@@ -58,7 +58,7 @@ export function commentSender(ports: SenderPorts): (page: Page, root: string) =>
 
   function write(page: Page, pane: string, box: WrittenBox, comment: LineComment): void {
     hear(box);
-    const at = isWorker(paneFromId(pane).index) || comment.root === page.project.path ? null : { branch: comment.branch, folder: comment.root };
+    const at = isWorker(paneFromId(pane).index) || comment.root === page.project.path ? null : { branch: comment.branch, folder: comment.root.replace(`${page.project.path}/`, '') };
     const entry = commentEntry(comment, at);
     const was = copies.get(comment.id);
     if (was?.box === box) box.edit((text) => replaceEntry(text, was.entry, entry, entriesBeside(box, comment.id)));
