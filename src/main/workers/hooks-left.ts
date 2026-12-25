@@ -6,11 +6,10 @@ import { readRecord } from '../app/record-file';
 import { replaceFile } from '../app/replace-file';
 import { HOOK_VERBS } from './session-cli';
 
-// The last hook of each terminal worker that ran while no app was there to hear it. Its shell outlives the
-// app in the pane host and its hooks run a command, which has nobody to tell; without this a worker that
-// finished meanwhile came back at work, its main never told, and one woken meanwhile came back finished,
-// for `pane landed` to close in the middle of its turn (workers-decision-27). A worker screen needs none:
-// the screen host holds its hooks (screen-host-server.ts).
+// The last hook of each terminal worker that ran while no app was there to hear it: its shell outlives the
+// app in the pane host, and the saved stop alone may be out of date (workers-decision-27). Of a worker
+// screen only a failed turn's, the one hook of its that runs a command: the screen host holds the rest
+// (screen-host-server.ts).
 //
 // One file for each pane, by project and number, since an id is only good for the run that gave it. Only
 // the last: what a worker does now is what its last hook said.
@@ -20,12 +19,18 @@ import { HOOK_VERBS } from './session-cli';
 export type HookLeft = { args: string[]; at: number };
 
 const HOOKS_LEFT_FOLDER = 'hooks-left';
+const fileOf = (userData: string, projectPath: string, index: number) => path.join(userData, HOOKS_LEFT_FOLDER, `${hashed(`${index} ${projectPath}`, 32)}.json`);
 
 export function leaveHook(userData: string, commandArguments: readonly string[], projectPath: string | undefined): void {
   if (projectPath === undefined || !HOOK_VERBS.includes(commandArguments[0])) return;
   const { index } = paneFromId(commandArguments[1]);
   // It may hold the worker's whole last message, so only its owner reads it.
-  replaceFile(path.join(userData, HOOKS_LEFT_FOLDER, `${hashed(`${index} ${projectPath}`, 32)}.json`), JSON.stringify({ projectPath, index, args: commandArguments, at: Date.now() }), 0o600);
+  replaceFile(fileOf(userData, projectPath, index), JSON.stringify({ projectPath, index, args: commandArguments, at: Date.now() }), 0o600);
+}
+
+// The app heard a later hook of the pane's, so one left by a connection that failed before it is no news.
+export function dropHookLeft(userData: string, projectPath: string, index: number): void {
+  rmSync(fileOf(userData, projectPath, index), { force: true });
 }
 
 // The words of each hook left for the project's panes, by pane number, each file gone once read.

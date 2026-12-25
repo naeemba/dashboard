@@ -1,4 +1,4 @@
-import { mkdirSync, symlinkSync } from 'node:fs';
+import { mkdirSync, readdirSync, symlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { NO_CHOICE } from '../../shared/workers/worker-choice';
@@ -89,6 +89,17 @@ describe('sessionRequestPorts', () => {
     const { main } = fakeMain();
     leaveHook(main.userData, ['notify', '4:2', 'done'], '/work/crm');
     expect([...sessionRequestPorts(main).hooksLeft('/work/crm')]).toMatchObject([[2, { args: ['notify', '4:2', 'done'] }]]);
+  });
+
+  it('drops what a pane\'s terminal left once a later hook of it is heard', () => {
+    const { main } = fakeMain();
+    leaveHook(main.userData, ['notify', '4:2', 'done'], '/work/crm');
+    const ports = sessionRequestPorts(main);
+    for (const id of [terminalId(0, 3), terminalId(1, 2), terminalId(0, 2)]) {
+      expect(readdirSync(join(main.userData, 'hooks-left'))).toHaveLength(1);
+      ports.hookHeard(id);
+    }
+    expect(ports.hooksLeft('/work/crm').size).toBe(0);
   });
 
   // The app's own review runs outside, so it has to know whoever wrote in the worktree.

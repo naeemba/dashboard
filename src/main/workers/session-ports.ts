@@ -159,6 +159,8 @@ export type SessionPorts = {
   // no app (hooks-left.ts).
   stops: WorkerStops;
   hooksLeft(projectPath: string): ReadonlyMap<number, HookLeft>;
+  // The pane's command got a hook through: one it left before that is dropped.
+  hookHeard(id: string): void;
   // Where a path really is (real-path.ts): git lists a throwaway by it, a pane's folder keeps the
   // spelling its project was opened by.
   realPath(path: string): string;

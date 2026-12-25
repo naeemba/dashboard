@@ -640,6 +640,7 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     if (!parsed.ok) return refused(parsed.message);
     const command = liveOwnPane(ports, parsed.command, request.paneProject);
     if (isRefused(command)) return refused(command.refused);
+    if ((command.kind === 'notify' || command.kind === 'failed') && notOpen(command.id) === null) ports.hookHeard(command.id);
     if (command.kind === 'notify') return notify(command.id, command.state, command.waiting, command.told);
     if (command.kind === 'failed') return turnFailed(command.id, command.error, command.limit);
     const folderSlot = sessionSlot(ports.slotOf, request);

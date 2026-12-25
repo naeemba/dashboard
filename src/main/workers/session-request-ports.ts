@@ -31,7 +31,7 @@ import { projectOfFolder } from './project-of-folder';
 import { projectWorktreeRoots } from '../projects/projects-file';
 import { paneCardIn } from './status-lines';
 import { lastWorkflowRun, shellsOfPane } from './watchdog-readings';
-import { takeHooksLeft } from './hooks-left';
+import { dropHookLeft, takeHooksLeft } from './hooks-left';
 import { workerStops } from './worker-stops';
 import type { KeptValue } from '../records/state';
 
@@ -79,6 +79,11 @@ export function sessionRequestPorts(main: SessionRequestMain): SessionPorts {
     const slot = dispatcherPath === projectIn(MANAGER_SLOT)?.path ? MANAGER_SLOT : readings.slotOfProject(dispatcherPath);
     const id = terminalId(slot, asker.place);
     return slot !== -1 && main.agents.has(id) ? screenKey(id) : undefined;
+  }
+  function paneAt(id: string): { projectPath: string; index: number } | undefined {
+    const { slot, index } = paneFromId(id);
+    const projectPath = projectIn(slot)?.path;
+    return projectPath === undefined ? undefined : { projectPath, index };
   }
   const cardsInMaking = new Set<string>();
   // An agent in the sandbox goes nowhere that a review is about to start: the yes to that review was to
@@ -216,11 +221,11 @@ export function sessionRequestPorts(main: SessionRequestMain): SessionPorts {
     },
     lastWorkflowRun,
     jobsWaiting: main.jobsWaiting,
-    stops: workerStops(main.stopsKept, (id) => {
-      const { slot, index } = paneFromId(id);
-      const projectPath = projectIn(slot)?.path;
-      return projectPath === undefined ? undefined : { projectPath, index };
-    }),
+    stops: workerStops(main.stopsKept, paneAt),
     hooksLeft: (projectPath) => takeHooksLeft(main.userData, projectPath),
+    hookHeard(id) {
+      const pane = paneAt(id);
+      if (pane !== undefined) dropHookLeft(main.userData, pane.projectPath, pane.index);
+    },
   };
 }

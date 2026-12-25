@@ -164,6 +164,7 @@ export function project(overrides: Partial<SessionPorts> = {}, kept = keptInMemo
     jobsWaiting: () => [],
     stops: workerStops(kept, (id) => ({ projectPath: '/work/api', index: paneFromId(id).index })),
     hooksLeft: () => new Map(),
+    hookHeard: () => undefined,
     ...overrides,
   };
   const answer = readyRequests(ports);
