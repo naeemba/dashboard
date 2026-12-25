@@ -6,7 +6,8 @@ import { temporaryFolder } from '../testing/temporary-folder';
 import { posixCommandsSuite } from '../testing/windows-skips';
 import { describeInSandbox, makeWorld, NO_SCOPE, ran, start, write, type World } from './sandbox-fixture';
 import { agentLinkRefusal } from './real-request';
-import { NO_SANDBOX_ON_WINDOWS, startInSandbox } from './start-in-sandbox';
+import { NO_SANDBOX_ON_WINDOWS } from './sandbox-request';
+import { startInSandbox } from './start-in-sandbox';
 
 // A start that cannot be protected starts nothing and says why.
 useGitTestEnvironment();

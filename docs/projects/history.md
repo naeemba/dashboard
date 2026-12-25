@@ -39,3 +39,4 @@ One line per merged change: date and why.
   records the layout moved to (records-decision-7)
 - 2026-12-25 — A project's `features` turns the browser on or off over the settings
   (features-decision-3)
+- 2026-12-25 — `profiles` and `rules` in an entry, over settings.json's own (docs/agents)

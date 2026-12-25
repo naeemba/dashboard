@@ -75,3 +75,5 @@ export function workingFolder(role: SandboxRole): string {
   if (role.role === 'worker') return role.worktree;
   return role.role === 'main' ? role.project : role.folder;
 }
+
+export const NO_SANDBOX_ON_WINDOWS = 'The sandbox cannot start: there is none on Windows.';

@@ -1,7 +1,8 @@
 import { homedir } from 'node:os';
-import { isMap, isScalar, isSeq, LineCounter, parseDocument, type Node } from 'yaml';
+import { isMap, isNode, isScalar, isSeq, LineCounter, parseDocument, type Node } from 'yaml';
 import { ranked } from '../../shared/app/fuzzy';
 import { dashboardPath } from '../app/dashboard-folder';
+import { failureText } from '../../shared/errors/failure';
 import { MANAGER_PROJECT } from '../../shared/manager/manager';
 import { readText } from '../app/missing-file';
 import { wholePath } from '../app/whole-path';
@@ -33,6 +34,10 @@ import { AGENT_CAP_FIELDS, AGENT_CAP_TAKES, agentCap, RETIRED_AGENT_CAP_FIELD, t
 //       memoryMaxGigabytes: 6
 //     features:
 //       browser: false
+//     profiles:
+//       careful: { agent: claude, model: opus, level: ask }
+//     rules:
+//       main: careful
 //
 // name and path are required, the rest optional. bumpVersion, false when left out, says whether a
 // shipped card bumps the project's version (projects-decision-1). autoMerge, null when left out, says
@@ -43,7 +48,9 @@ import { AGENT_CAP_FIELDS, AGENT_CAP_TAKES, agentCap, RETIRED_AGENT_CAP_FIELD, t
 // projects-decision-3). agents,
 // any of settings.json's `agents` fields, caps the project's agents' scopes over those settings
 // (agentCapsFor, processes-decision-1). features turns a feature on or off for the project over
-// settings.json's `features` (projectFeatures). A key the reader does not know is a problem rather
+// settings.json's `features` (projectFeatures). profiles and rules say which agent does what here, over
+// settings.json's own; a mistake inside them costs that profile and not the file, so they are kept as
+// written and read by agents/profiles/profile.ts. A key the reader does not know is a problem rather
 // than ignored, so a misspelt `alias:` is said out loud instead of quietly matching nothing.
 
 export type Deploy = { name: string; role: string; address: string };
@@ -66,11 +73,14 @@ export type Project = {
   agents: Partial<AgentCaps>;
   // Only the features the entry names; settings.json's `features` gives the rest.
   features: Partial<FeatureChoices>;
+  // As written, {} when left out.
+  profiles: unknown;
+  rules: unknown;
 };
 
 export type ProjectsRead = { ok: true; projects: Project[] } | { ok: false; problems: string[] };
 
-const PROJECT_KEYS = ['name', 'aka', 'path', 'site', 'about', 'deploy', 'bumpVersion', 'autoMerge', 'worktreeSetup', 'worktrees', 'agents', 'features'];
+const PROJECT_KEYS = ['name', 'aka', 'path', 'site', 'about', 'deploy', 'bumpVersion', 'autoMerge', 'worktreeSetup', 'worktrees', 'agents', 'features', 'profiles', 'rules'];
 const DEPLOY_KEYS = ['name', 'role', 'address'];
 
 type Fields = Map<string, { value: unknown; line: number }>;
@@ -189,6 +199,18 @@ export function readProjects(text: string, fileName = 'projects.yaml', home = ho
     }));
   };
 
+  const written = (found: Fields, key: string): unknown => {
+    const field = found.get(key);
+    if (field === undefined || !isNode(field.value)) return {};
+    try {
+      return field.value.toJS(document) ?? {};
+    } catch (error: unknown) {
+      // An alias to an anchor that is not there.
+      problem(field.line, `${key} does not read: ${failureText(error)}`);
+      return {};
+    }
+  };
+
   const projects: Project[] = [];
   const owner = new Map<string, { project: string; line: number }>();
   for (const entry of root.items) {
@@ -223,7 +245,7 @@ export function readProjects(text: string, fileName = 'projects.yaml', home = ho
     projects.push({
       name, aka, path, deploy, site: optional(found, 'site') ?? '', about: optional(found, 'about') ?? '',
       bumpVersion: flag(found, 'bumpVersion') ?? false, autoMerge: flag(found, 'autoMerge'), worktreeSetup: optional(found, 'worktreeSetup') ?? '',
-      worktrees, agents: caps(found), features: choices(found),
+      worktrees, agents: caps(found), features: choices(found), profiles: written(found, 'profiles'), rules: written(found, 'rules'),
     });
   }
   return problems.length > 0 ? { ok: false, problems } : { ok: true, projects };

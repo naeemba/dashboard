@@ -21,6 +21,8 @@ export type AgentRecipe = {
   // Its settings and whatever else of its own runs as code. Read-only, inside `writes` as well.
   closed: string[];
   variables: Record<string, string>;
+  // Whether it asks before it acts, with `options` set. ACP has no word for it, so it is what the run showed.
+  asks: boolean;
   // Options each session has to start with, by the agent's own ids.
   options: Record<string, string | boolean>;
   // Sent with each session, to turn off the agent's own sandbox: it can fail inside ours.

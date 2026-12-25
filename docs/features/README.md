@@ -24,7 +24,7 @@ Folders: `src/shared/features/`, `src/main/features/`.
 | Feature | Can be turned off | What it owns, in short |
 |---|---|---|
 | projects | no | The tabs and the drawer, `project`, `pr` and `docs` |
-| agents | no | The Claude screen, `mcp`, `/start-task` |
+| agents | no | The Claude screen, `mcp`, `profile`, `/start-task` |
 | terminals | no | The terminals view and its keys, the shell and the font |
 | settings | no | The settings screen, updates, zoom and theme, `app` and `--version` |
 | keys | no | The help dialog and every binding in the file |

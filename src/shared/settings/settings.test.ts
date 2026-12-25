@@ -471,3 +471,18 @@ describe('capMoved', () => {
     expect(moved('stallMinutes', 5)).toBe(false);
   });
 });
+
+describe('profiles and rules', () => {
+  const written = { profiles: { quick: { agent: 'one', level: 'yolo' }, plain: 'x' }, rules: { worker: 'quick' } };
+
+  it('are held as written, mistakes too, so a save loses none', () => {
+    const settings = parseSettings(written, false);
+    expect(settings).toMatchObject(written);
+    expect(withoutShipped(settings, false)).toMatchObject(written);
+    expect(parseSettings({}, false)).toMatchObject({ profiles: {}, rules: {} });
+  });
+
+  it('stay when everything else is reset', () => {
+    expect(resetAll(parseSettings(written, false), false)).toMatchObject(written);
+  });
+});

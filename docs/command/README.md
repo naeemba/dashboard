@@ -19,6 +19,7 @@ its own verbs; this feature only picks the program.
 | `browser` | the `browser` program ([browser](../browser/README.md)) | open [--project], tabs, claim, release, go, back, forward, reload, resize, reset, read, screenshot, snapshot, click, type, press, console, network |
 | `job` | the `job` program ([jobs](../jobs/README.md)) | run -- <command>, list, cancel |
 | `feedback` | the `feedback` program ([friction](../friction/README.md)) | [--level] <text>, list [--since] [--level] [--kind] [--project] |
+| `profile` | the `profile` program ([agents](../agents/README.md#profiles-and-rules)) | list, which <purpose> [--profile]; both with `--project` |
 | `app` | the `app` program, here (`app-cli.ts`, `app-program.ts`) | restart: onto a build installed over the app, only on the person's yes ([updates](../updates/README.md#after-a-rebuild)) |
 
 `pr land <number|url|branch>` lands a pull request; a review worker with merging
@@ -226,8 +227,8 @@ writes `session-socket` where the command waits for it. Bare `dashboard` with a
 
 Every other `board` verb and move, `project find`, `init`, `add`, `set` and
 `remove` work on files and never start it, `project list` asks it what is open
-and never starts it either, `pr` needs only gh and `budget` nothing:
-the app already watches each project's `.dashboard` folder. Quitting or
+and never starts it either, `pr` needs only gh and `budget` and
+`profile` nothing: the app already watches each project's `.dashboard` folder. Quitting or
 replacing the app is never the command's, and restarting it only `app restart`'s,
 onto a build installed over it, on the person's yes; it never starts an app.
 

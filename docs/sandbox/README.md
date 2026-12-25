@@ -18,6 +18,7 @@ Folder: `src/main/sandbox/`.
 - Closed paths made before the start and taken away after: `closed-paths.ts`,
   `closed-paths.test.ts`
 - The start: `start-in-sandbox.ts`, `start-in-sandbox.test.ts`, `cannot-start.test.ts`
+- What a machine lacks for one, told without a start: `missing-sandbox.ts`
 - The one file that knows the library, run as a thread for each program (sandbox-decision-1):
   `sandbox-runtime-worker.mts`
 - The programs that run outside the sandbox, and where they may be found: `outside-programs.ts`,

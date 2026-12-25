@@ -47,3 +47,31 @@ and for now only main reaches the format. It is there all the same, since the
 session screen will draw it. `shared-sides.test.ts` lists it as awaiting the
 screen, and fails once the screen reaches it, so the entry cannot outlive its
 reason.
+
+## agents-decision-7: A rule that leads nowhere falls to the next one
+
+2026-12-25. A rule can name a profile that is broken or was renamed. The start
+then uses the next nearest rule, and says so. Refusing would stop every worker of
+a night over a typo, and the plan's walk through a machine without Claude came to
+the same answer ([the
+walk](../research/v3-plan-details.md#12-the-nine-rules-walked-through)).
+
+A profile named for the start itself is refused instead: whoever named it is there
+to read why.
+
+The cost: a purpose meant to be `read-only` can fall to a profile that writes, in
+the sandbox. `dashboard profile list` names the mistake.
+
+## agents-decision-8: An agent is asked what it has, not listed by us
+
+2026-12-25. Models, efforts, the sign-in and the limits come from the agent:
+`auth/status`, `quota/status` and the options of a session, all in the kit's
+preview. Tried with claude-agent-acp 0.119.2, in both versions of ACP, signed in
+and signed out.
+
+A list of models in the recipe would be old within weeks, and a look at Claude's
+own files would answer for Claude alone. The cost is a start of the agent, one to
+two seconds. Claude opens a session also when signed out, so an open session proves
+nothing, and `auth/status` has to be asked.
+
+Only whether an agent asks before it acts is in the recipe: ACP has no word for it.

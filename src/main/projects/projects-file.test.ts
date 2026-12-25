@@ -36,7 +36,7 @@ describe('readProjects', () => {
         { name: 'new-raxel', role: 'test', address: 'https://test.example.com' },
         { name: 'armytech', role: 'production', address: 'https://armytech.example.com' },
       ],
-      bumpVersion: false, autoMerge: null, worktreeSetup: '', worktrees: '', agents: {}, features: {},
+      bumpVersion: false, autoMerge: null, worktreeSetup: '', worktrees: '', agents: {}, features: {}, profiles: {}, rules: {},
     });
     expect(screensaver).toMatchObject({ site: '', deploy: [] });
   });
@@ -75,7 +75,7 @@ describe('readProjects', () => {
   aka: [A]
 `);
     expect(read).toEqual({ ok: false, problems: [
-      'projects.yaml:3: project has no field "alias" (it takes name, aka, path, site, about, deploy, bumpVersion, autoMerge, worktreeSetup, worktrees, agents, features)',
+      'projects.yaml:3: project has no field "alias" (it takes name, aka, path, site, about, deploy, bumpVersion, autoMerge, worktreeSetup, worktrees, agents, features, profiles, rules)',
       'projects.yaml:4: project has no name',
       'projects.yaml:5: aka must be a list of names, like aka: [mandala]',
       'projects.yaml:9: deploy has no role',
@@ -280,5 +280,19 @@ describe('agentCapsFor', () => {
       'projects.yaml:5: agents memoryMaxGigabytes must be a number of gigabytes above 0',
     ] });
     expect(agentCapsFor(() => entry('  agents:\n    tasksMax: 0\n'), '/a', '/home/me', same, settings)).toEqual(settings);
+  });
+});
+
+describe('profiles and rules', () => {
+  const entry = (lines: string) => readProjects(`- name: a\n  path: /a\n${lines}- name: b\n  path: /b\n`);
+
+  it('are kept as written, so a mistake in one never costs the file', () => {
+    const read = entry('  profiles:\n    quick: { agent: one, level: yolo }\n  rules:\n    worker: quick\n');
+    expect(read).toMatchObject({ ok: true, projects: [{ profiles: { quick: { agent: 'one', level: 'yolo' } }, rules: { worker: 'quick' } }, { profiles: {}, rules: {} }] });
+    expect(entry('  profiles: oops\n  rules:\n')).toMatchObject({ ok: true, projects: [{ profiles: 'oops', rules: {} }, {}] });
+  });
+
+  it('are refused on their line when the YAML itself leads nowhere', () => {
+    expect(entry('  profiles: { quick: *gone }\n')).toEqual({ ok: false, problems: [expect.stringMatching(/^projects\.yaml:3: /)] });
   });
 });
