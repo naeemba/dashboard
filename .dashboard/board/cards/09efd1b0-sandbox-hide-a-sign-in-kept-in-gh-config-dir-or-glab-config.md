@@ -10,7 +10,7 @@ pullRequest: 794
 assignee: Naeem Baghi
 agent: terminal 10
 createdAt: 2026-12-25T10:20:38.848Z
-updatedAt: 2026-12-25T22:11:47.644Z
+updatedAt: 2026-12-25T22:52:51.175Z
 ---
 
 A sign-in kept in a folder of the person's choice is not hidden from agents.
@@ -31,3 +31,7 @@ ff4a106c was the same card twice, and is cancelled.
 <!-- comment 2026-12-25T22:11:47.224Z -->
 
 Pull request #794 opened: sandbox: hide a sign-in kept in GH_CONFIG_DIR or GLAB_CONFIG_DIR https://github.com/naeemba/dashboard/pull/794
+
+<!-- comment 2026-12-25T22:52:51.175Z -->
+
+Converged, ready to merge: 3 review rounds, 3 findings fixed, 0 rejected, CI passed on 7a267c12e. Follow-up, not in #794: a gcloud sign-in in a folder CLOUDSDK_CONFIG names outside ~/.config and XDG_CONFIG_HOME is still readable by agents.
