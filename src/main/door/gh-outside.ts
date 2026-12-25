@@ -1,10 +1,10 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { configHome } from '../app/config-home';
-import type { DoorReply, DoorRequest } from './door-protocol';
+import type { DoorReply, ForgeRequest } from './door-protocol';
 import { isSame } from './forge-command';
 import { plainVariables, repositoriesOf, runForge, type ForgeOutside } from './forge-outside';
-import { ghRun } from './gh-command';
+import { ghRun, isOnGitHub } from './gh-command';
 import type { Caller } from './run-outside';
 
 // The order `gh` itself takes remotes in when nobody is there to choose.
@@ -21,8 +21,8 @@ function signInFolder({ GH_TOKEN, GITHUB_TOKEN, GH_ENTERPRISE_TOKEN, GITHUB_ENTE
   return folder;
 }
 
-export async function runGh({ words, files, branch }: Extract<DoorRequest, { type: 'gh' }>, { repository, environment, known, pushing, mayMerge }: ForgeOutside, caller: Caller): Promise<DoorReply> {
-  const { base, pushedTo, own } = await repositoriesOf(repository, FIRST);
+export async function runGh({ words, files, branch }: ForgeRequest, { repository, environment, known, pushing, mayMerge }: ForgeOutside, caller: Caller): Promise<DoorReply> {
+  const { base, pushedTo, own } = await repositoriesOf(repository, FIRST, isOnGitHub);
   const isFork = base !== null && pushedTo !== null && !isSame(pushedTo, base);
   const named = (one: string | null): string | null => (one !== null && isFork ? `${pushedTo.owner}:${one}` : one);
   const run = ghRun(words, files, {

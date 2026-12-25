@@ -73,7 +73,7 @@ socket.on('data', (data) => { console.log(data.toString()); socket.destroy(); })
     expect(output).toContain('there is no file');
     expect(output).not.toContain('the key');
     // Its door is the only thing of the runner's in sight, and is not to be written.
-    expect((await run('door=$(dirname "$(command -v gh)"); echo x > "$door/gh"; rm "$door/s"; echo x > "$door/new"; ls "$door"')).output).toMatch(/facts\.json\ngh\ngit\ngit-remote-dashboard\ns\n$/);
+    expect((await run('door=$(dirname "$(command -v gh)"); echo x > "$door/gh"; rm "$door/s"; echo x > "$door/new"; ls "$door"')).output).toMatch(/facts\.json\ngh\ngit\ngit-remote-dashboard\nglab\ns\n$/);
   });
 
   it('merges for a worker only with the switch on, and only the branch it was started on', async () => {

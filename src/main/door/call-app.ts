@@ -31,7 +31,7 @@ export async function callApp(door: string, request: DoorRequest, output: (data:
 }
 
 // One line for a refusal, whatever it is about.
-export async function codeOf(reply: DoorReply, program: 'git' | 'gh'): Promise<number> {
+export async function codeOf(reply: DoorReply, program: 'git' | 'gh' | 'glab'): Promise<number> {
   if ('code' in reply) return reply.code;
   await writeTo(process.stderr, `${program}: ${reply.refused}.\n`.replace(/\.\.\n$/, '.\n'));
   return 1;

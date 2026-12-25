@@ -21,37 +21,38 @@ async function onForge(address: string, repository: OutsideRepository): Promise<
 }
 
 // The project's repositories on the forge. `first`: the remotes its program looks at before the others when nobody
-// is there to choose.
-export async function repositoriesOf(repository: OutsideRepository, first: string[]): Promise<{ base: Repository | null; pushedTo: Repository | null; own: Repository[] }> {
+// is there to choose. `isHere`: whether one can be on this forge.
+export async function repositoriesOf(repository: OutsideRepository, first: string[], isHere: (one: Repository) => boolean): Promise<{ base: Repository | null; pushedTo: Repository | null; own: Repository[] }> {
   const rank = (remote: string): number => (first.includes(remote) ? first.indexOf(remote) : first.length);
   const remotes = [...repository.remotes].sort((one, other) => rank(one) - rank(other));
   const led = await Promise.all(remotes.map(async (remote) => {
     const [address] = await repository.addresses(remote, { isPush: true });
     return { remote, at: address === undefined ? null : await onForge(address, repository) };
   }));
-  const found = led.flatMap(({ remote, at }) => (at === null ? [] : [{ remote, at }]));
+  const found = led.flatMap(({ remote, at }) => (at === null || !isHere(at) ? [] : [{ remote, at }]));
   const base = found[0]?.at ?? null;
   // A branch is pushed to `origin` or the one the person named, and looked for in the base repository.
   const pushedTo = found.find(({ remote }) => remote === (repository.setting('remote.pushdefault') ?? 'origin'))?.at ?? base;
   return { base, pushedTo, own: found.map(({ at }) => at) };
 }
 
-// What the agent has too, without what is the program's own.
+// What the agent has too, without what tells the program where to go, or how to sign in.
 export const plainVariables = (known: Record<string, string>): Record<string, string> =>
-  Object.fromEntries(Object.entries(known).filter(([name]) => !/^(GH|GITHUB|GIT)_|^(DEBUG|PAGER|BROWSER|EDITOR|VISUAL)$/.test(name)));
+  Object.fromEntries(Object.entries(known).filter(([name]) => !/^(GH|GITHUB|GLAB|GITLAB|GIT)_|^(OAUTH_TOKEN|CI_JOB_TOKEN|DEBUG|PAGER|BROWSER|EDITOR|VISUAL)$/.test(name)));
 
-export async function runForge(program: 'gh', { words }: ForgeRun, { files, folder, environment }: { files: Record<string, string>; folder: string; environment: Record<string, string> }, caller: Caller): Promise<DoorReply> {
+export async function runForge(program: 'gh' | 'glab', { words }: ForgeRun, { files, folder, environment }: { files: Record<string, string>; folder: string; environment: Record<string, string> }, caller: Caller): Promise<DoorReply> {
   const missing = words.find((word) => typeof word !== 'string' && !Object.hasOwn(files, word.file));
   if (typeof missing === 'object') return { refused: `there is no file ${missing.file}` };
-  return {
-    code: await followed(startOutside({
-      program, cwd: folder, environment,
-      words: words.map((word, at) => {
-        if (typeof word === 'string') return word;
-        const copy = path.join(folder, `file-${at}`);
-        writeFileSync(copy, files[word.file]);
-        return `${word.before}${copy}`;
-      }),
-    }), caller),
-  };
+  const child = startOutside({
+    program, cwd: folder, environment,
+    words: words.map((word, at) => {
+      if (typeof word === 'string') return word;
+      const copy = path.join(folder, `file-${at}`);
+      writeFileSync(copy, files[word.file]);
+      return `${word.before}${copy}`;
+    }),
+  });
+  // `glab` waits for a text on its input. What the agent's had is in `files`.
+  child.stdin.end();
+  return { code: await followed(child, caller) };
 }

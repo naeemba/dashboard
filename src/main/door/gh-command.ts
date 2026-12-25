@@ -67,10 +67,16 @@ const REFUSED_FLAGS: Record<string, string> = {
 
 const GH: Forge = { program: 'gh', name: 'GitHub', request: 'pull request', commands: COMMANDS, api: API, refused: REFUSED, refusedFlags: REFUSED_FLAGS };
 
+// GitHub has no group below another.
+export const isOnGitHub = ({ owner }: Repository): boolean => !owner.includes('/');
+
 // `owner/name` is on the project's own forge.
 function namedRepository(text: string, base: Repository | null): Repository | null {
   const parts = /^(?:([\w.:-]+)\/)?([\w.-]+)\/([\w.-]+)$/.exec(text);
-  if (parts === null) return repositoryAt(text);
+  if (parts === null) {
+    const at = repositoryAt(text);
+    return at !== null && isOnGitHub(at) ? at : null;
+  }
   return { host: (parts[1] ?? base?.host ?? 'github.com').toLowerCase(), owner: parts[2], name: parts[3] };
 }
 

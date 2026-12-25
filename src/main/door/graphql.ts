@@ -39,10 +39,10 @@ function changedBy(query: string): string[] | null {
   return braces === 0 && round === 0 ? found : null;
 }
 
-export function graphqlRefusal(query: string, mayWrite: boolean): string | null {
+export function graphqlRefusal(query: string, mayWrite: boolean, mayChange: ReadonlySet<string> = MAY_CHANGE): string | null {
   const changes = changedBy(query);
   if (changes === null) return 'the app cannot tell what this query changes. Write each change by its name, without a fragment in its place';
   if (changes.length > 0 && !mayWrite) return PUSHING_OFF;
-  const other = changes.find((name) => !MAY_CHANGE.has(name));
-  return other === undefined ? null : `the app does not send ${other} for agents. It sends: ${[...MAY_CHANGE].join(', ')}`;
+  const other = changes.find((name) => !mayChange.has(name));
+  return other === undefined ? null : `the app does not send ${other} for agents. It sends: ${[...mayChange].join(', ') || 'no change in GraphQL, but there are commands for the common ones'}`;
 }
