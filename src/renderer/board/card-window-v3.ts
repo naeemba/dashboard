@@ -1,4 +1,4 @@
-import { childColumns, isFinishedColumn, selectionOf } from '../../shared/board/board';
+import { childColumns, isFinishedColumn } from '../../shared/board/board';
 import { localTime } from '../../shared/app/age';
 import type { DialogFrame } from '../app/overlay';
 import { baseIconButton, fieldRow } from '../parts/button';
@@ -28,14 +28,14 @@ function element(tag: 'div' | 'li' | 'section' | 'span' | 'b' | 'h3', className:
 // A button of the window's own is a row like any other, so the window hears its press and not the
 // button: a press that closes an open box redraws every row, and the browser then sends the button no
 // click. Tab passes it by, as the arrows are what walk the window.
-function asRow(button: HTMLButtonElement): HTMLButtonElement {
-  button.tabIndex = -1;
-  return button;
+function asRow(row: HTMLElement): HTMLElement {
+  if (row instanceof HTMLButtonElement) row.tabIndex = -1;
+  return row;
 }
 const heardByWindow = (): void => undefined;
 
 function propertyRow({ label, value, unset, glyph, action, under }: CardProperty, { stop, act }: WindowContent): HTMLElement {
-  const row = asRow(fieldRow({ label, value, unset, glyph: drawGlyph(glyph), disabled: action === undefined, onPress: heardByWindow }));
+  const row = asRow(fieldRow({ label, value, unset, glyph: drawGlyph(glyph), ...(action ? { onPress: heardByWindow } : {}) }));
   row.classList.toggle('under', under === true);
   if (action) stop(fieldKey(label, action), row, () => act(action, label, row));
   return row;
@@ -44,12 +44,13 @@ function propertyRow({ label, value, unset, glyph, action, under }: CardProperty
 function subtasks({ board, card, children, stop, goTo, addSubtask, subtaskBox }: WindowContent): HTMLElement[] {
   const add = asRow(baseIconButton({ text: 'Add a subtask', glyph: 'add', kind: 'bare', onPress: heardByWindow }));
   stop('add-subtask', add, addSubtask);
+  // In the children's own order: both walk the columns, then the cards in each.
   const columns = childColumns(board, card.id);
   const finished = columns.filter((column) => isFinishedColumn(board, column)).length;
   const list = document.createElement('ul');
   list.className = 'card-detail-children';
-  list.append(...children.map((child) => {
-    const column = board.columns[selectionOf(board, child.id)?.column ?? -1]?.name ?? '';
+  list.append(...children.map((child, index) => {
+    const column = board.columns[columns[index]].name;
     const title = element('span', 'base-name', child.title);
     title.dir = 'auto';
     const row = element('li', '', drawGlyph(columnGlyph(column)), title, drawGlyph(priorityGlyph(child.priority)));
@@ -71,7 +72,7 @@ function activity(content: WindowContent): HTMLElement[] {
       stamp.title = localTime(exact ?? '');
       return stamp;
     });
-  const comment = element('div', 'card-detail-comment card-detail-add-comment', 'Leave a comment…');
+  const comment = element('div', 'card-detail-comment card-window-add-comment', 'Leave a comment…');
   const entries = commentEntries(content);
   content.stop('add-comment', comment, content.addComment);
   return [element('h3', `card-window-activity ${COMMENTS_HEADING}`, 'Activity'), element('div', 'card-window-stamps', ...stamps), ...entries, comment];

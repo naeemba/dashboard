@@ -1,14 +1,29 @@
-/* The board's popups in the v3 look: the filter, the card search, the milestone lists, and the
-   question and the box a key or a menu's last row opens. The menus beside a field are base parts of
-   their own (parts/select.ts). */
+/* The dialogs moved to the v3 look, over dialogs.css: a dialog joins by its name in the lists here. So
+   far the board's, and the question and the box to type in that every screen asks with. The menus
+   beside a field are base parts of their own (parts/select.ts). */
 
-html.v3 :is(.filter-dialog, .card-search-dialog, .milestone-switcher-dialog, .milestone-picker-dialog, .prompt-dialog, .confirm-dialog) {
+html.v3 :is(
+  .card-window, .filter-dialog, .card-search-dialog, .board-sort-menu-dialog, .milestone-switcher-dialog, .milestone-picker-dialog,
+  .prompt-dialog, .confirm-dialog
+) {
   border: none;
   border-radius: var(--radius-panel);
-  background: var(--base-overlay);
   box-shadow: var(--elevation-dialog);
   color: var(--base-text);
   font: var(--weight-normal) var(--type-row)/var(--type-row-line) var(--ui-font);
+
+  .dialog-keys {
+    border-top-color: var(--base-line);
+    color: var(--base-muted);
+  }
+}
+
+/* The small ones, raised over the page: what is in them is shared, a list, a box or a question. */
+html.v3 :is(
+  .filter-dialog, .card-search-dialog, .board-sort-menu-dialog, .milestone-switcher-dialog, .milestone-picker-dialog, .prompt-dialog,
+  .confirm-dialog
+) {
+  background: var(--base-overlay);
 
   .dialog-head {
     border-bottom-color: var(--base-line);
@@ -23,15 +38,9 @@ html.v3 :is(.filter-dialog, .card-search-dialog, .milestone-switcher-dialog, .mi
     color: var(--base-muted);
   }
 
-  .dialog-keys {
-    border-top-color: var(--base-line);
-    color: var(--base-muted);
-  }
-
   :is(.search-list li, .filter-row) {
     min-height: 32px;
     box-sizing: border-box;
-    border-radius: var(--radius-row);
   }
 
   :is(.search-list li, .filter-row):hover {
@@ -64,6 +73,6 @@ html.v3 :is(.filter-dialog, .card-search-dialog, .milestone-switcher-dialog, .mi
   }
 
   :is(.search-input, .prompt-input, .filter-text):focus {
-    box-shadow: 0 0 0 1.5px var(--blue);
+    box-shadow: 0 0 0 1px var(--blue);
   }
 }

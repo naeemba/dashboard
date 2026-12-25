@@ -155,12 +155,13 @@ export function openCardDetail(options: CardDetailOptions): CardDetail {
       return selectionOf(board, openedId) ?? options.selection;
     }
 
-    const sheet = openOverlay('card-detail', () => close(openedAt(options.board())), {
+    const dismiss = (): void => close(openedAt(options.board()));
+    const sheet = openOverlay('card-detail', dismiss, {
       // Large: a long title stays on one line, and a card's notes read as a page rather than a column.
       size: 'large',
     });
     const { dialog, keys: keysLine, frame, remove } = sheet;
-    const look: WindowLook = isNewLook() ? newLook(sheet, options.project, () => close(openedAt(options.board()))) : classicLook(sheet);
+    const look: WindowLook = isNewLook() ? newLook(sheet, options.project, dismiss) : classicLook(sheet);
     // What the last line says over the keys, empty while it shows them.
     let said = '';
 
@@ -420,15 +421,13 @@ export function openCardDetail(options: CardDetailOptions): CardDetail {
       if (reveal) lastLine('');
 
       // The box being typed into, if this render is putting one back on screen.
-      let box: EditBox | null = null;
+      const addingBox = adding ? subtaskBox() : null;
+      let box: EditBox | null = addingBox;
       const editableRow = (field: WindowField, row: () => HTMLElement): HTMLElement => {
         if (editing?.field !== field) return row();
         box = editBox(field, editing.opened);
         return box;
       };
-      const addingBox = adding ? subtaskBox() : null;
-      box = addingBox;
-
       // A write landing while you are typing in a box redraws this dialog under you, and
       // replaceChildren throws the box away — so what is half-typed in it is taken out first and put
       // back into the one this render drew.

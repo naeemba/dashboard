@@ -138,17 +138,24 @@ button.base-chip:hover {
   align-items: center;
   gap: 10px;
   width: 100%;
-  height: 32px;
+  min-height: 32px;
   margin: 1px 0;
-  padding: 0 var(--space-8);
+  padding: 7px var(--space-8);
   border-radius: var(--radius-row);
+  color: var(--base-strong);
+}
+
+/* In full, however long: a branch cut short is one you cannot check out. */
+.base-field .base-name {
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 
 .base-field.unset {
   color: var(--base-muted);
 }
 
-.base-field:hover {
+button.base-field:hover {
   background: var(--base-hover);
   color: var(--base-strong);
 }

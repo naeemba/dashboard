@@ -465,13 +465,13 @@ Folders: `src/main/board/`, `src/shared/board/`, `src/renderer/board/`.
   (what the app writes under `~/.claude` at launch), each beside its `.test.ts`
 - Screen: `board-view.ts`, `board-detail.ts` (the card's window: its keys, clicks and writes), drawn
   by `card-window-classic.ts` and `card-detail.css`, or in the v3 look by `card-window-v3.ts` and
-  its stylesheet (`card-window-look.ts` is what either is handed; `board-popups-v3.css` the other
-  popups), its fields from `card-fields.ts`, which `card-properties.ts` groups and marks for the v3
-  look, `card-window-edit.ts` (what saves or cancels its boxes), `card-picks.ts` (the lists beside
-  its fields, drawn by `card-pick-popup.ts`), `board-toolbar.ts`, `board-state.ts`,
-  `src/renderer/app/drop-row.ts` (which row a pointer names, the worker list's and a dragged project
-  tab's too), `card-dragging.ts` (the drag's DOM: grab, line, drop),
-  `src/renderer/app/drop-marker.ts` (the line, the worker list's too), `card-aim.ts`,
+  its stylesheet (`card-window-look.ts` is what either is handed; the other
+  popups are `src/renderer/app/dialogs-v3.css`'s), its fields from `card-fields.ts`, which
+  `card-properties.ts` groups and marks for the v3 look, `card-window-edit.ts` (what saves or
+  cancels its boxes), `card-picks.ts` (the lists beside its fields, drawn by `card-pick-popup.ts`),
+  `board-toolbar.ts`, `board-state.ts`, `src/renderer/app/drop-row.ts` (which row a pointer names,
+  the worker list's and a dragged project tab's too), `card-dragging.ts` (the drag's DOM: grab,
+  line, drop), `src/renderer/app/drop-marker.ts` (the line, the worker list's too), `card-aim.ts`,
   `card-editor.ts`, `board-saves.ts` (the screen's saves, one at a time, each beside the board it
   replays from), `last-line.ts` (whose message a read or a save clears), `board-wiring.ts` (the
   board's files written elsewhere, re-read on the page in front)

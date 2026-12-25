@@ -33,10 +33,10 @@ function section(title: string, ...content: Node[]): HTMLElement {
 // A field that redraws itself with what its menu answered, as a screen redraws the field it changed.
 function choice<Value extends string>(
   options: readonly { name: string; value: Value }[], glyphOf: ((value: Value) => HTMLElement) | undefined, start: Value,
-  draw: (value: Value, name: string, open: () => void) => HTMLButtonElement, heading: string,
+  draw: (value: Value, name: string, open: () => void) => HTMLElement, heading: string,
 ): HTMLElement {
   const slot = element('base-demo-slot');
-  function show(value: Value): HTMLButtonElement {
+  function show(value: Value): HTMLElement {
     const drawn = draw(value, options.find((option) => option.value === value)?.name ?? value, () => void open(value));
     slot.replaceChildren(drawn);
     return drawn;
@@ -62,6 +62,7 @@ function fields(): HTMLElement {
       (value, name, onPress) => fieldRow({ label: 'Priority', value: name, glyph: priorityOf(value), onPress }), 'Change priority...'),
     fieldRow({ label: 'Assignee', value: null, unset: 'Assign', glyph: icon('assignee'), onPress: nothing }),
     fieldRow({ label: 'Branch', value: 'discount-codes', glyph: icon('branch'), onPress: nothing, disabled: true }),
+    fieldRow({ label: 'Working in', value: 'terminal 2', glyph: icon('claude') }),
   );
 }
 
