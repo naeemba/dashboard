@@ -92,6 +92,8 @@ export async function download(asset: ReleaseAsset, folder: string, progress: (r
       if (size <= (startedOver ? held : began)) throw error;
       startedOver ||= began < held;
       held = size;
+      // Dropped between the last byte and the end of the answer: there is no rest to ask for.
+      done = size === asset.size;
     }
   }
   const size = sizeOf(file);

@@ -104,6 +104,12 @@ describe('download', () => {
     expect(served.ranges).toEqual([undefined, 'bytes=32-', 'bytes=48-']);
   });
 
+  it('asks for nothing more when the connection drops after the last byte', async () => {
+    const served = await serving({ sized: false, sends: [64] });
+    expect(readFileSync(await into(served).fetched())).toEqual(BODY);
+    expect(served.ranges).toEqual([undefined]);
+  });
+
   it('gives up on a try that brings nothing, and keeps what came for the next one', async () => {
     const served = await serving({ sends: [32, 0] });
     const { folder, fetched, progress } = into(served);
