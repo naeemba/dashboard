@@ -323,9 +323,11 @@ Folders: `src/main/panes/`, `src/shared/panes/`, `src/renderer/panes/`.
 - Given a pane host already running, when a second one starts on the same socket
   (two launches at once), then the second exits and leaves the socket to the
   first, so no shell is left where no app can reach it (workers-decision-6).
-- Given no `node` on the login shell's PATH (on Windows, the PATH), when the app
-  starts, then the status bar says shells die with the app this run, and the
-  panes work as before.
+- Given a pane host that cannot start (no `$SHELL` set, no `node` on the login
+  shell's PATH, or on Windows on the PATH), when the app starts, then the first
+  project opens without waiting for it, the status bar says why and that shells
+  die with the app this run, and the panes work as before. Only a host that may
+  still answer is waited for, five seconds at most.
 - Given no pane host this run, when you close the window, then the quit question
   says every shell is killed.
 - Given the installed app running, when a development build on the same user

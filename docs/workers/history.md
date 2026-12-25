@@ -268,3 +268,5 @@ One line per merged change: date and why.
 - 2026-12-25 — Main and the manager on the runner start workers, each an agent in the sandbox, and
   only the person starts a review of what they wrote (workers-decision-26)
 - 2026-12-26 — With workers off no start is taken, a shipped card's and a review's included
+- 2026-12-26 — A worker whose screen host cannot start runs in the app at once, in place of after
+  five seconds of waiting for the host
