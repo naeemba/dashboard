@@ -628,6 +628,17 @@
   white-space: pre-wrap;
 }
 
+.chat-queued-now {
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--blue);
+  font: inherit;
+  cursor: pointer;
+}
+.chat-queued-now:hover { text-decoration: underline; }
+
 /* /btw's answer: as long as Claude makes it; the sheet around it scrolls (dialogs.css). */
 .chat-btw-answer {
   margin-bottom: 12px;

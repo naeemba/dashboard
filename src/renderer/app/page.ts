@@ -5,7 +5,8 @@ import { createBoardView, type BoardView } from '../board/board-view';
 import { createBrowserView, listenForBrowsers, type BrowserView } from '../browser/browser-view';
 import type { DashboardBridge, PaneMark, Project, WorktreeEntry } from '../../shared/app/bridge';
 import { focusedBox } from '../chat/chat-line-editing';
-import { createChatView, type ChatView } from '../chat/chat-view';
+import { createAgentView, type AgentView } from '../agents/agent-view';
+import { createChatView, type ChatView, type ChatViewOptions } from '../chat/chat-view';
 import { createFilesView, type FilesView } from '../drawer/files-view';
 import type { LogView } from '../manager/log-view';
 import type { QueuesView } from '../manager/queues-view';
@@ -93,11 +94,16 @@ const markersById = new Map<string, (state: PaneMark) => void>();
 const limitsById = new Map<string, string>();
 // Main's frame's name row by slot, which showLimit writes: main is no pane, so panesById lacks it.
 const mainNamesBySlot = new Map<number, HTMLElement>();
-// The worker panes main draws as a Claude screen (pane run, the default off Windows), as its last list said.
-let screenPanes: ReadonlySet<string> = new Set();
-export function setScreenPanes(ids: readonly string[]): void {
-  screenPanes = new Set(ids);
+// The worker panes drawn as a screen, as main's last list said: a Claude screen (pane run, the default off
+// Windows) or one of an agent in the runner.
+let screenPanes: ReadonlyMap<string, 'claude' | 'agent'> = new Map();
+export function setScreenPanes(claude: readonly string[], agents: readonly string[]): void {
+  screenPanes = new Map([...claude.map((id) => [id, 'claude'] as const), ...agents.map((id) => [id, 'agent'] as const)]);
 }
+const agentViews = new Map<string, AgentView>();
+
+// Only an agent's screen has something it lacks.
+const screenKind = ({ screen }: Pane): 'claude' | 'agent' | undefined => screen && (screen.lacks ? 'agent' : 'claude');
 
 // One pane let go of for good: the verdict its bell has pending, the terminal itself, and its place in
 // the maps above. The timer matters as much as the terminal: a bell rung a moment before the close still
@@ -106,6 +112,7 @@ export function setScreenPanes(ids: readonly string[]): void {
 function discardPane(id: string, pane: Pane): void {
   window.clearTimeout(pane.bellTimer);
   if (pane.screen) chatsBySlot.delete(screenKey(id));
+  agentViews.delete(id);
   pane.terminal.dispose();
   pane.element.remove();
   panesById.delete(id);
@@ -202,7 +209,7 @@ export function screenOf(page: Page, keys: Settings['keys']): KeyScreen {
   const chat = page.mode === 'terminals' ? focusedChat(page) : undefined;
   return {
     keys, mode: page.mode, onManagerPage: !isProjectPage(page), project: page.project.path,
-    chatFocused: chat !== undefined, inkShowing: page.inkShowing, boxTyping: focusedBox(chat?.element) !== null,
+    chatFocused: chat !== undefined, agentLacks: chat?.lacks?.() ?? null, inkShowing: page.inkShowing, boxTyping: focusedBox(chat?.element) !== null,
   };
 }
 
@@ -399,6 +406,7 @@ export type PageBuilder = {
 // from the renderer are handed over once rather than on every call.
 export function createPageBuilder(options: PageOptions): PageBuilder {
   options.bridge.onChat((slot, event) => chatsBySlot.get(slot)?.receive(event));
+  options.bridge.onAgentPane((id, push) => agentViews.get(id)?.pushed(push));
   options.bridge.onPaneMark((id, state) => markersById.get(id)?.(state));
   // A pane or main waiting out the usage limit says until when after its name, those already waiting
   // read once for a window loaded again.
@@ -643,23 +651,34 @@ export function createPageBuilder(options: PageOptions): PageBuilder {
     return pane;
   }
 
-  // A worker run as a Claude screen: the screen drawn over the pane's shell, which stays under it out of
-  // sight, under the pane's screen key. Built the way main's is, and shown at once, which starts its
-  // session.
+  // A worker run as a screen, Claude's or an agent's: the screen drawn over the pane's shell, which stays
+  // under it out of sight, under the pane's screen key. Built the way main's is, and shown at once, which
+  // starts a Claude screen's session.
   function addScreen(pane: Pane, id: string, page: Page): void {
     const key = screenKey(id);
-    const chat = chatFor(page, key, id);
+    const isAgent = screenPanes.get(id) === 'agent';
+    const chat = isAgent ? agentFor(page, key, id) : chatFor(page, key, id);
     pane.screen = chat;
     pane.element.classList.add('pane-screen');
     pane.element.append(chat.element);
-    chatsBySlot.set(key, chat);
+    if (!isAgent) chatsBySlot.set(key, chat);
     chat.open();
     chat.shown();
   }
 
   // A Claude screen of the page under `key`: main's under its slot, a worker's under its screen key.
   function chatFor(page: Page, key: number, paneId: string): ChatView {
-    return createChatView({
+    return createChatView(viewOptions(page, key, paneId));
+  }
+
+  function agentFor(page: Page, key: number, paneId: string): AgentView {
+    const view = createAgentView(viewOptions(page, key, paneId));
+    agentViews.set(paneId, view);
+    return view;
+  }
+
+  function viewOptions(page: Page, key: number, paneId: string): ChatViewOptions {
+    return {
       bridge: options.bridge,
       slot: key,
       projectName: page.project.name,
@@ -676,7 +695,7 @@ export function createPageBuilder(options: PageOptions): PageBuilder {
         if (panesById.has(id)) options.goToPane(id);
         else options.onNotice(`chat:${key}`, `Pane ${id} is not open.`);
       },
-    });
+    };
   }
 
   // The keyboard landing on main or a worker: the page remembers where, and the status bar follows.
@@ -702,7 +721,7 @@ export function createPageBuilder(options: PageOptions): PageBuilder {
   // be; the page with the keyboard is in front, so the move is one you can see.
   // A worker that became a Claude screen, or stopped being one, is built again as what it is now.
   function syncPanes(page: Page, open: readonly number[]): void {
-    const asListed = (pane: Pane): boolean => open.includes(pane.index) && (pane.screen !== undefined) === screenPanes.has(terminalId(page.slot, pane.index));
+    const asListed = (pane: Pane): boolean => open.includes(pane.index) && screenKind(pane) === screenPanes.get(terminalId(page.slot, pane.index));
     if (page.panes.length === open.length && page.panes.every(asListed)) return;
     let lostFocus = false;
     for (const pane of [...page.panes]) {

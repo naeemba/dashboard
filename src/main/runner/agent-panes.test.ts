@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import type { AgentRecord } from '../../shared/agents/agent-record';
 import type { AgentPanePush } from '../../shared/app/bridge';
 import { agentPanes } from './agent-panes';
 import type { StoredSession } from './agent-store';
@@ -12,6 +13,7 @@ function wired({ kept = null, sessions = {}, open = async () => ({ output: '' })
   const known = new Map(Object.entries(sessions));
   const pushed: [string, AgentPanePush][] = [];
   const told: string[] = [];
+  const marks: string[] = [];
   let written = kept;
   let made = 0;
   const panes = agentPanes({
@@ -27,9 +29,9 @@ function wired({ kept = null, sessions = {}, open = async () => ({ output: '' })
       send: { call: async (input: { session: string }) => { told.push(`send ${input.session}`); return { output: '' }; } },
       stop: { call: async (input: { session: string }) => { told.push(`stop ${input.session}`); return { output: '' }; } },
     } as unknown as Parameters<typeof agentPanes>[0]['actions'],
-    ready: Promise.resolve(), newId: () => { made += 1; return `s${made}`; }, changed: () => undefined, push: (id, push) => pushed.push([id, push]),
+    ready: Promise.resolve(), newId: () => { made += 1; return `s${made}`; }, changed: () => undefined, push: (id, push) => pushed.push([id, push]), mark: (id, state) => marks.push(`${id} ${state}`),
   });
-  return { panes, told, pushed, known, kept: () => written };
+  return { panes, told, marks, pushed, known, kept: () => written };
 }
 
 describe('the panes that hold an agent of the runner\'s', () => {
@@ -92,6 +94,19 @@ describe('the panes that hold an agent of the runner\'s', () => {
     expect(pushed).toEqual([['2:3', { kind: 'lines', session: 's1', lines: [] }], ['2:3', { kind: 'reread' }]]);
     expect(panes.tell('2:3', 'Mail')).toBe(true);
     expect(panes.tell('2:4', 'Mail')).toBe(false);
+  });
+
+  it('marks its pane as its turns and its questions go, and not as a subagent\'s do', async () => {
+    const { panes, marks } = wired();
+    panes.start('2:3', '/work/api', '/work/api');
+    await settled();
+    const say = (session: string, record: AgentRecord) => panes.said('s1', [{ order: 1, time: '', kind: 'event', session, record }]);
+    say('theirs', { kind: 'state', state: 'running' });
+    say('child', { kind: 'state', state: 'idle' });
+    say('theirs', { kind: 'question', id: 'q', asks: 'permission', title: 'Run it?', choices: [] });
+    say('theirs', { kind: 'question', id: 'q', answer: { choice: 'yes' }, by: 'person' });
+    say('theirs', { kind: 'state', state: 'idle', stopped: 'end_turn' });
+    expect(marks).toEqual(['2:3 running', '2:3 blocked', '2:3 running', '2:3 done']);
   });
 
   it('says on the screen that a text for the agent did not arrive', async () => {

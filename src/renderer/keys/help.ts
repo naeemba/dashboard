@@ -5,7 +5,7 @@ import { isSection } from '../../shared/manager/manager-sections';
 import { type Mode } from '../../shared/keys/modes';
 import { openOverlay } from '../app/overlay';
 import { shortcutRows, type Shortcut } from './shortcut-rows';
-import { isModified, type KeyScreen } from './shortcuts';
+import { isLacked, isModified, type KeyScreen } from './shortcuts';
 
 // The blurb says what the screen is; the shortcuts say how to work it. A key list on its own teaches
 // someone the gestures and not the thing they are gestures for.
@@ -22,9 +22,9 @@ export const MODE_NAMES: Record<Mode, string> = {
 // of a screen lives in its feature's docs/<feature>/README.md, under "On screen".
 export const BLURB_WORD_LIMIT = 60;
 
-export const BLURBS: Record<Mode | ActionGroup, string> = {
+export const BLURBS: Record<Mode | ActionGroup | 'agent' | 'lacking', string> = {
   terminals: 'Main, Claude Code, on the left; worker panes named for their task down the right, screens '
-    + 'or terminals; New Claude opens yours. Drag lines to resize, grips to move. Yellow: a worker '
+    + 'or terminals; New buttons open yours. Drag lines to resize, grips to move. Yellow: a worker '
     + 'waits on you; green: done; both chime, named top right; the jump key reaches yellow. Panes outlive '
     + 'restarts. Ctrl+C interrupts; off a mac copy and paste have keys.',
   nvim: 'One nvim filling the window, started the first time you press the nvim key here, not at '
@@ -54,6 +54,10 @@ export const BLURBS: Record<Mode | ActionGroup, string> = {
     + 'The view key shows everything. The unfold key opens tool calls, reports, job cards and the live line. Paste keys '
     + 'copy a paste box. A slash lists commands, @ files. Task and workers keys open their '
     + 'panels. Caret keys edit the box.',
+  agent: 'An agent in the runner, on the screen Claude has. A message sent during a turn may wait for its end: '
+    + 'Enter in the empty box stops the turn and sends it now, Up takes it back. A message also '
+    + 'starts an agent that is not running, after a restart too. A slash lists commands, @ files.',
+  lacking: 'These keys work on a Claude screen and do nothing here.',
   sections: 'The manager is tabs, named along its top: its terminals first, your pages, then More, which lists the '
     + 'rest. Two of these keys walk them, page by page; from a section under More, back is its list. The '
     + 'refresh key reads the foot\'s date, weather and prices now; the expand key shows each price\'s '
@@ -117,9 +121,9 @@ export const UNBOUND_SHORTCUTS: Partial<Record<Mode, Shortcut[]>> = {
 // `group` takes a Mode as well, because screenShortcuts asks for the group named after the screen you
 // are on and nvim and notes are screens with no group: no action has either, so the list comes back
 // empty and their keys are printed from UNBOUND_SHORTCUTS instead.
-function groupShortcuts(group: ActionGroup | Mode, screen: KeyScreen, isMac: boolean): Shortcut[] {
+function groupShortcuts(group: ActionGroup | Mode, screen: KeyScreen, isMac: boolean, lacked = false): Shortcut[] {
   return shortcutRows({
-    wants: (entry) => entry.group === group,
+    wants: (entry) => entry.group === group && isLacked(entry, screen) === lacked,
     label: (entry) => screen.keys[entry.name] ?? null,
     screen,
     isMac,
@@ -152,9 +156,14 @@ export function helpSections(screen: KeyScreen, isMac: boolean): Section[] {
   };
   // Main on a terminals view, a project's or the manager's, is the Claude screen, whose keys answer
   // while it has the keyboard.
-  const main: Section[] = mode === 'terminals'
-    ? [{ title: 'Claude', blurb: BLURBS.claude, shortcuts: groupShortcuts('claude', screen, isMac) }]
-    : [];
+  const claude: Section = { title: 'Claude', blurb: BLURBS.claude, shortcuts: groupShortcuts('claude', screen, isMac) };
+  // An agent of the runner's has the same screen without what the agent does not offer, which is listed
+  // apart: its keys do nothing here.
+  const agent: Section[] = [
+    { ...claude, title: 'Agent', blurb: BLURBS.agent },
+    { title: 'This agent does not offer', blurb: BLURBS.lacking, shortcuts: groupShortcuts('claude', screen, isMac, true) },
+  ];
+  const main: Section[] = mode !== 'terminals' ? [] : screen.agentLacks === null ? [claude] : agent;
   const rest: readonly ('modes' | 'projects' | 'app')[] = ['modes', 'projects', 'app'];
   return [first, ...main, ...rest.map((group) => ({
     title: { modes: 'Modes', projects: 'Projects', app: 'Dashboard' }[group],

@@ -33,7 +33,7 @@ export type Attachments = {
 
 export function createAttachments(
   screen: HTMLElement, prompt: HTMLTextAreaElement, bridge: DashboardBridge, say: Pick<Say, 'onNotice'>,
-  back: () => void,
+  back: () => void, takesImages: () => boolean = () => true,
 ): Attachments {
   const element = document.createElement('div');
   element.className = 'chat-attached';
@@ -99,12 +99,13 @@ export function createAttachments(
   }
 
   function attach(files: File[]): void {
+    if (!takesImages()) return say.onNotice('This agent takes no images.');
     for (const file of files) {
       const reader = new FileReader();
       reader.onload = () => {
         const data = String(reader.result).split(',')[1] ?? '';
         if (!imagesFit([...images.map((picture) => picture.data.length), data.length])) {
-          say.onNotice(`That image would put this prompt over ${IMAGE_LIMIT_SHOWN} of images; Claude cannot take it.`);
+          say.onNotice(`That image would put this prompt over ${IMAGE_LIMIT_SHOWN} of images; that is more than one prompt takes.`);
           return;
         }
         add([{ mediaType: file.type, data }]);

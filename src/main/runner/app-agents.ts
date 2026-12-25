@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { existsSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
-import type { AgentPanePush, Refused } from '../../shared/app/bridge';
+import type { AgentPanePush, PaneMark, Refused } from '../../shared/app/bridge';
 import type { Channels } from '../app/channels';
 import { cacheHome } from '../app/config-home';
 import { isRefused } from '../actions/action';
@@ -50,7 +50,7 @@ type AppAgentsPorts = {
   panes: KeptValue;
   // The pages' panes changed.
   panesChanged(): void;
-  push(channel: string, id: string, push: AgentPanePush): void;
+  push(channel: string, id: string, push: AgentPanePush | PaneMark): void;
   // Every project the app knows, open or not.
   projects(): string[];
   searchPath(): Promise<string>;
@@ -122,6 +122,7 @@ export function appAgents(ports: AppAgentsPorts) {
 
   const panes = agentPanes({
     kept: ports.panes, store, actions, ready: runners.ready, newId: randomUUID, changed: ports.panesChanged, push: (id, push) => ports.push('agent-pane:push', id, push),
+    mark: (id, state) => ports.push('pane:mark', id, state),
   });
   registerAgentChannels(ports.table, actions, panes, (folder) => store.prompts(projectOf.folder(folder) ?? folder));
 

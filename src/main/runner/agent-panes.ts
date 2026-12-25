@@ -1,4 +1,4 @@
-import type { AgentPanePush, AgentPaneRead, Refused } from '../../shared/app/bridge';
+import type { AgentPanePush, AgentPaneRead, PaneMark, Refused } from '../../shared/app/bridge';
 import type { SessionLine } from '../../shared/agents/session-line';
 import { isRecord } from '../../shared/app/is-record';
 import { terminalId, paneFromId } from '../../shared/panes/terminals';
@@ -24,6 +24,7 @@ export type AgentPanePorts = {
   // The pages' panes changed: every screen draws them again.
   changed(): void;
   push(id: string, push: AgentPanePush): void;
+  mark(id: string, state: PaneMark): void;
 };
 
 const isKept = (value: unknown): value is Kept => isRecord(value) && typeof value.projectPath === 'string' && typeof value.index === 'number'
@@ -31,6 +32,21 @@ const isKept = (value: unknown): value is Kept => isRecord(value) && typeof valu
 
 const NOT_STARTED = 'The agent has not started. Your first message starts it.';
 const NOT_A_PANE: Refused = { refused: 'No agent is in this pane' };
+
+// What the lines leave the pane marked with, null when they change nothing: a question waits on the person,
+// and a turn that ended is there to read. A subagent's own state is not the session's.
+function markOf(lines: SessionLine[], own: string | null): PaneMark | null {
+  let mark: PaneMark | null = null;
+  for (const line of lines) {
+    if (line.kind !== 'event') continue;
+    const { record } = line;
+    if (record.kind === 'question') mark = 'asks' in record ? 'blocked' : 'running';
+    if (record.kind !== 'state' || line.session !== own) continue;
+    if (record.state === 'running') mark = 'running';
+    if (record.state === 'idle') mark = 'done';
+  }
+  return mark;
+}
 
 export function agentPanes(ports: AgentPanePorts) {
   const { store, actions } = ports;
@@ -107,10 +123,11 @@ export function agentPanes(ports: AgentPanePorts) {
       const up = opening.get(session);
       if (up !== undefined) await up;
       if (!hasOpened(session)) {
-        const refused = await begin(id, kept.projectPath, kept.directory);
+        const started = begin(id, kept.projectPath, kept.directory);
+        ports.push(id, { kind: 'reread' });
+        const refused = await started;
         if (refused !== null) return refused;
         ({ session } = live.get(id) ?? kept);
-        ports.push(id, { kind: 'reread' });
       }
       const answer = await actions.send.call({ session, content });
       refusals.delete(session);
@@ -157,7 +174,10 @@ export function agentPanes(ports: AgentPanePorts) {
     // What the records have since (agentStore's follower).
     said(session: string, lines: SessionLine[]): void {
       const id = paneOf(session);
-      if (id !== undefined) ports.push(id, { kind: 'lines', session, lines });
+      if (id === undefined) return;
+      ports.push(id, { kind: 'lines', session, lines });
+      const mark = markOf(lines, store.session(session)?.agentSession ?? null);
+      if (mark !== null) ports.mark(id, mark);
     },
     interrupted(session: string): void {
       const id = paneOf(session);

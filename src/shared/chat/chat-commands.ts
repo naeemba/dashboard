@@ -283,8 +283,8 @@ export function copyTarget(entries: ChatEntry[], rest: string): { text: string; 
   const count = copyCount(rest);
   if (count === null) return { refused: `/copy takes how many replies back to go, 1 for the last; ${rest} is not one.` };
   const text = replyText(entries, count);
-  if (text === null) return { refused: count === 1 ? 'Claude has not replied yet.' : `Claude has not written ${count} replies yet.` };
-  return { text, notice: count === 1 ? "Copied Claude's last reply." : `Copied Claude's reply ${count} back.` };
+  if (text === null) return { refused: count === 1 ? 'There is no reply yet.' : `There are no ${count} replies yet.` };
+  return { text, notice: count === 1 ? 'Copied the last reply.' : `Copied the reply ${count} back.` };
 }
 
 // Where the copy key or the link key last landed: which entry, and which of its blocks or links.

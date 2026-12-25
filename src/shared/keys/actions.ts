@@ -578,7 +578,7 @@ export const ACTIONS: readonly ActionEntry[] = [
     group: 'claude', scope: 'claude', action: { kind: 'chat', command: 'link' }, mac: 'Alt+G', other: 'Alt+G',
   },
   {
-    name: 'claude-interrupt', description: 'Stop Claude, declining anything it is asking',
+    name: 'claude-interrupt', description: 'Stop the turn, declining anything it is asking',
     group: 'claude', scope: 'claude', action: { kind: 'chat', command: 'interrupt' }, mac: 'Escape', other: 'Escape',
   },
   {
@@ -598,7 +598,7 @@ export const ACTIONS: readonly ActionEntry[] = [
   },
   // Tab, as in Claude Code. It also fills the box from the open command list, so the list keeps the key.
   {
-    name: 'claude-accept-suggestion', description: 'Fill the empty box with the prompt Claude suggests, or with the command picked in the list',
+    name: 'claude-accept-suggestion', description: 'Fill the empty box with the suggested prompt, or with the command picked in the list',
     group: 'claude', scope: 'claude', action: { kind: 'chat', command: 'suggestion' }, mac: 'Tab', other: 'Tab',
   },
   // Ctrl+R, as in Claude Code: reverse search through what was sent before.

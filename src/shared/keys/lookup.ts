@@ -1,4 +1,4 @@
-import { ACTIONS, actionByName, type Action, type ActionEntry, type ActionScope } from './actions';
+import { ACTIONS, actionByName, type Action, type ActionEntry, type ActionScope, type ChatCommand } from './actions';
 import { matchesBinding, type KeyInput } from './binding';
 import { isActionOn } from '../features/features';
 import { isSection } from '../manager/manager-sections';
@@ -20,6 +20,9 @@ export type KeyScreen = {
   project: string | null;
   chatFocused: boolean;
   inkShowing: boolean;
+  // What the agent whose screen has the keyboard does not offer: those keys are not heard, and the help
+  // lists them. Null for the Claude screen, which has every one.
+  agentLacks: ReadonlySet<ChatCommand> | null;
   // A box of the Claude screen is being typed in, so it keeps its caret keys (boxKeeps).
   boxTyping: boolean;
 };
@@ -74,9 +77,15 @@ export function boxKeeps(entry: ActionEntry, keys: Settings['keys']): boolean {
 
 // Whether a row heard alongside the Claude screen keeps quiet while the screen has the keyboard: the
 // screen's own key has the key, or, while one of its boxes is being typed in, the box does.
-function hiddenOnChat(entry: ActionEntry, { keys, boxTyping, project }: KeyScreen): boolean {
+function hiddenOnChat(entry: ActionEntry, screen: KeyScreen): boolean {
+  const { keys, boxTyping, project } = screen;
   const shadow = chatShadow(entry, keys);
-  return (shadow !== undefined && isActionOn(shadow, project)) || (boxTyping && boxKeeps(entry, keys));
+  return (shadow !== undefined && isActionOn(shadow, project) && !isLacked(shadow, screen)) || (boxTyping && boxKeeps(entry, keys));
+}
+
+// Whether the row is of the agent's screen, and its agent does not offer it.
+export function isLacked({ action }: ActionEntry, { agentLacks }: Pick<KeyScreen, 'agentLacks'>): boolean {
+  return action.kind === 'chat' && agentLacks?.has(action.command) === true;
 }
 
 // The key naming the mode you are already in belongs to whatever runs there: Ctrl+N completes a word
@@ -103,6 +112,7 @@ export function matchesShiftToo(entry: ActionEntry, input: KeyInput, binding: st
 export function heardOn(entry: ActionEntry, screen: KeyScreen): boolean {
   return hears(entry.scope, screen.mode, screen.onManagerPage, screen.chatFocused, screen.inkShowing)
     && !(screen.chatFocused && hiddenOnChat(entry, screen))
+    && !isLacked(entry, screen)
     && isActionOn(entry, screen.project);
 }
 

@@ -6,9 +6,10 @@ import type { ChatContent, DashboardBridge, ChatPreferences } from '../../shared
 import { createAskPanel } from './chat-ask-view';
 import { createAttachments } from './chat-attachments';
 import { createLogView } from './chat-log-view';
+import { openTilePdf } from './chat-pdf';
+import { createPromptEditor } from './chat-prompt-editor';
 import { createPromptBox } from './chat-prompt-view';
 import { footEffort, screenCommand, type ChosenEffort, type CommandRow } from '../../shared/chat/chat-commands';
-import { pdfTileState } from './chat-entries';
 import { sentPrompts } from '../../shared/chat/chat-history';
 import { showPromptHistory } from './chat-history-view';
 import { permissionTitle } from './chat-permission';
@@ -35,8 +36,6 @@ import { createWorkflowView } from './chat-workflow-view';
 import { runTaskCommand, stopTask, type TaskScreen } from './chat-task-commands';
 import { paneFromId } from '../../shared/panes/terminals';
 import { failureText } from '../../shared/errors/failure';
-import { pdfOverlay } from '../app/overlay';
-import { sayHandover } from '../nvim/handover';
 import type { PermissionAsk } from '../../shared/chat/chat-elicitation';
 import type { ChatTask } from '../../shared/chat/chat-tasks';
 import { showJobLog } from './chat-job-view';
@@ -89,6 +88,9 @@ export type ChatView = {
   // What a key on that row answers: a listed digit, or nothing while no question is open or the open
   // one is answered on the screen itself.
   rowKeys(): Exclude<PaneAnswers, 'character'>;
+  // The keys an agent's screen does not answer, as its agent offers nothing for them. Left out for the
+  // Claude screen, which has every one.
+  lacks?(): ReadonlySet<ChatCommand>;
   // When the session last sent this screen anything, 0 before it has: the age on its manager row.
   lastEventAt(): number;
 };
@@ -133,6 +135,7 @@ export function createChatView(options: ChatViewOptions): ChatView {
   const agents = createAgentsView(() => transcript, { ...options, openPdf, openWorkflow: workflows.open }, () => focus());
   const tasks = createTaskStrip({ open: agents.open, stop, stopKey: () => options.binding('claude-task-stop') }, () => focus());
   const queue = createQueueStrip();
+  const editor = createPromptEditor(bridge, slot, prompt, options);
   element.append(log.element, queue.element, tasks.element, activity, ask.element, box.menu, attachments.element, prompt, foot);
 
   let transcript: Transcript = EMPTY_TRANSCRIPT;
@@ -309,13 +312,8 @@ export function createChatView(options: ChatViewOptions): ChatView {
   }));
   watchFileLinks(log.element, (paths, folder) => bridge.findChatFiles(slot, paths, folder), log.drawn);
 
-  // Main reads the file each time, so a PDF written since the tile was drawn opens as it is now. One
-  // it will not hand over says why on the tile, which stays, until a later click opens it.
   function openPdf(tile: HTMLElement): void {
-    bridge.readPdf(slot, tile.dataset.path ?? '').then((answer) => {
-      pdfTileState(tile, 'refused' in answer ? answer.refused : null);
-      if (!('refused' in answer)) pdfOverlay(answer.data);
-    }, (error: unknown) => options.onError(`PDF not opened: ${failureText(error)}`));
+    openTilePdf(bridge, slot, tile, options.onError);
   }
 
   function configure(change: ChatPreferences): void {
@@ -376,28 +374,10 @@ export function createChatView(options: ChatViewOptions): ChatView {
     render();
   }
 
-  // Once the editor key has written the box out, every return here asks for what nvim saved since.
-  let edited = false;
-  // Main is asked before the editor is shown, as with the scrollback key, so a cold nvim gets the
-  // file the moment it listens.
-  function editPrompt(): void {
-    edited = true;
-    bridge.openPrompt(slot, prompt.value).then(
-      (answer) => sayHandover(answer, options),
-      (error: unknown) => options.onError(`The prompt was not opened: ${failureText(error)}`),
-    );
-    options.showEditor();
-  }
-
   function focus(): void {
     if (asks.length > 0) ask.focus();
     else prompt.focus();
-    if (!edited) return;
-    bridge.readPrompt(slot).then((text) => {
-      if (text === null) return;
-      prompt.value = text;
-      prompt.dispatchEvent(new Event('input'));
-    }, (error: unknown) => options.onError(`The edited prompt was not read: ${failureText(error)}`));
+    editor.takeBack();
   }
 
   const taskScreen: TaskScreen = { options, slot, strip: tasks, agents, workflows, stop };
@@ -471,8 +451,8 @@ export function createChatView(options: ChatViewOptions): ChatView {
       else if (command === 'interrupt') bridge.chatInterrupt(slot);
       if (command === 'attachments' && !attachments.select()) options.onNotice('No image is attached to the prompt.');
       if (command === 'suggestion') box.accept(transcript.suggestion);
-      if (command === 'editor') editPrompt();
-      if (command === 'history') showPromptHistory(bridge, slot, sentPrompts(transcript.entries), prompt, options, focus);
+      if (command === 'editor') editor.open();
+      if (command === 'history') showPromptHistory(bridge.chatHistory(slot), sentPrompts(transcript.entries), prompt, options, focus);
       runTaskCommand(command, taskScreen);
       if (command === 'stash') {
         box.stash();
