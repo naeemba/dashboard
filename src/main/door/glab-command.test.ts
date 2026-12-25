@@ -69,7 +69,8 @@ describe('a glab command of an agent', () => {
     ['api a b', 'takes one path'], ['api projects/:fullpath/variables', 'secrets'], ['api groups/a/%76ariables?page=1', 'secrets'], ['api projects/%zz', 'secrets'],
     ['api -X PUT projects/:fullpath/merge_requests/7/merge', 'does not send PUT'], ['api -X DELETE projects/:fullpath/merge_requests/7', 'does not send DELETE'],
     ['api projects/:fullpath/merge_requests -f target_project_id=3', 'does not send POST'], ['api -X POST projects/:fullpath/issues/3/move', 'does not send POST'],
-    ['api projects/:fullpath/merge_requests/7/../../variables -f key=x', 'does not send POST'], ['api projects/:fullpath/merge_requests/7/notes?body=x -X POST', 'does not send POST'],
+    ['api projects/:fullpath/merge_requests/7/../../variables -f key=x', 'cannot tell where it leads'], ['api projects/:fullpath/merge_requests/7/notes?body=x -X POST', 'does not send POST'],
+    ['api ../graphql?query={x}', 'cannot tell where it leads'], ['api %2e%2E/graphql?query={x}', 'cannot tell where it leads'], ['api projects//issues', 'cannot tell where it leads'],
     ['api projects/12/merge_requests/7/notes -f body=x', 'whose project 12 is'], ['api projects/somebody%2Felse/merge_requests/7/notes -f body=x', 'no remote of this project'],
     ['api projects/%zz/issues -f title=x', 'no remote of this project'],
     ['api user -H X-HTTP-Method-Override:DELETE', 'the header X-HTTP-Method-Override'], ['api user -H Content-Type:text/plain', 'the header Content-Type'],
@@ -83,7 +84,7 @@ describe('a glab command of an agent', () => {
   it('refuses a text with a line that GitLab runs as a command, wherever it stands', () => {
     const why = 'a line that GitLab runs as a command';
     const url = 'projects/:fullpath/merge_requests/7/notes';
-    for (const text of ['/merge', 'Fine.\n/merge', '  /Ship now', '/move other/project', '\r/mer\rge\r']) {
+    for (const text of ['/merge', 'Fine.\n/merge', '  /Ship now', '/move other/project', '\r/mer\rge\r', '\f/merge']) {
       expect(ran(['mr', 'note', '7', '-m', text]), text).toContain(why);
       expect(ran(['mr', 'create', '-t', 'T', '--description-file', 'a'], {}, { a: text }), text).toContain(why);
       expect(ran(['api', url, '-f', `body=${text}`]), text).toContain(why);

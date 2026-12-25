@@ -136,7 +136,7 @@ function hasQuickAction(text: string): boolean {
   if (/^[^\S\n\u2028\u2029]*\/[a-z]\w*(?=\s|$)/im.test(lines)) return true;
   if (!/^\s*[[{]/.test(lines)) return false;
   const written = lines.replace(/\\(?:u([\da-f]{4})|(.))/gis, (_, code: string | undefined, letter: string) =>
-    (code === undefined ? { n: '\n', r: '', t: '\t' }[letter] ?? letter : String.fromCharCode(Number.parseInt(code, 16)))).replaceAll('\r', '');
+    (code === undefined ? { n: '\n', r: '', t: '\t', f: '\f' }[letter] ?? letter : String.fromCharCode(Number.parseInt(code, 16)))).replaceAll('\r', '');
   return /(?:^|")[^\S\n\u2028\u2029]*\/[a-z]\w*(?=\s|"|$)/im.test(written);
 }
 function textRefusal({ read, command }: Pick<Said, 'read' | 'command'>, files: Readonly<Record<string, string>>): string | null {
@@ -251,6 +251,8 @@ function apiRun(read: Read, files: Readonly<Record<string, string>>, place: Glab
   // The API takes a project's path for its id.
   const path = filled(address.replace(/^\//, '').replace(/^projects\/:id\b/, 'projects/:fullpath'), base, place.branch, encodeURIComponent);
   if (path.includes('://') || path.startsWith('/')) return { refused: 'glab api takes a path such as projects/:fullpath/merge_requests, not an address' };
+  // `../graphql` would be a plain path here, and GraphQL behind a proxy that follows it.
+  if (partsOf(path)?.some((part) => /^\.{0,2}$/.test(part))) return { refused: `${path} has a part that is empty, . or .., so the app cannot tell where it leads` };
   const flags = read.flags.filter(({ name }) => name !== 'hostname')
     .map(({ name, value }) => ({ name, value: name === 'field' && value !== null && !/^[^=]*=@/.test(value) ? filled(value, base, place.branch, (one) => one) : value }));
   const asked: Read = { flags, positional: [path] };
@@ -275,16 +277,17 @@ function bodyRefusal(read: Read, files: Readonly<Record<string, string>>): strin
   return valuesOf(read, 'input').every((file) => isRecord(parsedJson(files[file] ?? ''))) ? null : '--input has to be JSON, an object';
 }
 
+const partsOf = (path: string): string[] | undefined => decoded(path.replace(/\?.*$/s, ''))?.split('/');
+
 function secretRefusal(path: string): string | null {
-  const parts = decoded(path.replace(/\?.*$/s, ''))?.split('/');
+  const parts = partsOf(path);
   return parts === undefined || parts.some((part) => SECRET_PART.test(part)) ? `${path} ${SHOWS_SECRETS}` : null;
 }
 
 function changeRefusal(path: string, method: string, host: string, { own, mayWrite }: GlabPlace): string | null {
   if (!mayWrite) return PUSHING_OFF;
   const [, project = '', rest = ''] = /^projects\/([\w.%-]+)\/([\w./-]+)$/.exec(path) ?? [];
-  const isPlain = !rest.split('/').some((part) => part === '.' || part === '..' || part === '');
-  if (!isPlain || !MAY_CHANGE.some((one) => one.methods.includes(method) && one.path.test(rest))) {
+  if (!MAY_CHANGE.some((one) => one.methods.includes(method) && one.path.test(rest))) {
     return `the app does not send ${method} ${path} for agents. It changes merge requests, issues, their notes and discussions, and runs jobs and pipelines again, below projects/:fullpath/. For the rest there are commands such as \`glab mr create\``;
   }
   if (/^\d+$/.test(project)) return `the app cannot tell whose project ${project} is. Write projects/:fullpath/${rest}`;
