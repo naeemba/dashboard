@@ -22,6 +22,7 @@ import { releasedPanes } from './released-panes';
 import { briefWarned } from './browser-brief';
 import { stalledState, stallWatch, type Stall } from './stall';
 import { watchdog } from './watchdog';
+import { workHanded } from './work-handed';
 import { worktreeHeldText, type WorktreeHeld } from './worktree-held';
 import { neighboursCaveat, worktreeNeighbours, worktreePrompt, type Neighbour } from './worktree-neighbours';
 import { isTyped, promptSources } from './prompt-source';
@@ -141,14 +142,7 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
   // report, and what it was asked. Kept apart from `dispatchers`, which is who may run the pane, not
   // who did.
   const dispatched = new Map<string, { dispatcher: number; about: string }>();
-  // The workers main read a report from since it last handed them work: a pause of theirs is not news.
-  const reportsRead = new Set<string>();
-  // The workers `pane landed` kept with their work in, until they are handed work again or let go of.
-  const keptWithWorkIn = new Set<string>();
-  const handedWork = (id: string) => { reportsRead.delete(id); keptWithWorkIn.delete(id); };
-  // Its card is Done or Cancelled, or `pane landed` kept it after its branch merged: `pane finish` is
-  // all that is left for it.
-  const workIn = (id: string) => keptWithWorkIn.has(id) || ports.finishedCard(id) !== null;
+  const { handedWork, workIn, keepWithWorkIn, reportRead, hasReported } = workHanded(ports.finishedCard);
   // Only main's worker: one it ran or sent work, or a card's agent; a Claude opened by hand and never
   // sent work reports to nobody. The main that claimed it hears, which is another project's when
   // it was claimed with --project. `dispatched` is gone after a restart, so a resumed worker's main is
@@ -218,7 +212,7 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
   // (workers-decision-18).
   function noticeOf(id: string, paused: boolean): ((row: string) => string) | null {
     if (prompts.fromUser(id)) return null;
-    if (paused && (!mainsWorker(id) || reportsRead.has(id) || workIn(id) || pausedOnlyOnCi(states.get(id)?.waiting, sureWakes(id)))) return null;
+    if (paused && (!mainsWorker(id) || hasReported(id) || workIn(id) || pausedOnlyOnCi(states.get(id)?.waiting, sureWakes(id)))) return null;
     // Read now: a notice told as the worker is let go of (forget) is written after its state is gone.
     const [name, said, ended, card] = [nameOfPane(id), lastMessages.get(id), endings.get(id), ports.paneCard(id)];
     // Read when the row is, after the forge answers, by which time the sweep has queued the review.
@@ -469,7 +463,7 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
   const worktrees = sessionWorktrees(ports, {
     paneProject, worker, openPaneIds, look, send,
     release: (id) => release.call({ id }),
-    keepWithWorkIn: (id) => { keptWithWorkIn.add(id); },
+    keepWithWorkIn,
   });
   const lines = sessionLines(ports, {
     stateOf, worker, mainsWorker, mainOf, nameOfPane, silentAtWork, limited: limits.stateOf,
@@ -798,7 +792,7 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
           && mainOf(each) === reader);
       if (id === undefined) return;
       notices.reported(id);
-      reportsRead.add(id);
+      reportRead(id);
     },
     mainTurn(slot: number, running: boolean) {
       if (running) {
