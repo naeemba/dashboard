@@ -45,13 +45,14 @@ async function fetchInto(asset: ReleaseAsset, file: string, progress: (received:
     throw new Error(`${asset.name} was answered with ${length} bytes, not the ${asset.size} GitHub lists`);
   }
   // Opened with the first bytes in hand: fetch throws away what nobody has read yet when the connection
-  // drops, so a drop while a busy disk opened the file looked like a try that brought nothing.
+  // drops, so a drop while a busy disk opens the file would look like a try that brought nothing.
   let handle: FileHandle | undefined;
   let received = resumes ? from : 0;
   try {
     for await (const chunk of response.body as ReadableStream<Uint8Array>) {
       if (handle === undefined) {
         handle = await open(file, resumes ? 'a' : 'w');
+        // Not a repeat of the one below: a start over is measured from this zero.
         progress(received);
       }
       await handle.appendFile(chunk);
