@@ -9,7 +9,8 @@ is always on.
 
 Folders: `src/shared/features/`, `src/main/features/`.
 
-- The list, who owns what, and the questions the doors ask: `features.ts`, `features.test.ts`
+- The list and who owns what: `feature-list.ts`; the questions the doors ask of it: `features.ts`,
+  `features.test.ts`
 - The answer, on or off for a project, from the switches its process holds: `is-feature-on.ts`
 - Which features have a switch, and how the person's and a project's word combine:
   `feature-switches.ts`, `feature-switches.test.ts`

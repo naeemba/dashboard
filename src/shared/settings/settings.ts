@@ -6,7 +6,7 @@ import { parseProxy, type BrowserProxy } from '../browser/proxy';
 import { DEFAULT_JOB_SETTINGS, parseJobSettings, type JobSettings } from './job-settings';
 import { DEFAULT_AGENT_CAPS, parseAgentCaps, type AgentCaps } from './agent-caps';
 import { isEffort, storedModelOf, type WorkerChoice } from '../workers/worker-choice';
-import { ALL_ON, type FeatureChoices } from '../features/feature-switches';
+import { ALL_ON, perSwitch, type FeatureChoices, type SwitchedFeature } from '../features/feature-switches';
 import { isZoomFactor } from '../app/zoom';
 import { namedThemeColours, shippedTheme } from './theme-choice';
 
@@ -103,7 +103,7 @@ export type Settings = {
 // parseSettings and turned over by the settings screen's Enter.
 export const TOGGLES = {
   v3: ['appearance', 'v3'],
-  browser: ['features', 'browser'],
+  ...perSwitch((name): readonly ['features', SwitchedFeature] => ['features', name]),
   autoLoop: ['review', 'autoLoop'],
   autoMerge: ['review', 'autoMerge'],
   updates: ['updates', 'check'],
@@ -411,7 +411,7 @@ export function parseSettings(stored: unknown, isMac: boolean): Settings {
     main: {
       idleCompactionTokens: typeof idleCompactionTokens === 'number' && idleCompactionTokens >= 0 ? idleCompactionTokens : defaults.main.idleCompactionTokens,
     },
-    features: { browser: toggle('browser') },
+    features: perSwitch(toggle),
     jobs: parseJobSettings(asRecord(raw.jobs)),
     agents: parseAgentCaps(asRecord(raw.agents)),
     profiles: raw.profiles ?? {},

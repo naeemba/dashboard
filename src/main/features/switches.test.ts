@@ -59,7 +59,7 @@ describe('loadFeatureSwitches', () => {
 
 describe('appFeatureSwitches', () => {
   function app() {
-    const person = { browser: true };
+    const person = { ...ALL_ON.person };
     const changed = vi.fn();
     const reread = vi.fn();
     return { person, changed, reread, refresh: appFeatureSwitches({ person: () => ({ ...person }), openProjects: () => [], changed, reread }) };

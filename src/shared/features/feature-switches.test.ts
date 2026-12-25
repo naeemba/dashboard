@@ -6,7 +6,7 @@ import { setFeatureSwitches } from './is-feature-on';
 
 afterEach(() => setFeatureSwitches(ALL_ON));
 
-const personOff = { person: { browser: false }, projects: {} };
+const personOff = { person: { ...ALL_ON.person, browser: false }, projects: {} };
 
 describe('isSwitchedOn', () => {
   it('is on for a new user, everywhere', () => {
@@ -17,7 +17,7 @@ describe('isSwitchedOn', () => {
   it('takes the project\'s word over the person\'s, either way', () => {
     const projects = { '/work/on': { browser: true }, '/work/off': { browser: false } };
     for (const browser of [true, false]) {
-      const switches = { person: { browser }, projects };
+      const switches = { person: { ...ALL_ON.person, browser }, projects };
       expect(isSwitchedOn(switches, 'browser', '/work/on')).toBe(true);
       expect(isSwitchedOn(switches, 'browser', '/work/off')).toBe(false);
       expect(isSwitchedOn(switches, 'browser', '/work/other')).toBe(browser);
@@ -46,10 +46,10 @@ describe('the switches a process holds', () => {
 
 describe('settings.json\'s features', () => {
   it('reads a boolean, anything else as shipped, and keeps only what was chosen', () => {
-    expect(parseSettings({ features: { browser: false } }, false).features).toEqual({ browser: false });
-    expect(parseSettings({ features: { browser: 'off' } }, false).features).toEqual({ browser: true });
+    expect(parseSettings({ features: { browser: false } }, false).features).toEqual(personOff.person);
+    expect(parseSettings({ features: { browser: 'off' } }, false).features).toEqual(ALL_ON.person);
     const off = parseSettings({ features: { browser: false } }, false);
     expect(withoutShipped(off, false)).toMatchObject({ features: { browser: false } });
-    expect(resetAll(off, false).features).toEqual({ browser: true });
+    expect(resetAll(off, false).features).toEqual(ALL_ON.person);
   });
 });

@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { off, PROJECT_WITH_ALL } from '../../shared/testing/features-off';
-import { askedProject, FEATURES, ownersOf, whileOn, type Feature } from '../../shared/features/features';
+import { FEATURES, type Feature } from '../../shared/features/feature-list';
+import { askedProject, ownersOf, whileOn } from '../../shared/features/features';
 import { MANAGER_BROWSER_PATH, MANAGER_PROJECT } from '../../shared/manager/manager';
 import { MANAGER_FOLDER } from '../manager/manager-terminals';
 import { hidingSkills } from '../skills/hidden-skills';

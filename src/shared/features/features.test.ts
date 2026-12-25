@@ -3,9 +3,8 @@ import { ACTIONS, actionByName, type ActionEntry } from '../keys/actions';
 import { MODES } from '../keys/modes';
 import { SWITCHED_FEATURES } from './feature-switches';
 import { defaultSettings, type Settings } from '../settings/settings';
-import {
-  actionOwners, FEATURES, isActionOn, ownersOf, type Feature, type FeatureName,
-} from './features';
+import { FEATURES, type Feature, type FeatureName } from './feature-list';
+import { actionOwners, isActionOn, ownersOf } from './features';
 
 const entries = Object.entries(FEATURES) as [FeatureName, Feature][];
 const named = (field: 'actions' | 'guides' | 'timers' | 'needs') => entries.flatMap(([, feature]) => feature[field] ?? []);
