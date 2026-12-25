@@ -50,7 +50,7 @@ describe('a launch', () => {
       const { folders, settings, projectSettings } = launch.sandbox.recipe;
       expect(projectSettings.map((one) => one.path)).toEqual(['.mcp.json', '.claude', 'opencode.json', 'opencode.jsonc', 'tui.json', 'tui.jsonc', '.opencode', '.opencode/.gitignore']);
       expect(folders).toEqual(agent.folders);
-      expect(settings).toEqual(agent.closed.filter((one) => one.path.startsWith('~/')));
+      expect(settings).toEqual(agent.closed.filter((one) => !projectSettings.includes(one)));
     }
   });
 

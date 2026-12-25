@@ -1,8 +1,12 @@
+import path from 'node:path';
+import { configHome } from '../../app/config-home';
 import { file, folder, type AgentRecipe } from './recipe';
 
 const FILES = ['opencode.json', 'opencode.jsonc', 'tui.json', 'tui.jsonc'];
 // It takes each of them by both names.
 const FOLDERS = ['agent', 'command', 'mode', 'plugin', 'skill', 'tool'].flatMap((name) => [name, `${name}s`]);
+
+const SETTINGS = `${configHome(process.env, '~', path.posix.join)}/opencode`;
 
 // What each line rests on is in docs/agents/README.md#opencode.
 export const opencode: AgentRecipe = {
@@ -15,13 +19,14 @@ export const opencode: AgentRecipe = {
   signIn: { arguments: ['auth', 'login'] },
   folders: ['~/.local/share/opencode', '~/.local/state/opencode'],
   closed: [
-    folder('~/.config/opencode', [...FILES, 'config.json', 'AGENTS.md', ...FOLDERS]), folder('~/.opencode', [...FILES, ...FOLDERS]),
+    folder(SETTINGS, [...FILES, 'config.json', 'AGENTS.md', ...FOLDERS]), folder('~/.opencode', [...FILES, ...FOLDERS]),
     // Git folders and checkouts of its own. A filter in the settings of one runs the next time the person opens it.
-    ...['snapshot', 'repos', 'worktree'].map((name) => folder(`~/.local/share/opencode/${name}`)),
+    // `[]`, as none holds settings to watch, and a look at each file of a checkout after every turn is slow.
+    ...['snapshot', 'repos', 'worktree'].map((name) => folder(`~/.local/share/opencode/${name}`, [])),
     ...FILES.map((name) => file(name)), folder('.opencode', [...FILES, ...FOLDERS]),
     // OpenCode writes this one where it is missing, and ends when it cannot. The two in the home folder are mostly out
     // of an agent's reach, and then not made here: OpenCode has made them by then, asked before a start what it has.
-    ...['~/.config/opencode', '~/.opencode', '.opencode'].map((name) => file(`${name}/.gitignore`, 'node_modules\npackage.json\npackage-lock.json\nbun.lock\n.gitignore')),
+    ...[SETTINGS, '~/.opencode', '.opencode'].map((name) => file(`${name}/.gitignore`, 'node_modules\npackage.json\npackage-lock.json\nbun.lock\n.gitignore')),
   ],
   variables: {
     // It otherwise acts without a question. The last rule that matches counts, so the first is for all it does

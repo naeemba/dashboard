@@ -586,6 +586,8 @@ system level (`STAND_IN_INSTRUCTIONS`).
   looks the same in its code, and was not tried.
 - OpenCode with a real model and the person's sign-in was not run. It finds none in a test copy of
   the app, which has a home folder of its own, and a sign-in is not copied (agents-rule-4).
+- With `XDG_DATA_HOME` or `XDG_STATE_HOME` set, OpenCode keeps its data in a folder the recipe does
+  not open, so it cannot write there from the sandbox. Not tried.
 - By its code, and not tried: OpenCode reads settings in the folder it starts in, so one an agent
   writes in `packages/api/opencode.json` is not closed, and runs when the person starts OpenCode in
   `packages/api`. Its data, state and cache folders can hold plugins too.
