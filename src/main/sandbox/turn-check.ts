@@ -105,14 +105,20 @@ function lookAtLinks(shown: LastShown, git: Git, places: { open: string[]; close
   const known = shown.repositories[git.shared].links;
   for (const [link, target] of Object.entries(known)) if (isGone(link, target)) delete known[link];
   const planted = Object.entries(linksInGit(places.open, places.closed)).filter(([link, target]) => entryOf(known, link) !== target);
-  const removed = planted.filter(([link, target]) => isSurelyPlanted(link, git) && removeLink(link, target));
+  const sure = planted.filter(([link]) => isSurelyPlanted(link, git));
+  const removed = sure.filter(([link, target]) => removeLink(link, target));
+  const stuck = sure.filter((each) => !removed.includes(each));
   const unopened = planted.filter(([, target]) => target === CANNOT_OPEN);
-  const left = planted.filter((each) => !removed.includes(each) && !unopened.includes(each));
+  const left = planted.filter((each) => !sure.includes(each) && !unopened.includes(each));
   const lines = (links: [string, string][]): string => links.map(([link, target]) => `${link} led to ${target}`).join('\n');
   if (removed.length > 0) tellDone({
     title: `${removed.length === 1 ? 'A link was' : `${removed.length} links were`} planted in the project's git folder, and removed`,
     description: `Git writes in these files, so your next commit would have written where they led. Git makes them again by itself.\n${lines(removed)}`,
   });
+  if (stuck.length > 0 && tell({
+    title: `${stuck.length === 1 ? 'A link was' : `${stuck.length} links were`} planted in the project's git folder, and could not be removed`,
+    description: `Git writes in these files, so your next commit would write where they lead. Neither you nor git makes such a link: delete it before your next commit. If that fails, make the folder it is in writable first: ${[...new Set(stuck.map(([link]) => path.dirname(link)))].join(', ')}\n${lines(stuck)}`,
+  })) for (const [link, target] of stuck) known[link] = target;
   if (left.length > 0 && tell({
     title: `${left.length === 1 ? 'A new link is' : `${left.length} new links are`} in the project's git folder`,
     description: `Git can write where they lead. They were left, since you or a tool of yours may have made them. If not, delete them before your next commit.\n${lines(left)}`,

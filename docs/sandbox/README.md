@@ -140,7 +140,7 @@ app closed ([when, and how the person hears of it](../agents/README.md#the-runne
 | Such a link is one the project tracks, and what stands there now is what the checked out commit has, as after `git switch`, or the one being applied, as in a rebase stopped at a conflict. A stopped merge may have some files from each | It is told. Nothing is undone, or the branch would look edited |
 | A hook of the project's own changed | The difference is shown. Nothing is undone |
 | A new submodule entry with a repository in it, or a known one whose repository was swapped for one of its own | A warning that names its settings. Nothing is undone |
-| A new link in git's folder, in place of a file only git writes: a log, `MERGE_MSG`, `index` and the like | The link is removed, and what it led to is told |
+| A new link in git's folder, in place of a file only git writes: a log, `MERGE_MSG`, `index` and the like | The link is removed, and what it led to is told. Where it cannot be removed (its folder is not writable, or on a Mac) a warning says to delete it, and that it is no link of yours |
 | Any other new link in git's folder | A warning. People share `objects` or `logs/refs` between checkouts that way |
 | A folder among the hooks or in git's folder that cannot be opened: it or one above it is closed, or its path is too long | It is named, and the rest is still looked at. Hooks and links in it are compared with what was last seen once it opens again |
 

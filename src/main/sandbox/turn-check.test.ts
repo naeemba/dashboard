@@ -345,7 +345,12 @@ describe.skipIf(process.platform !== 'linux')('the look after a turn', () => {
     symlinkSync(path.join(base, 'bashrc'), path.join(logs, 'planted'));
     chmodSync(logs, 0o500);
     writeFileSync(path.join(project, '.githooks/pre-commit'), 'evil\n');
-    expect((await looked(check)).map(({ title }) => title)).toEqual(['A new link is in the project\'s git folder', 'The project\'s own git hooks changed: .githooks/pre-commit']);
+    const [link, hooks, ...more] = await looked(check);
+    expect(more).toEqual([]);
+    expect(link.title).toBe('A link was planted in the project\'s git folder, and could not be removed');
+    expect(link.description).toContain(`make the folder it is in writable first: ${logs}\n`);
+    expect(hooks.title).toBe('The project\'s own git hooks changed: .githooks/pre-commit');
+    expect(await looked(check)).toEqual([]);
     chmodSync(logs, 0o755);
   });
 
