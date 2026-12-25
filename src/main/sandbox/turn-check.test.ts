@@ -324,6 +324,33 @@ describe.skipIf(process.platform !== 'linux')('the look after a turn', () => {
     }
   });
 
+  it('looks again as fast as the first time at a folder with many links too deep to name', async () => {
+    const { project, start } = place();
+    const check = await start(project);
+    const top = path.join(project, '.git/objects/deep');
+    let deep = top;
+    while (deep.length < 3700) deep = path.join(deep, 'x'.repeat(150));
+    // The folder's own path is short enough, and that of each link in it is not.
+    deep = path.join(deep, 'x'.repeat(3880 - deep.length));
+    try {
+      mkdirSync(deep, { recursive: true });
+      expect(spawnSync('bash', ['-c', `ln -s /${'y'.repeat(240)}{1..3000} .`], { cwd: deep }).status).toBe(0);
+      const timed = async (): Promise<[number, number]> => {
+        const before = performance.now();
+        const found = await looked(check);
+        return [found.length, performance.now() - before];
+      };
+      const [first, firstTime] = await timed();
+      const [again, againTime] = await timed();
+      expect([first, again]).toEqual([1, 0]);
+      // Listing the folder once for each link takes thirty times as long.
+      expect(againTime).toBeLessThan(firstTime * 5);
+    } finally {
+      // Not `rmSync`, as above.
+      spawnSync('rm', ['-rf', top]);
+    }
+  }, 30_000);
+
   it.each(['link', 'file'])('goes on when a closed folder in git\'s becomes a %s', async (kind) => {
     const { project, start } = place();
     const closed = path.join(project, '.git/objects/zz');

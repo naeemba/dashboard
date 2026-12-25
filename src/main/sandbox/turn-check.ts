@@ -5,7 +5,7 @@ import { isInside } from '../panes/shell-directory';
 import { namedHooksFolder, submoduleFolders } from './git-facts';
 import { hookDifference, lineLimit, readHookFiles, stateOf, withHidden, type HookFiles } from './hook-files';
 import { changeLastShown, entryOf, readLastShown, type LastShown } from './last-shown';
-import { CANNOT_OPEN, isGone, isNewRepository, isSurelyPlanted, linksInGit, removeLink, submoduleState, type SubmoduleState } from './planted-in-git';
+import { CANNOT_OPEN, isGone, isNewRepository, isSurelyPlanted, linksInGit, removeLink, submoduleState, type ListedFolders, type SubmoduleState } from './planted-in-git';
 import type { ClosedPath, GitFacts } from './sandbox-rules';
 import { checkLink, holdLinks, type Found } from './settings-links';
 
@@ -101,7 +101,8 @@ function lookAtSubmodules(shown: LastShown, git: Git, submodules: string[], tell
 // `tellDone` is for what was undone: that is not found again, so the same once more is another one.
 function lookAtLinks(shown: LastShown, git: Git, places: { open: string[]; closed: string[] }, tell: Tell, tellDone: Tell): void {
   const known = shown.repositories[git.shared].links;
-  for (const [link, target] of Object.entries(known)) if (isGone(link, target)) delete known[link];
+  const listed: ListedFolders = new Map();
+  for (const [link, target] of Object.entries(known)) if (isGone(link, target, listed)) delete known[link];
   const planted = Object.entries(linksInGit(places.open, places.closed)).filter(([link, target]) => entryOf(known, link) !== target);
   const sure = planted.filter(([link]) => isSurelyPlanted(link, git));
   const removed = sure.filter(([link, target]) => removeLink(link, target));

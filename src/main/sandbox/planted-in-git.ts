@@ -39,23 +39,33 @@ export function linksInGit(parts: string[], closed: string[] = []): Record<strin
   return Object.fromEntries(found);
 }
 
+// The names in each folder listed during one look, or null for one that could not be listed.
+export type ListedFolders = Map<string, Set<string> | null>;
+
 // Whether nothing is there, for sure. A path too long to ask about is refused also when nothing is there, so
-// the nearest folder above that can be looked at answers.
-function isMissing(file: string): boolean {
+// the nearest folder above that can be looked at answers. It is listed once for all that is asked of it: an
+// agent can make thousands of such paths in one folder.
+function isMissing(file: string, listed: ListedFolders): boolean {
   const stats = statsOf(file);
   if (stats !== null) return stats === undefined;
   const folder = path.dirname(file);
   const folderStats = statsOf(folder);
-  if (folderStats === null) return isMissing(folder);
+  if (folderStats === null) return isMissing(folder, listed);
   if (folderStats?.isDirectory() !== true) return true;
-  return readFolder(folder)?.every(({ name }) => name !== path.basename(file)) ?? false;
+  let names = listed.get(folder);
+  if (names === undefined) {
+    const entries = readFolder(folder);
+    names = entries && new Set(entries.map(({ name }) => name));
+    listed.set(folder, names);
+  }
+  return names !== null && !names.has(path.basename(file));
 }
 
 // Whether what was found there before is gone: the link, or what kept the folder from being opened. Not
 // while a folder on the way is closed: a link of the person's would be new to them once it is open again.
-export function isGone(file: string, target: string): boolean {
+export function isGone(file: string, target: string, listed: ListedFolders): boolean {
   const stats = statsOf(file);
-  if (stats === null) return isMissing(file);
+  if (stats === null) return isMissing(file, listed);
   if (target !== CANNOT_OPEN) return stats?.isSymbolicLink() !== true;
   return stats?.isDirectory() !== true || readFolder(file) !== null;
 }
