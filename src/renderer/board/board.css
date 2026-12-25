@@ -216,7 +216,7 @@
   line-height: 1.4;
   overflow-wrap: anywhere;
   cursor: default;
-  /* A card off screen is not laid out: a board of seven hundred froze on every arrival and resize. The
+  /* Laying out every card of a long board freezes each arrival and resize (board-decision-18). The
      height is a guess, about what a card with a description takes, until the card has been drawn. */
   content-visibility: auto;
   contain-intrinsic-size: auto 220px;
