@@ -218,7 +218,9 @@ describe('the file DASHBOARD_BOARD names', () => {
 
   it('answers as the board command does with the board on', async () => {
     vi.stubEnv(FEATURES_VARIABLE, '{}');
-    vi.spyOn(process, 'cwd').mockReturnValue(temporaryFolder('board-file-'));
+    const project = temporaryFolder('board-file-');
+    vi.stubEnv('DASHBOARD_PANE_PROJECT', project);
+    vi.spyOn(process, 'cwd').mockReturnValue(project);
     const stdout = vi.spyOn(process.stdout, 'write').mockReturnValue(true);
     expect(await runBoardFile(['add', '--help'])).toBe(0);
     expect(stdout).toHaveBeenCalled();
