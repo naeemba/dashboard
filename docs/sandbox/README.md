@@ -39,9 +39,9 @@ Folder: `src/main/sandbox/`.
     `frames.ts`, git's connections in `transport.ts`, the empty repository they are made from in
     `outside-repository.ts`, addresses in `address.ts`, the upstream in `upstream.ts`, `gh` in
     `gh-outside.ts` and `glab-outside.ts` with their lists in `gh-command.ts`, `glab-command.ts` and
-    `graphql.ts`, what the two share in `forge-outside.ts` and `forge-command.ts`, updates in
-    `closed-update.ts` and `closed-files.ts`, the question in `person-asked.ts`, and every start of
-    a program in `run-outside.ts`
+    `graphql.ts`, what the two share in `forge-outside.ts` and `forge-command.ts`, the secrets in
+    their answers in `secret-fields.ts`, updates in `closed-update.ts` and `closed-files.ts`, the
+    question in `person-asked.ts`, and every start of a program in `run-outside.ts`
   - Inside, one bundle (`agent-helper-cli-entry.ts`, `vite.agent-helper.config.ts`):
     `helper-git.ts`, `helper-remote.ts`, `helper-forge.ts`, `git-words.ts`, `real-git.ts`,
     `call-app.ts`
@@ -258,7 +258,7 @@ on one too (sandbox-decision-6). Any other is refused with the reason.
 | `issue` | create, view, list, comment, edit, close, reopen |
 | `run`, `workflow` | view, list, watch, rerun, cancel; list, view, run |
 | `repo view`, `release`, `label list`, `search` | Reading only |
-| `api` | Reads any path. Changes pull requests, issues, their comments and reviews, and runs. In GraphQL, the changes to reviews and comments listed in `graphql.ts` |
+| `api` | Reads any path, with secrets hidden (below). Changes pull requests, issues, their comments and reviews, and runs. In GraphQL, the changes to reviews and comments listed in `graphql.ts` |
 | Refused | `auth`, `config`, `secret` and keys (the sign-in); `extension`, `alias`, `--web`, `--editor` (they run a program); `pr checkout` and `repo clone` (git does that) |
 
 - What changes something works only in the repositories the project's remotes lead to. Reading
@@ -281,7 +281,7 @@ What differs:
 | `issue` | create, view, list, note, update, close, reopen |
 | `ci` | status, get, list, trace, retry, trigger, run, cancel |
 | `repo view` | Reading only |
-| `api` | Reads any path but variables, trigger tokens, secure files and pipeline schedules, which show their variables. Changes merge requests, issues, their notes and discussions, and runs jobs and pipelines again. GraphQL only reads, with its query in `-f query=` |
+| `api` | Reads any path, with secrets hidden (below), but not variables, trigger tokens, secure files, pipeline schedules, which show their variables, a Terraform state, the token Conan signs in with, and a release's files (below). Changes merge requests, issues, their notes and discussions, and runs jobs and pipelines again. GraphQL only reads, with its query in `-f query=` |
 | Refused | `auth`, `config`, `token` and keys (the sign-in); `variable`, `securefile` (secrets); `alias`, `--web` (they run a program); `--fill` (it reads commits), `--template` (it reads a file), `mr create --auto-merge` (it merges); `ci view` (it draws a screen); `mr checkout` and `repo clone` (git does that) |
 
 - It works only on a GitLab the project has a remote on, reading too. A remote on GitHub is left
@@ -305,6 +305,29 @@ What differs:
 - A sign-in kept in `GITLAB_TOKEN` stays in a variable. `glab` shows a jq program none of its own,
   and `--jq env` is refused all the same. With `gitSettings` open it goes only to the person's
   `GITLAB_HOST`, or gitlab.com without one.
+
+**Secrets in an answer.** A maintainer's `glab api projects/<id>`
+has the project's `runners_token` in it, and `gh api repos/<owner>/<name>` a `temp_clone_token`. An
+agent sees `"hidden from agents"` in place of such a text (sandbox-decision-9):
+
+- A field is hidden when its name ends in `token`, `secret`, `password`, or an API, access, client,
+  private, secret or signing key, or is `pin`. Only a text is: `token_expires_at` and
+  `ci_job_token_scope_enabled` stay.
+- That holds for every answer of `gh api` and `glab api`, to a change too, and for every other
+  `glab` command with `-F json`. With `--jq` the program gets the answer with the secrets hidden, so
+  a new name for the field does not help.
+- Files, logs, artifacts, packages, snippets and diffs come as they are, and from GitHub the files
+  of a release. GitLab redirects `releases/<tag>/downloads/<file>` to any address the release names,
+  and `glab` sends the sign-in along, so that path is refused, as is
+  `releases/permalink/latest` with anything below it: `releases?per_page=1` has the latest release.
+  The release itself has the address of each file. From GitHub a diff
+  or a release's file is asked for with its one `Accept`. For a commit named by a branch with a
+  slash (`commits/feature/x`) that does not hold: give its sha. Anything else of GitLab's is read
+  only as JSON: `.txt` or `format=` is refused.
+- `gh api --cache` is refused: `gh` keeps the answer on the disk with the secrets in it.
+- In GraphQL a query that asks for such a field is refused, as are an enterprise's `recoveryCodes`,
+  GitLab's variables, trigger tokens and where audit events are sent. `gh api --template` works only
+  with GraphQL.
 
 **An update that changes a closed file.** The project's own `.claude` or `.mcp.json` are often in
 git, and a pull that changes them would stop half way
@@ -368,6 +391,8 @@ With `agentSettings` open nothing is asked.
 - An agent runs `glab mr create --title ... --description ...` and then `glab ci status --wait`: the
   merge request of its branch is opened, and it sees how the pipeline ended.
 - A worker runs `glab mr note 7 -m /merge`: refused, and nothing is merged.
+- A maintainer's agent runs `glab api projects/:fullpath`: the project is there, and its
+  `runners_token` is `hidden from agents`, with `--jq '{x: .runners_token}'` too.
 - Main pulls a commit that changes `.claude/settings.json`: the person sees the lines, says no, and
   no file has changed.
 - A worker commits in its worktree. It cannot write in the project's checkout or another worktree.
@@ -425,11 +450,12 @@ With `agentSettings` open nothing is asked.
 - **`glab`**: a GitLab that answers ssh under another name than its web pages, with the remote over
   ssh, is asked at the wrong name. A file is not attached (`--attach`), and `ci lint` is not run. A
   number of a project (`projects/12`) is refused for a change, as it does not say whose it is. A
-  maintainer's `glab api projects/:fullpath`, or one of a group, still shows its old runner token. A
   path alone on a line of a comment (`/login`) reads as a command of GitLab's, and is refused with
   the reason. With `origin` on another forge (not GitHub) under another path, `mr create` and a
   change with no number answer only "404 Not Found", until the person sets `remote.pushDefault` to
   the GitLab remote.
+- A secret that stands inside another text is not hidden: the address of a webhook with a token in
+  it, a variable a job printed in its log.
 - A GraphQL change names its comment or thread by an id, which does not say whose repository it is
   in. So an agent can resolve a thread or comment wherever the person may.
 - **Until its turn ends, an agent can write in a closed file that was replaced** by an update the

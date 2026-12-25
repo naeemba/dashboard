@@ -1,16 +1,17 @@
 ---
 id: f9cef1d2-608b-4b99-bcf9-d475d8c8ec27
 title: "v3 stage 2: a sandboxed agent's dashboard command reaches the running app"
-column: Doing
-order: 3
+column: Review
+order: 6
 priority: high
 milestone: v3
 parent: null
 branch: v3-stage-2-a-sandboxed-agent-s-dashboard-co
+pullRequest: 777
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-25T09:43:50.104Z
-updatedAt: 2026-12-25T10:34:49.703Z
+updatedAt: 2026-12-25T12:21:07.971Z
 ---
 
 Found while building stage 2.8 (a5a58919). An agent of the new runner cannot reach the app: the sandbox hides the app's socket, and nothing replaces it. So pane, browser, job, message and feedback fail for it, and main or the manager on the runner cannot start a worker.
@@ -28,3 +29,11 @@ Found in 2.8's review, for the same work. (1) The sandbox hides settings.json, s
 <!-- comment 2026-12-25T09:54:06.908Z -->
 
 Needed before the first alpha: without it, main on the new runner cannot start a worker. Working rules: main is v3; do not touch 2.x. A worker started from inside the sandbox runs through the new runner in the sandbox, never with the person's full rights. Pick where there is a sensible answer and list the picks. Test in a separate copy of the app with its own folders and stand-in agents, never the person's records or sign-in. One vitest run at a time, subagents run no tests. Commit and push often: the week's usage may run out during the work.
+
+<!-- comment 2026-12-25T11:47:07.644Z -->
+
+Pull request #777 opened: A sandboxed agent's dashboard command reaches the running app https://github.com/naeemba/dashboard/pull/777
+
+<!-- comment 2026-12-25T12:21:07.971Z -->
+
+The person decided, for #777 before it lands: a review the person starts by hand works on a branch that a sandboxed agent worked on, as for any other worker. Automatic reviews of such branches stay off, and the app says so with how to start one by hand. An agent of the runner must not be able to start that review itself. Docs, help and tests follow.

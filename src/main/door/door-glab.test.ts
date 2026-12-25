@@ -15,6 +15,7 @@ function makeGlabWorld(open = '[{"iid":8,"source_project_id":6,"target_project_i
   const world = makeForgeWorld();
   script(path.join(world.programs, 'glab'), `case "$*" in
   'api -- projects/owner%2Fproject') echo '{"id":5}'; exit ;;
+  'api -- groups/a' | 'api -- projects/5/repository/files/a.json/raw') echo '{"id":6,"runners_token":"GR13","name":"a"}'; exit ;;
   'api -- projects/owner%2Fproject/merge_requests?state=opened&per_page=100&source_branch=one' | 'api -- projects/source%2Fproject/merge_requests?state=opened&per_page=100&source_branch=one') echo '${open}'; exit ;;
   'api -- projects/owner%2Fproject/merge_requests?state=closed&per_page=100&source_branch=one') echo '[{"iid":4,"source_project_id":6,"target_project_id":5},{"iid":3,"source_project_id":5,"target_project_id":5}]'; exit ;;
 esac
@@ -47,6 +48,17 @@ describeInSandbox('glab from the sandbox', () => {
     expect(output).toContain('code 3\n');
     // The agent's own look at the sign-in.
     expect(output).toMatch(/config\.yml.*No such file/);
+  });
+
+  it('hides a runner token in what the project answers, and not in a file of it', async () => {
+    const { run } = await agentShell(makeGlabWorld(), helper, 'worker', { more: { environment: { CLICOLOR_FORCE: '1' } } });
+    const { output } = await run('glab api groups/a; glab api projects/5/repository/files/a.json/raw; glab api groups/a --jq .runners_token');
+    expect(output).toContain('{"id":6,"runners_token":"hidden from agents","name":"a"}\n{"id":6,"runners_token":"GR13","name":"a"}\n');
+    // With colours it would be no JSON.
+    expect(output).toContain('env NO_COLOR=1\n');
+    expect(output).not.toContain('env CLICOLOR_FORCE');
+    // The stand-in runs no jq. That the program does is up to it, so it is only given one that hides the field first.
+    expect(output).toMatch(/word --jq=walk\(.*\| \(\.runners_token\n\)/s);
   });
 
   it('comments with what stands on its input', async () => {

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { PUSHING_OFF } from './door-protocol';
 import { mayMergeFor, type ForgePlace } from './forge-command';
 import { ghFiles, ghRun } from './gh-command';
+import { hideInFlags } from './secret-fields';
 
 const base = { host: 'github.com', owner: 'owner', name: 'project' };
 const place: ForgePlace = { base, own: [base, { ...base, owner: 'fork' }], leftOut: [], branch: 'work', mayWrite: true, mayMerge: 'none' };
@@ -10,6 +11,7 @@ const run = (line: string, more: Partial<ForgePlace> = {}, files: Record<string,
   const answer = ghRun(words(line), files, { ...place, ...more });
   return 'refused' in answer ? answer.refused : answer.words;
 };
+const DIFF = '-H Accept:application/vnd.github.diff';
 const HERE = '--repo=github.com/owner/project';
 
 describe('a gh command of an agent', () => {
@@ -47,8 +49,32 @@ describe('a gh command of an agent', () => {
     ['api -X DELETE repos/owner/project', 'does not send DELETE'], ['api -X POST repos/owner/project/issues/../keys', 'does not send POST'],
     ['api repos/somebody/else/issues -f title=x', 'no remote of this project'], ['api https://elsewhere/x', 'not an address'], ['api a b', 'takes one path'],
     ['api user -H X-HTTP-Method-Override:DELETE', 'the header X-HTTP-Method-Override'],
+    ['api graphql -f query={repository{x:tempCloneToken}}', 'tempCloneToken'], ['api repos/{owner}/{repo} --template {{.temp_clone_token}}', 'Use --jq'],
+    ['api graphql -f query={viewer{id\t#\r"""\nx:tempCloneToken\n#"""\n}}', 'where a comment in this query ends'],
+    ['api repos/{owner}/{repo} --cache 1h', 'keeps the answer on the disk'],
+    ['api graphql -f query={enterprise(slug:"x"){ownerInfo{samlIdentityProvider{recoveryCodes}}}}', 'recoveryCodes'],
     ['api graphql -f other=x', 'needs its query'], ['api graphql -f query=mutation{deleteRef(input:{}){x}}', 'deleteRef'],
   ])('gh %s is refused', (line, why) => expect(run(line)).toContain(why));
+
+  // A repository has a token to clone it with, also where it stands in a pull request.
+  it('has the secrets hidden in every answer of the API, but not in a file or a log', () => {
+    const isHidden = (line: string): boolean | undefined => {
+      const answer = ghRun(words(line), {}, place);
+      return 'refused' in answer ? undefined : answer.hidesFields;
+    };
+    for (const line of [
+      'api repos/{owner}/{repo}', 'api user/repos --paginate --slurp', 'api repos/{owner}/{repo}/issues -f title=x', 'api repos/owner/project/contents/../../project', 'api repos/owner/project/contents/%2e%2e/%2e%2e/project', 'api repos/owner/project/contents/..?ref=x',
+      'api repos/{owner}/{repo}/pulls/7', `api repos/{owner}/{repo}/pulls/7 ${DIFF} -H Accept:application/json`, `api repos/{owner}/{repo}/pulls/7 ${DIFF} -p x`, 'api repos/{owner}/{repo}/pulls/7 -H Accept:application/vnd.github.DIFF',
+      `api repos/{owner}/{repo}/pulls ${DIFF}`, `api repos/{owner}/{repo}/commits/ab12/pulls ${DIFF}`, `api -X PATCH repos/{owner}/{repo}/pulls/7 ${DIFF}`, 'api repos/{owner}/{repo}/releases/assets/3', `api repos/{owner}/{repo}/compare/../pulls ${DIFF}`,
+    ]) expect(isHidden(line), line).toBe(true);
+    for (const line of [
+      'api repos/{owner}/{repo} --jq .name', 'api repos/{owner}/{repo}/contents/a.json?ref=b/c', 'api repos/{owner}/{repo}/contents/.github/a.json', 'api repos/{owner}/{repo}/actions/jobs/3/logs', 'api graphql -f query={viewer{login}} --template {{.}}',
+      `api repos/{owner}/{repo}/pulls/7 ${DIFF}`, `api repos/{owner}/{repo}/commits/ab12 ${DIFF}`, 'api repos/{owner}/{repo}/compare/main...fork:a/b?page=2 -H accept:application/vnd.github.v3.patch', 'api repos/{owner}/{repo}/releases/assets/3 -H Accept:application/octet-stream',
+    ]) expect(isHidden(line), line).toBe(false);
+    const [jq] = hideInFlags([{ name: 'jq', value: '.temp_clone_token' }]).flags;
+    expect(run('api repos/{owner}/{repo} -q .temp_clone_token')).toEqual(['api', `--jq=${jq.value}`, '--', 'repos/owner/project']);
+    expect(run('api graphql -f query={viewer{login}} -q .data')).toContain('--jq=.data');
+  });
 
   it('reads and changes nothing with pushing off', () => {
     const off = { mayWrite: false };
