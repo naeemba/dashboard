@@ -154,6 +154,8 @@ export function createDrawer(ports: DrawerPorts): Drawer {
   let isOpen = false;
   // The tool the drawer shows, kept while it is closed, so its key opens it where it was left.
   let tool: DrawerToolId = DRAWER_TOOLS[0].id;
+  // The one the person chose, shown again on a page that has it after one whose feature for it is off.
+  let chosen: DrawerToolId = tool;
   let shownFor: Page | null = null;
   let files: FileEntry[] = [];
   // The folders open when `files` were read, so one read and found empty is not taken for one still coming.
@@ -491,11 +493,11 @@ export function createDrawer(ports: DrawerPorts): Drawer {
     keys.textContent = TOOL_LOOKS[tool].keys;
   }
 
-  // The rail's tools for this page, and whether the one the drawer was on went with its feature.
+  // The rail's tools for this page, and whether the one it shows changed with them.
   function keepTools(project: string): boolean {
     const tools = toolsOn(project);
     for (const [index, { id }] of DRAWER_TOOLS.entries()) toolButtons[index].hidden = !tools.includes(id);
-    const next = toolShown(tool, project);
+    const next = toolShown(chosen, project);
     if (next === tool) return false;
     tool = next;
     dress();
@@ -506,7 +508,7 @@ export function createDrawer(ports: DrawerPorts): Drawer {
     // A drawer concealed on a project whose folder has gone counts as closed, so the key reaches the report.
     const next = drawerToggle(isOpen && shownFor !== null, tool, pressed ?? null);
     if (next === 'close') return close();
-    tool = pressed ?? tool;
+    if (pressed !== undefined) tool = chosen = pressed;
     dress();
     if (next === 'switch') {
       clearFilter();

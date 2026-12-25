@@ -7,7 +7,7 @@ import { temporaryFolder } from '../testing/temporary-folder';
 import { boardFolderPath } from '../board/board-store';
 import { defaultSettings } from '../../shared/settings/settings';
 import type { QueueEntry } from './pane-pool';
-import { poolPorts } from './pane-pool-ports';
+import { budgetInForce, poolPorts } from './pane-pool-ports';
 import { off } from '../../shared/testing/features-off';
 
 const ship: QueueEntry = {
@@ -41,6 +41,8 @@ describe('poolPorts', () => {
     expect(ports.budget()).not.toBeNull();
     off.add('usage');
     expect(ports.budget()).toBeNull();
+    // The manager's line draws no cap either.
+    expect(budgetInForce(over)).toEqual({ limit: 'none', weeklyCap: 1, dailyShare: null });
   });
 
   // The board skips a card file that does not parse, and the drain would then drop that card's start.

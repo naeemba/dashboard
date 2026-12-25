@@ -30,6 +30,10 @@ export type CardStart = Omit<PaneStartInput, 'dispatcherPath'> & { askedFrom: st
 // sweep told of a review that will not start.
 export type CardPool = Pick<PoolPorts, 'beginCard' | 'move' | 'gone'>;
 
+// The budget the queue is held to and the manager's status line draws: no limit while usage, whose
+// setting it is, is turned off.
+export const budgetInForce = ({ budget }: Settings): Settings['budget'] => (isSettingOn('budget', null) ? budget : { ...budget, limit: 'none' });
+
 // `changed` is told after every save, for the workers popup to read the queue again.
 export function poolPorts(kept: KeptValue, userData: string, settings: () => Settings, cards: CardPool, changed: () => void, status: PoolPorts['status']): PoolPorts {
   return {
@@ -39,8 +43,10 @@ export function poolPorts(kept: KeptValue, userData: string, settings: () => Set
       changed();
     },
     cap: () => workerCaps(settings()),
-    // The budget is the usage feature's: turned off, its limit is on no screen and holds nothing.
-    budget: () => (isSettingOn('budget', null) ? budgetHold(settings().budget, () => budgetVerdict(() => readText(WEEKLY_USAGE_FILE), settings().budget, Date.now())) : null),
+    budget() {
+      const budget = budgetInForce(settings());
+      return budgetHold(budget, () => budgetVerdict(() => readText(WEEKLY_USAGE_FILE), budget, Date.now()));
+    },
     // Off the disk, not the move log's last read: a `board move` into Ship is written plainly and read
     // back by the watcher later, and the drain right after it would see the card where it was before.
     // ponytail: a board read per project per drain while card entries are queued; keep the move log's copy fresh if that shows.

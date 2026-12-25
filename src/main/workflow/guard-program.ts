@@ -3,7 +3,7 @@ import { runningAppGuard, type ProcessList } from './running-app-guard';
 import { procProcesses } from '../processes/process-table';
 import { packageManagerGuard } from './package-manager-guard';
 import { namedEditRefusal, worktreeGuard, type WorktreeList } from './worktree-guard';
-import { fromSubagent, heavyRunGuard, loneHeavyRun, registeredRefusal, subagentStartAnswer, unregisteredRefusal } from './heavy-runs';
+import { fromSubagent, heavyRunGuard, paneMemoryGuard, loneHeavyRun, registeredRefusal, subagentStartAnswer, unregisteredRefusal } from './heavy-runs';
 import { FILE_FIELDS, textField, type hookRefusal } from './hook-answer';
 import { jobWaitGuard } from './job-wait-guard';
 import { jobRunApproval } from './job-approval';
@@ -49,7 +49,7 @@ type GuardKind = Extract<FrictionKind, 'board' | 'running-app' | 'package-manage
 type Refusal = ReturnType<typeof hookRefusal>;
 
 // The first guard's refusal, in their order, and which guard it was; the heavy-run guard is asked only
-// in the sessions the app starts while the job queue is on (`queue`), the shared-tooling one only in a worker's.
+// in the sessions the app starts, less of it while the job queue is off (`queue`), the shared-tooling one only in a worker's.
 function guardRefusal(
   inputText: string, boardVariable: string | undefined, programPath: string, machine: GuardMachine, startFolder: string | undefined,
   queue: boolean, worker: boolean,
@@ -64,7 +64,7 @@ function guardRefusal(
     ['running-app', false, () => runningAppGuard(toolName, input.tool_input, machine.listProcesses, machine.appFolders)],
     ['package-manager', false, () => packageManagerGuard(toolName, input.tool_input, folder, machine.exists)],
     ['worktree', false, () => worktreeGuard(toolName, input.tool_input, folder ?? '', machine.listWorktrees, startFolder)],
-    ['heavy-run', true, () => (queue ? heavyRunGuard(toolName, input.tool_input, fromSubagent(input)) : undefined)],
+    ['heavy-run', true, () => (queue ? heavyRunGuard(toolName, input.tool_input, fromSubagent(input)) : paneMemoryGuard(toolName, input.tool_input))],
     ['job-wait', true, () => (queue ? jobWaitGuard(toolName, input.tool_input, fromSubagent(input)) : undefined)],
     ['shared-tooling', true, () => (worker
       ? sharedToolingGuard(toolName, input.tool_input, folder ?? startFolder ?? '', toolingDisk(machine, startFolder ?? folder))

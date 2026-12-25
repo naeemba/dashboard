@@ -72,15 +72,15 @@ What an off feature does beyond its rows, and what stays:
 
 | Off | What happens |
 |---|---|
-| board | `$DASHBOARD_BOARD` is refused as `dashboard board` is, its `guard` hook aside. The cards stay on disk |
-| workers | `pane.start` and a held start are refused, a shipped card's and a review's included. Open panes go on, and a start already queued can still go |
+| board | `$DASHBOARD_BOARD` is refused as `dashboard board` is, its `guard` hook aside. No review starts, since it reads its card by that command. The cards stay on disk |
+| workers | `pane.start` and a held start are refused, a shipped card's and a review's included. A start already queued waits, open panes go on, and a finished card's worktree is removed once workers is on again |
 | browser | Its tabs close ([browser](../browser/README.md#turned-off)) |
 | files | Explorer leaves the drawer's rail; a file link opens over the page |
 | notes | The notes stay on disk |
 | editor | A path printed in a pane opens in the files view, or over the page with files off too; the files view has no Edit row. An nvim already running goes on, unseen |
 | manager | Its tab keeps its terminals and its browser. Markets goes with it |
-| jobs | The guard lets a heavy run go in the pane. A job already queued may wait until jobs is on again |
-| usage | The counts go and no budget holds a start. The plan's meters at a Claude screen's foot stay |
+| jobs | The guard lets a heavy run go in the pane, and still refuses one that leaves the pane's memory scope. A job already queued may wait until jobs is on again |
+| usage | The counts go and no budget holds a start, nor is its cap drawn on the overview. The plan's meters at a Claude screen's foot stay |
 | remote-host | The port closes, and a screen that had joined is dropped; on again, it listens |
 | markets | The foot line goes; on again, it reads every source at once |
 

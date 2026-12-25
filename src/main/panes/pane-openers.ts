@@ -1,7 +1,5 @@
 import type { Channels } from '../app/channels';
-import { isViewOn } from '../../shared/features/features';
 import { findPaneFile, noSuchFile, type PaneFolders } from '../nvim/file-open';
-import { pageFolder } from '../projects/page-folder';
 import { isOpenableLink, type FileLink } from '../../shared/panes/links';
 import { openFileInEditor, openPrompt, openScrollback, readPrompt, type EditorTarget } from '../nvim/nvim-remote';
 
@@ -13,8 +11,6 @@ export function registerPaneOpeners(table: Channels, main: {
   shellCommand(): string;
   // Where the page's editor listens (pane-shells.ts).
   editorSocket(slot: number): string;
-  // The folder of the page's project, none on the manager's.
-  projectPath(slot: number): string | undefined;
   paneFolders(slot: number, index: number): PaneFolders;
   // A web link, to the person's own browser.
   openLink(url: string): void;
@@ -38,12 +34,12 @@ export function registerPaneOpeners(table: Channels, main: {
   ));
   table.handle('prompt:read', (_screen, slot: number) => readPrompt(slot));
   // A path a pane printed, looked for where that pane's shell is standing now; file-open.ts says why.
-  // With nvim turned off the window shows the file itself.
-  table.handle('file:open', async (_screen, slot: number, index: number, link: FileLink) => {
+  // `inEditor` is whether the window that asked has nvim on, and started it: with it off the window shows
+  // the file itself. A window on another host has switches of its own, so main's are not asked.
+  table.handle('file:open', async (_screen, slot: number, index: number, link: FileLink, inEditor: boolean) => {
     const file = await findPaneFile(link.path, main.paneFolders(slot, index), main.home);
     if (file === undefined) return { refused: noSuchFile(link.path) };
-    const project = pageFolder(main, slot);
-    if (typeof project === 'string' && !isViewOn('nvim', project)) return { view: file };
+    if (!inEditor) return { view: file };
     return openFileInEditor(editorOf(slot), file, link.line, link.column);
   });
 }

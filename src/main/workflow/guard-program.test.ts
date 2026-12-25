@@ -56,6 +56,9 @@ describe('board guard', () => {
     off.add('jobs');
     const run = (command: string) => hookAnswer(JSON.stringify({ tool_name: 'Bash', tool_input: { command } }), '/app/board.js', 'board.js', nothing, undefined, true);
     expect(await run('pnpm build')).toBe('');
+    // What takes a run past the pane's memory has no queue to do with it.
+    expect(await run('systemd-run --user --scope pnpm test')).toMatch(/leaves this pane's scope.*is refused\."/);
+    expect(await run('npx vitest run --root /tmp a.test.ts')).toContain('rooted at /');
     expect(await run('echo x > .dashboard/board/cards/a.json')).toContain('board command');
     expect(await hookAnswer(JSON.stringify({ hook_event_name: 'SubagentStart' }), undefined, 'board.js', nothing, '/p', true)).toBe('');
   });

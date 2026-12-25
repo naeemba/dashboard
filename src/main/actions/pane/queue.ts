@@ -121,7 +121,10 @@ function standing(ports: PaneQueuePorts): Parameters<typeof nextToStart> {
   const budget = () => (ports.pool.budgetRead = ports.budget());
   return [
     ports.pool.entries, taken(ports), ports.cap(), budget,
-    (entry) => readiness(entry, ports.open, () => boardOf(entry.projectPath)),
+    (entry) => {
+      const off = commandRefusal('pane', entry.projectPath);
+      return off === null ? readiness(entry, ports.open, () => boardOf(entry.projectPath)) : { state: 'wait', why: off };
+    },
   ];
 }
 

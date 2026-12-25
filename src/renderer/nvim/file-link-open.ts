@@ -48,8 +48,9 @@ export type FileLinkEditor = HandoverVoices & {
 // only once the file is there, so a path that names no file leaves you where you were.
 export function fileLinkOpener(bridge: Pick<DashboardBridge, 'openFile'>, editor: FileLinkEditor): OpenFileLink {
   return (page, index, link) => {
-    if (isViewOn('nvim', page.project.path)) editor.startEditor(page);
-    bridge.openFile(page.slot, index, link).then(
+    const inEditor = isViewOn('nvim', page.project.path);
+    if (inEditor) editor.startEditor(page);
+    bridge.openFile(page.slot, index, link, inEditor).then(
       (answer) => {
         if ('view' in answer) {
           editor.onError('');

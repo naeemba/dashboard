@@ -54,7 +54,7 @@ export const FEATURES = {
   },
   workers: {
     optional: true, label: 'Workers',
-    about: 'The agents main and the board start. Off, no worker or review starts; the panes open now go on.',
+    about: 'The agents main and the board start. Off, no worker or review starts, a queued one waits, and a finished card\'s worktree stays; the panes open now go on.',
     actions: ['claude-workers', 'claude-workers-withdraw', 'worktrees'], commands: ['pane', 'workers'],
     settings: ['workers', 'review'], guides: ['dispatching'], timers: ['worktrees-and-reviews', 'stalls', 'worker-queue', 'leftover-worktrees'],
   },
