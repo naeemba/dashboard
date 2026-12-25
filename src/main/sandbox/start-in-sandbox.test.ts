@@ -149,6 +149,8 @@ describeInSandbox('a program in the sandbox', () => {
     const world = makeWorld();
     const ignore = { path: '.agent/.gitignore', kind: 'file', text: '.gitignore', neededInFolder: true } as const;
     const file = path.join(world.worktree, ignore.path);
+    const elsewhere = path.join(world.base, 'elsewhere');
+    mkdirSync(elsewhere);
     for (const agentSettings of [false, true]) {
       const asked = world.request('worker', { agentSettings }, { readOnly: true });
       const request = { ...asked, recipe: { ...asked.recipe, projectSettings: [ignore] } };
@@ -157,6 +159,10 @@ describeInSandbox('a program in the sandbox', () => {
       expect(await tried(world, request, { found: 'test -e .agent/.gitignore', write: 'echo x > .agent/.gitignore' })).toEqual({ found: true, write: false });
       expect(existsSync(file)).toBe(false);
       rmSync(path.dirname(file), { recursive: true });
+      // Through a link it would be made wherever that leads, such as the person's dotfiles.
+      symlinkSync(elsewhere, path.dirname(file));
+      expect(await tried(world, request, { found: 'test -e .agent/.gitignore' })).toEqual({ found: false });
+      unlinkSync(path.dirname(file));
     }
   });
 
