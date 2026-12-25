@@ -7,6 +7,7 @@ import { RECIPES } from '../agents/recipes/recipes';
 import type { Channels } from '../app/channels';
 import { programOnPath } from '../app/node-on-path';
 import { pickedFolder, projectFromPath } from '../app/projects';
+import { writtenPath } from '../projects/projects-first';
 import { realPath } from '../app/real-path';
 import { ExpectedFailure } from '../command/failure-line';
 import { missingSandbox } from '../sandbox/missing-sandbox';
@@ -66,7 +67,7 @@ export function registerWelcome(table: Channels, { isDue, settingsFile, home, se
     const chosen = await chooseFolder();
     if (chosen === null) return null;
     const folder = pickedFolder(chosen);
-    return isRefused(folder) ? folder : projectFromPath(folder.path);
+    return isRefused(folder) ? folder : { name: projectFromPath(folder.path).name, path: folder.path, place: writtenPath(folder.path, home) };
   });
   registerActions(table, [bind(settingsProfile, {
     agents: RECIPES.map(({ id }) => id),
@@ -75,6 +76,7 @@ export function registerWelcome(table: Channels, { isDue, settingsFile, home, se
       const before = stored();
       if (before === null) return { refused: `${settingsFile} does not read as a set of settings. Correct it, then choose again.` };
       const written = withEverydayProfile(before, change, RECIPES[0].id);
+      if (written === null) return undefined;
       return isRefused(written) ? written : writeStored(settingsFile, { ...before, ...written });
     },
   })]);

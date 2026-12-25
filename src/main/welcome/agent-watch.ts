@@ -6,7 +6,8 @@ import type { AgentRecipe } from '../agents/recipes/recipe';
 // read answers at once with what is known and starts the next look, so nothing waits on an agent and none
 // is asked with the screen away.
 
-// One that is not ready is asked again this long after its last answer: the person may be signing in.
+// One that did not say the person is signed in is asked again this long after its last answer: they may be
+// signing in, or adding a provider whose models it then has.
 const ASK_AGAIN_MS = 5000;
 
 type AgentWatchPorts = {
@@ -42,8 +43,8 @@ export function agentWatch({ recipes, isInstalled, ask, now }: AgentWatchPorts) 
         held.answeredAt = -Infinity;
         continue;
       }
-      const isReady = held.answer !== undefined && !('refused' in held.answer);
-      if (!held.asking && !isReady && now() - held.answeredAt >= ASK_AGAIN_MS) void askOne(recipe, held).catch(() => undefined);
+      const isSignedIn = held.answer !== undefined && 'signedIn' in held.answer;
+      if (!held.asking && !isSignedIn && now() - held.answeredAt >= ASK_AGAIN_MS) void askOne(recipe, held).catch(() => undefined);
     }
   }
 

@@ -1,0 +1,104 @@
+import type { Settings } from '../../shared/settings/settings';
+import { DEFAULT_FONT } from '../../shared/settings/settings';
+import { themeChoices } from '../../shared/settings/theme-choice';
+import { chime } from '../app/needs-notice-view';
+import { selectControl } from '../parts/button';
+import { groupBox, plainRow, switchRow } from '../parts/rows';
+import { chooseOption, type SelectOption } from '../parts/select';
+import { installedMonospaceFonts } from '../settings/font-choice';
+import { limits, seats, seatsText } from './worker-seats';
+import { caption, part, type Step, type StepContext, type StepRow } from './welcome-step';
+
+// The two steps whose rows are settings: each is taken the moment it is chosen.
+
+function selectRow<Value>(name: string, detail: string, options: readonly SelectOption<Value>[], current: Value, set: (value: Value) => void, redraw: () => void): StepRow {
+  const at = options.findIndex(({ value }) => value === current);
+  const open = async (): Promise<void> => {
+    const chosen = await chooseOption(control, { heading: `Change ${name.toLowerCase()}...`, options, current });
+    if (chosen !== undefined) set(chosen.value);
+    redraw();
+  };
+  const control = selectControl({ label: name, value: options[at]?.name ?? '', onPress: () => { void open(); } });
+  control.tabIndex = -1;
+  return {
+    element: plainRow({ name, detail, end: control }),
+    change: (step) => { if (options[at + step] !== undefined) set(options[at + step].value); },
+    press: () => { void open(); },
+  };
+}
+
+export function workersStep({ ports, keepSettings, redraw }: StepContext): Step {
+  const settings = ports.settings();
+  const { cap, totalCap } = settings.workers;
+  const set = (changed: Partial<Settings['workers']>): void => keepSettings({ ...settings, workers: { ...settings.workers, ...changed } });
+  const rows = [
+    selectRow('In one project', 'Any more wait their turn', limits([1, 2, 3, 4, 5, 6, 8], cap), cap, (value) => set({ cap: value }), redraw),
+    selectRow('In all projects together', 'What your machine and your plan can carry', limits([2, 4, 6, 8, 10, 12, 16], totalCap), totalCap, (value) => set({ totalCap: value }), redraw),
+  ];
+  const busy = seats(cap, totalCap).map((project) => part('div', 'seats',
+    part('div', 'seats-name', project.name),
+    part('div', 'seats-row', ...Array.from({ length: project.tasks }, (_, index) => part('span', `seat${index < project.running ? ' on' : ''}`))),
+    part('div', 'seats-count', seatsText(project))));
+  return {
+    title: 'How many workers at once',
+    text: 'A worker is an agent with one task and its own copy of the project. More at once is faster, and uses up your plan sooner.',
+    body: [groupBox({ label: 'Limits' }, ...rows.map(({ element }) => element)), caption('With three busy projects'), part('div', 'seats-all', ...busy)],
+    rows, next: 'Continue', hints: [['↑↓', 'walk'], ['←→', 'change'], ['Space', 'list']],
+  };
+}
+
+const SIZES = [11, 12, 13, 14, 15, 16, 18];
+
+export function lookStep({ state, ports, keepSettings, redraw }: StepContext): Step {
+  const settings = ports.settings();
+  if (state.fonts.length === 0) {
+    state.fonts = [DEFAULT_FONT.name];
+    void installedMonospaceFonts().then((fonts) => {
+      state.fonts = [...new Set([DEFAULT_FONT.name, ...fonts])];
+      redraw();
+    }, () => undefined);
+  }
+  const { on, choices } = themeChoices(settings.theme);
+  const { font, notices, errors } = settings;
+  const setFont = (changed: Partial<Settings['font']>): void => keepSettings({ ...settings, font: { ...font, ...changed } });
+  const sizes = [...new Set([...SIZES, font.size])].sort((one, other) => one - other);
+  const rows = [
+    selectRow('Theme', 'The colours of the whole app', choices.map((theme) => ({ name: theme.name, value: theme.name })), on.name,
+      (name) => keepSettings({ ...settings, theme: { ...choices.find((theme) => theme.name === name)?.colours } }), redraw),
+    selectRow('Font', 'For terminals and code', [...new Set([...state.fonts, font.name])].map((name) => ({ name, value: name })), font.name, (name) => setFont({ name }), redraw),
+    selectRow('Text size', 'For terminals and code, in pixels', sizes.map((size) => ({ name: String(size), value: size })), font.size, (size) => setFont({ size }), redraw),
+    {
+      element: switchRow({ name: 'Sound', detail: 'A short sound when an agent needs you', isOn: notices.sound }),
+      press: () => {
+        keepSettings({ ...settings, notices: { ...notices, sound: !notices.sound } });
+        // Heard as it will be. A machine with no sound device has nothing to say about it.
+        if (!notices.sound) try { chime(); } catch { /* no audio device */ }
+      },
+    },
+    {
+      element: switchRow({ name: 'Desktop notifications for errors', detail: 'When something fails while you are in another window', isOn: errors.notify }),
+      press: () => keepSettings({ ...settings, errors: { ...errors, notify: !errors.notify } }),
+    },
+  ];
+  return {
+    title: 'Look', text: 'Whatever you change here, you see at once.',
+    body: [groupBox({ label: 'Look' }, ...rows.map(({ element }) => element)), sample(font)],
+    rows, next: 'Continue', hints: [['↑↓', 'walk'], ['←→', 'change'], ['Space', 'switch or list']],
+  };
+}
+
+function sample({ name, size }: Settings['font']): HTMLElement {
+  const paint = (colour: string, text: string): HTMLElement => {
+    const painted = part('span', '', text);
+    painted.style.color = `var(--${colour})`;
+    return painted;
+  };
+  const box = part('div', 'sample',
+    part('div', 'sample-line', paint('green', '~/acme-shop'), ' ', paint('blue', 'git diff'), ' cart.ts'),
+    part('div', 'sample-line', paint('red', '- const items = [];')),
+    part('div', 'sample-line', paint('green', '+ const items = await savedItems(customer);')),
+    part('div', 'sample-line', paint('yellow', '3 tests passed'), ' in 0.8 s'));
+  box.style.font = `${size}px/1.6 ${JSON.stringify(name)}, monospace`;
+  box.setAttribute('aria-label', 'Preview');
+  return box;
+}

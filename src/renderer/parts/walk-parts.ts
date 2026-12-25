@@ -10,7 +10,7 @@ export function walkParts(container: HTMLElement): void {
     if (isModified(event)) return;
     const step = STEPS.get(event.key);
     if (step === undefined) return;
-    const parts = [...container.querySelectorAll<HTMLButtonElement>('button:not(:disabled)')].filter((part) => part.checkVisibility());
+    const parts = [...container.querySelectorAll<HTMLElement>('button:not(:disabled), .base-row[tabindex="0"]')].filter((part) => part.checkVisibility());
     if (parts.length === 0) return;
     event.preventDefault();
     const at = parts.findIndex((part) => part === document.activeElement);

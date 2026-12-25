@@ -66,6 +66,7 @@ function groupsOf(settings: Settings, platform: string): Record<SectionTitle, Se
           ...(settings.appearance.v3 ? [{ kind: 'base-parts', label: 'Base parts', about: 'See the parts the new look is built from.' } as const] : []),
         ],
       },
+      { title: 'First steps', rows: [{ kind: 'welcome', label: 'First steps', about: 'Walk through them again: your agent, a project, freedom, workers and the look.' }] },
       { title: 'Colours', rows: Object.entries(settings.theme).map(([name, value]) => ({ kind: 'color', name, label: name, value })) },
     ],
     Features: [{

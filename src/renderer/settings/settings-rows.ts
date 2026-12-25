@@ -110,6 +110,8 @@ export type SettingsRow = { label: string; about?: string } & (
   | { kind: 'agent-cap'; field: AgentCapField; value: string }
   // Opens the base parts' demo.
   | { kind: 'base-parts' }
+  // Closes the settings and opens the welcome screen.
+  | { kind: 'welcome' }
   | { kind: 'reset-section'; section: SectionTitle }
   | { kind: 'reset-all' }
 );
@@ -133,6 +135,7 @@ export function settingKey(row: SettingsRow): string | null {
     case 'job-setting': return `jobs.${row.field}`;
     case 'agent-cap': return `agents.${row.field}`;
     case 'base-parts':
+    case 'welcome':
     case 'reset-section':
     case 'reset-all': return null;
   }

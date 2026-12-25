@@ -24,7 +24,7 @@ describe('the repositories offered as a first project', () => {
   it('are the five changed last, in the usual places and right in the home folder', async () => {
     const folder = home({ 'Code/old': 9, 'Code/company/team/shop': 0, 'Workspace/api': 1, 'site': 2, 'work/a': 3, 'work/b': 4 });
     expect(await namesIn(folder)).toEqual(['shop', 'api', 'site', 'a', 'b']);
-    expect((await recentRepositories(folder))[0]).toMatchObject({ path: path.join(folder, 'Code/company/team/shop') });
+    expect((await recentRepositories(folder))[0]).toMatchObject({ path: path.join(folder, 'Code/company/team/shop'), place: '~/Code/company/team/shop' });
   });
 
   it('leave out what is too deep, a dependency, a worktree, a link and one inside another', async () => {

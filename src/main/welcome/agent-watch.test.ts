@@ -52,14 +52,14 @@ describe('the agents the welcome screen lists', () => {
     expect(watch.unprotected()).toBe('No namespaces');
   });
 
-  it('are asked again until they are ready, and never while one is still answering', async () => {
+  it('are asked again until they say the person is signed in, and never while one is still answering', async () => {
     const { at, asked, answers, read, watch } = machine({ claude: { refused: 'Claude is not signed in', signedOut: true }, opencode: undefined });
     expect(await read()).toMatchObject({ claude: { state: 'signed-out' }, opencode: { state: 'looking' } });
     expect(watch.unprotected()).toBeNull();
     at.now = 4000;
     await read();
     expect(asked).toEqual(['claude', 'opencode']);
-    answers.claude = OFFER;
+    answers.claude = { ...OFFER, signedIn: true };
     at.now = 6000;
     expect(await read()).toMatchObject({ claude: { state: 'ready' } });
     at.now = 20_000;

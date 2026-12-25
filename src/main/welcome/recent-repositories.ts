@@ -1,6 +1,7 @@
 import { readdir, stat } from 'node:fs/promises';
 import path from 'node:path';
 import type { Repository } from '../../shared/welcome/welcome';
+import { writtenPath } from '../projects/projects-first';
 
 // The git repositories changed last, for the welcome screen's first project. Asynchronous and one folder
 // at a time, so a slow disk holds up neither the window nor much else.
@@ -33,7 +34,7 @@ export async function recentRepositories(home: string, now: () => number = Date.
       // A link is no directory here, so none is followed. A `.git` that is a file is a worktree or a submodule.
       const folders = entries.filter((entry) => entry.isDirectory()).map(({ name }) => name);
       if (folder !== home && folders.includes('.git')) {
-        found.set(folder, { name: path.basename(folder), path: folder, changedAt: await changedAt(folder) });
+        found.set(folder, { name: path.basename(folder), path: folder, place: writtenPath(folder, home), changedAt: await changedAt(folder) });
         continue;
       }
       if (depth === 0) continue;

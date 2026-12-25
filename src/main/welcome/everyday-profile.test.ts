@@ -1,9 +1,15 @@
 import { describe, expect, it } from 'vitest';
+import { SHOWN_SWITCHES } from '../../shared/welcome/welcome';
+import { FIRST_SWITCHES } from '../sandbox/sandbox-request';
 import { everydayProfile, withEverydayProfile } from './everyday-profile';
 
 const PROTECTED = { level: 'go-ahead', sandbox: {} } as const;
 
 describe('the profile the welcome screen writes', () => {
+  it('starts from the switches every sandbox has', () => {
+    expect(FIRST_SWITCHES).toMatchObject(SHOWN_SWITCHES);
+  });
+
   it('is a first one with the rule for every purpose, and reads back', () => {
     const stored = withEverydayProfile({}, { agent: 'opencode', model: 'anthropic/some', permissions: { level: 'ask', sandbox: {} } }, 'claude');
     expect(stored).toEqual({ profiles: { everyday: { agent: 'opencode', model: 'anthropic/some', level: 'ask' } }, rules: { default: 'everyday' } });
@@ -31,7 +37,7 @@ describe('the profile the welcome screen writes', () => {
   });
 
   it('is not written for the permissions every start has, so an agent installed later is used', () => {
-    expect(withEverydayProfile({}, { permissions: PROTECTED }, 'claude')).toEqual({ profiles: {}, rules: {} });
+    expect(withEverydayProfile({}, { permissions: PROTECTED }, 'claude')).toBeNull();
     expect(withEverydayProfile({}, { permissions: { level: 'ask', sandbox: {} } }, 'claude')).toMatchObject({ profiles: { everyday: { agent: 'claude', level: 'ask' } } });
   });
 

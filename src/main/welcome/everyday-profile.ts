@@ -21,7 +21,8 @@ export function everydayProfile(stored: Stored): { profile: WelcomeProfile | nul
 }
 
 // The file's `profiles` and `rules` with the change in them; every other profile, rule and field is as it was.
-export function withEverydayProfile(stored: Stored, change: ProfileChange, firstAgent: string): { profiles: Stored; rules: Stored } | Refused {
+// Null when there is nothing to write.
+export function withEverydayProfile(stored: Stored, change: ProfileChange, firstAgent: string): { profiles: Stored; rules: Stored } | Refused | null {
   const { profiles = {}, rules = {} } = stored;
   if (!isRecord(profiles) || !isRecord(rules)) return { refused: 'The profiles or the rules in settings.json are not a set of names. Correct them there, then choose again.' };
   const name = trimmedTextOrNull(rules[EVERY_PURPOSE]) ?? freeName(profiles);
@@ -29,7 +30,7 @@ export function withEverydayProfile(stored: Stored, change: ProfileChange, first
   if (!isRecord(before)) return { refused: `The profile ${name} in settings.json is not a set of fields. Correct it there, then choose again.` };
   // What a start with no rule has already, on whichever agent is ready then. A rule would name one that may
   // never be installed.
-  if (change.agent === undefined && before.agent === undefined && isFirst(change.permissions)) return { profiles, rules };
+  if (change.agent === undefined && before.agent === undefined && isFirst(change.permissions)) return null;
   const after: Stored = { ...before, agent: change.agent ?? before.agent ?? firstAgent };
   // Both are in the words of the agent they were chosen for.
   if (after.agent !== before.agent) {

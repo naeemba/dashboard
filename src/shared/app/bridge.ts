@@ -36,6 +36,7 @@ import type { QueueStanding } from '../workers/worker-roster';
 import type { BranchChanges, BranchPullRequest, ChangeDiff, CommentReply, ExplorerPlace } from '../drawer/changes';
 import type { FileEntry, ViewerReply, DrawerReply, ResumeReply, SessionList } from '../drawer/drawer';
 import type { LastShown, ShownRecord } from './whats-new';
+import type { WelcomeBridge } from '../welcome/welcome';
 import type { UpdateView } from './update';
 import type { FrictionEntry } from '../friction/friction-entry';
 import type { CardLink, Triage } from '../friction/friction-triage';
@@ -178,7 +179,7 @@ export type LoadedSettings = { settings: Settings; shellCommand: string; project
 // A path in a Claude screen's message found as a file.
 export type ChatFile = { file: string };
 
-export type DashboardBridge = {
+export type DashboardBridge = WelcomeBridge & {
   platform: string;
   getRecentProjects(): Promise<Project[]>;
   openProject(projectPath: string | null): Promise<ProjectOpen>;

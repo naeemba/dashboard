@@ -1,4 +1,4 @@
-import type { Project, Refused } from '../app/bridge';
+import type { Refused } from '../app/bridge';
 
 // What main and the welcome screen say to each other (docs/welcome).
 
@@ -28,7 +28,9 @@ export type WelcomeAgent = {
   models: WelcomeModel[];
 };
 
-export type SwitchName = 'pushing' | 'localServers' | 'docker' | 'workerMerging';
+// The switches of the sandbox the screen has a row for, as a new user has them (FIRST_SWITCHES in main).
+export const SHOWN_SWITCHES = { pushing: true, localServers: true, docker: false, workerMerging: false };
+export type SwitchName = keyof typeof SHOWN_SWITCHES;
 export type Permissions = { level: 'ask' | 'go-ahead' | 'read-only'; sandbox: Record<string, unknown> };
 
 // The profile a start with no other rule uses, as settings.json has it.
@@ -43,8 +45,22 @@ export type WelcomeRead = {
   ruled: string[];
 };
 
-export type Repository = { name: string; path: string; changedAt: number };
+// `place` is the path as a person writes it, from `~/`.
+export type Repository = { name: string; path: string; place: string; changedAt: number };
 
 export type ProfileChange = { agent?: string; model?: string | null; permissions?: Permissions };
 
-export type FolderPick = Project | Refused | null;
+// Null for a dialog closed with nothing chosen.
+export type FolderPick = { name: string; path: string; place: string } | Refused | null;
+
+export type WelcomeBridge = {
+  // Whether it opens by itself. True once, for a new user's first launch.
+  isWelcomeDue(): Promise<boolean>;
+  // Answers at once with what is known, and looks again meanwhile.
+  readWelcome(): Promise<WelcomeRead>;
+  // The ones changed last, but for those open already.
+  recentRepositories(): Promise<Repository[]>;
+  // The folder dialog. Nothing is opened.
+  pickProjectFolder(): Promise<FolderPick>;
+  saveProfile(change: ProfileChange): Promise<{ output: string } | Refused>;
+};
