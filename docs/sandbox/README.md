@@ -396,7 +396,9 @@ With `agentSettings` open nothing is asked.
   number of a project (`projects/12`) is refused for a change, as it does not say whose it is. A
   maintainer's `glab api projects/:fullpath`, or one of a group, still shows its old runner token. A
   path alone on a line of a comment (`/login`) reads as a command of GitLab's, and is refused with
-  the reason.
+  the reason. With `origin` on another forge (not GitHub) under another path, `mr create` and a
+  change with no number answer only "404 Not Found", until the person sets `remote.pushDefault` to
+  the GitLab remote.
 - A GraphQL change names its comment or thread by an id, which does not say whose repository it is
   in. So an agent can resolve a thread or comment wherever the person may.
 - **Until its turn ends, an agent can write in a closed file that was replaced** by an update the
