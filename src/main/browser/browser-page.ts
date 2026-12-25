@@ -1,5 +1,6 @@
-import { mkdir, readdir, rm, stat, writeFile } from 'node:fs/promises';
+import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { dropOldFiles } from './browser-files';
 import { setTimeout as delay } from 'node:timers/promises';
 import type { Refused } from '../../shared/app/bridge';
 import { isRecord } from '../../shared/app/is-record';
@@ -37,8 +38,6 @@ const TALLEST_SHOT = 16_000;
 // A page that lays itself out wider than any screen is cut there, so a picture is never gigabytes.
 const WIDEST_SHOT = 4000;
 
-// How long a file is kept: each one saved clears the folder of those older.
-const FILE_KEPT_MS = 24 * 60 * 60 * 1000;
 // What the protocol says of a node the page dropped or hid since the snapshot, said as the ref being
 // stale. Any other failure, a closed tab or a hung page, is said as itself.
 const STALE_NODE = /not focusable|box model|layout object|no node|detached|could not find node|session with given id/i;
@@ -136,15 +135,6 @@ function evaluated(answer: unknown): { value: unknown } | { thrown: string } {
   }
   if (!isRecord(answer.result)) return { value: undefined };
   return { value: 'value' in answer.result ? answer.result.value : answer.result.unserializableValue };
-}
-
-// Everything in the folder saved longer ago than FILE_KEPT_MS, removed.
-async function dropOldFiles(folder: string, now: number): Promise<void> {
-  for (const name of await readdir(folder).catch(() => [])) {
-    const file = path.join(folder, name);
-    const taken = await stat(file).then((found) => found.mtimeMs, () => now);
-    if (now - taken > FILE_KEPT_MS) await rm(file, { recursive: true, force: true });
-  }
 }
 
 // What DOM.describeNode says of a node, read as a file input or not. Its attributes are a flat list,

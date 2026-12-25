@@ -40,8 +40,9 @@ export function agentDoor(ports: AgentDoorPorts) {
     ...ports,
     receiver(name) {
       const session = ports.sessionNamed(name);
-      const stored = session === undefined ? undefined : ports.session(session);
-      return stored && rightsOf(stored);
+      if (session === undefined) return undefined;
+      const [stored, at] = [ports.session(session), ports.placeOf(session)];
+      return stored && at && { project: at.project, ...rightsOf(stored) };
     },
   };
   return async (session: string, request: SessionRequest): Promise<SessionReply> => {

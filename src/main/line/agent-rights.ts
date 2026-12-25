@@ -14,7 +14,7 @@ import { isInside } from '../panes/shell-directory';
 import { looserSwitches, mostToGive } from '../sandbox/looser-switches';
 import type { SandboxRole, SandboxSwitches } from '../sandbox/sandbox-request';
 import type { AskingAgent } from '../workers/asking-agent';
-import { parseSessionCommand, type SessionCommand, type SessionRequest } from '../workers/session-cli';
+import { parseSessionCommand, type SessionRequest } from '../workers/session-cli';
 
 // What an agent of the runner's may ask of the app (docs/command/README.md#from-the-sandbox). The app has the
 // person's full rights, so whatever is not allowed here is refused: a new command is refused until it gets
@@ -41,11 +41,11 @@ export type RightsPorts = {
   // The same of a start in the queue.
   askedFor(queueId: string): { asker: AskingAgent; project: string } | undefined;
   // What the session of that name may do, when it is one of the runner's.
-  receiver(name: string): Pick<AskingSession, 'readOnly' | 'switches'> | undefined;
+  receiver(name: string): Pick<AskingSession, 'project' | 'readOnly' | 'switches'> | undefined;
   // The card the worktree was made for.
   cardOf(worktree: string): { id: string; project: string } | undefined;
-  // Whether the tab shows a file of this machine.
-  showsFile(tab: number): boolean;
+  // The project whose browser has the tab, and whether it shows a file of this machine.
+  tabOf(tab: number): { project: string; showsFile: boolean } | undefined;
   // A path with its links followed.
   realPath(folder: string): string;
 };
@@ -62,7 +62,7 @@ function paneRights(args: readonly string[], who: AskingSession, ports: RightsPo
   if (!parsed.ok) return no(parsed.message);
   const { command } = parsed;
   switch (command.kind) {
-    case 'start': return startRights(args, command, isManager);
+    case 'start': return startRights(args, isManager);
     case 'list': return command.all && !isManager ? no('--all is the manager\'s: it lists the panes of every project') : args;
     case 'status': case 'queue': return args;
     case 'unqueue': return isSame(ports.askedFor(command.queueId), who) ? args : no(`${command.queueId} is not a start you asked for`);
@@ -74,15 +74,17 @@ function paneRights(args: readonly string[], who: AskingSession, ports: RightsPo
   }
 }
 
-function startRights([verb, ...words]: readonly string[], { as, from, project }: Extract<SessionCommand, { kind: 'start' }>, isManager: boolean): readonly string[] | Refused {
-  if (as !== null && as !== 'agent') return no('An agent in the sandbox starts only agents in the sandbox: leave out --screen and --terminal');
+// Looks at the very words the app gets: `--agent` put ahead of them can change what the rest mean.
+function startRights([verb, ...words]: readonly string[], isManager: boolean): readonly string[] | Refused {
+  const args = words.includes('--agent') ? [verb, ...words] : [verb, '--agent', ...words];
+  const parsed = parseSessionCommand(args);
+  if (!parsed.ok) return no(parsed.message);
+  const { command } = parsed;
+  if (command.kind !== 'start' || command.as !== 'agent') return no('An agent in the sandbox starts only agents in the sandbox: leave out --screen and --terminal');
+  const { from, project } = command;
   if (project !== null && !isManager) return no('--project is the manager\'s: another project\'s main agent starts the workers there');
   // Git would read it as a flag of its own.
-  if (from?.startsWith('-')) return no('--from needs a branch or a commit');
-  const args = [verb, '--agent', ...words.filter((word) => word !== '--agent')];
-  const again = parseSessionCommand(args);
-  if (!again.ok) return no(again.message);
-  return again.command.kind === 'start' && again.command.as === 'agent' ? args : no('the start was not one the app could read');
+  return from?.startsWith('-') ? no('--from needs a branch or a commit') : args;
 }
 
 function jobRights(args: readonly string[], who: AskingSession, folder: string): readonly string[] | Refused {
@@ -111,12 +113,16 @@ function browserRights(args: readonly string[], who: AskingSession, ports: Right
     // The app would read it with the person's rights, a key among them.
     if (typeof url !== 'string' && !isRefused(url)) return no('The browser opens no file for an agent in the sandbox. Serve the folder on a port of your own, and open that.');
   }
-  if ('tab' in asked && ports.showsFile(Number(asked.tab))) return no(`Tab ${String(asked.tab)} shows a file of this machine, which an agent in the sandbox does not get to see`);
+  const tab = 'tab' in asked ? ports.tabOf(Number(asked.tab)) : undefined;
+  // Each project's browser has sign-ins of its own, and a tab's number is the same in all of them.
+  if (tab !== undefined && tab.project !== who.project && who.role !== 'manager') return no(`Tab ${String(asked.tab)} is in another project's browser`);
+  if (tab?.showsFile) return no(`Tab ${String(asked.tab)} shows a file of this machine, which an agent in the sandbox does not get to see`);
   return [BROWSER_REQUEST, who.pane, JSON.stringify(asked), who.project];
 }
 
 function messageRights(args: readonly string[], who: AskingSession, ports: RightsPorts): readonly string[] | Refused {
   const receiver = ports.receiver(args[1] ?? '');
+  if (receiver !== undefined && receiver.project !== who.project && (who.role === 'worker' || who.readOnly)) return no(`${args[1]} is in another project. Say in your last message what it should know.`);
   // The receiver does what a message says, so one to a session that may do more would be a way out.
   const isHeld = receiver !== undefined && (receiver.readOnly || !who.readOnly) && looserSwitches(receiver.switches, mostToGive(who)).length === 0;
   return isHeld ? args : no(`${args[1]} may do more than you, or is no agent in a sandbox, so it takes no message from you. Say it in your last message.`);

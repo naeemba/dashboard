@@ -15,7 +15,7 @@ function door(answer: (request: SessionRequest, files: string) => SessionReply |
   const ask = agentDoor({
     session: (id) => (id === 'gone' ? undefined : { role: 'main', folder: '/work/api', level: 'ask', switches: FIRST_SWITCHES }),
     placeOf: (session) => (session === 's1' ? { pane: '2:3', place: 3, project: '/work/api' } : undefined),
-    sessionNamed: () => undefined, hearsOf: () => undefined, askedFor: () => undefined, cardOf: () => undefined, showsFile: () => false, realPath: (folder) => folder,
+    sessionNamed: () => undefined, hearsOf: () => undefined, askedFor: () => undefined, cardOf: () => undefined, tabOf: () => undefined, realPath: (folder) => folder,
     browserFiles, recordFeedback: (draft) => { feedback.push(draft); return true; }, answer: async (request) => answer(request, browserFiles),
   });
   return { ask, browserFiles, feedback };

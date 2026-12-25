@@ -23,7 +23,7 @@ type AppAgentDoor = {
   queued(): readonly { entry: QueueEntry }[];
   worktrees(): readonly WorktreeEntry[];
   mail: Pick<ReturnType<typeof appMail>, 'paneNamed'>;
-  browser: Pick<ReturnType<typeof browserActions>, 'showsFile'>;
+  browser: Pick<ReturnType<typeof browserActions>, 'tabOf'>;
   answer(request: SessionRequest): Promise<SessionReply>;
 };
 
@@ -52,7 +52,7 @@ export function appAgentDoor({ userData, agents, projectPath, mainsWorkers, queu
       const made = worktrees().find((one) => realPath(one.worktreePath) === worktree);
       return made && { id: made.cardId, project: made.projectPath };
     },
-    showsFile: browser.showsFile,
+    tabOf: browser.tabOf,
     realPath,
     browserFiles: browserFileFolder(userData),
     recordFeedback: (draft) => recordFriction(userData, draft),

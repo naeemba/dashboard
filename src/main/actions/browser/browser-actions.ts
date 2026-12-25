@@ -133,8 +133,14 @@ export function browserActions(table: Channels, main: BrowserMain, panes: PaneLo
       const tabs = clock.ended(views.ports.allBrowsers(), pane, views.shown());
       if (tabs.length > 0) asking.tellWorker(pane, turnEndQuestion(tabs));
     },
-    // Whether the tab shows a file of this machine rather than a web page.
-    showsFile: (tab: number): boolean => [...views.ports.allBrowsers().values()].some(({ tabs }) => tabs.some(({ id, url }) => id === tab && url.startsWith(`${LOCAL_SCHEME}:`))),
+    // The project whose browser has the tab, and whether it shows a file of this machine.
+    tabOf(tab: number): { project: string; showsFile: boolean } | undefined {
+      for (const [project, { tabs }] of views.ports.allBrowsers()) {
+        const found = tabs.find(({ id }) => id === tab);
+        if (found !== undefined) return { project, showsFile: found.url.startsWith(`${LOCAL_SCHEME}:`) };
+      }
+      return undefined;
+    },
     requests: (otherwise: (request: SessionRequest) => Promise<SessionReply>) => browserRequests({
       ...panes, actions, reads: page.reads, used: (pane, tab) => clock.calledOn(views.ports.allBrowsers(), pane, tab, Date.now()),
     }, otherwise),

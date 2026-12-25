@@ -23,12 +23,14 @@ const ports: RightsPorts = {
   })[pane],
   askedFor: (queueId) => (queueId === 'q1' ? { asker: { session: 's1', place: 3 }, project: '/work/api' } : undefined),
   receiver: (name) => ({
-    same: { readOnly: false, switches: FIRST_SWITCHES },
-    merges: { readOnly: false, switches: { ...FIRST_SWITCHES, workerMerging: true } },
-    docker: { readOnly: false, switches: { ...FIRST_SWITCHES, docker: true } },
+    same: { project: '/work/api', readOnly: false, switches: FIRST_SWITCHES },
+    merges: { project: '/work/api', readOnly: false, switches: { ...FIRST_SWITCHES, workerMerging: true } },
+    reads: { project: '/work/web', readOnly: true, switches: FIRST_SWITCHES },
+    'main-web': { project: '/work/web', readOnly: false, switches: FIRST_SWITCHES },
+    docker: { project: '/work/api', readOnly: false, switches: { ...FIRST_SWITCHES, docker: true } },
   })[name],
   cardOf: (worktree) => (worktree === '/work/api.worktrees/fix' ? { id: 'c1f2', project: '/work/api' } : undefined),
-  showsFile: (tab) => tab === 7,
+  tabOf: (tab) => ({ 7: { project: '/work/api', showsFile: true }, 8: { project: '/work/api', showsFile: false }, 9: { project: '/work/web', showsFile: false } })[tab],
   realPath: (folder) => (folder === '/work/api/link' ? '/work/web' : folder),
 };
 
@@ -49,7 +51,9 @@ describe('what an agent in the sandbox may ask', () => {
     expect(ask(main, 'start', '--worktree', 'Fix it')).toEqual(allowed('start', '--agent', '--worktree', 'Fix it'));
     expect(ask(main, 'start', '--agent', 'Fix it')).toEqual(allowed('start', '--agent', 'Fix it'));
     expect(ask(main, 'start', '--from', 'fix-login', '--worktree', 'Go on')).toEqual(allowed('start', '--agent', '--from', 'fix-login', '--worktree', 'Go on'));
-    for (const words of [['--screen'], ['--terminal'], ['--terminal', '--agent'], ['--model', 'large'], ['--mode', 'auto'], ['--project', 'web'], ['--worktree', '--from=--detach'], ['--worktree', '--from', '-f']]) {
+    for (const words of [['--screen'], ['--terminal'], ['--terminal', '--agent'], ['--model', 'large'], ['--mode', 'auto'], ['--project', 'web'], ['--worktree', '--from=--detach'], ['--worktree', '--from', '-f'],
+      // Words that the first parse takes for a value, and a parse without `--agent` would not.
+      ['--worktree', '--title', '--agent', '--after', '--project', 'web'], ['--worktree', '--title', '--agent', '--from', '--screen']]) {
       expect(ask(main, 'start', ...words, 'Fix it'), words.join(' ')).toEqual(refusal);
     }
     expect(ask(manager, 'start', '--project', 'web', 'Fix it')).toEqual(allowed('start', '--agent', '--project', 'web', 'Fix it'));
@@ -103,6 +107,10 @@ describe('what an agent in the sandbox may ask', () => {
     expect(look(worker, { verb: 'open', url: 'example.com', project: null })).toEqual(allowed(BROWSER_REQUEST, '2:3', '{"verb":"open","url":"example.com","project":null}', '/work/api'));
     for (const url of ['/home/me/.ssh/id_rsa', '~/keys.html', 'file:///home/me/x.html', 'dashboard-file://granted/x.html']) expect(look(main, { verb: 'open', url, project: null }), url).toEqual(refusal);
     expect([look(main, { verb: 'tabs', project: '/work/web' }), look(main, { verb: 'claim', tab: 7 }), look(main, { verb: 'read', tab: '7' })]).toEqual([refusal, refusal, refusal]);
+    const claim = (tab: number) => [BROWSER_REQUEST, '2:3', JSON.stringify({ verb: 'claim', tab })];
+    expect(look(main, { verb: 'claim', tab: 8 })).toEqual(allowed(...claim(8), '/work/api'));
+    expect([look(main, { verb: 'claim', tab: 9 }), look(worker, { verb: 'read', tab: 9 })]).toEqual([refusal, refusal]);
+    expect(look(manager, { verb: 'claim', tab: 9 })).toEqual(allowed(...claim(9), manager.project));
     for (const switches of [{ internet: ['example.com'] }, { localServers: false }]) {
       expect(look({ ...main, switches: { ...FIRST_SWITCHES, ...switches } }, { verb: 'tabs', project: null })).toEqual(refusal);
     }
@@ -112,6 +120,9 @@ describe('what an agent in the sandbox may ask', () => {
     const write = (who: AskingSession, to: string) => ask(who, MESSAGE_REQUEST, to, 'Hello');
     expect([write(worker, 'same'), write(main, 'merges')]).toEqual([allowed(MESSAGE_REQUEST, 'same', 'Hello'), allowed(MESSAGE_REQUEST, 'merges', 'Hello')]);
     expect([write(worker, 'merges'), write(main, 'docker'), write(reader, 'same'), write(main, 'main-api')]).toEqual([refusal, refusal, refusal, refusal]);
+    // Another project's main is main's to write to, and nobody else's.
+    expect(write(main, 'main-web')).toEqual(allowed(MESSAGE_REQUEST, 'main-web', 'Hello'));
+    expect([write(worker, 'main-web'), write(reader, 'reads')]).toEqual([refusal, refusal]);
     expect(write({ ...main, switches: { ...FIRST_SWITCHES, internet: [] } }, 'same')).toEqual(refusal);
   });
 

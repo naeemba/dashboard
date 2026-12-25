@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
-import { homedir, tmpdir } from 'node:os';
+import { homedir } from 'node:os';
 import path from 'node:path';
 import { bind, isRefused } from '../actions/action';
 import { settingsProxy, type SettingsProxyPorts } from '../actions/settings/proxy';
@@ -9,6 +9,7 @@ import { failureLine } from '../command/failure-line';
 import { settingsFilePath, writeSettingsSection } from '../settings/settings-store';
 import { failureText } from '../../shared/errors/failure';
 import { projectNamedInFile } from '../projects/project-named';
+import { cacheHome } from '../app/config-home';
 import { LINE_VARIABLE } from '../line/line-words';
 import { askThen } from '../workers/session-socket';
 import { fileHere, sentFiles } from './files-on-line';
@@ -92,5 +93,5 @@ export async function runBrowserProgram(words: readonly string[]): Promise<numbe
     return 1;
   }
   const out = command.verb === 'eval' ? command.out : null;
-  return askThen([BROWSER_REQUEST, pane ?? '', JSON.stringify(sent === undefined ? command : { ...command, ...sent }), paneProject ?? ''], (reply) => fileHere(reply, out, path.join(tmpdir(), 'dashboard-browser')));
+  return askThen([BROWSER_REQUEST, pane ?? '', JSON.stringify(sent === undefined ? command : { ...command, ...sent }), paneProject ?? ''], (reply) => fileHere(reply, out, path.join(cacheHome(process.env, homedir()), 'dashboard-browser')));
 }
