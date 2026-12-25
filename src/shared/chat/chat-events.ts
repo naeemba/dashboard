@@ -30,8 +30,9 @@ function peerSender(origin: unknown): string | undefined {
 }
 
 // Whether a session state message says a turn is under way: running or waiting on a permission
-// answer, not idle, which comes only after the turn's result. Undefined for any other message, and
-// for every message of a session not started with CLAUDE_CODE_EMIT_SESSION_STATE_EVENTS.
+// answer, not idle, which comes after the turn's result, or with none for a prompt that ran no turn.
+// Undefined for any other message, and for every message of a session not started with
+// CLAUDE_CODE_EMIT_SESSION_STATE_EVENTS.
 export function turnUnderWay(message: Record<string, unknown>): boolean | undefined {
   if (message.type !== 'system' || message.subtype !== 'session_state_changed') return undefined;
   return message.state === 'running' || message.state === 'requires_action';
