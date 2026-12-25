@@ -73,6 +73,21 @@ runnerSuite('the actions on an agent\'s session', { concurrent: true }, () => {
     await app.stopAll();
   });
 
+  it('takes two messages that come together to a stopped session, in their order', async () => {
+    const place = machine(entry);
+    const app = place.app();
+    const { ask } = door(place, app);
+    await ask('start', { prompt: 'hello' });
+    await stateIs(app, 'session-1', 'idle');
+    await ask('stop', { session: 'session-1' });
+    await until(() => !app.holds('session-1'));
+    place.database.exec('UPDATE agent_sessions SET agent_session = \'kept-session\'');
+    const replies = await Promise.all(['wait', 'second'].map((text) => ask('send', { session: 'session-1', text })));
+    expect(replies).toMatchObject([{ ok: true }, { ok: true }]);
+    await hasSaid(app, 'session-1', 'Heard second');
+    await app.stopAll();
+  });
+
   it('resumes a session by a message, and by the answer it was stopped for', async () => {
     const place = machine(entry);
     const before = place.app();

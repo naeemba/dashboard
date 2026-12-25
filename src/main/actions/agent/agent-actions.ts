@@ -8,6 +8,7 @@ import type { Launch } from '../../runner/agent-launch';
 import type { AgentStore, StoredSession } from '../../runner/agent-store';
 import { SessionEnded, type AgentRunners } from '../../runner/runner-client';
 import { PERMISSION_LEVELS, type AnsweredQuestion, type PermissionLevel } from '../../runner/runner-protocol';
+import { oneAtATime } from '../../ship/ship';
 import { action, bind, isRefused } from '../action';
 import { isFilledText } from '../input';
 
@@ -23,6 +24,10 @@ type AgentPorts = {
   prepare(agent: string, place: AgentPlace, level: PermissionLevel): Promise<Launch | Refused>;
 };
 
+// A message, and whatever starts an agent again, goes in turn per session: two that come together would
+// both start it.
+type InTurn = { inTurn: ReturnType<typeof oneAtATime> };
+
 const NO_SESSION: Refused = { refused: 'There is no such session' };
 const NEVER_OPENED: Refused = { refused: 'Its agent never opened this session, so there is nothing to go on with. Start a new one.' };
 
@@ -34,7 +39,7 @@ type SessionInput = { session: string };
 const sessionInput = (raw: Record<string, unknown>): SessionInput | Refused => (isFilledText(raw.session) ? { session: raw.session } : NO_SESSION);
 
 // Says something to the session's agent, and answers the number of its last line before that. Null when it
-// has none: one that was being stopped is gone by then, and the records have the last of it.
+// has none: one that was being stopped is gone by then.
 async function told({ runners, store }: AgentPorts, session: string, tell: () => Promise<void>): Promise<number | null> {
   await runners.ready;
   if (runners.holds(session)) {
@@ -46,8 +51,13 @@ async function told({ runners, store }: AgentPorts, session: string, tell: () =>
       if (!(error instanceof SessionEnded)) throw error;
     }
   }
-  await runners.catchUp(session);
   return null;
+}
+
+// What the records say of a session whose agent is not running, with the last of what it said.
+async function stopped({ runners, store }: AgentPorts, session: string): Promise<StoredSession | undefined> {
+  await runners.catchUp(session);
+  return store.session(session);
 }
 
 // The session, and the number of its last line before this: what comes after it is what the caller asked for.
@@ -96,13 +106,12 @@ const agentSend = action('agent.send', {
   words: ['session', 'text'],
   input: (raw): { session: string; text: string } | Refused =>
     (!isFilledText(raw.session) ? NO_SESSION : !isFilledText(raw.text) ? { refused: 'no message was given' } : { session: raw.session, text: raw.text }),
-  async run(ports: AgentPorts, { session, text }) {
-    const { runners, store } = ports;
+  run: (ports: AgentPorts & InTurn, { session, text }) => ports.inTurn(session, async () => {
     try {
-      const say = (): Promise<void> => runners.send(session, [{ type: 'text', text }]);
+      const say = (): Promise<void> => ports.runners.send(session, [{ type: 'text', text }]);
       const before = await told(ports, session, say);
       if (before !== null) return following(session, before);
-      const stored = store.session(session);
+      const stored = await stopped(ports, session);
       if (stored === undefined) return NO_SESSION;
       const refused = await resume(ports, stored);
       if (refused !== null) return refused;
@@ -111,7 +120,7 @@ const agentSend = action('agent.send', {
     } catch (error: unknown) {
       return failed(error);
     }
-  },
+  }),
 });
 
 const agentAnswer = action('agent.answer', {
@@ -119,18 +128,21 @@ const agentAnswer = action('agent.answer', {
   input: (raw): { session: string; question: string; answer: QuestionAnswer } | Refused =>
     (!isFilledText(raw.session) ? NO_SESSION : !isFilledText(raw.question) ? { refused: 'no question was named' }
       : !isAnswer(raw.answer) ? { refused: 'the answer is a choice, the values of a form, or none' } : { session: raw.session, question: raw.question, answer: raw.answer }),
-  async run(ports: AgentPorts, { session, question, answer }) {
-    const { runners, store } = ports;
+  async run(ports: AgentPorts & InTurn, { session, question, answer }) {
+    const { runners, store, inTurn } = ports;
     try {
+      // Not in turn: a message can be waiting for a session that asks this while it opens.
       const before = await told(ports, session, () => runners.answer(session, question, answer));
       if (before !== null) return following(session, before);
-      const stored = store.session(session);
-      if (stored === undefined) return NO_SESSION;
-      const asked = store.openQuestions(session).find(({ id }) => id === question);
-      if (asked === undefined) return { refused: 'This question is not waiting for an answer' };
-      const refusal = answerRefusal(answer, asked.asks === 'permission' ? asked.choices.map(({ id }) => id) : undefined);
-      if (refusal !== null) return { refused: refusal };
-      return await resume(ports, stored, { question: asked, answer }) ?? following(session, stored.copied);
+      return await inTurn(session, async () => {
+        const stored = await stopped(ports, session);
+        if (stored === undefined) return NO_SESSION;
+        const asked = store.openQuestions(session).find(({ id }) => id === question);
+        if (asked === undefined) return { refused: 'This question is not waiting for an answer' };
+        const refusal = answerRefusal(answer, asked.asks === 'permission' ? asked.choices.map(({ id }) => id) : undefined);
+        if (refusal !== null) return { refused: refusal };
+        return await resume(ports, stored, { question: asked, answer }) ?? following(session, stored.copied);
+      });
     } catch (error: unknown) {
       return failed(error);
     }
@@ -170,8 +182,11 @@ const agentRead = action('agent.read', {
   },
 });
 
-export const agentActions = (ports: AgentPorts) => ({
-  start: bind(agentStart, ports), send: bind(agentSend, ports), answer: bind(agentAnswer, ports),
-  cancel: bind(agentCancel, ports), stop: bind(agentStop, ports), list: bind(agentList, ports), read: bind(agentRead, ports),
-});
+export function agentActions(ports: AgentPorts) {
+  const queued = { ...ports, inTurn: oneAtATime() };
+  return {
+    start: bind(agentStart, ports), send: bind(agentSend, queued), answer: bind(agentAnswer, queued),
+    cancel: bind(agentCancel, ports), stop: bind(agentStop, ports), list: bind(agentList, ports), read: bind(agentRead, ports),
+  };
+}
 export type AgentActions = ReturnType<typeof agentActions>;

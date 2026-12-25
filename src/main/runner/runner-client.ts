@@ -25,7 +25,8 @@ export type AgentRunners = {
   start(start: AgentStart): Promise<void>;
   // Whether an agent has the session now, one that is being stopped included.
   holds(session: string): boolean;
-  // The records have all that a session nobody holds said, so it can start again. Throws when they cannot.
+  // The records have all that a session nobody holds or starts said, so it can start again. Throws when
+  // they cannot.
   catchUp(session: string): Promise<void>;
   // Both throw SessionEnded for a session that was being stopped, once its agent is gone.
   send(session: string, content: Content[]): Promise<void>;
@@ -76,6 +77,7 @@ const noRunner = (socketPath: string): string =>
   `No runner started, so no agent can. It needs \`node\` on the PATH of your login shell (${process.env.SHELL ?? '$SHELL is not set'}), and a socket at ${socketPath}, a path of about 100 letters at most.`;
 const NOT_ON_WINDOWS = 'Agents over ACP do not run on Windows yet';
 const RUNNER_ENDED = 'The runner ended';
+const RUNS_ALREADY = 'This session is running already';
 const NOT_COPIED = 'What this session said last is not in the records yet, so it cannot go on. The log of the app says why.';
 
 export function agentRunners({ folder, socket: ownSocket, launch, store, warn }: {
@@ -252,6 +254,10 @@ export function agentRunners({ folder, socket: ownSocket, launch, store, warn }:
     throw new Error(noRunner(ownSocket));
   }
 
+  // From the call to the runner's answer. Its spool is there before the runner has said whose it is, and
+  // looks like one left behind.
+  const starting = new Set<string>();
+
   // Set when a spool here may be one that a runner still writes in.
   let isUnsure = false;
   const ready = takeUp().catch((error: unknown) => {
@@ -269,18 +275,25 @@ export function agentRunners({ folder, socket: ownSocket, launch, store, warn }:
   return {
     ready,
     async start(start) {
-      await ready;
-      reaching ??= reach().finally(() => { reaching = null; });
-      const runner = await reaching;
-      if (holding(start.session) !== undefined) throw new Error('This session is running already');
-      await runner.call({ type: 'start', start });
-      copy(start.session);
+      const { session } = start;
+      if (starting.has(session)) throw new Error(RUNS_ALREADY);
+      starting.add(session);
+      try {
+        await ready;
+        reaching ??= reach().finally(() => { reaching = null; });
+        const runner = await reaching;
+        if (holding(session) !== undefined) throw new Error(RUNS_ALREADY);
+        await runner.call({ type: 'start', start });
+        copy(session);
+      } finally {
+        starting.delete(session);
+      }
     },
     holds: (session) => holding(session) !== undefined,
     async catchUp(session) {
       await ready;
       await Promise.all(goings);
-      if (!existsSync(spoolFile(folder, session)) || holding(session) !== undefined) return;
+      if (!existsSync(spoolFile(folder, session)) || starting.has(session) || holding(session) !== undefined) return;
       if (isUnsure || !finish(session)) throw new Error(NOT_COPIED);
     },
     send: (session, content) => callFor(session, { type: 'send', session, content }),

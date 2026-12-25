@@ -5,7 +5,7 @@ import { neverWithin, until } from '../../shared/testing/until';
 import { runnerSuite } from '../testing/windows-skips';
 import { asksWhileOpening, buildRunner, exited, hasBegun, hasSaid, isWhole, machine, recordsOf, saidIn, silentAfterGreeting, spoolsIn, stateIs, text } from './runner-fixture';
 import { runnerFolder } from './runner-protocol';
-import { spoolFile } from './spool';
+import { createSpool, headerOf, spoolFile } from './spool';
 
 // Real processes throughout: an app's half, a runner from its bundle and the stand-in agent.
 runnerSuite('the runner', { concurrent: true }, () => {
@@ -241,6 +241,21 @@ runnerSuite('the runner', { concurrent: true }, () => {
     expect(app.store.session('one')).toMatchObject({ state: 'closed', reason: 'stopped' });
     expect(spoolsIn(userData)).toEqual([]);
     expect(isWhole(app.store.lines('one', 0))).toBe(true);
+    await app.stopAll();
+  });
+
+  it('leaves the spool of a session that is starting alone', async () => {
+    const { userData, app: open, start } = machine(entry);
+    const app = open();
+    await app.ready;
+    const beginning = start('one');
+    const started = expect(app.start(beginning)).rejects.toThrow('EEXIST');
+    await expect(app.start(beginning)).rejects.toThrow('running already');
+    // As the runner makes it, before the app has heard whose it is.
+    createSpool(spoolFile(runnerFolder(userData), 'one'), headerOf(beginning, beginning.project), 0).close();
+    await app.catchUp('one');
+    expect(spoolsIn(userData)).toEqual(['one.jsonl']);
+    await started;
     await app.stopAll();
   });
 
