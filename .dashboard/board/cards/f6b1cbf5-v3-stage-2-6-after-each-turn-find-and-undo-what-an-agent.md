@@ -11,7 +11,7 @@ pullRequest: 767
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2026-12-25T01:16:40.842Z
-updatedAt: 2026-12-25T06:21:28.458Z
+updatedAt: 2026-12-25T06:45:41.408Z
 ---
 
 Goal: after each turn the app finds what an agent changed that would run outside the sandbox. Needed before agents run in the sandbox by default.
@@ -43,3 +43,7 @@ Review loop on #767 ended at its 6-round limit, not converged: 47 findings fixed
 <!-- comment 2026-12-25T06:21:28.458Z -->
 
 Not merged at the round limit. The worker fixes the three open gaps in #767, each with a test that shows it first, then one re-review of everything after eb650ffb5. The person is asked before landing: a tracked settings link that a commit replaced is now reported and left, where the card said to put it back.
+
+<!-- comment 2026-12-25T06:45:41.408Z -->
+
+The three gaps in #767 were real, each shown by a failing test first. Two are closed; the settings link one is closed for ordinary files and folders in the project. The re-review after eb650ffb5 found 13 things (3 medium, 6 low, 4 nit): 10 fixed, 3 threads open for a decision, all about what a replaced settings link leads to. CI is green on b1c14ce60, after two Windows runs timed out in tests the pull request does not touch. Not merged.
