@@ -1,4 +1,4 @@
-import { readdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { addCard, emptyBoard } from '../../shared/board/board';
@@ -220,6 +220,7 @@ describe('the file DASHBOARD_BOARD names', () => {
     vi.stubEnv(FEATURES_VARIABLE, '{}');
     const project = temporaryFolder('board-file-');
     vi.stubEnv('DASHBOARD_PANE_PROJECT', project);
+    mkdirSync(join(project, '.dashboard'));
     vi.spyOn(process, 'cwd').mockReturnValue(project);
     const stdout = vi.spyOn(process.stdout, 'write').mockReturnValue(true);
     expect(await runBoardFile(['add', '--help'])).toBe(0);
