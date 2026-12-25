@@ -26,15 +26,18 @@ export const updateDownload = action<UpdateDownloadPorts, Record<string, never>,
     const current = ports.state();
     if (current.kind !== 'available') return { refused: refusal(current) };
     const { release } = current;
-    ports.set({ kind: 'downloading', release });
     let said = '';
     try {
-      await ports.stage(release, (progress) => {
+      const staging = ports.stage(release, (progress) => {
         // Told for every chunk; the window only for a figure that reads differently.
         if (progressText(progress) === said) return;
         said = progressText(progress);
         ports.set({ kind: 'downloading', release, progress });
       });
+      // After the stage has begun, which says its first figure before it waits: the window logs only the
+      // first line of a download, and without a figure that line says a quit loses it.
+      if (said === '') ports.set({ kind: 'downloading', release });
+      await staging;
     } catch (error: unknown) {
       ports.set({ kind: 'available', release, failure: `Not downloaded: ${failureText(error)}` });
       throw error;

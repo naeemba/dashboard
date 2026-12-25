@@ -100,7 +100,7 @@ describe('update.download', () => {
     });
     await bind(updateDownload, { ...ports, stage }).call({});
     expect(ports.set.mock.calls.map(([next]) => ('progress' in next ? next.progress?.received : next.kind)))
-      .toEqual(['downloading', 20 * MB, 21 * MB, 'staged']);
+      .toEqual([20 * MB, 21 * MB, 'staged']);
   });
 
   it('puts a failed download back as available, with the failure', async () => {
