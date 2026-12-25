@@ -33,8 +33,8 @@ export type MachineFacts = {
 
 // A path the program may read and not write. A missing one is made first: the library's stand-in for a
 // missing path is a device file, which an agent refuses to read and a killed app leaves behind. One
-// with no `made` is known to be there.
-export type ClosedPath = { path: string; made?: { kind: 'folder' } | { kind: 'file'; text: string } };
+// with no `made` is known to be there. `reads` is the recipe's (SettingsPath).
+export type ClosedPath = { path: string; reads?: string[]; made?: { kind: 'folder' } | { kind: 'file'; text: string } };
 
 export type NetworkRules =
   // The machine's own network: no list of hosts can be held, and every program works.
@@ -190,7 +190,7 @@ function dockerSockets(home: string, runtimeFolder: string, environment: Record<
 export function sandboxRules(request: SandboxRequest, { home, userId, git }: MachineFacts): SandboxRules {
   const { recipe, switches, environment, cacheFolder } = request;
   const folder = workingFolder(request);
-  const made = (settings: SettingsPath[]): ClosedPath[] => settings.map((one) => ({ path: one.path, made: one }));
+  const made = (settings: SettingsPath[]): ClosedPath[] => settings.map((one) => ({ path: one.path, made: one, ...(one.kind === 'folder' && { reads: one.reads }) }));
   const ofGit = git === null ? { mayWrite: [], closed: [] } : gitRules(git, switches);
   const runtimeFolder = `/run/user/${userId}`;
   const docker = dockerSockets(home, runtimeFolder, environment);

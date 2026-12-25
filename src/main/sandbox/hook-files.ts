@@ -65,7 +65,7 @@ export async function readHookFiles(named: string | null, top: string, gitFolder
 }
 
 // A folder or a file each. Nothing of one that is the whole tree, git's own or outside the tree.
-export async function readFilesIn(places: string[], top: string, gitFolder: string): Promise<HookFiles> {
+async function readFilesIn(places: string[], top: string, gitFolder: string): Promise<HookFiles> {
   const listed: { file: string; size: number }[] = [];
   const found: [string, HookFile][] = [];
   const folders = [...new Set(places)].filter((each) => isInside(each, top) && each !== top && !isInside(each, gitFolder));
