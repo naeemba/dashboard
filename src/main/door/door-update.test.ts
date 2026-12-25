@@ -132,6 +132,17 @@ describeInSandbox('an update that changes files closed to the agent', () => {
     expect(world.read('.agent.json')).not.toContain('mine');
   });
 
+  it('puts a replaced file back after the agent closed it to everybody, and killed the command that waited', async () => {
+    const world = makeUpdateWorld({ '.agent.json': '{"new":1}\n' });
+    const { run, stops, door } = await agentShell(world, helper, 'worker', { ask: yes });
+    await run(`git fetch -q; git merge origin/main & merging=$!
+      while ! grep -q new .agent.json; do sleep 0.002; done
+      chmod 000 .agent.json; kill -9 $merging; wait`);
+    await vi.waitFor(() => expect(stops()).toBe(1), { timeout: 20_000 });
+    expect(door.close()).toEqual([]);
+    expect(world.read('.agent.json')).toBe('{"new":1}\n');
+  });
+
   it('writes through no link the agent left, and runs none of its programs', async () => {
     const world = makeUpdateWorld({ '.agent/rules.md': 'new rule\n', 'folder/file': 'new\n' });
     symlinkSync(world.home, path.join(world.worktree, 'folder'));

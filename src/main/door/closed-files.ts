@@ -1,7 +1,6 @@
-import { existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { chmodSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { SAFE_GIT } from '../app/git';
-import { orMissing } from '../app/missing-file';
 import { isInside } from '../panes/shell-directory';
 import { linkBeneath } from '../sandbox/closed-paths';
 import type { Update } from './door-protocol';
@@ -15,6 +14,7 @@ type Kept = { mode: string; blob: string };
 type Tree = Map<string, Kept>;
 const LINK = '120000';
 const MODULE = '160000';
+const UNREADABLE = 'unreadable';
 
 export type Place = { folder: string; closed: string[]; environment: Record<string, string> };
 
@@ -83,7 +83,12 @@ function foundAt(file: string): Found {
   if (facts === undefined) return null;
   if (facts.isSymbolicLink()) return { mode: LINK, text: Buffer.from(readlinkSync(file)) };
   if (!facts.isFile()) return null;
-  return { mode: facts.mode & 0o100 ? '100755' : '100644', text: readFileSync(file) };
+  try {
+    return { mode: facts.mode & 0o100 ? '100755' : '100644', text: readFileSync(file) };
+  } catch {
+    // An agent can close a file that is open to it. That is no text anybody agreed to.
+    return { mode: UNREADABLE, text: Buffer.alloc(0) };
+  }
 }
 const isAsFound = (one: Found, other: Found): boolean => (one === null || other === null ? one === other : one.mode === other.mode && one.text.equals(other.text));
 
@@ -106,6 +111,7 @@ export async function planOf(place: Place, update: Update): Promise<Plan | { ref
       continue;
     }
     const before = foundAt(file);
+    if (before?.mode === UNREADABLE) return { refused: `${name} cannot be read` };
     // `git cat-file` and not `git show`: no filter the repository names runs.
     const wanted = kept === undefined ? null
       : { mode: kept.mode, text: Buffer.from(await answerOf('git', [...READING, 'cat-file', 'blob', kept.blob], { cwd: place.folder, environment: place.environment, encoding: 'latin1' }), 'latin1') };
@@ -154,7 +160,12 @@ export function put(folder: string, name: string, found: Found): void {
 
 // Whether the file is reached through no link and holds what it has to.
 export function holds(folder: string, name: string, wanted: Found): boolean {
-  return linkBeneath(folder, path.dirname(path.join(folder, name))) === null && isAsFound(foundAt(path.join(folder, name)), wanted);
+  try {
+    return linkBeneath(folder, path.dirname(path.join(folder, name))) === null && isAsFound(foundAt(path.join(folder, name)), wanted);
+  } catch {
+    // A folder on the way that the agent closed.
+    return false;
+  }
 }
 
 // After the command: each file holds what the person agreed to where the command got that far, and what it
@@ -172,27 +183,49 @@ export const closedAbove = (files: { name: string }[], closed: string[]): string
 
 // What a mount holds: another file or folder under the same name is open to an agent that already runs.
 export function identityOf(file: string): string | null {
-  const facts = orMissing(() => lstatSync(file, { bigint: true }));
-  // The number of a file that was deleted is given to the next one.
-  return facts === null ? null : `${facts.dev}:${facts.ino}:${facts.birthtimeNs}`;
+  try {
+    const facts = lstatSync(file, { bigint: true });
+    // The number of a file that was deleted is given to the next one.
+    return `${facts.dev}:${facts.ino}:${facts.birthtimeNs}`;
+  } catch {
+    return null;
+  }
 }
 
-// Every file under the names, each a file or a folder in `folder`, with what it holds.
+// Every file under the names, each a file or a folder in `folder`, with what it holds. Without what cannot be
+// read.
 export type Files = Map<string, Found>;
 export function everythingAt(folder: string, names: string[]): Files {
   const files: Files = new Map();
   const add = (name: string): void => {
     const file = path.join(folder, name);
-    if (lstatSync(file, { throwIfNoEntry: false })?.isDirectory()) for (const inside of readdirSync(file)) add(path.join(name, inside));
-    else if (existsSync(file) || foundAt(file) !== null) files.set(name, foundAt(file));
+    try {
+      if (lstatSync(file).isDirectory()) for (const inside of readdirSync(file)) add(path.join(name, inside));
+      else {
+        const found = foundAt(file);
+        if (found?.mode !== UNREADABLE) files.set(name, found);
+      }
+    } catch {
+      // Not there, or a folder the agent closed.
+    }
   };
   names.forEach(add);
   return files;
 }
 
+// Gives the person back what is theirs to read and write. Only with the agent gone: it could put a link here.
+function openUp(file: string): void {
+  const facts = lstatSync(file, { throwIfNoEntry: false });
+  if (facts === undefined || facts.isSymbolicLink()) return;
+  const needed = facts.isDirectory() ? 0o700 : 0o600;
+  if ((facts.mode & needed) !== needed) chmodSync(file, (facts.mode & 0o777) | needed);
+  if (facts.isDirectory()) for (const inside of readdirSync(file)) openUp(path.join(file, inside));
+}
+
 // Once the agent that could write there is gone: what no longer is as `files` says is put back. What stood
 // there instead is set aside in `own` and not deleted, since the person may have written it. Answers where.
 export function putBack(folder: string, names: string[], files: Files, own: string): string[] {
+  for (const name of names) openUp(path.join(folder, name));
   const now = everythingAt(folder, names);
   const wrong = [...new Set([...files.keys(), ...now.keys()])].filter((name) => !isAsFound(now.get(name) ?? null, files.get(name) ?? null));
   return wrong.map((name) => {

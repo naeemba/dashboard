@@ -9,7 +9,7 @@ import { heldToPlan, holds, identityOf, isSamePlan, planOf, shownChanges, closed
 import { HASH, type DoorReply, type Update } from './door-protocol';
 import { frame } from './frames';
 import type { PersonAsked } from './person-asked';
-import { answerOf, followed, type Caller } from './run-outside';
+import { answerOf, type Caller } from './run-outside';
 
 // A git command that changes files closed to the agent, run by the app once the person has seen the lines and
 // said yes (rule 7 in docs/research/v3-trial.md). In a sandbox of its own, with those files open and the
@@ -81,10 +81,13 @@ async function runIt(run: { program: string; programArguments: string[]; input?:
   const started = await startInSandbox(request, run, { runtimeFile, scope: UNSCOPED });
   if ('refused' in started) return started;
   started.process.stdin?.on('error', () => undefined).end(run.input);
-  // Not stopped when the helper goes: half an update is worse than one nobody waits for.
-  const code = await followed(started.process, { ...caller, gone: new Promise(() => undefined) });
-  await started.ended;
-  return { code };
+  // Neither stopped nor held up when the helper goes or stops listening: half an update is worse than one
+  // nobody waits for, and what it opened to the agent has to be noted after it. It says little, with -q.
+  for (const [from, kind] of [[started.process.stdout, 'output'], [started.process.stderr, 'error']] as const) {
+    from?.on('data', (piece: Buffer) => { if (!caller.outgoing.destroyed) caller.outgoing.write(frame(kind, piece)); });
+  }
+  const { code } = await started.ended;
+  return { code: code ?? 1 };
 }
 
 const NO = 'The person said no to this update, so nothing was changed';

@@ -145,13 +145,13 @@ export async function openDoor(sandbox: SandboxRequest, { own, helperFile, runti
   let held: Files = new Map();
   function updated(replaced: string[], expected: Expected[]): void {
     opened = replaced;
+    if (replaced.length > 0) void attached.promise.then(({ stopAfterTurn }) => stopAfterTurn());
     held = everythingAt(folder, replaced);
     for (const { name, found } of expected) {
       if (!replaced.some((one) => isInside(name, one))) continue;
       if (found === null) held.delete(name);
       else held.set(name, found);
     }
-    if (replaced.length > 0) void attached.promise.then(({ stopAfterTurn }) => stopAfterTurn());
   }
 
   async function withRepository(use: (repository: OutsideRepository) => Promise<DoorReply>): Promise<DoorReply> {
