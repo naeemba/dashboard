@@ -286,8 +286,8 @@ goes to the card.
 
 In that window the fields are edited where they stand (board-decision-17). The
 title turns into a box with the caret where you clicked and nothing selected;
-the description into one over its Markdown, as tall as the text. Enter saves a
-title, Ctrl+Enter (or Cmd+Enter) either, and so does a click outside; Escape
+the description into one over its Markdown; both are as tall as their text.
+Enter saves a title, Ctrl+Enter (or Cmd+Enter) either, and so does a click outside; Escape
 cancels, and a blank title is refused. Dragging over the text selects it to copy
 and opens no box. The column, the priority, the milestone and who is working it
 open a short list just below them, the arrows walking it and Enter picking; the
