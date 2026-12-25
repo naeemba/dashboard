@@ -137,7 +137,7 @@ app closed ([when, and how the person hears of it](../agents/README.md#the-runne
 | What is found | What happens |
 |---|---|
 | A link on the way to a closed file was swapped, such as `~/.claude/settings.json` into a dotfiles folder | The link is put back. What stood there is moved aside, to `<name>.set-aside-<id>` beside it, and told |
-| Such a link is one the project tracks, and what stands there now is what the checked out commit has, as after `git switch` | It is told. Nothing is undone, or the branch would look edited |
+| Such a link is one the project tracks, and what stands there now is what the checked out commit has, as after `git switch`, or the one being applied, as in a rebase stopped at a conflict | It is told. Nothing is undone, or the branch would look edited |
 | A hook of the project's own changed | The difference is shown. Nothing is undone |
 | A new submodule entry with a repository in it, or a known one whose repository was swapped for one of its own | A warning that names its settings. Nothing is undone |
 | A new link in git's folder, in place of a file only git writes: a log, `MERGE_MSG`, `index` and the like | The link is removed, and what it led to is told |
@@ -150,13 +150,16 @@ app closed ([when, and how the person hears of it](../agents/README.md#the-runne
 - **Hooks are read from the disk**, never asked of git: an agent can write what git answers from.
   All files of the folder `core.hooksPath` names count, with their mode, and for a link where it
   leads. For Husky 9's `.husky/_` it is the folder above. One outside the project is closed, not
-  read. A file over 4 MB is not read either: its size and time of change tell its versions apart.
-- **Each thing is told once.** It is compared with what the person was last shown, or with what was
-  there before the first agent. That is in `last-shown.json`, in the runner's folder, which no agent
-  sees (sandbox-decision-4). A hook shown in one worktree is not shown again when a rebase brings it
-  to another. One that no worktree had is shown at the first look in a new worktree: an agent can
-  commit a hook without having it in its own. With `hookNotice` off nothing is noted, so switched on
-  again it shows what changed.
+  read. One look reads 256 MB of hooks, the smallest first. Past that a file's size and time of
+  change tell its versions apart. Other agents go on while the look reads.
+- **A long change is cut** at 200 lines, the added ones first. How many added and removed lines are
+  left out is said.
+- **Each thing is told once**, also while `last-shown.json` cannot be written. It is compared with
+  what the person was last shown, or with what was there before the first agent. That is in
+  `last-shown.json`, in the runner's folder, which no agent sees (sandbox-decision-4). A hook shown
+  in one worktree is not shown again when a rebase brings it to another. One that no worktree had is
+  shown at the first look in a new worktree: an agent can commit a hook without having it in its
+  own. With `hookNotice` off nothing is noted, so switched on again it shows what changed.
 - An agent's links count as held until its last look is over, so another agent that starts meanwhile
   does not take a swapped one for the person's. A link that went with its worktree is no news.
 - A git that gives no answer within 30 seconds is stopped, in a look and at a start: the look says

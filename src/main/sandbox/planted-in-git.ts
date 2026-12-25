@@ -4,7 +4,7 @@ import { orMissing } from '../app/missing-file';
 import { linkTarget, realPlace } from '../app/real-path';
 import { isInside } from '../panes/shell-directory';
 import { inHeldFolder } from './held-folder';
-import { readOrdinaryFile } from './hook-files';
+import { readPointer } from './ordinary-file';
 import type { GitFacts } from './sandbox-rules';
 
 // What an agent can leave in a repository that acts later, in the person's own terminal: a link in the git
@@ -77,7 +77,7 @@ export function submoduleState(folder: string, { shared, own }: GitFolders): Sub
   if (!stats.isFile()) return 'own';
   let text: string;
   try {
-    text = readOrdinaryFile(pointer)?.toString() ?? '';
+    text = readPointer(pointer) ?? '';
   } catch {
     return 'own';
   }

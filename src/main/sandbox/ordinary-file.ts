@@ -1,0 +1,54 @@
+import { closeSync, constants, fstatSync, openSync, readFileSync } from 'node:fs';
+import { open } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+
+// Reads files an agent can have put there. Neither a link nor a pipe is opened, also when it took the
+// file's place since it was listed: the first could lead to a key, and the second would never answer.
+const FLAGS = constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK;
+
+// Of all files one look reads together. The runner holds every agent, so reads are awaited, and an agent
+// must not make its own look endless either: a file of terabytes takes no room on the disk.
+export const MOST_READ = 256 * 1024 * 1024;
+export type ReadLimit = { left: number };
+export const readLimit = (): ReadLimit => ({ left: MOST_READ });
+
+const CHUNK = 1024 * 1024;
+
+type Digest = { hash: string; size: number; start: Buffer };
+
+// The hash of an ordinary file, and its first megabyte. Null for anything else, and past the limit.
+// `head` is hashed before the content.
+export async function digestFile(file: string, limit: ReadLimit, algorithm = 'sha256', head: (size: number) => string = () => ''): Promise<Digest | null> {
+  const handle = await open(file, FLAGS);
+  try {
+    const stats = await handle.stat();
+    if (!stats.isFile() || stats.size > limit.left) return null;
+    limit.left -= stats.size;
+    const hash = createHash(algorithm).update(head(stats.size));
+    let start = Buffer.alloc(0);
+    // No further than the size it had, or one that grows would be read past the limit.
+    for (let at = 0; at < stats.size;) {
+      const chunk = Buffer.allocUnsafe(Math.min(CHUNK, stats.size - at));
+      const { bytesRead } = await handle.read(chunk, 0, chunk.length, at);
+      if (bytesRead === 0) break;
+      const read = chunk.subarray(0, bytesRead);
+      hash.update(read);
+      if (at === 0) start = read;
+      at += bytesRead;
+    }
+    return { hash: hash.digest('hex'), size: stats.size, start };
+  } finally {
+    await handle.close();
+  }
+}
+
+// The text of a file that holds one path, or null, also for one too large for that.
+export function readPointer(file: string): string | null {
+  const descriptor = openSync(file, FLAGS);
+  try {
+    const stats = fstatSync(descriptor);
+    return stats.isFile() && stats.size <= 16 * 1024 ? readFileSync(descriptor, 'utf8') : null;
+  } finally {
+    closeSync(descriptor);
+  }
+}

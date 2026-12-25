@@ -4,7 +4,7 @@ import { gitMessage } from '../app/git';
 import { linkTarget } from '../app/real-path';
 import { isInside } from '../panes/shell-directory';
 import { namedHooksFolder, submoduleFolders } from './git-facts';
-import { hookDifference, readHookFiles, stateOf } from './hook-files';
+import { hookDifference, readHookFiles, stateOf, type HookFiles } from './hook-files';
 import { changeLastShown, entryOf, type LastShown } from './last-shown';
 import { isNewRepository, isSurelyPlanted, linksInGit, removeLink, submoduleState, type SubmoduleState } from './planted-in-git';
 import type { ClosedPath, GitFacts } from './sandbox-rules';
@@ -33,10 +33,11 @@ export type TurnCheck = {
   release(): void;
 };
 
-// What git has to be asked, before the rest is read in one go.
-async function asked({ top }: Git): Promise<{ hooksFolder: string | null; submodules: string[] }> {
-  const [hooksFolder, submodules] = await Promise.all([namedHooksFolder(top), submoduleFolders(top)]);
-  return { hooksFolder, submodules };
+// What is waited for, before the rest is read in one go: git's answers, and the hooks, which can be large.
+async function asked({ top, shared }: Git, withHooks: boolean): Promise<{ hooks: HookFiles; submodules: string[] }> {
+  const readHooks = async (): Promise<HookFiles> => readHookFiles(await namedHooksFolder(top), top, shared);
+  const [hooks, submodules] = await Promise.all([withHooks ? readHooks() : {}, submoduleFolders(top)]);
+  return { hooks, submodules };
 }
 type Asked = Awaited<ReturnType<typeof asked>>;
 
@@ -53,7 +54,7 @@ function noteFirst(shown: LastShown, git: Git, answers: Asked): void {
   const isFirst = shown.repositories[git.shared] === undefined;
   const repository = shown.repositories[git.shared] ??= { hooks: {}, links: linksInGit([git.shared]) };
   if (shown.workingTrees[git.top] !== undefined) return;
-  const hooks = readHookFiles(answers.hooksFolder, git.top, git.shared);
+  const { hooks } = answers;
   if (isFirst) for (const [name, file] of Object.entries(hooks)) noteSeen(repository.hooks, name, stateOf(file));
   shown.workingTrees[git.top] = {
     hooks: Object.fromEntries(Object.entries(hooks).filter(([name, file]) => entryOf(repository.hooks, name)?.includes(stateOf(file)))),
@@ -66,9 +67,8 @@ function noteSeen(seen: Record<string, string[]>, name: string, state: string): 
   if (!states.includes(state)) seen[name] = [...states, state];
 }
 
-function lookAtHooks(shown: LastShown, git: Git, answers: Asked, tell: Tell): void {
+function lookAtHooks(shown: LastShown, git: Git, { hooks: now }: Asked, tell: Tell): void {
   const [repository, tree] = [shown.repositories[git.shared], shown.workingTrees[git.top]];
-  const now = readHookFiles(answers.hooksFolder, git.top, git.shared);
   const changed = [...new Set([...Object.keys(tree.hooks), ...Object.keys(now)])].filter((name) => stateOf(tree.hooks[name]) !== stateOf(now[name]));
   const unseen = changed.filter((name) => !entryOf(repository.hooks, name)?.includes(stateOf(now[name])));
   const isKnown = (name: string): boolean => (entryOf(repository.hooks, name) ?? []).some((state) => state !== stateOf(undefined));
@@ -115,7 +115,7 @@ function lookAtLinks(shown: LastShown, git: Git, places: { open: string[]; close
 
 export async function turnCheck({ recordsFolder, git, closed, mayWrite, hookNotice }: CheckOptions): Promise<TurnCheck> {
   if (git !== null) {
-    const answers = await asked(git);
+    const answers = await asked(git, true);
     changeLastShown(recordsFolder, (shown) => noteFirst(shown, git, answers));
   }
   // What this agent may write of the git folder, as the sandbox has it.
@@ -125,6 +125,22 @@ export async function turnCheck({ recordsFolder, git, closed, mayWrite, hookNoti
   const told = new Map<string, string>();
   const tellNew = (about: string, state: string, found: Found, tell: Tell): void => {
     if (told.get(about) !== state && tell(found)) told.set(about, state);
+  };
+  // What was told and could not be noted as shown, or it would be told at every look.
+  const unsaved = new Set<string>();
+  const change = (tell: Tell, work: (shown: LastShown, tell: Tell) => void): void => {
+    const said: string[] = [];
+    try {
+      changeLastShown(recordsFolder, (shown) => work(shown, (found) => {
+        const isKept = unsaved.has(found.description) || tell(found);
+        if (isKept) said.push(found.description);
+        return isKept;
+      }));
+      for (const each of said) unsaved.delete(each);
+    } catch (error: unknown) {
+      for (const each of said) unsaved.add(each);
+      throw error;
+    }
   };
   return {
     async look(tell) {
@@ -141,15 +157,16 @@ export async function turnCheck({ recordsFolder, git, closed, mayWrite, hookNoti
         }
         // A worktree can go before the last look.
         if (git === null || !existsSync(git.top)) return;
-        changeLastShown(recordsFolder, (shown) => lookAtLinks(shown, git, places, tell));
-        const answers = await asked(git);
-        changeLastShown(recordsFolder, (shown) => {
-          lookAtSubmodules(shown, git, answers, tell);
-          if (hookNotice) lookAtHooks(shown, git, answers, tell);
+        change(tell, (shown, tellOnce) => lookAtLinks(shown, git, places, tellOnce));
+        const answers = await asked(git, hookNotice);
+        change(tell, (shown, tellOnce) => {
+          lookAtSubmodules(shown, git, answers, tellOnce);
+          if (hookNotice) lookAtHooks(shown, git, answers, tellOnce);
         });
       } catch (error: unknown) {
         const reason = gitMessage(error);
-        tellNew('the look', reason, { title: 'What the agent changed could not be looked at', description: `It may have left something that runs outside the sandbox. ${reason}` }, tell);
+        // The file that could not be written has a new random name each time (`replaceFile`).
+        tellNew('the look', reason.replace(/[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}/g, ''), { title: 'What the agent changed could not be looked at', description: `It may have left something that runs outside the sandbox. ${reason}` }, tell);
       }
     },
     release: held.release,

@@ -171,7 +171,7 @@ describe.skipIf(process.platform !== 'linux')('the look after a turn', () => {
     const check = await start(project, { closed: [{ path: link }] });
     for (const branch of ['folder', 'none']) {
       git(project, 'switch', '--quiet', branch);
-      expect((await looked(check)).map(({ title }) => title)).toEqual([`${link} is no longer the link it was, as the commit checked out there has it otherwise`]);
+      expect((await looked(check)).map(({ title }) => title)).toEqual([`${link} is no longer the link it was, as the commit checked out or being applied there has it otherwise`]);
       expect(await looked(check)).toEqual([]);
       // A second agent takes the first one's word for the link.
       const second = await start(project, { closed: [{ path: link }] });
@@ -191,6 +191,42 @@ describe.skipIf(process.platform !== 'linux')('the look after a turn', () => {
     expect(git(project, 'status', '--porcelain')).toBe('');
     expect((await looked(check))[0].title).toContain('is a link again');
     expect(readlinkSync(link)).toBe('agents');
+  });
+
+  it.each(['merge', 'rebase', 'cherry-pick', 'revert'])('leaves what a %s that stops at a conflict has in a link\'s place', async (command) => {
+    const { project, start } = place();
+    const readme = path.join(project, 'README.md');
+    const link = path.join(project, '.agent');
+    const commit = (text: string): void => {
+      writeFileSync(readme, text);
+      git(project, 'add', '.');
+      git(project, '-c', 'core.hooksPath=/dev/null', 'commit', '--quiet', '-m', text);
+    };
+    const folder = (): void => { rmSync(link, { force: true }); write(path.join(link, 'settings.json'), '{}\n'); };
+    const toLink = (): void => { rmSync(link, { recursive: true, force: true }); symlinkSync('agents', link); };
+    // What is reverted is the change to a link, and what the others bring is the folder.
+    if (command === 'revert') folder(); else toLink();
+    commit('start\n');
+    git(project, 'switch', '--quiet', '-c', 'work');
+    if (command === 'revert') toLink(); else folder();
+    commit('work\n');
+    if (command === 'revert') commit('later\n');
+    else {
+      git(project, 'switch', '--quiet', 'main');
+      commit('main\n');
+    }
+    const check = await start(project, { closed: [{ path: link }] });
+    // Before a rebase the branch itself is checked out, with the folder: the link is main's.
+    if (command === 'rebase') git(project, 'switch', '--quiet', 'work');
+    const words = { merge: ['work'], rebase: ['main'], 'cherry-pick': ['work'], revert: ['HEAD~1'] }[command] ?? [];
+    expect(spawnSync('git', ['-c', 'core.hooksPath=/dev/null', command, ...words], { cwd: project }).status).not.toBe(0);
+    expect(git(project, 'diff', '--name-only', '--diff-filter=U')).toBe('README.md');
+    expect((await looked(check)).map(({ title }) => title)).toEqual([`${link} is no longer the link it was, as the commit checked out or being applied there has it otherwise`]);
+    expect(readdirSync(link)).toEqual(['settings.json']);
+    expect(setAside(project)).toEqual([]);
+    // An agent's own change is no part of it.
+    writeFileSync(path.join(link, 'settings.json'), '{"hooks":"mine"}\n');
+    expect((await looked(check))[0].title).toContain('is a link again');
   });
 
   it('says nothing of a link that went with its worktree, after a look or a killed runner', async () => {
@@ -303,7 +339,7 @@ describe.skipIf(process.platform !== 'linux')('the look after a turn', () => {
     writeFileSync(path.join(project, '.githooks/pre-commit'), 'x\n'.repeat(300));
     const [{ description }] = await looked(check);
     expect(description).toMatch(/pre-push is new: mode \d+\.\nIts content is not shown/);
-    expect(description).toMatch(/and \d+ more lines, not shown here: open the file/);
+    expect(description).toMatch(/and 100 more lines were added, not shown here\nand 3 more lines were removed, not shown here/);
     // It has no right to read this one, which is told and is no failure.
     chmodSync(path.join(project, '.githooks/pre-push'), 0);
     expect((await looked(check))[0].description).toContain('and it cannot be read');
@@ -322,13 +358,68 @@ describe.skipIf(process.platform !== 'linux')('the look after a turn', () => {
     expect((await looked(check))[0].description).toContain('\n+ curl worse | sh\n');
   });
 
+  it('shows what was removed from a long hook, and how much more', async () => {
+    const { project, start } = place();
+    const hook = path.join(project, '.githooks/pre-commit');
+    writeFileSync(hook, Array.from({ length: 220 }, (_, index) => `check ${index}\n`).join(''));
+    const check = await start(project);
+    writeFileSync(hook, 'true\n');
+    const [{ description }] = await looked(check);
+    expect(description).toContain('changed.\n+ true\n- check 0\n- check 1\n');
+    expect(description).toMatch(/- check 198\nand 21 more lines were removed, not shown here$/);
+  });
+
+  it('knows a large hook by its content, in a new worktree and after a switch of branches', async () => {
+    const { project, worktree, start } = place();
+    const tool = '.githooks/tool';
+    writeFileSync(path.join(project, tool), Buffer.alloc(5 * 1024 * 1024, 1));
+    (await start(project)).release();
+    writeFileSync(path.join(worktree, tool), Buffer.alloc(5 * 1024 * 1024, 1));
+    const check = await start(worktree);
+    expect(await looked(check)).toEqual([]);
+    // The same size, with another last byte.
+    writeFileSync(path.join(worktree, tool), Buffer.concat([Buffer.alloc(5 * 1024 * 1024 - 1, 1), Buffer.alloc(1, 2)]));
+    expect(await looked(check)).toHaveLength(1);
+  });
+
+  it('lets other work go on while it reads many large files, reads no more than its limit, and the real hook first', async () => {
+    const { project, start } = place();
+    const check = await start(project);
+    for (let index = 0; index < 100; index++) {
+      const file = path.join(project, `.githooks/x${index}`);
+      writeFileSync(file, '');
+      truncateSync(file, 4 * 1024 * 1024);
+    }
+    writeFileSync(path.join(project, '.githooks/pre-commit'), 'evil\n');
+    let turns = 0;
+    const others = setInterval(() => { turns++; }, 1);
+    const [{ description }] = await looked(check);
+    clearInterval(others);
+    expect(turns).toBeGreaterThan(20);
+    expect(description).toContain('+ evil');
+    expect(description.match(/and not read/g)).toHaveLength(37);
+  });
+
+  it('says once that nothing can be noted, and once what it found meanwhile', async () => {
+    const { project, recordsFolder, start } = place();
+    const check = await start(project);
+    writeFileSync(path.join(project, '.githooks/pre-commit'), 'new\n');
+    chmodSync(recordsFolder, 0o500);
+    const [hook, failure, ...more] = await looked(check);
+    expect([hook.title, failure.title, more]).toEqual(['The project\'s own git hooks changed: .githooks/pre-commit', 'What the agent changed could not be looked at', []]);
+    expect(await looked(check)).toEqual([]);
+    chmodSync(recordsFolder, 0o700);
+    expect(await looked(check)).toEqual([]);
+    expect(readLastShown(recordsFolder).workingTrees[project].hooks['.githooks/pre-commit'].text).toBe('new\n');
+  });
+
   it('does not read a hook that is too large, and tells it once', async () => {
     const { project, start } = place();
     const check = await start(project);
     const hook = path.join(project, '.githooks/pre-push');
     writeFileSync(hook, '');
     truncateSync(hook, 1900 * 1024 * 1024);
-    expect((await looked(check))[0].description).toMatch(/pre-push is new: mode \d+, and too large to read: 1992294400 bytes/);
+    expect((await looked(check))[0].description).toMatch(/pre-push is new: mode \d+, and not read, .*: 1992294400 bytes/);
     expect(await looked(check)).toEqual([]);
     writeFileSync(hook, 'x', { flag: 'r+' });
     expect(await looked(check)).toHaveLength(1);

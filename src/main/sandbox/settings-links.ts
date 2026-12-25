@@ -6,7 +6,7 @@ import { processAlive } from '../app/process-alive';
 import { followed, linkTarget, realPlace } from '../app/real-path';
 import { isInside } from '../panes/shell-directory';
 import { bootId } from '../workers/dead-host';
-import { committedAt, isAsCommitted } from './committed-files';
+import { standsAsCommitted } from './committed-files';
 import { inHeldFolder, notHeldReason } from './held-folder';
 import { changeLastShown, readLastShown } from './last-shown';
 import type { ClosedPath, GitFacts } from './sandbox-rules';
@@ -37,8 +37,7 @@ export async function holdLinks(recordsFolder: string, { closed, mayWrite, git }
   const isInTree = (link: string): boolean => git !== null && isInside(link, git.top);
   const committed = new Set<string>();
   if (git !== null) for (const link of linksTo().filter(isInTree)) {
-    const there = await committedAt(git, link);
-    if (there !== null && Object.keys(there).length > 0 && isAsCommitted(git.top, link, there)) committed.add(link);
+    if (await standsAsCommitted(git, link) !== null) committed.add(link);
   }
   const held = changeLastShown(recordsFolder, (shown) => {
     // One another agent holds counts as it was before that agent, whatever stands there now: it can have
@@ -76,10 +75,10 @@ export async function checkLink(link: Link): Promise<Found | null> {
   if (isInPlace(link) || (tree !== undefined && !existsSync(tree.top))) return null;
   // As `git switch` leaves it. Undone, the branch would look edited.
   if (tree?.isCommitted && isInRealFolder(link.path)) {
-    const committed = await committedAt(tree, link.path);
-    if (committed !== null && isAsCommitted(tree.top, link.path, committed)) return {
+    const committed = await standsAsCommitted(tree, link.path);
+    if (committed !== null) return {
       stays: JSON.stringify(committed),
-      title: `${link.path} is no longer the link it was, as the commit checked out there has it otherwise`,
+      title: `${link.path} is no longer the link it was, as the commit checked out or being applied there has it otherwise`,
       description: `It was a link to ${link.target}. It was left as it is, so that the branch does not look edited. An agent can have made that commit: look at it before you start an agent outside the sandbox.`,
     };
   }
@@ -88,29 +87,29 @@ export async function checkLink(link: Link): Promise<Found | null> {
 
 // Puts the link back where something else stands. That is moved aside whole, never read and never written
 // in: it can be a link itself, to a file of the person's.
-function putBack(held: Link): Found | null {
+function putBack(link: Link): Found | null {
   // Another look can have done it while git was asked.
-  if (isInPlace(held)) return null;
-  const { path: link, target } = held;
+  if (isInPlace(link)) return null;
+  const { path: place, target } = link;
   const failed = (reason: string): Found => ({
     stays: 'failed',
-    title: `${link} was swapped, and could not be put back`,
+    title: `${place} was swapped, and could not be put back`,
     description: `It was a link to ${target}, and an agent can have put something else there. ${reason} Look at it before you start an agent outside the sandbox.`,
   });
-  const folder = path.dirname(link);
-  const aside = `${link}.set-aside-${randomUUID().slice(0, 8)}`;
+  const folder = path.dirname(place);
+  const aside = `${place}.set-aside-${randomUUID().slice(0, 8)}`;
   try {
     // Moving and linking would otherwise happen wherever a link in the folder's place leads.
     const isThere = inHeldFolder(folder, (held) => {
-      const place = path.join(held, path.basename(link));
-      const isTaken = lstatSync(place, { throwIfNoEntry: false }) !== undefined;
-      if (isTaken) renameSync(place, path.join(held, path.basename(aside)));
-      symlinkSync(target, place);
+      const heldPlace = path.join(held, path.basename(place));
+      const isTaken = lstatSync(heldPlace, { throwIfNoEntry: false }) !== undefined;
+      if (isTaken) renameSync(heldPlace, path.join(held, path.basename(aside)));
+      symlinkSync(target, heldPlace);
       return isTaken;
     });
     if (isThere === null) return failed(notHeldReason(folder));
     return {
-      title: `${link} was ${isThere ? 'swapped for something else' : 'removed'}, and is a link again`,
+      title: `${place} was ${isThere ? 'swapped for something else' : 'removed'}, and is a link again`,
       description: `It leads to ${target}, as before. ${isThere ? `What stood there is kept in ${aside}: an agent can have written it, so read it before you use it.` : 'Nothing had taken its place.'}`,
     };
   } catch (error: unknown) {
