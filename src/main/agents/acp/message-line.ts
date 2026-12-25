@@ -8,12 +8,14 @@ import { failureText } from '../../../shared/errors/failure';
 
 // The agent answered with an error. `code` is JSON-RPC's or ACP's: -32000 asks for a sign-in, -32002
 // says the session is not there.
-class AgentRefusal extends Error {
+export class AgentRefusal extends Error {
   constructor(readonly code: number, message: string) {
     super(message);
     this.name = 'AgentRefusal';
   }
 }
+
+export const SIGN_IN_NEEDED = -32000;
 
 export type IncomingRequest = {
   id: unknown;

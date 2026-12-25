@@ -7,7 +7,7 @@ export const version2: AcpDialect = {
   answerEndsTurn: false,
   // Resuming with a replay, closing, and taking a prompt during a turn are part of version 2 itself.
   abilities: (initialized) => {
-    const { session, quota } = (initialized.capabilities ?? {}) as kit.AgentCapabilities;
+    const { session, quota, auth } = (initialized.capabilities ?? {}) as kit.AgentCapabilities;
     return {
       resume: true,
       replay: true,
@@ -17,6 +17,7 @@ export const version2: AcpDialect = {
       instructions: session?.systemPrompt != null,
       fork: session?.fork != null,
       quota: quota != null,
+      signInState: auth?.status != null,
     };
   },
   identity: (initialized) => initialized.info,
