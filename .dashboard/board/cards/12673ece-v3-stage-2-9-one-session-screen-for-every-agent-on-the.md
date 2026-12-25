@@ -1,13 +1,16 @@
 ---
 id: 12673ece-feae-46d4-8716-a69b9830ecec
 title: "v3 stage 2.9: one session screen for every agent, on the shared message format"
-column: Todo
-order: 8
+column: Doing
+order: 1
 priority: high
 milestone: v3
 parent: null
+branch: v3-stage-2-9-one-session-screen-for-every-a
+assignee: Naeem Baghi
+agent: terminal 3
 createdAt: 2026-12-25T09:32:45.810Z
-updatedAt: 2026-12-25T09:32:45.810Z
+updatedAt: 2026-12-25T09:34:58.460Z
 ---
 
 Goal: chat with any agent started through the new runner. The biggest piece left before the first alpha.
