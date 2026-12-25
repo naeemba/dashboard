@@ -364,6 +364,7 @@ function startEditor(page: Page): void {
 function focusMode(page: Page, entering: boolean): void {
   // Going anywhere puts the terminal panel away: left up, it would cover what you asked for.
   if (entering) panel.hide();
+  if (entering) diffPanel.letGo();
   if (page.mode === 'manager') page.views.manager?.focus();
   if (page.mode === 'log' && page.log) {
     if (entering) void page.log.open();

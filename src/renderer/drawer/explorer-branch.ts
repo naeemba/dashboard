@@ -119,6 +119,16 @@ export function explorerBranch(ports: BranchPorts) {
     standIn(chosen);
   }
 
+  // Asked again now, an answer still on its way dropped as too old.
+  function again(): void {
+    stand += 1;
+    isReading = false;
+    readChanges(true);
+  }
+
+  // The folder a pane stands in, the checkout too, or undefined for one in none of the project's.
+  const folderOf = (pane: string, known = places()): string | undefined => known.find((place) => place.panes.includes(pane))?.path;
+
   let ticks = 0;
   setInterval(() => {
     if (project === null || document.hidden) return;
@@ -163,6 +173,15 @@ export function explorerBranch(ports: BranchPorts) {
       readPlaces(true, (next) => { if (project?.focused === focused) standIn(placeAfterFocus(next, focused, root, path)); });
     },
     choose,
+    again,
+    folderOf,
+    // In the folder that pane stands in, where focusing one in the checkout would leave it.
+    goTo(pane: string): void {
+      readPlaces(true, (next) => {
+        const folder = folderOf(pane, next);
+        if (folder !== undefined) choose(folder);
+      });
+    },
     root: (): string => root,
     view: (): BranchView => ({
       root, changes, pull, comments: diffComments.all(), only, folded: foldedIn.get(root) ?? new Set(), code: code && project !== null,

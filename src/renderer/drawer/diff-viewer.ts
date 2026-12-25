@@ -301,8 +301,10 @@ export function diffOverlay(
     closed: () => {
       for (const stop of stops) stop();
       sheet?.removeEventListener('focus', toBox);
-      box?.save();
+      // Let go of first: saving tells every view of the comments, which may put this one away again.
+      const open = box;
       box = null;
+      open?.save();
     },
   });
   // The file given the keyboard with a comment half typed, by a click or on coming back to it: the box

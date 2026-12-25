@@ -2,8 +2,13 @@
    --diff-panel-width, is set on the root by resize-edge.ts, held to a share of the page there and here. The
    terminals view ends where it starts, so the panes are narrower and a zoomed one fills what is left of
    it: a worker and its changes, side by side. */
-#pages.diff-open .page:not(.page-manager) > .view-terminals {
+#pages.diff-open .page:not(.page-manager, .no-changes) > .view-terminals {
   right: var(--diff-panel-width);
+}
+
+/* Files off for the project: its workers have no button for a panel that is not there. */
+.no-changes .pane-changes {
+  display: none;
 }
 
 /* A page's own box, so the panel's share is of the width the view's is. Over the page, which would take the
@@ -23,6 +28,7 @@
   box-sizing: border-box;
   width: var(--diff-panel-width);
   border-left: 1px solid var(--line);
+  outline: none;
   background: var(--surface-raised);
 }
 

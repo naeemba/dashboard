@@ -43,6 +43,37 @@ afterEach(() => {
 });
 
 describe('explorerBranch', () => {
+  it('goes to the folder a pane stands in, the checkout too, where focusing one there would not', async () => {
+    const { branch, main } = explorer();
+    main.places = PLACES.map((place) => (place.checkout ? { ...place, panes: ['0:3'] } : place));
+    branch.open('/p', '0:2');
+    await settled();
+    branch.focused('0:3');
+    await settled();
+    expect([branch.root(), branch.folderOf('0:3'), branch.folderOf('0:9')]).toEqual(['/w', '/p', undefined]);
+    branch.goTo('0:3');
+    await settled();
+    expect(branch.root()).toBe('/p');
+    branch.goTo('0:9');
+    await settled();
+    expect(branch.root()).toBe('/p');
+  });
+
+  it('asks git again at once, the answer on its way dropped', async () => {
+    const { branch, bridge, main } = explorer();
+    branch.open('/p', '0:2');
+    await settled();
+    let late: (changes: BranchChanges) => void = () => undefined;
+    bridge.readChanges.mockImplementationOnce(() => new Promise((resolve) => { late = resolve; }));
+    await vi.advanceTimersByTimeAsync(10_000);
+    main.changes['/w'] = on('new');
+    branch.again();
+    await settled();
+    late(on('old'));
+    await settled();
+    expect(branch.view().changes?.branch).toBe('new');
+  });
+
   it('drops an answer about a folder already left', async () => {
     const { branch, bridge } = explorer();
     let answer: (changes: BranchChanges) => void = () => undefined;

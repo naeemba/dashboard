@@ -17,7 +17,7 @@ import { fileLinksIn, webLinksIn } from '../nvim/file-links';
 import type { ManagerView } from '../manager/manager-view';
 import type { MoreView } from '../manager/more-view';
 import type { KeyScreen } from '../../shared/keys/lookup';
-import { isViewOn, shownView } from '../../shared/features/features';
+import { shownView } from '../../shared/features/features';
 import { isProjectPage } from '../../shared/manager/manager';
 import type { Mode, ProjectMode } from '../../shared/keys/modes';
 import { createInkView, type InkView } from '../notes/ink-view';
@@ -466,7 +466,12 @@ export function createPageBuilder(options: PageOptions): PageBuilder {
       const fold = button('collapse', 'Fold', () => toggleFold(page, index));
       // Named, so a folded bar turns its chevron and nothing else.
       fold.classList.add('pane-fold');
-      if (isProjectPage(page) && isViewOn('files', page.project.path)) controls.append(button('branch', 'Changes beside it', () => options.toggleChanges(page, index)));
+      // Hidden where Files is off, by diff-panel.ts as that changes.
+      if (isProjectPage(page)) {
+        const changes = button('branch', 'Changes beside it', () => options.toggleChanges(page, index));
+        changes.classList.add('pane-changes');
+        controls.append(changes);
+      }
       controls.append(
         fold,
         button('reset', 'Close', () => options.closePane(page, index)),
