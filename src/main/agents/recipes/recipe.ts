@@ -35,9 +35,13 @@ export type AgentRecipe = {
   innerFenceOff: Record<string, unknown>;
 };
 
-// The environment without what a session of the agent set in it. Without the mark all of it is the person's
-// own: a sign-in or a provider can be named the same way.
-export function outsideSession(environment: NodeJS.ProcessEnv, { sessionVariables: { marker, names } }: Pick<AgentRecipe, 'sessionVariables'>): NodeJS.ProcessEnv {
-  if (environment[marker] === undefined) return environment;
-  return Object.fromEntries(Object.entries(environment).filter(([name]) => !names.test(name)));
+// `text` is what a missing one is made with.
+export const file = (path: string, text = '{}\n'): SettingsPath => ({ path, kind: 'file', text });
+export const folder = (path: string, reads?: string[]): SettingsPath => ({ path, kind: 'folder', reads });
+
+// The environment without what a session of any of the agents set in it. Without an agent's mark all of it is
+// the person's own: a sign-in or a provider can be named the same way.
+export function outsideSession(environment: NodeJS.ProcessEnv, recipes: readonly Pick<AgentRecipe, 'sessionVariables'>[]): NodeJS.ProcessEnv {
+  const around = recipes.map(({ sessionVariables }) => sessionVariables).filter(({ marker }) => environment[marker] !== undefined);
+  return Object.fromEntries(Object.entries(environment).filter(([name]) => !around.some(({ names }) => names.test(name))));
 }

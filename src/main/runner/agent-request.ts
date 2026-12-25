@@ -26,13 +26,13 @@ export type MachineFacts = {
 // What the app and Electron set for their own programs, there when the app was started from a pane.
 const OF_THE_APP = /^(DASHBOARD|ELECTRON)_/;
 
-function agentEnvironment(environment: MachineFacts['environment'], recipe: Pick<AgentRecipe, 'variables' | 'sessionVariables'>): Record<string, string> {
-  const own = Object.entries(outsideSession(environment, recipe)).filter((entry): entry is [string, string] => entry[1] !== undefined && !OF_THE_APP.test(entry[0]));
+function agentEnvironment(environment: MachineFacts['environment'], recipe: AgentRecipe, recipes: readonly AgentRecipe[]): Record<string, string> {
+  const own = Object.entries(outsideSession(environment, recipes)).filter((entry): entry is [string, string] => entry[1] !== undefined && !OF_THE_APP.test(entry[0]));
   return { ...Object.fromEntries(own), ...recipe.variables };
 }
 
 export function agentRequest(
-  { recipe, role, level, switches, gitFolder, cacheName }: { recipe: AgentRecipe; role: SandboxRole; level: PermissionLevel; switches: Partial<SandboxSwitches>; gitFolder: string | null; cacheName: string },
+  { recipe, recipes, role, level, switches, gitFolder, cacheName }: { recipe: AgentRecipe; recipes: readonly AgentRecipe[]; role: SandboxRole; level: PermissionLevel; switches: Partial<SandboxSwitches>; gitFolder: string | null; cacheName: string },
   machine: MachineFacts,
 ): SandboxRequest {
   const isOfThePerson = ({ path: name }: { path: string }): boolean => wholePath(name, homedir()) !== undefined;
@@ -41,12 +41,17 @@ export function agentRequest(
     gitFolder,
     agentFolders: machine.agentFolders,
     readOnly: level === 'read-only',
-    recipe: { folders: recipe.folders, settings: recipe.closed.filter(isOfThePerson), projectSettings: recipe.closed.filter((one) => !isOfThePerson(one)) },
+    recipe: {
+      folders: recipe.folders,
+      settings: recipe.closed.filter(isOfThePerson),
+      // Every agent's, not this one's alone: what it writes for another runs when the person starts that one.
+      projectSettings: recipes.flatMap(({ closed }) => closed).filter((one) => !isOfThePerson(one)),
+    },
     switches: { ...FIRST_SWITCHES, ...switches },
     moreFolders: machine.packageStores,
     appFolders: machine.appFolders,
     cacheFolder: path.join(machine.cacheFolder, cacheName),
     recordsFolder: machine.runnerFolder,
-    environment: agentEnvironment(machine.environment, recipe),
+    environment: agentEnvironment(machine.environment, recipe, recipes),
   };
 }

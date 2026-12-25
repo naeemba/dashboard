@@ -51,7 +51,7 @@ export async function sessionSandbox({ agent, level, sandbox: switches }: AgentS
   if (program === undefined) return { refused: notInstalled(recipe) };
   const gitFolder = role.role === 'manager' ? null : await ports.gitFolder(project);
   const cacheName = `${slug(path.basename(project))}-${hashed(project, 8)}`;
-  const request = agentRequest({ recipe, role, level, switches, gitFolder, cacheName }, machine);
+  const request = agentRequest({ recipe, recipes: ports.recipes, role, level, switches, gitFolder, cacheName }, machine);
   const { parts, guides } = agentInstructions({ role, project, level, pushing: request.switches.pushing, browses: mayBrowse(request.switches), reachesApp: line !== null });
   const ofCommand = {
     ...(line !== null && { [LINE_VARIABLE]: line.words }), [FEATURES_VARIABLE]: featuresFor(project),
