@@ -14,6 +14,8 @@ import { joinedLines } from './joined-lines';
 // pane keeps its shell, hidden, and the renderer draws the session over it. Which session is in which pane
 // is kept in the records, so a restart opens it on the same one, and everything that was said comes from there.
 
+// One object for as long as the pane is there, whichever session it holds: whoever waited can tell by it
+// that the pane closed meanwhile, also when the next one has its id.
 type Kept = { projectPath: string; index: number; directory: string; session: string };
 
 export type AgentPanePorts = {
@@ -82,9 +84,9 @@ export function agentPanes(ports: AgentPanePorts) {
     return started;
   }
 
-  function begin(id: string, projectPath: string, directory: string): Promise<Refused | null> {
-    const kept = { projectPath, index: paneFromId(id).index, directory, session: ports.newId() };
-    live.set(id, kept);
+  // Puts a new session in the pane.
+  function begin(id: string, kept: Kept): Promise<Refused | null> {
+    kept.session = ports.newId();
     save();
     return open(id, kept);
   }
@@ -95,17 +97,27 @@ export function agentPanes(ports: AgentPanePorts) {
   // One its agent never opened has nothing to go on with, so a message to it is the first of a new one.
   const hasOpened = (session: string): boolean => store.session(session)?.agentSession != null;
 
+  // Settled once the pane's session is open, which starts another when it never was. A start that began
+  // after this was asked is the answer to it, so of the many that wait only the first begins one.
+  async function whenOpen(id: string, kept: Kept): Promise<Refused | null> {
+    await opening.get(kept.session);
+    while (live.get(id) === kept) {
+      if (hasOpened(kept.session)) return null;
+      const coming = opening.get(kept.session) ?? begin(id, kept);
+      const { session } = kept;
+      const refused = await coming;
+      if (live.get(id) === kept && kept.session === session) return refused;
+    }
+    return NOT_A_PANE;
+  }
+
   async function send(id: string, content: unknown): Promise<Refused | null> {
     const kept = live.get(id);
     if (kept === undefined) return NOT_A_PANE;
     await ports.ready;
-    let { session } = kept;
-    await opening.get(session);
-    if (!hasOpened(session)) {
-      const refused = await begin(id, kept.projectPath, kept.directory);
-      if (refused !== null) return refused;
-      ({ session } = live.get(id) ?? kept);
-    }
+    const notOpen = await whenOpen(id, kept);
+    if (notOpen !== null) return notOpen;
+    const { session } = kept;
     const answer = await actions.send.call({ session, content });
     if (isRefused(answer)) return answer;
     if (refusals.delete(session)) tellState(id, session);
@@ -116,7 +128,9 @@ export function agentPanes(ports: AgentPanePorts) {
     start(id: string, projectPath: string, directory: string): void {
       const before = live.get(id);
       if (before !== undefined) letGo(before);
-      void begin(id, projectPath, directory);
+      const kept = { projectPath, index: paneFromId(id).index, directory, session: '' };
+      live.set(id, kept);
+      void begin(id, kept);
       ports.changed();
     },
     has: (id: string): boolean => live.has(id),
@@ -142,7 +156,7 @@ export function agentPanes(ports: AgentPanePorts) {
       if (kept === undefined) return NOT_A_PANE;
       if (isInTurn(kept.session)) return { refused: 'The agent is at work. Stop its turn before you start a new conversation.' };
       letGo(kept);
-      void begin(id, kept.projectPath, kept.directory);
+      void begin(id, kept);
       return null;
     },
     // Text another session or the app has for whoever is in the pane. Undefined when that is no agent of the runner's.
@@ -159,10 +173,12 @@ export function agentPanes(ports: AgentPanePorts) {
     },
     // `name` as the agent has it. Undefined when no agent of the runner's is in the pane.
     async chooseModel(id: string, name: string): Promise<{ output: string } | Refused | undefined> {
-      const session = live.get(id)?.session;
-      if (session === undefined) return undefined;
+      const kept = live.get(id);
+      if (kept === undefined) return undefined;
       await ports.ready;
-      await opening.get(session);
+      while (opening.has(kept.session)) await opening.get(kept.session);
+      if (live.get(id) !== kept) return NOT_A_PANE;
+      const { session } = kept;
       return hasOpened(session) ? actions.choose.call({ session, option: 'model', value: name }) : { refused: NOT_STARTED };
     },
     // The pane closed: its agent goes with it.

@@ -60,6 +60,39 @@ describe('the panes that hold an agent of the runner\'s', () => {
     expect(await panes.read('2:3')).toMatchObject({ session: 's3', refused: null });
   });
 
+  it('starts nothing for a message whose pane closed while the agent started', async () => {
+    const { panes, told, kept } = wired({ open: async () => { await settled(); return { refused: 'Stopped' }; } });
+    panes.start('2:3', '/work/api', '/work/api');
+    const sent = panes.send('2:3', []);
+    panes.drop('2:3');
+    // The next pane there is no answer to it either.
+    panes.start('2:3', '/work/web', '/work/web');
+    expect(await sent).toHaveProperty('refused');
+    expect(told).toEqual(['open s1', 'stop s1', 'open s2']);
+    panes.drop('2:3');
+    expect(kept()).toEqual([]);
+  });
+
+  it('starts one agent for the messages that waited for a start that failed', async () => {
+    let isInstalled = false;
+    const { panes, told } = wired({ open: async () => { await settled(); return isInstalled ? { output: '' } : { refused: 'Not installed' }; } });
+    panes.start('2:3', '/work/api', '/work/api');
+    expect(await Promise.all([panes.send('2:3', []), panes.send('2:3', [])])).toEqual([{ refused: 'Not installed' }, { refused: 'Not installed' }]);
+    expect(told.splice(0)).toEqual(['open s1', 'open s2']);
+    isInstalled = true;
+    expect(await Promise.all([panes.send('2:3', []), panes.send('2:3', [])])).toEqual([null, null]);
+    expect(told).toEqual(['open s3', 'send s3', 'send s3']);
+  });
+
+  it('gives a message that waited to the new conversation asked for meanwhile', async () => {
+    const { panes, told } = wired({ open: async ({ session }) => { await settled(); return session === 's1' ? { refused: 'Stopped' } : { output: '' }; } });
+    panes.start('2:3', '/work/api', '/work/api');
+    const sent = panes.send('2:3', []);
+    expect(panes.startAgain('2:3')).toBeNull();
+    expect(await sent).toBeNull();
+    expect(told).toEqual(['open s1', 'stop s1', 'open s2', 'send s2']);
+  });
+
   it('comes back on the session it had when its project opens, and starts nothing', async () => {
     const pane = { projectPath: '/work/api', index: 3, directory: '/work/api', session: 'old' };
     const { panes, told, kept } = wired({ kept: [pane, { ...pane, projectPath: '/work/other' }, 'broken'], sessions: { old: { state: 'interrupted', agentSession: 'theirs' } } });
@@ -128,6 +161,13 @@ describe('the panes that hold an agent of the runner\'s', () => {
     panes.start('2:3', '/work/api', '/work/api');
     expect(await panes.chooseModel('2:3', 'large')).toEqual({ output: '' });
     expect(told).toEqual(['open s1', 'choose s1 model large']);
+    // Asked while it starts, it is for the conversation that is there by then.
+    panes.start('2:3', '/work/api', '/work/api');
+    told.splice(0);
+    const chosen = panes.chooseModel('2:3', 'small');
+    panes.startAgain('2:3');
+    expect(await chosen).toEqual({ output: '' });
+    expect(told).toEqual(['stop s2', 'open s3', 'choose s3 model small']);
     known.clear();
     expect(await panes.chooseModel('2:3', 'large')).toHaveProperty('refused');
     expect(await panes.chooseModel('2:4', 'large')).toBeUndefined();
