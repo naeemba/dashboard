@@ -24,10 +24,12 @@ async function connected(version: 1 | 2, reply: (asked: Asked) => Reply) {
     if (message.id !== undefined && answer !== undefined) say({ id: message.id, ...answer });
   });
   const agent: AgentConnection = await connectAgent(child, { app: { name: 'dashboard', version: '3' }, listen: (event) => { events.push(event); } });
-  return { agent, asked, events, say, methods: () => asked.map(({ method }) => method) };
+  return { agent, asked, child, events, say, methods: () => asked.map(({ method }) => method) };
 }
 
 const opened = ({ method }: Asked): Reply => (method === 'session/new' ? { result: { sessionId: 's' } } : undefined);
+const permission = (id: number, sessionId = 's'): object =>
+  ({ id, method: 'session/request_permission', params: { sessionId, toolCall: { toolCallId: 'c' }, options: [{ optionId: 'no', name: 'No', kind: 'reject_once' }] } });
 const words = [{ type: 'text' as const, text: 'hello' }];
 
 describe('an agent that can do less', () => {
@@ -53,6 +55,14 @@ describe('an agent that can do less', () => {
 });
 
 describe('an agent that answers badly', () => {
+  it('has something left running that prints after its end', async () => {
+    const { child, events, say } = await connected(1, () => undefined);
+    child.emit('close', 0, null);
+    say(permission(7));
+    await new Promise(setImmediate);
+    expect(events.map(({ record }) => record.kind)).toEqual(['notice']);
+  });
+
   it('starts a session and does not say which', async () => {
     const { agent } = await connected(2, () => ({ result: {} }));
     await expect(agent.open({ folder: '/' })).rejects.toThrow('did not say which');

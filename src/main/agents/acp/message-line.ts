@@ -94,6 +94,8 @@ export function messageLine(child: ChildProcessWithoutNullStreams, handlers: Lin
 
   child.stdout.setEncoding('utf8');
   child.stdout.on('data', (text: string) => {
+    // What the agent left running can still print here, and nobody waits for an answer to that.
+    if (ended !== undefined) return;
     // Not readline: it also ends a line at U+2028, which JSON may hold as it is.
     const lines = text.split('\n');
     lines[0] = rest + lines[0];
