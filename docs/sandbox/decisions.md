@@ -151,3 +151,30 @@ project from the remotes, version 1.139 crashed.
 The sign-in stays in a variable, unlike for `gh`: in a file of its own `glab` would lose the
 person's other settings, a certificate or a server without HTTPS. Tried with 1.139: `--jq env`
 prints nothing.
+
+## sandbox-decision-9: A secret in a forge's answer is hidden by the name of its field, and the path is not refused
+
+2026-12-25. A maintainer's `glab api projects/<id>` answers with `runners_token`. With it an agent
+registers a runner, and a job on that runner has the project's CI secrets. Reading a project is
+everyday work, so the text is taken out and the rest stays.
+
+The names come from walking every GET in GitLab's OpenAPI file and GitHub's REST description. A
+list of paths was the other way: `runners_token` alone stands in nine answers, `temp_clone_token` in
+92, inside pull requests and events too. Names also cover `invite_token`, the support PIN, the
+secret a GitHub scan found and 17 settings of a GitLab instance. Two answers are a secret as a
+whole, with no field to go by: a Terraform state and Conan's `users/authenticate`. Those paths are
+refused.
+
+- **`--jq` runs inside `gh` and `glab`**, which can rename a field or encode it before the app sees
+  it. Agents use it with `gh api` all the time, so it is not refused. The app puts the same rule
+  before the agent's program: `<rule> | (<program>)`. `|` binds the least in jq, so no program gets
+  at what stands before it. Tried with `gh` 2.107 and `glab` 1.139 against a stand-in forge.
+- **What a jq program prints is not looked at again.** `--jq .body` prints a comment, and one with
+  `"token": "x"` in an example would come out changed. For the same reason files and logs are left
+  alone.
+- **`gh api --template` is refused** outside GraphQL: nothing can be put before it. The person's
+  logs have it 13 times, and `--jq` more than 15,000.
+- **In GraphQL the query is refused**, as an alias (`x: runnersToken`) is part of the query.
+
+The text is replaced and the field stays, so an agent reads why it has no token and does not look
+for another way.

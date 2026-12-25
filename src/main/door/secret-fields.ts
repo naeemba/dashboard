@@ -2,7 +2,7 @@ import { Transform } from 'node:stream';
 import { wordsOf } from './graphql';
 
 // `gh` and `glab` run with the person's sign-in, so an answer can hold a secret an agent must not have: with a
-// project's `runners_token` it registers a runner that gets the project's CI secrets (sandbox-decision-8).
+// project's `runners_token` it registers a runner that gets the project's CI secrets (sandbox-decision-9).
 // The fields are known by how their names end, in the REST documents of both forges and in GraphQL. This pattern is
 // read by JavaScript, by jq and by Go, so it has only what all three know.
 const SECRET_NAME = '(token|secret|password|(api|access|client|private|secret|signing)_?key(_pass)?)$|^pin$';
