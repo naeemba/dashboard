@@ -37,7 +37,7 @@ to open, and the app's own folders to hide. It answers one of:
 - a process with `isProtected: false` and the reason. Only with the `sandbox` switch off.
 
 With the sandbox on, whatever goes wrong before the program runs is a `{ refused }`: a folder that
-cannot be made, a repository git cannot read.
+cannot be made, a working folder that is gone, a repository git cannot read (in git's own words).
 With it off, a program that cannot start rejects.
 
 `ended` settles with the exit code and signal. It has a `reason` when the app itself stopped the

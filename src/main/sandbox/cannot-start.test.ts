@@ -1,4 +1,4 @@
-import { chmodSync, existsSync, mkdirSync, renameSync, rmSync, symlinkSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { useGitTestEnvironment } from '../board/create-task-git-fixture';
@@ -62,6 +62,14 @@ describeInSandbox('a start that cannot be protected', () => {
     const environment = { ...world.request('worker').environment, TMPDIR: path.join(link, 'deep') };
     await expect(start(world, world.request('worker', {}, { environment }), 'true')).rejects.toThrow(agentLinkRefusal(link));
     expect(existsSync(path.join(world.home, 'deep'))).toBe(false);
+  });
+
+  it('says that the working folder is gone, and why git cannot read it, in git\'s words', async () => {
+    const world = makeWorld();
+    writeFileSync(path.join(world.worktree, '.git'), 'gitdir: /gone\n');
+    expect(await attempt(world)).toMatch(/^The sandbox cannot start: fatal: [^\n]*\.$/);
+    rmSync(world.worktree, { recursive: true });
+    expect(await attempt(world)).toBe(`The sandbox cannot start: there is no folder ${world.worktree}.`);
   });
 
   it('says which folder cannot be made', async () => {

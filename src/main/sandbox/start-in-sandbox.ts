@@ -1,7 +1,8 @@
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, statSync } from 'node:fs';
 import { homedir, userInfo } from 'node:os';
 import path from 'node:path';
 import { Worker } from 'node:worker_threads';
+import { gitMessage } from '../app/git';
 import { retargeted, type ScopedCommand } from '../processes/scope';
 import { spawnScoped } from '../processes/spawn-scoped';
 import { failureText } from '../../shared/errors/failure';
@@ -85,6 +86,7 @@ async function startProtected(asked: SandboxRequest, { program, programArguments
   if ('refused' in real) return cannotStart(real.refused);
   const { request } = real;
   const folder = workingFolder(request);
+  if (!statSync(folder, { throwIfNoEntry: false })?.isDirectory()) return cannotStart(`there is no folder ${folder}.`);
   // The manager works in no project, even when its folder happens to be inside one.
   const git = request.role === 'manager' ? null : await readGitFacts(folder, { withSubmodules: !request.switches.submoduleCommits });
   // What main puts in a worktree's place, a link to the home folder for one, would be opened as it is.
@@ -141,6 +143,6 @@ export async function startInSandbox(request: SandboxRequest, program: Program, 
   try {
     return await startProtected(request, program, options);
   } catch (error: unknown) {
-    return cannotStart(`${failureText(error)}.`);
+    return cannotStart(`${gitMessage(error)}.`);
   }
 }
