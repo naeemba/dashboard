@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { parseDiff } from '../../shared/drawer/changes';
 import type { LineComment } from './line-comments';
-import { chosenLines, commentHere, diffKey, diffKeysLine, diffRows, firstRow, lineNow, rowInSight, stepHunk, stepRow, type DiffRow } from './diff-rows';
+import {
+  chosenLines, commentHere, diffKey, diffKeysLine, diffRows, entryRow, firstRow, lineNow, rowInSight, splitPlaces, stepHunk, stepRow, type DiffRow,
+} from './diff-rows';
 
 const hunks = parseDiff(['@@ -1,7 +1,7 @@', ' one', '-two', '+2', ' three', ' four', '-five', ' six', '+seven', ' eight', '@@ -20,2 +20,3 @@', ' twenty', '+new', ' last'].join('\n'));
 const comment = (over: Partial<LineComment> = {}): LineComment => ({
@@ -79,6 +81,38 @@ describe('walking the diff', () => {
   });
 });
 
+describe('coming in from the file beside it', () => {
+  it('lands on the end it was entered by, on a row or on a change', () => {
+    expect([entryRow(rows, 1, false), entryRow(rows, -1, false)].map((row) => text(rows[row]))).toEqual(['edit', 'last']);
+    expect([entryRow(rows, 1, true), entryRow(rows, -1, true)].map((row) => text(rows[row]))).toEqual(['two', 'new']);
+    expect(entryRow(diffRows([], []), 1, true)).toBe(0);
+  });
+});
+
+describe('splitPlaces', () => {
+  const drawn = (among: DiffRow[]): string[] => splitPlaces(among).map((place) => (
+    'full' in place ? text(among[place.full]) : `${place.left === null ? '' : text(among[place.left])}|${place.right === null ? '' : text(among[place.right])}`
+  ));
+
+  it('puts what a change takes out beside what it puts in, and every other row over both', () => {
+    expect(drawn(rows)).toEqual(['edit', 'hunk', 'one', 'two|2', 'three', 'four', 'five|', 'six', '|seven', 'eight', 'hunk', 'twenty', '|new', 'last']);
+  });
+
+  it('leaves the longer side\'s last lines alone, and a second change after it apart', () => {
+    const uneven = diffRows(parseDiff('@@ -1,3 +1,3 @@\n-a\n-b\n+A\n-c\n+C\n+D'), []);
+    expect(drawn(uneven)).toEqual(['edit', 'hunk', 'a|A', 'b|', 'c|C', '|D']);
+  });
+
+  it('draws a comment under the pair its line is in, and every row once', () => {
+    const commented = diffRows(hunks, [
+      comment({ id: 'old', side: 'before', quote: ['-two'] }), comment(), comment({ id: 'same', from: 3, to: 3, quote: [' three'] }), comment({ id: 'gone', quote: ['+was here'] }),
+    ]);
+    expect(drawn(commented).slice(0, 8)).toEqual(['edit', '"gone"', 'hunk', 'one', 'two|2', '"old"', '"c1"', 'three']);
+    const placed = splitPlaces(commented).flatMap((place) => ('full' in place ? [place.full] : [place.left, place.right])).filter((at) => at !== null);
+    expect(placed.sort((one, other) => one - other)).toEqual(commented.map((_row, index) => index));
+  });
+});
+
 describe('commenting', () => {
   it('is on the row alone, or on a range chosen either way round', () => {
     expect(chosenLines(rows, at('2'), null).map((line) => line.text)).toEqual(['2']);
@@ -114,13 +148,13 @@ describe('rowInSight', () => {
 
 describe('the keys', () => {
   it('answers each by name, a capital from Caps Lock included', () => {
-    expect(['ArrowDown', 'ArrowUp', 'n', 'P', 'v', 'Escape', 'C', 'Delete', 's', 'f', 'o', 'Enter', 'x'].map(diffKey)).toEqual([
-      'next', 'previous', 'next-hunk', 'previous-hunk', 'range', 'drop-range', 'comment', 'delete', 'send', 'file', 'code', 'ignore', 'ignore',
+    expect(['ArrowDown', 'ArrowUp', 'n', 'P', 'v', 'Escape', 'C', 'Delete', 's', 'T', 'f', 'o', 'Tab', 'Enter', 'x'].map(diffKey)).toEqual([
+      'next', 'previous', 'next-hunk', 'previous-hunk', 'range', 'back', 'comment', 'delete', 'send', 'split', 'file', 'code', 'list', 'ignore', 'ignore',
     ]);
   });
 
   it('names sending and VS Code only when there is something to send or open', () => {
-    expect(diffKeysLine(0, false)).toBe('N P changes · C comments · V range · F file');
-    expect(diffKeysLine(2, true)).toBe('N P changes · C comments · V range · S sends 2 · F file · O VS Code');
+    expect(diffKeysLine(0, false)).toBe('Tab files · N P changes · C comments · V range · T layout · F file · Escape back');
+    expect(diffKeysLine(2, true)).toBe('Tab files · N P changes · C comments · V range · S sends 2 · T layout · F file · O VS Code · Escape back');
   });
 });

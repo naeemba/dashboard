@@ -241,9 +241,9 @@ describe('every shipped default reaches its own action', () => {
         // claude is the main session's screen inside the terminals view, heard while it has the keyboard.
         // ink is the notes' handwriting page, heard in notes mode while that page is showing.
         const mode = entry.scope === 'manager-page' ? 'manager'
-          : entry.scope === 'claude' || entry.scope === 'panel' ? 'terminals' : entry.scope === 'ink' ? 'notes' : entry.scope;
+          : entry.scope === 'claude' || entry.scope === 'panel' || entry.scope === 'diff' ? 'terminals' : entry.scope === 'ink' ? 'notes' : entry.scope;
         const onManagerPage = entry.scope === 'manager-page';
-        expect(mapShortcut(pressed, keyScreen(keys, { mode, onManagerPage, chatFocused: entry.scope === 'claude', inkShowing: entry.scope === 'ink', panelFocused: entry.scope === 'panel' })), entry.name)
+        expect(mapShortcut(pressed, keyScreen(keys, { mode, onManagerPage, chatFocused: entry.scope === 'claude', inkShowing: entry.scope === 'ink', panelFocused: entry.scope === 'panel', diffFocused: entry.scope === 'diff' })), entry.name)
           .toEqual(entry.action);
       }
     }
@@ -288,6 +288,39 @@ describe('the terminal panel with the keyboard', () => {
 
   it('leaves Ctrl+J to the shell off a mac, where it is a line feed', () => {
     expect(typed('terminals', { code: 'KeyJ', ctrlKey: true })).toBeNull();
+  });
+});
+
+describe('the diff panel with the keyboard', () => {
+  const shipped = defaultSettings(true).keys;
+  const typed = (input: Parameters<typeof key>[0], boxTyping = false) => mapShortcut(key(input), keyScreen(shipped, { chatFocused: false, diffFocused: true, boxTyping }));
+
+  it('hears its own keys, the global ones and the numbered pane keys, and nothing else of the terminals view', () => {
+    expect(typed({ code: 'KeyD', metaKey: true })).toEqual({ kind: 'diff', command: 'toggle' });
+    expect(typed({ code: 'KeyV', altKey: true })).toEqual({ kind: 'diff', command: 'code' });
+    expect(typed({ code: 'KeyH', altKey: true })).toEqual({ kind: 'diff', command: 'leave' });
+    expect(typed({ code: 'Equal', altKey: true, shiftKey: true })).toEqual({ kind: 'diff', command: 'wider' });
+    expect(typed({ code: 'KeyJ', metaKey: true })).toEqual({ kind: 'panel-toggle' });
+    expect(typed({ code: 'Digit2', metaKey: true })).toEqual({ kind: 'terminal-focus', index: 1 });
+    expect(typed({ code: 'KeyZ', altKey: true })).toBeNull();
+  });
+
+  // Escape closes a comment box there; the Claude screen beside it would stop its turn on it.
+  it('leaves Escape and the bare letters to the panel', () => {
+    for (const code of ['Escape', 'KeyC', 'KeyN', 'KeyD']) expect(typed({ code }), code).toBeNull();
+  });
+
+  it('is opened from a Claude screen, whose own Alt+V stays the summary view', () => {
+    const chat = keyScreen(shipped, { chatFocused: true });
+    expect(mapShortcut(key({ code: 'KeyD', metaKey: true }), chat)).toEqual({ kind: 'diff', command: 'toggle' });
+    expect(mapShortcut(key({ code: 'KeyV', altKey: true }), chat)).toEqual({ kind: 'chat', command: 'summary' });
+  });
+
+  it('leaves the caret keys to a comment being typed', () => {
+    const rebound = { ...shipped, 'project-next': 'Cmd+Right' };
+    const pressed = key({ code: 'ArrowRight', metaKey: true });
+    expect(mapShortcut(pressed, keyScreen(rebound, { diffFocused: true, boxTyping: true }))).toBeNull();
+    expect(mapShortcut(pressed, keyScreen(rebound, { diffFocused: true }))).toEqual({ kind: 'project-next' });
   });
 });
 

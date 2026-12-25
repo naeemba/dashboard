@@ -460,3 +460,23 @@ rows, and a diff is a tab beside the file's own (`tabKey` keeps the two apart).
 
 Watch for: comments are marked sent only on main's answer that they were typed. Marked before it, a
 refused send loses them from the next one.
+
+## drawer-decision-15: A diff is read beside the worker, not in a Files tab
+
+Benyamin, 2026-12-25: "make it like t3 for me". A diff in a Files tab covered the worker whose work
+it was, so reading and talking to it took turns. It is a panel right of the terminals now, and the
+only home a diff has: the Files tab of drawer-decision-14 is gone, and a saved one is dropped. The
+rest of 14 stands: which folder, measured from where, comments, sending, VS Code.
+
+- **Every file in one scroll**, the list over it, so a click jumps and the wheel reads on. A file's
+  diff is read when it comes within a screen of sight, so a branch of 300 files asks git for a few.
+  Those in sight are read again on the branch's own 10 seconds; the same answer redraws nothing.
+- **Open is one value for the app**, as the drawer's is, and every project's terminals give it its
+  width at once: a tab switch then measures no pane.
+- **Its own key scope.** The page still counts its pane as focused, so without one Escape in a diff
+  would stop the worker's turn.
+- **Split is drawn from the same rows** as one column (`splitPlaces`): a run of removed lines beside
+  the added ones after it. The keys, ranges and comments walk the rows, so they mean the same in
+  both and a comment made in one is under the same lines in the other.
+
+Not built, on his word: the changes of one turn.

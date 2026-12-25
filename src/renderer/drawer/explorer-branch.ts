@@ -19,6 +19,8 @@ type BranchPorts = {
   changed(relist?: boolean): void;
   // Explorer stands in another folder: its files are read again.
   moved(): void;
+  // Git has answered what the branch changed, the same as before or not.
+  read?(): void;
 };
 
 // The folder Explorer stands in on a project's page and what is known of the branch there, read from main
@@ -78,6 +80,7 @@ export function explorerBranch(ports: BranchPorts) {
         ports.changed(relist);
       }
       if (isOtherBranch) readPull();
+      ports.read?.();
     }, (error: unknown) => {
       if (asked !== stand) return;
       isReading = false;
@@ -107,6 +110,13 @@ export function explorerBranch(ports: BranchPorts) {
       placesOf.set(path, next);
       if (project?.path === path) then(next);
     }, (error: unknown) => { if (says) ports.report(`Could not list the project's worktrees: ${failureText(error)}`); });
+  }
+
+  // The folder chosen by hand, kept until another pane is focused.
+  function choose(chosen: string): void {
+    if (project === null) return;
+    picks.set(project.path, { root: chosen, focused: project.focused });
+    standIn(chosen);
   }
 
   let ticks = 0;
@@ -152,6 +162,7 @@ export function explorerBranch(ports: BranchPorts) {
       dropPick(path, focused);
       readPlaces(true, (next) => { if (project?.focused === focused) standIn(placeAfterFocus(next, focused, root, path)); });
     },
+    choose,
     root: (): string => root,
     view: (): BranchView => ({
       root, changes, pull, comments: diffComments.all(), only, folded: foldedIn.get(root) ?? new Set(), code: code && project !== null,
@@ -171,7 +182,7 @@ export function explorerBranch(ports: BranchPorts) {
     // are there at once, and read again: a worktree made since is there to choose.
     async pick(): Promise<void> {
       if (project === null) return;
-      const { path, focused } = project;
+      const { path } = project;
       const listed = () => places().map((place) => ({
         name: place.checkout ? 'Project checkout' : place.branch,
         detail: [place.checkout ? place.branch : '', ...place.panes.map((id) => paneLabel(paneFromId(id).index))].filter(Boolean).join(' · '),
@@ -187,8 +198,7 @@ export function explorerBranch(ports: BranchPorts) {
         },
       });
       if (chosen === undefined || project?.path !== path) return;
-      picks.set(path, { root: chosen, focused });
-      standIn(chosen);
+      choose(chosen);
     },
   };
 }

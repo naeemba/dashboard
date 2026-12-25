@@ -62,7 +62,7 @@ export const FEATURES = {
     guides: ['web-pages', 'dashboard-browser'], timers: ['idle-tabs'],
   },
   files: {
-    optional: true, views: ['files'], groups: ['files'], settings: ['explorer'],
+    optional: true, views: ['files'], groups: ['files', 'diff'], settings: ['explorer'],
     actions: ['quick-open', 'project-drawer-explorer', 'explorer-show-ignored', 'explorer-show-hidden',
       'explorer-place', 'explorer-changed-only', 'explorer-send-comments', 'explorer-open-code'],
   },

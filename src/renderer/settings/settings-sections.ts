@@ -34,10 +34,11 @@ const GROUP_TITLES: Record<ActionGroup, string> = {
   claude: 'Claude',
   browser: 'Browser',
   files: 'Files',
+  diff: 'Changes',
 };
 
 const GROUP_ORDER: ActionGroup[] = [
-  'app', 'modes', 'projects', 'pages', 'manager', 'sections', 'more', 'log', 'queues', 'feedback', 'terminals', 'board', 'notes', 'browser', 'files', 'claude',
+  'app', 'modes', 'projects', 'pages', 'manager', 'sections', 'more', 'log', 'queues', 'feedback', 'terminals', 'board', 'notes', 'browser', 'files', 'diff', 'claude',
 ];
 
 // Every action, bound or not. The help dialog leaves out the unbound ones because you cannot press

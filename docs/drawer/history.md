@@ -53,3 +53,6 @@
   meant leaving the app (drawer-decision-14)
 - 2026-12-25 — The width's maths and its dragged edge moved to `edge-size.ts` and `resize-edge.ts`,
   for the terminal panel to share
+- 2026-12-25 — A branch's diffs open in a panel right of the terminals, every file in one scroll
+  under a list, split or in one column, instead of a Files tab: that tab covered the worker being
+  read. Alt+V answers there and in the Files view too (drawer-decision-15, keys-decision-9)

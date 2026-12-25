@@ -10,10 +10,9 @@ import { diffComments } from './comment-store';
 import type { LineComment } from './line-comments';
 import { explorerBranch } from './explorer-branch';
 import { changedFile, explorerRows, firstTreeRow, rowChange, rowChangedFile } from './explorer-changes';
-import { fillCommentRow, fillHeadRow, markChanged } from './explorer-rows-view';
+import { fileIcon, fillCommentRow, fillHeadRow, markChanged } from './explorer-rows-view';
 import type { OpenCode } from './file-doors';
 import { commentSender } from './send-comments';
-import { fileLook } from './file-icons';
 import { addDrawerEdge } from './drawer-edge';
 import { followRoster } from '../chat/chat-workers-view';
 import { SESSION_DOTS } from '../../shared/drawer/session-state';
@@ -55,7 +54,7 @@ type DrawerPorts = {
   keepSettings(next: Settings): Promise<string | null>;
   // A project's file in a tab of its Files view; the manager's, which has none, over the page.
   viewFile(page: Page, path: string): void;
-  // A changed file's diff there, on the branch checked out in `root`.
+  // A changed file's diff in the diff panel, on the branch checked out in `root`.
   viewDiff(page: Page, root: string, name: string, comment?: LineComment): void;
   openCode: OpenCode;
   report(message: string): void;
@@ -86,13 +85,6 @@ function sessionDot(state: keyof typeof SESSION_DOTS): HTMLElement {
   element.title = word;
   element.setAttribute('role', 'img');
   element.setAttribute('aria-label', word);
-  return element;
-}
-
-function fileIcon(name: string): HTMLElement {
-  const look = fileLook(name);
-  const element = icon(look.icon);
-  if (look.colour) element.style.color = `var(--${look.colour})`;
   return element;
 }
 

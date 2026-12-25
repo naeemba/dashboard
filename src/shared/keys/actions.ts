@@ -9,6 +9,7 @@ import type { ZoomDirection } from '../app/zoom';
 import { WINDOW_ZOOM_ACTIONS } from './window-zoom-actions';
 import { DRAWER_ACTIONS, type ExplorerCommand } from './drawer-actions';
 import { PANEL_ACTIONS, panelHears } from './panel-actions';
+import { DIFF_ACTIONS, diffHears, type DiffCommand } from './diff-actions';
 import type { DrawerToolId } from '../drawer/drawer';
 import { PANE_LAYOUT_ACTIONS } from './pane-layout-actions';
 import { NOTES_ACTIONS } from './notes-actions';
@@ -34,6 +35,7 @@ export type Action =
   | { kind: 'drawer-resize'; step: 1 | -1 }
   | { kind: 'panel-toggle' }
   | { kind: 'panel-resize'; step: 1 | -1 }
+  | { kind: 'diff'; command: DiffCommand }
   | { kind: 'quick-open' }
   | { kind: 'help' }
   | { kind: 'settings' }
@@ -140,10 +142,11 @@ export type ChatCommand = 'select-up' | 'select-down' | 'unfold' | 'summary' | '
 // the drawer's on either.
 //
 // `panel` is the terminal panel's, which lies over whichever screen is in front: what it hears while
-// it has the keyboard is not this scope alone but panelHears's answer.
+// it has the keyboard is not this scope alone but panelHears's answer. `diff` is the diff panel's the
+// same way, beside the terminals, and diffHears's answer.
 export type ActionScope =
   'global' | 'terminals' | 'board' | 'manager' | 'log' | 'queues' | 'feedback' | 'pages' | 'more' | 'notes' | 'claude' | 'manager-page' | 'ink' | 'browser'
-  | 'workers' | 'files' | 'explorer' | 'drawer' | 'panel';
+  | 'workers' | 'files' | 'explorer' | 'drawer' | 'panel' | 'diff';
 
 // The scopes whose view matches its own keys while it has the keyboard, never the window's lookup.
 export function isSelfMatched(scope: ActionScope): scope is 'workers' | 'explorer' | 'drawer' {
@@ -171,18 +174,19 @@ export function scopesOverlap(one: ActionScope, other: ActionScope): boolean {
 // about a clash that cannot happen. The Claude screen's rows are the exception, on purpose: see
 // lookup.ts's chatShadow.
 //
-// Their scopes say it, but for the panel's rows: it hears a few of the terminals rows and not the
-// others, so its Alt+= may be a pane's grow key and may not be the copy key.
+// Their scopes say it, but for the terminal panel's rows and the diff panel's: each hears a few of the
+// terminals rows and not the others, so its Alt+= may be a pane's grow key and may not be the copy key.
 export function heardTogether(one: ActionEntry, other: ActionEntry): boolean {
   return scopesOverlap(one.scope, other.scope)
-    || (one.scope === 'panel' && panelHears(other)) || (other.scope === 'panel' && panelHears(one));
+    || (one.scope === 'panel' && panelHears(other)) || (other.scope === 'panel' && panelHears(one))
+    || (one.scope === 'diff' && diffHears(other)) || (other.scope === 'diff' && diffHears(one));
 }
 
 // Which heading the help dialog and the settings screen list it under. Not the same thing as scope:
 // help and settings answer from everywhere but belong under their own heading rather than Projects.
 export type ActionGroup =
   'app' | 'modes' | 'projects' | 'terminals' | 'board' | 'notes' | 'manager' | 'log' | 'queues' | 'feedback' | 'pages' | 'more' | 'claude' | 'sections'
-  | 'browser' | 'files';
+  | 'browser' | 'files' | 'diff';
 
 export type ActionEntry = {
   // It is the key in settings.json, so renaming one is renaming a line in the user's file. A rename
@@ -703,6 +707,7 @@ export const ACTIONS: readonly ActionEntry[] = [
   },
   ...BROWSER_ACTIONS,
   ...FILES_ACTIONS,
+  ...DIFF_ACTIONS,
 ];
 
 export function defaultBinding(entry: ActionEntry, isMac: boolean): string | null {

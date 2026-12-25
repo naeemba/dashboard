@@ -75,20 +75,12 @@ describe('scrolledTab', () => {
   });
 });
 
-describe('a file and its changes', () => {
-  it('are two tabs, each brought forward by its own, and a diff comes back as one', () => {
-    const both = openTab(openTab(NO_FILE_TABS, '/w/a.ts'), '/w/a.ts', 0, '/w');
-    expect(both.tabs).toEqual([{ path: '/w/a.ts', scroll: 0 }, { path: '/w/a.ts', scroll: 0, diff: '/w' }]);
-    expect(openTab(both, '/w/a.ts').active).toBe(0);
-    expect(openTab(both, '/w/a.ts', 0, '/w').active).toBe(1);
-    expect(openTab(both, '/w/a.ts', 0, '/').tabs).toHaveLength(3);
-    expect(reopenTab(closeTab(both))).toEqual({ ...both, closed: [] });
-    expect(parseFileTabs(JSON.parse(JSON.stringify(both)))).toEqual(both);
-    expect(parseFileTabs({ tabs: [{ path: '/a', diff: 7 }], active: 0 }).tabs).toEqual([{ path: '/a', scroll: 0 }]);
-  });
-});
-
 describe('parseFileTabs', () => {
+  it('drops a tab saved while a file\'s changes were one', () => {
+    expect(parseFileTabs({ tabs: [{ path: '/w/a.ts', scroll: 4, diff: '/w' }, { path: '/w/a.ts', scroll: 0 }], active: 1 }))
+      .toEqual({ tabs: [{ path: '/w/a.ts', scroll: 0 }], active: 0, closed: [] });
+  });
+
   it('reads back what it was given', () => {
     const state = { tabs: [tab('/a', 12)], active: 0, closed: [tab('/b', 3)] };
     expect(parseFileTabs(JSON.parse(JSON.stringify(state)))).toEqual(state);

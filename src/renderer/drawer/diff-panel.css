@@ -1,0 +1,185 @@
+/* The diff panel, to the right of a project's terminals (diff-panel.ts, drawer-decision-15). Its width,
+   --diff-panel-width, is set on the root by resize-edge.ts, held to a share of the page there and here. The
+   terminals view ends where it starts, so the panes are narrower and a zoomed one fills what is left of
+   it: a worker and its changes, side by side. */
+#pages.diff-open .page:not(.page-manager) > .view-terminals {
+  right: var(--diff-panel-width);
+}
+
+/* A page's own box, so the panel's share is of the width the view's is. Over the page, which would take the
+   pointer, and taking none itself. */
+.diff-dock {
+  position: absolute;
+  inset: 0 0 0 var(--drawer-left);
+  z-index: 1;
+  pointer-events: none;
+}
+
+/* Visibility, not display: come back to, it is scrolled where it was. */
+.diff-dock[hidden] {
+  visibility: hidden;
+}
+
+.diff-panel {
+  position: absolute;
+  inset: 0 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: var(--diff-panel-width);
+  border-left: 1px solid var(--line);
+  background: var(--surface-raised);
+}
+
+.diff-dock:not([hidden]) > .diff-panel {
+  pointer-events: auto;
+}
+
+.diff-panel:focus-within {
+  border-left-color: var(--focus-color);
+}
+
+.diff-edge {
+  position: absolute;
+  inset: 0 auto 0 -1px;
+  z-index: 2;
+  width: 5px;
+  cursor: col-resize;
+}
+
+.diff-edge:hover {
+  background: var(--line);
+}
+
+.diff-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 8px 2px 16px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.diff-close {
+  display: grid;
+  place-items: center;
+  padding: 4px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.diff-close:hover {
+  background: var(--hover);
+  color: var(--text-strong);
+}
+
+/* The branch and its files, as tall as they are up to a share of the panel: the diffs are what it is for. */
+.diff-list {
+  flex: none;
+  max-height: 34%;
+  border-bottom: 1px solid var(--line);
+  outline: none;
+}
+
+.diff-list .drawer-row {
+  padding-block: 3px;
+}
+
+.diff-list .drawer-row .drawer-name {
+  flex: none;
+  max-width: 60%;
+}
+
+/* The highlight is where the keyboard is only while the list has it. */
+.diff-list:not(:focus) .drawer-row.highlighted {
+  background: var(--hover);
+}
+
+.diff-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.diff-file {
+  outline: none;
+  border-bottom: 1px solid var(--line);
+}
+
+/* The file's row runs edge to edge here; in a Files tab it is let out over the sheet's padding. */
+.diff-file > .doc-viewer-edit {
+  z-index: 1;
+  margin: 0;
+  padding: 6px 12px;
+}
+
+.diff-file > .drawer-empty {
+  margin: 8px 12px;
+}
+
+.diff-text {
+  max-width: none;
+  font-size: 12px;
+}
+
+/* Narrower than a page: the numbers take what they need. */
+.diff-panel .data-number {
+  min-width: 2.75em;
+  padding-right: 8px;
+}
+
+/* A line the keys are on is lit in the file that has the keyboard, not in each one drawn. */
+.diff-file:not(:focus-within) .doc-viewer-edit.highlighted {
+  background: var(--surface-overlay);
+}
+
+.diff-file:not(:focus-within) .diff-line.diff-same.highlighted {
+  background: none;
+}
+
+.diff-file:not(:focus-within) .diff-line.highlighted:not(:hover) .diff-comment-add {
+  opacity: 0;
+}
+
+/* Old and new side by side: a pair of halves, each with one number. */
+.diff-pair,
+.data-line.diff-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+.diff-half {
+  display: flex;
+  min-width: 0;
+}
+
+.diff-pair > :first-child {
+  border-right: 1px solid var(--line);
+}
+
+.diff-pair > .diff-line {
+  border-radius: 0;
+}
+
+.diff-blank {
+  background: var(--hover);
+}
+
+.diff-text.split .diff-half:not(:hover) .diff-comment-add {
+  opacity: 0;
+}
+
+/* Each class above that sets display beats the browser's own [hidden] (conventions-rule-3). */
+.diff-panel[hidden],
+.diff-head[hidden],
+.diff-close[hidden],
+.diff-pair[hidden],
+.diff-half[hidden] {
+  display: none;
+}

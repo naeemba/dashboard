@@ -3,7 +3,7 @@
 // library drew it. Each one is stroked in currentColor and takes the colour of the text around it.
 import {
   ArrowDownWideNarrow, ArrowLeft, ArrowRight, Ban, Bitcoin, Bot, Calendar, Check, ChevronDown, ChevronRight, CircleCheck, CircleDashed, CircleDot, Cloud,
-  CloudDrizzle, CloudFog, CloudLightning, CloudRain, CloudSnow, CloudSun, Coins, Columns3, Copy, CornerLeftUp, createElement,
+  CloudDrizzle, CloudFog, CloudLightning, CloudRain, CloudSnow, CloudSun, Coins, Columns2, Columns3, Copy, CornerLeftUp, createElement,
   DollarSign, Droplet, Ellipsis, Eye, File, FileArchive, FileBraces, FileCheck, FileCode, FileCog, FileImage, FileKey, FileLock, FilePen,
   FileTerminal, FileText, Folder, FolderOpen, FolderPlus, Funnel, GitBranch, GitPullRequest, Globe, GripVertical, Inbox, Keyboard, LayoutDashboard,
   Info, ListOrdered, MessageSquare, Milestone, MessageSquareWarning, NotebookPen, OctagonX, TriangleAlert, PanelLeft, Plug, RefreshCw, Rocket, ScrollText, Search, Settings, Sun,
@@ -81,6 +81,7 @@ const ICONS = {
   settings: Settings,
   ship: Rocket,
   snow: CloudSnow,
+  split: Columns2,
   sort: ArrowDownWideNarrow,
   storm: CloudLightning,
   sun: Sun,

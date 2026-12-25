@@ -11,6 +11,7 @@ import './keys/which-key.css';
 import './app/index.css';
 import './ship/worktrees.css';
 import './drawer/drawer.css';
+import './drawer/diff-panel.css';
 import './panes/terminal-panel.css';
 import './usage/usage.css';
 import './manager/manager.css';
@@ -23,6 +24,7 @@ import { openUpdates, watchUpdates } from './app/update-view';
 import { preloadFont } from './app/font-preload';
 import { createAddPaneButton, createModeSwitch, createTabStrip, showsAddPane } from './app/chrome-bars';
 import { createDrawer } from './drawer/drawer-view';
+import { createDiffPanel } from './drawer/diff-panel';
 import { createFileDoors } from './drawer/file-doors';
 import type { KeyInput } from '../shared/keys/binding';
 import { mapShortcut, pressesWalkedToButton, type Action } from './keys/shortcuts';
@@ -36,7 +38,7 @@ import { isRemoteHost, showPicker as runPicker, typedHostFolder } from './remote
 import { openWorktrees, type WorktreeDialog } from './ship/worktree-view';
 import { TITLE_BAR_HEIGHT } from '../shared/app/theme';
 import {
-  EDITOR_INDEX, paneFromId, paneName, startsWhenShown, terminalId,
+  EDITOR_INDEX, MAIN_INDEX, paneFromId, paneName, startsWhenShown, terminalId,
 } from '../shared/panes/terminals';
 import { terminalStatus, type StatusPage } from './app/status';
 import type { LoadedSettings, WorktreeList, Project, Session, WorktreeEntry } from '../shared/app/bridge';
@@ -136,7 +138,7 @@ const needsNotice = createNeedsNotice({ soundOn: () => settings.notices.sound, g
 const pagesElement = document.getElementById('pages') as HTMLElement;
 const pages: Page[] = [];
 let activeIndex = 0;
-const { viewFile, viewDiff, openCode, openQuickOpen } = createFileDoors({
+const { viewFile, openCode, openQuickOpen } = createFileDoors({
   bridge, inFront: (page) => pages[activeIndex] === page, showFiles: () => setMode('files'), showPage: () => showPage(activeIndex),
   report: (message) => showError('file', message),
 });
@@ -146,18 +148,21 @@ const drawer = createDrawer({
   bridge,
   page: () => (pages[activeIndex].project.missing ? null : pages[activeIndex]),
   binding: (name) => settings.keys[name] ?? null,
-  settings: () => settings,
-  keepSettings,
-  viewFile, viewDiff, openCode,
-  report: (message) => showError('drawer', message),
-  notice: (message) => showNotice('drawer', message),
-  resized: fitAllPages,
-  openSettings: showSettings,
+  settings: () => settings, keepSettings,
+  viewFile, openCode, viewDiff: (page, root, name, comment) => diffPanel.show(page, root, name, comment),
+  report: (message) => showError('drawer', message), notice: (message) => showNotice('drawer', message),
+  resized: fitAllPages, openSettings: showSettings,
   closed: () => showPage(activeIndex),
   resumed: (page, index, open) => { if (open) applyProjects(open); if (pages[activeIndex] === page) { setMode('terminals'); focusTerminal(index); } },
 });
 document.getElementById('title')?.append(drawer.button, tabStrip.element, needsNotice.element, addPaneButton.element);
-pagesElement.append(drawer.element);
+// A worker's changes, right of the terminals.
+const diffPanel = createDiffPanel({
+  bridge, page: () => pages[activeIndex], viewFile, openCode, showTerminals: () => setMode('terminals'), resized: fitAllPages,
+  focusPage: () => focusMode(pages[activeIndex], false), focusPane: focusTerminal, sendComments: drawer.sendComments,
+  edit: (page, path) => openFileLink(page, MAIN_INDEX, { path, start: 0, end: 0 }), ...statusVoices('changes'),
+});
+pagesElement.append(drawer.element, diffPanel.element);
 const panel = createTerminalPanel({ page: () => pages[activeIndex], start: bridge.restart, focusPage: () => focusMode(pages[activeIndex], false) });
 // Where Ctrl+O goes back to. Held as a slot, the one thing about a page that never changes:
 // Ctrl+Shift+digit moves its position, and reopening a project rebuilds the page object itself.
@@ -267,6 +272,7 @@ function renderStatus(rowsOnly = false): void {
   modeSwitch.render(page.mode, page.manager === null && !page.project.missing, page.project.path);
   addPaneButton.render(showsAddPane(page.mode, page.workers !== null));
   drawer.render();
+  diffPanel.render();
   statusTerminal.textContent = terminalStatus(statusPage(page), waitingNames([...mainEntry(page), ...namedPanes(page)]));
   saveSession();
 }
@@ -424,7 +430,7 @@ function showPage(index: number, arriving = false): void {
   const next = (index + pages.length) % pages.length;
   // Landing back on the page you are already on — Escape closing the picker, a folder dialog cancelled —
   // only needs its keyboard focus back, not a fresh arrival at its mode; the terminal panel, if it had it.
-  if (next === activeIndex) return !arriving && panel.takeBack() ? undefined : focusMode(pages[activeIndex], arriving);
+  if (next === activeIndex) return !arriving && (panel.takeBack() || diffPanel.takeBack()) ? undefined : focusMode(pages[activeIndex], arriving);
   previousSlot = pages[activeIndex].slot;
   landOn(next);
 }
@@ -457,7 +463,7 @@ const builder = createPageBuilder({
   worktrees: () => worktrees,
   openFile: (page, index, link) => openFileLink(page, index, link),
   showEditor: (page) => showEditor(page),
-  viewFile, openCode, sendComments: (page, root) => drawer.sendComments(page, root),
+  viewFile, openCode, toggleChanges: (page, index) => diffPanel.toggleBeside(page, index),
   closePane: (page, index) => closePane(page, index, panePorts),
   goToPane: (id) => goToPaneId(id),
   panelElement: panel.element,
@@ -626,6 +632,7 @@ function apply(action: Action): void {
   if (action.kind === 'project-drawer') return drawer.toggle(action.tool);
   if (action.kind === 'panel-toggle') return panel.toggle();
   if (action.kind === 'panel-resize') return panel.resize(action.step);
+  if (action.kind === 'diff') return diffPanel.run(action.command);
   if (action.kind === 'quick-open') return openQuickOpen(pages[activeIndex]);
   if (action.kind === 'window-zoom') return zoomWindow(action.direction, { settings: () => settings, keepSettings, onNotice: showNotice, onError: showError });
   if (action.kind === 'needs-you-next') return needsNotice.goToAsking() ? undefined : showNotice('manager', pages[0].manager?.goToNextNeed(currentManagerRows()) ?? '');
@@ -663,6 +670,7 @@ function apply(action: Action): void {
     case 'terminal-previous': return focusTerminal(stepPane(openIndices(page), page.focused, -1));
     case 'terminal-move': {
       const to = neighborPane(openIndices(page), page.focused, action.direction);
+      if (action.direction === 'right' && to === page.focused && diffPanel.enter()) return;
       // Only the manager has a strip to step along.
       const leaving = isProjectPage(page) ? null : leavingTerminals(action.direction, to !== page.focused);
       return leaving === null ? focusTerminal(to) : moveSection(page, leaving);

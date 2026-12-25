@@ -17,7 +17,7 @@ import { fileLinksIn, webLinksIn } from '../nvim/file-links';
 import type { ManagerView } from '../manager/manager-view';
 import type { MoreView } from '../manager/more-view';
 import type { KeyScreen } from '../../shared/keys/lookup';
-import { shownView } from '../../shared/features/features';
+import { isViewOn, shownView } from '../../shared/features/features';
 import { isProjectPage } from '../../shared/manager/manager';
 import type { Mode, ProjectMode } from '../../shared/keys/modes';
 import { createInkView, type InkView } from '../notes/ink-view';
@@ -77,8 +77,8 @@ export type PageOptions = {
   // A file link on a Claude screen of the page: in a tab of its Files view, or over the manager's page.
   viewFile(page: Page, file: string, line?: number): void;
   openCode: OpenCode;
-  // The comments waiting on a branch's diff, sent to its agent (send-comments.ts).
-  sendComments(page: Page, root: string): void;
+  // A worker's changes button: its branch's diffs beside it (diff-panel.ts).
+  toggleChanges(page: Page, index: number): void;
   // A worker's close button, which does what the close key does.
   closePane(page: Page, index: number): void;
   // Where every page's terminal panel shell is drawn (terminal-panel.ts).
@@ -216,10 +216,13 @@ export function focusedChat(page: Page): ChatView | undefined {
 // What a key pressed on the page is looked up by. A Claude screen's keys are heard while it holds the
 // terminals view's keyboard, and its box keeps the caret keys while it is typed in (keys-rule-3).
 export function screenOf(page: Page, keys: Settings['keys']): KeyScreen {
-  const chat = page.mode === 'terminals' ? focusedChat(page) : undefined;
+  // The diff panel stands beside the terminals and leaves `focused` on the pane it was opened from.
+  const diff = document.activeElement?.closest<HTMLElement>('.diff-panel') ?? undefined;
+  const chat = page.mode === 'terminals' && diff === undefined ? focusedChat(page) : undefined;
   return {
     keys, mode: page.mode, onManagerPage: !isProjectPage(page), project: page.project.path,
-    chatFocused: chat !== undefined, agentLacks: chat?.lacks?.() ?? null, inkShowing: page.inkShowing, panelFocused: panelHasKeyboard(page), boxTyping: focusedBox(chat?.element) !== null,
+    chatFocused: chat !== undefined, agentLacks: chat?.lacks?.() ?? null, inkShowing: page.inkShowing, panelFocused: panelHasKeyboard(page), diffFocused: diff !== undefined,
+    boxTyping: focusedBox(diff ?? chat?.element) !== null,
   };
 }
 
@@ -463,6 +466,7 @@ export function createPageBuilder(options: PageOptions): PageBuilder {
       const fold = button('collapse', 'Fold', () => toggleFold(page, index));
       // Named, so a folded bar turns its chevron and nothing else.
       fold.classList.add('pane-fold');
+      if (isProjectPage(page) && isViewOn('files', page.project.path)) controls.append(button('branch', 'Changes beside it', () => options.toggleChanges(page, index)));
       controls.append(
         fold,
         button('reset', 'Close', () => options.closePane(page, index)),
@@ -827,9 +831,7 @@ export function createPageBuilder(options: PageOptions): PageBuilder {
       projectPath: project.path,
       edit: (path) => options.openFile(page, MAIN_INDEX, { path, start: 0, end: 0 }),
       openCode: options.openCode,
-      sendComments: (root) => options.sendComments(page, root),
       onError: (message) => options.onError(`files:${slot}`, message),
-      onNotice: (message) => options.onNotice(`files:${slot}`, message),
       onChanged: options.onChanged,
     });
     views.files.append(page.files.element);

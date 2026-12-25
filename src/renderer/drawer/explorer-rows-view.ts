@@ -1,12 +1,22 @@
 import { icon, type IconName } from '../app/icons';
 import type { DrawerRow } from './drawer-rows';
+import { fileLook } from './file-icons';
 import { commentRowText, type HeadRow, type RowChange } from './explorer-changes';
 
 // How Explorer draws a branch's rows; what they say is explorer-changes.ts's.
 
-const HEAD_ICONS: Record<HeadRow['kind'], IconName> = { place: 'branch', pull: 'pullRequest', only: 'filter', send: 'comments', code: 'editor' };
+// `split` is the diff panel's own (diff-panel-rows.ts).
+type HeadLook = Omit<HeadRow, 'kind'> & { kind: HeadRow['kind'] | 'split' };
+const HEAD_ICONS: Record<HeadLook['kind'], IconName> = { place: 'branch', pull: 'pullRequest', only: 'filter', send: 'comments', code: 'editor', split: 'split' };
 
-export function fillHeadRow(item: HTMLElement, row: HeadRow, name: HTMLElement, detail: HTMLElement): void {
+export function fileIcon(name: string): HTMLElement {
+  const look = fileLook(name);
+  const element = icon(look.icon);
+  if (look.colour) element.style.color = `var(--${look.colour})`;
+  return element;
+}
+
+export function fillHeadRow(item: HTMLElement, row: HeadLook, name: HTMLElement, detail: HTMLElement): void {
   item.classList.add('drawer-head', `drawer-head-${row.kind}`);
   name.textContent = row.name;
   detail.textContent = row.detail;
