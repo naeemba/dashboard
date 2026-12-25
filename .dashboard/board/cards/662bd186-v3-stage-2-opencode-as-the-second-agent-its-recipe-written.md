@@ -11,7 +11,7 @@ pullRequest: 782
 assignee: Naeem Baghi
 agent: terminal 4
 createdAt: 2026-12-25T16:45:54.387Z
-updatedAt: 2026-12-25T17:22:13.866Z
+updatedAt: 2026-12-25T18:03:36.678Z
 ---
 
 The second agent in the app after Claude, so that the agent picker (bc2243d9) has something to pick and the runner has met a real agent that is not Claude.
@@ -28,3 +28,7 @@ Working rules: main is v3; do not touch 2.x. Pick where there is a sensible answ
 <!-- comment 2026-12-25T17:22:13.466Z -->
 
 Pull request #782 opened: Add OpenCode as the second agent https://github.com/naeemba/dashboard/pull/782
+
+<!-- comment 2026-12-25T18:03:36.678Z -->
+
+Review loop on #782 converged after 3 rounds: 9 findings fixed, 0 rejected, none open. CI passed on the head commit. Ready to merge. One design change from the review (5bb211f71): with Claude missing or at its limit and no profile written, a start is refused instead of falling to OpenCode; OpenCode needs a profile that names a model.
