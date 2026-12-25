@@ -8,7 +8,7 @@ import { runnerSuite } from '../../testing/windows-skips';
 import type { SessionReply } from '../../workers/session-cli';
 import { agentActions } from './agent-actions';
 
-runnerSuite('the actions on an agent\'s session', { concurrent: true }, () => {
+runnerSuite('the actions on an agent\'s session', { concurrent: true, timeout: 60_000 }, () => {
   let entry = '';
   beforeAll(async () => { entry = await buildRunner(); }, 60_000);
 

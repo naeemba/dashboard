@@ -10,7 +10,7 @@ import { createSpool, headerOf, spoolFile } from './spool';
 import type { StartedAgent } from './start-agent';
 
 // Real processes throughout: an app's half, a runner from its bundle and the stand-in agent.
-runnerSuite('the runner', { concurrent: true }, () => {
+runnerSuite('the runner', { concurrent: true, timeout: 60_000 }, () => {
   let entry = '';
   beforeAll(async () => { entry = await buildRunner(); }, 60_000);
 

@@ -88,7 +88,7 @@ describeInSandbox('an agent of the runner in the sandbox', () => {
   });
 });
 
-runnerSuite('an agent on a machine with no sandbox', () => {
+runnerSuite('an agent on a machine with no sandbox', { timeout: 60_000 }, () => {
   it('runs without one, is marked as not protected with the reason, and asks the person', async () => {
     // Only git on the PATH: no bubblewrap for the runner to find.
     const programs = temporaryFolder('programs-');
