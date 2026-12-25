@@ -77,6 +77,8 @@ export function agentPanes(ports: AgentPanePorts) {
   const refusals = new Map<string, string>();
   // By pane, for as long as a text for its agent has not arrived: why.
   const undelivered = new Map<string, string>();
+  // The panes a text for their agent is on its way to, once for each.
+  const telling: Kept[] = [];
 
   const save = (): void => ports.kept.write([...live.values(), ...waiting]);
   const paneOf = (session: string): string | undefined => [...live].find(([, kept]) => kept.session === session)?.[0];
@@ -86,10 +88,15 @@ export function agentPanes(ports: AgentPanePorts) {
     return isAtWork(state) && reason !== 'question';
   }
 
+  // The last start's reason goes before the one the text was refused with, which can be of an earlier start.
+  function refusalOf(id: string, session: string): string | null {
+    const refusal = refusals.get(session) ?? undelivered.get(id);
+    if (undelivered.has(id)) return `A message for this agent has not arrived yet: ${refusal}`;
+    return refusal ?? (store.session(session) === undefined && !opening.has(session) ? NOT_STARTED : null);
+  }
+
   function stateOf(id: string, session: string): AgentPaneState {
-    const stored = store.session(session);
-    const isOpening = opening.has(session);
-    return { session, isOpening, isInterrupted: stored?.state === 'interrupted', refused: undelivered.get(id) ?? refusals.get(session) ?? (stored === undefined && !isOpening ? NOT_STARTED : null) };
+    return { session, isOpening: opening.has(session), isInterrupted: store.session(session)?.state === 'interrupted', refused: refusalOf(id, session) };
   }
   const tellState = (id: string, session: string): void => {
     if (live.get(id)?.session === session) ports.push(id, { kind: 'state', ...stateOf(id, session) });
@@ -152,6 +159,8 @@ export function agentPanes(ports: AgentPanePorts) {
       opening.delete(session);
       // Once a runner had it, the session says itself why it ended.
       if (isRefused(answer) && store.session(session) === undefined) refusals.set(session, answer.refused);
+      // The line over the box is there for as long as the text waits, so it has the reason also of one a runner had.
+      if (isRefused(answer) && live.get(id)?.session === session && undelivered.has(id)) undelivered.set(id, answer.refused);
       tellState(id, session);
       return isRefused(answer) ? answer : null;
     });
@@ -187,7 +196,9 @@ export function agentPanes(ports: AgentPanePorts) {
     return NOT_A_PANE;
   }
 
-  async function sendTo(id: string, content: unknown): Promise<Refused | null> {
+  // `isForWhoever`: a text for the agent in the pane, whichever that is by now. What the person writes is
+  // for the conversation they see.
+  async function sendTo(id: string, content: unknown, isForWhoever = false): Promise<Refused | null> {
     const kept = live.get(id);
     if (kept === undefined) return NOT_A_PANE;
     await ports.ready;
@@ -195,21 +206,24 @@ export function agentPanes(ports: AgentPanePorts) {
     if (notOpen !== null) return notOpen;
     const { session } = kept;
     const answer = await actions.send.call({ session, content });
-    if (isRefused(answer)) return answer;
+    if (isRefused(answer)) {
+      const isReplaced = live.get(id) === kept && kept.session !== session && hasOpened(kept.session);
+      return isForWhoever && isReplaced ? sendTo(id, content, true) : answer;
+    }
     if (refusals.delete(session)) tellState(id, session);
     giveUndelivered(id);
     return null;
   }
 
   // It is at work from here, so one that cannot start is told of. `told` says whose words they are.
-  async function give(id: string, content: unknown, told: HookTold): Promise<Refused | null> {
+  async function give(id: string, content: unknown, told: HookTold, isForWhoever = false): Promise<Refused | null> {
     atWork(id, told);
-    const refused = await sendTo(id, content);
+    const refused = await sendTo(id, content, isForWhoever);
     if (refused !== null) failed(id, refused.refused);
     return refused;
   }
   // From a main, another session or the app.
-  const hand = (id: string, text: string): Promise<Refused | null> => give(id, [{ type: 'text', text }], { promptSource: 'sdk', handed: true });
+  const hand = (id: string, text: string): Promise<Refused | null> => give(id, [{ type: 'text', text }], { promptSource: 'sdk', handed: true }, true);
 
   function tellEndMissed(id: string, session: string): void {
     const stored = store.session(session);
@@ -271,10 +285,11 @@ export function agentPanes(ports: AgentPanePorts) {
     tell(id: string, text: string): Promise<Refused | null> | undefined {
       const kept = live.get(id);
       if (kept === undefined) return undefined;
-      return hand(id, text).then((refused) => {
+      telling.push(kept);
+      return hand(id, text).finally(() => telling.splice(telling.indexOf(kept), 1)).then((refused) => {
         if (live.get(id) !== kept) return refused;
         // Nobody in front of the screen asked for it, so the screen says that it waits.
-        if (refused !== null) undelivered.set(id, `A message for this agent has not arrived yet: ${refused.refused}`);
+        if (refused !== null) undelivered.set(id, refused.refused);
         else if (!undelivered.delete(id)) return null;
         tellState(id, kept.session);
         return refused;
@@ -335,7 +350,10 @@ export function agentPanes(ports: AgentPanePorts) {
       if (id === undefined) return;
       ports.push(id, { kind: 'lines', session, lines });
       follow(id, session, lines);
-      if (lines.some((line) => line.kind === 'opened')) giveUndelivered(id);
+      // One on its way gives the rest once it is through. Given here as well, an agent that ends each time it
+      // opens would be started for ever, by one text after the other.
+      const kept = live.get(id);
+      if (kept !== undefined && !telling.includes(kept) && lines.some((line) => line.kind === 'opened')) giveUndelivered(id);
     },
     interrupted(session: string): void {
       const id = paneOf(session);

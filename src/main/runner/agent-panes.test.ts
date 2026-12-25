@@ -9,7 +9,7 @@ type Answer = { refused: string } | { output: string };
 const settled = () => new Promise((resolve) => { setImmediate(resolve); });
 
 function wired({ kept = null, sessions = {}, open = async () => ({ output: '' }), send = async () => ({ output: '' }) }: {
-  kept?: unknown; sessions?: Record<string, { state: StoredSession['state']; agentSession: string | null; reason?: string }>; open?: (input: { session: string }) => Promise<Answer>; send?: () => Promise<Answer>;
+  kept?: unknown; sessions?: Record<string, { state: StoredSession['state']; agentSession: string | null; reason?: string }>; open?: (input: { session: string }) => Promise<Answer>; send?: (input: { session: string; content: unknown }) => Promise<Answer>;
 } = {}) {
   const known = new Map(Object.entries(sessions));
   const pushed: [string, AgentPanePush][] = [];
@@ -21,6 +21,8 @@ function wired({ kept = null, sessions = {}, open = async () => ({ output: '' })
   const asked: Question[] = [];
   // What the mailbox has for the pane: given again when the pane says an agent is up.
   const mail: string[] = [];
+  // As the mailbox does it: only what was refused waits.
+  const post = (id: string, text: string) => panes.tell(id, text)?.then((refused) => { if (refused !== null) mail.push(text); });
   const panes = agentPanes({
     kept: { read: () => written, write: (value) => { written = value; } },
     store: { session: (id) => known.get(id) as unknown as StoredSession | undefined, lines: () => lines, openQuestions: () => asked },
@@ -31,15 +33,15 @@ function wired({ kept = null, sessions = {}, open = async () => ({ output: '' })
         if ('output' in answer) known.set(input.session, { state: 'idle', agentSession: 'theirs' });
         return answer;
       } },
-      send: { call: async (input: { session: string }) => { told.push(`send ${input.session}`); return send(); } },
+      send: { call: async (input: { session: string; content: unknown }) => { told.push(`send ${input.session}`); return send(input); } },
       choose: { call: async (input: { session: string; option: string; value: string }) => { told.push(`choose ${input.session} ${input.option} ${input.value}`); return { output: '' }; } },
       stop: { call: async (input: { session: string }) => { told.push(`stop ${input.session}`); return { output: '' }; } },
     } as unknown as Parameters<typeof agentPanes>[0]['actions'],
-    ready: Promise.resolve(), newId: () => { made += 1; return `s${made}`; }, changed: () => undefined, agentUp: (id) => { for (const text of mail.splice(0)) void panes.tell(id, text); }, push: (id, push) => pushed.push([id, push]),
+    ready: Promise.resolve(), newId: () => { made += 1; return `s${made}`; }, changed: () => undefined, agentUp: (id) => { for (const text of mail.splice(0)) void post(id, text); }, push: (id, push) => pushed.push([id, push]),
     notify: (id, state, waiting, { lastMessage } = {}) => { heard.push([id, state, ...(waiting ? [`waits on ${waiting.background}`] : []), ...(lastMessage === undefined ? [] : [lastMessage])].join(' ')); },
     turnOver: (id) => heard.push(`${id} over`), ended: (id, why) => heard.push(`${id} ended: ${why}`),
   });
-  return { panes, told, heard, lines, pushed, known, asked, mail, kept: () => written };
+  return { panes, told, heard, lines, pushed, known, asked, mail, post, kept: () => written };
 }
 
 describe('the panes that hold an agent of the runner\'s', () => {
@@ -293,7 +295,7 @@ describe('the panes that hold an agent of the runner\'s', () => {
   it('gives it to an agent that was there before and takes the next message', async () => {
     const pane = { projectPath: '/work/api', index: 3, directory: '/work/api', session: 'old' };
     let isInstalled = false;
-    const { panes, told, mail } = wired({ kept: [pane], sessions: { old: { state: 'closed', agentSession: 'theirs' } }, send: async () => (isInstalled ? { output: '' } : { refused: 'Not installed' }) });
+    const { panes, told, mail } = wired({ kept: [pane], sessions: { old: { state: 'closed' as const, agentSession: 'theirs' } }, send: async () => (isInstalled ? { output: '' } : { refused: 'Not installed' }) });
     panes.comeBack(2, '/work/api');
     await panes.tell('2:3', 'Mail');
     mail.push('Mail');
@@ -302,5 +304,86 @@ describe('the panes that hold an agent of the runner\'s', () => {
     await settled();
     expect(told).toEqual(['send old', 'send old', 'send old']);
     expect(await panes.read('2:3')).toMatchObject({ refused: null });
+  });
+
+  const OLD = { kept: [{ projectPath: '/work/api', index: 3, directory: '/work/api', session: 'old' }], sessions: { old: { state: 'closed', agentSession: 'theirs' } } } as const;
+  const UP: SessionLine[] = [{ order: 1, time: '', kind: 'opened', session: 'theirs', protection: { isProtected: true, notes: [] } }];
+
+  // Two texts for an agent that is not running. Each starts it in its turn, as agent.send does.
+  async function twoTexts(start: (count: number) => 'fails' | 'ends as it opened' | 'works') {
+    const got: unknown[] = [];
+    let starts = 0;
+    let isUp = false;
+    let turn: Promise<unknown> = Promise.resolve();
+    const wire = wired({ ...OLD, send: ({ content }) => {
+      const answer = turn.then(async (): Promise<Answer> => {
+        if (!isUp) {
+          starts += 1;
+          await settled();
+          const what = starts > 20 ? 'fails' : start(starts);
+          if (what !== 'fails') wire.panes.said('old', UP);
+          await settled();
+          if (what !== 'works') return { refused: 'Ended' };
+          isUp = true;
+        }
+        got.push(...(content as { text: string }[]).map(({ text }) => text));
+        return { output: '' };
+      });
+      turn = answer;
+      return answer;
+    } });
+    wire.panes.comeBack(2, '/work/api');
+    void wire.post('2:3', 'ONE');
+    void wire.post('2:3', 'TWO');
+    for (let round = 0; round < 50; round++) await settled();
+    return { got, starts, waiting: wire.mail };
+  }
+
+  it('gives each of two texts once when the start for the first fails', async () => {
+    expect(await twoTexts((count) => (count === 1 ? 'fails' : 'works'))).toEqual({ got: ['TWO', 'ONE'], starts: 2, waiting: [] });
+  });
+
+  it('starts an agent that ends as it opens once for each of two texts, and not for ever', async () => {
+    expect(await twoTexts(() => 'ends as it opened')).toEqual({ got: [], starts: 2, waiting: ['ONE', 'TWO'] });
+  });
+
+  it('gives a text refused by the conversation before to the one that is open by then, and not a message of the person\'s', async () => {
+    const { panes, told, post, mail } = wired({ ...OLD, send: async ({ session }) => {
+      if (session !== 'old') return { output: '' };
+      await settled();
+      await settled();
+      return { refused: 'Stopped' };
+    } });
+    panes.comeBack(2, '/work/api');
+    const [given, typed] = [post('2:3', 'Mail'), panes.send('2:3', [])];
+    await settled();
+    panes.startAgain('2:3');
+    panes.said('s1', UP);
+    await given;
+    expect(await typed).toEqual({ refused: 'Stopped' });
+    expect(told).toEqual(['send old', 'send old', 'stop old', 'open s1', 'send s1']);
+    expect(mail).toEqual([]);
+    expect(await panes.read('2:3')).toMatchObject({ refused: null });
+  });
+
+  it('gives the reason of the last start while a text waits', async () => {
+    let reason = 'Not installed';
+    let isInRecords = false;
+    const { panes, post, known } = wired({ open: async ({ session }) => {
+      if (isInRecords) known.set(session, { state: 'closed', agentSession: null });
+      return { refused: reason };
+    } });
+    panes.start('2:3', '/work/api', '/work/api');
+    await post('2:3', 'Mail');
+    reason = 'Not signed in';
+    panes.startAgain('2:3');
+    await settled();
+    expect(await panes.read('2:3')).toMatchObject({ refused: 'A message for this agent has not arrived yet: Not signed in' });
+    // One that failed in the runner, which the records know.
+    isInRecords = true;
+    reason = 'Not open in time';
+    panes.startAgain('2:3');
+    await settled();
+    expect(await panes.read('2:3')).toMatchObject({ refused: 'A message for this agent has not arrived yet: Not open in time' });
   });
 });

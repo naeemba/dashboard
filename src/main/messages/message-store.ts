@@ -41,6 +41,7 @@ export function messageStore(database: DatabaseSync, failed: (error: unknown) =>
   const dropWritten = database.prepare("UPDATE messages SET state = 'dropped' WHERE key = ? AND state = 'written'");
   const dropCarrier = database.prepare("UPDATE messages SET state = 'dropped' WHERE key = ? AND state = 'handed'");
   const putBack = database.prepare("UPDATE messages SET state = 'written', carrier = NULL WHERE carrier = ? AND state = 'handed'");
+  const refuse = database.prepare("UPDATE messages SET state = 'written', carrier = NULL, repeated = 1 WHERE carrier = ? AND state = 'handed'");
   const recover = database.prepare(`UPDATE messages SET state = 'written', carrier = NULL, repeated = 1 WHERE ${TO} AND state = 'handed'`);
   const recoverMains = database.prepare(`UPDATE messages SET state = 'written', carrier = NULL, repeated = 1 WHERE receiver_place = ${MAIN_INDEX} AND state = 'handed'`);
   const forget = database.prepare(`UPDATE messages SET state = 'dropped' WHERE ${TO} AND state IN ('written', 'handed')`);
@@ -87,6 +88,8 @@ export function messageStore(database: DatabaseSync, failed: (error: unknown) =>
         putBack.run(carrier);
       }));
     },
+    // The session did not take the prompt, as far as it said: all of it waits again.
+    refused: (carrier: string): void => run(() => refuse.run(carrier)),
     // The session there ended: what it did not say it took may or may not have arrived.
     recover: (to: Address): void => run(() => recover.run(to.project, to.place)),
     // The same for every main, whose sessions all end with the app.

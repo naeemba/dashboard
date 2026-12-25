@@ -60,18 +60,18 @@ export function appMail(ports: AppMailPorts) {
     if (to.place === MAIN_INDEX) return ports.hand(slot);
     const pane = terminalId(slot, to.place);
     if (ports.screenIn(pane)) return ports.hand(screenKey(pane));
-    return ports.agentIn(pane) ? words(pane, to) : null;
+    return ports.agentIn(pane) ? words(pane) : null;
   }
   // An agent of the runner's says whether it has it, and what it did not get goes with the next. A
   // terminal says nothing of what it took.
-  const words = (pane: string, to: Address): Hand => (key, content) => {
+  const words = (pane: string): Hand => (key, content) => {
     const text = content.flatMap((part) => (part.type === 'text' ? [part.text] : [])).join('\n\n');
     const told = ports.tellAgent(pane, text);
     if (told === undefined) {
       ports.type(pane, text);
       return 'given';
     }
-    void told.then((refused) => (refused === null ? store.taken(key) : store.recover(to)));
+    void told.then((refused) => (refused === null ? store.taken(key) : store.refused(key)));
     return 'queued';
   };
 

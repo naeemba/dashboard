@@ -11,7 +11,7 @@ pullRequest: 774
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2026-12-25T09:32:45.810Z
-updatedAt: 2026-12-25T10:37:33.269Z
+updatedAt: 2026-12-25T11:29:31.713Z
 ---
 
 Goal: chat with any agent started through the new runner. The biggest piece left before the first alpha.
@@ -48,3 +48,7 @@ Pull request #774 opened: One session screen for any agent of the runner's, in a
 <!-- comment 2026-12-25T10:37:33.269Z -->
 
 For #774 before it lands: four screenshot links in the description point to a literal URL/ and do not open, and the test numbers there are from before the last merge (now 7989 passing).
+
+<!-- comment 2026-12-25T11:29:31.713Z -->
+
+Review loop on #774 done: 3 rounds, 19 findings fixed, 0 rejected, no threads open, design and scope unchanged. The project's own CI and README checks pass on d6fdfa941. CodeQL's two Analyze jobs are red with a 404 from GitHub's API; main and #775 fail the same way, so it is not this branch. Ready to merge once you accept the red CodeQL, or rerun it when GitHub answers again.
