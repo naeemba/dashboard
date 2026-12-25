@@ -55,6 +55,13 @@ export type SandboxRole =
   | { role: 'manager'; folder: string };
 
 export type SandboxRequest = SandboxRole & {
+  // The project's own git folder, by where it really is, or null when it has none: the one it had before
+  // an agent could change what its `.git` names. A folder that leads to any other is refused.
+  gitFolder: string | null;
+  // Every folder an agent of this app may write, of any project: a link in one is not followed.
+  agentFolders: string[];
+  // The project, its git folder and `moreFolders` can be read and not written.
+  readOnly?: boolean;
   recipe: SandboxRecipe;
   switches: SandboxSwitches;
   // More folders it may write: the person's package store, folders they added, the manager's pages.

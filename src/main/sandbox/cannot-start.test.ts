@@ -6,7 +6,7 @@ import { temporaryFolder } from '../testing/temporary-folder';
 import { posixCommandsSuite } from '../testing/windows-skips';
 import { describeInSandbox, makeWorld, NO_SCOPE, ran, start, write, type World } from './sandbox-fixture';
 import { agentLinkRefusal } from './real-request';
-import { NO_SANDBOX_ON_WINDOWS, startInSandbox } from './start-in-sandbox';
+import { NO_SANDBOX_ON_WINDOWS, otherGitFolder, startInSandbox } from './start-in-sandbox';
 
 // A start that cannot be protected starts nothing and says why.
 useGitTestEnvironment();
@@ -75,6 +75,35 @@ describeInSandbox('a start that cannot be protected', () => {
     rmSync(pointer);
     symlinkSync(path.join(world.base, 'x/.git'), pointer);
     expect(await attempt(world)).toBe(notOnRecord(world));
+  });
+
+  it('opens no git folder main\'s `.git` was made to lead to', async () => {
+    const world = makeWorld();
+    git(world.otherProject, 'init', '--quiet', '-b', 'main');
+    const [own, other] = [world.project, world.otherProject].map((folder) => path.join(folder, '.git'));
+    const refusal = `The sandbox cannot start: ${otherGitFolder(world.project, other, own)}`;
+    const asMain = (gitFolder: string | null = own): Promise<unknown> => start(world, world.request('main', {}, { gitFolder }), 'true').then(() => 'started', (error: Error) => error.message);
+    write(path.join(own, 'commondir'), `${other}\n`);
+    expect(await asMain()).toBe(refusal);
+    rmSync(own, { recursive: true });
+    symlinkSync(other, own);
+    expect(await asMain()).toBe(refusal);
+    rmSync(own);
+    writeFileSync(own, `gitdir: ${other}\n`);
+    expect(await asMain()).toBe(refusal);
+    expect(await asMain(null)).toContain('and it was none');
+  });
+
+  it('opens no repository main made for a worker, with a record of the worktree in it', async () => {
+    const world = makeWorld();
+    const made = path.join(world.project, 'made/.git');
+    git(world.base, 'clone', '--quiet', '--bare', world.remote, made);
+    const own = path.join(made, 'worktrees/one');
+    write(path.join(own, 'HEAD'), 'ref: refs/heads/main\n');
+    write(path.join(own, 'commondir'), '../..\n');
+    write(path.join(own, 'gitdir'), `${world.worktree}/.git\n`);
+    writeFileSync(path.join(world.worktree, '.git'), `gitdir: ${own}\n`);
+    expect(await attempt(world)).toBe(`The sandbox cannot start: ${otherGitFolder(world.worktree, made, path.join(world.project, '.git'))}`);
   });
 
   it('ends git\'s words as git does when they are several lines', ALONE, async () => {

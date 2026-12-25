@@ -34,6 +34,11 @@ describe('the paths of a start', () => {
     ]);
   });
 
+  it('leaves a read-only start the agent\'s own folders and nothing of the project', () => {
+    const rules = rulesFor({ sharedTemporaryFolder: false }, { readOnly: true });
+    expect(names(rules.mayWrite)).toEqual(['/home/me/.agent', '/home/me/cache', '/home/me/cache/tmp']);
+  });
+
   it('gives main the whole .git but its hooks and settings', () => {
     const rules = rulesFor({}, main);
     expect(names(rules.mayWrite).slice(0, 2)).toEqual(['/code/project', '/code/project/.git']);

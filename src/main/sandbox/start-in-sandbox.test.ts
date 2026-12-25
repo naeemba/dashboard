@@ -81,7 +81,7 @@ describeInSandbox('a program in the sandbox', () => {
     const world = makeWorld();
     const project = path.join(world.base, 'apart');
     git(world.base, 'init', '--quiet', '--separate-git-dir', path.join(world.base, 'apart.git'), project);
-    expect(await tried(world, { ...world.request('main'), role: 'main', project }, {
+    expect(await tried(world, { ...world.request('main', {}, { gitFolder: path.join(world.base, 'apart.git') }), role: 'main', project }, {
       'commit': 'echo x > new.txt && git add -A && git commit -qm work',
       'point git elsewhere': 'cp -r "$(git rev-parse --git-common-dir)" own && echo "gitdir: $PWD/own" > .git',
     })).toEqual({ 'commit': true, 'point git elsewhere': false });
@@ -92,9 +92,20 @@ describeInSandbox('a program in the sandbox', () => {
     const link = path.join(world.project, '.git');
     renameSync(link, path.join(world.base, 'linked.git'));
     symlinkSync('../linked.git', link);
-    const { output, notes } = await ran(world, world.request('main'), 'echo x > new.txt && git add new.txt && git commit -qm work && echo done; git config core.hooksPath x 2>/dev/null || echo closed');
+    const { output, notes } = await ran(world, world.request('main', {}, { gitFolder: path.join(world.base, 'linked.git') }), 'echo x > new.txt && git add new.txt && git commit -qm work && echo done; git config core.hooksPath x 2>/dev/null || echo closed');
     expect(output).toBe('done\nclosed\n');
     expect(notes).toEqual([linkNote(link)]);
+  });
+
+  it('lets a read-only agent read the project, keep its own session, and write nothing else', async () => {
+    const world = makeWorld();
+    for (const role of ['main', 'worker'] as const) {
+      expect(await tried(world, world.request(role, { sharedTemporaryFolder: false, pushing: false }, { readOnly: true }), {
+        'read': 'git log -1 && cat README.md', 'keep a session': 'echo x > ~/.agent/session', 'use a temporary file': 'mktemp',
+        'write a file': 'echo x > new.txt', 'commit': 'git commit --allow-empty -m x', 'move a branch': 'git branch moved',
+      })).toEqual({ 'read': true, 'keep a session': true, 'use a temporary file': true, 'write a file': false, 'commit': false, 'move a branch': false });
+    }
+    expect(git(world.project, 'status', '--short')).toBe('');
   });
 
   it('writes in folders the request names through a link', async () => {

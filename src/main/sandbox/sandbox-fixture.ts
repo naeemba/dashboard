@@ -82,6 +82,8 @@ export function makeWorld(): World {
         projectSettings: [{ path: '.agent', kind: 'folder' }, { path: '.agent.json', kind: 'file', text: '{}\n' }],
       },
       switches: { ...FIRST_SWITCHES, ...switches },
+      gitFolder: path.join(project, '.git'),
+      agentFolders: [],
       moreFolders: [],
       appFolders: [at('app')],
       cacheFolder: at('cache'),

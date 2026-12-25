@@ -51,6 +51,12 @@ export function isRecordedWorktree(folder: string, { top, shared, own }: GitFact
   return path.basename(pointer) === '.git' && realPlace(path.dirname(pointer)) === folder;
 }
 
+// Whether the folder's `.git` leads to the project's own git folder. Main can write what decides it: the
+// `.git` file or link, a `commondir` in it, or a whole repository where there was none.
+export function isOwnGitFolder({ shared }: GitFacts, gitFolder: string | null): boolean {
+  return realPlace(shared) === gitFolder;
+}
+
 // Null for a folder in no repository. Any other failure is thrown, never taken for that: without these
 // facts a repository's hooks and settings would be left open.
 export async function readGitFacts(folder: string, { withSubmodules }: { withSubmodules: boolean }): Promise<GitFacts | null> {

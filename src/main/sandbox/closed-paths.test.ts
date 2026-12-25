@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, symlinkSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { temporaryFolder } from '../testing/temporary-folder';
@@ -64,6 +64,21 @@ describe('closed paths', () => {
     expect(existsSync(settings.path)).toBe(true);
     second();
     expect(existsSync(settings.path)).toBe(false);
+  });
+
+  it('waits for a program another running process started, and not for one of a process that died', () => {
+    const { settings, options, recordsFolder } = place();
+    const holds = (pid: number): string => path.join(recordsFolder, `holds-${pid}.json`);
+    const { giveBack } = makeClosedPaths([settings], options);
+    const theirs = JSON.stringify([{ recordsFolder, project: 'another', paths: [settings.path] }]);
+    writeFileSync(holds(process.ppid), theirs);
+    giveBack();
+    expect(existsSync(settings.path)).toBe(true);
+    // Above the highest number Linux gives out, so no process has it.
+    renameSync(holds(process.ppid), holds(2 ** 30));
+    removeClosedPathsLeftBehind(recordsFolder);
+    expect(existsSync(settings.path)).toBe(false);
+    expect(readdirSync(recordsFolder)).toEqual(['closed-paths.json']);
   });
 
   it('takes away at the next launch what a crash left', () => {

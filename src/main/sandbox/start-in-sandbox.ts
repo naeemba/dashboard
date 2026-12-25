@@ -8,7 +8,7 @@ import { spawnScoped } from '../processes/spawn-scoped';
 import { failureText } from '../../shared/errors/failure';
 import { posixQuoted } from '../../shared/panes/shell';
 import { makeClosedPaths, withinReach } from './closed-paths';
-import { isRecordedWorktree, readGitFacts } from './git-facts';
+import { isOwnGitFolder, isRecordedWorktree, readGitFacts } from './git-facts';
 import { outsidePrograms } from './outside-programs';
 import { realRequest } from './real-request';
 import { workingFolder, type SandboxRequest, type SandboxRole } from './sandbox-request';
@@ -68,6 +68,9 @@ async function running(start: () => ChildProcess, cleanUp: () => Promise<void> =
 
 const cannotStart = (reason: string): { refused: string } => ({ refused: `The sandbox cannot start: ${reason}` });
 
+export const otherGitFolder = (folder: string, found: string, expected: string | null): string =>
+  `the git folder of ${folder} is now ${found}, and it was ${expected ?? 'none'}. An agent could have changed that to reach another project.`;
+
 // A message of several lines keeps its end: git's can be a command to copy.
 const withFullStop = (message: string): string => (message.includes('\n') ? message : `${message}.`);
 
@@ -94,6 +97,7 @@ async function startProtected(asked: SandboxRequest, { program, programArguments
   const git = request.role === 'manager' ? null : await readGitFacts(folder, { withSubmodules: !request.switches.submoduleCommits });
   // What main puts in a worktree's place, or in its `.git`, would choose what is opened.
   if (request.role === 'worker' && (git === null || !isRecordedWorktree(folder, git))) return cannotStart(`git has no linked worktree on record at ${workingFolder(asked)}.`);
+  if (git !== null && !isOwnGitFolder(git, request.gitFolder)) return cannotStart(otherGitFolder(folder, git.shared, request.gitFolder));
   const rules = sandboxRules(request, { home, userId: userInfo().uid, git });
   const outside = outsidePrograms(process.env.PATH ?? '', rules.mayWrite);
   // A spawn looks a bare name up on the PATH it passes on, which is the program's.
