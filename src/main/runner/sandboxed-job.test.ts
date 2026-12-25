@@ -64,7 +64,10 @@ function run(world: World, command: string, changes: Partial<SandboxRequest> = {
   mkdirSync(sandbox.recordsFolder, { recursive: true });
   const file = path.join(world.base, 'j1.start.json');
   writeFileSync(file, JSON.stringify({ sandbox, folder: world.worktree, command } satisfies SandboxedJob));
-  const job = spawn(process.execPath, [entry, '--job', file], { stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, HOME: world.home } });
+  // As the queue gives each job one: longer than a socket's path can be.
+  const longFolder = path.join(world.base, 'a-folder-with-a-long-name-of-its-own-for-one-job');
+  mkdirSync(longFolder);
+  const job = spawn(process.execPath, [entry, '--job', file], { stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, HOME: world.home, TMPDIR: longFolder } });
   let output = '';
   for (const stream of [job.stdout, job.stderr]) stream.on('data', (chunk: Buffer) => { output += chunk.toString(); });
   const ended = new Promise<{ code: number | null; output: string }>((resolve) => { job.on('close', (code) => resolve({ code, output })); });

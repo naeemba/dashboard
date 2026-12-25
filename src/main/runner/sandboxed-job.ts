@@ -14,6 +14,9 @@ export type SandboxedJob = { sandbox: SandboxRequest; folder: string; command: s
 export async function runSandboxedJob(file: string, runtimeFile: string): Promise<number> {
   const { sandbox, folder, command } = JSON.parse(readFileSync(file, 'utf8')) as SandboxedJob;
   rmSync(file);
+  // The sandbox's sockets go in the temporary folder, and a socket's path has about 100 characters: the job's own
+  // folder can be longer. The command gets the agent's folder, from its sandbox.
+  delete process.env.TMPDIR;
   // The sandbox's library closes paths of its own in the folder the process stands in.
   process.chdir(sandbox.recordsFolder);
   const started = await startInSandbox(
