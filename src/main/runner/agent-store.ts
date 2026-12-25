@@ -37,7 +37,8 @@ function after(session: StoredSession, line: SpoolLine): StoredSession {
   const copied = line.order;
   if (line.kind === 'opened') return { ...session, copied, agentSession: line.session, protection: line.protection, state: 'idle', reason: null };
   if (line.kind === 'closed') {
-    const state = line.reason === 'question' ? 'needs-you' : INTERRUPTED.includes(line.reason) ? 'interrupted' : 'closed';
+    // One that never opened cannot be resumed, so nothing would come of an answer or a message.
+    const state = session.agentSession === null ? 'closed' : line.reason === 'question' ? 'needs-you' : INTERRUPTED.includes(line.reason) ? 'interrupted' : 'closed';
     return { ...session, copied, state, reason: line.detail ?? line.reason };
   }
   if (line.record.kind !== 'state' || line.session !== session.agentSession) return { ...session, copied };

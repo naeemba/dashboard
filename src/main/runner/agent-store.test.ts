@@ -54,6 +54,16 @@ describe('the copying of a spool', () => {
     database.close();
   });
 
+  it('waits for no answer in a session its agent never opened', () => {
+    const { store, database, file } = records();
+    const spool = createSpool(file, HEADER, 0);
+    spool.append({ kind: 'closed', reason: 'question' });
+    spool.close();
+    store.copy(file);
+    expect(store.session('one')).toMatchObject({ state: 'closed', reason: 'question' });
+    database.close();
+  });
+
   it('interrupts what nobody holds, but for a question that waits', () => {
     const { store, database, file } = records();
     for (const [session, reason] of [['held', null], ['lost', null], ['asks', 'question'], ['done', 'finished']] as const) {
