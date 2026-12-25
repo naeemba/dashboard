@@ -1,5 +1,6 @@
 import path from 'node:path';
 import type { Content, Question, QuestionAnswer, SessionSetting } from '../../shared/agents/agent-record';
+import type { InstructionPart } from '../agents/instructions/instruction-parts';
 import type { PermissionLevel } from '../agents/profiles/profile';
 import { hashed } from '../app/hashed';
 import type { ScopedCommand } from '../processes/scope';
@@ -49,6 +50,8 @@ export type AgentStart = {
   scope: ScopedCommand;
   options: Record<string, string | boolean>;
   meta: Record<string, unknown>;
+  // What it is told about its place. The runner knows which of its abilities are there.
+  instructions: InstructionPart[];
   // The agent's own id of an earlier session to go on with.
   resume?: { session: string; answered?: AnsweredQuestion };
 };

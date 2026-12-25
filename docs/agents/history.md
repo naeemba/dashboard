@@ -18,3 +18,6 @@ One line per merged change: date and why.
 - 2026-12-25 — New Agent opens a session of the runner's in a worker pane, on a screen that
   shows what its agent offers and nothing else: until now only a hidden command could talk
   to one (agents-decision-11)
+- 2026-12-25 — Main, the manager and workers of the runner are told their place in the app's own
+  words, and `dashboard guide` prints the rest: an agent without Claude's skills and tools had
+  nothing to go by (agents-decision-10, agents-rule-3)

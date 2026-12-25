@@ -342,6 +342,21 @@ runnerSuite('the runner', { concurrent: true, timeout: 60_000 }, () => {
     await after.stopAll();
   });
 
+  it('tells an agent the parts about what it can do, and keeps them out of what the person said', async () => {
+    const instructions = [{ text: 'You are main.' }, { text: 'Told in a turn.', needs: 'messageDuringTurn' as const }, { text: 'In a sandbox.', needs: 'sandbox' as const }];
+    const place = machine(entry);
+    const app = place.app();
+    for (const [version, told] of [[1, 'You are main.'], [2, 'You are main.\n\nTold in a turn.']] as const) {
+      const session = `version-${version}`;
+      await app.start(place.start(session, { instructions }, version));
+      await app.send(session, text('told'));
+      await hasSaid(app, session, `Ahead: ${told}\n\nThe app said`);
+      const said = recordsOf(app, session).flatMap((record) => (record.kind === 'message' && record.who === 'person' ? record.content : []));
+      expect(said).toEqual(text('told'));
+    }
+    await app.stopAll();
+  });
+
   it('answers a question, a form and a cancel for a running agent', async () => {
     const { app: open, start } = machine(entry);
     const app = open();

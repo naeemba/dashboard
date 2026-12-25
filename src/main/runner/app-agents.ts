@@ -16,6 +16,7 @@ import { agentsAtWork } from '../app/quit-question';
 import { readOnce } from '../app/read-once';
 import { realPath } from '../app/real-path';
 import { MANAGER_FOLDER } from '../manager/manager-terminals';
+import { paneCommands } from '../command/pane-environment';
 import { launchPaneHost } from '../panes/pane-host-client';
 import type { ScopeRequest, ScopedCommand } from '../processes/scope';
 import { projectWorktreeRoots } from '../projects/projects-file';
@@ -117,6 +118,8 @@ export function appAgents(ports: AppAgentsPorts) {
     choose: async ({ project, role }, dispatch) => startChoice({ purpose: role.role, dispatch }, writtenChoices(project), startPorts(await ports.searchPath())),
     prepare: (setup, place) => prepareLaunch(setup, place, {
       recipes: RECIPES, machine, gitFolder: (project) => projectGitFolder(project, ports.gitFolders), isExecutable: isExecutableFile, scoped: ports.scoped,
+      // The build's own: the copy the panes run is in a folder no agent sees.
+      command: paneCommands(buildFolder).dashboard,
     }),
   });
 
