@@ -80,11 +80,12 @@ export function mergeRefusal({ request }: Forge, positional: readonly string[], 
 }
 
 // The words for the program, the repository it works in, and which words name a file by the path the agent gave:
-// each is `<before><path>`, and gets the path of a copy outside.
-export type ForgeRun = { words: (string | { before: string; file: string })[]; repository: Repository | null };
+// each is `<before><path>`, and gets the path of a copy outside. `hidesFields`: what it prints is a forge's answer as it
+// came, and the app hides the secrets in it (secret-fields.ts).
+export type ForgeRun = { words: (string | { before: string; file: string })[]; repository: Repository | null; hidesFields: boolean };
 export type Refused = { refused: string };
 
-type Flag = { name: string; value: string | null };
+export type Flag = { name: string; value: string | null };
 export type Read = { flags: Flag[]; positional: string[] };
 type Names = { values: Map<string, string>; switches: Map<string, string> };
 

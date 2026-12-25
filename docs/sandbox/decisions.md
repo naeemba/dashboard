@@ -168,3 +168,40 @@ sandbox-decision-4 has it for hooks. What is looked at depends on what the agent
 read-only agent, or one of another recipe, looks at less in the same folder, and would tell all the
 rest as gone. So two agents that run in one folder each tell a change, and one made right before the
 runner was killed is not told.
+
+## sandbox-decision-9: A secret in a forge's answer is hidden by the name of its field, and the path is not refused
+
+2026-12-25. A maintainer's `glab api projects/<id>` answers with `runners_token`. With it an agent
+registers a runner, and a job on that runner has the project's CI secrets. Reading a project is
+everyday work, so the text is taken out and the rest stays.
+
+The names come from walking every GET in GitLab's OpenAPI file and GitHub's REST description. A
+list of paths was the other way: `runners_token` alone stands in nine answers, `temp_clone_token` in
+92, inside pull requests and events too. Names also cover `invite_token`, the support PIN, the
+secret a GitHub scan found and 17 settings of a GitLab instance. Two answers are a secret as a
+whole, with no field to go by: a Terraform state and Conan's `users/authenticate`. Those paths are
+refused.
+
+- **`--jq` runs inside `gh` and `glab`**, which can rename a field or encode it before the app sees
+  it. Agents use it with `gh api` all the time, so it is not refused. The app puts the same rule
+  before the agent's program: `<rule> | (<program>)`. `|` binds the least in jq, so no program gets
+  at what stands before it. Tried with `gh` 2.107 and `glab` 1.139 against a stand-in forge.
+- **What a jq program prints is not looked at again.** `--jq .body` prints a comment, and one with
+  `"token": "x"` in an example would come out changed. For the same reason files and logs are left
+  alone.
+- **A GitLab release's file is refused, not hidden.** GitLab answers with a redirect to the address
+  in the release, which a CI job can set. Tried with `glab` 1.139: it sent the token to another
+  host, and printed the CI variables, whose `value` no name gives away.
+  `permalink/latest` is refused whole. Up to 18.3 GitLab puts the latest release's tag into that
+  redirect unescaped, so a tag `r%65l/downloads/x` leads to the file of the release `rel`. What is
+  asked below it is decoded once more, so `%2564ownloads` leads there too.
+- **`gh api --template` is refused** outside GraphQL: nothing can be put before it. The person's
+  logs have it 13 times, and `--jq` more than 15,000.
+- **In GraphQL the query is refused**, as an alias (`x: runnersToken`) is part of the query.
+  So is one with a carriage return alone: the forges read on in a comment where GraphQL ends it, and
+  so read a field that the app takes for a string.
+- **A GitHub answer is taken for a diff only by an exact `Accept`.** To `vnd.github.DIFF`, and to
+  `commits/<sha>/pulls` whatever the header, GitHub answered JSON, which has tokens in it.
+
+The text is replaced and the field stays, so an agent reads why it has no token and does not look
+for another way.
