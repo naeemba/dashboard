@@ -25,7 +25,8 @@ each with our order number and time.
 
 A child's session belongs to the agent. The protocol lets us answer its
 questions and, where the child allows it, cancel it: `send`, `resume` and
-`close` refuse one.
+`close` refuse one. A session we opened, or one that has a parent, does not become
+another's child, whatever the agent says.
 
 **The version.** We ask for 2 and take 1 when the agent answers 1
 (agents-decision-2). Whatever comes in as version 1 is first said as version 2

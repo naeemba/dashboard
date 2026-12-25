@@ -173,6 +173,30 @@ describe('an agent that can do less', () => {
     await until(() => asked.at(-1)?.method === 'session/prompt');
   });
 
+  it('says a session of ours is the child of another, which changes nothing for the person', async () => {
+    const ids = ['s', 'other'];
+    const { agent, asked, events, say } = await connected(1, ({ method }) => (method === 'session/new' ? { result: { sessionId: ids.shift() } } : undefined));
+    await agent.open({ folder: '/' });
+    await agent.open({ folder: '/' });
+    say(permission(7, 'other'));
+    say(childHas({ sessionId: 'other', state: { state: 'idle', stopReason: 'cancelled' } }));
+    await until(() => events.at(-1)?.record.kind === 'child');
+    agent.answer(openQuestions(events)[0], { choice: 'no' }, 'person');
+    await agent.send('other', words);
+    await until(() => asked.at(-1)?.method === 'session/prompt');
+  });
+
+  it('names a child under a second parent, which stays with the first', async () => {
+    const { agent, asked, events, say } = await connected(1, opened);
+    await agent.open({ folder: '/' });
+    for (const message of [childIs('running'), childHas(CANCELLABLE, 'other'), { method: 'after' }]) say(message);
+    await until(() => events.at(-1)?.record.kind === 'extra');
+    expect(() => agent.cancel('child')).toThrow('cannot be stopped on its own');
+    await agent.close('s');
+    await until(() => asked.at(-1)?.method === 'session/cancel');
+    expect(ofChild(events).at(-1)?.record).toEqual({ kind: 'state', state: 'unknown' });
+  });
+
   it('is not asked to go on with a session when it cannot', async () => {
     const { agent, methods } = await connected(1, () => undefined);
     await expect(agent.resume('s', { folder: '/' })).rejects.toThrow('cannot go on with an earlier session');

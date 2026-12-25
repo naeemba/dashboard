@@ -52,6 +52,8 @@ type ConnectOptions = {
 
 type Session = {
   id: string;
+  // We opened or resumed it, so it can be no agent's child.
+  isOurs: boolean;
   // The session that named this one as its child.
   parent?: string;
   // Set by the agent for a child that takes a `cancel` of its own.
@@ -99,13 +101,15 @@ export async function connectAgent(child: ChildProcessWithoutNullStreams, { app,
     }
     // Version 1 leaves the questions of a stopped child to us. One that is only idle can have work left
     // that still waits for its answer.
-    if (record.kind === 'child' && record.stopped === 'cancelled' && existing.replay === undefined && dialect.answerEndsTurn) withdrawQuestions([record.id]);
+    if (record.kind === 'child' && sessions.get(record.id)?.parent === session && record.stopped === 'cancelled' && existing.replay === undefined && dialect.answerEndsTurn) withdrawQuestions([record.id]);
   }
 
   function noteChild(parent: Session, record: ChildRecord): void {
-    // No session is below itself. Taken at its word, an agent that says so would shut the person out of it.
+    // No session is below itself, and none moves to another parent. Taken at its word, an agent that says
+    // so would shut the person out of it.
     if (familyOf(record.id).has(parent.id)) return;
     const child = sessionOf(record.id);
+    if (child.isOurs || (child.parent !== undefined && child.parent !== parent.id)) return;
     child.parent = parent.id;
     if (parent.replay !== undefined) {
       // A replay that names a child repeats the child's history as well.
@@ -160,7 +164,7 @@ export async function connectAgent(child: ChildProcessWithoutNullStreams, { app,
   function sessionOf(id: string): Session {
     const existing = sessions.get(id);
     if (existing !== undefined) return existing;
-    const session: Session = { id, cancellable: false, state: 'unknown', beforeQuestion: UNKNOWN, readUpdate: recordReader(dialect), held: [] };
+    const session: Session = { id, isOurs: false, cancellable: false, state: 'unknown', beforeQuestion: UNKNOWN, readUpdate: recordReader(dialect), held: [] };
     sessions.set(id, session);
     return session;
   }
@@ -169,6 +173,7 @@ export async function connectAgent(child: ChildProcessWithoutNullStreams, { app,
   function ownSession(id: string): Session {
     const session = sessionOf(id);
     if (session.parent !== undefined) throw new Error('This is a subagent, and only the session that started it can direct it');
+    session.isOurs = true;
     if (session.state === 'unknown') session.state = 'idle';
     return session;
   }
