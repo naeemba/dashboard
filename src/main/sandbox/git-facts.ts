@@ -41,8 +41,8 @@ async function unseenHooksFolders(top: string, shared: string): Promise<string[]
 
 // Whether the repository itself keeps `folder` as a linked worktree. What the folder's own `.git` names is
 // not enough: main can write that file, and it would choose the git folder the next worker opens. The
-// record in `<shared>/worktrees` is closed to every agent. The `.git` it names is compared as it is, not
-// followed: it could be a link to another worktree's.
+// record in `<shared>/worktrees` is closed to every agent whose git settings are. The `.git` it names is
+// compared as it is, not followed: it could be a link to another worktree's.
 export function isRecordedWorktree(folder: string, { top, shared, own }: GitFacts): boolean {
   if (top !== folder || path.dirname(own) !== path.join(shared, 'worktrees')) return false;
   const recorded = readText(path.join(own, 'gitdir'))?.trimEnd();

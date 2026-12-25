@@ -136,9 +136,12 @@ no other project's program relies on it: an agent's own settings are shared by a
 - **The git folder that main's `.git` names is opened.** Where the project has no repository, or its
   `.git` is a link, main can make `.git` lead to another project's git folder. The next start of
   main there can delete that project's branches, unpushed work with them. Its hooks and settings
-  stay closed. A worker's is checked, but main can also write a whole repository of its own, with a
-  record of the worktree, and name that. The request cannot tell whose git folder it is: the runner
-  has to compare it with the one the project had.
+  stay closed only while git settings are. With those open, main can also change a `.git` that is a
+  file (a submodule, a git folder kept apart), and the next start can write a hook in the other
+  project, which runs outside at the person's next commit there. A worker's is checked, but main can
+  also write a whole repository of its own, with a record of the worktree, and name that. The
+  request cannot tell whose git folder it is: the runner has to compare it with the one the project
+  had, whatever the switches say.
 - **A list of sites and open local servers do not go together well.** Local servers then answer only
   programs that use the proxy for them, and the browser does not reach the agent's. A note says so.
 - **A push needs a sign-in**, which is hidden with the keys. Until the app pushes from outside, a
