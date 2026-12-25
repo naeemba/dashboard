@@ -359,9 +359,10 @@ on Windows `localhost` bound to `::1` alone while the window asked
 
 ## Open questions
 
-- `core.ts` is at 590 code lines, after the window, the notices and the quit
-  stayed behind in `main.ts`, which is at 90. `renderer.ts` is at 583, after the pane listeners
+- `core.ts` is at 591 code lines, after the window, the notices and the quit
+  stayed behind in `main.ts`, which is at 93. `renderer.ts` is at 600, after the pane listeners
   moved into `pane-output-wiring.ts`, the board's file listener into `board-wiring.ts` and the
   notes' into `notes-wiring.ts`. A feature that adds code to `core.ts` or `renderer.ts` past its
-  ceiling needs a seam split out first (workflow-decision-1); the next one in `renderer.ts` is the
-  session save and restore.
+  ceiling needs a seam split out first (workflow-decision-1); the next one in `core.ts` is a
+  project's slot opening and closing (`spawnProject`, `restorePanes`, `startMainsWaitedOn`,
+  `placeProject` and `closeProjectSlot`), and in `renderer.ts` the session save and restore.
