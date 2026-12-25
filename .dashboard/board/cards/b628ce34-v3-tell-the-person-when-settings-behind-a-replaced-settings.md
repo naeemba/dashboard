@@ -1,13 +1,16 @@
 ---
 id: b628ce34-323e-4ae1-ac0c-8eb9515cff20
 title: "v3: tell the person when settings behind a replaced settings link change later"
-column: Backlog
-order: 52
+column: Doing
+order: 3
 priority: high
 milestone: v3
 parent: null
+branch: v3-tell-the-person-when-settings-behind-a-r
+assignee: Naeem Baghi
+agent: terminal 5
 createdAt: 2026-12-25T06:46:23.614Z
-updatedAt: 2026-12-25T09:35:57.099Z
+updatedAt: 2026-12-25T09:36:07.969Z
 ---
 
 Found in the last review of #767, open as three threads there; the two medium ones are in Known gaps in docs/sandbox/README.md. To be closed before agents run in the sandbox by default.
