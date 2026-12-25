@@ -6,7 +6,8 @@ import { isModified } from '../keys/shortcuts';
 // edited, so a blur after it was already committed does not commit it twice.
 export function textEditor({ className, value, placeholder, multiline, commit, isOpen }: {
   className: string; value: string; placeholder: string; multiline: boolean;
-  commit: (value: string) => void; isOpen: () => boolean;
+  // `goingTo` is what the keyboard went to, for a box that was left; null for one a key ended.
+  commit: (value: string, goingTo: EventTarget | null) => void; isOpen: () => boolean;
 }): EditBox {
   const input: EditBox = multiline ? document.createElement('textarea') : document.createElement('input');
   input.className = className;
@@ -21,10 +22,10 @@ export function textEditor({ className, value, placeholder, multiline, commit, i
     if (isModified(event)) return;
     if (event.key !== 'Escape' && (multiline || event.key !== 'Enter')) return;
     event.preventDefault();
-    commit(input.value);
+    commit(input.value, null);
   };
-  input.onblur = () => {
-    if (isOpen()) commit(input.value);
+  input.onblur = (event) => {
+    if (isOpen()) commit(input.value, event.relatedTarget);
   };
   return input;
 }

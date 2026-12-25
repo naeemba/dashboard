@@ -406,8 +406,12 @@ export function createBoardView(options: BoardOptions): BoardView {
     else input.select();
   }
 
-  function commitEditing(field: EditableField, value: string): void {
+  function commitEditing(field: EditableField, value: string, goingTo: EventTarget | null): void {
     editing = null;
+    // Asked before the redraw below, which takes what was clicked on the board off the page. Focus moved
+    // from a blur handler wins, so taking it back would leave a shell clicked into without the keyboard,
+    // and its letters would be board keys.
+    const leftBoard = goingTo instanceof Node && !element.contains(goingTo);
     // Clearing the title of a card that has subtasks keeps the card, because two keystrokes with no
     // confirmation must not strand a family. Without a word here the card simply springs back to its
     // old title and nothing says why, which reads as the keyboard having missed the keystroke.
@@ -422,11 +426,11 @@ export function createBoardView(options: BoardOptions): BoardView {
       if ('refused' in read) options.onNotice(read.refused);
     }
     void apply(COMMITS[field](state, value));
-    element.focus();
+    if (!leftBoard) element.focus();
   }
 
   function renderEditor(field: EditableField, value: string): HTMLElement {
-    return cardEditor(field, value, (typed) => commitEditing(field, typed), () => editing === field);
+    return cardEditor(field, value, (typed, goingTo) => commitEditing(field, typed, goingTo), () => editing === field);
   }
 
   function renderCard(card: Card, selected: boolean): HTMLElement {
