@@ -50,6 +50,7 @@ Folders: `src/main/drawer/`, `src/renderer/drawer/`, `src/shared/drawer/`.
   changed-only tree, which folder Explorer stands in), `explorer-branch.ts` (when each is
   read again), `explorer-rows-view.ts`
 - The changes panel: `diff-panel.ts`, `diff-panel-rows.ts` (its rows and the list's keys),
+  `diff-stack.ts` (the diffs in one scroll: when each is read, where the keys land),
   `diff-layout.ts` (split or one column, kept), `diff-panel.css`, its keys in
   `src/shared/keys/diff-actions.ts`
 - A viewer drawn into the page, a Files tab or a file of the changes panel: `sheet-host.ts`
