@@ -60,8 +60,8 @@ After the brief comes the project's preview recipe, `.dashboard/preview.md` read
 when it has one, and the review prompt carries it too with the background-run rule (`LONG_RUNS`)
 (`previewRecipe` in `../workers/project-brief.ts`, ship-decision-11). A recipe past 6,000
 characters ends at its last whole line that fits and names the file that holds the rest. It is read
-as the [worker brief](../workers/README.md) is: a link out of the project is not followed, and a
-file over 256 KB is not read, and the agent is told so.
+as the [worker brief](../workers/README.md) is: the same links are not
+followed, and the agent is told of a file that is there and was not read.
 
 The remote is not always origin: it is the one `project set --base
 <remote>/<branch>` named (kept as `dashboard.remote` in the project's git config),

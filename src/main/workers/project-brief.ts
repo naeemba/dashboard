@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { dashboardPath, DASHBOARD_FOLDER_NAME } from '../app/dashboard-folder';
-import { readTextInside } from '../sandbox/ordinary-file';
+import { readTextInside, statsOf } from '../sandbox/ordinary-file';
 
 // A project's standing worker brief: the rules its main would otherwise retype into every brief. On
 // pragma main typed the same zsh, pnpm, job queue and codegraph rules into 16 briefs by hand, and
@@ -15,13 +15,19 @@ export const WORKER_BRIEF_PATH = `${DASHBOARD_FOLDER_NAME}/${WORKER_BRIEF_FILE}`
 // what is read here goes to another agent: a link to a key of the person's, hidden from both, is not followed.
 // A file that is there and not taken is said, or a project's rules would be gone without a word.
 const LONGEST_FILE = 256 * 1024;
-const NOT_READ = '(The app did not read it: it is larger than 256 KB, or leads out of the project. Say so in your report.)';
+const NOT_READ = '(The app could not read it. It takes a file of up to 256 KB, and follows a link only inside the project, and none in a'
+  + ' project that holds keys of the person, such as the home folder. Say so in your report.)';
 function projectFile(projectPath: string, file: string, heading: string): string {
+  const place = dashboardPath(projectPath, file);
+  if (statsOf(place) === undefined) return '';
+  const text = (textOf(projectPath, place) ?? NOT_READ).trim();
+  return text === '' ? '' : `${heading} ${DASHBOARD_FOLDER_NAME}/${file} in ${projectPath}:\n${text}`;
+}
+function textOf(projectPath: string, place: string): string | null {
   try {
-    const text = (readTextInside(projectPath, dashboardPath(projectPath, file), LONGEST_FILE) ?? NOT_READ).trim();
-    return text === '' ? '' : `${heading} ${DASHBOARD_FOLDER_NAME}/${file} in ${projectPath}:\n${text}`;
+    return readTextInside(projectPath, place, LONGEST_FILE);
   } catch {
-    return '';
+    return null;
   }
 }
 
