@@ -217,6 +217,9 @@ export async function connectAgent(child: ChildProcessWithoutNullStreams, { app,
       if (isSetTo(options, id, value)) continue;
       const change = { sessionId: session.id, configId: id, ...dialect.optionValue(value) };
       options = await line.request('session/set_config_option', change, (changed) => readOptions(session, isRecord(changed) ? changed : {}));
+    }
+    // Only now: setting one option can change another.
+    for (const [id, value] of Object.entries(wanted)) {
       if (!isSetTo(options, id, value)) throw new Error(`The agent did not set its option "${id}" to "${value}"`);
     }
   }

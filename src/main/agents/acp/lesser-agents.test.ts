@@ -55,6 +55,19 @@ describe('an agent that can do less', () => {
 });
 
 describe('an agent that answers badly', () => {
+  it('goes back on one option when it sets another', async () => {
+    const options = (mode: string, model: string): object => ({
+      configOptions: [['mode', mode], ['model', model]].map(([configId, currentValue]) => ({ configId, name: configId, type: 'select', currentValue, options: [] })),
+    });
+    const { agent, methods } = await connected(2, ({ method, params }) => {
+      if (method === 'session/new') return { result: { sessionId: 's', ...options('auto', 'opus') } };
+      if (method === 'session/set_config_option') return { result: params.configId === 'mode' ? options('default', 'opus') : options('auto', 'haiku') };
+      return { result: {} };
+    });
+    await expect(agent.open({ folder: '/', options: { mode: 'default', model: 'haiku' } })).rejects.toThrow('did not set its option "mode" to "default"');
+    expect(methods().at(-1)).toBe('session/close');
+  });
+
   it('has something left running that prints after its end', async () => {
     const { child, events, say } = await connected(1, () => undefined);
     child.emit('close', 0, null);
