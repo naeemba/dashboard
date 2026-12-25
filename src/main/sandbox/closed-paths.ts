@@ -32,16 +32,16 @@ const holds = new Set<Hold>();
 // ponytail: two processes that change the record in the same instant can lose an entry, which leaves a
 // made file behind; a lock file if that is ever seen.
 const holdsFile = (recordsFolder: string, pid: number): string => path.join(recordsFolder, `holds-${pid}.json`);
+const ownHolds = (recordsFolder: string): Hold[] => [...holds].filter((hold) => hold.recordsFolder === recordsFolder);
 function shareHolds(recordsFolder: string): void {
-  const own = [...holds].filter((hold) => hold.recordsFolder === recordsFolder);
+  const own = ownHolds(recordsFolder);
   if (own.length === 0) rmSync(holdsFile(recordsFolder, process.pid), { force: true });
   else replaceFile(holdsFile(recordsFolder, process.pid), JSON.stringify(own), 0o600);
 }
 function holdsIn(recordsFolder: string): Hold[] {
   const others = (orMissing(() => readdirSync(recordsFolder)) ?? []).flatMap((name) => /^holds-(\d+)\.json$/.exec(name)?.[1] ?? [])
     .map(Number).filter((pid) => pid !== process.pid);
-  const own = [...holds].filter((hold) => hold.recordsFolder === recordsFolder);
-  return [...own, ...others.flatMap((pid) => {
+  return [...ownHolds(recordsFolder), ...others.flatMap((pid) => {
     const file = holdsFile(recordsFolder, pid);
     if (processAlive(pid)) return JSON.parse(readText(file) ?? '[]') as Hold[];
     rmSync(file, { force: true });

@@ -1,6 +1,7 @@
 import { isRecord } from '../../shared/app/is-record';
 import { sessionReply } from '../actions/action';
 import type { AgentActions } from '../actions/agent/agent-actions';
+import { parsedJson } from '../app/parsed-json';
 import { crossProjectRefusal } from '../workers/cross-project';
 import { refused, type SessionReply, type SessionRequest } from '../workers/session-cli';
 import { AGENT_REQUEST } from './agent-cli';
@@ -12,12 +13,7 @@ export function agentRequests(actions: AgentActions, otherwise: (request: Sessio
     const [word, verb, json] = request.args;
     if (word !== AGENT_REQUEST) return otherwise(request);
     const action = Object.entries(actions).find(([name]) => name === verb)?.[1];
-    let input: unknown;
-    try {
-      input = JSON.parse(json);
-    } catch {
-      input = undefined;
-    }
+    const input = parsedJson(json);
     if (action === undefined || !isRecord(input)) return refused('the agent request was not one the app could read');
     if (verb === 'start') {
       const refusal = crossProjectRefusal(request, request.directory);

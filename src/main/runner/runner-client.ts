@@ -1,6 +1,7 @@
 import { mkdirSync, readdirSync, rmSync } from 'node:fs';
 import type net from 'node:net';
 import path from 'node:path';
+import { setTimeout as pause } from 'node:timers/promises';
 import type { Content, QuestionAnswer } from '../../shared/agents/agent-record';
 import { failureText } from '../../shared/errors/failure';
 import { orMissing } from '../app/missing-file';
@@ -35,7 +36,6 @@ export type AgentRunners = {
 };
 
 type Runner = {
-  socketPath: string;
   isOwn: boolean;
   sessions: Set<string>;
   send(message: ToRunner): void;
@@ -43,8 +43,6 @@ type Runner = {
   end(): void;
   gone: Promise<void>;
 };
-
-const pause = (milliseconds: number): Promise<void> => new Promise((resolve) => { setTimeout(resolve, milliseconds); });
 
 // A process just killed still answers to its number for a moment, and until it is gone its group is left
 // alone (dead-host.ts).
@@ -56,6 +54,8 @@ async function endedWithIts(socketPath: string): Promise<void> {
   }
 }
 
+// Too short to see on a screen, and a few chunks of an answer long.
+const COPY_PAUSE_MS = 50;
 const BUSY_TRIES = 20;
 const BUSY_PAUSE_MS = 100;
 // Longer than an agent is given to go by itself (runner-server.ts).
@@ -76,14 +76,14 @@ export function agentRunners({ folder, socket: ownSocket, launch, store, warn }:
   const places = new Map<string, SpoolPlace>();
   let hasLeft = false;
 
-  // Copied at the end of the turn of the event loop that heard of it, once for the many lines of a burst.
+  // Copied once for the many lines of a burst: each copy waits for the disk, on the app's main thread.
   const waiting = new Set<string>();
   function grew(session: string): void {
-    if (waiting.size === 0) setImmediate(() => {
+    if (waiting.size === 0) setTimeout(() => {
       const sessions = [...waiting];
       waiting.clear();
       sessions.forEach(copy);
-    });
+    }, COPY_PAUSE_MS);
     waiting.add(session);
   }
 
@@ -127,7 +127,7 @@ export function agentRunners({ folder, socket: ownSocket, launch, store, warn }:
     let isGone: () => void = () => undefined;
     const send = (message: ToRunner): void => { socket.write(line(message)); };
     const runner: Runner = {
-      socketPath, isOwn: socketPath === ownSocket, sessions: new Set(), send,
+      isOwn: socketPath === ownSocket, sessions: new Set(), send,
       call: (call) => new Promise((resolve, reject) => {
         const id = (lastCall += 1);
         calls.set(id, { resolve, reject });

@@ -26,7 +26,7 @@ import { runnerFolder, runnerSocket } from './runner-protocol';
 // The app's agents over ACP with their real ports, out of core.ts: where the runner's program is, what
 // this machine has, and which folders are the app's own.
 
-export type AppAgentsPorts = {
+type AppAgentsPorts = {
   version: string;
   userData: string;
   home: string;

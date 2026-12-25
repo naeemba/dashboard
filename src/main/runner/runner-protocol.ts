@@ -1,6 +1,6 @@
-import { createHash } from 'node:crypto';
 import path from 'node:path';
 import type { AgentRecord, Content, QuestionAnswer } from '../../shared/agents/agent-record';
+import { hashed } from '../command/pane-temporary';
 import type { ScopedCommand } from '../processes/scope';
 import type { SandboxRequest } from '../sandbox/sandbox-request';
 import type { Program } from '../sandbox/start-in-sandbox';
@@ -20,13 +20,14 @@ export function runnerFolder(userData: string): string {
 // (paneHostAddress).
 export function runnerSocket(platform: string, userData: string, build: string): string | null {
   if (platform === 'win32') return null;
-  return path.join(runnerFolder(userData), `${createHash('sha256').update(build).digest('hex').slice(0, 12)}.sock`);
+  return path.join(runnerFolder(userData), `${hashed(build, 12)}.sock`);
 }
 
 export const isRunnerSocket = (name: string): boolean => /^[0-9a-f]{12}\.sock$/.test(name);
 
 // Ask me, go ahead inside the sandbox, read only.
-export type PermissionLevel = 'ask' | 'go-ahead' | 'read-only';
+export const PERMISSION_LEVELS = ['ask', 'go-ahead', 'read-only'] as const;
+export type PermissionLevel = (typeof PERMISSION_LEVELS)[number];
 
 export type Protection = { isProtected: true; notes: string[] } | { isProtected: false; reason: string };
 

@@ -1,3 +1,4 @@
+import { setTimeout as pause } from 'node:timers/promises';
 import { failureText } from '../../shared/errors/failure';
 import { askNeverStarting } from '../workers/session-socket';
 import { AGENT_REQUEST, parseAgentCommand, turnWatcher } from './agent-cli';
@@ -23,7 +24,7 @@ async function follow(session: string, after: number): Promise<void> {
       number = line.order;
       if (isOver(line)) return;
     }
-    await new Promise((resolve) => setTimeout(resolve, PAUSE_MS));
+    await pause(PAUSE_MS);
   }
 }
 

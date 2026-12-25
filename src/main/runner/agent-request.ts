@@ -25,7 +25,7 @@ export type MachineFacts = {
 // What the app and Electron set for their own programs, there when the app was started from a pane.
 const OF_THE_APP = /^(DASHBOARD|ELECTRON)_/;
 
-export function agentEnvironment(environment: MachineFacts['environment'], recipe: Pick<AgentRecipe, 'variables'>): Record<string, string> {
+function agentEnvironment(environment: MachineFacts['environment'], recipe: Pick<AgentRecipe, 'variables'>): Record<string, string> {
   const own = Object.entries(environment).filter((entry): entry is [string, string] => entry[1] !== undefined && !OF_THE_APP.test(entry[0]));
   return { ...Object.fromEntries(own), ...recipe.variables };
 }

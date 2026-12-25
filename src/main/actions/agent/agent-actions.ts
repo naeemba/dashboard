@@ -6,7 +6,7 @@ import type { AgentPlace } from '../../runner/agent-place';
 import type { Launch } from '../../runner/agent-launch';
 import type { AgentStore, StoredSession } from '../../runner/agent-store';
 import type { AgentRunners } from '../../runner/runner-client';
-import type { AnsweredQuestion, PermissionLevel } from '../../runner/runner-protocol';
+import { PERMISSION_LEVELS, type AnsweredQuestion, type PermissionLevel } from '../../runner/runner-protocol';
 import { action, bind, isRefused } from '../action';
 import { isFilledText } from '../input';
 
@@ -22,7 +22,6 @@ type AgentPorts = {
   prepare(agent: string, place: AgentPlace, level: PermissionLevel): Promise<Launch | Refused>;
 };
 
-const LEVELS: readonly PermissionLevel[] = ['ask', 'go-ahead', 'read-only'];
 const NO_SESSION: Refused = { refused: 'There is no such session' };
 const NEVER_OPENED: Refused = { refused: 'Its agent never opened this session, so there is nothing to go on with. Start a new one.' };
 
@@ -55,8 +54,8 @@ const agentStart = action('agent.start', {
     if (!isFilledText(folder)) return { refused: 'no folder was given' };
     if (!isFilledText(agent)) return { refused: 'no agent was given' };
     if (!isFilledText(prompt)) return { refused: 'no prompt was given' };
-    const known = LEVELS.find((each) => each === level);
-    return known === undefined ? { refused: `the level is one of ${LEVELS.join(', ')}` } : { folder, agent, level: known, prompt };
+    const known = PERMISSION_LEVELS.find((each) => each === level);
+    return known === undefined ? { refused: `the level is one of ${PERMISSION_LEVELS.join(', ')}` } : { folder, agent, level: known, prompt };
   },
   async run({ runners, newId, place, prepare }: AgentPorts, { folder, agent, level, prompt }) {
     const placed = place(folder);

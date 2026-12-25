@@ -33,7 +33,7 @@ export type StoredSession = {
 const INTERRUPTED: ClosedReason[] = ['agent-ended', 'time-limit'];
 
 // What a line makes of the session it is about.
-export function after(session: StoredSession, line: SpoolLine): StoredSession {
+function after(session: StoredSession, line: SpoolLine): StoredSession {
   const copied = line.order;
   if (line.kind === 'opened') return { ...session, copied, agentSession: line.session, protection: line.protection, state: 'idle', reason: null };
   if (line.kind === 'closed') {
@@ -82,7 +82,9 @@ export function agentStore(database: DatabaseSync): AgentStore {
     return row === undefined ? undefined : sessionOf(row);
   };
 
-  function save(before: StoredSession, lines: SpoolLine[]): void {
+  function keep(id: string, lines: SpoolLine[]): void {
+    const before = session(id);
+    if (before === undefined) return;
     let now = before;
     for (const line of lines) {
       if (line.order <= now.copied) continue;
@@ -100,7 +102,11 @@ export function agentStore(database: DatabaseSync): AgentStore {
       if (header === undefined) return undefined;
       if (!isSpoolHeader(header)) throw new Error(`${file} does not say whose events it holds`);
       if (header.version > SPOOL_VERSION) throw new Error(`${file} was written by a newer Dashboard (version ${header.version}), so it was left for that`);
-      inTransaction(database, () => { keep(header, values as SpoolLine[]); });
+      if (place !== undefined && values.length === 0) return place;
+      inTransaction(database, () => {
+        if (place === undefined) insert.run(header.session, header.agent, header.project, header.role, header.folder, header.level);
+        keep(header.session, values as SpoolLine[]);
+      });
       return { header, next };
     },
     session,
@@ -117,10 +123,4 @@ export function agentStore(database: DatabaseSync): AgentStore {
     },
     interruptOthers: (held) => { interrupt.run(JSON.stringify(held)); },
   };
-
-  function keep(header: SpoolHeader, lines: SpoolLine[]): void {
-    insert.run(header.session, header.agent, header.project, header.role, header.folder, header.level);
-    const stored = session(header.session);
-    if (stored !== undefined) save(stored, lines);
-  }
 }

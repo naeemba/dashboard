@@ -8,12 +8,13 @@ import { afterAll } from 'vitest';
 import type { AgentRecord } from '../../shared/agents/agent-record';
 import { until } from '../../shared/testing/until';
 import { openRecords } from '../records/open-records';
+import { NO_SCOPE } from '../sandbox/sandbox-fixture';
 import { FIRST_SWITCHES } from '../sandbox/sandbox-request';
 import { temporaryFolder } from '../testing/temporary-folder';
 import { agentStore, type AgentStore, type StoredSession } from './agent-store';
 import { agentRunners, type AgentRunners } from './runner-client';
 import { runnerFolder, runnerSocket, type AgentStart } from './runner-protocol';
-import type { SpoolLine } from './spool';
+import { spoolFolder, type SpoolLine } from './spool';
 
 // The runner as the app starts it, in a process of its own from its real bundle, with the stand-in agent
 // in another. Not a .test.ts, so vitest runs it only through the files that import it.
@@ -82,7 +83,7 @@ export function machine(entry: string, { finishLimitMs, environment }: { finishL
     start: (session, changes = {}, protocol = 2) => ({
       session, after: 0, agent: 'stand-in', project, level: 'ask', options: {}, meta: {},
       program: { program: process.execPath, programArguments: [STAND_IN, String(protocol)] },
-      scope: { file: '', args: [], unit: null },
+      scope: NO_SCOPE,
       sandbox: {
         role: 'main', project, gitFolder: null, agentFolders: [], moreFolders: [], appFolders: [userData],
         recipe: { folders: [], settings: [], projectSettings: [] }, switches: { ...FIRST_SWITCHES, sandbox: false },
@@ -123,6 +124,6 @@ export const hasSaid = (app: App, session: string, words: string): Promise<true>
 export const exited = (child: ChildProcess): Promise<true> => until(() => child.exitCode !== null || child.signalCode !== null);
 
 export function spoolsIn(userData: string): string[] {
-  const folder = path.join(runnerFolder(userData), 'spool');
+  const folder = spoolFolder(runnerFolder(userData));
   return existsSync(folder) ? readdirSync(folder) : [];
 }

@@ -1,5 +1,6 @@
 import type { QuestionAnswer } from '../../shared/agents/agent-record';
 import { isRecord } from '../../shared/app/is-record';
+import { parsedJson } from '../app/parsed-json';
 import { readFlagMap } from '../command/flags';
 import type { SpoolLine } from './spool';
 
@@ -23,25 +24,21 @@ export const AGENT_USAGE = `agent — try an agent over ACP, in the sandbox and 
 
 start, send and answer print what the session says, one JSON a line, until its turn ends or it asks.`;
 
-export type AgentCommand = {
+type AgentCommand = {
   verb: string;
   input: Record<string, unknown>;
   // Print what the session says from here on.
   follows: boolean;
 };
 
-const usage = (line: string): { message: string } => ({ message: `usage: agent ${line}` });
+const USAGE = { message: AGENT_USAGE };
 
 function answerOf(word: string): QuestionAnswer | null {
   if (word === 'decline') return { none: 'declined' };
   if (word === 'cancel') return { none: 'cancelled' };
   if (!word.startsWith('{')) return { choice: word };
-  try {
-    const values: unknown = JSON.parse(word);
-    return isRecord(values) ? { values } : null;
-  } catch {
-    return null;
-  }
+  const values = parsedJson(word);
+  return isRecord(values) ? { values } : null;
 }
 
 export function parseAgentCommand([verb = '', ...words]: readonly string[]): AgentCommand | { message: string } {
@@ -50,17 +47,17 @@ export function parseAgentCommand([verb = '', ...words]: readonly string[]): Age
   const { flags, positional } = read;
   const [session, second, third] = positional;
   switch (verb) {
-    case 'start': return positional.length === 1 ? { verb, input: { prompt: session, ...Object.fromEntries(flags) }, follows: true } : usage('start [--agent <agent>] [--level <level>] <prompt>');
-    case 'send': return positional.length === 2 ? { verb, input: { session, text: second }, follows: true } : usage('send <session> <text>');
+    case 'start': return positional.length === 1 ? { verb, input: { prompt: session, ...Object.fromEntries(flags) }, follows: true } : USAGE;
+    case 'send': return positional.length === 2 ? { verb, input: { session, text: second }, follows: true } : USAGE;
     case 'answer': {
       const answer = positional.length === 3 ? answerOf(third) : null;
-      return answer === null ? usage('answer <session> <question> <choice, JSON, decline or cancel>') : { verb, input: { session, question: second, answer }, follows: true };
+      return answer === null ? USAGE : { verb, input: { session, question: second, answer }, follows: true };
     }
     case 'cancel':
-    case 'stop': return positional.length === 1 ? { verb, input: { session }, follows: false } : usage(`${verb} <session>`);
-    case 'list': return positional.length === 0 ? { verb, input: {}, follows: false } : usage('list');
-    case 'read': return positional.length === 1 || positional.length === 2 ? { verb, input: { session, after: second ?? 0 }, follows: false } : usage('read <session> [<after>]');
-    default: return { message: AGENT_USAGE };
+    case 'stop': return positional.length === 1 ? { verb, input: { session }, follows: false } : USAGE;
+    case 'list': return positional.length === 0 ? { verb, input: {}, follows: false } : USAGE;
+    case 'read': return positional.length === 1 || positional.length === 2 ? { verb, input: { session, after: second ?? 0 }, follows: false } : USAGE;
+    default: return USAGE;
   }
 }
 

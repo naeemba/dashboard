@@ -16,7 +16,7 @@ export type StartedAgent = Pick<Exclude<SandboxStart, { refused: string }>, 'pro
 export type StartAgent = (start: AgentStart) => Promise<StartedAgent | { refused: string }>;
 
 const UNSCOPED: ScopedCommand = { file: '', args: [], unit: null };
-export const READ_ONLY_NEEDS_SANDBOX = 'Read only is held by the sandbox, so nothing was started.';
+const READ_ONLY_NEEDS_SANDBOX = 'Read only is held by the sandbox, so nothing was started.';
 
 // Why this machine starts nothing in the sandbox, or null when it does.
 async function machineRefusal(folder: string, runtimeFile: string): Promise<string | null> {

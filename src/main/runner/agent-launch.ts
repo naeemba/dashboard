@@ -18,7 +18,7 @@ export type LaunchPorts = {
   isExecutable(file: string): boolean;
   scoped(request: ScopeRequest): Promise<ScopedCommand>;
 };
-export type Launch = Pick<AgentStart, 'agent' | 'project' | 'level' | 'program' | 'sandbox' | 'scope' | 'options' | 'meta'>;
+export type Launch = Omit<AgentStart, 'session' | 'after' | 'resume'>;
 
 const notInstalled = ({ name, program, package: packageName }: AgentRecipe): string =>
   `${name} has no ${program} on the PATH of your login shell. Install it: npm install -g ${packageName}`;

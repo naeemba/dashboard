@@ -16,7 +16,7 @@ import type { StartAgent, StartedAgent } from './start-agent';
 // the last. An app that comes back in time takes over what still runs.
 
 // How long turns may go on after the app went.
-export const FINISH_LIMIT_MS = 2 * 60 * 60 * 1000;
+const FINISH_LIMIT_MS = 2 * 60 * 60 * 1000;
 // How long an agent has to go by itself once its input ends, and then once it is told to.
 const GO_BY_ITSELF_MS = 2000;
 // What an agent left running can hold its output open after it ended (message-line.ts).
@@ -26,9 +26,10 @@ type Held = {
   start: AgentStart;
   spool: Spool;
   process: StartedAgent;
-  isProtected: boolean;
-  // Set once the agent has opened the session.
-  agent?: { connection: AgentConnection; session: string };
+  // Known before the session is open: an agent can ask while it opens one.
+  connection?: AgentConnection;
+  // The agent's own name for the session, once it has opened it.
+  session?: string;
   state: SessionState;
   // Messages the agent has not taken yet. One of them can start a turn after this one.
   sending: number;
@@ -38,7 +39,7 @@ type Held = {
   closing?: ClosedReason;
 };
 
-export type RunnerPorts = {
+type RunnerPorts = {
   folder: string;
   start: StartAgent;
   app: { name: string; version: string };
@@ -65,7 +66,7 @@ export function runnerServer({ folder, start: startAgent, app, idle, stopScope, 
     if (!isLeaving()) return;
     for (const held of sessions.values()) {
       if (held.questions.size > 0) close(held, 'question');
-      else if (held.agent !== undefined && !isBusy(held)) close(held, 'finished');
+      else if (held.session !== undefined && !isBusy(held)) close(held, 'finished');
     }
     if (sessions.size === 0 && starting === 0) idle();
   }
@@ -122,7 +123,7 @@ export function runnerServer({ folder, start: startAgent, app, idle, stopScope, 
     }
     // The sandbox takes all of its own with it.
     const { unit } = held.start.scope;
-    if (!held.isProtected && unit !== null) await stopScope(unit).catch(() => undefined);
+    if (!held.process.protection.isProtected && unit !== null) await stopScope(unit).catch(() => undefined);
     held.spool.close();
     sessions.delete(held.start.session);
     send?.({ type: 'ended', session: held.start.session });
@@ -133,7 +134,7 @@ export function runnerServer({ folder, start: startAgent, app, idle, stopScope, 
     // The records have it from when it was said.
     if (held.closing !== undefined || replayed) return;
     write(held, { kind: 'event', session, record });
-    const isOwn = session === (held.agent?.session ?? held.start.resume?.session);
+    const isOwn = session === (held.session ?? held.start.resume?.session);
     if (record.kind === 'state' && isOwn) {
       // The answer it was stopped for counts in the turn it was given to, and not for the same thing later.
       if (record.state === 'idle' && held.state !== 'unknown' && held.state !== 'idle') delete held.start.resume?.answered;
@@ -150,17 +151,15 @@ export function runnerServer({ folder, start: startAgent, app, idle, stopScope, 
   }
 
   function decide(held: Held, question: Question): void {
-    const connection = connections.get(held);
+    const { connection } = held;
     if (held.closing !== undefined || connection === undefined || !held.questions.has(question.id)) return;
     const { resume, level } = held.start;
     const again = resume?.answered === undefined ? null : answerAgain(resume.answered, question);
     if (again !== null && resume !== undefined) delete resume.answered;
-    const choice = again ?? answerFor(level, held.isProtected, question);
+    const choice = again ?? answerFor(level, held.process.protection.isProtected, question);
     if (choice !== null) return connection.answer(question.id, { choice }, again === null ? 'app' : 'person');
     if (isLeaving()) close(held, 'question');
   }
-  // Known before the session is open: an agent can ask while it opens one.
-  const connections = new Map<Held, AgentConnection>();
 
   async function begin(start: AgentStart): Promise<void> {
     if (sessions.has(start.session)) throw new Error('This session is running already');
@@ -173,18 +172,18 @@ export function runnerServer({ folder, start: startAgent, app, idle, stopScope, 
       await stop(started);
       throw error;
     }
-    const held: Held = { start, spool, process: started, isProtected: started.protection.isProtected, state: 'unknown', sending: 0, questions: new Map() };
+    const held: Held = { start, spool, process: started, state: 'unknown', sending: 0, questions: new Map() };
     sessions.set(start.session, held);
-    void whenEnded(held).finally(() => connections.delete(held));
+    void whenEnded(held);
     try {
       const connection = await connectAgent(started.process as ChildProcessWithoutNullStreams, { app, listen: (event) => hear(held, event) });
-      connections.set(held, connection);
+      held.connection = connection;
       const { resume, options, meta } = start;
       const request = { folder: workingFolder(start.sandbox), options, meta };
       if (resume !== undefined) await connection.resume(resume.session, request);
       const session = resume?.session ?? await connection.open(request);
       if (held.closing !== undefined) throw new Error('The session was stopped as it started');
-      held.agent = { connection, session };
+      held.session = session;
       write(held, { kind: 'opened', session, protection: started.protection });
       if (resume?.answered === undefined) return;
       const { question, answer } = resume.answered;
@@ -196,16 +195,16 @@ export function runnerServer({ folder, start: startAgent, app, idle, stopScope, 
     }
   }
 
-  const heldBy = (session: string): Held & { agent: NonNullable<Held['agent']> } => {
-    const held = sessions.get(session);
-    if (held?.agent === undefined || held.closing !== undefined) throw new Error('This session is not running');
-    return held as Held & { agent: NonNullable<Held['agent']> };
+  const heldBy = (id: string): { held: Held; connection: AgentConnection; session: string } => {
+    const held = sessions.get(id);
+    if (held?.connection === undefined || held.session === undefined || held.closing !== undefined) throw new Error('This session is not running');
+    return { held, connection: held.connection, session: held.session };
   };
 
   // Not waited for: an agent that takes no message during a turn takes this one after it, maybe hours
   // later. One it never took is said in the session, where the person looks.
   function say(held: Held, content: Content[]): void {
-    const { connection, session } = heldBy(held.start.session).agent;
+    const { connection, session } = heldBy(held.start.session);
     held.sending += 1;
     connection.send(session, content).catch((error: unknown) => {
       if (held.closing !== undefined && held.closing !== 'agent-ended') return;
@@ -222,8 +221,7 @@ export function runnerServer({ folder, start: startAgent, app, idle, stopScope, 
       starting += 1;
       return begin(call.start).finally(() => { starting -= 1; settle(); });
     }
-    const held = heldBy(call.session);
-    const { connection, session } = held.agent;
+    const { held, connection, session } = heldBy(call.session);
     if (call.type === 'send') say(held, call.content);
     else if (call.type === 'cancel') connection.cancel(session);
     else if (call.type === 'answer') connection.answer(call.question, call.answer, 'person');
