@@ -9,10 +9,12 @@ import { framed, writeTo, type Frame } from './frames';
 
 export type OutsideRun = { program: string; words: string[]; cwd: string; environment: Record<string, string> };
 
-type Asked = { cwd: string; environment: Record<string, string>; encoding?: BufferEncoding };
+type Asked = { cwd: string; environment: Record<string, string>; encoding?: BufferEncoding; timeout?: number };
 const run = promisify(execFile);
-export async function answerOf(program: string, words: string[], { cwd, environment, encoding = 'utf8' }: Asked): Promise<string> {
-  const running = run(program, words, { cwd, env: environment, encoding, maxBuffer: 64 * 1024 * 1024 });
+// Every answer is a short one, and an agent can leave a pipe where git reads: that would wait for ever.
+const LONGEST_ANSWER_MS = 60_000;
+export async function answerOf(program: string, words: string[], { cwd, environment, encoding = 'utf8', timeout = LONGEST_ANSWER_MS }: Asked): Promise<string> {
+  const running = run(program, words, { cwd, env: environment, encoding, maxBuffer: 64 * 1024 * 1024, timeout, killSignal: 'SIGKILL' });
   running.child.stdin?.end();
   return (await running).stdout;
 }

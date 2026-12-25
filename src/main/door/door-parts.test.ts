@@ -1,11 +1,18 @@
+import { execFileSync } from 'node:child_process';
+import path from 'node:path';
 import { Readable } from 'node:stream';
 import { describe, expect, it, vi } from 'vitest';
+import { git, useGitTestEnvironment } from '../board/create-task-git-fixture';
+import { temporaryFolder } from '../testing/temporary-folder';
+import { posixCommandsOnly } from '../testing/windows-skips';
 import { together } from './closed-files';
 import { frame, frames, type Frame } from './frames';
 import { configText, onlyAsked } from './outside-repository';
 import { personAsked } from './person-asked';
-import type { Caller } from './run-outside';
+import { answerOf, type Caller } from './run-outside';
 import { httpLine } from './transport';
+
+useGitTestEnvironment();
 
 const all = async (pieces: Buffer[]): Promise<string[]> => (await Array.fromAsync(frames(Readable.from(pieces)))).map(({ kind, data }) => `${kind} ${data.toString()}`);
 
@@ -90,4 +97,11 @@ describe('a question of the app\'s to the person', () => {
     expect(await asked({ ...question, description: 'other lines' }, caller())).toBe(false);
     expect(await asked(question, caller())).toBe(true);
   });
+});
+
+posixCommandsOnly('gives up on a git that waits for an index an agent made a pipe of', async () => {
+  const folder = temporaryFolder('pipe-');
+  git(folder, 'init', '--quiet');
+  execFileSync('mkfifo', [path.join(folder, '.git/index')]);
+  await expect(answerOf('git', ['ls-files'], { cwd: folder, environment: { PATH: process.env.PATH ?? '' }, timeout: 300 })).rejects.toMatchObject({ killed: true });
 });
