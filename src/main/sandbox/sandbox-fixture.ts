@@ -117,8 +117,10 @@ export async function tried<Name extends string>(world: World, request: SandboxR
   return Object.fromEntries(names.map((name) => [name, worked.has(`worked ${name}`)])) as Record<Name, boolean>;
 }
 
+// Its errors go down the same pipe as the rest: two pipes have no order between them, so a test that reads
+// one after the other would fail now and then.
 export async function ran(world: World, request: SandboxRequest, script: string): Promise<{ output: string; code: number | null; notes: string[] }> {
-  const started = await start(world, request, 'sh', '-c', script);
+  const started = await start(world, request, 'sh', '-c', `exec 2>&1\n${script}`);
   let output = '';
   for (const stream of [started.process.stdout, started.process.stderr]) stream?.on('data', (chunk: Buffer) => { output += chunk.toString(); });
   const { code } = await started.ended;
