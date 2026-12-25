@@ -60,6 +60,8 @@ export type WorktreeEntry = {
   // An agent in the sandbox writes in it. The app's own review runs outside, with the person's rights, so
   // it never starts here: the agent's tests and install scripts would run with them.
   sandboxed?: true;
+  // The command that sets it up, for one the app made and installed nothing in.
+  toSetUp?: string;
 };
 
 // The layout the renderer sends for a restart to put back; session.ts says what that covers.

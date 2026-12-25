@@ -37,6 +37,7 @@ function toEntry(stored: unknown): WorktreeEntry | null {
     // actually holds: worktrees a card was worked in, none of them a review.
     reviewing: record.reviewing === true,
     ...(record.sandboxed === true && { sandboxed: true }),
+    ...(isFilledText(record.toSetUp) && { toSetUp: record.toSetUp }),
   };
 }
 

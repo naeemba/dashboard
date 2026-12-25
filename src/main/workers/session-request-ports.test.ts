@@ -57,7 +57,7 @@ function fakeMain(board: PoolPorts['board'] = () => null) {
     browser: { turnEnded: () => undefined },
     mail: { tell: () => 'm1', tellProject: () => undefined, draftTo: () => 'd1', sendDraftTo: () => 'd1', reported: () => undefined, personTyped: () => undefined },
     chats: { withdraw: async () => { throw new Error('already sent'); } },
-    worktree: { makeThrowaway: async () => ({ output: '', worktreePath: '/tmp/w', branch: 'w' }), throwawayPorts: {} as SessionRequestMain['worktree']['throwawayPorts'] },
+    worktree: { makeThrowaway: async () => ({ output: '', worktreePath: '/tmp/w', branch: 'w', toSetUp: 'pnpm install' }), throwawayPorts: {} as SessionRequestMain['worktree']['throwawayPorts'] },
     hasKeyboard: () => false,
     log: (draft) => { logged.push(draft); },
     boardLog: { latest: () => null },
@@ -128,7 +128,8 @@ describe('sessionRequestPorts', () => {
     expect(await Promise.all([ports.makeCardWorktree('/work/crm', 'b'), ports.makeCardWorktree('/work/crm', 'b'), ports.makeCardWorktree('/work/crm', 'c')])).toEqual([
       expect.objectContaining({ worktreePath: '/tmp/w' }), { refused: 'card b is getting its worktree now' }, { refused: 'card c is not on the board' },
     ]);
-    expect(recorded).toMatchObject([{ cardId: 'b', title: 'Fix logout', projectPath: '/work/crm', branch: 'w', worktreePath: '/tmp/w', pane: null, reviewing: false, sandboxed: true }]);
+    expect(recorded).toMatchObject([{ cardId: 'b', title: 'Fix logout', projectPath: '/work/crm', branch: 'w', worktreePath: '/tmp/w', pane: null, reviewing: false, sandboxed: true, toSetUp: 'pnpm install' }]);
+    expect([ports.setUpLeft('/tmp/w'), ports.setUpLeft(entry.worktreePath)]).toEqual(['pnpm install', undefined]);
     expect(ports.cardWorktree('/work/crm', 'b')).toBe('/tmp/w');
   });
 

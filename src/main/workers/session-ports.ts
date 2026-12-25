@@ -101,6 +101,8 @@ export type SessionPorts = {
   makeCardWorktree(projectPath: string, cardId: string): Promise<{ worktreePath: string; warning?: string; toSetUp?: string } | Refused>;
   // Marks the worktree a throwaway on disk, for the launch's sweep to find (throwaway-marker.ts).
   markThrowaway(worktreePath: string): Promise<void>;
+  // The command that sets up a card's worktree the app installed nothing in, undefined for any other folder.
+  setUpLeft(worktreePath: string): string | undefined;
   // Why `run --in` may not start a worker in the folder, or the worktree of the repository it is in,
   // undefined for a folder of the project's own checkout (run-folder.ts).
   checkRunFolder(projectPath: string, folder: string): Promise<{ worktree: string | undefined } | Refused>;

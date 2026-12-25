@@ -10,7 +10,7 @@ import type { WorktreeHeld } from './worktree-held';
 // Which folder a worker runs in: its card's worktree, a new throwaway, the one `--in` names, or the
 // project's own checkout.
 
-type FolderPorts = Pick<SessionPorts, 'cardWorktree' | 'makeWorktree' | 'makeCardWorktree' | 'agentIn' | 'markThrowaway' | 'checkRunFolder' | 'pool'>;
+type FolderPorts = Pick<SessionPorts, 'cardWorktree' | 'makeWorktree' | 'makeCardWorktree' | 'setUpLeft' | 'agentIn' | 'markThrowaway' | 'checkRunFolder' | 'pool'>;
 
 type FolderLedger = {
   // The throwaway each pane was given; a new one is put in here.
@@ -26,6 +26,8 @@ type WorkerFolder = { directory: string; cardId: string | null; addedPrompt: str
 
 const warned = (warning: string | undefined): string => (warning === undefined ? '' : ` (${warning})`);
 const setUpPrompt = (command: string | undefined): string => (command === undefined ? '' : `\n\nNothing is installed in this worktree yet. Before you run anything of the project: \`${command}\``);
+// To an agent in the sandbox that is not the first there: the one before it may have ended before it installed.
+const setUpAgainPrompt = (command: string | undefined): string => (command === undefined ? '' : `\n\nThe app installed nothing in this worktree, and an agent before you may not have either. If nothing is installed, before you run anything of the project: \`${command}\``);
 
 export async function workerFolder(id: string, projectPath: string, words: RunWords, ports: FolderPorts, ledger: FolderLedger): Promise<WorkerFolder | Refused> {
   const { prompt, card, worktree, from, folder, as } = words;
@@ -35,6 +37,8 @@ export async function workerFolder(id: string, projectPath: string, words: RunWo
   const cardId = card === null ? null : wholeCardId(projectPath, card, ports.pool.board);
   if (isRefused(cardId)) return cardId;
   const plain = { cardId, addedPrompt: '', caveats: '' };
+  const standing = (directory: string, itsWorktree = directory): WorkerFolder =>
+    ({ ...plain, directory, addedPrompt: as === 'agent' ? setUpAgainPrompt(ports.setUpLeft(itsWorktree)) : '' });
   if (cardId !== null) {
     const directory = ports.cardWorktree(projectPath, cardId);
     if (directory === undefined) {
@@ -44,7 +48,7 @@ export async function workerFolder(id: string, projectPath: string, words: RunWo
     }
     // Two agents in one checkout write over each other's work.
     const holding = ledger.worktreeHeld(directory);
-    return holding === undefined ? { ...plain, directory } : { refused: holding.refused };
+    return holding === undefined ? standing(directory) : { refused: holding.refused };
   }
   if (worktree) {
     const made = await ports.makeWorktree(projectPath, prompt, from, as === 'agent');
@@ -71,5 +75,5 @@ export async function workerFolder(id: string, projectPath: string, words: RunWo
   // Two agents in one checkout write over each other's work, as with a card's. The project's own
   // checkout is left out: main's agent stands there, and a plain run starts one beside it.
   const holding = checked.worktree === undefined ? undefined : ledger.worktreeHeld(checked.worktree);
-  return holding === undefined ? { ...plain, directory: folder } : { refused: holding.refused };
+  return holding === undefined ? standing(folder, checked.worktree) : { refused: holding.refused };
 }

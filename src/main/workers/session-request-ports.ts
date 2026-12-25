@@ -148,13 +148,17 @@ export function sessionRequestPorts(main: SessionRequestMain): SessionPorts {
       cardsInMaking.add(cardId);
       try {
         const made = await main.worktree.makeThrowaway(projectPath, title, undefined, true);
-        worktrees.record({ cardId, title, projectPath, branch: made.branch, worktreePath: made.worktreePath, pane: null, startedAt: new Date().toISOString(), reviewing: false, sandboxed: true });
+        worktrees.record({ cardId, title, projectPath, branch: made.branch, worktreePath: made.worktreePath, pane: null, startedAt: new Date().toISOString(), reviewing: false, sandboxed: true, ...(made.toSetUp !== undefined && { toSetUp: made.toSetUp }) });
         return made;
       } finally {
         cardsInMaking.delete(cardId);
       }
     },
     checkRunFolder,
+    setUpLeft(worktreePath) {
+      const real = realPath(worktreePath);
+      return worktrees.entries().find((entry) => entry.toSetUp !== undefined && realPath(entry.worktreePath) === real)?.toSetUp;
+    },
     holdsWorktree,
     ...main.worktree.throwawayPorts,
     hasKeyboard: main.hasKeyboard,

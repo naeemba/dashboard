@@ -36,6 +36,7 @@ Main and the manager on the runner start workers with `pane start`, which is the
   it would write beside whoever is in the project's folder.
 - **The app installs nothing in such a worktree and runs no git hook there.** Both would run what an
   agent wrote with the person's rights. The worker is told to install, and does it in its sandbox.
+  The next agent in a card's worktree is told too, as the first may have ended before it did.
 - **Its report** goes to the agent that asked, while that pane has an agent, and to the page's main
   otherwise. It comes 10 seconds after the turn ends when the agent says that it left nothing
   running, and after 3 minutes when it does not say, as with a Claude that does not.

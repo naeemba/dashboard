@@ -114,6 +114,7 @@ export function project(overrides: Partial<SessionPorts> = {}) {
     makeWorktree: async () => ({ worktreePath: '/work/api.worktrees/fix-the-tests' }),
     makeCardWorktree: async (_projectPath, cardId) => (cardId === 'card-9' ? { refused: 'card card-9 is not on the board' } : { worktreePath: `/work/api.worktrees/${cardId}`, toSetUp: 'pnpm install' }),
     markThrowaway: async () => undefined,
+    setUpLeft: () => undefined,
     // api-mr174 is a sibling worktree, x one nested in the checkout, packages/web a folder of it.
     // The command resolves --in against the caller's folder, so on Windows these are C:\work\... too.
     checkRunFolder: async (_projectPath, folder) => {
