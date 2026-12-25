@@ -2,7 +2,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { off } from '../../../shared/testing/features-off';
-import { routeDashboardCommand } from '../../command/dashboard-cli';
+import { NOUNS, routeDashboardCommand } from '../../command/dashboard-cli';
 import type { SandboxRole } from '../../sandbox/sandbox-request';
 import { temporaryFolder } from '../../testing/temporary-folder';
 import { agentInstructions, type InstructedSession } from './agent-instructions';
@@ -39,6 +39,17 @@ const everyText: [string, string][] = [
   ...TOPICS.flatMap((topic) => READERS.map((reader): [string, string] => [`the guide ${topic} for ${readerWords(reader)}`, guideText(topic, reader)])),
 ];
 
+const flagsIn = (text: string): string[] => text.match(/(?<![\w-])--[a-z][a-z-]*/g) ?? [];
+
+// What a noun's help says of one verb, or of all of them, with the flags it says every command takes.
+function usageOf(noun: string, verb: string | null): string {
+  const help = routeDashboardCommand([noun, '--help'], null);
+  if (help.kind !== 'help') return '';
+  const usages = help.text.split(/\n(?= {2}\S)/).map((usage) => usage.split('\n\n')[0].trim())
+    .filter((usage) => usage.startsWith(`${noun} `) && (verb === null || usage.split(/\s+/)[1].split('|').includes(verb)));
+  return usages.length === 0 ? '' : [...usages, ...(help.text.match(/Every command takes --[a-z-]+/g) ?? [])].join('\n');
+}
+
 describe('what an agent is told', () => {
   it.each(everyText)('names nothing that only one agent has, and no workflow: %s', (_, text) => {
     for (const name of [
@@ -51,16 +62,21 @@ describe('what an agent is told', () => {
 
   // A renamed verb or flag fails here, and not in an agent.
   it.each(everyText)('names only commands there are: %s', (_, text) => {
-    const lines = [...text.matchAll(/node "\$DASHBOARD_COMMAND" ([^`\n]+)/g)].map((match) => match[1].trim().split(/\s{2,}/)[0]);
-    expect(lines.length > 0).toBe(text.includes('$DASHBOARD_COMMAND'));
-    for (const line of lines) {
-      const [noun, verb = ''] = line.split(' ');
-      const help = routeDashboardCommand([noun, '--help'], null);
-      if (help.kind !== 'help') throw new Error(`${line}: no such noun`);
-      if (noun === 'guide' && isGuideTopic(verb)) continue;
-      if (/^[a-z]+$/.test(verb)) expect(help.text, line).toContain(`${noun} ${verb}`);
-      for (const [flag] of line.matchAll(/--[a-z]+/g)) expect(help.text, line).toContain(flag);
-    }
+    const written = [...text.matchAll(/node "\$DASHBOARD_COMMAND" ([^`\n]+)/g)].map((match) => match[1]);
+    expect(written.length > 0).toBe(text.includes('$DASHBOARD_COMMAND'));
+    const short = [...text.matchAll(/`([a-z]+) [^`]+`/g)].filter(([, noun]) => NOUNS.has(noun)).map(([quoted]) => quoted.slice(1, -1));
+    const commands = [...written, ...short];
+    const usages = commands.map((line) => {
+      const [noun, verb = ''] = line.trim().split(/\s+/);
+      if (noun === 'guide' && isGuideTopic(verb)) return '';
+      // `browser` by itself names no verb.
+      const usage = usageOf(noun, /^[a-z]+$/.test(verb) ? verb : null);
+      expect(usage, line).not.toBe('');
+      for (const flag of flagsIn(line)) expect(flagsIn(usage), line).toContain(flag);
+      return usage;
+    });
+    // A flag by itself is one of a command the text names.
+    for (const [quoted, flag] of text.matchAll(/`(--[a-z][a-z-]*)[^`]*`/g)) expect(usages.flatMap(flagsIn), quoted).toContain(flag);
   });
 
   it('is a text of its own for each role, with the folders it is about', () => {

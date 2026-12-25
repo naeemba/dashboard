@@ -40,4 +40,5 @@ What breaking it looks like: a Gemini worker reads "load the browser skill first
 looks for one in the project, and spends its turn on that.
 
 Held by `src/main/agents/instructions/agent-instructions.test.ts`, which also checks each command
-and flag the texts name against the command's own help.
+the texts name, written out or as `noun verb`, and its flags against that verb's usage in the
+command's own help. A flag named by itself has to be one of a command in the same text.
