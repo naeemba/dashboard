@@ -118,7 +118,8 @@ value says so, and passes `false` until they said yes.
   by itself, and made first when it is missing. A note says that it cannot be replaced by a new
   file. One that is a link inside the agent's folder is not followed, and a note says that too.
 - With `readOnly`, the project, its git folder and the folders the caller adds can be read only, and
-  pushing, the shared `/tmp` and Docker are closed. With the sandbox switched off it is refused.
+  pushing, the shared `/tmp` and Docker are closed. With the sandbox switched off it is refused,
+  but for an agent only asked what it has (`mayGoWithout`), on a machine that has no sandbox.
 - `gitFolder` is the project's own git folder as the caller knows it. A project or worktree whose
   `.git` leads to any other is refused, so main cannot make the next start open another project's.
 - A link in one of `agentFolders`, every folder any agent may write, is not followed either.
@@ -145,8 +146,9 @@ a line in `.git/info/exclude`. What was made is noted in `closed-paths.json` bef
 It is taken away, unless somebody has written in it or it is a `.gitignore` with a `node_modules`
 beside it by then, once the project's last program has ended and no other project's program relies
 on it: an agent's own settings are shared by all of them. In a project that is only read, just the
-files the agent would write itself are made (`neededInFolder`), where their folder is there: it ends
-when it cannot write them. At every level they are made in the folders above the project too, up to
+files the agent would write itself are made (`needed`), where their folder is there: it ends
+when it cannot write them. Those in the home folder are made at every start, and one marked `always`
+together with its folder. At every level they are made in the folders above the project too, up to
 the top of its repository, since a project can be a subfolder of one. Outside a repository that goes
 on to the root, as OpenCode does. What each process's programs rely on is in `holds-<pid>.json`
 beside it, with the boot it is from, since an update has two runners at work for a while.
@@ -416,6 +418,16 @@ With `agentSettings` open nothing is asked.
   folder has this: the agent replaces `settings.json` with one that has a hook, and an agent started
   outside runs it. The start says so in its notes. The link is put back [after the
   turn](#after-each-turn), so until then the way is open.
+- **What an agent leaves in its own folder can run at the person's next start of it.** OpenCode's
+  sign-in file, in its data folder, can name a server whose settings it fetches at every start, and
+  a command in them runs. The sandbox holds it when the app starts OpenCode. Started by the person
+  in a terminal, it runs with their full rights, and nobody is told:
+  - the file cannot be closed, as OpenCode renews the sign-in in it, and its one other way to be
+    given a sign-in (a variable) has it pass over the file and so over what was renewed;
+  - nor can the entry be told, as the app reads no sign-in (agents-rule-4), and that the file
+    changed says nothing: each renewal changes it.
+
+  The account in OpenCode's database looks the same in its code, and was not tried.
 - **What the look after a turn does not see**:
   - what a hook calls, such as a file in `node_modules`, and what a link in the hooks folder leads
     to;

@@ -11,6 +11,7 @@ import { MESSAGE_REQUEST } from '../messages/message-cli';
 import { parsedJson } from '../app/parsed-json';
 import { isFilledText } from '../actions/input';
 import { isInside } from '../panes/shell-directory';
+import { OFFER_REQUEST } from '../runner/offer-requests';
 import { looserSwitches, mostToGive } from '../sandbox/looser-switches';
 import type { SandboxRole, SandboxSwitches } from '../sandbox/sandbox-request';
 import type { AskingAgent } from '../workers/asking-agent';
@@ -143,6 +144,9 @@ function boardRights([word, verb, , id, text, ...more]: readonly string[], who: 
   return [word, verb, card.project, card.id, text ?? '', ...more];
 }
 
+// The request names the switches the asked agent runs with, which could be looser than its own.
+const ASKS_NO_AGENT = 'An agent in the sandbox may not have the app start another one to ask it. Say in your last message what you wanted to know: the person can run `dashboard profile` in a terminal of their own.';
+
 export function asAgent(request: SessionRequest, who: AskingSession, ports: RightsPorts): SessionRequest | Refused {
   const asked = ports.realPath(request.directory);
   const directory = isInside(asked, who.folder) ? asked : who.folder;
@@ -155,6 +159,7 @@ export function asAgent(request: SessionRequest, who: AskingSession, ports: Righ
       case MESSAGE_REQUEST: return messageRights(args, who, ports);
       case BOARD_REQUEST: return boardRights(args, who, ports);
       case FEEDBACK_REQUEST: return isFrictionLevel(args[1]) && isFilledText(args[2]) ? args : no('feedback takes a level and a text');
+      case OFFER_REQUEST: return no(ASKS_NO_AGENT);
       default: return paneRights(args, who, ports);
     }
   })();

@@ -1,27 +1,26 @@
 import { homedir } from 'node:os';
-import path from 'node:path';
-import { cacheHome } from '../../app/config-home';
+import type { Refused } from '../../../shared/app/bridge';
 import { readText } from '../../app/missing-file';
 import { realPath } from '../../app/real-path';
 import { recordedCheckoutOf } from '../../board/linked-worktree';
 import { readProjectsFile } from '../../projects/projects-file';
 import { missingSandbox } from '../../sandbox/missing-sandbox';
 import { settingsFilePath } from '../../settings/settings-store';
+import type { AgentRecipe } from '../recipes/recipe';
 import { RECIPES } from '../recipes/recipes';
-import { agentOffer } from './agent-offer';
+import type { AgentOffer } from './agent-offer';
+import type { Profile } from './profile';
 import { askedOnce, personChoices, projectChoices } from './profile-cli';
 import type { Choices, StartPorts } from './start-choice';
 
 // The choice of a profile with this machine's files and agents, for the `profile` command and for a start.
 
-// `searchPath` is the login shell's PATH, which both an agent and the sandbox's programs are started from.
-export function startPorts(searchPath: string): StartPorts {
-  const folder = path.join(cacheHome(process.env, homedir()), 'dashboard', 'agent-offer');
+export type AskAgent = (recipe: AgentRecipe, model: string | null, sandbox: Profile['sandbox']) => Promise<AgentOffer | Refused>;
+
+// `searchPath` is the login shell's PATH, which the sandbox's programs are started from.
+export function startPorts(searchPath: string, ask: AskAgent): StartPorts {
   return {
-    agents: RECIPES.map((recipe) => ({
-      ...recipe,
-      offer: askedOnce((model) => agentOffer(recipe, model, { searchPath, folder })),
-    })),
+    agents: RECIPES.map((recipe) => ({ ...recipe, offer: askedOnce((model: string | null, sandbox: Profile['sandbox']) => ask(recipe, model, sandbox)) })),
     noSandbox: missingSandbox(process.platform, searchPath),
   };
 }

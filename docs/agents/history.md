@@ -26,3 +26,6 @@ One line per merged change: date and why.
 - 2026-12-25 — OpenCode, the second agent, with a recipe from real runs, and every agent's project
   settings closed to each: an agent choice needs two, and one could write the other's hooks
   (agents-rule-4, agents-decision-12, agents-decision-13)
+- 2026-12-25 — An agent is asked what it has in the sandbox, by the runner: a command that an agent
+  had put behind OpenCode's sign-in ran with the person's full rights when the app asked OpenCode
+  for its models (agents-decision-14)

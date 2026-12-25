@@ -2,7 +2,7 @@ import path from 'node:path';
 import { cacheHome, cacheHomeAt, configHome } from '../app/config-home';
 import { temporaryEnvironment } from '../command/pane-temporary';
 import { isInside } from '../panes/shell-directory';
-import { workingFolder, type SandboxRequest, type SettingsPath } from './sandbox-request';
+import { workingFolder, type SandboxRequest, type SettingsKind, type SettingsPath } from './sandbox-request';
 
 // The lists of paths and hosts for one start, worked out from the request (its folders already named by
 // where they really are, real-request.ts) and what is on the disk, and nothing else: no read, no write.
@@ -34,7 +34,7 @@ export type MachineFacts = {
 // A path the program may read and not write. A missing one is made first: the library's stand-in for a
 // missing path is a device file, which an agent refuses to read and a killed app leaves behind. One
 // with no `made` is known to be there. `reads` is the recipe's (SettingsPath).
-export type ClosedPath = { path: string; made?: { kind: 'folder'; reads?: string[] } | { kind: 'file'; text: string } };
+export type ClosedPath = { path: string; made?: SettingsKind };
 
 export type NetworkRules =
   // The machine's own network: no list of hosts can be held, and every program works.
@@ -56,8 +56,8 @@ export type SandboxRules = {
   // Settings a switch opens where no open folder holds them. A missing one is made first: it could not be
   // opened otherwise.
   opened: ClosedPath[];
-  // Files the agent would write by itself where it only reads: in a project that is only read, and in the folders
-  // above any project. Made where their folder is there, whatever the switches say.
+  // Files the agent would write by itself where it only reads: in a project that is only read, in the folders
+  // above any project, and in the home folder. Made whatever the switches say.
   needed: ClosedPath[];
   hidden: string[];
   // Sockets inside a hidden folder that a switch opens again.
@@ -227,7 +227,7 @@ export function sandboxRules(request: SandboxRequest, { home, userId, git }: Mac
     ...made(recipe.settings),
     ...made(projectSettings),
   ];
-  const neededFiles = recipe.projectSettings.filter((one) => one.kind === 'file' && one.neededInFolder);
+  const neededOf = (settings: SettingsPath[]): SettingsPath[] => settings.filter((one) => one.kind === 'file' && one.needed !== undefined);
   const onlyRead = upTo(git?.top, folder).slice(request.readOnly ? 0 : 1);
   const closedLinks = git?.isPointerLink && !switches.gitSettings ? [{ path: path.join(git.top, '.git') }] : [];
   return {
@@ -236,7 +236,7 @@ export function sandboxRules(request: SandboxRequest, { home, userId, git }: Mac
     mayWrite: [...openFolders, ...opened.map((one) => one.path)],
     foldersToMake,
     opened,
-    needed: onlyRead.flatMap((place) => made(neededFiles.map((one) => ({ ...one, path: path.join(place, one.path) })))),
+    needed: made([...neededOf(recipe.settings), ...onlyRead.flatMap((place) => neededOf(recipe.projectSettings).map((one) => ({ ...one, path: path.join(place, one.path) })))]),
     closed: [
       ...ofGit.closed,
       ...(switches.gitSettings ? [] : (git?.unseenHooksFolders ?? []).map((name): ClosedPath => ({ path: name, made: { kind: 'folder' } }))),

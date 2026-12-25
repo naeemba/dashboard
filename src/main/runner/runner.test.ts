@@ -3,7 +3,7 @@ import { appendFileSync, readFileSync } from 'node:fs';
 import { beforeAll, expect, it } from 'vitest';
 import { neverWithin, nextTurn, until } from '../../shared/testing/until';
 import { runnerSuite } from '../testing/windows-skips';
-import { asksWhileOpening, buildRunner, exited, hasBegun, hasSaid, isWhole, machine, recordsOf, saidIn, silentAfterGreeting, spoolsIn, stateIs, text } from './runner-fixture';
+import { askOf, asksWhileOpening, buildRunner, exited, hasBegun, hasSaid, isWhole, machine, recordsOf, saidIn, silentAfterGreeting, spoolsIn, stateIs, text } from './runner-fixture';
 import { runnerFolder, type AnsweredQuestion } from './runner-protocol';
 import { runnerServer } from './runner-server';
 import { createSpool, headerOf, spoolFile } from './spool';
@@ -30,6 +30,23 @@ runnerSuite('the runner', { concurrent: true, timeout: 60_000 }, () => {
     expect(isWhole(app.store.lines('one', 0))).toBe(true);
     await app.stopAll();
     expect(app.warnings).toEqual([]);
+  });
+
+  it('asks an agent what it has, and keeps no session of it and no runner', async () => {
+    const { userData, app: open, start, processes } = machine(entry);
+    const app = open();
+    expect(await app.ask(askOf(start('one'), { model: 'large' }))).toEqual({ models: ['small', 'large'], efforts: ['low', 'high'], usedUp: null });
+    // It ends at once and leaves a program of its own at the pipes.
+    const leaving = "require('child_process').spawn(process.execPath, ['-e', 'setTimeout(() => {}, 60000)'], { stdio: 'inherit' }).on('spawn', () => process.exit(3))";
+    expect(await app.ask(askOf(start('one'), { program: { program: process.execPath, programArguments: ['-e', leaving] } }))).toEqual({ refused: expect.stringContaining('Stand-in cannot start') as string });
+    await expect(app.ask(askOf(start('one'), { program: { program: '/no/such/agent', programArguments: [] } }))).rejects.toThrow('ENOENT');
+    expect([app.store.sessions(), spoolsIn(userData)]).toEqual([[], []]);
+    // One that says nothing does not keep the runner once nobody waits for it.
+    const silent = app.ask(askOf(start('one'), { program: silentAfterGreeting })).catch(() => 'gone');
+    await nextTurn();
+    app.leave();
+    expect(await silent).toBe('gone');
+    await exited(processes[0]);
   });
 
   it('goes on with a turn while the app is away, and tells all of it once', async () => {

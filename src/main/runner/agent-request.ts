@@ -37,7 +37,7 @@ export function agentRequest(
 ): SandboxRequest {
   const isOfThePerson = ({ path: name }: { path: string }): boolean => wholePath(name, homedir()) !== undefined;
   // A file an agent writes itself is no need of another.
-  const asNeeded = (one: SettingsPath): SettingsPath => (one.kind === 'folder' || recipe.closed.includes(one) ? one : { ...one, neededInFolder: undefined });
+  const asNeeded = (one: SettingsPath): SettingsPath => (one.kind === 'folder' || recipe.closed.includes(one) ? one : { ...one, needed: undefined });
   return {
     ...role,
     gitFolder,

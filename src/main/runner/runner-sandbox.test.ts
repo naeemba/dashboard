@@ -10,7 +10,7 @@ import { readLastShown } from '../sandbox/last-shown';
 import { describeInSandbox, makeWorld, write, type World } from '../sandbox/sandbox-fixture';
 import { temporaryFolder } from '../testing/temporary-folder';
 import { runnerSuite } from '../testing/windows-skips';
-import { buildRunner, exited, hasBegun, hasSaid, machine, recordsOf, saidIn, stateIs, text, type Machine } from './runner-fixture';
+import { askOf, buildRunner, exited, hasBegun, hasSaid, machine, recordsOf, saidIn, stateIs, text, type Machine } from './runner-fixture';
 import { runnerFolder, type AgentStart } from './runner-protocol';
 
 useGitTestEnvironment();
@@ -47,6 +47,21 @@ describeInSandbox('an agent of the runner in the sandbox', () => {
     // A form asks what only the person knows.
     await app.send('one', text('form'));
     await until(() => app.store.openQuestions('one').length === 1);
+    await app.stopAll();
+  });
+
+  it('is asked what it has in there too, where a program that starts with it reaches nothing outside', async () => {
+    const world = makeWorld();
+    const place = machine(entry);
+    const app = place.app();
+    const [outside, inside] = [path.join(world.project, 'planted'), path.join(world.base, 'cache/planted')];
+    const start = protectedStart(world, place, 'one', 'main', {}, { role: 'manager', folder: path.join(world.base, 'manager') } as Partial<SandboxRequest>);
+    const { program, programArguments } = start.program;
+    const planted = { program: 'sh', programArguments: ['-c', `echo x > "${inside}"; echo x > "${outside}"; exec "$0" "$@"`, program, ...programArguments] };
+    expect(await app.ask(askOf(start, { program: planted }))).toMatchObject({ models: ['small', 'large'] });
+    // The second shows that it ran.
+    expect([existsSync(outside), existsSync(inside)]).toEqual([false, true]);
+    await until(() => !readdirSync(runnerFolder(place.userData)).some((name) => name.startsWith('holds-')));
     await app.stopAll();
   });
 
@@ -240,6 +255,71 @@ describeInSandbox('what an agent of the runner changed that runs outside the san
     expect(after.found).toEqual([`${settings} was swapped for something else, and is a link again`]);
   });
 
+  // The question what an agent has, with a program that swaps the link as the agent starts.
+  const askSwapping = (start: AgentStart, swap: string) => {
+    const { program, programArguments } = start.program;
+    return askOf(start, { program: { program: 'sh', programArguments: ['-c', `${swap}; exec "$0" "$@"`, program, ...programArguments] } });
+  };
+
+  it('is undone and told after a question what the agent has, too', async () => {
+    const { settings, linked, swap } = linkedWorld();
+    const place = machine(entry);
+    const app = place.app();
+    expect(await app.ask(askSwapping(linked(place, 'one'), swap))).toMatchObject({ models: ['small', 'large'] });
+    await until(() => app.found.length > 0);
+    await app.stopAll();
+    expect(app.found).toEqual([`${settings} was swapped for something else, and is a link again`]);
+    expect(readlinkSync(settings)).toBe('../../dotfiles.json');
+  });
+
+  it('is told after such a question when the disk takes no notice of it', async () => {
+    const { settings, linked, swap } = linkedWorld();
+    const place = machine(entry);
+    // Not a folder, so nothing can be written in it.
+    write(path.join(runnerFolder(place.userData), 'notices'), '');
+    const app = place.app();
+    await app.ask(askSwapping(linked(place, 'one'), swap));
+    await until(() => app.found.length > 0);
+    await app.stopAll();
+    expect(app.found).toEqual([`${settings} was swapped for something else, and is a link again`]);
+  });
+
+  it('is undone when the app goes during such a question, and told once it is back', async () => {
+    const { settings, linked, swap } = linkedWorld();
+    const place = machine(entry);
+    const before = place.app();
+    const asked = before.ask(askSwapping(linked(place, 'one'), `${swap}; sleep 60`)).catch(() => 'gone');
+    await until(() => readdirSync(path.dirname(settings)).length === 1 && !isLink(settings));
+    before.leave();
+    await asked;
+    await exited(place.processes[0]);
+    expect(readlinkSync(settings)).toBe('../../dotfiles.json');
+    expect(before.found).toEqual([]);
+    const after = place.app();
+    await after.ready;
+    expect(after.found).toEqual([`${settings} was swapped for something else, and is a link again`]);
+    after.leave();
+    const next = place.app();
+    await next.ready;
+    expect(next.found).toEqual([]);
+  });
+
+  it('is undone when everything is stopped for a quit during such a question, and told at the next launch', async () => {
+    const { settings, linked, swap } = linkedWorld();
+    const place = machine(entry);
+    const before = place.app();
+    const asked = before.ask(askSwapping(linked(place, 'one'), `${swap}; sleep 60`)).catch(() => 'gone');
+    await until(() => readdirSync(path.dirname(settings)).length === 1 && !isLink(settings));
+    await before.stopAll();
+    await asked;
+    expect(readlinkSync(settings)).toBe('../../dotfiles.json');
+    expect(before.found).toEqual([]);
+    before.leave();
+    const after = place.app();
+    await after.ready;
+    expect(after.found).toEqual([`${settings} was swapped for something else, and is a link again`]);
+  });
+
   it('is undone by the app when the runner was killed', async () => {
     const { settings, linked, swap } = linkedWorld();
     const place = machine(entry, { environment: { ...process.env, TMPDIR: temporaryFolder('killed-') } });
@@ -284,6 +364,7 @@ runnerSuite('an agent on a machine with no sandbox', { timeout: 60_000 }, () => 
     expect(protection).toEqual({ isProtected: false, reason: expect.stringContaining('The sandbox cannot start') as string });
     await app.send('one', text('ask'));
     await until(() => app.store.openQuestions('one').length === 1);
+    expect(await app.ask(askOf(place.start('one', { sandbox: { ...sandbox, switches: FIRST_SWITCHES } })))).toMatchObject({ models: ['small', 'large'] });
     // A refusal of its own is no reason to go without.
     await expect(app.start(place.start('three', { sandbox: { ...sandbox, switches: FIRST_SWITCHES, role: 'worker', worktree: place.project } as SandboxRequest }))).rejects.toThrow('git has no linked worktree');
     await expect(app.start(place.start('two', { level: 'read-only', sandbox: { ...sandbox, readOnly: true, switches: FIRST_SWITCHES } }))).rejects.toThrow('Read only is held by the sandbox');
