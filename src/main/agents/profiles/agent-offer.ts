@@ -4,7 +4,7 @@ import type { Refused } from '../../../shared/app/bridge';
 import { failureText } from '../../../shared/errors/failure';
 import type { AgentRecipe } from '../recipes/recipe';
 import { connectAgent } from '../acp/agent-connection';
-import { AgentRefusal, SIGN_IN_NEEDED } from '../acp/message-line';
+import { needsSignIn } from '../acp/message-line';
 
 // What an agent says it has, asked before a start: whether the person is signed in, its models, its
 // efforts and its account's limits. It opens a session in an empty folder, with no message
@@ -33,10 +33,7 @@ const PATIENCE_MS = 30_000;
 
 const valuesOf = (choice: ChoiceOption | undefined): string[] | null => choice?.choices.map(({ value }) => value) ?? null;
 const notSignedIn = ({ name, signIn: { command, note } }: OfferQuestion): Refused =>
-  ({ refused: `${name} is not signed in${note === undefined ? '' : `. ${note} Run this in a terminal: ${command}`}` });
-// The code alone does not say it: an agent may send it with a reason no sign-in mends, such as that its makers
-// do not offer it in the person's country, and that reason is what the person has to read.
-const needsSignIn = (error: unknown): boolean => error instanceof AgentRefusal && error.code === SIGN_IN_NEEDED && /^authentication required\.?$/i.test(error.message.trim());
+  ({ refused: `${name} is not signed in. ${note === undefined ? '' : `${note} `}Run this in a terminal: ${command}` });
 
 async function ask(child: ChildProcessWithoutNullStreams, question: OfferQuestion, folder: string): Promise<AgentOffer | Refused> {
   const { model, options: wantedOptions, meta } = question;

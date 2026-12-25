@@ -160,12 +160,11 @@ async function whyNot(profile: Profile, ports: StartPorts): Promise<string | nul
 
 function chosen(profile: Profile, why: string[], ports: StartPorts): StartChoice {
   const unprotected = whyUnprotected(profile, ports);
-  const asks = profile.level === 'go-ahead' && unprotected !== null;
-  const untried = ports.agents.find(({ id, untried }) => id === profile.agent && untried);
-  return {
-    profile,
-    why: [...why, ...(asks ? [`it asks before it acts, as with the level ask: ${unprotected}`] : []), ...(untried === undefined ? [] : [`${untried.name} is not tried yet: nobody signed in has run it in this app`])],
-  };
+  const agent = ports.agents.find(({ id }) => id === profile.agent);
+  const told = [...why];
+  if (profile.level === 'go-ahead' && unprotected !== null) told.push(`it asks before it acts, as with the level ask: ${unprotected}`);
+  if (agent?.untried) told.push(`${agent.name} is not tried yet: nobody signed in has run it in this app`);
+  return { profile, why: told };
 }
 
 // With no rule to go by: the first agent that can start, on its own model and effort. Never written down,

@@ -35,17 +35,17 @@ describe('what an agent says it has before a start', { concurrent: true }, () =>
   });
 
   it('is refused by one that is not signed in, ends at once or says nothing', async () => {
-    expect(await offerOf({ STAND_IN_SIGN_IN: 'unauthenticated' })).toEqual({ refused: 'Stand-in is not signed in' });
+    expect(await offerOf({ STAND_IN_SIGN_IN: 'unauthenticated' })).toEqual({ refused: 'Stand-in is not signed in. Run this in a terminal: stand-in login' });
     expect(await offerOf({}, { program: ['--no-such-flag'] })).toEqual({ refused: expect.stringContaining('Stand-in cannot start: The agent ended') as string });
     expect(await offerOf({}, { words: ['2', 'silent'], patienceMs: 300 })).toEqual({ refused: 'Stand-in did not say what it has in 0.3 s' });
   });
 
   // An agent may open a session only for who is signed in, and not say so before.
   it('is refused by one whose session needs a sign-in', async () => {
-    expect(await offerOf({ STAND_IN_SIGN_IN: 'needed' })).toEqual({ refused: 'Stand-in is not signed in' });
+    expect(await offerOf({ STAND_IN_SIGN_IN: 'needed' })).toEqual({ refused: 'Stand-in is not signed in. Run this in a terminal: stand-in login' });
   });
 
-  it('says how to sign in where being signed in elsewhere does not count', async () => {
+  it('says why, where being signed in elsewhere does not count', async () => {
     const signIn = { command: 'stand-in login --here', note: 'It needs one of its own.' };
     expect(await offerOf({ STAND_IN_SIGN_IN: 'needed' }, { words: ['1'], signIn })).toEqual({ refused: 'Stand-in is not signed in. It needs one of its own. Run this in a terminal: stand-in login --here' });
   });

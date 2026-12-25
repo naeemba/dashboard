@@ -18,7 +18,8 @@ export type AgentRecipe = {
   // unless a profile names it.
   untried?: true;
   // The command that signs in: for the person to run, outside the sandbox, since it needs their web browser.
-  // `note`: why, where a person can be signed in to the agent elsewhere and still have to run it.
+  // Told with the refusal of an agent that is not signed in, after `note`: why it has to be run, where being
+  // signed in to the agent elsewhere is not enough.
   signIn: { command: string; note?: string };
   // Folders it keeps its sessions and its sign-in in, open in the sandbox. Always whole folders: an agent
   // saves its sign-in by moving a new file into place, which a single open file does not allow.
