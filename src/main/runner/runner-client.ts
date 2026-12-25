@@ -7,7 +7,7 @@ import type { Refused } from '../../shared/app/bridge';
 import { failureText } from '../../shared/errors/failure';
 import type { AgentOffer } from '../agents/profiles/agent-offer';
 import { orMissing } from '../app/missing-file';
-import { attempt, greet, reachHost } from '../panes/host-socket';
+import { attempt, greet, reachHost, type LaunchFailure } from '../panes/host-socket';
 import { line } from '../panes/pane-host-protocol';
 import { removeClosedPathsLeftBehind } from '../sandbox/closed-paths';
 import { putBackLinksLeftBehind, type Found } from '../sandbox/settings-links';
@@ -84,8 +84,8 @@ const BUSY_LIMIT_MS = 2000;
 const BUSY_PAUSE_MS = 100;
 // Longer than an agent is given to go by itself (runner-server.ts).
 const STOP_WAIT_MS = 10_000;
-const noRunner = (socketPath: string): string =>
-  `No runner started, so no agent can. It needs \`node\` on the PATH of your login shell (${process.env.SHELL ?? '$SHELL is not set'}), and a socket at ${socketPath}, a path of about 100 letters at most.`;
+const noRunner = (socketPath: string, why = 'nothing answered'): string =>
+  `No runner started (${why}), so no agent can. It needs \`node\` on the PATH of your login shell (${process.env.SHELL ?? '$SHELL is not set'}), and a socket at ${socketPath}, a path of about 100 letters at most.`;
 const NOT_ON_WINDOWS = 'Agents over ACP do not run on Windows yet';
 const RUNNER_ENDED = 'The runner ended';
 const RUNS_ALREADY = 'This session is running already';
@@ -95,7 +95,7 @@ export function agentRunners({ folder, socket: ownSocket, launch, store, warn, t
   folder: string;
   // This build's, or null where there is no runner (runnerSocket).
   socket: string | null;
-  launch(socket: string): void;
+  launch(socket: string): LaunchFailure;
   store: AgentStore;
   warn(message: string): void;
   // Something the person has to know, and no session tells.
@@ -289,7 +289,8 @@ export function agentRunners({ folder, socket: ownSocket, launch, store, warn, t
     for (let tried = 0; tried < 3; tried += 1) {
       const running = [...runners].find(({ isOwn }) => isOwn);
       if (running !== undefined) return running;
-      const socket = await reachHost(ownSocket, () => launch(ownSocket));
+      const socket = await reachHost(ownSocket, launch);
+      if (socket !== null && 'notStarted' in socket) throw new Error(noRunner(ownSocket, socket.notStarted));
       const runner = socket === null ? null : await join(ownSocket, socket);
       if (runner !== null) return runner;
       await pause(BUSY_PAUSE_MS);

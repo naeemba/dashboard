@@ -3,9 +3,10 @@ import { randomBytes } from 'node:crypto';
 import net from 'node:net';
 import { hostProof, line, lineReader, paneOfKey, type FromHost, type SpawnRequest, type Survivor, type ToHost } from './pane-host-protocol';
 import { spawnShell, type PaneShell, type ShellExit } from './pane-shell';
-import { attempt, reachHost, stopsAnswering } from './host-socket';
+import { attempt, reachHost, stopsAnswering, type LaunchFailure } from './host-socket';
 import { hostBuildVerdict, type HostBuildVerdict } from './host-build';
 import { posixQuoted, taskArguments } from '../../shared/panes/shell';
+import { failureText } from '../../shared/errors/failure';
 
 // The app's half of the pane host: the shells main asks for, run in the host when there is one and in
 // this process when there is not. panes-decision-1 says why, and what costs what.
@@ -59,7 +60,7 @@ export function paneHost(options: {
   socket: string | null;
   // On Windows, what the host proves it holds before it is sent anything but hello.
   token?: string;
-  launch(): void;
+  launch(socket: string): LaunchFailure;
   // What answered at the socket failed the proof: it is not this app's host.
   impostor?(): void;
   // In place of ANSWER_WAIT_MS, for a test.
@@ -240,8 +241,9 @@ export function paneHost(options: {
       return;
     }
     const open = await reachHost(socketPath, options.launch, options.connectTries);
-    if (open === null) {
-      options.lost(`No pane host answered at ${socketPath}; shells die with the app this run`);
+    if (open === null || 'notStarted' in open) {
+      const why = open === null ? `No pane host answered at ${socketPath}` : `The pane host could not start: ${open.notStarted}`;
+      options.lost(`${why}; shells die with the app this run`);
       return;
     }
     const { token } = options;
@@ -460,13 +462,21 @@ export function hostShell(
 }
 
 // Starts the host detached, as hostLaunch says. No way to start one means no host.
-export function launchPaneHost(shell: string | undefined, entry: string, socket: string, home: string, tokenFile?: string): void {
+export function launchPaneHost(shell: string | undefined, entry: string, socket: string, home: string, tokenFile?: string): Promise<string> {
   const launch = hostLaunch(process.platform, shell, entry, socket, tokenFile);
-  if (launch === null) return;
+  if (launch === null) return Promise.resolve('$SHELL is not set');
   // windowsHide: detached on Windows gives the host a console window of its own, which would sit open.
   const child = spawnProcess(launch.file, launch.args, { detached: true, stdio: 'ignore', cwd: home, windowsHide: true });
-  child.on('error', () => undefined);
   child.unref();
+  return new Promise((resolve) => {
+    child.on('error', (error: NodeJS.ErrnoException) => resolve(error.code === 'ENOENT' ? `${launch.file} was not found` : failureText(error)));
+    // A host that leaves with 0 found another at its address (claimHostSocket), which is about to answer.
+    child.on('exit', (code, signal) => {
+      // 127 is a shell's own word for a program it did not find.
+      if (code === 127) resolve(`${launch.file} found no node on its PATH`);
+      else if (code !== 0) resolve(`${launch.file} ended with ${code ?? signal} and nothing answers at ${socket}`);
+    });
+  });
 }
 
 // Through the user's login shell on a mac or Linux: the host runs on the `node` a pane's shell finds,

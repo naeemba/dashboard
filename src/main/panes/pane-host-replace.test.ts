@@ -87,7 +87,7 @@ describe('a pane host of another build', () => {
     const socketPath = socketOf();
     startHost(socketPath, undefined);
     const lost: string[] = [];
-    const client = paneHost({ socket: socketPath, build: 'new', launch: () => startHost(socketPath, 'new'), lost: (message) => lost.push(message) });
+    const client = paneHost({ socket: socketPath, build: 'new', launch: () => { startHost(socketPath, 'new'); }, lost: (message) => lost.push(message) });
     await client.ready;
     expect(client.holds()).toBe(true);
     expect(client.runsOlderBuild()).toBe(false);
@@ -173,7 +173,7 @@ describe('a pane host of another build', () => {
     const socketPath = socketOf();
     const key = paneKey('/project', 1);
     startHost(socketPath, 'old', [key]);
-    const client = paneHost({ socket: socketPath, build: 'new', keepOlder: true, launch: () => startHost(socketPath, 'new'), lost: () => undefined });
+    const client = paneHost({ socket: socketPath, build: 'new', keepOlder: true, launch: () => { startHost(socketPath, 'new'); }, lost: () => undefined });
     await client.ready;
     client.adopt('/project');
     const replacing = client.replace();
@@ -402,7 +402,7 @@ describe('a pane host of another build', () => {
     const failing = paneKey('/project', 1);
     const next = paneKey('/project', 2);
     startHost(socketPath, 'new', [], false, [failing]);
-    const client = paneHost({ socket: socketPath, build: 'new', launch: () => startHost(socketPath, 'new'), lost: () => undefined });
+    const client = paneHost({ socket: socketPath, build: 'new', launch: () => { startHost(socketPath, 'new'); }, lost: () => undefined });
     await client.ready;
     client.spawn(request(failing));
     const second = client.spawn(request(next));
