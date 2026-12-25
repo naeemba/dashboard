@@ -57,6 +57,8 @@ export function fieldRow({ label, value, unset = '', glyph, ...press }: Partial<
   const row = onPress ? pressable('base-field', { ...press, onPress }, glyph, named(shown)) : document.createElement('div');
   if (!onPress) {
     row.className = 'base-field';
+    // A plain div may not be named, and a screen reader would skip the label.
+    row.role = 'group';
     row.append(glyph, named(shown));
   }
   row.classList.toggle('unset', value === null);
