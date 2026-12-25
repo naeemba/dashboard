@@ -33,6 +33,15 @@ describe('the end of what is followed', () => {
     expect(ends.map((record) => isOver([event(record)]))).toEqual([false, false, false, true]);
   });
 
+  it('is the idle after a message or an answer that went into the turn going on', () => {
+    const idle = event({ kind: 'state', state: 'idle' });
+    const heard: AgentRecord[] = [{ kind: 'message', id: 'm', who: 'person' }, { kind: 'question', id: 'q', answer: { choice: 'yes' }, by: 'person' }];
+    for (const record of heard) {
+      const isOver = turnWatcher();
+      expect([[idle], [event(record)], [idle]].map((lines) => isOver(lines))).toEqual([false, false, true]);
+    }
+  });
+
   it('is a question, a closed session or a message that did not arrive', () => {
     expect(turnWatcher()([event(asked)])).toBe(true);
     expect(turnWatcher()([event({ kind: 'question', id: 'q', answer: { choice: 'yes' }, by: 'person' })])).toBe(false);
