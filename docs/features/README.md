@@ -40,7 +40,7 @@ Folders: `src/shared/features/`, `src/main/features/`.
 | jobs | yes | `job`, the queue, what agents are told about heavy runs |
 | usage | yes | `budget`, the token counts, the usage popup |
 | remote-host | yes | The port another Dashboard joins on |
-| markets | yes, needs manager | The date, weather and prices along the manager's foot |
+| markets | yes, needs manager | The date, weather, prices and build version along the manager's foot |
 
 An entry points at rows and copies none: views by mode, keys by action group or by name, commands
 by their first word, which their MCP tools share, settings by their top-level key. A key an entry
@@ -92,7 +92,7 @@ What an off feature does beyond its rows, and what stays:
 | jobs | The guard lets a heavy run go in the pane, and still refuses one that leaves the pane's memory scope; one killed at the pane's cap is still told so. A job already queued may wait until jobs is on again |
 | usage | The counts go and no budget holds a start, nor is its cap drawn on the overview. The plan's meters at a Claude screen's foot stay |
 | remote-host | The port closes, and a screen that had joined is dropped; on again, it listens |
-| markets | The foot line goes; on again, it reads every source at once |
+| markets | The foot line goes, the date, weather, prices and build version with it; on again, it reads every source at once |
 
 What needs a new session: an agent running at the time keeps the tools its session listed, the
 prompt it was started with and its skills. A call it makes is refused all the same.

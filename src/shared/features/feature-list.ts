@@ -105,7 +105,7 @@ export const FEATURES = {
   // Drawn along the foot of the manager's page.
   markets: {
     optional: true, label: 'Markets and weather',
-    about: 'The date, weather and prices along the manager\'s foot.',
+    about: 'The date, weather, prices and build version along the manager\'s foot.',
     needs: ['manager'], actions: ['section-refresh-markets', 'section-expand-markets'],
     settings: ['weatherPlace'], timers: ['market-prices'],
   },
