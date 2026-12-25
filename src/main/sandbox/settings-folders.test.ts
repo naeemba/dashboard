@@ -80,7 +80,7 @@ describe.skipIf(process.platform !== 'linux')('the links in a closed settings fo
     expect(await looked(check)).toEqual([]);
   });
 
-  it('says nothing of a link the person adds or changes to lead where the agent cannot write, beside one it can', async () => {
+  it('says nothing of a link the person adds to lead where the agent cannot write, beside one it can', async () => {
     const { base, project, home, start } = place();
     const [commands, linked] = ['commands', 'linked'].map((name) => path.join(home, name));
     const theirs = path.join(base, 'theirs');
