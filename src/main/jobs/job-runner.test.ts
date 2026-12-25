@@ -51,6 +51,7 @@ function runner(kept: { survivor: Survivor; shell: PaneShell }[] = [], userData 
       killKept: (key) => { said.push(`kill ${key}`); },
     },
     temporary,
+    sandboxed: async ({ session, command }, file) => ({ command: `sandboxed ${session} ${path.basename(file)} ${command}`, environment: { SHELL: '/bin/app-shell' } }),
     scoped: async (request) => {
       scopes.push(request);
       return { file: 'systemd-run', args: ['--', request.file, ...request.args], unit: `job-${request.id}-x.scope` };
