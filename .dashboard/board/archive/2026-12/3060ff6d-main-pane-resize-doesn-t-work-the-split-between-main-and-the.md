@@ -10,7 +10,7 @@ pullRequest: 783
 assignee: benyamin chehrazi
 agent: terminal 3
 createdAt: 2026-12-25T17:48:20.964Z
-updatedAt: 2026-12-25T18:26:17.433Z
+updatedAt: 2026-12-25T18:26:22.086Z
 finishedAt: 2026-12-25T18:26:17.433Z
 ---
 
@@ -25,5 +25,9 @@ Pull request #783 opened: Fix the line between main and the workers not dragging
 Cause: the split's drag handle had a grid column but no row, so it sat in a second row, 0px tall, since afb4d7702 (2026-12-15). Not #780. Alt+= / Alt+- in main already worked on this build when tested. Fixed with `grid-row: 1` in #783; the drag was checked before and after in a demo instance on macOS.
 
 <!-- comment 2026-12-25T18:26:17.276Z -->
+
+Pull request #783 merged: Fix the line between main and the workers not dragging https://github.com/naeemba/dashboard/pull/783
+
+<!-- comment 2026-12-25T18:26:21.968Z -->
 
 Pull request #783 merged: Fix the line between main and the workers not dragging https://github.com/naeemba/dashboard/pull/783
