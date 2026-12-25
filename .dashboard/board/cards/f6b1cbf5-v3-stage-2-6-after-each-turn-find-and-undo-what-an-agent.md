@@ -1,13 +1,16 @@
 ---
 id: f6b1cbf5-e813-4c1d-80ba-50913c5f0cea
 title: "v3 stage 2.6: after each turn, find and undo what an agent changed that would run outside the sandbox"
-column: Todo
-order: 13
+column: Doing
+order: 1
 priority: high
 milestone: v3
 parent: null
+branch: v3-stage-2-6-after-each-turn-find-and-undo
+assignee: Naeem Baghi
+agent: terminal 3
 createdAt: 2026-12-25T01:16:40.842Z
-updatedAt: 2026-12-25T01:16:40.842Z
+updatedAt: 2026-12-25T04:24:15.438Z
 ---
 
 Goal: after each turn the app finds what an agent changed that would run outside the sandbox. Needed before agents run in the sandbox by default.

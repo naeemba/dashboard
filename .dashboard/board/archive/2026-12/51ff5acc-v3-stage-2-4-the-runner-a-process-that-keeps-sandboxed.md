@@ -11,7 +11,7 @@ pullRequest: 764
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2026-12-24T23:49:02.315Z
-updatedAt: 2026-12-25T04:23:55.979Z
+updatedAt: 2026-12-25T04:36:11.807Z
 finishedAt: 2026-12-25T04:23:55.979Z
 ---
 
@@ -63,5 +63,9 @@ CI green on 47f589d24. A fresh bug review of the commits after the loop found tw
 Still to do with the person present: one real Claude start through a profile, with quit, reopen and resume. It passed with the stand-in agent only; the earlier real run was before profiles. Not with a copied sign-in.
 
 <!-- comment 2026-12-25T04:23:55.838Z -->
+
+Pull request #764 merged: Agents run in the sandbox, in a process that outlives the window https://github.com/naeemba/dashboard/pull/764
+
+<!-- comment 2026-12-25T04:36:11.715Z -->
 
 Pull request #764 merged: Agents run in the sandbox, in a process that outlives the window https://github.com/naeemba/dashboard/pull/764
