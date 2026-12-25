@@ -22,8 +22,10 @@ import { lastMessage } from './last-message';
 // that the pane closed meanwhile, also when the next one has its id.
 type Kept = {
   projectPath: string; index: number; directory: string; session: string;
-  // What a main or an agent started it for. Left out for an agent the person opened.
+  // The work a main or an agent gave it last. Left out for one that was given none.
   worker?: Omit<AgentWork, 'prompt'>;
+  // Whether that is why it is there. One the person opened stays theirs when it is handed work.
+  isWorker?: true;
   // The session of the agent that started it, which its own switches are held to. Work from another changes
   // who hears of it, and not this.
   startedBy?: string;
@@ -82,6 +84,7 @@ export function agentPanes(ports: AgentPanePorts) {
 
   const save = (): void => ports.kept.write([...live.values(), ...waiting]);
   const paneOf = (session: string): string | undefined => [...live].find(([, kept]) => kept.session === session)?.[0];
+  const keptAt = (key: number): Kept | undefined => [...live].find(([id]) => screenKey(id) === key)?.[1];
   // One that was stopped at its question waits for the answer with no agent running.
   function isInTurn(session: string): boolean {
     const { state, reason } = store.session(session) ?? {};
@@ -126,6 +129,7 @@ export function agentPanes(ports: AgentPanePorts) {
   }
   function tellDone(id: string, session: string, background?: readonly unknown[]): void {
     if (!endWork(id)) return;
+    // ponytail: reads the whole conversation, about 80 ms at 30,000 lines; ask the store for the last turn if that shows.
     const said = lastMessage(joinedLines(store.lines(session, 0)), store.session(session)?.agentSession);
     ports.notify(id, 'done', background && { background: background.length, scheduled: 0 }, said === '' ? {} : { lastMessage: said });
   }
@@ -153,9 +157,9 @@ export function agentPanes(ports: AgentPanePorts) {
   const giveUndelivered = (id: string): void => { if (undelivered.has(id)) ports.agentUp(id); };
 
   // The agent is started with the pane, so the screen knows what it can do before anything is said to it.
-  function open(id: string, { session, directory, worker, startedBy }: Kept): Promise<Refused | null> {
+  function open(id: string, { session, directory, isWorker: isStartedAsWorker, startedBy }: Kept): Promise<Refused | null> {
     refusals.delete(session);
-    const started = actions.open.call({ folder: directory, session, ...(worker && { isWorker: true, askedBy: startedBy }) }).then((answer) => {
+    const started = actions.open.call({ folder: directory, session, ...(isStartedAsWorker && { isWorker: true, askedBy: startedBy }) }).then((answer) => {
       opening.delete(session);
       // Once a runner had it, the session says itself why it ended.
       if (isRefused(answer) && store.session(session) === undefined) refusals.set(session, answer.refused);
@@ -240,6 +244,7 @@ export function agentPanes(ports: AgentPanePorts) {
       if (work !== undefined) {
         const { dispatcherPath, taskName, asker } = work;
         kept.worker = { dispatcherPath, taskName, asker };
+        kept.isWorker = true;
         kept.startedBy = asker?.session;
       }
       live.set(id, kept);
@@ -254,10 +259,10 @@ export function agentPanes(ports: AgentPanePorts) {
     folder: (id: string): string | undefined => live.get(id)?.directory,
     // Where the agent under the screen key gets its messages.
     addressOf(key: number): { project: string; place: number } | null {
-      const kept = [...live].find(([id]) => screenKey(id) === key)?.[1];
+      const kept = keptAt(key);
       return kept === undefined ? null : { project: kept.projectPath, place: kept.index };
     },
-    directoryOf: (key: number): string | undefined => [...live].find(([id]) => screenKey(id) === key)?.[1].directory,
+    directoryOf: (key: number): string | undefined => keptAt(key)?.directory,
     // Undefined for a pane with no agent of the runner's in it.
     working(id: string): boolean | undefined {
       const kept = live.get(id);
@@ -295,11 +300,8 @@ export function agentPanes(ports: AgentPanePorts) {
         return refused;
       });
     },
-    // The agent in the pane, as what it asks for is kept, and the pane of one.
-    askerIn(id: string): AskingAgent | undefined {
-      const kept = live.get(id);
-      return kept && { session: kept.session, place: kept.index };
-    },
+    // The session in the pane, and the pane of one.
+    sessionIn: (id: string): string | undefined => live.get(id)?.session,
     paneOf,
     // Who hears of the worker in the pane: the agent that started it or handed it work last. Undefined when
     // that is its page's main.

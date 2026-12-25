@@ -209,6 +209,16 @@ describe('the panes that hold an agent of the runner\'s', () => {
     expect(opened).toEqual(['main', 'main']);
   });
 
+  it('stays the person\'s when it is handed work', async () => {
+    const opened: unknown[] = [];
+    const { panes } = wired({ open: async (input) => { opened.push((input as { isWorker?: true }).isWorker); return { output: '' }; } });
+    panes.start('2:3', '/work/api', '/work/api');
+    await settled();
+    panes.handTo('2:3', '/work/api', { session: 'main', place: 1 });
+    expect(panes.startAgain('2:3')).toBeNull();
+    expect(opened).toEqual([undefined, undefined]);
+  });
+
   it('tells that a worker could not start', async () => {
     const { panes, heard } = wired({ open: async () => ({ refused: 'Not installed' }) });
     panes.start('2:3', '/work/api', '/work/api', work);
@@ -232,7 +242,7 @@ describe('the panes that hold an agent of the runner\'s', () => {
     const { panes } = wired({ kept: [{ projectPath: '/work/api', index: 3, directory: '/work/api', session: 'old' }] });
     expect([panes.keeps('old'), panes.keeps('other')]).toEqual([true, false]);
     panes.comeBack(2, '/work/api');
-    expect([panes.keeps('old'), panes.paneOf('old'), panes.askerIn('2:3')]).toEqual([true, '2:3', { session: 'old', place: 3 }]);
+    expect([panes.keeps('old'), panes.paneOf('old'), panes.sessionIn('2:3')]).toEqual([true, '2:3', 'old']);
     panes.drop('2:3');
     expect(panes.keeps('old')).toBe(false);
   });
