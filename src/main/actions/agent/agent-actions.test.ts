@@ -118,6 +118,33 @@ runnerSuite('the actions on an agent\'s session', { concurrent: true, timeout: 6
     await app.stopAll();
   });
 
+  it('stops a session before a runner has it, and starts nothing for what was sent', async () => {
+    const place = machine(entry);
+    const earlier = place.app();
+    await stoppedSession(place, earlier);
+    earlier.leave();
+    await exited(place.processes[0]);
+
+    const app = place.app();
+    const { ask } = door(place, app, { program: asksWhileOpening });
+    const sendTwo = () => ['first', 'second'].map((text) => ask('send', { session: 'session-1', text }));
+    const stoppedSince = { ok: false, output: 'The session was stopped after this was sent' };
+    // Before the start.
+    const early = sendTwo();
+    expect(await ask('stop', { session: 'session-1' })).toMatchObject({ ok: true });
+    expect(await Promise.all(early)).toEqual([stoppedSince, stoppedSince]);
+    expect(place.processes).toHaveLength(1);
+    // While the runner comes up.
+    const late = sendTwo();
+    await until(() => place.processes.length === 2);
+    expect(app.holds('session-1')).toBe(false);
+    expect(await ask('stop', { session: 'session-1' })).toMatchObject({ ok: true });
+    expect(await Promise.all(late)).toEqual([{ ok: false, output: expect.stringContaining('stopped as it started') as string }, stoppedSince]);
+    await until(() => !app.holds('session-1'));
+    expect(await ask('stop', { session: 'session-1' })).toEqual({ ok: false, output: 'This session is not running' });
+    await app.stopAll();
+  });
+
   it('takes the answer to what an agent asks as it opens, while the message that started it waits', async () => {
     const place = machine(entry);
     const app = place.app();

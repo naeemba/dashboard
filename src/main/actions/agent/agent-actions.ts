@@ -27,18 +27,19 @@ type AgentPorts = {
 // A message, and whatever starts an agent again, goes in turn per session: two that come together would
 // both start it.
 //
-// `stops` counts the stops of each session: what was said before a stop must not start the agent
-// after it.
-type Turns = { inTurn: ReturnType<typeof oneAtATime>; stops: Map<string, number> };
+// `unanswered` is what was said and has no answer yet: a stop marks what it finds there, which must not
+// start the agent after it.
+type Said = { session: string; isStopped: boolean };
+type Turns = { inTurn: ReturnType<typeof oneAtATime>; unanswered: Set<Said> };
 
 const NO_SESSION: Refused = { refused: 'There is no such session' };
 const STOPPED_SINCE: Refused = { refused: 'The session was stopped after this was sent' };
 const NEVER_OPENED: Refused = { refused: 'Its agent never opened this session, so there is nothing to go on with. Start a new one.' };
 
-// Asked when something is said: whether a stop has come since.
-function stopWatch({ stops }: Turns, session: string): () => boolean {
-  const before = stops.get(session);
-  return () => stops.get(session) !== before;
+async function untilAnswered<Answer>({ unanswered }: Turns, session: string, run: (said: Said) => Promise<Answer>): Promise<Answer> {
+  const said: Said = { session, isStopped: false };
+  unanswered.add(said);
+  return run(said).finally(() => unanswered.delete(said));
 }
 
 const failed = (error: unknown): Refused => ({ refused: failureText(error) });
@@ -74,7 +75,7 @@ async function stopped({ runners, store }: AgentPorts, session: string): Promise
 const following = (session: string, after: number): { output: string } => ({ output: `${session} ${after}` });
 
 // Starts the agent of a session that is not running, with what it was when it last ran.
-async function resume({ runners, place, prepare }: AgentPorts, stored: StoredSession, isStopped: () => boolean, answered?: AnsweredQuestion): Promise<Refused | null> {
+async function resume({ runners, place, prepare }: AgentPorts, stored: StoredSession, said: Said, answered?: AnsweredQuestion): Promise<Refused | null> {
   if (stored.agentSession === null) return NEVER_OPENED;
   // Asked again, not kept: the folder may be no worktree of the app's any more.
   const placed = place(stored.folder);
@@ -82,7 +83,7 @@ async function resume({ runners, place, prepare }: AgentPorts, stored: StoredSes
   if (placed.role.role !== stored.role || placed.project !== stored.project) return { refused: `${stored.folder} is no longer what it was when this session started` };
   const launch = await prepare(stored.agent, placed, stored.level);
   if (isRefused(launch)) return launch;
-  if (isStopped()) return STOPPED_SINCE;
+  if (said.isStopped) return STOPPED_SINCE;
   await runners.start({ ...launch, session: stored.id, after: stored.copied, resume: { session: stored.agentSession, ...(answered && { answered }) } });
   return null;
 }
@@ -118,22 +119,21 @@ const agentSend = action('agent.send', {
   input: (raw): { session: string; text: string } | Refused =>
     (!isFilledText(raw.session) ? NO_SESSION : !isFilledText(raw.text) ? { refused: 'no message was given' } : { session: raw.session, text: raw.text }),
   async run(ports: AgentPorts & Turns, { session, text }) {
-    const isStopped = stopWatch(ports, session);
-    return ports.inTurn(session, async () => {
+    return untilAnswered(ports, session, (said) => ports.inTurn(session, async () => {
       try {
         const say = (): Promise<void> => ports.runners.send(session, [{ type: 'text', text }]);
         const before = await told(ports, session, say);
         if (before !== null) return following(session, before);
         const stored = await stopped(ports, session);
         if (stored === undefined) return NO_SESSION;
-        const refused = await resume(ports, stored, isStopped);
+        const refused = await resume(ports, stored, said);
         if (refused !== null) return refused;
         await say();
         return following(session, stored.copied);
       } catch (error: unknown) {
         return failed(error);
       }
-    });
+    }));
   },
 });
 
@@ -144,36 +144,42 @@ const agentAnswer = action('agent.answer', {
       : !isAnswer(raw.answer) ? { refused: 'the answer is a choice, the values of a form, or none' } : { session: raw.session, question: raw.question, answer: raw.answer }),
   async run(ports: AgentPorts & Turns, { session, question, answer }) {
     const { runners, store, inTurn } = ports;
-    const isStopped = stopWatch(ports, session);
-    try {
-      // Not in turn: a message can be waiting for a session that asks this while it opens.
-      const before = await told(ports, session, () => runners.answer(session, question, answer));
-      if (before !== null) return following(session, before);
-      return await inTurn(session, async () => {
-        const stored = await stopped(ports, session);
-        if (stored === undefined) return NO_SESSION;
-        const asked = store.openQuestions(session).find(({ id }) => id === question);
-        if (asked === undefined) return { refused: 'This question is not waiting for an answer' };
-        const refusal = answerRefusal(answer, asked.asks === 'permission' ? asked.choices.map(({ id }) => id) : undefined);
-        if (refusal !== null) return { refused: refusal };
-        return await resume(ports, stored, isStopped, { question: asked, answer }) ?? following(session, stored.copied);
-      });
-    } catch (error: unknown) {
-      return failed(error);
-    }
+    return untilAnswered(ports, session, async (said) => {
+      try {
+        // Not in turn: a message can be waiting for a session that asks this while it opens.
+        const before = await told(ports, session, () => runners.answer(session, question, answer));
+        if (before !== null) return following(session, before);
+        return await inTurn(session, async () => {
+          const stored = await stopped(ports, session);
+          if (stored === undefined) return NO_SESSION;
+          const asked = store.openQuestions(session).find(({ id }) => id === question);
+          if (asked === undefined) return { refused: 'This question is not waiting for an answer' };
+          const refusal = answerRefusal(answer, asked.asks === 'permission' ? asked.choices.map(({ id }) => id) : undefined);
+          if (refusal !== null) return { refused: refusal };
+          return await resume(ports, stored, said, { question: asked, answer }) ?? following(session, stored.copied);
+        });
+      } catch (error: unknown) {
+        return failed(error);
+      }
+    });
   },
 });
 
-// The two that only a running agent takes.
+// The two that only a running agent takes. A stop also takes what would start one.
 const onRunning = (name: 'agent.cancel' | 'agent.stop', tell: (ports: AgentPorts & Turns, session: string) => Promise<void>) => action(name, {
   words: ['session'],
   input: sessionInput,
   run: (ports: AgentPorts & Turns, { session }) => tell(ports, session).then(() => ({ output: session }), failed),
 });
 const agentCancel = onRunning('agent.cancel', ({ runners }, session) => runners.cancel(session));
-const agentStop = onRunning('agent.stop', ({ runners, stops }, session) => {
-  stops.set(session, (stops.get(session) ?? 0) + 1);
-  return runners.stop(session);
+const agentStop = onRunning('agent.stop', async ({ runners, unanswered }, session) => {
+  const waiting = [...unanswered].filter((said) => said.session === session);
+  for (const said of waiting) said.isStopped = true;
+  try {
+    await runners.stop(session);
+  } catch (error: unknown) {
+    if (waiting.length === 0 || !(error instanceof SessionEnded)) throw error;
+  }
 });
 
 const agentList = action('agent.list', {
@@ -201,7 +207,7 @@ const agentRead = action('agent.read', {
 });
 
 export function agentActions(ports: AgentPorts) {
-  const kept = { ...ports, inTurn: oneAtATime(), stops: new Map<string, number>() };
+  const kept = { ...ports, inTurn: oneAtATime(), unanswered: new Set<Said>() };
   return {
     start: bind(agentStart, ports), send: bind(agentSend, kept), answer: bind(agentAnswer, kept),
     cancel: bind(agentCancel, kept), stop: bind(agentStop, kept), list: bind(agentList, ports), read: bind(agentRead, ports),

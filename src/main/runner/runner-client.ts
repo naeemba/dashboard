@@ -32,6 +32,7 @@ export type AgentRunners = {
   send(session: string, content: Content[]): Promise<void>;
   cancel(session: string): Promise<void>;
   answer(session: string, question: string, answer: QuestionAnswer): Promise<void>;
+  // One on its way up is stopped as soon as a runner has it. Throws SessionEnded when none does.
   stop(session: string): Promise<void>;
   // Every agent stopped now, and settled once they are gone.
   stopAll(): Promise<void>;
@@ -166,6 +167,7 @@ export function agentRunners({ folder, socket: ownSocket, launch, store, warn }:
       heard(message) {
         if (message.type === 'grew') {
           runner.sessions.add(message.session);
+          starting.get(message.session)?.resolve();
           grew(message.session);
         } else if (message.type === 'ended') {
           runner.sessions.delete(message.session);
@@ -255,8 +257,8 @@ export function agentRunners({ folder, socket: ownSocket, launch, store, warn }:
   }
 
   // From the call to the runner's answer. Its spool is there before the runner has said whose it is, and
-  // looks like one left behind.
-  const starting = new Set<string>();
+  // looks like one left behind. Each settles once a runner has the session, or the start is over.
+  const starting = new Map<string, PromiseWithResolvers<void>>();
 
   // Set when a spool here may be one that a runner still writes in.
   let isUnsure = false;
@@ -277,7 +279,8 @@ export function agentRunners({ folder, socket: ownSocket, launch, store, warn }:
     async start(start) {
       const { session } = start;
       if (starting.has(session)) throw new Error(RUNS_ALREADY);
-      starting.add(session);
+      const held = Promise.withResolvers<void>();
+      starting.set(session, held);
       try {
         await ready;
         reaching ??= reach().finally(() => { reaching = null; });
@@ -287,6 +290,7 @@ export function agentRunners({ folder, socket: ownSocket, launch, store, warn }:
         copy(session);
       } finally {
         starting.delete(session);
+        held.resolve();
       }
     },
     holds: (session) => holding(session) !== undefined,
@@ -299,7 +303,10 @@ export function agentRunners({ folder, socket: ownSocket, launch, store, warn }:
     send: (session, content) => callFor(session, { type: 'send', session, content }),
     cancel: (session) => callFor(session, { type: 'cancel', session }),
     answer: (session, question, answer) => callFor(session, { type: 'answer', session, question, answer }),
-    stop: (session) => callFor(session, { type: 'stop', session }),
+    async stop(session) {
+      await starting.get(session)?.promise;
+      return callFor(session, { type: 'stop', session });
+    },
     async stopAll() {
       const gone = Promise.all([...runners].map((runner) => {
         runner.send({ type: 'stop-all' });

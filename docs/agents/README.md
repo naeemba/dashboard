@@ -137,6 +137,7 @@ after the answer. A message or an answer to a session that is being stopped
 waits until its agent is gone, and then starts it again. Messages to a session go in one
 at a time, so a second one waits while the first starts the agent. A stop refuses
 what was sent before it and still waits; what is sent after it starts the agent again.
+One that comes while the runner is still on its way up waits for it, and then stops the agent.
 
 **When it ends badly.** An agent that dies, or a killed runner and every agent in
 it, leaves the session `interrupted`. The next message resumes it. The history an
