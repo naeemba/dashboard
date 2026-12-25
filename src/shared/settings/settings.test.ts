@@ -315,6 +315,8 @@ describe('holderOfBinding, across overlapping scopes', () => {
     expect(scopesOverlap('drawer', 'explorer')).toBe(true);
     expect(scopesOverlap('explorer', 'drawer')).toBe(true);
     expect(scopesOverlap('drawer', 'terminals')).toBe(false);
+    // The terminal panel's height keys are a pane's grow and shrink keys, never heard with them.
+    expect(scopesOverlap('panel', 'terminals')).toBe(false);
   });
 
   it('sees two screens that are never on at once as free of each other', () => {

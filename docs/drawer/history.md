@@ -48,3 +48,5 @@
   out of sight until it opened
 - 2026-12-25 — The session index is in the app's records, a row per project (records-decision-5)
 - 2026-12-25 — A gear at the foot of the rail opens the settings screen, which only a key did
+- 2026-12-25 — The width's maths and its dragged edge moved to `edge-size.ts` and `resize-edge.ts`,
+  for the terminal panel to share

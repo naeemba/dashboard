@@ -82,3 +82,6 @@ One line per merged change: date and why.
   its report (panes-decision-9)
 - 2026-12-25 — Text typed into a pane loses its control characters: any session can write to a
   worker in a terminal now, and a Ctrl+C or Escape in a message would have stopped it
+- 2026-12-25 — Cmd+J (Ctrl+Shift+` off a mac) slides a terminal up over any view, a shell per
+  project that runs on while hidden (panes-decision-10): a quick command took a worker pane or
+  leaving the view

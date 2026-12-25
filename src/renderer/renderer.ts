@@ -11,6 +11,7 @@ import './keys/which-key.css';
 import './app/index.css';
 import './ship/worktrees.css';
 import './drawer/drawer.css';
+import './panes/terminal-panel.css';
 import './usage/usage.css';
 import './manager/manager.css';
 import { openHelp } from './keys/help';
@@ -62,7 +63,7 @@ import { createPaneOutputWiring } from './panes/pane-output-wiring';
 import { createBoardWiring } from './board/board-wiring';
 import { createNotesWiring } from './notes/notes-wiring';
 import {
-  createPageBuilder, fitPage, focusTerminals, focusedChat, focusedPane, openIndices, screenOf, showMode, showNotesPage, type Page,
+  createPageBuilder, fitPage, focusTerminals, focusedChat, focusedPane, typedPane, openIndices, screenOf, showMode, showNotesPage, type Page,
 } from './app/page';
 import { neighborPane, paneAtPosition, stepPane } from '../shared/panes/pane-layout';
 import { closePane, runLayoutAction, runPaneAction, type PanePorts } from './panes/pane-actions';
@@ -74,6 +75,7 @@ import { leavingTerminals } from '../shared/manager/manager-sections';
 import { actionByName } from '../shared/keys/actions';
 import { reportBoardWrites } from './board/board-writes';
 import { createJumps } from './panes/jumps';
+import { createTerminalPanel } from './panes/terminal-panel';
 import { returnsToWebPage } from './keys/web-page-keys';
 import { namePane } from './panes/name-pane';
 import { quickOpen } from './app/quick-open';
@@ -153,6 +155,8 @@ const drawer = createDrawer({
 });
 document.getElementById('title')?.append(drawer.button, tabStrip.element, needsNotice.element, addPaneButton.element);
 pagesElement.append(drawer.element);
+// Cmd+J's shell over the page in front; terminal-panel.ts.
+const panel = createTerminalPanel({ page: () => pages[activeIndex], start: bridge.restart, focusPage: () => focusMode(pages[activeIndex], false) });
 // Where Ctrl+O goes back to. Held as a slot, the one thing about a page that never changes:
 // Ctrl+Shift+digit moves its position, and reopening a project rebuilds the page object itself.
 let previousSlot: number | null = null;
@@ -350,6 +354,8 @@ function startEditor(page: Page): void {
 // page you never left. Only a genuine arrival may start nvim or re-read the board: re-opening the board
 // on every refocus would throw away its undo step each time, since board.open() resets it.
 function focusMode(page: Page, entering: boolean): void {
+  // Going anywhere puts the terminal panel away: left up, it would cover what you asked for.
+  if (entering) panel.hide();
   if (page.mode === 'manager') page.views.manager?.focus();
   if (page.mode === 'log' && page.log) {
     if (entering) void page.log.open();
@@ -415,8 +421,8 @@ function fitAllPages(): void {
 function showPage(index: number, arriving = false): void {
   const next = (index + pages.length) % pages.length;
   // Landing back on the page you are already on — Escape closing the picker, a folder dialog cancelled —
-  // only needs its keyboard focus back, not a fresh arrival at its mode.
-  if (next === activeIndex) return focusMode(pages[activeIndex], arriving);
+  // only needs its keyboard focus back, not a fresh arrival at its mode; the terminal panel, if it had it.
+  if (next === activeIndex) return !arriving && panel.takeBack() ? undefined : focusMode(pages[activeIndex], arriving);
   previousSlot = pages[activeIndex].slot;
   landOn(next);
 }
@@ -452,6 +458,7 @@ const builder = createPageBuilder({
   viewFile,
   closePane: (page, index) => closePane(page, index, panePorts),
   goToPane: (id) => goToPaneId(id),
+  panelElement: panel.element,
 });
 
 // The new-pane keys and their button in the title row: a shell, a Claude screen or an agent. Main opens it and
@@ -631,6 +638,8 @@ function apply(action: Action): void {
   if (action.kind === 'whats-new') return void openWhatsNew(bridge).then(() => showPage(activeIndex));
   if (action.kind === 'updates') return void openUpdates(bridge, (message) => showError('update', message)).then(() => showPage(activeIndex));
   if (action.kind === 'project-drawer') return drawer.toggle(action.tool);
+  if (action.kind === 'panel-toggle') return panel.toggle();
+  if (action.kind === 'panel-resize') return panel.resize(action.step);
   if (action.kind === 'quick-open') return openQuickOpen(pages[activeIndex]);
   if (action.kind === 'window-zoom') return zoomWindow(action.direction, { settings: () => settings, keepSettings, onNotice: showNotice, onError: showError });
   if (action.kind === 'needs-you-next') return needsNotice.goToAsking() ? undefined : showNotice('manager', pages[0].manager?.goToNextNeed(currentManagerRows()) ?? '');
@@ -677,7 +686,7 @@ function apply(action: Action): void {
     case 'terminal-name': return namePane(page, () => showPage(activeIndex));
     case 'terminal-file-hints': return showNotice('file', showFileHints(page, openFileLink));
     // Straight to the focused shell: onData already routes it to the pty.
-    case 'terminal-input': return focusedPane(page)?.terminal.input(action.data);
+    case 'terminal-input': return typedPane(page)?.terminal.input(action.data);
     case 'terminal-zoom':
     case 'terminal-close':
     case 'terminal-fold':
@@ -738,6 +747,8 @@ function pressKey(input: KeyInput): Action | null {
 // Main gave the window the keyboard to send the key here. One that leaves you where you were
 // gives it back to the web page it was pressed in (web-page-keys.ts).
 bridge.onBrowserKey((input) => {
+  // The keyboard was the web page's: what this window last had it in is not where it goes back to.
+  if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
   const { slot, mode } = pages[activeIndex];
   const action = pressKey(input);
   if (action && returnsToWebPage(action, { slot, mode }, pages[activeIndex], sheetOpen())) pages[activeIndex].browser?.focus();
@@ -772,7 +783,7 @@ createBoardWiring({ bridge, activePage });
 createNotesWiring({ bridge, activePage });
 
 // jumps.ts says where each of these lands.
-const { goToPane, jumpToWorktree, jumpToNeed, jumpToCard } = createJumps({ pages: () => pages, showPage, openExternal: (url) => bridge.openExternal(url), openJobLog: (id, log) => showJobLog(bridge, id, log, statusVoices('job-log')) });
+const { goToPane, jumpToWorktree, jumpToNeed, jumpToCard } = createJumps({ pages: () => pages, showPage, showPanel: panel.show, openExternal: (url) => bridge.openExternal(url), openJobLog: (id, log) => showJobLog(bridge, id, log, statusVoices('job-log')) });
 
 // A worker opened, and the manager's answers into a pane; pane-sends.ts.
 const { answerPane, openWorker } = paneSends({

@@ -1,6 +1,6 @@
 import { failureText } from '../../shared/errors/failure';
 import { confirmOverlay } from '../app/overlay';
-import { focusTerminals, focusedPane, toggleFold, toggleZoom, type Page } from '../app/page';
+import { focusTerminals, toggleFold, toggleZoom, typedPane, type Page } from '../app/page';
 import { closeQuestion, paneLabel, paneName } from '../../shared/panes/terminals';
 import { reorderFocused, resizeFocused } from './pane-arrangement-view';
 import type { Action } from '../../shared/keys/actions';
@@ -32,7 +32,7 @@ export function runPaneAction(page: Page, kind: PaneActionKind, ports: PanePorts
     // Nothing selected copies nothing, rather than emptying the clipboard you were about to paste from.
     // Wiring, not a decision: getSelection() returning '' is the whole rule, so it has no module or test.
     case 'terminal-copy': {
-      const selection = focusedPane(page)?.terminal.getSelection();
+      const selection = typedPane(page)?.terminal.getSelection();
       if (selection) void navigator.clipboard.writeText(selection);
       return;
     }
@@ -41,7 +41,7 @@ export function runPaneAction(page: Page, kind: PaneActionKind, ports: PanePorts
     // The pane is taken at the keystroke, so a focus move before the clipboard answers cannot send
     // the paste to another shell.
     case 'terminal-paste': {
-      const pane = focusedPane(page);
+      const pane = typedPane(page);
       return void navigator.clipboard.readText().then((text) => pane?.terminal.paste(text));
     }
   }

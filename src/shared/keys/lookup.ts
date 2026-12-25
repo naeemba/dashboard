@@ -23,6 +23,8 @@ export type KeyScreen = {
   // What the agent whose screen has the keyboard does not offer: those keys are not heard, and the help
   // lists them. Null for the Claude screen, which has every one.
   agentLacks: ReadonlySet<ChatCommand> | null;
+  // The terminal panel has the keyboard, over whatever `mode` names.
+  panelFocused: boolean;
   // A box of the Claude screen is being typed in, so it keeps its caret keys (boxKeeps).
   boxTyping: boolean;
 };
@@ -107,9 +109,16 @@ export function matchesShiftToo(entry: ActionEntry, input: KeyInput, binding: st
     && matchesBinding({ key: input.key, code: input.code, metaKey: input.metaKey, ctrlKey: input.ctrlKey, altKey: input.altKey, shiftKey: false }, binding);
 }
 
+// What the terminal panel hears while it has the keyboard: its own keys, the global ones, and the three
+// terminals keys that are about the shell typed in rather than the view. Never the screen under it: the
+// board's bare D would delete a card, and Escape stop the Claude turn, while you type in the shell.
+const SHELL_KEYS: ReadonlySet<Action['kind']> = new Set<Action['kind']>(['terminal-copy', 'terminal-paste', 'terminal-input']);
+const panelHears = ({ scope, action }: ActionEntry): boolean => scope === 'global' || scope === 'panel' || SHELL_KEYS.has(action.kind);
+
 // Whether the screen you are on answers this row's key. The lookup and the which-key strip both ask it,
 // so the strip never offers a key that would not fire.
 export function heardOn(entry: ActionEntry, screen: KeyScreen): boolean {
+  if (screen.panelFocused) return panelHears(entry) && isActionOn(entry, screen.project);
   return hears(entry.scope, screen.mode, screen.onManagerPage, screen.chatFocused, screen.inkShowing)
     && !(screen.chatFocused && hiddenOnChat(entry, screen))
     && !isLacked(entry, screen)

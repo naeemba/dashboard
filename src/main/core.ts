@@ -28,7 +28,7 @@ import { registerFriction } from './friction/friction-ipc';
 import { recordFriction } from './friction/friction-log';
 import { readMachine } from './jobs/job-gate';
 import { jobRequests } from './jobs/job-requests';
-import { EDITOR_INDEX, MAIN_INDEX, paneFromId, paneLabel, terminalId } from '../shared/panes/terminals';
+import { EDITOR_INDEX, MAIN_INDEX, PANEL_INDEX, paneFromId, paneLabel, terminalId } from '../shared/panes/terminals';
 import { paneActions } from './actions/pane/pane-actions';
 import { stopOrWarn } from './actions/pane/close';
 import { projectActions, registerProjectChannels } from './actions/project/project-actions';
@@ -424,7 +424,10 @@ export function startCore(ports: CorePorts) {
   }
 
   // Every pane is back by the time the call returns; only a resume that failed to start is heard later.
+  // The terminal panel's shell is registered here, for the manager's page too, and started as the editor
+  // is: when it is first shown.
   function restorePanes(slot: number, projectPath: string, firstPane: PaneConversation | null): void {
+    terminalCommands.set(terminalId(slot, PANEL_INDEX), { args: [], directory: projectPath });
     void pane.restore.call({ slot, projectPath, firstPane })
       .then((result) => { if (isRefused(result)) hold(`Panes not restored: ${result.refused}`); else mail.panesBack(slot); })
       .catch((error: unknown) => hold(`Panes not restored: ${failureText(error)}`));

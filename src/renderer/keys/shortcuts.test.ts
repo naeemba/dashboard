@@ -3,7 +3,7 @@ import { boxKeeps, caselessKey, chatShadow, chatShadowPartner, hears, isBareChar
 import { ACTIONS, actionByName, isSelfMatched, defaultBinding } from '../../shared/keys/actions';
 import { parseBinding } from '../../shared/keys/binding';
 import { bindKey, defaultSettings, parseSettings } from '../../shared/settings/settings';
-import { MODES } from '../../shared/keys/modes';
+import { MODES, type Mode } from '../../shared/keys/modes';
 import { key, keyScreen } from '../../shared/keys/test-key';
 import { matchesShiftToo } from '../../shared/keys/lookup';
 import { DRAWER_ACTIONS } from '../../shared/keys/drawer-actions';
@@ -241,12 +241,53 @@ describe('every shipped default reaches its own action', () => {
         // claude is the main session's screen inside the terminals view, heard while it has the keyboard.
         // ink is the notes' handwriting page, heard in notes mode while that page is showing.
         const mode = entry.scope === 'manager-page' ? 'manager'
-          : entry.scope === 'claude' ? 'terminals' : entry.scope === 'ink' ? 'notes' : entry.scope;
+          : entry.scope === 'claude' || entry.scope === 'panel' ? 'terminals' : entry.scope === 'ink' ? 'notes' : entry.scope;
         const onManagerPage = entry.scope === 'manager-page';
-        expect(mapShortcut(pressed, keyScreen(keys, { mode, onManagerPage, chatFocused: entry.scope === 'claude', inkShowing: entry.scope === 'ink' })), entry.name)
+        expect(mapShortcut(pressed, keyScreen(keys, { mode, onManagerPage, chatFocused: entry.scope === 'claude', inkShowing: entry.scope === 'ink', panelFocused: entry.scope === 'panel' })), entry.name)
           .toEqual(entry.action);
       }
     }
+  });
+});
+
+describe('the terminal panel with the keyboard', () => {
+  const shipped = defaultSettings(false).keys;
+  const typed = (mode: Mode, input: Parameters<typeof key>[0], keys = shipped) =>
+    mapShortcut(key(input), keyScreen(keys, { mode, panelFocused: true, chatFocused: mode === 'terminals', onManagerPage: mode === 'manager' }));
+
+  it('hears no key of the screen under it, on any screen', () => {
+    for (const isMac of [true, false]) {
+      const keys = defaultSettings(isMac).keys;
+      for (const entry of ACTIONS) {
+        const stroke = parseBinding(keys[entry.name] ?? '');
+        if (stroke === null || entry.scope === 'global' || entry.scope === 'panel') continue;
+        if (['terminal-copy', 'terminal-paste', 'terminal-input'].includes(entry.action.kind)) continue;
+        for (const mode of MODES) {
+          const input = { code: stroke.code, ctrlKey: stroke.ctrl, metaKey: stroke.meta, altKey: stroke.alt, shiftKey: stroke.shift };
+          expect(typed(mode, input, keys), `${entry.name} on ${mode}`).not.toEqual(entry.action);
+        }
+      }
+    }
+  });
+
+  it('leaves Escape and a bare letter to the shell', () => {
+    for (const mode of MODES) {
+      expect(typed(mode, { code: 'Escape', key: 'Escape' }), mode).toBeNull();
+      expect(typed(mode, { code: 'KeyD', key: 'd' }), mode).toBeNull();
+    }
+  });
+
+  it('still hears the global keys, its own, and copy and paste', () => {
+    expect(typed('board', { code: 'Backquote', ctrlKey: true, shiftKey: true })).toEqual({ kind: 'panel-toggle' });
+    expect(typed('board', { code: 'KeyJ', metaKey: true }, defaultSettings(true).keys)).toEqual({ kind: 'panel-toggle' });
+    expect(typed('board', { code: 'KeyS', ctrlKey: true })).toEqual({ kind: 'project-picker' });
+    expect(typed('terminals', { code: 'Equal', altKey: true })).toEqual({ kind: 'panel-resize', step: 1 });
+    expect(typed('terminals', { code: 'Minus', altKey: true })).toEqual({ kind: 'panel-resize', step: -1 });
+    expect(typed('board', { code: 'KeyV', ctrlKey: true, shiftKey: true })).toEqual({ kind: 'terminal-paste' });
+  });
+
+  it('leaves Ctrl+J to the shell off a mac, where it is a line feed', () => {
+    expect(typed('terminals', { code: 'KeyJ', ctrlKey: true })).toBeNull();
   });
 });
 

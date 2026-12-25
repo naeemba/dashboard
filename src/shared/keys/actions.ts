@@ -8,6 +8,7 @@ import { ARROW_KEYS, LIST_SECTION_ACTIONS } from './list-section-actions';
 import type { ZoomDirection } from '../app/zoom';
 import { WINDOW_ZOOM_ACTIONS } from './window-zoom-actions';
 import { DRAWER_ACTIONS } from './drawer-actions';
+import { PANEL_ACTIONS } from './panel-actions';
 import type { DrawerToolId } from '../drawer/drawer';
 import { PANE_LAYOUT_ACTIONS } from './pane-layout-actions';
 import { NOTES_ACTIONS } from './notes-actions';
@@ -30,6 +31,8 @@ export type Action =
   | { kind: 'project-drawer'; tool?: DrawerToolId }
   | { kind: 'explorer-show'; setting: 'showIgnored' | 'showHidden' }
   | { kind: 'drawer-resize'; step: 1 | -1 }
+  | { kind: 'panel-toggle' }
+  | { kind: 'panel-resize'; step: 1 | -1 }
   | { kind: 'quick-open' }
   | { kind: 'help' }
   | { kind: 'settings' }
@@ -134,9 +137,12 @@ export type ChatCommand = 'select-up' | 'select-down' | 'unfold' | 'summary' | '
 // may be a bare letter a prompt would otherwise type. `explorer` and `drawer` are the drawer's own the
 // same way, matched by drawer-view.ts while it holds the keyboard: Explorer's only on that tool,
 // the drawer's on either.
+//
+// `panel` is the terminal panel's, which lies over whichever screen is in front: while it has the
+// keyboard it hears this scope and `global`, and nothing of the screen under it (lookup.ts's heardOn).
 export type ActionScope =
   'global' | 'terminals' | 'board' | 'manager' | 'log' | 'queues' | 'feedback' | 'pages' | 'more' | 'notes' | 'claude' | 'manager-page' | 'ink' | 'browser'
-  | 'workers' | 'files' | 'explorer' | 'drawer';
+  | 'workers' | 'files' | 'explorer' | 'drawer' | 'panel';
 
 // The scopes whose view matches its own keys while it has the keyboard, never the window's lookup.
 export function isSelfMatched(scope: ActionScope): scope is 'workers' | 'explorer' | 'drawer' {
@@ -272,6 +278,7 @@ export const ACTIONS: readonly ActionEntry[] = [
     action: { kind: 'project-close' }, mac: 'Ctrl+Q', other: 'Ctrl+Q',
   },
   ...DRAWER_ACTIONS,
+  ...PANEL_ACTIONS,
   // Global, so Ctrl+P opens the box from a focused shell or nvim too, at the cost of their own Ctrl+P:
   // the shell's previous command (Up does the same) and nvim's up a line and previous completion (k and
   // Up). keys-decision-6 says why the box wins.

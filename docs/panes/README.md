@@ -184,6 +184,20 @@ agent's test run cannot swap the desktop; [processes](../processes/README.md)
 says how, and what the pane keeps of it. Closing or releasing a pane stops its
 scope, so a dev server an agent detached there ends with the pane.
 
+### The terminal panel
+
+Cmd+J (Ctrl+Shift+backtick off a mac, keys-decision-8) slides a terminal up from the foot of the
+window, over whatever view you are on: the panes, the board, the notes, the browser, a Claude
+screen, on a project or the manager. Nothing under it moves. Its shell is a plain one in the
+project's folder (`~/.dashboard` on the manager's page), one per project, started the first time
+you open it there. It is no worker: main never runs anything in it, and the `pane` commands do not
+list it.
+
+The same key hides it, and the shell runs on. So does going to another view or tab, which would
+otherwise open under it. Escape goes to the shell. A click on the page above leaves the panel up and
+gives the page the keyboard. The top edge drags its height, or Alt+= and Alt+- step it while you
+type in it, from 120 pixels to four fifths of the window; the height is one for the app and is kept.
+
 ## Files
 
 Folders: `src/main/panes/`, `src/shared/panes/`, `src/renderer/panes/`.
@@ -197,13 +211,16 @@ Folders: `src/main/panes/`, `src/shared/panes/`, `src/renderer/panes/`.
   stops holding. `src/renderer/app/pointer-drag.ts` holds a handle while it is dragged, the
   drawer's edge too, and gives it up on Escape. The drop line is `src/renderer/app/drop-marker.ts`,
   and `src/renderer/app/drop-row.ts` says which row a pointer names, for both lists.
+- The terminal panel: `terminal-panel.ts` (shown, hidden, its height and the keyboard),
+  `panel-keyboard.ts` (who has the keyboard after), `terminal-panel.css`, its keys in
+  `src/shared/keys/panel-actions.ts`; its shell is the pane at `PANEL_INDEX`, built by `page.ts`
 - Pane: `pane.ts`, `pane-actions.ts`, `pane-channels.ts`, `pane-layout.ts`,
   `pane-openers.ts`, `pane-reading.ts`, `pane-screen-copy.ts`, `pane-sends.ts`,
   `pane-output-wiring.ts` (output, start, exit and the working report), `terminals.ts` (with the
   one test of a pane id, `isPaneId`, its pattern `PANE_ID_SOURCE` that pane links and worker
   notices are built from, `paneFromId`, the one reader of an id's slot and index
   (`pane-id-splits.test.ts` fails a hand split of an id), and `isCommandPaneId`, the commands' ids,
-  which leave the editor out), `jumps.ts`,
+  which leave the editor and the terminal panel out), `jumps.ts`,
   `slot-panes.ts` (main's reading of each project's panes: its slot, its open workers, which has an
   agent and which is still working), `agent-in-worktree.ts` (the worker at work in a worktree, which
   a ship, a review's start and `pane run --card`/`--in` refuse on), `pane-handovers.ts` (the panes
@@ -229,6 +246,24 @@ Folders: `src/main/panes/`, `src/shared/panes/`, `src/renderer/panes/`.
 
 ## Scenarios
 
+- Given any view of a page, when you press Cmd+J, then the terminal panel slides up over it with the
+  keyboard in its shell; pressed again, it hides at once and what had the keyboard has it back: the
+  prompt's box, a pane, the board, the web page.
+- Given the panel has the keyboard, then no key of the view under it is heard: a bare D on the board
+  or Escape on a Claude screen goes to the shell. The global keys still work, and copy, paste and
+  clear line act on the shell.
+- Given the panel over the browser, then the web page is off the screen until it hides
+  (browser-rule-1).
+- Given a dialog opened from the panel, when it closes, then the keyboard is back in the panel.
+- Given a program running in the panel, when you hide it, change project or quit the app, then it
+  runs on, and what it printed is there when you open the panel again. Without a pane host it ends
+  with the app, and the quit question counts it as it does a worker's.
+- Given a program running in the panel, when you close the project, then the close is refused naming
+  `terminal panel`, as for a worker.
+- Given the panel's shell rang its bell, then its project is marked as for any pane, and going to it
+  opens the panel. The manager lists it under its project while its shell runs.
+- Given you typed `exit` in the panel, when you press Enter in it or open it again, then a new shell
+  starts.
 - Given Claude Code starts in a pane, when it probes for OSC 7501 (the Program
   Status Protocol), then main answers before the pane sees it, and from then on
   Claude says in the pty whether it is working, blocked, done, idle or failed.

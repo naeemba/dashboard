@@ -16,6 +16,10 @@ export function isWorker(index: number): boolean {
 // it and every caller follows.
 export const EDITOR_INDEX = -1;
 
+// The terminal panel's shell, one per page, over whichever of its views is showing (panes-decision-10).
+// Below the terminals for the editor's reason, and like it neither a worker nor started with its page.
+export const PANEL_INDEX = -2;
+
 export type Direction = 'left' | 'right' | 'up' | 'down';
 
 // `slot` and `index` all the way through: the same pair paneFromId gives back and the same pair the
@@ -33,11 +37,12 @@ export function terminalId(slot: number, index: number): string {
 //
 // The name leads: it is what tells one worker from the next at a glance, and the end of the status
 // bar and of a folded bar is what a narrow pane drops first. Then the number, then the checkout.
-// The editor and the main session have names rather than numbers: neither is one of the workers, and
+// The editor, the terminal panel and the main session have names rather than numbers: none is one of the workers, and
 // `terminal 1` beside a column of workers would read as the first of them.
 // `after` is what follows the number: the checkout on the status bar, the usage limit on a frame.
 export function paneLabel(index: number, after?: string, name?: string): string {
-  const base = index === EDITOR_INDEX ? 'nvim' : index === MAIN_INDEX ? 'main' : `terminal ${index + 1}`;
+  const named = new Map([[EDITOR_INDEX, 'nvim'], [PANEL_INDEX, 'terminal panel'], [MAIN_INDEX, 'main']]);
+  const base = named.get(index) ?? `terminal ${index + 1}`;
   return [name, base, after].filter((part) => part !== undefined).join(' · ');
 }
 
@@ -126,7 +131,7 @@ export function paneFromId(id: string): { slot: number; index: number } {
 }
 
 // The one test of a pane id, `<slot>:<index>`, the spelling terminalId writes: the slot negative for
-// the manager's page (MANAGER_SLOT), the index negative for the editor (EDITOR_INDEX). The source is
+// the manager's page (MANAGER_SLOT), the index negative for the editor and the terminal panel. The source is
 // unanchored so a pattern that finds a pane id inside longer text (pane-link.ts, done-report.ts) is
 // built from it rather than spelling the id again.
 export const PANE_ID_SOURCE = '-?\\d+:-?\\d+';
@@ -137,9 +142,9 @@ export function isPaneId(value: unknown): value is string {
 }
 
 // A pane id the session and browser commands act on: main's or a worker's. The commands never act on
-// the editor, so `pane close 2:-1` is refused as no pane id rather than closing nvim.
+// the editor or the terminal panel, so `pane close 2:-1` is refused as no pane id rather than closing nvim.
 export function isCommandPaneId(value: unknown): value is string {
-  return isPaneId(value) && paneFromId(value).index !== EDITOR_INDEX;
+  return isPaneId(value) && paneFromId(value).index >= MAIN_INDEX;
 }
 
 // The workers of one slot among these pane ids, ascending: main and the editor left out.
@@ -173,17 +178,18 @@ export function sizeOfPane(sizes: { sizeOf(id: string): PaneSize | undefined }, 
   return sizes.sizeOf(id) ?? DEFAULT_PANE_SIZE;
 }
 
-// Which view a pane is on. The editor is the only pane not in the grid, so landing on it means
-// switching the page to nvim first — otherwise you arrive at a project showing five shells with the
+// Which view a pane is on; the terminal panel lies over any, and lands over the terminals. The editor
+// is a view of its own, so landing on it means switching the page to nvim first — otherwise you arrive at a project showing five shells with the
 // pane you were sent to nowhere on screen.
 export function modeOfPane(index: number): Mode {
   return index === EDITOR_INDEX ? 'nvim' : 'terminals';
 }
 
-// Whether showing a pane that does not start with its page has to start it: nvim. It has two ways in,
-// arriving on the nvim screen and the scrollback key, which needs a live nvim to hand a file to, and the
-// question belongs here rather than at each of them: with the condition left to the callers, the second
-// one wrote its own and got a different one, and the third would have copied whichever it read first.
+// Whether showing a pane that does not start with its page has to start it: nvim, or the terminal
+// panel's shell. nvim has two ways in, arriving on the nvim screen and the scrollback key, which needs a
+// live nvim to hand a file to, and the question belongs here rather than at each of them: with the
+// condition left to the callers, the second one wrote its own and got a different one, and the third
+// would have copied whichever it read first.
 //
 // What the different one looked like: quit nvim, press the scrollback key, and it waits fifteen
 // seconds for a socket nothing is going to create before telling you nvim did not start. So a pane

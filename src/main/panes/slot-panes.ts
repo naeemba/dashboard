@@ -2,7 +2,7 @@ import type { OpenProjects, Project } from '../../shared/app/bridge';
 import { MANAGER_SLOT } from '../../shared/manager/manager';
 import { nextPaneIndex } from '../../shared/panes/pane-layout';
 import { freePane, hasAnAgent, type PaneCommand, type PaneReading, type PaneUse } from '../../shared/panes/pane-reading';
-import { EDITOR_INDEX, terminalId, workersOfSlot } from '../../shared/panes/terminals';
+import { EDITOR_INDEX, PANEL_INDEX, terminalId, workersOfSlot } from '../../shared/panes/terminals';
 import type { WorkingPanes } from '../../shared/panes/working-panes';
 import { realPath } from '../app/real-path';
 import { projectInSlot } from '../manager/manager-terminals';
@@ -59,9 +59,9 @@ export function slotPanes(sources: SlotPaneSources) {
   }
 
   // Every open terminal of the project as pane-reading.ts reads them.
-  function paneReadingsIn(slot: number): PaneReading[] {
+  function paneReadingsIn(slot: number, indexes: readonly number[] = openPanes(slot)): PaneReading[] {
     const projectPath = projectInSlot(projects, slot)?.path;
-    return openPanes(slot).map((index): PaneReading => {
+    return indexes.map((index): PaneReading => {
       const id = terminalId(slot, index);
       const command = commands.get(id);
       return {
@@ -77,8 +77,10 @@ export function slotPanes(sources: SlotPaneSources) {
 
   // `exited` is the one field a reading has no room for, and it is main's too — the shells map is what
   // `pty:exit` is sent from, so the renderer's own flag is a copy of this one.
+  // The terminal panel's shell is one more while it runs: hidden, what runs in it is the easiest to forget.
   function paneUsesIn(slot: number): PaneUse[] {
-    return paneReadingsIn(slot)
+    const panel = sources.shells.has(terminalId(slot, PANEL_INDEX)) ? [PANEL_INDEX] : [];
+    return paneReadingsIn(slot, [...openPanes(slot), ...panel])
       .map((pane) => ({ ...pane, exited: !sources.shells.has(terminalId(slot, pane.index)) }));
   }
 

@@ -132,7 +132,9 @@ describe('helpSections', () => {
             const chatFocused = section.title === 'Claude';
             // The notes screen lists the handwriting page's keys too, heard while that page is showing.
             const inkShowing = mode === 'notes';
-            expect(mapShortcut(pressed, keyScreen(mac, { mode, onManagerPage, chatFocused, inkShowing })), `${mode}: ${text}`)
+            // The terminal panel's own keys are heard while it has the keyboard.
+            const panelFocused = ACTIONS.some((entry) => entry.scope === 'panel' && entry.description === shortcut.action);
+            expect(mapShortcut(pressed, keyScreen(mac, { mode, onManagerPage, chatFocused, inkShowing, panelFocused })), `${mode}: ${text}`)
               .not.toBeNull();
           }
         }

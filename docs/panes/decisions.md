@@ -328,3 +328,31 @@ Read means taken: an idle main takes the notice the moment it is told, so a
 finished worker is mostly named while main's turn holds its notice, and after a
 turn you typed, which tells main nothing. Only asking chimes: a finished worker
 wants main, not you (asked 2026-12-22).
+
+## panes-decision-10: The terminal panel's shell is a pane with a place of its own, hidden by going anywhere
+
+Benyamin, 2026-12-25: a Cmd+J terminal like VS Code's, over every view.
+
+**The shell is a pane at `PANEL_INDEX`, -2, as nvim's is at -1**, not a second kind of pty. Its
+input, size, restart, output, colours, links and bell, the pane host that keeps it through a quit,
+and a project's close all go by a pane's id, so each works with nothing added. A channel of its own
+would have copied every one of them. It is below main, so nothing that counts workers counts it, and
+`isCommandPaneId` refuses it: no `pane` command types into it.
+
+It is **built with its page**, hidden, for the editor's reason: a kept shell prints its screen at
+launch and needs somewhere to land. The shell starts when the panel is first shown.
+
+**A child of the body** (browser-rule-1), so the web page goes away under it. It has no z-index,
+since a dialog has none and comes after it. `#pages` is `isolation: isolate`, or a zoomed pane and
+the drawer's edge, layered inside a page, would be drawn over the panel.
+
+**Going to another view or tab hides it.** VS Code's stays, but it pushes the editor up; this one
+covers it, so a file opened from the panel would open behind it, and the browser view would show no
+page. The shell runs on, and one key brings it back. Watch for: a new way to land somewhere goes
+through `focusMode` as an arrival, or the panel stays up over it.
+
+**A close counts it** as it counts a worker: a dev server in a hidden panel is the easiest to
+forget.
+
+**One height for the app**, kept in `localStorage`, for drawer-decision-12's reasons and by the same
+code (`edge-size.ts`, `resize-edge.ts`).
