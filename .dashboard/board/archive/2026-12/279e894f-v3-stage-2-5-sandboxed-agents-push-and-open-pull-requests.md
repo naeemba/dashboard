@@ -1,8 +1,8 @@
 ---
 id: 279e894f-f9b0-4a4b-9f9d-023de43763e2
 title: "v3 stage 2.5: sandboxed agents push and open pull requests through the app, with no question"
-column: Review
-order: 1
+column: Done
+order: 768
 priority: high
 milestone: v3
 parent: null
@@ -11,7 +11,8 @@ pullRequest: 768
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-25T01:16:32.907Z
-updatedAt: 2026-12-25T07:21:19.389Z
+updatedAt: 2026-12-25T07:23:01.337Z
+finishedAt: 2026-12-25T07:23:01.337Z
 ---
 
 Goal: an agent in the sandbox pushes and opens pull requests freely, with no question ever, while the keys stay hidden. The person decided this on 2026-12-25; do not add an approval.
@@ -49,3 +50,7 @@ Loop on #768 ended at its 6-round limit, 15 findings fixed, CI green on c2ac791a
 <!-- comment 2026-12-25T07:21:19.389Z -->
 
 Switch workerMerging added to #768 (first value: refused) and the one re-review is done: 19 new findings, 18 fixed, among them one high (an agent that ended during an update could leave closed files nobody saw). Open: one thread with six known limits, written in docs/sandbox. pnpm check passes on fd6a8ac2c. Not merged. The fixes from the re-review have had no review of their own.
+
+<!-- comment 2026-12-25T07:23:01.195Z -->
+
+Pull request #768 merged: Sandboxed agents push and use gh through the app, with the keys hidden https://github.com/naeemba/dashboard/pull/768
