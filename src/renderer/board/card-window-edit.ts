@@ -32,5 +32,5 @@ export function windowEditChange(board: Board, id: string, field: WindowField, o
   if (field === 'notes') return setNotes(board, at, typed);
   if (!isTitle(typed)) return { refused: `"${opened}" keeps its title: a title cannot be blank` };
   // A title is one line, and its box takes a pasted newline.
-  return renameCard(board, at, typed.trim().replace(/\s*[\r\n]+\s*/g, ' '));
+  return renameCard(board, at, typed.replace(/\s*[\r\n]+\s*/g, ' '));
 }
