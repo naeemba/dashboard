@@ -17,15 +17,16 @@
   width: 100%;
   height: 100%;
   min-height: 0;
-  padding: 0 12px 8px;
-  box-sizing: border-box;
+  overflow: hidden;
+  /* The message box asks how tall it is. */
+  container-type: size;
 }
 
 .chat-log {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: 16px 0;
+  padding: 12px 0;
 }
 
 /* What is off screen is not laid out. The size is a guess the browser replaces with the real one once
@@ -463,6 +464,7 @@
 }
 
 .chat-prompt {
+  flex: none;
   margin: 6px 0;
   padding: 10px 12px;
   font: 14px/1.5 var(--ui-font);
@@ -472,6 +474,11 @@
   border-radius: var(--radius);
   outline: none;
   resize: none;
+}
+
+/* Two whole lines in a short pane rather than three squeezed, which cut the last through the middle. */
+@container (max-height: 320px) {
+  .chat-prompt { height: 2lh; }
 }
 
 .chat-prompt:focus {

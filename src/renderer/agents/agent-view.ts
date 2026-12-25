@@ -11,7 +11,7 @@ import { searchOverlay } from '../app/overlay';
 import { createAttachments } from '../chat/chat-attachments';
 import { runBoxCommand } from '../chat/chat-box-commands';
 import { exportConversation } from '../chat/chat-export-view';
-import { footSide, meterOf, modelName, piece, stateName } from '../chat/chat-foot-view';
+import { footMeter, footSide, modelName, piece, stateName } from '../chat/chat-foot-view';
 import { showJobLog } from '../chat/chat-job-view';
 import { createLogView } from '../chat/chat-log-view';
 import { openTilePdf } from '../chat/chat-pdf';
@@ -115,8 +115,9 @@ export function createAgentView(options: ChatViewOptions): ChatView {
     drawnFoot = key;
     foot.replaceChildren(
       footSide(...(model === undefined ? [] : [modelName(model)]), ...(effort === undefined ? [] : [piece(FOOT_EFFORT, effort)]), stateName(state)),
-      footSide(...meters.map(meterOf)),
+      footSide(...meters.map((each) => footMeter(each))),
     );
+    options.onTurn();
   }
   foot.addEventListener('click', (event) => {
     const setting = event.target instanceof Element ? footSetting(event.target.classList) : null;
@@ -278,6 +279,7 @@ export function createAgentView(options: ChatViewOptions): ChatView {
 
   return {
     element,
+    turn: turnState,
     open: read,
     shown: () => undefined,
     focus,

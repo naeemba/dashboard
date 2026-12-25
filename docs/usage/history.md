@@ -12,3 +12,4 @@ One line per merged change: date and why.
   resumed after it (workers-decision-25)
 - 2026-12-25 — Each log's counts are a row of the app's records, so a save writes the logs that
   changed and not one 6 MB file
+- 2026-12-26 — The status bar has the plan's five-hour and seven-day meters, once (chat-decision-24)

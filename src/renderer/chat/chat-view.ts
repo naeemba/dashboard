@@ -17,7 +17,7 @@ import { rowAnswer, rowLines, rowTitle, takesDigit } from './chat-row-answers';
 import type { PaneAnswers } from '../../shared/manager/manager';
 import { runScreenCommand, showFootSetting, type CommandScreen } from './chat-screen-dispatch';
 import { footSetting, MODE_LABELS, MODELS, MODES } from './foot-choices';
-import { FOOT_CONTEXT, FOOT_USAGE, FOOT_WORKERS, footSides, piece } from './chat-foot-view';
+import { contextNote, FOOT_CONTEXT, FOOT_WORKERS, footSides, piece } from './chat-foot-view';
 import { showUsage } from './chat-usage-view';
 import { createMeasures } from './chat-context-view';
 import { followWorkers, showWorkers } from './chat-workers-view';
@@ -38,6 +38,7 @@ import { failureText } from '../../shared/errors/failure';
 import type { PermissionAsk } from '../../shared/chat/chat-elicitation';
 import type { ChatTask } from '../../shared/chat/chat-tasks';
 import { showJobLog } from './chat-job-view';
+import { planUsage, USAGE_BAR_SHOWN } from '../usage/plan-usage';
 
 // The Claude screen: a conversation drawn as HTML over a prompt box, run through the Agent SDK by
 // chat-sessions.ts in main. The keys it answers through the window's lookup are rows in actions.ts and
@@ -55,6 +56,8 @@ export type ChatViewOptions = {
   onNotice(message: string): void;
   // A question arrived or the last one went, so whatever marks a project that wants you redraws.
   onWaiting(): void;
+  // The foot was drawn again, so the turn may have started, ended or stopped on a question.
+  onTurn(): void;
   // Puts the page's nvim in front, starting it if it is not running: the editor key's last step.
   showEditor(): void;
   // A file link: the file main found, in the viewer, on the link's line when it names one.
@@ -77,6 +80,8 @@ export type ChatView = {
   // The same for an agent's screen, from the runner's side of main.
   pushed?(push: AgentPanePush): void;
   runCommand(command: ChatCommand): void;
+  // How its turn stands, as its foot says.
+  turn(): FootState;
   // The title of the question the session is waiting on, or null. Having one is main's bell.
   question(): string | null;
   // Whether you are looking at the screen: the window in front and the screen shown. Its banners and
@@ -153,26 +158,27 @@ export function createChatView(options: ChatViewOptions): ChatView {
   // Bumped by a new conversation, so a read of the earlier one that comes back after it is dropped.
   let resets = 0;
 
-  // One row under the box: on the left the model, the mode and what Claude is doing; on the right
-  // the meters Claude Code's status line carries, whether the prompt cache is warm, then the
-  // version.
+  // One row under the box: on the left the model, the mode and what Claude is doing; on the right the
+  // context meter, its tooltip adding whether the prompt cache is warm and the version.
   const turnState = (): FootState => (asks.length > 0 ? 'waiting' : transcript.busy ? 'working' : 'ready');
   const cacheClock = createCacheClock(() => foot.checkVisibility(), () => drawFoot());
+  const noteNow = (): string => contextNote(cacheClock.read(transcript.cache), transcript.version);
   let drawnFoot = '';
   let drawnMeasure: ChatMeasure | null = null;
   function drawFoot(): void {
     const measured = measures.latest();
-    const cache = cacheClock.read(transcript.cache);
+    const note = noteNow();
     const shown = `${measured?.model ?? model ?? transcript.model ?? 'default model'}${fast ? ' · fast' : ''}`;
     const state = turnState();
     // Every paint asks, a streamed token included; the foot is only rebuilt when something on it changed.
     const effortShown = footEffort(effort, state, transcript.entries);
     // The measure by reference: each one landed is a new object, and stringifying its breakdown every paint is waste.
-    const key = JSON.stringify([shown, transcript.version, mode, effortShown, state, workers, cache?.text, cache?.tone]);
+    const key = JSON.stringify([shown, mode, effortShown, state, workers, note]);
     if (key === drawnFoot && measured === drawnMeasure) return;
     drawnFoot = key;
     drawnMeasure = measured;
-    foot.replaceChildren(...footSides(shown, MODE_LABELS[mode], effortShown.label, effortShown.ultrathink, state, measured, cache, transcript.version, workers, measures.button));
+    foot.replaceChildren(...footSides(shown, MODE_LABELS[mode], effortShown.label, effortShown.ultrathink, state, measured, note, workers));
+    options.onTurn();
   }
   let workers = '';
   followWorkers(bridge, slot, (count) => {
@@ -187,17 +193,17 @@ export function createChatView(options: ChatViewOptions): ChatView {
     void showWorkers({ bridge, slot, anchor: count, withdrawKey: options.withdrawKey, goToPane: options.goToPane, onNotice: options.onNotice })
       .then((landed) => { if (!landed) focus(); });
   };
-  const showContext = (): void => void measures.show(() => foot.querySelector<HTMLElement>(`.${FOOT_CONTEXT}`), () => transcript, log.selectEntry).then(focus);
-  // Over the plan meters; a session with none, on an API key, opens it over the context meter to say so.
+  const showContext = (): void => void measures.show(() => foot.querySelector<HTMLElement>(`.${FOOT_CONTEXT}`), () => transcript, noteNow, log.selectEntry).then(focus);
+  // Over the status bar's plan meters; with none there, on an API key, over the context meter to say so.
+  // A screen that has measured nothing yet reads the one the bar shows.
   const openUsage = (): void => {
-    const anchor = foot.querySelector<HTMLElement>(`.${FOOT_USAGE}`) ?? foot.querySelector<HTMLElement>(`.${FOOT_CONTEXT}`);
-    void showUsage(bridge, measures, anchor, options.onNotice).then(focus);
+    const anchor = document.querySelector<HTMLElement>(USAGE_BAR_SHOWN) ?? foot.querySelector<HTMLElement>(`.${FOOT_CONTEXT}`);
+    void showUsage(bridge, measures.latest() ? measures : planUsage, anchor, options.onNotice).then(focus);
   };
   foot.addEventListener('click', (event) => {
     const target = event.target instanceof Element ? event.target : null;
     if (target?.closest(`.${FOOT_WORKERS}`)) openWorkers();
     if (target?.closest(`.${FOOT_CONTEXT}`)) showContext();
-    if (target?.closest(`.${FOOT_USAGE}`)) openUsage();
     const setting = target ? footSetting(target.classList) : null;
     if (setting) showFootSetting(setting, commandScreen);
   });
@@ -390,6 +396,7 @@ export function createChatView(options: ChatViewOptions): ChatView {
 
   return {
     element,
+    turn: turnState,
     question: () => (asks.length > 0 ? rowTitle(asks[0]) : null),
     seen,
     questionLines: () => (asks.length > 0 ? rowLines(asks[0]) : []),

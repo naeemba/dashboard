@@ -162,8 +162,9 @@ right](docs/screenshots/terminals.png)
   milestone, usage, worker, pull request and job blocks, reminders and buttons.
   [Manager](docs/manager/README.md), [Friction](docs/friction/README.md)
 - **Usage.** Tokens per project and per pane, from Claude Code's own logs: this five-hour window,
-  this week and all time. Alt+Q on a Claude screen, or a click on its plan meters, opens every
-  plan window by model with the budget and each project's tokens. [Usage](docs/usage/README.md)
+  this week and all time. Alt+Q on a Claude screen, or a click on the status bar's plan meters,
+  opens every plan window by model with the budget and each project's tokens.
+  [Usage](docs/usage/README.md)
 - **Guides.** `dashboard guide` lists short texts on how to use a part of the app, and `dashboard
   guide board` prints one. They are written for any coding agent.
   [Agents](docs/agents/README.md#instructions-and-guides)

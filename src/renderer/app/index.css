@@ -18,11 +18,11 @@ html, body {
   --status-bar-height: 30px;
   /* What a view, a pane or the board paints under itself: the colour the root has already painted. */
   --layer-background: var(--background);
-  /* A pane's frame: the row its top line and name sit in, the width of its sides and bottom, both of
-     which a terminal gives up for it, and the gap between two frames. */
-  --frame-row: 18px;
-  --frame-edge: 3px;
-  --frame-gap: 6px;
+  /* A worker's card and main's: the header band along its top, the room round what is in it, and the
+     gutter between two cards, which is also the line you drag. */
+  --frame-row: 28px;
+  --frame-edge: 12px;
+  --frame-gap: 8px;
 }
 
 /* See-through (an opacity under 1 in settings.json): the root alone paints the background, at that
@@ -118,11 +118,9 @@ body *:not(.xterm, .xterm *) {
    then measure both at those sizes and keep them.
    Main's share is --main-share, half until the line between the two is dragged or the grow and shrink
    keys move it (pane-arrangement-view.ts); the line is the --pane-line column between them.
-   --pane-line is every line you drag, this one and the one under each worker; --pane-edge is what the
-   pointer can take hold of under a worker, the line and the room above it. */
+   Both that line and the one under each worker are the gutter between two cards, --frame-gap wide. */
 .view-terminals {
-  --pane-line: 4px;
-  --pane-edge: 8px;
+  --pane-line: var(--frame-gap);
   display: grid;
   grid-template-columns: minmax(0, calc((100% - var(--pane-line)) * var(--main-share, 0.5))) var(--pane-line) minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr);
@@ -148,41 +146,35 @@ body *:not(.xterm, .xterm *) {
 
 /* The right column, the worker list: three to a screen, one or two workers share the height between
    them, and a fourth starts the scroll. It is not positioned, so a zoomed worker escapes it to cover
-   the whole view. Each worker's height is its --weight of an even share, which the edge along its foot
-   trades with the worker below; its place in the list is its flex order.
-   No gap between workers: the line between two is the upper one's frame foot, which its edge holds,
-   so the line you see is the line you drag. A gap the edge sat above was a line that did nothing. */
+   the whole view. Each worker's height is its --weight of an even share, which the gutter under it
+   trades with the worker below; its place in the list is its flex order. */
 .workers {
   grid-column: 3;
   display: flex;
   flex-direction: column;
+  gap: var(--frame-gap);
   min-height: 0;
   overflow-y: auto;
 }
 
 /* Content-box: the fit addon reads the box's computed height as the terminal's, so a border-box one
-   would be fitted a row too tall. The basis takes the padding off instead (the frame's row on top, the
-   foot below), so each worker's whole box is its weight of a third of the list. */
+   would be fitted a row too tall. The basis takes the padding and the border off instead, and the two
+   gutters off the list, so three even workers fill it exactly. Nothing is clipped at the card's edge,
+   since the edge you drag hangs in the gutter outside it; the terminal and the screen clip themselves. */
 .workers > .pane {
   --pane-foot: var(--frame-edge);
   position: relative;
-  flex: var(--weight, 1) 0 calc(100% / 3 * var(--weight, 1) - var(--frame-row) - var(--pane-foot));
+  overflow: visible;
+  flex: var(--weight, 1) 0 calc((100% - 2 * var(--frame-gap)) / 3 * var(--weight, 1) - var(--pane-head) - var(--pane-foot) - 2px);
 }
 
-/* Room at the foot for the edge, so the terminal and the screen end above it. A folded bar is one
-   fixed height wherever it sits. */
-.view-terminals:not(.zoom) .workers > .pane:not(.folded):has(> .pane-resize:not([hidden])) {
-  --pane-foot: var(--pane-edge);
-}
-
-/* What the pointer takes hold of: the worker's line and the room above it. */
+/* What the pointer takes hold of: the gutter under the worker. */
 .pane-resize {
   position: absolute;
+  top: calc(100% + 1px);
   right: 0;
-  bottom: 0;
   left: 0;
-  z-index: 2;
-  height: var(--pane-edge);
+  height: var(--frame-gap);
   cursor: row-resize;
 }
 
@@ -202,20 +194,20 @@ body *:not(.xterm, .xterm *) {
   box-shadow: inset 0 -3px 0 var(--blue);
 }
 
-.pane-grip {
+.pane-controls .pane-grip {
   cursor: grab;
 }
 
-/* A worker folded to its name: its frame's top line alone, its terminal hidden, and its room shared by
-   the workers left open, which grow into it. A click on the line opens it again, and its fold and
-   close buttons sit in the line, the only row it has. */
+/* A worker folded to its header, its terminal hidden, and its room shared by the workers left open,
+   which grow into it. A click on the header opens it again. */
 .workers > .pane.folded {
+  --pane-head: var(--frame-row);
   flex: 0 0 0;
   padding-bottom: 0;
   cursor: pointer;
 }
 
-/* A folded bar, or a worker with no open one below, keeps the line under it but has no height to trade
+/* A folded bar, or a worker with no open one below, has no height to trade
    (pane-arrangement-view.ts marks it). */
 .pane-resize.stuck {
   pointer-events: none;
@@ -225,53 +217,36 @@ body *:not(.xterm, .xterm *) {
   display: none;
 }
 
-.workers > .pane.folded::after {
-  display: none;
+.workers > .pane.folded .pane-name {
+  border-bottom: 0;
+  border-radius: 7px;
 }
 
-.workers > .pane.folded .pane-name::before,
-.workers > .pane.folded .pane-name::after {
-  border-width: 1px 0 0;
-  border-radius: 0;
-}
-
-.workers > .pane.folded .pane-controls {
-  top: 0;
-}
-
-.workers > .pane.folded .pane-controls button {
-  padding: 0;
-}
-
-/* A worker's fold and close buttons, in its top right corner while the pointer is over it, over its
-   frame. */
+/* A worker's grip, fold and close buttons, at the end of its header. */
 .pane-controls {
-  position: absolute;
-  top: calc(var(--frame-row) + 4px);
-  right: 6px;
-  z-index: 4;
   display: flex;
-  gap: 4px;
-  opacity: 0;
-  transition: opacity 120ms;
-}
-
-.pane:hover > .pane-controls {
-  opacity: 1;
+  flex: none;
+  gap: 2px;
 }
 
 .pane-controls button {
   display: grid;
   place-items: center;
   padding: 3px;
-  border: 1px solid var(--line);
+  border: 0;
   border-radius: 5px;
-  background: var(--surface-raised);
+  background: none;
   color: var(--muted);
   cursor: pointer;
 }
 
+.pane-controls .icon svg {
+  width: 14px;
+  height: 14px;
+}
+
 .pane-controls button:hover {
+  background: var(--hover);
   color: var(--text);
 }
 
@@ -588,78 +563,61 @@ body *:not(.xterm, .xterm *) {
   outline-offset: -1px;
 }
 
-/* Each worker and main a framed box, its name set into the top line at the left, `╭ name ───╮`. The
-   frame is drawn over the padding, never over the terminal: content-box padding is what the fit addon
-   leaves out, so the terminal gives up one row, the name's, and the width of the sides. Dimmed, and
-   the focus colour on the one with the keyboard.
+/* Each worker and main a card: a border, a header band with its state dot, name and buttons
+   (pane-header.ts), and --frame-edge of room round the terminal or the screen. The room is content-box
+   padding, which the fit addon leaves out. A screen's own log starts under the band with its own.
 
-   Isolated, so the frame's layers stack inside its own pane: left in the root's stacking order they
-   would draw over every dialog, the which-key strip and a zoomed pane. */
+   Isolated, so a card's layers stack inside it: left in the root's stacking order they would draw over
+   every dialog, the which-key strip and a zoomed pane. */
 .workers > .pane, .main-chat {
   --frame: var(--line);
+  --pane-head: calc(var(--frame-row) + var(--frame-edge));
   position: relative;
   isolation: isolate;
-  padding: var(--frame-row) var(--frame-edge) var(--pane-foot, var(--frame-edge));
+  border: 1px solid var(--frame);
+  border-radius: 8px;
+  padding: var(--pane-head) var(--frame-edge) var(--pane-foot, var(--frame-edge));
 }
 
-/* The top line, in two runs with the name between them (page.ts's nameRow), each run turning down
-   into a side at its end. The name is a box of its own that the line stops at, never text painted
-   over the line, which in see-through mode, where nothing paints a background, the line would strike
-   through. */
+.workers > .pane-screen, .main-chat {
+  --pane-head: var(--frame-row);
+}
+
+/* The band is a tint and not a surface, so it shows in see-through mode too. */
 .pane-name {
   position: absolute;
   inset: 0 0 auto;
   z-index: 3;
   display: flex;
-  gap: 5px;
+  align-items: center;
+  gap: 8px;
+  box-sizing: border-box;
   height: var(--frame-row);
+  padding: 0 6px 0 var(--frame-edge);
+  border-bottom: 1px solid var(--line);
+  border-radius: 7px 7px 0 0;
+  background: var(--hover);
+  color: var(--text);
   font-size: 12px;
-  line-height: var(--frame-row);
-  color: var(--muted);
-  pointer-events: none;
+  user-select: none;
 }
 
 .pane-name > span {
+  flex: 1;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.pane-name::before, .pane-name::after {
-  content: "";
-  align-self: flex-end;
-  height: calc(var(--frame-row) / 2);
-  border: 0 solid var(--frame);
+.pane-name > .session-dot {
+  margin-right: 0;
 }
 
-.pane-name::before {
-  flex: 0 0 5px;
-  border-width: 1px 0 0 1px;
-  border-top-left-radius: 4px;
-}
-
-.pane-name::after {
-  flex: 1 0 5px;
-  border-width: 1px 1px 0 0;
-  border-top-right-radius: 4px;
-}
-
-/* The sides and the bottom, under the name's row. */
-.workers > .pane::after, .main-chat::after {
-  content: "";
-  position: absolute;
-  inset: var(--frame-row) 0 0;
-  z-index: 2;
-  border: 1px solid var(--frame);
-  border-top: 0;
-  border-radius: 0 0 4px 4px;
-  pointer-events: none;
-}
-
-/* What a worker's hooks last said: waiting on a permission, or its turn over, in its frame. */
-.pane[data-mark="blocked"] {
-  --frame: var(--yellow);
+/* Waiting on you, whoever started it, or what a worker's hooks last said, its turn over: in the border,
+   the colour the dot has for the same. */
+.pane[data-state="asking"], .main-chat[data-state="asking"] {
+  --frame: var(--red);
 }
 
 .pane[data-mark="done"] {
@@ -671,7 +629,16 @@ body *:not(.xterm, .xterm *) {
 }
 
 .pane:focus-within .pane-name, .main-chat:focus-within .pane-name {
-  color: var(--focus-color);
+  background: var(--tint);
+  color: var(--text-strong);
+  font-weight: 600;
+}
+
+/* The others dim a little, their bands and dots not, and only while one of them has the keyboard: a
+   dialog over the page takes it from all of them, and nothing should move under one. One waiting on
+   you stays bright. */
+.view-terminals:focus-within :is(.workers > .pane, .main-chat):not(:focus-within, [data-state="asking"]) > :is(.chat, .xterm) {
+  opacity: 0.9;
 }
 
 /* Zoom: the view is marked, and the pane holding the keyboard covers the whole of it, the worker list

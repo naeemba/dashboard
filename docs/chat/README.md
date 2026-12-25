@@ -295,19 +295,23 @@ pause: the SDK can stop a task but offers no way to pause one
 The row under the box holds what Claude Code's status line does: on the left the
 model, whether edits are asked about or accepted, the effort level (default
 effort until one is picked: the level in your settings), or ultrathink while
-such a turn runs, and whether Claude is working; on the right meters for the
-context, the plan's five-hour limit and when it resets, and the seven-day limit,
-each green, then yellow from 70 and red from 90, whether the prompt cache is
-warm (`warm 42m` in green, yellow under five minutes, counting the last minute
-in seconds, `cold` once it has expired, nothing before Claude has answered),
-and the version. A click on the
+such a turn runs, and whether Claude is working; on the right a meter for the
+context, green, then yellow from 70 and red from 90. It is one line however
+narrow the pane: the model, mode and effort are cut short first. The meter's tooltip
+and its popup's heading add the tokens, whether the prompt cache is warm (`warm
+42m`, seconds in the last minute, `cold` once it has expired) and Claude Code's
+version. The plan's five-hour limit, when it resets, and the seven-day limit are
+the account's, so they stand once on the status bar, from the newest reading of any
+Claude screen, a window left out once it has reset (chat-decision-24). Another
+agent keeps its own limits in its foot. The box over the row is three lines, two in a pane too
+short for that, never part of one. A click on the
 context meter, the context key or /context opens a popup over the meter listing
 what fills the window: each part (the system prompt, tools, memory files,
 skills, messages, free space and the rest) with its tokens, its share of the
 window and a bar in its colour, then the memory files and the MCP tools, biggest
 first; tool schemas held back out of the window are left out. The numbers are
 from the last measure, after each turn; the popup says when they were taken and
-follows a new one while it is open. The refresh button after the meters, or the
+follows a new one while it is open. The refresh button after the status bar's meters, or the
 refresh key, measures again now: it turns while the read runs and ignores
 presses until it ends, and a read that fails or finds no session running says so
 on the notice line and keeps the last numbers. The arrows walk its rows; Enter
@@ -322,7 +326,7 @@ report or the held notices included, named as the summary view folds them. A
 row with nothing behind it is only read. Escape goes back a level, onto the row
 that opened it, and closes the top one; putting a memory
 file away comes back to its row too. A click beside the popup closes it. A
-click on the five-hour or seven-day meter, or the usage key, opens the usage
+click on the status bar's meters, or the usage key, opens the usage
 popup over them: every limit window the session reported, each with its share,
 a bar and when it resets (five-hour, seven-day, seven-day Opus and Sonnet, each
 model's own weekly window by its shown name such as Fable, OAuth apps, and extra
@@ -500,10 +504,10 @@ Folders: `src/main/chat/`, `src/shared/chat/`, `src/renderer/chat/`.
   naming no file, or a `.env` file, stays plain text.
 - Given a worker's finished report in main's thread names a file its worktree
   added, when it is drawn, then the path links to the worktree's copy.
-- Given Claude has answered, when the foot is drawn, then beside the meters it
-  says `warm 42m` in green, an hour or five minutes from the last reply that
+- Given Claude has answered, when you point at the context meter or open its popup, then it
+  says `warm 42m`, an hour or five minutes from the last reply that
   wrote or read the prompt cache by the tier that reply's session last wrote;
-  yellow under five minutes, seconds in the last minute, `cold` once expired. It
+  seconds in the last minute, `cold` once expired. It
   counts down while the screen is on view and stops at the first tick that finds
   it off view, until it is shown again; a worker's row in the workers popup says
   the same of its own session (chat-decision-12).
@@ -515,7 +519,7 @@ Folders: `src/main/chat/`, `src/shared/chat/`, `src/renderer/chat/`.
   and pull request, and a line on the screen says the app compacted it and
   why (chat-decision-18).
 - Given main has workers open, when the foot is drawn, then between what Claude
-  is doing and the meters it counts them, `3 workers: 2 working, 1 done`; a
+  is doing and the context meter it counts them, `3 workers: 2 working, 1 done`; a
   click on it or Alt+W opens a list of them just above it (the manager's across
   every project) that updates while open, an agent exiting included; the arrows
   walk it, Enter lands on the pane and Escape closes it.
@@ -534,7 +538,7 @@ Folders: `src/main/chat/`, `src/shared/chat/`, `src/renderer/chat/`.
   when the numbers were measured, it follows a new measure while open, the
   arrows walk its rows and Escape puts the keyboard back in the box
   (chat-decision-10). Before any measure it says so instead of opening.
-- Given a turn has been measured, when you click the 5h or 7d meter or press
+- Given a turn has been measured, when you click the 5h or 7d meter on the status bar or press
   Alt+Q, then a popup opens above them listing each window the session reported
   (`7-day Fable 91%` with its bar in red and `resets Sat 10:00am`), then the
   plan, the budget (`under`, `40% used, weekly cap 50%`), when it was measured,

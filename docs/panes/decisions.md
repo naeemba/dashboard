@@ -245,6 +245,8 @@ list does not move and a fourth worker still starts the scroll.
 
 ## panes-decision-5: Each worker and main is a framed box with its name in the top line
 
+Superseded on 2026-12-26 by panes-decision-11: the panes are cards with a header band.
+
 Every worker and main is its own box, its name set into the top line (`╭ name · terminal 3 ───╮`),
 so one worker reads apart from the next at a glance. It replaced the 2px gaps, the focus outline and
 the waiting and done marks drawn inside the box: the frame takes each of their colours. It costs
@@ -279,6 +281,7 @@ weight across the quarter the wrong way (`resizePair` floors at the lower of the
 quarter and where it is). An edge drag holds only while the layout it took hold
 of is the page's (`edge-drag.ts`): a close, an open or a restore replaces it.
 
+(Until 2026-12-26; the gap under a worker is its edge since, panes-decision-11.)
 The line between two workers is the upper one's frame foot, with no gap between
 them, and the edge's hold is the room above it; a waiting or done worker colours
 the whole frame (panes-decision-5). A folded bar, or a
@@ -356,3 +359,19 @@ forget.
 
 **One height for the app**, kept in `localStorage`, for drawer-decision-12's reasons and by the same
 code (`edge-size.ts`, `resize-edge.ts`).
+
+## panes-decision-11: Panes are cards apart, and the gap between two is the edge you drag
+
+Three stacked workers ran into each other: 1px of frame between them, their names in that same line.
+Each is now a card, 8px from the next on the view's own darker colour, with a header band and 12px
+of room inside. It replaces panes-decision-5's frame. A gap had been turned down there because the
+edge sat above it, a line that did nothing; the edge now hangs in the gap itself, outside the pane's
+box, so what you see is still what you drag.
+
+The dot reads `SESSION_DOTS`, the drawer's colours and words, so a session is one colour in both
+places. The theme has no orange: working is its yellow. That took yellow from the pane waiting on
+you, whose border is red like its dot. A screen's own turn wins over the roster, which main reads
+again a moment later and which lists no Claude you opened yourself.
+
+It costs every terminal about two rows and two columns, once. The others' contents dim only while a
+pane has the keyboard, so opening a dialog changes nothing under it, and the headers never dim.

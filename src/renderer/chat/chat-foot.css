@@ -1,23 +1,33 @@
 /* The Claude screen's foot row (chat-foot-view.ts) and the context popup it opens. */
 
-/* One row under the box: the model, mode and state on the left, the meters and version on the right.
-   It wraps onto a second row on a narrow screen rather than squeezing. */
+/* One line under the box: the model, mode, effort and state on the left, the context meter on the right.
+   In a narrow pane the model, mode and effort are cut short; the state and the context never are. */
 .chat-foot {
   display: flex;
-  flex-wrap: wrap;
+  flex: none;
   justify-content: space-between;
-  gap: 6px 16px;
-  padding: 2px 2px 0;
+  gap: 16px;
   color: var(--muted);
   font-size: 12px;
+  line-height: 18px;
+  white-space: nowrap;
 }
 
 .chat-foot-side {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 6px 14px;
+  gap: 14px;
+  min-width: 0;
 }
+
+.chat-foot-side:last-child:not(:first-child) { flex: none; }
+
+.chat-foot-side > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.chat-foot-side > :is(.chat-foot-state, .chat-meter) { flex: none; }
 
 /* The model with a dot in its family's colour, as the terminal colours its name. */
 .chat-foot-model {
@@ -40,8 +50,8 @@
    An underline on hover, which takes no room, so the foot does not move. */
 :is(.chat-foot-model, .chat-foot-mode, .chat-foot-effort) { cursor: pointer; }
 :is(.chat-foot-model, .chat-foot-mode, .chat-foot-effort):hover { text-decoration: underline dotted; }
-.chat-foot-state[data-state='working'] { color: var(--blue); }
-.chat-foot-state[data-state='waiting'] { color: var(--yellow); }
+.chat-foot-state[data-state='working'] { color: var(--yellow); }
+.chat-foot-state[data-state='waiting'] { color: var(--red); }
 
 /* The workers count opens the workers popup on a click, so it reads as something to press. */
 .chat-foot-workers {
@@ -53,10 +63,9 @@
 /* A row of the workers popup keeps the pane's name whole and cuts its detail short. */
 .chat-workers-dialog .search-name { flex-shrink: 0; }
 
-/* The context meter opens the context popup on a click, the same way, and the plan meters the usage
-   popup. */
-:is(.chat-foot-context, .chat-foot-usage) { cursor: pointer; }
-:is(.chat-foot-context, .chat-foot-usage):hover .chat-meter-label { color: var(--text); }
+/* The context meter opens the context popup on a click, the same way. */
+.chat-foot-context { cursor: pointer; }
+.chat-foot-context:hover .chat-meter-label { color: var(--text); }
 
 /* A row of the context popup: what it is, a thin bar in its colour filled to its share of the window,
    its tokens and that share. The columns line up from row to row. */
@@ -114,7 +123,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* After the meters, the button that reads them again; it turns while the read runs. */
+/* After the plan meters on the status bar, the button that reads them again; it turns while the read runs. */
 .chat-foot-refresh {
   display: grid;
   place-items: center;
@@ -138,12 +147,7 @@
   .chat-foot-refresh.busy svg { animation: none; opacity: 0.5; }
 }
 
-.chat-foot-cache {
-  color: var(--tone);
-  font-variant-numeric: tabular-nums;
-}
-
-.chat-meter-detail, .chat-foot-version {
+.chat-meter-detail {
   opacity: 0.75;
 }
 

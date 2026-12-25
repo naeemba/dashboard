@@ -1,0 +1,28 @@
+/* The plan's meters on the status bar (usage-bar.ts), drawn as a foot's meter is (chat-foot.css). */
+.usage-bar,
+.usage-bar-meters {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 14px;
+}
+
+.usage-bar {
+  gap: 6px;
+  margin-left: auto;
+  color: var(--muted);
+}
+
+.usage-bar-meters {
+  cursor: pointer;
+}
+
+.usage-bar-meters:hover .chat-meter-label {
+  color: var(--text);
+}
+
+/* Each class above that sets display beats the browser's own [hidden] (conventions-rule-3). */
+.usage-bar[hidden],
+.usage-bar-meters[hidden] {
+  display: none;
+}

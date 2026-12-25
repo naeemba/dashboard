@@ -33,7 +33,7 @@ panes is running something, as the close key is, and otherwise asks nothing.
 it is closed, and `pane list --all` lists the panes of every open project.
 
 A worker it starts runs in auto mode, ends by sending main a message, and says
-so on its pane either way: a yellow frame while it waits on a permission, which
+so on its pane either way: a red border while it waits on a permission, which
 rings like a bell and raises a notification, and a green one when its turn is
 over. Going to the pane clears the colour, and so does the worker getting back to
 work. Main only runs a worker in, or closes, a pane it started, one it sent
@@ -51,10 +51,10 @@ New Claude opens a Claude screen there instead, in the project's folder, empty
 until you type its first prompt: your own Claude, not main's worker
 (workers-decision-7). New Agent opens an agent of the runner's there
 ([agents](../agents/README.md#the-screen)). No part takes the keyboard when clicked; the
-new pane takes it once it opens. The close key, or the cross in a worker's corner,
+new pane takes it once it opens. The close key, or the cross in a worker's header,
 closes it, asking first if something still runs in it; the fold key, or the
-arrow beside the cross, folds it to its frame's top line so the others share its
-room, and a click on that line or moving to it opens it again. The first focus key is main
+arrow beside the cross, folds it to its header so the others share its
+room, and a click on that header or moving to it opens it again. The first focus key is main
 and the next eight count down the list; past those, the down and up keys walk
 it, and it scrolls to keep the pane you are in in sight.
 
@@ -66,15 +66,15 @@ is the interrupt, off a mac copy and paste have keys of their own, listed in
 Ctrl+H; a mac copies and pastes with Cmd as anywhere.
 
 The panes are laid out by mouse or by key, and the layout comes back after a
-restart (panes-decision-4). Drag the line between main and the worker list to
+restart (panes-decision-4). Drag the gap between main and the worker list to
 make main wider or narrower, or press the grow and shrink keys (Alt+= and Alt+-;
-Alt and `+` grows too) in main. Drag the line along a worker's foot, the one between it and the
+Alt and `+` grows too) in main. Drag the gap under a worker, the one between it and the
 worker below, to trade height with that worker, or press the same keys in the worker: a worker grows
-against the next open one below, or the one above at the bottom of the list. A line with no open
+against the next open one below, or the one above at the bottom of the list. A gap with no open
 worker under it takes no hold. Neither column goes under a fifth of the page, and a resize leaves no
 worker under a quarter of an even share, drawn or once a folded worker opens; a close beside it can,
 and the keys grow it back (panes-decision-7). The workers left open fill the list between them when
-one folds or closes. Drag a worker by the grip in its top right corner, beside the fold and close
+one folds or closes. Drag a worker by the grip in its header, beside the fold and close
 buttons, to another place in the list (a blue line says where it will land), or press Alt+Shift+K
 and Alt+Shift+J to move it up or down a place. Escape, or the window losing focus, gives up a drag
 and leaves everything where it was. Main always keeps the left column. Taking hold of a worker's
@@ -96,13 +96,17 @@ wrong place. When the pane is running a Claude Code agent the status bar also
 says what that agent has cost in tokens so far, read out of Claude Code's own
 logs on this machine — nothing is asked of any server.
 
-Each worker, and main, is drawn as its own framed box, the line between two
-workers the upper one's frame foot, its name set into the top line at the left
-(`╭ fix the login · terminal 3 ───╮`), the line stopping either side of it (panes-decision-5). A
-terminal gives up that row and the frame's sides and bottom, 3px each. The editor fills its window
-unframed, as before. The frame and name of the pane with the keyboard are in the focus colour, the
-others dimmed; a worker that is waiting on you or done colours its frame yellow or green. A folded
-worker is its frame's top line alone, its fold and close buttons in the line.
+Each worker, and main, is drawn as its own card, 8px from the next on the darker colour the view
+paints, which is the gap you drag (panes-decision-11). A 28px header along its top holds a state
+dot, the name (`fix the login · terminal 3`) and a worker's grip, fold and close buttons; a click on
+it puts the keyboard in the pane. What is under it, a terminal or a screen, has 12px of room round
+it. The dot has the drawer's Sessions dots' colours and words, the word its tooltip: yellow working,
+red waiting on you, green ready or done, grey a shell with no agent. A screen's own turn says it,
+and the workers' roster says the rest: a stall, a pause, the usage limit, a worker in a terminal.
+The card with the keyboard has its border in the focus colour and its header tinted; the others'
+contents dim a little, except one waiting on you, whose border is red. A finished worker's border is
+green until you go there. A folded worker is its header alone. The editor fills its window unframed,
+as before.
 
 A pane says what is in it as well as its number. A program can name its own pane
 by setting the terminal title — every shell does it on each prompt, and an agent
@@ -117,8 +121,8 @@ from its card, whether the pane host kept it or its screen came back, any other
 worker is not. Leave the box empty to go back to main's name, else the title. A
 title goes when the program that set it exits, so a pane waiting on Enter to
 restart is back to main's name, or its number when it has none. A long name is
-cut to what the line has room for. The name leads the label, `review: fix the
-login · terminal 3`, so a narrow frame keeps it; the number stays beside it,
+cut to what the header has room for. The name leads the label, `review: fix the
+login · terminal 3`, so a narrow pane keeps it; the number stays beside it,
 because the focus keys are numbered (panes-decision-6). A workers popup row puts
 the project first, then the label: `api · fix the login · terminal 4`. A name
 loses its control and format characters (a bidi override would turn the number
@@ -155,7 +159,7 @@ went and came back plays again. Main asking while its screen is in front of you
 is neither named nor sounded. The project's tab carries the red dot while
 anything on it asks and a still green one while only a finished worker waits to
 be read, with the same words as a tooltip. A worker getting back to work clears
-its bell as well as its frame. The Sound row in settings (`notices.sound`)
+its bell as well as its border. The Sound row in settings (`notices.sound`)
 turns the sound off; the notice stays.
 
 The scrollback key takes you to the nvim screen with the pane you are looking at
@@ -215,6 +219,8 @@ Folders: `src/main/panes/`, `src/shared/panes/`, `src/renderer/panes/`.
 - The terminal panel: `terminal-panel.ts` (shown, hidden, its height and the keyboard),
   `panel-keyboard.ts` (who has the keyboard after), `terminal-panel.css`, its keys in
   `src/shared/keys/panel-actions.ts`; its shell is the pane at `PANEL_INDEX`, built by `page.ts`
+- A card's header: `pane-header.ts`, and `pane-state.ts` for which state its dot says; its style is
+  `index.css`'s `.pane-name`
 - Pane: `pane.ts`, `pane-actions.ts`, `pane-channels.ts`, `pane-layout.ts`,
   `pane-openers.ts`, `pane-reading.ts`, `pane-screen-copy.ts`, `pane-sends.ts`,
   `pane-output-wiring.ts` (output, start, exit and the working report), `terminals.ts` (with the
