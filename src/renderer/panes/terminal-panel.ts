@@ -28,6 +28,9 @@ export type TerminalPanel = {
   // The keyboard back in the panel when a dialog opened from it closes. False when it was not there.
   takeBack(): boolean;
   resize(step: 1 | -1): void;
+  // `draw` builds the terminals of a page again, as a host change does the manager's: the shell shown was
+  // the other machine's, so the panel goes away, and a keyboard in it goes to the page.
+  redrawn(draw: () => void): void;
 };
 
 export function createTerminalPanel(ports: TerminalPanelPorts): TerminalPanel {
@@ -91,5 +94,12 @@ export function createTerminalPanel(ports: TerminalPanelPorts): TerminalPanel {
     return true;
   }
 
-  return { element, toggle, show, hide, takeBack, resize };
+  function redrawn(draw: () => void): void {
+    const typing = element.contains(document.activeElement);
+    hide();
+    draw();
+    if (typing) ports.focusPage();
+  }
+
+  return { element, toggle, show, hide, takeBack, resize, redrawn };
 }

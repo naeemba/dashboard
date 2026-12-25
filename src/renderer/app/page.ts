@@ -349,6 +349,16 @@ function fontFamily(settings: Settings): string {
   return `"${settings.font.name}", Menlo, Monaco, monospace`;
 }
 
+// The manager's terminals are built before the settings are read, so before preloadFont, and xterm measures
+// its cells again only for a font name that changes: without this they keep the fallback font's size.
+export function remeasureCells(): void {
+  for (const { terminal } of panesById.values()) {
+    const { fontFamily: name } = terminal.options;
+    terminal.options.fontFamily = 'monospace';
+    terminal.options.fontFamily = name;
+  }
+}
+
 // Every pane's own palette, font and size, written again after a settings change. The chrome's colours
 // are the renderer's half of the same save — both have to move together or the board sits on one
 // background while the shell beside it sits on another. Here because this is where the panes are, and
@@ -832,6 +842,9 @@ export function createPageBuilder(options: PageOptions): PageBuilder {
     // the first time it is shown.
     const panelId = terminalId(slot, PANEL_INDEX);
     page.panel = buildPane(options.panelElement, panelId, page, PANEL_INDEX);
+    // Hidden until the panel shows it: a page built behind the one in front shares its element, and would
+    // cover the shell being typed in.
+    page.panel.element.hidden = true;
     panesById.set(panelId, page.panel);
     const chat = chatFor(page, slot, terminalId(slot, MAIN_INDEX));
     page.chat = chat;

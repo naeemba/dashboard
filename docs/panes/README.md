@@ -191,7 +191,7 @@ window, over whatever view you are on: the panes, the board, the notes, the brow
 screen, on a project or the manager. Nothing under it moves. Its shell is a plain one in the
 project's folder (`~/.dashboard` on the manager's page), one per project, started the first time
 you open it there. It is no worker: main never runs anything in it, and the `pane` commands do not
-list it.
+list it. An agent you start in it runs jobs and sends messages as one in any pane does.
 
 The same key hides it, and the shell runs on. So does going to another view or tab, which would
 otherwise open under it. Escape goes to the shell. A click on the page above leaves the panel up and

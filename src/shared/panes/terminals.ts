@@ -147,6 +147,12 @@ export function isCommandPaneId(value: unknown): value is string {
   return isPaneId(value) && paneFromId(value).index >= MAIN_INDEX;
 }
 
+// A pane a command may be asked from: the panel's shell too, since an agent started there runs jobs and
+// sends messages. Never the editor.
+export function isAskerPaneId(value: unknown): value is string {
+  return isPaneId(value) && paneFromId(value).index !== EDITOR_INDEX;
+}
+
 // The workers of one slot among these pane ids, ascending: main and the editor left out.
 export function workersOfSlot(ids: Iterable<string>, slot: number): number[] {
   return [...ids].map(paneFromId)

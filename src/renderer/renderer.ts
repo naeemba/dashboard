@@ -63,7 +63,7 @@ import { createPaneOutputWiring } from './panes/pane-output-wiring';
 import { createBoardWiring } from './board/board-wiring';
 import { createNotesWiring } from './notes/notes-wiring';
 import {
-  createPageBuilder, fitPage, focusTerminals, focusedChat, focusedPane, typedPane, openIndices, screenOf, showMode, showNotesPage, type Page,
+  createPageBuilder, fitPage, focusTerminals, focusedChat, focusedPane, typedPane, openIndices, screenOf, showMode, showNotesPage, type Page, remeasureCells,
 } from './app/page';
 import { neighborPane, paneAtPosition, stepPane } from '../shared/panes/pane-layout';
 import { closePane, runLayoutAction, runPaneAction, type PanePorts } from './panes/pane-actions';
@@ -492,7 +492,7 @@ function setPage(project: Project, slot: number, open: readonly number[]): void 
 
 const { applyProjects, host } = createPageSync({
   pages: () => pages, positionOfSlot, projectPages, activeIndex: () => activeIndex, follow: (index) => { activeIndex = index; },
-  setPage, syncPanes: builder.syncPanes, addTerminals: builder.addTerminals, landOn, renderStatus, onProjectsChange: bridge.onProjectsChange, onHostChange: bridge.onHostChange,
+  setPage, syncPanes: builder.syncPanes, addTerminals: (page) => panel.redrawn(() => builder.addTerminals(page)), landOn, renderStatus, onProjectsChange: bridge.onProjectsChange, onHostChange: bridge.onHostChange,
   // While away every save went to the host, which keeps only its own window's, so main still holds this
   // machine's layout from before the connect. Saving is held until it is back on the pages: the bare
   // rebuild saved straight away would write every view, focus and name off to disk for good.
@@ -877,7 +877,7 @@ async function start(): Promise<void> {
   // Read before anything is on screen, because the first page to open starts saving over it.
   const session = await bridge.getSession();
   // xterm measures cell size when a pane opens, so the font must be in before openProject() builds one.
-  await preloadFont(settings.font);
+  await preloadFont(settings.font).then(remeasureCells);
   applyAppearance();
   // Said whether or not the restore threw: a launch with `--remote` joins its host only after this.
   await restore(session).finally(() => bridge.sessionRestored());

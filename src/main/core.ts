@@ -542,7 +542,7 @@ export function startCore(ports: CorePorts) {
   // Whether the terminals run another version, said once the pane host has answered and on each change.
   shellHost.watchBuild(updates.pushView);
   registerPaneChannels(table, {
-    shells, screens: paneScreens, restart: (id) => { void pane.restart.call({ id }); },
+    shells, screens: paneScreens, restart: (id) => { void managerBack.then(() => pane.restart.call({ id })); },
     land: (paneId) => { void project.focus.call(paneFromId(paneId)); },
     raise: window.raise, notify: ports.notify,
   });

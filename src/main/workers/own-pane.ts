@@ -1,6 +1,6 @@
 import type { Refused } from '../../shared/app/bridge';
 import { MANAGER_SLOT } from '../../shared/manager/manager';
-import { isCommandPaneId, paneFromId, terminalId } from '../../shared/panes/terminals';
+import { isAskerPaneId, paneFromId, terminalId } from '../../shared/panes/terminals';
 import { isRefused } from '../actions/action';
 import type { SessionCommand } from './session-cli';
 
@@ -13,7 +13,7 @@ export const notOpen = (pane: string): Refused => ({ refused: `pane ${pane} is n
 // after it. The manager's page never moves. Called here and by the browser door, whose words are
 // not a session command; own-pane.test.ts fails on a call anywhere else.
 export function livePane(ports: { slotOfProject(projectPath: string): number }, sent: string, paneProject: string): string | Refused {
-  if (!isCommandPaneId(sent)) return notOpen(sent);
+  if (!isAskerPaneId(sent)) return notOpen(sent);
   const { slot, index } = paneFromId(sent);
   if (slot === MANAGER_SLOT) return sent;
   const live = ports.slotOfProject(paneProject);
