@@ -11,7 +11,7 @@ pullRequest: 764
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2026-12-24T23:49:02.315Z
-updatedAt: 2026-12-25T02:05:04.972Z
+updatedAt: 2026-12-25T03:16:29.724Z
 ---
 
 Goal: a real agent runs inside the sandbox, over ACP, in a process that outlives the window. It joins stage 2.1 (the connection, docs/agents) and 2.2 (the sandbox, docs/sandbox). Both must be in main: if 2.1 is not yet, merge its branch in and say so in the pull request.
@@ -44,3 +44,7 @@ Pull request #764 opened: Agents run in the sandbox, in a process that outlives 
 <!-- comment 2026-12-25T02:05:04.857Z -->
 
 Pull request #764 opened: Agents run in the sandbox, in a process that outlives the window https://github.com/naeemba/dashboard/pull/764
+
+<!-- comment 2026-12-25T03:16:29.724Z -->
+
+#765 (profiles) is landing first, so this pull request connects the hidden 'dashboard agent' command to profiles: a start asks which profile applies and uses its agent, model, level and switches. See agents-decision-7 to 9.
