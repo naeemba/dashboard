@@ -3,7 +3,7 @@ import type { ChangedFile, ExplorerPlace } from '../../shared/drawer/changes';
 import type { LineComment } from './line-comments';
 import { drawerKey, rowKey, rowName, type DrawerRow } from './drawer-rows';
 import {
-  commentRowText, explorerRows, firstTreeRow, headRows, isHeadRow, openChanged, placeAfterFocus, placeAtOpen, rowChange, type BranchView,
+  commentRowText, explorerRows, firstTreeRow, headRows, isHeadRow, openChanged, placeAfterFocus, placeAtOpen, pullAskedFor, rowChange, type BranchView,
 } from './explorer-changes';
 
 const file = (name: string, status: ChangedFile['status'] = 'modified', added = 2, removed = 1): ChangedFile => ({ name, status, added, removed });
@@ -123,5 +123,19 @@ describe('where Explorer stands', () => {
     expect(placeAfterFocus(places, '0:0', '/x', '/p')).toBe('/x');
     expect(placeAfterFocus(places, '0:1', '/x', '/p')).toBe('/x');
     expect(placeAfterFocus(places, '0:0', '/gone', '/p')).toBe('/p');
+  });
+});
+
+describe('pullAskedFor', () => {
+  const on = (branch: string, base = 'origin/main') => pullAskedFor({ branch, base, files: [] });
+
+  it('is the branch, one ending in the base\'s name included', () => {
+    expect(on('fix')).toBe('fix');
+    expect(on('feature/main', 'origin/feature/other')).toBe('feature/main');
+    expect(on('main', 'origin/release/main')).toBe('main');
+  });
+
+  it('is nothing for the base, a detached HEAD, no remote, or nothing read yet', () => {
+    expect([on('main'), on(''), on('fix', 'HEAD'), pullAskedFor(null)]).toEqual([null, null, null, null]);
   });
 });

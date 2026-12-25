@@ -137,3 +137,10 @@ export function placeAfterFocus(places: readonly ExplorerPlace[], focused: strin
   const own = places.find((place) => place.checkout !== true && place.panes.includes(focused));
   return own?.path ?? (places.some((place) => place.path === shown) ? shown : projectPath);
 }
+
+// The branch whose pull request is asked for, or null with none to ask about: a detached HEAD, a
+// repository with no remote to have one on, or the base's own checkout.
+export function pullAskedFor(changes: BranchChanges | null): string | null {
+  if (changes === null || changes.branch === '' || !changes.base.includes('/')) return null;
+  return changes.base.slice(changes.base.indexOf('/') + 1) === changes.branch ? null : changes.branch;
+}

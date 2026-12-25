@@ -5,7 +5,7 @@ import { ranked } from '../../shared/app/fuzzy';
 import { paneFromId, paneLabel } from '../../shared/panes/terminals';
 import { searchOverlay } from '../app/overlay';
 import { diffComments } from './comment-store';
-import { placeAfterFocus, placeAtOpen, type BranchView, type PlacePick } from './explorer-changes';
+import { placeAfterFocus, placeAtOpen, pullAskedFor, type BranchView, type PlacePick } from './explorer-changes';
 
 // How often Explorer, open on a branch, asks git again what it changed, and every how many of those it
 // asks for the folders and the pull request, which a forge answers.
@@ -77,9 +77,9 @@ export function explorerBranch(ports: BranchPorts) {
   // The branch's pull request; the base's own checkout has none to ask about. A forge that cannot answer
   // leaves the row as it was: the tree says all it can without it.
   function readPull(): void {
-    if (changes === null || changes.branch === '' || !changes.base.includes('/') || changes.base.endsWith(`/${changes.branch}`)) return setPull(null);
+    const branch = pullAskedFor(changes);
+    if (branch === null) return setPull(null);
     const asked = stand;
-    const { branch } = changes;
     ports.bridge.branchPull(root, branch).then((next) => { if (asked === stand && branch === changes?.branch) setPull(next); }, () => undefined);
   }
   function setPull(next: BranchPullRequest | null): void {
@@ -88,13 +88,14 @@ export function explorerBranch(ports: BranchPorts) {
     ports.changed();
   }
 
-  function readPlaces(then: (places: ExplorerPlace[]) => void): void {
+  // `says` for a read someone asked for: the timer's would say the same failure every minute.
+  function readPlaces(says: boolean, then: (places: ExplorerPlace[]) => void): void {
     if (project === null) return;
     const { path } = project;
     ports.bridge.explorerPlaces(path).then((next) => {
       placesOf.set(path, next);
       if (project?.path === path) then(next);
-    }, (error: unknown) => ports.report(`Could not list the project's worktrees: ${failureText(error)}`));
+    }, (error: unknown) => { if (says) ports.report(`Could not list the project's worktrees: ${failureText(error)}`); });
   }
 
   let ticks = 0;
@@ -104,7 +105,7 @@ export function explorerBranch(ports: BranchPorts) {
     readChanges(false);
     if (ticks % FORGE_EVERY !== 0) return;
     readPull();
-    readPlaces((next) => { if (project !== null && !next.some((place) => place.path === root)) standIn(project.path); });
+    readPlaces(false, (next) => { if (project !== null && !next.some((place) => place.path === root)) standIn(project.path); });
   }, CHANGES_MS);
   diffComments.onChange(() => { if (project !== null) ports.changed(); });
 
@@ -115,7 +116,7 @@ export function explorerBranch(ports: BranchPorts) {
       project = { path, focused };
       const at = (known: ExplorerPlace[]): string => placeAtOpen(known, focused, picks.get(path), path);
       settle(at(places()));
-      readPlaces((next) => standIn(at(next)));
+      readPlaces(true, (next) => standIn(at(next)));
       ports.bridge.hasCode().then((has) => {
         if (has === code) return;
         code = has;
@@ -136,7 +137,7 @@ export function explorerBranch(ports: BranchPorts) {
       if (project === null || project.focused === focused) return;
       project = { ...project, focused };
       const { path } = project;
-      readPlaces((next) => { if (project?.focused === focused) standIn(placeAfterFocus(next, focused, root, path)); });
+      readPlaces(true, (next) => { if (project?.focused === focused) standIn(placeAfterFocus(next, focused, root, path)); });
     },
     root: (): string => root,
     view: (): BranchView => ({
