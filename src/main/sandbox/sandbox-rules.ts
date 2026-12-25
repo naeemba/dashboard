@@ -98,7 +98,7 @@ function otherKeys(home: string, environment: Record<string, string>): string[] 
     path.join(configHome({}, home), 'gcloud'), path.join(configHome(environment, home), 'gcloud'),
     ...named(
       home, environment.AWS_SHARED_CREDENTIALS_FILE, environment.AWS_CONFIG_FILE, environment.AZURE_CONFIG_DIR, environment.GNUPGHOME,
-      environment.PASSWORD_STORE_DIR, environment.CLOUDSDK_CONFIG, ...(environment.KUBECONFIG ?? '').split(path.delimiter),
+      environment.PASSWORD_STORE_DIR, environment.CLOUDSDK_CONFIG, environment.GOOGLE_APPLICATION_CREDENTIALS, ...(environment.KUBECONFIG ?? '').split(path.delimiter),
       // Only the file with the sign-ins, as in ~/.docker: docker's own plugins are beside it.
       environment.DOCKER_CONFIG && path.join(environment.DOCKER_CONFIG, 'config.json'),
     ),

@@ -133,8 +133,8 @@ value says so, and passes `false` until they said yes.
   `GH_CONFIG_DIR` and `GLAB_CONFIG_DIR` name, while `readableKeys` or `pushing` is closed.
 - The cloud, cluster, Docker, GPG and `pass` keys are hidden while `readableKeys` is closed, in the
   usual places and where the person's `AWS_SHARED_CREDENTIALS_FILE`, `AWS_CONFIG_FILE`,
-  `AZURE_CONFIG_DIR`, `CLOUDSDK_CONFIG`, `KUBECONFIG` (each file of its list), `DOCKER_CONFIG` (its
-  `config.json`), `GNUPGHOME` and `PASSWORD_STORE_DIR` say.
+  `AZURE_CONFIG_DIR`, `CLOUDSDK_CONFIG`, `GOOGLE_APPLICATION_CREDENTIALS`, `KUBECONFIG` (each file
+  of its list), `DOCKER_CONFIG` (its `config.json`), `GNUPGHOME` and `PASSWORD_STORE_DIR` say.
 - Any of these variables has to name its place by a whole path or one from `~`: a relative one is
   not hidden.
 - Two things of the app are shown again, when the request names them: its line (`appAddress`, one

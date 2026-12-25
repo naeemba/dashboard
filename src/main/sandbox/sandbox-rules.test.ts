@@ -183,8 +183,9 @@ describe('what a start hides', () => {
       AWS_SHARED_CREDENTIALS_FILE: '~/work/aws-keys', AWS_CONFIG_FILE: '/home/me/work/aws', AZURE_CONFIG_DIR: '/home/me/work/azure',
       KUBECONFIG: ['/home/me/work/one.yaml', '', 'here.yaml', '/home/me/work/two.yaml'].join(path.delimiter),
       DOCKER_CONFIG: '/home/me/work/docker', GNUPGHOME: '/home/me/work/gpg', PASSWORD_STORE_DIR: '/home/me/work/passwords', CLOUDSDK_CONFIG: '/home/me/work/gcloud',
+      GOOGLE_APPLICATION_CREDENTIALS: '/home/me/work/google.json',
     } };
-    const places = ['aws-keys', 'aws', 'azure', 'one.yaml', 'two.yaml', 'docker/config.json', 'gpg', 'passwords', 'gcloud'].map((name) => `/home/me/work/${name}`);
+    const places = ['aws-keys', 'aws', 'azure', 'one.yaml', 'two.yaml', 'docker/config.json', 'gpg', 'passwords', 'gcloud', 'google.json'].map((name) => `/home/me/work/${name}`);
     const usual = names(rulesFor().hidden);
     expect(names(rulesFor({}, named).hidden).sort()).toEqual([...usual, ...places].sort());
     expect(rulesFor({ readableKeys: true }, named).hidden).toEqual(rulesFor({ readableKeys: true }).hidden);
