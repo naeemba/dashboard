@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs';
+import { existsSync, lstatSync } from 'node:fs';
 import path from 'node:path';
 import { git, gitMessage } from '../app/git';
 import { realPlace } from '../app/real-path';
@@ -50,5 +50,6 @@ export async function readGitFacts(folder: string, { withSubmodules }: { withSub
   }
   const [top, shared, own] = places.split('\n').map((place) => path.normalize(place));
   const [remotes, submodules, unseen] = await Promise.all([git(['remote'], top), withSubmodules ? submodulesOf(top) : [], unseenHooksFolders(top, shared)]);
-  return { top, shared, own, remotes: remotes.split('\n').filter(Boolean), submodules, unseenHooksFolders: unseen };
+  const isPointerLink = lstatSync(path.join(top, '.git'), { throwIfNoEntry: false })?.isSymbolicLink() ?? false;
+  return { top, shared, own, isPointerLink, remotes: remotes.split('\n').filter(Boolean), submodules, unseenHooksFolders: unseen };
 }

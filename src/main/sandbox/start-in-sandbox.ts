@@ -11,7 +11,7 @@ import { readGitFacts } from './git-facts';
 import { outsidePrograms } from './outside-programs';
 import { realRequest } from './real-request';
 import { workingFolder, type SandboxRequest, type SandboxRole } from './sandbox-request';
-import { sandboxRules } from './sandbox-rules';
+import { linkNote, sandboxRules } from './sandbox-rules';
 import type { RuntimeReply, RuntimeRequest } from './sandbox-runtime-worker.mjs';
 
 type ChildProcess = ReturnType<typeof spawnScoped>;
@@ -64,8 +64,6 @@ async function running(start: () => ChildProcess, cleanUp: () => Promise<void> =
     throw error;
   }
 }
-
-const linkNote = (link: string): string => `${link} is a link, which the sandbox cannot hold in place: the agent can put a file of its own there.`;
 
 const cannotStart = (reason: string): { refused: string } => ({ refused: `The sandbox cannot start: ${reason}` });
 

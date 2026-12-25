@@ -4,6 +4,7 @@ import { expect, it } from 'vitest';
 import { git, useGitTestEnvironment } from '../board/create-task-git-fixture';
 import { neverWithin } from '../../shared/testing/until';
 import { describeInSandbox, makeWorld, ran, start, tried, write } from './sandbox-fixture';
+import { linkNote } from './sandbox-rules';
 
 useGitTestEnvironment();
 
@@ -84,6 +85,16 @@ describeInSandbox('a program in the sandbox', () => {
       'commit': 'echo x > new.txt && git add -A && git commit -qm work',
       'point git elsewhere': 'cp -r "$(git rev-parse --git-common-dir)" own && echo "gitdir: $PWD/own" > .git',
     })).toEqual({ 'commit': true, 'point git elsewhere': false });
+  });
+
+  it('lets main commit where `.git` is a link to the git folder, and says so', async () => {
+    const world = makeWorld();
+    const link = path.join(world.project, '.git');
+    renameSync(link, path.join(world.base, 'linked.git'));
+    symlinkSync('../linked.git', link);
+    const { output, notes } = await ran(world, world.request('main'), 'echo x > new.txt && git add new.txt && git commit -qm work && echo done; git config core.hooksPath x 2>/dev/null || echo closed');
+    expect(output).toBe('done\nclosed\n');
+    expect(notes).toEqual([linkNote(link)]);
   });
 
   it('writes in folders the request names through a link', async () => {

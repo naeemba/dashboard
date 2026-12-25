@@ -16,6 +16,8 @@ export type GitFacts = {
   shared: string;
   // This worktree's folder in `<shared>/worktrees`, or `shared` itself in the main checkout.
   own: string;
+  // The working tree's `.git` is a link, which no mount holds in place.
+  isPointerLink: boolean;
   remotes: string[];
   submodules: { path: string; checkedOut: boolean }[];
   // The folder core.hooksPath names, when git would not show a hook changed there.
@@ -87,6 +89,7 @@ export const LOCAL_SERVERS_THROUGH_PROXY =
 
 export const DOCKER_OVER_NETWORK =
   'Docker is reached over the network here (DOCKER_HOST), which the Docker switch does not close: an agent that the other switches let reach it can start a container.';
+export const linkNote = (link: string): string => `${link} is a link, which the sandbox cannot hold in place: the agent can put a file of its own there.`;
 export const openedFileNote = (file: string): string =>
   `${file} is outside the agent's folder: the agent can write in it, and cannot replace it with a new file, which is how many programs save.`;
 
@@ -94,6 +97,8 @@ function gitRules(git: GitFacts, { gitSettings, submoduleCommits }: SandboxReque
   const { shared, own, top } = git;
   const pointer = path.join(top, '.git');
   const isWorktree = own !== shared;
+  // Closing a link closes where it leads, which is the git folder itself.
+  const closedPointer = git.isPointerLink || pointer === path.normalize(shared) ? [] : [{ path: pointer }];
   const folder = (...parts: string[]): ClosedPath => ({ path: path.join(...parts), made: { kind: 'folder' } });
   const file = (text: string, ...parts: string[]): ClosedPath => ({ path: path.join(...parts), made: { kind: 'file', text } });
   const submodules = submoduleCommits ? [] : [
@@ -107,7 +112,7 @@ function gitRules(git: GitFacts, { gitSettings, submoduleCommits }: SandboxReque
     // Only the parts a worktree needs, so what is added to `.git` later is closed without being named.
     return {
       mayWrite: [...['objects', 'refs', 'logs', 'reftable', 'lfs'].map((name) => path.join(shared, name)), own],
-      closed: [file('', own, 'config.worktree'), { path: path.join(own, 'commondir') }, { path: path.join(own, 'gitdir') }, { path: pointer }, ...submodules],
+      closed: [file('', own, 'config.worktree'), { path: path.join(own, 'commondir') }, { path: path.join(own, 'gitdir') }, ...closedPointer, ...submodules],
     };
   }
   return {
@@ -118,7 +123,7 @@ function gitRules(git: GitFacts, { gitSettings, submoduleCommits }: SandboxReque
       file('.', shared, 'commondir'),
       folder(shared, 'info'), folder(shared, 'worktrees'),
       // A file where the git folder is elsewhere: it could name a copy with hooks of the agent's own.
-      ...(pointer === path.normalize(shared) ? [] : [{ path: pointer }]), ...submodules,
+      ...closedPointer, ...submodules,
     ],
   };
 }
@@ -235,6 +240,7 @@ export function sandboxRules(request: SandboxRequest, { home, userId, git }: Mac
     },
     temporaryFolder,
     notes: [
+      ...(git?.isPointerLink && !switches.gitSettings ? [linkNote(path.join(git.top, '.git'))] : []),
       ...(network.kind === 'proxy' && switches.localServers ? [LOCAL_SERVERS_THROUGH_PROXY] : []),
       ...(!switches.docker && environment.DOCKER_HOST?.startsWith('tcp://') ? [DOCKER_OVER_NETWORK] : []),
       ...opened.filter((one) => one.made?.kind === 'file').map((one) => openedFileNote(one.path)),

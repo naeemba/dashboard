@@ -78,7 +78,8 @@ until they said yes.
   `reftable`, `lfs` and its own worktree's folder, so what is added to `.git` later is closed
   without being named. Main gets all of it but hooks, config, `info` and `worktrees`.
   Where a main checkout's `.git` is a file (a git folder kept apart, a submodule), that file is
-  closed too: it could name a copy with hooks of the agent's own.
+  closed too: it could name a copy with hooks of the agent's own. A `.git` that is a link stays
+  open, since closing it would close the git folder it leads to, and a note says so.
 - A folder it may write is named by where it really is, so a project or an agent's folder that is
   reached through a link is writable. The library passes over a link without a word.
 - A link in a place an agent may write (`/tmp`, `/var/tmp`, another open folder) is not followed:

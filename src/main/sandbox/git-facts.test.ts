@@ -1,4 +1,4 @@
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, renameSync, symlinkSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { git, useGitTestEnvironment } from '../board/create-task-git-fixture';
@@ -25,7 +25,15 @@ describe('what git keeps where', () => {
     const top = repository();
     git(top, 'remote', 'add', 'origin', 'nowhere');
     const shared = path.join(top, '.git');
-    expect(await facts(path.join(top, 'tracked'))).toEqual({ top, shared, own: shared, remotes: ['origin'], submodules: [], unseenHooksFolders: [] });
+    expect(await facts(path.join(top, 'tracked'))).toEqual({ top, shared, own: shared, isPointerLink: false, remotes: ['origin'], submodules: [], unseenHooksFolders: [] });
+  });
+
+  it('tells a `.git` that is a link', async () => {
+    const top = repository();
+    const apart = path.join(path.dirname(top), 'apart.git');
+    renameSync(path.join(top, '.git'), apart);
+    symlinkSync(apart, path.join(top, '.git'), 'junction');
+    expect((await facts(top))?.isPointerLink).toBe(true);
   });
 
   it('is nothing outside a repository, and a failure in a broken one', async () => {

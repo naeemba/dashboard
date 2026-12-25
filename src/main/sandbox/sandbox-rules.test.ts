@@ -1,9 +1,9 @@
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { FIRST_SWITCHES, type SandboxRequest, type SandboxSwitches } from './sandbox-request';
-import { DOCKER_OVER_NETWORK, LOCAL_SERVERS_THROUGH_PROXY, openedFileNote, sandboxRules, type GitFacts, type SandboxRules } from './sandbox-rules';
+import { DOCKER_OVER_NETWORK, linkNote, LOCAL_SERVERS_THROUGH_PROXY, openedFileNote, sandboxRules, type GitFacts, type SandboxRules } from './sandbox-rules';
 
-const inMain: GitFacts = { top: '/code/project', shared: '/code/project/.git', own: '/code/project/.git', remotes: ['origin'], submodules: [], unseenHooksFolders: [] };
+const inMain: GitFacts = { top: '/code/project', shared: '/code/project/.git', own: '/code/project/.git', isPointerLink: false, remotes: ['origin'], submodules: [], unseenHooksFolders: [] };
 const inWorktree: GitFacts = { ...inMain, top: '/code/one', own: '/code/project/.git/worktrees/one' };
 
 function rulesFor(switches: Partial<SandboxSwitches> = {}, { git = inWorktree, ...more }: Partial<SandboxRequest> & { git?: GitFacts | null } = {}): SandboxRules {
@@ -44,6 +44,14 @@ describe('the paths of a start', () => {
   it('closes the file that says where a main checkout\'s git folder is', () => {
     expect(closed(rulesFor({}, { ...main, git: { ...inMain, shared: '/code/git', own: '/code/git' } }))).toContain('/code/project/.git');
     expect(closed(rulesFor({}, main))).not.toContain('/code/project/.git');
+  });
+
+  it('leaves a link to the git folder open and says so, as closing it would close the folder', () => {
+    const linked = { ...inMain, shared: '/code/git', own: '/code/git', isPointerLink: true };
+    const rules = rulesFor({}, { ...main, git: linked });
+    expect(closed(rules)).not.toContain('/code/project/.git');
+    expect(rules.notes).toEqual([linkNote(path.join('/code/project', '.git'))]);
+    expect(rulesFor({ gitSettings: true }, { ...main, git: linked }).notes).toEqual([]);
   });
 
   it('gives the manager its folder and no repository', () => {
