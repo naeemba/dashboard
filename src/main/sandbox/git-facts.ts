@@ -1,6 +1,6 @@
 import { existsSync, lstatSync } from 'node:fs';
 import path from 'node:path';
-import { git, gitMessage } from '../app/git';
+import { git, gitMessage, type GitOptions } from '../app/git';
 import { readText } from '../app/missing-file';
 import { realPlace } from '../app/real-path';
 import { isInside } from '../panes/shell-directory';
@@ -8,16 +8,27 @@ import type { GitFacts } from './sandbox-rules';
 
 const answers = (gitArguments: string[], folder: string): Promise<boolean> => git(gitArguments, folder).then(() => true, () => false);
 
-// The submodules of a working tree, and theirs. Read from the index, which runs no command that a
-// submodule's own settings name; `git status` and `git submodule` do.
+// The folders of the submodule entries. Read from the index, which runs no command that a submodule's own
+// settings name; `git status` and `git submodule` do.
+export async function submoduleFolders(top: string, options?: GitOptions): Promise<string[]> {
+  const entries = (await git(['ls-files', '-s', '-z'], top, options)).split('\0').filter((entry) => entry.startsWith('160000 '));
+  // One in a conflict is there more than once.
+  return [...new Set(entries.map((entry) => path.join(top, entry.slice(entry.indexOf('\t') + 1))))];
+}
+
+// The submodules of a working tree, and theirs.
 async function submodulesOf(top: string): Promise<GitFacts['submodules']> {
-  const entries = (await git(['ls-files', '-s', '-z'], top)).split('\0').filter((entry) => entry.startsWith('160000 '));
-  const found = await Promise.all(entries.map(async (entry) => {
-    const module = path.join(top, entry.slice(entry.indexOf('\t') + 1));
+  const found = await Promise.all((await submoduleFolders(top)).map(async (module) => {
     if (!existsSync(path.join(module, '.git'))) return [{ path: module, checkedOut: false }];
     return [{ path: module, checkedOut: true }, ...await submodulesOf(module)];
   }));
   return found.flat();
+}
+
+// The folder core.hooksPath names, by that name, or null when it is not set.
+export async function namedHooksFolder(top: string, options?: GitOptions): Promise<string | null> {
+  const configured = await git(['config', '--type=path', '--get', 'core.hooksPath'], top, options).catch(() => '');
+  return configured === '' ? null : path.resolve(top, configured);
 }
 
 // The hooks folder the project names, when a hook changed there would show in no `git status`: git
@@ -25,9 +36,8 @@ async function submodulesOf(top: string): Promise<GitFacts['submodules']> {
 // main checkout has none either, so an install is about to make it. A tracked one an old branch lacks
 // stays open, or merging would fail.
 async function unseenHooksFolders(top: string, shared: string): Promise<string[]> {
-  const configured = await git(['config', '--type=path', '--get', 'core.hooksPath'], top).catch(() => '');
-  if (configured === '') return [];
-  const named = path.resolve(top, configured);
+  const named = await namedHooksFolder(top);
+  if (named === null) return [];
   const folder = realPlace(named);
   const both = [...new Set([named, folder])];
   // Closing the whole working tree would stop all work.
