@@ -369,9 +369,14 @@ limit of 4 GB holds four at work, and two or three while one starts that way.
 
 - A permission the person gives one agent in their own `opencode.jsonc` comes after these rules, so
   `"agent": {"build": {"permission": {"bash": "allow"}}}` runs commands unasked. The sandbox still
-  holds them. A whole tool they deny there is asked about instead.
+  holds them. A tool they deny there stays denied, and one they deny for every agent, in the file's
+  own `permission`, is asked about instead.
 - `/review`, and a command of the person's with `subtask: true`, start a subagent all the same. At
   its first question the turn waits, until it is stopped.
+- `OPENCODE_PERMISSION` and `OPENCODE_CONFIG_CONTENT` of the person's own environment: the recipe
+  sets both, and theirs are not read. A provider defined there has no models here, and a `bash`
+  denied there runs at `go-ahead`. Write a provider in `~/.config/opencode/opencode.jsonc`, and a
+  denied tool under `"agent": {"build": {"permission": …}}` in it, as above.
 
 ## Profiles and rules
 
@@ -454,12 +459,12 @@ took under two seconds (agents-decision-8). It is refused with the reason when:
   started there yet;
 - it is not installed, not signed in, or says nothing for 30 seconds;
 - it has no such model, or no such effort for that model;
+- its profile names no model, and the agent would choose a hosted one (`needsModel` in its recipe);
 - a limit of its account is used up;
 - its level is `read-only` and there is no sandbox to hold it;
 - it does not ask before it acts (`asks` in its recipe), and the level is `ask` or
   there is no sandbox.
 
-- its profile names no model, and the agent would choose a hosted one (`needsModel` in its recipe);
 `go-ahead` without a sandbox starts, and asks as `ask` does.
 
 The second choice is tried once, and not the second's own second. All of this is
