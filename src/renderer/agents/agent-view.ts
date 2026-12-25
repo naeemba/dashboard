@@ -79,7 +79,8 @@ export function createAgentView(options: ChatViewOptions): ChatView {
     return asked.then((reply) => {
       const refused = reply as Refused | null;
       if (refused?.refused === undefined) return true;
-      options.onNotice(refused.refused);
+      // One line of the status bar, for a reason that can have several.
+      options.onNotice(refused.refused.replaceAll('\n', ' · '));
       return false;
     }, (error: unknown) => {
       options.onError(`${failure}: ${failureText(error)}`);

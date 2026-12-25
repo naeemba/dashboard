@@ -534,6 +534,8 @@
   padding: 4px 2px 8px;
   color: var(--muted);
   font-size: 12px;
+  /* The reason an agent did not start has several lines. */
+  white-space: pre-line;
 }
 
 .chat-spinner {
