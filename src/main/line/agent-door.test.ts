@@ -42,7 +42,7 @@ it('uploads what the agent sent, and opens no path of its', async () => {
     return answered('put');
   });
   await ask('s1', browse({ verb: 'upload', tab: 1, ref: 'e1', files: [{ name: '../../cv.pdf', content: Buffer.from('mine').toString('base64') }] }));
-  expect(uploaded).toEqual([expect.stringMatching(/sent-[^/]+\/cv\.pdf$/)]);
+  expect(uploaded).toEqual([expect.stringMatching(/sent-[^\\/]+[\\/]cv\.pdf$/)]);
   expect([uploaded[0].startsWith(browserFiles + path.sep), readFileSync(uploaded[0], 'utf8')]).toEqual([true, 'mine']);
   expect(await ask('s1', browse({ verb: 'upload', tab: 1, ref: 'e1', files: ['/home/me/.ssh/id_rsa'] }))).toMatchObject({ ok: false });
   expect(uploaded).toHaveLength(1);
