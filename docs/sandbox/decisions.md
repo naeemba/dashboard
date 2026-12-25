@@ -68,3 +68,38 @@ outside the sandbox, as it does today, with normal links, so a worktree does not
 
 Opening one folder above both the store and the worktrees might bring the links back, but it opens
 every project in it.
+
+## sandbox-decision-5: Only git's connection is made outside, and the agent's own git pushes
+
+2026-12-25. The plan was that the app runs the project's push hook in the sandbox and then a push of
+its own outside, built from the branch, the remote and known options. Looked at closely, that push
+is a second one: the app would have to know every option, run the hook with the input git gives it,
+and print what git would have printed. An option it does not know is refused or, worse, lost.
+
+git has a place for this: with `remote.<name>.vcs` set, it starts a helper of ours in place of ssh
+or its HTTPS part. So the agent's git runs in the sandbox as ever, hook and all, and the helper
+hands only the connection to the app. The words that go out are `git-receive-pack` and a path the
+app took from the closed config. It keeps what the card asked: hooks stay in the sandbox, none runs
+outside, and nothing of the agent's command line gets there.
+
+It also gives what the plan left out. Fetching from a private repository needs the same hidden
+sign-in, and `git fetch` is as common in the logs of this project's workers as a push.
+
+The price is two dependencies: the way git speaks to a helper, which it documents
+(`gitremote-helpers`), and `stateless-connect` for HTTPS, which it calls its own business. An update
+of git that changes it fails `door-push.test.ts`.
+
+## sandbox-decision-6: `gh` runs from a list of commands and options, and a worker does not merge
+
+2026-12-25. `gh` runs outside with the person's sign-in, so a command nobody thought of is a way
+out: `--body-file ~/.ssh/id_ed25519` posts a key, `gh auth token` prints the sign-in, `--jq env`
+prints a token kept in a variable, an alias runs a program. A list of what is refused misses the
+next one. So what is allowed is listed, taken from what this project's workers ran in their logs:
+`gh api` for review threads first, then `pr view`, `list`, `comment` and `checks`.
+
+Reading works everywhere, as agents look at other projects' issues. Changing works only in the
+project's own remotes: an agent that read something harmful cannot post in another project of the
+person's. `gh api` could do all that is refused elsewhere, so its changes have a list as well.
+
+A worker does not merge. Main does, in this app's way of working, and nothing in the workers' logs
+needs it.
