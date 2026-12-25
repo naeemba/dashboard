@@ -72,7 +72,7 @@ export const otherGitFolder = (folder: string, found: string, expected: string |
   `the git folder of ${folder} is now ${found}, and it was ${expected ?? 'none'}. An agent could have changed that to reach another project.`;
 
 // A message of several lines keeps its end: git's can be a command to copy.
-const withFullStop = (message: string): string => (message.includes('\n') ? message : `${message}.`);
+const withFullStop = (message: string): string => (message.includes('\n') || message.endsWith('.') ? message : `${message}.`);
 
 function askRuntime(thread: Worker, failed: Promise<unknown>): Promise<RuntimeReply> {
   return new Promise((resolve) => {

@@ -57,12 +57,13 @@ async function writeRpmSpec() {
 const config: ForgeConfig = {
   packagerConfig: {
     // node-pty runs spawn-helper from app.asar.unpacked, so the whole package must be unpacked.
-    // Every *-cli-entry.js (board, session, dashboard), pane-host-entry.js and screen-host-entry.mjs is unpacked for a different reason: they are run by
+    // Every *-cli-entry.js (board, session, dashboard), pane-host-entry.js, screen-host-entry.mjs, runner-entry.mjs with its
+    // sandbox-runtime-worker.mjs is unpacked for a different reason: they are run by
     // `node`, not by Electron, and node cannot read a file inside an asar. main.ts points agents at the
     // unpacked copies. create-task-cli-entry.js is never run from the bundle: main copies it to
     // ~/.claude, and it is unpacked only because main finds it in the unpacked build folder. Every *-worker.js is unpacked because a worker thread is started from a path on
     // disk; usage-thread.ts points at the unpacked copy.
-    asar: { unpack: '{**/node_modules/node-pty/**,**/node_modules/@anthropic-ai/claude-agent-sdk-*/**,**/.vite/build/*-cli-entry.js,**/.vite/build/pane-host-entry.js,**/.vite/build/screen-host-entry.mjs,**/.vite/build/*-worker.js}' },
+    asar: { unpack: '{**/node_modules/node-pty/**,**/node_modules/@anthropic-ai/claude-agent-sdk-*/**,**/.vite/build/*-cli-entry.js,**/.vite/build/pane-host-entry.js,**/.vite/build/screen-host-entry.mjs,**/.vite/build/runner-entry.mjs,**/.vite/build/sandbox-runtime-worker.mjs,**/.vite/build/*-worker.js}' },
     // Staged under out/, not the system temp folder. asar matches `unpack` against absolute paths
     // and `**` never crosses a dot folder, so a TMPDIR under ~/.cache (every pane's, since panes got
     // their own temp folder) unpacked nothing: no Claude binary, no spawn-helper, no CLI entries.
@@ -176,6 +177,18 @@ const config: ForgeConfig = {
         {
           entry: 'src/main/workers/screen-host-entry.ts',
           config: 'vite.screen-host.config.ts',
+          target: 'main',
+        },
+        // The runner agents over ACP run in, so a turn outlives the app, and the sandbox's thread it starts
+        // for each of them from a file on disk.
+        {
+          entry: 'src/main/runner/runner-entry.ts',
+          config: 'vite.runner.config.ts',
+          target: 'main',
+        },
+        {
+          entry: 'src/main/sandbox/sandbox-runtime-worker.mts',
+          config: 'vite.sandbox-runtime.config.ts',
           target: 'main',
         },
         // The usage sweep's thread (src/main/usage/usage-worker.ts). Unpacked with the CLI entries, since

@@ -1,0 +1,250 @@
+import { execFileSync } from 'node:child_process';
+import { appendFileSync, readFileSync } from 'node:fs';
+import { beforeAll, expect, it } from 'vitest';
+import { until } from '../../shared/testing/until';
+import { runnerSuite } from '../testing/windows-skips';
+import { buildRunner, exited, hasBegun, hasSaid, isWhole, machine, recordsOf, saidIn, spoolsIn, stateIs, text } from './runner-fixture';
+import { runnerFolder } from './runner-protocol';
+import { spoolFile } from './spool';
+
+// Real processes throughout: an app's half, a runner from its bundle and the stand-in agent.
+runnerSuite('the runner', { concurrent: true }, () => {
+  let entry = '';
+  beforeAll(async () => { entry = await buildRunner(); }, 60_000);
+
+  // The questions the records say wait for the person.
+  const questionIn = async (app: ReturnType<ReturnType<typeof machine>['app']>, session: string) => {
+    await until(() => app.store.openQuestions(session).length === 1);
+    return app.store.openQuestions(session)[0];
+  };
+
+  it.each([1, 2] as const)('runs a turn of an agent of version %i and keeps what it said in the records', async (protocol) => {
+    const { app: open, start } = machine(entry);
+    const app = open();
+    await app.start(start('one', {}, protocol));
+    await app.send('one', text('hello'));
+    await hasSaid(app, 'one', 'Hello there');
+    expect(await stateIs(app, 'one', 'idle')).toMatchObject({ agent: 'stand-in', role: 'main', level: 'ask', protection: { isProtected: false } });
+    expect(isWhole(app.store.lines('one', 0))).toBe(true);
+    await app.stopAll();
+    expect(app.warnings).toEqual([]);
+  });
+
+  it('goes on with a turn while the app is away, and tells all of it once', async () => {
+    const { app: open, start, processes } = machine(entry);
+    const before = open();
+    await before.start(start('one'));
+    await before.send('one', text('wait'));
+    await hasBegun(before, 'one');
+    before.leave();
+    const after = open();
+    await after.ready;
+    expect(after.holds('one')).toBe(true);
+    await after.send('one', text('again'));
+    await hasSaid(after, 'one', 'Heard again');
+    await stateIs(after, 'one', 'idle');
+    expect(isWhole(after.store.lines('one', 0))).toBe(true);
+    expect(processes).toHaveLength(1);
+    // Nothing it says counts as an end that the first app's leaving asked for.
+    await after.send('one', text('hello'));
+    await hasSaid(after, 'one', 'Hello there');
+    await after.stopAll();
+  });
+
+  it('exits once the last turn has ended with no app there, and the next app reads it from the spool', async () => {
+    const { userData, app: open, start, processes } = machine(entry);
+    const before = open();
+    await before.start(start('one'));
+    await before.start(start('idle'));
+    await before.send('one', text('slow'));
+    await hasBegun(before, 'one');
+    before.leave();
+    await exited(processes[0]);
+    const after = open();
+    await after.ready;
+    expect(saidIn(after, 'one')).toBe('Slow work done');
+    expect(after.store.session('one')).toMatchObject({ state: 'closed', reason: 'finished' });
+    expect(after.store.session('idle')).toMatchObject({ state: 'closed', reason: 'finished' });
+    expect(spoolsIn(userData)).toEqual([]);
+  });
+
+  it('stops a turn at the time limit after the app went', async () => {
+    const { app: open, start, processes } = machine(entry, { finishLimitMs: 300 });
+    const before = open();
+    await before.start(start('one'));
+    await before.send('one', text('wait'));
+    await hasBegun(before, 'one');
+    before.leave();
+    await exited(processes[0]);
+    const after = open();
+    await after.ready;
+    expect(after.store.session('one')).toMatchObject({ state: 'interrupted', reason: 'time-limit' });
+  });
+
+  it('stops every agent at once when told to', async () => {
+    const { app: open, start, processes } = machine(entry);
+    const app = open();
+    await app.start(start('one'));
+    await app.send('one', text('wait'));
+    await hasBegun(app, 'one');
+    await app.stopAll();
+    await exited(processes[0]);
+    expect(app.store.session('one')).toMatchObject({ state: 'closed', reason: 'stopped' });
+  });
+
+  it('marks a session interrupted when the runner is killed, ends its agent, and resumes it in a new one', async () => {
+    const { app: open, start, processes } = machine(entry);
+    const app = open();
+    await app.start(start('one'));
+    await app.send('one', text('wait'));
+    await hasBegun(app, 'one');
+    processes[0].kill('SIGKILL');
+    const { copied } = await stateIs(app, 'one', 'interrupted');
+    expect(app.holds('one')).toBe(false);
+    // Nothing of its group is left: the agent was in it.
+    await until(() => { try { process.kill(-(processes[0].pid ?? NaN), 0); return false; } catch { return true; } });
+
+    // The stand-in knows this one from an earlier run, and tells its history again.
+    await app.start(start('one', { after: copied, resume: { session: 'kept-session' } }));
+    await app.send('one', text('hello'));
+    await hasSaid(app, 'one', 'Hello there');
+    expect(saidIn(app, 'one')).not.toContain('Running it');
+    expect(isWhole(app.store.lines('one', 0))).toBe(true);
+    expect(processes).toHaveLength(2);
+    await app.stopAll();
+  });
+
+  it('marks a session interrupted when its agent dies, and keeps the others', async () => {
+    const { app: open, start } = machine(entry);
+    const app = open();
+    await app.start(start('dies'));
+    await app.start(start('lives'));
+    await app.send('dies', text('die'));
+    expect(await stateIs(app, 'dies', 'interrupted')).toMatchObject({ reason: 'exit code 3' });
+    expect(saidIn(app, 'dies')).toBe('Half a sent');
+    await until(() => !app.holds('dies'));
+    await app.send('lives', text('hello'));
+    await hasSaid(app, 'lives', 'Hello there');
+    await app.stopAll();
+  });
+
+  it('marks a session interrupted when its agent is killed', async () => {
+    const { app: open, start, processes } = machine(entry);
+    const app = open();
+    await app.start(start('one'));
+    await app.send('one', text('wait'));
+    await hasBegun(app, 'one');
+    execFileSync('pkill', ['-KILL', '-P', String(processes[0].pid)]);
+    expect(await stateIs(app, 'one', 'interrupted')).toMatchObject({ reason: 'SIGKILL' });
+    await app.stopAll();
+  });
+
+  it('reads a spool up to a line that a crash cut in half', async () => {
+    const { userData, app: open, start, processes } = machine(entry);
+    const before = open();
+    await before.start(start('one'));
+    await before.send('one', text('wait'));
+    await hasBegun(before, 'one');
+    before.leave();
+    processes[0].kill('SIGKILL');
+    await exited(processes[0]);
+    const file = spoolFile(runnerFolder(userData), 'one');
+    const whole = readFileSync(file, 'utf8').trimEnd().split('\n').length - 1;
+    appendFileSync(file, '{"order":99,"time":"2026-12-25T00:00:00.000Z","kind":"clo');
+    const after = open();
+    await after.ready;
+    expect(after.store.lines('one', 0)).toHaveLength(whole);
+    expect(after.store.session('one')).toMatchObject({ state: 'interrupted' });
+    expect(after.warnings).toEqual([]);
+  });
+
+  it('lets the runner of another build finish its turn, and starts new work in its own', async () => {
+    const { app: open, start, processes } = machine(entry);
+    const older = open('one');
+    await older.start(start('old'));
+    await older.start(start('idle'));
+    await older.send('old', text('slow'));
+    await hasBegun(older, 'old');
+    older.leave();
+    const newer = open('two');
+    await newer.start(start('new'));
+    expect(processes).toHaveLength(2);
+    await exited(processes[0]);
+    await until(() => !newer.holds('old'));
+    expect(saidIn(newer, 'old')).toBe('Slow work done');
+    expect(newer.store.session('old')).toMatchObject({ state: 'closed', reason: 'finished' });
+    await newer.send('new', text('hello'));
+    await hasSaid(newer, 'new', 'Hello there');
+    expect(newer.store.lines('old', 0).length).toBeGreaterThan(3);
+    await newer.stopAll();
+  });
+
+  it('keeps a question asked while nobody was there, and hands its answer over on the resume', async () => {
+    const { app: open, start, processes } = machine(entry);
+    const before = open();
+    await before.start(start('one'));
+    await before.send('one', text('ask'));
+    const { id } = await questionIn(before, 'one');
+    before.leave();
+    await exited(processes[0]);
+
+    const after = open();
+    await after.ready;
+    expect(after.store.session('one')).toMatchObject({ state: 'needs-you', reason: 'question' });
+    const question = await questionIn(after, 'one');
+    expect(question).toMatchObject({ id, asks: 'permission' });
+    const { copied = 0 } = after.store.session('one') ?? {};
+    await after.start(start('one', { after: copied, resume: { session: 'kept-session', answered: { question, answer: { choice: 'yes' } } } }));
+    await hasSaid(after, 'one', 'The answer is: Allow');
+    expect(after.store.openQuestions('one')).toEqual([]);
+    await after.stopAll();
+  });
+
+  it('answers a question, a form and a cancel for a running agent', async () => {
+    const { app: open, start } = machine(entry);
+    const app = open();
+    await app.start(start('one'));
+    await app.send('one', text('ask'));
+    await app.answer('one', (await questionIn(app, 'one')).id, { choice: 'no' });
+    await hasSaid(app, 'one', 'You chose no');
+    await app.send('one', text('form'));
+    await app.answer('one', (await questionIn(app, 'one')).id, { values: { color: 'red' } });
+    await hasSaid(app, 'one', '"color":"red"');
+    await app.send('one', text('wait'));
+    await hasBegun(app, 'one');
+    await app.cancel('one');
+    await until(() => recordsOf(app, 'one').some((record) => record.kind === 'state' && record.stopped === 'cancelled'));
+    await app.stop('one');
+    expect(await stateIs(app, 'one', 'closed')).toMatchObject({ reason: 'stopped' });
+    await app.stopAll();
+  });
+
+  it('answers no question itself for an agent without a sandbox, whatever its level', async () => {
+    const { app: open, start } = machine(entry);
+    const app = open();
+    await app.start(start('one', { level: 'go-ahead' }));
+    await app.send('one', text('ask'));
+    await questionIn(app, 'one');
+    expect(saidIn(app, 'one')).toBe('');
+    await app.stopAll();
+  });
+
+  it('refuses read only without a sandbox, a session that runs already, and one it does not have', async () => {
+    const { app: open, start } = machine(entry);
+    const app = open();
+    await expect(app.start(start('one', { level: 'read-only' }))).rejects.toThrow('Read only is held by the sandbox');
+    await app.start(start('two'));
+    await expect(app.start(start('two'))).rejects.toThrow('running already');
+    await expect(app.send('three', text('hello'))).rejects.toThrow('not running');
+    await app.stopAll();
+  });
+
+  it('says why an agent could not start, and leaves no spool behind', async () => {
+    const { userData, app: open, start } = machine(entry);
+    const app = open();
+    await expect(app.start(start('one', { resume: { session: 'never-was' } }))).rejects.toThrow('Resource not found');
+    expect(await stateIs(app, 'one', 'closed')).toMatchObject({ agentSession: null });
+    await until(() => spoolsIn(userData).length === 0);
+    await app.stopAll();
+  });
+});

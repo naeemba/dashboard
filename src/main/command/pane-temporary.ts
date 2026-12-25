@@ -29,7 +29,7 @@ export type TemporaryFolders = {
   prune(liveKeys: Iterable<string>): void;
 };
 
-const hashed = (text: string, length: number) => createHash('sha256').update(text).digest('hex').slice(0, length);
+export const hashed = (text: string, length: number) => createHash('sha256').update(text).digest('hex').slice(0, length);
 const projectPrefix = (projectPath: string) => `${hashed(projectPath, 10)}-`;
 const folderName = (key: string) => {
   const { projectPath, index } = paneOfKey(key);

@@ -1,0 +1,71 @@
+import { writeFileSync } from 'node:fs';
+import path from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { openRecords } from '../records/open-records';
+import { temporaryFolder } from '../testing/temporary-folder';
+import { agentStore } from './agent-store';
+import { createSpool, SPOOL_VERSION, type SpoolHeader } from './spool';
+
+const HEADER: SpoolHeader = { version: SPOOL_VERSION, session: 'one', agent: 'stand-in', project: '/work', role: 'main', folder: '/work', level: 'ask' };
+const PROTECTED = { isProtected: true as const, notes: [] };
+
+function records() {
+  const folder = temporaryFolder('agent-store-');
+  const database = openRecords(path.join(folder, 'dashboard.sqlite'), () => undefined);
+  return { store: agentStore(database), database, file: path.join(folder, 'one.jsonl') };
+}
+
+describe('the copying of a spool', () => {
+  it('repeats nothing when the file is read again from its start', () => {
+    const { store, database, file } = records();
+    const spool = createSpool(file, HEADER, 0);
+    spool.append({ kind: 'opened', session: 'theirs', protection: PROTECTED });
+    const place = store.copy(file);
+    spool.append({ kind: 'event', session: 'theirs', record: { kind: 'state', state: 'running' } });
+    store.copy(file, place);
+    // As after a crash, which forgets the place.
+    store.copy(file);
+    spool.close();
+    expect(store.lines('one', 0).map(({ order }) => order)).toEqual([1, 2]);
+    expect(store.session('one')).toMatchObject({ state: 'running', agentSession: 'theirs', copied: 2, protection: PROTECTED });
+    database.close();
+  });
+
+  it('takes the state of the session itself, not of a subagent', () => {
+    const { store, database, file } = records();
+    const spool = createSpool(file, HEADER, 0);
+    spool.append({ kind: 'opened', session: 'theirs', protection: PROTECTED });
+    spool.append({ kind: 'event', session: 'child', record: { kind: 'state', state: 'running' } });
+    store.copy(file);
+    spool.close();
+    expect(store.session('one')?.state).toBe('idle');
+    database.close();
+  });
+
+  it('leaves a file of a newer version, and one that is no spool', () => {
+    const { store, database, file } = records();
+    writeFileSync(file, `${JSON.stringify({ ...HEADER, version: SPOOL_VERSION + 1 })}\n`);
+    expect(() => store.copy(file)).toThrow('a newer Dashboard');
+    writeFileSync(file, '{"order":1}\n');
+    expect(() => store.copy(file)).toThrow('does not say whose');
+    writeFileSync(file, '{"version":');
+    expect(store.copy(file)).toBeUndefined();
+    expect(store.sessions()).toEqual([]);
+    database.close();
+  });
+
+  it('interrupts what nobody holds, but for a question that waits', () => {
+    const { store, database, file } = records();
+    for (const [session, reason] of [['held', null], ['lost', null], ['asks', 'question'], ['done', 'finished']] as const) {
+      const own = `${file}.${session}`;
+      const spool = createSpool(own, { ...HEADER, session }, 0);
+      spool.append({ kind: 'opened', session, protection: PROTECTED });
+      if (reason !== null) spool.append({ kind: 'closed', reason });
+      store.copy(own);
+      spool.close();
+    }
+    store.interruptOthers(['held']);
+    expect(Object.fromEntries(store.sessions().map(({ id, state }) => [id, state]))).toEqual({ held: 'idle', lost: 'interrupted', asks: 'needs-you', done: 'closed' });
+    database.close();
+  });
+});

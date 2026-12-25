@@ -38,6 +38,7 @@ const STARTS_PROCESSES = [
   // The agent itself starts through the scope (start-in-sandbox.ts).
   'src/main/sandbox/sandbox-runtime-worker.mts',
   // The tests' look for bubblewrap.
+  'src/main/runner/runner-fixture.ts',
   'src/main/sandbox/sandbox-fixture.ts',
 ];
 

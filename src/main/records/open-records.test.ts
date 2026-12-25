@@ -239,6 +239,26 @@ describe('LAYOUT_STEPS', () => {
           time TEXT NOT NULL,
           outcome TEXT NOT NULL
         ) STRICT;",
+        "CREATE TABLE agent_sessions (
+          id TEXT PRIMARY KEY,
+          agent TEXT NOT NULL,
+          agent_session TEXT,
+          project TEXT NOT NULL,
+          role TEXT NOT NULL,
+          folder TEXT NOT NULL,
+          level TEXT NOT NULL,
+          state TEXT NOT NULL,
+          reason TEXT,
+          protection TEXT CHECK (json_valid(protection)),
+          copied INTEGER NOT NULL
+        ) STRICT;
+        CREATE TABLE agent_events (
+          session TEXT NOT NULL REFERENCES agent_sessions (id),
+          number INTEGER NOT NULL,
+          time TEXT NOT NULL,
+          event TEXT NOT NULL CHECK (json_valid(event)),
+          PRIMARY KEY (session, number)
+        ) STRICT, WITHOUT ROWID;",
       ]
     `);
   });

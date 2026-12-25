@@ -66,6 +66,8 @@ describe('stopOrWarn', () => {
       'src/main/actions/pane/close.ts': 2,
       'src/main/actions/project/close.ts': 1,
       'src/main/processes/launch-scopes.ts': 1,
+      // An agent's scope, no pane's, and in a process with no log.
+      'src/main/runner/runner-server.ts': 2,
     });
   });
 });
