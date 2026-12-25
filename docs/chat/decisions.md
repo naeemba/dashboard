@@ -575,6 +575,9 @@ which measures the Claude screen with the keyboard, else main. A reading with no
 key's or a failed call's, says nothing of the account and changes nothing there. The bar outlives
 the session it was read from, so a window past its reset is left out rather than shown full.
 
+The usage key's popup reads that same newest reading, not the screen's own last one, or it would
+contradict the meters it opens over.
+
 Another agent's limits stay in its own foot: they are another account's. The cache's warmth and the
 version went to the context meter's tooltip and its popup's heading, which the context key opens, so
 neither needs the mouse.

@@ -72,9 +72,9 @@ Alt and `+` grows too) in main. Drag the gap under a worker, the one between it 
 worker below, to trade height with that worker, or press the same keys in the worker: a worker grows
 against the next open one below, or the one above at the bottom of the list. A gap with no open
 worker under it takes no hold. Neither column goes under a fifth of the page, and a resize leaves no
-worker under a quarter of an even share, drawn or once a folded worker opens; a close beside it can,
-and the keys grow it back (panes-decision-7). The workers left open fill the list between them when
-one folds or closes. Drag a worker by the grip in its header, beside the fold and close
+worker under half an even share, drawn or once a folded worker opens; a close beside it
+can, and the keys grow it back (panes-decision-7). The workers left open fill the list between them
+when one folds or closes. Drag a worker by the grip in its header, beside the fold and close
 buttons, to another place in the list (a blue line says where it will land), or press Alt+Shift+K
 and Alt+Shift+J to move it up or down a place. Escape, or the window losing focus, gives up a drag
 and leaves everything where it was. Main always keeps the left column. Taking hold of a worker's

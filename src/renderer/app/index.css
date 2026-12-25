@@ -614,14 +614,14 @@ body *:not(.xterm, .xterm *) {
   margin-right: 0;
 }
 
-/* Waiting on you, whoever started it, or what a worker's hooks last said, its turn over: in the border,
-   the colour the dot has for the same. */
-.pane[data-state="asking"], .main-chat[data-state="asking"] {
-  --frame: var(--red);
-}
-
+/* In the border, the colour the dot has for the same: a worker's turn over, as its hooks last said, then
+   waiting on you, whoever started it, which wins over a turn that ended before the question (needOf). */
 .pane[data-mark="done"] {
   --frame: var(--green);
+}
+
+.pane[data-state="asking"], .main-chat[data-state="asking"] {
+  --frame: var(--red);
 }
 
 .pane:focus-within, .main-chat:focus-within {

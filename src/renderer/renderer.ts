@@ -128,7 +128,7 @@ const statusVoices = (owner: string): HandoverVoices => (
   { onNotice: (message) => showNotice(owner, message), onError: (message) => showError(owner, message) }
 );
 watchUpdates(bridge, (message, options) => showNotice('update', message, options), () => bindingName(settings, 'updates'));
-const usageBar = createUsageBar({ bridge, say: (message) => showNotice('usage', message), page: () => pages[activeIndex], closed: () => focusMode(pages[activeIndex], false) });
+const usageBar = createUsageBar({ bridge, say: (message) => showNotice('usage', message), page: () => pages[activeIndex], closed: () => showPage(activeIndex) });
 statusElement.append(modeSwitch.element, statusError.element, usageBar.element, statusTerminal);
 // The job queue every Claude screen's job cards draw from (chat-job-view.ts).
 followJobs(bridge, (message) => showError('jobs', message), redrawJobCards);

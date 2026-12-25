@@ -1,7 +1,8 @@
 /* The Claude screen's foot row (chat-foot-view.ts) and the context popup it opens. */
 
 /* One line under the box: the model, mode, effort and state on the left, the context meter on the right.
-   In a narrow pane the model, mode and effort are cut short; the state and the context never are. */
+   In a narrow pane the model, mode and effort are cut short first, down to the state's own width, then
+   the meters from the end, so an agent's limits go before its context. */
 .chat-foot {
   display: flex;
   flex: none;
@@ -18,9 +19,14 @@
   align-items: center;
   gap: 14px;
   min-width: 0;
+  overflow: hidden;
 }
 
-.chat-foot-side:last-child:not(:first-child) { flex: none; }
+/* The longest state, `waiting on you`, and the gaps of the three before it. */
+.chat-foot-side:first-child {
+  flex-shrink: 1000;
+  min-width: 130px;
+}
 
 .chat-foot-side > * {
   overflow: hidden;

@@ -196,10 +196,10 @@ export function createChatView(options: ChatViewOptions): ChatView {
   };
   const showContext = (): void => void measures.show(() => foot.querySelector<HTMLElement>(`.${FOOT_CONTEXT}`), () => transcript, noteNow, log.selectEntry).then(focus);
   // Over the status bar's plan meters; with none there, on an API key, over the context meter to say so.
-  // A screen that has measured nothing yet reads the one the bar shows.
+  // It reads what the bar shows, the newest from any screen; its own only while the bar has none.
   const openUsage = (): void => {
     const anchor = document.querySelector<HTMLElement>(USAGE_BAR_SHOWN) ?? foot.querySelector<HTMLElement>(`.${FOOT_CONTEXT}`);
-    void showUsage(bridge, measures.latest() ? measures : planUsage, anchor, options.onNotice).then(focus);
+    void showUsage(bridge, planUsage.latest() ? planUsage : measures, anchor, options.onNotice).then(focus);
   };
   foot.addEventListener('click', (event) => {
     const target = event.target instanceof Element ? event.target : null;
