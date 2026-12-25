@@ -1,8 +1,9 @@
-import { existsSync, readFileSync, symlinkSync } from 'node:fs';
+import { existsSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { beforeAll, expect, it, vi } from 'vitest';
 import { git, useGitTestEnvironment } from '../board/create-task-git-fixture';
 import { describeInSandbox, write } from '../sandbox/sandbox-fixture';
+import { temporaryFolder } from '../testing/temporary-folder';
 import { agentShell, buildHelper, makeForgeWorld, type ForgeWorld } from './door-fixture';
 import type { AgentPorts } from './person-asked';
 
@@ -149,6 +150,20 @@ describeInSandbox('an update that changes files closed to the agent', () => {
     await run('git pull -q origin main; rm .agent.json; mkdir .agent.json; echo mine > .agent.json/x');
     expect(door.close()).toHaveLength(2);
     expect(world.read('.agent.json')).toBe('{"new":1}\n');
+  });
+
+  it("puts a file right that the update could not, and leaves the person's own beside it", async () => {
+    const world = makeUpdateWorld({ '.agent/rules.md': 'new rule\n', '.gitattributes': '*.md eol=crlf\n' });
+    write(path.join(world.worktree, '.agent/settings.local.json'), 'mine\n');
+    // The helper, less the part that puts a file right in the update's sandbox.
+    const broken = path.join(temporaryFolder('helper-broken-'), 'helper.js');
+    writeFileSync(broken, `if (process.argv[3] === 'put') process.exit(1);\nrequire(${JSON.stringify(helper)});\n`);
+    const { run, stops, door } = await agentShell(world, broken, 'worker', { ask: yes });
+    expect((await run('git pull -q origin main')).output).toContain('could not all be put right');
+    expect(world.read('.agent/rules.md')).toBe('new rule\r\n');
+    expect(stops()).toBe(1);
+    expect(door.close()).toEqual([expect.objectContaining({ description: expect.stringMatching(/^\.agent\/rules\.md: .*aside/) as string })]);
+    expect([world.read('.agent/rules.md'), world.read('.agent/settings.local.json')]).toEqual(['new rule\n', 'mine\n']);
   });
 
   it('writes through no link the agent left, and runs none of its programs', async () => {
