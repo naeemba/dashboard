@@ -1,8 +1,8 @@
 ---
 id: f6b1cbf5-e813-4c1d-80ba-50913c5f0cea
 title: "v3 stage 2.6: after each turn, find and undo what an agent changed that would run outside the sandbox"
-column: Review
-order: 0
+column: Done
+order: 769
 priority: high
 milestone: v3
 parent: null
@@ -11,7 +11,8 @@ pullRequest: 767
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2026-12-25T01:16:40.842Z
-updatedAt: 2026-12-25T08:40:20.677Z
+updatedAt: 2026-12-25T08:41:02.440Z
+finishedAt: 2026-12-25T08:41:02.440Z
 ---
 
 Goal: after each turn the app finds what an agent changed that would run outside the sandbox. Needed before agents run in the sandbox by default.
@@ -59,3 +60,7 @@ Main is merged into #767 after #768, with an agent's last look now after the doo
 <!-- comment 2026-12-25T08:40:20.677Z -->
 
 The person decided: a settings link that a commit replaced is left as it is and told, not put back. #767 is landing.
+
+<!-- comment 2026-12-25T08:41:02.119Z -->
+
+Pull request #767 merged: v3: after each turn, find and undo what an agent changed that runs outside the sandbox https://github.com/naeemba/dashboard/pull/767
