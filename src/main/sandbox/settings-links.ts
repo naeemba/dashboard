@@ -6,11 +6,11 @@ import { processAlive } from '../app/process-alive';
 import { followed, linkTarget, realPlace } from '../app/real-path';
 import { isInside } from '../panes/shell-directory';
 import { bootId } from '../workers/dead-host';
-import { standsAsCommitted } from './committed-files';
+import { standsAsCommitted, type Tree } from './committed-files';
 import { inHeldFolder, notHeldReason } from './held-folder';
 import { readHookFiles, stateOf } from './hook-files';
 import { changeLastShown, readLastShown } from './last-shown';
-import type { ClosedPath, GitFacts } from './sandbox-rules';
+import type { ClosedPath } from './sandbox-rules';
 
 // The links on the way to a closed file, `~/.claude/settings.json` into a dotfiles folder for one. No
 // mount holds a link in place, so an agent can put a file of its own there: what each was is noted
@@ -21,15 +21,15 @@ type Link = {
   target: string;
   // For one in a working tree, with whether the commit checked out at the start had it: another branch can
   // then have something else there.
-  tree?: Pick<GitFacts, 'top' | 'own'> & { isCommitted: boolean };
+  tree?: Tree & { isCommitted: boolean };
 };
 // `process` and `boot`: the runner that watches it. With that gone, nobody does.
 export type HeldLink = Link & { id: string; process: number; boot: string };
-// `stays`: it was left as it is, or could not be noted, and will be found at each look. Another text means
-// that it changed.
-export type Found = { title: string; description: string; stays?: string };
+// `stays`: tells one version of it from another where the words do not, for what a later look can find again.
+// `behind`: what a link that was left leads to, to be told when that changes.
+export type Found = { title: string; description: string; stays?: string; behind?: Found };
 
-type HoldOptions = { closed: ClosedPath[]; mayWrite: string[]; git: Pick<GitFacts, 'top' | 'own'> | null };
+type HoldOptions = { closed: ClosedPath[]; mayWrite: string[]; git: Tree | null };
 
 // Holds every link on the way to these paths that stands in a folder the program may write.
 export async function holdLinks(recordsFolder: string, { closed, mayWrite, git }: HoldOptions): Promise<{ links: Link[]; release: () => void }> {
@@ -71,16 +71,17 @@ export async function holdLinks(recordsFolder: string, { closed, mayWrite, git }
 const isInRealFolder = (link: string): boolean => realPlace(path.dirname(link)) === path.dirname(link);
 const isInPlace = ({ path: link, target }: Link): boolean => linkTarget(link) === target && isInRealFolder(link);
 
-// Of the files a link leads to: a commit has the link, and nothing of what an agent writes behind it. Read as
-// hooks are, so nothing outside the project is, and links further in are not followed.
-async function statesBehind(link: string, { top, own }: Pick<GitFacts, 'top' | 'own'>): Promise<[string, string][]> {
-  if (linkTarget(link) === null) return [];
-  return Object.entries(await readHookFiles(link, top, own)).map(([name, file]) => [name, stateOf(file)]);
-}
-
-function leadsTo(link: string): string {
-  const target = linkTarget(link);
-  return target === null ? '' : `It leads to ${target} now, and you are told again when a file of the project's there changes. `;
+// A commit has the link, and nothing of what an agent writes behind it. Read as hooks are, so the project's
+// top folder, git's, and what is outside the project are not, and links further in are not followed.
+async function lookBehind(link: string, { top, own }: Tree): Promise<Found | undefined> {
+  if (linkTarget(link) === null) return undefined;
+  const files = Object.entries(await readHookFiles(realPlace(link), top, own));
+  const closed = files.filter(([, file]) => file.isClosedFolder).map(([name, file]) => ` ${name} is ${file.is}.`);
+  return {
+    stays: JSON.stringify(files.map(([name, file]) => [name, stateOf(file)])),
+    title: `What ${link} leads to changed`,
+    description: `It leads to ${linkTarget(link)}, as a commit has it, and that can change without a commit.${closed.join('')} Look at it before you start an agent outside the sandbox.`,
+  };
 }
 
 // Null when the link is as it was, or went with its working tree.
@@ -90,10 +91,12 @@ export async function checkLink(link: Link): Promise<Found | null> {
   // As `git switch` leaves it. Undone, the branch would look edited.
   if (tree?.isCommitted && isInRealFolder(link.path)) {
     const committed = await standsAsCommitted(tree, link.path);
+    const newTarget = linkTarget(link.path);
     if (committed !== null) return {
-      stays: JSON.stringify([committed, await statesBehind(link.path, tree)]),
+      stays: JSON.stringify(committed),
+      behind: await lookBehind(link.path, tree),
       title: `${link.path} is no longer the link it was, as the commit checked out or being applied there has it otherwise`,
-      description: `It was a link to ${link.target}. ${leadsTo(link.path)}It was left as it is, so that the branch does not look edited. An agent can have made that commit: look at it before you start an agent outside the sandbox.`,
+      description: `It was a link to ${link.target}. ${newTarget === null ? '' : `It leads to ${newTarget} now, and what is there can change without a commit. `}It was left as it is, so that the branch does not look edited. An agent can have made that commit: look at it before you start an agent outside the sandbox.`,
     };
   }
   return putBack(link);

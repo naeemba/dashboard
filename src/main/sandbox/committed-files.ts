@@ -11,7 +11,7 @@ import type { GitFacts } from './sandbox-rules';
 
 // By path from the top folder, as `<mode> <hash>`.
 type Committed = Record<string, string>;
-type Tree = Pick<GitFacts, 'top' | 'own'>;
+export type Tree = Pick<GitFacts, 'top' | 'own'>;
 
 // What that commit has at that path, or null when git does not say, or there is no such commit. By the
 // git folder it had at the start: a `.git` in the tree can lead to another by now.

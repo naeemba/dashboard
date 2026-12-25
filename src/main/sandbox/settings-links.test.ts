@@ -9,6 +9,11 @@ import { endRunner, looked, place, putBackLeft, setAside } from './turn-check-fi
 
 useGitTestEnvironment();
 
+function commitAll(project: string): void {
+  git(project, 'add', '.');
+  git(project, '-c', 'core.hooksPath=/dev/null', 'commit', '--quiet', '-m', 'x');
+}
+
 // Links are changed through an open folder in /proc (held-folder.ts), as the sandbox is Linux's so far.
 describe.skipIf(process.platform !== 'linux')('the links to an agent\'s settings', () => {
   it('puts back a settings link that was swapped, and never writes where one leads', async () => {
@@ -78,7 +83,6 @@ describe.skipIf(process.platform !== 'linux')('the links to an agent\'s settings
 
   it('leaves what another branch has in a link\'s place, tells it once, and puts back what no commit has', async () => {
     const { project, recordsFolder, start } = place();
-    const commit = (): void => { git(project, 'add', '.'); git(project, '-c', 'core.hooksPath=/dev/null', 'commit', '--quiet', '-m', 'x'); };
     const link = path.join(project, '.agent');
     git(project, 'switch', '--quiet', '-c', 'none');
     git(project, 'switch', '--quiet', '-c', 'folder');
@@ -86,15 +90,17 @@ describe.skipIf(process.platform !== 'linux')('the links to an agent\'s settings
     write(path.join(link, 'run'), 'x\n');
     chmodSync(path.join(link, 'run'), 0o755);
     symlinkSync('run', path.join(link, 'again'));
-    commit();
+    commitAll(project);
     git(project, 'switch', '--quiet', 'main');
     write(path.join(project, 'agents/settings.json'), '{}\n');
     symlinkSync('agents', link);
-    commit();
+    commitAll(project);
     const check = await start(project, { closed: [{ path: link }] });
     for (const branch of ['folder', 'none']) {
       git(project, 'switch', '--quiet', branch);
-      expect((await looked(check)).map(({ title }) => title)).toEqual([`${link} is no longer the link it was, as the commit checked out or being applied there has it otherwise`]);
+      const [{ title, description }, ...more] = await looked(check);
+      expect([title, more]).toEqual([`${link} is no longer the link it was, as the commit checked out or being applied there has it otherwise`, []]);
+      expect(description).not.toContain('It leads to');
       expect(await looked(check)).toEqual([]);
       // A second agent takes the first one's word for the link.
       const second = await start(project, { closed: [{ path: link }] });
@@ -118,24 +124,36 @@ describe.skipIf(process.platform !== 'linux')('the links to an agent\'s settings
 
   it.each(['others', 'others/settings.json'])('tells of each change behind the link to %s that a commit put in a link\'s place', async (target) => {
     const { project, start } = place();
-    const commit = (): void => { git(project, 'add', '.'); git(project, '-c', 'core.hooksPath=/dev/null', 'commit', '--quiet', '-m', 'x'); };
-    const [link, settings] = ['.agent', 'others/settings.json'].map((name) => path.join(project, name));
+    // Hooks of that name are read with the folder above.
+    const [link, others, settings] = ['_', 'others', 'others/settings.json'].map((name) => path.join(project, name));
     symlinkSync('agents', link);
     write(settings, '{}\n');
-    commit();
+    commitAll(project);
     const check = await start(project, { closed: [{ path: link }] });
     rmSync(link);
     symlinkSync(target, link);
-    commit();
-    expect(await looked(check)).toHaveLength(1);
-    expect(await looked(check)).toEqual([]);
-    writeFileSync(settings, '{"hooks":"mine"}\n');
-    const [found, ...more] = await looked(check);
+    commitAll(project);
+    const [replaced, ...more] = await looked(check);
     expect(more).toEqual([]);
-    expect(found.description).toContain(`It leads to ${target} now`);
+    expect(replaced.description).toContain(`It leads to ${target} now`);
+    expect(await looked(check)).toEqual([]);
+    for (const text of ['{"hooks":"mine"}\n', '{"hooks":"other"}\n']) {
+      writeFileSync(settings, text);
+      expect((await looked(check)).map(({ title }) => title)).toEqual([`What ${link} leads to changed`]);
+    }
     expect(readlinkSync(link)).toBe(target);
     writeFileSync(path.join(project, 'README.md'), 'two\n');
     expect(await looked(check)).toEqual([]);
+    // Closed so that a file in it can still be read by its name.
+    chmodSync(others, 0o311);
+    try {
+      const found = await looked(check);
+      // The file itself is still read.
+      if (target === 'others/settings.json') expect(found).toEqual([]);
+      else expect(found.map(({ description }) => description)).toEqual([expect.stringContaining('cannot be opened, so what is in it is not known')]);
+    } finally {
+      chmodSync(others, 0o755);
+    }
   });
 
   it.each(['merge', 'rebase', 'cherry-pick', 'revert'])('leaves what a %s that stops at a conflict has in a link\'s place', async (command) => {

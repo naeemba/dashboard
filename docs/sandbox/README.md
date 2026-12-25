@@ -137,7 +137,7 @@ app closed ([when, and how the person hears of it](../agents/README.md#the-runne
 | What is found | What happens |
 |---|---|
 | A link on the way to a closed file was swapped, such as `~/.claude/settings.json` into a dotfiles folder | The link is put back. What stood there is moved aside, to `<name>.set-aside-<id>` beside it, and told |
-| Such a link is one the project tracks, and what stands there now is what the checked out commit has, as after `git switch`, or the one being applied, as in a rebase stopped at a conflict. A stopped merge may have some files from each | It is told. Nothing is undone, or the branch would look edited. When that is another link, each later change to the project's files it leads to is told as well |
+| Such a link is one the project tracks, and what stands there now is what the checked out commit has, as after `git switch`, or the one being applied, as in a rebase stopped at a conflict. A stopped merge may have some files from each | It is told. Nothing is undone, or the branch would look edited. When that is another link, a later change to what it leads to in the project is told as well |
 | A hook of the project's own changed | The difference is shown. Nothing is undone |
 | A new submodule entry with a repository in it, or a known one whose repository was swapped for one of its own | A warning that names its settings. Nothing is undone |
 | A new link in git's folder, in place of a file only git writes: a log, `MERGE_MSG`, `index` and the like | The link is removed, and what it led to is told. Where it cannot be removed (its folder is not writable, or on a Mac) a warning says to delete it, and that it is no link of yours |
@@ -206,8 +206,10 @@ An agent without the sandbox has the person's full rights, and nothing is looked
 - **What the look after a turn does not see**:
   - what a hook calls, such as a file in `node_modules`, and what a link in the hooks folder leads
     to;
-  - what changes later behind a settings link a commit put in another's place, when that is outside
-    the project, or behind one more link in the folder it leads to;
+  - what changes later behind a link that a commit put in a settings link's place, when it leads to
+    the project's top folder, into git's or outside the project; what is in a folder there that is
+    closed, which is said; and what a link inside a folder leads to, whether the commit put that
+    folder or a link to it there;
   - hooks in the project's top folder itself (`core.hooksPath` set to `.`);
   - that a folder in a settings link's place came from git, when no commit has it that way: after
     `git merge --squash` before the commit, or when a stopped merge put the changes of both sides in

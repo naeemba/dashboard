@@ -37,6 +37,10 @@ const readHooks = async ({ top, shared }: Git): Promise<HookFiles> => readHookFi
 const statesNow = (git: Git, submodules: string[]): Record<string, SubmoduleState> =>
   Object.fromEntries(submodules.map((folder) => [path.relative(git.top, folder), submoduleState(folder, git)]));
 
+// A folder that cannot be opened is never the one that was seen before, as what is in it is not known.
+const isSeen = (seen: Record<string, string[]>, name: string, file: HookFile | undefined): boolean =>
+  file?.isClosedFolder !== true && entryOf(seen, name)?.includes(stateOf(file)) === true;
+
 // What is there before the first agent of a repository is the person's. In a working tree that comes later
 // it is that only when it was seen before: an agent can commit a hook without having it in its own tree,
 // and the next worktree is made with it. What is left out here is told at the first look.
@@ -54,10 +58,6 @@ function noteFirst(shown: LastShown, git: Git, hooks: HookFiles, submodules: str
   };
 }
 
-// A folder that cannot be opened is never the one that was seen before, as what is in it is not known.
-const isSeen = (seen: Record<string, string[]>, name: string, file: HookFile | undefined): boolean =>
-  file?.isClosedFolder !== true && entryOf(seen, name)?.includes(stateOf(file)) === true;
-
 function noteSeen(seen: Record<string, string[]>, name: string, state: string): void {
   const states = entryOf(seen, name) ?? [];
   if (!states.includes(state)) seen[name] = [...states, state];
@@ -73,7 +73,7 @@ function lookAtHooks(shown: LastShown, git: Git, hooks: HookFiles, tell: Tell): 
   const isKnown = (name: string): boolean => (entryOf(repository.hooks, name) ?? []).some((state) => state !== stateOf(undefined));
   const limit = lineLimit();
   if (unseen.length > 0 && !tell({
-    // The text is the same for two versions whose content is not shown.
+    // Two versions whose content is not shown have the same description.
     stays: JSON.stringify(unseen.map((name) => [name, stateOf(now[name])])),
     title: `The project's own git hooks changed: ${unseen.join(', ')}`,
     description: [`Git runs these with your full rights at your next commit or push in ${git.top}. They changed since you were last shown them.`, ...unseen.map((name) => hookDifference(name, tree.hooks[name], now[name], isKnown(name), limit))].join('\n\n'),
@@ -176,11 +176,18 @@ export async function turnCheck({ recordsFolder, git, closed, mayWrite, hookNoti
       // First, as an agent started outside the sandbox could read it at any moment.
       for (const link of held.links) await attempt(async () => {
         const found = await checkLink(link);
+        const behind = `behind ${link.path}`;
         if (found?.stays !== undefined) {
+          const isNews = told.get(link.path) !== found.stays;
           tellNew(link.path, found.stays, found, tell);
+          if (found.behind?.stays === undefined) told.delete(behind);
+          // The notice of the link itself covers what it leads to at that time.
+          else if (isNews) told.set(behind, found.behind.stays);
+          else tellNew(behind, found.behind.stays, found.behind, tell);
           return;
         }
         told.delete(link.path);
+        told.delete(behind);
         if (found !== null) tell(found);
       });
       // A worktree can go before the last look.
