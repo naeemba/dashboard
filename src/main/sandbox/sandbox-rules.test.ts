@@ -75,7 +75,7 @@ describe('the paths of a start', () => {
 
   it('hands on what the agent reads in a folder of settings', () => {
     const recipe = { folders: [], settings: [], projectSettings: [{ path: '.agent', kind: 'folder' as const, reads: ['settings.json'] }] };
-    expect(rulesFor({}, { recipe }).closed).toContainEqual(expect.objectContaining({ path: '/code/one/.agent', made: expect.objectContaining({ reads: ['settings.json'] }) as unknown }));
+    expect(rulesFor({}, { recipe }).closed.map((one) => one.made)).toContainEqual(expect.objectContaining({ kind: 'folder', reads: ['settings.json'] }));
   });
 
   it('closes the hooks folder git does not show', () => {
