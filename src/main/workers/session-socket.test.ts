@@ -1,9 +1,9 @@
-import { statSync } from 'node:fs';
+import { existsSync, mkdirSync, statSync } from 'node:fs';
 import net from 'node:net';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { unacceptedLine, versionRefusal } from './app-handshake';
-import { askApp, listenForSessions, sessionSocketFolder, sessionSocketPath } from './session-socket';
+import { askApp, listenForSessions, sessionSocketFolder, sessionSocketPath, socketsFolder } from './session-socket';
 import { temporaryFolder } from '../testing/temporary-folder';
 import { halfOpenSocketsOnly, posixModesOnly } from '../testing/windows-skips';
 
@@ -29,6 +29,21 @@ describe('sessionSocketPath', () => {
     // A child of the temporary folder, never the folder itself, or quitting would empty /tmp.
     expect(path.dirname(sessionSocketFolder('linux', socket)!)).toBe(temporary);
     expect(sessionSocketFolder('win32', sessionSocketPath('win32', 'C:\\Temp', 42))).toBeNull();
+  });
+});
+
+describe('socketsFolder', () => {
+  it('is in the userData folder, without what a crash left there', () => {
+    const userData = temporaryFolder('s-');
+    const left = path.join(userData, 'sockets', 'dashboard-old', 'session.sock');
+    mkdirSync(path.dirname(left), { recursive: true });
+    expect(socketsFolder('linux', userData, '/tmp')).toBe(path.join(userData, 'sockets'));
+    expect(existsSync(left)).toBe(false);
+  });
+
+  it('is the temporary folder where the path would be too long, and on Windows', () => {
+    expect(socketsFolder('linux', `/${'long/'.repeat(20)}`, '/tmp')).toBe('/tmp');
+    expect(socketsFolder('win32', 'C:\\Data', 'C:\\Temp')).toBe('C:\\Temp');
   });
 });
 

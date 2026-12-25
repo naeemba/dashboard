@@ -53,12 +53,21 @@ costs that value.
 | `session-index` | The drawer's list of past sessions | When a row changes |
 | `project-names` | The name each project's sessions go by | When one is given |
 | `browser-tabs` | Your tabs in each project's browser | A second after a change |
+| `git-folders` | Each project's own git folder, from before an agent ran there, null for none | At the first start of an agent there |
 | `snoozes` | The Needs you rows you snoozed | On every change |
 | `usage-counts` | Each session log's token counts | After the first sweep, then every ten minutes |
 
 A write is done when the call returns, so a crash loses what was not written
 yet and nothing else. One that fails (a full disk) is an error in the log, and
 the app goes on with what it holds in memory.
+
+## The agents' sessions
+
+`agent_sessions` has a row for each session of an agent over ACP: its project, folder and
+state, the level, model, effort and sandbox switches it started with, and whether the sandbox held
+it. `agent_events` has what was said in it, by number. Both are copied from the runner's files,
+`copied` being the last number the row has ([agents](../agents/README.md#the-runner),
+agents-decision-5).
 
 ## The first start after 2.x
 
@@ -106,6 +115,8 @@ Still files, in userData:
 | `whats-new.json`, `command-surface.json` | The build last shown, and the commands it had | About a build, not a person: lost, a list is shown once more |
 | `session-socket` | Where the running app listens | Commands find the app by it |
 | `commands/` | The command programs panes run | They are programs |
+| `runner/` | The runner's socket and pid, what its agents said that is not copied yet, and what the sandbox made | A runner of an older build must not write in the records |
+| `sockets/` | The socket `session-socket` names | It is a socket |
 | `pane-host/`, `screen-host/` | The sockets, ids and token of the processes that keep panes through a restart | Those processes and the app find each other by them |
 | `browser-files/`, `updates/` | Screenshots and long answers an agent reads, an update being fetched | Agents open them by path |
 | `Partitions/`, `Local Storage/`, `Preferences` and the rest | Electron's own: sign-ins, caches | Electron's to write |

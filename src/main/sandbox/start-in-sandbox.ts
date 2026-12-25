@@ -8,7 +8,7 @@ import { spawnScoped } from '../processes/spawn-scoped';
 import { failureText } from '../../shared/errors/failure';
 import { posixQuoted } from '../../shared/panes/shell';
 import { makeClosedPaths, withinReach } from './closed-paths';
-import { isRecordedWorktree, readGitFacts } from './git-facts';
+import { isOwnGitFolder, isRecordedWorktree, readGitFacts } from './git-facts';
 import { outsidePrograms } from './outside-programs';
 import { realRequest } from './real-request';
 import { NO_SANDBOX_ON_WINDOWS, workingFolder, type SandboxRequest, type SandboxRole } from './sandbox-request';
@@ -27,8 +27,8 @@ type Started = {
   notes: string[];
 };
 
-// `refused`: nothing was started, and why. The caller starts it again with the sandbox switched off if
-// the person wants it all the same; this never does that by itself.
+// `refused`: nothing was started, and why. Starting it with the sandbox switched off is for the caller
+// to decide (agents-decision-6); this never does that by itself.
 export type SandboxStart =
   | { refused: string }
   | (Started & { isProtected: true })
@@ -67,8 +67,11 @@ async function running(start: () => ChildProcess, cleanUp: () => Promise<void> =
 
 const cannotStart = (reason: string): { refused: string } => ({ refused: `The sandbox cannot start: ${reason}` });
 
+export const otherGitFolder = (folder: string, found: string, expected: string | null): string =>
+  `the git folder of ${folder} is now ${found}, and it was ${expected ?? 'none'}. An agent could have changed that to reach another project.`;
+
 // A message of several lines keeps its end: git's can be a command to copy.
-const withFullStop = (message: string): string => (message.includes('\n') ? message : `${message}.`);
+const withFullStop = (message: string): string => (message.includes('\n') || message.endsWith('.') ? message : `${message}.`);
 
 function askRuntime(thread: Worker, failed: Promise<unknown>): Promise<RuntimeReply> {
   return new Promise((resolve) => {
@@ -93,6 +96,7 @@ async function startProtected(asked: SandboxRequest, { program, programArguments
   const git = request.role === 'manager' ? null : await readGitFacts(folder, { withSubmodules: !request.switches.submoduleCommits });
   // What main puts in a worktree's place, or in its `.git`, would choose what is opened.
   if (request.role === 'worker' && (git === null || !isRecordedWorktree(folder, git))) return cannotStart(`git has no linked worktree on record at ${workingFolder(asked)}.`);
+  if (git !== null && !isOwnGitFolder(git, request.gitFolder)) return cannotStart(otherGitFolder(folder, git.shared, request.gitFolder));
   const rules = sandboxRules(request, { home, userId: userInfo().uid, git });
   const outside = outsidePrograms(process.env.PATH ?? '', rules.mayWrite);
   // A spawn looks a bare name up on the PATH it passes on, which is the program's.
@@ -136,8 +140,14 @@ async function startProtected(asked: SandboxRequest, { program, programArguments
   return { process: child.process, ended, notes: [...real.notes, ...rules.notes, ...links.map(linkNote), ...(platform === 'darwin' ? [UNTRIED_ON_A_MAC] : [])], isProtected: true };
 }
 
-export async function startInSandbox(request: SandboxRequest, program: Program, options: StartOptions): Promise<SandboxStart> {
+// Each is a way to write past a project that is only read: a push, a project under /tmp, a container.
+const CLOSED_TO_READ_ONLY = { pushing: false, sharedTemporaryFolder: false, docker: false };
+const READ_ONLY_NEEDS_SANDBOX = 'Read only is held by the sandbox, so nothing was started.';
+
+export async function startInSandbox(asked: SandboxRequest, program: Program, options: StartOptions): Promise<SandboxStart> {
+  const request = asked.readOnly ? { ...asked, switches: { ...asked.switches, ...CLOSED_TO_READ_ONLY } } : asked;
   if (!request.switches.sandbox) {
+    if (request.readOnly) return { refused: READ_ONLY_NEEDS_SANDBOX };
     const child = await running(() => spawnIn(request, request.environment, options.scope, program));
     return { ...child, notes: [], isProtected: false, reason: SWITCHED_OFF };
   }

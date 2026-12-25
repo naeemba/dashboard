@@ -37,7 +37,7 @@ export type Feature = {
 export const FEATURES = {
   projects: { optional: false, groups: ['projects'], commands: ['project', 'pr', 'docs'], guides: ['adopt-docs'] },
   agents: {
-    optional: false, groups: ['claude'], actions: ['needs-you-next'], commands: ['mcp', 'message', 'profile'],
+    optional: false, groups: ['claude'], actions: ['needs-you-next'], commands: ['mcp', 'message', 'profile', 'agent'],
     settings: ['main', 'agents', 'notices', 'profiles', 'rules', 'projects'], guides: ['start-task'],
   },
   terminals: { optional: false, views: ['terminals'], groups: ['terminals'], settings: ['shellCommand', 'font'] },

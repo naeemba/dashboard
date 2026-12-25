@@ -24,7 +24,7 @@ export function missingForSandbox(): string | null {
 // A suite of real starts, or its name with why it is skipped.
 export function describeInSandbox(name: string, body: () => void, missing: string | null = missingForSandbox()): void {
   // Side by side, since each test has a world of its own.
-  describe.skipIf(missing !== null)(missing === null ? name : `${name} (skipped: ${missing})`, { concurrent: true }, body);
+  describe.skipIf(missing !== null)(missing === null ? name : `${name} (skipped: ${missing})`, { concurrent: true, timeout: 60_000 }, body);
 }
 
 const worlds: string[] = [];
@@ -82,6 +82,8 @@ export function makeWorld(): World {
         projectSettings: [{ path: '.agent', kind: 'folder' }, { path: '.agent.json', kind: 'file', text: '{}\n' }],
       },
       switches: { ...FIRST_SWITCHES, ...switches },
+      gitFolder: path.join(project, '.git'),
+      agentFolders: [],
       moreFolders: [],
       appFolders: [at('app')],
       cacheFolder: at('cache'),

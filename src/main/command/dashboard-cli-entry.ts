@@ -15,6 +15,7 @@ import { routeDashboardCommand } from './dashboard-cli';
 import { runPullRequestProgram } from './pull-request-program';
 import { runAppProgram } from './app-program';
 import { runPageProgram } from '../pages/page-program';
+import { runAgentProgram } from '../runner/agent-program';
 import { runProfileProgram } from '../agents/profiles/profile-program';
 import { loadFeatureSwitches } from '../features/switches';
 import { appStarter, appStartRefusal } from './start-app';
@@ -60,6 +61,7 @@ async function run(): Promise<number> {
         case 'page': return runPageProgram(route.commandArguments);
         case 'mcp': return serveMcp();
         case 'app': return runAppProgram(route.commandArguments);
+        case 'agent': return runAgentProgram(route.commandArguments);
         case 'profile': return runProfileProgram(route.commandArguments);
       }
   }

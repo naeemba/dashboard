@@ -17,9 +17,12 @@ import { version2 } from './version-2';
 type SessionRequest = {
   folder: string;
   tools?: ToolProgram[];
-  // What the session's own options have to be, by id: a recipe's, such as the mode, or a chosen model.
-  // A session that cannot have one is refused.
+  // What the session's own options have to be, by id: a recipe's, such as the mode. A session that cannot
+  // have one is refused, and so is one that cannot have the model or the effort, which each agent has under
+  // an id of its own. Null is the agent's own choice.
   options?: Record<string, string | boolean>;
+  model?: string | null;
+  effort?: string | null;
   // Passed to the agent under ACP's `_meta`.
   meta?: Record<string, unknown>;
 };
@@ -329,9 +332,9 @@ export async function connectAgent(child: ChildProcessWithoutNullStreams, { app,
   }
 
   // A session without an option it has to have is none to work in: one left in "auto" asks no permission.
-  async function setUp(session: Session, answer: Record<string, unknown>, wanted?: Record<string, string | boolean>): Promise<void> {
+  async function setUp(session: Session, answer: Record<string, unknown>, request: SessionRequest): Promise<void> {
     try {
-      await applyAnswer(session, answer, wanted);
+      await applyAnswer(session, answer, request);
     } catch (error) {
       await close(session.id).catch(() => undefined);
       throw error;
@@ -339,22 +342,25 @@ export async function connectAgent(child: ChildProcessWithoutNullStreams, { app,
   }
 
   // What the agent answered to a start or a resume, and then the options that have to be otherwise.
-  async function applyAnswer(session: Session, answer: Record<string, unknown>, wanted: Record<string, string | boolean> = {}): Promise<void> {
+  async function applyAnswer(session: Session, answer: Record<string, unknown>, request: SessionRequest): Promise<void> {
     if (Array.isArray(answer.availableCommands)) {
       emit(session.id, session.readUpdate({ sessionUpdate: 'available_commands_update', availableCommands: answer.availableCommands }));
     }
     // Version 1's older way to say the mode. Kept, and not offered: no agent we have tried needs it.
     if (answer.configOptions == null && answer.modes != null) emit(session.id, { kind: 'extra', name: 'modes', data: answer.modes });
     let options = readOptions(session, answer);
-    for (const [id, value] of Object.entries(wanted)) {
-      if (!options.some((option) => option.id === id)) throw new Error(`The agent has no option "${id}", which had to be "${value}"`);
-      if (isSetTo(options, id, value)) continue;
+    const wanted = wantedOptions(request);
+    for (const each of wanted) {
+      const { name, value } = each;
+      const id = wantedIn(options, each)?.id;
+      if (id === undefined) throw new Error(`The agent has no option "${name}", which had to be "${value}"`);
+      if (isSet(options, each)) continue;
       const change = { sessionId: session.id, configId: id, ...dialect.optionValue(value) };
       options = await line.request('session/set_config_option', change, (changed) => readOptions(session, isRecord(changed) ? changed : {}));
     }
     // Only now: setting one option can change another.
-    for (const [id, value] of Object.entries(wanted)) {
-      if (!isSetTo(options, id, value)) throw new Error(`The agent did not set its option "${id}" to "${value}"`);
+    for (const each of wanted) {
+      if (!isSet(options, each)) throw new Error(`The agent did not set its option "${each.name}" to "${each.value}"`);
     }
   }
 
@@ -429,7 +435,7 @@ export async function connectAgent(child: ChildProcessWithoutNullStreams, { app,
         if (!isRecord(opened) || typeof opened.sessionId !== 'string') throw new Error('The agent started a session and did not say which');
         return { session: ownSession(opened.sessionId), answer: opened };
       });
-      await setUp(session, answer, request.options);
+      await setUp(session, answer, request);
       return session.id;
     },
     resume: async (id, request) => {
@@ -471,7 +477,7 @@ export async function connectAgent(child: ChildProcessWithoutNullStreams, { app,
         }
         throw refusal;
       }).finally(() => resuming.delete(id));
-      await setUp(session, answer, request.options);
+      await setUp(session, answer, request);
     },
     send: async (id, content) => {
       if (gone !== undefined) throw gone;
@@ -490,8 +496,8 @@ export async function connectAgent(child: ChildProcessWithoutNullStreams, { app,
     answer: (id, answer, by) => {
       const question = questions.get(id);
       if (question === undefined) throw new Error('This question is no longer open');
-      const { choices } = question;
-      if (!fits(answer, choices)) throw new Error('That is no answer to this question');
+      const refusal = answerRefusal(answer, question.choices);
+      if (refusal !== null) throw new Error(refusal);
       settle(question, answer, by);
     },
     close,
@@ -512,14 +518,30 @@ function limitsOf(answer: unknown): AccountLimit[] {
 
 const isBusy = ({ state }: Session): boolean => state === 'running' || state === 'needs-you';
 
-const isSetTo = (options: SessionOption[], id: string, value: string | boolean): boolean =>
-  options.some((option) => option.id === id && 'value' in option && option.value === value);
+type WantedOption = { by: 'id' | 'category'; name: string; value: string | boolean };
 
-// `choices` is a permission's; a form has none. To a permission `declined` is no answer: the protocol only
+// The effort last: which efforts there are depends on the model.
+function wantedOptions({ options = {}, model = null, effort = null }: SessionRequest): WantedOption[] {
+  return [
+    ...Object.entries(options).map(([name, value]) => ({ by: 'id' as const, name, value })),
+    ...(model === null ? [] : [{ by: 'category' as const, name: 'model', value: model }]),
+    ...(effort === null ? [] : [{ by: 'category' as const, name: 'thought_level', value: effort }]),
+  ];
+}
+
+const wantedIn = (options: SessionOption[], { by, name }: WantedOption): SessionOption | undefined => options.find((option) => option[by] === name);
+
+function isSet(options: SessionOption[], wanted: WantedOption): boolean {
+  const option = wantedIn(options, wanted);
+  return option !== undefined && 'value' in option && option.value === wanted.value;
+}
+
+// Why the answer is none to its question, or null. `choices` is a permission's; a form has none. To a permission `declined` is no answer: the protocol only
 // has "cancelled" for it, which stops the turn. A no to the one call is a choice that rejects.
-function fits(answer: QuestionAnswer, choices: string[] | undefined): boolean {
-  if (choices === undefined) return !('choice' in answer);
-  return 'choice' in answer ? choices.includes(answer.choice) : 'none' in answer && answer.none === 'cancelled';
+export function answerRefusal(answer: QuestionAnswer, choices: string[] | undefined): string | null {
+  const fits = choices === undefined ? !('choice' in answer)
+    : 'choice' in answer ? choices.includes(answer.choice) : 'none' in answer && answer.none === 'cancelled';
+  return fits ? null : 'That is no answer to this question';
 }
 
 function permissionOutcome(answer: QuestionAnswer): unknown {

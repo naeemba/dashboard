@@ -72,3 +72,5 @@ One line per merged change: date and why.
 - 2026-12-25 — The app's core starts without Electron: `main.ts` split into `core.ts`, handed what
   it needs as plain arguments, and the desktop around it, so v3 can run agents with no window
   (app-rule-3)
+- 2026-12-25 — With agents at work in the runner, the quit asks whether they finish their turns or
+  stop (`quit-question.ts`)

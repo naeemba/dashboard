@@ -1,10 +1,12 @@
-import { lstatSync, mkdirSync, readFileSync, rmdirSync, unlinkSync, writeFileSync } from 'node:fs';
+import { lstatSync, mkdirSync, readdirSync, readFileSync, rmdirSync, rmSync, unlinkSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { readText } from '../app/missing-file';
+import { orMissing, readText } from '../app/missing-file';
+import { processAlive } from '../app/process-alive';
 import { followed, realPlace } from '../app/real-path';
 import { replaceFile } from '../app/replace-file';
 import { isInside } from '../panes/shell-directory';
 import { excludeWith } from '../ship/worktree-roots';
+import { bootId } from '../workers/dead-host';
 import type { ClosedPath } from './sandbox-rules';
 
 // The closed files and folders the app makes before a start, and takes away once nothing in the project
@@ -26,6 +28,29 @@ type Repository = { top: string; shared: string };
 // one project made can be holding for a program of another.
 type Hold = { recordsFolder: string; project: string; paths: string[] };
 const holds = new Set<Hold>();
+// The holds of this process, on the disk for the others: after an update two runners start agents side by
+// side, and one's last agent must not take away a path the other's relies on.
+// ponytail: two processes that change the record in the same instant can lose an entry, which leaves a
+// made file behind; a lock file if that is ever seen.
+const holdsFile = (recordsFolder: string, pid: number): string => path.join(recordsFolder, `holds-${pid}.json`);
+const ownHolds = (recordsFolder: string): Hold[] => [...holds].filter((hold) => hold.recordsFolder === recordsFolder);
+function shareHolds(recordsFolder: string): void {
+  const own = ownHolds(recordsFolder);
+  if (own.length === 0) rmSync(holdsFile(recordsFolder, process.pid), { force: true });
+  else replaceFile(holdsFile(recordsFolder, process.pid), JSON.stringify({ boot: bootId(), holds: own }), 0o600);
+}
+function holdsIn(recordsFolder: string): Hold[] {
+  const others = (orMissing(() => readdirSync(recordsFolder)) ?? []).flatMap((name) => /^holds-(\d+)\.json$/.exec(name)?.[1] ?? [])
+    .map(Number).filter((pid) => pid !== process.pid);
+  return [...ownHolds(recordsFolder), ...others.flatMap((pid) => {
+    const file = holdsFile(recordsFolder, pid);
+    const kept = JSON.parse(readText(file) ?? '{}') as { boot?: string; holds?: Hold[] };
+    // A number from before a restart is somebody else's now.
+    if (kept.boot === bootId() && processAlive(pid)) return kept.holds ?? [];
+    rmSync(file, { force: true });
+    return [];
+  })];
+}
 const recordFile = (recordsFolder: string): string => path.join(recordsFolder, 'closed-paths.json');
 const readRecord = (recordsFolder: string): Made[] => JSON.parse(readText(recordFile(recordsFolder)) ?? '[]') as Made[];
 const writeRecord = (recordsFolder: string, record: Made[]): void => replaceFile(recordFile(recordsFolder), JSON.stringify(record, null, 2), 0o600);
@@ -79,7 +104,7 @@ function remove({ path: made, text, exclude }: Made): void {
 // left. A project's own stay until its last program ends, since its worktrees share one list of files git
 // leaves out.
 export function removeClosedPathsLeftBehind(recordsFolder: string): void {
-  const held = [...holds].filter((hold) => hold.recordsFolder === recordsFolder);
+  const held = holdsIn(recordsFolder);
   const isHeld = (made: Made): boolean => held.some(({ project, paths }) => project === made.project || paths.some((name) => isInside(name, made.path)));
   const record = readRecord(recordsFolder);
   const done = record.filter((made) => !isHeld(made));
@@ -119,7 +144,12 @@ function make({ path: file, text, exclude }: Made): void {
     if (lines !== null) writeFileSync(exclude.file, lines);
   }
   // Never through a link: `wx` refuses one that points at nothing, where a plain write would follow it.
-  writeFileSync(file, text, { flag: 'wx' });
+  try {
+    writeFileSync(file, text, { flag: 'wx' });
+  } catch (error: unknown) {
+    // A start in another process came first: the runner of another build, or another copy of the app.
+    if ((error as NodeJS.ErrnoException).code !== 'EEXIST' || !lstatSync(file).isFile()) throw error;
+  }
 }
 
 type Options = { project: string; repository: Repository | null; recordsFolder: string; mayWrite: string[] };
@@ -134,9 +164,12 @@ export function makeClosedPaths(closed: ClosedPath[], options: Options): { giveB
   const hold: Hold = { recordsFolder, project, paths: closed.map((one) => one.path) };
   holds.add(hold);
   const giveBack = (): void => {
-    if (holds.delete(hold)) removeClosedPathsLeftBehind(recordsFolder);
+    if (!holds.delete(hold)) return;
+    shareHolds(recordsFolder);
+    removeClosedPathsLeftBehind(recordsFolder);
   };
   try {
+    shareHolds(recordsFolder);
     const plan = planned(closed.filter((one) => linkOf.get(one) === undefined), options);
     if (plan.length > 0) writeRecord(recordsFolder, [...readRecord(recordsFolder), ...plan]);
     plan.forEach(make);

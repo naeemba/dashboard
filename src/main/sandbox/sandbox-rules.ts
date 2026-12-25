@@ -195,7 +195,7 @@ export function sandboxRules(request: SandboxRequest, { home, userId, git }: Mac
   const foldersToMake = [...recipe.folders, cacheFolder, temporaryFolder];
 
   const openFolders = [
-    folder, ...ofGit.mayWrite, ...request.moreFolders, ...foldersToMake,
+    ...(request.readOnly ? [] : [folder, ...ofGit.mayWrite, ...request.moreFolders]), ...foldersToMake,
     ...(switches.sharedTemporaryFolder ? TEMPORARY_FOLDERS : []),
   ];
   // One inside an open folder is open already, and opened by itself it could not be replaced.

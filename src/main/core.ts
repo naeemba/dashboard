@@ -35,7 +35,6 @@ import { projectActions, registerProjectChannels } from './actions/project/proje
 import { actionRequests, isRefused, registerActions } from './actions/action';
 import { updateActions, type Installer } from './actions/update/update-actions';
 import { sessionRequests } from './workers/session-requests';
-import { STALL_SWEEP_MS, stallRedraws } from './workers/stall';
 import { poolPorts } from './workers/pane-pool-ports';
 import { projectRequests } from './projects/project-requests';
 import { MANAGER_FOLDER, projectInSlot } from './manager/manager-terminals';
@@ -50,7 +49,7 @@ import { isTimerOn, whileOn } from '../shared/features/features';
 import { featureSwitches } from '../shared/features/is-feature-on';
 import { appMail } from './messages/app-mail';
 import { messageRequests } from './messages/message-requests';
-import { closeSessionSocket, listenForSessions, sessionSocketPath } from './workers/session-socket';
+import { closeSessionSocket, listenForSessions, sessionSocketPath, socketsFolder } from './workers/session-socket';
 import { worktreeActions } from './actions/worktree/worktree-actions';
 import { folderDialogRefusal, keepsScreenCopies, screens, windowHears } from '../shared/remote-host/screens';
 import { appFeatureSwitches } from './features/switches';
@@ -72,7 +71,7 @@ import { registerSessionChannels, sessionActions } from './actions/session/sessi
 import { startHost, type HeldByMain } from './remote-host/host-wiring';
 import { connectAtLaunch, registerRemote } from './remote-host/remote-ipc';
 import { registerPaneOpeners } from './panes/pane-openers';
-import { registerWorkerChannels } from './workers/worker-channels';
+import { registerWorkerChannels, registerWorkerReadings } from './workers/worker-channels';
 import { screenWorkers } from './workers/screen-workers';
 import { workerScreenHost } from './workers/screen-host-client';
 import { channels } from './app/channels';
@@ -111,6 +110,7 @@ import { readLaunchEnvironment } from './app/launch-environment';
 import { worktreeRecordAtLaunch } from './ship/worktree-record-at-launch';
 import { slotPanes } from './panes/slot-panes';
 import { sessionRequestPorts } from './workers/session-request-ports';
+import { appAgents } from './runner/app-agents';
 
 // The app's logic, wired: projects, cards, the queue, messages, limits, settings and records. It imports
 // nothing from Electron, itself or through what it imports (app-rule-3), so it starts in plain Node:
@@ -233,7 +233,7 @@ export function startCore(ports: CorePorts) {
   // why the socket is this run's own.
   const buildFolder = unpacked(path.join(paths.app, '.vite', 'build'));
   const commands = keptCommands(buildFolder, path.join(userData, 'commands'), (message) => logStore.log({ level: 'warn', kind: 'app', message }));
-  const sessionSocket = sessionSocketPath(process.platform, temporary, process.pid);
+  const sessionSocket = sessionSocketPath(process.platform, socketsFolder(process.platform, userData, temporary), process.pid);
   const paneEnvironment = environmentForPanes(process.env, commands, sessionSocket, userData, packaged ? process.execPath : null);
   // gh, glab and git find what the login shell ($SHELL) finds, not only what the Dock gave the app; read
   // now, so the first of them seldom waits on it (git.ts). A PATH it answered without node is said in
@@ -773,19 +773,14 @@ export function startCore(ports: CorePorts) {
       interrupt: (key) => chats.interrupt(key),
     }),
   }));
-  // The stall sweep, which also redraws the workers popup when stallRedraws says (stall.ts).
-  const redraws = stallRedraws();
-  setInterval(whileOn('stalls', () => {
-    if (redraws(workerAnswers.tellStalls())) sendToRenderer('workers:change');
-  }), STALL_SWEEP_MS).unref();
-  // The workers each main ran, for its status line and workers popup (worker-roster.ts).
-  table.handle('workers:read', () => workerAnswers.workers());
-  table.handle('pane:limits', () => workerAnswers.limits());
-  table.handle('workers:queue', () => workerAnswers.queued());
-  table.handle('workers:unqueue', (_screen, slot: number, queueId: string) => workerAnswers.unqueue(slot, queueId));
-  // The manager's queues screen withdraws any project's start as you (pane.unqueue's source 'user').
-  registerActions(table, [workerAnswers.pool.unqueue]);
-  const answerSession = messageRequests({ slotOfProject, agentIn, addressOfPane: mail.addressOfPane, send: mail.sendMessage }, updates.requests(jobRequests({ slotOfProject, queue: jobs }, browser.requests(projectRequests({ slotOf: slotOfProject, openFolders: openProjectPaths, ...project }, actionRequests(cardActionList, workerAnswers))))));
+  registerWorkerReadings(table, workerAnswers, () => sendToRenderer('workers:change'));
+  // Agents over ACP, each in the sandbox and in a process that outlives this one (docs/agents).
+  const agents = appAgents({
+    version, userData, home, buildFolder, sessionSocket, database: records, gitFolders: kept.rows('git-folders'),
+    projects: () => [...openProjectPaths(), ...readRecentPaths(recentsFile)],
+    searchPath: async () => (await shellPathRead()).path, scoped: scopes.whenReady, warn: appWarning,
+  });
+  const answerSession = agents.requests(messageRequests({ slotOfProject, agentIn, addressOfPane: mail.addressOfPane, send: mail.sendMessage }, updates.requests(jobRequests({ slotOfProject, queue: jobs }, browser.requests(projectRequests({ slotOf: slotOfProject, openFolders: openProjectPaths, ...project }, actionRequests(cardActionList, workerAnswers)))))));
   // Every answer waits for the pane host: a pane the command opens or runs in before it has said what it
   // kept would get a fresh shell over one it already has. They wait on the scope check too (panesReady),
   // so no pane starts unscoped for being early. project.open waits for the screen host as well.
@@ -853,6 +848,8 @@ export function startCore(ports: CorePorts) {
     // The transcripts this run put in the temp folder go with it, rather than sitting there until
     // something else tidies up.
     dropWrittenFiles();
+    // Copies nothing more into the records, which close below.
+    agents.leave();
     // Last: what stops above may still move a card.
     records.close();
   }
@@ -867,6 +864,7 @@ export function startCore(ports: CorePorts) {
     // The window has loaded and can be sent a message.
     windowLoaded: () => checkReviewLoop(sayReviewLoop),
     beforeQuit: quitSteps, quitCancelled: updates.quitCancelled,
+    agentsRunning: agents.running, stopAgents: agents.stopAll,
     shellsDieAtQuit: panes.workDiesAtQuit, editorDiesAtQuit: panes.editorDiesAtQuit,
     // A second launch is read the way this one was, once it has brought the window forward.
     launchedAgain,

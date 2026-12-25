@@ -19,7 +19,7 @@ function linked(agentSettings: boolean, more: Partial<SandboxRequest> = {}) {
   const request = {
     role: 'worker', worktree: path.join(link, 'one'),
     recipe: { folders: ['~/.agent'], settings: ['~/.agent/settings.json', '~/.agent/hooks/start'].map((name) => ({ path: name, kind: 'file', text: '' })), projectSettings: [] },
-    switches: { ...FIRST_SWITCHES, agentSettings }, moreFolders: [path.join(link, 'store')], appFolders: [], cacheFolder: path.join(link, 'cache'), recordsFolder: path.join(link, 'records'),
+    switches: { ...FIRST_SWITCHES, agentSettings }, moreFolders: [path.join(link, 'store')], appFolders: [], cacheFolder: path.join(link, 'cache'), gitFolder: null, agentFolders: [], recordsFolder: path.join(link, 'records'),
     environment: { TMPDIR: path.join(link, 'tmp'), PATH: [link, 'relative'].join(path.delimiter) }, ...more,
   } as SandboxRequest;
   return { base, disk, home, dotfiles, link, answer: realRequest(request, home) };
@@ -74,4 +74,11 @@ it('drops a temporary folder that is no whole path, which would open the folder 
   for (const TMPDIR of ['', '.', 'tmp']) {
     expect(real(linked(false, { environment: { TMPDIR, LANG: 'C' } }).answer).request.environment).toEqual({ LANG: 'C' });
   }
+});
+
+it('refuses a folder reached through a link another project\'s agent could have made', () => {
+  const { base, link } = linked(false);
+  expect(linked(false, { agentFolders: [path.join(base, 'elsewhere')] }).answer).not.toHaveProperty('refused');
+  const request = { role: 'worker', worktree: path.join(link, 'one'), recipe: { folders: [], settings: [], projectSettings: [] }, switches: FIRST_SWITCHES, gitFolder: null, moreFolders: [], appFolders: [], cacheFolder: path.join(base, 'cache'), recordsFolder: path.join(base, 'records'), environment: {} } as Omit<SandboxRequest, 'agentFolders'> as SandboxRequest;
+  expect(realRequest({ ...request, agentFolders: [base] }, base)).toEqual({ refused: agentLinkRefusal(link) });
 });

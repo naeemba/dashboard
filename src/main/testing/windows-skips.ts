@@ -1,5 +1,6 @@
 import { describe, it } from 'vitest';
 import { hasScreenHost } from '../workers/screen-host-protocol';
+import { runnerSocket } from '../runner/runner-protocol';
 
 // A test that sets or reads POSIX file modes skips on Windows, which has none: chmod neither locks a
 // folder against writes nor leaves a mode to read back.
@@ -36,3 +37,6 @@ export const socketFilesSuite = describe.skipIf(process.platform === 'win32');
 
 // A suite that drives the screen host skips where there is none: Windows (hasScreenHost).
 export const screenHostSuite = describe.skipIf(!hasScreenHost(process.platform));
+
+// A suite that drives the runner skips where there is none: Windows (runnerSocket).
+export const runnerSuite = describe.skipIf(runnerSocket(process.platform, '', '') === null);

@@ -23,6 +23,9 @@ its own verbs; this feature only picks the program.
 | `profile` | the `profile` program ([agents](../agents/README.md#profiles-and-rules)) | list, which <purpose> [--profile]; both with `--project` |
 | `app` | the `app` program, here (`app-cli.ts`, `app-program.ts`) | restart: onto a build installed over the app, only on the person's yes ([updates](../updates/README.md#after-a-rebuild)) |
 
+`agent` is a noun left out of the usage: a way to try agents over ACP while they have no screen
+([agents](../agents/README.md#trying-it)).
+
 `pr land <number|url|branch>` lands a pull request; a review worker with merging
 on runs it to land its own (ship-decision-1). It notes the head commit, waits on
 `gh pr checks --watch`, then reads the head again: the watch follows the pull request's head, so
@@ -219,7 +222,8 @@ and answer, then ask; past that they say so and exit 1. `pane notify` and
 
 The app starts in the home folder, with the caller's environment minus its
 Claude session (`CLAUDECODE`, `CLAUDE_PID`, every `CLAUDE_CODE_*` but a sign-in:
-`CLAUDE_CODE_OAUTH_TOKEN` and `CLAUDE_CODE_USE_*`) and the pane
+`CLAUDE_CODE_OAUTH_TOKEN` and `CLAUDE_CODE_USE_*`; without `CLAUDECODE` they are the
+person's own and all stay) and the pane
 variables (`DASHBOARD_*`): every pane inherits the app's environment, and a
 session started with another session's id is not saved. A pane that names a
 userData folder (`DASHBOARD_USER_DATA`, set in a copy run with

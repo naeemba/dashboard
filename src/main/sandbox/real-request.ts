@@ -11,7 +11,7 @@ import { TEMPORARY_FOLDERS } from './sandbox-rules';
 // answers with real paths, which the others are compared with.
 //
 // A link an agent could have made is not followed: it would choose what the next start opens. What is in
-// `.git` is not looked at here: isRecordedWorktree does for a worker, and for main nothing here can tell.
+// `.git` is not looked at here: isRecordedWorktree and isOwnGitFolder do that once git has been read.
 
 type RealRequest = { refused: string } | { request: SandboxRequest; notes: string[] };
 
@@ -63,7 +63,7 @@ export function realRequest(request: SandboxRequest, home: string): RealRequest 
   };
   const openedAlone = switches.agentSettings ? settings.map((one) => one.path).filter((name) => openAbove(name) === undefined) : [];
   // The system's temporary folders whatever the switch says: another agent may have them open.
-  const writable = [...openFolders, ...TEMPORARY_FOLDERS].map(realPlace);
+  const writable = [...openFolders, ...request.agentFolders, ...TEMPORARY_FOLDERS].map(realPlace);
   const agentLink = [...openFolders, ...openedAlone].flatMap((name) => followed(name).links).find((link) => writable.some((folder) => isInside(link, folder)));
   if (agentLink !== undefined) return { refused: agentLinkRefusal(agentLink) };
   const unopened = switches.agentSettings ? settings.flatMap((one) => settingsPlace(one.path).link ?? []) : [];

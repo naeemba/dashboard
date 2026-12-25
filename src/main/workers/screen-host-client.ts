@@ -3,8 +3,8 @@ import type net from 'node:net';
 import path from 'node:path';
 import { inputQueue } from '../chat/input-queue';
 import { launchPaneHost } from '../panes/pane-host-client';
-import { attempt, reachHost } from '../panes/host-socket';
-import { line, lineReader } from '../panes/pane-host-protocol';
+import { attempt, greet, reachHost } from '../panes/host-socket';
+import { line } from '../panes/pane-host-protocol';
 import { endDeadHostUnlessAnswering } from './dead-host';
 import { screenHostSocket, type AskCallback, type FromScreenHost, type HostedParams, type HostedSession, type KeptSession, type ToScreenHost } from './screen-host-protocol';
 
@@ -27,7 +27,6 @@ export type ScreenHost = {
 
 type Listener = (message: FromScreenHost) => void;
 
-const ANSWER_WAIT_MS = 5000;
 const HOST_STOPPED = 'The screen host stopped';
 export const HOST_NOT_ANSWERING = 'The screen host is running for another Dashboard, or did not answer, and may still be running this worker: it was not started a second time';
 
@@ -41,47 +40,34 @@ export function screenHost(options: { socket: string | null; launch(): void; con
   let reaching: Promise<boolean> | null = null;
   const send = (message: ToScreenHost): void => { connection?.write(line(message)); };
 
-  // Hello and the host's first answer: the sessions it runs, or busy. Null for no host this time.
-  function greet(socket: net.Socket): Promise<boolean> {
-    return new Promise((resolve) => {
-      let settled = false;
-      const settle = (taken: boolean): void => {
-        if (settled) return;
-        settled = true;
-        clearTimeout(silence);
-        if (!taken) socket.destroy();
-        resolve(taken);
-      };
-      const silence = setTimeout(() => settle(false), ANSWER_WAIT_MS);
-      socket.setEncoding('utf8');
-      socket.on('data', lineReader<FromScreenHost>((message) => {
-        if (!settled) {
-          if (message.type === 'sessions') {
-            kept = new Map(message.sessions.map((session) => [session.key, session]));
-            connection = socket;
-          }
-          return settle(message.type === 'sessions');
-        }
+  // Hello and the host's first answer: the sessions it runs, or busy. False for no host this time.
+  function join(socket: net.Socket): Promise<boolean> {
+    return greet<FromScreenHost>(socket, {
+      taken(message) {
+        if (message.type !== 'sessions') return false;
+        kept = new Map(message.sessions.map((session) => [session.key, session]));
+        connection = socket;
+        return true;
+      },
+      heard(message) {
         if ('key' in message) listeners.get(message.key)?.(message);
-      }));
-      socket.on('close', () => {
-        settle(false);
+      },
+      closed() {
         if (connection !== socket) return;
         connection = null;
         reaching = null;
         kept = new Map();
         for (const [key, listener] of [...listeners]) listener({ type: 'ended', key, error: HOST_STOPPED });
         listeners.clear();
-      });
-      socket.write(line({ type: 'hello' }));
+      },
     });
   }
 
   // The host already running, if one answers: what it kept is known before any project opens.
-  async function join(): Promise<void> {
+  async function joinRunning(): Promise<void> {
     if (options.socket === null) return;
     const socket = await attempt(options.socket);
-    if (socket !== null) await greet(socket);
+    if (socket !== null) await join(socket);
   }
 
   // The host, started when nothing answers.
@@ -89,7 +75,7 @@ export function screenHost(options: { socket: string | null; launch(): void; con
     if (connection !== null) return Promise.resolve(true);
     const socketPath = options.socket;
     if (socketPath === null) return Promise.resolve(false);
-    reaching ??= reachHost(socketPath, options.launch, options.connectTries).then((socket) => socket !== null && greet(socket));
+    reaching ??= reachHost(socketPath, options.launch, options.connectTries).then((socket) => socket !== null && join(socket));
     return reaching;
   }
 
@@ -100,7 +86,7 @@ export function screenHost(options: { socket: string | null; launch(): void; con
     throw new Error(HOST_NOT_ANSWERING);
   }
 
-  const ready = join();
+  const ready = joinRunning();
   return {
     ready,
     kept: (key) => kept.get(key),

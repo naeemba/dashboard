@@ -2,9 +2,9 @@ import net from 'node:net';
 import { canConnect } from '../app/can-connect';
 import { hostProof, line, lineReader, prepareHostSocket } from './pane-host-protocol';
 
-// The socket code the pane host and the screen host share: an app reaching a host, starting it when
+// The socket code the pane host, the screen host and the runner share: an app reaching a host, starting it when
 // nothing answers, and a host taking one app at a time. Kept apart from pane-host-server.ts and
-// pane-host-client.ts, which load node-pty, so the screen host's bundle does not.
+// pane-host-client.ts, which load node-pty, so the bundles of the other two do not.
 
 // A first launch starts the host through a login shell, which takes most of a second.
 const CONNECT_TRIES = 50;
@@ -48,6 +48,36 @@ export function attempt(socketPath: string): Promise<net.Socket | null> {
     const socket = net.connect(socketPath);
     socket.once('connect', () => resolve(socket));
     socket.on('error', () => resolve(null));
+  });
+}
+
+// How long a host's first answer may take, in greet.
+const ANSWER_WAIT_MS = 5000;
+
+// An app's hello on a host's socket. `taken` reads the host's first message and says whether the host took
+// this app; answers the same, false for silence and for a close too, and then the socket is gone.
+// `heard` gets every message after the first, and `closed` runs once a host that took the app goes.
+export function greet<From>(socket: net.Socket, { taken, heard, closed }: { taken(first: From): boolean; heard(message: From): void; closed(): void }): Promise<boolean> {
+  return new Promise((resolve) => {
+    let answer: boolean | undefined;
+    const settle = (isTaken: boolean): void => {
+      if (answer !== undefined) return;
+      answer = isTaken;
+      clearTimeout(silence);
+      if (!isTaken) socket.destroy();
+      resolve(isTaken);
+    };
+    const silence = setTimeout(() => settle(false), ANSWER_WAIT_MS);
+    socket.setEncoding('utf8');
+    socket.on('data', lineReader<From>((message) => {
+      if (answer === undefined) return settle(taken(message));
+      if (answer) heard(message);
+    }));
+    socket.on('close', () => {
+      settle(false);
+      if (answer) closed();
+    });
+    socket.write(line({ type: 'hello' }));
   });
 }
 

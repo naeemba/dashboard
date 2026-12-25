@@ -213,6 +213,22 @@ function crashed(steps: readonly string[]): { file: string; database: DatabaseSy
 // A step that has shipped has run on people's files and never runs there again, so an edit to it
 // reaches nobody but new installs (records-rule-1). Add a step instead, and its line here.
 describe('LAYOUT_STEPS', () => {
+  it('gives a file that has the messages the agents\' tables too, and a new file both', () => {
+    const tables = (file: string) => holds(file, "SELECT name FROM sqlite_schema WHERE type = 'table' AND name IN ('messages', 'agent_sessions', 'agent_events') ORDER BY name").map((row) => (row as { name: string }).name);
+    const atMessages = LAYOUT_STEPS.findIndex((step) => step.includes('CREATE TABLE messages')) + 1;
+    const old = newFile();
+    const database = openRecords(old, silent, LAYOUT_STEPS.slice(0, atMessages));
+    database.exec("INSERT INTO messages (key, time, receiver_project, receiver_place, text, urgency, state) VALUES ('k', 't', '/work', 0, 'hello', 'wakes', 'written')");
+    database.close();
+    expect(tables(old)).toEqual(['messages']);
+    for (const file of [old, newFile()]) {
+      openRecords(file, silent).close();
+      expect(tables(file)).toEqual(['agent_events', 'agent_sessions', 'messages']);
+      expect(layoutOf(file)).toEqual({ user_version: LAYOUT_STEPS.length });
+    }
+    expect(holds(old, 'SELECT text FROM messages')).toEqual([{ text: 'hello' }]);
+  });
+
   it('are only ever added to', () => {
     expect(LAYOUT_STEPS).toMatchInlineSnapshot(`
       [
@@ -263,6 +279,29 @@ describe('LAYOUT_STEPS', () => {
           WHERE state.kind = 'held-notices' AND held.type = 'text'
           ORDER BY state.name, held.key;
         DELETE FROM state WHERE kind = 'held-notices';",
+        "CREATE TABLE agent_sessions (
+          id TEXT PRIMARY KEY,
+          agent TEXT NOT NULL,
+          agent_session TEXT,
+          project TEXT NOT NULL,
+          role TEXT NOT NULL,
+          folder TEXT NOT NULL,
+          level TEXT NOT NULL,
+          model TEXT,
+          effort TEXT,
+          switches TEXT NOT NULL CHECK (json_valid(switches)),
+          state TEXT NOT NULL,
+          reason TEXT,
+          protection TEXT CHECK (json_valid(protection)),
+          copied INTEGER NOT NULL
+        ) STRICT;
+        CREATE TABLE agent_events (
+          session TEXT NOT NULL REFERENCES agent_sessions (id),
+          number INTEGER NOT NULL,
+          time TEXT NOT NULL,
+          event TEXT NOT NULL CHECK (json_valid(event)),
+          PRIMARY KEY (session, number)
+        ) STRICT, WITHOUT ROWID;",
       ]
     `);
   });

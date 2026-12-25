@@ -4,6 +4,7 @@ import { isOpenableLink } from '../../shared/panes/links';
 import { frameNavigation, viewerKey, windowMayNavigate } from '../app/window-navigation';
 import type { Settings } from '../../shared/settings/settings';
 import { TITLE_BAR_HEIGHT } from '../../shared/app/theme';
+import { quitQuestion } from '../app/quit-question';
 
 // The window and the question its close asks. Main-process wiring, out of main.ts because main had
 // reached its 600-line ceiling; nothing here decides anything a test could reach.
@@ -28,6 +29,9 @@ export type AppWindowOptions = {
   shellsDieAtQuit(): boolean;
   // The editor's shell runs in the app this time, so the quit stops it rather than keeping it.
   editorDiesAtQuit(): boolean;
+  // How many agents in the runner have a turn, and stopping them all: left alone, they finish it.
+  agentsRunning(): number;
+  stopAgents(): Promise<void>;
   // Whether a contents is a browser tab's (browser-views.ts), the one kind a web page loads in.
   isBrowserTab(contents: Electron.WebContents): boolean;
   // The keys as the settings bind them now.
@@ -123,20 +127,19 @@ export function openAppWindow(options: AppWindowOptions): BrowserWindow {
     // Anything but Quit forgets an armed update, a dialog that failed included: left armed, the next
     // quit the person confirms would install it and open the app again (updates-rule-1).
     let confirmed = false;
+    const { answers, detail } = quitQuestion({ shellsDie: options.shellsDieAtQuit(), editorDies: options.editorDiesAtQuit(), agentsRunning: options.agentsRunning() });
     void dialog.showMessageBox(window, {
       type: 'question',
-      buttons: ['Cancel', 'Quit'],
+      buttons: answers.map(({ label }) => label),
       defaultId: 0,
       cancelId: 0,
       message: 'Quit Dashboard?',
-      detail: options.shellsDieAtQuit()
-        ? 'Every Claude screen stops, and every shell in every open project is killed, including anything still running in one.'
-        : options.editorDiesAtQuit()
-          ? 'Every Claude screen stops, and so does the editor. The worker panes\' shells keep running and come back when Dashboard opens again.'
-          : 'Every Claude screen stops. The editor and the worker panes\' shells keep running and come back when Dashboard opens again.',
+      detail,
     }).then(async ({ response }) => {
-      if (response !== 1) return;
+      const does = answers[response]?.does ?? 'stay';
+      if (does === 'stay') return;
       confirmed = true;
+      if (does === 'stop-agents') await options.stopAgents();
       await options.beforeQuit();
       window.destroy();
     }).finally(() => {

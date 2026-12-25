@@ -4,9 +4,9 @@ The base of v3's agent layer: a connection to any coding agent that speaks
 [ACP](https://agentclientprotocol.com), version 1 or 2, and one format for all
 that an agent says. It needs no Claude.
 
-Nothing in the app uses it yet but `dashboard profile`. Today's Claude screen (`docs/chat`) is
-separate, and the runner of stage 2 is what will wire this in. The plan is in [part 4 of the
-details](../research/v3-plan-details.md#4-the-agent-layer).
+It has no screen yet: `dashboard profile` and a hidden command ([below](#trying-it)) use it.
+Today's Claude screen (`docs/chat`) is separate. The plan is in
+[part 4 of the details](../research/v3-plan-details.md#4-the-agent-layer).
 
 ## The connection
 
@@ -103,19 +103,105 @@ Three things a screen has to know, all seen with a real agent:
   was open before stays open, with its questions and held messages, and only its
   children are taken back.
 
+## The runner
+
+A process that holds the agents, so a turn goes on while the app is closed. The
+app starts it when the first agent starts, never at login, and it exits once no
+app is connected and nothing is left to do. There is one for each build of the app, told apart by
+its socket's name. It is found, claimed and replaced the way the pane host is
+(`host-socket.ts`, `dead-host.ts`; `docs/panes`). None on Windows yet.
+
+**The spool.** What an agent says is added to a plain file, a JSON value a line,
+before the app hears that there is more. The app copies it into its records and
+notes the last number it has in the same write, so a crash of either side loses
+nothing and repeats nothing (agents-decision-5). The first line says the file's
+version. A line cut in half by a crash is left where it is. A file from a newer
+build is left too, and the log says so. The file goes once the session is over
+and copied.
+
+**Leaving.** With no app connected, the runner brings things to an end:
+
+| What an agent is doing | What happens |
+|---|---|
+| In a turn | It goes on to its end, for two hours at most, and is then stopped |
+| Nothing | It is stopped at once. A message starts it again |
+| Asking what only the person can answer | It is stopped, and the question is kept. The answer starts it again, and is used once if it asks the very same thing in that turn |
+
+An app of the same build that comes back in time takes over what still runs. One
+of another build tells the old runner to finish, reads what it writes, and
+starts new work in a runner of its own. The quit asks which it shall be when
+agents are at work: "Let 2 running finish", or "Stop everything". A restart for
+an update lets them finish.
+
+**Starting and stopping.** An agent has three minutes to open its session, and can be
+stopped before that. When it asks something meanwhile, the three minutes start again
+after the answer. A message or an answer to a session that is being stopped
+waits until its agent is gone, and then starts it again. Messages to a session go in one
+at a time, so a second one waits while the first starts the agent. A stop refuses
+what was sent before it and still waits; what is sent after it starts the agent again.
+One that comes while the runner is still on its way up waits for it, and then stops the agent.
+
+**When it ends badly.** An agent that dies, or a killed runner and every agent in
+it, leaves the session `interrupted`. The next message resumes it. The history an
+agent then repeats is not stored again. When the last of a spool cannot be copied
+(a full disk), the file stays, and the session's next message or answer copies it
+first, or is refused.
+
+**The profile.** A start asks which [profile](#profiles-and-rules) the rules give the
+folder's role (`worker`, `main` or `manager`) and uses its agent, model, effort, level
+and switches. The records keep them with the session, and a resume uses those, whatever
+the rules say since: a session started with pushing closed keeps it closed.
+
+**Levels.** A session has one, its profile's:
+
+| Level | Permission questions | What the sandbox adds |
+|---|---|---|
+| `ask` | The person's | |
+| `go-ahead` | Answered with "allow once" by the app, in the sandbox only | |
+| `read-only` | The same | The project, git and the package store are read only; pushing, the shared `/tmp` and Docker are closed |
+
+A form always goes to the person. Without a sandbox `go-ahead` asks as `ask`
+does, and `read-only` does not start.
+
+**The sandbox.** Every agent starts in it with its profile's switches
+([sandbox](../sandbox/README.md)). Where this machine has none, the session runs
+without, is marked not protected and says why. Only the machine may be the
+reason: the runner tries the sandbox once by itself, and a refusal it did not get
+there (a link in a worktree's place) starts nothing (agents-decision-6). Before
+each start, a resume included:
+
+- the project's git folder has to be the one it had before an agent ran there,
+  kept in the records (`project-git-folder.ts`). A `.git` folder inside the project
+  is its own;
+- a worker's folder has to be in the project's worktrees folder, and one that git
+  has on record there;
+- no link in any project, worktree or the manager's folder is followed on the way.
+
+### Trying it
+
+`dashboard agent`, left out of `dashboard --help`, starts a session in the folder
+it is run in and prints what it says, a JSON value a line. `agent start` takes the
+prompt, and `--profile <name>` for a profile other than the rules' own; it also says
+why it took the profile it did. Then there are `send`, `answer`, `cancel`, `stop`,
+`list` and `read`. `dashboard agent --help` has them all. Claude needs
+`npm install -g @agentclientprotocol/claude-agent-acp`.
+
 ## Recipes
 
 A recipe is what an agent's name stands for, as data: how to find it, start it
 and sign in, the version it was tried with, the folders it writes, the files
 that stay closed, its variables, the options a session starts with, and how to
-turn off its own sandbox. One is written only after its agent has been run
-(agents-decision-3), so there is one.
+turn off its own sandbox. It also names what a session of the agent sets for its
+programs, so an app started inside one does not hand that on. One is written only after its agent
+has been run (agents-decision-3), so there is one.
 
 ### Claude
 
 Found in [the trial](../research/v3-trial.md), and run again on 2026-12-25
 through this connection, outside a sandbox, with claude-agent-acp 0.119.2, in
-both versions of ACP. Each line below was tried with and without it:
+both versions of ACP; the same day once more in the runner and the sandbox: an
+edit, a form, a command, a message during a turn, a cancel, a killed agent, a
+killed runner, a resume, and the app gone and back. Each line below was tried with and without it:
 
 | In the recipe | Without it |
 |---|---|
@@ -125,10 +211,10 @@ both versions of ACP. Each line below was tried with and without it:
 
 ## Profiles and rules
 
-The person says which agent does what. Nothing starts through this yet
-([the plan](../research/v3-plan-details.md#profiles-and-rules)): the workers of
-today's Claude connection still run on `workers.model` and `workers.effort`
-([settings](../settings/README.md)).
+The person says which agent does what. Only the sessions of
+[the runner](#the-runner) start through this ([the
+plan](../research/v3-plan-details.md#profiles-and-rules)): the workers of today's Claude connection
+still run on `workers.model` and `workers.effort` ([settings](../settings/README.md)).
 
 A **profile** is a name for these. A **rule** gives a purpose a profile. Both are
 written by hand, in settings.json (for one project under `projects`, below) or in
@@ -237,7 +323,18 @@ which models it has, whether the person is signed in and how its limit stands
 - The recipes: `src/main/agents/recipes/`, all of them in `recipes.ts`
 - Profiles, in `src/main/agents/profiles/`: `profile.ts` reads what is written,
   `start-choice.ts` chooses, `held-profile.ts` holds a project's to the person's, `agent-offer.ts`
-  asks an agent what it has, and `profile-cli.ts` and `profile-program.ts` are the command
+  asks an agent what it has, `machine-choice.ts` chooses with this machine's files and agents, and
+  `profile-cli.ts` and `profile-program.ts` are the command
+- The runner, in `src/main/runner/`. Its process: `runner-entry.ts`,
+  `runner-server.ts`, `start-agent.ts`, `permission-level.ts`, `spool.ts`. The
+  app's side: `runner-client.ts`, `agent-store.ts`, `agent-place.ts`,
+  `project-git-folder.ts`, `agent-request.ts`, `agent-launch.ts`, wired in
+  `app-agents.ts`. Both: `runner-protocol.ts`
+- The actions `src/main/actions/agent/agent-actions.ts`, and the command:
+  `agent-cli.ts`, `agent-program.ts`, `agent-requests.ts`
+- Its bundles: `vite.runner.config.ts`, `vite.sandbox-runtime.config.ts`
+- Its tests, against real processes: `runner.test.ts`, `runner-sandbox.test.ts`,
+  `runner-fixture.ts`
 - What holds the rules: `src/main/agents/agent-names.test.ts`
 
 ## Scenarios
@@ -251,6 +348,18 @@ which models it has, whether the person is signed in and how its limit stands
 - Given a session whose agent was stopped, when it is resumed, then its
   conversation comes first, marked as replayed, up to `history-end`.
 
+- Given a turn in progress, when the app closes and opens again, then the turn has
+  gone on, and all it said is there once.
+- Given the app closed during a turn, when the turn ends, then the runner exits, and
+  the next app reads the turn's end.
+- Given an agent that asks while the app is closed, when the person answers after
+  the next launch, then the agent starts again with the answer.
+- Given a session started on one profile, when the rules name another and the session
+  is resumed, then it keeps the model, effort, level and switches it started with.
+- Given the runner is killed, then its agents end, the sessions are interrupted, and
+  a message resumes one.
+- Given an update while an agent works, then the old build's runner finishes the
+  turn, and new sessions run in the new build's.
 - Given a rule for `worker` in both files, when a worker of that project is asked
   about, then the project's profile is used.
 - Given `"level": "yolo"` in the profile a rule names, when `dashboard profile list`
@@ -266,6 +375,17 @@ which models it has, whether the person is signed in and how its limit stands
 
 ## Open questions
 
+- Still to do: a real Claude started through a profile, quit during a turn, reopened and
+  resumed. Only the stand-in agent has done it. It has to use the person's own
+  `~/.claude`, with them present: a renewal in a copy of the sign-in can sign them out
+  ([rule 5 of the trial](../research/v3-trial.md#rules-the-trial-added)).
+- A session whose agent cannot resume is refused, with nothing to go on from but a
+  new one.
+- A project that had no git folder when its first agent ran, and gets one outside
+  itself later (it became a submodule), is refused: there is no way to say yes yet.
+- A killed runner leaves the sandbox library's own small folder in `/tmp`.
+- Work an agent leaves in the background after its turn does not keep the runner: it
+  ends with the agent once the app has gone.
 - On a Mac a folder may be written in another letter case. If `realPath` keeps the
   case it is given, a project listed as `~/CRM` misses what settings.json says for
   `~/crm`. Not tried.
@@ -281,8 +401,7 @@ which models it has, whether the person is signed in and how its limit stands
   Opening only the folders it writes would be safer, and needs a run inside the
   sandbox first.
 - An `extra` can name the person's account and plan: Claude sends both with
-  each sign-in state. Whoever stores the events decides whether to keep it.
-- `order` counts from 1 in each connection. The runner has to go on from where
-  the last one of a session stopped.
+  each sign-in state. The runner keeps it: the spool and the records are readable
+  by the person alone.
 - Modes the way version 1 had them, before options, are kept as an `extra` and
   cannot be set. No agent we have run needs it.

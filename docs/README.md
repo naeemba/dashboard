@@ -46,7 +46,7 @@ lint or CI step that holds it.
 | [processes](processes/README.md) | The systemd scope each pane runs in, and the agents, panes and jobs slices |
 | [sandbox](sandbox/README.md) | Any program started with limits on what it reads, writes and reaches, a switch for each |
 | [jobs](jobs/README.md) | The machine-wide queue of heavy runs, and the guard that sends them there |
-| [agents](agents/README.md) | v3's connection to any coding agent over ACP, in one message format, the recipes, and the profiles and rules that say which agent does what. Only `dashboard profile` uses it yet |
+| [agents](agents/README.md) | v3's connection to any coding agent over ACP, in one message format, the recipes, the profiles and rules that say which agent does what, and the runner that keeps agents working while the app is closed. No screen yet |
 | [records](records/README.md) | The app's own records in one SQLite file: its layout steps, copies, damage, the state a restart brings back, 2.x's files read in once, every file the app writes and why, and the events table |
 | [messages](messages/README.md) | What the app and the sessions say to a session, kept in the records until it arrives, and `dashboard message send` |
 | [friction](friction/README.md) | What got in the agents' way: the app's refusals and failures, the agents' feedback, the manager's Feedback section |

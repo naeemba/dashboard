@@ -115,6 +115,7 @@ its own side. In `main/`, only `main.ts` and `main/electron/` import Electron (a
   `src/main/electron/`, the only folder that imports Electron: `launch-gate.ts`, `app-window.ts`,
   `window-channels.ts` (the channel table answered to the window), `squirrel-installer.ts`
   ([updates](../updates/README.md)) and `browser-views.ts` ([browser](../browser/README.md))
+- What the quit asks: `quit-question.ts` and its test
 - Process and window: `index.html` and its test, `renderer.ts`, `preload.ts`, `bridge.ts`,
   `channels.ts`, `channel-names.test.ts` (app-rule-1), `window-navigation.ts` and its test
 - Build: `vite.build-version.ts`, `vite.changelog.ts` and their tests at the
@@ -363,8 +364,8 @@ on Windows `localhost` bound to `::1` alone while the window asked
 
 ## Open questions
 
-- `core.ts` is at 591 code lines, after the window, the notices and the quit
-  stayed behind in `main.ts`, which is at 93. `renderer.ts` is at 600, after the pane listeners
+- `core.ts` is at 600 code lines, its ceiling, after the window, the notices and the quit
+  stayed behind in `main.ts`, which is at 94. `renderer.ts` is at 600, after the pane listeners
   moved into `pane-output-wiring.ts`, the board's file listener into `board-wiring.ts` and the
   notes' into `notes-wiring.ts`. A feature that adds code to `core.ts` or `renderer.ts` past its
   ceiling needs a seam split out first (workflow-decision-1); the next one in `core.ts` is a

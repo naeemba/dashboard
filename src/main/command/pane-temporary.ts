@@ -1,7 +1,8 @@
-import { createHash, randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import { mkdirSync, readdirSync, renameSync, rm } from 'node:fs';
 import path from 'node:path';
 import { cacheHome } from '../app/config-home';
+import { hashed } from '../app/hashed';
 import { orMissing } from '../app/missing-file';
 import { paneOfKey } from '../panes/pane-host-protocol';
 
@@ -29,7 +30,6 @@ export type TemporaryFolders = {
   prune(liveKeys: Iterable<string>): void;
 };
 
-const hashed = (text: string, length: number) => createHash('sha256').update(text).digest('hex').slice(0, length);
 const projectPrefix = (projectPath: string) => `${hashed(projectPath, 10)}-`;
 const folderName = (key: string) => {
   const { projectPath, index } = paneOfKey(key);

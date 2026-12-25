@@ -151,6 +151,12 @@ settings, and stays.
 | install-slices | processes.install-slices, `actions/processes/install-slices.ts`, bound in `processes/launch-scopes.ts` | launch, once systemd answers | no |
 | stop-earlier-mains | processes.stop-earlier-mains, `actions/processes/stop-earlier-mains.ts`, bound in `processes/launch-scopes.ts` | launch, once systemd answers; a main about to start whose name one still held | no |
 
+### agent
+
+| Verb | Where | Doors | Bypass |
+|---|---|---|---|
+| start, send, answer, cancel, stop, list, read | agent.start and the rest, `actions/agent/agent-actions.ts`, bound in its `agentActions` | CLI `agent`, through `runner/agent-requests.ts` | no |
+
 ### job
 
 | Verb | Where | Doors | Bypass |
@@ -197,6 +203,9 @@ One row per noun.verb, and what it decides that its callers do not.
 | update.restart | that a download is staged and is the release; the update armed and the quit asked for |
 | processes.install-slices | which slice units are missing, never one that is there; a reload only when one was written |
 | processes.stop-earlier-mains | which main scopes an earlier launch of this app (or an older build) left, never this launch's or another app folder's; what the stop left running |
+| agent.start, agent.send, agent.answer | the session's id; send and answer resume one whose agent is not running |
+| agent.cancel, agent.stop | end the turn, or the agent |
+| agent.list, agent.read | every session with its state; what one said after a line |
 | job.run | a new job or the one already registered for the command in the worktree; its place and why it waits |
 | job.list | what runs, what waits and why, the latest done |
 | job.cancel | withdraw or stop, only from the project that registered it; who else is told |
