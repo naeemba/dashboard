@@ -16,9 +16,9 @@ function keptInMemory(): KeptValue {
   let value: unknown;
   return { read: () => value, write: (next) => { value = next; } };
 }
-function lineOf(kept = keptInMemory(), held = ['one', 'two']): AgentLine {
+function lineOf(kept = keptInMemory(), failed = (error: Error): void => { throw error; }): AgentLine {
   const line = agentLine({
-    kept, version: '3.0.0', holds: (session) => held.includes(session), failed: (error) => { throw error; },
+    kept, version: '3.0.0', holds: (session) => ['one', 'two'].includes(session), failed,
     answer: async (session, { args }) => answered(`${session} asked ${args.join(' ')}`),
   });
   open.push(line);
@@ -74,6 +74,22 @@ it('listens elsewhere when another program took its port, and that one learns no
   taker.close();
 });
 
+it('says so when it fails on the port it kept, and goes on', async () => {
+  const kept = keptInMemory();
+  const first = lineOf(kept);
+  await first.for('one');
+  first.close();
+  const made = vi.spyOn(tls, 'createServer');
+  const failures: Error[] = [];
+  const line = lineOf(kept, (error) => { failures.push(error); });
+  const end = await endOf(line, 'one');
+  const error = new Error('too many open files');
+  (made.mock.results[0].value as tls.Server).emit('error', error);
+  made.mockRestore();
+  expect(failures).toEqual([error]);
+  expect(await askOnLine(end, request, undefined)).toEqual(answered('one asked list'));
+});
+
 it('takes no request without the handshake', async () => {
   const { port } = await endOf(lineOf(), 'one');
   const said = await new Promise<string>((resolve) => {
@@ -82,5 +98,5 @@ it('takes no request without the handshake', async () => {
     socket.on('data', (chunk) => { text += chunk.toString('latin1'); }).on('error', () => undefined).on('close', () => resolve(text));
   });
   expect(said).not.toContain('asked');
-  await expect(new Promise((resolve, reject) => { tls.connect({ port, host: '127.0.0.1', rejectUnauthorized: false }, () => resolve('open')).on('error', reject); })).rejects.toThrow();
+  await expect(new Promise((resolve, reject) => { tls.connect({ port, host: '127.0.0.1' }, () => resolve('open')).on('error', reject); })).rejects.toThrow(/handshake failure/);
 });

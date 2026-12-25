@@ -60,6 +60,7 @@ export function agentLine({ kept, version, holds, answer, failed }: AgentLinePor
       }
     });
     server.on('listening', () => {
+      isKeptPort = false;
       const { port: found } = server.address() as net.AddressInfo;
       kept.write({ key, port: found });
       resolve(found);
