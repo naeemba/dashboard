@@ -82,18 +82,19 @@ const CLOSED = `What is closed inside your folder: git's hooks and settings, and
 coding agents. \`git config\` and \`git remote add\` fail there.
 
 `;
-const GIT_OF_MANAGER = `You are in no repository, and the app signs in to git and GitHub only for the agents
-of a project. So \`git fetch\`, \`git push\` and \`gh\` fail here where they need a
-sign-in.`;
+const GIT_OF_MANAGER = `You are in no repository, and the app signs in to git, GitHub and GitLab only for the
+agents of a project. So \`git fetch\`, \`git push\`, \`gh\` and \`glab\` fail here where
+they need a sign-in.`;
 const GIT_OF_READER = `- What only reads works: \`git log\`, \`git diff\`, \`git show\`. \`git commit\`, \`fetch\`,
   \`pull\` and \`push\` fail.
-- \`gh\` goes through the app with the person's sign-in, for reading: pull requests,
-  issues and runs. What changes one is refused.`;
+- \`gh\` and \`glab\` go through the app with the person's sign-in, for reading: pull
+  and merge requests, issues, runs and pipelines. What changes one is refused.`;
 const GIT = `- \`git commit\` works as always. \`git push\`, \`fetch\` and \`pull\` go through the
   app with the person's sign-in, to the remotes the project already has. A push
   is refused where your instructions say that pushing is off.
-- \`gh\` goes the same way, for pull requests, issues and runs of this project, and
-  for reading. \`gh auth\`, \`gh secret\` and \`gh pr checkout\` are refused.
+- \`gh\` and \`glab\` go the same way, for pull and merge requests, issues, runs and
+  pipelines of this project, and for reading. What signs in, reads secrets or checks
+  out a request (\`gh auth\`, \`glab variable\`, \`gh pr checkout\`) is refused.
 - A merge, pull or switch that would change a closed file asks the person, and your
   command waits for the answer. If it gives up first, run the same command again
   later: the answer is kept.`;
@@ -111,7 +112,7 @@ ${open}
 The rest of the machine can be read, except keys, passwords and the app's own
 records, which are hidden: a file you expect and do not find may be one of those.
 
-${closed}Git and GitHub:
+${closed}Git, GitHub and GitLab:
 
 ${git}
 
