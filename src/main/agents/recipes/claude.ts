@@ -2,7 +2,7 @@ import type { SettingsPath } from '../../sandbox/sandbox-request';
 import type { AgentRecipe } from './recipe';
 
 const file = (path: string, text: string): SettingsPath => ({ path, kind: 'file', text });
-const folder = (path: string, reads?: string[]): SettingsPath => ({ path, kind: 'folder', ...(reads !== undefined && { reads }) });
+const folder = (path: string, reads?: string[]): SettingsPath => ({ path, kind: 'folder', reads });
 
 // Folders of settings, the person's own and a project's. The last three are read by the person's own
 // sessions, outside any sandbox, and were not tried in the trial.

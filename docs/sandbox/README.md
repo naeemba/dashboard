@@ -166,9 +166,9 @@ app closed ([when, and how the person hears of it](../agents/README.md#the-runne
 - **Behind a replaced settings link only what the agent reads is looked at**: the files and folders
   its recipe names in its settings folder (`reads`), each followed to its end, also into git's
   folder or outside the project. So `.claude -> .` costs a few reads, and ordinary work in the
-  project tells nothing. A recipe that names none has the whole folder looked at. A named folder
-  with more than 1000 files, those behind its links counted, is said to be too large, and a change
-  in it is not told.
+  project tells nothing. The notice names the files that changed, not their lines. A recipe that
+  names none has the whole folder looked at. A named folder with more than 1000 files, those behind
+  its links counted, is said to be too large, and a change in it is not told.
 - **Hooks are read from the disk**, never asked of git: an agent can write what git answers from.
   All files of the folder `core.hooksPath` names count, with their mode, and for a link where it
   leads. For Husky 9's `.husky/_` it is the folder above. One outside the project is closed, not

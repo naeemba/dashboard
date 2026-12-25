@@ -186,7 +186,7 @@ describe.skipIf(process.platform !== 'linux')('the links to an agent\'s settings
     symlinkSync('agents', link);
     write(path.join(project, 'agents/settings.json'), '{}\n');
     commitAll(project);
-    const check = await start(project, { closed: [{ path: link, reads }] });
+    const check = await start(project, { closed: [{ path: link, made: { kind: 'folder', reads } }] });
     rmSync(link);
     put(link, project, base);
     commitAll(project);

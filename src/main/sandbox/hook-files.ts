@@ -57,18 +57,14 @@ export async function readFiles(listed: { file: string; size: number }[], nameOf
 
 export const CLOSED_FOLDER: HookFile = { is: 'a folder that cannot be opened, so what is in it is not known', isClosedFolder: true };
 
-// Husky 9 names `.husky/_`, whose files run the ones beside it.
+// Husky 9 names `.husky/_`, whose files run the ones beside it. Nothing of a folder that is the whole tree,
+// git's own or outside the tree.
 export async function readHookFiles(named: string | null, top: string, gitFolder: string): Promise<HookFiles> {
   if (named === null) return {};
-  const folder = path.basename(named) === '_' ? path.dirname(named) : named;
-  return readFilesIn([folder, realPlace(folder)], top, gitFolder);
-}
-
-// A folder or a file each. Nothing of one that is the whole tree, git's own or outside the tree.
-async function readFilesIn(places: string[], top: string, gitFolder: string): Promise<HookFiles> {
+  const hooks = path.basename(named) === '_' ? path.dirname(named) : named;
   const listed: { file: string; size: number }[] = [];
   const found: [string, HookFile][] = [];
-  const folders = [...new Set(places)].filter((each) => isInside(each, top) && each !== top && !isInside(each, gitFolder));
+  const folders = [...new Set([hooks, realPlace(hooks)])].filter((each) => isInside(each, top) && each !== top && !isInside(each, gitFolder));
   const isWayClosed = folders.some((folder) => statsOf(folder) === null);
   const list = (file: string): void => {
     const stats = statsOf(file);
@@ -94,6 +90,12 @@ export function withHidden(before: HookFiles, now: HookFiles): HookFiles {
   const hidden = Object.entries(before).filter(([name]) => isWayClosed || folders.some((folder) => name !== folder && isInside(name, folder)));
   return { ...Object.fromEntries(hidden), ...now };
 }
+
+// `now` is as `withHidden` has it.
+export const changedNames = (before: HookFiles, now: HookFiles): string[] => [...new Set([...Object.keys(before), ...Object.keys(now)])]
+  .filter((name) => stateOf(before[name]) !== stateOf(now[name]))
+  // A folder that can be opened again is no news: what is in it is.
+  .filter((name) => now[name] !== undefined || !before[name].isClosedFolder);
 
 // Of a long change what was added comes first, so that no removed lines crowd out one that will run.
 function changedLines(before: string, now: string, limit: ReadLimit): string {

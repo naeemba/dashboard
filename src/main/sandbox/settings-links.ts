@@ -2,13 +2,14 @@ import { randomUUID } from 'node:crypto';
 import { existsSync, lstatSync, renameSync, symlinkSync } from 'node:fs';
 import path from 'node:path';
 import { failureText } from '../../shared/errors/failure';
+import { namedFiles } from '../../shared/ship/named-files';
 import { processAlive } from '../app/process-alive';
 import { followed, linkTarget, realPlace } from '../app/real-path';
 import { isInside } from '../panes/shell-directory';
 import { bootId } from '../workers/dead-host';
 import { standsAsCommitted, type Tree } from './committed-files';
 import { inHeldFolder, notHeldReason } from './held-folder';
-import { stateOf } from './hook-files';
+import { changedNames, withHidden, type HookFiles } from './hook-files';
 import { changeLastShown, readLastShown } from './last-shown';
 import type { ClosedPath } from './sandbox-rules';
 import { readBehind } from './settings-behind';
@@ -23,14 +24,15 @@ type Link = {
   // For one in a working tree, with whether the commit checked out at the start had it: another branch can
   // then have something else there.
   tree?: Tree & { isCommitted: boolean };
-  // The settings an agent reads through it. A runner from before this was kept left none.
+  // The settings an agent reads through one that a commit has.
   reads?: string[];
 };
 // `process` and `boot`: the runner that watches it. With that gone, nobody does.
 export type HeldLink = Link & { id: string; process: number; boot: string };
 // `stays`: tells one version of it from another where the words do not, for what a later look can find again.
-// `behind`: what a link that was left leads to, to be told when that changes.
-export type Found = { title: string; description: string; stays?: string; behind?: Found };
+// `behind`: what a link that was left leads to, to be told when that changes (behindChanged).
+export type Found = { title: string; description: string; stays?: string; behind?: Behind };
+type Behind = { where: string; files: HookFiles };
 
 type HoldOptions = { closed: ClosedPath[]; mayWrite: string[]; git: Tree | null };
 
@@ -39,7 +41,7 @@ export async function holdLinks(recordsFolder: string, { closed, mayWrite, git }
   const id = randomUUID();
   const readsThrough = (link: string, targetOf: (file: string) => string | null): string[] => closed
     .filter((one) => followed(one.path, targetOf).links.includes(link))
-    .flatMap((one) => one.reads?.map((name) => path.join(one.path, name)) ?? [one.path]);
+    .flatMap(({ path: name, made }) => (made?.kind === 'folder' ? made.reads?.map((read) => path.join(name, read)) : undefined) ?? [name]);
   const linksTo = (targetOf?: (file: string) => string | null): string[] => [...new Set(closed.flatMap((one) => followed(one.path, targetOf).links))]
     .filter((link) => mayWrite.some((folder) => link !== folder && isInside(link, folder)));
   const isInTree = (link: string): boolean => git !== null && isInside(link, git.top);
@@ -56,7 +58,7 @@ export async function holdLinks(recordsFolder: string, { closed, mayWrite, git }
       const target = targetOf(link);
       if (target === null) return [];
       const tree = known.get(link)?.tree ?? (git !== null && isInTree(link) ? { top: git.top, own: git.own, isCommitted: committed.has(link) } : undefined);
-      return [{ path: link, target, reads: readsThrough(link, targetOf), ...(tree !== undefined && { tree }) }];
+      return [{ path: link, target, ...(tree !== undefined && { tree }), ...(tree?.isCommitted && { reads: readsThrough(link, targetOf) }) }];
     });
     shown.heldLinks.push(...own.map((link) => ({ ...link, id, process: process.pid, boot: bootId() })));
     return own;
@@ -77,28 +79,27 @@ export async function holdLinks(recordsFolder: string, { closed, mayWrite, git }
 const isInRealFolder = (link: string): boolean => realPlace(path.dirname(link)) === path.dirname(link);
 const isInPlace = ({ path: link, target }: Link): boolean => linkTarget(link) === target && isInRealFolder(link);
 
-const MOST_NAMED = 20;
-
 // A commit has what stands there, and nothing of what an agent writes behind a link: that link itself, or one
 // in a folder.
-async function lookBehind({ path: link, reads = [link] }: Link, top: string): Promise<{ where: string; behind: Found } | null> {
+async function lookBehind({ path: link, reads = [link] }: Link, top: string): Promise<Behind | null> {
   const files = await readBehind(link, reads, top);
   if (files === null) return null;
   const target = linkTarget(link);
-  const named = files.filter(([, file]) => !file.isClosedFolder).map(([name]) => name);
-  const more = named.length > MOST_NAMED ? ` and ${named.length - MOST_NAMED} more` : '';
-  const where = [
-    target === null ? 'What links in it lead to can change without a commit.' : `It leads to ${target} now, and what is there can change without a commit.`,
-    ...(named.length > 0 ? [`An agent reads there: ${named.slice(0, MOST_NAMED).join(', ')}${more}.`] : []),
-    ...files.filter(([, file]) => file.isClosedFolder).map(([name, file]) => `${name} is ${file.is}.`),
-  ].join(' ');
-  return {
-    where,
-    behind: {
-      stays: JSON.stringify(files.map(([name, file]) => [name, stateOf(file)])),
-      title: `What ${link} leads to changed`,
-      description: `${where} Look at it before you start an agent outside the sandbox.`,
-    },
+  const closed = Object.entries(files).filter(([, file]) => file.isClosedFolder).map(([name, file]) => ` ${name} is ${file.is}.`);
+  return { files, where: `${target === null ? 'What links in it lead to' : `It leads to ${target} now, and what is there`} can change without a commit.${closed.join('')}` };
+}
+
+const readNow = (files: HookFiles): string => {
+  const names = Object.keys(files).filter((name) => !files[name].isClosedFolder);
+  return names.length === 0 ? '' : ` An agent reads there: ${namedFiles(names)}.`;
+};
+
+// `before`: what the person was last told of. Null when nothing of it changed.
+export function behindChanged({ path: link }: Link, { where, files }: Behind, before: HookFiles): Found | null {
+  const changed = changedNames(before, withHidden(before, files));
+  return changed.length === 0 ? null : {
+    title: `What ${link} leads to changed`,
+    description: `${where} Changed since you were last told: ${namedFiles(changed)}. Look at it before you start an agent outside the sandbox.`,
   };
 }
 
@@ -110,12 +111,12 @@ export async function checkLink(link: Link): Promise<Found | null> {
   if (tree?.isCommitted && isInRealFolder(link.path)) {
     const committed = await standsAsCommitted(tree, link.path);
     if (committed !== null) {
-      const found = await lookBehind(link, tree.top);
+      const behind = await lookBehind(link, tree.top);
       return {
         stays: JSON.stringify(committed),
-        behind: found?.behind,
+        ...(behind !== null && { behind }),
         title: `${link.path} is no longer the link it was, as the commit checked out or being applied there has it otherwise`,
-        description: `It was a link to ${link.target}. ${found === null ? '' : `${found.where} `}It was left as it is, so that the branch does not look edited. An agent can have made that commit: look at it before you start an agent outside the sandbox.`,
+        description: `It was a link to ${link.target}. ${behind === null ? '' : `${behind.where}${readNow(behind.files)} `}It was left as it is, so that the branch does not look edited. An agent can have made that commit: look at it before you start an agent outside the sandbox.`,
       };
     }
   }
