@@ -22,7 +22,9 @@ none.
   "<text>"`, or the `message_send` tool: a main (`main-<project>`) or a worker
   (`<project>-terminal-<n>`), of the same project or any other. The message
   opens with who sent it, which the app reads off the session that asks and
-  never off the text (messages-decision-7).
+  never off the text (messages-decision-7). An agent in the sandbox writes only to
+  one that may do no more than it does, so never to a Claude screen
+  (command-decision-19).
 - **A main that writes to its own worker gives it work**, as `pane send` does:
   the worker counts as running, and no longer as one whose work is in. A message
   from any other session leaves finished work counted as in; the worker still
@@ -124,9 +126,9 @@ the line on a repeat, and `held-notices.ts` beside it the block of notices.
 
 ## Open questions
 
-- An agent can set its own environment, and a command's sender is read from
-  there. The secret each session will be started with, in the runner's stage,
-  closes that.
+- An agent of today's can set its own environment, and a command's sender is read from
+  there. An agent of the runner cannot: its sender is known by the key of
+  [its line](../command/README.md#from-the-sandbox).
 - Claude Code's own SendMessage still reaches a session past the app: such a
   message is in no table and counts towards no limit. The prompts name `message
   send` instead.

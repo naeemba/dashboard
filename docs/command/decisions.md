@@ -375,3 +375,27 @@ before any check ran is still waited on, and a base whose rules require checks o
 refuses the merge, after which the land waits on them. Serializing lands in the app was the
 alternative for the first case and was passed over: it slows every land to one at a time to avoid a
 refusal that a retry handles.
+
+## command-decision-19: An agent in the sandbox asks over a line with a key of its own
+
+2026-12-25. An agent of the runner could not reach the app at all: the sandbox hides the socket, as
+that door lets anything that opens it start Claude with the person's rights. So main on the runner
+could not start a worker, and a worker could not say what it found.
+
+- **Loopback and a key for each session**, where the other way was one more request on the
+  [door](../sandbox/README.md#the-door) of git and `gh`. The door is the runner's, and goes on with
+  the app closed. These requests are the app's own, and the runner would only have passed them on,
+  with the name of who asks as its word for it.
+- **The key is used for TLS, not sent.** Port numbers are used again: with the app closed, another
+  program could take the port, and a key sent to it would be its to use.
+- **The key is worked out from one kept secret and the session's name.** So nothing is written per
+  session, and an agent that outlives the app is known to the next launch.
+- **What may be asked is a list, refused by default.** The app has the person's full rights and does
+  what a request says. A list of what is forbidden would let through the command added next month.
+- **What was checked is what is passed on.** The app reads the words again after the check, so the
+  rights look at the very words it gets.
+- **`message send` only to a session that may do no more.** Whoever gets a message works on it, so
+  one to today's main, which has the person's full rights, would be a way out. An agent of the
+  runner therefore cannot write to a main that is a Claude screen. A main may write to another
+  project's main on the runner, which is how work is asked for there: that one is held by its own
+  sandbox. That it may merge, where the sender may not, is not compared.

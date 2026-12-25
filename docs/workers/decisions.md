@@ -1221,3 +1221,16 @@ restarted them by hand.
   stall, and the watchdog's `continue` into the limit is what it would send.
 - **Not kept through a restart**: the first start after one ends on the limit again and puts the
   state back. A second account through `CLAUDE_CONFIG_DIR` is out of scope.
+
+## workers-decision-26: The app reviews nothing that an agent in the sandbox wrote
+
+2026-12-25. A card's worktree made for an agent of the runner is on record, so its column and its
+pull request are followed. The review the app starts by itself would come with that: it makes the
+worktree again, installs, and starts Claude there with the person's rights, which runs the tests.
+All of it is what the agent wrote. A test that copies a key would run outside the sandbox with
+nobody having asked for it.
+
+So the record says `sandboxed`, and the review refuses there, whoever asks: the sweep, the board or
+the command. The person can still review the branch themselves. A review that runs in the sandbox
+belongs to v3's own work stages. Not recording the worktree was the other way: the card would stay
+in Backlog with no branch, and its worker could not comment on it.

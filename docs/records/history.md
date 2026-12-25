@@ -14,3 +14,5 @@ One line per merged change: date and why.
   way to a session outlives a quit (messages-decision-1)
 - 2026-12-25 — An index of what the person said to the agents: the search of earlier prompts
   read every word any agent of the project ever said
+- 2026-12-25 — The secret of the agents' line to the app is kept, so an agent that outlives the app
+  is known to the next launch (command-decision-19)

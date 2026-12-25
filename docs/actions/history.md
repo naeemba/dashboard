@@ -12,3 +12,4 @@ One line per merged change: date and why.
   that the guard hook, `dashboard feedback` and main all call, so an audit of actions-rule-1 finds
   why it needs no action
 - 2026-12-25 — agent.start and six more, for sessions of agents over ACP in the runner
+- 2026-12-25 — card.comment: a worker in the sandbox writes on its own card through the app

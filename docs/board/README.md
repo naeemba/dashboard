@@ -414,6 +414,11 @@ told what to know about the board in their system prompt, not in a
 a shipped card and finds its pull request, so an agent does neither. A person
 editing the files in an editor is not stopped.
 
+Main on the runner writes the board by the same command, in its own project. A worker there cannot
+write the project's board from its worktree: `board comment` on its own card is asked of the app,
+which writes it (card.comment), and any other card is refused
+([command](../command/README.md#from-the-sandbox)).
+
 Asked to start the Todo cards, main and a worker start those of the milestone named, or the one the
 person's board shows, and ask which when neither is said: the board command's usage says so. The
 command cannot read the shown milestone, which is kept in the window.

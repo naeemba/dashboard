@@ -203,10 +203,13 @@ which folder, and what it can do there. The texts come from one list of parts
 | The sandbox, `git push`, `gh` and `glab` | No sandbox holds the session |
 | Pushing | The profile closes it: the text then says so. Always for the manager and a reader |
 | A message in the middle of a turn | The agent takes none (`messageDuringTurn`) |
-| Changing the board | Only the main agent is told how, and not as a reader. The manager and a worker are told to read it |
+| Changing the board | Only the main agent is told how, and not as a reader. The manager is told to read it, and a worker to read it and comment on its own card |
 | The page guide | The session only reads |
 | The list of guides | It would be empty. The sandbox's guide is named with the sandbox |
-| Workers, the browser, the job queue, messages | The session cannot reach the app, or the feature is [off](../features/README.md) |
+| Workers | The session is a worker or only reads, it cannot reach the app, or the feature is [off](../features/README.md) |
+| The browser | The session cannot reach the app, its internet or local servers are limited, or the feature is off |
+| The job queue, messages | The session cannot reach the app, or the feature is off |
+| That a worker's last message goes to the agent that gave the task | The session cannot reach the app |
 
 The app knows the role, the profile and the features. Whether a sandbox holds the agent and what it
 declares is known once it has started, so the runner leaves those parts out
@@ -214,9 +217,9 @@ declares is known once it has started, so the runner leaves those parts out
 workers do. It is not told of the main checkout's codegraph index, as they are: the index cannot be
 opened from the sandbox.
 
-**No session of the runner reaches the app yet**: the sandbox hides its socket (`REACHES_APP` in
-`agent-launch.ts`). So none is told of workers, the browser, jobs or messages. Those texts are
-written and have not been followed by an agent.
+**A session in a pane reaches the app** over [a line of its
+own](../command/README.md#from-the-sandbox), which says what each may ask. One in no pane
+(`dashboard agent start`) has none, and is told of nothing that needs it.
 
 **How it gets there.** At system level when the agent declares that, and again on each resume, as
 the protocol asks. Else ahead of the session's first message, once. They go again with the next
@@ -228,11 +231,11 @@ keep only what the person said (agents-decision-10).
 and `dashboard guide <topic>` prints one: `board`, `sandbox`, `pages` (the manager's), and with the
 app in reach `workers`, `browser`, `jobs` and `messages`. Any agent that runs a command can read
 them, and nothing is written to an agent's home. The start puts the command's file in
-`DASHBOARD_COMMAND` and the session's guides in `DASHBOARD_GUIDES`, since the sandbox hides the
-settings that decide them. The board's and the sandbox's differ by role and level, which are in
-`DASHBOARD_GUIDE_READER`: the manager is in no repository and nothing signs in for it, and a reader
-can write nothing of the project. In a terminal every guide whose feature is on can be read, as the
-main agent has it.
+`DASHBOARD_COMMAND`, the session's guides in `DASHBOARD_GUIDES` and the features that are on in
+`DASHBOARD_FEATURES`, since the sandbox hides the settings that decide them. The board's and the
+sandbox's differ by role and level, which are in `DASHBOARD_GUIDE_READER`: the manager is in no
+repository and nothing signs in for it, and a reader can write nothing of the project. In a terminal
+every guide whose feature is on can be read, as the main agent has it.
 
 Today's Claude screens keep the texts they have (`workers/dispatch.ts`,
 [skills](../skills/README.md)).
@@ -500,8 +503,10 @@ system level (`STAND_IN_INSTRUCTIONS`).
   ahead of it, once, and the records hold the person's words alone.
 - Given such an agent whose sign-in ran out, when it refuses the first message and the person signs
   in and sends again, then the instructions go ahead of that message.
-- Given a worker in the sandbox, when it asks for `dashboard guide browser`, then it is told that
-  this session does not have it, and which guides it has.
+- Given a session whose sandbox has a list of sites, when it asks for `dashboard guide browser`,
+  then it is told that this session does not have it, and which guides it has.
+- Given main on the runner, when it runs `pane start "<task>"`, then an agent starts in the sandbox,
+  and its last message comes into main's conversation.
 
 ## Open questions
 

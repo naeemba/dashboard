@@ -21,7 +21,31 @@ When the file is there and cannot be read, or is over 256 KB, the worker is told
 says it in its report. Main's prompt names the file so it stops retyping it into briefs
 (workers-decision-24).
 
+## A worker an agent of the runner starts
+
+Main and the manager on the runner start workers with `pane start`, which is there always
+`pane start --agent`: the worker is an agent of the runner, in the sandbox
+([what may be asked](../command/README.md#from-the-sandbox)). Main on a Claude screen can use
+`--agent` too. It takes a slot and a place in the queue as any other worker does.
+
+- **Which agent, and how free.** The person's profile for `worker` says
+  ([agents](../agents/README.md)). Every switch closed for the agent that asks is closed for the
+  worker. The permission level is not compared: it is the person's own choice for workers.
+- **Where it works.** With `--worktree`, in one made for it. With `--card <id>`, in the card's, made
+  when there is none, and the card goes to Doing with its branch. With neither it only reads, since
+  it would write beside whoever is in the project's folder.
+- **The app installs nothing in such a worktree and runs no git hook there.** Both would run what an
+  agent wrote with the person's rights. The worker is told to install, and does it in its sandbox.
+- **Its report** goes to the agent that asked, while that pane has an agent, and to the page's main
+  otherwise. It comes 10 seconds after the turn ends when the agent says that it left nothing
+  running, and after 3 minutes when it does not say, as with a Claude that does not.
+- **Nothing reviews its card by itself** (workers-decision-26). The card follows its pull request
+  into Review and Done as any other.
+
 ## Files
+
+- What a worker of the runner is started in: `src/main/workers/worker-folder.ts`, and who hears of
+  it: `asking-agent.ts`, `session-request-ports.ts`, tested in `session-requests-agents.test.ts`
 
 Folders: `src/main/workers/`, `src/shared/workers/`.
 
@@ -804,6 +828,13 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
   its session wrote last has written nothing for 60 minutes, then it is sent,
   once per pause, to stop it with TaskStop and run it again with
   `resumeFromRunId` and the run's id (workers-decision-16).
+
+- Given main on the runner and a card with no worktree, when it runs
+  `pane start --card <id> "<task>"`, then a worktree is made, nothing is installed in it, the card
+  is in Doing, and the agent works in the sandbox.
+- Given that worker, when it writes in the project's own folder, then it is refused by the system.
+- Given that card's pull request open and `review.autoLoop` on, then the card goes to Review and no
+  review starts. `board review <id>` says why.
 
 ## Open questions
 
