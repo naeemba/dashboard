@@ -345,6 +345,7 @@ const LIMIT_LINE = "You've hit your 5-hour limit · resets 4:40pm (Asia/Tehran)"
 describe('a failed turn\'s usage limit', () => {
   const given = ['failed', '2:1', '--project', '/work/api', '--failure-input'];
   const now = Date.UTC(2026, 11, 15, 12, 43, 42);
+  // The entry's own reset, a minute off the line's, so the two are told apart.
   const resetsAt = Date.UTC(2026, 11, 15, 13, 11);
   const entry = (error: string, at: number) => JSON.stringify({
     error, isApiErrorMessage: true, timestamp: new Date(at).toISOString(),
@@ -353,7 +354,6 @@ describe('a failed turn\'s usage limit', () => {
   });
   const words = (input: Record<string, unknown>, transcript = '') => hookArguments(given, JSON.stringify(input), () => transcript, now).slice(6);
 
-  // The entry's own reset, a minute off the line's, so the two are told apart.
   const readOff = Date.UTC(2026, 11, 15, 13, 10);
 
   it('carries the line from the input\'s last message or details, and the reset and window from a fresh entry', () => {
