@@ -43,6 +43,9 @@ function changedBy(query: string): string[] | null {
 }
 
 export function graphqlRefusal(query: string, mayWrite: boolean, mayChange: ReadonlySet<string> = MAY_CHANGE): string | null {
+  // GraphQL ends a comment at a lone carriage return, and the two forges do not: they would read fields out of what
+  // is a string here.
+  if (/\r(?!\n)/.test(query)) return 'the app cannot tell where a comment in this query ends. End its lines with \\n, not with \\r alone';
   // A forge that lets a string go over a line's end reads other fields than the ones seen here.
   if (query.replace(TEXT, '').includes('"')) return 'the app cannot tell where a string in this query ends. Write a line break in one as \\n, or give it as a variable';
   const changes = changedBy(query);

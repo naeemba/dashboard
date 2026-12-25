@@ -50,6 +50,9 @@ describe('a gh command of an agent', () => {
     ['api user -H X-HTTP-Method-Override:DELETE', 'the header X-HTTP-Method-Override'],
     ['api graphql -f query={repository{x:tempCloneToken}}', 'tempCloneToken'], ['api repos/{owner}/{repo} --template {{.temp_clone_token}}', 'Use --jq'],
     ['api graphql -f other=x', 'needs its query'], ['api graphql -f query=mutation{deleteRef(input:{}){x}}', 'deleteRef'],
+    ['api graphql -f query={viewer{id\t#\r"""\nx:tempCloneToken\n#"""\n}}', 'where a comment in this query ends'],
+    ['api repos/{owner}/{repo} --cache 1h', 'keeps the answer on the disk'],
+    ['api graphql -f query={enterprise(slug:"x"){ownerInfo{samlIdentityProvider{recoveryCodes}}}}', 'recoveryCodes'],
   ])('gh %s is refused', (line, why) => expect(run(line)).toContain(why));
 
   // A repository has a token to clone it with, also where it stands in a pull request.
