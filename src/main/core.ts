@@ -19,8 +19,7 @@ import { checkReviewLoop } from './ship/review-loop-install';
 import { registerWorktreeChannels } from './ship/worktree-channels';
 import { shellDirectories, shellLiveness } from './panes/shell-directory-lookup';
 import { processTree } from './panes/process-tree';
-import { launchPaneHost, paneHost } from './panes/pane-host-client';
-import { olderHostSockets, paneHostAddress, renewPipeToken } from './panes/pane-host-protocol';
+import { appPaneHost } from './panes/app-pane-host';
 import { diesAtQuit, paneShells } from './panes/pane-shells';
 import { pickShell } from '../shared/panes/shell';
 import { jobRunner } from './jobs/job-runner';
@@ -247,18 +246,7 @@ export function startCore(ports: CorePorts) {
   // own temporary folder on disk (pane-temporary.ts).
   const leases = paneLeases(panePortLeases(path.join(configFolder(process.env, home), 'pane-ports.json'), userData), temporaryFolders(temporaryRoot(process.platform, process.env, home, userData)));
   // Where every pane's shell runs, so it outlives this process: pane-host-client.ts and panes-decision-1.
-  // Built and unpacked beside the commands above, since `node` is what runs it.
-  const paneHostEntry = path.join(buildFolder, 'pane-host-entry.js');
-  const paneAddress = paneHostAddress(process.platform, userData);
-  const shellHost = paneHost({
-    socket: paneAddress?.socket ?? null,
-    token: paneAddress?.token, older: olderHostSockets(process.platform, userData, paneAddress?.token), build: version,
-    launch: () => {
-      if (paneAddress !== null) launchPaneHost(process.env.SHELL, paneHostEntry, paneAddress.socket, home, paneAddress.tokenFile);
-    },
-    impostor: () => renewPipeToken(userData),
-    lost: hold, stopScope: (unit) => void stopOrWarn({ stopScope, log: (draft) => logStore.log(draft) }, unit, 'pane-host.older', {}),
-  });
+  const shellHost = appPaneHost({ userData, home, version, buildFolder, lost: hold, log: (draft) => logStore.log(draft) });
   // The systemd scope each pane's shell starts in, once the check at launch has answered: docs/processes.
   // Every pane waits on it with the host (panesReady), so no pane starts unscoped for being early. An
   // agent's caps are read as its scope starts: settings.json's, under its project's in projects.yaml.
