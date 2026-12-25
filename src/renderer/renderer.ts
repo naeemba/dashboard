@@ -7,6 +7,8 @@ import './app/chrome.css';
 import './board/board.css';
 import './app/dialogs.css';
 import './board/card-detail.css';
+import './board/card-window-v3.css';
+import './board/board-popups-v3.css';
 import './keys/which-key.css';
 import './app/index.css';
 import './ship/worktrees.css';

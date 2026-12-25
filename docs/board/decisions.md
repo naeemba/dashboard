@@ -607,3 +607,23 @@ opens no list. The comment trail stays append-only: its Add a comment row opens
 the board's comment box, as c does. The branch and the pull request number are
 the app's to write, so a click copies one and opens the other, and b and r go
 out to their boxes on the board.
+
+## board-decision-19: In the v3 look the card reads on the left and its fields stand on the right
+
+**With `appearance.v3` on, the card's window has two columns: title, description, subtasks and
+activity, and beside them the fields, each a glyph and a value with no label, in named groups.** The
+owner approved it as a mockup on 2026-12-23 (card a8c7f3db, comments 3 and 4), after Linear. The
+fields stay in sight while a long description or trail scrolls.
+
+It is a second drawing and not a second window. `board-detail.ts` keeps the arrows, the clicks, the
+boxes and the writes, and hands a look what to draw (`card-window-look.ts`):
+`card-window-classic.ts` with the setting off, `card-window-v3.ts` with it on. So board-decision-17
+holds in both, and the classic one is deleted in one file when the new look ships.
+
+The arrows walk title, fields, description, subtasks, trail, the order they had when the fields sat
+above the description: the column would otherwise be past every comment on the card. The rows are
+the base parts' buttons but never hold the keyboard, or the Page keys would scroll the fields
+instead of the card.
+
+The title and the description are not the base part `editableText`: there Escape saves, and here it
+cancels.

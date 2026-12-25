@@ -1,4 +1,5 @@
 import { DEFAULT_COLUMNS, PRIORITIES, type Priority } from '../../shared/board/board';
+import { capital } from '../../shared/app/capital';
 import { icon } from '../app/icons';
 import { isModified } from '../keys/shortcuts';
 import { openOverlay } from '../app/overlay';
@@ -13,7 +14,6 @@ import { walkParts } from './walk-parts';
 // Nothing here is saved.
 
 const nothing = (): void => undefined;
-const capital = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
 
 function element(className: string, ...content: (Node | string)[]): HTMLElement {
   const made = document.createElement('div');

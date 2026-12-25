@@ -1,0 +1,283 @@
+/* The card's window in the v3 look (card-window-v3.ts), from the base tokens only. Its boxes, rows and
+   notes keep the classes card-detail.css gives them, so every rule here says what differs. */
+
+/* The card down the left, its properties beside it for the frame's whole height. */
+html.v3 .card-window {
+  display: grid;
+  grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) 264px;
+  border: none;
+  border-radius: var(--radius-panel);
+  background: var(--background);
+  box-shadow: var(--elevation-dialog);
+  color: var(--base-text);
+  font: var(--weight-normal) var(--type-row)/var(--type-row-line) var(--ui-font);
+}
+
+html.v3 .card-window .dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-12);
+  padding: var(--space-12) var(--space-16) var(--space-8) var(--space-32);
+  border-bottom: none;
+}
+
+html.v3 .card-window-place {
+  overflow: hidden;
+  min-width: 0;
+  padding-left: 10px;
+  color: var(--base-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+html.v3 .card-window-place b {
+  color: var(--base-text);
+  font-weight: var(--weight-normal);
+}
+
+/* A row's fill reaches 10px past its text either side, so 32px here puts the text 42px in. */
+html.v3 .card-window .dialog-body {
+  padding: var(--space-8) var(--space-32) var(--space-24);
+}
+
+html.v3 .card-window .dialog-keys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4) var(--space-16);
+  padding: var(--space-12) 42px;
+  border-top: 1px solid var(--base-line);
+  color: var(--base-muted);
+  font-size: var(--type-small);
+}
+
+html.v3 .card-window .dialog-keys b {
+  color: var(--base-text);
+  font-weight: var(--weight-medium);
+}
+
+/* Every row the arrows and the pointer can land on: a fill under the pointer, a stronger one and a
+   ring where the keys are. */
+html.v3 .card-window .card-detail-stop {
+  border-radius: var(--radius-row);
+}
+
+html.v3 .card-window .card-detail-stop:hover {
+  background: var(--base-hover);
+}
+
+html.v3 .card-window .card-detail-stop.highlighted {
+  background: var(--base-selected);
+  outline: 1.5px solid var(--blue);
+  outline-offset: -1.5px;
+}
+
+/* The title and the description. Their boxes keep their size and place, so typing moves nothing. */
+html.v3 .card-window :is(.dialog-title, .card-detail-edit-title) {
+  padding: var(--space-6) 10px;
+  color: var(--base-strong);
+  font: var(--weight-heavy) var(--type-title)/var(--type-title-line) var(--ui-font);
+}
+
+html.v3 .card-window :is(.dialog-title, .card-detail-edit-title) + :is(.card-detail-markdown, .card-detail-empty, .card-detail-edit) {
+  margin-top: var(--space-8);
+}
+
+html.v3 .card-window .dialog-body > :is(.card-detail-markdown, .card-detail-empty, .card-detail-edit-notes) {
+  padding: var(--space-8) 10px;
+  color: var(--base-text);
+  font: var(--weight-normal) var(--type-reading)/var(--type-reading-line) var(--ui-font);
+}
+
+html.v3 .card-window .dialog-body > .card-detail-empty {
+  color: var(--base-muted);
+}
+
+html.v3 .card-window .card-detail-edit {
+  width: 100%;
+  margin: 0;
+  border: none;
+  border-radius: var(--radius-row);
+  background: var(--base-raised);
+  box-shadow: 0 0 0 1.5px var(--blue);
+}
+
+html.v3 .card-window .card-detail-markdown code {
+  padding: 1px var(--space-4);
+  border-radius: var(--radius-key);
+  background: var(--base-hover);
+}
+
+/* Subtasks */
+html.v3 .card-window-subtasks {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  margin: var(--space-24) 0 var(--space-4);
+  padding-left: 10px;
+  color: var(--base-muted);
+}
+
+html.v3 .card-window-subtasks .base-button {
+  margin-left: auto;
+}
+
+html.v3 .card-window-subtasks .base-button.card-detail-stop {
+  border-radius: var(--radius-round);
+}
+
+html.v3 .card-window :is(.card-window-subtasks, .card-window-side) h3 {
+  margin: 0;
+  color: var(--base-muted);
+  font: inherit;
+}
+
+html.v3 .card-window .card-detail-children {
+  margin: 0;
+}
+
+html.v3 .card-window .card-detail-children li {
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  height: 36px;
+  box-sizing: border-box;
+  padding: 0 10px;
+  color: var(--base-strong);
+}
+
+html.v3 .card-window .card-detail-children .base-name {
+  flex: 1;
+}
+
+html.v3 .card-window .card-detail-children .icon svg {
+  width: 14px;
+  height: 14px;
+}
+
+html.v3 .card-window .card-detail-add {
+  margin: var(--space-4) 0 0;
+  padding: var(--space-8) 10px;
+  border: none;
+  border-radius: var(--radius-row);
+  background: var(--base-raised);
+  box-shadow: 0 0 0 1.5px var(--blue);
+  color: var(--base-strong);
+}
+
+/* Activity: the card's dates, then its comments, each on a raised card. */
+html.v3 .card-window .card-window-activity {
+  margin: var(--space-32) 0 var(--space-8);
+  padding-left: 10px;
+  color: var(--base-strong);
+  font: var(--weight-heavy) var(--type-reading)/var(--type-reading-line) var(--ui-font);
+}
+
+html.v3 .card-window-stamps {
+  display: flex;
+  gap: var(--space-16);
+  margin-bottom: var(--space-12);
+  padding-left: 10px;
+  color: var(--base-muted);
+  font-size: var(--type-small);
+}
+
+html.v3 .card-window-stamps:empty {
+  display: none;
+}
+
+html.v3 .card-window .card-detail-comment {
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-4);
+  margin: var(--space-8) 0 0;
+  padding: var(--space-12) var(--space-16);
+  border-radius: var(--radius-card);
+  background: var(--base-raised);
+  box-shadow: 0 0 0 1px var(--base-line);
+}
+
+html.v3 .card-window .card-detail-comment-when {
+  flex: none;
+  color: var(--base-muted);
+  font-size: var(--type-small);
+}
+
+html.v3 .card-window .card-detail-comment-when:empty {
+  display: none;
+}
+
+html.v3 .card-window .card-detail-comment .card-detail-markdown {
+  flex: none;
+  line-height: 20px;
+}
+
+html.v3 .card-window .card-detail-add-comment {
+  width: auto;
+  color: var(--base-muted);
+  font-size: var(--type-row);
+}
+
+html.v3 .card-window .card-detail-add-comment:hover {
+  background: var(--base-raised-hover);
+  color: var(--base-strong);
+}
+
+/* Properties: a glyph and a value, under the name of the group. */
+html.v3 .card-window-side {
+  grid-area: 1 / 2 / -1 / 3;
+  overflow-y: auto;
+  min-height: 0;
+  padding: var(--space-16) var(--space-12);
+  border-left: 1px solid var(--base-line);
+  background: var(--base-raised);
+}
+
+html.v3 .card-window-side section + section {
+  margin-top: var(--space-20);
+}
+
+html.v3 .card-window .card-window-side h3 {
+  margin-bottom: var(--space-4);
+  padding-left: var(--space-8);
+  font-size: var(--type-small);
+}
+
+/* In full, however long: a branch cut short is one you cannot check out. */
+html.v3 .card-window-side .base-field {
+  height: auto;
+  min-height: 32px;
+  padding-block: 7px;
+}
+
+html.v3 .card-window-side .base-field .base-name {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+html.v3 .card-window-side .base-field:not(.unset) {
+  color: var(--base-strong);
+}
+
+/* A field that only says something is read, not switched off. */
+html.v3 .card-window-side .base-field:disabled {
+  opacity: 1;
+}
+
+/* The pane, on a line down from the person above it. */
+html.v3 .card-window-side .base-field.under {
+  position: relative;
+  padding-left: 40px;
+}
+
+html.v3 .card-window-side .base-field.under::before {
+  content: '';
+  position: absolute;
+  top: -6px;
+  left: 14px;
+  width: 14px;
+  height: 22px;
+  border: solid var(--base-ring);
+  border-width: 0 0 1px 1px;
+  border-bottom-left-radius: var(--radius-row);
+}

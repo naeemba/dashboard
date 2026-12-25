@@ -19,7 +19,9 @@ import { cardPickChange } from './card-picks';
 import { classicLook } from './card-window-classic';
 import { windowEditChange, windowEditKey, type WindowField } from './card-window-edit';
 import { COMMENTS_HEADING, type WindowLook } from './card-window-look';
+import { newLook } from './card-window-v3';
 import { keyboardMoveRefusal } from './done-lock';
+import { isNewLook } from '../app/appearance';
 import { openOverlay } from '../app/overlay';
 import { putEditBack, takeEdit, type EditBox } from '../app/carried-edit';
 import { isDrag, type Point } from '../app/is-drag';
@@ -34,6 +36,8 @@ export type CardDetailOptions = {
   // The row the card was on when the dialog opened. The card itself is followed by id from here on,
   // since a write that lands can shift it to another row or another column.
   selection: Selection;
+  // The project's name, for the window's top line.
+  project: string;
   makeId(): string;
   // Adding a child changes the board, and the board is written to disk on every change everywhere
   // else — so the dialog hands each change straight out rather than batching them until it closes.
@@ -80,6 +84,9 @@ export function startOnScreen(
 ): number {
   return step === 1 ? rows.findIndex((row) => row.bottom > top) : rows.findLastIndex((row) => row.top < bottom);
 }
+
+// A row startOnScreen never starts on.
+export const NOWHERE = { top: Infinity, bottom: -Infinity };
 
 // Whether a row is still past the edge the arrow points at. The arrow then scrolls toward it rather
 // than lighting it, so what lies between, a comment trail or a long description, is read on the way.
@@ -153,7 +160,7 @@ export function openCardDetail(options: CardDetailOptions): CardDetail {
       size: 'large',
     });
     const { dialog, keys: keysLine, frame, remove } = sheet;
-    const look: WindowLook = classicLook(sheet);
+    const look: WindowLook = isNewLook() ? newLook(sheet, options.project, () => close(openedAt(options.board()))) : classicLook(sheet);
     // What the last line says over the keys, empty while it shows them.
     let said = '';
 
@@ -292,6 +299,8 @@ export function openCardDetail(options: CardDetailOptions): CardDetail {
       if (event.button !== 0 || pressed === null) return;
       const { key, at, said: saidSince } = pressed;
       pressed = null;
+      // A row that is a button took the keyboard from what the Page keys scroll.
+      dialog.focus({ preventScroll: true });
       const dragged = isDrag(at, { x: event.clientX, y: event.clientY });
       if (dragged && stopUnder(event) !== key) return;
       const index = stops.findIndex((each) => each.key === key);
@@ -451,7 +460,8 @@ export function openCardDetail(options: CardDetailOptions): CardDetail {
       else if (editing) openBox.setSelectionRange(editing.caret, editing.caret);
     }
 
-    dialog.addEventListener('keydown', (event) => {
+    // On the frame: a button beside what scrolls can have the keyboard, after a drag that ended off it.
+    frame.addEventListener('keydown', (event) => {
       // An open box owns every key; its own handler ends that.
       if (adding || editing) return;
       // Nothing else claims a modified key here: renderer.ts hands every key typed inside
@@ -468,7 +478,10 @@ export function openCardDetail(options: CardDetailOptions): CardDetail {
           const { top, bottom } = dialog.getBoundingClientRect();
           const step = key === 'ArrowDown' ? 1 : -1;
           const rows = stops.map((each) => each.element.getBoundingClientRect());
-          const next = walkStep(stops.map((each) => each.key), highlighted, highlightedIndex, step, startOnScreen(rows, top, bottom, step));
+          // The title or the fields beside what scrolls are always in sight, so they say nothing about
+          // where you are reading.
+          const scrolled = rows.map((row, index) => (dialog.contains(stops[index].element) ? row : NOWHERE));
+          const next = walkStep(stops.map((each) => each.key), highlighted, highlightedIndex, step, startOnScreen(scrolled, top, bottom, step));
           // Nothing further to walk to: the key falls through to the dialog, which scrolls, so the
           // end of a long note is still reachable past its last link.
           if (next === null) return;

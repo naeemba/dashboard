@@ -1,0 +1,69 @@
+/* The board's popups in the v3 look: the filter, the card search, the milestone lists, and the
+   question and the box a key or a menu's last row opens. The menus beside a field are base parts of
+   their own (parts/select.ts). */
+
+html.v3 :is(.filter-dialog, .card-search-dialog, .milestone-switcher-dialog, .milestone-picker-dialog, .prompt-dialog, .confirm-dialog) {
+  border: none;
+  border-radius: var(--radius-panel);
+  background: var(--base-overlay);
+  box-shadow: var(--elevation-dialog);
+  color: var(--base-text);
+  font: var(--weight-normal) var(--type-row)/var(--type-row-line) var(--ui-font);
+
+  .dialog-head {
+    border-bottom-color: var(--base-line);
+  }
+
+  .dialog-title {
+    color: var(--base-strong);
+    font-weight: var(--weight-heavy);
+  }
+
+  .dialog-title .icon {
+    color: var(--base-muted);
+  }
+
+  .dialog-keys {
+    border-top-color: var(--base-line);
+    color: var(--base-muted);
+  }
+
+  :is(.search-list li, .filter-row) {
+    min-height: 32px;
+    box-sizing: border-box;
+    border-radius: var(--radius-row);
+  }
+
+  :is(.search-list li, .filter-row):hover {
+    background: var(--base-hover);
+  }
+
+  :is(.search-list li, .filter-row).highlighted {
+    background: var(--base-selected);
+  }
+
+  :is(.search-name, .filter-value, .confirm-question) {
+    color: var(--base-strong);
+  }
+
+  :is(.search-detail, .filter-label, .prompt-question, .search-list .icon, .search-list .search-empty) {
+    color: var(--base-muted);
+  }
+
+  .search-preview {
+    border-left-color: var(--base-line);
+    color: var(--base-text);
+  }
+
+  :is(.search-input, .prompt-input, .filter-text) {
+    border: none;
+    border-radius: var(--radius-row);
+    background-color: var(--base-raised);
+    box-shadow: 0 0 0 1px var(--base-ring);
+    color: var(--base-strong);
+  }
+
+  :is(.search-input, .prompt-input, .filter-text):focus {
+    box-shadow: 0 0 0 1.5px var(--blue);
+  }
+}

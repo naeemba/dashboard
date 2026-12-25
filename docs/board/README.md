@@ -463,12 +463,15 @@ Folders: `src/main/board/`, `src/shared/board/`, `src/renderer/board/`.
 - `/create-task` and its program: `create-task.ts`, `create-task-program.ts`,
   `create-task-cli-entry.ts` (built by `vite.create-task-cli.config.ts`), `create-task-install.ts`
   (what the app writes under `~/.claude` at launch), each beside its `.test.ts`
-- Screen: `board-view.ts`, `board-detail.ts` (the card's window, its fields from `card-fields.ts`,
-  its styles in `card-detail.css`), `card-window-edit.ts` (what saves or cancels its boxes),
-  `card-picks.ts` (the lists beside its fields, drawn by `card-pick-popup.ts`), `board-toolbar.ts`,
-  `board-state.ts`, `src/renderer/app/drop-row.ts` (which row a pointer names, the
-  worker list's and a dragged project tab's too), `card-dragging.ts` (the drag's DOM: grab, line,
-  drop), `src/renderer/app/drop-marker.ts` (the line, the worker list's too), `card-aim.ts`,
+- Screen: `board-view.ts`, `board-detail.ts` (the card's window: its keys, clicks and writes), drawn
+  by `card-window-classic.ts` and `card-detail.css`, or in the v3 look by `card-window-v3.ts` and
+  its stylesheet (`card-window-look.ts` is what either is handed; `board-popups-v3.css` the other
+  popups), its fields from `card-fields.ts`, which `card-properties.ts` groups and marks for the v3
+  look, `card-window-edit.ts` (what saves or cancels its boxes), `card-picks.ts` (the lists beside
+  its fields, drawn by `card-pick-popup.ts`), `board-toolbar.ts`, `board-state.ts`,
+  `src/renderer/app/drop-row.ts` (which row a pointer names, the worker list's and a dragged project
+  tab's too), `card-dragging.ts` (the drag's DOM: grab, line, drop),
+  `src/renderer/app/drop-marker.ts` (the line, the worker list's too), `card-aim.ts`,
   `card-editor.ts`, `board-saves.ts` (the screen's saves, one at a time, each beside the board it
   replays from), `last-line.ts` (whose message a read or a save clears), `board-wiring.ts` (the
   board's files written elsewhere, re-read on the page in front)
@@ -569,6 +572,9 @@ board there does not parse, and when it cannot tell which branch on the remote i
   anywhere else in the description opens its Markdown in a box.
 - Given a card's window, when you press Enter on Column and pick Ship, then the card ships as if you
   had dragged it there.
+- Given the v3 look, when you open a card, then its fields stand beside it as a glyph and a value,
+  and Enter on one opens a menu whose rows a digit takes.
+- Given the v3 look and a long trail, when you scroll it, then the card's fields stay in sight.
 - Given a card with a branch and an open pull request, when you open its window, then the branch
   is in full, and the arrows reach the pull request, where Enter opens it in the browser.
 - Given you deleted a card, when you undo, then it comes back where it was.
