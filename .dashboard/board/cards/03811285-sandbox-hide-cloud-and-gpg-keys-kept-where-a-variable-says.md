@@ -11,7 +11,7 @@ pullRequest: 802
 assignee: Naeem Baghi
 agent: terminal 9
 createdAt: 2026-12-25T22:08:15.071Z
-updatedAt: 2026-12-25T23:27:29.160Z
+updatedAt: 2026-12-25T23:43:20.191Z
 ---
 
 Found while fixing 09efd1b0 (GH_CONFIG_DIR, GLAB_CONFIG_DIR), which covers only gh and glab.
@@ -37,3 +37,7 @@ Pull request #802 opened: sandbox: hide cloud, cluster and GPG keys kept where a
 <!-- comment 2026-12-25T23:27:29.160Z -->
 
 No review worktree: 1:7 is idle (done) and holds /home/sharp/Workspace/personal/dashboard.worktrees/sandbox-hide-cloud-and-gpg-keys-kept-where: pane send 1:7 to continue it, or pane release 1:7
+
+<!-- comment 2026-12-25T23:43:20.190Z -->
+
+Converged, ready to merge: 2 rounds, CI passed on 4ba11a58f. Also hides the file GOOGLE_APPLICATION_CREDENTIALS names (card f760980f). Still open, documented under Known gaps and not fixed: a variable set only in the shell's start file is not seen, so with KUBECONFIG exported in ~/.zshrc and the app started from a launcher, zsh -ic 'cat "$KUBECONFIG"' in the sandbox still prints the key. No follow-up card yet.
