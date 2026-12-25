@@ -2,7 +2,7 @@ import './chat.css';
 import './chat-foot.css';
 import type { PermissionMode, PermissionResult } from '@anthropic-ai/claude-agent-sdk';
 import type { ChatCommand } from '../../shared/keys/actions';
-import type { ChatContent, DashboardBridge, ChatPreferences } from '../../shared/app/bridge';
+import type { AgentPanePush, ChatContent, DashboardBridge, ChatPreferences } from '../../shared/app/bridge';
 import { createAskPanel } from './chat-ask-view';
 import { createAttachments } from './chat-attachments';
 import { createLogView } from './chat-log-view';
@@ -11,7 +11,7 @@ import { createPromptEditor } from './chat-prompt-editor';
 import { createPromptBox } from './chat-prompt-view';
 import { footEffort, screenCommand, type ChosenEffort, type CommandRow } from '../../shared/chat/chat-commands';
 import { sentPrompts } from '../../shared/chat/chat-history';
-import { showPromptHistory } from './chat-history-view';
+import { runBoxCommand } from './chat-box-commands';
 import { permissionTitle } from './chat-permission';
 import { rowAnswer, rowLines, rowTitle, takesDigit } from './chat-row-answers';
 import type { PaneAnswers } from '../../shared/manager/manager';
@@ -22,8 +22,7 @@ import { showUsage } from './chat-usage-view';
 import { createMeasures } from './chat-context-view';
 import { followWorkers, showWorkers } from './chat-workers-view';
 import { createCacheClock } from './chat-cache-clock';
-import { screenClick } from './chat-screen-click';
-import { watchFileLinks } from './chat-file-links';
+import { followLinks } from './chat-screen-links';
 import { workingLine, type ChatMeasure, type FootState } from '../../shared/chat/chat-status';
 import {
   afterReset, applyEvent, EMPTY_TRANSCRIPT, preferencesOf, turnTokens, withEarlier, type ChatEvent, type ImageType, type Transcript,
@@ -75,6 +74,8 @@ export type ChatView = {
   shown(): void;
   focus(): void;
   receive(event: ChatEvent): void;
+  // The same for an agent's screen, from the runner's side of main.
+  pushed?(push: AgentPanePush): void;
   runCommand(command: ChatCommand): void;
   // The title of the question the session is waiting on, or null. Having one is main's bell.
   question(): string | null;
@@ -306,11 +307,7 @@ export function createChatView(options: ChatViewOptions): ChatView {
 
   // A link anywhere on the screen, the log or a plan in the ask box, and an image, in the log or
   // attached, or a PDF's tile (chat-screen-click.ts).
-  element.addEventListener('click', (event) => screenClick(event, {
-    openPdf, goToPane: options.goToPane, openExternal: (url) => bridge.openExternal(url), openJobLog: (id, log) => showJobLog(bridge, id, log, options),
-    openFile: options.openFile,
-  }));
-  watchFileLinks(log.element, (paths, folder) => bridge.findChatFiles(slot, paths, folder), log.drawn);
+  followLinks(element, log, options);
 
   function openPdf(tile: HTMLElement): void {
     openTilePdf(bridge, slot, tile, options.onError);
@@ -438,26 +435,17 @@ export function createChatView(options: ChatViewOptions): ChatView {
       render();
     },
     runCommand(command) {
-      if (log.runCommand(command, attachments.element)) return;
+      if (runBoxCommand(command, {
+        log, box, attachments, editor, notices: options, focus, suggestion: transcript.suggestion, isAside: tasks.holdsKeyboard,
+        // Always sent: this screen may not know of a turn another one started, and interrupting an idle
+        // session does nothing.
+        interrupt: () => bridge.chatInterrupt(slot), earlier: () => bridge.chatHistory(slot), own: () => sentPrompts(transcript.entries),
+      })) return;
       if (command === 'workers') openWorkers();
       if (command === 'context') showContext();
       if (command === 'usage') openUsage();
       if (command === 'refresh-usage') measures.refresh();
-      // Escape closes an open command list first, as in Claude Code. Otherwise always sent: this screen
-      // may not know of a turn another one started, and interrupting an idle session does nothing.
-      // Escape on a selected thumbnail, or in the task panel, goes back to the screen, the ask first.
-      if (command === 'interrupt' && (attachments.selecting() || tasks.holdsKeyboard())) focus();
-      else if (command === 'interrupt' && box.menuOpen()) box.closeMenu();
-      else if (command === 'interrupt') bridge.chatInterrupt(slot);
-      if (command === 'attachments' && !attachments.select()) options.onNotice('No image is attached to the prompt.');
-      if (command === 'suggestion') box.accept(transcript.suggestion);
-      if (command === 'editor') editor.open();
-      if (command === 'history') showPromptHistory(bridge.chatHistory(slot), sentPrompts(transcript.entries), prompt, options, focus);
       runTaskCommand(command, taskScreen);
-      if (command === 'stash') {
-        box.stash();
-        focus();
-      }
       if (command === 'model') configure({ model: next(MODELS, model) });
       if (command === 'permission-mode') configure({ permissionMode: next(MODES, mode) });
       if (command === 'fast') configure({ fast: !fast });

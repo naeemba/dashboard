@@ -71,12 +71,13 @@ export function toneOf(percentage: number): StatusTone {
 // what else is worth saying about it.
 export type StatusMeter = { label: string; percentage: number; tone: StatusTone; detail: string | null };
 
+export const meter = (label: string, percentage: number, detail: string | null): StatusMeter => ({ label, percentage, tone: toneOf(percentage), detail });
+export const contextMeter = ({ percentage, used, size }: ChatMeasure['context']): StatusMeter => meter('context', percentage, `${formatTokens(used)} / ${formatTokens(size)}`);
+
 // The context window and the plan's two limits, as Claude Code's status line orders them. The
 // seven-day reset is days off and Claude Code leaves it out; only the five-hour one is said.
 export function statusMeters(measure: ChatMeasure): StatusMeter[] {
-  const meter = (label: string, percentage: number, detail: string | null): StatusMeter => ({ label, percentage, tone: toneOf(percentage), detail });
-  const { percentage, used, size } = measure.context;
-  const meters = [meter('context', percentage, `${formatTokens(used)} / ${formatTokens(size)}`)];
+  const meters = [contextMeter(measure.context)];
   const { fiveHour, sevenDay } = measure;
   if (fiveHour) {
     const reset = fiveHour.resetsAt ? clockTime(fiveHour.resetsAt) : null;
