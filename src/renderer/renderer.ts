@@ -1,6 +1,7 @@
 import '@xterm/xterm/css/xterm.css';
 import '@fontsource/jetbrains-mono/400.css';
 import '@fontsource/jetbrains-mono/700.css';
+import '@fontsource-variable/inter';
 // The app's look, a file per area, in the order they cascade: a later file wins a tie.
 import './app/app.css';
 import './app/chrome.css';
