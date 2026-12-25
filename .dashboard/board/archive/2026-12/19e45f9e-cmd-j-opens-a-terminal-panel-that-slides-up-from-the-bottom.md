@@ -10,7 +10,7 @@ pullRequest: 780
 assignee: benyamin chehrazi
 agent: terminal 3
 createdAt: 2026-12-25T12:44:52.777Z
-updatedAt: 2026-12-25T17:14:14.307Z
+updatedAt: 2026-12-25T17:24:02.364Z
 finishedAt: 2026-12-25T17:14:14.307Z
 ---
 
@@ -32,5 +32,9 @@ Pull request #780 opened: Open a terminal panel over any view with Cmd+J https:/
 Pull request #780 opened: Open a terminal panel over any view with Cmd+J https://github.com/naeemba/dashboard/pull/780
 
 <!-- comment 2026-12-25T17:14:14.054Z -->
+
+Pull request #780 merged: Open a terminal panel over any view with Cmd+J https://github.com/naeemba/dashboard/pull/780
+
+<!-- comment 2026-12-25T17:24:02.293Z -->
 
 Pull request #780 merged: Open a terminal panel over any view with Cmd+J https://github.com/naeemba/dashboard/pull/780
