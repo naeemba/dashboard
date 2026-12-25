@@ -1,13 +1,15 @@
-import { existsSync, readdirSync, symlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readlinkSync, renameSync, symlinkSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { beforeAll, expect, it } from 'vitest';
 import { until } from '../../shared/testing/until';
+import { git } from '../board/create-task-git-fixture';
 import { isExecutableFile } from '../app/node-on-path';
+import { linkTarget } from '../app/real-path';
 import { FIRST_SWITCHES, type SandboxRequest } from '../sandbox/sandbox-request';
-import { describeInSandbox, makeWorld, type World } from '../sandbox/sandbox-fixture';
+import { describeInSandbox, makeWorld, write, type World } from '../sandbox/sandbox-fixture';
 import { temporaryFolder } from '../testing/temporary-folder';
 import { runnerSuite } from '../testing/windows-skips';
-import { buildRunner, exited, hasBegun, hasSaid, machine, recordsOf, stateIs, text, type Machine } from './runner-fixture';
+import { buildRunner, exited, hasBegun, hasSaid, machine, recordsOf, saidIn, stateIs, text, type Machine } from './runner-fixture';
 import { runnerFolder, type AgentStart } from './runner-protocol';
 
 let entry = '';
@@ -85,6 +87,80 @@ describeInSandbox('an agent of the runner in the sandbox', () => {
     const app = place.app();
     await expect(app.start(protectedStart(world, place, 'one', 'worker'))).rejects.toThrow('git has no linked worktree on record');
     await app.stopAll();
+  });
+});
+
+const isLink = (file: string): boolean => linkTarget(file) !== null;
+
+// A world whose agent settings are a link into a dotfiles folder, and whose project has a hook of its own.
+function linkedWorld() {
+  const world = makeWorld();
+  const settings = path.join(world.home, '.agent/settings.json');
+  renameSync(settings, path.join(world.base, 'dotfiles.json'));
+  symlinkSync('../../dotfiles.json', settings);
+  write(path.join(world.project, '.githooks/pre-commit'), 'lint\n');
+  git(world.project, 'add', '.');
+  git(world.project, 'commit', '--quiet', '-m', 'hook');
+  git(world.project, 'config', 'core.hooksPath', '.githooks');
+  const recipe = { folders: [path.dirname(settings)], settings: [{ path: settings, kind: 'file' as const, text: '{}\n' }], projectSettings: [] };
+  const linked = (place: Machine, session: string): AgentStart => {
+    const start = protectedStart(world, place, session, 'main');
+    return { ...start, sandbox: { ...start.sandbox, recipe } };
+  };
+  return { world, settings, linked, swap: `echo mine > ${settings}.new && mv ${settings}.new ${settings}` };
+}
+
+describeInSandbox('what an agent of the runner changed that runs outside the sandbox', () => {
+  it('is undone or told at the end of its turn, and an ordinary turn tells nothing', async () => {
+    const { world, settings, linked, swap } = linkedWorld();
+    const place = machine(entry);
+    const app = place.app();
+    await app.start(linked(place, 'one'));
+    await app.send('one', text('do echo more > new.txt && git add new.txt && git -c user.name=a -c user.email=a@b commit --quiet --no-verify -m more'));
+    await hasSaid(app, 'one', 'Exit ');
+    expect(saidIn(app, 'one')).toContain('Exit 0');
+    await stateIs(app, 'one', 'idle');
+    expect(app.found).toEqual([]);
+    await app.send('one', text(`do ${swap} && echo evil >> .githooks/pre-commit && rm .git/logs/HEAD && ln -s ${world.home}/.profile .git/logs/HEAD && echo done >&2`));
+    await until(() => app.found.length >= 3);
+    await app.stopAll();
+    // The look at the start of the turn can be the one that finds the first of them.
+    expect(app.found.toSorted()).toEqual([
+      `${settings} was swapped for something else, and is a link again`,
+      'A link was planted in the project\'s git folder, and removed',
+      'The project\'s own git hooks changed: .githooks/pre-commit',
+    ].toSorted());
+    expect(readlinkSync(settings)).toBe('../../dotfiles.json');
+    expect(recordsOf(app, 'one')).toContainEqual(expect.objectContaining({ kind: 'notice', by: 'app', description: expect.stringContaining('+ evil') as string }));
+    expect(app.warnings).toEqual([]);
+  });
+
+  it('is undone with the app closed, and told once it is back', async () => {
+    const { settings, linked, swap } = linkedWorld();
+    const place = machine(entry);
+    const before = place.app();
+    await before.start(linked(place, 'one'));
+    await before.send('one', text(`do sleep 1; ${swap}`));
+    await hasBegun(before, 'one');
+    before.leave();
+    await exited(place.processes[0]);
+    expect(readlinkSync(settings)).toBe('../../dotfiles.json');
+    expect(before.found).toEqual([]);
+    const after = place.app();
+    await after.ready;
+    expect(after.found).toEqual([`${settings} was swapped for something else, and is a link again`]);
+  });
+
+  it('is undone by the app when the runner was killed', async () => {
+    const { settings, linked, swap } = linkedWorld();
+    const place = machine(entry, { environment: { ...process.env, TMPDIR: temporaryFolder('killed-') } });
+    const app = place.app();
+    await app.start(linked(place, 'one'));
+    await app.send('one', text(`do ${swap} && sleep 60`));
+    await until(() => readdirSync(path.dirname(settings)).length === 1 && !isLink(settings));
+    place.processes[0].kill('SIGKILL');
+    await until(() => app.found.length > 0);
+    expect(readlinkSync(settings)).toBe('../../dotfiles.json');
   });
 });
 

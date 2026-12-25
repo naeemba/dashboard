@@ -82,7 +82,7 @@ place, and a turn's end is a state. The kinds:
 | `child` | A subagent, its state and why it stopped. Its own records come under its own session |
 | `usage` | The context used, and the cost |
 | `quota` | The limits of the account, so it belongs to no session |
-| `notice` | Something the agent, or the connection, says about the session |
+| `notice` | Something the agent, the connection or the app says about the session |
 | `cursor` | A place to fork from or go back to |
 | `details` | The title, options and commands. Only the latest counts |
 | `history-end` | The end of a replay |
@@ -176,6 +176,13 @@ each start, a resume included:
 - a worker's folder has to be in the project's worktrees folder, and one that git
   has on record there;
 - no link in any project, worktree or the manager's folder is followed on the way.
+
+**What it changed.** The runner looks at what an agent changed that would run outside the
+sandbox ([what it looks for](../sandbox/README.md#after-each-turn)): when a turn begins and
+ends, when a command or a subagent in the background ends, and when the agent is gone. What it
+finds is a `notice` in the session, marked `by: 'app'`. The app also says it on the status bar,
+with the whole text in its log, since no screen shows a session yet. Found with the app closed, it
+is told at the next launch.
 
 ### Trying it
 
@@ -326,7 +333,7 @@ which models it has, whether the person is signed in and how its limit stands
   asks an agent what it has, `machine-choice.ts` chooses with this machine's files and agents, and
   `profile-cli.ts` and `profile-program.ts` are the command
 - The runner, in `src/main/runner/`. Its process: `runner-entry.ts`,
-  `runner-server.ts`, `start-agent.ts`, `permission-level.ts`, `spool.ts`. The
+  `runner-server.ts`, `start-agent.ts`, `permission-level.ts`, `look-time.ts`, `spool.ts`. The
   app's side: `runner-client.ts`, `agent-store.ts`, `agent-place.ts`,
   `project-git-folder.ts`, `agent-request.ts`, `agent-launch.ts`, wired in
   `app-agents.ts`. Both: `runner-protocol.ts`
@@ -356,6 +363,8 @@ which models it has, whether the person is signed in and how its limit stands
   the next launch, then the agent starts again with the answer.
 - Given a session started on one profile, when the rules name another and the session
   is resumed, then it keeps the model, effort, level and switches it started with.
+- Given a turn in progress and the app closed, when the agent swaps a settings link, then the link
+  is back once the turn has ended, and the next launch tells it.
 - Given the runner is killed, then its agents end, the sessions are interrupted, and
   a message resumes one.
 - Given an update while an agent works, then the old build's runner finishes the

@@ -42,7 +42,7 @@ export async function buildRunner(): Promise<string> {
   return path.join(outDir, 'runner-entry.mjs');
 }
 
-export type App = AgentRunners & { store: AgentStore; warnings: string[] };
+export type App = AgentRunners & { store: AgentStore; warnings: string[]; found: string[] };
 export type Machine = {
   userData: string;
   project: string;
@@ -73,17 +73,18 @@ export function machine(entry: string, { finishLimitMs, openLimitMs, environment
   const made: Machine = {
     userData, project, database, processes,
     app(version = 'one') {
-      const store = agentStore(database);
+      const found: string[] = [];
+      const store = agentStore(database, (_, { title }) => found.push(title));
       const warnings: string[] = [];
       const runners = agentRunners({
-        folder: runnerFolder(userData), socket: runnerSocket(process.platform, userData, version), store, warn: (message) => warnings.push(message),
+        folder: runnerFolder(userData), socket: runnerSocket(process.platform, userData, version), store, warn: (message) => warnings.push(message), tell: ({ title }) => found.push(title),
         launch(socket) {
           const child = spawn(process.execPath, [entry, socket, ...[finishLimitMs, openLimitMs].filter((limit) => limit !== undefined).map(String)], { detached: true, stdio: ['ignore', 'ignore', 'inherit'], env: environment ?? process.env });
           child.unref();
           processes.push(child);
         },
       });
-      const opened = Object.assign(runners, { store, warnings });
+      const opened = Object.assign(runners, { store, warnings, found });
       apps.push(opened);
       return opened;
     },

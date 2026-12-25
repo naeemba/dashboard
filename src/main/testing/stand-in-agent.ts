@@ -5,6 +5,7 @@
 // breaks the protocol.
 //
 // Run by plain node, which only takes the types out, so it imports nothing of ours.
+import { spawnSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { Readable, Writable } from 'node:stream';
 import * as kit1 from '@agentclientprotocol/sdk/unstable';
@@ -15,6 +16,7 @@ type Client = { notify(method: string, params: Fields): Promise<void>; request(m
 type Outcome = { stopReason: string; error?: string };
 type Turn = {
   session: string;
+  prompt: string;
   cancelled: Promise<void>;
   // Version 2 only: the message sent while this turn runs.
   interjection: Promise<string>;
@@ -92,6 +94,11 @@ const SCRIPT: Record<string, (turn: Turn) => Promise<Outcome | void>> = {
     const heard = await Promise.race([cancelled, interjection]);
     if (heard === undefined) return { stopReason: 'cancelled' };
     await say(`Heard ${heard}`);
+  },
+  // Runs the rest of the prompt in a shell, as an agent's own tool does.
+  do: async ({ prompt, say }) => {
+    const { status, stderr } = spawnSync('sh', ['-c', prompt.slice('do '.length)], { encoding: 'utf8' });
+    await say(`Exit ${status} ${stderr}`);
   },
   slow: async ({ say }) => {
     await pause(150);
@@ -191,7 +198,7 @@ async function runTurn(session: string, prompt: string, context: unknown): Promi
     }
   };
   const act = SCRIPT[prompt.split(' ')[0]] ?? (({ say: reply }: Turn) => reply(`You said ${prompt}`));
-  const outcome = await act({ session, cancelled, interjection, update, say, client });
+  const outcome = await act({ session, prompt, cancelled, interjection, update, say, client });
   state.interject = undefined;
   return outcome ?? { stopReason: 'end_turn' };
 }

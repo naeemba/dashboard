@@ -3,6 +3,7 @@ import { failureText } from '../../shared/errors/failure';
 import type { AgentEvent, Content, SessionState } from '../../shared/agents/agent-record';
 import { connectAgent, type AgentConnection } from '../agents/acp/agent-connection';
 import { workingFolder } from '../sandbox/sandbox-request';
+import { isTimeToLook } from './look-time';
 import { answerAgain, answerFor, answerText } from './permission-level';
 import { NOT_RUNNING, type AgentStart, type FromRunner, type Question, type RunnerCall, type ToRunner } from './runner-protocol';
 import { createSpool, headerOf, spoolFile, type ClosedReason, type Spool } from './spool';
@@ -41,6 +42,10 @@ type Held = {
   // Why it is being stopped. Nothing it says from then on is written: it would tell the stop as an answer
   // or an end of the agent's own.
   closing?: ClosedReason;
+  // The looks at what the agent changed, one after the other. `isLookDue`: the last of them has not begun,
+  // so it will see what happens now as well.
+  looks: Promise<void>;
+  isLookDue: boolean;
   // Settled once the agent is gone and the app has been told.
   over?: Promise<void>;
 };
@@ -87,7 +92,7 @@ export function runnerServer({ folder, start: startAgent, app, idle, stopScope, 
   }
 
   // On the disk first, and only then told: an app that hears of it finds it there.
-  function write(held: Held, entry: Parameters<Spool['append']>[0]): void {
+  function write(held: Held, entry: Parameters<Spool['append']>[0]): boolean {
     try {
       held.spool.append(entry);
     } catch {
@@ -97,9 +102,23 @@ export function runnerServer({ folder, start: startAgent, app, idle, stopScope, 
         held.closing = 'stopped';
         void stop(held.process);
       }
-      return;
+      return false;
     }
     send?.({ type: 'grew', session: held.start.session });
+    return true;
+  }
+
+  // Looks for what the agent changed that would run outside the sandbox. What is found goes into the
+  // session, also with no app there: it reads that when it is back.
+  function look(held: Held): Promise<void> {
+    if (held.isLookDue) return held.looks;
+    held.isLookDue = true;
+    held.looks = held.looks.then(() => {
+      held.isLookDue = false;
+      const session = held.session ?? held.start.resume?.session ?? null;
+      return held.process.look?.(({ title, description }) => write(held, { kind: 'event', session, record: { kind: 'notice', severity: 'warning', title, description, by: 'app' } }));
+    });
+    return held.looks;
   }
 
   function close(held: Held, reason: ClosedReason, detail?: string): void {
@@ -131,6 +150,8 @@ export function runnerServer({ folder, start: startAgent, app, idle, stopScope, 
       held.closing = 'agent-ended';
       write(held, { kind: 'closed', reason: 'agent-ended', detail });
     }
+    // The last one: nothing the agent left in the background is there any more to change anything.
+    await look(held);
     // The sandbox takes all of its own with it.
     const { unit } = held.start.scope;
     if (!held.process.protection.isProtected && unit !== null) await stopScope(unit).catch(() => undefined);
@@ -158,6 +179,7 @@ export function runnerServer({ folder, start: startAgent, app, idle, stopScope, 
       } else held.questions.delete(record.id);
       held.timeOpening?.();
     }
+    if (isTimeToLook(record, held.state, isOwn)) void look(held);
     if (record.kind === 'state' && isLeaving()) queueMicrotask(settle);
   }
 
@@ -199,7 +221,7 @@ export function runnerServer({ folder, start: startAgent, app, idle, stopScope, 
       await stop(started);
       throw error;
     }
-    const held: Held = { start, spool, process: started, state: 'unknown', sending: 0, questions: new Map() };
+    const held: Held = { start, spool, process: started, state: 'unknown', sending: 0, questions: new Map(), looks: Promise.resolve(), isLookDue: false };
     sessions.set(start.session, held);
     held.over = whenEnded(held);
     // Its first line says whose it is: from here on the app knows the session, and can stop it.

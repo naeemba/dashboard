@@ -3,6 +3,7 @@ import path from 'node:path';
 import type { ScopedCommand } from '../processes/scope';
 import { FIRST_SWITCHES, type SandboxRequest } from '../sandbox/sandbox-request';
 import { startInSandbox, type SandboxStart } from '../sandbox/start-in-sandbox';
+import type { TurnCheck } from '../sandbox/turn-check';
 import type { AgentStart, Protection } from './runner-protocol';
 
 // Starts a session's agent in the sandbox, or without one where this machine has none.
@@ -12,7 +13,11 @@ import type { AgentStart, Protection } from './runner-protocol';
 // the next one the person's full rights. So the runner tries the sandbox once by itself, before it has
 // started any agent, and a refusal counts as the machine's only when it is the one that try got.
 
-export type StartedAgent = Pick<Exclude<SandboxStart, { refused: string }>, 'process' | 'ended'> & { protection: Protection };
+export type StartedAgent = Pick<Exclude<SandboxStart, { refused: string }>, 'process' | 'ended'> & {
+  protection: Protection;
+  // None without a sandbox: such an agent has the person's full rights, and there is no outside.
+  look?: TurnCheck['look'];
+};
 export type StartAgent = (start: AgentStart) => Promise<StartedAgent | { refused: string }>;
 
 const UNSCOPED: ScopedCommand = { file: '', args: [], unit: null };
@@ -40,7 +45,8 @@ export function agentStarter(folder: string, runtimeFile: string): StartAgent {
     const started = await startInSandbox(sandbox, program, { runtimeFile, scope });
     if (!('refused' in started)) {
       const { process, ended } = started;
-      return { process, ended, protection: started.isProtected ? { isProtected: true, notes: started.notes } : { isProtected: false, reason: started.reason } };
+      if (!started.isProtected) return { process, ended, protection: { isProtected: false, reason: started.reason } };
+      return { process, ended, protection: { isProtected: true, notes: started.notes }, look: started.look };
     }
     if (started.refused !== refusal) return started;
     const open = await startInSandbox({ ...sandbox, switches: { ...sandbox.switches, sandbox: false } }, program, { runtimeFile, scope });

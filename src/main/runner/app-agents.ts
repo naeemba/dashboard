@@ -47,6 +47,8 @@ type AppAgentsPorts = {
   searchPath(): Promise<string>;
   scoped(request: ScopeRequest): Promise<ScopedCommand>;
   warn(message: string): void;
+  // Something the person has to know: `title` is enough for a line, `description` says what to do.
+  tell(title: string, description: string): void;
 };
 
 const STORE_ANSWER_MS = 10_000;
@@ -65,9 +67,9 @@ function recordsFiles(file: string): string[] {
 export function appAgents(ports: AppAgentsPorts) {
   const { version, userData, home, buildFolder, database, warn } = ports;
   const folder = runnerFolder(userData);
-  const store = agentStore(database);
+  const store = agentStore(database, ({ folder: at }, { title, description = '' }) => ports.tell(title, `In ${at}. ${description}`));
   const runners = agentRunners({
-    folder, socket: runnerSocket(process.platform, userData, version), store, warn,
+    folder, socket: runnerSocket(process.platform, userData, version), store, warn, tell: ({ title, description }) => ports.tell(title, description),
     launch: (socket) => launchPaneHost(process.env.SHELL, path.join(buildFolder, 'runner-entry.mjs'), socket, home),
   });
   const managerFolder = realPath(MANAGER_FOLDER);
