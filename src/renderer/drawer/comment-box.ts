@@ -27,8 +27,26 @@ function endsAt(text: string, at: number): boolean {
 const standsAt = (text: string, start: number, entry: CommentEntry): boolean =>
   text.startsWith(entry.whole, start) && endsAt(text, start + entry.whole.length);
 
-// Where an entry is in the box: as it was written, else by its heading, up to the next empty line, for one
-// edited there. `others` are the entries beside it: two comments on one line share a heading.
+// Where one edited in the box ends. Its own words can have empty lines, so it runs on past as many as it was
+// written with, but not over its last paragraph or into another entry.
+// ponytail: one whose last paragraph was deleted there takes the paragraph after it; only a marker in the
+// person's text could tell the two apart.
+function editedEnd(text: string, start: number, entry: CommentEntry, others: readonly CommentEntry[]): number {
+  const paragraphs = entry.whole.split(/\n(?:[^\S\n]*\n)+/);
+  const last = `\n${paragraphs[paragraphs.length - 1]}`;
+  // The paragraphs, and between each two the empty lines there.
+  const parts = text.slice(start).split(/(\n(?:[^\S\n]*\n)+)/);
+  let own = parts[0];
+  for (let at = 2; at < Math.min(parts.length, paragraphs.length * 2); at += 2) {
+    const heading = parts[at].split('\n', 1)[0].trimEnd();
+    if (`\n${own}`.endsWith(last) || others.some(({ head }) => head === heading)) break;
+    own += parts[at - 1] + parts[at];
+  }
+  return start + own.length;
+}
+
+// Where an entry is in the box: as it was written, else by its heading, for one edited there.
+// `others` are the entries beside it: two comments on one line share a heading.
 export function findEntry(text: string, entry: CommentEntry, others: readonly CommentEntry[] = []): { start: number; end: number } | null {
   const starts: number[] = [];
   let offset = 0;
@@ -39,9 +57,7 @@ export function findEntry(text: string, entry: CommentEntry, others: readonly Co
   const exact = starts.find((start) => standsAt(text, start, entry));
   if (exact !== undefined) return { start: exact, end: exact + entry.whole.length };
   const edited = starts.find((start) => !others.some((other) => standsAt(text, start, other)));
-  if (edited === undefined) return null;
-  const length = text.slice(edited).search(/\n[^\S\n]*\n/);
-  return { start: edited, end: length === -1 ? text.length : edited + length };
+  return edited === undefined ? null : { start: edited, end: editedEnd(text, edited, entry, others) };
 }
 
 const joined = (parts: readonly string[]): string => parts.filter((part) => part.trim() !== '').join('\n\n');

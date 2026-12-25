@@ -48,6 +48,18 @@ describe('the entries in a box', () => {
     expect(findEntry('src/a.ts:4', four)).toBeNull();
   });
 
+  it('are found whole once edited with an empty line in them, and no further', () => {
+    const parted = commentEntry(comment({ text: 'First part\n\nSecond part' }), null);
+    const edited = parted.whole.replace('First', 'Opening');
+    const box = `${HOW}\n\n${edited}\n\nMy own words`;
+    expect(withoutEntry(box, parted, [])).toBe('My own words');
+    expect(replaceEntry(box, parted, four, [])).toBe(`${HOW}\n\n${four.whole}\n\nMy own words`);
+    // The empty line taken out there: what follows is not its own.
+    expect(withoutEntry(box.replace('part\n\nSecond', 'part\nSecond'), parted, [])).toBe('My own words');
+    // Its second part taken out there: the next entry stays.
+    expect(withoutEntry(`${HOW}\n\n${edited.replace('\n\nSecond part', '')}\n\n${old.whole}`, parted, [old])).toBe(`${HOW}\n\n${old.whole}`);
+  });
+
   it('are told apart on one line of code', () => {
     const longer = commentEntry(comment({ id: 'c3', text: 'why four? and how' }), null);
     const both = withEntry(withEntry('', longer), four);
