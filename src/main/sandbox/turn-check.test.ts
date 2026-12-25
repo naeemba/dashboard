@@ -304,6 +304,11 @@ describe.skipIf(process.platform !== 'linux')('the look after a turn', () => {
     expect(found.description).toContain('+ evil');
     chmodSync(index, 0o600);
     expect((await looked(check)).map(({ title }) => title)).toEqual(['A git repository was put in the project as a submodule: lib']);
+    // What was told stays known while the index is closed.
+    chmodSync(index, 0);
+    expect((await looked(check)).map(({ title }) => title)).toEqual(['What the agent changed could not be looked at']);
+    chmodSync(index, 0o600);
+    expect(await looked(check)).toEqual([]);
   });
 
   it('looks at the rest when folders among the hooks and in git\'s are too deep to name', async () => {
