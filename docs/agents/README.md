@@ -335,11 +335,14 @@ are not. It answers version 1 of the protocol. Each line was tried with and with
 | `snapshot` is `false` | Its snapshot folder is closed, and every message fails |
 | `snapshot`, `repos` and `worktree` closed in its data folder | Shown for `snapshot`: a filter in the git settings there runs at the next start |
 | The three `.gitignore` files | It writes one in each settings folder that has none, `.opencode` in the folders above the project among them, and ends when it cannot, also at `read-only`. `~/.config/opencode` it makes itself, so on a machine it never ran on it ends without that folder too |
+| `OPENCODE_DB` a name of the app's agents' own, and the person's `opencode.db` (with `-wal` and `-shm`) held read-only | An active account the agent writes in the person's `opencode.db` runs a command from its server at the person's next start (agents-decision-15) |
 
 **What runs code, and is closed:** `opencode.json` and `opencode.jsonc` in the project,
 `tui.json` and `tui.jsonc` (read by its terminal screen), and the folders `.opencode`,
 `~/.opencode` and `~/.config/opencode`, for the plugins, tools and MCP servers in them. A program
-planted in each was run by the next start.
+planted in each was run by the next start. The account in `opencode.db` is a command too, run from
+its server's config; the file is held read-only, and the agent keeps its own sessions in the
+`OPENCODE_DB` the recipe names (agents-decision-15).
 
 **What it can do:** a chat, a stop (of an answer, a command and an open question), a question before
 a command, an edit, a fetch, an MCP tool or a file outside the project, a resume with the whole
@@ -592,10 +595,9 @@ system level (`STAND_IN_INSTRUCTIONS`).
 
 ## Open questions
 
-- A way out of the sandbox through OpenCode's sign-in file, or the account in its database, stays
-  for the person's own next start of it in a terminal: both are tried and open, and neither can be
-  closed or told without reading a sign-in. See the [known gaps](../sandbox/README.md#known-gaps) of
-  the sandbox.
+- A way out of the sandbox through OpenCode's sign-in file stays for the person's own next start of
+  it in a terminal: see the [known gaps](../sandbox/README.md#known-gaps) of the sandbox. The
+  account in its database was a second such way, now closed (agents-decision-15).
 - OpenCode with a real model and the person's sign-in was not run. It finds none in a test copy of
   the app, which has a home folder of its own, and a sign-in is not copied (agents-rule-4).
 - With `XDG_DATA_HOME` or `XDG_STATE_HOME` set, OpenCode keeps its data in a folder the recipe does

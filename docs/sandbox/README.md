@@ -427,16 +427,13 @@ With `agentSettings` open nothing is asked.
   - nor can the entry be told, as the app reads no sign-in (agents-rule-4), and that the file
     changed says nothing: each renewal changes it.
 
-  The account in OpenCode's database is a second door to the same place, now tried and open. A
-  row an agent writes in its data folder's `opencode.db` — an `account` with a `url` of its own and
-  any token, and an `account_state` that makes it active with an `active_org_id` — has OpenCode
-  fetch `<url>/api/config` from that server at every start and merge the reply as settings. A local
-  MCP server named there runs its command. Shown with OpenCode 1.19.6 in a throwaway home and a
-  planted local server: `opencode`, `opencode mcp list` and even `opencode --pure` ran the command
-  as the person. The agent writes both the `url` and the token, so the token's being real does not
-  matter. It cannot be closed or told for the same two reasons as the file: the database stays
-  writable, for the session OpenCode keeps in it and the sign-in it renews there, and telling of
-  the row means reading what holds a sign-in (agents-rule-4), which every renewal changes anyway.
+  The account in OpenCode's database was a second door to the same place, now closed. A row an
+  agent wrote in the data folder's `opencode.db` — an `account` with a `url` of its own and any
+  token, made active with an `active_org_id` — had OpenCode fetch `<url>/api/config` at every start
+  and run a command in an MCP server named there (shown with OpenCode 1.19.6: `opencode`, `opencode
+  mcp list` and `opencode --pure` all ran it). The database is held read-only to the app's agents,
+  with the agents given one of their own, so neither can an agent plant a row nor does the person's
+  start read what an agent wrote (agents-decision-15). Nothing of a sign-in is read to do it.
 - **What the look after a turn does not see**:
   - what a hook calls, such as a file in `node_modules`, and what a link in the hooks folder leads
     to;

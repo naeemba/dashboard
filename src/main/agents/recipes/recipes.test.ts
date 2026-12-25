@@ -34,6 +34,16 @@ describe('a sign-in', () => {
   });
 });
 
+it('gives OpenCode a session store of its own and holds the person\'s, so a planted account cannot run a command', () => {
+  // A row in the person's store names a server whose /api/config it fetches and runs an MCP command from,
+  // at the person's own next start. The agent writes OPENCODE_DB instead and never the held one.
+  expect(opencode.variables.OPENCODE_DB).toBe('dashboard.db');
+  expect(opencode.held?.map((one) => one.path)).toEqual([
+    '~/.local/share/opencode/opencode.db', '~/.local/share/opencode/opencode.db-wal', '~/.local/share/opencode/opencode.db-shm',
+  ]);
+  expect(opencode.held?.every((one) => one.kind === 'file')).toBe(true);
+});
+
 it('OpenCode asks for whatever its rules do not name, as the last rule that matches counts', () => {
   const rules = JSON.parse(opencode.variables.OPENCODE_PERMISSION) as Record<string, unknown>;
   expect(Object.entries(rules)[0]).toEqual(['*', 'ask']);

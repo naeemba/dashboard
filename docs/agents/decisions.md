@@ -197,3 +197,31 @@ with the person's full rights. It holds for every agent, since any of them may h
   `read-only`.
 - **Also with the profile's sandbox switched off.** Nobody asked for a program to run by asking what
   there is to choose from.
+
+## agents-decision-15: OpenCode's agents get their own database; the person's is held read-only
+
+2026-12-26. OpenCode keeps its console accounts in `opencode.db` in its data folder, which the
+agent may write. An active account there names a server, and OpenCode fetches `<url>/api/config`
+from it at every start and runs a command in an MCP server the reply holds. So an agent that wrote
+a row of its own — a `url` it controls and any token, made active with an `active_org_id` — ran a
+command at the person's own next start of OpenCode in a terminal, outside any sandbox, with their
+full rights. Shown with OpenCode 1.19.6 in a throwaway home: a planted account and a local server,
+and `opencode`, `opencode mcp list` and `opencode --pure` each ran the command. This is the account
+door of the sign-in-file gap (sandbox Known gaps), now closed.
+
+- **A database of the agents' own, by `OPENCODE_DB`.** The recipe names a store the app's agents
+  keep their sessions in, under the data folder, not the person's `opencode.db`. OpenCode reads its
+  accounts from the one `OPENCODE_DB` names, so a row left in `opencode.db` is never read by an
+  agent, and a row an agent writes in its own is read only at another sandboxed agent's start, never
+  the person's. Sessions there resume across a restart, tried in a throwaway home.
+- **The person's `opencode.db` held read-only**, with its `-wal` and `-shm`: a `held` file in the
+  recipe, closed whatever the settings switch says, unlike the recipe's `closed` settings which the
+  switch may open. Without the `-wal` closed too, a crafted write-ahead log an agent left would be
+  checkpointed into the database at the person's next start.
+- **Nothing of a sign-in is read** (agents-rule-4). The file is held and the agent's store sent
+  elsewhere; the app never opens `opencode.db` to read what it holds.
+- **Two costs.** A console account the person signed in to in their own `opencode.db` is not seen by
+  the app's agents, so they do not get a model that account would give; and the app's own chats are
+  in `OPENCODE_DB`, not the person's session list in a terminal.
+- **The sign-in file is not closed this way.** OpenCode renews its OAuth sign-in in `auth.json` in
+  the same data folder, so that file stays writable to the agent and its own door stays open.

@@ -241,6 +241,9 @@ export function sandboxRules(request: SandboxRequest, { home, userId, git }: Mac
       ...ofGit.closed,
       ...(switches.gitSettings ? [] : (git?.unseenHooksFolders ?? []).map((name): ClosedPath => ({ path: name, made: { kind: 'folder' } }))),
       ...closedSettings,
+      // Held whatever the settings switch says: an agent's own data store, inside an open folder, that could
+      // run a command at the person's own next start of it (agents-decision-15).
+      ...made(recipe.held ?? []),
     ],
     hidden: [
       ...request.appFolders, request.recordsFolder,
