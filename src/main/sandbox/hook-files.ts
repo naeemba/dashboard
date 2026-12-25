@@ -12,7 +12,7 @@ import { digestFile, MOST_READ, readFolder, readLimit, statsOf, type ReadLimit }
 // `isClosedFolder` stands in place of the files in it. `isWayClosed`: the hooks folder itself cannot be
 // looked at, so nobody knows where it leads.
 export type HookFile = { is: string; hash?: string; text?: string; isClosedFolder?: true; isWayClosed?: true };
-// By path from the working tree's top folder.
+// By path from the working tree's top folder, or the full path of one outside it and of that folder itself.
 export type HookFiles = Record<string, HookFile>;
 
 const GONE = 'gone';

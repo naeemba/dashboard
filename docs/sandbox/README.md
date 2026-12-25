@@ -165,10 +165,12 @@ app closed ([when, and how the person hears of it](../agents/README.md#the-runne
   holding a folder in place needs Linux's `/proc`.
 - **Behind a replaced settings link only what the agent reads is looked at**: the files and folders
   its recipe names in its settings folder (`reads`), each followed to its end, also into git's
-  folder or outside the project. So `.claude -> .` costs a few reads, and ordinary work in the
-  project tells nothing. The notice names the files that changed, not their lines. A recipe that
-  names none has the whole folder looked at. A named folder with more than 1000 files, those behind
-  its links counted, is said to be too large, and a change in it is not told.
+  folder or outside the project. So `.claude -> .` costs a few reads, and work in the project is
+  told only where it touches one of these names, such as a `hooks/` folder of its own code at the
+  top: the agent reads that as well. The notice names the files that changed, not their lines, those
+  the recipe names first. A recipe that names none has the whole folder looked at. A named folder is
+  said to have too much in it past 1000 files, folders and links, those behind its links counted,
+  and a change in it is not told.
 - **Hooks are read from the disk**, never asked of git: an agent can write what git answers from.
   All files of the folder `core.hooksPath` names count, with their mode, and for a link where it
   leads. For Husky 9's `.husky/_` it is the folder above. One outside the project is closed, not
@@ -331,7 +333,7 @@ With `agentSettings` open nothing is asked.
     to;
   - what changes later behind a link that a commit put in a settings link's place, in a file the
     recipe does not name, such as a script that `settings.json` runs; and what is in a folder there
-    that is closed or has more than 1000 files, which is said;
+    that is closed or has too much in it, which is said, or that a file beside such a folder went;
   - what a link inside a settings folder leads to, when it was there at the agent's start. So an
     agent started after a commit that brought one can change what is behind it, and nothing is told;
   - hooks in the project's top folder itself (`core.hooksPath` set to `.`);

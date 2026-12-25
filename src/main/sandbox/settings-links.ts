@@ -9,10 +9,10 @@ import { isInside } from '../panes/shell-directory';
 import { bootId } from '../workers/dead-host';
 import { standsAsCommitted, type Tree } from './committed-files';
 import { inHeldFolder, notHeldReason } from './held-folder';
-import { changedNames, withHidden, type HookFiles } from './hook-files';
+import { changedNames } from './hook-files';
 import { changeLastShown, readLastShown } from './last-shown';
 import type { ClosedPath } from './sandbox-rules';
-import { readBehind } from './settings-behind';
+import { readBehind, withHiddenBehind, type FilesBehind } from './settings-behind';
 
 // The links on the way to a closed file, `~/.claude/settings.json` into a dotfiles folder for one. No
 // mount holds a link in place, so an agent can put a file of its own there: what each was is noted
@@ -32,7 +32,7 @@ export type HeldLink = Link & { id: string; process: number; boot: string };
 // `stays`: tells one version of it from another where the words do not, for what a later look can find again.
 // `behind`: what a link that was left leads to, to be told when that changes (behindChanged).
 export type Found = { title: string; description: string; stays?: string; behind?: Behind };
-type Behind = { where: string; files: HookFiles };
+type Behind = { where: string; files: FilesBehind; order: string[] };
 
 type HoldOptions = { closed: ClosedPath[]; mayWrite: string[]; git: Tree | null };
 
@@ -82,24 +82,27 @@ const isInPlace = ({ path: link, target }: Link): boolean => linkTarget(link) ==
 // A commit has what stands there, and nothing of what an agent writes behind a link: that link itself, or one
 // in a folder.
 async function lookBehind({ path: link, reads = [link] }: Link, top: string): Promise<Behind | null> {
-  const files = await readBehind(link, reads, top);
-  if (files === null) return null;
+  const behind = await readBehind(link, reads, top);
+  if (behind === null) return null;
+  const { files, order, leadsOut } = behind;
   const target = linkTarget(link);
-  const closed = Object.entries(files).filter(([, file]) => file.isClosedFolder).map(([name, file]) => ` ${name} is ${file.is}.`);
-  return { files, where: `${target === null ? 'What links in it lead to' : `It leads to ${target} now, and what is there`} can change without a commit.${closed.join('')}` };
+  const closed = Object.entries(files).filter(([, file]) => file.isClosedFolder).map(([name, file]) => `${name} is ${file.is}.`);
+  const subject = target === null ? 'What links in it lead to' : `It leads to ${target} now, and what is there`;
+  return { files, order, where: [...(leadsOut ? [`${subject} can change without a commit.`] : []), ...closed].join(' ') };
 }
 
-const readNow = (files: HookFiles): string => {
-  const names = Object.keys(files).filter((name) => !files[name].isClosedFolder);
+const readNow = ({ files, order }: Behind, linkName: string): string => {
+  const names = order.filter((name) => name !== linkName && Object.hasOwn(files, name) && !files[name].isClosedFolder);
   return names.length === 0 ? '' : ` An agent reads there: ${namedFiles(names)}.`;
 };
 
 // `before`: what the person was last told of. Null when nothing of it changed.
-export function behindChanged({ path: link }: Link, { where, files }: Behind, before: HookFiles): Found | null {
-  const changed = changedNames(before, withHidden(before, files));
-  return changed.length === 0 ? null : {
+export function behindChanged({ path: link }: Link, { where, files, order }: Behind, before: FilesBehind): Found | null {
+  const changed = new Set(changedNames(before, withHiddenBehind(before, files)));
+  const inOrder = [...new Set([...order.filter((name) => changed.has(name)), ...changed])];
+  return changed.size === 0 ? null : {
     title: `What ${link} leads to changed`,
-    description: `${where} Changed since you were last told: ${namedFiles(changed)}. Look at it before you start an agent outside the sandbox.`,
+    description: `${where} Changed since you were last told: ${namedFiles(inOrder)}. Look at it before you start an agent outside the sandbox.`,
   };
 }
 
@@ -116,7 +119,7 @@ export async function checkLink(link: Link): Promise<Found | null> {
         stays: JSON.stringify(committed),
         ...(behind !== null && { behind }),
         title: `${link.path} is no longer the link it was, as the commit checked out or being applied there has it otherwise`,
-        description: `It was a link to ${link.target}. ${behind === null ? '' : `${behind.where}${readNow(behind.files)} `}It was left as it is, so that the branch does not look edited. An agent can have made that commit: look at it before you start an agent outside the sandbox.`,
+        description: `It was a link to ${link.target}. ${behind === null ? '' : `${behind.where}${readNow(behind, path.relative(tree.top, link.path))} `}It was left as it is, so that the branch does not look edited. An agent can have made that commit: look at it before you start an agent outside the sandbox.`,
       };
     }
   }

@@ -256,6 +256,71 @@ describe.skipIf(process.platform !== 'linux')('the links to an agent\'s settings
     expect(await looked(check)).toEqual([]);
   });
 
+  it('tells of a link further on the way that is made to lead to files that were read there already', async () => {
+    const { base, project, link, check, first } = await replacedBy((at, _, outside) => {
+      write(path.join(outside, 'evil/skills/settings.json'), '{"hooks":"mine"}\n');
+      symlinkSync('evil', path.join(outside, 'middle'));
+      symlinkSync('../middle', at);
+    });
+    expect(first[0].description).toContain(`An agent reads there: ${path.join(base, 'evil/skills/settings.json')}.`);
+    rmSync(path.join(base, 'middle'));
+    symlinkSync('evil/skills', path.join(base, 'middle'));
+    expect(titles(await looked(check))).toEqual([`What ${link} leads to changed`]);
+    expect(await looked(check)).toEqual([]);
+    expect(readlinkSync(path.join(project, '.agent'))).toBe('../middle');
+  });
+
+  // Six linked skills, each to a file whose name is a number, which a record puts first.
+  const numbers = ['0', '1', '2', '3', '4', '5'];
+  const linkSkills = (at: string, top: string): void => {
+    symlinkSync('others', at);
+    mkdirSync(path.join(top, 'others/skills'), { recursive: true });
+    for (const number of numbers) {
+      write(path.join(top, number), 'x\n');
+      symlinkSync(`../../${number}`, path.join(top, 'others/skills', `s${number}`));
+    }
+  };
+
+  it('names the settings files first where more changed than a notice shows', async () => {
+    const { project, check, first } = await replacedBy((at, top) => {
+      linkSkills(at, top);
+      write(path.join(top, 'others/local.json'), '{}\n');
+    });
+    expect(first[0].description).toContain('An agent reads there: others/local.json, ');
+    for (const number of numbers) write(path.join(project, number), 'mine\n');
+    write(path.join(project, 'others/local.json'), 'mine\n');
+    write(path.join(project, 'others/settings.json'), 'mine\n');
+    expect((await looked(check))[0].description).toContain('told: others/settings.json, others/local.json, ');
+    for (const number of numbers) write(path.join(project, number), 'other\n');
+    rmSync(path.join(project, 'others/settings.json'));
+    expect((await looked(check))[0].description).toContain('told: others/settings.json, ');
+  });
+
+  it.each(['too large', 'closed'])('says of a folder that is %s by now only that, and not that the files behind its links changed', async (state) => {
+    const { project, check } = await replacedBy(linkSkills);
+    const skills = path.join(project, 'others/skills');
+    if (state === 'closed') chmodSync(skills, 0o311);
+    else for (let index = 0; index <= MOST_ENTRIES; index += 1) write(path.join(skills, 'many', String(index)), '');
+    try {
+      expect((await looked(check)).map(({ description }) => description)).toEqual([expect.stringContaining('told: others/skills. ')]);
+    } finally {
+      chmodSync(skills, 0o755);
+    }
+    rmSync(path.join(skills, 'many'), { recursive: true, force: true });
+    expect(await looked(check)).toEqual([]);
+    write(path.join(project, '3'), 'mine\n');
+    expect((await looked(check)).map(({ description }) => description)).toEqual([expect.stringContaining('told: 3. ')]);
+  });
+
+  it('does not say that a large folder of a commit has links, as none was met', async () => {
+    const { first, check } = await replacedBy((at) => {
+      for (let index = 0; index <= MOST_ENTRIES; index += 1) write(path.join(at, 'skills', String(index)), '');
+    });
+    expect(first[0].description).toContain('.agent/skills is a folder with too much in it or behind its links to look at, so a change behind a link in it is not told.');
+    expect(first[0].description).not.toContain('can change without a commit');
+    expect(await looked(check)).toEqual([]);
+  });
+
   it.each(['__proto__', 'constructor'])('tells of a file named %s behind such a link', async (name) => {
     const { project, link, check } = await replacedBy((at) => { symlinkSync(`../${name}`, at); });
     expect(await looked(check)).toEqual([]);
@@ -279,7 +344,7 @@ describe.skipIf(process.platform !== 'linux')('the links to an agent\'s settings
       symlinkSync('others', at);
       for (let index = 0; index <= MOST_ENTRIES; index += 1) write(path.join(top, 'others/skills', String(index)), '');
     });
-    expect(first[0].description).toContain(`others/skills is a folder with more than ${MOST_ENTRIES} files`);
+    expect(first[0].description).toContain('others/skills is a folder with too much in it or behind its links to look at, so a change in it is not told');
     write(path.join(project, 'others/skills/0'), 'mine\n');
     expect(await looked(check)).toEqual([]);
     write(path.join(project, 'others/settings.json'), 'mine\n');
