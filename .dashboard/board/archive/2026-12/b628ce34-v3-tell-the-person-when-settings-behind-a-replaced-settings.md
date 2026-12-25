@@ -1,8 +1,8 @@
 ---
 id: b628ce34-323e-4ae1-ac0c-8eb9515cff20
 title: "v3: tell the person when settings behind a replaced settings link change later"
-column: Review
-order: 0
+column: Done
+order: 770
 priority: high
 milestone: v3
 parent: null
@@ -11,7 +11,8 @@ pullRequest: 770
 assignee: Naeem Baghi
 agent: terminal 5
 createdAt: 2026-12-25T06:46:23.614Z
-updatedAt: 2026-12-25T10:21:58.434Z
+updatedAt: 2026-12-25T10:24:10.316Z
+finishedAt: 2026-12-25T10:24:10.316Z
 ---
 
 Found in the last review of #767, open as three threads there; the two medium ones are in Known gaps in docs/sandbox/README.md. To be closed before agents run in the sandbox by default.
@@ -37,3 +38,7 @@ For #770 before it lands: measure the pause again on the final code with the 33,
 <!-- comment 2026-12-25T10:21:58.434Z -->
 
 Review of #770 converged, ready to merge: 3 rounds, 12 findings fixed, 0 rejected, nothing open, CI passed on the head commit d4012e1cd. Still not told, listed in Known gaps in docs/sandbox/README.md: a change in a file the recipe does not name (a script settings.json runs), in a closed or too large folder (the notice says so), and behind a link that was already inside a settings folder when the agent started.
+
+<!-- comment 2026-12-25T10:24:09.775Z -->
+
+Pull request #770 merged: Tell of a change to the settings behind a replaced settings link https://github.com/naeemba/dashboard/pull/770
