@@ -133,14 +133,16 @@ html.v3 .card-window .card-detail-children {
 html.v3 .card-window .card-detail-children li {
   align-items: center;
   gap: 10px;
-  height: 36px;
+  min-height: 36px;
   box-sizing: border-box;
-  padding: 0 10px;
+  padding: var(--space-8) 10px;
   color: var(--base-strong);
 }
 
 html.v3 .card-window .card-detail-children .base-name {
   flex: 1;
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 
 html.v3 .card-window .card-detail-children .icon svg {
