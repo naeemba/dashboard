@@ -3,6 +3,7 @@ import path from 'node:path';
 import { orMissing } from '../app/missing-file';
 import { linkTarget, realPlace } from '../app/real-path';
 import { isInside } from '../panes/shell-directory';
+import { inHeldFolder } from './held-folder';
 import { readOrdinaryFile } from './hook-files';
 import type { GitFacts } from './sandbox-rules';
 
@@ -12,34 +13,20 @@ import type { GitFacts } from './sandbox-rules';
 
 type GitFolders = Pick<GitFacts, 'shared' | 'own'>;
 
-// In the main checkout: closed to every agent, or looked at by the agents of each worktree.
-const NOT_MAINS = ['hooks', 'info', 'worktrees'];
-const OF_A_WORKTREE = ['objects', 'refs', 'logs', 'reftable', 'lfs'];
-
-// Every link in the parts of the git folder an agent there may write, with where it leads. None is followed.
-export function linksInGit({ shared, own }: GitFolders, { whole }: { whole: boolean }): Record<string, string> {
+// Every link in these parts of the git folder, and each part that is one, with where it leads. None is
+// followed, and what is closed to the agent is passed over.
+export function linksInGit(parts: string[], closed: string[] = []): Record<string, string> {
   const found: [string, string][] = [];
-  const look = (file: string): void => {
+  const look = (file: string, isFolder: boolean): void => {
+    if (closed.includes(file)) return;
     const target = linkTarget(file);
     if (target !== null) found.push([file, target]);
-  };
-  const walk = (folder: string, but: string[] = []): void => {
     // Git deletes folders of its own while this reads.
-    for (const entry of orMissing(() => readdirSync(folder, { withFileTypes: true })) ?? []) {
-      if (but.includes(entry.name)) continue;
-      const file = path.join(folder, entry.name);
-      if (entry.isSymbolicLink()) look(file);
-      else if (entry.isDirectory()) walk(file);
+    else if (isFolder) for (const entry of orMissing(() => readdirSync(file, { withFileTypes: true })) ?? []) {
+      if (entry.isDirectory() || entry.isSymbolicLink()) look(path.join(file, entry.name), entry.isDirectory());
     }
   };
-  if (whole || own === shared) walk(shared, whole ? [] : NOT_MAINS);
-  else {
-    for (const part of OF_A_WORKTREE.map((name) => path.join(shared, name))) {
-      if (lstatSync(part, { throwIfNoEntry: false })?.isSymbolicLink()) look(part);
-      else walk(part);
-    }
-    walk(own);
-  }
+  for (const part of parts) look(part, lstatSync(part, { throwIfNoEntry: false })?.isDirectory() ?? false);
   return Object.fromEntries(found);
 }
 
@@ -71,9 +58,12 @@ export function isSurelyPlanted(link: string, { shared, own }: GitFolders): bool
 
 // Takes a planted link away, never what it leads to. False when it is not there as it was seen any more.
 export function removeLink(link: string, target: string): boolean {
-  if (linkTarget(link) !== target || realPlace(path.dirname(link)) !== path.dirname(link)) return false;
-  unlinkSync(link);
-  return true;
+  return inHeldFolder(path.dirname(link), (held) => {
+    const place = path.join(held, path.basename(link));
+    if (linkTarget(place) !== target) return false;
+    unlinkSync(place);
+    return true;
+  }) ?? false;
 }
 
 // `absent`: git keeps an entry, and no repository is there. `module`: its git folder is in the project's

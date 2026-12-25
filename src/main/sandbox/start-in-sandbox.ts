@@ -112,7 +112,7 @@ async function startProtected(asked: SandboxRequest, { program, programArguments
   // What is there now is what the first look compares with, so before anything of the program runs.
   const check = await turnCheck({
     recordsFolder: request.recordsFolder, git, mayWrite: rules.mayWrite, hookNotice: request.switches.hookNotice,
-    closed: git?.isPointerLink && !request.switches.gitSettings ? [...closed, { path: path.join(git.top, '.git') }] : closed,
+    closed: [...closed, ...rules.unheld],
   }).catch((error: unknown) => {
     giveBack();
     throw error;

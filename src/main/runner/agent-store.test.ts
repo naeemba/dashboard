@@ -14,7 +14,7 @@ function records() {
   const folder = temporaryFolder('agent-store-');
   const database = openRecords(path.join(folder, 'dashboard.sqlite'), () => undefined);
   const found: string[] = [];
-  return { store: agentStore(database, ({ id }, { title }) => found.push(`${id}: ${title}`)), found, database, file: path.join(folder, 'one.jsonl') };
+  return { store: agentStore(database, ({ session }, { title }) => found.push(`${session}: ${title}`)), found, database, file: path.join(folder, 'one.jsonl') };
 }
 
 describe('the copying of a spool', () => {

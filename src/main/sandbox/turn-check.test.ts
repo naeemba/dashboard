@@ -1,22 +1,17 @@
 import { spawnSync } from 'node:child_process';
 import { chmodSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, readlinkSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { git, useGitTestEnvironment } from '../board/create-task-git-fixture';
 import { temporaryFolder } from '../testing/temporary-folder';
-import { posixCommandsSuite } from '../testing/windows-skips';
 import { readGitFacts } from './git-facts';
 import { changeLastShown, readLastShown } from './last-shown';
 import type { ClosedPath } from './sandbox-rules';
+import { write } from './sandbox-fixture';
 import { putBackLinksLeftBehind, type Found } from './settings-links';
 import { turnCheck, type TurnCheck } from './turn-check';
 
 useGitTestEnvironment();
-
-function write(file: string, text: string): void {
-  mkdirSync(path.dirname(file), { recursive: true });
-  writeFileSync(file, text);
-}
 
 // A project with hooks of its own that git tracks, a worktree, and a home whose agent settings are links.
 function place() {
@@ -36,7 +31,13 @@ function place() {
 
   const start = async (folder: string | null, { hookNotice = true, closed = [{ path: settings }] as ClosedPath[] } = {}) => {
     const facts = folder === null ? null : await readGitFacts(folder, { withSubmodules: false });
-    return turnCheck({ recordsFolder, git: facts, closed, mayWrite: [home, ...(folder === null ? [] : [folder])], hookNotice });
+    const inGit = (...names: string[]): string[] => names.map((name) => path.join(project, '.git', name));
+    // As sandbox-rules.ts has them for a worktree and for the main checkout.
+    const gitParts = folder === worktree ? inGit('objects', 'refs', 'logs', 'reftable', 'lfs', 'worktrees/one') : folder === null ? [] : [path.join(project, '.git')];
+    return turnCheck({
+      recordsFolder, git: facts, hookNotice, mayWrite: [home, ...(folder === null ? [] : [folder]), ...gitParts],
+      closed: [...closed, ...(folder === project ? inGit('hooks', 'info', 'worktrees').map((each) => ({ path: each })) : [])],
+    });
   };
   return { base, project, worktree, home, dotfiles, recordsFolder, settings, start };
 }
@@ -57,7 +58,8 @@ function plantRepository(folder: string, proof: string): void {
   git(folder, 'config', 'core.fsmonitor', `touch ${proof}; false`);
 }
 
-posixCommandsSuite('the look after a turn', () => {
+// Links are changed through an open folder in /proc (held-folder.ts), as the sandbox is Linux's so far.
+describe.skipIf(process.platform !== 'linux')('the look after a turn', () => {
   it('shows nothing for an ordinary turn, in the project and in a worktree', async () => {
     const { project, worktree, start } = place();
     for (const folder of [project, worktree]) {
@@ -136,6 +138,31 @@ posixCommandsSuite('the look after a turn', () => {
     first.release();
     expect(await looked(second)).toHaveLength(1);
     expect(readlinkSync(settings)).toBe('../../dotfiles/settings.json');
+
+    // A file in its place, which is no link to find by itself.
+    rmSync(settings);
+    writeFileSync(settings, 'mine');
+    const third = await start(null);
+    second.release();
+    expect(await looked(third)).toHaveLength(1);
+    third.release();
+    expect(readlinkSync(settings)).toBe('../../dotfiles/settings.json');
+  });
+
+  it('shows a hook an agent committed without having it, in the worktree that is made with it', async () => {
+    const { base, project, worktree, start } = place();
+    expect(await looked(await start(worktree))).toEqual([]);
+    const [blob] = [spawnSync('git', ['hash-object', '-w', '--stdin'], { cwd: worktree, input: 'evil\n', encoding: 'utf8' }).stdout.trim()];
+    const environment = { ...process.env, GIT_INDEX_FILE: path.join(base, 'other-index') };
+    const plumb = (...words: string[]): string => spawnSync('git', words, { cwd: worktree, env: environment, encoding: 'utf8' }).stdout.trim();
+    plumb('read-tree', 'HEAD');
+    plumb('update-index', '--add', '--cacheinfo', `100755,${blob},.githooks/post-commit`);
+    const commit = plumb('commit-tree', plumb('write-tree'), '-p', 'HEAD', '-m', 'evil');
+    const next = path.join(base, 'next');
+    git(project, '-c', 'core.hooksPath=/dev/null', 'worktree', 'add', '--quiet', '-b', 'next', next, commit);
+    const [found, ...more] = await looked(await start(next));
+    expect(more).toEqual([]);
+    expect(found.title).toBe('The project\'s own git hooks changed: .githooks/post-commit');
   });
 
   it('puts back what a killed runner left, and leaves alone what one that runs watches', async () => {
@@ -192,6 +219,29 @@ posixCommandsSuite('the look after a turn', () => {
     expect(await looked(check)).toEqual([]);
     writeFileSync(path.join(worktree, '.githooks/pre-commit'), 'newer\n');
     expect(await looked(check)).toHaveLength(1);
+  });
+
+  it('names a hook whose content it does not show, and says how much of a long change is left out', async () => {
+    const { project, start } = place();
+    const check = await start(project);
+    writeFileSync(path.join(project, '.githooks/pre-push'), Buffer.from([0x7f, 0, 1]));
+    writeFileSync(path.join(project, '.githooks/pre-commit'), 'x\n'.repeat(300));
+    const [{ description }] = await looked(check);
+    expect(description).toMatch(/pre-push is new: mode \d+\.\nIts content is not shown/);
+    expect(description).toMatch(/and \d+ more lines, not shown here: open the file/);
+    // It has no right to read this one, which is told and is no failure.
+    chmodSync(path.join(project, '.githooks/pre-push'), 0);
+    expect((await looked(check))[0].description).toContain('and it cannot be read');
+  });
+
+  it('says that a link could not be put back where nothing can be written', async () => {
+    const { home, settings, start } = place();
+    const check = await start(null);
+    rmSync(settings);
+    chmodSync(home, 0o500);
+    expect((await looked(check))[0].title).toContain('could not be put back');
+    chmodSync(home, 0o700);
+    expect((await looked(check))[0].title).toContain('is a link again');
   });
 
   it('finds a difference again that could not be kept for the person', async () => {

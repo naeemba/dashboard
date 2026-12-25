@@ -166,6 +166,7 @@ export function runnerServer({ folder, start: startAgent, app, idle, stopScope, 
     if (held.closing !== undefined || replayed) return;
     write(held, { kind: 'event', session, record });
     const isOwn = session === (held.session ?? held.start.resume?.session);
+    const isDue = isTimeToLook(record, held.state, isOwn);
     if (record.kind === 'state' && isOwn) {
       // The answer it was stopped for counts in the turn it was given to, and not for the same thing later.
       if (record.state === 'idle' && held.state !== 'unknown' && held.state !== 'idle') delete held.start.resume?.answered;
@@ -179,7 +180,7 @@ export function runnerServer({ folder, start: startAgent, app, idle, stopScope, 
       } else held.questions.delete(record.id);
       held.timeOpening?.();
     }
-    if (isTimeToLook(record, held.state, isOwn)) void look(held);
+    if (isDue) void look(held);
     if (record.kind === 'state' && isLeaving()) queueMicrotask(settle);
   }
 

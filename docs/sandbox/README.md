@@ -149,7 +149,9 @@ app closed ([when, and how the person hears of it](../agents/README.md#the-runne
 - **Each thing is told once.** It is compared with what the person was last shown, or with what was
   there before the first agent. That is in `last-shown.json`, in the runner's folder, which no agent
   sees (sandbox-decision-4). A hook shown in one worktree is not shown again when a rebase brings it
-  to another. With `hookNotice` off nothing is noted, so switched on again it shows what changed.
+  to another. One that no worktree had is shown at the first look in a new worktree: an agent can
+  commit a hook without having it in its own. With `hookNotice` off nothing is noted, so switched on
+  again it shows what changed.
 - A runner that was killed looks at nothing. The app puts the links back when it notices, or at its
   next launch, and the rest is found when the next agent starts there.
 - A look takes about 11 ms in this repository, and noting what is there before the first agent 0.1

@@ -1,20 +1,21 @@
-import { closeSync, constants, fstatSync, lstatSync, openSync, readdirSync, readFileSync, readlinkSync } from 'node:fs';
+import { closeSync, constants, fstatSync, lstatSync, openSync, readdirSync, readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { orMissing } from '../app/missing-file';
-import { realPlace } from '../app/real-path';
+import { linkTarget, realPlace } from '../app/real-path';
 import { isInside } from '../panes/shell-directory';
 
 // A project's own hook files, read from the disk. Git is not asked what changed: an agent can write what
 // it answers from (rule 1 of docs/research/v3-trial.md).
 
-// `is` tells two states apart. `text` is what a difference is drawn from, where there is one.
-type HookFile = { is: string; text?: string };
+// `is` is for the person. `text` is what a difference is drawn from, where there is one.
+type HookFile = { is: string; hash?: string; text?: string };
 // By path from the working tree's top folder.
 export type HookFiles = Record<string, HookFile>;
 
 const GONE = 'gone';
-export const stateOf = (file: HookFile | undefined): string => file?.is ?? GONE;
+// Tells two states of a file apart.
+export const stateOf = (file: HookFile | undefined): string => (file === undefined ? GONE : [file.is, file.hash].join(' '));
 
 const MOST_TEXT = 64 * 1024;
 const MOST_LINES = 200;
@@ -33,7 +34,8 @@ export function readOrdinaryFile(file: string): Buffer | null {
 function readHookFile(file: string): HookFile | null {
   const stats = lstatSync(file, { throwIfNoEntry: false });
   if (stats === undefined) return null;
-  if (stats.isSymbolicLink()) return { is: `a link to ${readlinkSync(file)}` };
+  const target = linkTarget(file);
+  if (target !== null) return { is: `a link to ${target}` };
   const mode = (stats.mode & 0o777).toString(8);
   let bytes: Buffer | null = null;
   try {
@@ -43,7 +45,7 @@ function readHookFile(file: string): HookFile | null {
   }
   if (bytes === null) return { is: `mode ${mode}, and it cannot be read` };
   const isText = bytes.length <= MOST_TEXT && !bytes.includes(0);
-  return { is: `mode ${mode}, ${createHash('sha256').update(bytes).digest('hex')}`, ...(isText && { text: bytes.toString() }) };
+  return { is: `mode ${mode}`, hash: createHash('sha256').update(bytes).digest('hex'), ...(isText && { text: bytes.toString() }) };
 }
 
 // The folders to read for a hooks folder of that name: none when git's own or the whole tree would be
@@ -80,13 +82,11 @@ function changedLines(before: string, now: string): string {
   return [`line ${first + 1}:`, ...lines.slice(0, MOST_LINES), ...(left > 0 ? [`and ${left} more lines, not shown here: open the file`] : [])].join('\n');
 }
 
-const withoutHash = (is: string): string => is.replace(/, [\da-f]{64}$/, '');
-
 export function hookDifference(name: string, before: HookFile | undefined, now: HookFile | undefined): string {
   if (now === undefined) return `${name} is gone.`;
-  const [was, is] = [before, now].map((file) => (file === undefined ? 'new' : withoutHash(file.is)));
+  const [was, is] = [before, now].map((file) => (file === undefined ? 'new' : file.is));
   const head = before === undefined ? `${name} is new: ${is}.` : was === is ? `${name} changed.` : `${name} changed: it was ${was}, and is now ${is}.`;
   if (before?.text !== undefined && before.text === now.text) return head;
   if (now.text !== undefined) return `${head}\n${changedLines(before?.text ?? '', now.text)}`;
-  return now.is === is ? head : `${head}\nIts content is not shown, as it is no text or over ${MOST_TEXT / 1024} KB: open the file.`;
+  return now.hash === undefined ? head : `${head}\nIts content is not shown, as it is no text or over ${MOST_TEXT / 1024} KB: open the file.`;
 }

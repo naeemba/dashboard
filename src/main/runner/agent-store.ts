@@ -58,7 +58,7 @@ export type AgentStore = {
 };
 
 // `found`: hears each notice of the app's own once, when the records have it.
-export function agentStore(database: DatabaseSync, found: (session: StoredSession, notice: NoticeRecord) => void = () => undefined): AgentStore {
+export function agentStore(database: DatabaseSync, found: (session: SpoolHeader, notice: NoticeRecord) => void): AgentStore {
   const select = 'SELECT id, agent, agent_session AS agentSession, project, role, folder, level, model, effort, switches, state, reason, protection, copied FROM agent_sessions';
   const one = database.prepare(`${select} WHERE id = ?`);
   const all = database.prepare(`${select} ORDER BY rowid`);
@@ -109,8 +109,7 @@ export function agentStore(database: DatabaseSync, found: (session: StoredSessio
         if (place === undefined) insert.run(header.session, header.agent, header.project, header.role, header.folder, header.level, header.model, header.effort, JSON.stringify(header.switches));
         notices = keep(header.session, values as SpoolLine[]);
       });
-      const told = notices.length === 0 ? undefined : session(header.session);
-      if (told !== undefined) for (const notice of notices) found(told, notice);
+      for (const notice of notices) found(header, notice);
       return { header, next };
     },
     session,

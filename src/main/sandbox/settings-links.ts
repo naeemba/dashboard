@@ -3,9 +3,10 @@ import { lstatSync, renameSync, symlinkSync } from 'node:fs';
 import path from 'node:path';
 import { failureText } from '../../shared/errors/failure';
 import { processAlive } from '../app/process-alive';
-import { followed, linkTarget, realPlace } from '../app/real-path';
+import { followed, linkTarget } from '../app/real-path';
 import { isInside } from '../panes/shell-directory';
 import { bootId } from '../workers/dead-host';
+import { inHeldFolder } from './held-folder';
 import { changeLastShown } from './last-shown';
 import type { ClosedPath } from './sandbox-rules';
 
@@ -19,21 +20,17 @@ type Link = Pick<HeldLink, 'path' | 'target'>;
 // `isFailed`: it is as bad as before, and will be found at each look.
 export type Found = { title: string; description: string; isFailed?: true };
 
-// Every link on the way to these paths that stands in a folder the program may write.
-export function swappableLinks(closed: ClosedPath[], mayWrite: string[]): string[] {
-  const links = closed.flatMap((one) => followed(one.path).links);
-  return [...new Set(links)].filter((link) => mayWrite.some((folder) => link !== folder && isInside(link, folder)));
-}
-
-export function holdLinks(recordsFolder: string, links: string[]): { links: Link[]; release: () => void } {
-  if (links.length === 0) return { links: [], release: () => undefined };
+// Holds every link on the way to these paths that stands in a folder the program may write.
+export function holdLinks(recordsFolder: string, closed: ClosedPath[], mayWrite: string[]): { links: Link[]; release: () => void } {
   const id = randomUUID();
   const held = changeLastShown(recordsFolder, (shown) => {
-    const own = links.flatMap((link): Link[] => {
-      // As it was before another agent that still runs could swap it for a link of its own.
-      const target = shown.heldLinks.find((one) => one.path === link)?.target ?? linkTarget(link);
-      return target === null ? [] : [{ path: link, target }];
-    });
+    // One another agent holds counts as it was before that agent, whatever stands there now: it can have
+    // swapped it already.
+    const targets = new Map(shown.heldLinks.map((one) => [one.path, one.target]));
+    const targetOf = (file: string): string | null => targets.get(file) ?? linkTarget(file);
+    const links = new Set(closed.flatMap((one) => followed(one.path, targetOf).links));
+    const own = [...links].filter((link) => mayWrite.some((folder) => link !== folder && isInside(link, folder)))
+      .flatMap((link): Link[] => { const target = targetOf(link); return target === null ? [] : [{ path: link, target }]; });
     shown.heldLinks.push(...own.map((link) => ({ ...link, id, process: process.pid, boot: bootId() })));
     return own;
   });
@@ -53,13 +50,17 @@ export function putBackLink({ path: link, target }: Link): Found | null {
     description: `It was a link to ${target}, and an agent can have put something else there. ${reason} Look at it before you start an agent outside the sandbox.`,
   });
   const folder = path.dirname(link);
-  // Moving and linking would happen wherever it leads.
-  if (realPlace(folder) !== folder) return failed(`${folder} is now reached through a link, so nothing was changed.`);
   const aside = `${link}.set-aside-${randomUUID().slice(0, 8)}`;
   try {
-    const isThere = lstatSync(link, { throwIfNoEntry: false }) !== undefined;
-    if (isThere) renameSync(link, aside);
-    symlinkSync(target, link);
+    // Moving and linking would otherwise happen wherever a link in the folder's place leads.
+    const isThere = inHeldFolder(folder, (held) => {
+      const place = path.join(held, path.basename(link));
+      const isTaken = lstatSync(place, { throwIfNoEntry: false }) !== undefined;
+      if (isTaken) renameSync(place, path.join(held, path.basename(aside)));
+      symlinkSync(target, place);
+      return isTaken;
+    });
+    if (isThere === null) return failed(`${folder} is gone, or is now reached through a link, so nothing was changed.`);
     return {
       title: `${link} was ${isThere ? 'swapped for something else' : 'removed'}, and is a link again`,
       description: `It leads to ${target}, as before. ${isThere ? `What stood there is kept in ${aside}: an agent can have written it, so read it before you use it.` : 'Nothing had taken its place.'}`,

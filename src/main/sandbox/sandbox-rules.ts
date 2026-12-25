@@ -48,6 +48,8 @@ export type SandboxRules = {
   // Those of them a first start does not find yet: a path that is not there cannot be opened.
   foldersToMake: string[];
   closed: ClosedPath[];
+  // Closed as well by the switches, and links that would close where they lead: the program can swap them.
+  unheld: ClosedPath[];
   // Settings a switch opens where no open folder holds them. A missing one is made first: it could not be
   // opened otherwise.
   opened: ClosedPath[];
@@ -201,7 +203,9 @@ export function sandboxRules(request: SandboxRequest, { home, userId, git }: Mac
   // One inside an open folder is open already, and opened by itself it could not be replaced.
   const opened = switches.agentSettings ? made(recipe.settings).filter((one) => !openFolders.some((open) => isInside(one.path, open))) : [];
 
+  const unheld = git?.isPointerLink && !switches.gitSettings ? [{ path: path.join(git.top, '.git') }] : [];
   return {
+    unheld,
     mayWrite: [...openFolders, ...opened.map((one) => one.path)],
     foldersToMake,
     opened,
@@ -240,7 +244,7 @@ export function sandboxRules(request: SandboxRequest, { home, userId, git }: Mac
     },
     temporaryFolder,
     notes: [
-      ...(git?.isPointerLink && !switches.gitSettings ? [linkNote(path.join(git.top, '.git'))] : []),
+      ...unheld.map((one) => linkNote(one.path)),
       ...(network.kind === 'proxy' && switches.localServers ? [LOCAL_SERVERS_THROUGH_PROXY] : []),
       ...(!switches.docker && environment.DOCKER_HOST?.startsWith('tcp://') ? [DOCKER_OVER_NETWORK] : []),
       ...opened.filter((one) => one.made?.kind === 'file').map((one) => openedFileNote(one.path)),

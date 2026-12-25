@@ -9,8 +9,9 @@ import type { HeldLink } from './settings-links';
 // ran. In the runner's own folder, which no agent sees, and not in the app's database: a turn also ends
 // while the app is closed, and only the app writes there (sandbox-decision-4).
 //
-// ponytail: two runners that write in the same instant can lose an entry, and the person is then shown
-// something twice; a lock file if that is ever seen.
+// ponytail: two runners that write in the same instant (an update, while the old one finishes) can lose an
+// entry. The person is then shown something twice, or a link that a killed runner left is not put back; a
+// lock file if that is ever seen.
 
 type Repository = {
   // Each state of each hook that was shown in any of its working trees, or was there before: a rebase
@@ -31,16 +32,15 @@ export type LastShown = {
 
 const fileIn = (recordsFolder: string): string => path.join(recordsFolder, 'last-shown.json');
 
-export function readLastShown(recordsFolder: string): LastShown {
-  const text = readText(fileIn(recordsFolder));
-  return text === null ? { repositories: {}, workingTrees: {}, heldLinks: [] } : JSON.parse(text) as LastShown;
-}
+const shownIn = (text: string | null): LastShown =>
+  (text === null ? { repositories: {}, workingTrees: {}, heldLinks: [] } : JSON.parse(text) as LastShown);
+export const readLastShown = (recordsFolder: string): LastShown => shownIn(readText(fileIn(recordsFolder)));
 
 // Reads, changes and writes with nothing awaited between, so two checks of one runner lose nothing.
 // Nothing is written when `change` throws, or changed nothing.
 export function changeLastShown<Answer>(recordsFolder: string, change: (shown: LastShown) => Answer): Answer {
-  const shown = readLastShown(recordsFolder);
-  const before = JSON.stringify(shown);
+  const before = readText(fileIn(recordsFolder));
+  const shown = shownIn(before);
   const answer = change(shown);
   const after = JSON.stringify(shown);
   if (after !== before) replaceFile(fileIn(recordsFolder), after, 0o600);

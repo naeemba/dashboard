@@ -2,7 +2,7 @@ import { existsSync, readdirSync, readlinkSync, renameSync, symlinkSync, writeFi
 import path from 'node:path';
 import { beforeAll, expect, it } from 'vitest';
 import { until } from '../../shared/testing/until';
-import { git } from '../board/create-task-git-fixture';
+import { git, useGitTestEnvironment } from '../board/create-task-git-fixture';
 import { isExecutableFile } from '../app/node-on-path';
 import { linkTarget } from '../app/real-path';
 import { FIRST_SWITCHES, type SandboxRequest } from '../sandbox/sandbox-request';
@@ -11,6 +11,8 @@ import { temporaryFolder } from '../testing/temporary-folder';
 import { runnerSuite } from '../testing/windows-skips';
 import { buildRunner, exited, hasBegun, hasSaid, machine, recordsOf, saidIn, stateIs, text, type Machine } from './runner-fixture';
 import { runnerFolder, type AgentStart } from './runner-protocol';
+
+useGitTestEnvironment();
 
 let entry = '';
 beforeAll(async () => { entry = await buildRunner(); }, 60_000);
@@ -116,7 +118,7 @@ describeInSandbox('what an agent of the runner changed that runs outside the san
     const place = machine(entry);
     const app = place.app();
     await app.start(linked(place, 'one'));
-    await app.send('one', text('do echo more > new.txt && git add new.txt && git -c user.name=a -c user.email=a@b commit --quiet --no-verify -m more'));
+    await app.send('one', text('do echo more > new.txt && git add new.txt && git commit --quiet --no-verify -m more'));
     await hasSaid(app, 'one', 'Exit ');
     expect(saidIn(app, 'one')).toContain('Exit 0');
     await stateIs(app, 'one', 'idle');
