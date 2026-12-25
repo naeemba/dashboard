@@ -32,8 +32,8 @@ type PaneCommentAnswer = { output: string; pane?: string; project?: string; inde
 // The name of a pane's project when the pane is on another page than this one.
 function projectAway(ports: PaneCommentPorts, slot: number, id: string | undefined): string | undefined {
   if (id === undefined || paneFromId(id).slot === slot) return undefined;
-  const folder = ports.projectPath(paneFromId(id).slot);
-  return folder === undefined ? undefined : baseName(folder);
+  const folder = pageFolder(ports, paneFromId(id).slot);
+  return isRefused(folder) ? undefined : baseName(folder);
 }
 
 export const paneComment = action<PaneCommentPorts, PaneCommentInput, PaneCommentAnswer>('pane.comment', {
