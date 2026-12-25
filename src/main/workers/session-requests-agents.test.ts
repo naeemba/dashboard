@@ -48,4 +48,56 @@ describe('an agent of the runner\'s that starts a worker', () => {
     expect(await answer({ directory: '/work/api', args: ['run', '2:1', '--agent', 'go'], asker })).toMatchObject({ ok: true });
     expect(world.started).toMatchObject([{ as: 'agent', asker }]);
   });
+
+  it('tells the next one in a card\'s worktree that nothing may be installed there, and a worker outside not', async () => {
+    const world = project({ setUpLeft: () => 'pnpm install' });
+    const answer = readyRequests(world.ports);
+    for (const words of [['--agent', '--card', 'card-1'], ['--card', 'card-3']]) expect(await answer({ directory: '/work/api', args: ['start', ...words, 'fix it'] })).toMatchObject({ ok: true });
+    expect(world.started.map(({ prompt }) => prompt)).toEqual([expect.stringContaining('If nothing is installed, before you run anything of the project: `pnpm install`'), 'fix it']);
+  });
+
+  it('hears what became of a start that waited for a slot, or the page\'s main when no agent sits there any more', async () => {
+    let isThere = true;
+    const asked: unknown[] = [];
+    const world = project({ agentAt: (dispatcherPath, who) => { asked.push([dispatcherPath, who]); return isThere ? AGENT_KEY : undefined; } });
+    let cap = 0;
+    let isRefused = false;
+    world.ports.pool = { ...world.ports.pool, cap: () => ({ project: null, total: cap }) };
+    const { startWorker } = world.ports;
+    world.ports.startWorker = async (id, start) => (isRefused ? { refused: 'no such agent' } : startWorker(id, start));
+    const answer = readyRequests(world.ports);
+    const heardOfNext = async () => {
+      cap = 0;
+      expect((await answer({ directory: '/work/api', args: ['start', '--agent', 'fix it'], asker })).output).toMatch(/^queued/);
+      cap = 9;
+      answer.pool.drain();
+      await vi.advanceTimersByTimeAsync(0);
+      return world.told.splice(0);
+    };
+    expect(await heardOfNext()).toEqual([expect.stringMatching(/^1005 .*started/)]);
+    isRefused = true;
+    expect(await heardOfNext()).toEqual([expect.stringMatching(/^1005 .*no such agent/)]);
+    isThere = false;
+    expect(await heardOfNext()).toEqual([expect.stringMatching(/^2 .*no such agent/)]);
+    expect(asked[0]).toEqual(['/work/api', asker]);
+  });
+
+  it('still hears of a worker the app itself told to go on', async () => {
+    const senders: unknown[] = [];
+    const world = project({ askerOf: () => asker, agentHearing: () => AGENT_KEY, directoryOf: () => '/work/api.worktrees/fix-the-tests' });
+    const { send } = world.ports;
+    world.ports.send = (id, text, dispatcherPath, from, by) => { senders.push([text, by]); return send(id, text, dispatcherPath, from, by); };
+    const answer = readyRequests(world.ports);
+    await answer({ directory: '/work/api', args: ['start', '--agent', '--worktree', 'fix it'], asker });
+    const { id } = world.started[0];
+    answer.notify(id, 'running', undefined, { promptSource: 'sdk', handed: true });
+    for (let minute = 0; minute < 16; minute++) {
+      vi.advanceTimersByTime(60_000);
+      answer.tellStalls();
+    }
+    await answer({ directory: '/work/api', args: ['conflicted', 'main', '7'] });
+    expect(senders).toEqual([['continue', asker], [expect.stringContaining('/pr-conflicts 7'), asker]]);
+    for (let failure = 0; failure < 5; failure++) await answer({ directory: '/work/api', args: ['failed', id, '--project', '/work/api', '--error', 'server_error'] });
+    expect(world.told.map((line) => Number.parseInt(line))).toEqual([AGENT_KEY]);
+  });
 });
