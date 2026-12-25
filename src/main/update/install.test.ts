@@ -21,10 +21,25 @@ vi.mock('node:fs', async (importOriginal) => {
   };
 });
 
+// Lets one test make the disk full: every write of a downloaded chunk fails.
+const disk = vi.hoisted(() => ({ full: false }));
+vi.mock('node:fs/promises', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('node:fs/promises')>();
+  return {
+    ...actual,
+    open: async (...parameters: Parameters<typeof actual.open>) => {
+      const handle = await actual.open(...parameters);
+      if (disk.full) handle.appendFile = () => Promise.reject(Object.assign(new Error('ENOSPC: no space left on device, write'), { code: 'ENOSPC' }));
+      return handle;
+    },
+  };
+});
+
 // The Linux download, unpack and swap against throwaway folders standing in for ~/.local/opt.
 const servers: Server[] = [];
 afterEach(() => {
   renames.failing = '';
+  disk.full = false;
   for (const server of servers.splice(0)) server.close();
 });
 
@@ -98,6 +113,15 @@ describe('download', () => {
     expect(readFileSync(await fetched())).toEqual(BODY);
     expect(served.ranges).toEqual([undefined, 'bytes=32-', 'bytes=32-']);
     expect(progress.mock.calls[0]).toEqual([32]);
+  });
+
+  it('gives the room back when the disk is full, and does not ask again', async () => {
+    disk.full = true;
+    const served = await serving();
+    const { folder, fetched } = into(served, { [PARTIAL]: BODY.subarray(0, 32) });
+    await expect(fetched()).rejects.toThrow('ENOSPC');
+    expect(readdirSync(folder)).toEqual([]);
+    expect(served.ranges).toEqual(['bytes=32-']);
   });
 
   it('keeps the partial file when GitHub answers an error', async () => {

@@ -63,6 +63,7 @@ async function fetchInto(asset: ReleaseAsset, file: string, progress: (received:
 // each try brings more; the one that brings nothing fails, and what came down stays for the next Update.
 // A try made to start over is measured from zero, once: a server that never resumes and always drops at
 // the same point would otherwise be asked forever.
+// A full disk gets its room back instead: the app's own writes fail while the partial file holds it.
 // A download that ends at another size than the asset's is thrown away rather than unpacked.
 export async function download(asset: ReleaseAsset, folder: string, progress: (received: number) => void): Promise<string> {
   mkdirSync(folder, { recursive: true });
@@ -83,6 +84,10 @@ export async function download(asset: ReleaseAsset, folder: string, progress: (r
       });
       done = true;
     } catch (error: unknown) {
+      if ((error as NodeJS.ErrnoException).code === 'ENOSPC') {
+        rmSync(file, { force: true });
+        throw error;
+      }
       const size = sizeOf(file);
       if (size <= (startedOver ? held : began)) throw error;
       startedOver ||= began < held;

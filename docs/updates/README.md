@@ -57,7 +57,9 @@ What came down stays in `updates/` in the app's data folder, as
 
 - A connection that drops is asked again for the rest by itself, as long as each
   try brings more. One that brings nothing fails, and says so on the dialog.
-- After that, or after a quit or a restart of the app, picking Update carries on
+- A disk that fills up fails the download and deletes what came down, so the app
+  has room for its own files again. The next Update starts from zero.
+- After a drop, a quit or a restart of the app, picking Update carries on
   from the bytes on disk. Nothing downloads until you pick it.
 - It starts from zero when GitHub answers with the whole file, or when the file
   is another size or version than the one held. An answer whose stated length is
