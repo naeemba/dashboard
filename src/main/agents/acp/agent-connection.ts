@@ -79,9 +79,8 @@ type Session = {
   // Set while a resume repeats its history: its own, or its parent's.
   replay?: Replay;
   readonly readUpdate: (update: Record<string, unknown>) => AgentRecord;
-  // What went, or is to go, ahead of its first message: no message of the person's is told with it.
+  // What is still to go ahead of its first message.
   ahead?: string;
-  isAheadSent?: boolean;
   // Messages for after the turn, for an agent that takes none during it.
   held: { content: Content[]; taken(): void; reject(error: Error): void }[];
 };
@@ -90,12 +89,13 @@ type Session = {
 type Replay = { ended: Set<string> };
 type Question = { id: string; session: string | null; request: IncomingRequest; choices?: string[] };
 
-const aheadOf = (instructions: string): string => `${instructions}\n\nThe app said the above. The task follows.\n\n`;
+const AHEAD_ENDS = '\n\nThe app said the above. The task follows.\n\n';
 
-// An agent of version 2 repeats our message as it got it, with what went ahead of it.
-function withoutAhead(record: AgentRecord, ahead: string | undefined): AgentRecord {
-  if (ahead === undefined || record.kind !== 'message' || record.who !== 'person') return record;
-  const rest = (blocks: Content[]): Content[] => blocks.filter((block) => block.type !== 'text' || block.text !== ahead);
+// An agent of version 2 repeats our message as it got it, with what went ahead of it. That is known by its
+// end: a session of last week was told last week's instructions.
+function withoutAhead(record: AgentRecord): AgentRecord {
+  if (record.kind !== 'message' || record.who !== 'person') return record;
+  const rest = (blocks: Content[]): Content[] => blocks.filter((block) => block.type !== 'text' || !block.text.endsWith(AHEAD_ENDS));
   return { ...record, ...(record.content && { content: rest(record.content) }), ...(record.append && { append: rest(record.append) }) };
 }
 
@@ -227,8 +227,7 @@ export async function connectAgent(child: ChildProcessWithoutNullStreams, { app,
       const session = typeof fields.sessionId === 'string' ? fields.sessionId : null;
       if (method === '$/cancel_request') return withdraw(fields.requestId);
       if (method === 'session/update' && session !== null && isRecord(fields.update)) {
-        const { readUpdate, ahead } = sessionOf(session);
-        const record = withoutAhead(readUpdate(fields.update), ahead);
+        const record = withoutAhead(sessionOf(session).readUpdate(fields.update));
         const isRefused = record.kind === 'child' && !canBeChild(record.id, session);
         return emit(session, isRefused ? { kind: 'extra', name: String(fields.update.sessionUpdate), data: fields.update } : record, true);
       }
@@ -318,8 +317,8 @@ export async function connectAgent(child: ChildProcessWithoutNullStreams, { app,
   }
 
   function deliver(session: Session, content: Content[]): Promise<void> {
-    const ahead: Content[] = session.ahead === undefined || session.isAheadSent ? [] : [{ type: 'text', text: session.ahead }];
-    session.isAheadSent = true;
+    const ahead: Content[] = session.ahead === undefined ? [] : [{ type: 'text', text: session.ahead }];
+    session.ahead = undefined;
     const params = { sessionId: session.id, prompt: [...ahead, ...content].map(blockOf) };
     if (!dialect.answerEndsTurn) return line.request('session/prompt', params, () => undefined);
     endMessage(session);
@@ -416,12 +415,6 @@ export async function connectAgent(child: ChildProcessWithoutNullStreams, { app,
     ...(instructions && abilities.instructions && { systemPrompt: { mode: 'append', content: [{ type: 'text', text: instructions }] } satisfies kit2.SystemPrompt }),
   });
 
-  function setAhead(session: Session, { instructions }: SessionRequest, isSent: boolean): void {
-    if (!instructions || abilities.instructions) return;
-    session.ahead = aheadOf(instructions);
-    session.isAheadSent = isSent;
-  }
-
   async function greet(): Promise<{ identity: string; abilities: AgentAbilities }> {
     // Both versions' fields in one request: an agent of version 1 reads its own, and answers 1. Sent
     // version 2's alone, it would think we can show no form (agents-decision-2).
@@ -462,7 +455,8 @@ export async function connectAgent(child: ChildProcessWithoutNullStreams, { app,
         if (!isRecord(opened) || typeof opened.sessionId !== 'string') throw new Error('The agent started a session and did not say which');
         return { session: ownSession(opened.sessionId), answer: opened };
       });
-      setAhead(session, request, false);
+      // A resume sends none: the conversation it goes on with has it.
+      if (request.instructions && !abilities.instructions) session.ahead = request.instructions + AHEAD_ENDS;
       await setUp(session, answer, request);
       return session.id;
     },
@@ -471,8 +465,6 @@ export async function connectAgent(child: ChildProcessWithoutNullStreams, { app,
       if (resuming.has(id)) throw new Error('This session is already being resumed');
       const wasOpen = sessions.get(id)?.isOurs === true;
       const session = ownSession(id);
-      // The conversation it goes on with has it.
-      setAhead(session, request, true);
       forgetChildren(id);
       const replay: Replay = { ended: new Set() };
       if (abilities.replay) {

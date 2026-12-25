@@ -37,8 +37,8 @@ Reading:
     ${COMMAND} board list --milestone <name>   the cards planned for it
     ${COMMAND} board show <id>                 its description, subtasks and comments
 
-Writing, for the agent in the project's own checkout. A worker puts what it
-would write in its report:
+Writing, unless your instructions say not to change the board. Then put what you
+would write in your last message:
 
     ${COMMAND} board add "<title>" --column Todo --priority high --notes "<text>"
     ${COMMAND} board comment <id> "<text>"     what you found; it takes nothing away
@@ -69,7 +69,8 @@ coding agents. \`git config\` and \`git remote add\` fail there.
 Git and GitHub:
 
 - \`git commit\` works as always. \`git push\`, \`fetch\` and \`pull\` go through the
-  app with the person's sign-in, to the remotes the project already has.
+  app with the person's sign-in, to the remotes the project already has. A push
+  is refused where your instructions say that pushing is off, or that you only read.
 - \`gh\` goes the same way, for pull requests, issues and runs of this project, and
   for reading. \`gh auth\`, \`gh secret\` and \`gh pr checkout\` are refused.
 - A merge, pull or switch that would change a closed file asks the person, and your

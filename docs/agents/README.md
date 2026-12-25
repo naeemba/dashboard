@@ -203,6 +203,7 @@ which folder, and what it can do there. The texts come from one list of parts
 | Pushing | The profile closes it: the text then says so. Always for the manager and a reader |
 | A message in the middle of a turn | The agent takes none (`messageDuringTurn`) |
 | Changing the board | A worker and a reader are told to read it only |
+| The list of guides | It would be empty. The sandbox's guide is named with the sandbox |
 | Workers, the browser, the job queue, messages | The session cannot reach the app, or the feature is [off](../features/README.md) |
 
 The app knows the role, the profile and the features. Whether a sandbox holds the agent and what it

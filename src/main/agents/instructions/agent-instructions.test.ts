@@ -6,7 +6,7 @@ import { routeDashboardCommand } from '../../command/dashboard-cli';
 import type { SandboxRole } from '../../sandbox/sandbox-request';
 import { temporaryFolder } from '../../testing/temporary-folder';
 import { agentInstructions, type InstructedSession } from './agent-instructions';
-import { COMMAND, GUIDES, type GuideTopic } from './guides';
+import { COMMAND, GUIDES, isGuideTopic, type GuideTopic } from './guides';
 import { instructionText, type SessionAbility } from './instruction-parts';
 
 vi.mock('../../../shared/features/is-feature-on', () => import('../../../shared/testing/features-off'));
@@ -54,6 +54,7 @@ describe('what an agent is told', () => {
       const [noun, verb = ''] = line.split(' ');
       const help = routeDashboardCommand([noun, '--help'], null);
       if (help.kind !== 'help') throw new Error(`${line}: no such noun`);
+      if (noun === 'guide' && isGuideTopic(verb)) continue;
       if (/^[a-z]+$/.test(verb)) expect(help.text, line).toContain(`${noun} ${verb}`);
       for (const [flag] of line.matchAll(/--[a-z]+/g)) expect(help.text, line).toContain(flag);
     }
@@ -73,7 +74,7 @@ describe('what an agent is told', () => {
       expect(textFor(role)).toContain('in the middle of a turn');
       expect(textFor(role, {}, { messageDuringTurn: false })).not.toContain('in the middle of a turn');
       expect(textFor(role)).toContain('You run in a sandbox');
-      expect(textFor(role, {}, { sandbox: false })).not.toMatch(/You run in a sandbox|git push/);
+      expect(textFor(role, {}, { sandbox: false })).not.toMatch(/sandbox|git push/);
     }
   });
 
@@ -82,7 +83,7 @@ describe('what an agent is told', () => {
     expect(NAMES.map((role) => topics(role, false))).toEqual([['board', 'sandbox'], ['board', 'sandbox', 'pages'], ['board', 'sandbox']]);
     expect(topics('main', true)).toEqual(['board', 'sandbox', 'workers', 'browser', 'jobs', 'messages']);
     expect(topics('worker', true)).toEqual(['board', 'sandbox', 'browser', 'jobs', 'messages']);
-    for (const role of NAMES) expect(textFor(role, { reachesApp: false })).not.toMatch(/COMMAND" (pane|browser|job|message)|tasks to workers|hands your last message/);
+    for (const role of NAMES) expect(textFor(role, { reachesApp: false })).not.toMatch(/COMMAND" (pane|browser|job|message)|tasks to workers/);
   });
 
   it('leaves out a feature that is turned off, with its guide', () => {

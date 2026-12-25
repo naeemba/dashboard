@@ -38,7 +38,8 @@ const READ_ONLY = 'This session only reads: every change to the project is refus
   + ' found, and with what you would change.';
 
 const SANDBOX = 'You run in a sandbox. Your own folder is open to you, and much of the rest of the machine is closed or hidden.'
-  + ' When something is refused, pass the reason on and do not look for a way round it.';
+  + ` When something is refused, pass the reason on and do not look for a way round it. \`${COMMAND} guide sandbox\` says`
+  + ' what is closed.';
 const PUSHING = '`git push` works as in any terminal, and so does `gh` for a project on GitHub: the app signs in for you.';
 const NO_PUSHING = 'Pushing is turned off for this session: commit your work, and say in your last message that it is not pushed.';
 
@@ -53,7 +54,6 @@ const BOARDS = `Read the cards of a project with \`${COMMAND} board list --proje
 
 const WORKERS = 'You can give tasks to workers, agents in panes of their own. Work the person asked for that changes the project'
   + ' goes to a worker. What you only need to look up, look up yourself.';
-const REPORTED = 'When your turn ends with nothing left running, the app hands your last message to the main agent.';
 const BROWSER = `Look at web pages in the project's own browser, with \`${COMMAND} browser\`.`;
 const JOBS = `Whole test suites, builds, type checks and lints go through the app's queue, with \`${COMMAND} job run\`, never in a`
   + ' command of your own.';
@@ -71,6 +71,8 @@ export function agentInstructions(session: InstructedSession): { parts: Instruct
   const guides = guidesFor({ role, project, reachesApp });
   // The part about a guide's subject goes where the guide goes.
   const on = (topic: GuideTopic, text: string): InstructionPart[] => when(guides.includes(topic), text);
+  // The sandbox part names its own guide, and goes when no sandbox holds the session.
+  const listed = guides.filter((topic) => topic !== 'sandbox');
   const isReader = level === 'read-only';
   const ofProject = role === 'worker' ? projectWorkerLines(project, workingFolder(place)).trim() : '';
   return {
@@ -84,10 +86,9 @@ export function agentInstructions(session: InstructedSession): { parts: Instruct
       { text: MESSAGE_DURING_TURN, needs: 'messageDuringTurn' },
       ...on('board', boardPart(session)),
       ...on('workers', WORKERS),
-      ...when(reachesApp && role === 'worker', REPORTED),
       ...on('browser', BROWSER),
       ...on('jobs', JOBS),
-      { text: `Before you use one of these, read its guide with \`${COMMAND} guide <topic>\`:\n\n${guideList(guides)}` },
+      ...when(listed.length > 0, `Before you use one of these, read its guide with \`${COMMAND} guide <topic>\`:\n\n${guideList(listed)}`),
       ...when(ofProject !== '', ofProject),
     ],
   };

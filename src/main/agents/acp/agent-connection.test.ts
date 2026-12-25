@@ -108,6 +108,12 @@ describe.each([1, 2] as const)('an agent of version %i', (version) => {
     await agent.resume('kept-session', request);
     await agent.send('kept-session', text('told'));
     await until(() => said(events).includes('agent: Told nothing'));
+    await until(isIdle(events));
+    if (version === 1) return;
+    // As a history repeats it that began under other instructions.
+    await agent.send('kept-session', [...text(ahead.replace('main', 'old')), ...text('told')]);
+    await until(() => said(events).filter((each) => each === 'person: told').length === 4);
+    expect(said(events).filter((each) => each.startsWith('person') && each.includes('You are old.'))).toEqual([]);
   });
 
   it('refuses a session that cannot have an option it has to have', async () => {
