@@ -1,10 +1,11 @@
 import path from 'node:path';
 import { beforeAll, expect, it } from 'vitest';
+import { markCommonJs } from '../../app/replace-file';
 import { useGitTestEnvironment } from '../../board/create-task-git-fixture';
 import { describeInSandbox, makeWorld, newWorld, ran, write, type World } from '../../sandbox/sandbox-fixture';
 import type { SandboxRequest } from '../../sandbox/sandbox-request';
 import { bundleForNode } from '../../testing/bundle-for-node';
-import { GUIDES } from './guides';
+import { COMMAND, GUIDES, GUIDES_VARIABLE } from './guides';
 
 useGitTestEnvironment();
 
@@ -12,7 +13,7 @@ let command = '';
 beforeAll(async () => {
   const outDir = newWorld();
   await bundleForNode(['vite.dashboard-cli.config.ts'], outDir);
-  write(path.join(outDir, 'package.json'), '{"type":"commonjs"}');
+  markCommonJs(outDir);
   command = path.join(outDir, 'dashboard-cli-entry.js');
 }, 60_000);
 
@@ -24,17 +25,17 @@ function requestOf(world: World, role: 'main' | 'worker' | 'manager', guides: st
   const own = Object.fromEntries(Object.entries(request.environment).filter(([name]) => !name.startsWith('DASHBOARD_')));
   return {
     ...request, appFolders: [...request.appFolders, settings],
-    environment: { ...own, XDG_CONFIG_HOME: settings, DASHBOARD_COMMAND: command, DASHBOARD_GUIDES: guides },
+    environment: { ...own, XDG_CONFIG_HOME: settings, DASHBOARD_COMMAND: command, [GUIDES_VARIABLE]: guides },
   };
 }
-const BOARD = 'node "$DASHBOARD_COMMAND" board';
+const BOARD = `${COMMAND} board`;
 
 describeInSandbox('what an agent in the sandbox is told to run', () => {
   it('works for main: its guides, and the board to read and write', async () => {
     const world = makeWorld();
     const { output } = await ran(world, requestOf(world, 'main', 'board,sandbox'), `
-      node "$DASHBOARD_COMMAND" guide sandbox; echo "guide $?"
-      node "$DASHBOARD_COMMAND" guide browser; echo "closed $?"
+      ${COMMAND} guide sandbox; echo "guide $?"
+      ${COMMAND} guide browser; echo "closed $?"
       id=$(${BOARD} add "First card" --column Todo --priority high --notes "why" | cut -d' ' -f1); echo "add $?"
       ${BOARD} comment "$id" "found it" >/dev/null; echo "comment $?"
       ${BOARD} move "$id" Done >/dev/null; echo "move $?"
@@ -58,7 +59,7 @@ describeInSandbox('what an agent in the sandbox is told to run', () => {
     await ran(world, requestOf(world, 'main', 'board'), `${BOARD} add "First card"`);
     const { output } = await ran(world, requestOf(world, 'manager', 'board,sandbox,pages'), `
       ${BOARD} list --project api; echo "list $?"
-      printf '# Plan\\n' > plan.md; node "$DASHBOARD_COMMAND" page check ./plan.md; echo "check $?"`);
+      printf '# Plan\\n' > plan.md; ${COMMAND} page check ./plan.md; echo "check $?"`);
     expect(output).toMatch(/First card[^]*list 0[^]*check 0/);
   });
 });

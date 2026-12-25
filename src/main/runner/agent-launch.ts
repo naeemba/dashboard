@@ -7,7 +7,7 @@ import { GUIDES_VARIABLE } from '../agents/instructions/guides';
 import type { AgentRecipe } from '../agents/recipes/recipe';
 import { hashed } from '../app/hashed';
 import type { ScopeRequest, ScopedCommand } from '../processes/scope';
-import { heldSwitches, workingFolder } from '../sandbox/sandbox-request';
+import { workingFolder } from '../sandbox/sandbox-request';
 import type { AgentPlace } from './agent-place';
 import { agentRequest, type MachineFacts } from './agent-request';
 import type { AgentStart } from './runner-protocol';
@@ -44,7 +44,7 @@ export async function prepareLaunch({ agent, model, effort, level, sandbox: swit
   const gitFolder = role.role === 'manager' ? null : await ports.gitFolder(project);
   const cacheName = `${slug(path.basename(project))}-${hashed(project, 8)}`;
   const request = agentRequest({ recipe, role, level, switches, gitFolder, cacheName }, machine);
-  const { parts, guides } = agentInstructions({ role, project, level, pushing: heldSwitches(request).pushing, reachesApp: REACHES_APP });
+  const { parts, guides } = agentInstructions({ role, project, level, pushing: request.switches.pushing, reachesApp: REACHES_APP });
   const sandbox = { ...request, environment: { ...request.environment, DASHBOARD_COMMAND: ports.command, [GUIDES_VARIABLE]: guides.join(',') } };
   const scope = await ports.scoped({
     kind: 'agent', id: `${path.basename(workingFolder(role))}-${agent}`, projectPath: project, file: program, args: recipe.arguments, environment: sandbox.environment,

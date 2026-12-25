@@ -3,7 +3,7 @@ import { workingFolder, type SandboxRole } from '../../sandbox/sandbox-request';
 import { projectWorkerLines } from '../../workers/project-brief';
 import type { PermissionLevel } from '../profiles/profile';
 import { COMMAND, guideList, guidesFor, type GuideTopic } from './guides';
-import type { InstructionPart } from './instruction-parts';
+import type { InstructionPart, SessionAbility } from './instruction-parts';
 
 // What the app tells an agent of the runner about its place, from one source for the main agent, the manager
 // and a worker (docs/agents/README.md#instructions-and-guides). It names the app's own commands and nothing that only one agent
@@ -63,30 +63,32 @@ function boardPart({ role: { role }, level }: InstructedSession): string {
   return role === 'main' && level !== 'read-only' ? BOARD : BOARD_TO_READ;
 }
 
+const when = (isSo: boolean, text: string, needs?: SessionAbility): InstructionPart[] => (isSo ? [{ text, needs }] : []);
+
 export function agentInstructions(session: InstructedSession): { parts: InstructionPart[]; guides: GuideTopic[] } {
   const { role: place, project, level, pushing, reachesApp } = session;
   const { role } = place;
   const guides = guidesFor({ role, project, reachesApp });
   // The part about a guide's subject goes where the guide goes.
-  const on = (topic: GuideTopic, text: string): InstructionPart[] => (guides.includes(topic) ? [{ text }] : []);
+  const on = (topic: GuideTopic, text: string): InstructionPart[] => when(guides.includes(topic), text);
   const isReader = level === 'read-only';
   const ofProject = role === 'worker' ? projectWorkerLines(project, workingFolder(place)).trim() : '';
   return {
     guides,
     parts: [
       { text: PLACE[role](session) },
-      ...(isReader ? [{ text: READ_ONLY }] : []),
+      ...when(isReader, READ_ONLY),
       { text: SANDBOX, needs: 'sandbox' },
       // The manager is in no repository.
-      ...(isReader || role === 'manager' ? [] : [{ text: pushing ? PUSHING : NO_PUSHING, needs: 'sandbox' } as const]),
+      ...when(!isReader && role !== 'manager', pushing ? PUSHING : NO_PUSHING, 'sandbox'),
       { text: MESSAGE_DURING_TURN, needs: 'messageDuringTurn' },
       ...on('board', boardPart(session)),
       ...on('workers', WORKERS),
-      ...(reachesApp && role === 'worker' ? [{ text: REPORTED }] : []),
+      ...when(reachesApp && role === 'worker', REPORTED),
       ...on('browser', BROWSER),
       ...on('jobs', JOBS),
       { text: `Before you use one of these, read its guide with \`${COMMAND} guide <topic>\`:\n\n${guideList(guides)}` },
-      ...(ofProject === '' ? [] : [{ text: ofProject }]),
+      ...when(ofProject !== '', ofProject),
     ],
   };
 }
