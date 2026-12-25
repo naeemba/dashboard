@@ -429,6 +429,8 @@ is not that command:
   logs "Using file-based token storage because SSH session detected", asks the keyring nothing, and
   looks for the sign-in in the app's folder (run, up to the link it prints). That the sign-in is
   then saved there, and found in the sandbox, only a signed-in person can say.
+- That command takes a personal Google Account only (page). A company's account, with Gemini
+  Enterprise or its Agent Platform, signs in by other ways, and there is none here yet.
 - On a Mac it takes the Keychain over SSH too, when that is unlocked (page). What the sandbox makes
   of that is not known.
 
@@ -467,7 +469,8 @@ a quarter of an hour. Use a small project you can show to others, with nothing p
    `curl -fsSL https://antigravity.google/cli/install.sh | bash`.
 2. Sign in for Dashboard, also if you are signed in already. Run
    `SSH_CONNECTION=1 agy acp --login --app-data-dir=antigravity-dashboard`, open the link it prints,
-   and paste the code you get. The link and the code are private.
+   and paste the code you get. The link and the code are private. It takes a personal Google Account
+   only: with a company's account you cannot try this yet, and that is no fault to report.
 3. Run `ls ~/.gemini/antigravity-dashboard`. There should be a file `antigravity-oauth-token`. Do
    not open it and do not send it: it is your sign-in.
 4. Choose Antigravity. In `~/.config/dashboard/settings.json` add

@@ -29,7 +29,8 @@ export const antigravity: AgentRecipe = {
     // Run: it otherwise asks the system's keyring, which the sandbox hides. With this variable set it looks for
     // the sign-in in its folder.
     command: `SSH_CONNECTION=1 agy acp --login ${OWN_FLAG}`,
-    note: 'It needs a sign-in for Dashboard alone, also when you are signed in elsewhere: the sandbox closes your keyring to it.',
+    // Page: this way takes no company account.
+    note: 'It needs a sign-in for Dashboard alone, with a personal Google Account, also when you are signed in elsewhere: the sandbox closes your keyring to it.',
   },
   folders: [OWN_FOLDER],
   closed: [
