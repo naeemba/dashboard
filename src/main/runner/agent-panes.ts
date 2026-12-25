@@ -93,6 +93,8 @@ export function agentPanes(ports: AgentPanePorts) {
       opening.delete(session);
       // Once a runner had it, the session says itself why it ended.
       if (isRefused(answer) && store.session(session) === undefined) refusals.set(session, answer.refused);
+      // The line over the box is there for as long as the text waits, so it has the reason also of one a runner had.
+      if (isRefused(answer) && live.get(id)?.session === session && undelivered.has(id)) undelivered.set(id, answer.refused);
       tellState(id, session);
       return isRefused(answer) ? answer : null;
     });

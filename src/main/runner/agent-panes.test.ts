@@ -299,12 +299,22 @@ describe('the panes that hold an agent of the runner\'s', () => {
 
   it('gives the reason of the last start while a text waits', async () => {
     let reason = 'Not installed';
-    const { panes, post } = wired({ open: async () => ({ refused: reason }) });
+    let isInRecords = false;
+    const { panes, post, known } = wired({ open: async ({ session }) => {
+      if (isInRecords) known.set(session, { state: 'closed', agentSession: null });
+      return { refused: reason };
+    } });
     panes.start('2:3', '/work/api', '/work/api');
     await post('2:3', 'Mail');
     reason = 'Not signed in';
     panes.startAgain('2:3');
     await settled();
     expect(await panes.read('2:3')).toMatchObject({ refused: 'A message for this agent has not arrived yet: Not signed in' });
+    // One that failed in the runner, which the records know.
+    isInRecords = true;
+    reason = 'Not open in time';
+    panes.startAgain('2:3');
+    await settled();
+    expect(await panes.read('2:3')).toMatchObject({ refused: 'A message for this agent has not arrived yet: Not open in time' });
   });
 });
