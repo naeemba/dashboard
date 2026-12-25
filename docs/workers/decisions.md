@@ -1270,8 +1270,10 @@ knows of each Claude's turn once its pane is open (`turns-back.ts`):
 - **A screen the screen host kept** is at work while the host says so. Otherwise it is as it
   stopped, paused or finished, until the hooks the host held say more. The host knows only whether a
   turn runs. A failed turn's hook is a command in a screen too, so it is left in `hooks-left/`, and
-  heard once the host has replayed that turn's end: heard before, the turn's own replayed hooks
-  would call off its `continue`.
+  heard at the first replayed turn end that finds the pane at work: heard before, the turn's own
+  replayed hooks would call off its `continue`. A turn end that finds it stopped is another turn's,
+  so the failure is kept, and one of those hooks that comes after it was heard has it heard again at
+  the next end. It is let go of at the first live prompt, or when the pane is forgotten.
 - **A session that ended with the app** is done: its turn, and what it left running, are over. Its
   main is not told that a turn was cut off.
 

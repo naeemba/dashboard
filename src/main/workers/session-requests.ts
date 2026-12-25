@@ -216,6 +216,7 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     failures.forget(id);
     limits.forget(id);
     watch.forget(id);
+    back.forget(id);
   };
   // Whether the worker is on main's turn: main's, and not on a turn you typed (prompt-source.ts).
   const onMainsTurn = (id: string) => mainsWorker(id) && !prompts.fromUser(id);
@@ -552,6 +553,7 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     if (state === 'running') {
       failures.working(id);
       limits.working(id);
+      back.working(id, told.promptSource);
     }
     if (state === 'done') limits.forget(id);
     if (onAppTurn(id, state, told)) return answered('');
@@ -707,7 +709,7 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     }
   };
   const back = turnsBack({
-    stops: states, hooksLeft: ports.hooksLeft, jobsWaiting: (id) => ports.jobsWaiting(id), mainsWorker, prompts, lastMessages, notices, notify, hear: answerRequest, drainSoon,
+    stops: states, hooksLeft: ports.hooksLeft, jobsWaiting: (id) => ports.jobsWaiting(id), mainsWorker, prompts, lastMessages, notices, stalls, notify, hear: answerRequest, drainSoon,
   });
   return Object.assign(answerRequest, {
     ...back,
@@ -732,7 +734,6 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     },
     notify,
     ended,
-    turnOver(id: string) { stalls.over(id); back.turnOver(id); },
     worktreeHeld,
     pausedOn(id: string, now: number) {
       const said = states.get(id);

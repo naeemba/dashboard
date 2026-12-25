@@ -136,6 +136,36 @@ describe('a worker brought back by a restart', () => {
     expect(screen.typed).toEqual([expect.stringContaining('continue')]);
   });
 
+  // What the host replays of a screen whose first turn paused and whose second, woken by it, failed. A
+  // turn's end is heard a step after the hooks that came with it.
+  it.each<[string, string[], number]>([
+    ['between the two turns', ['running', 'paused', 'over', 'running', 'over'], 1],
+    ['after them both', ['running', 'paused', 'running', 'over', 'over'], 1],
+    ['inside the failed one', ['running', 'paused', 'running', 'over', 'running', 'over'], 2],
+  ])('is sent `continue` for a turn that failed after one that ended, when the replay splits %s', async (_where, replayed, minutes) => {
+    const { answer, list, typed } = await restarted([PROMPT], 'over', FAILED);
+    for (const step of replayed) {
+      if (step === 'over') answer.turnOver('2:1');
+      else if (step === 'paused') answer.notify('2:1', 'done', { background: 1, scheduled: 0 });
+      else answer.notify('2:1', 'running');
+    }
+    expect(await list()).toBe('running');
+    await vi.advanceTimersByTimeAsync(minutes * MINUTE);
+    expect(typed).toEqual([expect.stringContaining('continue')]);
+  });
+
+  it('is sent no `continue` for a later turn you stop, in its screen or in the pane given to another worker', async () => {
+    const prompted = await restarted([PROMPT], 'over', FAILED);
+    prompted.answer.notify('2:1', 'running', undefined, { promptSource: 'sdk' });
+    const replaced = await restarted([PROMPT], 'over', FAILED);
+    replaced.answer.forget('2:1');
+    for (const { answer, typed } of [prompted, replaced]) {
+      answer.turnOver('2:1');
+      await vi.advanceTimersByTimeAsync(MINUTE);
+      expect(typed).toEqual([]);
+    }
+  });
+
   it('is done, a screen whose failed turn was followed by one that finished', async () => {
     const { answer, list, typed } = await restarted([PROMPT], 'over', FAILED);
     answer.notify('2:1', 'done', { background: 0, scheduled: 0 });

@@ -25,6 +25,7 @@ type TurnsBackPorts = {
   prompts: { fromUser(id: string): boolean; restore(id: string, fromUser: boolean): void };
   lastMessages: Pick<Map<string, string>, 'set'>;
   notices: { forget(id: string): void; state(id: string, state: WorkerState, waiting?: StopWaiting): void };
+  stalls: { over(id: string): void };
   notify(id: string, state: WorkerState): void;
   // A hook's words, answered as the hook itself is.
   hear(request: SessionRequest): Promise<SessionReply>;
@@ -45,10 +46,11 @@ export function turnsBack(ports: TurnsBackPorts) {
     ports.drainSoon();
   }
 
-  // The failed turn of each screen that was cut short while the app was away. The host replays the hooks
-  // of that turn next, and one saying `running` would call off the `continue` it is owed: heard only once
-  // the turn's end is.
-  const failedAway = new Map<string, SessionRequest>();
+  // The last turn of each screen that failed while the app was away. The host replays the hooks of every
+  // turn since the app left, and one saying `running` calls off the `continue` it is owed: heard at a
+  // turn's end, and again at the next when such a hook came between. Turn ends come a step after the
+  // hooks, so which end is the failed turn's is not known, and none of them lets go of it.
+  const failedAway = new Map<string, { request: SessionRequest; isHeard: boolean }>();
 
   return {
     typedBefore: prompts.restore,
@@ -68,7 +70,7 @@ export function turnsBack(ports: TurnsBackPorts) {
         const hook = hooks.get(index);
         const news = hook !== undefined && hook.at >= (before?.since ?? 0) ? { directory: projectPath, args: hook.args, paneProject: projectPath } : undefined;
         if (turn === 'lost') atRest(id, NOTHING_LEFT, '');
-        else if (turn === 'over' && news?.args[0] === 'failed') failedAway.set(id, news);
+        else if (turn === 'over' && news?.args[0] === 'failed') failedAway.set(id, { request: news, isHeard: false });
         // Its hooks held by the screen host are heard after this, and say what changed meanwhile.
         else if (turn === 'over') atRest(id, before?.left ?? NOTHING_LEFT, '');
         else if (news !== undefined) void ports.hear(news);
@@ -76,11 +78,22 @@ export function turnsBack(ports: TurnsBackPorts) {
         else if (before?.state === 'done') atRest(id, before.left ?? NOTHING_LEFT, '');
       }
     },
-    // A turn of the screen's is over. One that reads as stopped had a Stop hook after the failure.
+    // A turn of the screen's is over. While it reads as stopped, the failed turn is another: one still to
+    // be replayed, or one before that stop.
     turnOver(id: string): void {
+      ports.stalls.over(id);
       const failed = failedAway.get(id);
-      failedAway.delete(id);
-      if (failed !== undefined && !stops.has(id)) void ports.hear(failed);
+      if (failed === undefined || failed.isHeard || stops.has(id)) return;
+      failed.isHeard = true;
+      void ports.hear(failed.request);
     },
+    // A hook says the pane is at work. Only a live one names its prompt's source (screen-host-server.ts
+    // holds no more than a hook's name), and with a new turn the failure is no longer the last word.
+    working(id: string, promptSource: string | undefined): void {
+      const failed = failedAway.get(id);
+      if (promptSource !== undefined) failedAway.delete(id);
+      else if (failed !== undefined) failed.isHeard = false;
+    },
+    forget(id: string): void { failedAway.delete(id); },
   };
 }
