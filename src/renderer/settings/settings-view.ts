@@ -249,13 +249,13 @@ export function openSettings(
       const input = document.createElement('input');
       input.className = 'settings-edit';
       input.value = row.value;
-      // A shell or a font with a Persian name in it turns the box round as you type.
+      // A shell or a place with a Persian name in it turns the box round as you type.
       input.dir = 'auto';
       editor = input;
-      // Replaces the value in the row that is already on screen, so nothing moves under your hand.
       const actions = document.createElement('span');
       actions.className = 'settings-edit-actions';
       actions.append(editButton('Enter', 'Save', () => finish()), editButton('Escape', 'Cancel', cancel));
+      // In place, because drawing the rows again would take the box away.
       selectedItem()?.querySelector('.settings-value')?.replaceChildren(input, actions);
       footer.textContent = 'Type a value. Enter saves it, Escape puts the old one back.';
       input.focus();

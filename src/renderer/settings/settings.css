@@ -147,7 +147,7 @@
   vertical-align: -1px;
 }
 
-/* The row's own text box, sized to the value column so the list does not jump when one opens. */
+/* The row's own text box, sized to the value column, so the label beside it keeps its width. */
 .settings-edit {
   width: 100%;
   box-sizing: border-box;
