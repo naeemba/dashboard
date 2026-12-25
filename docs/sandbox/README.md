@@ -314,8 +314,9 @@ agent sees `"hidden from agents"` in place of such a text (sandbox-decision-9):
   a new name for the field does not help.
 - Files, logs, artifacts, packages, snippets and diffs come as they are, and from GitHub the files
   of a release. GitLab redirects `releases/<tag>/downloads/<file>` to any address the release names,
-  and `glab` sends the sign-in along, so that path is refused, as is anything below
-  `releases/permalink/latest`. The release itself has the address of each file. From GitHub a diff
+  and `glab` sends the sign-in along, so that path is refused, as is
+  `releases/permalink/latest` with anything below it: `releases?per_page=1` has the latest release.
+  The release itself has the address of each file. From GitHub a diff
   or a release's file is asked for with its one `Accept`. For a commit named by a branch with a
   slash (`commits/feature/x`) that does not hold: give its sha. Anything else of GitLab's is read
   only as JSON: `.txt` or `format=` is refused.

@@ -238,10 +238,11 @@ const SECRET_PART = /^(variables|triggers|secure_files|pipeline_schedules)\b/i;
 // Text files, where a secret has no name of its own: the state of what Terraform made, and the token that Conan
 // signs in with.
 const SECRET_ANSWER = /^projects\/[^/]+\/terraform\/state\b|\/conan\/v\d+\/users\/authenticate\b/i;
-// GitLab redirects it to whatever address the release has for the file, and `glab` goes there with the sign-in. What
-// stands below the latest release is decoded once more on the way, so none of it goes through.
-const RELEASE_FILE = /^projects\/[^/]+\/releases\/([^/]+\/downloads\b|permalink\/latest.)/is;
-const LEADS_AWAY = 'can lead to any address, and `glab` goes there with the sign-in. Read the release at projects/:fullpath/releases/<tag>, which has the address of each file';
+// GitLab redirects it to whatever address the release has for the file, and `glab` goes there with the sign-in. The
+// permalink to the latest release leads there by itself: up to GitLab 18.3 its tag stands in the redirect unescaped,
+// and a tag can be called `r%65l/downloads/x`.
+const RELEASE_FILE = /^projects\/[^/]+\/releases\/([^/]+\/downloads\b|permalink[ /])/i;
+const LEADS_AWAY = 'can lead to any address, and `glab` goes there with the sign-in. Read the release at projects/:fullpath/releases/<tag>, or the latest one at projects/:fullpath/releases?per_page=1: it has the address of each file';
 // Beside those whose name says it (secret-fields.ts): what holds a secret as its `value`, and the type of one, which
 // `node(id:)` answers without the field that has it.
 const SECRET_FIELD = /^(variables|(ci|inheritedCi|manual|workspace)Variables|pipelineTriggers|\w+Variable|\w*AuditEvent\w*(Destination|Header)s?)$/i;
