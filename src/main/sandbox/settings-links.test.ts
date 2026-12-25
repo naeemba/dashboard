@@ -6,7 +6,7 @@ import { git, useGitTestEnvironment } from '../board/create-task-git-fixture';
 import { readLastShown } from './last-shown';
 import { write } from './sandbox-fixture';
 import { MOST_ENTRIES } from './settings-behind';
-import { endRunner, looked, place, putBackLeft, setAside } from './turn-check-fixture';
+import { endRunner, looked, place, putBackLeft, setAside, titles } from './turn-check-fixture';
 
 useGitTestEnvironment();
 
@@ -192,7 +192,6 @@ describe.skipIf(process.platform !== 'linux')('the links to an agent\'s settings
     commitAll(project);
     return { base, project, link, check, first: await looked(check) };
   }
-  const titles = (found: { title: string }[]): string[] => found.map(({ title }) => title);
 
   it.each([
     ['the project\'s top folder', '.', 'project'],

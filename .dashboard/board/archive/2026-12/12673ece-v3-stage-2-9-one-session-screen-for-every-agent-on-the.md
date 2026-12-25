@@ -1,8 +1,8 @@
 ---
 id: 12673ece-feae-46d4-8716-a69b9830ecec
 title: "v3 stage 2.9: one session screen for every agent, on the shared message format"
-column: Review
-order: 3
+column: Done
+order: 773
 priority: high
 milestone: v3
 parent: null
@@ -11,7 +11,8 @@ pullRequest: 774
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2026-12-25T09:32:45.810Z
-updatedAt: 2026-12-25T11:29:31.713Z
+updatedAt: 2026-12-25T11:39:11.239Z
+finishedAt: 2026-12-25T11:39:11.239Z
 ---
 
 Goal: chat with any agent started through the new runner. The biggest piece left before the first alpha.
@@ -52,3 +53,7 @@ For #774 before it lands: four screenshot links in the description point to a li
 <!-- comment 2026-12-25T11:29:31.713Z -->
 
 Review loop on #774 done: 3 rounds, 19 findings fixed, 0 rejected, no threads open, design and scope unchanged. The project's own CI and README checks pass on d6fdfa941. CodeQL's two Analyze jobs are red with a 404 from GitHub's API; main and #775 fail the same way, so it is not this branch. Ready to merge once you accept the red CodeQL, or rerun it when GitHub answers again.
+
+<!-- comment 2026-12-25T11:39:10.751Z -->
+
+Pull request #774 merged: One session screen for any agent of the runner's, in a worker pane https://github.com/naeemba/dashboard/pull/774
