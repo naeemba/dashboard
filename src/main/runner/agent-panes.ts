@@ -127,10 +127,11 @@ export function agentPanes(ports: AgentPanePorts) {
   function failed(id: string, why: string): void {
     if (endWork(id)) ports.ended(id, why);
   }
-  function tellDone(id: string, session: string, background?: readonly unknown[]): void {
+  // `until`: the line that ended the turn. A message that waited for that end is in the records after it.
+  function tellDone(id: string, session: string, background?: readonly unknown[], until = Infinity): void {
     if (!endWork(id)) return;
     // ponytail: reads the whole conversation, about 80 ms at 30,000 lines; ask the store for the last turn if that shows.
-    const said = lastMessage(joinedLines(store.lines(session, 0)), store.session(session)?.agentSession);
+    const said = lastMessage(joinedLines(store.lines(session, 0).filter(({ order }) => order <= until)), store.session(session)?.agentSession);
     ports.notify(id, 'done', background && { background: background.length, scheduled: 0 }, said === '' ? {} : { lastMessage: said });
   }
 
@@ -145,7 +146,7 @@ export function agentPanes(ports: AgentPanePorts) {
         if (state === 'running') atWork(id);
         else if (state !== 'idle') continue;
         else if (error !== undefined) failed(id, error);
-        else if (stopped !== 'cancelled') tellDone(id, session, background);
+        else if (stopped !== 'cancelled') tellDone(id, session, background, line.order);
         else if (endWork(id)) ports.turnOver(id);
       }
     }
