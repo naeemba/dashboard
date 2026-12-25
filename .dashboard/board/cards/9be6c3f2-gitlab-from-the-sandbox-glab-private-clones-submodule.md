@@ -11,7 +11,7 @@ pullRequest: 772
 assignee: Naeem Baghi
 agent: terminal 4
 createdAt: 2026-12-25T05:13:44.470Z
-updatedAt: 2026-12-25T10:00:07.256Z
+updatedAt: 2026-12-25T10:00:59.413Z
 ---
 
 Known gaps of stage 2.5 (#768): in the sandbox glab, cloning a private repository, a submodule's remote and Git LFS all fail, since the sign-in is hidden. The person works with GitLab merge requests in some projects, so this is needed before agents run in the sandbox by default. glab first, with the everyday commands (mr create, view, list, note, update, ci status, api reads), through the same door as gh and with the same refusals. No question to the person.
@@ -23,3 +23,7 @@ Working rules: main is v3 now; do not touch the 2.x branch. Pick where there is 
 <!-- comment 2026-12-25T10:00:07.050Z -->
 
 Pull request #772 opened: Agents in the sandbox use GitLab's glab through the app, as they use gh https://github.com/naeemba/dashboard/pull/772
+
+<!-- comment 2026-12-25T10:00:59.413Z -->
+
+For the review of #772: run the whole pnpm check once on the final code (the last full run had one failure, fixed since), and the real sandbox tests for gh and glab here, as CI skips them.
