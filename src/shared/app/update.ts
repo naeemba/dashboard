@@ -15,7 +15,7 @@ export type DownloadProgress = { received: number; total: number };
 export type UpdateState =
   | { kind: 'none' }
   | { kind: 'available'; release: Release; failure?: string }
-  // No `progress` until the first byte, and never on Windows: Squirrel does not say.
+  // `progress` from the start of the download, before GitHub answers; never on Windows, where Squirrel does not say.
   | { kind: 'downloading'; release: Release; progress?: DownloadProgress }
   | { kind: 'staged'; release: Release; failure?: string };
 

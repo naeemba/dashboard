@@ -131,8 +131,9 @@ describe('download', () => {
   });
 
   it('keeps the partial file when GitHub answers an error', async () => {
-    const { folder, fetched } = into(await serving({ status: 503 }), { [PARTIAL]: BODY.subarray(0, 32) });
+    const { folder, fetched, progress } = into(await serving({ status: 503 }), { [PARTIAL]: BODY.subarray(0, 32) });
     await expect(fetched()).rejects.toThrow(`GitHub answered 503 for ${NAME}`);
+    expect(progress.mock.calls).toEqual([[32]]);
     expect(statSync(path.join(folder, PARTIAL)).size).toBe(32);
   });
 
@@ -166,7 +167,9 @@ describe('download', () => {
 
   it('fetches nothing when the whole file is already there, and starts over from one too long', async () => {
     const served = await serving();
-    expect(readFileSync(await into(served, { [PARTIAL]: BODY }).fetched())).toEqual(BODY);
+    const whole = into(served, { [PARTIAL]: BODY });
+    expect(readFileSync(await whole.fetched())).toEqual(BODY);
+    expect(whole.progress.mock.calls).toEqual([[64]]);
     expect(served.ranges).toEqual([]);
     expect(readFileSync(await into(served, { [PARTIAL]: Buffer.alloc(80) }).fetched())).toEqual(BODY);
     expect(served.ranges).toEqual([undefined]);

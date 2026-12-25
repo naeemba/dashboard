@@ -73,6 +73,8 @@ export async function download(asset: ReleaseAsset, folder: string, progress: (r
     if (entry !== partial || sizeOf(file) > asset.size) rmSync(path.join(folder, entry), { recursive: true, force: true });
   }
   let held = sizeOf(file);
+  // Before GitHub answers, or with nothing left to fetch: a quit from here on keeps the file.
+  progress(held);
   let done = held === asset.size;
   let startedOver = false;
   while (!done) {
