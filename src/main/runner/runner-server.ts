@@ -2,10 +2,9 @@ import type { ChildProcessWithoutNullStreams } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { failureText } from '../../shared/errors/failure';
 import { isAtWork, type AgentEvent, type Content, type Question, type QuestionAnswer, type SessionState } from '../../shared/agents/agent-record';
-import type { Refused } from '../../shared/app/bridge';
 import type { ClosedReason } from '../../shared/agents/session-line';
 import { answerRefusal, connectAgent, HeldMessageLost, SessionLost, type AgentConnection } from '../agents/acp/agent-connection';
-import { agentOffer, type AgentOffer } from '../agents/profiles/agent-offer';
+import { agentOffer, type OfferAnswer } from '../agents/profiles/agent-offer';
 import { instructionText } from '../agents/instructions/instruction-parts';
 import type { Asked } from '../door/person-asked';
 import { workingFolder } from '../sandbox/sandbox-request';
@@ -318,7 +317,7 @@ export function runnerServer({ folder, start: startAgent, app, idle, stopScope, 
   }
 
   // Says what the agent has as soon as it is known, and stops it after that.
-  async function ask(asked: AgentAsk): Promise<AgentOffer | Refused> {
+  async function ask(asked: AgentAsk): Promise<OfferAnswer> {
     const started = await startAgent(asked);
     if ('refused' in started) return started;
     asking.add(started);
@@ -329,7 +328,8 @@ export function runnerServer({ folder, start: startAgent, app, idle, stopScope, 
       asking.delete(started);
       settle();
     });
-    return offer;
+    const { protection } = started;
+    return 'refused' in offer || protection.isProtected ? offer : { ...offer, unprotected: protection.reason };
   }
 
   // It got no message, and what is in its own folder can still have run a program there: so the same look.
@@ -378,7 +378,7 @@ export function runnerServer({ folder, start: startAgent, app, idle, stopScope, 
     });
   }
 
-  async function perform(call: RunnerCall): Promise<AgentOffer | Refused | void> {
+  async function perform(call: RunnerCall): Promise<OfferAnswer | void> {
     if (call.type === 'start' || call.type === 'ask') {
       if (isLeaving()) throw new Error('The runner is finishing and starts nothing new');
       starting += 1;

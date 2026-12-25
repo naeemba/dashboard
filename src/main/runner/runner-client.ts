@@ -3,9 +3,8 @@ import type net from 'node:net';
 import path from 'node:path';
 import { setTimeout as pause } from 'node:timers/promises';
 import type { Content, QuestionAnswer, SessionSetting } from '../../shared/agents/agent-record';
-import type { Refused } from '../../shared/app/bridge';
 import { failureText } from '../../shared/errors/failure';
-import type { AgentOffer } from '../agents/profiles/agent-offer';
+import type { OfferAnswer } from '../agents/profiles/agent-offer';
 import { orMissing } from '../app/missing-file';
 import { attempt, greet, reachHost } from '../panes/host-socket';
 import { line } from '../panes/pane-host-protocol';
@@ -28,7 +27,7 @@ export type AgentRunners = {
   // Resolves when the agent has opened the session, and the records say so.
   start(start: AgentStart): Promise<void>;
   // What an agent says it has, with no session.
-  ask(ask: AgentAsk): Promise<AgentOffer | Refused>;
+  ask(ask: AgentAsk): Promise<OfferAnswer>;
   // Whether an agent has the session now, one that is being stopped included.
   holds(session: string): boolean;
   // The records have all that a session nobody holds or starts said, so it can start again. Throws when
@@ -62,7 +61,7 @@ type Runner = {
   isOwn: boolean;
   sessions: Set<string>;
   send(message: ToRunner): void;
-  call(call: RunnerCall): Promise<AgentOffer | Refused | void>;
+  call(call: RunnerCall): Promise<OfferAnswer | void>;
   end(): void;
   gone: Promise<void>;
 };
@@ -177,7 +176,7 @@ export function agentRunners({ folder, socket: ownSocket, launch, store, warn, t
   const goings = new Set<Promise<void>>();
 
   async function join(socketPath: string, socket: net.Socket): Promise<Runner | null> {
-    const calls = new Map<number, { call: RunnerCall; resolve(offer: AgentOffer | Refused | void): void; reject(error: Error): void }>();
+    const calls = new Map<number, { call: RunnerCall; resolve(offer: OfferAnswer | void): void; reject(error: Error): void }>();
     let lastCall = 0;
     let isGone: () => void = () => undefined;
     const send = (message: ToRunner): void => { socket.write(line(message)); };

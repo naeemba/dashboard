@@ -1,9 +1,8 @@
 import path from 'node:path';
 import type { Content, Question, QuestionAnswer, SessionSetting } from '../../shared/agents/agent-record';
-import type { AgentOffer, OfferQuestion } from '../agents/profiles/agent-offer';
+import type { OfferAnswer, OfferQuestion } from '../agents/profiles/agent-offer';
 import type { InstructionPart } from '../agents/instructions/instruction-parts';
 import type { PermissionLevel } from '../agents/profiles/profile';
-import type { Refused } from '../../shared/app/bridge';
 import { hashed } from '../app/hashed';
 import type { ScopedCommand } from '../processes/scope';
 import type { SandboxRequest } from '../sandbox/sandbox-request';
@@ -96,4 +95,4 @@ export type FromRunner =
   // What an agent changed that was only asked what it has: there is no session to tell it in.
   // It is in a file (kept-notices.ts), or here when that could not be written.
   | { type: 'found'; unkept?: Notice }
-  | { type: 'reply'; id: number; refused?: string; offer?: AgentOffer | Refused };
+  | { type: 'reply'; id: number; refused?: string; offer?: OfferAnswer };

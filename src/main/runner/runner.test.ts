@@ -35,7 +35,8 @@ runnerSuite('the runner', { concurrent: true, timeout: 60_000 }, () => {
   it('asks an agent what it has, and keeps no session of it and no runner', async () => {
     const { userData, app: open, start, processes } = machine(entry);
     const app = open();
-    expect(await app.ask(askOf(start('one'), { model: 'large' }))).toEqual({ models: ['small', 'large'], efforts: ['low', 'high'], usedUp: null });
+    expect(await app.ask(askOf(start('one'), { model: 'large' })))
+      .toEqual({ models: ['small', 'large'], efforts: ['low', 'high'], usedUp: null, unprotected: 'The sandbox is switched off.' });
     // It ends at once and leaves a program of its own at the pipes.
     const leaving = "require('child_process').spawn(process.execPath, ['-e', 'setTimeout(() => {}, 60000)'], { stdio: 'inherit' }).on('spawn', () => process.exit(3))";
     expect(await app.ask(askOf(start('one'), { program: { program: process.execPath, programArguments: ['-e', leaving] } }))).toEqual({ refused: expect.stringContaining('Stand-in cannot start') as string });
