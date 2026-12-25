@@ -94,6 +94,8 @@ const isBadEnd = (stopped: string | undefined): boolean => stopped !== undefined
 export function agentConversation() {
   let transcript: Transcript = EMPTY_TRANSCRIPT;
   let abilities: AgentAbilities | null = null;
+  // Opened, and nothing has said since that it is over.
+  let isUp = false;
   // The agent's own session, null until it has opened it.
   let own: string | null = null;
   let options: SessionOption[] = [];
@@ -326,6 +328,7 @@ export function agentConversation() {
 
   // The agent is gone, whatever it was doing.
   function end(): void {
+    isUp = false;
     for (const into of [main, ...children.values()]) {
       settleMessage(into);
       endCalls(into, 'cut');
@@ -351,22 +354,27 @@ export function agentConversation() {
     if (reason === 'agent-ended' && !isSaid) note(main, `The agent ended\n\n${detail ?? ''}`.trim());
   }
 
+  // Its runner went without a last line, so the records alone know that it is over.
+  function interrupted(): void {
+    const wasBusy = transcript.busy;
+    // A subagent can work on after the turn.
+    end();
+    if (wasBusy) note(main, 'The agent was cut off in the middle of its turn. A message starts it again.');
+  }
+
   return {
     take(line: SessionLine): void {
       if (line.kind === 'closed') closed(line);
       if (line.kind === 'event') event(line);
       if (line.kind !== 'opened') return;
+      // The records say that a session was interrupted only until it goes on.
+      if (isUp) interrupted();
+      isUp = true;
       own = line.session;
       abilities = line.abilities ?? null;
       questions.clear();
     },
-    // Its runner went without a last line, so the records alone know that it is over.
-    interrupted(): void {
-      const wasBusy = transcript.busy;
-      // A subagent can work on after the turn.
-      end();
-      if (wasBusy) note(main, 'The agent was cut off in the middle of its turn. A message starts it again.');
-    },
+    interrupted,
     read(): AgentConversation {
       drawn ??= main.entries.slice();
       return { transcript: { ...transcript, entries: drawn }, abilities, options, commands, usage, limits, questions: [...questions.values()] };

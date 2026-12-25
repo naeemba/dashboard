@@ -183,4 +183,15 @@ describe('the rest of the screen', () => {
     cut.interrupted();
     expect(cut.read().transcript).toMatchObject({ busy: false, entries: [{ result: { isError: true } }, { kind: 'notice' }] });
   });
+
+  it('is told so still once the session went on', () => {
+    const child: AgentRecord = { kind: 'child', id: 'kid', title: 'Explore', state: 'running' };
+    const work = [RUNNING, { kind: 'held', id: 'h', content: text('Next') } as AgentRecord, child];
+    const { transcript } = read(...work, OPENED);
+    expect(transcript).toMatchObject({ busy: false, queued: [], entries: [{ result: { isError: true } }, { text: 'This message was not sent:\n\nNext' }, { text: expect.stringContaining('cut off') }] });
+    const cut = folded(...work);
+    cut.interrupted();
+    cut.take({ order: 9, time: TIME, ...OPENED });
+    expect(cut.read().transcript.entries).toEqual(transcript.entries);
+  });
 });
