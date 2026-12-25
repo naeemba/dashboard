@@ -27,7 +27,7 @@ const failed = (command: string, error = 'Exit code 137\nKilled') => ({ hook_eve
 const notice = (answer: string) => (JSON.parse(answer) as { hookSpecificOutput: { hookEventName: string; additionalContext: string } }).hookSpecificOutput;
 
 describe('killedAnswer', () => {
-  // The guard refuses a run it knows is heavy before it starts, so a killed call is one it let through.
+  // With jobs on, the guard refuses a run it knows is heavy before it starts, so a killed call is one it let through.
   it('names the cap and what the job queue takes for a call the kernel killed at the cap during it', async () => {
     const { reading, asked } = machine(1);
     const output = notice(await killedAnswer(failed('node scripts/big-import.js'), reading, true));

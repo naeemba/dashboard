@@ -34,8 +34,9 @@ export function agentScopeOf(cgroupLine: string): { unit: string; path: string }
 }
 
 // What the agent reads beside its killed call: at the pane's `cap`, under it when every agent together
-// filled the agents slice, or, where the scope's memory.events could not be read, neither. The guard
-// refuses a run it knows is heavy before it starts, so a call killed here is one it let through.
+// filled the agents slice, or, where the scope's memory.events could not be read, neither. With
+// `queue` on, the guard refuses a run it knows is heavy before it starts, so a call killed here is one
+// it let through; off, it lets heavy runs go too, and a killed build is what lands here.
 function killedNotice(where: { cap: string } | 'under' | 'unknown', subagent: boolean, queue: boolean): string {
   const ran = 'Killed for memory: the kernel killed a process in this pane\'s scope';
   const killed = where === 'unknown'
