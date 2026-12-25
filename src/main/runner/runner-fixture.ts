@@ -34,6 +34,8 @@ export async function buildRunner(): Promise<string> {
   for (const configFile of ['vite.runner.config.ts', 'vite.sandbox-runtime.config.ts']) {
     await build({
       configFile: path.join(repository, configFile), root: repository, logLevel: 'error',
+      // As Forge resolves a package: its files for node, which can be others than the ones for a browser.
+      resolve: { conditions: ['node'], mainFields: ['module', 'jsnext:main', 'jsnext'] },
       build: { outDir, emptyOutDir: false, target: 'node22', rolldownOptions: { external: (name) => name.startsWith('node:') || NODE_MODULES.has(name) } },
     });
   }

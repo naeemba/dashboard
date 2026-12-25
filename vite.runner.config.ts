@@ -12,5 +12,8 @@ export default defineConfig({
       fileName: () => 'runner-entry.mjs',
       formats: ['es'],
     },
+    // `yaml` comes in with a file the sandbox uses, and calls `require` as it loads. An ES module has that
+    // only when it makes one: the bundle does so for node.
+    rolldownOptions: { platform: 'node' },
   },
 });
