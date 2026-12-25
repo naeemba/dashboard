@@ -190,6 +190,8 @@ export function createAgentView(options: ChatViewOptions): ChatView {
       box.empty(text);
       return runOwn(own);
     }
+    // Whether it has any is not known yet, and as a message the command would only confuse it.
+    if ((own?.kind === 'model' || own?.kind === 'effort') && reader.isOpening()) return options.onNotice(`The agent is still starting. Try /${own.kind} once it has.`);
     const content: Content[] = [
       ...images.map(({ mediaType, data }) => ({ type: 'image' as const, mimeType: mediaType, data })),
       ...(text ? [{ type: 'text' as const, text }] : []),
