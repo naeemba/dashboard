@@ -30,6 +30,13 @@ describe('a push over ssh', () => {
     expect(await sent('0000')).toEqual({ passed: '0000', refused: [] });
   });
 
+  it('passes and is refused the same in a repository with SHA-256 hashes', async () => {
+    const [old, next] = ['0'.repeat(64), 'a'.repeat(64)];
+    const own = `${packet(`shallow ${next}`)}${packet(`${old} ${next} refs/heads/café${CAN}`)}`;
+    expect(await sent(`${own}0000PACK`)).toEqual({ passed: `${own}0000PACK`, refused: [] });
+    expect(await sent(`${own}${packet(`${old} ${next} refs/heads/main`)}0000PACK`)).toEqual({ passed: own, refused: [expect.stringContaining('and not to refs/heads/main.')] });
+  });
+
   it('is never whole for the server once one of its references is refused', async () => {
     const own = update('refs/heads/café', CAN);
     for (const reference of ['refs/heads/main', 'refs/heads/cafe', 'refs/heads/café ', 'refs/heads/café/x', 'heads/café', 'refs/tags/café', 'refs/for/café']) {
