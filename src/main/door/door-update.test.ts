@@ -1,10 +1,11 @@
-import { existsSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { existsSync, readFileSync, readlinkSync, symlinkSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { beforeAll, expect, it, vi } from 'vitest';
 import { git, useGitTestEnvironment } from '../board/create-task-git-fixture';
 import { describeInSandbox, write } from '../sandbox/sandbox-fixture';
 import { temporaryFolder } from '../testing/temporary-folder';
-import { agentShell, buildHelper, makeForgeWorld, type ForgeWorld } from './door-fixture';
+import { agentShell, buildHelper, makeForgeWorld, script, type ForgeWorld } from './door-fixture';
 import type { AgentPorts } from './person-asked';
 
 // Rule 7 in docs/research/v3-trial.md: an update that changes a file closed to the agent.
@@ -99,6 +100,26 @@ describeInSandbox('an update that changes files closed to the agent', () => {
     await run('git add -f .agent/mine.local; git fetch -q; git reset --hard origin/main');
     expect(asked).toEqual([expect.objectContaining({ description: expect.stringContaining('-mine\n') as string })]);
     expect(world.read('.agent/mine.local')).toBe('mine\n');
+  });
+
+  it('deletes nothing of the person that is staged once the reset has begun', async () => {
+    const world = makeUpdateWorld();
+    const mine = ['.agent/mine.local', '.agent/notes/mine.md', '.agent/link'];
+    for (const name of mine.slice(0, 2)) write(path.join(world.worktree, name), 'mine\n');
+    symlinkSync('mine.local', path.join(world.worktree, mine[2]));
+    const real = execFileSync('sh', ['-c', 'command -v git'], { encoding: 'utf8' }).trim();
+    // Stages them in the update's own sandbox, where only the app runs a reset with -q.
+    const staged = path.join(world.worktree, 'staged');
+    script(path.join(world.programs, 'git'), `case "$*" in *'reset -q --hard'*) ${real} add -f ${mine.join(' ')} && touch ${staged} ;; esac\nexec ${real} "$@"\n`);
+    const asked: Question[] = [];
+    const { run } = await agentShell(world, helper, 'worker', { ask: (question) => { asked.push(question); return yes(); } });
+    const { output, code } = await run('git fetch -q; git reset --hard origin/main');
+    expect(code).toBe(0);
+    expect(output).toContain('.agent/link did not hold what the person agreed to afterwards, and was put right.');
+    expect(existsSync(staged)).toBe(true);
+    expect(asked).toEqual([expect.objectContaining({ description: expect.not.stringContaining('mine') as string })]);
+    expect([world.read('.agent/rules.md'), ...mine.map(world.read)]).toEqual(['new rule\n', 'mine\n', 'mine\n', 'mine\n']);
+    expect(readlinkSync(path.join(world.worktree, mine[2]))).toBe('mine.local');
   });
 
   it.each([

@@ -104,8 +104,9 @@ function foundAt(file: string): Found {
 }
 const isAsFound = (one: Found, other: Found): boolean => (one === null || other === null ? one === other : one.mode === other.mode && one.text.equals(other.text));
 
-// `passing` hold the same before and after, and are written in between.
-export type Plan = { head: string; changes: Change[]; passing: Change[] };
+// `passing` hold the same before and after, and can be written in between. `kept`: what else stands in the
+// folders that are opened, for the update's sandbox to keep closed.
+export type Plan = { head: string; changes: Change[]; passing: Change[]; kept: string[] };
 
 // What git takes away to write `name`: a file where a folder on the way has to be, or what a folder under that
 // very name holds.
@@ -116,13 +117,29 @@ function* inTheWay({ folder, closed }: Place, name: string): Generator<string> {
   for (const standing of standingAt(folder, name)) if (standing.name !== name) yield standing.name;
 }
 
+// What stands under `name` and is none of `known`, a folder by its own name where nothing known is in it. Git
+// deletes such a file once it is staged, and the agent can stage one after the last look at the index.
+function* besides(folder: string, name: string, known: Set<string>): Generator<{ name: string; isLink: boolean }> {
+  const facts = factsOf(path.join(folder, name));
+  if (facts === undefined) return;
+  if (!facts.isDirectory()) {
+    if (!known.has(name)) yield { name, isLink: facts.isSymbolicLink() };
+  } else if ([...known].some((one) => isInside(one, name))) {
+    for (const one of readdirSync(path.join(folder, name), { encoding: 'buffer' })) {
+      const below = path.join(name, one.toString());
+      if (!isUtf8(one)) throw new Error(`the name of ${below} is not UTF-8, so it could not be kept from git. Only the person can move it away`);
+      yield* besides(folder, below, known);
+    }
+  } else yield { name, isLink: false };
+}
+
 // The closed files the command changes. A refusal says why the app does not run it at all.
 export async function planOf(place: Place, update: Update): Promise<Plan | { refused: string }> {
   const head = (await read(place, 'rev-parse', '--verify', 'HEAD')).trim();
   const ours = await treeOf(place, head);
   const result = await after(place, update, ours);
   if ('both' in result) return { refused: `${result.both} was changed on both sides, so only the person can put the two together` };
-  const plan: Plan = { head, changes: [], passing: [] };
+  const plan: Plan = { head, changes: [], passing: [], kept: [] };
   // A hard reset also deletes what is staged and in neither commit.
   const staged = update.verb === 'reset' ? (await read(place, 'ls-files', '-z', '--', ...place.closed)).split('\0').filter(Boolean) : [];
   const names = new Set([...ours.keys(), ...result.tree.keys(), ...result.passing, ...staged]);
@@ -147,6 +164,16 @@ export async function planOf(place: Place, update: Update): Promise<Plan | { ref
     const wanted = kept === undefined ? null
       : { mode: kept.mode, text: Buffer.from(await answerOf('git', [...READING, 'cat-file', 'blob', kept.blob], { cwd: place.folder, environment: place.environment, encoding: 'latin1' }), 'latin1') };
     if (!isAsFound(before, wanted)) plan.changes.push({ name, blob, before, after: wanted });
+  }
+  for (const opened of closedAbove([...plan.changes, ...plan.passing], place.closed)) {
+    for (const { name, isLink } of besides(place.folder, opened, names)) {
+      if (!isLink) plan.kept.push(name);
+      else {
+        // No mount holds a link in place, so it is put right afterwards.
+        const found = foundAt(path.join(place.folder, name));
+        plan.passing.push({ name, blob: undefined, before: found, after: found });
+      }
+    }
   }
   return plan;
 }

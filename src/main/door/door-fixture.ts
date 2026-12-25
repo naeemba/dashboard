@@ -6,7 +6,7 @@ import path from 'node:path';
 import { afterAll } from 'vitest';
 import { git } from '../board/create-task-git-fixture';
 import type { SandboxRequest, SandboxSwitches } from '../sandbox/sandbox-request';
-import { makeWorld, ran, write, type World } from '../sandbox/sandbox-fixture';
+import { makeWorld, newWorld, ran, write, type World } from '../sandbox/sandbox-fixture';
 import { bundleForNode } from '../testing/bundle-for-node';
 import { temporaryFolder } from '../testing/temporary-folder';
 import { openDoor, type Door } from './door';
@@ -20,7 +20,8 @@ const repository = path.resolve(import.meta.dirname, '../../..');
 const RUNTIME_FILE = path.join(repository, 'src/main/sandbox/sandbox-runtime-worker.mts');
 
 export async function buildHelper(): Promise<string> {
-  const outDir = temporaryFolder('helper-build-');
+  // An update's sandbox has a /tmp of its own, and runs the helper too.
+  const outDir = newWorld();
   await bundleForNode(['vite.agent-helper.config.ts'], outDir);
   return path.join(outDir, 'agent-helper-cli-entry.js');
 }

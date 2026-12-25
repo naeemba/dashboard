@@ -73,11 +73,14 @@ const UNSCOPED = { file: '', args: [], unit: null };
 // What the agent's own hides, and more: nothing here needs the network or a shared /tmp.
 const SWITCHES = { sandbox: true, pushing: false, readableKeys: false, docker: false, sharedTemporaryFolder: false, localServers: false, agentSettings: false, internet: [] };
 
-async function runIt(run: { program: string; programArguments: string[]; input?: string }, open: string[], { sandbox, runtimeFile }: UpdatePorts, caller: Caller): Promise<DoorReply> {
+async function runIt(run: { program: string; programArguments: string[]; input?: string }, { opened, kept }: { opened: string[]; kept: string[] }, { sandbox, runtimeFile }: UpdatePorts, caller: Caller): Promise<DoorReply> {
   const { recipe } = sandbox;
   const request: SandboxRequest = {
     ...sandbox, readOnly: false, moreFolders: [], switches: { ...sandbox.switches, ...SWITCHES },
-    recipe: { ...recipe, folders: [], projectSettings: recipe.projectSettings.filter((one) => !open.includes(path.normalize(one.path))) },
+    recipe: { ...recipe, folders: [], projectSettings: [
+      ...recipe.projectSettings.filter((one) => !opened.includes(path.normalize(one.path))),
+      ...kept.map((name) => ({ path: name, kind: 'file' as const, text: '' })),
+    ] },
     environment: { ...sandbox.environment, GIT_EDITOR: 'true', GIT_TERMINAL_PROMPT: '0' },
   };
   const started = await startInSandbox(request, run, { runtimeFile, scope: UNSCOPED });
@@ -119,8 +122,9 @@ export async function updateClosed(update: Update, ports: UpdatePorts, caller: C
     agreed = plan;
   }
   const touched = closedAbove([...plan.changes, ...plan.passing], place.closed);
+  const files = { opened: touched, kept: plan.kept };
   const identities = touched.map((name) => identityOf(path.join(place.folder, name)));
-  const reply = await runIt({ program: 'git', programArguments: [...SAFE_GIT, ...NO_HOOKS, ...updateWords(update)] }, touched, ports, caller)
+  const reply = await runIt({ program: 'git', programArguments: [...SAFE_GIT, ...NO_HOOKS, ...updateWords(update)] }, files, ports, caller)
     .catch((error: unknown): DoorReply => ({ refused: failureText(error) }));
   // Git may have replaced a file by now. So whatever fails from here on, what is open to the agent is noted
   // below: an agent can break the index that is read here.
@@ -132,7 +136,7 @@ export async function updateClosed(update: Update, ports: UpdatePorts, caller: C
     if (wrong.length > 0) {
       // In the same kind of sandbox: the agent runs meanwhile, and can put a link in the way at any moment.
       const input = JSON.stringify(wrong.map(({ name, found }) => ({ name, found: found && { mode: found.mode, text: found.text.toString('base64') } })));
-      await runIt({ program: process.execPath, programArguments: [ports.helperFile, place.folder, 'put'], input }, touched, ports, caller);
+      await runIt({ program: process.execPath, programArguments: [ports.helperFile, place.folder, 'put'], input }, files, ports, caller);
       tell(`${namedFiles(wrong.map(({ name }) => name))} did not hold what the person agreed to afterwards, and ${wrong.some(isWrong) ? 'could not all be put right' : 'was put right'}.`);
     }
   } catch (error: unknown) {
