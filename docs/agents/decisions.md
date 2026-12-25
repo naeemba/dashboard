@@ -133,4 +133,9 @@ them, some have none, and the copies stay behind.
 - Without a system level the text goes ahead of the first message, as a part of its own, and not as
   a message before it: that would be a turn with nothing to do, paid for at each start. An agent of
   version 2 repeats our message, so the connection takes that part out again.
+- Only the main agent is told to write on the board. For a worker that is a choice, and the sandbox
+  does not hold it: where git tracks the board, a worker's `board add` is a commit on the remote's
+  default branch, and nobody is asked. What a worker found is in its report, and the main agent
+  decides what goes on a card. A worker does the same in every project this way, and nothing of an
+  unfinished task is on the default branch.
 - `append` and never `override`: the agent's own instructions say how its tools work.

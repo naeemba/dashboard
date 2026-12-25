@@ -1,7 +1,8 @@
 import path from 'node:path';
 import { beforeAll, expect, it } from 'vitest';
 import { markCommonJs } from '../../app/replace-file';
-import { useGitTestEnvironment } from '../../board/create-task-git-fixture';
+import { git, useGitTestEnvironment } from '../../board/create-task-git-fixture';
+import { agentShell, buildHelper, makeForgeWorld } from '../../door/door-fixture';
 import { describeInSandbox, makeWorld, newWorld, ran, write, type World } from '../../sandbox/sandbox-fixture';
 import type { SandboxRequest } from '../../sandbox/sandbox-request';
 import { bundleForNode } from '../../testing/bundle-for-node';
@@ -10,7 +11,9 @@ import { COMMAND, GUIDE_READER_VARIABLE, GUIDES_VARIABLE, guideText } from './gu
 useGitTestEnvironment();
 
 let command = '';
+let helper = '';
 beforeAll(async () => {
+  helper = await buildHelper();
   const outDir = newWorld();
   await bundleForNode(['vite.dashboard-cli.config.ts'], outDir);
   markCommonJs(outDir);
@@ -51,6 +54,22 @@ describeInSandbox('what an agent in the sandbox is told to run', () => {
     const { output } = await ran(world, requestOf(world, 'worker', 'board,sandbox'), `${BOARD} list; echo "list $?"; ${BOARD} add "Second"; echo "add $?"`);
     expect(output).toMatch(/First card[^]*list 0/);
     expect(output).toContain('add 1');
+  });
+
+  // The sandbox holds a worker to reading only where git does not track the board (agents-decision-10).
+  it('publishes a card of main on a board git tracks, and would one of a worker', async () => {
+    const world = makeForgeWorld();
+    await ran(world, requestOf(world, 'main', 'board'), `${BOARD} add "First card"`);
+    git(world.project, 'add', '-f', '.dashboard/board');
+    git(world.project, 'commit', '--quiet', '-m', 'board');
+    git(world.project, 'push', '--quiet', world.remote, 'main');
+    git(world.worktree, 'merge', '--quiet', 'main');
+    for (const role of ['main', 'worker'] as const) {
+      const { environment, appFolders } = requestOf(world, role, 'board');
+      const { run } = await agentShell(world, helper, role, { more: { appFolders, environment } });
+      expect((await run(`${BOARD} add "By ${role}"; echo "add $?"; ${BOARD} list`)).output).toMatch(new RegExp(`add 0[^]*By ${role}`));
+      expect(git(world.remote, 'log', '-1', '--format=%s', 'main')).toBe(`board: update "By ${role}"`);
+    }
   });
 
   it('works for the manager: a page to check, and the boards to read, which is all it is told of', async () => {
