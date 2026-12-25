@@ -53,9 +53,10 @@ export type JobQueuePorts = {
   // Whether an agent still runs in the pane, to be typed into: a Claude screen, Claude Code in its
   // terminal, or the project's main.
   agentIn(pane: string): boolean;
-  // The text as the pane's next prompt: main's queue, a screen's prompt, or typed into the terminal.
-  prompt(pane: string, text: string): void;
-  // A notice to the main of the project at that path, when its page is open.
+  // The text as the pane's next prompt: main's queue, a screen's prompt, or typed into the terminal. Why
+  // it was not given, for a pane whose session is being replaced, else null.
+  prompt(pane: string, text: string): string | null;
+  // A notice to the main of the project at that path, given when its page opens if it is closed.
   tellMain(projectPath: string, text: string): void;
   now(): number;
   // An entry in the friction log (docs/friction): a registration refused, a job that never ran to its end.
@@ -123,7 +124,7 @@ function watchCeiling(ports: Ports, job: Job): void {
 const outputOf = (ports: Ports, job: Job) => (ran(job) ? ports.output(job.log, job.exitCode === 0) : { lines: [], failed: [] });
 
 // The job's result to each pane that asked, but the one that cancelled it: typed in while its agent is
-// still the one that asked, else told to its project's main, once per project. A pane waiting on it
+// still the one that asked and takes it, else told to its project's main, once per project. A pane waiting on it
 // with `job run --wait` takes it there instead, and its asker stops waiting. One whose wait the cap cut
 // keeps `waits`, so its next `job run --wait` answers with this result (endedUnanswered).
 function deliver(ports: Ports, job: Job): void {
@@ -134,8 +135,8 @@ function deliver(ports: Ports, job: Job): void {
     if (asker.waits === true) continue;
     const pane = asker.gone ? null : ports.askerPane(asker);
     if (pane !== null && pane === job.cancelledBy) continue;
-    if (pane !== null && ports.agentIn(pane)) ports.prompt(pane, text);
-    else if (!mains.has(asker.paneProject)) mains.set(asker.paneProject, resultText(job, lines, asker.pane, failed));
+    if (pane !== null && ports.agentIn(pane) && ports.prompt(pane, text) === null) continue;
+    if (!mains.has(asker.paneProject)) mains.set(asker.paneProject, resultText(job, lines, asker.pane, failed));
   }
   for (const [projectPath, text] of mains) ports.tellMain(projectPath, text);
   for (const { asker, reply } of ports.state.waiters.get(job.id) ?? []) {
@@ -170,7 +171,7 @@ function end(ports: Ports, id: string, exitCode: number | null, failure?: string
   finish(ports, job, { exitCode, ...(failure !== undefined && { failure }) });
 }
 
-// Done, saved, told, and the next one started.
+// Done, told, saved, and the next one started.
 // Its environment goes: only a run reads it, and the file keeps the latest done jobs.
 function finish(ports: Ports, job: Job, how: Pick<Job, 'exitCode' | 'failure'>): void {
   Object.assign(job, how, { state: 'done', endedAt: isoNow(ports), environment: {} });
@@ -181,8 +182,10 @@ function finish(ports: Ports, job: Job, how: Pick<Job, 'exitCode' | 'failure'>):
       ...(asker === undefined ? {} : { pane: asker.pane, project: asker.paneProject }),
     });
   }
-  save(ports);
+  // Told before it is saved as done: ended in between, the app finds it running and tells it, where the
+  // other way round nobody ever would.
   deliver(ports, job);
+  save(ports);
   drain(ports);
 }
 

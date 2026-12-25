@@ -23,6 +23,7 @@ export function appRecords(
   importOldFiles(database, file, userData, { tell: hear.tell, log: (message) => hear.log({ level: 'info', kind: 'app', message }) });
   return {
     database,
+    messageFailed: (error: unknown) => notRecorded('Message', error),
     recordEvent: eventWriter(database, (error) => notRecorded('Event', error)),
     kept: keptState(database, (kind, error) => notRecorded(`State (${kind})`, error)),
   };

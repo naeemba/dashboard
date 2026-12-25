@@ -114,3 +114,5 @@ One line per merged change: date and why.
   land re-queued behind ten runs on one runner each time main moved, and a queued run was refused as
   CI that never started (command-decision-18)
 - 2026-12-25 — `dashboard profile list` and `which`: what a start would use, and why (docs/agents)
+- 2026-12-25 — `dashboard message send`: one session writes to another through the app, which keeps
+  the message until it arrives (messages-decision-7)

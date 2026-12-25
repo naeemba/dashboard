@@ -592,6 +592,16 @@ describe('a prompt sent while busy', () => {
     expect(taken.entries.at(-1)).toEqual({ kind: 'user', text: 'second', images: [], at: expect.any(Number) });
   });
 
+  it('ends with the session\'s idle when it was a repeat, which runs no turn and has no result', () => {
+    const idle = { type: 'system', subtype: 'session_state_changed', state: 'idle' };
+    const repeated = fold([lifecycle('first', 'completed'), idle], prompted('first'));
+    expect([repeated.busy, repeated.started]).toEqual([false, null]);
+    const next = applyEvent(repeated, { kind: 'prompt', content: [{ type: 'text', text: 'second' }], id: 'q' });
+    expect(next.queued).toEqual([]);
+    const over = fold([{ type: 'result', subtype: 'success' }, { type: 'prompt_suggestion', suggestion: 'run the tests' }], busy);
+    expect(applyMessage(over, idle)).toBe(over);
+  });
+
   it('leaves the screen when withdrawn', () => {
     const withdrawn = applyMessage(waiting, lifecycle('q', 'cancelled'));
     expect(withdrawn.queued).toEqual([]);

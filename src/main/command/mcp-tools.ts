@@ -189,6 +189,9 @@ export const DASHBOARD_TOOLS: readonly DashboardTool[] = [
   tool('job list', 'The job queue: running, queued with why each waits, the latest done', []),
   tool('job cancel', 'Withdraw a queued job or stop a running one', [word('id', 'job id, as job_run or job_list prints it')]),
 
+  tool('message send', 'Write to another session, of this project or any other: it is given the text at once, into its running turn or after it, and told it is from this session. The main of a closed project gets it when the project opens', [
+    word('session', 'the session\'s name: main-<project>, or <project>-terminal-<n> for a worker'), word('text', 'what to say')]),
+
   tool('feedback', 'Tell the app what got in your way: a dashboard command that confused you, refused what you believe was right, or lacked something you needed; never progress notes', [
     word('text', 'what happened and what you needed'),
     flag('level', 'info (default) a suggestion or wish, warn confusing or wrongly refused and worked around, error broken and stopped the work', 'string', FRICTION_LEVELS)]),

@@ -10,14 +10,21 @@ const START = { session: SESSION, resume: false, name: 'api-terminal-2', prompt:
 // New Claude, as pane.dispatch starts it.
 const BY_HAND = { session: 'mine', resume: false, name: 'api-terminal-2', prompt: null, choice: NO_CHOICE, taskName: null };
 
-function workers(saved = testState().value('screen-workers'), kept: Record<string, { busy: boolean }> = {}) {
+function workers(saved = testState().value('screen-workers'), kept: Record<string, { busy: boolean }> = {}, owed: (key: number) => boolean = () => false) {
   const said: string[] = [];
   // The turns ended, for the watchdog, which tell main nothing.
   const over: string[] = [];
+  // The panes whose earlier worker's messages were dropped.
+  const forgotten: string[] = [];
+  // The screen keys whose session did not outlive the app.
+  const lost: number[] = [];
   const screens = screenWorkers({
     kept: saved,
     changed: () => said.push('changed'),
     tell: (key, text) => said.push(`tell ${key} ${text.split('\n')[0]}`),
+    owed,
+    sessionLost: (key) => lost.push(key),
+    forgetMail: (id) => forgotten.push(id),
     stop: (key) => said.push(`stop ${key}`),
     start: (key) => said.push(`start ${key}`),
     host: { ready: Promise.resolve(), kept: (session) => (session in kept ? { key: session, ...kept[session] } : undefined), query: () => Promise.resolve(null) },
@@ -27,7 +34,7 @@ function workers(saved = testState().value('screen-workers'), kept: Record<strin
     newSession: (projectPath) => { said.push(`new ${projectPath}`); return `new-${said.length}`; },
     ranAs: (session, kind) => said.push(`${session} ran as ${kind}`),
   });
-  return { screens, said, over, saved };
+  return { screens, said, over, forgotten, lost, saved };
 }
 
 // What the SDK hands a hook callback; the abort signal is never read here.
@@ -134,7 +141,7 @@ describe('screenWorkers', () => {
     const hooks = screens.session(screenKey('2:1'))?.hooks ?? {};
     await hooks.Stop?.[0].hooks[0]({ hook_event_name: 'Stop', background_tasks: [], session_crons: [] } as never, undefined, hookOptions);
     screens.observe(screenKey('2:1'), { kind: 'ended', error: 'The screen host stopped' });
-    screens.send('2:1', 'now card B');
+    screens.send('2:1', 'now card B', null);
     expect(screens.working('2:1')).toBe(true);
     screens.observe(screenKey('2:1'), { kind: 'ended', error: 'The screen host is running for another Dashboard' });
     expect(said.at(-1)).toBe('2:1 ended: The screen host is running for another Dashboard');
@@ -153,8 +160,8 @@ describe('screenWorkers', () => {
   it('takes a pane send as the next prompt, and leaves any other pane to its terminal', () => {
     const { screens, said } = workers();
     screens.start('2:1', '/work/api', '/work/api', START, null, '/work/api');
-    expect(screens.send('2:1', 'run the tests')).toBe(true);
-    expect(screens.send('2:2', 'run the tests')).toBe(false);
+    expect(screens.send('2:1', 'run the tests', null)).toBe(true);
+    expect(screens.send('2:2', 'run the tests', null)).toBe(false);
     expect(said.at(-1)).toBe(`tell ${screenKey('2:1')} run the tests`);
   });
 
@@ -213,6 +220,32 @@ describe('screenWorkers', () => {
     expect(after.screens.working('4:3')).toBe(true);
     expect(after.screens.working('4:4')).toBe(false);
     expect(after.said).toEqual([`start ${screenKey('4:3')}`, `start ${screenKey('4:4')}`]);
+    // What it was given it still has: said to be lost, it would be given it twice.
+    expect(after.lost).toEqual([]);
+  });
+
+  // It was given a message, or was about to be, when the app quit.
+  it('starts a worker the restart ended when a message is still on its way to it', () => {
+    const before = workers();
+    before.screens.start('2:3', '/work/api', '/work/api', START, null, '/work/api');
+    before.screens.start('2:4', '/work/api', '/work/api', { ...START, session: 'other' }, null, '/work/api');
+    const after = workers(before.saved, {}, (key) => key === screenKey('4:3'));
+    after.screens.comeBack(4, '/work/api');
+    expect(after.said).toEqual([`start ${screenKey('4:3')}`]);
+    expect(after.lost).toEqual([screenKey('4:3'), screenKey('4:4')]);
+  });
+
+  it('drops what was on its way to the worker before this one in the pane', () => {
+    const { screens, forgotten } = workers();
+    screens.start('2:1', '/work/api', '/work/api', START, null, '/work/api');
+    expect(forgotten).toEqual(['2:1']);
+  });
+
+  it('drops what was on its way to a worker whose worktree is removed', () => {
+    const { screens, forgotten } = workers();
+    screens.start('2:1', '/work/api', '/work/api.worktrees/fix', START, null, '/work/api');
+    screens.closeIn('/work/api.worktrees/fix');
+    expect(forgotten).toEqual(['2:1', '2:1']);
   });
 
   // Resuming an id with no transcript fails every prompt after the restart.

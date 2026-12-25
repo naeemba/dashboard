@@ -1,7 +1,7 @@
 import type { PermissionMode } from '@anthropic-ai/claude-agent-sdk';
 import type { ChatContent, ChatPreferences } from '../app/bridge';
 import { localCommandOutput, shellExchange, typedCommand } from './chat-commands';
-import { notifiedTask, notTypedMessage, WOKEN, type InjectedMessage } from './chat-events';
+import { notifiedTask, notTypedMessage, turnUnderWay, WOKEN, type InjectedMessage } from './chat-events';
 import { rateLimitNotice, retryNotice } from './chat-notices';
 import { applyTaskMessage, messageUsage, quiet, withCalls, type AgentUsage, type ChatTasks } from './chat-tasks';
 import { finishedAfter, keptConversations, resultUsage, type FinishedTask } from './chat-agents';
@@ -13,6 +13,7 @@ import { cacheUseOf, type CacheUse } from '../usage/cache-warmth';
 import { tokensOf } from '../usage/usage';
 import { isDoneReport } from '../workers/done-report';
 import { isHeldNotices } from './held-notices';
+import { MAYBE_REPEATED, sessionMessage, sessionMessageTitle } from './session-message';
 import { jobResult, resultTitle, type JobResult } from '../jobs/job-result';
 import { withJobResult } from './chat-job-results';
 
@@ -117,7 +118,8 @@ export type Transcript = {
   // The text block being streamed. It is shown under the entries and dropped when the finished
   // message arrives, which carries the same text whole.
   live: string;
-  // From a turn's start, a prompt sent or the init of one the session starts by itself, to its result.
+  // From a turn's start, a prompt sent or the init of one the session starts by itself, to its result,
+  // or to the session's idle for a prompt that ran no turn.
   // What Escape has something to interrupt in.
   busy: boolean;
   // The model the session says it is on, for the foot line until a model is picked there.
@@ -275,10 +277,10 @@ function user(transcript: Transcript, content: unknown, stamp: Stamp): Transcrip
     if (block.type === 'tool_result') entries = withResult(entries, text(block.tool_use_id), toolResult(block), resultUsage(textOf(block.content)));
     if (block.type === 'text' && INTERRUPTED.test(text(block.text))) entries = [...entries, STOPPED];
     else if (block.type === 'text') {
-      // A slash command's output, the app telling main a worker stopped, or the notices it held for this
-      // message, is the notice it is, not something you said.
+      // A slash command's output, the app telling main a worker stopped, the notices it held for this
+      // message, or its mark on one that may be a repeat, is the notice it is, not something you said.
       const body = text(block.text);
-      const printed = localCommandOutput(body) ?? (isDoneReport(body) || isHeldNotices(body) ? body : null);
+      const printed = localCommandOutput(body) ?? (isDoneReport(body) || isHeldNotices(body) || body === MAYBE_REPEATED ? body : null);
       if (printed !== null) {
         if (printed) entries = [...entries, { kind: 'notice', text: printed, ...stamp }];
         continue;
@@ -289,6 +291,11 @@ function user(transcript: Transcript, content: unknown, stamp: Stamp): Transcrip
       if (job) {
         const withResult = withJobResult(entries, job);
         entries = [...(withResult ?? entries), { kind: 'event', title: resultTitle(job), body, startsTurn: true, job, ...(withResult ? { drawnOnCall: true as const } : {}) }];
+        continue;
+      }
+      const message = sessionMessage(body);
+      if (message) {
+        entries = [...entries, { kind: 'event', title: sessionMessageTitle(message.sender), body: message.said, startsTurn: true }];
         continue;
       }
       const shell = shellExchange(text(block.text));
@@ -491,6 +498,9 @@ export function applyMessage(transcript: Transcript, message: Record<string, unk
         const entries = opening.length > 0 ? [...transcript.entries, ...opening] : transcript.entries;
         return { ...transcript, entries, notified: [], ...underWay(transcript, Date.now()), model: text(message.model) || transcript.model, version: text(message.claude_code_version) || transcript.version };
       }
+      // A repeat of a prompt the conversation already has runs no turn, so no result ever comes
+      // (messages-decision-3). After a result this changes nothing.
+      if (turnUnderWay(message) === false) return transcript.busy ? { ...transcript, ...IDLE } : transcript;
       if (message.subtype === 'compact_boundary') {
         return { ...transcript, entries: [...transcript.entries, { kind: 'notice', text: 'Conversation compacted.' }] };
       }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { injectedMessage, notifiedTask, notTypedMessage, turnUnderWay } from './chat-events';
+import { injectedMessage, notifiedTask, notTypedMessage, takenPrompt, turnUnderWay } from './chat-events';
 
 describe('injectedMessage', () => {
   it('leaves a typed message, and one with no origin, as the person\'s own', () => {
@@ -98,5 +98,15 @@ describe('notifiedTask', () => {
     expect(notifiedTask({ summary: ' Lint failed ', output_file: '/tmp/out', status: 'failed' }))
       .toEqual({ title: 'Lint failed', body: 'Output file: /tmp/out\n\nStatus: failed' });
     expect(notifiedTask({ status: 'stopped' })).toEqual({ title: 'A background task finished', body: 'Status: stopped' });
+  });
+});
+
+describe('takenPrompt', () => {
+  const lifecycle = (state: string) => ({ type: 'command_lifecycle', command_uuid: 'k', state });
+
+  it('names a prompt the session started or completed, never one only queued in it or withdrawn', () => {
+    expect(['started', 'completed'].map((state) => takenPrompt(lifecycle(state)))).toEqual(['k', 'k']);
+    expect(['queued', 'cancelled'].map((state) => takenPrompt(lifecycle(state)))).toEqual([null, null]);
+    expect(takenPrompt({ type: 'result', state: 'completed', command_uuid: 'k' })).toBeNull();
   });
 });

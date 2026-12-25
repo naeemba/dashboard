@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { promptParts, queuedText, withdrawable } from './chat-queue';
 import { doneReport } from '../../shared/workers/done-report';
 import { resultText } from '../../shared/jobs/job-result';
+import { MAYBE_REPEATED, sessionMessageText } from '../../shared/chat/session-message';
 import { heldNoticesText } from '../../shared/chat/held-notices';
 
 // A worker's `pane status` line, as a notice carries it.
@@ -33,6 +34,11 @@ describe('withdrawable', () => {
     const notice = { id: 'c', content: [held, { type: 'text' as const, text: doneReport('api-terminal-2', '2:1', ROW) }] };
     expect(withdrawable([...queued, notice], '', 0)?.id).toBe('b');
     expect(promptParts([held, { type: 'text', text: 'hi' }]).text).toBe('hi');
+  });
+  it('skips another session\'s message, and never puts the app\'s mark of a repeat in the box', () => {
+    const message = { id: 'e', content: [{ type: 'text' as const, text: sessionMessageText('main-api', 'and you?') }, { type: 'text' as const, text: MAYBE_REPEATED }] };
+    expect(withdrawable([...queued, message], '', 0)?.id).toBe('b');
+    expect(queuedText(promptParts(message.content).text)).toBe('Message from main-api: and you?');
   });
   it('skips a job\'s result', () => {
     const result = { id: 'd', content: [{ type: 'text' as const, text: resultText({ id: 'j7', command: 'pnpm test', folder: '/w', log: '/l' }, []) }] };

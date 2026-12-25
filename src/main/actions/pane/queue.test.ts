@@ -8,7 +8,7 @@ import type { SavedQueue } from '../../workers/pane-queue-store';
 import { HELD_NEXT, panePool, QUEUED_NEXT, type PaneQueuePorts } from './queue';
 import { needless } from '../action';
 import type { FrictionDraft } from '../../../shared/friction/friction-entry';
-import { noticeText, wakesMain } from '../../chat/notice-hold';
+import { noticeText, wakesMain } from '../../messages/notice';
 import { limitHoldText } from '../../workers/usage-limit';
 
 // A total cap of `total`, no cap per project.
@@ -361,6 +361,19 @@ describe('the pool\'s other doors', () => {
     expect(actions.entries().heldBy).toBe('limit');
     budget.held = null;
     expect(actions.entries()).toMatchObject({ held: null, heldBy: null });
+  });
+
+  it('says the budget holds or let go of the queue only to the mains of open projects', async () => {
+    const budget = { held: 'over the 7-day limit' as string | null };
+    const isOpen = { api: true };
+    const { actions, start, told } = pool({ budget: () => budget.held, open: () => isOpen.api });
+    actions.ready();
+    await start();
+    expect(told).toEqual([expect.stringContaining('holds the queue')]);
+    isOpen.api = false;
+    budget.held = null;
+    actions.drain();
+    expect(told).toHaveLength(1);
   });
 
   it('refuses to withdraw an entry already starting', async () => {

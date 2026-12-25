@@ -5,11 +5,11 @@ import { MANAGER_SLOT } from '../../shared/manager/manager';
 import { MAIN_INDEX, terminalId } from '../../shared/panes/terminals';
 import { MANAGER_FOLDER } from '../manager/manager-terminals';
 import { temporaryFolder } from '../testing/temporary-folder';
-import { askerName, crossProjectRefusal, projectAsked } from './cross-project';
+import { askerAddress, askerName, crossProjectRefusal, projectAsked } from './cross-project';
 
 describe('crossProjectRefusal', () => {
   it('refuses only a project\'s main starting work in another project', () => {
-    expect(crossProjectRefusal({ pane: '1:0', paneProject: '/work/accounting' }, '/work/ledgeria')).toContain('main-accounting');
+    expect(crossProjectRefusal({ pane: '1:0', paneProject: '/work/accounting' }, '/work/ledgeria')).toContain('message send <that name>');
     expect(crossProjectRefusal({ pane: '1:0', paneProject: '/work/accounting' }, '/work/accounting/')).toBeNull();
     expect(crossProjectRefusal({ pane: '1:2', paneProject: '/work/accounting' }, '/work/ledgeria')).toBeNull();
     expect(crossProjectRefusal({}, '/work/ledgeria')).toBeNull();
@@ -36,7 +36,15 @@ describe('projectAsked', () => {
     expect(projectAsked({ pane: '1:0', paneProject: '/work/api' }, null, findProject)).toEqual({ path: null });
     expect(projectAsked({ pane: '1:2', paneProject: '/work/api' }, 'crm', findProject)).toEqual({ path: '/work/crm' });
     expect(projectAsked({}, 'nope', findProject)).toEqual({ refused: 'no project is called nope' });
-    expect(projectAsked({ pane: '1:0', paneProject: '/work/api' }, 'crm', findProject)).toHaveProperty('refused', expect.stringContaining('main-api'));
+    expect(projectAsked({ pane: '1:0', paneProject: '/work/api' }, 'crm', findProject)).toHaveProperty('refused', expect.stringContaining('main-crm'));
+  });
+});
+
+describe('askerAddress', () => {
+  it('is the session a request came from, and none for a terminal outside the app', () => {
+    expect(askerAddress({ pane: '1:0', paneProject: '/work/api' })).toEqual({ project: '/work/api', place: 0 });
+    expect(askerAddress({ pane: '1:2', paneProject: '/work/api' })).toEqual({ project: '/work/api', place: 2 });
+    expect(askerAddress({ pane: '1:2' })).toBeNull();
   });
 });
 

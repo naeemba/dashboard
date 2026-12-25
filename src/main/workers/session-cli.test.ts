@@ -1,3 +1,4 @@
+import { sessionMessageText } from '../../shared/chat/session-message';
 import { describe, expect, it } from 'vitest';
 import { NO_CHOICE } from '../../shared/workers/worker-choice';
 import { ciWords, conflictedLine, conflictedWords, hookArguments, landedLine, landedWords, olderHookArguments, outsidePaneRefusal, parseSessionCommand, promptInputArguments, readsHookInput, refusedForItsWords, stopInputArguments, stopWaiting, toolInputArguments } from './session-cli';
@@ -234,6 +235,9 @@ describe('stopInputArguments', () => {
     const handed = 'fix it\n\nSendMessage to main-api when done, saying what you did.';
     expect(promptInputArguments(JSON.stringify({ hook_event_name: 'UserPromptSubmit', prompt: handed, source: 'sdk' })))
       .toEqual(['--prompt-source', 'sdk', '--handed', 'yes']);
+    // Another session's message is nobody typing.
+    expect(promptInputArguments(JSON.stringify({ hook_event_name: 'UserPromptSubmit', prompt: sessionMessageText('main-web', 'hi'), source: 'user' })))
+      .toEqual(['--prompt-source', 'user', '--handed', 'yes']);
     const asked = 'The Dashboard app asks: you ended your turn still holding these browser tabs.';
     const sent = ['notify', '2:3', 'running', ...promptInputArguments(JSON.stringify({ hook_event_name: 'UserPromptSubmit', prompt: asked, source: 'sdk' }))];
     expect(sent).toEqual(['notify', '2:3', 'running', '--prompt-source', 'sdk', '--app-asks', 'yes']);

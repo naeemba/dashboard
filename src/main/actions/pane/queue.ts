@@ -12,7 +12,7 @@ import { budgetNotices, type BudgetHeld } from '../../workers/budget-hold';
 import { isLimitHold } from '../../workers/usage-limit';
 import type { HoldKind } from '../../../shared/workers/worker-roster';
 import { whileOn } from '../../../shared/features/features';
-import { informationOnly, noticeText, type MainNotice } from '../../chat/notice-hold';
+import { informationOnly, noticeText, type MainNotice } from '../../messages/notice';
 
 // The app-held pane pool (workers-decision-11): every start of new work, from `pane start`, a ship
 // and a review, goes through pane.start, which starts it now when a slot is free and nothing is queued
@@ -239,7 +239,8 @@ function tellBudget(ports: PaneQueuePorts, waits: QueueWaits): void {
   const said = budgetNotices(ports.pool.budgetHeld, ports.pool.budgetRead, ports.pool.entries, waits);
   ports.pool.budgetHeld = said.held;
   ports.pool.budgetHolds = said.holds;
-  for (const { path, text } of said.tell) ports.tell(path, text);
+  // A closed project's main would be given it when it opens, about a queue that has moved on since.
+  for (const { path, text } of said.tell) if (ports.open(path)) ports.tell(path, text);
   if (said.status !== null) ports.status(said.status.text, said.status.stays);
 }
 

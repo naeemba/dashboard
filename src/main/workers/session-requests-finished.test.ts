@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { readyRequests, project } from './session-requests-fixture';
+import { PAUSE_CEILING_MS } from '../../shared/workers/done-report';
 import { REPORT_SETTLE_MS } from './stop-notices';
 
 // The pane's finished mark follows the verdict main's stop notice is told on (panes-decision-9).
@@ -30,5 +31,51 @@ describe('a worker\'s finished mark', () => {
     expect(marked).not.toContain('2:1 done');
     await answer({ directory: '/anywhere', args: ['notify', '2:1', 'done', '--background', '0', '--scheduled', '0'] });
     expect(marked).toContain('2:1 done');
+  });
+});
+
+// Ten seconds, and the whole of main's turn, pass between a worker's last word and the notice of it: a
+// quit in between used to lose the report.
+describe('a finished worker\'s report', () => {
+  it('is written down the moment it stops, and told as that same message', async () => {
+    const { ports, drafts, told } = project();
+    const answer = readyRequests(ports);
+    await answer({ directory: '/work/api', args: ['claim'] });
+    await answer({ directory: '/work/api', args: ['run', '2:1', 'go'] });
+    await answer({ directory: '/anywhere', args: ['notify', '2:1', 'done', '--background', '0', '--scheduled', '0', '--last-message', 'All tests pass.'] });
+    expect([...drafts.values()]).toEqual([expect.stringMatching(/^2 [^]*All tests pass\./)]);
+    expect(told).toEqual([]);
+    vi.advanceTimersByTime(REPORT_SETTLE_MS);
+    expect(drafts.size).toBe(0);
+    expect(told).toEqual([expect.stringMatching(/^2 [^]*All tests pass\./)]);
+  });
+
+  it('starts the count between it and its main again, which a pause does not', async () => {
+    const { ports, told, reportsGiven } = project();
+    const answer = readyRequests(ports);
+    await answer({ directory: '/work/api', args: ['claim'] });
+    await answer({ directory: '/work/api', args: ['run', '2:1', 'go'] });
+    await answer({ directory: '/anywhere', args: ['notify', '2:1', 'done', '--background', '1', '--scheduled', '0'] });
+    vi.advanceTimersByTime(PAUSE_CEILING_MS);
+    expect([told.length, reportsGiven]).toEqual([1, []]);
+    await answer({ directory: '/anywhere', args: ['notify', '2:1', 'done', '--background', '0', '--scheduled', '0'] });
+    vi.advanceTimersByTime(REPORT_SETTLE_MS);
+    expect([told.length, reportsGiven]).toEqual([2, ['2:1 to 2']]);
+  });
+
+  it('is taken back when the worker goes on, and never written for a turn you typed', async () => {
+    const { ports, drafts, told, personTyped } = project();
+    const answer = readyRequests(ports);
+    await answer({ directory: '/work/api', args: ['claim'] });
+    await answer({ directory: '/work/api', args: ['run', '2:1', 'go'] });
+    await answer({ directory: '/anywhere', args: ['notify', '2:1', 'running', '--prompt-source', 'user'] });
+    await answer({ directory: '/anywhere', args: ['notify', '2:1', 'done', '--background', '0', '--scheduled', '0', '--last-message', 'first'] });
+    expect(drafts.size).toBe(1);
+    await answer({ directory: '/anywhere', args: ['notify', '2:1', 'running', '--prompt-source', 'user'] });
+    expect(drafts.size).toBe(0);
+    expect(personTyped).toEqual(['2:1']);
+    await answer({ directory: '/anywhere', args: ['notify', '2:1', 'done', '--background', '0', '--scheduled', '0', '--last-message', 'yours'] });
+    vi.advanceTimersByTime(REPORT_SETTLE_MS);
+    expect([drafts.size, told]).toEqual([0, []]);
   });
 });

@@ -5,6 +5,7 @@ import { SESSION_USAGE } from '../workers/session-cli';
 import { BUDGET_USAGE } from './budget-cli';
 import { WORKERS_USAGE } from './workers-cli';
 import { DOCS_USAGE } from './docs-cli';
+import { MESSAGE_USAGE } from '../messages/message-cli';
 import { PULL_REQUEST_USAGE } from './pull-request-cli';
 import { JOB_USAGE } from '../jobs/job-cli';
 import { FEEDBACK_USAGE } from '../friction/feedback-cli';
@@ -26,7 +27,7 @@ import { commandRefusal, isCommandOn } from '../../shared/features/features';
 // `session` is the old name of `pane`, kept so a skill written against the session command reads
 // the same with `dashboard` in front of it.
 
-export type Noun = 'board' | 'pane' | 'project' | 'pr' | 'docs' | 'budget' | 'workers' | 'browser' | 'job' | 'feedback' | 'page' | 'mcp' | 'app' | 'profile';
+export type Noun = 'board' | 'pane' | 'project' | 'pr' | 'docs' | 'budget' | 'workers' | 'browser' | 'job' | 'message' | 'feedback' | 'page' | 'mcp' | 'app' | 'profile';
 
 export const NOUNS = new Map<string, Noun>([
   ['board', 'board'],
@@ -39,6 +40,7 @@ export const NOUNS = new Map<string, Noun>([
   ['workers', 'workers'],
   ['browser', 'browser'],
   ['job', 'job'],
+  ['message', 'message'],
   ['feedback', 'feedback'],
   ['page', 'page'],
   ['mcp', 'mcp'],
@@ -63,6 +65,7 @@ dispatches into, an editor and a kanban board kept in the project's .dashboard/b
   dashboard profile <command>   which agent does what: your profiles, and what a start would use and why
   dashboard browser <command>   open, read, screenshot and click in the project's browser tabs, from a pane but for browser proxy
   dashboard job <command>       queue a whole test suite, build, typecheck or lint to the app's machine-wide jobs, from a pane
+  dashboard message send <session> "<text>"  write to another session, of this project or any other, from a session
   dashboard feedback <text>     tell the app what got in your way; feedback list reads what agents and the app recorded
   dashboard page check <file>   check a manager page in ~/.dashboard/pages, each Markdoc error on its line
   dashboard mcp                 serve these commands as MCP tools on stdin and stdout
@@ -118,6 +121,7 @@ Only in a pane: a job's result is typed into the session of the pane that regist
 after \`job\` are these:
 
 ${JOB_USAGE}`,
+  message: `dashboard ${MESSAGE_USAGE}`,
   feedback: `dashboard ${FEEDBACK_USAGE}`,
   page: `dashboard ${PAGE_USAGE}`,
   mcp: `dashboard mcp — the commands above as MCP tools, over stdio
@@ -125,7 +129,7 @@ ${JOB_USAGE}`,
 Every Claude screen the app starts has it as the dashboard server. Each tool runs this command with
 its words, so it answers and refuses as the command does; a screenshot answers with the picture.
 Outside the app: claude mcp add dashboard -- dashboard mcp. board, project, budget and workers work there;
-pane and job need a pane's environment.`,
+pane, job and message need a pane's environment.`,
   app: `dashboard ${APP_USAGE}`,
   profile: `dashboard ${PROFILE_USAGE}`,
 };

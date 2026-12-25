@@ -40,3 +40,6 @@ export function holdProjectName(projectPath: string): void {
 export function projectName(projectPath: string): string {
   return names[projectPath] ?? folderSlug(projectPath);
 }
+
+// By path, one whose folder was deleted or moved since included.
+export const openedProjects = (): string[] => Object.keys(names);

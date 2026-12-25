@@ -8,6 +8,7 @@ import { isRecord } from '../../shared/app/is-record';
 import { DEFAULT_TOTAL_WORKER_CAP, DEFAULT_WORKER_CAP } from '../../shared/settings/settings';
 import type { PaneKind } from '../../shared/panes/pane-kind';
 import { EFFORTS, PERMISSION_MODES, typedChoice, type WorkerChoice } from '../../shared/workers/worker-choice';
+import { sessionMessage } from '../../shared/chat/session-message';
 import { asksForReport, oneLine } from '../../shared/workers/done-report';
 import { isAppQuestion } from './app-question';
 import { parsedJson } from '../app/parsed-json';
@@ -487,7 +488,8 @@ export function hookTold(input: unknown): HookTold {
     ...(isCall && event !== 'PreToolUse' && { toolEnded: call }),
     ...(isFilledText(lastMessage) && { lastMessage }),
     ...(typeof promptSource === 'string' && { promptSource }),
-    ...(typeof prompt === 'string' && asksForReport(prompt) && { handed: true }),
+    // Another session's message is nobody typing either: its turn's stop is still told to main.
+    ...(typeof prompt === 'string' && (asksForReport(prompt) || sessionMessage(prompt) !== null) && { handed: true }),
     ...(typeof prompt === 'string' && isAppQuestion(prompt) && { appAsks: true }),
     ...(isFilledText(transcript) && { transcript }),
   };

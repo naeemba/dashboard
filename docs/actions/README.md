@@ -107,7 +107,7 @@ Neither door holds any of the logic; each only asks.
 
 - **session.start** (a restart, a kept worker screen, `project open`): whether a
   page's main starts before anyone looks at it (`startsAtOpen`, only for a
-  restart's); the command's answers once main can be reached.
+  restart's, or with a message on its way to it); the command's answers once main can be reached.
 - **session.reset**, **.resume**, **.branch**, **.rewind** (/clear, /resume,
   /branch, /rewind): the slot's conversation (`chat/slot-conversation.ts`)
   says `keeps` on main's worker screen, which refuses all four. All four are
@@ -121,6 +121,9 @@ Neither door holds any of the logic; each only asks.
 - **session.remove** (the drawer's Delete, a gone row's ×): the row moved into
   Memory, refused while the conversation runs, with resume's own sentence
   (`stillRunning`), or ran under a minute ago, before a sweep could see it.
+- **message.send** (`message send`): one session's message to another, by name.
+  The sender is the door's (messages-decision-7); refused for a name nobody
+  has, itself, and two that answered each other too often.
 - **session.report** (a Stop hook's notify): the worker's last message kept on
   its row, cut down, for its Memory entry.
 - **session.configure** (model, mode, effort, fast): kept for the next start,
@@ -261,6 +264,7 @@ Folder: `src/main/actions/`.
 - `session/start.ts`, `session/reset.ts`, `session/resume.ts`,
   `session/branch.ts`, `session/rewind.ts`, `session/rename.ts`, `session/remove.ts`,
   `session/report.ts`, `session/configure.ts`
+- `message/send.ts` — bound to the mailbox in `messages/app-mail.ts`
 - `session/chat-rename.ts` — what `/rename x` on the Claude screen renames, and
   when it is refused
 - `session/conversation-ports.ts` — what reset, resume, branch and rewind ask of

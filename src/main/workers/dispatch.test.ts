@@ -129,8 +129,8 @@ describe('mainPrompt verbs', () => {
   it('sends a project\'s main to another project\'s main for work there, and the manager\'s not', () => {
     const prompt = mainPrompt('/work/api');
     expect(prompt).toContain('--project naming another project is refused');
-    expect(prompt).toContain('SendMessage that session the task, saying you are main-api');
-    expect(prompt).toContain('A SendMessage from another project\'s main is a task I gave you through it');
+    expect(prompt).toContain('give that session the task with `node "$DASHBOARD_COMMAND" message send <that name> "<the task>"`');
+    expect(prompt).toContain('A message from another project\'s main is a task I gave you through it');
     expect(mainPrompt(MANAGER_FOLDER)).not.toContain('Other projects:');
     expect(mainPrompt(MANAGER_FOLDER)).toContain('--project puts the pane on the page of the project of that name');
   });
