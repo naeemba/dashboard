@@ -1,6 +1,6 @@
 import { projectPosition } from '../manager/manager';
 import { isSection } from '../manager/manager-sections';
-import type { NewPane } from '../app/bridge';
+import type { NewPane } from '../panes/pane-kind';
 import type { Mode } from './modes';
 import type { Direction } from '../panes/terminals';
 import { BROWSER_ACTIONS, type BrowserCommand } from './browser-actions';

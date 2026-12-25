@@ -123,10 +123,20 @@ describe('a subagent', () => {
 
 describe('the rest of the screen', () => {
   const question: AgentRecord = { kind: 'question', id: 'q', asks: 'permission', title: 'Remove?', choices: [{ id: 'yes', name: 'Allow', effect: 'allow_once' }] };
+  it('is the same list of entries until one of them changes', () => {
+    const now = folded(RUNNING, CALL);
+    const { entries } = now.read().transcript;
+    now.take({ order: 9, time: '', kind: 'event', session: 'own', record: { kind: 'message', id: 'long', who: 'agent', append: text('word') } });
+    expect(now.read().transcript.entries).toBe(entries);
+    expect(now.read().transcript.live).toBe('word');
+    now.take({ order: 10, time: '', kind: 'event', session: 'own', record: idle() });
+    expect(now.read().transcript.entries).not.toBe(entries);
+  });
+
   it('knows what the agent can do, its options, its commands and its limits', () => {
     const now = read({ kind: 'details', title: 'Fix', options: [{ id: 'm', name: 'Model', type: 'switch', value: true }] }, { kind: 'details', commands: [{ name: 'review', description: 'Look', type: '' }] },
       { kind: 'usage', used: 10, size: 100 }, { kind: 'usage', used: 20 }, { kind: 'quota', limits: [{ id: 'plan', meters: [] }] });
-    expect(now).toMatchObject({ abilities: ABILITIES, title: 'Fix', options: [{ id: 'm' }], commands: [{ name: 'review' }], usage: { used: 20, size: 100 }, limits: [{ id: 'plan' }] });
+    expect(now).toMatchObject({ abilities: ABILITIES, options: [{ id: 'm' }], commands: [{ name: 'review' }], usage: { used: 20, size: 100 }, limits: [{ id: 'plan' }] });
   });
 
   it('keeps a question open until it is answered, also while its agent is stopped for it', () => {

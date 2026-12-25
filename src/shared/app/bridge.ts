@@ -1,5 +1,6 @@
 import type { EffortLevel, ModelInfo, PermissionMode, PermissionResult, RewindFilesResult, SDKSessionInfo } from '@anthropic-ai/claude-agent-sdk';
-import type { Content, QuestionAnswer } from '../agents/agent-record';
+import type { NewPane } from '../panes/pane-kind';
+import type { Content, QuestionAnswer, SessionSetting } from '../agents/agent-record';
 import type { SessionLine } from '../agents/session-line';
 import type { CommandRow } from '../chat/chat-commands';
 import type { PermissionAsk } from '../chat/chat-elicitation';
@@ -127,13 +128,13 @@ export type ShipResult = { ok: true; entry: WorktreeEntry; pane: string } | { ok
 export type Refused = { refused: string };
 
 // What a new worker pane holds: a shell, a Claude screen, or an agent in the runner.
-export type NewPane = 'terminal' | 'claude' | 'agent';
 
 // The session in an agent's pane, with all it said. `refused` is why its agent is not there, when the
 // session itself does not say so. `isInterrupted`: it ended with no last line.
-export type AgentPaneRead = { session: string; lines: SessionLine[]; isOpening: boolean; isInterrupted: boolean; refused: string | null };
-// What the session said since, or that all of it has to be read again.
-export type AgentPanePush = { kind: 'lines'; session: string; lines: SessionLine[] } | { kind: 'reread' };
+export type AgentPaneState = { session: string; isOpening: boolean; isInterrupted: boolean; refused: string | null };
+export type AgentPaneRead = AgentPaneState & { lines: SessionLine[] };
+// What the session said since, or how it stands now where its lines do not say.
+export type AgentPanePush = { kind: 'lines'; session: string; lines: SessionLine[] } | ({ kind: 'state' } & AgentPaneState);
 
 export type HostConnectAnswer = Refused | { joined: boolean };
 
@@ -252,7 +253,7 @@ export type DashboardBridge = {
   // A new worker pane on this page: a shell in the project, or a Claude screen or an agent there waiting
   // for its first prompt. Answers like openProject, with the list that has it on, or null for a
   // page with no folder.
-  addPane(slot: number, kind?: NewPane): Promise<{ index: number; open: OpenProjects } | null>;
+  addPane(slot: number, kind: NewPane): Promise<{ index: number; open: OpenProjects } | null>;
   // An agent's pane by its id, and the session in it by its own (docs/agents/README.md#the-screen). Sending
   // starts an agent that is not running.
   agentRead(id: string): Promise<AgentPaneRead | Refused>;
@@ -263,7 +264,7 @@ export type DashboardBridge = {
   agentAnswer(session: string, question: string, answer: QuestionAnswer): Promise<{ output: string } | Refused>;
   agentCancel(session: string): Promise<{ output: string } | Refused>;
   agentWithdraw(session: string, message: string): Promise<{ output: string } | Refused>;
-  agentChoose(session: string, option: 'model' | 'effort', value: string): Promise<{ output: string } | Refused>;
+  agentChoose(session: string, option: SessionSetting, value: string): Promise<{ output: string } | Refused>;
   onAgentPane(listener: (id: string, push: AgentPanePush) => void): void;
   // A worker pane closed for good: its shell, or whatever runs in it, is killed.
   closePane(slot: number, index: number): Promise<void>;

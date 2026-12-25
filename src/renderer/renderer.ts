@@ -38,7 +38,7 @@ import {
   EDITOR_INDEX, paneFromId, paneName, startsEditor, terminalId,
 } from '../shared/panes/terminals';
 import { terminalStatus, type StatusPage } from './app/status';
-import type { LoadedSettings, NewPane, WorktreeList, Project, Session, WorktreeEntry } from '../shared/app/bridge';
+import type { LoadedSettings, WorktreeList, Project, Session, WorktreeEntry } from '../shared/app/bridge';
 import { createPageSync } from './app/page-sync';
 import { NO_USAGE, type UsageSnapshot } from '../shared/usage/usage';
 import type { MemorySnapshot } from '../shared/processes/scope-memory';
@@ -56,6 +56,7 @@ import {
 import { createManagerPage } from './manager/manager-page';
 import { createProjectCloser } from './app/close-project';
 import { paneSends } from './panes/pane-sends';
+import type { NewPane } from '../shared/panes/pane-kind';
 import { paneScrollback, paneTail } from './panes/pane';
 import { createPaneOutputWiring } from './panes/pane-output-wiring';
 import { createBoardWiring } from './board/board-wiring';

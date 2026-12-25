@@ -282,7 +282,7 @@ export function startCore(ports: CorePorts) {
   const mail = appMail({
     database: records, failed: messageFailed, now, slotOfProject: (projectPath) => slotOfProject(projectPath), projectPath: (slot) => projectIn(slot)?.path,
     openSlots: () => [MANAGER_SLOT, ...projects.keys()], openPanes: (slot) => openPanes(slot), agentIn: (id) => agentIn(id), screenIn: (id) => workerScreens.has(id),
-    hand: (key) => chats.hand(key), address: (key) => chats.address(key), type: (id, text) => agents.panes.tell(id, text) || typeIntoPane((data) => shells.get(id)?.write(data), text), prompt: (id, text, from) => promptPane(id, text, from), gaveWork: (id, slot) => workerAnswers.gaveWork(id, slot),
+    hand: (key) => chats.hand(key), address: (key) => chats.address(key), tellAgent: (id, text) => agents.panes.tell(id, text), type: (id, text) => typeIntoPane((data) => shells.get(id)?.write(data), text), prompt: (id, text, from) => promptPane(id, text, from), gaveWork: (id, slot) => workerAnswers.gaveWork(id, slot),
     tellPerson: (text) => { appWarning(text); sendToRenderer('status:notice', 'messages', text, true); },
   });
   const tellBuildChange = buildChangeTeller(userData, version, mail.tell);
@@ -565,7 +565,7 @@ export function startCore(ports: CorePorts) {
     commands: terminalCommands, setPaneCommand, shells, spawn: panes.spawn,
     agentStarted: (id) => agentsAtWork.started(id, now()), startScreen: workerScreens.start,
     log: (draft) => logStore.log(draft),
-    project: projectIn, agent: (id, projectPath, directory) => agents.panes.start(id, projectPath, directory), openPanes, drop: dropPane, changed: () => panesChanged(), scopeOf: (id) => panes.scopeUnits.get(id), stopScope,
+    project: projectIn, agents: agents.panes, openPanes, drop: dropPane, changed: () => panesChanged(), scopeOf: (id) => panes.scopeUnits.get(id), stopScope,
     endClaim: (projectPath, index) => worktrees.takePane(projectPath, index, ''),
     agentIn, screenIn: workerScreens.has, prompt: promptPane, modelsUnder: (key) => session.models(key), configure: (key, change) => session.configure.call({ slot: key, change }),
     programRunsIn: (id) => runsAProgram(panes.foregroundOf(id), panes.startedWith.get(id)),

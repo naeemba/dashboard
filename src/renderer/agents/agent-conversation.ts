@@ -1,19 +1,19 @@
 import type { ChatContent } from '../../shared/app/bridge';
 import { cutOutput, EMPTY_TRANSCRIPT, type ChatEntry, type ChatImage, type ToolResult, type Transcript } from '../../shared/chat/chat-transcript';
 import {
-  isToolCallRunning, type AccountLimit, type AgentAbilities, type AgentRecord, type Content, type Question, type SessionOption, type SessionState, type StateRecord, type ToolCallRecord,
+  isAtWork, isToolCallRunning, type AccountLimit, type AgentAbilities, type AgentRecord, type Content, type Question, type SessionOption, type SessionState, type StateRecord, type ToolCallRecord,
 } from '../../shared/agents/agent-record';
+import { isRecord } from '../../shared/app/is-record';
 import type { SessionLine } from '../../shared/agents/session-line';
 
 // A session's lines folded into what its screen shows: the conversation as today's chat draws one, and
 // beside it what the foot, the menus and the questions need. Fed one line at a time, in order.
 
 export type AgentConversation = {
-  // `entries` is a new list each time it is read, and an entry a new object once it changed.
+  // `entries` is a new list once one of them changed, and that one a new object.
   transcript: Transcript;
   // What the agent can do, null until it has opened the session.
   abilities: AgentAbilities | null;
-  title: string | null;
   options: SessionOption[];
   commands: { name: string; description: string }[];
   // Those nobody answered, the oldest first.
@@ -25,12 +25,16 @@ export type AgentConversation = {
 type ToolEntry = Extract<ChatEntry, { kind: 'tool' }>;
 type Message = Extract<AgentRecord, { kind: 'message' }>;
 
+// Its words so far are kept as one text: putting them together again at each word of a long answer would
+// take longer the longer it gets.
+type Growing = { key: string; who: Message['who']; text: string; images: ChatImage[]; at: number };
+
 // The part of the conversation that is one session's: the agent's own, or a subagent's, which is drawn
 // as the steps of its one entry.
 type Thread = {
   entries: ChatEntry[];
   // The message that still grows, which is no entry yet.
-  growing: { key: string; who: Message['who']; content: Content[]; at: number } | null;
+  growing: Growing | null;
   // Where the entry of a message or a tool call is, by its kind and id.
   places: Map<string, number>;
   calls: Map<string, ToolCallRecord>;
@@ -59,8 +63,8 @@ const TURN_ENDS: Record<string, string | null> = {
 const ACTIONS: Record<string, string> = { read: 'Read', edit: 'Edit', delete: 'Delete', move: 'Move', search: 'Search', execute: 'Run', think: 'Think', fetch: 'Fetch' };
 
 function otherText(content: unknown): string {
-  const { type, uri, name, resource } = content as { type?: unknown; uri?: unknown; name?: unknown; resource?: { uri?: unknown } };
-  const place = uri ?? resource?.uri;
+  const { type, uri, name, resource } = isRecord(content) ? content : {};
+  const place = uri ?? (isRecord(resource) ? resource.uri : undefined);
   return typeof place === 'string' ? `[${typeof name === 'string' ? name : place}](${place})` : `[${String(type)}]`;
 }
 
@@ -75,9 +79,7 @@ function chatContent(contents: Content[]): ChatContent {
     : { type: 'text', text: textIn(content) })) as ChatContent;
 }
 
-function messageEntry({ who, content, at }: NonNullable<Thread['growing']>, from?: string | null): ChatEntry | null {
-  const text = textOf(content);
-  const images = imagesOf(content);
+function messageEntry({ who, text, images, at }: Growing, from?: string | null): ChatEntry | null {
   if (who === 'person') return { kind: 'user', text, images, at };
   if (who === 'thinking') return text.trim() ? { kind: 'event', title: 'Thinking', body: text } : null;
   if (who === 'session') return { kind: 'event', title: from ? `Message from ${from}` : 'Message from another session', body: text, startsTurn: true };
@@ -92,7 +94,6 @@ const isBadEnd = (stopped: string | undefined): boolean => stopped !== undefined
 export function agentConversation() {
   let transcript: Transcript = EMPTY_TRANSCRIPT;
   let abilities: AgentAbilities | null = null;
-  let title: string | null = null;
   let options: SessionOption[] = [];
   let commands: AgentConversation['commands'] = [];
   let usage: AgentConversation['usage'] = { used: null, size: null };
@@ -101,6 +102,8 @@ export function agentConversation() {
   // What each terminal has printed.
   const terminals = new Map<string, string>();
   const main = thread();
+  // The entries as they were last read, null once one of them changed.
+  let drawn: ChatEntry[] | null = null;
   const children = new Map<string, Thread>();
 
   function put(into: Thread, entry: ChatEntry, key?: string): void {
@@ -117,7 +120,10 @@ export function agentConversation() {
 
   // A subagent's entry is another object once a step of it is.
   function changed({ parent, entries }: Thread): void {
-    if (parent === undefined) return;
+    if (parent === undefined) {
+      drawn = null;
+      return;
+    }
     const entry = parent.thread.entries[parent.at] as ToolEntry;
     replace(parent.thread, parent.at, { ...entry, steps: entries.slice() });
   }
@@ -148,12 +154,16 @@ export function agentConversation() {
       return;
     }
     if (into.growing?.key !== key) settleMessage(into);
-    const growing = { key, who, content: [...(content ?? into.growing?.content ?? []), ...append], at: into.growing?.at ?? at };
+    const added = textOf(append);
+    const growing: Growing = into.growing ?? { key, who, text: '', images: [], at };
+    if (content !== undefined) Object.assign(growing, { text: textOf(content), images: imagesOf(content) });
+    growing.text += added;
+    growing.images.push(...imagesOf(append));
     into.growing = growing;
     // These two are whole as they are said.
     if (who === 'person' || who === 'session') return settleMessage(into, record.from);
-    transcript = { ...transcript, streamed: transcript.streamed + textOf(append).length };
-    if (into === main) transcript = { ...transcript, thinking: who === 'thinking', live: who === 'agent' ? textOf(growing.content) : '' };
+    transcript = { ...transcript, streamed: transcript.streamed + added.length };
+    if (into === main) transcript = { ...transcript, thinking: who === 'thinking', live: who === 'agent' ? growing.text : '' };
   }
 
   function resultOf(call: ToolCallRecord, wasCut: boolean): ToolResult {
@@ -177,7 +187,7 @@ export function agentConversation() {
     const { input } = call;
     const entry: ToolEntry = {
       kind: 'tool', id: call.id, name: call.name ?? ACTIONS[call.action ?? ''] ?? 'Tool', about: call.title ?? '',
-      input: typeof input === 'object' && input !== null && !Array.isArray(input) ? input as Record<string, unknown> : {},
+      input: isRecord(input) ? input : {},
       result: isRunning ? null : resultOf(call, end === 'cut'), ...(changes.length > 0 && { changes }),
     };
     const key = `call:${call.id}`;
@@ -215,7 +225,7 @@ export function agentConversation() {
   function state(into: Thread, record: StateRecord, at: number): void {
     const { stopped, error } = record;
     into.state = record.state;
-    if (record.state === 'running' || record.state === 'needs-you') {
+    if (isAtWork(record.state)) {
       if (into === main && !transcript.busy) transcript = { ...transcript, busy: true, started: at, streamed: 0 };
       return;
     }
@@ -288,7 +298,6 @@ export function agentConversation() {
       case 'notice': return note(into, [record.title, record.description].filter(Boolean).join('\n\n'));
       case 'details':
         if (into !== main) return;
-        if (record.title !== undefined) ({ title } = record);
         options = record.options ?? options;
         commands = record.commands ?? commands;
         return;
@@ -336,8 +345,9 @@ export function agentConversation() {
       end();
       note(main, 'The agent was cut off in the middle of its turn. A message starts it again.');
     },
-    read: (): AgentConversation => ({
-      transcript: { ...transcript, entries: main.entries.slice() }, abilities, title, options, commands, usage, limits, questions: [...questions.values()],
-    }),
+    read(): AgentConversation {
+      drawn ??= main.entries.slice();
+      return { transcript: { ...transcript, entries: drawn }, abilities, options, commands, usage, limits, questions: [...questions.values()] };
+    },
   };
 }

@@ -49,6 +49,19 @@ describe('the conversation of a pane', () => {
     expect(landed(answer([], { refused: 'Not installed' })).reader.refused()).toBe('Not installed');
   });
 
+  it('stands as it is told, also while it is read, and is read again for another session', () => {
+    const { reader } = landed(answer([]));
+    const state = { session: 's1', isOpening: false, isInterrupted: false, refused: 'Not installed' };
+    expect(reader.stands(state)).toBe(true);
+    expect(reader.refused()).toBe('Not installed');
+    expect(reader.stands({ ...state, session: 's2' })).toBe(false);
+    reader.reading();
+    reader.stands({ ...state, isOpening: true, refused: null });
+    reader.landed(answer([]));
+    expect(reader.isOpening()).toBe(true);
+    expect(reader.refused()).toBeNull();
+  });
+
   it('ends a turn whose runner went without a word', () => {
     const running = line(1, { kind: 'event', session: 'own', record: { kind: 'state', state: 'running' } });
     expect(landed(answer([running])).reader.conversation().transcript.busy).toBe(true);

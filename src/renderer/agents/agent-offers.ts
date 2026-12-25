@@ -1,19 +1,22 @@
 import type { AgentConversation } from './agent-conversation';
-import type { SessionOption } from '../../shared/agents/agent-record';
+import { settingOf, type ChoiceOption, type SessionOption } from '../../shared/agents/agent-record';
 import { markedRows, type SearchRow } from '../../shared/app/fuzzy';
 import type { CommandRow } from '../../shared/chat/chat-commands';
-import { toneOf, type StatusMeter } from '../../shared/chat/chat-status';
-import { formatTokens } from '../../shared/usage/usage';
+import { contextMeter, meter, type StatusMeter } from '../../shared/chat/chat-status';
 import type { ChatCommand } from '../../shared/keys/actions';
 
 // What the session in an agent's pane offers, read from what its agent said of itself and never from which
 // agent it is (agents-rule-1). The screen hides the rest, and the help lists it.
 
-// Keys of the Claude screen that this one has nothing for, whatever the agent: ACP does not say it, or the
-// records do not keep it.
-const NOT_HERE: readonly ChatCommand[] = [
-  'permission-mode', 'fast', 'task-select', 'task-stop', 'task-background', 'agents', 'workflow', 'workers', 'workers-withdraw', 'context', 'usage', 'refresh-usage',
-];
+// Which of the Claude screen's keys this one answers for some agent. The rest it has nothing for, whatever
+// the agent: ACP does not say it, or the records do not keep it.
+const HERE: Record<ChatCommand, boolean> = {
+  'select-up': true, 'select-down': true, unfold: true, summary: true, image: true, copy: true, 'copy-rich': true, 'copy-markdown': true, link: true,
+  interrupt: true, model: true, new: true, suggestion: true, history: true, editor: true, stash: true, attachments: true,
+  'permission-mode': false, fast: false, 'task-select': false, 'task-stop': false, 'task-background': false, agents: false, workflow: false,
+  workers: false, 'workers-withdraw': false, context: false, usage: false, 'refresh-usage': false,
+};
+const NOT_HERE = (Object.keys(HERE) as ChatCommand[]).filter((command) => !HERE[command]);
 
 export function agentLacks({ abilities, options }: Pick<AgentConversation, 'abilities' | 'options'>): ReadonlySet<ChatCommand> {
   const lacks = new Set(NOT_HERE);
@@ -22,15 +25,7 @@ export function agentLacks({ abilities, options }: Pick<AgentConversation, 'abil
   return lacks;
 }
 
-export type AgentSetting = 'model' | 'effort';
-type ChoiceOption = Extract<SessionOption, { type: 'choice' }>;
-export type Choice = ChoiceOption['choices'][number];
-// ACP's names for them.
-const CATEGORIES: Record<AgentSetting, string> = { model: 'model', effort: 'thought_level' };
-
-export function settingOf(options: SessionOption[], setting: AgentSetting): ChoiceOption | undefined {
-  return options.find((option): option is ChoiceOption => option.type === 'choice' && option.category === CATEGORIES[setting]);
-}
+type Choice = ChoiceOption['choices'][number];
 
 export const currentChoice = ({ choices, value }: ChoiceOption): Choice | undefined => choices.find((choice) => choice.value === value);
 
@@ -62,9 +57,8 @@ export function ownCommands(options: SessionOption[]): CommandRow[] {
 
 // The meters on the foot: those whose numbers the agent gave, and none it did not.
 export function agentMeters({ usage: { used, size }, limits }: Pick<AgentConversation, 'usage' | 'limits'>): StatusMeter[] {
-  const meter = (label: string, percentage: number, detail: string | null): StatusMeter => ({ label, percentage, tone: toneOf(percentage), detail });
   return [
-    ...(used !== null && size !== null && size > 0 ? [meter('context', (used / size) * 100, `${formatTokens(used)} / ${formatTokens(size)}`)] : []),
+    ...(used !== null && size !== null && size > 0 ? [contextMeter({ percentage: (used / size) * 100, used, size })] : []),
     ...limits.flatMap((limit) => limit.meters.flatMap(({ label, usedPercent }) => (
       usedPercent === undefined ? [] : [meter(label ?? limit.label ?? limit.id, usedPercent, null)]))),
   ];

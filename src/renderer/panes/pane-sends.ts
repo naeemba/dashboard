@@ -1,4 +1,5 @@
-import type { NewPane, OpenProjects } from '../../shared/app/bridge';
+import type { OpenProjects } from '../../shared/app/bridge';
+import type { NewPane } from '../../shared/panes/pane-kind';
 import { panesById, type Page } from '../app/page';
 import { MAIN_INDEX, terminalId } from '../../shared/panes/terminals';
 import { bellAfterAnswer } from '../../shared/panes/waiting';
@@ -9,7 +10,7 @@ import { bellAfterAnswer } from '../../shared/panes/waiting';
 export type PaneSendPorts = {
   projectPages(): Page[];
   // Main opens a worker and answers with its number and the list that has it on.
-  addPane(slot: number, kind?: NewPane): Promise<{ index: number; open: OpenProjects } | null>;
+  addPane(slot: number, kind: NewPane): Promise<{ index: number; open: OpenProjects } | null>;
   applyProjects(open: OpenProjects): void;
   renderStatus(): void;
 };

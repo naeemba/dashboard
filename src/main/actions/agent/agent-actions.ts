@@ -1,5 +1,5 @@
 import type { Refused } from '../../../shared/app/bridge';
-import type { Content, QuestionAnswer } from '../../../shared/agents/agent-record';
+import type { Content, QuestionAnswer, SessionSetting } from '../../../shared/agents/agent-record';
 import { isRecord } from '../../../shared/app/is-record';
 import { failureText } from '../../../shared/errors/failure';
 import { answerRefusal } from '../../agents/acp/agent-connection';
@@ -8,7 +8,7 @@ import type { AgentPlace } from '../../runner/agent-place';
 import type { AgentSetup, Launch } from '../../runner/agent-launch';
 import type { AgentStore, StoredSession } from '../../runner/agent-store';
 import { SessionEnded, type AgentRunners } from '../../runner/runner-client';
-import type { AnsweredQuestion, ChosenOption } from '../../runner/runner-protocol';
+import type { AnsweredQuestion } from '../../runner/runner-protocol';
 import { oneAtATime } from '../../ship/ship';
 import { action, bind, isRefused } from '../action';
 import { isFilledText } from '../input';
@@ -178,7 +178,7 @@ const agentSend = action('agent.send', {
 
 const agentChoose = action('agent.choose', {
   words: ['session', 'option', 'value'],
-  input: ({ session, option, value }): { session: string; option: ChosenOption; value: string } | Refused =>
+  input: ({ session, option, value }): { session: string; option: SessionSetting; value: string } | Refused =>
     (!isFilledText(session) ? NO_SESSION : (option !== 'model' && option !== 'effort') || !isFilledText(value) ? { refused: 'the choice is a model or an effort' } : { session, option, value }),
   run: (ports: AgentPorts & Turns, { session, option, value }) => startingIfStopped(ports, session, () => ports.runners.choose(session, option, value)),
 });

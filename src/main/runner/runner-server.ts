@@ -1,7 +1,7 @@
 import type { ChildProcessWithoutNullStreams } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { failureText } from '../../shared/errors/failure';
-import type { AgentEvent, Content, Question, QuestionAnswer, SessionState } from '../../shared/agents/agent-record';
+import { isAtWork, type AgentEvent, type Content, type Question, type QuestionAnswer, type SessionState } from '../../shared/agents/agent-record';
 import type { ClosedReason } from '../../shared/agents/session-line';
 import { answerRefusal, connectAgent, SessionLost, type AgentConnection } from '../agents/acp/agent-connection';
 import type { Asked } from '../door/person-asked';
@@ -86,7 +86,7 @@ export function runnerServer({ folder, start: startAgent, app, idle, stopScope, 
   // One that opens its session is busy only with an answer to hand over: a message comes after the start,
   // and the app that would send it has gone.
   const isBusy = ({ state, sending, session, start }: Held): boolean =>
-    state === 'running' || state === 'needs-you' || sending > 0 || (session === undefined && start.resume?.answered !== undefined);
+    isAtWork(state) || sending > 0 || (session === undefined && start.resume?.answered !== undefined);
 
   // Called whenever something ended or the app went: stops what has no reason to go on, and what must not.
   function settle(): void {

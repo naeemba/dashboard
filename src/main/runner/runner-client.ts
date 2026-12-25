@@ -2,7 +2,7 @@ import { mkdirSync, readdirSync, rmSync } from 'node:fs';
 import type net from 'node:net';
 import path from 'node:path';
 import { setTimeout as pause } from 'node:timers/promises';
-import type { Content, QuestionAnswer } from '../../shared/agents/agent-record';
+import type { Content, QuestionAnswer, SessionSetting } from '../../shared/agents/agent-record';
 import { failureText } from '../../shared/errors/failure';
 import { orMissing } from '../app/missing-file';
 import { attempt, greet, reachHost } from '../panes/host-socket';
@@ -11,7 +11,7 @@ import { removeClosedPathsLeftBehind } from '../sandbox/closed-paths';
 import { putBackLinksLeftBehind, type Found } from '../sandbox/settings-links';
 import { endDeadHostAt, hostPidFile, recordedPid } from '../workers/dead-host';
 import type { AgentStore, SpoolPlace } from './agent-store';
-import { isRunnerSocket, NOT_RUNNING, type AgentStart, type ChosenOption, type FromRunner, type RunnerCall, type ToRunner } from './runner-protocol';
+import { isRunnerSocket, NOT_RUNNING, type AgentStart, type FromRunner, type RunnerCall, type ToRunner } from './runner-protocol';
 import { spoolFile, spoolFolder } from './spool';
 
 // The app's half of the runner: finds the ones that run, starts its own build's when there is work for
@@ -35,7 +35,7 @@ export type AgentRunners = {
   answer(session: string, question: string, answer: QuestionAnswer): Promise<void>;
   // Takes back a message that waits for the turn to end.
   withdraw(session: string, message: string): Promise<void>;
-  choose(session: string, option: ChosenOption, value: string): Promise<void>;
+  choose(session: string, option: SessionSetting, value: string): Promise<void>;
   // One on its way up is stopped as soon as a runner has it. Throws SessionEnded when none does.
   stop(session: string): Promise<void>;
   // Every agent stopped now, and settled once they are gone.

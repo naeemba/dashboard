@@ -2,7 +2,10 @@ import { randomUUID } from 'node:crypto';
 import type { ChildProcessWithoutNullStreams } from 'node:child_process';
 import type * as kit1 from '@agentclientprotocol/sdk/unstable';
 import type * as kit2 from '@agentclientprotocol/sdk/experimental/v2/unstable';
-import type { AccountLimit, AgentAbilities, AgentEvent, AgentRecord, ChildRecord, Content, QuestionAnswer, SessionOption, SessionState, StateRecord } from '../../../shared/agents/agent-record';
+import {
+  isAtWork, SETTING_CATEGORIES, settingOf,
+  type AccountLimit, type AgentAbilities, type AgentEvent, type AgentRecord, type ChildRecord, type Content, type QuestionAnswer, type SessionOption, type SessionState, type StateRecord,
+} from '../../../shared/agents/agent-record';
 import { isRecord } from '../../../shared/app/is-record';
 import type { AcpDialect, ToolProgram } from './dialect';
 import { messageLine, type IncomingRequest } from './message-line';
@@ -248,7 +251,7 @@ export async function connectAgent(child: ChildProcessWithoutNullStreams, { app,
       for (const session of sessions.values()) {
         session.replay = undefined;
         dropHeld(session, gone);
-        if (isBusy(session)) emit(session.id, { kind: 'state', state: 'idle', stopped: 'agent-ended', error: reason });
+        if (isAtWork(session.state)) emit(session.id, { kind: 'state', state: 'idle', stopped: 'agent-ended', error: reason });
       }
       takeBackHistory();
       emit(null, { kind: 'notice', severity: 'error', title: 'The agent ended', description: reason });
@@ -412,7 +415,7 @@ export async function connectAgent(child: ChildProcessWithoutNullStreams, { app,
     }
     for (const member of familyOf(id)) {
       const stopped = isStopped(member);
-      if (isBusy(sessionOf(member))) emit(member, stopped ? { kind: 'state', state: 'idle', stopped: 'cancelled' } : UNKNOWN);
+      if (isAtWork(sessionOf(member).state)) emit(member, stopped ? { kind: 'state', state: 'idle', stopped: 'cancelled' } : UNKNOWN);
       // One we could not stop can still be heard of, and is still a child.
       if (stopped || sessionOf(member).state === 'idle') sessions.delete(member);
     }
@@ -498,7 +501,7 @@ export async function connectAgent(child: ChildProcessWithoutNullStreams, { app,
         forgetChildren(id);
         takeBackHistory();
         if (!wasOpen) {
-          if (isBusy(session)) emit(id, UNKNOWN);
+          if (isAtWork(session.state)) emit(id, UNKNOWN);
           for (const member of family) sessions.delete(member);
         }
         throw refusal;
@@ -508,7 +511,7 @@ export async function connectAgent(child: ChildProcessWithoutNullStreams, { app,
     send: async (id, content) => {
       if (gone !== undefined) throw gone;
       const session = ownSession(id);
-      if (abilities.messageDuringTurn || !isBusy(session)) return deliver(session, content);
+      if (abilities.messageDuringTurn || !isAtWork(session.state)) return deliver(session, content);
       const message = randomUUID();
       emit(id, { kind: 'held', id: message, content });
       return new Promise((taken, reject) => { session.held.push({ id: message, content, taken, reject }); });
@@ -529,11 +532,7 @@ export async function connectAgent(child: ChildProcessWithoutNullStreams, { app,
         throw new SessionLost('The session was closed, as the change took away an option it has to have', { cause: error });
       });
       if (refusal !== null) throw refusal as Error;
-      const valueOf = (category: string): string | null => {
-        const option = options.find((each) => each.category === category);
-        return option?.type === 'choice' ? option.value : null;
-      };
-      return { model: valueOf(MODEL), effort: valueOf(EFFORT) };
+      return { model: settingOf(options, 'model')?.value ?? null, effort: settingOf(options, 'effort')?.value ?? null };
     },
     cancel: (id) => {
       const session = sessions.get(id);
@@ -566,18 +565,14 @@ function limitsOf(answer: unknown): AccountLimit[] {
   return record.kind === 'quota' ? record.limits : [];
 }
 
-const isBusy = ({ state }: Session): boolean => state === 'running' || state === 'needs-you';
-
-// ACP's names for them, among a session's options.
-const [MODEL, EFFORT] = ['model', 'thought_level'];
 type WantedOption = { by: 'id' | 'category'; name: string; value: string | boolean };
 
 // The effort last: which efforts there are depends on the model.
 function wantedOptions({ options = {}, model = null, effort = null }: Pick<SessionRequest, 'options' | 'model' | 'effort'>): WantedOption[] {
   return [
     ...Object.entries(options).map(([name, value]) => ({ by: 'id' as const, name, value })),
-    ...(model === null ? [] : [{ by: 'category' as const, name: MODEL, value: model }]),
-    ...(effort === null ? [] : [{ by: 'category' as const, name: EFFORT, value: effort }]),
+    ...(model === null ? [] : [{ by: 'category' as const, name: SETTING_CATEGORIES.model, value: model }]),
+    ...(effort === null ? [] : [{ by: 'category' as const, name: SETTING_CATEGORIES.effort, value: effort }]),
   ];
 }
 

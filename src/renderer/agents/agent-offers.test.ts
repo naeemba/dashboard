@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { AgentAbilities, SessionOption } from '../../shared/agents/agent-record';
-import { agentLacks, agentMeters, choiceRows, namedChoice, nextChoice, ownCommands, settingOf } from './agent-offers';
+import { settingOf, type AgentAbilities, type SessionOption } from '../../shared/agents/agent-record';
+import { agentLacks, agentMeters, choiceRows, namedChoice, nextChoice, ownCommands } from './agent-offers';
 
 const ABILITIES: AgentAbilities = { resume: true, replay: true, messageDuringTurn: false, close: true, images: true, instructions: true, fork: false, quota: false, signInState: false };
 const MODELS: SessionOption = {

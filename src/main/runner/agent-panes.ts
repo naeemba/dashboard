@@ -1,4 +1,5 @@
-import type { AgentPanePush, AgentPaneRead, PaneMark, Refused } from '../../shared/app/bridge';
+import type { AgentPanePush, AgentPaneRead, AgentPaneState, PaneMark, Refused } from '../../shared/app/bridge';
+import { isAtWork } from '../../shared/agents/agent-record';
 import type { SessionLine } from '../../shared/agents/session-line';
 import { isRecord } from '../../shared/app/is-record';
 import { terminalId, paneFromId } from '../../shared/panes/terminals';
@@ -7,6 +8,7 @@ import { isRefused } from '../actions/action';
 import type { AgentActions } from '../actions/agent/agent-actions';
 import type { KeptValue } from '../records/state';
 import type { AgentStore } from './agent-store';
+import { joinedLines } from './joined-lines';
 
 // Panes that hold a session of the runner's (docs/agents/README.md#the-screen). As under a Claude screen, the
 // pane keeps its shell, hidden, and the renderer draws the session over it. Which session is in which pane
@@ -16,8 +18,8 @@ type Kept = { projectPath: string; index: number; directory: string; session: st
 
 export type AgentPanePorts = {
   kept: KeptValue;
-  store: Pick<AgentStore, 'session' | 'lines'>;
-  actions: Pick<AgentActions, 'open' | 'send' | 'stop'>;
+  store: Pick<AgentStore, 'session' | 'lines' | 'openQuestions'>;
+  actions: Pick<AgentActions, 'open' | 'send' | 'stop' | 'choose'>;
   // Settled once the records have what was said while the app was away.
   ready: Promise<void>;
   newId(): string;
@@ -33,20 +35,9 @@ const isKept = (value: unknown): value is Kept => isRecord(value) && typeof valu
 const NOT_STARTED = 'The agent has not started. Your first message starts it.';
 const NOT_A_PANE: Refused = { refused: 'No agent is in this pane' };
 
-// What the lines leave the pane marked with, null when they change nothing: a question waits on the person,
-// and a turn that ended is there to read. A subagent's own state is not the session's.
-function markOf(lines: SessionLine[], own: string | null): PaneMark | null {
-  let mark: PaneMark | null = null;
-  for (const line of lines) {
-    if (line.kind !== 'event') continue;
-    const { record } = line;
-    if (record.kind === 'question') mark = 'asks' in record ? 'blocked' : 'running';
-    if (record.kind !== 'state' || line.session !== own) continue;
-    if (record.state === 'running') mark = 'running';
-    if (record.state === 'idle') mark = 'done';
-  }
-  return mark;
-}
+// Whether the line can change the pane's mark. A subagent's own state is not the session's.
+const isMarking = (line: SessionLine, own: string | null | undefined): boolean =>
+  line.kind === 'event' && (line.record.kind === 'question' || (line.record.kind === 'state' && line.session === own));
 
 export function agentPanes(ports: AgentPanePorts) {
   const { store, actions } = ports;
@@ -60,20 +51,34 @@ export function agentPanes(ports: AgentPanePorts) {
 
   const save = (): void => ports.kept.write([...live.values(), ...waiting]);
   const paneOf = (session: string): string | undefined => [...live].find(([, kept]) => kept.session === session)?.[0];
-  const isAtWork = (session: string): boolean => ['running', 'needs-you'].includes(store.session(session)?.state ?? '');
+  const isInTurn = (session: string): boolean => isAtWork(store.session(session)?.state);
+
+  function stateOf(session: string): AgentPaneState {
+    const stored = store.session(session);
+    const isOpening = opening.has(session);
+    return { session, isOpening, isInterrupted: stored?.state === 'interrupted', refused: refusals.get(session) ?? (stored === undefined && !isOpening ? NOT_STARTED : null) };
+  }
+  const tellState = (id: string, session: string): void => {
+    if (live.get(id)?.session === session) ports.push(id, { kind: 'state', ...stateOf(session) });
+  };
+
+  // A question waits on the person, and a turn that ended is there to read.
+  function mark(id: string, session: string): void {
+    ports.mark(id, store.openQuestions(session).length > 0 ? 'blocked' : isInTurn(session) ? 'running' : 'done');
+  }
 
   // The agent is started with the pane, so the screen knows what it can do before anything is said to it.
   function open(id: string, { session, directory }: Kept): Promise<Refused | null> {
     refusals.delete(session);
     const started = actions.open.call({ folder: directory, session }).then((answer) => {
       opening.delete(session);
-      if (!isRefused(answer)) return null;
       // Once a runner had it, the session says itself why it ended.
-      if (store.session(session) === undefined) refusals.set(session, answer.refused);
-      if (live.get(id)?.session === session) ports.push(id, { kind: 'reread' });
-      return answer;
+      if (isRefused(answer) && store.session(session) === undefined) refusals.set(session, answer.refused);
+      tellState(id, session);
+      return isRefused(answer) ? answer : null;
     });
     opening.set(session, started);
+    tellState(id, session);
     return started;
   }
 
@@ -90,6 +95,23 @@ export function agentPanes(ports: AgentPanePorts) {
   // One its agent never opened has nothing to go on with, so a message to it is the first of a new one.
   const hasOpened = (session: string): boolean => store.session(session)?.agentSession != null;
 
+  async function send(id: string, content: unknown): Promise<Refused | null> {
+    const kept = live.get(id);
+    if (kept === undefined) return NOT_A_PANE;
+    await ports.ready;
+    let { session } = kept;
+    await opening.get(session);
+    if (!hasOpened(session)) {
+      const refused = await begin(id, kept.projectPath, kept.directory);
+      if (refused !== null) return refused;
+      ({ session } = live.get(id) ?? kept);
+    }
+    const answer = await actions.send.call({ session, content });
+    if (isRefused(answer)) return answer;
+    if (refusals.delete(session)) tellState(id, session);
+    return null;
+  }
+
   return {
     start(id: string, projectPath: string, directory: string): void {
       const before = live.get(id);
@@ -104,56 +126,44 @@ export function agentPanes(ports: AgentPanePorts) {
     // Undefined for a pane with no agent of the runner's in it.
     working(id: string): boolean | undefined {
       const kept = live.get(id);
-      return kept && (opening.has(kept.session) || isAtWork(kept.session));
+      return kept && (opening.has(kept.session) || isInTurn(kept.session));
     },
     async read(id: string): Promise<AgentPaneRead | Refused> {
       await ports.ready;
       const kept = live.get(id);
       if (kept === undefined) return NOT_A_PANE;
       const { session } = kept;
-      const isOpening = opening.has(session);
-      const refused = refusals.get(session) ?? (store.session(session) === undefined && !isOpening ? NOT_STARTED : null);
-      return { session, lines: store.lines(session, 0), isOpening, isInterrupted: store.session(session)?.state === 'interrupted', refused };
+      return { ...stateOf(session), lines: joinedLines(store.lines(session, 0)) };
     },
-    async send(id: string, content: unknown): Promise<Refused | null> {
-      const kept = live.get(id);
-      if (kept === undefined) return NOT_A_PANE;
-      await ports.ready;
-      let { session } = kept;
-      const up = opening.get(session);
-      if (up !== undefined) await up;
-      if (!hasOpened(session)) {
-        const started = begin(id, kept.projectPath, kept.directory);
-        ports.push(id, { kind: 'reread' });
-        const refused = await started;
-        if (refused !== null) return refused;
-        ({ session } = live.get(id) ?? kept);
-      }
-      const answer = await actions.send.call({ session, content });
-      refusals.delete(session);
-      return isRefused(answer) ? answer : null;
-    },
+    send,
     // The conversation there is stays in the records.
     startAgain(id: string): Refused | null {
       const kept = live.get(id);
       if (kept === undefined) return NOT_A_PANE;
-      if (isAtWork(kept.session)) return { refused: 'The agent is at work. Stop its turn before you start a new conversation.' };
+      if (isInTurn(kept.session)) return { refused: 'The agent is at work. Stop its turn before you start a new conversation.' };
       letGo(kept);
       void begin(id, kept.projectPath, kept.directory);
-      ports.push(id, { kind: 'reread' });
       return null;
     },
-    // Text another session or the app has for whoever is in the pane. False when that is no agent of the runner's.
-    tell(id: string, text: string): boolean {
-      if (!live.has(id)) return false;
-      void this.send(id, [{ type: 'text', text }]).then((refused) => {
+    // Text another session or the app has for whoever is in the pane. Undefined when that is no agent of the runner's.
+    tell(id: string, text: string): Promise<Refused | null> | undefined {
+      if (!live.has(id)) return undefined;
+      return send(id, [{ type: 'text', text }]).then((refused) => {
         const session = live.get(id)?.session;
-        if (refused === null || session === undefined) return;
-        // Nobody waits on the answer, so the screen says the text did not arrive.
-        refusals.set(session, `A message for this agent did not arrive. ${refused.refused}`);
-        ports.push(id, { kind: 'reread' });
+        if (refused === null || session === undefined) return refused;
+        // Nobody in front of the screen asked for it, so the screen says that it waits.
+        refusals.set(session, `A message for this agent has not arrived yet: ${refused.refused}`);
+        tellState(id, session);
+        return refused;
       });
-      return true;
+    },
+    // `name` as the agent has it. Undefined when no agent of the runner's is in the pane.
+    async chooseModel(id: string, name: string): Promise<{ output: string } | Refused | undefined> {
+      const session = live.get(id)?.session;
+      if (session === undefined) return undefined;
+      await ports.ready;
+      await opening.get(session);
+      return hasOpened(session) ? actions.choose.call({ session, option: 'model', value: name }) : { refused: NOT_STARTED };
     },
     // The pane closed: its agent goes with it.
     drop(id: string): void {
@@ -176,12 +186,14 @@ export function agentPanes(ports: AgentPanePorts) {
       const id = paneOf(session);
       if (id === undefined) return;
       ports.push(id, { kind: 'lines', session, lines });
-      const mark = markOf(lines, store.session(session)?.agentSession ?? null);
-      if (mark !== null) ports.mark(id, mark);
+      const own = store.session(session)?.agentSession;
+      if (lines.some((line) => isMarking(line, own))) mark(id, session);
     },
     interrupted(session: string): void {
       const id = paneOf(session);
-      if (id !== undefined) ports.push(id, { kind: 'reread' });
+      if (id === undefined) return;
+      tellState(id, session);
+      mark(id, session);
     },
   };
 }

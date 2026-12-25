@@ -1,4 +1,4 @@
-import type { NewPane } from '../../shared/app/bridge';
+import type { NewPane } from '../../shared/panes/pane-kind';
 import { MODE_NAMES } from '../keys/help';
 import { isViewOn } from '../../shared/features/features';
 import { iconButton, MODE_GLYPHS } from './icons';

@@ -5,7 +5,7 @@ import { createBoardView, type BoardView } from '../board/board-view';
 import { createBrowserView, listenForBrowsers, type BrowserView } from '../browser/browser-view';
 import type { DashboardBridge, PaneMark, Project, WorktreeEntry } from '../../shared/app/bridge';
 import { focusedBox } from '../chat/chat-line-editing';
-import { createAgentView, type AgentView } from '../agents/agent-view';
+import { createAgentView } from '../agents/agent-view';
 import { createChatView, type ChatView, type ChatViewOptions } from '../chat/chat-view';
 import { createFilesView, type FilesView } from '../drawer/files-view';
 import type { LogView } from '../manager/log-view';
@@ -21,7 +21,7 @@ import { isProjectPage } from '../../shared/manager/manager';
 import type { Mode, ProjectMode } from '../../shared/keys/modes';
 import { createInkView, type InkView } from '../notes/ink-view';
 import { createNotesView, type NotesView } from '../notes/notes-view';
-import type { Pane } from '../panes/pane';
+import type { Pane, ScreenKind } from '../panes/pane';
 import { fitPanes, focusPane, paneScreen, paneScrollbackLines } from '../panes/pane';
 import { dismissViewerFromFrame } from './overlay';
 import { erasedLine, printWidths } from '../panes/print-widths';
@@ -96,14 +96,10 @@ const limitsById = new Map<string, string>();
 const mainNamesBySlot = new Map<number, HTMLElement>();
 // The worker panes drawn as a screen, as main's last list said: a Claude screen (pane run, the default off
 // Windows) or one of an agent in the runner.
-let screenPanes: ReadonlyMap<string, 'claude' | 'agent'> = new Map();
+let screenPanes: ReadonlyMap<string, ScreenKind> = new Map();
 export function setScreenPanes(claude: readonly string[], agents: readonly string[]): void {
   screenPanes = new Map([...claude.map((id) => [id, 'claude'] as const), ...agents.map((id) => [id, 'agent'] as const)]);
 }
-const agentViews = new Map<string, AgentView>();
-
-// Only an agent's screen has something it lacks.
-const screenKind = ({ screen }: Pane): 'claude' | 'agent' | undefined => screen && (screen.lacks ? 'agent' : 'claude');
 
 // One pane let go of for good: the verdict its bell has pending, the terminal itself, and its place in
 // the maps above. The timer matters as much as the terminal: a bell rung a moment before the close still
@@ -112,7 +108,6 @@ const screenKind = ({ screen }: Pane): 'claude' | 'agent' | undefined => screen 
 function discardPane(id: string, pane: Pane): void {
   window.clearTimeout(pane.bellTimer);
   if (pane.screen) chatsBySlot.delete(screenKey(id));
-  agentViews.delete(id);
   pane.terminal.dispose();
   pane.element.remove();
   panesById.delete(id);
@@ -406,7 +401,7 @@ export type PageBuilder = {
 // from the renderer are handed over once rather than on every call.
 export function createPageBuilder(options: PageOptions): PageBuilder {
   options.bridge.onChat((slot, event) => chatsBySlot.get(slot)?.receive(event));
-  options.bridge.onAgentPane((id, push) => agentViews.get(id)?.pushed(push));
+  options.bridge.onAgentPane((id, push) => panesById.get(id)?.screen?.pushed?.(push));
   options.bridge.onPaneMark((id, state) => markersById.get(id)?.(state));
   // A pane or main waiting out the usage limit says until when after its name, those already waiting
   // read once for a window loaded again.
@@ -657,8 +652,9 @@ export function createPageBuilder(options: PageOptions): PageBuilder {
   function addScreen(pane: Pane, id: string, page: Page): void {
     const key = screenKey(id);
     const isAgent = screenPanes.get(id) === 'agent';
-    const chat = isAgent ? agentFor(page, key, id) : chatFor(page, key, id);
+    const chat = isAgent ? createAgentView(viewOptions(page, key, id)) : chatFor(page, key, id);
     pane.screen = chat;
+    pane.screenKind = screenPanes.get(id);
     pane.element.classList.add('pane-screen');
     pane.element.append(chat.element);
     if (!isAgent) chatsBySlot.set(key, chat);
@@ -669,12 +665,6 @@ export function createPageBuilder(options: PageOptions): PageBuilder {
   // A Claude screen of the page under `key`: main's under its slot, a worker's under its screen key.
   function chatFor(page: Page, key: number, paneId: string): ChatView {
     return createChatView(viewOptions(page, key, paneId));
-  }
-
-  function agentFor(page: Page, key: number, paneId: string): AgentView {
-    const view = createAgentView(viewOptions(page, key, paneId));
-    agentViews.set(paneId, view);
-    return view;
   }
 
   function viewOptions(page: Page, key: number, paneId: string): ChatViewOptions {
@@ -721,7 +711,7 @@ export function createPageBuilder(options: PageOptions): PageBuilder {
   // be; the page with the keyboard is in front, so the move is one you can see.
   // A worker that became a Claude screen, or stopped being one, is built again as what it is now.
   function syncPanes(page: Page, open: readonly number[]): void {
-    const asListed = (pane: Pane): boolean => open.includes(pane.index) && screenKind(pane) === screenPanes.get(terminalId(page.slot, pane.index));
+    const asListed = (pane: Pane): boolean => open.includes(pane.index) && pane.screenKind === screenPanes.get(terminalId(page.slot, pane.index));
     if (page.panes.length === open.length && page.panes.every(asListed)) return;
     let lostFocus = false;
     for (const pane of [...page.panes]) {

@@ -1,5 +1,5 @@
 import path from 'node:path';
-import type { Content, Question, QuestionAnswer } from '../../shared/agents/agent-record';
+import type { Content, Question, QuestionAnswer, SessionSetting } from '../../shared/agents/agent-record';
 import type { PermissionLevel } from '../agents/profiles/profile';
 import { hashed } from '../app/hashed';
 import type { ScopedCommand } from '../processes/scope';
@@ -54,7 +54,6 @@ export type AgentStart = {
 };
 
 // The two of a session's options that the person picks.
-export type ChosenOption = 'model' | 'effort';
 
 export const NOT_RUNNING = 'This session is not running';
 
@@ -67,7 +66,7 @@ export type RunnerCall =
   | { type: 'answer'; session: string; question: string; answer: QuestionAnswer }
   // `message` is the id of a `held` record. Refused when the agent has it already.
   | { type: 'withdraw'; session: string; message: string }
-  | { type: 'choose'; session: string; option: ChosenOption; value: string }
+  | { type: 'choose'; session: string; option: SessionSetting; value: string }
   | { type: 'stop'; session: string };
 
 export type ToRunner =

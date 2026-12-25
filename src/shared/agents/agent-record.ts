@@ -110,6 +110,8 @@ type PlanRecord = { kind: 'plan'; id: string } & (
 );
 
 export type SessionState = 'running' | 'idle' | 'needs-you' | 'unknown';
+// In a turn, one that waits for the person's answer included.
+export const isAtWork = (state: string | null | undefined): boolean => state === 'running' || state === 'needs-you';
 export type StateRecord = {
   kind: 'state';
   state: SessionState;
@@ -231,6 +233,16 @@ export type SessionOption = { id: string; name: string; description?: string; ca
   | { type: 'switch'; value: boolean }
   | { type: 'other'; option: unknown }
 );
+
+export type ChoiceOption = Extract<SessionOption, { type: 'choice' }>;
+
+// The two settings the app picks itself, whatever the agent calls them, and ACP's categories for them.
+export type SessionSetting = 'model' | 'effort';
+export const SETTING_CATEGORIES: Record<SessionSetting, string> = { model: 'model', effort: 'thought_level' };
+
+export function settingOf(options: SessionOption[], setting: SessionSetting): ChoiceOption | undefined {
+  return options.find((option): option is ChoiceOption => option.type === 'choice' && option.category === SETTING_CATEGORIES[setting]);
+}
 
 type HistoryEndRecord = { kind: 'history-end' };
 

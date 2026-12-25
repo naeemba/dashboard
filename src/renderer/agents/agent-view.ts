@@ -1,7 +1,7 @@
 import '../chat/chat.css';
 import '../chat/chat-foot.css';
-import type { Content, Question, QuestionAnswer } from '../../shared/agents/agent-record';
-import type { AgentPanePush, Refused } from '../../shared/app/bridge';
+import { settingOf, type Content, type Question, type QuestionAnswer, type SessionSetting } from '../../shared/agents/agent-record';
+import type { Refused } from '../../shared/app/bridge';
 import { screenCommand, type CommandRow, type ScreenCommand } from '../../shared/chat/chat-commands';
 import { sentPrompts } from '../../shared/chat/chat-history';
 import { workingLine, type FootState } from '../../shared/chat/chat-status';
@@ -9,10 +9,9 @@ import { turnTokens } from '../../shared/chat/chat-transcript';
 import { failureText } from '../../shared/errors/failure';
 import { searchOverlay } from '../app/overlay';
 import { createAttachments } from '../chat/chat-attachments';
+import { runBoxCommand } from '../chat/chat-box-commands';
 import { exportConversation } from '../chat/chat-export-view';
-import { watchFileLinks } from '../chat/chat-file-links';
 import { footSide, meterOf, modelName, piece, stateName } from '../chat/chat-foot-view';
-import { showPromptHistory } from '../chat/chat-history-view';
 import { showJobLog } from '../chat/chat-job-view';
 import { createLogView } from '../chat/chat-log-view';
 import { openTilePdf } from '../chat/chat-pdf';
@@ -20,24 +19,22 @@ import { createPromptEditor } from '../chat/chat-prompt-editor';
 import { createPromptBox } from '../chat/chat-prompt-view';
 import { promptParts, withdrawable } from '../chat/chat-queue';
 import { createQueueStrip } from '../chat/chat-queue-view';
-import { screenClick } from '../chat/chat-screen-click';
 import { copyReply, showEdits } from '../chat/chat-screen-commands';
+import { followLinks } from '../chat/chat-screen-links';
 import type { ChatView, ChatViewOptions } from '../chat/chat-view';
 import { FOOT_EFFORT, footSetting } from '../chat/foot-choices';
 import { createAgentAsk } from './agent-ask-view';
-import { agentLacks, agentMeters, choiceRows, currentChoice, namedChoice, nextChoice, ownCommands, settingOf, type AgentSetting } from './agent-offers';
+import { agentLacks, agentMeters, choiceRows, currentChoice, namedChoice, nextChoice, ownCommands } from './agent-offers';
 import { callAsked, digitAnswer, questionLines, questionTitle, takesDigit } from './agent-questions';
 import { agentReader } from './agent-reader';
 
 // The screen of an agent in the runner, in a worker pane: the Claude screen's conversation, box and keys
 // over a session's records (docs/agents/README.md#the-screen). What its agent does not offer is not drawn.
 
-export type AgentView = ChatView & { pushed(push: AgentPanePush): void };
-
 const PLACEHOLDER = 'Ask the agent. Enter sends, Shift+Enter is a new line, / lists the commands, @ the files.';
 const WITH_IMAGES = `${PLACEHOLDER} Paste or drop an image to attach it.`;
 
-export function createAgentView(options: ChatViewOptions): AgentView {
+export function createAgentView(options: ChatViewOptions): ChatView {
   const { bridge, slot, paneId } = options;
   const element = document.createElement('div');
   element.className = 'chat';
@@ -156,8 +153,7 @@ export function createAgentView(options: ChatViewOptions): AgentView {
     const before = reader.session();
     reader.reading();
     bridge.agentRead(paneId).then((answer) => {
-      if ('refused' in answer && answer.refused !== null && !('session' in answer)) return options.onNotice(answer.refused);
-      if (!('session' in answer)) return;
+      if (!('session' in answer)) return options.onNotice(answer.refused);
       if (before !== null && answer.session !== before) {
         log.clear();
         box.forgetRecalled();
@@ -230,13 +226,13 @@ export function createAgentView(options: ChatViewOptions): AgentView {
     return true;
   }
 
-  function choose(setting: AgentSetting, value: string): void {
+  function choose(setting: SessionSetting, value: string): void {
     const session = reader.session();
     if (session !== null) void said(bridge.agentChoose(session, setting, value), `The ${setting} was not changed`);
   }
 
   // The agent's own choices in a sheet, or straight to the one named.
-  function pickSetting(setting: AgentSetting, name: string): void {
+  function pickSetting(setting: SessionSetting, name: string): void {
     const option = settingOf(shown.options, setting);
     if (option === undefined) return;
     if (name) {
@@ -262,11 +258,7 @@ export function createAgentView(options: ChatViewOptions): AgentView {
     if (command.kind === 'export') void exportConversation(bridge, slot, options, entries, command.rest).then(focus);
   }
 
-  element.addEventListener('click', (event) => screenClick(event, {
-    openPdf: (tile) => openTilePdf(bridge, slot, tile, options.onError), goToPane: options.goToPane, openExternal: (url) => bridge.openExternal(url),
-    openJobLog: (id, file) => showJobLog(bridge, id, file, options), openFile: options.openFile,
-  }));
-  watchFileLinks(log.element, (paths, folder) => bridge.findChatFiles(slot, paths, folder), log.drawn);
+  followLinks(element, log, options);
 
   function focus(): void {
     if (question()) ask.focus();
@@ -283,7 +275,7 @@ export function createAgentView(options: ChatViewOptions): AgentView {
     lacks: () => agentLacks(shown),
     pushed(push) {
       lastEventAt = Date.now();
-      if (push.kind === 'reread' || !reader.take(push.session, push.lines)) return read();
+      if (!(push.kind === 'state' ? reader.stands(push) : reader.take(push.session, push.lines))) return read();
       update();
     },
     question() {
@@ -308,20 +300,10 @@ export function createAgentView(options: ChatViewOptions): AgentView {
     },
     lastEventAt: () => lastEventAt,
     runCommand(command) {
-      if (log.runCommand(command, attachments.element)) return;
-      if (command === 'interrupt') {
-        if (attachments.selecting()) focus();
-        else if (box.menuOpen()) box.closeMenu();
-        else cancel();
-      }
-      if (command === 'attachments' && !attachments.select()) options.onNotice('No image is attached to the prompt.');
-      if (command === 'suggestion') box.accept(null);
-      if (command === 'editor') editor.open();
-      if (command === 'history') showPromptHistory(bridge.agentPrompts(paneId), sentPrompts(shown.transcript.entries), prompt, options, focus);
-      if (command === 'stash') {
-        box.stash();
-        focus();
-      }
+      if (runBoxCommand(command, {
+        log, box, attachments, editor, notices: options, focus, suggestion: null, isAside: () => false,
+        interrupt: cancel, earlier: () => bridge.agentPrompts(paneId), own: () => sentPrompts(shown.transcript.entries),
+      })) return;
       if (command === 'model') {
         const option = settingOf(shown.options, 'model');
         const next = option && nextChoice(option);

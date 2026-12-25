@@ -1,6 +1,6 @@
 import { agentConversation, type AgentConversation } from './agent-conversation';
 import type { SessionLine } from '../../shared/agents/session-line';
-import type { AgentPaneRead } from '../../shared/app/bridge';
+import type { AgentPaneRead, AgentPaneState } from '../../shared/app/bridge';
 
 // The conversation in an agent's pane, kept up with what main pushes. Lines pushed while a read is on its
 // way are held until it lands: it may have them already, or they may come after its last.
@@ -12,6 +12,8 @@ export type AgentReader = {
   // False when lines are missing between these and those before, or they are another session's: all of it
   // has to be read again.
   take(session: string, lines: SessionLine[]): boolean;
+  // The same for how the session stands, which its lines do not say.
+  stands(state: AgentPaneState): boolean;
   session(): string | null;
   // Why no agent is there, when the conversation does not say it.
   refused(): string | null;
@@ -25,7 +27,7 @@ export function agentReader(): AgentReader {
   let refused: string | null = null;
   let isOpening = true;
   let last = 0;
-  let early: { session: string; lines: SessionLine[] }[] | null = null;
+  let early: (() => boolean)[] | null = null;
 
   function fold(line: SessionLine): void {
     last = line.order;
@@ -43,6 +45,23 @@ export function agentReader(): AgentReader {
     return true;
   }
 
+  function take(from: string, lines: SessionLine[]): boolean {
+    return from === session && add(lines);
+  }
+
+  function stands(state: AgentPaneState): boolean {
+    if (state.session !== session) return false;
+    ({ isOpening, refused } = state);
+    if (state.isInterrupted) folded.interrupted();
+    return true;
+  }
+
+  function afterRead(what: () => boolean): boolean {
+    if (early === null) return what();
+    early.push(what);
+    return true;
+  }
+
   return {
     reading() {
       early ??= [];
@@ -50,21 +69,15 @@ export function agentReader(): AgentReader {
     landed(read) {
       folded = agentConversation();
       last = 0;
-      ({ session, refused } = read);
+      ({ session } = read);
       read.lines.forEach(fold);
-      ({ isOpening } = read);
-      if (read.isInterrupted) folded.interrupted();
+      stands(read);
       const waiting = early ?? [];
       early = null;
-      for (const pushed of waiting) if (pushed.session === session) add(pushed.lines);
+      for (const what of waiting) what();
     },
-    take(from, lines) {
-      if (early !== null) {
-        early.push({ session: from, lines });
-        return true;
-      }
-      return from === session && add(lines);
-    },
+    take: (from, lines) => afterRead(() => take(from, lines)),
+    stands: (state) => afterRead(() => stands(state)),
     session: () => session,
     refused: () => refused,
     isOpening: () => isOpening,

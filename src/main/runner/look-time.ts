@@ -1,4 +1,4 @@
-import type { AgentRecord, SessionState } from '../../shared/agents/agent-record';
+import { isAtWork, type AgentRecord, type SessionState } from '../../shared/agents/agent-record';
 
 // Whether what the agent just said is a time to look at what it changed (turn-check.ts): its turn began or
 // ended, or work it left in the background did. A turn that begins is one, as something can have changed
@@ -6,7 +6,7 @@ import type { AgentRecord, SessionState } from '../../shared/agents/agent-record
 //
 // `before` is the session's own state until this record; `isOwn` is false for a subagent's record.
 export function isTimeToLook(record: AgentRecord, before: SessionState, isOwn: boolean): boolean {
-  const isInTurn = before === 'running' || before === 'needs-you';
+  const isInTurn = isAtWork(before);
   // An answered question makes it running again, in the same turn.
   if (record.kind === 'state' && isOwn) return record.state === 'idle' || (record.state === 'running' && !isInTurn);
   if (isInTurn) return false;

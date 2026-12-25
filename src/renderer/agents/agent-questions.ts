@@ -1,5 +1,7 @@
 import type { Question, QuestionAnswer } from '../../shared/agents/agent-record';
 import type { ChatEntry } from '../../shared/chat/chat-transcript';
+import { choiceAt, numbered } from '../chat/chat-row-answers';
+import { onOneLine } from '../chat/chat-row-call';
 import { CALL_WIDTH } from '../chat/chat-tools';
 
 // What an agent of the runner's asks, as its ask box and its manager row say it.
@@ -27,7 +29,7 @@ export function questionTitle(question: Question, call: ToolEntry | undefined): 
 // command would reach.
 function wholeCall(question: Question): string | null {
   if (question.asks !== 'permission' || !question.command?.trim() || question.description) return null;
-  const line = `${question.command.trim().split(/\s*\n\s*/).join(' ⏎ ')}${question.folder ? ` (in ${question.folder})` : ''}`;
+  const line = `${onOneLine(question.command)}${question.folder ? ` (in ${question.folder})` : ''}`;
   return line.length > CALL_WIDTH ? null : line;
 }
 
@@ -37,13 +39,13 @@ const rowChoices = (question: Question): { id: string; name: string }[] =>
   (question.asks === 'permission' && wholeCall(question) !== null ? question.choices.slice(0, 9) : []);
 
 export function questionLines(question: Question, title: string): string[] {
-  return [wholeCall(question) ?? title, ...rowChoices(question).map(({ name }, index) => `${index + 1}. ${name}`)];
+  return numbered(wholeCall(question) ?? title, rowChoices(question).map(({ name }) => name));
 }
 
 export const takesDigit = (question: Question): boolean => rowChoices(question).length > 0;
 
 // Null for a key that is none of the digits listed.
 export function digitAnswer(question: Question, key: string): QuestionAnswer | null {
-  const choice = /^[1-9]$/.test(key) ? rowChoices(question).at(Number(key) - 1) : undefined;
+  const choice = choiceAt(rowChoices(question), key);
   return choice === undefined ? null : { choice: choice.id };
 }
