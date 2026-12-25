@@ -49,6 +49,9 @@ type ConnectOptions = {
 type Session = {
   id: string;
   state: SessionState;
+  // What it goes back to once its open questions are answered. Work left in the background can ask one
+  // when no turn runs, and nothing would say `idle` after that.
+  stateBeforeQuestion: SessionState;
   // The session whose resume is repeating this one's history: itself, or its parent.
   replayOf?: string;
   readUpdate(update: Record<string, unknown>): AgentRecord;
@@ -82,7 +85,7 @@ export async function connectAgent(child: ChildProcessWithoutNullStreams, { app,
   function sessionOf(id: string): Session {
     const known = sessions.get(id);
     if (known !== undefined) return known;
-    const session: Session = { id, state: 'idle', readUpdate: recordReader(dialect), held: [] };
+    const session: Session = { id, state: 'idle', stateBeforeQuestion: 'idle', readUpdate: recordReader(dialect), held: [] };
     sessions.set(id, session);
     return session;
   }
@@ -131,7 +134,11 @@ export async function connectAgent(child: ChildProcessWithoutNullStreams, { app,
     }
     questions.set(question.id, question);
     // Version 2 says itself that it waits for the person.
-    if (dialect.answerEndsTurn && question.session !== null) emit(question.session, { kind: 'state', state: 'needs-you' });
+    if (dialect.answerEndsTurn && question.session !== null) {
+      const session = sessionOf(question.session);
+      if (session.state !== 'needs-you') session.stateBeforeQuestion = session.state;
+      emit(session.id, { kind: 'state', state: 'needs-you' });
+    }
     return true;
   }
 
@@ -157,8 +164,11 @@ export async function connectAgent(child: ChildProcessWithoutNullStreams, { app,
     question.request.answer(question.choices === undefined ? formOutcome(answer) : permissionOutcome(answer));
     emit(question.session, { kind: 'question', id: question.id, answer, by });
     if (!dialect.answerEndsTurn || gone !== undefined || question.session === null) return;
-    const stillAsked = [...questions.values()].some(({ session }) => session === question.session);
-    if (!stillAsked && sessionOf(question.session).state === 'needs-you') emit(question.session, { kind: 'state', state: 'running' });
+    const session = sessionOf(question.session);
+    const stillAsked = [...questions.values()].some((other) => other.session === session.id);
+    if (stillAsked || session.state !== 'needs-you') return;
+    emit(session.id, { kind: 'state', state: session.stateBeforeQuestion });
+    if (session.stateBeforeQuestion === 'idle') deliverHeld(session);
   }
 
   function withdraw(requestId: unknown): void {
@@ -184,14 +194,18 @@ export async function connectAgent(child: ChildProcessWithoutNullStreams, { app,
     return Promise.resolve();
   }
 
+  function deliverHeld(session: Session): void {
+    const next = session.held.shift();
+    if (next !== undefined) deliver(session, next.content).then(next.taken, next.reject);
+  }
+
   function endTurn(session: Session, answer: unknown, error?: string): void {
     const { stopReason, usage } = isRecord(answer) ? answer : {};
     emit(session.id, session.readUpdate({
       sessionUpdate: 'state_update', state: 'idle', stopReason: typeof stopReason === 'string' ? stopReason : undefined,
       usage: isRecord(usage) ? usage : undefined, error: error === undefined ? undefined : { message: error },
     }));
-    const next = session.held.shift();
-    if (next !== undefined) deliver(session, next.content).then(next.taken, next.reject);
+    deliverHeld(session);
   }
 
   // A session without an option it has to have is none to work in: one left in "auto" asks no permission.

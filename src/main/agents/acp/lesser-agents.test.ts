@@ -28,6 +28,8 @@ async function connected(version: 1 | 2, reply: (asked: Asked) => Reply) {
 }
 
 const opened = ({ method }: Asked): Reply => (method === 'session/new' ? { result: { sessionId: 's' } } : undefined);
+const states = (events: AgentEvent[]): string[] => events.flatMap(({ record }) => (record.kind === 'state' ? [record.state] : []));
+const openQuestions = (events: AgentEvent[]): string[] => events.flatMap(({ record }) => (record.kind === 'question' && 'asks' in record ? [record.id] : []));
 const permission = (id: number, sessionId = 's'): object =>
   ({ id, method: 'session/request_permission', params: { sessionId, toolCall: { toolCallId: 'c' }, options: [{ optionId: 'no', name: 'No', kind: 'reject_once' }] } });
 const words = [{ type: 'text' as const, text: 'hello' }];
@@ -40,6 +42,27 @@ describe('an agent that can do less', () => {
     await agent.close('s');
     expect(methods().at(-1)).toBe('session/cancel');
     expect(events.at(-1)?.record).toEqual({ kind: 'state', state: 'idle', stopped: 'cancelled' });
+  });
+
+  it('asks something when no turn runs, and is idle again after the last answer', async () => {
+    const { agent, asked, events, say } = await connected(1, (request) => opened(request) ?? (request.method === 'session/prompt' ? { result: { stopReason: 'end_turn' } } : undefined));
+    await agent.open({ folder: '/' });
+    await agent.send('s', words);
+    await until(() => states(events).at(-1) === 'idle');
+    say(permission(7));
+    say(permission(8));
+    say(permission(9, 'child'));
+    await until(() => openQuestions(events).length === 3);
+    const [first, second, ofChild] = openQuestions(events);
+    const held = agent.send('s', words);
+    agent.answer(first, { choice: 'no' }, 'person');
+    expect(events.filter(({ session }) => session === 's').at(-1)?.record).toMatchObject({ kind: 'question', id: first });
+    agent.answer(second, { choice: 'no' }, 'person');
+    await held;
+    await until(() => asked.filter(({ method }) => method === 'session/prompt').length === 2 && states(events.filter(({ session }) => session === 's')).at(-1) === 'idle');
+    expect(states(events.filter(({ session }) => session === 's'))).toEqual(['running', 'idle', 'needs-you', 'needs-you', 'idle', 'running', 'idle']);
+    agent.answer(ofChild, { choice: 'no' }, 'person');
+    expect(states(events.filter(({ session }) => session === 'child'))).toEqual(['needs-you', 'idle']);
   });
 
   it('is not asked to go on with a session when it cannot', async () => {
