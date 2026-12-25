@@ -6,7 +6,7 @@ order: 60
 priority: medium
 parent: null
 createdAt: 2026-12-25T10:20:38.848Z
-updatedAt: 2026-12-25T10:20:38.848Z
+updatedAt: 2026-12-25T21:58:16.049Z
 ---
 
 A sign-in kept in a folder of the person's choice is not hidden from agents.
@@ -19,3 +19,7 @@ Fix: add `environment.GH_CONFIG_DIR` and `environment.GLAB_CONFIG_DIR` to `pushK
 
 Issue: https://github.com/naeemba/dashboard/issues/773
 Review: https://github.com/naeemba/dashboard/pull/772#discussion_r5054290164
+
+<!-- comment 2026-12-25T21:58:16.049Z -->
+
+ff4a106c was the same card twice, and is cancelled.
