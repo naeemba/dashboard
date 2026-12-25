@@ -13,9 +13,6 @@ export type Address = { project: string; place: number };
 // `wakes` starts a turn; `waits` rides along with the next prompt that does.
 export type Urgency = 'wakes' | 'waits';
 
-// A row's state. `written`: not given to the session. `handed`: given, and the session has not said it took it.
-// `delivered`: it took it. `dropped`: taken back, or its receiver is gone.
-
 export type Message = { key: string; from: Address | null; to: Address; text: string; urgency: Urgency };
 
 export type Outgoing = { key: string; text: string; repeated: boolean };
@@ -52,6 +49,8 @@ export function messageStore(database: DatabaseSync, failed: (error: unknown) =>
   const exchange = database.prepare(`SELECT count(*) AS sent, count(DISTINCT sender_project || char(0) || sender_place) AS senders FROM messages WHERE counted = 1 AND ${BETWEEN}`);
   const uncountBetween = database.prepare(`UPDATE messages SET counted = 0 WHERE counted = 1 AND ${BETWEEN}`);
   const uncountSession = database.prepare(`UPDATE messages SET counted = 0 WHERE counted = 1 AND ((sender_project = ? AND sender_place = ?) OR (${TO}))`);
+  const uncountWorkers = database.prepare(`UPDATE messages SET counted = 0 WHERE counted = 1
+    AND ((sender_project = ? AND sender_place <> ${MAIN_INDEX}) OR (receiver_project = ? AND receiver_place <> ${MAIN_INDEX}))`);
   const uncountProject = database.prepare('UPDATE messages SET counted = 0 WHERE counted = 1 AND (sender_project = ? OR receiver_project = ?)');
   const prune = database.prepare("DELETE FROM messages WHERE state IN ('delivered', 'dropped') AND time < ?");
 
@@ -79,9 +78,7 @@ export function messageStore(database: DatabaseSync, failed: (error: unknown) =>
     revise: (key: string, text: string): boolean => changes(() => revise.run(text, key)),
     // These go in the prompt `carrier`, from now until the session says it took it.
     hand: (carrier: string, keys: readonly string[]): void => run(() => hand.run(carrier, JSON.stringify(keys))),
-    // The session took the prompt.
     taken: (carrier: string): void => run(() => take.run(carrier)),
-    // Taken back before it was given to the session.
     dropWritten: (key: string): boolean => changes(() => dropWritten.run(key)),
     // The prompt was withdrawn: its own message is over, and what rode on it waits for the next.
     withdrawn(carrier: string): void {
@@ -94,10 +91,22 @@ export function messageStore(database: DatabaseSync, failed: (error: unknown) =>
     recover: (to: Address): void => run(() => recover.run(to.project, to.place)),
     // The same for every main, whose sessions all end with the app.
     recoverMains: (): void => run(() => recoverMains.run()),
-    forget: (to: Address): void => run(() => forget.run(to.project, to.place)),
+    // The worker there is gone: what was on its way to it, and what it and others sent each other, are
+    // not the next one's.
+    forget(at: Address): void {
+      run(() => inTransaction(database, () => {
+        forget.run(at.project, at.place);
+        uncountSession.run(at.project, at.place, at.project, at.place);
+      }));
+    },
     // The project closed: its workers are gone, and what only rode along with its main's next message
     // goes too. What wakes its main stays, for when it opens again.
-    closeProject: (project: string): void => run(() => closeProject.run(project)),
+    closeProject(project: string): void {
+      run(() => inTransaction(database, () => {
+        closeProject.run(project);
+        uncountWorkers.run(project, project);
+      }));
+    },
     // What two sessions sent each other since the last thing that ends an exchange, and by how many of the two.
     exchange: (one: Address, other: Address): { sent: number; senders: number } => attempt({ sent: 0, senders: 0 }, () => {
       const row = exchange.get(...pair(one, other));
