@@ -108,6 +108,27 @@ describe('the links in a closed settings folder', () => {
     expect(await looked(check)).toEqual([]);
   });
 
+  it.skipIf(process.platform !== 'linux')('starts from the folder a held link led to, when another agent has swapped that link', async () => {
+    const { project, start } = place();
+    const folder = path.join(project, '.agent');
+    write(path.join(project, 'x.json'), '{}\n');
+    const local = path.join(project, 'tools/local.json');
+    write(local, '{}\n');
+    symlinkSync('../x.json', path.join(project, 'tools/settings.json'));
+    symlinkSync('tools', folder);
+    const startAgain = () => start(project, { closed: [settingsFolder(folder, ['settings.json', 'local.json'])] });
+    const first = await startAgain();
+    rmSync(folder);
+    write(path.join(folder, 'settings.json'), 'mine\n');
+    const second = await startAgain();
+    // Closed where it really is, so no agent wrote it.
+    write(local, '{"theirs":true}\n');
+    expect(titles(await looked(first))).toEqual([`${folder} was swapped for something else, and is a link again`]);
+    expect(await looked(second)).toEqual([]);
+    write(path.join(project, 'x.json'), 'mine\n');
+    expect(titles(await looked(second))).toEqual([`What links in ${folder} lead to changed`]);
+  });
+
   it('tells of a file on the way that becomes a link to one the agent cannot write', async () => {
     const { project, check, title } = await startedWith((at, top, outside) => {
       symlinkSync('../x.json', path.join(at, 'settings.json'));
