@@ -4,6 +4,7 @@ import { homedir, userInfo } from 'node:os';
 import path from 'node:path';
 import { failureText } from '../../shared/errors/failure';
 import { posixQuoted } from '../../shared/panes/shell';
+import { SAFE_GIT } from '../app/git';
 import { orMissing } from '../app/missing-file';
 import { programOnPath } from '../app/node-on-path';
 import { processAlive } from '../app/process-alive';
@@ -17,11 +18,12 @@ import { putBack, type Expected, type Files } from './closed-files';
 import { updateClosed } from './closed-update';
 import { factsIn, PUSHING_OFF, REMOTE_HELPER, socketIn, type DoorFacts, type DoorReply, type DoorRequest } from './door-protocol';
 import { frame, frames } from './frames';
+import type { MayMerge } from './gh-command';
 import { runGh } from './gh-outside';
 import { BEFORE_WITH_VALUE, REACHES_REMOTE, WRITES_FILES } from './git-words';
 import { outsideRepository, type OutsideRepository } from './outside-repository';
 import { personAsked, type AgentPorts, type Asked } from './person-asked';
-import { listen, type Caller } from './run-outside';
+import { answerOf, listen, type Caller } from './run-outside';
 import { overHttp, overSsh } from './transport';
 import { recordUpstream } from './upstream';
 
@@ -135,6 +137,10 @@ export async function openDoor(sandbox: SandboxRequest, { own, helperFile, runti
     PATH: searchPath, GIT_TERMINAL_PROMPT: '0',
   };
 
+  // Before the agent runs, as it can point its worktree at any branch.
+  const mayMerge: MayMerge = sandbox.role !== 'worker' ? 'any' : !switches.workerMerging ? 'none'
+    : { ownBranch: await answerOf('git', [...SAFE_GIT, 'symbolic-ref', '-q', 'HEAD'], { cwd: folder, environment: outside }).then((name) => name.trim().replace(/^refs\/heads\//, ''), () => null) };
+
   const attached = Promise.withResolvers<Parameters<Door['attach']>[0]>();
   const person = personAsked({
     ask: async (question) => (await attached.promise).ask(question),
@@ -169,7 +175,7 @@ export async function openDoor(sandbox: SandboxRequest, { own, helperFile, runti
       case 'http': return withRepository((repository) => overHttp(request, repository, { pushing }, caller));
       case 'gh':
         if (find('gh') === undefined) return { refused: 'gh is not installed, or only where an agent could have put it' };
-        return withRepository((repository) => runGh(request, { repository, environment, known: { ...agentVariables(environment, switches), PATH: searchPath }, pushing, mayMerge: sandbox.role !== 'worker' }, caller));
+        return withRepository((repository) => runGh(request, { repository, environment, known: { ...agentVariables(environment, switches), PATH: searchPath }, pushing, mayMerge }, caller));
       case 'upstream':
         if (!pushing) return { refused: PUSHING_OFF };
         return withRepository((repository) => recordUpstream(request, gitFolder, repository));

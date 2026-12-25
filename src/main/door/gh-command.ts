@@ -86,8 +86,24 @@ export type GhPlace = {
   // How `gh` names the pull request of the branch the agent is on, `owner:branch` from a fork.
   branch: string | null;
   mayWrite: boolean;
-  mayMerge: boolean;
+  mayMerge: MayMerge;
 };
+// `ownBranch`: only the pull request of the branch the worker was started on, named as `gh` names it. Read by the
+// app before the agent ran: the branch it is on now is only its word.
+export type MayMerge = 'any' | 'none' | { ownBranch: string | null };
+
+const MERGING_OFF = 'merging is switched off for workers, by the sandbox switch workerMerging in the person\'s settings.json. The project\'s main merges';
+function mergeRefusal(positional: readonly string[], repository: Repository | null, { mayMerge, base }: GhPlace): string | null {
+  if (mayMerge === 'any') return null;
+  if (mayMerge === 'none') return MERGING_OFF;
+  const { ownBranch } = mayMerge;
+  if (ownBranch === null) return 'a worker merges only the pull request of the branch it was started on, and this one was started on none';
+  // `gh` takes such a name for the number of a pull request, whoever made it.
+  if (/^#?\d+$/.test(ownBranch)) return `gh takes the branch ${ownBranch} for a number, so the project's main has to merge it`;
+  // The same name in another repository is another's branch.
+  const isOwn = positional.length === 1 && positional[0] === ownBranch && base !== null && repository !== null && isSame(repository, base);
+  return isOwn ? null : `a worker merges only the pull request of the branch it was started on, ${ownBranch}. Be on that branch, and name no number, address or repository`;
+}
 
 // The words for `gh`, the repository it takes `{owner}` and `{repo}` from, and which words name a file by the
 // path the agent gave: each is `<before><path>`, and gets the path of a copy outside.
@@ -212,7 +228,8 @@ export function ghRun(words: readonly string[], files: Readonly<Record<string, s
   }
   if (command.writes) {
     if (!place.mayWrite) return { refused: PUSHING_OFF };
-    if (said === 'pr merge' && !place.mayMerge) return { refused: 'a worker does not merge: the project\'s main does' };
+    const refusal = said === 'pr merge' ? mergeRefusal(positional, repository, place) : null;
+    if (refusal !== null) return { refused: refusal };
     // An address can name a pull request anywhere. `gh` gets only the number and the repository looked at here,
     // since it could read an odd address in another way.
     if (positional.some((word) => /:\/|^https?:/i.test(word))) {

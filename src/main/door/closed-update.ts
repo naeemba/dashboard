@@ -71,7 +71,7 @@ async function refusalOf(update: Update, { folder, environment }: Place): Promis
 
 const UNSCOPED = { file: '', args: [], unit: null };
 // What the agent's own hides, and more: nothing here needs the network or a shared /tmp.
-const SWITCHES = { sandbox: true, pushing: false, readableKeys: false, docker: false, sharedTemporaryFolder: false, localServers: false, agentSettings: false, internet: [] };
+const SWITCHES = { sandbox: true, pushing: false, workerMerging: false, readableKeys: false, docker: false, sharedTemporaryFolder: false, localServers: false, agentSettings: false, internet: [] };
 
 async function runIt(run: { program: string; programArguments: string[]; input?: string }, { opened, kept }: { opened: string[]; kept: string[] }, { sandbox, runtimeFile }: UpdatePorts, caller: Caller): Promise<DoorReply> {
   const { recipe } = sandbox;

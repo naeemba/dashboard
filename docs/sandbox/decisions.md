@@ -89,7 +89,7 @@ The price is two dependencies: the way git speaks to a helper, which it document
 (`gitremote-helpers`), and `stateless-connect` for HTTPS, which it calls its own business. An update
 of git that changes it fails `door-push.test.ts`.
 
-## sandbox-decision-6: `gh` runs from a list of commands and options, and a worker does not merge
+## sandbox-decision-6: `gh` runs from a list of commands and options, and a worker does not merge at first
 
 2026-12-25. `gh` runs outside with the person's sign-in, so a command nobody thought of is a way
 out: `--body-file ~/.ssh/id_ed25519` posts a key, `gh auth token` prints the sign-in, `--jq env`
@@ -101,5 +101,7 @@ Reading works everywhere, as agents look at other projects' issues. Changing wor
 project's own remotes: an agent that read something harmful cannot post in another project of the
 person's. `gh api` could do all that is refused elsewhere, so its changes have a list as well.
 
-A worker does not merge. Main does, in this app's way of working, and nothing in the workers' logs
-needs it.
+A worker does not merge at first. Main does, in this app's way of working, and nothing in the
+workers' logs needs it. Every limit has a switch, so this one has `workerMerging`: open, a worker
+merges the pull request of its own branch. The app reads that branch before the agent runs, since
+the one it is on later is only its word. A number is refused, as it does not say whose it is.

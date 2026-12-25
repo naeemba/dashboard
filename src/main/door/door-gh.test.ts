@@ -76,6 +76,17 @@ socket.on('data', (data) => { console.log(data.toString()); socket.destroy(); })
     expect((await run('door=$(dirname "$(command -v gh)"); echo x > "$door/gh"; rm "$door/s"; echo x > "$door/new"; ls "$door"')).output).toMatch(/facts\.json\ngh\ngit\ngit-remote-dashboard\ns\n$/);
   });
 
+  it('merges for a worker only with the switch on, and only the branch it was started on', async () => {
+    const world = makeGhWorld();
+    const off = await agentShell(world, helper, 'worker');
+    expect((await off.run('gh pr merge --squash')).output).toContain('gh: merging is switched off for workers, by the sandbox switch workerMerging');
+    const on = await agentShell(world, helper, 'worker', { switches: { workerMerging: true } });
+    expect((await on.run('gh pr merge --squash')).output).toContain('word merge\nword --squash\nword --repo=forge.test/owner/project\nword --\nword one\n');
+    const { output } = await on.run('git symbolic-ref HEAD refs/heads/main; gh pr merge --squash');
+    expect(output).toContain('the branch it was started on, one.');
+    expect(output).not.toContain('word');
+  });
+
   it('works on the repository a fork came from, with the fork\'s branch, and reads with pushing off', async () => {
     const world = makeGhWorld();
     git(world.project, 'remote', 'add', 'upstream', 'git@forge.test:source/project.git');

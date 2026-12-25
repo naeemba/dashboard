@@ -3,7 +3,7 @@ import { PUSHING_OFF } from './door-protocol';
 import { ghFiles, ghRun, type GhPlace } from './gh-command';
 
 const base = { host: 'github.com', owner: 'owner', name: 'project' };
-const place: GhPlace = { base, own: [base, { ...base, owner: 'fork' }], branch: 'work', mayWrite: true, mayMerge: false };
+const place: GhPlace = { base, own: [base, { ...base, owner: 'fork' }], branch: 'work', mayWrite: true, mayMerge: 'none' };
 const words = (line: string): string[] => line.split(' ');
 const run = (line: string, more: Partial<GhPlace> = {}, files: Record<string, string> = {}): unknown => {
   const answer = ghRun(words(line), files, { ...place, ...more });
@@ -41,7 +41,7 @@ describe('a gh command of an agent', () => {
     ['pr comment https://elsewhere -b x', 'by its number'], ['pr comment https:/somebody/else/pull/7 -b x', 'by its number'], ['pr comment HTTPS:somebody -b x', 'by its number'],
     ['pr comment https://github.com/owner/project/pull/7/../../../../somebody/else/pull/7 -b x', 'by its number'],
     ['pr comment https://github.com/owner/project%2f..%2felse/pull/7 -b x', 'by its number'], ['pr comment https://github.com/../project/pull/7 -b x', 'by its number'], ['pr view -R what', 'is not a repository'],
-    ['pr merge 7 --squash', 'a worker does not merge'],
+    ['pr merge 7 --squash', 'the sandbox switch workerMerging'], ['pr merge', 'the sandbox switch workerMerging'],
     ['api -X PUT repos/{owner}/{repo}/pulls/7/merge', 'does not send PUT'], ['api repos/{owner}/{repo}/keys -f key=x', 'does not send POST'],
     ['api -X DELETE repos/owner/project', 'does not send DELETE'], ['api -X POST repos/owner/project/issues/../keys', 'does not send POST'],
     ['api repos/somebody/else/issues -f title=x', 'no remote of this project'], ['api https://elsewhere/x', 'not an address'], ['api a b', 'takes one path'],
@@ -57,7 +57,22 @@ describe('a gh command of an agent', () => {
   });
 
   it('merges for the project\'s main', () => {
-    expect(run('pr merge 7 --squash', { mayMerge: true })).toEqual(['pr', 'merge', '--squash', HERE, '--', '7']);
+    expect(run('pr merge 7 --squash', { mayMerge: 'any' })).toEqual(['pr', 'merge', '--squash', HERE, '--', '7']);
+  });
+
+  it('merges for a worker only the pull request of its own branch, with the switch on', () => {
+    const mayMerge = { ownBranch: 'work' };
+    for (const line of ['pr merge --squash', 'pr merge work --squash']) expect(run(line, { mayMerge })).toEqual(['pr', 'merge', '--squash', HERE, '--', 'work']);
+    for (const line of ['pr merge 7', 'pr merge other', 'pr merge https://github.com/owner/project/pull/7', 'pr merge -R fork/project', 'pr merge work 7']) {
+      expect(run(line, { mayMerge }), line).toContain('only the pull request of the branch it was started on, work.');
+    }
+    // It went to another branch, was started on none, or on one that reads as a number.
+    expect(run('pr merge', { mayMerge, branch: 'other' })).toContain('was started on, work.');
+    expect(run('pr merge', { mayMerge: { ownBranch: null } })).toContain('started on none');
+    for (const name of ['7', '#7']) expect(run('pr merge', { branch: name, mayMerge: { ownBranch: name } })).toContain('for a number');
+    expect(run('pr merge', { mayMerge, mayWrite: false })).toBe(PUSHING_OFF);
+    expect(run('api -X PUT repos/{owner}/{repo}/pulls/7/merge', { mayMerge })).toContain('does not send PUT');
+    expect(run('api graphql -f query=mutation{mergePullRequest(input:{}){x}}', { mayMerge })).toContain('mergePullRequest');
   });
 
   it('asks for what it cannot find', () => {

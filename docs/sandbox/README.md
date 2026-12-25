@@ -82,6 +82,7 @@ until they said yes.
 | `sharedTemporaryFolder` | open | `/tmp` and `/var/tmp` are empty ones of its own | Through a tmux socket there, a command runs with full rights |
 | `submoduleCommits` | open | Submodules' git folders are read only | A hook left in one runs at the person's next commit there |
 | `pushing` | open | A push, and a `gh` command that changes something, are refused in one line. Fetching and reading work | A push nobody looked at |
+| `workerMerging` | closed | A worker's `gh pr merge` is refused, and main merges | A worker merges the pull request of its own branch before anybody looked at it |
 | `internet` | open | A list of sites: nothing else is reached | Anything the agent reads can be sent anywhere |
 | `agentSettings` | closed | The recipe's settings are read only, and an update that changes the project's asks the person | A hook an agent writes there runs outside the sandbox |
 | `gitSettings` | closed | Hooks and config are read only | A hook runs at the person's next commit |
@@ -168,7 +169,7 @@ on one too (sandbox-decision-6). Any other is refused with the reason.
 
 | | |
 |---|---|
-| `pr` | create, view, list, checks, diff, comment, edit, ready, close, reopen, review; merge, but not for a worker |
+| `pr` | create, view, list, checks, diff, comment, edit, ready, close, reopen, review; merge, for a worker only with `workerMerging` open |
 | `issue` | create, view, list, comment, edit, close, reopen |
 | `run`, `workflow` | view, list, watch, rerun, cancel; list, view, run |
 | `repo view`, `release`, `label list`, `search` | Reading only |
@@ -177,6 +178,8 @@ on one too (sandbox-decision-6). Any other is refused with the reason.
 
 - What changes something works only in the repositories the project's remotes lead to. Reading
   works anywhere the person may read.
+- With `workerMerging` open, a worker merges only the pull request of the branch it was started on
+  (sandbox-decision-6). It names no number: `gh pr merge --squash`, while it is on that branch.
 - A file (`--body-file`, `--input`, `-F key=@file`) is read in the sandbox, so a hidden one cannot
   be posted.
 - `gh` gets no token in its variables, since `--jq env` prints them. One the person keeps in
@@ -260,6 +263,8 @@ With `agentSettings` open nothing is asked.
   in. So an agent can resolve a thread or comment wherever the person may.
 - **Until its turn ends, an agent can write in a closed file that was replaced** by an update the
   person agreed to. An agent started outside in that time reads it. It is put back afterwards.
+- With `workerMerging` open, a worker's own branch is the one its worktree is on when it is started.
+  One that points its worktree at another branch, and is then started again, may merge that one's.
 - An update that changes a closed file takes only the common options. `git merge --squash` is
   refused by name, and a file changed on both sides is left to the person.
 - `git pull` connects twice where the project has closed files: once to see what it brings, and once

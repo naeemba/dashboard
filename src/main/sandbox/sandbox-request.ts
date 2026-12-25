@@ -13,6 +13,8 @@ export type SandboxSwitches = {
   sharedTemporaryFolder: boolean;
   submoduleCommits: boolean;
   pushing: boolean;
+  // A worker merges the pull request of its own branch. Main merges with or without it.
+  workerMerging: boolean;
   // Every site, or only these: `example.com`, `*.example.com`, `example.com:443`.
   internet: 'open' | string[];
   agentSettings: boolean;
@@ -39,6 +41,7 @@ export const FIRST_SWITCHES: SandboxSwitches = {
   sharedTemporaryFolder: true,
   submoduleCommits: true,
   pushing: true,
+  workerMerging: false,
   internet: 'open',
   agentSettings: false,
   gitSettings: false,
