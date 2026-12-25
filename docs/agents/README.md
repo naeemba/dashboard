@@ -450,9 +450,9 @@ nobody signed in; what it holds in a turn is not known.
 
 - whether a session opens at all with `~/.gemini/config` read-only: agy keeps its project files
   there, with permissions in them, so an agent may not write them;
+- what it misses without its built-in skills and plugins, which it cannot unpack here;
 - whether its models and efforts are drawn, what its questions look like, a stop and a resume;
 - a message during a turn. It steers the turn (page). Version 1 of the protocol has no word to
-- what it misses without its built-in skills and plugins, which it cannot unpack here;
   declare it, so here it waits for the turn's end, as with OpenCode;
 - whether it goes through the sandbox's proxy, with a list of sites.
 
@@ -715,13 +715,13 @@ system level (`STAND_IN_INSTRUCTIONS`), and in which words it refuses a session
   tried yet.
 - Given an agent that refuses a session with "not available in your location", when it is asked what
   it has, then the person reads those words, and not that they are not signed in.
+- Given a session whose sign-in ran out while its pane was closed, when the person sends a message
+  in it, then they read which agent is not signed in and the command that signs in.
 - Given an OpenCode main, when a worker it started has been done for three minutes, then the
   worker's last message comes into its conversation.
 
 ## Open questions
 
-- Given a session whose sign-in ran out while its pane was closed, when the person sends a message
-  in it, then they read which agent is not signed in and the command that signs in.
 - A way out of the sandbox through OpenCode's sign-in file stays for the person's own next start of
   it in a terminal: see the [known gaps](../sandbox/README.md#known-gaps) of the sandbox. The
   account in its database was a second such way, now closed for a release build

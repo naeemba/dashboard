@@ -36,10 +36,10 @@ export const antigravity: AgentRecipe = {
   closed: [
     // Page: the settings hold its permission rules, and both change what a later session does or asks.
     file(`${OWN_FOLDER}/settings.json`), folder(`${OWN_FOLDER}/skills`),
-    // Run: an MCP server in here is started also with nobody signed in.
     // Run: it leaves what an agent adds to a built-in plugin here, and a plugin can hold hooks (its own guide). Closed
     // and empty it goes on without them. `[]`, as no settings are here to watch.
     folder(`${OWN_FOLDER}/builtin`, []),
+    // Run: an MCP server in here is started also with nobody signed in.
     folder('~/.gemini/config', ['config.json', 'projects', 'sidecars', 'global_workflows', ...READS]),
     // Page.
     folder('~/.gemini/skills'), folder('~/.agents/skills'), file('~/.gemini/GEMINI.md', ''), file('~/.gemini/AGENTS.md', ''),
