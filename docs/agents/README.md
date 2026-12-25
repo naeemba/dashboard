@@ -20,7 +20,7 @@ each with our order number and time.
 | `resume` | Goes on with an earlier one. The kept conversation comes first |
 | `send` | Sends a message. Done when the agent took it in |
 | `cancel` | Stops the turn |
-| `answer` | Answers a permission question or a form |
+| `answer` | Answers a permission question or a form. A no to a permission is one of its choices |
 | `close` | Ends the session. The agent goes on running |
 
 **The version.** We ask for 2 and take 1 when the agent answers 1

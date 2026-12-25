@@ -317,8 +317,7 @@ export async function connectAgent(child: ChildProcessWithoutNullStreams, { app,
       const question = questions.get(id);
       if (question === undefined) throw new Error('This question is no longer open');
       const { choices } = question;
-      const fits = 'none' in answer || ('choice' in answer ? choices?.includes(answer.choice) : choices === undefined);
-      if (!fits) throw new Error('That is no answer to this question');
+      if (!fits(answer, choices)) throw new Error('That is no answer to this question');
       settle(question, answer, by);
     },
     close,
@@ -327,6 +326,13 @@ export async function connectAgent(child: ChildProcessWithoutNullStreams, { app,
 
 const isSetTo = (options: SessionOption[], id: string, value: string | boolean): boolean =>
   options.some((option) => option.id === id && 'value' in option && option.value === value);
+
+// `choices` is a permission's; a form has none. To a permission `declined` is no answer: the protocol only
+// has "cancelled" for it, which stops the turn. A no to the one call is a choice that rejects.
+function fits(answer: QuestionAnswer, choices: string[] | undefined): boolean {
+  if (choices === undefined) return !('choice' in answer);
+  return 'choice' in answer ? choices.includes(answer.choice) : 'none' in answer && answer.none === 'cancelled';
+}
 
 function permissionOutcome(answer: QuestionAnswer): unknown {
   return { outcome: 'choice' in answer ? { outcome: 'selected', optionId: answer.choice } : { outcome: 'cancelled' } };

@@ -138,11 +138,21 @@ describe.each([1, 2] as const)('an agent of version %i', (version) => {
     expect(ofKind(events, 'tool-call')).toEqual([expect.objectContaining({ id: 'call-2', title: 'rm notes.txt' })]);
     expect(() => agent.answer(question.id, { choice: 'maybe' }, 'person')).toThrow('no answer to this question');
     expect(() => agent.answer(question.id, { values: {} }, 'person')).toThrow('no answer to this question');
+    expect(() => agent.answer(question.id, { none: 'declined' }, 'person')).toThrow('no answer to this question');
     agent.answer(question.id, { choice: 'no' }, 'person');
     expect(() => agent.answer(question.id, { choice: 'yes' }, 'person')).toThrow('no longer open');
     await until(() => said(events).includes('agent: You chose no') && isIdle(events)());
     expect(ofKind(events, 'question').at(-1)).toEqual({ kind: 'question', id: question.id, answer: { choice: 'no' }, by: 'person' });
     expect(states(events).slice(-4)).toEqual(['running', 'needs-you', 'running', 'idle']);
+  });
+
+  it('stops the turn when its permission question is cancelled', async () => {
+    const { agent, session, events } = await connected();
+    await agent.send(session, text('ask'));
+    await until(() => openQuestion(events) !== undefined && lastState(events)?.state === 'needs-you');
+    agent.answer(openQuestion(events)!.id, { none: 'cancelled' }, 'person');
+    await until(isIdle(events));
+    expect(lastState(events)).toMatchObject({ stopped: 'cancelled' });
   });
 
   it.each([
