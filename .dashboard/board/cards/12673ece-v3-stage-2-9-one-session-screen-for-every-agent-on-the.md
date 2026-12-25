@@ -1,0 +1,25 @@
+---
+id: 12673ece-feae-46d4-8716-a69b9830ecec
+title: "v3 stage 2.9: one session screen for every agent, on the shared message format"
+column: Todo
+order: 8
+priority: high
+milestone: v3
+parent: null
+createdAt: 2026-12-25T09:32:45.810Z
+updatedAt: 2026-12-25T09:32:45.810Z
+---
+
+Goal: chat with any agent started through the new runner. The biggest piece left before the first alpha.
+
+Read first: docs/agents/README.md, and parts 3, 8 and What an agent can do in docs/research/v3-plan-details.md.
+
+Agreed with the person:
+- Same layout and keys as today's chat. The new look comes last, in stage 7.
+- What an agent does not offer is hidden, button and key, and the help lists what the current agent does not offer. The usage meter too: hidden, where the plan says "not reported".
+- The agent is picked in the message box, in today's model menu, with the models grouped by agent. Picking another agent's model asks "Continue on <agent> in a new chat?". The new chat gets a summary and the saved conversation; the old one stays. Settings hold the agent each new chat starts with. With one agent the menu looks as today.
+- A message sent during a turn waits for its end when the agent cannot take it; "send now" stops the turn first.
+
+Also: the screen reads abilities, never an agent's name. Today's Claude screen stays beside it until stage 3. Help and docs in the same change, with screenshots. The worker says first if this should be more than one pull request.
+
+Working rules: main is v3 now; do not touch the 2.x branch. Pick where there is a sensible answer and list the picks in the pull request; stop only if the card turns out wrong. Docs in the same pull request. Test only in throwaway repositories and a separate copy of the app with its own folders, never the person's records, and never copy their sign-in. One vitest run at a time, subagents run no tests. The disk has under 5 GB free: clean up.
