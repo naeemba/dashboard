@@ -1,12 +1,15 @@
 ---
 id: 4071039d-c988-48dd-9f5a-efdb7ea5455b
 title: Update download resumes after a drop and shows its progress
-column: Backlog
-order: 68
+column: Doing
+order: 1
 priority: medium
 parent: null
+branch: update-download-resumes-after-a-drop-and-sh
+assignee: benyamin chehrazi
+agent: terminal 2
 createdAt: 2026-12-25T17:50:38.592Z
-updatedAt: 2026-12-25T17:50:38.593Z
+updatedAt: 2026-12-25T17:50:51.260Z
 ---
 
 Benyamin's update downloads crawl at about 85–130 KB/s through his Tailscale exit node, which limits each connection. A 45-minute attempt failed with 'terminated' and started over from zero. The updater is src/main/update/install.ts, download(): Node fetch, one connection, no resume. GitHub answers Range requests with 206.
