@@ -161,6 +161,23 @@ describe('a review of what an agent in the sandbox wrote', () => {
     expect(sandboxed.log.started).toEqual([]);
   });
 
+  it('waits for the forge to say which branch it is, and asks again by itself', async () => {
+    let answer: string | null = null;
+    const unknown = { pullRequestBranch: async () => answer };
+    const own = ports(flight(12).entry, unknown);
+    const sweep = sweepWith(own.ports);
+    await sweep.run();
+    await sweep.run();
+    expect(own.log.started).toEqual([]);
+    expect(own.log.told).toEqual([expect.stringContaining('could not ask which branch')]);
+    const sandboxed = sandboxedFlight(12, unknown);
+    expect(await sweepWith(sandboxed.ports).review(CARD, true)).toMatchObject({ refused: expect.stringContaining('start the review again') as string });
+    expect(sandboxed.log.started).toEqual([]);
+    answer = 'ship-it';
+    await sweep.run();
+    expect(own.log.started).toHaveLength(1);
+  });
+
   // Put there with `--in` while the start asked the forge or waited behind the project's other git work.
   it.each([false, true])('starts nothing on a branch such an agent was put on meanwhile (by hand: %s)', async (byHand) => {
     const { entry } = flight(12);
@@ -197,9 +214,10 @@ describe('a review of what an agent in the sandbox wrote', () => {
   });
 
   it('says nothing of a hold while its review is being started', async () => {
-    const { ports: made, log } = sandboxedFlight(12, { queue: async (_key, run) => { expect(sweep.holdBack(CARD)).toBeNull(); return run(); } });
+    const { ports: made, log } = sandboxedFlight(12, { queue: async (_key, run) => { expect(sweep.holdBack(CARD)).toBeNull(); expect(sweep.starting()).toMatchObject([{ cardId: CARD }]); return run(); } });
     const sweep: ReviewSweep = reviewSweep(made);
     expect(await sweep.review(CARD, true)).toHaveProperty('output');
+    expect(sweep.starting()).toEqual([]);
     expect(log.told).toEqual([expect.stringContaining('started')]);
   });
 });

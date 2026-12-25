@@ -352,7 +352,7 @@ export function startCore(ports: CorePorts) {
     file: worktreesFile,
     entries: recordAtLaunch,
     commands: terminalCommands,
-    shells, closeScreensIn: (worktreePath) => { workerScreens.closeIn(worktreePath); agents.panes.closeIn(worktreePath); }, letGo: forgetPane,
+    shells, closeScreensIn: (worktreePath, real) => { workerScreens.closeIn(worktreePath); agents.panes.closeIn(real); }, letGo: forgetPane,
     announce: (list) => sendToRenderer('worktree:change', list),
   });
 
@@ -770,7 +770,7 @@ export function startCore(ports: CorePorts) {
   const workerAnswers = sessionRequests(sessionRequestPorts({
     projects, readings: slotReadings, mainsWorkers, agents: agents.panes,
     openProject: project.openForClaim, pane, worktrees, reviews, giveCardPane, sendToRenderer, prompt: promptPane, browser, chats, mail, worktree,
-    hasKeyboard: claudeSessions.hasKeyboard, boardLog, log: (draft) => logStore.log(draft), pool: poolPorts(kept.value('pane-queue'), userData, () => settings, cardPool, () => sendToRenderer('workers:queue-change'), (text, stays) => sendToRenderer('status:notice', 'budget', text, stays)),
+    hasKeyboard: claudeSessions.hasKeyboard, reviewQueued: (cardId): boolean => workerAnswers.pool.reviewQueued(cardId), boardLog, log: (draft) => logStore.log(draft), pool: poolPorts(kept.value('pane-queue'), userData, () => settings, cardPool, () => sendToRenderer('workers:queue-change'), (text, stays) => sendToRenderer('status:notice', 'budget', text, stays)),
     stallMinutes: () => settings.workers.stallMinutes, jobsWaiting: jobs.waitingFor, reported: session.reported,
     interrupt: paneInterrupt({
       shell: (id) => shells.get(id), isScreen: (id) => workerScreens.has(id),

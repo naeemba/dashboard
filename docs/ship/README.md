@@ -194,8 +194,9 @@ Whether its loop already finished is read off the merge request's notes through 
   the card how the person starts one, as information only (workers-decision-26,
   `review-flow-sandboxed.test.ts`).
 - Given a card whose pull request number is of another branch than the card's, when the app would
-  start its review, then it is held and says so; a start by hand goes on, unless an agent in the
-  sandbox worked on the card (`review-flow-sandboxed.test.ts`).
+  start its review, then it is held and says so (asked again when the forge does not answer); a
+  start by hand goes on, unless an agent in the sandbox worked on the card
+  (`review-flow-sandboxed.test.ts`).
 - Given a finished card whose worker ended its turn but is paused on a background task it left
   running, when the sweep looks and a start follows the pause (`review.autoLoop` on, or a start by
   hand waiting on a dirty worktree, and the card not already tried), then main is told once that

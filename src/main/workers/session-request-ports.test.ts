@@ -50,7 +50,7 @@ function fakeMain(board: PoolPorts['board'] = () => null) {
     openProject: async () => 0,
     pane: { open: action([]), dispatch: action(dispatched), close: action([]), send: action([]), model: action([]), modelOf: () => null, nameOf: () => undefined },
     worktrees: { entries: () => [entry, ...recorded], record: (made) => { recorded.push(made); return made; }, takePane: (...args) => { taken.push(args); return []; } },
-    reviews: { forget: (cardId) => { forgotten.push(cardId); } },
+    reviews: { forget: (cardId) => { forgotten.push(cardId); }, starting: () => [] },
     giveCardPane: (...args) => { given.push(args); return args[0]; },
     sendToRenderer: (...args) => { sent.push(args); },
     prompt: () => null,
@@ -62,6 +62,7 @@ function fakeMain(board: PoolPorts['board'] = () => null) {
     log: (draft) => { logged.push(draft); },
     boardLog: { latest: () => null },
     pool: { board } as Pick<PoolPorts, 'board'> as PoolPorts,
+    reviewQueued: () => false,
     stallMinutes: () => 20,
     interrupt: () => undefined,
     jobsWaiting: () => [],
@@ -85,6 +86,24 @@ describe('sessionRequestPorts', () => {
     expect(forgotten).toEqual(['a', 'a']);
     await ports.startWorker(terminalId(0, 4), { ...start, cardId: null, directory: entry.worktreePath });
     expect(recorded).toHaveLength(1);
+  });
+
+  // Its yes was to the branch without this agent's work, and the worktree has no record while its packages go in.
+  it('puts no agent in the sandbox where a review is about to start, queued or starting', async () => {
+    const { main, dispatched, given, recorded } = fakeMain(() => addCard(emptyBoard(), { column: 1, card: 0 }, 'a', 'Fix login').board);
+    const queued = sessionRequestPorts({ ...main, reviewQueued: (cardId) => cardId === 'a' });
+    const starting = sessionRequestPorts({
+      ...main, reviews: { ...main.reviews, starting: () => [{ cardId: 'a', worktreePath: entry.worktreePath }] }, worktrees: { ...main.worktrees, entries: () => [] },
+    });
+    const refused = { refused: expect.stringContaining('a review of card a is about to start') as string };
+    for (const ports of [queued, starting]) {
+      expect(await ports.startWorker(terminalId(0, 4), { ...start, as: 'agent', cardId: null, directory: entry.worktreePath })).toEqual(refused);
+      expect(await ports.startWorker(terminalId(0, 4), { ...start, as: 'agent', cardId: 'a', directory: entry.worktreePath })).toEqual(refused);
+      expect(await ports.makeCardWorktree('/work/crm', 'a')).toEqual(refused);
+    }
+    expect([dispatched, given, recorded]).toEqual([[], [], []]);
+    await queued.startWorker(terminalId(0, 4), { ...start, as: 'agent', cardId: null, directory: '/work/crm.worktrees/other' });
+    expect(dispatched).toHaveLength(1);
   });
 
   it('marks it also when the folder is a link to it', async () => {

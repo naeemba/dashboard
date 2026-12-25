@@ -1244,6 +1244,8 @@ sandbox.
 - A card's number and branch are written by its project's main, also one in the sandbox, and a
   worktree's board by its agent. So the app reviews by itself no pull request of another branch than
   the card's, and on a sandboxed branch nobody does.
+- No such agent is put on a card while its review is queued or starting: the yes was to the branch
+  without its work.
 - The record is read again just before the worktree is taken: an agent put on the branch while the
   start waited needs the person's word anew.
 - The mark stays after a review by hand: the next push by such an agent is again its own.

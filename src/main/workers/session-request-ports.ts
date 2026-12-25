@@ -1,4 +1,4 @@
-import type { Project, WorktreeEntry } from '../../shared/app/bridge';
+import type { Project, Refused, WorktreeEntry } from '../../shared/app/bridge';
 import type { LogDraft } from '../../shared/app/log-entry';
 import { cardById } from '../../shared/board/board';
 import { MANAGER_SLOT } from '../../shared/manager/manager';
@@ -44,7 +44,7 @@ export type SessionRequestMain = {
   openProject: SessionPorts['openProject'];
   pane: Pick<PaneActions, 'open' | 'dispatch' | 'close' | 'send' | 'model' | 'modelOf' | 'nameOf'>;
   worktrees: Pick<ReturnType<typeof worktreeKeeper>, 'entries' | 'takePane' | 'record'>;
-  reviews: Pick<CardActions['reviews'], 'forget'>;
+  reviews: Pick<CardActions['reviews'], 'forget' | 'starting'>;
   giveCardPane(entry: WorktreeEntry, index: number): WorktreeEntry;
   sendToRenderer(channel: string, ...payload: unknown[]): void;
   prompt: SessionPorts['prompt'];
@@ -56,6 +56,8 @@ export type SessionRequestMain = {
   boardLog: Pick<BoardChanges, 'latest'>;
   log(draft: LogDraft): void;
   pool: PoolPorts;
+  // Whether the card's review waits in the pool's queue.
+  reviewQueued(cardId: string): boolean;
   stallMinutes(): number;
   interrupt: SessionPorts['interrupt'];
   // The job queue's jobs a pane's agent waits on (job-queue.ts's waitingFor).
@@ -73,6 +75,15 @@ export function sessionRequestPorts(main: SessionRequestMain): SessionPorts {
     return slot !== -1 && main.agents.has(id) ? screenKey(id) : undefined;
   }
   const cardsInMaking = new Set<string>();
+  // An agent in the sandbox goes nowhere that a review is about to start: the yes to that review was to
+  // the branch without its work, and the review would run what it writes with the person's rights
+  // (workers-decision-26).
+  function reviewComing(cardId: string | null, directory: string | null): Refused | null {
+    const queued = worktrees.entries().filter((entry) => main.reviewQueued(entry.cardId));
+    const coming = [...main.reviews.starting(), ...queued]
+      .find((review) => review.cardId === cardId || (directory !== null && isInside(directory, realPath(review.worktreePath))));
+    return coming === undefined ? null : { refused: `a review of card ${coming.cardId} is about to start in ${coming.worktreePath}; start the worker once it has ended` };
+  }
   return {
     agentAt,
     askerOf: main.agents.askerOf,
@@ -108,6 +119,8 @@ export function sessionRequestPorts(main: SessionRequestMain): SessionPorts {
       const { slot, index } = paneFromId(id);
       // Once, so that a link an agent changes meanwhile leads the mark below and the start to one place.
       const directory = as === 'agent' ? realPath(asked) : asked;
+      const coming = as === 'agent' ? reviewComing(cardId, directory) : null;
+      if (coming !== null) return Promise.resolve(coming);
       if (entry) {
         main.reviews.forget(entry.cardId);
         main.giveCardPane({ ...entry, reviewing: false, ...(as === 'agent' && { sandboxed: true }) }, index);
@@ -148,6 +161,8 @@ export function sessionRequestPorts(main: SessionRequestMain): SessionPorts {
       const board = main.pool.board(projectPath);
       const title = board === null ? undefined : cardById(board, cardId)?.title;
       if (title === undefined) return { refused: `card ${cardId} is not on the board` };
+      const coming = reviewComing(cardId, null);
+      if (coming !== null) return coming;
       // Until its worktree is on record, a second start would make another.
       if (cardsInMaking.has(cardId)) return { refused: `card ${cardId} is getting its worktree now` };
       cardsInMaking.add(cardId);

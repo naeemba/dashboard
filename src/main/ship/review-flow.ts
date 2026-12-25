@@ -311,6 +311,9 @@ export type ReviewSweep = {
   // `byHand` when a person or a session with their rights asked: only that starts one on a branch that
   // an agent in the sandbox worked on (workers-decision-26). Left out, it is the app's own.
   review: (cardId: string, byHand?: boolean) => Promise<{ output: string } | Refused>;
+  // The reviews being started, which can take minutes: the card's worktree has no record until its
+  // packages are in, so this is what says that nobody else may be put there.
+  starting: () => { cardId: string; worktreePath: string }[];
   // Why the app does not start this card's review by itself, said once to its main and on the card; null
   // when it may. Asked before the start is queued, and by `review` again as it begins.
   holdBack: (cardId: string) => Refused | null;
@@ -479,7 +482,7 @@ export function reviewSweep(ports: ReviewPorts): ReviewSweep {
 
   // Cards a review is being started for right now. Every guard below runs before the first await and
   // so does this, so two starts of one card — the sweep's and a keystroke's — cannot both get through.
-  const starting = new Set<string>();
+  const starting = new Map<string, string>();
   // Cards whose review was not started by the sweep's own move and stopped on a dirty worktree, so the
   // sweep retries that same start rather than its own move once the mark comes off, each with whether it
   // was asked by hand: false for one that card.follow's move made. A start the sweep's move made comes
@@ -627,7 +630,7 @@ export function reviewSweep(ports: ReviewPorts): ReviewSweep {
     }
     ports.loopChecked();
     reviewed.add(id);
-    starting.add(id);
+    starting.set(id, entry.worktreePath);
     let endHandover: (() => void) | undefined;
     try {
       // pull-request-ended.ts says why the forge is asked and not the card. Marked, as a card past Review
@@ -637,6 +640,15 @@ export function reviewSweep(ports: ReviewPorts): ReviewSweep {
       if (ended !== null) return { refused: `"${entry.title}": pull request #${pullRequest} is ${ended}; there is nothing to review` };
       // The number and the branch on a card are its project's main's to write, also one in the sandbox: it
       // could name a sandboxed agent's pull request on a card that no such agent worked on.
+      if (branch === null && (entry.sandboxed || !byHand)) {
+        const reason = `the app could not ask which branch pull request #${pullRequest} is on`;
+        if (byHand) return { refused: `"${entry.title}": ${reason}; start the review again in a moment` };
+        // Asked again on the next tick, as the forge not answering passes by itself.
+        reviewed.delete(id);
+        if (!bySweep) retries.set(id, false);
+        tellHeld(entry, pullRequest, reason, true);
+        return needless(`"${entry.title}": ${reason}`);
+      }
       if (branch !== null && branch !== entry.branch && (entry.sandboxed || !byHand)) {
         const reason = otherBranchHold(pullRequest, branch, entry);
         if (!byHand) sayHeld(entry, pullRequest, reason);
@@ -719,5 +731,5 @@ export function reviewSweep(ports: ReviewPorts): ReviewSweep {
     restarts.delete(cardId);
   }
 
-  return { run, forget, review, holdBack, unqueued: (cardId) => { arriving.delete(cardId); restarts.delete(cardId); }, agentEnded };
+  return { run, forget, review, holdBack, starting: () => Array.from(starting, ([cardId, worktreePath]) => ({ cardId, worktreePath })), unqueued: (cardId) => { arriving.delete(cardId); restarts.delete(cardId); }, agentEnded };
 }
