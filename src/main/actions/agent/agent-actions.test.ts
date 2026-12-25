@@ -88,6 +88,24 @@ runnerSuite('the actions on an agent\'s session', { concurrent: true }, () => {
     await app.stopAll();
   });
 
+  it('refuses a message while the last of the session cannot be copied, and takes it after', async () => {
+    const place = machine(entry);
+    const app = place.app();
+    const { ask } = door(place, app);
+    await ask('start', { prompt: 'hello' });
+    await stateIs(app, 'session-1', 'idle');
+    place.database.exec('UPDATE agent_sessions SET agent_session = \'kept-session\'');
+    const { copy } = app.store;
+    app.store.copy = () => { throw new Error('the disk is full'); };
+    await ask('stop', { session: 'session-1' });
+    await until(() => !app.holds('session-1'));
+    expect(await ask('send', { session: 'session-1', text: 'hello' })).toMatchObject({ ok: false, output: expect.stringContaining('not in the records yet') as string });
+    app.store.copy = copy;
+    expect(await ask('send', { session: 'session-1', text: 'once more' })).toMatchObject({ ok: true });
+    await hasSaid(app, 'session-1', 'You said once more');
+    await app.stopAll();
+  });
+
   it('resumes a session by a message, and by the answer it was stopped for', async () => {
     const place = machine(entry);
     const before = place.app();

@@ -1,11 +1,13 @@
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { appendFileSync, readFileSync } from 'node:fs';
 import { beforeAll, expect, it } from 'vitest';
-import { neverWithin, until } from '../../shared/testing/until';
+import { neverWithin, nextTurn, until } from '../../shared/testing/until';
 import { runnerSuite } from '../testing/windows-skips';
 import { asksWhileOpening, buildRunner, exited, hasBegun, hasSaid, isWhole, machine, recordsOf, saidIn, silentAfterGreeting, spoolsIn, stateIs, text } from './runner-fixture';
-import { runnerFolder } from './runner-protocol';
+import { runnerFolder, type AnsweredQuestion } from './runner-protocol';
+import { runnerServer } from './runner-server';
 import { createSpool, headerOf, spoolFile } from './spool';
+import type { StartedAgent } from './start-agent';
 
 // Real processes throughout: an app's half, a runner from its bundle and the stand-in agent.
 runnerSuite('the runner', { concurrent: true }, () => {
@@ -257,6 +259,66 @@ runnerSuite('the runner', { concurrent: true }, () => {
     expect(spoolsIn(userData)).toEqual(['one.jsonl']);
     await started;
     await app.stopAll();
+  });
+
+  it('has ended what a killed runner left before its session goes on', async () => {
+    const { app: open, start, processes } = machine(entry);
+    const app = open();
+    await app.start(start('one'));
+    await app.send('one', text('wait'));
+    await hasBegun(app, 'one');
+    processes[0].kill('SIGKILL');
+    while (app.holds('one')) await nextTurn();
+    await app.catchUp('one');
+    expect(app.store.session('one')).toMatchObject({ state: 'interrupted' });
+  });
+
+  it('leaves the spool of a runner that took no app', async () => {
+    const { userData, app: open, start } = machine(entry);
+    const first = open();
+    await first.start(start('one'));
+    // The runner is the first one's, and says so to the second for as long as that asks.
+    const second = open();
+    await second.ready;
+    expect(second.warnings).toEqual([expect.stringContaining('did not answer')]);
+    await expect(second.catchUp('one')).rejects.toThrow('not in the records yet');
+    expect(spoolsIn(userData)).toEqual(['one.jsonl']);
+    await first.stopAll();
+  });
+
+  it('stops an agent that comes up after the app went', async () => {
+    const { userData, start } = machine(entry);
+    const folder = runnerFolder(userData);
+    let comesUp: (agent: StartedAgent) => void = () => undefined;
+    let isIdle = false;
+    const server = runnerServer({
+      folder, app: { name: 'dashboard', version: 'one' }, idle: () => { isIdle = true; }, stopScope: () => Promise.resolve(),
+      start: () => new Promise((resolve) => { comesUp = resolve; }),
+    });
+    server.connect(() => undefined);
+    server.receive({ type: 'start', id: 1, start: start('one') });
+    server.disconnect();
+    const { program, programArguments } = silentAfterGreeting;
+    const child = spawn(program, programArguments);
+    comesUp({ process: child, ended: new Promise((resolve) => { child.once('exit', (code, signal) => resolve({ code, signal })); }), protection: { isProtected: false, reason: 'a test' } });
+    await until(() => isIdle);
+    expect(readFileSync(spoolFile(folder, 'one'), 'utf8')).toContain('"reason":"finished"');
+  });
+
+  it('hands an answer over when the app goes before the session is open', async () => {
+    const { app: open, start, processes } = machine(entry);
+    const before = open();
+    const answered: AnsweredQuestion = {
+      question: { kind: 'question', id: 'q', asks: 'permission', title: 'Remove notes.txt?', choices: [{ id: 'yes', name: 'Allow', effect: 'allow_once' }] },
+      answer: { choice: 'yes' },
+    };
+    void before.start(start('one', { resume: { session: 'kept-session', answered } })).catch(() => undefined);
+    await until(() => before.holds('one'));
+    before.leave();
+    await exited(processes[0]);
+    const after = open();
+    await after.ready;
+    expect(saidIn(after, 'one')).toContain('The answer is: Allow');
   });
 
   it('keeps the question an agent was stopped at, and hands its answer over on the resume', async () => {
