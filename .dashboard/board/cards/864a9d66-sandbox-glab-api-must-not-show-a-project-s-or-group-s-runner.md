@@ -11,7 +11,7 @@ pullRequest: 778
 assignee: Naeem Baghi
 agent: terminal 6
 createdAt: 2026-12-25T11:34:10.573Z
-updatedAt: 2026-12-25T11:50:06.002Z
+updatedAt: 2026-12-25T12:31:11.738Z
 ---
 
 Found after #772 was merged, by reading the code. src/main/door/glab-command.ts refuses runnersToken in GraphQL, but a plain `glab api projects/<id>` answers with runners_token when the person is a maintainer, and so may groups/<id> and lists of either. With it an agent could register a runner that gets the project's CI secrets.
@@ -29,3 +29,7 @@ Plan: every answer of `glab` in JSON and of `gh api` passes one filter in the ap
 <!-- comment 2026-12-25T11:50:05.626Z -->
 
 Pull request #778 opened: Hide tokens and secrets in what glab and gh api answer an agent https://github.com/naeemba/dashboard/pull/778
+
+<!-- comment 2026-12-25T12:31:11.737Z -->
+
+converged, ready to merge: #778 after 4 review rounds, 10 findings fixed, 0 rejected, nothing open, CI passed on 81fb3ad05. Added by the review beyond the plan: glab api refuses a release's downloads and releases/permalink (they redirect to an address somebody can choose, with the sign-in; use releases?per_page=1), gh api --cache is refused, recoveryCodes and a lone carriage return in GraphQL are refused, and diffs and downloaded files come unchanged.
