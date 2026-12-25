@@ -11,7 +11,7 @@ pullRequest: 787
 assignee: Naeem Baghi
 agent: terminal 5
 createdAt: 2026-12-25T19:14:41.587Z
-updatedAt: 2026-12-25T21:36:28.682Z
+updatedAt: 2026-12-25T21:36:40.642Z
 finishedAt: 2026-12-25T21:36:28.682Z
 ---
 
@@ -30,5 +30,9 @@ Pull request #787 opened: docs(sandbox): confirm OpenCode's database account is 
 Review of #787 converged, ready to merge. 1 round, 2 low findings, both fixed in docs only (b3045af74, c6509d5a5); CI passed on c6509d5a5. Known limit, now in Known gaps: the hold covers opencode.db only, so the door stays open for an OpenCode build on a non-release channel (opencode-<channel>.db) or a person's own OPENCODE_DB in the data folder. The 2026-12-26 line in docs/sandbox/history.md still says Known gaps names only the sign-in file, which is no longer exact.
 
 <!-- comment 2026-12-25T21:36:28.240Z -->
+
+Pull request #787 merged: sandbox: close OpenCode's database-account escape with its own OPENCODE_DB https://github.com/naeemba/dashboard/pull/787
+
+<!-- comment 2026-12-25T21:36:40.549Z -->
 
 Pull request #787 merged: sandbox: close OpenCode's database-account escape with its own OPENCODE_DB https://github.com/naeemba/dashboard/pull/787
