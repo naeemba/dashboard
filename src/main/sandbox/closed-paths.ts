@@ -141,7 +141,12 @@ function make({ path: file, text, exclude }: Made): void {
     if (lines !== null) writeFileSync(exclude.file, lines);
   }
   // Never through a link: `wx` refuses one that points at nothing, where a plain write would follow it.
-  writeFileSync(file, text, { flag: 'wx' });
+  try {
+    writeFileSync(file, text, { flag: 'wx' });
+  } catch (error: unknown) {
+    // A start in another process came first: the runner of another build, or another copy of the app.
+    if ((error as NodeJS.ErrnoException).code !== 'EEXIST' || !lstatSync(file).isFile()) throw error;
+  }
 }
 
 type Options = { project: string; repository: Repository | null; recordsFolder: string; mayWrite: string[] };
