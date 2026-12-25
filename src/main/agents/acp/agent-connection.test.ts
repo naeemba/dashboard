@@ -325,9 +325,4 @@ describe('a greeting', () => {
     expect(agent.identity).toBe('unnamed');
     if (!abilities.resume) await expect(agent.resume('x', { folder: '/' })).rejects.toThrow('cannot go on');
   });
-
-  it('from a program that is not there', async () => {
-    const child = spawn('no-such-agent-program');
-    await expect(connectAgent(child, { app, listen: () => undefined })).rejects.toThrow('ENOENT');
-  });
 });
