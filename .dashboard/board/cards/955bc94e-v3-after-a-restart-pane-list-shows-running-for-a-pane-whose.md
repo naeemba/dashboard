@@ -7,7 +7,11 @@ priority: medium
 milestone: v3
 parent: null
 createdAt: 2026-12-25T17:22:49.904Z
-updatedAt: 2026-12-25T17:22:49.904Z
+updatedAt: 2026-12-25T21:51:58.956Z
 ---
 
 Found with #782, for every agent of the runner: main would wait for a worker that is not working. Reproduce with the stand-in agent, then fix where the state is read back.
+
+<!-- comment 2026-12-25T21:51:58.956Z -->
+
+Another card on what the app says of an agent's state is worked on at the same time (955bc94e: running after a restart, agents of the runner; 31af3601: ended while still at work, terminal panes). Reproduce first in a separate copy of the app, stay on your own case, and say so on the card if both turn out to have one cause.
