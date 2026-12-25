@@ -23,8 +23,8 @@ const BYPASSES: { call: string; allowed: Record<string, number> }[] = [
   { call: "'worktree', 'add'", allowed: { 'src/main/actions/worktree/make.ts': 2, 'src/main/sandbox/sandbox-fixture.ts': 2 } },
   // A push: a board edit onto the default branch only through publishBoard, which the `board` command,
   // the app's sync and /create-task share; the others are `pr wait` and `pr land`'s clean merge and the
-  // create-task and sandbox tests' remotes.
-  { call: "'push'", allowed: { 'src/main/board/board-publish-git.ts': 1, 'src/main/board/create-task-git-fixture.ts': 1, 'src/main/command/pull-request-cli.ts': 1, 'src/main/sandbox/sandbox-fixture.ts': 1 } },
+  // create-task and sandbox tests' remotes, and an agent's own `git push`, which its git makes in the sandbox.
+  { call: "'push'", allowed: { 'src/main/door/helper-git.ts': 1, 'src/main/board/board-publish-git.ts': 1, 'src/main/board/create-task-git-fixture.ts': 1, 'src/main/command/pull-request-cli.ts': 1, 'src/main/sandbox/sandbox-fixture.ts': 1 } },
   // A pull request marked ready or a draft only through `pr ready`, which refuses a conflicting one; a
   // prompt that typed gh's own skipped that (new-crm #1353).
   { call: "'pr', 'ready'", allowed: { 'src/main/command/pull-request-write-cli.ts': 2 } },

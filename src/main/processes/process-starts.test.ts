@@ -43,6 +43,15 @@ const STARTS_PROCESSES = [
   'src/main/agents/profiles/agent-offer.ts',
   // The tests' look for bubblewrap.
   'src/main/sandbox/sandbox-fixture.ts',
+  'src/main/door/door-fixture.ts',
+  // Git's connection to a remote, `gh`, and git's questions about a repository, for an agent in the sandbox:
+  // each ends with the command that asked for it, or with the agent.
+  'src/main/door/run-outside.ts',
+  // The real git and `gh` behind the helpers on an agent's path. They start in its sandbox, which is in its
+  // scope.
+  'src/main/door/real-git.ts',
+  // The stand-in agent's `shell`, in the sandbox of the test that says it.
+  'src/main/testing/stand-in-agent.ts',
 ];
 
 // Any quoted mention, so a dynamic import, a require or double quotes cannot slip past.

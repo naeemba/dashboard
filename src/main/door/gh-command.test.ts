@@ -1,0 +1,83 @@
+import { describe, expect, it } from 'vitest';
+import { PUSHING_OFF } from './door-protocol';
+import { ghFiles, ghRun, type GhPlace } from './gh-command';
+
+const base = { host: 'github.com', owner: 'owner', name: 'project' };
+const place: GhPlace = { base, own: [base, { ...base, owner: 'fork' }], branch: 'work', mayWrite: true, mayMerge: false };
+const words = (line: string): string[] => line.split(' ');
+const run = (line: string, more: Partial<GhPlace> = {}, files: Record<string, string> = {}): unknown => {
+  const answer = ghRun(words(line), files, { ...place, ...more });
+  return 'refused' in answer ? answer.refused : answer.words;
+};
+const HERE = '--repo=github.com/owner/project';
+
+describe('a gh command of an agent', () => {
+  it.each([
+    ['pr view', ['pr', 'view', HERE, '--', 'work']],
+    ['pr view 7 --json title,body -q .title', ['pr', 'view', '--json=title,body', '--jq=.title', HERE, '--', '7']],
+    ['pr checks 7 --watch', ['pr', 'checks', '--watch', HERE, '--', '7']],
+    ['pr create -t Title -bText --draft', ['pr', 'create', '--title=Title', '--body=Text', '--draft', '--head=work', HERE]],
+    ['pr create --title=T --body= --head other -B main', ['pr', 'create', '--title=T', '--body=', '--head=other', '--base=main', HERE]],
+    ['pr comment 7 -R fork/project -b hello', ['pr', 'comment', '--body=hello', '--repo=github.com/fork/project', '--', '7']],
+    ['pr diff 7 --name-only -R somebody/else', ['pr', 'diff', '--name-only', '--repo=github.com/somebody/else', '--', '7']],
+    ['pr review 7 -ab fine', ['pr', 'review', '--approve', '--body=fine', HERE, '--', '7']],
+    ['repo view --json name', ['repo', 'view', '--json=name', '--', 'owner/project']],
+    ['search prs words --repo owner/project', ['search', 'prs', '--repo=owner/project', '--', 'words']],
+    ['issue comment 3 -F note.md', ['issue', 'comment', { before: '--body-file=', file: 'note.md' }, HERE, '--', '3']],
+    ['api repos/{owner}/{repo}/pulls/7/comments --paginate', ['api', '--paginate', '--', 'repos/owner/project/pulls/7/comments']],
+    ['api repos/{owner}/{repo}/pulls/7/comments/1/replies -f body=ok -F more=@note.md', ['api', '--raw-field=body=ok', { before: '--field=more=@', file: 'note.md' }, '--', 'repos/owner/project/pulls/7/comments/1/replies']],
+    ['api -X PATCH repos/fork/project/pulls/7 --input body.json', ['api', '--method=PATCH', { before: '--input=', file: 'body.json' }, '--', 'repos/fork/project/pulls/7']],
+    ['api graphql -f query={viewer{login}}', ['api', '--raw-field=query={viewer{login}}', '--', 'graphql']],
+  ])('gh %s', (line, expected) => expect(run(line)).toEqual(expected));
+
+  it.each([
+    ['auth token', 'sign-in'], ['auth status --show-token', 'sign-in'], ['config get oauth_token', 'sign-in'], ['secret list', 'sign-in'],
+    ['extension exec x', 'runs a program'], ['alias set a !id', 'can run a program'], ['browse', 'opens a program'],
+    ['pr checkout 7', 'runs git'], ['repo clone a/b', 'runs git'], ['repo delete', 'does not run this one'], ['toString constructor', 'does not run this one'],
+    ['pr view --web', 'opens a program'], ['pr create -e', 'opens a program'], ['pr create --fill', 'Give --title and --body'], ['api user --verbose', 'signed in'],
+    ['api user --hostname other', 'another forge'], ['pr view 7 --unknown', '--unknown is not a flag'], ['pr view 7 --R a/b', '--R is not a flag'], ['pr create --title', 'needs a value'], ['pr create -t', 'needs a value'],
+    ['pr comment 7 -R somebody/else -b x', 'no remote of this project'], ['pr comment https://github.com/somebody/else/pull/7 -b x', 'no remote of this project'],
+    ['pr comment https://elsewhere -b x', 'leads to no repository'], ['pr view -R what', 'is not a repository'],
+    ['pr merge 7 --squash', 'a worker does not merge'],
+    ['api -X PUT repos/{owner}/{repo}/pulls/7/merge', 'does not send PUT'], ['api repos/{owner}/{repo}/keys -f key=x', 'does not send POST'],
+    ['api -X DELETE repos/owner/project', 'does not send DELETE'], ['api -X POST repos/owner/project/issues/../keys', 'does not send POST'],
+    ['api repos/somebody/else/issues -f title=x', 'no remote of this project'], ['api https://elsewhere/x', 'not an address'], ['api a b', 'takes one path'],
+    ['api user -H X-HTTP-Method-Override:DELETE', 'the header X-HTTP-Method-Override'],
+    ['api graphql -f other=x', 'needs its query'], ['api graphql -f query=mutation{deleteRef(input:{}){x}}', 'deleteRef'],
+  ])('gh %s is refused', (line, why) => expect(run(line)).toContain(why));
+
+  it('reads and changes nothing with pushing off', () => {
+    const off = { mayWrite: false };
+    expect(run('pr view 7', off)).toContain(HERE);
+    expect(run('pr comment 7 -b x', off)).toBe(PUSHING_OFF);
+    expect(run('api repos/{owner}/{repo}/issues/3/comments -f body=x', off)).toBe(PUSHING_OFF);
+  });
+
+  it('merges for the project\'s main', () => {
+    expect(run('pr merge 7 --squash', { mayMerge: true })).toEqual(['pr', 'merge', '--squash', HERE, '--', '7']);
+  });
+
+  it('asks for what it cannot find', () => {
+    expect(run('pr view', { branch: null })).toContain('on no branch');
+    expect(run('pr create -t a -b b', { branch: null })).toContain('--head');
+    expect(run('pr list', { base: null, own: [] })).toContain('no remote on GitHub');
+    expect(run('pr comment 7 -b x', { base: null, own: [] })).toContain('no remote on GitHub');
+    expect(run('pr view 7 -R a/b', { base: null, own: [] })).toContain('--repo=github.com/a/b');
+  });
+
+  it('looks for the query of a graphql call in its files', () => {
+    const line = 'api graphql -F query=@change.graphql';
+    expect(run(line, {}, { 'change.graphql': 'mutation { deleteRef }' })).toContain('deleteRef');
+    expect(run(line, {}, { 'change.graphql': '{ viewer }' })).toContain('graphql');
+    expect(run(line)).toContain('needs its query');
+    expect(run('api graphql --input -', {}, { '-': '{"query":"mutation { deleteRef }"}' })).toContain('deleteRef');
+    expect(run('api graphql --input -', {}, { '-': 'no json' })).toContain('needs its query');
+  });
+
+  it('names the files to read', () => {
+    expect(ghFiles(words('pr create -t a -F note.md'))).toEqual(['note.md']);
+    expect(ghFiles(words('api x --input - -F a=@one -f b=@two'))).toEqual(['-', 'one']);
+    expect(ghFiles(words('auth login --with-token'))).toEqual([]);
+    expect(ghFiles(words('pr create --unknown -F note.md'))).toEqual([]);
+  });
+});

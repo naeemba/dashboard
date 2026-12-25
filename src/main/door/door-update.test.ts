@@ -1,0 +1,147 @@
+import { existsSync, readFileSync, symlinkSync } from 'node:fs';
+import path from 'node:path';
+import { beforeAll, expect, it, vi } from 'vitest';
+import { git, useGitTestEnvironment } from '../board/create-task-git-fixture';
+import { describeInSandbox, write } from '../sandbox/sandbox-fixture';
+import { agentShell, buildHelper, makeForgeWorld, type ForgeWorld } from './door-fixture';
+import type { AgentPorts } from './person-asked';
+
+// Rule 7 in docs/research/v3-trial.md: an update that changes a file closed to the agent.
+
+useGitTestEnvironment();
+
+let helper: string;
+beforeAll(async () => { helper = await buildHelper(); }, 60_000);
+
+type Written = Record<string, string>;
+function commit(folder: string, message: string, files: Written): string {
+  for (const [name, text] of Object.entries(files)) write(path.join(folder, name), text);
+  git(folder, 'add', '-A', '-f', ...Object.keys(files));
+  git(folder, 'commit', '--quiet', '-m', message);
+  return git(folder, 'rev-parse', 'HEAD').trim();
+}
+
+// The worktree `one` with its settings, and a newer `main` on the remote that changes them.
+function makeUpdateWorld(newer: Written = { '.agent/rules.md': 'new rule\n', 'code.txt': 'new code\n' }): ForgeWorld & { read(name: string): string } {
+  const world = makeForgeWorld();
+  const first = commit(world.project, 'settings', { '.agent/rules.md': 'old rule\n', '.agent.json': '{"old":1}\n', 'code.txt': 'old code\n' });
+  git(world.worktree, 'reset', '--quiet', '--hard', first);
+  commit(world.project, 'newer', newer);
+  git(world.project, 'push', '--quiet', world.remote, 'main');
+  return { ...world, read: (name) => readFileSync(path.join(world.worktree, name), 'utf8') };
+}
+const yes = (): Promise<boolean> => Promise.resolve(true);
+type Question = Parameters<AgentPorts['ask']>[0];
+
+describeInSandbox('an update that changes files closed to the agent', () => {
+  it('shows the person the lines, and runs on their yes', async () => {
+    const world = makeUpdateWorld();
+    // No mock: they are all cleared when a test beside this one starts.
+    const asked: Question[] = [];
+    const { run, restarts } = await agentShell(world, helper, 'worker', { ask: (question) => { asked.push(question); return yes(); } });
+    const { output, code } = await run('git fetch -q && git merge origin/main');
+    expect(asked).toEqual([{
+      title: 'Let a git command change a file closed to agents?',
+      description: expect.stringMatching(/-old rule\n\+new rule/) as string,
+      command: expect.stringMatching(/^git merge --no-edit [0-9a-f]{40} {3}\(from [0-9a-f]{40}\)$/) as string,
+    }]);
+    expect(output).toContain('This changes .agent/rules.md, which only the person can allow.');
+    expect(output).toMatch(/HEAD is now at \w+ newer/);
+    expect(code).toBe(0);
+    expect([world.read('.agent/rules.md'), world.read('code.txt')]).toEqual(['new rule\n', 'new code\n']);
+    // A folder stays closed while files in it are replaced.
+    expect(restarts()).toBe(0);
+  });
+
+  it('changes nothing on their no, and the reason is said', async () => {
+    const world = makeUpdateWorld();
+    const { run } = await agentShell(world, helper, 'worker', { ask: () => Promise.resolve(false) });
+    const { output } = await run('git pull origin main; echo "code $?"; git status --short');
+    expect(output).toContain('git: The person said no to this update, so nothing was changed.\ncode 1\n');
+    expect([world.read('.agent/rules.md'), world.read('code.txt')]).toEqual(['old rule\n', 'old code\n']);
+    expect(output.endsWith('code 1\n')).toBe(true);
+  });
+
+  it('asks nothing for one that leaves them alone, or with the switch for them on', async () => {
+    const alone = makeUpdateWorld({ 'code.txt': 'new code\n' });
+    const first = await agentShell(alone, helper, 'worker');
+    expect((await first.run('git pull -q origin main')).code).toBe(0);
+    expect(alone.read('code.txt')).toBe('new code\n');
+    const open = makeUpdateWorld();
+    const second = await agentShell(open, helper, 'worker', { switches: { agentSettings: true } });
+    expect((await second.run('git pull -q origin main')).code).toBe(0);
+    expect(open.read('.agent/rules.md')).toBe('new rule\n');
+  });
+
+  it.each([
+    ['rebase', 'git commit -q --allow-empty -m mine; git fetch -q; git rebase origin/main', 'mine'],
+    ['pull --rebase', 'git commit -q --allow-empty -m mine; git pull --rebase origin main', 'mine'],
+    ['reset', 'git fetch -q; git reset --hard origin/main', 'newer'],
+    ['switch', 'git fetch -q; git switch -c other origin/main', 'newer'],
+    ['checkout', 'git fetch -q; git checkout origin/main', 'newer'],
+    ['cherry-pick', 'git fetch -q; git cherry-pick origin/main', 'newer'],
+    ['merge of two sides', 'echo mine > mine; git add mine; git commit -q -m mine; git pull --no-rebase origin main', "Merge branch 'main' of forge.test:owner/project into one"],
+  ])('goes through for a %s', async (_name, script, subject) => {
+    const world = makeUpdateWorld();
+    const { run } = await agentShell(world, helper, 'worker', { ask: yes });
+    const { output, code } = await run(`${script}; echo "code $?"; git log -1 --format=%s; git status --short`);
+    expect(output).toContain(`code 0\n${subject}\n`);
+    expect(code).toBe(0);
+    expect([world.read('.agent/rules.md'), world.read('code.txt')]).toEqual(['new rule\n', 'new code\n']);
+  });
+
+  it('takes one back with a revert', async () => {
+    const world = makeUpdateWorld();
+    const { run } = await agentShell(world, helper, 'worker', { ask: yes });
+    await run('git pull -q origin main; git revert --no-edit HEAD');
+    expect(world.read('.agent/rules.md')).toBe('old rule\n');
+  });
+
+  it('refuses what it cannot ask a yes for', async () => {
+    const world = makeUpdateWorld();
+    commit(world.worktree, 'mine', { '.agent/rules.md': 'my rule\n' });
+    const { run } = await agentShell(world, helper, 'worker', { ask: yes });
+    const { output } = await run('git fetch -q; git merge origin/main; git merge --squash origin/main');
+    expect(output).toContain('.agent/rules.md was changed on both sides, so only the person can put the two together');
+    expect(output).toContain('the app does not know --squash. Run it without that');
+    expect(world.read('.agent/rules.md')).toBe('my rule\n');
+  });
+
+  it('starts the agent again after a file closed by its name was replaced, and puts back what was written there', async () => {
+    const world = makeUpdateWorld({ '.agent.json': '{"new":1}\n' });
+    const { run, restarts, door } = await agentShell(world, helper, 'worker', { ask: yes });
+    const { output } = await run('git pull -q origin main; echo "{\\"mine\\":1}" > .agent.json');
+    expect(output).toContain('.agent.json was replaced, so this agent is started again after its turn.');
+    expect(restarts()).toBe(1);
+    door.close();
+    expect(world.read('.agent.json')).toBe('{"new":1}\n');
+  });
+
+  it('writes through no link the agent left, and runs none of its programs', async () => {
+    const world = makeUpdateWorld({ '.agent/rules.md': 'new rule\n', 'folder/file': 'new\n' });
+    symlinkSync(world.home, path.join(world.worktree, 'folder'));
+    const { run } = await agentShell(world, helper, 'worker', { ask: yes });
+    const { output } = await run(`
+      gits=$(git rev-parse --git-common-dir); own=$(git rev-parse --git-dir)
+      git fetch -q
+      echo '* filter=mine' > "$gits/info/attributes" 2>/dev/null
+      ln -sf ${world.home}/written "$own/ORIG_HEAD"; rm -f "$own/logs/HEAD"; ln -s ${world.home}/written "$own/logs/HEAD"
+      git -c core.hooksPath=hooks -c filter.mine.smudge='touch ${world.home}/ran; cat' merge origin/main; echo "code $?"`);
+    expect(output).toContain('code ');
+    expect(['written', 'ran', 'file'].filter((name) => existsSync(path.join(world.home, name)))).toEqual([]);
+  });
+
+  it('keeps an answer for a command that stopped waiting', async () => {
+    const world = makeUpdateWorld();
+    const answer = Promise.withResolvers<boolean>();
+    let asked = 0;
+    const { run, told } = await agentShell(world, helper, 'worker', { ask: () => { asked += 1; return answer.promise; } });
+    await run('git fetch -q; timeout 2 git merge origin/main; echo "code $?"');
+    expect(world.read('.agent/rules.md')).toBe('old rule\n');
+    answer.resolve(true);
+    await vi.waitFor(() => expect(told).toEqual([expect.stringContaining('Run the same git command again and it goes through.')]));
+    expect((await run('git merge origin/main')).code).toBe(0);
+    expect(asked).toBe(1);
+    expect(world.read('.agent/rules.md')).toBe('new rule\n');
+  });
+});

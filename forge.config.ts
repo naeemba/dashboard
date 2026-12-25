@@ -186,6 +186,12 @@ const config: ForgeConfig = {
           config: 'vite.runner.config.ts',
           target: 'main',
         },
+        // `git` and `gh` as an agent in the sandbox finds them.
+        {
+          entry: 'src/main/door/agent-helper-cli-entry.ts',
+          config: 'vite.agent-helper.config.ts',
+          target: 'main',
+        },
         {
           entry: 'src/main/sandbox/sandbox-runtime-worker.mts',
           config: 'vite.sandbox-runtime.config.ts',
