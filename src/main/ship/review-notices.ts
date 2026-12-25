@@ -1,8 +1,8 @@
 // What the project's main is told of a review the app starts or holds (review-flow.ts), so main never
 // polls for a start: every start says so, and a hold nobody is waiting on says why, once per reason.
 // A start, and a hold that passes by itself, are information only: main hears them with the next notice
-// that wakes it (notice-hold.ts), not in a turn of their own.
-import { informationOnly, type InformationOnly, type MainNotice } from '../chat/notice-hold';
+// that wakes it (mailbox.ts), not in a turn of their own.
+import { informationOnly, type InformationOnly, type MainNotice } from '../messages/notice';
 
 export function reviewStartedNotice(title: string, pullRequest: number, pane: string): InformationOnly {
   return informationOnly(`The review of "${title}" started on pull request #${pullRequest} in pane ${pane}.`);

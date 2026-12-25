@@ -4,7 +4,8 @@ import type { PaneMark, Refused } from '../../shared/app/bridge';
 import type { PaneStatus } from './status-lines';
 import type { OpenPullRequest } from '../board/merge-request';
 import type { PoolPorts } from './pane-pool-ports';
-import type { MainNotice } from '../chat/notice-hold';
+import type { MainNotice } from '../messages/notice';
+import type { Address } from '../messages/message-store';
 import type { WorkflowRun } from './watchdog';
 
 // What session-requests.ts is handed by core.ts (session-request-ports.ts), and by its tests' fixture.
@@ -52,7 +53,8 @@ export type SessionPorts = {
   prompt(id: string, text: string): void;
   // pane.send: the text as a screen's prompt, or typed into the pane's shell with Enter after it. Sent
   // by the main of `dispatcherPath`; `handed` when the pane's agent became its worker.
-  send(id: string, text: string, dispatcherPath: string): Promise<{ output: string; handed: boolean } | Refused>;
+  // `from` is the session that asked, null for the app's own words.
+  send(id: string, text: string, dispatcherPath: string, from: Address | null): Promise<{ output: string; handed: boolean } | Refused>;
   // pane.model: the worker moved onto the model named, a screen's session or the terminal's Claude Code.
   model(id: string, name: string): Promise<{ output: string } | Refused>;
   // What the pane's frame and the needs notice draw of its worker: a hook's state, a finish once its
@@ -68,9 +70,19 @@ export type SessionPorts = {
   reported(id: string, text: string, transcript: string | undefined): void;
   // A message into that project's main session, queued behind whatever it is doing (chat-decision-7).
   // Answers with the id `withdraw` takes it back by while it still waits in the queue; an
-  // information-only one is held for the next that wakes main and answers none (notice-hold.ts).
+  // information-only one is held for the next that wakes main and answers none (mailbox.ts).
   tell(slot: number, notice: MainNotice): string;
+  // The same to the main of a project, which may be closed: it is told when the project opens.
+  tellProject(projectPath: string, notice: MainNotice): void;
   withdraw(slot: number, messageId: string): void;
+  // A message to that main written down and not told yet, and then told, as `text` says it by then
+  // (docs/messages). Each answers the id `withdraw` takes it back by.
+  draft(slot: number, text: string): string;
+  tellDraft(slot: number, draft: string, text: string): string;
+  // What the count of messages two sessions send each other is started again by (exchange.ts): the
+  // worker's report to the main in the slot, and a prompt you typed into a worker's terminal.
+  gaveReport(id: string, slot: number): void;
+  personTyped(id: string): void;
   // The worktree a card was shipped into, if it still has one.
   cardWorktree(projectPath: string, cardId: string): string | undefined;
   // The worker at work in a worktree, if one is (agent-in-worktree.ts).

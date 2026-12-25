@@ -8,7 +8,7 @@ import type { SavedQueue } from '../../workers/pane-queue-store';
 import { HELD_NEXT, panePool, QUEUED_NEXT, type PaneQueuePorts } from './queue';
 import { needless } from '../action';
 import type { FrictionDraft } from '../../../shared/friction/friction-entry';
-import { noticeText, wakesMain } from '../../chat/notice-hold';
+import { noticeText, wakesMain } from '../../messages/notice';
 import { limitHoldText } from '../../workers/usage-limit';
 
 // A total cap of `total`, no cap per project.

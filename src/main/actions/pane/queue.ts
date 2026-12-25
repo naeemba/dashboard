@@ -12,7 +12,7 @@ import { budgetNotices, type BudgetHeld } from '../../workers/budget-hold';
 import { isLimitHold } from '../../workers/usage-limit';
 import type { HoldKind } from '../../../shared/workers/worker-roster';
 import { whileOn } from '../../../shared/features/features';
-import { informationOnly, noticeText, type MainNotice } from '../../chat/notice-hold';
+import { informationOnly, noticeText, type MainNotice } from '../../messages/notice';
 
 // The app-held pane pool (workers-decision-11): every start of new work, from `pane start`, a ship
 // and a review, goes through pane.start, which starts it now when a slot is free and nothing is queued

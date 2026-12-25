@@ -1,5 +1,6 @@
 import { workerSessionName } from './dispatch';
 import type { SessionPorts } from './session-ports';
+import type { Address } from '../messages/message-store';
 import { sessionWorktrees } from './session-worktrees';
 import { sessionLines } from './session-lines';
 import { failureText } from '../../shared/errors/failure';
@@ -16,7 +17,7 @@ import { stopNotices } from './stop-notices';
 import { gaveUpText, RESUME_TEXT, turnFailures } from './turn-failures';
 import { liveOwnPane } from './own-pane';
 import { askingSlot, sessionSlot } from './asking-slot';
-import { askerName, projectAsked, type Asker } from './cross-project';
+import { askerAddress, askerName, projectAsked, type Asker } from './cross-project';
 import { releasedPanes } from './released-panes';
 import { briefWarned } from './browser-brief';
 import { stalledState, stallWatch, type Stall } from './stall';
@@ -30,11 +31,12 @@ import { paneClaim } from '../actions/pane/claim';
 import { paneRelease } from '../actions/pane/release';
 import type { WorkerLook } from './auto-release';
 import { letGoAndSay, type Throwaway } from '../actions/worktree/throwaway';
-import { tellWithRow } from './row-notice';
+import { noticeDrafts } from './notice-drafts';
+import { draftRow, tellWithRow } from './row-notice';
 import { entryAbout, entryTitle, holdsSlot, ordinal, STOP_SETTLE_MS, type RunWork } from './pane-pool';
 import { panePool, type PanePoolActions } from '../actions/pane/queue';
 import type { CardStart } from './pane-pool-ports';
-import { informationOnly } from '../chat/notice-hold';
+import { informationOnly } from '../messages/notice';
 import { LIMIT_RESUME_TEXT, limitText, usageLimits, type LimitRead } from './usage-limit';
 
 // What main does with a `session` command: who is asking and what they may touch, against what core.ts
@@ -201,25 +203,40 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
   };
   // Whether the worker is on main's turn: main's, and not on a turn you typed (prompt-source.ts).
   const onMainsTurn = (id: string) => mainsWorker(id) && !prompts.fromUser(id);
+  // The main a worker's notice goes to.
+  const noticeSlot = (id: string) => reportsTo.get(id) ?? mainOf(id);
+  const drafts = noticeDrafts(ports);
+  // What a worker's stop is told as, by its row, or null for one main is told nothing of. Not for a turn
+  // you typed into the worker yourself (prompt-source.ts), nor a pause of one that already reported or
+  // whose work is in: what it waits on is moot. Nor a pause waiting only on CI (pausedOnlyOnCi): the
+  // ceiling timer has measured the time already, and the end of the CI wait gives the pause a fresh
+  // ceiling (the ci-resume below).
+  //
+  // A finished stop was main's worker's when its hook was heard, since only one reaches `state`, and
+  // stays its report when the pane no longer holds main's worker by the time it is told: a worker
+  // that exits inside the settle has its pane cleared by its death before anything forgets it
+  // (workers-decision-18).
+  function noticeOf(id: string, paused: boolean): ((row: string) => string) | null {
+    if (prompts.fromUser(id)) return null;
+    if (paused && (!mainsWorker(id) || reportsRead.has(id) || workIn(id) || pausedOnlyOnCi(states.get(id)?.waiting, sureWakes(id)))) return null;
+    // Read now: a notice told as the worker is let go of (forget) is written after its state is gone.
+    const [name, said, ended, card] = [nameOfPane(id), lastMessages.get(id), endings.get(id), ports.paneCard(id)];
+    // Read when the row is, after the forge answers, by which time the sweep has queued the review.
+    const held = (row: string) => (card !== undefined && pool.reviewHeld(card.id) ? `${row}\t${REVIEW_HELD}` : row);
+    return (row) => doneReport(name, id, held(row), paused, said, ended);
+  }
   const notices = stopNotices({
-    midTurn: (id) => midTurn(reportsTo.get(id) ?? mainOf(id)),
-    // Not for a turn you typed into the worker yourself (prompt-source.ts), nor a pause of one that
-    // already reported or whose work is in: what it waits on is moot. Nor a pause waiting only on CI
-    // (pausedOnlyOnCi): the ceiling timer has measured the time already, and the end of the CI wait
-    // gives the pause a fresh ceiling (the ci-resume below).
-    //
-    // A finished stop was main's worker's when its hook was heard, since only one reaches `state`, and
-    // stays its report when the pane no longer holds main's worker by the time it is told: a worker
-    // that exits inside the settle has its pane cleared by its death before anything forgets it
-    // (workers-decision-18).
+    midTurn: (id) => midTurn(noticeSlot(id)),
+    due(id, paused) {
+      const text = noticeOf(id, paused);
+      if (text !== null) drafts.write(id, noticeSlot(id), text(draftRow(rowOf(id))));
+    },
+    calledOff: drafts.callOff,
     notice(id, paused) {
-      if (prompts.fromUser(id)) return;
-      if (paused && (!mainsWorker(id) || reportsRead.has(id) || workIn(id) || pausedOnlyOnCi(states.get(id)?.waiting, sureWakes(id)))) return;
-      // Read now: a notice told as the worker is let go of (forget) is written after its state is gone.
-      const [name, said, ended, card] = [nameOfPane(id), lastMessages.get(id), endings.get(id), ports.paneCard(id)];
-      // Read when the row is, after the forge answers, by which time the sweep has queued the review.
-      const held = (row: string) => (card !== undefined && pool.reviewHeld(card.id) ? `${row}\t${REVIEW_HELD}` : row);
-      return tellRow(id, (row) => doneReport(name, id, held(row), paused, said, ended), reportsTo.get(id));
+      const text = noticeOf(id, paused);
+      if (text === null) return drafts.callOff(id);
+      if (!paused) ports.gaveReport(id, noticeSlot(id));
+      return tellRow(id, text, noticeSlot(id), drafts.take(id));
     },
     finished: (id, read) => ports.mark(id, read ? 'reported' : 'done'),
   });
@@ -235,7 +252,7 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     if (index === MAIN_INDEX) return void ports.tell(slot, text);
     if (!onMainsTurn(id)) return ports.prompt(id, text);
     const notSent = (why: string) => ports.log(id, `\`${oneLine(text).slice(0, 60)}\` not sent: ${why}`);
-    ports.send(id, text, ports.projectPath(mainOf(id)) ?? '').then(
+    ports.send(id, text, ports.projectPath(mainOf(id)) ?? '', null).then(
       (sent) => { if (isRefused(sent)) notSent(sent.refused); },
       (error: unknown) => notSent(failureText(error)),
     );
@@ -264,11 +281,13 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     marked: ports.limited,
   });
   // A notice to the worker's main carrying its `pane status` line (row-notice.ts), and how to take it back.
-  const tellRow = (id: string, text: (row: string) => string, slot = mainOf(id)): (() => void) => tellWithRow({
-    tell: (said) => ports.tell(slot, said),
+  const rowOf = (id: string) => ({ head: lines.paneHead(id), directory: ports.directoryOf(id) ?? '', card: ports.paneCard(id) });
+  const tellRow = (id: string, text: (row: string) => string, slot = mainOf(id), draft?: string): (() => void) => tellWithRow({
+    draft: (said) => ports.draft(slot, said),
+    tell: (key, said) => ports.tellDraft(slot, key, said),
     withdraw: (messageId) => ports.withdraw(slot, messageId),
     openPullRequests: () => ports.openPullRequests(paneProject(id) ?? ''),
-  }, { head: lines.paneHead(id), directory: ports.directoryOf(id) ?? '', card: ports.paneCard(id) }, text);
+  }, rowOf(id), text, draft);
 
   // A worker the asking project may run or release, open, or why it is not one: one of its own panes,
   // or one it claimed or dispatched elsewhere, the last kept across a restart. Main and the editor are
@@ -427,8 +446,8 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
 
   // Text main sends an agent is work handed to it (pane.send): listed as main's worker if no run made
   // it one, and at work from now, as its prompt hook will say, so nothing closes it on its last stop.
-  async function send(id: string, slot: number, dispatcherPath: string, text: string): Promise<{ output: string } | Refused> {
-    const sent = await ports.send(id, text, dispatcherPath);
+  async function send(id: string, slot: number, dispatcherPath: string, text: string, from: Address | null = null): Promise<{ output: string } | Refused> {
+    const sent = await ports.send(id, text, dispatcherPath, from);
     if (isRefused(sent) || !sent.handed) return sent;
     if (!dispatched.has(id)) dispatched.set(id, { dispatcher: slot, about: workerAbout(text) });
     handedWork(id);
@@ -497,10 +516,7 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     holds,
     open: (projectPath) => ports.slotOf(projectPath) !== -1,
     begin: (entry) => (entry.work.kind === 'run' ? startRun(entry.dispatcherPath, { ...entry.work, card: entry.cardId }) : ports.pool.beginCard(entry, entry.work)),
-    tell(dispatcherPath, notice) {
-      const slot = ports.slotOf(dispatcherPath);
-      if (slot !== -1) ports.tell(slot, notice);
-    },
+    tell: ports.tellProject,
   });
 
   // Send and release are refused a pane the asker may not touch before the action is asked.
@@ -551,6 +567,7 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     if (state === 'running') {
       endings.delete(id);
       prompts.prompted(id, told.promptSource, told.handed === true);
+      if (isTyped(told.promptSource) && prompts.fromUser(id)) ports.personTyped(id);
       states.delete(id);
     } else states.set(id, { state, waiting, since: Date.now() });
     if (state === 'done') pool.settle(id, waiting?.background ?? 0);
@@ -648,7 +665,7 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
       switch (command.kind) {
         case 'claim': return sessionReply(await claim.call({ slot, project: command.project }));
         case 'list': return lines.list(slot, command.all, command.reports);
-        case 'send': return await onWorker(command.id, slot, () => send(command.id, slot, projectPath, command.text));
+        case 'send': return await onWorker(command.id, slot, () => send(command.id, slot, projectPath, command.text, askerAddress(request)));
         case 'model': return await onWorker(command.id, slot, () => ports.model(command.id, command.name));
         case 'start': return sessionReply(await start(command, projectPath, folder, asked));
         case 'queue': return sessionReply(await pool.queue.call({ queueId: command.queueId }));

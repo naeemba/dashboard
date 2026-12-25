@@ -1,0 +1,111 @@
+import type { DatabaseSync } from 'node:sqlite';
+import { MAIN_INDEX } from '../../shared/panes/terminals';
+import { inTransaction } from '../records/state';
+
+// The `messages` table (docs/messages): what the app or a session says to a session, from before it is
+// handed over until it is known to have arrived. Only SQL here; what is handed over, when and how is
+// mailbox.ts's.
+
+// A session by where it sits, which a restart keeps: its project's folder and its place on that page,
+// 0 for the project's main.
+export type Address = { project: string; place: number };
+
+// `wakes` starts a turn; `waits` rides along with the next prompt that does.
+export type Urgency = 'wakes' | 'waits';
+
+// A row's state. `written`: not given to the session. `handed`: given, and the session has not said it took it.
+// `delivered`: it took it. `dropped`: taken back, or its receiver is gone.
+
+export type Message = { key: string; from: Address | null; to: Address; text: string; urgency: Urgency };
+
+export type Outgoing = { key: string; text: string; repeated: boolean };
+
+// How long a delivered or dropped message is kept (messages-decision-5).
+export const KEPT_DAYS = 14;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+export type MessageStore = ReturnType<typeof messageStore>;
+
+// A call that fails is told to `failed` and answers as if there were nothing there. `now` in ms.
+export function messageStore(database: DatabaseSync, failed: (error: unknown) => void, now: () => number) {
+  const TO = 'receiver_project = ? AND receiver_place = ?';
+  // Both ways between two sessions: each address twice, the pair turned round the second time.
+  const BETWEEN = `((sender_project = ? AND sender_place = ? AND ${TO}) OR (sender_project = ? AND sender_place = ? AND ${TO}))`;
+  const pair = (one: Address, other: Address) => [
+    one.project, one.place, other.project, other.place, other.project, other.place, one.project, one.place,
+  ];
+  const insert = database.prepare(`INSERT INTO messages
+    (key, time, sender_project, sender_place, receiver_project, receiver_place, text, urgency, state, counted)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'written', ?)`);
+  const outgoing = database.prepare(`SELECT key, text, repeated FROM messages WHERE ${TO} AND state = 'written' AND urgency = ? ORDER BY id`);
+  const revise = database.prepare("UPDATE messages SET text = ? WHERE key = ? AND state = 'written'");
+  const hand = database.prepare("UPDATE messages SET state = 'handed', carrier = ? WHERE state = 'written' AND key IN (SELECT value FROM json_each(?))");
+  const take = database.prepare("UPDATE messages SET state = 'delivered' WHERE carrier = ? AND state = 'handed'");
+  const dropWritten = database.prepare("UPDATE messages SET state = 'dropped' WHERE key = ? AND state = 'written'");
+  const dropCarrier = database.prepare("UPDATE messages SET state = 'dropped' WHERE key = ? AND state = 'handed'");
+  const putBack = database.prepare("UPDATE messages SET state = 'written', carrier = NULL WHERE carrier = ? AND state = 'handed'");
+  const recover = database.prepare(`UPDATE messages SET state = 'written', carrier = NULL, repeated = 1 WHERE ${TO} AND state = 'handed'`);
+  const recoverMains = database.prepare(`UPDATE messages SET state = 'written', carrier = NULL, repeated = 1 WHERE receiver_place = ${MAIN_INDEX} AND state = 'handed'`);
+  const forget = database.prepare(`UPDATE messages SET state = 'dropped' WHERE ${TO} AND state IN ('written', 'handed')`);
+  const closeProject = database.prepare(`UPDATE messages SET state = 'dropped' WHERE receiver_project = ? AND state IN ('written', 'handed')
+    AND (receiver_place <> ${MAIN_INDEX} OR urgency = 'waits')`);
+  const exchange = database.prepare(`SELECT count(*) AS sent, count(DISTINCT sender_project || char(0) || sender_place) AS senders FROM messages WHERE counted = 1 AND ${BETWEEN}`);
+  const uncountBetween = database.prepare(`UPDATE messages SET counted = 0 WHERE counted = 1 AND ${BETWEEN}`);
+  const uncountSession = database.prepare(`UPDATE messages SET counted = 0 WHERE counted = 1 AND ((sender_project = ? AND sender_place = ?) OR (${TO}))`);
+  const uncountProject = database.prepare('UPDATE messages SET counted = 0 WHERE counted = 1 AND (sender_project = ? OR receiver_project = ?)');
+  const prune = database.prepare("DELETE FROM messages WHERE state IN ('delivered', 'dropped') AND time < ?");
+
+  function attempt<T>(nothing: T, work: () => T): T {
+    // The records close last in a quit, and a session's end is heard after that.
+    if (!database.isOpen) return nothing;
+    try {
+      return work();
+    } catch (error: unknown) {
+      failed(error);
+      return nothing;
+    }
+  }
+  const changes = (work: () => { changes: number | bigint }) => attempt(false, () => Number(work().changes) > 0);
+  const run = (work: () => unknown): void => attempt(undefined, () => { work(); });
+
+  return {
+    // Whether it was written: one that was not is still to be said, only not kept.
+    write: ({ key, from, to, text, urgency }: Message): boolean => changes(() => insert.run(
+      key, new Date(now()).toISOString(), from?.project ?? null, from?.place ?? null, to.project, to.place, text, urgency, from === null ? 0 : 1,
+    )),
+    // What was not given to the session there, oldest first.
+    outgoing: (to: Address, urgency: Urgency): Outgoing[] => attempt([], () => outgoing.all(to.project, to.place, urgency)
+      .map((row) => ({ key: String(row.key), text: String(row.text), repeated: row.repeated === 1 }))),
+    revise: (key: string, text: string): boolean => changes(() => revise.run(text, key)),
+    // These go in the prompt `carrier`, from now until the session says it took it.
+    hand: (carrier: string, keys: readonly string[]): void => run(() => hand.run(carrier, JSON.stringify(keys))),
+    // The session took the prompt.
+    taken: (carrier: string): void => run(() => take.run(carrier)),
+    // Taken back before it was given to the session.
+    dropWritten: (key: string): boolean => changes(() => dropWritten.run(key)),
+    // The prompt was withdrawn: its own message is over, and what rode on it waits for the next.
+    withdrawn(carrier: string): void {
+      run(() => inTransaction(database, () => {
+        dropCarrier.run(carrier);
+        putBack.run(carrier);
+      }));
+    },
+    // The session there ended: what it did not say it took may or may not have arrived.
+    recover: (to: Address): void => run(() => recover.run(to.project, to.place)),
+    // The same for every main, whose sessions all end with the app.
+    recoverMains: (): void => run(() => recoverMains.run()),
+    forget: (to: Address): void => run(() => forget.run(to.project, to.place)),
+    // The project closed: its workers are gone, and what only rode along with its main's next message
+    // goes too. What wakes its main stays, for when it opens again.
+    closeProject: (project: string): void => run(() => closeProject.run(project)),
+    // What two sessions sent each other since the last thing that ends an exchange, and by how many of the two.
+    exchange: (one: Address, other: Address): { sent: number; senders: number } => attempt({ sent: 0, senders: 0 }, () => {
+      const row = exchange.get(...pair(one, other));
+      return { sent: Number(row?.sent ?? 0), senders: Number(row?.senders ?? 0) };
+    }),
+    uncountBetween: (one: Address, other: Address): void => run(() => uncountBetween.run(...pair(one, other))),
+    uncountSession: (at: Address): void => run(() => uncountSession.run(at.project, at.place, at.project, at.place)),
+    uncountProject: (project: string): void => run(() => uncountProject.run(project, project)),
+    prune: (): void => run(() => prune.run(new Date(now() - KEPT_DAYS * DAY_MS).toISOString())),
+  };
+}

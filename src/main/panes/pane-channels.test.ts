@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { PaneShell } from './pane-shell';
-import { paneInterrupt, panePrompt, resizeShellsToScreens } from './pane-channels';
+import { paneInterrupt, panePrompt, resizeShellsToScreens, typeIntoPane } from './pane-channels';
 import { screenKey } from '../../shared/workers/screen-key';
 import { screens } from '../../shared/remote-host/screens';
 
@@ -37,35 +37,45 @@ describe('resizeShellsToScreens', () => {
 });
 
 describe('panePrompt', () => {
-  it('prompts a Claude screen, and types into the shell of a pane that is none, Enter a moment after', () => {
-    vi.useFakeTimers();
-    const written: string[] = [];
-    const prompted: string[] = [];
-    const promptPane = panePrompt(
-      (id) => (id === '2:2' ? { write: (data) => { written.push(data); } } : undefined),
-      (id, text) => id === '2:1' && prompted.push(`${id} ${text}`) > 0,
-      () => null,
-    );
+  const doors = (overrides: Partial<Parameters<typeof panePrompt>[0]> = {}) => {
+    const said: string[] = [];
+    const promptPane = panePrompt({
+      screenPrompt: (id, text) => id === '2:1' && said.push(`screen ${id} ${text}`) > 0,
+      terminalPrompt: (id, text) => { said.push(`terminal ${id} ${text}`); },
+      stopped: () => null, handoverRefusal: () => null, ...overrides,
+    });
+    return { promptPane, said };
+  };
+
+  it('prompts a Claude screen, and the terminal of a pane that is none', () => {
+    const { promptPane, said } = doors();
     expect(promptPane('2:1', 'close it')).toBeNull();
-    promptPane('2:2', 'close it');
-    promptPane('2:9', 'close it');
-    vi.runAllTimers();
-    vi.useRealTimers();
-    expect(prompted).toEqual(['2:1 close it']);
-    expect(written).toEqual(['close it', '\r']);
+    expect(promptPane('2:2', 'close it')).toBeNull();
+    expect(said).toEqual(['screen 2:1 close it', 'terminal 2:2 close it']);
   });
 
-  it('types nothing into a pane whose session is being replaced, and says why', () => {
-    const written: string[] = [];
-    const prompted: string[] = [];
-    const promptPane = panePrompt(
-      () => ({ write: (data) => { written.push(data); } }),
-      (id, text) => prompted.push(`${id} ${text}`) > 0,
-      (id) => (id === '2:1' ? 'a review is starting' : null),
-    );
+  it('says nothing to a pane whose session is being replaced, and says why', () => {
+    const { promptPane, said } = doors({ handoverRefusal: (id) => (id === '2:1' ? 'a review is starting' : null) });
     expect(promptPane('2:1', 'fix it')).toBe('a review is starting');
-    expect(prompted).toEqual([]);
-    expect(written).toEqual([]);
+    expect(said).toEqual([]);
+  });
+
+  it('says nothing for a session that has written to it too often', () => {
+    const { promptPane, said } = doors({ stopped: (from) => (from === null ? null : 'stopped after 10') });
+    expect(promptPane('2:1', 'and you?', { project: '/work/api', place: 0 })).toBe('stopped after 10');
+    expect(promptPane('2:1', 'job done')).toBeNull();
+    expect(said).toEqual(['screen 2:1 job done']);
+  });
+});
+
+describe('typeIntoPane', () => {
+  it('types the text, then Enter a moment after', () => {
+    vi.useFakeTimers();
+    const written: string[] = [];
+    typeIntoPane((data) => { written.push(data); }, 'close it');
+    vi.runAllTimers();
+    vi.useRealTimers();
+    expect(written).toEqual(['close it', '\r']);
   });
 });
 

@@ -12,6 +12,7 @@ import { realPath } from '../app/real-path';
 import type { BoardChanges } from '../board/board-changes';
 import { openPullRequests } from '../board/merge-request';
 import type { registerChatSessions } from '../chat/chat-sessions';
+import type { appMail } from '../messages/app-mail';
 import { projectInSlot, sessionSlot } from '../manager/manager-terminals';
 import type { SlotPanes } from '../panes/slot-panes';
 import { projectNamedInFile } from '../projects/project-named';
@@ -42,7 +43,8 @@ export type SessionRequestMain = {
   sendToRenderer(channel: string, ...payload: unknown[]): void;
   prompt: SessionPorts['prompt'];
   browser: Pick<ReturnType<typeof browserActions>, 'turnEnded'>;
-  chats: Pick<ReturnType<typeof registerChatSessions>, 'tell' | 'withdraw'>;
+  chats: Pick<ReturnType<typeof registerChatSessions>, 'withdraw'>;
+  mail: Pick<ReturnType<typeof appMail>, 'tell' | 'tellProject' | 'draftTo' | 'sendDraftTo' | 'reported' | 'personTyped'>;
   worktree: Pick<ReturnType<typeof worktreeActions>, 'makeThrowaway' | 'throwawayPorts'>;
   hasKeyboard: SessionPorts['hasKeyboard'];
   boardLog: Pick<BoardChanges, 'latest'>;
@@ -98,12 +100,16 @@ export function sessionRequestPorts(main: SessionRequestMain): SessionPorts {
     modelOf: pane.modelOf,
     taskNameOf: pane.nameOf,
     prompt: main.prompt,
-    send: (id, text, dispatcherPath) => pane.send.call({ id, text, dispatcherPath }),
+    // The sender's project as this run spells it, which the messages it gets go by.
+    send: (id, text, dispatcherPath, from) => pane.send.call({
+      id, text, dispatcherPath, from: from && { ...from, project: projectIn(readings.slotOfProject(from.project))?.path ?? from.project },
+    }),
     model: (id, name) => pane.model.call({ id, name }),
     mark: (id, state) => main.sendToRenderer('pane:mark', id, state), turnEnded: (id) => main.browser.turnEnded(id),
     reported: main.reported,
     limited: (id, state) => main.sendToRenderer('pane:limit', id, state),
-    tell: main.chats.tell,
+    tell: main.mail.tell, tellProject: main.mail.tellProject, draft: main.mail.draftTo, tellDraft: main.mail.sendDraftTo, gaveReport: main.mail.reported,
+    personTyped: main.mail.personTyped,
     withdraw: (slot, messageId) => { main.chats.withdraw(slot, messageId).catch(() => undefined); },
     cardWorktree(projectPath, cardId) {
       const entry = entryForCard(worktrees.entries(), cardId);

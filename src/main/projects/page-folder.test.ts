@@ -31,6 +31,7 @@ describe('pageFolder', () => {
       'src/main/projects/page-folder.ts': 1,
       'src/main/panes/pane-shells.ts': 2,
       'src/main/chat/chat-channels.ts': 1,
+      'src/main/messages/app-mail.ts': 3,
       'src/main/workers/session-requests.ts': 3,
       'src/main/actions/session/rename.ts': 1,
     });

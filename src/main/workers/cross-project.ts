@@ -4,7 +4,8 @@ import { MANAGER_SLOT } from '../../shared/manager/manager';
 import { MAIN_INDEX, paneFromId } from '../../shared/panes/terminals';
 import { realPath } from '../app/real-path';
 import type { ProjectNamed } from '../projects/project-named';
-import { mainSessionName, workerSessionName } from './dispatch';
+import type { Address } from '../messages/message-store';
+import { mainSessionName, sessionNameAt } from './dispatch';
 import type { SessionRequest } from './session-cli';
 
 // Work in another project goes through that project's main, which runs it on its own board and with
@@ -19,8 +20,12 @@ export type Asker = Pick<SessionRequest, 'pane' | 'paneProject'>;
 // it ran in, or you, typing it outside the app.
 export function askerName({ pane, paneProject }: Asker): string {
   if (pane === undefined || paneProject === undefined) return 'a command typed outside the app';
-  const { index } = paneFromId(pane);
-  return index === MAIN_INDEX ? mainSessionName(paneProject) : workerSessionName(paneProject, index);
+  return sessionNameAt(paneProject, paneFromId(pane).index);
+}
+
+// Where the session a request came from gets its messages, or null for a command typed outside the app.
+export function askerAddress({ pane, paneProject }: Asker): Address | null {
+  return pane === undefined || paneProject === undefined ? null : { project: paneProject, place: paneFromId(pane).index };
 }
 
 // The project whose main sent the request, or null when no project's main did. The manager's main is
@@ -43,8 +48,8 @@ export function crossProjectRefusal(asker: Asker, targetPath: string): string | 
   return `${targetPath} is another project's: a main never starts work on another project's page.`
     + ` Ask its main instead: \`node "$DASHBOARD_COMMAND" project open <its name>\` opens it if it is closed`
     + ` and prints its main's session name (${mainSessionName(targetPath)} unless another folder took that slug),`
-    + ` then SendMessage that session the task, saying you are ${mainSessionName(paneProject)}, so it`
-    + ' reports back to you when the work is done.';
+    + ' then give that session the task with `node "$DASHBOARD_COMMAND" message send <that name> "<the task>"`:'
+    + ' the app tells it who asks, and it reports back to you when the work is done.';
 }
 
 // The project a --project word names (null for no word), or why the asker may not start work there:

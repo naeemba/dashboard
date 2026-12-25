@@ -1,7 +1,7 @@
 import path from 'node:path';
 import { sessionRequests } from './session-requests';
 import type { SessionPorts, WorkerStart } from './session-ports';
-import { noticeText } from '../chat/notice-hold';
+import { noticeText } from '../messages/notice';
 import { paneFromId, paneLabel } from '../../shared/panes/terminals';
 import { agentAtWorkIn } from '../panes/agent-in-worktree';
 
@@ -33,6 +33,11 @@ export function project(overrides: Partial<SessionPorts> = {}) {
   const told: string[] = [];
   // The told messages taken back, by their place in `told`.
   const withdrawn: string[] = [];
+  // The notices written down before they are told, by the key each has; a told or withdrawn one is gone.
+  const drafts = new Map<string, string>();
+  let draftsWritten = 0;
+  // The panes the person typed a prompt of their own into.
+  const personTyped: string[] = [];
   const typed: string[] = [];
   // What went into a pane bare, handing it to no main.
   const prompted: string[] = [];
@@ -83,10 +88,22 @@ export function project(overrides: Partial<SessionPorts> = {}) {
       if (handed) workers.set(id, dispatcherPath);
       return { output: `typed into ${id}`, handed };
     },
-    prompt: (id, text) => { prompted.push(`${id} ${text}`); },
+    prompt: (id, text) => { prompted.push(`${id} ${text}`); return null; },
     model: async (id, name) => ({ output: `${id} runs on ${name} now` }),
     tell: (slot, notice) => String(told.push(`${slot} ${noticeText(notice)}`) - 1),
-    withdraw: (slot, messageId) => { withdrawn.push(`${slot} ${messageId}`); },
+    tellProject: (projectPath, notice) => { told.push(`${ports.slotOf(projectPath)} ${noticeText(notice)}`); },
+    draft(slot, text) {
+      const key = `draft-${++draftsWritten}`;
+      drafts.set(key, `${slot} ${text}`);
+      return key;
+    },
+    tellDraft(slot, key, text) {
+      drafts.delete(key);
+      return String(told.push(`${slot} ${text}`) - 1);
+    },
+    gaveReport: () => undefined,
+    personTyped: (id) => { personTyped.push(id); },
+    withdraw: (slot, messageId) => { if (!drafts.delete(messageId)) withdrawn.push(`${slot} ${messageId}`); },
     cardWorktree: (_projectPath, cardId) => ({ 'card-1': '/work/api.worktrees/card-one', 'card-3': '/work/api.worktrees/card-three' })[cardId],
     // The app's own answer, over this fake's panes and folders as the test left them.
     agentAtWorkIn: (worktree, except) => agentAtWorkIn(worktree, { ...ports, ids: open.map((index) => `2:${index}`) }, except),
@@ -140,5 +157,5 @@ export function project(overrides: Partial<SessionPorts> = {}) {
   };
   const answer = readyRequests(ports);
   const ask = (commandArguments: string[], directory = '/work/api') => answer({ directory, args: commandArguments });
-  return { ports, ask, open, agents, workers, started, closed, marked, turnsEnded, removed, told, withdrawn, typed, prompted, released, keyboard, finishedCards, interrupted };
+  return { ports, ask, open, agents, workers, started, closed, marked, turnsEnded, removed, told, withdrawn, drafts, personTyped, typed, prompted, released, keyboard, finishedCards, interrupted };
 }

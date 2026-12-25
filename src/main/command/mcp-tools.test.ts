@@ -5,6 +5,7 @@ import { PROJECT_USAGE } from '../projects/project-cli';
 import { SESSION_USAGE } from '../workers/session-cli';
 import { BUDGET_USAGE } from './budget-cli';
 import { WORKERS_USAGE } from './workers-cli';
+import { MESSAGE_USAGE } from '../messages/message-cli';
 import { JOB_USAGE } from '../jobs/job-cli';
 import { FEEDBACK_USAGE } from '../friction/feedback-cli';
 import { PULL_REQUEST_USAGE } from './pull-request-cli';
@@ -46,7 +47,7 @@ describe('toolArguments', () => {
 
 describe('the tools against the usages', () => {
   const usages: Record<string, string> = {
-    board: BOARD_USAGE, pane: SESSION_USAGE, project: PROJECT_USAGE, browser: BROWSER_USAGE, pr: PULL_REQUEST_USAGE, docs: DOCS_USAGE, budget: BUDGET_USAGE, workers: WORKERS_USAGE, job: JOB_USAGE, feedback: FEEDBACK_USAGE, page: PAGE_USAGE, app: APP_USAGE,
+    board: BOARD_USAGE, pane: SESSION_USAGE, project: PROJECT_USAGE, browser: BROWSER_USAGE, pr: PULL_REQUEST_USAGE, docs: DOCS_USAGE, budget: BUDGET_USAGE, workers: WORKERS_USAGE, job: JOB_USAGE, message: MESSAGE_USAGE, feedback: FEEDBACK_USAGE, page: PAGE_USAGE, app: APP_USAGE,
   };
   // `  board list ...`, `  browser back|forward|reload <tab>`: the verbs each usage lists.
   const usageVerbs = Object.entries(usages).flatMap(([noun, usage]) => [...usage.matchAll(new RegExp(`^  ${noun} ([a-z][a-z|-]*)`, 'gm'))]

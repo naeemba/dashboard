@@ -3,12 +3,13 @@ import type { WorkerState } from '../../shared/app/bridge';
 import type { ChatEvent } from '../../shared/chat/chat-transcript';
 import { isRecord } from '../../shared/app/is-record';
 import { isFilledTextOrNull } from '../actions/input';
-import { paneFromId, terminalId } from '../../shared/panes/terminals';
+import { MAIN_INDEX, paneFromId, terminalId } from '../../shared/panes/terminals';
 import { screenKey } from '../../shared/workers/screen-key';
 import { choicePreferences, workerChoiceOf, type WorkerChoice } from '../../shared/workers/worker-choice';
 import type { StopWaiting } from '../../shared/workers/worker-roster';
 import type { KeptValue } from '../records/state';
 import type { ScreenSession } from '../chat/chat-sessions';
+import type { Address } from '../messages/message-store';
 import { hookTold, stopWaiting, type HookTold } from './session-cli';
 import type { ScreenHost } from './screen-host-client';
 import { screenOwner } from './screen-owner';
@@ -45,8 +46,12 @@ export type ScreenPorts = {
   kept: KeptValue;
   // The pages' panes changed: every screen redraws them, this one now drawn as a Claude screen.
   changed(): void;
-  // A message into the session under the key, which starts it: the worker's first prompt.
-  tell(key: number, text: string): void;
+  // A message into the session under the key, which starts it, from the session `from`, null for the app.
+  tell(key: number, text: string, from: Address | null): void;
+  // Whether something the app or a session said to a worker that did not outlive the app is still owed it.
+  owed(key: number): boolean;
+  // What was still on its way to a worker that sat here before.
+  forgetMail(id: string): void;
   stop(key: number): void;
   // Starts the session under the key, which takes up one the screen host kept.
   start(key: number): void;
@@ -153,8 +158,10 @@ export function screenWorkers(ports: ScreenPorts) {
     byKey.set(screenKey(id), worker);
   }
 
-  // Whether there was one to stop. The caller saves.
+  // Whether there was one to stop. The caller saves. What was on its way to it goes with it, or the next
+  // worker in the pane would be given it.
   function forget(id: string): boolean {
+    ports.forgetMail(id);
     if (!live.delete(id)) return false;
     byKey.delete(screenKey(id));
     ports.stop(screenKey(id));
@@ -177,16 +184,16 @@ export function screenWorkers(ports: ScreenPorts) {
       save();
       // Drawn first, so the screen is there for the prompt to land on.
       ports.changed();
-      if (screen.prompt !== null) ports.tell(screenKey(id), screen.prompt);
+      if (screen.prompt !== null) ports.tell(screenKey(id), screen.prompt, dispatcherPath === null ? null : { project: dispatcherPath, place: MAIN_INDEX });
     },
     has: (id: string): boolean => live.has(id),
     // `pane send` to a worker screen: the text as its next prompt. False for a pane that is not one.
     // A sent prompt puts the worker back at work, so a session that then fails to start is reported.
-    send(id: string, text: string): boolean {
+    send(id: string, text: string, from: Address | null): boolean {
       const worker = live.get(id);
       if (!worker) return false;
       worker.done = false;
-      ports.tell(screenKey(id), text);
+      ports.tell(screenKey(id), text, from);
       return true;
     },
     // Whether the worker is at work, for a sweep that would take its worktree: until its turn ends.
@@ -235,14 +242,14 @@ export function screenWorkers(ports: ScreenPorts) {
     // The project opened in `slot`: the workers saved for it, back under this slot's pane ids, each to
     // be opened again as main's worker, or as yours for one with no dispatcher. Their sessions start
     // when shown or told something, except one the screen host kept, taken up at once so what it did
-    // while the app was away is heard.
+    // while the app was away is heard, and one a message is still owed.
     comeBack(slot: number, projectPath: string): Saved[] {
       const back = waiting.filter((saved) => saved.projectPath === projectPath);
       waiting = waiting.filter((saved) => saved.projectPath !== projectPath);
       for (const saved of back) {
         const id = terminalId(slot, saved.index);
         add(id, saved, true);
-        if (ports.host.kept(saved.session)) ports.start(screenKey(id));
+        if (ports.host.kept(saved.session) || ports.owed(screenKey(id))) ports.start(screenKey(id));
       }
       if (back.length > 0) save();
       return back;

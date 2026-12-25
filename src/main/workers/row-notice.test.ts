@@ -8,14 +8,16 @@ const open: OpenPullRequest = { branch: 'status-branch', pull: { number: 5, stat
 
 function fake(answer: () => Promise<readonly OpenPullRequest[]>) {
   const told: string[] = [];
+  const drafted: string[] = [];
   const withdrawn: string[] = [];
   let asked = 0;
   const ports: RowNoticePorts = {
-    tell: (text) => { told.push(text); return `m${told.length}`; },
+    draft: (text) => { drafted.push(text); return `draft${drafted.length}`; },
+    tell: (draft, text) => { told.push(text); return `${draft} told`; },
     withdraw: (messageId) => withdrawn.push(messageId),
     openPullRequests: () => { asked += 1; return answer(); },
   };
-  return { ports, told, withdrawn, asked: () => asked };
+  return { ports, drafted, told, withdrawn, asked: () => asked };
 }
 
 describe('tellWithRow', () => {
@@ -25,7 +27,7 @@ describe('tellWithRow', () => {
     expect(told).toEqual(['stopped 1:2\tW2\tdone\t/w']);
     expect(asked()).toBe(0);
     takeBack();
-    expect(withdrawn).toEqual(['m1']);
+    expect(withdrawn).toEqual(['draft1 told']);
   });
 
   it('tells a card\'s pane once the forge answers, with its pull request\'s number and state', async () => {
@@ -35,7 +37,15 @@ describe('tellWithRow', () => {
     await nextTurn();
     expect(told).toEqual(['1:2\tW2\tdone\t/w\t443e305a Review "Status"\tstatus-branch\t#5 open']);
     takeBack();
-    expect(withdrawn).toEqual(['m1']);
+    expect(withdrawn).toEqual(['draft1 told']);
+  });
+
+  it('writes the notice down before the forge is asked, and takes one written already', () => {
+    const { ports, drafted } = fake(() => new Promise(() => undefined));
+    tellWithRow(ports, { head: '1:2\tW2\tdone', directory: '/w', card }, (row) => row);
+    expect(drafted).toEqual([expect.stringContaining('1:2\tW2\tdone\t/w\t443e305a Review')]);
+    tellWithRow(ports, { head: '1:3\tW3\tdone', directory: '/w', card }, (row) => row, 'written before');
+    expect(drafted).toHaveLength(1);
   });
 
   it('says the pull request is unknown when the forge cannot answer', async () => {
@@ -50,6 +60,6 @@ describe('tellWithRow', () => {
     tellWithRow(ports, { head: '1:2\tW2\tdone', directory: '/w', card }, (row) => row)();
     await nextTurn();
     expect(told).toEqual([]);
-    expect(withdrawn).toEqual([]);
+    expect(withdrawn).toEqual(['draft1']);
   });
 });

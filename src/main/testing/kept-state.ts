@@ -15,11 +15,17 @@ afterAll(() => {
   for (const database of open.splice(0)) database.close();
 });
 
-export function testState(): KeptState {
-  const fail = (what: unknown): never => { throw what instanceof Error ? what : new Error(String(what)); };
-  const database = openRecords(path.join(temporaryFolder('state-'), 'dashboard.sqlite'), fail);
+const fail = (what: unknown): never => { throw what instanceof Error ? what : new Error(String(what)); };
+
+// A records file of its own, or the one a restart finds (copyAsKilled).
+export function testRecords(file = path.join(temporaryFolder('state-'), 'dashboard.sqlite')) {
+  const database = openRecords(file, fail);
   open.push(database);
-  return keptState(database, (_kind, error) => fail(error));
+  return { file, database };
+}
+
+export function testState(): KeptState {
+  return keptState(testRecords().database, (_kind, error) => fail(error));
 }
 
 // The records as a kill leaves them, in a folder of their own: copied from under the connection that
