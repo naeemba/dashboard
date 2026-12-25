@@ -10,11 +10,13 @@ import { temporaryFolder } from './testing/temporary-folder';
 
 // app-rule-3: whatever core reaches, however far down, none of it is Electron.
 vi.mock('electron', () => { throw new Error('core imported electron'); });
+// No pane host is there to answer, so none is waited for (workflow-decision-15).
+vi.mock('./panes/pane-host-client', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('./panes/pane-host-client')>();
+  return { ...actual, paneHost: (options: Parameters<typeof actual.paneHost>[0]) => actual.paneHost({ ...options, connectTries: 0 }) };
+});
 
 const refused = (what: string) => (): never => { throw new Error(`core started and asked to ${what}`); };
-
-// Past the five seconds a project's first open waits for a pane host that is not there.
-const HOST_GIVEN_UP_MS = 30_000;
 
 it('starts in plain Node on a temporary folder, opens and closes a project, keeps a card and stops', async () => {
   // Everything core finds for itself, from a home of its own: no program on the PATH reaches this
@@ -64,4 +66,4 @@ it('starts in plain Node on a temporary folder, opens and closes a project, keep
   } finally {
     core.stop();
   }
-}, HOST_GIVEN_UP_MS);
+});
