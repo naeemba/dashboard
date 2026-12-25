@@ -489,7 +489,7 @@ export function launchPaneHost(shell: string | undefined, entry: string, socket:
   child.unref();
   return new Promise((resolve) => {
     child.on('error', (error: NodeJS.ErrnoException) => resolve(error.code === 'ENOENT' ? `${launch.file} was not found` : failureText(error)));
-    // A host that leaves with 0 found another at its address (claimHostSocket), which is about to answer.
+    // A host that leaves with 0 found another answering at its address (claimHostSocket): the next try reaches it.
     child.on('exit', (code, signal) => {
       // 127 is a shell's own word for a program it did not find.
       if (code === 127) resolve(`${launch.file} found no node on its PATH`);

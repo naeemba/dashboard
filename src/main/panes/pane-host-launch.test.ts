@@ -55,7 +55,7 @@ posixCommandsSuite('a pane host that cannot start', () => {
     expect(await toldOf(shell)).toContain(`could not start: ${shell} ended with 1 and nothing answers at `);
   });
 
-  // It left the address to a host that has it (claimHostSocket), which may still be about to answer.
+  // It found another host answering at its address (claimHostSocket), so the next try should reach that one.
   it('is waited for when it left without failing', async () => {
     expect(await toldOf(shellThatExits(0), 2)).toContain('No pane host answered');
   });
