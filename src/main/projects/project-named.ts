@@ -2,7 +2,7 @@ import { homedir } from 'node:os';
 import { resolve } from 'node:path';
 import { wholePath } from '../app/whole-path';
 import { knownFolders, type KnownFolders } from './known-folders';
-import { folderName, initialPaths, namedFolders } from './projects-first';
+import { folderName, namedFolders } from './projects-first';
 import { findProjects, projectsListed, readProjectsFile, type Project } from './projects-file';
 
 // The one project a word names in ~/.dashboard/projects.yaml, for whatever opens or dispatches into a
@@ -55,7 +55,7 @@ function knownProjectNamed(folders: KnownFolders, word: string, home: string): P
   const whole = wholePath(said, home);
   // resolve drops the trailing / that tab completion adds, which the stored folders never have.
   const asked = whole === undefined ? undefined : resolve(whole);
-  const named = namedFolders(initialPaths(folders));
+  const named = namedFolders(folders);
   const byPath = named.find(({ path }) => path === asked);
   if (byPath) return { ok: true, ...byPath };
   const candidates = named.filter(({ name, path }) => name.toLowerCase() === wanted || folderName(path).toLowerCase() === wanted);

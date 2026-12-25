@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dismissClears, ERROR_LIFETIME_MS, messageLifetime, NOTICE_LIFETIME_MS, raisesErrorBanner, writeStatus, type StatusBar } from './status-message';
+import { dismissClears, ERROR_LIFETIME_MS, messageLifetime, NOTICE_LIFETIME_MS, raisesErrorBanner, writeStatus, type StatusBar, type StatusLine } from './status-message';
 import { FAILURE_REPEAT_WINDOW_MS } from '../../shared/app/log-entry';
 
 describe('messageLifetime', () => {
@@ -32,15 +32,16 @@ describe('raisesErrorBanner', () => {
 
 describe('dismissClears', () => {
   it('clears a line on a click or Escape unless it is held', () => {
-    expect(dismissClears({ owner: 'update', message: 'Saved', held: false })).toBe(true);
-    expect(dismissClears({ owner: 'update', message: 'Downloading…', held: true })).toBe(false);
+    expect(dismissClears({ owner: 'update', message: 'Saved', held: false, kind: 'notice' })).toBe(true);
+    expect(dismissClears({ owner: 'update', message: 'Downloading…', held: true, kind: null })).toBe(false);
   });
 });
 
 describe('writeStatus', () => {
-  const downloading = { owner: 'update', message: 'Downloading Dashboard v2.81.0…', held: true };
-  const failed = { owner: 'jobs', message: 'Job failed', held: false };
-  const clear = (owner: string) => ({ owner, message: '', held: false });
+  const downloading: StatusLine = { owner: 'update', message: 'Downloading Dashboard v2.81.0…', held: true, kind: null };
+  const failed: StatusLine = { owner: 'jobs', message: 'Job failed', held: false, kind: 'error' };
+  const out: StatusLine = { owner: 'update', message: 'Dashboard v2.81.0 is out', held: false, kind: null };
+  const clear = (owner: string): StatusLine => ({ owner, message: '', held: false, kind: null });
   const empty: StatusBar = { shown: null, held: null };
 
   it('shows the held line again once a newer message clears', () => {
@@ -53,12 +54,26 @@ describe('writeStatus', () => {
     const dropped = writeStatus(covered, clear('update'));
     expect(dropped).toEqual({ shown: failed, held: null });
     expect(writeStatus(dropped, clear('jobs')).shown).toBeNull();
-    const ready = { owner: 'update', message: 'Dashboard v2.81.0 is ready', held: false };
+    const ready: StatusLine = { ...out, message: 'Dashboard v2.81.0 is ready' };
     expect(writeStatus(writeStatus(empty, downloading), ready)).toEqual({ shown: ready, held: null });
   });
   it('leaves the bar alone when someone else clears it', () => {
     const shown = writeStatus(empty, failed);
     expect(writeStatus(shown, clear('board'))).toEqual(shown);
     expect(writeStatus(shown, clear('jobs')).shown).toBeNull();
+  });
+  it('keeps an error until it goes, then shows the line that says how things stand, once', () => {
+    const waiting = writeStatus(writeStatus(empty, failed), out);
+    expect(waiting.shown).toBe(failed);
+    const after = writeStatus(waiting, clear('jobs'));
+    expect(after.shown).toBe(out);
+    expect(writeStatus(after, clear('update'))).toEqual(empty);
+    expect(writeStatus(waiting, clear('update'))).toEqual({ shown: failed, held: null });
+  });
+  it('lets such a line cover a notice, and never push out work under way', () => {
+    const saved: StatusLine = { owner: 'board', message: 'Saved', held: false, kind: 'notice' };
+    expect(writeStatus(writeStatus(empty, saved), out).shown).toBe(out);
+    const covered = writeStatus(writeStatus(empty, downloading), failed);
+    expect(writeStatus(covered, { ...out, owner: 'budget' })).toEqual(covered);
   });
 });

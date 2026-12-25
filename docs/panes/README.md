@@ -188,7 +188,7 @@ scope, so a dev server an agent detached there ends with the pane.
 Folders: `src/main/panes/`, `src/shared/panes/`, `src/renderer/panes/`.
 
 - Layout: `pane-arrangement.ts` (the split, the order and the heights, and
-  their parse out of `session.json`), `pane-arrangement-view.ts` (the drag
+  their parse out of the saved layout), `pane-arrangement-view.ts` (the drag
   handles, the keys and the drawing, by CSS variables and flex `order`),
   `src/shared/keys/pane-layout-actions.ts` (the layout keys' rows) and
   `src/renderer/app/apply-layout.ts` (the layout put back at a restore).

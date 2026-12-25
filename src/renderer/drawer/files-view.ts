@@ -31,7 +31,7 @@ type FilesPorts = {
   // The viewer's Edit row: the file in the project's nvim.
   edit(path: string): void;
   onError(message: string): void;
-  // A tab opened, closed, walked to or scrolled: the status bar and session.json follow.
+  // A tab opened, closed, walked to or scrolled: the status bar and the saved layout follow.
   onChanged(): void;
 };
 

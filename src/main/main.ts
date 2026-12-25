@@ -81,15 +81,12 @@ import { workerScreenHost } from './workers/screen-host-client';
 import { channels, registerWithIpc } from './app/channels';
 import { paneExitEntry } from '../shared/app/log-entry';
 import { registerLog } from './app/log-ipc';
-import { errorDetail } from '../shared/app/log-error';
-import { recordsFile } from './records/records-file';
-import { openRecords } from './records/open-records';
-import { eventWriter } from './records/events';
+import { appRecords } from './records/app-records';
+import { registerSnoozes } from './manager/snooze-store';
 import { registerWhatsNew } from './app/whats-new-store';
 import { registerProjectFiles, watchProjectBoard } from './app/project-files-ipc';
 import { syncBoard } from './board/board-sync-git';
 import { boardSyncQueue } from './board/board-sync-queue';
-import { SESSION_FILE } from './app/session';
 import { sessionIndexStore } from './workers/session-index-store';
 import { registerDrawer } from './drawer/drawer-ipc';
 import { sessionStore } from './app/session-store';
@@ -147,15 +144,15 @@ process.on('uncaughtException', (error: unknown) => failures.report(error));
 process.on('unhandledRejection', (error: unknown) => failures.report(error));
 const table = channels();
 const logStore = registerLog(table, app.getPath('userData'), sendToRenderer);
-registerWhatsNew(table, app.getPath('userData'));
 registerFriction(table, app.getPath('userData'), sendToRenderer);
 const appWarning = (message: string) => logStore.log({ level: 'warn', kind: 'app', message });
 // Something the person has to know: in the log, and on the bar once there is one.
 const tellPerson = (message: string) => { appWarning(message); failures.hold(message); };
-// The app's own records, held open until the quit. A file it cannot open throws, and the launch stops
-// here with a box naming it, before a project or a pane comes back (records-decision-3).
-const records = openRecords(recordsFile(app.getPath('userData'), app.getPath('home'), process.platform), tellPerson);
-const recordEvent = eventWriter(records, (error) => logStore.log({ level: 'error', kind: 'app', message: `Event not recorded: ${failureText(error)}`, error: errorDetail(error) }));
+// Stops the launch when it cannot open them (records-decision-3), and reads 2.x's files in before
+// anything below reads the state they held.
+const { database: records, recordEvent, kept } = appRecords({ userData: app.getPath('userData'), home: app.getPath('home'), platform: process.platform }, { tell: tellPerson, log: logStore.log });
+registerSnoozes(table, kept.value('snoozes'));
+registerWhatsNew(table, app.getPath('userData'), kept.value('layout').read() !== undefined);
 const boardLog = boardChanges((draft) => logStore.log(draft), peekBoard, (project, { card, from, to }, by) => recordEvent({ kind: 'card.moved', project, card, detail: { from, to, by } }));
 const boardSync = boardSyncQueue((projectPath) => syncBoard(projectPath), (project, message) => logStore.log({ level: 'warn', kind: 'board', project, message }));
 
@@ -175,7 +172,7 @@ const projectIn = (slot: number): Project | undefined => projectInSlot(projects,
 // The recently opened projects live next to the app's other per-user state.
 const recentsFile = path.join(app.getPath('userData'), RECENTS_FILE);
 const worktreesFile = path.join(app.getPath('userData'), 'worktrees.json');
-readProjectNames(path.join(app.getPath('userData'), 'project-names.json'));
+readProjectNames(kept.rows('project-names'));
 // The record as this launch starts it, every pane cleared; worktree-record-at-launch.ts says why, and
 // stops the launch on a record it cannot read.
 const { entries: recordAtLaunch, panes: agentPanesBeforeLaunch } = worktreeRecordAtLaunch(worktreesFile);
@@ -273,7 +270,7 @@ const handovers = paneHandovers();
 const promptPane = panePrompt((id) => shells.get(id), (id, text) => workerScreens.send(id, text), handovers.refusal);
 // Each project's browser tabs, beside the window: browser-actions.ts. Its slotOfProject port is an arrow
 // because slotOfProject is made further down, with the other pane readings.
-const browser = browserActions(table, { window: liveWindow, keys: () => settings.keys, proxy: () => settings.browser.proxy }, { hasCommand: (id) => terminalCommands.has(id), projectPath: (slot) => projectIn(slot)?.path, slotOfProject: (projectPath) => slotOfProject(projectPath) }, { tellMain: (slot, text) => { chats.tell(slot, text); }, tellWorker: promptPane, mainOf: (pane) => workerAnswers.mainOf(pane), idleMinutes: () => settings.browser.idleMinutes }, () => remote.current() !== null);
+const browser = browserActions(table, { window: liveWindow, keys: () => settings.keys, proxy: () => settings.browser.proxy }, { hasCommand: (id) => terminalCommands.has(id), projectPath: (slot) => projectIn(slot)?.path, slotOfProject: (projectPath) => slotOfProject(projectPath) }, { tellMain: (slot, text) => { chats.tell(slot, text); }, tellWorker: promptPane, mainOf: (pane) => workerAnswers.mainOf(pane), idleMinutes: () => settings.browser.idleMinutes }, kept.rows('browser-tabs'), () => remote.current() !== null);
 // Every pane's shell, pane-shells.ts's to spawn and listen to.
 const panes = paneShells({
   host: shellHost, commands: terminalCommands, screens: paneScreens, environment: paneEnvironment, leases,
@@ -426,7 +423,7 @@ function startMainsWaitedOn(): void {
   for (const slot of [MANAGER_SLOT, ...projects.keys()]) session.start.call({ slot, from: 'restart' }).catch(() => undefined);
 }
 
-// The panes main's worker is in now, which the `session` command may release and session.json marks so
+// The panes main's worker is in now, which the `session` command may release and the saved layout marks so
 // a restart knows them again. A pane leaves the set when its agent exits, anything else starts in it, or
 // it closes, so release never kills what somebody else put there afterwards. Each names the path of the
 // page whose main dispatched it, the one it reports to.
@@ -453,7 +450,7 @@ function placeProject(projectPath: string): number {
   // rememberRecentPath and listOpenedProject swallow their own failures: the shells are already running,
   // so losing the history entry or the projects.yaml one must not fail the open and strand them on a
   // slot the renderer has no page for.
-  if (!picked.missing) { rememberRecentPath(recentsFile, picked.path); listOpenedProject(picked.path); }
+  if (!picked.missing) { rememberRecentPath(recentsFile, picked.path, openProjectPaths()); listOpenedProject(picked.path); }
   sendToRenderer('projects:change', openProjects());
   return index;
 }
@@ -485,7 +482,7 @@ const openProjectPaths = (): string[] => projects.flatMap((project) => (project 
 // Claude Code's own session logs, read for what each project and each pane has cost. What it reads and
 // when is usage-sweep.ts's; what is handed over here is the four things only main can answer.
 const tokenUsage = usageSweep({
-  countsFile: path.join(app.getPath('userData'), 'usage-counts.json'),
+  counts: kept.texts('usage-counts'),
   panePids: () => new Map([...shells].map(([id, terminalProcess]) => [terminalProcess.pid, id])),
   openProjects: openProjectPaths,
   processTree,
@@ -511,9 +508,9 @@ table.handle('budget:read', () => ({ reading: readText(WEEKLY_USAGE_FILE), budge
 
 // Read once at startup and written back whenever the layout changes or a pane's Claude session does,
 // so a crash loses at most the change you were making, or half a minute of sessions.
-const claudeSessions = sessionStore(table, path.join(app.getPath('userData'), SESSION_FILE), slotOfProject, (id) => mainsWorkers.get(id), (id) => pane.nameOf(id));
+const claudeSessions = sessionStore(table, kept.value('layout'), slotOfProject, (id) => mainsWorkers.get(id), (id) => pane.nameOf(id));
 // Every Claude the app starts, by project, for the drawer to list and resume.
-const sessionIndex = sessionIndexStore(path.join(app.getPath('userData'), 'session-index.json'), (id) => workerScreens.paneRunning(id));
+const sessionIndex = sessionIndexStore(kept.rows('session-index'), (id) => workerScreens.paneRunning(id));
 // The resolved shell travels with the settings, because the renderer needs to know which family of
 // shell will receive a dropped path — PowerShell doubles a quote and a POSIX shell escapes it — and
 // `shellCommand: ""` in the file does not say which.
@@ -535,7 +532,7 @@ registerPaneChannels(table, {
 // screen and which project a slot holds.
 const workerScreens = screenWorkers({
   // The screen host runs their sessions, so they outlive this process too (workers-decision-6).
-  file: path.join(app.getPath('userData'), 'screen-workers.json'), changed: () => panesChanged(), newSession: sessionIndex.launched, ranAs: sessionIndex.ranAs, host: workerScreenHost(app.getPath('userData'), buildFolder, app.getPath('home')),
+  kept: kept.value('screen-workers'), changed: () => panesChanged(), newSession: sessionIndex.launched, ranAs: sessionIndex.ranAs, host: workerScreenHost(app.getPath('userData'), buildFolder, app.getPath('home')),
   tell: (key, text) => chats.tell(key, text), stop: (key) => chats.stop(key), start: (key) => { session.start.call({ slot: key, from: 'kept' }).catch(() => undefined); }, notify: (id, state, waiting, told) => workerAnswers.notify(id, state, waiting, told), ended: agentEndedAtWork, turnOver: (id) => workerAnswers.turnOver(id),
 });
 // Every change to a pane, from every door: every agent a pane starts, of every kind (workers-decision-8),
@@ -561,7 +558,7 @@ registerDrawer(table, {
 });
 const chats = registerChatSessions(table, {
   send: (slot, event) => { sendToRenderer('chat:receive', slot, event); workerScreens.observe(slot, event); },
-  projectPath: (slot) => workerScreens.directoryOf(slot) ?? projectIn(slot)?.path, worker: workerScreens.session, hosted: workerScreens.host.query, kept: workerScreens.host.kept, environment: paneEnvironment, leases, userData: app.getPath('userData'), workerOff: workerOffNow, scoped: scopes.whenReady,
+  projectPath: (slot) => workerScreens.directoryOf(slot) ?? projectIn(slot)?.path, worker: workerScreens.session, hosted: workerScreens.host.query, kept: workerScreens.host.kept, environment: paneEnvironment, leases, userData: app.getPath('userData'), saved: { conversations: kept.rows('main-conversations'), contexts: kept.rows('main-contexts'), notices: kept.rows('held-notices') }, workerOff: workerOffNow, scoped: scopes.whenReady,
   conversation: sessionIndex.mainIs, remembered: sessionIndex.mainRemembers, runningInPane: sessionIndex.inPane,
   // Called only once a session runs, by which time the session command's answers are set up below.
   heard: (slot, sender) => { workerAnswers.heard(slot, sender); followPullRequests(slot); },
@@ -761,7 +758,7 @@ registerProjectChannels(table, project, {
 const workerAnswers = sessionRequests(sessionRequestPorts({
   projects, readings: slotReadings, mainsWorkers,
   openProject: project.openForClaim, pane, worktrees, reviews, giveCardPane, sendToRenderer, prompt: promptPane, browser, chats, worktree,
-  hasKeyboard: claudeSessions.hasKeyboard, boardLog, log: (draft) => logStore.log(draft), pool: poolPorts(app.getPath('userData'), () => settings, cardPool, () => sendToRenderer('workers:queue-change'), (text, stays) => sendToRenderer('status:notice', 'budget', text, stays)),
+  hasKeyboard: claudeSessions.hasKeyboard, boardLog, log: (draft) => logStore.log(draft), pool: poolPorts(kept.value('pane-queue'), app.getPath('userData'), () => settings, cardPool, () => sendToRenderer('workers:queue-change'), (text, stays) => sendToRenderer('status:notice', 'budget', text, stays)),
   stallMinutes: () => settings.workers.stallMinutes, jobsWaiting: jobs.waitingFor, reported: session.reported,
   interrupt: paneInterrupt({
     shell: (id) => shells.get(id), isScreen: (id) => workerScreens.has(id),
@@ -780,7 +777,7 @@ table.handle('workers:queue', () => workerAnswers.queued());
 table.handle('workers:unqueue', (_screen, slot: number, queueId: string) => workerAnswers.unqueue(slot, queueId));
 // The manager's queues screen withdraws any project's start as you (pane.unqueue's source 'user').
 registerActions(table, [workerAnswers.pool.unqueue]);
-const answerSession = updates.requests(jobRequests({ slotOfProject, queue: jobs }, browser.requests(projectRequests({ slotOf: slotOfProject, ...project }, actionRequests(cardActionList, workerAnswers)))));
+const answerSession = updates.requests(jobRequests({ slotOfProject, queue: jobs }, browser.requests(projectRequests({ slotOf: slotOfProject, openFolders: openProjectPaths, ...project }, actionRequests(cardActionList, workerAnswers)))));
 // Every answer waits for the pane host: a pane the command opens or runs in before it has said what it
 // kept would get a fresh shell over one it already has. They wait on the scope check too (panesReady),
 // so no pane starts unscoped for being early. project.open waits for the screen host as well.

@@ -1,9 +1,12 @@
 import { resolve } from 'node:path';
 import { baseName } from '../../shared/app/base-name';
 import { readFlagList } from '../command/flags';
+import { NOT_RUNNING } from '../command/reach-app';
+import { parsedJson } from '../app/parsed-json';
 import { wholePath } from '../app/whole-path';
 import { projectNamed } from './project-named';
-import { firstProjectsFile, initialPaths } from './projects-first';
+import { PROJECT_REQUEST } from './project-words';
+import { firstProjectsFile } from './projects-first';
 import type { KnownFolders } from './known-folders';
 import { findProjects, projectsListed, type Project } from './projects-file';
 import { realPath as realFolder } from '../app/real-path';
@@ -41,11 +44,17 @@ export const PROJECT_USAGE = `project — the projects in ~/.dashboard/projects.
 open, close, focus, set and remove take a name or an aka exactly, in any case. add, set and remove
 keep the file's comments and order, and the app adds every project it opens that the file lacks.`;
 
-// The word main's socket tells a project request from a session one by. project-requests.ts reads it.
-export const PROJECT_REQUEST = 'project';
-
 // The verbs the app answers, over the socket; project-requests.ts reads the same list.
 export const APP_VERBS: readonly string[] = ['open', 'close', 'focus'];
+
+// The folders the app answered it has open, for list. An app that is not running has none; one that
+// refused or did not answer may have some, so `unknown` says why they cannot be told.
+export function openFoldersRead(reply: { ok: boolean; output: string }): { folders: string[]; unknown?: string } {
+  if (!reply.ok) return reply.output === NOT_RUNNING ? { folders: [] } : { folders: [], unknown: reply.output };
+  const folders = parsedJson(reply.output);
+  if (!Array.isArray(folders)) return { folders: [], unknown: 'the app answered with something that was not a list of folders' };
+  return { folders: folders.filter((folder) => typeof folder === 'string') };
+}
 
 // `file` is what to write to the file before printing the output: over the file read when there was
 // one, and never over one when there was not (init, or add with no file yet). `ask`, from open close and focus, is what to ask the
@@ -62,13 +71,14 @@ export type ProjectAnswer =
 
 export const NO_APP_DATA_MESSAGE = 'init reads the open and recent projects from the app\'s userData folder, which does not exist yet; open the app once first';
 
-// `text` is the file's contents, or null when there is no file. `knownFolders` is the app's open and
-// recent folders, for init, list, and finding a name while there is no file; asked for only once
-// nothing refuses. `home` is what a leading ~ means, to every verb that reads a path.
+// `text` is the file's contents, or null when there is no file. `knownFolders` is the folders the
+// app has opened, for init and finding a name while there is no file; asked for only once nothing
+// refuses. `home` is what a leading ~ means, to every verb that reads a path. `open` is what the
+// running app has open, for list.
 // `realPath` is where a folder really is, for add to find a folder listed under another path.
 export function runProjectCommand(
   commandArguments: readonly string[], text: string | null, filePath: string, knownFolders: () => KnownFolders, home: string,
-  realPath: (folder: string) => string = realFolder,
+  open: readonly string[] = [], realPath: (folder: string) => string = realFolder,
 ): ProjectAnswer {
   const [verb, ...rest] = commandArguments;
   if (verb === 'init') return projectInit(rest, text, knownFolders, home, filePath);
@@ -88,7 +98,7 @@ export function runProjectCommand(
   const listed = projectsListed(text, filePath);
   // An absent file still leaves the open projects to list; a broken one is refused, or every project
   // in it would vanish and the open ones would read as not in the file.
-  if (verb === 'list') return text !== null && !listed.ok ? listed : projectList(listed, knownFolders()?.open ?? [], home, filePath);
+  if (verb === 'list') return text !== null && !listed.ok ? listed : projectList(listed, open, home, filePath);
   if (!listed.ok) return listed;
 
   const projects = findProjects(listed.projects, word);
@@ -105,7 +115,7 @@ function projectInit(words: readonly string[], text: string | null, knownFolders
   if (text !== null) return { ok: false, message: `${filePath} already exists; init never overwrites it` };
   const folders = knownFolders();
   if (folders === null) return { ok: false, message: NO_APP_DATA_MESSAGE };
-  const { file, count } = firstProjectsFile(initialPaths(folders), home);
+  const { file, count } = firstProjectsFile(folders, home);
   return { ok: true, file, output: `wrote ${filePath} with ${count} project${count === 1 ? '' : 's'}; add aka, site, about and deploy with "dashboard project set" or by hand` };
 }
 
@@ -191,8 +201,8 @@ function projectEdit(
   return { ok: true, file: result.text, output: `${done} ${result.name} in ${filePath}`, base };
 }
 
-// `project list`: the file's projects, each marked open when the app had it open at its last save, then
-// the open ones the file does not list, under their folder's name. With a project open, an absent file
+// `project list`: the file's projects, each marked open when the running app has it open, then the open
+// ones the file does not list, under their folder's name. With a project open, an absent file
 // still leaves something to list.
 function projectList(listed: ReturnType<typeof projectsListed>, open: readonly string[], home: string, filePath: string): ProjectAnswer {
   const fileProjects = (listed.ok ? listed.projects : []).map((project) => ({ project, folder: wholePath(project.path, home) }));

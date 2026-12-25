@@ -105,7 +105,7 @@ export function environmentForPanes(
     DASHBOARD_BOARD: commands.board,
     DASHBOARD_SESSION: commands.session,
     DASHBOARD_SOCKET: socket,
-    // Where session.json and recents.json are, for `dashboard project init`, `list`, and a name with no projects.yaml.
+    // Where recents.json is, for `dashboard project init` and a name with no projects.yaml.
     DASHBOARD_USER_DATA: userData,
     ...(appExecutable === null ? {} : { DASHBOARD_APP: appExecutable }),
   } as Record<string, string>;

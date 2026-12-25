@@ -1,23 +1,17 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { existingProjects, readRecentPaths, RECENTS_FILE } from '../app/projects';
-import { readSession, SESSION_FILE } from '../app/session';
 import { appUserDataFolder } from '../command/app-address';
 
-// The folders the app had open at its last save and has opened, each one still there; null when the
-// app's userData folder, where it keeps them, does not exist: the app has never run as this user.
-export type KnownFolders = { open: string[]; recent: string[] } | null;
+// The folders the app has opened, the newest first and each still there, for `project init` to start
+// from and a name to be found among while there is no projects.yaml. They are a file in the app's
+// userData folder (app-address.ts says which), read with the app closed too. Every open project
+// is in it, however long ago it was opened (withRecentPath): no command can read the records the layout
+// is in (records-decision-7). Null when the folder does not exist: the app has never run as this user.
+export type KnownFolders = string[] | null;
 
-// The folders `project init` starts from, `project list` marks open and a name is found among while
-// there is no projects.yaml: the projects open at the app's last save and the recent ones, each a
-// folder that is still there. Both files are the app's own, in its userData folder (app-address.ts
-// says which), which is not there until the app has run.
 export function knownFolders(): KnownFolders {
   const userData = appUserDataFolder();
   if (!existsSync(userData)) return null;
-  const stillThere = (paths: readonly string[]) => existingProjects(paths).map((project) => project.path);
-  return {
-    open: stillThere(readSession(join(userData, SESSION_FILE)).pages.map((page) => page.path)),
-    recent: stillThere(readRecentPaths(join(userData, RECENTS_FILE))),
-  };
+  return existingProjects(readRecentPaths(join(userData, RECENTS_FILE))).map((project) => project.path);
 }

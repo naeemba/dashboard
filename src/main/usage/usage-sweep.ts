@@ -3,6 +3,7 @@ import path from 'node:path';
 import { NO_USAGE, usageDiffers, type UsageSnapshot } from '../../shared/usage/usage';
 import { liveSessions } from './usage-store';
 import { usageThread } from './usage-thread';
+import type { KeptTexts } from '../records/state';
 import type { SessionPlacement } from '../workers/resume-ledger';
 import { parentProcesses, sessionsByPane } from '../workers/pane-sessions';
 import { projectWorktreeRoots } from '../projects/projects-file';
@@ -23,8 +24,8 @@ import { isTimerOn } from '../../shared/features/features';
 // usage-sweep.test.ts pins.
 
 export type UsageSweepPorts = {
-  // Where each log's counts are saved between launches, in userData, which only main can name.
-  countsFile: string;
+  // Each log's counts, saved between launches.
+  counts: KeptTexts;
   // The process id of every pane's shell, by terminal id. The one thing that says which pane a Claude
   // Code session is running in, and only main holds the ptys.
   panePids(): ReadonlyMap<number, string>;
@@ -72,7 +73,7 @@ export type UsageSweep = {
 export function usageSweep(ports: UsageSweepPorts): UsageSweep {
   // The logs are read on a thread of their own, which keeps what each file has contributed across
   // sweeps; usage-worker.ts says why.
-  const sweep = usageThread();
+  const sweep = usageThread(ports.counts);
   let usage: UsageSnapshot = NO_USAGE;
 
   // One spelling of "which session is in which pane" for the sweep and for quit, so the two cannot
@@ -95,7 +96,6 @@ export function usageSweep(ports: UsageSweepPorts): UsageSweep {
     if (!isTimerOn('token-counts', null)) return;
     const next = await sweep({
       root: claudeLogs,
-      countsFile: ports.countsFile,
       now,
       projects: ports.openProjects().map((projectPath) => ({ path: projectPath, worktrees: projectWorktreeRoots(projectPath) })),
       paneSessions: new Map([...(placement?.byPane ?? [])].map(([pane, live]) => [pane, live.session])),

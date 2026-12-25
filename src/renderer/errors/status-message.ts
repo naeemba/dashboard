@@ -34,15 +34,24 @@ export function dismissClears(line: StatusLine): boolean {
   return !line.held;
 }
 
-export type StatusLine = { owner: string; message: string; held: boolean };
+// `kind` is null for a line that stays until cleared.
+export type StatusLine = { owner: string; message: string; held: boolean; kind: StatusKind | null };
 export type StatusBar = { shown: StatusLine | null; held: StatusLine | null };
 
 // The bar after `line.owner` writes `line.message`; an empty message clears. Only the owner of what is
 // shown clears it: a clean read elsewhere must not wipe another owner's failure. A held line stays under
 // a newer message and is shown again once that one clears, until its own owner clears or replaces it,
 // so a job failing mid-download does not leave the bar blank for the rest of the download.
+//
+// A line that says how things stand waits the same way under another owner's error: it is as true a
+// minute later, and an error said once (a file of 2.x's not read in) would be gone unread, as the check
+// for a newer release answers a second after launch (errors-decision-6).
 export function writeStatus(bar: StatusBar, line: StatusLine): StatusBar {
   const ownHeld = bar.held?.owner === line.owner;
+  const stands = line.message !== '' && line.kind === null && !line.held;
+  if (stands && bar.shown?.kind === 'error' && bar.shown.owner !== line.owner) {
+    return { shown: bar.shown, held: bar.held?.held === true && !ownHeld ? bar.held : line };
+  }
   const held = line.held && line.message !== '' ? line : ownHeld ? null : bar.held;
   if (line.message !== '') return { shown: line, held };
   if (bar.shown?.owner !== line.owner) return { shown: bar.shown, held };

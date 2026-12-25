@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Need } from '../../shared/manager/needs-you';
-import { applySnoozes, parseSnoozes, SNOOZE_MS, storedSnoozes, withSnoozed } from './snooze';
+import { applySnoozes, parseSnoozes, SNOOZE_MS, snoozesAtLaunch, storedSnoozes, withSnoozed } from './snooze';
 
 const NOW = Date.parse('2026-12-21T12:00:00Z');
 
@@ -58,8 +58,21 @@ describe('applySnoozes', () => {
 describe('parseSnoozes', () => {
   it('reads nothing from a missing or broken value', () => {
     expect(parseSnoozes(null)).toEqual({});
-    expect(parseSnoozes('not json')).toEqual({});
-    expect(parseSnoozes('[5]')).toEqual({});
-    expect(parseSnoozes('{"a": "soon", "b": 5}')).toEqual({ b: { since: null, until: 5 } });
+    expect(parseSnoozes([5])).toEqual({});
+    expect(parseSnoozes({ a: 'soon', b: 5 })).toEqual({ b: { since: null, until: 5 } });
+  });
+});
+
+describe('snoozesAtLaunch', () => {
+  it('takes what 2.x left in the window\'s storage only while the records hold none', () => {
+    expect(snoozesAtLaunch(undefined, '{"card:a": 5}')).toEqual({ 'card:a': { since: null, until: 5 } });
+    expect(snoozesAtLaunch({ 'card:b': 6 }, '{"card:a": 5}')).toEqual({ 'card:b': { since: null, until: 6 } });
+    // Every one woken since: 2.x's do not come back.
+    expect(snoozesAtLaunch({}, '{"card:a": 5}')).toEqual({});
+  });
+
+  it('starts with none when the storage is empty or damaged', () => {
+    expect(snoozesAtLaunch(undefined, null)).toEqual({});
+    expect(snoozesAtLaunch(undefined, 'not json')).toEqual({});
   });
 });

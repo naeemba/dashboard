@@ -10,3 +10,5 @@ One line per merged change: date and why.
   since the last run: 36 CPU-seconds down to 0.3
 - 2026-12-16 — A session stopped on the usage limit holds the pane queue until the reset and is
   resumed after it (workers-decision-25)
+- 2026-12-25 — Each log's counts are a row of the app's records, so a save writes the logs that
+  changed and not one 6 MB file

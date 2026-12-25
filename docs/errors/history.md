@@ -31,3 +31,5 @@ One line per merged change: date and why.
   as the page finished loading, when `isLoading()` is still true, so the sender
   refused it and it was dropped. A `.env` that would not load, or a login shell
   without node, was said in the log at most
+- 2026-12-25 — The update line no longer covers an error on the bar; it waits
+  until the error goes (errors-decision-6)

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  agentToResume, isPaneConversation, mainResume, resumable, sessionToWrite, withClaude, workerDispatcher,
+  agentToResume, isPaneConversation, mainResume, resumable, withClaude, workerDispatcher,
   type PaneConversation,
 } from './claude-resume';
 import type { WorktreeEntry } from '../../shared/app/bridge';
@@ -100,24 +100,6 @@ describe('withClaude', () => {
   });
 });
 
-describe('sessionToWrite', () => {
-  const layout = { activeIndex: 0, pages: [{ path: '/work/api', mode: 'terminals' as const, focused: 0, names: [], layout: evenLayout() }] };
-  const slotOf = (): number => 0;
-  const held = new Map([['0:1', conversation(ID)]]);
-
-  // The first sweep can run before the renderer has sent anything: writing then would save no pages,
-  // and a crash during startup would come back to an empty window.
-  it('writes nothing before the renderer has sent a layout', () => {
-    expect(sessionToWrite(null, slotOf, held, none, '', none)).toBeNull();
-  });
-
-  it('writes nothing when the file would say what the last write said', () => {
-    const first = sessionToWrite(layout, slotOf, held, none, '', none);
-    expect(first?.session).toEqual(withClaude(layout, slotOf, held, none, none));
-    expect(sessionToWrite(layout, slotOf, held, none, first?.encoded ?? '', none)).toBeNull();
-  });
-});
-
 describe('agentToResume', () => {
   const card: WorktreeEntry = {
     cardId: 'c1', title: 'Fix login', projectPath: '/work/api', branch: 'fix-login',
@@ -175,7 +157,7 @@ describe('mainResume', () => {
     expect(mainResume(conversation(ID, '/mnt/data/api'), '/work/api', real)).toEqual({ session: ID });
   });
 
-  // A session.json from before main held a card's agent in the first pane.
+  // A layout saved before main held a card's agent in the first pane.
   it('hands a conversation from anywhere else to a worker rather than to main', () => {
     const inWorktree = conversation(ID, '/work/api.worktrees/fix-login');
     expect(mainResume(inWorktree, '/work/api', asGiven)).toEqual({ worker: inWorktree });

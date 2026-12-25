@@ -68,3 +68,4 @@ One line per merged change: date and why.
   saying why
 - 2026-12-23 — Every dialog shares one frame: a title row, a scrolling body, a key-hints line, at
   one of four widths, so no dialog sizes or pads itself
+- 2026-12-25 — The layout is in the app's records, not `session.json` (records-decision-5)
