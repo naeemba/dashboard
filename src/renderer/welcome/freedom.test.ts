@@ -19,8 +19,8 @@ describe('how much freedom agents get', () => {
     expect(permissionsIn({ agent: 'claude', model: null, level: 'go-ahead', sandbox: {} })).toEqual({ level: 'go-ahead', sandbox: {} });
   });
 
-  it('is left alone only with nothing picked and nothing in the profile', () => {
-    expect([isLeftAlone(null, null), isLeftAlone('ask', null), isLeftAlone(null, { level: 'ask', sandbox: {} })]).toEqual([true, false, false]);
+  it('is left alone only with nothing picked and no profile, not with one that has only its agent', () => {
+    expect([isLeftAlone(null, null), isLeftAlone('ask', null), isLeftAlone(null, { agent: 'opencode', model: 'x/y', level: 'go-ahead', isLevelLeftOut: true, sandbox: {} })]).toEqual([true, false, false]);
   });
 
   it('switches the sandbox off only for no protection, and only where there is one', () => {

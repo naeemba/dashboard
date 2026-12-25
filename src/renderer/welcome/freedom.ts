@@ -47,8 +47,9 @@ export function permissionsFor(freedom: Freedom, switches: Switches, before: Per
 }
 
 // The suggestion with nothing pressed but Enter. Nothing is written for it: an agent asks at every level where
-// there is no sandbox, and a rule would name an agent the person did not choose (welcome-decision-4).
-export const isLeftAlone = (picked: Freedom | null, before: Permissions | null): boolean => picked === null && before === null;
+// there is no sandbox, and a rule would name an agent the person did not choose (welcome-decision-4). With a
+// profile it is written: left out, its level is go-ahead, whatever the step showed.
+export const isLeftAlone = (picked: Freedom | null, profile: WelcomeProfile | null): boolean => picked === null && profile === null;
 
 // In the file's own names, since the person wrote them there.
 export const writtenText = ({ level, sandbox }: Permissions): string => [

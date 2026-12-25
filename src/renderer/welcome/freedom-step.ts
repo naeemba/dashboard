@@ -32,7 +32,8 @@ const SWITCHES: { name: SwitchName; label: string; detail: string }[] = [
 export function freedomStep(context: StepContext): Step {
   const { state, ports, redraw, goOn, goInside, keepProfile } = context;
   const { read } = state;
-  const before = permissionsIn(read?.profile ?? null);
+  const profile = read?.profile ?? null;
+  const before = permissionsIn(profile);
   const isProtected = read === null || read.unprotected === null;
   const options = [...(isProtected ? PROTECTED : UNPROTECTED), ...(before !== null && freedomOf(before, isProtected) === 'written' ? [writtenOption(before)] : [])];
   const optionOf = (freedom: Freedom | null): Option | undefined => options.find(({ value }) => value === freedom);
@@ -40,7 +41,7 @@ export function freedomStep(context: StepContext): Step {
   const picked = optionOf(state.freedom);
   const chosen = picked ?? optionOf(freedomOf(before, isProtected)) ?? options[0];
   const switches = state.switches ?? switchesOf(before);
-  const keep = (): void | Promise<void> => (isLeftAlone(picked?.value ?? null, before) ? goOn()
+  const keep = (): void | Promise<void> => (isLeftAlone(picked?.value ?? null, profile) ? goOn()
     : keepProfile({ permissions: permissionsFor(chosen.value, switches, before, isProtected) }));
   if (state.isInside && chosen.value === 'own') {
     const rows = SWITCHES.map(({ name, label, detail }): StepRow => (
