@@ -4,7 +4,7 @@ import { parsedJson } from '../app/parsed-json';
 import { repositoryAt, type Repository } from './address';
 import { PUSHING_OFF } from './door-protocol';
 import {
-  branchWords, fileOf, filesOf, isAddress, mergeRefusal, methodOf, nameOf, ownRefusal, queriesOf, readCommand, takesInput, valuesOf, wordOf,
+  branchWords, fileOf, filesOf, isAddress, mergeRefusal, methodOf, nameOf, ownRefusal, queriesOf, readCommand, takesInput, valuesOf, wordOf, OPENS_PROGRAM, REFUSED_BY_BOTH,
   type Command, type Forge, type ForgePlace, type ForgeRun, type Read, type Refused, type Said,
 } from './forge-command';
 import { PUSH } from './git-words';
@@ -21,7 +21,6 @@ const NOTE: Command = { writes: true, without: 'branch', readsInput: true, value
 const API: Command = { isApi: true, values: 'method:X jq output header:H raw-field:f field:F hostname', files: 'input', switches: 'paginate silent include:i' };
 const COMMANDS: Record<string, Command> = {
   api: API,
- 
   'mr create': {
     writes: true, branchFlag: { name: 'source-branch', unless: [] }, files: 'description-file',
     values: `${DESCRIPTION} source-branch:s target-branch:b reviewer merge-after`,
@@ -75,13 +74,13 @@ const COMMANDS: Record<string, Command> = {
 
 const SHOWS_SIGN_IN = 'shows or changes the person\'s sign-in, which stays hidden from agents. Commands such as `glab mr create` work without it';
 const SHOWS_SECRETS = 'shows or changes secrets of the project';
-const OPENS_PROGRAM = 'opens a program on the person\'s screen';
 const REFUSED: Record<string, string> = {
+  ...REFUSED_BY_BOTH,
   auth: SHOWS_SIGN_IN, config: SHOWS_SIGN_IN, token: SHOWS_SIGN_IN, 'ssh-key': SHOWS_SIGN_IN, 'gpg-key': SHOWS_SIGN_IN, 'deploy-key': SHOWS_SIGN_IN,
-  variable: SHOWS_SECRETS, securefile: SHOWS_SECRETS, alias: 'can run a program',
+  variable: SHOWS_SECRETS, securefile: SHOWS_SECRETS,
   'mr checkout': 'runs git. Use `git fetch origin merge-requests/<number>/head:<branch>` and `git switch <branch>`',
   'mr note draft': 'is not run for agents. Use `glab mr note create`', 'mr note delete': 'is not run for agents',
-  'repo clone': 'runs git. Use `git clone`', 'ci view': 'draws a screen. Use `glab ci status` or `glab ci get`',
+  'ci view': 'draws a screen. Use `glab ci status` or `glab ci get`',
 };
 const FROM_COMMITS = 'reads the commits, which `glab` cannot see where the app runs it. Give --title and --description';
 const REFUSED_FLAGS: Record<string, string> = {

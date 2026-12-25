@@ -1,7 +1,7 @@
 import { repositoryAt, type Repository } from './address';
 import { PUSHING_OFF } from './door-protocol';
 import {
-  branchWords, filesOf, isAddress, mergeRefusal, methodOf, nameOf, ownRefusal, queriesOf, readCommand, valuesOf, wordOf,
+  branchWords, filesOf, isAddress, mergeRefusal, methodOf, nameOf, ownRefusal, queriesOf, readCommand, valuesOf, wordOf, OPENS_PROGRAM, REFUSED_BY_BOTH,
   type Command, type Forge, type ForgePlace, type ForgeRun, type Read, type Refused,
 } from './forge-command';
 import { graphqlRefusal } from './graphql';
@@ -53,12 +53,11 @@ const COMMANDS: Record<string, Command> = {
 };
 
 const SHOWS_SIGN_IN = 'shows or changes the person\'s sign-in, which stays hidden from agents. Commands such as `gh pr create` work without it';
-const OPENS_PROGRAM = 'opens a program on the person\'s screen';
 const REFUSED: Record<string, string> = {
+  ...REFUSED_BY_BOTH,
   auth: SHOWS_SIGN_IN, config: SHOWS_SIGN_IN, 'ssh-key': SHOWS_SIGN_IN, 'gpg-key': SHOWS_SIGN_IN, secret: SHOWS_SIGN_IN,
-  extension: 'runs a program', alias: 'can run a program', codespace: 'runs a program', browse: OPENS_PROGRAM,
+  extension: 'runs a program', codespace: 'runs a program', browse: OPENS_PROGRAM,
   'pr checkout': 'runs git. Use `git fetch origin pull/<number>/head:<branch>` and `git switch <branch>`',
-  'repo clone': 'runs git. Use `git clone`',
 };
 const REFUSED_FLAGS: Record<string, string> = {
   web: OPENS_PROGRAM, w: OPENS_PROGRAM, editor: OPENS_PROGRAM, e: OPENS_PROGRAM,

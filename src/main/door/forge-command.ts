@@ -39,6 +39,9 @@ export type Forge = {
   refusedFlags: Record<string, string>;
 };
 
+export const OPENS_PROGRAM = 'opens a program on the person\'s screen';
+export const REFUSED_BY_BOTH: Forge['refused'] = { alias: 'can run a program', 'repo clone': 'runs git. Use `git clone`' };
+
 export type ForgePlace = {
   // Where a command works when it does not say.
   base: Repository | null;
@@ -59,13 +62,13 @@ export async function mayMergeFor(role: 'worker' | 'main' | 'manager', isOpen: b
 }
 
 const MERGING_OFF = 'merging is switched off for workers, by the sandbox switch workerMerging in the person\'s settings.json. The project\'s main merges';
-export function mergeRefusal({ program, request }: Forge, positional: readonly string[], repository: Repository | null, { mayMerge, base }: ForgePlace): string | null {
+export function mergeRefusal({ request }: Forge, positional: readonly string[], repository: Repository | null, { mayMerge, base }: ForgePlace): string | null {
   if (mayMerge === 'any') return null;
   if (mayMerge === 'none') return MERGING_OFF;
   const { ownBranch } = mayMerge;
   if (ownBranch === null) return `a worker merges only the ${request} of the branch it was started on, and this one was started on none`;
   // Such a name is taken for the number of a pull request, whoever made it.
-  if (/^#?[+-]?\d+$/.test(ownBranch)) return `${program} takes the branch ${ownBranch} for a number, so the project's main has to merge it`;
+  if (/^#?[+-]?\d+$/.test(ownBranch)) return `the branch ${ownBranch} reads as a number, so the project's main has to merge it`;
   // The same name in another repository is another's branch.
   const isOwn = positional.length === 1 && positional[0] === ownBranch && base !== null && repository !== null && isSame(repository, base);
   return isOwn ? null : `a worker merges only the ${request} of the branch it was started on, ${ownBranch}. Be on that branch, and name no number, address or repository`;
