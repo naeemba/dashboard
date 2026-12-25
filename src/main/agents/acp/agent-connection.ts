@@ -33,7 +33,7 @@ export type AgentConnection = {
   abilities: AgentAbilities;
   // Whether the person is signed in, null when the agent does not say. A session can open without it.
   signedIn(): Promise<boolean | null>;
-  // What the agent knows of its account's limits, none when it does not tell. Claude's knows them only once a
+  // What the agent knows of its account's limits, none when it does not tell. Some agents know them only once a
   // session is open.
   limits(): Promise<AccountLimit[]>;
   open(request: SessionRequest): Promise<string>;
