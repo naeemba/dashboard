@@ -403,7 +403,7 @@
   scroll-margin-top: 56px;
 }
 
-.diff-line {
+.data-line.diff-line {
   color: var(--text);
 }
 

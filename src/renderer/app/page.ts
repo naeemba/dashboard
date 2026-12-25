@@ -804,6 +804,7 @@ export function createPageBuilder(options: PageOptions): PageBuilder {
       edit: (path) => options.openFile(page, MAIN_INDEX, { path, start: 0, end: 0 }),
       sendComments: (root) => options.sendComments(page, root),
       onError: (message) => options.onError(`files:${slot}`, message),
+      onNotice: (message) => options.onNotice(`files:${slot}`, message),
       onChanged: options.onChanged,
     });
     views.files.append(page.files.element);

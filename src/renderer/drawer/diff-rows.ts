@@ -1,4 +1,4 @@
-import type { DiffLine, Hunk } from '../../shared/drawer/changes';
+import type { NumberedLine, Hunk } from '../../shared/drawer/changes';
 import { linesPlace, quotedAt, type LineComment } from './line-comments';
 import { caselessKey } from '../keys/shortcuts';
 
@@ -10,7 +10,7 @@ import { caselessKey } from '../keys/shortcuts';
 export type DiffRow =
   | { kind: 'edit' }
   | { kind: 'hunk'; header: string }
-  | { kind: 'line'; line: DiffLine }
+  | { kind: 'line'; line: NumberedLine }
   | { kind: 'comment'; comment: LineComment };
 
 export function diffRows(hunks: readonly Hunk[], comments: readonly LineComment[]): DiffRow[] {
@@ -54,8 +54,17 @@ export function firstRow(rows: readonly DiffRow[], line: number | undefined): nu
   return asked === -1 ? changeStarts(rows)[0] ?? 0 : asked;
 }
 
+// Where the keys go in a diff drawn scrolled: the line they were on while that is in sight, else the first
+// row that is. The Edit row is stuck over the rest, in sight wherever the diff is scrolled to.
+export function rowInSight(rows: readonly DiffRow[], line: number | null, isInSight: (index: number) => boolean): number | null {
+  const kept = line === null ? -1 : rows.findIndex((row) => row.kind === 'line' && row.line.after === line);
+  if (kept !== -1 && isInSight(kept)) return kept;
+  const first = rows.findIndex((row, index) => (row.kind === 'line' || row.kind === 'comment') && isInSight(index));
+  return first === -1 ? null : first;
+}
+
 // The lines between the row a range started on and the one the keys are on, or that one alone.
-export function chosenLines(rows: readonly DiffRow[], at: number, from: number | null): DiffLine[] {
+export function chosenLines(rows: readonly DiffRow[], at: number, from: number | null): NumberedLine[] {
   const [first, last] = from === null || from <= at ? [from ?? at, at] : [at, from];
   return rows.slice(first, last + 1).flatMap((row) => (row.kind === 'line' ? [row.line] : []));
 }

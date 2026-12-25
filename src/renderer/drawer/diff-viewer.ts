@@ -8,7 +8,7 @@ import { isModified } from '../keys/shortcuts';
 import { diffComments } from './comment-store';
 import { FOLD_SIZE_LIMIT, splitLines } from './data-folds';
 import {
-  commentHere, diffKey, diffKeysLine, diffRows, firstRow, lineNow, stepHunk, stepRow, type DiffRow,
+  commentHere, diffKey, diffKeysLine, diffRows, firstRow, lineNow, rowInSight, stepHunk, stepRow, type DiffRow,
 } from './diff-rows';
 import { editRow, type ViewerHost } from './doc-viewer';
 
@@ -42,13 +42,18 @@ function highlighted(hunks: readonly Hunk[], language: string): Map<object, stri
   return html;
 }
 
+// `line` is the one the keys are on. `keysInSight` puts them on that line of the file, or the first row
+// in sight, once the diff has been scrolled.
+export type DiffViewer = { line(): number | null; keysInSight(line: number | null): void };
+
 export function diffOverlay(
   { name, root, branch, patch, line }: { name: string; root: string; branch: string; patch: string; line?: number }, ports: DiffViewerPorts, host: ViewerHost,
-): void {
+): DiffViewer {
   const hunks = parseDiff(patch);
   const html = highlighted(hunks, fileLanguage(name));
   const ownComments = (): LineComment[] => commentsOn(diffComments.all(), root, branch).filter((comment) => comment.name === name);
-  let rows = diffRows(hunks, ownComments());
+  let drawnComments = ownComments();
+  let rows = diffRows(hunks, drawnComments);
   let at = firstRow(rows, line);
   let rangeFrom: number | null = null;
   // The box a comment is typed in, while it is open: `save` keeps what is in it.
@@ -144,8 +149,12 @@ export function diffOverlay(
     const fragment = document.createDocumentFragment();
     for (const item of items) if (item !== top) fragment.append(item);
     body.replaceChildren(fragment);
-    if (keysLine) keysLine.textContent = diffKeysLine(unsentIn(diffComments.all(), root, branch).length, ports.openCode !== null);
+    drawKeysLine();
     light();
+  }
+
+  function drawKeysLine(): void {
+    if (keysLine) keysLine.textContent = diffKeysLine(unsentIn(diffComments.all(), root, branch).length, ports.openCode !== null);
   }
 
   // The row the keys are on, or every row of the range.
@@ -162,8 +171,12 @@ export function diffOverlay(
   function redraw(): void {
     if (box !== null) { isStale = true; return; }
     isStale = false;
+    const own = ownComments();
+    // Another file's comment changed: only the count of those waiting is this diff's too.
+    if (own.length === drawnComments.length && own.every((comment, index) => comment === drawnComments[index])) return drawKeysLine();
+    drawnComments = own;
     const was = rows[at];
-    rows = diffRows(hunks, ownComments());
+    rows = diffRows(hunks, own);
     const now = rows.findIndex((row) => (row.kind === 'line' && was.kind === 'line' && row.line === was.line)
       || (row.kind === 'comment' && was.kind === 'comment' && row.comment.id === was.comment.id));
     at = now !== -1 ? now : was.kind === 'edit' ? 0 : stepRow(rows, Math.min(at, rows.length), -1);
@@ -191,7 +204,7 @@ export function diffOverlay(
       area.remove();
       shown.parentElement?.focus();
       if (isStale) redraw();
-      else light();
+      light();
     };
     box = { save: keep, focus: () => area.focus() };
     area.addEventListener('keydown', (event) => {
@@ -257,6 +270,22 @@ export function diffOverlay(
   top.addEventListener('click', () => ports.edit());
   draw();
   items[at]?.scrollIntoView({ block: 'center' });
+
+  return {
+    line: () => lineNow(rows, at),
+    keysInSight(line) {
+      if (sheet === null || box !== null) return;
+      const above = top.getBoundingClientRect().bottom;
+      const below = sheet.getBoundingClientRect().bottom;
+      const next = rowInSight(rows, line, (index) => {
+        const place = items[index].getBoundingClientRect();
+        return place.height > 0 && place.top >= above && place.bottom <= below;
+      });
+      if (next === null) return;
+      at = next;
+      light();
+    },
+  };
 }
 
 function numberElement(line: number | undefined): HTMLElement {

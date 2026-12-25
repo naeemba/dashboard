@@ -24,9 +24,10 @@ export type BranchPullRequest = { number: number; url: string; status: PullReque
 // A file's changes as git prints them, or why there is nothing to draw.
 export type ChangeDiff = { patch: string; branch: string } | { unshown: string };
 
-// Where a person's comments went (pane.comment): the worker they were typed to, the pane opened on them
-// with the list that has it on, or, both null, nowhere yet: no agent is in that folder.
-export type CommentReply = { pane: string | null; opened: { index: number; open: OpenProjects } | null };
+// Where a person's comments went (pane.comment): the worker they were typed to, with its project's name when
+// it is on another page, the pane opened on them with the list that has it on, or, both null, nowhere yet:
+// no agent is in that folder.
+export type CommentReply = { pane: string | null; project?: string; opened: { index: number; open: OpenProjects } | null };
 
 export function changeTotals(files: readonly ChangedFile[]): { added: number; removed: number } {
   return files.reduce((sum, file) => ({ added: sum.added + file.added, removed: sum.removed + file.removed }), { added: 0, removed: 0 });
@@ -58,8 +59,8 @@ export function parseChanges(output: string): ChangedFile[] {
 }
 
 // One line of a diff, with its number in the file before and after; a line on one side only has one.
-export type DiffLine = { kind: 'same' | 'added' | 'removed'; before?: number; after?: number; text: string };
-export type Hunk = { header: string; lines: DiffLine[] };
+export type NumberedLine = { kind: 'same' | 'added' | 'removed'; before?: number; after?: number; text: string };
+export type Hunk = { header: string; lines: NumberedLine[] };
 
 const HUNK = /^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/;
 

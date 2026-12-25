@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { parseDiff } from '../../shared/drawer/changes';
 import type { LineComment } from './line-comments';
-import { chosenLines, commentHere, diffKey, diffKeysLine, diffRows, firstRow, lineNow, stepHunk, stepRow, type DiffRow } from './diff-rows';
+import { chosenLines, commentHere, diffKey, diffKeysLine, diffRows, firstRow, lineNow, rowInSight, stepHunk, stepRow, type DiffRow } from './diff-rows';
 
 const hunks = parseDiff(['@@ -1,7 +1,7 @@', ' one', '-two', '+2', ' three', ' four', '-five', ' six', '+seven', ' eight', '@@ -20,2 +20,3 @@', ' twenty', '+new', ' last'].join('\n'));
 const comment = (over: Partial<LineComment> = {}): LineComment => ({
@@ -13,7 +13,7 @@ const at = (label: string, among = rows): number => among.findIndex((row) => tex
 
 describe('diffRows', () => {
   it('puts each comment after the last line it is on, by the side it was made on', () => {
-    const shown = diffRows(hunks, [comment(), comment({ id: 'old', side: 'before', from: 2, to: 2, quote: ['-two'] }), comment({ id: 'gone', from: 90, to: 95 })]).map(text);
+    const shown = diffRows(hunks, [comment(), comment({ id: 'old', side: 'before', from: 2, to: 2, quote: ['-two'] }), comment({ id: 'gone', quote: ['+was here'] })]).map(text);
     expect(shown.slice(0, 8)).toEqual(['edit', '"gone"', 'hunk', 'one', 'two', '"old"', '2', '"c1"']);
   });
 });
@@ -21,6 +21,14 @@ describe('diffRows', () => {
 describe('diffRows once the file has changed', () => {
   it('puts a comment over the diff when its line number is other code now', () => {
     expect(diffRows(hunks, [comment({ quote: ['+was here'] })]).map(text).slice(0, 2)).toEqual(['edit', '"c1"']);
+  });
+
+  it('follows the quoted line to its new number, the nearest of several that read the same', () => {
+    const moved = diffRows(hunks, [comment({ from: 17, to: 17, quote: ['+new'] })]).map(text);
+    expect(moved[moved.indexOf('"c1"') - 1]).toBe('new');
+    const twice = parseDiff('@@ -1,1 +1,4 @@\n+}\n+a\n+}\n b');
+    const placed = (to: number): number => diffRows(twice, [comment({ from: to, to, quote: ['+}'] })]).map(text).indexOf('"c1"');
+    expect([placed(1), placed(3), placed(9)]).toEqual([3, 5, 5]);
   });
 
   it('keeps a range under its last quoted line, one the branch removed included', () => {
@@ -78,6 +86,17 @@ describe('commenting', () => {
 describe('lineNow', () => {
   it('is the row\'s line in the file now, or the nearest above it for a removed one', () => {
     expect([lineNow(rows, at('new')), lineNow(rows, at('five')), lineNow(rows, 0)]).toEqual([21, 4, null]);
+  });
+});
+
+describe('rowInSight', () => {
+  const between = (first: number, last: number) => (index: number): boolean => index >= first && index <= last;
+
+  it('keeps the line the keys were on while it is in sight, else takes the first row that is', () => {
+    expect(rowInSight(rows, 21, between(at('eight'), at('last')))).toBe(at('new'));
+    expect(rowInSight(rows, 1, between(at('eight') + 1, at('last')))).toBe(at('twenty'));
+    expect(rowInSight(rows, null, between(0, at('two')))).toBe(at('one'));
+    expect(rowInSight(rows, 21, () => false)).toBeNull();
   });
 });
 

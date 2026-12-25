@@ -6,7 +6,7 @@ import type { ViewerReply } from '../../shared/drawer/drawer';
 import type { FilesCommand } from '../../shared/keys/files-actions';
 import { icon } from '../app/icons';
 import { answerKeys, type ClosedBy } from '../app/overlay';
-import { diffOverlay } from './diff-viewer';
+import { diffOverlay, type DiffViewer } from './diff-viewer';
 import type { ViewerHost } from './doc-viewer';
 import { showFile } from './open-in-viewer';
 
@@ -38,6 +38,7 @@ type FilesPorts = {
   // The comments waiting on the branch checked out in `root`, sent to its agent.
   sendComments(root: string): void;
   onError(message: string): void;
+  onNotice(message: string): void;
   // A tab opened, closed, walked to or scrolled: the status bar and the saved layout follow.
   onChanged(): void;
 };
@@ -61,6 +62,9 @@ export function createFilesView(ports: FilesPorts): FilesView {
   // What the viewer drawn in each sheet does with Enter and its other keys, and what it does once put
   // away (a PDF's blob let go), replaced on each read.
   const handlers = new WeakMap<HTMLElement, { enter?: () => void; keys?: (event: KeyboardEvent) => void; closed?: (by: ClosedBy) => void }>();
+
+  // The diff drawn in each sheet, asked for the line its keys are on as a newer read replaces it.
+  const diffs = new WeakMap<HTMLElement, DiffViewer>();
 
   const front = (): FileTab | undefined => tabs.tabs[tabs.active];
 
@@ -113,11 +117,15 @@ export function createFilesView(ports: FilesPorts): FilesView {
     const drawn = diff === undefined ? ports.bridge.readForViewer(path).then((reply) => () => show(reply, line)) : readDiff(diff, path, sheet, show, line);
     drawn.then((draw) => {
       if (reads.get(sheet) !== ticket || !sheet.isConnected) return;
+      const before = diffs.get(sheet);
+      const keysAt = before?.line() ?? null;
       draw();
       // With a line the viewer has scrolled to it, which the sheet's scrollend keeps; a diff opened for the
       // first time has gone to its first change.
       const scroll = tabs.tabs.find((each) => tabKey(each) === tabKey(tab))?.scroll ?? 0;
-      if (line === undefined && (diff === undefined || scroll > 0)) sheet.scrollTop = scroll;
+      if (line !== undefined || (diff !== undefined && scroll === 0 && before === undefined)) return;
+      sheet.scrollTop = scroll;
+      diffs.get(sheet)?.keysInSight(keysAt);
     }, (error: unknown) => {
       if (reads.get(sheet) !== ticket || !sheet.isConnected) return;
       // Said in the sheet too: a tab restored onto a file that has gone would otherwise stay blank.
@@ -136,16 +144,17 @@ export function createFilesView(ports: FilesPorts): FilesView {
       // No lines to compare, but maybe a file to look at: an image the branch added, a script made runnable.
       const file = await ports.bridge.readForViewer(path).catch(() => reply);
       return () => {
+        diffs.delete(sheet);
         show('unshown' in file ? reply : file);
-        if ('text' in file) ports.onError(reply.unshown);
+        if ('text' in file) ports.onNotice(reply.unshown);
       };
     }
-    return () => diffOverlay({ name, root, branch: reply.branch, patch: reply.patch, line }, {
+    return () => void diffs.set(sheet, diffOverlay({ name, root, branch: reply.branch, patch: reply.patch, line }, {
       edit: () => ports.edit(path),
       openFile: (at) => open(path, at ?? undefined),
       openCode: hasCode ? (at) => openCode(root, name, at) : null,
       send: () => ports.sendComments(root),
-    }, hostOn(sheet));
+    }, hostOn(sheet)));
   }
 
   function openCode(root: string, name: string, line: number | null): void {

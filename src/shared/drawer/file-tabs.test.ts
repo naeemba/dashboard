@@ -81,6 +81,7 @@ describe('a file and its changes', () => {
     expect(both.tabs).toEqual([{ path: '/w/a.ts', scroll: 0 }, { path: '/w/a.ts', scroll: 0, diff: '/w' }]);
     expect(openTab(both, '/w/a.ts').active).toBe(0);
     expect(openTab(both, '/w/a.ts', 0, '/w').active).toBe(1);
+    expect(openTab(both, '/w/a.ts', 0, '/').tabs).toHaveLength(3);
     expect(reopenTab(closeTab(both))).toEqual({ ...both, closed: [] });
     expect(parseFileTabs(JSON.parse(JSON.stringify(both)))).toEqual(both);
     expect(parseFileTabs({ tabs: [{ path: '/a', diff: 7 }], active: 0 }).tabs).toEqual([{ path: '/a', scroll: 0 }]);

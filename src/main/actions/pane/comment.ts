@@ -1,4 +1,5 @@
 import type { Refused } from '../../../shared/app/bridge';
+import { baseName } from '../../../shared/app/base-name';
 import { paneFromId, paneLabel } from '../../../shared/panes/terminals';
 import { action, isRefused } from '../action';
 import { isFilledText, isFilledTextOrNull, isSlot } from '../input';
@@ -23,8 +24,17 @@ export type PaneCommentPorts = {
   open(input: { slot: number; directory: string; kind: 'claude'; prompt: string }): Promise<{ output: string; index: number } | Refused>;
 };
 
-// `pane`: the worker they were typed to. `index`: the pane opened on them.
-type PaneCommentAnswer = { output: string; pane?: string; index?: number; nobody?: true };
+// `pane`: the worker they were typed to, `project` its project's name when it is on another page. `index`: the pane opened on them.
+type PaneCommentAnswer = { output: string; pane?: string; project?: string; index?: number; nobody?: true };
+
+const AND_LIST = new Intl.ListFormat('en-GB', { type: 'conjunction' });
+
+// The name of a pane's project when the pane is on another page than this one.
+function projectAway(ports: PaneCommentPorts, slot: number, id: string | undefined): string | undefined {
+  if (id === undefined || paneFromId(id).slot === slot) return undefined;
+  const folder = ports.projectPath(paneFromId(id).slot);
+  return folder === undefined ? undefined : baseName(folder);
+}
 
 export const paneComment = action<PaneCommentPorts, PaneCommentInput, PaneCommentAnswer>('pane.comment', {
   words: [],
@@ -33,15 +43,20 @@ export const paneComment = action<PaneCommentPorts, PaneCommentInput, PaneCommen
     return { slot, root, text, start: start === true, focused };
   },
   async run(ports, { slot, root, text, start, focused }) {
-    const holders = ports.agentsAtWorkIn(root);
+    const everywhere = ports.agentsAtWorkIn(root);
+    // A repository can be open as two projects, so the folder's agents can be on another page than this one.
+    const here = everywhere.filter((id) => paneFromId(id).slot === slot);
+    const holders = here.length > 0 ? here : everywhere;
     // The one the person is with; with several and none of them that, typing to the first is a guess.
     const holder = holders.find((id) => id === focused) ?? holders[0];
+    const away = projectAway(ports, slot, holder);
     if (holders.length > 1 && holder !== focused) {
-      return { refused: `${holders.map((id) => paneLabel(paneFromId(id).index)).join(' and ')} are both at work there: focus the one to send them to first` };
+      const labels = AND_LIST.format(holders.map((id) => paneLabel(paneFromId(id).index, projectAway(ports, slot, id))));
+      return { refused: `${labels} are at work there: ${here.length > 0 ? 'focus the one to send them to first' : 'send them from that project\'s own tab, the one to send them to focused'}` };
     }
     if (holder !== undefined) {
       const refused = ports.prompt(holder, text);
-      return refused === null ? { output: `typed into ${holder}`, pane: holder } : { refused };
+      return refused === null ? { output: `typed into ${holder}`, pane: holder, ...(away !== undefined && { project: away }) } : { refused };
     }
     if (!start) return { output: `no agent is at work in ${root}`, nobody: true };
     const project = pageFolder(ports, slot);

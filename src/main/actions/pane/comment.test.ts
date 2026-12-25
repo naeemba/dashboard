@@ -26,9 +26,22 @@ describe('pane.comment', () => {
     const { comment, done } = commenter({ agentsAtWorkIn: () => ['2:1', '2:2'] });
     expect(await comment.call({ slot: 2, root: '/w', text: 'why?', focused: '2:2' })).toMatchObject({ pane: '2:2' });
     expect(await comment.call({ slot: 2, root: '/w', text: 'why?', focused: '2:0' })).toEqual({
-      refused: 'terminal 2 and terminal 3 are both at work there: focus the one to send them to first',
+      refused: 'terminal 2 and terminal 3 are at work there: focus the one to send them to first',
     });
     expect(done).toEqual([['2:2', 'why?']]);
+  });
+
+  it('takes this page\'s agent over another page\'s, and names the project of one that is elsewhere', async () => {
+    const projectPath = (slot: number): string => (slot === 2 ? '/work/api' : '/work/api.fix');
+    const mixed = commenter({ projectPath, agentsAtWorkIn: () => ['1:2', '2:2'] });
+    expect(await mixed.comment.call({ slot: 2, root: '/w', text: 'why?', focused: '2:0' })).toEqual({ output: 'typed into 2:2', pane: '2:2' });
+    const away = commenter({ projectPath, agentsAtWorkIn: () => ['1:2'] });
+    expect(await away.comment.call({ slot: 2, root: '/w', text: 'why?' })).toMatchObject({ pane: '1:2', project: 'api.fix' });
+    const several = commenter({ projectPath, agentsAtWorkIn: () => ['1:1', '1:2', '1:3'] });
+    expect(await several.comment.call({ slot: 2, root: '/w', text: 'why?', focused: '2:1' })).toEqual({
+      refused: 'terminal 2 · api.fix, terminal 3 · api.fix and terminal 4 · api.fix are at work there: send them from that project\'s own tab, the one to send them to focused',
+    });
+    expect(several.done).toEqual([]);
   });
 
   it('passes on why nothing was typed', async () => {

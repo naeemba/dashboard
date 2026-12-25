@@ -1,5 +1,5 @@
 import { isRecord } from '../../shared/app/is-record';
-import type { DiffLine } from '../../shared/drawer/changes';
+import type { NumberedLine } from '../../shared/drawer/changes';
 
 // A person's comments on the lines of a branch's diff, kept until they are sent to the agent in that
 // folder, and the message they go as (drawer-decision-14).
@@ -12,11 +12,11 @@ export type LineComment = {
   id: string; root: string; branch: string; name: string; side: 'after' | 'before'; from: number; to: number; quote: string[]; text: string; sent?: true;
 };
 
-const SIGNS: Record<DiffLine['kind'], string> = { same: ' ', added: '+', removed: '-' };
+const SIGNS: Record<NumberedLine['kind'], string> = { same: ' ', added: '+', removed: '-' };
 
 // Where a run of diff lines is: by the file's lines now when any of them is still in it, else by the
 // base's. Null for no line.
-export function linesPlace(lines: readonly DiffLine[]): Pick<LineComment, 'side' | 'from' | 'to' | 'quote'> | null {
+export function linesPlace(lines: readonly NumberedLine[]): Pick<LineComment, 'side' | 'from' | 'to' | 'quote'> | null {
   if (lines.length === 0) return null;
   const side = lines.some((line) => line.after !== undefined) ? 'after' : 'before';
   const numbers = lines.flatMap((line) => line[side] ?? []);
@@ -37,13 +37,20 @@ export function unsentIn(comments: readonly LineComment[], root: string, branch:
 }
 
 // Where a comment's lines still are among a diff's, as the last one's index, or null once they are not
-// there as it quotes them: its number alone may be other code by now.
-export function quotedAt(comment: LineComment, lines: readonly DiffLine[]): number | null {
-  const { quote, side, to } = comment;
-  const shown = (line: DiffLine | undefined): string | null => (line === undefined ? null : SIGNS[line.kind] + line.text);
-  const start = lines.findIndex((_line, index) => quote.every((text, each) => shown(lines[index + each]) === text)
-    && lines.slice(index, index + quote.length).some((line) => line[side] === to));
-  return start === -1 ? null : start + quote.length - 1;
+// there as it quotes them: its number alone may be other code by now. Lines added above move the number,
+// so of the places that read as quoted the nearest is taken, its own when that is one.
+export function quotedAt(comment: LineComment, lines: readonly NumberedLine[]): number | null {
+  const { quote, to } = comment;
+  const shown = (line: NumberedLine | undefined): string | null => (line === undefined ? null : SIGNS[line.kind] + line.text);
+  let nearest: { at: number; away: number } | null = null;
+  for (let start = 0; start + quote.length <= lines.length; start += 1) {
+    if (!quote.every((text, each) => shown(lines[start + each]) === text)) continue;
+    const place = linesPlace(lines.slice(start, start + quote.length));
+    if (place === null) return null;
+    const away = Math.abs(place.to - to);
+    if (nearest === null || away < nearest.away) nearest = { at: start + quote.length - 1, away };
+  }
+  return nearest?.at ?? null;
 }
 
 // The comments as one prompt: file by file, each with its place as `file:line`, the lines it is on quoted

@@ -57,7 +57,7 @@ export function registerChanges(table: Channels, main: ChangesMain): void {
   table.handle('changes:comment', async (_screen, slot: number, root: string, text: string, start: boolean, focused: string): Promise<CommentReply | Refused> => {
     const sent = await comment.call({ slot, root, text, start, focused });
     if (isRefused(sent)) return sent;
-    return { pane: sent.pane ?? null, opened: sent.index === undefined ? null : { index: sent.index, open: main.openProjects() } };
+    return { pane: sent.pane ?? null, ...(sent.project !== undefined && { project: sent.project }), opened: sent.index === undefined ? null : { index: sent.index, open: main.openProjects() } };
   }, comment.name);
 
   table.handle('code:check', async (screen) => hasCode(screen, await loginShellSearchPath()));

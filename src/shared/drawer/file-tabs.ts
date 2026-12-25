@@ -11,9 +11,10 @@ export const NO_FILE_TABS: FileTabs = { tabs: [], active: -1, closed: [] };
 // ponytail: enough to undo a run of closes; older ones are dropped.
 const CLOSED_LIMIT = 20;
 
-// What tells one tab from another: a file and its changes are two tabs of one path.
+// What tells one tab from another: a file and its changes are two tabs of one path, and so are its changes
+// seen from two folders, one inside the other.
 export function tabKey({ path, diff }: Pick<FileTab, 'path' | 'diff'>): string {
-  return diff === undefined ? path : `diff:${path}`;
+  return diff === undefined ? path : `diff:${diff}:${path}`;
 }
 
 // The file's tab brought forward, or a new one put beside the tab in front, the way a browser opens one.

@@ -43,7 +43,7 @@ export function commentSender(ports: SenderPorts): (page: Page, root: string) =>
     if (reply.opened !== null) return ports.landed(page, reply.opened.index, reply.opened.open);
     if (reply.pane === null) return;
     const { slot, index } = paneFromId(reply.pane);
-    ports.notice(`Comments sent to ${paneLabel(index)}`);
+    ports.notice(`Comments sent to ${paneLabel(index, reply.project)}`);
     if (slot === page.slot) ports.landed(page, index, null);
   }
 
