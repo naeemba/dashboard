@@ -158,8 +158,9 @@ export async function openDoor(sandbox: SandboxRequest, { own, helperFile, runti
   const gitPrograms = (await answerOf(git, ['--exec-path'], { cwd: door, environment: outside })).trimEnd();
   writeHelpers(door, helperFile, { git: realPath(git), gh: programOnPath(environment.PATH ?? '', 'gh') ?? null, glab: programOnPath(environment.PATH ?? '', 'glab') ?? null, folder, gitFolder, gitPrograms, pushing, isGitOpen: switches.gitSettings, closed });
 
-  const mayMerge = await mayMergeFor(sandbox.role, switches.workerMerging, () =>
-    answerOf('git', [...SAFE_GIT, 'symbolic-ref', '-q', 'HEAD'], { cwd: folder, environment: outside }).then(branchOf, () => null));
+  // Asked before the agent runs: the branch it is on later is only its word.
+  const startBranch = sandbox.role !== 'worker' ? null : await answerOf('git', [...SAFE_GIT, 'symbolic-ref', '-q', 'HEAD'], { cwd: folder, environment: outside }).then(branchOf, () => null);
+  const mayMerge = mayMergeFor(sandbox.role, switches.workerMerging, startBranch);
 
   const attached = Promise.withResolvers<Parameters<Door['attach']>[0]>();
   const person = personAsked({
