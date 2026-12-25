@@ -26,6 +26,12 @@ function realRole(role: SandboxRole): SandboxRole {
   return { role: 'manager', folder: realPlace(role.folder) };
 }
 
+// An empty or relative TMPDIR would be taken from the folder the app runs in, and open that.
+function withWholeTemporaryFolder(environment: Record<string, string>): Record<string, string> {
+  const { TMPDIR, ...others } = environment;
+  return TMPDIR !== undefined && path.isAbsolute(TMPDIR) ? environment : others;
+}
+
 function realEnvironment(environment: Record<string, string>): Record<string, string> {
   const real = { ...environment };
   if (environment.TMPDIR !== undefined) real.TMPDIR = realPlace(environment.TMPDIR);
@@ -38,7 +44,8 @@ function realEnvironment(environment: Record<string, string>): Record<string, st
 }
 
 export function realRequest(request: SandboxRequest, home: string): RealRequest {
-  const { recipe, switches, environment } = request;
+  const { recipe, switches } = request;
+  const environment = withWholeTemporaryFolder(request.environment);
   const whole = (name: string): string => wholePath(name, home) ?? name;
   const folders = recipe.folders.map(whole);
   const openFolders = [

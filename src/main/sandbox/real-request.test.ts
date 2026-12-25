@@ -69,3 +69,9 @@ it('refuses a folder reached through a link that lies in one an agent may write'
   expect(linked(true, { ...open, recipe }).answer).toEqual({ refused: agentLinkRefusal(planted) });
   expect(linked(false, { ...open, recipe }).answer).toHaveProperty('request');
 });
+
+it('drops a temporary folder that is no whole path, which would open the folder the app runs in', () => {
+  for (const TMPDIR of ['', '.', 'tmp']) {
+    expect(real(linked(false, { environment: { TMPDIR, LANG: 'C' } }).answer).request.environment).toEqual({ LANG: 'C' });
+  }
+});

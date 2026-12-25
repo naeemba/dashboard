@@ -195,6 +195,7 @@ For the runner:
   project's own. A look at the folder's path alone misses a rewritten `.git` (see Known gaps).
 - Build `sandbox-runtime-worker.mts` as a file of its own, with the library beside it, unpacked.
 - Start from a folder that is no project: the library closes some paths under it by itself.
+- Name every folder by its whole path: a relative one is taken from the folder the app runs in.
 - Install a new worktree's packages outside the sandbox, as today, before the agent starts.
 - Call `removeClosedPathsLeftBehind` at launch, and pass the person's package store in
   `moreFolders`.
