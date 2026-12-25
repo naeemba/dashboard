@@ -1,16 +1,17 @@
 ---
 id: a5a58919-4027-4583-b732-a49347f8f58b
 title: "v3 stage 2.8: agent instructions and guides that do not assume Claude"
-column: Doing
-order: 0
+column: Review
+order: 1
 priority: high
 milestone: v3
 parent: null
 branch: v3-stage-2-8-agent-instructions-and-guides
+pullRequest: 771
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-25T09:32:37.770Z
-updatedAt: 2026-12-25T09:33:08.329Z
+updatedAt: 2026-12-25T09:54:05.864Z
 ---
 
 Goal: any agent, as main, manager or worker, gets instructions and guides it can follow. Part of stage 2 in docs/research/v3-plan-details.md (neutral instructions, guides).
@@ -26,3 +27,7 @@ Read first: docs/agents/README.md, and What an agent can do and Profiles and rul
 Tests: the text for each role holds no Claude-only name, and a missing ability removes its part.
 
 Working rules: main is v3 now; do not touch the 2.x branch. Pick where there is a sensible answer and list the picks in the pull request; stop only if the card turns out wrong. Docs in the same pull request. Test only in throwaway repositories and a separate copy of the app with its own folders, never the person's records, and never copy their sign-in. One vitest run at a time, subagents run no tests. The disk has under 5 GB free: clean up.
+
+<!-- comment 2026-12-25T09:54:05.679Z -->
+
+Pull request #771 opened: agents: instructions and guides that any agent can follow https://github.com/naeemba/dashboard/pull/771
