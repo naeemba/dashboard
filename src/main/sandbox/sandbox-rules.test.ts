@@ -178,6 +178,21 @@ describe('what a start hides', () => {
     expect(rulesFor({}, { environment: { GH_CONFIG_DIR: '.', GLAB_CONFIG_DIR: '.glab' } }).hidden).toEqual(rulesFor().hidden);
   });
 
+  it('finds the cloud, cluster and GPG keys where a variable names them, beside the usual places', () => {
+    const named = { environment: {
+      AWS_SHARED_CREDENTIALS_FILE: '~/work/aws-keys', AWS_CONFIG_FILE: '/home/me/work/aws', AZURE_CONFIG_DIR: '/home/me/work/azure',
+      KUBECONFIG: ['/home/me/work/one.yaml', '', 'here.yaml', '/home/me/work/two.yaml'].join(path.delimiter),
+      DOCKER_CONFIG: '/home/me/work/docker', GNUPGHOME: '/home/me/work/gpg', PASSWORD_STORE_DIR: '/home/me/work/passwords', CLOUDSDK_CONFIG: '/home/me/work/gcloud',
+      GOOGLE_APPLICATION_CREDENTIALS: '/home/me/work/google.json',
+    } };
+    const places = ['aws-keys', 'aws', 'azure', 'one.yaml', 'two.yaml', 'docker/config.json', 'gpg', 'passwords', 'gcloud', 'google.json'].map((name) => `/home/me/work/${name}`);
+    const usual = names(rulesFor().hidden);
+    expect(names(rulesFor({}, named).hidden).sort()).toEqual([...usual, ...places].sort());
+    expect(rulesFor({ readableKeys: true }, named).hidden).toEqual(rulesFor({ readableKeys: true }).hidden);
+    const empty = Object.fromEntries(Object.keys(named.environment).map((name) => [name, '']));
+    expect(rulesFor({}, { environment: empty }).hidden).toEqual(rulesFor().hidden);
+  });
+
   it('gives a program temporary files of its own with /tmp closed', () => {
     const rules = rulesFor({ sharedTemporaryFolder: false });
     expect(names([rules.environment.TMPDIR, rules.environment.TMP, rules.environment.TEMP])).toEqual(Array(3).fill('/home/me/cache/tmp'));

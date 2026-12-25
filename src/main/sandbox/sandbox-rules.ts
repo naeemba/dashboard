@@ -1,5 +1,6 @@
 import path from 'node:path';
 import { cacheHome, cacheHomeAt, configHome } from '../app/config-home';
+import { wholePath } from '../app/whole-path';
 import { temporaryEnvironment } from '../command/pane-temporary';
 import { isInside } from '../panes/shell-directory';
 import { workingFolder, type SandboxRequest, type SettingsKind, type SettingsPath } from './sandbox-request';
@@ -71,6 +72,11 @@ export type SandboxRules = {
 
 const hidesPushKeys = (switches: SandboxRequest['switches']): boolean => !switches.readableKeys || !switches.pushing;
 
+// The places variables name for keys. Hidden beside the usual ones, not in their stead: an older sign-in can
+// still be there. `~` counts, as the AWS programs read it themselves. A relative one is another place for each
+// command, so no one place could be hidden for it.
+const named = (home: string, ...places: (string | undefined)[]): string[] => places.flatMap((place) => wholePath(place ?? '', home) ?? []);
+
 // What a push signs in with. Hidden with pushing off even when the person's keys are readable: a git
 // setting alone is one flag away from being ignored.
 function pushKeys(home: string, environment: Record<string, string>): string[] {
@@ -79,9 +85,7 @@ function pushKeys(home: string, environment: Record<string, string>): string[] {
     ...['gh', 'glab-cli', 'git/credentials'].map((name) => path.join(configHome(environment, home), name)),
     // glab looks in ~/.config before XDG_CONFIG_HOME, and on a Mac its own default is the second.
     path.join(configHome({}, home), 'glab-cli'), path.join(home, 'Library/Application Support/glab-cli'),
-    // Beside the usual folders, not in their place: an older sign-in can still be there. A relative one is
-    // another folder for each command, so no one place could be hidden for it.
-    ...[environment.GH_CONFIG_DIR, environment.GLAB_CONFIG_DIR].filter((folder) => folder !== undefined && path.isAbsolute(folder)),
+    ...named(home, environment.GH_CONFIG_DIR, environment.GLAB_CONFIG_DIR),
     // git's own credential cache answers with the password over a socket.
     path.join(cacheHome(environment, home), 'git/credential'),
   ];
@@ -89,8 +93,15 @@ function pushKeys(home: string, environment: Record<string, string>): string[] {
 function otherKeys(home: string, environment: Record<string, string>): string[] {
   return [
     ...['.gnupg', '.aws', '.azure', '.kube', '.docker/config.json', '.password-store'].map((name) => path.join(home, name)),
-    // gcloud does not read XDG_CONFIG_HOME, but a person who moved their config folder may point CLOUDSDK_CONFIG into it.
+    // gcloud does not read XDG_CONFIG_HOME, but a person who moved their config folder may point CLOUDSDK_CONFIG into it,
+    // in a shell this environment is not from.
     path.join(configHome({}, home), 'gcloud'), path.join(configHome(environment, home), 'gcloud'),
+    ...named(
+      home, environment.AWS_SHARED_CREDENTIALS_FILE, environment.AWS_CONFIG_FILE, environment.AZURE_CONFIG_DIR, environment.GNUPGHOME,
+      environment.PASSWORD_STORE_DIR, environment.CLOUDSDK_CONFIG, environment.GOOGLE_APPLICATION_CREDENTIALS, ...(environment.KUBECONFIG ?? '').split(path.delimiter),
+      // Only the file with the sign-ins, as in ~/.docker: docker's own plugins are beside it.
+      environment.DOCKER_CONFIG && path.join(environment.DOCKER_CONFIG, 'config.json'),
+    ),
   ];
 }
 // Every place of the person's keys, whatever the switches say.

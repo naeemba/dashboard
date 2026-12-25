@@ -130,9 +130,15 @@ value says so, and passes `false` until they said yes.
 - It may read everything else that is not hidden.
 - The app's folders and `/run/user/<id>` are hidden. The session bus is in the second, and through
   it the service manager starts a program outside.
-- The sign-in of `gh` and `glab` is hidden in the usual folders and in the ones the person's
-  `GH_CONFIG_DIR` and `GLAB_CONFIG_DIR` name, while `readableKeys` or `pushing` is closed. The two
-  have to name a folder by its whole path: a relative one is not hidden.
+- The sign-in of `gh` and `glab` is hidden in the usual folders and in the ones `GH_CONFIG_DIR` and
+  `GLAB_CONFIG_DIR` name, while `readableKeys` or `pushing` is closed.
+- The cloud, cluster, Docker, GPG and `pass` keys are hidden while `readableKeys` is closed, in the
+  usual places and where `AWS_SHARED_CREDENTIALS_FILE`, `AWS_CONFIG_FILE`, `AZURE_CONFIG_DIR`,
+  `CLOUDSDK_CONFIG`, `GOOGLE_APPLICATION_CREDENTIALS`, `KUBECONFIG` (each file of its list),
+  `DOCKER_CONFIG` (its `config.json`), `GNUPGHOME` and `PASSWORD_STORE_DIR` say.
+- Any of these variables counts only when it is in the environment the app itself was started with
+  ([a known gap](#known-gaps)), and has to name its place by a whole path or one from `~`: a
+  relative one is not hidden.
 - Two things of the app are shown again, when the request names them: its line (`appAddress`, one
   port on loopback, and through the sandbox's proxy only that port when there is a list of sites),
   and the folder of its commands (`commands`), read only. What a session may ask over the line is
@@ -454,6 +460,13 @@ With `agentSettings` open nothing is asked.
 
 ## Known gaps
 
+- **A key named only in the shell's start file can be read.** The app reads the `PATH` from
+  the login shell, but none of these variables. With `export KUBECONFIG=~/clusters/work.yaml` in
+  `~/.zshrc` and the app started from a launcher, `zsh -ic 'cat "$KUBECONFIG"'` in the sandbox
+  prints the cluster's key with `readableKeys` closed, and no note says so. The same goes for
+  `GH_CONFIG_DIR` and every other variable that [names a place of keys](#what-every-start-holds).
+  Until the app reads them there, set them where the desktop session gets them too (on Linux with
+  systemd, `~/.config/environment.d/*.conf`), or start the app from a terminal.
 - **A closed file that is a link can be swapped.** The sandbox cannot hold a link in place, so an
   agent can move a file of its own over it. A person whose agent settings are links into a dotfiles
   folder has this: the agent replaces `settings.json` with one that has a hook, and an agent started

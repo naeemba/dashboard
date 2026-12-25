@@ -10,7 +10,7 @@ pullRequest: 801
 assignee: Naeem Baghi
 agent: terminal 13
 createdAt: 2026-12-25T13:02:29.339Z
-updatedAt: 2026-12-25T23:27:29.589Z
+updatedAt: 2026-12-25T23:44:42.593Z
 ---
 
 **[medium]** [out-of-scope] A worker in the sandbox can push to any branch while `pushing` is open, also to another card's. The door passes the push on without asking which branch it is for (`docs/sandbox/README.md`, "With `workerMerging` closed and pushing open…", says the same of main).
@@ -31,3 +31,7 @@ Pull request #801 opened: Let a sandboxed worker push only to its own branch htt
 <!-- comment 2026-12-25T23:27:29.589Z -->
 
 No review worktree: 1:11 is idle (done) and holds /home/sharp/Workspace/personal/dashboard.worktrees/let-a-sandboxed-worker-push-only-to-its-own: pane send 1:11 to continue it, or pane release 1:11
+
+<!-- comment 2026-12-25T23:44:42.593Z -->
+
+Converged, ready to merge. The review loop on #801 ran 2 rounds: 4 findings, all fixed (d050e0d31, 29afeed51, f482b352c, 16da641c5), no thread open. origin/main was merged in afterwards without conflicts (ba88be444), and CI passed on that commit.
