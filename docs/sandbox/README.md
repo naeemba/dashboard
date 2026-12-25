@@ -206,7 +206,8 @@ git, and a pull that changes them would stop half way
    Until then a second update of closed files is refused.
 
 A file that is in neither commit nor staged, and that git would delete to make room for another, is
-not asked about: the update is refused and names it.
+not asked about: the update is refused and names it. So is one that would open a folder where a name
+is not UTF-8, since such a file cannot be kept closed.
 
 With `agentSettings` open nothing is asked.
 

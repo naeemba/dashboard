@@ -120,7 +120,8 @@ function* inTheWay({ folder, closed }: Place, name: string): Generator<string> {
 // What stands under `name` and is none of `known`, a folder by its own name where nothing known is in it. Git
 // deletes such a file once it is staged, and the agent can stage one after the last look at the index. An empty
 // folder is left out: git deletes no file with it, and a mount on it would stop a reset that writes a file there.
-function* besides(folder: string, name: string, known: Set<string>): Generator<{ name: string; isLink: boolean }> {
+// `problem`: why it cannot be kept.
+function* besides(folder: string, name: string, known: Set<string>): Generator<{ name: string; isLink: boolean; problem?: string }> {
   const facts = factsOf(path.join(folder, name));
   if (facts === undefined) return;
   if (!facts.isDirectory()) {
@@ -128,8 +129,8 @@ function* besides(folder: string, name: string, known: Set<string>): Generator<{
   } else if ([...known].some((one) => isInside(one, name))) {
     for (const one of readdirSync(path.join(folder, name), { encoding: 'buffer' })) {
       const below = path.join(name, one.toString());
-      if (!isUtf8(one)) throw new Error(`the name of ${below} is not UTF-8, so it could not be kept from git. Only the person can move it away`);
-      yield* besides(folder, below, known);
+      if (isUtf8(one)) yield* besides(folder, below, known);
+      else yield { name: below, isLink: false, problem: `the name of ${below} is not UTF-8, so it could not be kept from git. Only the person can move it away` };
     }
   } else if (standingAt(folder, name).next().done !== true) yield { name, isLink: false };
 }
@@ -168,7 +169,8 @@ export async function planOf(place: Place, update: Update): Promise<Plan | { ref
     if (!isAsFound(before, wanted)) plan.changes.push({ name, blob, before, after: wanted });
   }
   for (const opened of closedAbove([...plan.changes, ...plan.passing], place.closed)) {
-    for (const { name, isLink } of besides(place.folder, opened, names)) {
+    for (const { name, isLink, problem } of besides(place.folder, opened, names)) {
+      if (problem !== undefined) return { refused: problem };
       if (!isLink) plan.kept.push(name);
       else {
         // No mount holds a link in place, so it is put right afterwards.

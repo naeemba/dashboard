@@ -163,6 +163,16 @@ describeInSandbox('an update that changes files closed to the agent', () => {
     expect(stops()).toBe(0);
   });
 
+  // Only Linux lets a name hold any bytes.
+  it.runIf(process.platform === 'linux')('refuses one beside a name that is not UTF-8, and asks nobody', async () => {
+    const world = makeUpdateWorld();
+    writeFileSync(Buffer.concat([Buffer.from(path.join(world.worktree, '.agent/a')), Buffer.from([0xff])]), 'mine\n');
+    const { run } = await agentShell(world, helper, 'worker');
+    const { output } = await run('git fetch -q; git merge origin/main');
+    expect(output).toContain('is not UTF-8, so it could not be kept from git');
+    expect(world.read('.agent/rules.md')).toBe('old rule\n');
+  });
+
   it('takes one back with a revert', async () => {
     const world = makeUpdateWorld();
     const { run } = await agentShell(world, helper, 'worker', { ask: yes });
