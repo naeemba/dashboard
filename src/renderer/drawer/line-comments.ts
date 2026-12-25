@@ -4,11 +4,12 @@ import type { DiffLine } from '../../shared/drawer/changes';
 // A person's comments on the lines of a branch's diff, kept until they are sent to the agent in that
 // folder, and the message they go as (drawer-decision-14).
 
-// `root` is the folder the branch is checked out in, `name` the file's path from it. `from` and `to` are
+// `root` is the folder the branch is checked out in and `branch` its name, since a folder is switched from
+// one to another; empty on a detached HEAD. `name` the file's path from it. `from` and `to` are
 // line numbers on `side`: the file as it is now, or, for lines the branch only removed, as the base has
 // it. `quote` is the lines as the diff showed them, their signs first.
 export type LineComment = {
-  id: string; root: string; name: string; side: 'after' | 'before'; from: number; to: number; quote: string[]; text: string; sent?: true;
+  id: string; root: string; branch: string; name: string; side: 'after' | 'before'; from: number; to: number; quote: string[]; text: string; sent?: true;
 };
 
 const SIGNS: Record<DiffLine['kind'], string> = { same: ' ', added: '+', removed: '-' };
@@ -27,12 +28,26 @@ export function lineSpan({ from, to }: Pick<LineComment, 'from' | 'to'>): string
   return from === to ? String(from) : `${from}-${to}`;
 }
 
-export function unsentIn(comments: readonly LineComment[], root: string): LineComment[] {
-  return comments.filter((comment) => comment.root === root && comment.sent !== true);
+export function commentsOn(comments: readonly LineComment[], root: string, branch: string): LineComment[] {
+  return comments.filter((comment) => comment.root === root && comment.branch === branch);
+}
+
+export function unsentIn(comments: readonly LineComment[], root: string, branch: string): LineComment[] {
+  return commentsOn(comments, root, branch).filter((comment) => comment.sent !== true);
+}
+
+// Where a comment's lines still are among a diff's, as the last one's index, or null once they are not
+// there as it quotes them: its number alone may be other code by now.
+export function quotedAt(comment: LineComment, lines: readonly DiffLine[]): number | null {
+  const { quote, side, to } = comment;
+  const shown = (line: DiffLine | undefined): string | null => (line === undefined ? null : SIGNS[line.kind] + line.text);
+  const start = lines.findIndex((_line, index) => quote.every((text, each) => shown(lines[index + each]) === text)
+    && lines.slice(index, index + quote.length).some((line) => line[side] === to));
+  return start === -1 ? null : start + quote.length - 1;
 }
 
 // The comments as one prompt: file by file, each with its place as `file:line`, the lines it is on quoted
-// as the diff has them, and what was said.
+// as the diff had them, and what was said. The numbers may have moved since, and the message says so.
 export function commentsMessage(comments: readonly LineComment[], base: string): string {
   const files = [...new Set(comments.map((comment) => comment.name))].sort();
   const ordered = files.flatMap((name) => comments.filter((comment) => comment.name === name).sort((one, other) => one.from - other.from));
@@ -41,18 +56,18 @@ export function commentsMessage(comments: readonly LineComment[], base: string):
     ...comment.quote.map((line) => `> ${line}`),
     comment.text,
   ].join('\n'));
-  return [`My comments on this branch's changes against ${base}:`, ...said].join('\n\n');
+  return [`My comments on this branch's changes against ${base}. Line numbers are from when I wrote each; go by the quoted lines:`, ...said].join('\n\n');
 }
 
 const isLine = (value: unknown): value is number => Number.isInteger(value) && (value as number) >= 0;
 
 function toComment(stored: unknown): LineComment | null {
   if (!isRecord(stored)) return null;
-  const { id, root, name, side, from, to, quote, text, sent } = stored;
-  if (typeof id !== 'string' || typeof root !== 'string' || typeof name !== 'string' || typeof text !== 'string') return null;
+  const { id, root, branch, name, side, from, to, quote, text, sent } = stored;
+  if (typeof id !== 'string' || typeof root !== 'string' || typeof branch !== 'string' || typeof name !== 'string' || typeof text !== 'string') return null;
   if ((side !== 'after' && side !== 'before') || !isLine(from) || !isLine(to)) return null;
   if (!Array.isArray(quote) || !quote.every((line) => typeof line === 'string')) return null;
-  return { id, root, name, side, from, to, quote, text, ...(sent === true && { sent }) };
+  return { id, root, branch, name, side, from, to, quote, text, ...(sent === true && { sent }) };
 }
 
 // The comments kept in the window's storage read back; one that is not whole is dropped.

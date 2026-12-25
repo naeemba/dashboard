@@ -39,7 +39,7 @@ async function newFiles(folder: string, commit: string | null): Promise<string[]
 
 // A new file as the diff that adds it. A link is the path it holds, as git keeps one: never the
 // file it leads to, which can be anywhere.
-async function newFileDiff(file: string): Promise<ChangeDiff> {
+async function newFileDiff(file: string): Promise<{ patch: string } | { unshown: string }> {
   const stats = await lstat(file);
   if (stats.isSymbolicLink()) return { patch: addedPatch(await readlink(file)) };
   if (!stats.isFile()) return { unshown: 'This is not a file, so it has no diff to show.' };
@@ -72,15 +72,18 @@ export async function readChanges(folder: string): Promise<BranchChanges | null>
   return { branch, base: base.name, files: [...new Map([...tracked, ...added].map((file) => [file.name, file])).values()] };
 }
 
+// With the branch it is of, which the comments on it are kept under.
 export async function readChangeDiff(folder: string, name: string): Promise<ChangeDiff> {
+  const branch = await ask(['branch', '--show-current'], folder);
   const { commit } = await comparedWith(folder);
   const patch = commit === null ? '' : await ask([...DIFF, commit, '--', name], folder);
   if (patch.length > VIEWER_SIZE_LIMIT) return { unshown: tooLarge(patch.length) };
   if (/^Binary files .* differ$/m.test(patch.split('\n@@ ')[0])) return { unshown: BINARY };
-  if (patch !== '') return patch.includes('\n@@ ') ? { patch } : { unshown: NO_LINES };
+  if (patch !== '') return patch.includes('\n@@ ') ? { patch, branch } : { unshown: NO_LINES };
   if (!(await newFiles(folder, commit)).includes(name)) return { unshown: 'Nothing in this file differs from the base any more.' };
   const diff = await newFileDiff(path.join(folder, name));
-  return 'patch' in diff && diff.patch === '' ? { unshown: NO_LINES } : diff;
+  if ('unshown' in diff) return diff;
+  return diff.patch === '' ? { unshown: NO_LINES } : { patch: diff.patch, branch };
 }
 
 const NO_LINES = 'No line of this file changed: it is empty, or only its mode did.';

@@ -5,7 +5,7 @@ import { chosenLines, commentHere, diffKey, diffKeysLine, diffRows, firstRow, li
 
 const hunks = parseDiff(['@@ -1,7 +1,7 @@', ' one', '-two', '+2', ' three', ' four', '-five', ' six', '+seven', ' eight', '@@ -20,2 +20,3 @@', ' twenty', '+new', ' last'].join('\n'));
 const comment = (over: Partial<LineComment> = {}): LineComment => ({
-  id: 'c1', root: '/w', name: 'a.ts', side: 'after', from: 2, to: 2, quote: ['+2'], text: 'why?', ...over,
+  id: 'c1', root: '/w', branch: 'fix', name: 'a.ts', side: 'after', from: 2, to: 2, quote: ['+2'], text: 'why?', ...over,
 });
 const rows = diffRows(hunks, []);
 const text = (row: DiffRow | undefined): string => (row?.kind === 'line' ? row.line.text : row?.kind === 'comment' ? `"${row.comment.id}"` : row?.kind ?? 'none');
@@ -13,8 +13,20 @@ const at = (label: string, among = rows): number => among.findIndex((row) => tex
 
 describe('diffRows', () => {
   it('puts each comment after the last line it is on, by the side it was made on', () => {
-    const shown = diffRows(hunks, [comment(), comment({ id: 'old', side: 'before', from: 2, to: 2 }), comment({ id: 'gone', from: 90, to: 95 })]).map(text);
+    const shown = diffRows(hunks, [comment(), comment({ id: 'old', side: 'before', from: 2, to: 2, quote: ['-two'] }), comment({ id: 'gone', from: 90, to: 95 })]).map(text);
     expect(shown.slice(0, 8)).toEqual(['edit', '"gone"', 'hunk', 'one', 'two', '"old"', '2', '"c1"']);
+  });
+});
+
+describe('diffRows once the file has changed', () => {
+  it('puts a comment over the diff when its line number is other code now', () => {
+    expect(diffRows(hunks, [comment({ quote: ['+was here'] })]).map(text).slice(0, 2)).toEqual(['edit', '"c1"']);
+  });
+
+  it('keeps a range under its last quoted line, one the branch removed included', () => {
+    const range = comment({ from: 3, to: 4, quote: [' three', ' four', '-five'] });
+    const shown = diffRows(hunks, [range]).map(text);
+    expect(shown[shown.indexOf('"c1"') - 1]).toBe('five');
   });
 });
 
@@ -27,7 +39,7 @@ describe('walking the diff', () => {
   });
 
   it('goes from one run of changes to the next, a comment inside a run not splitting it', () => {
-    const commented = diffRows(hunks, [comment({ side: 'before', from: 2, to: 2 })]);
+    const commented = diffRows(hunks, [comment({ side: 'before', from: 2, to: 2, quote: ['-two'] })]);
     const stops = (among: DiffRow[]): string[] => {
       const seen: string[] = [];
       for (let row = 0, next = stepHunk(among, 0, 1); next !== row; row = next, next = stepHunk(among, row, 1)) seen.push(text(among[next]));
@@ -56,7 +68,7 @@ describe('commenting', () => {
   });
 
   it('is the comment itself on its own row until it is sent, and nothing on the Edit row', () => {
-    const commented = diffRows(hunks, [comment(), comment({ id: 'done', from: 3, to: 3, sent: true })]);
+    const commented = diffRows(hunks, [comment(), comment({ id: 'done', from: 3, to: 3, quote: [' three'], sent: true })]);
     expect(commentHere(commented, at('"c1"', commented), null)).toEqual(comment());
     expect(commentHere(commented, at('"done"', commented), null)).toBeNull();
     expect(commentHere(rows, 0, null)).toBeNull();

@@ -25,6 +25,11 @@ describe('explorerPlaces', () => {
     ]);
   });
 
+  posixRootsOnly('counts a pane in a project opened inside its repository as the project\'s', () => {
+    const panes = [{ id: '0:1', directory: '/work/api/packages/app/src' }, { id: '0:2', directory: '/work/api/docs' }, { id: '0:3', directory: '/work/api/.worktrees/fix' }];
+    expect(explorerPlaces('/work/api/packages/app', listed, panes, real).map((place) => place.panes)).toEqual([['0:1'], ['0:2'], ['0:3'], []]);
+  });
+
   it('is the project alone where git lists nothing', () => {
     expect(explorerPlaces('/p', [], [], real)).toEqual([{ path: '/p', branch: '', checkout: true, panes: [] }]);
   });

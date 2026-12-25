@@ -24,10 +24,15 @@ export type PanesStanding = {
 // card's own pane, whose agent sits at its prompt once the card is done, and asks of it only whether it
 // is still working.
 export function agentAtWorkIn(worktree: string, panes: PanesStanding, except?: string): string | undefined {
+  return agentsAtWorkIn(worktree, panes).find((id) => id !== except);
+}
+
+// Every one of them, for a door that types to one rather than refusing (pane.comment).
+export function agentsAtWorkIn(worktree: string, panes: PanesStanding): string[] {
   const real = panes.realPath(worktree);
-  return [...panes.ids].find((id) => {
+  return [...panes.ids].filter((id) => {
     const directory = panes.directoryOf(id);
-    if (id === except || !isWorker(paneFromId(id).index) || !panes.agentIn(id) || directory === undefined) return false;
+    if (!isWorker(paneFromId(id).index) || !panes.agentIn(id) || directory === undefined) return false;
     const there = panes.realPath(directory);
     return isInside(there, real) && worktreeWithin(there, real, panes.holdsWorktree) === undefined;
   });

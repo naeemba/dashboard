@@ -26,8 +26,10 @@ export function commentStore(storage: () => Storage) {
     remove(id: string): void {
       keep(all().filter((comment) => comment.id !== id));
     },
-    markSent(ids: readonly string[]): void {
-      keep(all().map((comment) => (ids.includes(comment.id) ? { ...comment, sent: true as const } : comment)));
+    // One edited while they were on their way is still to send: the agent has its older words.
+    markSent(sent: readonly LineComment[]): void {
+      const wasSent = (comment: LineComment): boolean => sent.some((each) => each.id === comment.id && each.text === comment.text);
+      keep(all().map((comment) => (wasSent(comment) ? { ...comment, sent: true as const } : comment)));
     },
     // Told after every change; answers with the way to stop.
     onChange(listener: () => void): () => void {

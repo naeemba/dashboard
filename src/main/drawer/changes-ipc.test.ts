@@ -16,7 +16,7 @@ function channels(overrides: Partial<ChangesMain> = {}) {
   registerChanges(table, {
     open: { call: async () => ({ output: 'started', index: 4 }) } as unknown as ChangesMain['open'],
     prompt: () => null,
-    panes: { slotOfProject: () => 2, openPanes: () => [0, 1, 3], directoryOf: () => undefined, agentAtWorkIn: () => undefined },
+    panes: { slotOfProject: () => 2, openPanes: () => [0, 1, 3], directoryOf: () => undefined, agentsAtWorkIn: () => [] },
     projectPath: () => undefined,
     openProjects: () => ({ projects: [] }) as unknown as ReturnType<ChangesMain['openProjects']>,
     ...overrides,
@@ -27,7 +27,7 @@ function channels(overrides: Partial<ChangesMain> = {}) {
 describe('registerChanges', () => {
   it('lists a folder git does not track as the checkout alone, whichever panes stand in it', async () => {
     const folder = temporaryFolder('dashboard-changes-ipc-');
-    const panes = { slotOfProject: () => 2, openPanes: () => [0, 1], directoryOf: (id: string) => (id === '2:1' ? folder : undefined), agentAtWorkIn: () => undefined };
+    const panes = { slotOfProject: () => 2, openPanes: () => [0, 1], directoryOf: (id: string) => (id === '2:1' ? folder : undefined), agentsAtWorkIn: () => [] };
     expect(await channels({ panes })('changes:places', folder)).toEqual([{ path: folder, branch: '', checkout: true, panes: ['2:1'] }]);
     expect(await channels({ panes: { ...panes, slotOfProject: () => -1 } })('changes:places', folder)).toMatchObject([{ panes: [] }]);
     expect(await channels()('changes:read', folder)).toBeNull();
@@ -43,7 +43,7 @@ describe('registerChanges', () => {
   });
 
   it('says which pane the comments went to, that there is none, or why they were not typed', async () => {
-    const at = { slotOfProject: () => 2, openPanes: () => [], directoryOf: () => undefined, agentAtWorkIn: () => '2:3' };
+    const at = { slotOfProject: () => 2, openPanes: () => [], directoryOf: () => undefined, agentsAtWorkIn: () => ['2:3'] };
     expect(await channels({ panes: at })('changes:comment', 2, '/w', 'why?', false)).toEqual({ pane: '2:3', opened: null });
     expect(await channels()('changes:comment', 2, '/w', 'why?', false)).toEqual({ pane: null, opened: null });
     expect(await channels({ panes: at, prompt: () => 'its shell is gone' })('changes:comment', 2, '/w', 'why?', false)).toEqual({ refused: 'its shell is gone' });

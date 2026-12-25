@@ -233,7 +233,7 @@ export type DashboardBridge = {
   readChangeDiff(folder: string, name: string): Promise<ChangeDiff>;
   branchPull(folder: string, branch: string): Promise<BranchPullRequest | null>;
   // The person's comments typed to the agent in the folder, or with `start` a new one opened there on them.
-  sendComments(slot: number, root: string, text: string, start: boolean): Promise<CommentReply | Refused>;
+  sendComments(slot: number, root: string, text: string, start: boolean, focused: string): Promise<CommentReply | Refused>;
   // Whether this screen can open VS Code, and a folder opened in it, at a file's line when one is named.
   hasCode(): Promise<boolean>;
   openCode(root: string, name: string | null, line: number | null): Promise<Refused | null>;

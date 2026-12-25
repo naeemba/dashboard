@@ -5,7 +5,7 @@ import { ranked } from '../../shared/app/fuzzy';
 import { paneFromId, paneLabel } from '../../shared/panes/terminals';
 import { searchOverlay } from '../app/overlay';
 import { diffComments } from './comment-store';
-import { placeAfterFocus, placeAtOpen, pullAskedFor, type BranchView, type PlacePick } from './explorer-changes';
+import { isRelisted, placeAfterFocus, placeAtOpen, pullAskedFor, type BranchView, type PlacePick } from './explorer-changes';
 
 // How often Explorer, open on a branch, asks git again what it changed, and every how many of those it
 // asks for the folders and the pull request, which a forge answers.
@@ -15,8 +15,8 @@ const FORGE_EVERY = 6;
 type BranchPorts = {
   bridge: DashboardBridge;
   report(message: string): void;
-  // Something the rows show changed.
-  changed(): void;
+  // Something the rows show changed; `relist` when files came or went, so the folders are read again.
+  changed(relist?: boolean): void;
   // Explorer stands in another folder: its files are read again.
   moved(): void;
 };
@@ -63,8 +63,11 @@ export function explorerBranch(ports: BranchPorts) {
       isReading = false;
       const isOtherBranch = next?.branch !== changes?.branch;
       if (JSON.stringify(next) !== JSON.stringify(changes)) {
+        const relist = isRelisted(changes, next);
         changes = next;
-        ports.changed();
+        // Another branch's pull request is not this one's, however long the forge takes to say.
+        if (isOtherBranch) pull = null;
+        ports.changed(relist);
       }
       if (isOtherBranch) readPull();
     }, (error: unknown) => {

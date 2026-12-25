@@ -2,7 +2,7 @@ import {
   changeTotals, type BranchChanges, type BranchPullRequest, type ChangedFile, type ChangeStatus, type ExplorerPlace,
 } from '../../shared/drawer/changes';
 import type { FileEntry } from '../../shared/drawer/drawer';
-import { lineSpan, unsentIn, type LineComment } from './line-comments';
+import { commentsOn, lineSpan, unsentIn, type LineComment } from './line-comments';
 import { PULL_REQUEST_GLYPHS, PULL_REQUEST_WORDS } from '../../shared/board/pull-request-status';
 import { drawerRows, rowEntry, type DrawerRow, type ExplorerShows } from './drawer-rows';
 
@@ -31,7 +31,7 @@ const plural = (count: number, word: string): string => `${count} ${word}${count
 export function headRows({ root, changes, pull, comments, only, code }: BranchView): HeadRow[] {
   if (changes === null) return code ? [CODE_ROW] : [];
   const { added, removed } = changeTotals(changes.files);
-  const waiting = unsentIn(comments, root).length;
+  const waiting = unsentIn(comments, root, changes.branch).length;
   const status = pull?.status ?? null;
   return [
     { kind: 'place', name: changes.branch || 'detached HEAD', detail: `+${added} −${removed}` },
@@ -48,10 +48,12 @@ const CODE_ROW: HeadRow = { kind: 'code', name: 'Open in VS Code', detail: '' };
 // A name git gives as the entry a tree row stands for.
 const changedEntry = (root: string, { name }: ChangedFile): FileEntry => ({ path: `${root}/${name}`, name });
 
-// The files read off the disk with the ones the branch deleted put back, which the disk no longer has.
+// The files read off the disk with the ones the branch deleted put back, which the disk no longer has: once
+// each, though the folder was read before the file went, or keeps one git was only told to stop tracking.
 function withDeleted(files: readonly FileEntry[], { root, changes }: BranchView): FileEntry[] {
   const deleted = (changes?.files ?? []).filter((file) => file.status === 'deleted');
-  return [...files, ...deleted.map((file) => changedEntry(root, file))];
+  const gone = new Set(deleted.map((file) => file.name));
+  return [...files.filter((file) => !gone.has(file.name)), ...deleted.map((file) => changedEntry(root, file))];
 }
 
 // Every folder the changed files run through, less the ones closed by hand.
@@ -81,8 +83,15 @@ export function explorerRows(
   return query === '' ? [...headRows(view), ...withComments(rows, view)] : rows;
 }
 
-function withComments(rows: readonly DrawerRow[], { root, comments }: BranchView): DrawerRow[] {
-  const here = comments.filter((comment) => comment.root === root).sort((one, other) => one.from - other.from);
+// Whether the folders are read again for these changes: a file has come or gone since the ones before.
+// Nothing before is a tree only just read.
+export function isRelisted(before: BranchChanges | null, now: BranchChanges | null): boolean {
+  const comings = (changes: BranchChanges): string => changes.files.filter((file) => file.status !== 'modified').map((file) => `${file.status} ${file.name}`).sort().join('\n');
+  return before !== null && now !== null && comings(before) !== comings(now);
+}
+
+function withComments(rows: readonly DrawerRow[], { root, changes, comments }: BranchView): DrawerRow[] {
+  const here = commentsOn(comments, root, changes?.branch ?? '').sort((one, other) => one.from - other.from);
   if (here.length === 0) return [...rows];
   return rows.flatMap((row): DrawerRow[] => {
     if (row.kind !== 'file') return [row];

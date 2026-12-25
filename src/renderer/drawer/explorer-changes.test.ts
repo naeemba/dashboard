@@ -3,12 +3,12 @@ import type { ChangedFile, ExplorerPlace } from '../../shared/drawer/changes';
 import type { LineComment } from './line-comments';
 import { drawerKey, rowKey, rowName, type DrawerRow } from './drawer-rows';
 import {
-  commentRowText, explorerRows, firstTreeRow, headRows, isHeadRow, openChanged, placeAfterFocus, placeAtOpen, pullAskedFor, rowChange, type BranchView,
+  commentRowText, explorerRows, firstTreeRow, headRows, isHeadRow, isRelisted, openChanged, placeAfterFocus, placeAtOpen, pullAskedFor, rowChange, type BranchView,
 } from './explorer-changes';
 
 const file = (name: string, status: ChangedFile['status'] = 'modified', added = 2, removed = 1): ChangedFile => ({ name, status, added, removed });
 const comment = (over: Partial<LineComment> = {}): LineComment => ({
-  id: 'c1', root: '/w', name: 'src/a.ts', side: 'after', from: 4, to: 4, quote: ['+x'], text: 'why?\nreally', ...over,
+  id: 'c1', root: '/w', branch: 'fix', name: 'src/a.ts', side: 'after', from: 4, to: 4, quote: ['+x'], text: 'why?\nreally', ...over,
 });
 const view = (over: Partial<BranchView> = {}): BranchView => ({
   root: '/w', changes: { branch: 'fix', base: 'origin/main', files: [file('src/a.ts'), file('src/old/gone.ts', 'deleted', 0, 9), file('.env.sample', 'added', 3, 0)] },
@@ -123,6 +123,24 @@ describe('where Explorer stands', () => {
     expect(placeAfterFocus(places, '0:0', '/x', '/p')).toBe('/x');
     expect(placeAfterFocus(places, '0:1', '/x', '/p')).toBe('/x');
     expect(placeAfterFocus(places, '0:0', '/gone', '/p')).toBe('/p');
+  });
+});
+
+describe('files come and gone', () => {
+  const on = (...files: ChangedFile[]) => ({ branch: 'fix', base: 'origin/main', files });
+
+  it('lists a file deleted since the folder was read once', () => {
+    const files = ['src/a.ts', 'src/old/gone.ts'].map((name) => ({ name, path: `/w/${name}` }));
+    const rows = explorerRows(view(), files, new Set(['src', 'src/old']), '', '/w', null, { showIgnored: true, showHidden: true });
+    expect(rows.filter((row) => row.kind === 'file' && row.file.name === 'src/old/gone.ts')).toHaveLength(1);
+  });
+
+  it('reads the folders again for a file come or gone, not for one edited or a first read', () => {
+    const before = on(file('a.ts'));
+    expect(isRelisted(before, on(file('a.ts', 'modified', 9, 9), file('b.ts')))).toBe(false);
+    expect(isRelisted(before, on(file('a.ts'), file('new.ts', 'added')))).toBe(true);
+    expect(isRelisted(on(file('a.ts', 'deleted')), before)).toBe(true);
+    expect([isRelisted(null, before), isRelisted(before, null)]).toEqual([false, false]);
   });
 });
 

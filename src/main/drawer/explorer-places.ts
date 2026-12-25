@@ -1,5 +1,6 @@
 import type { ExplorerPlace } from '../../shared/drawer/changes';
 import type { GitWorktree } from '../../shared/ship/git-worktrees';
+import { isInside } from '../panes/shell-directory';
 import { worktreeHolding } from '../workers/run-folder';
 
 // The folders a project's Explorer can show: its own checkout first, under the path the app has it by,
@@ -10,7 +11,13 @@ export function explorerPlaces(
 ): ExplorerPlace[] {
   const project = real(projectPath);
   const paths = worktrees.map((worktree) => real(worktree.worktreePath));
-  const holding = panes.map(({ id, directory }) => ({ id, folder: worktreeHolding(real(directory), project, paths) }));
+  // A project opened at a folder inside its repository is inside the main checkout too: a pane in the
+  // project is the project's.
+  const standing = (directory: string): string | undefined => {
+    const folder = worktreeHolding(directory, project, paths);
+    return folder !== undefined && isInside(project, folder) && isInside(directory, project) ? undefined : folder;
+  };
+  const holding = panes.map(({ id, directory }) => ({ id, folder: standing(real(directory)) }));
   const panesIn = (folder: string | undefined): string[] => holding.filter((pane) => pane.folder === folder).map((pane) => pane.id);
   const own = worktrees.find((_worktree, index) => paths[index] === project);
   return [

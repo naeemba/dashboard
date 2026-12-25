@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest';
 import type { LineComment } from './line-comments';
 import { commentStore } from './comment-store';
 
-const comment = (id: string): LineComment => ({ id, root: '/w', name: 'a.ts', side: 'after', from: 1, to: 1, quote: ['+a'], text: id });
+const comment = (id: string): LineComment => ({ id, root: '/w', branch: 'fix', name: 'a.ts', side: 'after', from: 1, to: 1, quote: ['+a'], text: id });
 
 describe('commentStore', () => {
-  it('keeps each change across a restart, and tells who listens until they stop', () => {
+  it('keeps each change across a restart, one edited while it was being sent still to send, and tells who listens until they stop', () => {
     const kept = new Map<string, string>();
     const storage = { getItem: (key: string) => kept.get(key) ?? null, setItem: (key: string, value: string) => void kept.set(key, value) };
     const store = commentStore(() => storage);
@@ -14,7 +14,7 @@ describe('commentStore', () => {
     store.put(comment('one'));
     store.put(comment('two'));
     store.put({ ...comment('one'), text: 'edited' });
-    store.markSent(['two']);
+    store.markSent([comment('two'), comment('one')]);
     expect(commentStore(() => storage).all()).toEqual([{ ...comment('one'), text: 'edited' }, { ...comment('two'), sent: true }]);
     stop();
     store.remove('one');

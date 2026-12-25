@@ -3,7 +3,7 @@ import { parseDiff } from '../../shared/drawer/changes';
 import { commentsMessage, keptComments, linesPlace, lineSpan, parseComments, SENT_KEPT, unsentIn, type LineComment } from './line-comments';
 
 const comment = (over: Partial<LineComment> = {}): LineComment => ({
-  id: 'c1', root: '/w/fix', name: 'src/a.ts', side: 'after', from: 4, to: 4, quote: ['+four'], text: 'why four?', ...over,
+  id: 'c1', root: '/w/fix', branch: 'fix', name: 'src/a.ts', side: 'after', from: 4, to: 4, quote: ['+four'], text: 'why four?', ...over,
 });
 const { lines } = parseDiff('@@ -3,3 +3,3 @@\n three\n-4\n+four\n five')[0];
 
@@ -26,7 +26,7 @@ describe('commentsMessage', () => {
       comment({ from: 2, to: 2, side: 'before', quote: ['-old'], text: 'keep this' }),
     ], 'origin/main');
     expect(sent).toBe([
-      'My comments on this branch\'s changes against origin/main:', '',
+      'My comments on this branch\'s changes against origin/main. Line numbers are from when I wrote each; go by the quoted lines:', '',
       'src/a.ts:2 (removed, as numbered in origin/main)', '> -old', 'keep this', '',
       'src/a.ts:7-8', '>  x', '> +y', 'two lines', 'of words', '',
       'src/b.ts:9', '> +b', 'second file',
@@ -35,9 +35,9 @@ describe('commentsMessage', () => {
 });
 
 describe('unsentIn and lineSpan', () => {
-  it('keeps to the folder and to what was not sent', () => {
+  it('keeps to the folder, the branch checked out there and what was not sent', () => {
     const waiting = comment();
-    expect(unsentIn([waiting, comment({ id: 'c2', sent: true }), comment({ id: 'c3', root: '/w/other' })], '/w/fix')).toEqual([waiting]);
+    expect(unsentIn([waiting, comment({ id: 'c2', sent: true }), comment({ id: 'c3', root: '/w/other' }), comment({ id: 'c4', branch: 'other' })], '/w/fix', 'fix')).toEqual([waiting]);
     expect([lineSpan({ from: 4, to: 4 }), lineSpan({ from: 4, to: 6 })]).toEqual(['4', '4-6']);
   });
 });

@@ -25,7 +25,7 @@ const CODE_TIMEOUT_MS = 15_000;
 export type ChangesMain = {
   open: PaneActions['open'];
   prompt(id: string, text: string): string | null;
-  panes: Pick<SlotPanes, 'slotOfProject' | 'openPanes' | 'directoryOf' | 'agentAtWorkIn'>;
+  panes: Pick<SlotPanes, 'slotOfProject' | 'openPanes' | 'directoryOf' | 'agentsAtWorkIn'>;
   projectPath(slot: number): string | undefined;
   openProjects(): OpenProjects;
 };
@@ -52,10 +52,10 @@ export function registerChanges(table: Channels, main: ChangesMain): void {
   });
 
   const comment = bind(paneComment, {
-    projectPath: main.projectPath, agentAtWorkIn: main.panes.agentAtWorkIn, prompt: main.prompt, checkFolder: checkRunFolder, open: main.open.call,
+    projectPath: main.projectPath, agentsAtWorkIn: main.panes.agentsAtWorkIn, prompt: main.prompt, checkFolder: checkRunFolder, open: main.open.call,
   });
-  table.handle('changes:comment', async (_screen, slot: number, root: string, text: string, start: boolean): Promise<CommentReply | Refused> => {
-    const sent = await comment.call({ slot, root, text, start });
+  table.handle('changes:comment', async (_screen, slot: number, root: string, text: string, start: boolean, focused: string): Promise<CommentReply | Refused> => {
+    const sent = await comment.call({ slot, root, text, start, focused });
     if (isRefused(sent)) return sent;
     return { pane: sent.pane ?? null, opened: sent.index === undefined ? null : { index: sent.index, open: main.openProjects() } };
   }, comment.name);

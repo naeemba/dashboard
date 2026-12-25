@@ -6,7 +6,7 @@ function commenter(overrides: Partial<PaneCommentPorts> = {}) {
   const done: unknown[] = [];
   const comment = bind(paneComment, {
     projectPath: () => '/work/api',
-    agentAtWorkIn: (root) => (root === '/work/api.fix' ? '2:3' : undefined),
+    agentsAtWorkIn: (root) => (root === '/work/api.fix' ? ['2:3'] : []),
     prompt: (id, text) => { done.push([id, text]); return null; },
     checkFolder: async (_project, folder) => (folder === '/etc' ? { refused: 'not a worktree' } : { worktree: folder }),
     open: async (input) => { done.push(input); return { output: 'started', index: 4 }; },
@@ -20,6 +20,15 @@ describe('pane.comment', () => {
     const { comment, done } = commenter();
     expect(await comment.call({ slot: 2, root: '/work/api.fix', text: 'why?', start: true })).toEqual({ output: 'typed into 2:3', pane: '2:3' });
     expect(done).toEqual([['2:3', 'why?']]);
+  });
+
+  it('types to the focused one of several agents there, and guesses at none', async () => {
+    const { comment, done } = commenter({ agentsAtWorkIn: () => ['2:1', '2:2'] });
+    expect(await comment.call({ slot: 2, root: '/w', text: 'why?', focused: '2:2' })).toMatchObject({ pane: '2:2' });
+    expect(await comment.call({ slot: 2, root: '/w', text: 'why?', focused: '2:0' })).toEqual({
+      refused: 'terminal 2 and terminal 3 are both at work there: focus the one to send them to first',
+    });
+    expect(done).toEqual([['2:2', 'why?']]);
   });
 
   it('passes on why nothing was typed', async () => {

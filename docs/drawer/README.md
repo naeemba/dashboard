@@ -164,7 +164,7 @@ Folders: `src/main/drawer/`, `src/renderer/drawer/`, `src/shared/drawer/`.
 - Given a changed file, when you press Enter on it, then its tab shows the diff from the
   base, the number before and after beside each line. The arrows walk the lines, N and P
   the changes, F opens the whole file and O VS Code at the line; Enter on the Edit row
-  opens nvim. A binary file, or a diff past the viewer's limit, says so instead.
+  opens nvim. An image, a PDF or a file with no changed line to show opens as itself.
 - Given a line of a diff, when you press C or click the + in its gutter, then a box opens
   under it: Enter keeps the comment, Shift+Enter starts a line, Escape drops what was
   typed. V, or a Shift click, chooses a range first. Enter on a comment edits it and
@@ -173,7 +173,9 @@ Folders: `src/main/drawer/`, `src/renderer/drawer/`, `src/shared/drawer/`.
   agent` in Explorer, then the agent at work in that folder gets them all as one prompt,
   each with its file, lines and the code quoted, the keyboard goes to its pane, and the
   comments stay, marked sent. With no agent there you are asked whether to start one on
-  them; Escape keeps them waiting. Text that could not be typed leaves them waiting too.
+  them; Escape keeps them waiting. With several there they go to the focused one, and
+  with none of them focused nothing is sent and you are told which to choose from. Text that could
+  not be typed leaves them waiting too.
 - Given VS Code's `code` command on this machine, when you press Alt+V, then it opens the
   highlighted file, a comment's at its line, and Enter on `Open in VS Code` the folder.
   Without `code`, on Windows, or in a window on another machine, the row is not there.

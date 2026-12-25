@@ -449,7 +449,9 @@ rows, and a diff is a tab beside the file's own (`tabKey` keeps the two apart).
   name.
 - **Comments live in the window's storage**, under `diff-comments`, not in the repository or the
   records: they are notes to an agent and gone once dealt with. Each quotes its lines, so one whose
-  lines have since changed is still shown, over the diff, and still makes sense when sent.
+  lines have since changed is still shown, over the diff, and still makes sense when sent. Each is
+  kept under its branch as well as its folder: a checkout switched to another branch keeps the first
+  one's back.
 - **Sending is the person typing.** pane.comment uses the prompt door but adds no line telling the
   agent to report to main, as pane.send does for a main: that line would make the turn main's
   (`prompt-source.ts`), and the point is to talk it through in that pane.

@@ -7,7 +7,7 @@ import type { WorkingPanes } from '../../shared/panes/working-panes';
 import { realPath } from '../app/real-path';
 import { projectInSlot } from '../manager/manager-terminals';
 import { holdsWorktree } from '../workers/run-folder';
-import { agentAtWorkIn as agentStandingIn } from './agent-in-worktree';
+import { agentAtWorkIn as agentStandingIn, agentsAtWorkIn as agentsStandingIn } from './agent-in-worktree';
 import type { AgentPanes } from '../runner/agent-panes';
 import type { screenWorkers } from '../workers/screen-workers';
 
@@ -105,6 +105,8 @@ export function slotPanes(sources: SlotPaneSources) {
   // (agent-in-worktree.ts). Every open pane of every project: the folder decides, not the page.
   const agentAtWorkIn = (worktree: string, except?: string): string | undefined =>
     agentStandingIn(worktree, { ids: commands.keys(), agentIn, directoryOf, holdsWorktree, realPath }, except);
+  const agentsAtWorkIn = (worktree: string): string[] =>
+    agentsStandingIn(worktree, { ids: commands.keys(), agentIn, directoryOf, holdsWorktree, realPath });
 
   // The question the review asks, which is `agentRunsIn` with "and has not finished" on the end. A ship
   // is a keystroke and refuses on the weaker answer: you pressed it, and the status bar you are already
@@ -144,7 +146,7 @@ export function slotPanes(sources: SlotPaneSources) {
     names: sources.names(),
   });
 
-  return { slotOfProject, openPanes, paneReadingsIn, paneUsesIn, freePaneIn, agentIn, agentRunsIn, agentWorksIn, inTurn, pausedOn, directoryOf, agentAtWorkIn, openProjects };
+  return { slotOfProject, openPanes, paneReadingsIn, paneUsesIn, freePaneIn, agentIn, agentRunsIn, agentWorksIn, inTurn, pausedOn, directoryOf, agentAtWorkIn, agentsAtWorkIn, openProjects };
 }
 
 export type SlotPanes = ReturnType<typeof slotPanes>;

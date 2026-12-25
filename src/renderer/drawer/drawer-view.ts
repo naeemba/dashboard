@@ -192,7 +192,11 @@ export function createDrawer(ports: DrawerPorts): Drawer {
   const branch = explorerBranch({
     bridge: ports.bridge,
     report: ports.report,
-    changed: () => { if (tool === 'explorer') draw(rowKey(rows[highlighted])); },
+    changed: (relist) => {
+      if (tool !== 'explorer') return;
+      draw(rowKey(rows[highlighted]), true);
+      if (relist) load(true, false, true);
+    },
     moved: () => {
       files = [];
       clearFilter();
@@ -213,7 +217,6 @@ export function createDrawer(ports: DrawerPorts): Drawer {
   const sendComments = commentSender({
     bridge: ports.bridge, report: ports.report, notice: ports.notice,
     landed: (page, index, open) => ports.resumed(page, index, open),
-    kept: () => ports.closed(),
   });
 
   function heading(text: string, empty: boolean, emptyText: string): HTMLElement[] {
@@ -304,8 +307,9 @@ export function createDrawer(ports: DrawerPorts): Drawer {
     return mark;
   }
 
-  // `keep` names the row the highlight stays on, wherever the rows moved it.
-  function draw(keep?: string): void {
+  // `keep` names the row the highlight stays on, wherever the rows moved it. `still` leaves the list
+  // scrolled where it is: nobody moved the highlight, an agent's edit came in.
+  function draw(keep?: string, still = false): void {
     if (shownFor === null) return;
     const projectPath = shownFor.project.path;
     drawnShows = ports.settings().explorer;
@@ -316,10 +320,12 @@ export function createDrawer(ports: DrawerPorts): Drawer {
     highlighted = isUntouched && !landed.found && box.value === '' ? firstTreeRow(rows) : landed.highlighted;
     if (landed.found) revealing = null;
     items = rows.map((row, index) => rowElement(row, index, projectPath));
+    const scrolled = list.scrollTop;
     const look = TOOL_LOOKS[tool];
     const label = DRAWER_TOOLS.find((each) => each.id === tool)?.label ?? tool;
     list.replaceChildren(...heading(label, rows.length === 0, box.value === '' ? look.empty : look.unmatched), ...items);
-    items[highlighted]?.scrollIntoView({ block: 'nearest' });
+    if (still) list.scrollTop = scrolled;
+    else items[highlighted]?.scrollIntoView({ block: 'nearest' });
   }
 
   // An arrow key moves the highlight between the rows already drawn and builds nothing.
@@ -333,7 +339,7 @@ export function createDrawer(ports: DrawerPorts): Drawer {
 
   // What the drawer lists, read again: on opening it both, on Load more and a rename the sessions, on
   // opening a folder the files, which are read a folder at a time.
-  function load(withFiles: boolean, withSessions = true): void {
+  function load(withFiles: boolean, withSessions = true, still = false): void {
     const page = shownFor;
     if (page === null) return;
     const failed = (error: unknown): void => ports.report(`Could not read the drawer: ${failureText(error)}`);
@@ -343,7 +349,7 @@ export function createDrawer(ports: DrawerPorts): Drawer {
       ports.bridge.listFiles(root, [...foldersOpen(root)]).then((next) => {
         if (ticket !== fileLoads) return;
         files = next;
-        draw(isUntouched ? undefined : rowKey(rows[highlighted]));
+        draw(isUntouched ? undefined : rowKey(rows[highlighted]), still);
         // Not in the tree once its folders are read: gone since the search listed it.
         revealing = null;
       }, failed);

@@ -22,7 +22,7 @@ export type BranchChanges = { branch: string; base: string; files: ChangedFile[]
 export type BranchPullRequest = { number: number; url: string; status: PullRequestStatus | null };
 
 // A file's changes as git prints them, or why there is nothing to draw.
-export type ChangeDiff = { patch: string } | { unshown: string };
+export type ChangeDiff = { patch: string; branch: string } | { unshown: string };
 
 // Where a person's comments went (pane.comment): the worker they were typed to, the pane opened on them
 // with the list that has it on, or, both null, nowhere yet: no agent is in that folder.

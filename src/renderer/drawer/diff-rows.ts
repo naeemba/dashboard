@@ -1,12 +1,12 @@
 import type { DiffLine, Hunk } from '../../shared/drawer/changes';
-import { linesPlace, type LineComment } from './line-comments';
+import { linesPlace, quotedAt, type LineComment } from './line-comments';
 import { caselessKey } from '../keys/shortcuts';
 
 // A file's diff as the rows its viewer draws and the keys walk (drawer-decision-14). diff-viewer.ts puts
 // them on screen; every rule with a branch is here.
 
 // `edit` is the row at the top, as every viewer's; a hunk's header is drawn and never landed on; a comment
-// follows the last line it is on, or, once that line is no longer in the diff, comes first.
+// follows the last line it is on, or, once its lines are no longer in the diff as it quotes them, comes first.
 export type DiffRow =
   | { kind: 'edit' }
   | { kind: 'hunk'; header: string }
@@ -14,16 +14,16 @@ export type DiffRow =
   | { kind: 'comment'; comment: LineComment };
 
 export function diffRows(hunks: readonly Hunk[], comments: readonly LineComment[]): DiffRow[] {
-  const placed = new Set<string>();
+  const lines = hunks.flatMap((hunk) => hunk.lines);
+  const places = comments.map((comment) => ({ comment, at: quotedAt(comment, lines) }));
   const body = hunks.flatMap((hunk): DiffRow[] => [
     { kind: 'hunk', header: hunk.header },
     ...hunk.lines.flatMap((line): DiffRow[] => {
-      const under = comments.filter((comment) => line[comment.side] === comment.to);
-      under.forEach((comment) => placed.add(comment.id));
-      return [{ kind: 'line', line }, ...under.map((comment): DiffRow => ({ kind: 'comment', comment }))];
+      const under = places.filter(({ at }) => at !== null && lines[at] === line);
+      return [{ kind: 'line', line }, ...under.map(({ comment }): DiffRow => ({ kind: 'comment', comment }))];
     }),
   ]);
-  const adrift = comments.filter((comment) => !placed.has(comment.id)).map((comment): DiffRow => ({ kind: 'comment', comment }));
+  const adrift = places.filter(({ at }) => at === null).map(({ comment }): DiffRow => ({ kind: 'comment', comment }));
   return [{ kind: 'edit' }, ...adrift, ...body];
 }
 
@@ -62,7 +62,7 @@ export function chosenLines(rows: readonly DiffRow[], at: number, from: number |
 
 // The comment a box opened on these rows writes: the one on the row when it is one, else a new one on the
 // lines chosen. Null where there is no line to comment on.
-export function commentHere(rows: readonly DiffRow[], at: number, from: number | null): LineComment | Omit<LineComment, 'id' | 'root' | 'name' | 'text'> | null {
+export function commentHere(rows: readonly DiffRow[], at: number, from: number | null): LineComment | Omit<LineComment, 'id' | 'root' | 'branch' | 'name' | 'text'> | null {
   const row = rows[at];
   if (row?.kind === 'comment' && from === null) return row.comment.sent ? null : row.comment;
   return linesPlace(chosenLines(rows, at, from));

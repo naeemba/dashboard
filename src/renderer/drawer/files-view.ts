@@ -132,8 +132,15 @@ export function createFilesView(ports: FilesPorts): FilesView {
     const name = path.slice(root.length + 1);
     // A VS Code that cannot be asked about is one row fewer, never a diff not shown.
     const [reply, hasCode] = await Promise.all([ports.bridge.readChangeDiff(root, name), ports.bridge.hasCode().catch(() => false)]);
-    if ('unshown' in reply) return () => show(reply);
-    return () => diffOverlay({ name, root, patch: reply.patch, line }, {
+    if ('unshown' in reply) {
+      // No lines to compare, but maybe a file to look at: an image the branch added, a script made runnable.
+      const file = await ports.bridge.readForViewer(path).catch(() => reply);
+      return () => {
+        show('unshown' in file ? reply : file);
+        if ('text' in file) ports.onError(reply.unshown);
+      };
+    }
+    return () => diffOverlay({ name, root, branch: reply.branch, patch: reply.patch, line }, {
       edit: () => ports.edit(path),
       openFile: (at) => open(path, at ?? undefined),
       openCode: hasCode ? (at) => openCode(root, name, at) : null,

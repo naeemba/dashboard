@@ -1,7 +1,7 @@
 import { escapeHtml } from '../../shared/app/escape-html';
 import { parseDiff, type Hunk } from '../../shared/drawer/changes';
 import { fileLanguage } from '../../shared/drawer/drawer';
-import { lineSpan, unsentIn, type LineComment } from './line-comments';
+import { commentsOn, lineSpan, unsentIn, type LineComment } from './line-comments';
 import { icon } from '../app/icons';
 import { highlightCode } from '../chat/chat-markdown';
 import { isModified } from '../keys/shortcuts';
@@ -43,16 +43,16 @@ function highlighted(hunks: readonly Hunk[], language: string): Map<object, stri
 }
 
 export function diffOverlay(
-  { name, root, patch, line }: { name: string; root: string; patch: string; line?: number }, ports: DiffViewerPorts, host: ViewerHost,
+  { name, root, branch, patch, line }: { name: string; root: string; branch: string; patch: string; line?: number }, ports: DiffViewerPorts, host: ViewerHost,
 ): void {
   const hunks = parseDiff(patch);
   const html = highlighted(hunks, fileLanguage(name));
-  const ownComments = (): LineComment[] => diffComments.all().filter((comment) => comment.root === root && comment.name === name);
+  const ownComments = (): LineComment[] => commentsOn(diffComments.all(), root, branch).filter((comment) => comment.name === name);
   let rows = diffRows(hunks, ownComments());
   let at = firstRow(rows, line);
   let rangeFrom: number | null = null;
   // The box a comment is typed in, while it is open: `save` keeps what is in it.
-  let box: { save(): void } | null = null;
+  let box: { save(): void; focus(): void } | null = null;
   // A comment changed elsewhere while a box was open: drawn once it closes.
   let isStale = false;
   let items: HTMLElement[] = [];
@@ -144,7 +144,7 @@ export function diffOverlay(
     const fragment = document.createDocumentFragment();
     for (const item of items) if (item !== top) fragment.append(item);
     body.replaceChildren(fragment);
-    if (keysLine) keysLine.textContent = diffKeysLine(unsentIn(diffComments.all(), root).length, ports.openCode !== null);
+    if (keysLine) keysLine.textContent = diffKeysLine(unsentIn(diffComments.all(), root, branch).length, ports.openCode !== null);
     light();
   }
 
@@ -184,7 +184,7 @@ export function diffOverlay(
     area.value = 'id' in here ? here.text : '';
     const keep = (): void => {
       const text = area.value.trim();
-      if (text !== '') diffComments.put({ ...here, id: 'id' in here ? here.id : crypto.randomUUID(), root, name, text });
+      if (text !== '') diffComments.put({ ...here, id: 'id' in here ? here.id : crypto.randomUUID(), root, branch, name, text });
     };
     const close = (): void => {
       box = null;
@@ -193,7 +193,7 @@ export function diffOverlay(
       if (isStale) redraw();
       else light();
     };
-    box = { save: keep };
+    box = { save: keep, focus: () => area.focus() };
     area.addEventListener('keydown', (event) => {
       if (isModified(event) || event.isComposing || (event.key !== 'Enter' && event.key !== 'Escape')) return;
       // Its own keys: the tab under it answers both too.
@@ -244,10 +244,16 @@ export function diffOverlay(
     // Read again or its tab closed with a comment half typed: what was typed is kept, never lost.
     closed: () => {
       stop();
+      sheet?.removeEventListener('focus', toBox);
       box?.save();
       box = null;
     },
   });
+  // The tab given the keyboard with a comment half typed, by a click or on coming back to it: the box
+  // has it, since no key of the diff's answers until the box closes.
+  const sheet = shown.parentElement;
+  const toBox = (): void => box?.focus();
+  sheet?.addEventListener('focus', toBox);
   top.addEventListener('click', () => ports.edit());
   draw();
   items[at]?.scrollIntoView({ block: 'center' });
