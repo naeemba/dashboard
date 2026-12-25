@@ -81,6 +81,8 @@ function otherKeys(home: string, environment: Record<string, string>): string[] 
 }
 const PUSH_VARIABLES = ['SSH_AUTH_SOCK', 'SSH_AGENT_PID', 'GH_TOKEN', 'GITHUB_TOKEN', 'GH_ENTERPRISE_TOKEN', 'GITHUB_ENTERPRISE_TOKEN', 'GITLAB_TOKEN'];
 const OTHER_VARIABLES = ['AWS_ACCESS_KEY_ID', 'AWS_SECRET_ACCESS_KEY', 'AWS_SESSION_TOKEN', 'NPM_TOKEN', 'NODE_AUTH_TOKEN'];
+export const withoutKeys = (environment: Record<string, string>): Record<string, string> =>
+  Object.fromEntries(Object.entries(environment).filter(([name]) => !PUSH_VARIABLES.includes(name) && !OTHER_VARIABLES.includes(name)));
 
 export const TEMPORARY_FOLDERS = ['/tmp', '/var/tmp'];
 
@@ -223,6 +225,7 @@ export function sandboxRules(request: SandboxRequest, { home, userId, git }: Mac
       ...(switches.sharedTemporaryFolder ? [] : TEMPORARY_FOLDERS),
     ],
     shown: [
+      ...(request.helpers === undefined ? [] : [request.helpers]),
       ...(switches.docker ? docker : []),
       // GPG signs through its agent, which answers for SSH keys too: a push could sign in with it.
       ...(keysAreHidden ? [] : [...sshAgent, path.join(runtimeFolder, 'gnupg')]),
@@ -231,6 +234,7 @@ export function sandboxRules(request: SandboxRequest, { home, userId, git }: Mac
     environment: {
       ...Object.fromEntries(Object.entries(environment).filter(([name]) => !droppedVariables.has(name))),
       ...gitEnvironment(git, request),
+      ...(request.helpers === undefined ? {} : { PATH: [request.helpers, environment.PATH].filter(Boolean).join(path.delimiter) }),
       ...temporaryEnvironment(temporaryFolder),
       ...cacheHomeAt(cacheFolder),
       // corepack keeps the package managers it fetched in the cache folder, which just moved.

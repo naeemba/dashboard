@@ -84,6 +84,9 @@ export type SandboxRequest = SandboxRole & {
   cacheFolder: string;
   // Where the app notes which closed files it made, so a crash leaves none behind. Hidden like appFolders.
   recordsFolder: string;
+  // A folder of the app's own programs for this one agent, first on its path: shown though it is in a hidden
+  // folder, and read only.
+  helpers?: string;
   // Where the app itself listens, `127.0.0.1:<port>`: reachable with every other local server refused.
   appAddress?: string;
   // What the program would start with unprotected.
