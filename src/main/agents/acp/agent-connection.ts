@@ -79,7 +79,7 @@ type Session = {
   // Set while a resume repeats its history: its own, or its parent's.
   replay?: Replay;
   readonly readUpdate: (update: Record<string, unknown>) => AgentRecord;
-  // What is still to go ahead of its first message.
+  // What is still to go ahead of its next message.
   ahead?: string;
   // Messages for after the turn, for an agent that takes none during it.
   held: { content: Content[]; taken(): void; reject(error: Error): void }[];
@@ -339,7 +339,11 @@ export async function connectAgent(child: ChildProcessWithoutNullStreams, { app,
     emit(session.id, { kind: 'message', id: randomUUID(), who: 'person', content });
     emit(session.id, { kind: 'state', state: 'running' });
     // It fails only when the agent ended, and `ended` has told that.
-    line.request('session/prompt', params, (answer) => endTurn(session, answer), (refusal) => {
+    line.request('session/prompt', params, (answer) => {
+      // Version 1 leaves a prompt the model refused out of the conversation.
+      if (isRecord(answer) && answer.stopReason === 'refusal') putBack();
+      endTurn(session, answer);
+    }, (refusal) => {
       putBack();
       endTurn(session, { stopReason: 'error' }, refusal.message);
     }).catch(() => undefined);

@@ -159,6 +159,12 @@ const SCRIPT: Record<string, (turn: Turn) => Promise<Outcome | void>> = {
     await say('Still here');
   },
   fail: async () => ({ stopReason: 'error', error: 'The model is overloaded' }),
+  // Only version 1 takes the refused prompt, and what stood ahead of it, out of the conversation.
+  decline: async ({ session }) => {
+    const state = sessions.get(session);
+    if (version === 1 && state !== undefined) state.told = undefined;
+    return { stopReason: 'refusal' };
+  },
   die: async ({ say }) => {
     await say('Half a sent');
     process.stderr.write('stand-in: out of memory\n');

@@ -219,9 +219,9 @@ written and have not been followed by an agent.
 
 **How it gets there.** At system level when the agent declares that, and again on each resume, as
 the protocol asks. Else ahead of the session's first message, once. They go again with the next
-message when the agent refused that one, and after a resume whose history holds nothing the person
-said. An agent that repeats no history gets them after each resume. The records keep only what the
-person said (agents-decision-10).
+message when the agent or its model refused that one, and after a resume whose history holds
+nothing the person said. An agent that repeats no history gets them after each resume. The records
+keep only what the person said (agents-decision-10).
 
 **Guides.** The details are read when they are needed: `dashboard guide` lists the session's guides,
 and `dashboard guide <topic>` prints one: `board`, `sandbox`, `pages` (the manager's), and with the

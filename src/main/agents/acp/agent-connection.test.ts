@@ -133,6 +133,16 @@ describe.each([1, 2] as const)('an agent of version %i', (version) => {
     await until(isTold(2));
   });
 
+  it('knows them after its model refused the first message', async () => {
+    const { events, listen } = listener();
+    const agent = await connectAgent(standIn(version), { app, listen });
+    const session = await agent.open({ folder: process.cwd(), instructions: 'You are main.' });
+    await agent.send(session, text('decline'));
+    await until(isIdle(events));
+    await agent.send(session, text('told'));
+    await until(() => said(events).includes('agent: Ahead: You are main.\n\nThe app said the above. The task follows.\n\n'));
+  });
+
   it('refuses a session that cannot have an option it has to have', async () => {
     const { events, agent } = await connected();
     await expect(agent.open({ folder: process.cwd(), options: { speed: true } })).rejects.toThrow('The agent has no option "speed", which had to be "true"');
