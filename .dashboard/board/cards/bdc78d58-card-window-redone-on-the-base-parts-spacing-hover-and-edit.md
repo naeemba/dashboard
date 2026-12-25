@@ -11,7 +11,7 @@ pullRequest: 803
 assignee: Naeem Baghi
 agent: terminal 10
 createdAt: 2026-12-23T19:19:41.009Z
-updatedAt: 2026-12-25T23:29:36.939Z
+updatedAt: 2026-12-25T23:30:19.725Z
 ---
 
 Builds on the card "Base UI parts: spacing tokens, field row, select, editable text, chip, button". Rebuild the card window (`board-detail.ts`, `card-detail.css`, `card-fields.ts`, `card-pick-popup.ts`) and the board's popups on those parts, following the mockup the owner approved there.
@@ -25,5 +25,9 @@ Builds on the card "Base UI parts: spacing tokens, field row, select, editable t
 Screenshots come from `scripts/performance/screenshot.mjs`, with before and after in the PR.
 
 <!-- comment 2026-12-25T23:29:36.514Z -->
+
+Pull request #803 opened: Card window in the v3 look: two columns, room between the parts, styled menus https://github.com/naeemba/dashboard/pull/803
+
+<!-- comment 2026-12-25T23:30:19.648Z -->
 
 Pull request #803 opened: Card window in the v3 look: two columns, room between the parts, styled menus https://github.com/naeemba/dashboard/pull/803
