@@ -11,7 +11,7 @@ pullRequest: 767
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2026-12-25T01:16:40.842Z
-updatedAt: 2026-12-25T06:45:41.408Z
+updatedAt: 2026-12-25T06:46:31.703Z
 ---
 
 Goal: after each turn the app finds what an agent changed that would run outside the sandbox. Needed before agents run in the sandbox by default.
@@ -47,3 +47,7 @@ Not merged at the round limit. The worker fixes the three open gaps in #767, eac
 <!-- comment 2026-12-25T06:45:41.408Z -->
 
 The three gaps in #767 were real, each shown by a failing test first. Two are closed; the settings link one is closed for ordinary files and folders in the project. The re-review after eb650ffb5 found 13 things (3 medium, 6 low, 4 nit): 10 fixed, 3 threads open for a decision, all about what a replaced settings link leads to. CI is green on b1c14ce60, after two Windows runs timed out in tests the pull request does not touch. Not merged.
+
+<!-- comment 2026-12-25T06:46:31.703Z -->
+
+The three gaps are fixed on b1c14ce60, CI green. Later changes behind a replaced settings link stay partly open and have their own Backlog card. Waiting for the person's answer on leaving a committed link replacement in place before landing.
