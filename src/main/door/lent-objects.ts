@@ -7,10 +7,16 @@ import { HASH } from './door-protocol';
 // The objects of a repository an agent writes in, for a git that runs outside the sandbox. Git prints a line it
 // cannot use of `shallow` or `objects/info/alternates`, and an agent can make either a link to a key. So git gets
 // neither file: what they say is read here, and only what has the right form is passed on.
+//
+// A folder it borrows from can be anywhere, also where the agent cannot look: an object is sent only by its whole
+// hash, which nobody knows who has not read it.
 
+// The runner waits for these reads, and every agent with it.
 const AT_MOST_FOLDERS = 100;
+const AT_MOST_LINES = 1000;
+const AT_MOST_BYTES = 4 * 1024 * 1024;
 
-// The lines of a file, or none where it is a link or no plain file. A pipe is not waited for.
+// The lines of a file, or none where it is a link, no plain file or too long. A pipe is not waited for.
 function linesOf(file: string): string[] {
   let opened: number;
   try {
@@ -19,7 +25,8 @@ function linesOf(file: string): string[] {
     return [];
   }
   try {
-    return fstatSync(opened).isFile() ? readFileSync(opened, 'utf8').split('\n').filter(Boolean) : [];
+    const stats = fstatSync(opened);
+    return stats.isFile() && stats.size <= AT_MOST_BYTES ? readFileSync(opened, 'utf8').split('\n').filter(Boolean) : [];
   } finally {
     closeSync(opened);
   }
@@ -30,9 +37,10 @@ function objectFolders(first: string): string[] {
   const found = new Set([realPlace(first)]);
   // A set goes on to what is added meanwhile.
   for (const folder of found) {
-    for (const line of linesOf(path.join(folder, 'info/alternates'))) {
+    for (const line of linesOf(path.join(folder, 'info/alternates')).slice(0, AT_MOST_LINES)) {
+      if (found.size === AT_MOST_FOLDERS) return [...found];
       const place = realPlace(path.resolve(folder, line));
-      if (found.size < AT_MOST_FOLDERS && statSync(place, { throwIfNoEntry: false })?.isDirectory()) found.add(place);
+      if (statSync(place, { throwIfNoEntry: false })?.isDirectory()) found.add(place);
     }
   }
   return [...found];

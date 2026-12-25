@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { rmSync, symlinkSync } from 'node:fs';
+import { rmSync, symlinkSync, truncateSync } from 'node:fs';
 import path from 'node:path';
 import { expect, it } from 'vitest';
 import { git, useGitTestEnvironment } from '../board/create-task-git-fixture';
@@ -33,6 +33,18 @@ posixCommandsSuite('the repository outside', () => {
     expect(await says((gitFolder) => write(path.join(gitFolder, 'shallow'), SECRET))).toBe('one\n');
     expect(await says((gitFolder, key) => symlinkSync(key, path.join(gitFolder, 'objects/info/alternates')))).toBe('one\n');
     expect(await says((gitFolder) => write(path.join(gitFolder, 'objects/info/alternates'), SECRET))).toBe('one\n');
+  });
+
+  it('is not kept busy by lists without an end', async () => {
+    expect(await says((gitFolder) => {
+      const list = path.join(gitFolder, 'objects/info/alternates');
+      write(list, '');
+      truncateSync(list, 5 * 1024 ** 2);
+    })).toBe('one\n');
+    expect(await says((gitFolder) => {
+      for (let at = 0; at < 150; at += 1) write(path.join(gitFolder, `many/${at}/x`), '');
+      write(path.join(gitFolder, 'objects/info/alternates'), Array.from({ length: 150 }, (_, at) => `../many/${at}\n`).join(''));
+    })).toBe('one\n');
   });
 
   it('knows where a shallow clone ends', async () => {
