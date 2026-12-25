@@ -16,7 +16,7 @@ const SEARCH: Command = {
 };
 const EDIT = 'title:t body:b milestone:m add-label remove-label add-assignee remove-assignee add-project remove-project';
 
-const API: Command = { isApi: true, values: `method:X jq:q template:t header:H preview:p cache raw-field:f field:F`, files: 'input', switches: 'paginate slurp silent include:i' };
+const API: Command = { isApi: true, values: `method:X jq:q template:t header:H preview:p raw-field:f field:F`, files: 'input', switches: 'paginate slurp silent include:i' };
 const COMMANDS: Record<string, Command> = {
   api: API,
   'pr create': { writes: true, branchFlag: { name: 'head', unless: [] }, values: 'title:t body:b base:B head:H label:l reviewer:r assignee:a milestone:m project:p', files: 'body-file:F', switches: 'draft:d no-maintainer-edit dry-run' },
@@ -64,6 +64,7 @@ const REFUSED_FLAGS: Record<string, string> = {
   web: OPENS_PROGRAM, w: OPENS_PROGRAM, editor: OPENS_PROGRAM, e: OPENS_PROGRAM,
   fill: 'reads the commits, which `gh` cannot see where the app runs it. Give --title and --body', f: 'is not known here. Give --title and --body',
   verbose: 'shows how the request is signed in', hostname: 'names another forge than the project\'s',
+  cache: 'keeps the answer on the disk, with the secrets in it. Leave it out',
 };
 
 const ONLY_ON = 'the app lets `gh` read there, but of the GitHub Enterprise servers it changes something only on';
@@ -193,7 +194,7 @@ function changeRefusal(path: string, method: string, place: ForgePlace): string 
 function queryRefusal(read: Read, files: Readonly<Record<string, string>>, { mayWrite }: ForgePlace): string | null {
   const queries = queriesOf(read, files);
   if (queries === null) return 'gh api graphql needs its query as -f query=\'...\', or as JSON with --input';
-  return queries.flatMap((query) => [graphqlRefusal(query, mayWrite), secretFieldRefusal(query)]).find((refusal) => refusal !== null) ?? null;
+  return queries.flatMap((query) => [graphqlRefusal(query, mayWrite), secretFieldRefusal(query, SECRET_FIELD)]).find((refusal) => refusal !== null) ?? null;
 }
 
 // The files the words name, for the helper to read where the agent is.
@@ -201,3 +202,5 @@ export function ghFiles(words: readonly string[]): string[] {
   const found = readCommand(GH, words);
   return 'refused' in found ? [] : filesOf(found);
 }
+// The codes that let an owner in when the enterprise's identity provider is down.
+const SECRET_FIELD = /^recoveryCodes$/;
