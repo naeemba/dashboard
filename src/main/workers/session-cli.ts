@@ -15,7 +15,7 @@ import { isAppQuestion } from './app-question';
 import { parsedJson } from '../app/parsed-json';
 import { limitInTranscript, limitLine, type LimitRead } from './usage-limit';
 import { isFilledText, isProcessId } from '../actions/input';
-import { isCommandPaneId, paneTaskLabel } from '../../shared/panes/terminals';
+import { isAskerPaneId, isCommandPaneId, paneTaskLabel } from '../../shared/panes/terminals';
 import { flagOf, readFlagList, readFlagMap, readFlagWords, type FlagMap } from '../command/flags';
 import { LONGEST_BASH_MS } from '../jobs/job-cli';
 
@@ -640,7 +640,7 @@ export function parseSessionCommand(commandArguments: readonly string[]): Parsed
 }
 
 // `--from <id>`, the pane `landed` and `conflicted` are asked from: its id, or null for none or a bad one.
-const fromFlag = (words: readonly string[]): string | null => (words.length === 2 && words[0] === '--from' && isCommandPaneId(words[1]) ? words[1] : null);
+const fromFlag = (words: readonly string[]): string | null => (words.length === 2 && words[0] === '--from' && isAskerPaneId(words[1]) ? words[1] : null);
 const fromWords = (from: string | undefined): string[] => (from === undefined ? [] : ['--from', from]);
 
 // The words `pr land` and a board move ask `pane landed` in, from the pane they ran in when there is one.

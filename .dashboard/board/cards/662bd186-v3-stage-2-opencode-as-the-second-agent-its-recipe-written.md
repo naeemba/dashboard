@@ -1,13 +1,16 @@
 ---
 id: 662bd186-82de-4729-acf0-424230b10e10
 title: "v3 stage 2: OpenCode as the second agent, its recipe written from real runs"
-column: Todo
-order: 7
+column: Doing
+order: 0
 priority: high
 milestone: v3
 parent: null
+branch: v3-stage-2-opencode-as-the-second-agent-its
+assignee: Naeem Baghi
+agent: terminal 4
 createdAt: 2026-12-25T16:45:54.387Z
-updatedAt: 2026-12-25T16:45:54.388Z
+updatedAt: 2026-12-25T16:46:06.342Z
 ---
 
 The second agent in the app after Claude, so that the agent picker (bc2243d9) has something to pick and the runner has met a real agent that is not Claude.

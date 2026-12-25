@@ -82,6 +82,13 @@ The box opens at once and fills when the list arrives, so what is typed right
 after Ctrl+P lands in it, not in the pane; until then it says it is listing the
 files, and a folder git sees no file in says so.
 
+### The terminal panel's keys
+
+While the terminal panel ([panes](../panes/README.md#the-terminal-panel)) has the keyboard, the
+global keys and its own are heard, with copy, paste and clear line, and nothing of the view under it
+(`panelHears` in `panel-actions.ts`, keyed on `panelFocused`). The settings screen asks it too, so a
+height key never takes the copy key without a word.
+
 ## Files
 
 Folders: `src/shared/keys/`, `src/renderer/keys/`.
@@ -89,9 +96,10 @@ Folders: `src/shared/keys/`, `src/renderer/keys/`.
 - Quick open: `src/renderer/app/file-match.ts` (the matching and ranking),
   `src/renderer/app/quick-open.ts` (the box and its file rows)
 - Window zoom: `src/shared/app/zoom.ts` (the steps and the stored range),
-  `window-zoom-actions.ts` (its rows)
+  `window-zoom-actions.ts` (its rows), `src/renderer/app/window-zoom.ts` (a step kept and said)
 - Pane layout: `pane-layout-actions.ts` (the zoom, grow, shrink and move keys'
   rows; what they change is in `docs/panes/README.md`)
+- The terminal panel: `panel-actions.ts` (its toggle, its height keys and what it hears)
 - Table and modes: `actions.ts`, `browser-actions.ts` (the browser screen's rows),
   `notes-actions.ts` (the notes screen's), `list-section-actions.ts` (the queues and feedback
   sections' rows), `modes.ts`

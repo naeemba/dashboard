@@ -15,7 +15,7 @@ export const MULTILINE: readonly EditableField[] = ['notes', 'comment'];
 export function cardEditor(
   field: EditableField,
   value: string,
-  commit: (value: string) => void,
+  commit: (value: string, goingTo: EventTarget | null) => void,
   isOpen: () => boolean,
 ): HTMLElement {
   return textEditor({

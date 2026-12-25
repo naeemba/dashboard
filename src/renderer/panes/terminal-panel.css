@@ -1,0 +1,63 @@
+/* The terminal panel, over the pages from the status bar up (terminal-panel.ts). Its height,
+   --terminal-panel-height, is set on the root by resize-edge.ts, held to a share of the window there and
+   here. Its own background, never --layer-background: it covers what is under it.
+   No z-index: a dialog comes after it on the body and has none either, so it is drawn over the panel. */
+@keyframes terminal-panel-up {
+  from { translate: 0 100%; }
+}
+
+#terminal-panel {
+  position: fixed;
+  right: 0;
+  bottom: var(--status-bar-height);
+  left: 0;
+  box-sizing: border-box;
+  height: var(--terminal-panel-height);
+  border-top: 1px solid var(--line);
+  background: var(--background);
+  box-shadow: var(--shadow);
+  /* On taking `hidden` off only: hiding is at once, so the key gives the screen back at once. */
+  animation: terminal-panel-up 140ms ease-out;
+}
+
+#terminal-panel:focus-within {
+  border-top-color: var(--focus-color);
+}
+
+/* Off screen at its size rather than display: none, as .page[hidden] is: the shell keeps its measure and
+   xterm pauses it. */
+#terminal-panel[hidden] {
+  visibility: hidden;
+  translate: 0 100vh;
+  animation: none;
+}
+
+#terminal-panel > .pane {
+  display: block;
+  position: absolute;
+  inset: 5px 0 0;
+}
+
+#terminal-panel > .pane[hidden] {
+  visibility: hidden;
+  translate: -100vw 0;
+}
+
+/* The top edge, dragged to make it taller or shorter. */
+.terminal-panel-edge {
+  position: absolute;
+  inset: -1px 0 auto;
+  z-index: 1;
+  height: 5px;
+  cursor: row-resize;
+}
+
+.terminal-panel-edge:hover {
+  background: var(--line);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #terminal-panel {
+    animation: none;
+  }
+}

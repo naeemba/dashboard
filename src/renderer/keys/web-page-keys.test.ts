@@ -19,6 +19,7 @@ describe('returnsToWebPage', () => {
     expect(returnsToWebPage({ kind: 'help' }, browser, browser, true)).toBe(false);
     expect(returnsToWebPage({ kind: 'browser', command: 'address' }, browser, browser, false)).toBe(false);
     expect(returnsToWebPage({ kind: 'project-drawer' }, browser, browser, false)).toBe(false);
+    expect(returnsToWebPage({ kind: 'panel-toggle' }, browser, browser, false)).toBe(false);
     expect(returnsToWebPage({ kind: 'project-picker' }, browser, browser, false)).toBe(false);
   });
 });

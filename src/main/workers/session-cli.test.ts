@@ -1,6 +1,7 @@
 import { sessionMessageText } from '../../shared/chat/session-message';
 import { describe, expect, it } from 'vitest';
 import { NO_CHOICE } from '../../shared/workers/worker-choice';
+import { EDITOR_INDEX, PANEL_INDEX, terminalId } from '../../shared/panes/terminals';
 import { ciWords, conflictedLine, conflictedWords, hookArguments, landedLine, landedWords, olderHookArguments, outsidePaneRefusal, parseSessionCommand, promptInputArguments, readsHookInput, refusedForItsWords, stopInputArguments, stopWaiting, toolInputArguments } from './session-cli';
 
 describe('parseSessionCommand', () => {
@@ -432,6 +433,13 @@ describe('conflictedWords', () => {
   it('asks from the land\'s pane when there is one, and parses back', () => {
     expect(conflictedWords('fix-it', '12', '2:0')).toEqual(['conflicted', 'fix-it', '12', '--from', '2:0']);
     expect(parseSessionCommand(conflictedWords('fix-it', '12', undefined))).toEqual({ ok: true, command: { kind: 'conflicted', branch: 'fix-it', pullRequest: '12', from: null } });
+  });
+
+  it('is taken from the terminal panel, as landed is, and never from the editor', () => {
+    const panel = terminalId(2, PANEL_INDEX);
+    expect(parseSessionCommand(conflictedWords('fix-it', '12', panel))).toMatchObject({ ok: true, command: { from: panel } });
+    expect(parseSessionCommand(landedWords('branch', 'fix-it', panel))).toMatchObject({ ok: true, command: { from: panel } });
+    expect(parseSessionCommand(landedWords('card', 'card-1', terminalId(2, EDITOR_INDEX)))).toMatchObject({ ok: false });
   });
 
   // Handed only when the app named an agent: an empty answer or an older app's refusal waits on no push.
