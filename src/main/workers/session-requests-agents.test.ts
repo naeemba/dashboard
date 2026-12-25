@@ -100,4 +100,18 @@ describe('an agent of the runner\'s that starts a worker', () => {
     for (let failure = 0; failure < 5; failure++) await answer({ directory: '/work/api', args: ['failed', id, '--project', '/work/api', '--error', 'server_error'] });
     expect(world.told.map((line) => Number.parseInt(line))).toEqual([AGENT_KEY]);
   });
+
+  // Its place on its own page would name whoever sits at that place on the other one.
+  it('hears no more of a worker that passes to another project\'s main', async () => {
+    const senders: unknown[] = [];
+    const world = project({ askerOf: () => asker, dispatcherOf: () => '/work/web', directoryOf: () => '/work/api.worktrees/fix-the-tests' });
+    const { send } = world.ports;
+    world.ports.send = (id, text, dispatcherPath, from, by) => { senders.push([dispatcherPath, by]); return send(id, text, dispatcherPath, from, by); };
+    const answer = readyRequests(world.ports);
+    await answer({ directory: '/work/api', args: ['start', '--agent', '--worktree', 'fix it'], asker });
+    await answer({ directory: '/work/api', args: ['conflicted', 'main', '7'] });
+    await answer({ directory: '/work/api', args: ['failed', world.started[0].id, '--project', '/work/api', '--error', 'server_error'] });
+    await vi.advanceTimersByTimeAsync(10 * 60_000);
+    expect(senders).toEqual([['/work/api', undefined], ['/work/api', undefined]]);
+  });
 });
