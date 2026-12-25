@@ -85,3 +85,6 @@ One line per merged change: date and why.
 - 2026-12-25 — Cmd+J (Ctrl+Shift+` off a mac) slides a terminal up over any view, a shell per
   project that runs on while hidden (panes-decision-10): a quick command took a worker pane or
   leaving the view
+- 2026-12-25 — The line between main and the workers can be dragged: placed by column alone it had
+  sat in a second grid row, no pixels tall, since the day it was added, so only Alt+= and Alt+-
+  moved it
