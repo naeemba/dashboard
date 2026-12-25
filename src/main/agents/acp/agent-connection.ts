@@ -445,8 +445,10 @@ export async function connectAgent(child: ChildProcessWithoutNullStreams, { app,
       }, (refusal) => {
         const family = familyOf(id);
         for (const member of family) {
-          sessionOf(member).replay = undefined;
-          endMessage(sessionOf(member));
+          const replayed = sessionOf(member);
+          if (replayed.replay === undefined) continue;
+          replayed.replay = undefined;
+          endMessage(replayed);
         }
         // One that was open stays open, with its questions and the messages it holds. Of any other, what
         // came after the history goes too.

@@ -377,6 +377,19 @@ describe('the children in a replay', () => {
     ]);
   });
 
+  it('are none for an agent that repeats nothing, and a message goes on through a failed resume', async () => {
+    const { agent, asked, events, say } = await connected(1, opened, { agentCapabilities: { sessionCapabilities: { resume: {} } } });
+    await agent.open({ folder: '/' });
+    say(chunk('s'));
+    await until(() => messageIds(events).length === 1);
+    const resumed = agent.resume('s', { folder: '/' }).catch(() => undefined);
+    await until(() => asked.length === 3);
+    for (const message of [chunk('s'), { id: asked[2].id, error: { code: -32603, message: 'Busy' } }, chunk('s')]) say(message);
+    await resumed;
+    await until(() => messageIds(events).length === 3);
+    expect(new Set(messageIds(events)).size).toBe(1);
+  });
+
   it('are unknown again at the next resume', async () => {
     const { agent, events, say, resumed } = await resuming({ result: {} });
     await resumed;
