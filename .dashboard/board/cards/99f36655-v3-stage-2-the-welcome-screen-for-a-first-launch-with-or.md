@@ -1,16 +1,17 @@
 ---
 id: 99f36655-6604-4b7c-8529-217946edfc92
 title: "v3 stage 2: the welcome screen, for a first launch with or without Claude"
-column: Doing
-order: 1
+column: Review
+order: 6.5
 priority: high
 milestone: v3
 parent: null
 branch: v3-stage-2-the-welcome-screen-for-a-first-l
+pullRequest: 800
 assignee: Naeem Baghi
 agent: terminal 7
 createdAt: 2026-12-25T21:10:03.811Z
-updatedAt: 2026-12-25T21:10:17.772Z
+updatedAt: 2026-12-25T23:08:20.318Z
 ---
 
 Build the welcome screen from the approved mockup: ~/Documents/dashboard-v3/welcome-screen/ on this machine (welcome-screen.html, the PNGs, source/). It is the first launch of stage 2 in docs/research/v3-plan-details.md. Read the mockup and its source first; it holds the words, the spacing and the keys.
@@ -40,3 +41,7 @@ Each choice has to take effect in the app as it is now. Check it: a person who p
 ## Working rules
 
 main is v3; do not touch 2.x. Pick where there is a sensible answer and list the picks; stop only if the card turns out wrong. Docs and the help dialog in the same pull request, with pictures of every step, dark and light, at 1000 by 700 and large. Look at them beside the mockup and correct what differs. Test in a separate copy of the app with its own HOME, XDG_CONFIG_HOME and user data folder: no agent, one, several, one not signed in (stand-ins, never a copied sign-in), first start, second start, stopping early, and a user of 2.x who must not see it. One vitest run and one copy of the app at a time; subagents run no tests. Clean up after.
+
+<!-- comment 2026-12-25T23:08:20.242Z -->
+
+Pull request #800 opened: Open a welcome screen at a new user's first launch https://github.com/naeemba/dashboard/pull/800
