@@ -1,9 +1,8 @@
 import { session, WebContentsView, type BrowserWindow, type WebContents } from 'electron';
-import { NO_TABS, type BrowserBounds, type BrowserPlacement, type BrowserState, type BrowserTab, type ViewportSize } from '../../shared/browser/browser';
+import { NO_TABS, type BrowserBounds, type BrowserPlacement, type BrowserState, type BrowserTab } from '../../shared/browser/browser';
 import { leavingKey } from './browser-keys';
 import type { Settings } from '../../shared/settings/settings';
-import type { BrowserPorts } from '../actions/browser/browser-ports';
-import type { BrowserPagePorts } from './browser-page';
+import { PageTimeout, PROTOCOL_SECONDS, type BrowserPageDoors, type PagePorts, type ViewPorts } from './view-ports';
 import { isBrowsable } from './address';
 import { LOCAL_SCHEME } from './local-files';
 import { appLoad, keyboardOwner, keyboardTaken, mayAsk, partitionOf, shownTab, viewBounds, withTabChange, zoomedBounds } from './browser-tabs';
@@ -14,7 +13,7 @@ import { pageLandings } from './page-landings';
 import { proxyConfig, proxyFailureTitle, type BrowserProxy } from '../../shared/browser/proxy';
 
 // The one module that holds a WebContentsView, a tab each. The browser actions reach the views only
-// through the ports below and every door reaches them only through the actions (actions-rule-1);
+// through the ports in view-ports.ts and every door reaches them only through the actions (actions-rule-1);
 // bypasses.test.ts keeps every view's construction here. Main-process wiring: every rule it follows is in
 // browser-tabs.ts, browser-keys.ts and the actions.
 
@@ -25,31 +24,6 @@ export type BrowserViewsMain = {
   proxy(): BrowserProxy | null;
   // The answer to a request of LOCAL_SCHEME, a file a tab was given (local-files.ts).
   localFile(request: Request): Promise<Response>;
-};
-
-// What browser-page.ts drives a page's content with: the DevTools protocol, the view's own size, and
-// what the page logged. The protocol goes through the tab's own webContents.debugger, never a
-// --remote-debugging-port, which would hand the app's window and terminals to anyone who asks. A
-// session of '' is the page's own; another is a frame from another site's, which page-frames.ts
-// attaches to and names.
-export type PagePorts = {
-  // Throws PageTimeout past `seconds`, the protocol's own 15 when none are named.
-  send(id: number, method: string, parameters?: Record<string, unknown>, session?: string, seconds?: number): Promise<unknown>;
-  // The view's size, hidden as an agent's tab is too: where it was last drawn, else what it was made at.
-  size(id: number): ViewportSize;
-  logOf(id: number): PageLog | undefined;
-  // Settles once the tab's page has stopped loading, or at once when it is not loading.
-  loaded(id: number): Promise<void>;
-  // Why the last load an action began in the tab failed, once it ends; null when it loaded, is still
-  // loading after a read's wait, or there was none.
-  landed(id: number): Promise<LoadFailure | null>;
-  // The same, at once: null too while that load is still on its way.
-  failure(id: number): LoadFailure | null;
-  // The parameters of the next protocol event of that method from the session, or null past `ms`.
-  next(id: number, method: string, ms: number, session?: string): Promise<Record<string, unknown> | null>;
-  // The parameters of every event of that method the session sends while `run` goes: what a command
-  // sends before it answers, as Target.setAutoAttach does each frame it attaches to.
-  heard(id: number, session: string, method: string, run: () => Promise<unknown>): Promise<Record<string, unknown>[]>;
 };
 
 // A protocol event as the debugger hands it on: the page's own with a session of ''.
@@ -64,22 +38,8 @@ function listen(contents: WebContents, session: string, method: string, heard: (
   return () => { contents.debugger.off('message', message); };
 }
 
-// What send throws for a page that has not answered in its wait, so browser-page.ts stops a script
-// still running then, not left to run on beside the next one.
-export class PageTimeout extends Error {
-  constructor(id: number, method: string, readonly seconds: number) {
-    super(`tab ${id} did not answer ${method} in ${seconds} seconds`);
-  }
-}
-
-// The ports the views give the actions; the page's own are browser-page.ts's, and isFile and
-// serveLocal are browser-actions.ts's.
-type ViewPorts = Omit<BrowserPorts, keyof BrowserPagePorts | 'isFile' | 'serveLocal' | 'tellMain' | 'mainOf' | 'leaving'>;
-
 // The size a tab is laid out at before it was ever on screen, an agent's tab: a laptop's window.
 const UNPLACED: BrowserBounds = { x: 0, y: 0, width: 1280, height: 800 };
-// A page that does not answer the protocol in this long, a hung script, is said to be so.
-export const PROTOCOL_SECONDS = 15;
 // How long a read waits for a page still loading before it reads the page as it is (page-loaded.ts).
 const LOAD_WAIT = 10_000;
 // The promise's value, or `otherwise` past LOAD_WAIT; the timer is stopped once either comes.
@@ -88,16 +48,6 @@ function withinLoadWait<T>(promise: Promise<T>, otherwise: T): Promise<T> {
   const late = delay(LOAD_WAIT, otherwise, { signal: timer.signal }).catch(() => otherwise);
   return Promise.race([promise, late]).finally(() => timer.abort());
 }
-
-// What a page does to its tabs, each a browser action: a new window opened, which is a tab
-// (browser.open), with the tab that opened it, and itself closed (browser.close), with the tab that
-// opened it, if one did. `changed` hears every change to a project's tabs, an action's or the page's
-// own, for the list the next launch reopens (tab-memory.ts).
-export type BrowserPageDoors = {
-  opened(projectPath: string, url: string, opener: number): void;
-  closed(projectPath: string, tab: number, opener: number | null): void;
-  changed(projectPath: string, state: BrowserState): void;
-};
 
 export function browserViews(main: BrowserViewsMain, page: BrowserPageDoors) {
   const browsers = new Map<string, BrowserState>();

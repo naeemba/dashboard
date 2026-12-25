@@ -6,7 +6,7 @@ import { temporaryFolder } from '../testing/temporary-folder';
 import { browserFileReadRule } from './browser-files';
 import { ANSWER_HEAD_CHARACTERS, browserPage, INLINE_ANSWER_CHARACTERS } from './browser-page';
 import { DREW_FRAME_SCRIPT } from './page-drawing';
-import { PageTimeout, type PagePorts } from './browser-views';
+import { PageTimeout, type PagePorts } from './view-ports';
 import type { LoadFailure } from './page-loaded';
 
 const NOW = Date.parse('2026-11-20T12:00:00Z');
