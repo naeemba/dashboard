@@ -328,6 +328,25 @@ describe.skipIf(process.platform !== 'linux')('the links to an agent\'s settings
     }
   });
 
+  it('does not tell of a file that a folder with too much in it still leads to, when another link to it goes', async () => {
+    const { project, check } = await replacedBy((at, top) => {
+      symlinkSync('others', at);
+      write(path.join(top, 'shared/a'), 'x\n');
+      mkdirSync(path.join(top, 'others/skills'), { recursive: true });
+      symlinkSync('../../shared', path.join(top, 'others/skills/x'));
+      symlinkSync('../shared', path.join(top, 'others/local.json'));
+    });
+    const many = path.join(project, 'others/skills/many');
+    for (let index = 0; index <= MOST_ENTRIES; index += 1) write(path.join(many, String(index)), '');
+    expect((await looked(check)).map(({ description }) => description)).toEqual([expect.stringContaining('told: others/skills. ')]);
+    rmSync(path.join(project, 'others/local.json'));
+    expect((await looked(check)).map(({ description }) => description)).toEqual([expect.stringContaining('told: .agent/local.json. ')]);
+    rmSync(many, { recursive: true });
+    expect(await looked(check)).toEqual([]);
+    write(path.join(project, 'shared/a'), 'mine\n');
+    expect((await looked(check)).map(({ description }) => description)).toEqual([expect.stringContaining('told: shared/a. ')]);
+  });
+
   it('does not say that a large folder of a commit has links, as none was met', async () => {
     const { first, check } = await replacedBy((at) => {
       for (let index = 0; index <= MOST_ENTRIES; index += 1) write(path.join(at, 'skills', String(index)), '');

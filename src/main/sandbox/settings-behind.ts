@@ -3,6 +3,7 @@ import path from 'node:path';
 import { followed, realPlace } from '../app/real-path';
 import { isInside } from '../panes/shell-directory';
 import { CLOSED_FOLDER, readFiles, type HookFile } from './hook-files';
+import { entryOf } from './last-shown';
 import { statsOf } from './ordinary-file';
 
 // What an agent reads behind a settings link that a commit replaced, each link followed to its end wherever
@@ -101,8 +102,13 @@ export async function readBehind(link: string, reads: string[], top: string): Pr
 }
 
 // As `withHidden` (hook-files.ts) has it for hooks, with all that was found by the same one of the `reads` as a
-// folder that cannot be looked at: a link in that folder can have led to it, whatever its name.
+// folder that cannot be looked at: a link in that folder can have led to it, whatever its name. One that another
+// of the `reads` still finds stays found by that folder too, or it would count as gone once only the folder has it.
 export function withHiddenBehind(before: FilesBehind, now: FilesBehind): FilesBehind {
   const closed = new Set(Object.values(now).filter((file) => file.isClosedFolder).flatMap((file) => file.foundBy));
-  return { ...Object.fromEntries(Object.entries(before).filter(([, file]) => file.foundBy.some((read) => closed.has(read)))), ...now };
+  const hidden = Object.fromEntries(Object.entries(before)
+    .map(([name, file]): [string, FileBehind] => [name, { ...file, foundBy: file.foundBy.filter((read) => closed.has(read)) }])
+    .filter(([, file]) => file.foundBy.length > 0));
+  const seen = Object.entries(now).map(([name, file]) => [name, { ...file, foundBy: [...new Set([...entryOf(hidden, name)?.foundBy ?? [], ...file.foundBy])] }]);
+  return { ...hidden, ...Object.fromEntries(seen) };
 }
