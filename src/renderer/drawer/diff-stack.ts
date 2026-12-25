@@ -8,6 +8,7 @@ import { diffKey } from './diff-rows';
 import { diffOverlay, type DiffTarget, type DiffViewer, type PanelAsk } from './diff-viewer';
 import { fileChange } from './explorer-changes';
 import { fileIcon, markChanged } from './explorer-rows-view';
+import type { LineComment } from './line-comments';
 import { sheetHost, type SheetHost } from './sheet-host';
 
 // The diffs of the changes panel, one after another in its scroller: when each is read from git, where the
@@ -21,6 +22,9 @@ export type DiffStackPorts = {
   edit(name: string): void;
   // A key pressed in a file's diff that asks for more than the diffs, on this line when it is on one.
   ask(action: PanelAsk, name: string, line: number | null): void;
+  // What takes the comments written on a diff, asked for as it is read: one half typed is kept as the panel
+  // leaves for another page, and is still this one's.
+  keeper(): (comment: LineComment) => void;
   // The diff with the keyboard went.
   orphaned(): void;
 };
@@ -138,6 +142,7 @@ export function createDiffStack(ports: DiffStackPorts) {
     section.isOld = false;
     const { name } = section.file;
     const readIn = root;
+    const kept = ports.keeper();
     const settled = (put: () => void): void => {
       section.isReading = false;
       if (sections.get(name) !== section || section.viewer?.typing()) return;
@@ -178,6 +183,7 @@ export function createDiffStack(ports: DiffStackPorts) {
         section.element.style.minHeight = '';
         section.viewer = diffOverlay({ name, root: readIn, branch: on, patch, top: fileTop(section), scroller }, {
           edit: () => ports.edit(name),
+          kept,
           run: (action) => ask(section, action),
           cross: (step, byChange) => cross(section, step, byChange),
         }, section.sheet.host);

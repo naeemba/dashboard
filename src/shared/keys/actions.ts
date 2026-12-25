@@ -630,7 +630,7 @@ export const ACTIONS: readonly ActionEntry[] = [
   },
   // Alt+D, for delete: the arrows walk the images attached to the prompt and Delete takes one off.
   {
-    name: 'claude-attachments', description: 'Select the images attached to the prompt: the arrows walk them, Delete or Backspace removes one, Enter shows it, Escape goes back',
+    name: 'claude-attachments', description: 'Select the images attached to the prompt, again for the diff comments: the arrows walk them, Delete or Backspace removes one, Enter shows it, Escape goes back',
     group: 'claude', scope: 'claude', action: { kind: 'chat', command: 'attachments' }, mac: 'Alt+D', other: 'Alt+D',
   },
   // The task panel's keys. Ctrl+B, the terminal's background key, is the board's mode key here (chat-decision-5).

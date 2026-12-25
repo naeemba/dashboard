@@ -1,4 +1,5 @@
 import type { ChatCommand } from '../../shared/keys/actions';
+import type { createChipStrip } from '../drawer/comment-chip-strip';
 import type { createAttachments } from './chat-attachments';
 import { showPromptHistory } from './chat-history-view';
 import type { createLogView } from './chat-log-view';
@@ -12,6 +13,7 @@ type BoxScreen = {
   log: Pick<ReturnType<typeof createLogView>, 'runCommand'>;
   box: ReturnType<typeof createPromptBox>;
   attachments: ReturnType<typeof createAttachments>;
+  chips: Pick<ReturnType<typeof createChipStrip>, 'select' | 'selecting'>;
   editor: ReturnType<typeof createPromptEditor>;
   notices: Pick<ChatViewOptions, 'onError' | 'onNotice'>;
   suggestion: string | null;
@@ -26,17 +28,19 @@ type BoxScreen = {
 
 // True when the key was one of them.
 export function runBoxCommand(command: ChatCommand, screen: BoxScreen): boolean {
-  const { log, box, attachments, focus } = screen;
+  const { log, box, attachments, chips, focus } = screen;
   if (log.runCommand(command, attachments.element)) return true;
   switch (command) {
     // Escape leaves a selected thumbnail first, then closes an open command list, as in Claude Code.
     case 'interrupt':
-      if (attachments.selecting() || screen.isAside()) focus();
+      if (attachments.selecting() || chips.selecting() || screen.isAside()) focus();
       else if (box.menuOpen()) box.closeMenu();
       else screen.interrupt();
       return true;
     case 'attachments':
-      if (!attachments.select()) screen.notices.onNotice('No image is attached to the prompt.');
+      // Pressed again it goes on from the images to the comments.
+      if (attachments.selecting() ? chips.select() || attachments.select() : attachments.select() || chips.select()) return true;
+      screen.notices.onNotice('No image or comment is attached to the prompt.');
       return true;
     case 'suggestion':
       box.accept(screen.suggestion);

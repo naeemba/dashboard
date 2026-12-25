@@ -2,7 +2,7 @@ import { isRecord } from '../../shared/app/is-record';
 import type { NumberedLine } from '../../shared/drawer/changes';
 
 // A person's comments on the lines of a branch's diff, kept until they are sent to the agent in that
-// folder (drawer-decision-14); how they read there is comment-box.ts's.
+// folder (drawer-decision-14); how they read there is comment-message.ts's.
 
 // `root` is the folder the branch is checked out in and `branch` its name, since a folder is switched from
 // one to another; empty on a detached HEAD. `name` the file's path from it. `from` and `to` are

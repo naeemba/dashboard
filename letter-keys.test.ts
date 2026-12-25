@@ -23,6 +23,7 @@ const RAW_READS: Record<string, number> = {
   'src/renderer/chat/chat-attachments.ts': 2,
   'src/renderer/chat/chat-prompt-view.ts': 7,
   'src/renderer/chat/chat-workflow-view.ts': 3,
+  'src/renderer/drawer/comment-chip-strip.ts': 2, // Escape, and named keys into attachmentKey
   'src/renderer/drawer/data-viewer.ts': 1, // into dataKey, which reads its letter through caselessKey
   'src/renderer/drawer/diff-panel.ts': 1, // into panelListKey, through caselessKey
   'src/renderer/drawer/diff-stack.ts': 1, // into diffKey, through caselessKey

@@ -12,6 +12,7 @@ import './app/index.css';
 import './ship/worktrees.css';
 import './drawer/drawer.css';
 import './drawer/diff-panel.css';
+import './drawer/comment-chips.css';
 import './panes/terminal-panel.css';
 import './usage/usage.css';
 import './manager/manager.css';
@@ -162,7 +163,7 @@ document.getElementById('title')?.append(drawer.button, tabStrip.element, needsN
 // A worker's changes, right of the terminals.
 const diffPanel = createDiffPanel({
   bridge, page: () => pages[activeIndex], viewFile, openCode, showTerminals: () => setMode('terminals'), resized: fitAllPages,
-  focusPage: () => focusMode(pages[activeIndex], false), focusPane: focusTerminal, sendComments: drawer.sendComments,
+  focusPage: () => focusMode(pages[activeIndex], false), focusPane: focusTerminal, sendComments: drawer.sendComments, copyComment: drawer.copyComment,
   edit: (page, path) => openFileLink(page, MAIN_INDEX, { path, start: 0, end: 0 }), ...statusVoices('changes'),
 });
 pagesElement.append(drawer.element, diffPanel.element);
@@ -464,7 +465,7 @@ const builder = createPageBuilder({
   openFile: (page, index, link) => openFileLink(page, index, link),
   showEditor: (page) => showEditor(page),
   viewFile, openCode, toggleChanges: (page, index) => diffPanel.toggleBeside(page, index),
-  closePane: (page, index) => closePane(page, index, panePorts),
+  closePane: (page, index) => closePane(page, index, panePorts), sendComments: drawer.sendComments,
   goToPane: (id) => goToPaneId(id),
   panelElement: panel.element,
 });

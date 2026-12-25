@@ -3,7 +3,7 @@ import type { DashboardBridge, Refused } from '../../shared/app/bridge';
 import type { CommentAgent } from '../../shared/drawer/changes';
 import { nextTurn } from '../../shared/testing/until';
 import type { Page } from '../app/page';
-import type { WrittenBox } from '../chat/chat-prompt-view';
+import type { ChatView } from '../chat/chat-view';
 import type { LineComment } from './line-comments';
 
 // The window's storage kept here.
@@ -14,6 +14,7 @@ const kept = vi.hoisted(() => {
   return items;
 });
 const { diffComments } = await import('./comment-store');
+const { paneChips } = await import('./comment-chips');
 const { commentSender } = await import('./send-comments');
 
 const comment = (id: string, over: Partial<LineComment> = {}): LineComment => ({
@@ -21,44 +22,46 @@ const comment = (id: string, over: Partial<LineComment> = {}): LineComment => ({
 });
 const page = { slot: 0, focused: 0, project: { path: '/api' } } as Page;
 
-// A message box as chat-prompt-view.ts makes one, its messages kept.
-function messageBox({ refuses = false } = {}) {
-  let value = '';
+// A screen's message box, sent as chat-view.ts sends it, its messages kept.
+function messageBox(pane: string, typed = '', { refuses = false } = {}) {
   const sent: string[] = [];
-  const listeners: ((text: string) => void)[] = [];
-  const box: WrittenBox = {
-    text: () => value,
-    edit(change) { value = change(value); },
+  const box: ChatView['box'] = {
+    text: () => typed,
     submit() {
-      if (refuses) return;
-      const text = value;
-      value = '';
-      sent.push(text);
-      for (const listener of listeners) listener(text);
+      const message = paneChips.leave(pane, typed);
+      if (!refuses) sent.push(message.text);
+      message.settled(!refuses);
     },
-    onSent: (listener) => void listeners.push(listener),
   };
   return { box, sent };
 }
 
-function sender(agents: Record<string, WrittenBox | undefined>, first: CommentAgent | Refused) {
+function sender(boxes: Record<string, ChatView['box'] | undefined>, first: CommentAgent | Refused) {
   const at = { agent: first };
   const typed = vi.fn<DashboardBridge['sendComments']>(async () => at.agent);
   const said: string[] = [];
   const landed: number[] = [];
-  const send = commentSender({
+  const made = commentSender({
     bridge: { readChanges: async () => ({ branch: 'fix', base: 'origin/main', files: [] }), commentAgent: async () => at.agent, sendComments: typed },
-    page: () => page, boxOf: (_page, pane) => agents[pane],
+    boxOf: (_page, pane) => boxes[pane],
     landed: (_page, index) => landed.push(index), report: (message) => said.push(message), notice: (message) => said.push(message),
   });
-  const press = async (times = 1): Promise<void> => {
-    for (let each = 0; each < times; each += 1) send(page, '/w');
-    await nextTurn();
+  // As the diff viewer keeps one: in the store, then to its agent.
+  const put = async (...comments: LineComment[]): Promise<void> => {
+    for (const each of comments) {
+      diffComments.put(each);
+      made.copy(page, each);
+    }
     await nextTurn();
   };
-  return { send: press, at, typed, said, landed };
+  const send = async (times = 1): Promise<void> => {
+    for (let each = 0; each < times; each += 1) made.send(page, '/w');
+    await nextTurn();
+  };
+  return { put, send, at, typed, said, landed };
 }
 
+const on = (pane: string): string[] => paneChips.on(pane).map(({ id }) => id);
 const waiting = (): string[] => diffComments.all().filter((each) => !each.sent).map(({ id }) => id);
 
 beforeEach(() => {
@@ -67,133 +70,103 @@ beforeEach(() => {
 });
 
 describe('commentSender', () => {
-  it('copies each comment into the worker\'s box as it is written, unsent, and takes a deleted one out', async () => {
-    const { box, sent } = messageBox();
-    const { said } = sender({ '0:2': box }, { pane: '0:2' });
-    diffComments.put(comment('a'));
-    diffComments.put(comment('b'));
-    await nextTurn();
-    expect(box.text()).toMatch(/one by one[^]*### a\.ts:1\n> \+a\nwhy a\?\n\n### b\.ts:1\n> \+a\nwhy b\?$/);
-    expect([sent, waiting(), said[0]]).toEqual([[], ['a', 'b'], 'Comment copied into terminal 3\'s message box']);
-    diffComments.put(comment('b', { text: 'reworded' }));
-    diffComments.remove('a');
-    await nextTurn();
-    expect(box.text()).not.toContain('a.ts');
-    expect(box.text()).toMatch(/### b\.ts:1\n> \+a\nreworded$/);
+  it('puts each comment on its agent\'s pane as it is written, and sends none', async () => {
+    const { box, sent } = messageBox('0:2');
+    const { put, said } = sender({ '0:2': box }, { pane: '0:2' });
+    await put(comment('a'), comment('b'));
+    expect([on('0:2'), sent, waiting(), said]).toEqual([['a', 'b'], [], ['a', 'b'], []]);
   });
 
   it('tells main which branch and folder they are on', async () => {
-    const { box } = messageBox();
-    sender({ '0:0': box }, { pane: '0:0' });
-    diffComments.put(comment('a'));
-    await nextTurn();
-    expect(box.text()).toContain('### a.ts:1, branch fix in /w\n');
-    diffComments.put(comment('b', { root: '/api/.worktrees/fix' }));
-    await nextTurn();
-    expect(box.text()).toContain('### b.ts:1, branch fix in .worktrees/fix\n');
+    const { put } = sender({}, { pane: '0:0' });
+    await put(comment('a'), comment('b', { root: '/api/.worktrees/fix' }), comment('c', { root: '/api' }));
+    expect(['a', 'b', 'c'].map(paneChips.folderOf)).toEqual([{ branch: 'fix', folder: '/w' }, { branch: 'fix', folder: '.worktrees/fix' }, null]);
   });
 
-  it('marks sent what went out of the box, by its own Enter too, and not one taken out by hand', async () => {
-    const { box } = messageBox();
-    const { send } = sender({ '0:2': box }, { pane: '0:2' });
-    diffComments.put(comment('a'));
-    diffComments.put(comment('b'));
-    await nextTurn();
-    box.edit((text) => text.slice(0, text.indexOf('### b.ts')));
-    box.submit();
-    expect(waiting()).toEqual(['b']);
-    await send();
-    expect(waiting()).toEqual([]);
-  });
-
-  it('sends the box once for the key pressed twice, edits and all, and goes to the pane', async () => {
-    const { box, sent } = messageBox();
-    const { send, landed } = sender({ '0:2': box }, { pane: '0:2' });
-    diffComments.put(comment('a'));
-    diffComments.put(comment('b'));
-    await nextTurn();
-    box.edit((text) => `First, ${text.slice(0, text.indexOf('### b.ts'))}`);
+  it('sends the box once for the key pressed twice, the comments with it, and goes to the pane', async () => {
+    const { box, sent } = messageBox('0:2', 'First,');
+    const { put, send, landed } = sender({ '0:2': box }, { pane: '0:2' });
+    await put(comment('a'), comment('b'));
     await send(2);
-    expect([sent.length, landed, waiting()]).toEqual([1, [2], ['b']]);
-    expect(sent[0]).toMatch(/^First, /);
+    expect([sent.length, landed, waiting()]).toEqual([1, [2], []]);
+    expect(sent[0]).toMatch(/^First,\n\n[^]*### a\.ts:1[^]*### b\.ts:1/);
   });
 
-  it('puts every waiting comment in an emptied box before sending it', async () => {
-    const { box, sent } = messageBox();
-    diffComments.put(comment('a'));
-    const { send } = sender({ '0:2': box }, { pane: '0:2' });
-    diffComments.put(comment('b'));
-    await nextTurn();
-    box.edit(() => '');
-    await send();
-    expect(sent[0]).toMatch(/### a\.ts[^]*### b\.ts/);
-    expect(waiting()).toEqual([]);
-  });
-
-  it('moves them to the box of the agent that has the branch now', async () => {
-    const [main, worker] = [messageBox(), messageBox()];
-    const { send, at } = sender({ '0:0': main.box, '0:2': worker.box }, { pane: '0:0' });
-    diffComments.put(comment('a'));
-    await nextTurn();
+  it('takes them, and any kept from before a restart, to the agent that has the branch now', async () => {
+    const { box, sent } = messageBox('0:2');
+    const { put, send, at } = sender({ '0:2': box }, { pane: '0:0' });
+    diffComments.put(comment('old'));
+    await put(comment('a'));
     at.agent = { pane: '0:2' };
     await send();
-    expect([main.box.text(), worker.sent.length, waiting()]).toEqual(['', 1, []]);
+    expect(sent[0]).toMatch(/### old\.ts:1\n[^]*### a\.ts:1\n/);
+    expect([on('0:0'), waiting()]).toEqual([[], []]);
   });
 
-  it('keeps them for the send key when the worker is a terminal, and types them then', async () => {
-    const { send, typed, said, landed } = sender({}, { pane: '0:2' });
-    diffComments.put(comment('a'));
-    await nextTurn();
-    expect(said).toEqual(['The comment waits here: terminal 3 is a terminal, with no message box to copy it into. S sends it']);
+  it('types them to a worker in a terminal', async () => {
+    const { put, send, typed, landed } = sender({}, { pane: '0:2' });
+    await put(comment('a'));
     await send();
     expect(typed.mock.calls[0][2]).toMatch(/one by one[^]*### a\.ts:1/);
     expect([landed, waiting()]).toEqual([[2], []]);
   });
 
+  it('sends none behind a slash command in the box', async () => {
+    const { box, sent } = messageBox('0:0', '/model');
+    const { put, send, said } = sender({ '0:0': box }, { pane: '0:0' });
+    await put(comment('a'));
+    await send();
+    expect([sent, on('0:0'), said.at(-1)]).toEqual([[], ['a'], 'The comments were not sent: main\'s message box holds a command. Send or clear it first']);
+  });
+
   it('leaves them waiting when refused', async () => {
-    const { send, at, typed, said } = sender({}, { refused: 'two are there' });
-    diffComments.put(comment('a'));
+    const { put, send, at, typed, said } = sender({}, { refused: 'two are there' });
+    await put(comment('a'));
     await send();
     at.agent = { pane: '0:2' };
     typed.mockResolvedValueOnce({ refused: 'its shell is gone' });
     await send();
-    expect(said).toEqual(['The comment waits here: two are there', 'The comments were not sent: two are there', 'The comments were not sent: its shell is gone']);
-    expect(waiting()).toEqual(['a']);
+    typed.mockRejectedValueOnce(new Error('the app is closing'));
+    await send();
+    expect(said).toEqual([
+      'The comment waits here: two are there', 'The comments were not sent: two are there',
+      'The comments were not sent: its shell is gone', 'The comments were not sent: the app is closing',
+    ]);
+    expect(on('0:2')).toEqual(['a']);
   });
 
-  it('takes one reworded out of the box it was in when no agent can have it now, and sends the new words', async () => {
-    const { box, sent } = messageBox();
-    const { send, at } = sender({ '0:0': box }, { pane: '0:0' });
-    diffComments.put(comment('a'));
-    await nextTurn();
+  it('sends the new words of one reworded while no agent could have it', async () => {
+    const { box, sent } = messageBox('0:0');
+    const { put, send, at } = sender({ '0:0': box }, { pane: '0:0' });
+    await put(comment('a'));
     at.agent = { refused: '/w is not in /shop' };
-    diffComments.put(comment('a', { text: 'reworded' }));
-    await nextTurn();
-    expect([box.text(), waiting()]).toEqual(['', ['a']]);
+    await put(comment('a', { text: 'reworded' }));
+    expect(waiting()).toEqual(['a']);
     at.agent = { pane: '0:0' };
     await send();
     expect(sent[0]).toMatch(/reworded$/);
   });
 
-  it('says they were sent only once a message with them in is out', async () => {
-    const { box } = messageBox({ refuses: true });
-    const { send, said } = sender({ '0:2': box }, { pane: '0:2' });
-    diffComments.put(comment('a'));
+  it('says they were sent only once the message with them in is out', async () => {
+    const { box } = messageBox('0:2', '', { refuses: true });
+    const { put, send, said } = sender({ '0:2': box }, { pane: '0:2' });
+    await put(comment('a'));
     await send();
-    expect([said, waiting()]).toEqual([['Comment copied into terminal 3\'s message box'], ['a']]);
+    expect([said, on('0:2')]).toEqual([[], ['a']]);
+    paneChips.leave('0:2', '').settled(true);
+    expect([said, waiting()]).toEqual([['Comments sent to terminal 3'], []]);
   });
 
   it('names the project of an agent on another page, and stays on this one', async () => {
-    const { box } = messageBox();
-    const { send, said, landed } = sender({ '1:2': box }, { pane: '1:2', project: 'api.fix' });
-    diffComments.put(comment('a'));
+    const { box } = messageBox('1:2');
+    const { put, send, said, landed } = sender({ '1:2': box }, { pane: '1:2', project: 'api.fix' });
+    await put(comment('a'));
     await send();
-    expect([said.at(-1), landed]).toEqual(['Comments sent to terminal 3 · api.fix', []]);
+    expect([said, landed]).toEqual([['Comment added to terminal 3 · api.fix, to go with your next message', 'Comments sent to terminal 3 · api.fix'], []]);
   });
 
   it('sends nothing with no comment waiting', async () => {
-    const { box, sent } = messageBox();
-    box.edit(() => 'a draft of mine');
+    const { box, sent } = messageBox('0:2', 'a draft of mine');
     const { send, said } = sender({ '0:2': box }, { pane: '0:2' });
     await send();
     expect([sent, said]).toEqual([[], ['No comment is waiting to be sent']]);

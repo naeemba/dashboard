@@ -15,6 +15,7 @@ import { footSide, meterOf, modelName, piece, stateName } from '../chat/chat-foo
 import { showJobLog } from '../chat/chat-job-view';
 import { createLogView } from '../chat/chat-log-view';
 import { openTilePdf } from '../chat/chat-pdf';
+import { createChipStrip } from '../drawer/comment-chip-strip';
 import { createPromptEditor } from '../chat/chat-prompt-editor';
 import { createPromptBox } from '../chat/chat-prompt-view';
 import { promptParts, withdrawable } from '../chat/chat-queue';
@@ -53,11 +54,12 @@ export function createAgentView(options: ChatViewOptions): ChatView {
   const ask = createAgentAsk(answer);
   const box = createPromptBox({
     commands: () => Promise.resolve(sessionCommands()), screenCommands: () => ownCommands(shown.options), files: () => bridge.chatFiles(slot),
-    sent: () => sentPrompts(shown.transcript.entries), withdraw, send, dropAttachment: () => attachments.dropLast(),
+    sent: () => sentPrompts(shown.transcript.entries), withdraw, send, dropAttachment: () => { if (attachments.list().length > 0) attachments.dropLast(); else chips.dropLast(); },
   });
   const prompt = box.element;
   const attachments = createAttachments(element, prompt, bridge, options, () => focus(), () => imageRefusal(shown.abilities));
   const editor = createPromptEditor(bridge, slot, prompt, options);
+  const chips = createChipStrip(paneId, () => focus());
   const activity = document.createElement('div');
   activity.className = 'chat-working';
   activity.hidden = true;
@@ -67,7 +69,7 @@ export function createAgentView(options: ChatViewOptions): ChatView {
   const queue = createQueueStrip(sendNow);
   const foot = document.createElement('div');
   foot.className = 'chat-foot';
-  element.append(log.element, queue.element, activity, ask.element, box.menu, attachments.element, prompt, foot);
+  element.append(log.element, queue.element, activity, ask.element, box.menu, attachments.element, chips.element, prompt, foot);
 
   const sessionCommands = (): CommandRow[] => shown.commands.map(({ name, description }) => ({ name, description, argumentHint: '' }));
   const question = (): Question | null => shown.questions[0] ?? null;
@@ -193,7 +195,7 @@ export function createAgentView(options: ChatViewOptions): ChatView {
   function send(): void {
     const text = prompt.value.trim();
     const images = attachments.list();
-    if (!text && images.length === 0) return sendNow();
+    if (!text && images.length === 0 && chips.count() === 0) return sendNow();
     const own = screenCommand(text);
     if (own && ownCommands(shown.options).some((row) => row.name === own.kind)) {
       box.empty(text);
@@ -201,9 +203,10 @@ export function createAgentView(options: ChatViewOptions): ChatView {
     }
     // Whether it has any is not known yet, and as a message the command would only confuse it.
     if ((own?.kind === 'model' || own?.kind === 'effort') && reader.isOpening()) return options.onNotice(`The agent is still starting. Try /${own.kind} once it has.`);
+    const going = chips.leave(text);
     const content: Content[] = [
       ...images.map(({ mediaType, data }) => ({ type: 'image' as const, mimeType: mediaType, data })),
-      ...(text ? [{ type: 'text' as const, text }] : []),
+      ...(going.text ? [{ type: 'text' as const, text: going.text }] : []),
     ];
     box.empty(text);
     attachments.clear();
@@ -213,8 +216,8 @@ export function createAgentView(options: ChatViewOptions): ChatView {
     // The message comes back among the session's lines, which is what draws it.
     void toldAgent(bridge.agentSend(paneId, content), 'Message not sent').then((isSent) => {
       sending -= 1;
-      if (isSent) box.wasSent(text);
-      else putBack(text, images);
+      going.settled(isSent);
+      if (!isSent) putBack(text, images);
     });
   }
 
@@ -225,14 +228,14 @@ export function createAgentView(options: ChatViewOptions): ChatView {
 
   let withdrawing = false;
   function withdraw(): boolean {
-    const waiting = withdrawable(shown.transcript.queued, prompt.value, attachments.list().length);
+    const waiting = withdrawable(shown.transcript.queued, prompt.value, attachments.list().length + chips.count());
     const session = reader.session();
     if (!waiting || session === null || withdrawing) return waiting !== null;
     withdrawing = true;
     void said(bridge.agentWithdraw(session, waiting.id), 'Message not withdrawn').then((isBack) => {
       withdrawing = false;
       const { text, images } = promptParts(waiting.content);
-      if (isBack) putBack(text, images);
+      if (isBack) putBack(chips.back(text), images);
     });
     return true;
   }
@@ -279,7 +282,7 @@ export function createAgentView(options: ChatViewOptions): ChatView {
 
   return {
     element,
-    box,
+    box: { text: () => prompt.value, submit: send },
     open: read,
     shown: () => undefined,
     focus,
@@ -313,7 +316,7 @@ export function createAgentView(options: ChatViewOptions): ChatView {
     lastEventAt: () => lastEventAt,
     runCommand(command) {
       if (runBoxCommand(command, {
-        log, box, attachments, editor, notices: options, focus, suggestion: null, isAside: () => false,
+        log, box, attachments, chips, editor, notices: options, focus, suggestion: null, isAside: () => false,
         interrupt: cancel, earlier: () => bridge.agentPrompts(paneId), own: () => sentPrompts(shown.transcript.entries),
       })) return;
       if (command === 'model') {

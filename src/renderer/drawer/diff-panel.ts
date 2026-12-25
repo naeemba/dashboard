@@ -40,6 +40,8 @@ export type DiffPanelPorts = Pick<FileDoors, 'viewFile' | 'openCode'> & Handover
   // A file in the project's nvim.
   edit(page: Page, path: string): void;
   sendComments(page: Page, root: string): void;
+  // A comment written on the page's branch, to go with its agent's next message.
+  copyComment(page: Page, comment: LineComment): void;
   // The terminals view's width changed: its panes are measured again.
   resized(): void;
 };
@@ -131,7 +133,14 @@ export function createDiffPanel(ports: DiffPanelPorts): DiffPanel {
     },
   });
   diffLayout.onChange(() => draw());
-  const stack = createDiffStack({ bridge: ports.bridge, scroller, edit, ask: answer, orphaned: () => list.focus({ preventScroll: true }) });
+  const stack = createDiffStack({
+    bridge: ports.bridge, scroller, edit, ask: answer,
+    keeper() {
+      const page = shownFor;
+      return (comment) => { if (page !== null) ports.copyComment(page, comment); };
+    },
+    orphaned: () => list.focus({ preventScroll: true }),
+  });
 
   const isShown = (): boolean => !dock.hidden;
 
