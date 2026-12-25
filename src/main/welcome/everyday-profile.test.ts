@@ -42,6 +42,14 @@ describe('the profile the welcome screen writes', () => {
     expect(withEverydayProfile({}, { permissions: { level: 'ask', sandbox: {} } }, 'claude')).toMatchObject({ profiles: { everyday: { agent: 'claude', level: 'ask' } } });
   });
 
+  it('is not written over a profile with a mistake in it, which the screen could not show', () => {
+    const mine = { agent: 'claude', level: 'read-only', efort: 'high', sandbox: { pushing: false } };
+    const stored = { profiles: { mine }, rules: { default: 'mine' } };
+    for (const change of [{ permissions: PROTECTED }, { agent: 'opencode', model: 'x/y' }]) {
+      expect(withEverydayProfile(stored, change, 'claude')).toEqual({ refused: expect.stringMatching(/mine .*"efort".*Correct it there/) as string });
+    }
+  });
+
   it('takes no name of a profile that is there, and refuses what it cannot read', () => {
     expect(withEverydayProfile({ profiles: { everyday: { agent: 'claude' } } }, { agent: 'opencode', model: 'x/y' }, 'claude'))
       .toEqual({ profiles: { 'everyday': { agent: 'claude' }, 'everyday-2': { agent: 'opencode', model: 'x/y' } }, rules: { default: 'everyday-2' } });

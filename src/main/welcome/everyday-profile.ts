@@ -29,7 +29,10 @@ export function withEverydayProfile(stored: Stored, change: ProfileChange, first
   if (!isRecord(profiles) || !isRecord(rules)) return { refused: 'The profiles or the rules in settings.json are not a set of names. Correct them there, then choose again.' };
   const name = trimmedTextOrNull(rules[EVERY_PURPOSE]) ?? uniqueName(FIRST_NAME, new Set(Object.keys(profiles).map((each) => each.toLowerCase())));
   const before = Object.hasOwn(profiles, name) ? profiles[name] : {};
-  if (!isRecord(before)) return { refused: `The profile ${name} in settings.json is not a set of fields. Correct it there, then choose again.` };
+  // A start uses no profile with a mistake in it, and the screen does not show what it says. Written over, one
+  // meant as read-only would be a loose one the day its mistake is corrected.
+  const mistakes = readChoices('settings.json', { profiles, rules }).broken.get(name) ?? [];
+  if (!isRecord(before) || mistakes.length > 0) return { refused: `The profile ${name} in settings.json has a mistake: ${mistakes.join('; ')}. Correct it there, then choose again.` };
   // What a start with no rule has already, on whichever agent is ready then. A rule would name one that may
   // never be installed.
   if (change.agent === undefined && before.agent === undefined && isFirst(change.permissions)) return null;

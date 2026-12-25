@@ -105,6 +105,8 @@ Its rows, switches and boxes are [base parts](../conventions/README.md#base-part
   still there.
 - Given a read-only profile written by hand, when you press Enter through every step, then it is
   still read-only.
+- Given a profile with a mistake in it, when you go on from a step that writes it, then the screen
+  says the mistake and settings.json stays as it was.
 
 ## Open questions
 
