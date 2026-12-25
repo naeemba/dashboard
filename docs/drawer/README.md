@@ -52,6 +52,7 @@ Folders: `src/main/drawer/`, `src/renderer/drawer/`, `src/shared/drawer/`.
 - The changes panel: `diff-panel.ts`, `diff-panel-rows.ts` (its rows and the list's keys),
   `diff-layout.ts` (split or one column, kept), `diff-panel.css`, its keys in
   `src/shared/keys/diff-actions.ts`
+- A viewer drawn into the page, a Files tab or a file of the changes panel: `sheet-host.ts`
 - A diff and its comments: `diff-rows.ts` (its rows, keys, changes, ranges and split halves),
   `diff-viewer.ts`, `line-comments.ts` (a comment), `comment-store.ts` (kept in the window's
   storage), `comment-box.ts` (a comment as an entry in a message box), `send-comments.ts` (copied
