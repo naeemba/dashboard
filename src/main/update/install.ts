@@ -38,6 +38,12 @@ async function fetchInto(asset: ReleaseAsset, file: string, progress: (received:
     response = await fetch(asset.url);
   }
   if (!response.ok || response.body === null) throw new Error(`GitHub answered ${response.status} for ${asset.name}`);
+  // A proxy's page, or a file changed since GitHub listed it, is refused before it replaces what is held.
+  const length = response.headers.get('content-length');
+  if (!resumes && length !== null && !response.headers.has('content-encoding') && Number(length) !== asset.size) {
+    await response.body.cancel();
+    throw new Error(`${asset.name} was answered with ${length} bytes, not the ${asset.size} GitHub lists`);
+  }
   const handle = await open(file, resumes ? 'a' : 'w');
   try {
     let received = resumes ? from : 0;
@@ -55,6 +61,8 @@ async function fetchInto(asset: ReleaseAsset, file: string, progress: (received:
 // Into `folder`, carrying on from what an earlier try left there, and every other file in it deleted:
 // a partial download of another version. A connection that drops is asked again for the rest as long as
 // each try brings more; the one that brings nothing fails, and what came down stays for the next Update.
+// A try made to start over is measured from zero, once: a server that never resumes and always drops at
+// the same point would otherwise be asked forever.
 // A download that ends at another size than the asset's is thrown away rather than unpacked.
 export async function download(asset: ReleaseAsset, folder: string, progress: (received: number) => void): Promise<string> {
   mkdirSync(folder, { recursive: true });
@@ -65,13 +73,19 @@ export async function download(asset: ReleaseAsset, folder: string, progress: (r
   }
   let held = sizeOf(file);
   let done = held === asset.size;
+  let startedOver = false;
   while (!done) {
+    let began = held;
     try {
-      await fetchInto(asset, file, progress);
+      await fetchInto(asset, file, (received) => {
+        began = Math.min(began, received);
+        progress(received);
+      });
       done = true;
     } catch (error: unknown) {
       const size = sizeOf(file);
-      if (size <= held) throw error;
+      if (size <= (startedOver ? held : began)) throw error;
+      startedOver ||= began < held;
       held = size;
     }
   }
@@ -88,8 +102,11 @@ export async function download(asset: ReleaseAsset, folder: string, progress: (r
 export async function unpack(zip: string, staging: string, platform: NodeJS.Platform): Promise<string> {
   await remove(staging);
   mkdirSync(staging, { recursive: true });
-  if (platform === 'darwin') await run('ditto', ['-x', '-k', zip, staging]);
-  else await run('unzip', ['-q', zip, '-d', staging]);
+  if (platform === 'darwin') {
+    // ditto unpacks a zip whose checksums do not match and says nothing; a resumed file may be one.
+    await run('unzip', ['-tq', zip]);
+    await run('ditto', ['-x', '-k', zip, staging]);
+  } else await run('unzip', ['-q', zip, '-d', staging]);
   const entries = readdirSync(staging);
   if (entries.length !== 1) throw new Error(`${path.basename(zip)} held ${entries.length} entries, not one app`);
   const app = path.join(staging, entries[0]);

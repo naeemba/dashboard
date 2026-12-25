@@ -60,7 +60,8 @@ What came down stays in `updates/` in the app's data folder, as
 - After that, or after a quit or a restart of the app, picking Update carries on
   from the bytes on disk. Nothing downloads until you pick it.
 - It starts from zero when GitHub answers with the whole file, or when the file
-  is another size or version than the one held.
+  is another size or version than the one held. An answer whose stated length is
+  not the listed size, as a proxy's own page is, is refused and what is held stays.
 - Each download first deletes every other file in the folder: other versions, and
   the partial files older builds left under the release file's own name.
 

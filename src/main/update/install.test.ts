@@ -40,7 +40,7 @@ type Served = { url: string; ranges: (string | undefined)[] };
 // A release's download as GitHub serves it: a Range is answered 206 from its first byte. Each request
 // takes the next of `sends`, how many bytes go out before the connection drops; past the list, all of
 // them do. `ranged: false` is a server that answers every request 200 from the start.
-async function serving({ body = BODY, sends = [], ranged = true, status }: { body?: Buffer; sends?: number[]; ranged?: boolean; status?: number } = {}): Promise<Served> {
+async function serving({ body = BODY, sends = [], ranged = true, sized = true, status }: { body?: Buffer; sends?: number[]; ranged?: boolean; sized?: boolean; status?: number } = {}): Promise<Served> {
   const ranges: (string | undefined)[] = [];
   const server = createServer((request, response) => {
     ranges.push(request.headers.range);
@@ -49,7 +49,7 @@ async function serving({ body = BODY, sends = [], ranged = true, status }: { bod
     if (from >= body.length) return void response.writeHead(416, { 'content-range': `bytes */${body.length}` }).end();
     const rest = body.subarray(from);
     response.writeHead(from > 0 ? 206 : 200, {
-      'content-length': rest.length, ...(from > 0 && { 'content-range': `bytes ${from}-${body.length - 1}/${body.length}` }),
+      ...(sized && { 'content-length': rest.length }), ...(from > 0 && { 'content-range': `bytes ${from}-${body.length - 1}/${body.length}` }),
     });
     const sent = sends[ranges.length - 1];
     if (sent === undefined) return void response.end(rest);
@@ -111,9 +111,23 @@ describe('download', () => {
     expect(readFileSync(await fetched())).toEqual(BODY);
   });
 
+  it('goes on after a drop when it had to start over, but not forever', async () => {
+    const some = await serving({ ranged: false, sends: [16] });
+    expect(readFileSync(await into(some, { [PARTIAL]: BODY.subarray(0, 32) }).fetched())).toEqual(BODY);
+    const same = await serving({ ranged: false, sends: [16, 16, 16] });
+    await expect(into(same, { [PARTIAL]: BODY.subarray(0, 32) }).fetched()).rejects.toThrow('terminated');
+    expect(same.ranges).toEqual(['bytes=32-', 'bytes=16-']);
+  });
+
+  it('keeps the partial file when a proxy answers with a page of its own', async () => {
+    const { folder, fetched } = into(await serving({ body: BODY.subarray(0, 8), ranged: false }), { [PARTIAL]: BODY.subarray(0, 32) });
+    await expect(fetched()).rejects.toThrow('was answered with 8 bytes, not the 64');
+    expect(readFileSync(path.join(folder, PARTIAL))).toEqual(BODY.subarray(0, 32));
+  });
+
   // 48 bytes of a file GitHub now has only 40 of (416), and 32 of it (206, another total).
   it.each([48, 32])('starts over when the file is another size than GitHub listed, from %i bytes', async (held) => {
-    const served = await serving({ body: BODY.subarray(0, 40) });
+    const served = await serving({ body: BODY.subarray(0, 40), sized: false });
     const { folder, fetched } = into(served, { [PARTIAL]: BODY.subarray(0, held) });
     await expect(fetched()).rejects.toThrow('came down as 40 bytes, not the 64');
     expect(served.ranges).toEqual([`bytes=${held}-`, undefined]);
@@ -155,6 +169,16 @@ posixCommandsSuite('unpack', () => {
     const parent = scratch();
     const app = await unpack(zipped(parent, ['Dashboard-linux-x64']), path.join(parent, 'staging'), 'linux');
     expect(statSync(path.join(app, 'dashboard')).mode & 0o022).toBe(0);
+  });
+
+  it('refuses a zip whose checksums do not match on a mac, where ditto would unpack it', async () => {
+    const parent = scratch();
+    const source = path.join(parent, 'dashboard');
+    writeFileSync(source, 'a'.repeat(64));
+    const zip = path.join(parent, 'release.zip');
+    execFileSync('zip', ['-q', '-0', '-j', zip, source]);
+    writeFileSync(zip, readFileSync(zip, 'latin1').replace('aaaa', 'bbbb'), 'latin1');
+    await expect(unpack(zip, path.join(parent, 'staging'), 'darwin')).rejects.toThrow('unzip -tq');
   });
 
   it('refuses a zip that is not one app', async () => {

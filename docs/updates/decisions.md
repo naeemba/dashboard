@@ -70,8 +70,9 @@ one that dropped after 45 minutes started over from zero.
 - **A drop is asked again only while each try brings more.** That needs no count
   of tries and no timer, and it ends by itself when the network is gone.
 - **No hash check.** A file put up again at the same size and version would mix
-  two builds; the zip's own checksums refuse it on unpacking, and the file is
-  deleted, so the next Update starts clean.
+  two builds; the zip's own checksums refuse it, and the file is deleted, so the
+  next Update starts clean. On a mac `unzip -tq` reads them first: `ditto` unpacks
+  a zip that fails them and says nothing.
 - **Nothing resumes at launch by itself**: a download is the person's pick.
 - Several ranges at once would get past a limit put on each connection. Left out
   until resuming alone proves too slow.

@@ -622,7 +622,8 @@ function apply(action: Action): void {
   if (action.kind === 'help') return showHelp();
   if (action.kind === 'settings') return showSettings();
   if (action.kind === 'whats-new') return void openWhatsNew(bridge).then(() => showPage(activeIndex));
-  if (action.kind === 'updates') return void openUpdates(bridge, (message) => showError('update', message)).then(() => showPage(activeIndex));
+  // Another owner than the download's line (watchUpdates), whose next figure would replace the error.
+  if (action.kind === 'updates') return void openUpdates(bridge, (message) => showError('update-dialog', message)).then(() => showPage(activeIndex));
   if (action.kind === 'project-drawer') return drawer.toggle(action.tool);
   if (action.kind === 'panel-toggle') return panel.toggle();
   if (action.kind === 'panel-resize') return panel.resize(action.step);
