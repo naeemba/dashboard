@@ -1,8 +1,8 @@
 ---
 id: 54892231-22b9-4dc2-a703-eef8e188c351
 title: "v3 stage 2.7: profiles and rules, so the person decides which agent does what"
-column: Review
-order: 2
+column: Done
+order: 766
 priority: high
 milestone: v3
 parent: null
@@ -11,7 +11,8 @@ pullRequest: 765
 assignee: Naeem Baghi
 agent: terminal 4
 createdAt: 2026-12-25T01:58:54.209Z
-updatedAt: 2026-12-25T03:15:58.558Z
+updatedAt: 2026-12-25T03:16:56.729Z
+finishedAt: 2026-12-25T03:16:56.729Z
 ---
 
 Goal: the person says which agent does what, and the app can answer 'which agent, model and level for this start'. Rules and settings only; the screens for it are shaped with the person later.
@@ -50,3 +51,7 @@ Review loop on #765 converged (floor-addressed): 2 rounds, 14 findings fixed, 0 
 <!-- comment 2026-12-25T03:15:58.558Z -->
 
 Ready to merge: #765 now holds projects.yaml to main's pick, CI green on 2ad5c7db6. A project profile there keeps the person's value wherever its sandbox switch or level is looser, and profile list and profile which name it (agents-decision-9). The person loosens one project in settings.json, under projects and its folder. A fresh reader of the commit found no looser value that gets past the hold; what it did find was fixed (a mistake list missed, a worktree listed as its own project, terminal codes in names), and so was a forged .git file claiming a loosened project. Left, both noted in the docs and not tried: with a site list and local servers closed, a listed name may reach a container network made after the start (older sandbox code); on a Mac a project written in another letter case may miss its settings.json entry.
+
+<!-- comment 2026-12-25T03:16:56.520Z -->
+
+Pull request #765 merged: Profiles and rules, so the person decides which agent does what https://github.com/naeemba/dashboard/pull/765
