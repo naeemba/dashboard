@@ -11,7 +11,7 @@ pullRequest: 767
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2026-12-25T01:16:40.842Z
-updatedAt: 2026-12-25T07:36:38.892Z
+updatedAt: 2026-12-25T08:40:20.677Z
 ---
 
 Goal: after each turn the app finds what an agent changed that would run outside the sandbox. Needed before agents run in the sandbox by default.
@@ -55,3 +55,7 @@ The three gaps are fixed on b1c14ce60, CI green. Later changes behind a replaced
 <!-- comment 2026-12-25T07:36:38.892Z -->
 
 Main is merged into #767 after #768, with an agent's last look now after the door has put closed files back, and a test for that order. Two more small gaps behind a replaced settings link are fixed. CI is green on the head commit. Not merged: three review threads wait for the person's decision.
+
+<!-- comment 2026-12-25T08:40:20.677Z -->
+
+The person decided: a settings link that a commit replaced is left as it is and told, not put back. #767 is landing.
