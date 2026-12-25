@@ -11,7 +11,7 @@ pullRequest: 785
 assignee: Naeem Baghi
 agent: terminal 4
 createdAt: 2026-12-25T17:22:33.137Z
-updatedAt: 2026-12-25T18:40:15.858Z
+updatedAt: 2026-12-25T18:40:19.688Z
 ---
 
 Found with #782. OpenCode's sign-in file can hold an entry that makes OpenCode run a command at its next start, and an agent in the sandbox can write that file. The app starts OpenCode outside the sandbox when it asks which models and sign-ins it has, so the app itself would run that command with the person's full rights.
@@ -22,5 +22,9 @@ Found with #782. OpenCode's sign-in file can hold an entry that makes OpenCode r
 Before the first alpha.
 
 <!-- comment 2026-12-25T18:40:15.705Z -->
+
+Pull request #785 opened: Ask an agent what it has inside the sandbox https://github.com/naeemba/dashboard/pull/785
+
+<!-- comment 2026-12-25T18:40:19.612Z -->
 
 Pull request #785 opened: Ask an agent what it has inside the sandbox https://github.com/naeemba/dashboard/pull/785
