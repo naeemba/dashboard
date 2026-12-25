@@ -46,6 +46,8 @@ export type SessionPorts = {
   // something, while an agent sits there; undefined when that is the page's main (agent-panes.ts).
   agentHearing(id: string): number | undefined;
   agentAt(dispatcherPath: string, asker: AskingAgent): number | undefined;
+  // That agent, also while none sits there: what the app itself sends the worker leaves it as it is.
+  askerOf(id: string): AskingAgent | undefined;
   // pane.open: a fresh worker, a shell in the project, at the lowest number going.
   open(slot: number): Promise<{ index: number } | Refused>;
   // pane.dispatch, for a card's or a throwaway's worker as main sets it up. `dispatcherPath` is the page
@@ -99,10 +101,10 @@ export type SessionPorts = {
   // The same for a card that has none yet, on the card's record from then on as a shipped one is. Its worker sets
   // it up itself.
   makeCardWorktree(projectPath: string, cardId: string): Promise<{ worktreePath: string; warning?: string; toSetUp?: string } | Refused>;
-  // Marks the worktree a throwaway on disk, for the launch's sweep to find (throwaway-marker.ts).
-  markThrowaway(worktreePath: string): Promise<void>;
   // The command that sets up a card's worktree the app installed nothing in, undefined for any other folder.
   setUpLeft(worktreePath: string): string | undefined;
+  // Marks the worktree a throwaway on disk, for the launch's sweep to find (throwaway-marker.ts).
+  markThrowaway(worktreePath: string): Promise<void>;
   // Why `run --in` may not start a worker in the folder, or the worktree of the repository it is in,
   // undefined for a folder of the project's own checkout (run-folder.ts).
   checkRunFolder(projectPath: string, folder: string): Promise<{ worktree: string | undefined } | Refused>;

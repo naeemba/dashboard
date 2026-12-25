@@ -39,7 +39,8 @@ Main and the manager on the runner start workers with `pane start`, which is the
   The next agent in a card's worktree is told too, as the first may have ended before it did.
 - **Its report** goes to the agent that asked, while that pane has an agent, and to the page's main
   otherwise. It comes 10 seconds after the turn ends when the agent says that it left nothing
-  running, and after 3 minutes when it does not say, as with a Claude that does not.
+  running, and after 3 minutes when it does not say, as with a Claude that does not. The
+  app's own words to the worker (`continue` after a failure) leave it with that agent.
 - **Nothing reviews its card by itself** (workers-decision-26). The card follows its pull request
   into Review and Done as any other.
 
@@ -814,13 +815,12 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
   run for 15 minutes and no tool call of its is running, and it is not paused
   on a background agent, a Monitor or a workflow, which the CLI holds mid-turn
   (workers-decision-1), then the app
-  interrupts the turn as Escape would and resumes it as a turn that ended on an
-  API error: `continue` a minute later, the tries and the notice to main as
-  above, the error logged as `unanswered`. An interrupt that does not take is
-  not sent again; the stall's notice tells main at 20 minutes. A turn you
-  stopped with Escape, which its pane's status or the screen's result says is
-  over, is neither interrupted nor called stalled until its next hook
-  (workers-decision-16).
+  interrupts the turn as Escape would (an agent of the runner's by its cancel)
+  and resumes it as a turn that ended on an API error: `continue` a minute
+  later, the tries and the notice to main as above, the error logged as `unanswered`. An interrupt
+  that does not take is not sent again; the stall's notice tells main at 20 minutes. A turn you
+  stopped with Escape, which its pane's status or the screen's result says is over, is neither
+  interrupted nor called stalled until its next hook (workers-decision-16).
 - Given a worker or a main paused on background shell or monitor tasks, when two sweeps a
   minute apart find no shell of its session left, then it is sent, once per
   pause, that their process is gone and to read their output. A main's pause

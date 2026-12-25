@@ -75,6 +75,7 @@ export function sessionRequestPorts(main: SessionRequestMain): SessionPorts {
   const cardsInMaking = new Set<string>();
   return {
     agentAt,
+    askerOf: main.agents.askerOf,
     agentHearing(id) {
       const [asker, dispatcherPath] = [main.agents.askerOf(id), main.mainsWorkers.get(id)];
       return asker === undefined || dispatcherPath === undefined ? undefined : agentAt(dispatcherPath, asker);
@@ -154,11 +155,11 @@ export function sessionRequestPorts(main: SessionRequestMain): SessionPorts {
         cardsInMaking.delete(cardId);
       }
     },
-    checkRunFolder,
     setUpLeft(worktreePath) {
       const real = realPath(worktreePath);
       return worktrees.entries().find((entry) => entry.toSetUp !== undefined && realPath(entry.worktreePath) === real)?.toSetUp;
     },
+    checkRunFolder,
     holdsWorktree,
     ...main.worktree.throwawayPorts,
     hasKeyboard: main.hasKeyboard,

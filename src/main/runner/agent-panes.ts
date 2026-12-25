@@ -13,6 +13,7 @@ import type { HookTold } from '../workers/session-cli';
 import type { AgentStore } from './agent-store';
 import { joinedLines } from './joined-lines';
 import { lastMessage } from './last-message';
+import { followCalls, runningIn, type ToolCalls } from './running-calls';
 
 // Panes that hold a session of the runner's (docs/agents/README.md#the-screen). As under a Claude screen, the
 // pane keeps its shell, hidden, and the renderer draws the session over it. Which session is in which pane
@@ -40,7 +41,7 @@ export type AgentWork = { prompt: string; dispatcherPath: string; taskName: stri
 export type AgentPanePorts = {
   kept: KeptValue;
   store: Pick<AgentStore, 'session' | 'lines' | 'openQuestions'>;
-  actions: Pick<AgentActions, 'open' | 'send' | 'stop' | 'choose'>;
+  actions: Pick<AgentActions, 'open' | 'send' | 'stop' | 'cancel' | 'choose'>;
   // Settled once the records have what was said while the app was away.
   ready: Promise<void>;
   newId(): string;
@@ -105,6 +106,17 @@ export function agentPanes(ports: AgentPanePorts) {
     if (live.get(id)?.session === session) ports.push(id, { kind: 'state', ...stateOf(id, session) });
   };
 
+  // The tool calls of each pane's session. Read from the records once, for a turn that began before this launch.
+  const callsIn = new Map<string, { session: string; calls: ToolCalls }>();
+  function callsOf(id: string, session: string): ToolCalls {
+    const known = callsIn.get(id);
+    if (known?.session === session) return known.calls;
+    const calls: ToolCalls = new Map();
+    followCalls(calls, store.lines(session, 0), store.session(session)?.agentSession);
+    callsIn.set(id, { session, calls });
+    return calls;
+  }
+
   const signs = new Map<string, number>();
   function atWork(id: string, told?: HookTold): void {
     const kept = live.get(id);
@@ -115,6 +127,8 @@ export function agentPanes(ports: AgentPanePorts) {
       save();
     }
     ports.notify(id, 'running', undefined, told);
+    // A sign that names no call says that none runs (stall.ts), and a quiet command would pass for an agent that hangs.
+    for (const toolStarted of runningIn(callsOf(id, kept.session))) ports.notify(id, 'running', undefined, { toolStarted });
   }
   // Whether there was a turn to end.
   function endWork(id: string): boolean {
@@ -138,6 +152,9 @@ export function agentPanes(ports: AgentPanePorts) {
   // What the lines say of the turn. A subagent's own state is not the session's.
   function follow(id: string, session: string, lines: SessionLine[]): void {
     const own = store.session(session)?.agentSession;
+    const isFirstRead = callsIn.get(id)?.session !== session;
+    const calls = callsOf(id, session);
+    const isCallChanged = followCalls(calls, lines, own) || (isFirstRead && runningIn(calls).length > 0);
     for (const line of lines) {
       if (line.kind === 'closed') {
         if (line.reason !== 'question') failed(id, line.detail ?? `the agent ended (${line.reason})`);
@@ -152,7 +169,7 @@ export function agentPanes(ports: AgentPanePorts) {
     }
     const isAsked = lines.some((line) => line.kind === 'event' && line.record.kind === 'question');
     if (isAsked && store.openQuestions(session).length > 0) ports.notify(id, 'blocked');
-    else if (isInTurn(session) && (isAsked || Date.now() - (signs.get(id) ?? 0) >= SIGN_EVERY_MS)) atWork(id);
+    else if (isInTurn(session) && (isAsked || isCallChanged || Date.now() - (signs.get(id) ?? 0) >= SIGN_EVERY_MS)) atWork(id);
   }
 
   const giveUndelivered = (id: string): void => { if (undelivered.has(id)) ports.agentUp(id); };
@@ -278,6 +295,12 @@ export function agentPanes(ports: AgentPanePorts) {
     },
     // The person's own words.
     send: (id: string, content: unknown): Promise<Refused | null> => give(id, content, { promptSource: 'user' }),
+    // Its turn is stopped, as the person would. Whether an agent of the runner's is in the pane.
+    cancel(id: string): boolean {
+      const kept = live.get(id);
+      if (kept !== undefined) void actions.cancel.call({ session: kept.session });
+      return kept !== undefined;
+    },
     // The conversation there is stays in the records.
     startAgain(id: string): Refused | null {
       const kept = live.get(id);
@@ -329,6 +352,7 @@ export function agentPanes(ports: AgentPanePorts) {
       if (kept === undefined) return;
       live.delete(id);
       undelivered.delete(id);
+      callsIn.delete(id);
       save();
       letGo(kept);
     },

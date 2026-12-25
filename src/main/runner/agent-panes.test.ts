@@ -35,10 +35,11 @@ function wired({ kept = null, sessions = {}, open = async () => ({ output: '' })
       } },
       send: { call: async (input: { session: string; content: unknown }) => { told.push(`send ${input.session}`); return send(input); } },
       choose: { call: async (input: { session: string; option: string; value: string }) => { told.push(`choose ${input.session} ${input.option} ${input.value}`); return { output: '' }; } },
+      cancel: { call: async (input: { session: string }) => { told.push(`cancel ${input.session}`); return { output: '' }; } },
       stop: { call: async (input: { session: string }) => { told.push(`stop ${input.session}`); return { output: '' }; } },
     } as unknown as Parameters<typeof agentPanes>[0]['actions'],
     ready: Promise.resolve(), newId: () => { made += 1; return `s${made}`; }, changed: () => undefined, agentUp: (id) => { for (const text of mail.splice(0)) void post(id, text); }, push: (id, push) => pushed.push([id, push]),
-    notify: (id, state, waiting, { lastMessage } = {}) => { heard.push([id, state, ...(waiting ? [`waits on ${waiting.background}`] : []), ...(lastMessage === undefined ? [] : [lastMessage])].join(' ')); },
+    notify: (id, state, waiting, { lastMessage, toolStarted } = {}) => { heard.push([id, state, ...(toolStarted ? [`in ${toolStarted.name}`] : []), ...(waiting ? [`waits on ${waiting.background}`] : []), ...(lastMessage === undefined ? [] : [lastMessage])].join(' ')); },
     turnOver: (id) => heard.push(`${id} over`), ended: (id, why) => heard.push(`${id} ended: ${why}`),
   });
   return { panes, told, heard, lines, pushed, known, asked, mail, post, kept: () => written };
@@ -172,6 +173,36 @@ describe('the panes that hold an agent of the runner\'s', () => {
     known.set('s1', { state: 'idle', agentSession: 'theirs' });
     say('theirs', { kind: 'state', state: 'idle', stopped: 'end_turn' });
     expect(heard).toEqual(['2:3 running', '2:3 blocked', '2:3 blocked', '2:3 running', '2:3 done It works']);
+  });
+
+  // Without it the app takes a quiet command for an agent that hangs, and stops it.
+  it('says which command runs, again after a message to it, and stops the turn when asked', async () => {
+    const { panes, heard, told, known, lines } = wired();
+    panes.start('2:3', '/work/api', '/work/api');
+    await settled();
+    const say = (record: AgentRecord) => {
+      lines.push({ order: lines.length + 1, time: '', kind: 'event', session: 'theirs', record });
+      panes.said('s1', lines.slice(-1));
+    };
+    known.set('s1', { state: 'running', agentSession: 'theirs' });
+    say({ kind: 'tool-call', id: 'c', name: 'Bash' });
+    await panes.tell('2:3', 'And this');
+    say({ kind: 'tool-call', id: 'c', status: 'completed' });
+    expect(heard).toEqual(['2:3 running', '2:3 running in Bash', '2:3 running', '2:3 running in Bash', '2:3 running']);
+    expect([panes.cancel('2:3'), panes.cancel('2:4'), told.at(-1)]).toEqual([true, false, 'cancel s1']);
+  });
+
+  it('reports the turn that ended when a message waited for its end', async () => {
+    const { panes, heard, known, lines } = wired();
+    panes.start('2:3', '/work/api', '/work/api');
+    await settled();
+    await panes.tell('2:3', 'Fix it');
+    known.set('s1', { state: 'running', agentSession: 'theirs' });
+    const says = (id: string, who: 'agent' | 'person', text: string): AgentRecord => ({ kind: 'message', id, who, append: [{ type: 'text', text }] });
+    lines.push(...[says('a', 'agent', 'Fixed'), { kind: 'state', state: 'idle' } as const, says('b', 'person', 'And this'), { kind: 'state', state: 'running' } as const]
+      .map((record, at): SessionLine => ({ order: at + 1, time: '', kind: 'event', session: 'theirs', record })));
+    panes.said('s1', lines.slice(1));
+    expect(heard).toEqual(['2:3 running', '2:3 done Fixed', '2:3 running']);
   });
 
   const work = { prompt: 'Fix it', dispatcherPath: '/work/api', taskName: 'the fix', asker: { session: 'main', place: 1 } };

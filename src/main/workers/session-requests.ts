@@ -251,7 +251,7 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     if (index === MAIN_INDEX) return void ports.tell(slot, text);
     if (!onMainsTurn(id)) return ports.prompt(id, text);
     const notSent = (why: string) => ports.log(id, `\`${oneLine(text).slice(0, 60)}\` not sent: ${why}`);
-    ports.send(id, text, ports.projectPath(mainOf(id)) ?? '', null).then(
+    ports.send(id, text, ports.projectPath(mainOf(id)) ?? '', null, ports.askerOf(id)).then(
       (sent) => { if (isRefused(sent)) notSent(sent.refused); },
       (error: unknown) => notSent(failureText(error)),
     );
@@ -262,7 +262,7 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     resume: (id) => resumeWith(id, RESUME_TEXT),
     gaveUp(id, apiError, tries) {
       const isMain = paneFromId(id).index === MAIN_INDEX;
-      ports.tell(mainOf(id), gaveUpText(isMain ? 'main' : nameOfPane(id), id, apiError, tries));
+      ports.tell(reportKey(id), gaveUpText(isMain ? 'main' : nameOfPane(id), id, apiError, tries));
       return isMain;
     },
   });
@@ -436,7 +436,8 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     typedByUser: prompts.fromUser(id),
   });
   const worktrees = sessionWorktrees(ports, {
-    paneProject, worker, openPaneIds, look, send,
+    paneProject, worker, openPaneIds, look,
+    send: (id, slot, dispatcherPath, text) => send(id, slot, dispatcherPath, text, null, ports.askerOf(id)),
     release: (id) => release.call({ id }),
     keepWithWorkIn,
   });

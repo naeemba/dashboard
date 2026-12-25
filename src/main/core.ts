@@ -774,7 +774,7 @@ export function startCore(ports: CorePorts) {
     stallMinutes: () => settings.workers.stallMinutes, jobsWaiting: jobs.waitingFor, reported: session.reported,
     interrupt: paneInterrupt({
       shell: (id) => shells.get(id), isScreen: (id) => workerScreens.has(id),
-      interrupt: (key) => chats.interrupt(key),
+      interrupt: (key) => chats.interrupt(key), cancelAgent: agents.panes.cancel,
     }),
   }));
   registerWorkerReadings(table, workerAnswers, () => sendToRenderer('workers:change'));
