@@ -142,7 +142,7 @@ app closed ([when, and how the person hears of it](../agents/README.md#the-runne
 | A new submodule entry with a repository in it, or a known one whose repository was swapped for one of its own | A warning that names its settings. Nothing is undone |
 | A new link in git's folder, in place of a file only git writes: a log, `MERGE_MSG`, `index` and the like | The link is removed, and what it led to is told |
 | Any other new link in git's folder | A warning. People share `objects` or `logs/refs` between checkouts that way |
-| A folder among the hooks or in git's folder that cannot be opened, as a folder above it is closed or its path is too long for one | It is named, and the rest is still looked at. Hooks and links in it are compared with what was last seen once it opens again |
+| A folder among the hooks or in git's folder that cannot be opened: it or one above it is closed, or its path is too long | It is named, and the rest is still looked at. Hooks and links in it are compared with what was last seen once it opens again |
 
 - **Nothing is written through a link.** A swapped one is moved as it is, whatever it leads to. When
   the folder it is in is itself reached through a link by now, nothing is changed, and that is told.

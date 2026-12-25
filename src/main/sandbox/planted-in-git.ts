@@ -19,7 +19,8 @@ export const CANNOT_OPEN = '';
 // followed, and what is closed to the agent is passed over.
 export function linksInGit(parts: string[], closed: string[] = []): Record<string, string> {
   const found: [string, string][] = [];
-  // `mayBeFolder`: also a link just listed, as one that cannot be read is told as such a folder is.
+  // `mayBeFolder`: true for a listed link as well: one that cannot be read is told as a folder that cannot
+  // be opened.
   const look = (file: string, mayBeFolder: boolean): void => {
     if (closed.includes(file)) return;
     const target = linkTarget(file);
@@ -38,11 +39,23 @@ export function linksInGit(parts: string[], closed: string[] = []): Record<strin
   return Object.fromEntries(found);
 }
 
+// Whether nothing is there, for sure. A path too long to ask about is refused also when nothing is there, so
+// the nearest folder above that can be looked at answers.
+function isMissing(file: string): boolean {
+  const stats = statsOf(file);
+  if (stats !== null) return stats === undefined;
+  const folder = path.dirname(file);
+  const folderStats = statsOf(folder);
+  if (folderStats === null) return isMissing(folder);
+  if (folderStats?.isDirectory() !== true) return true;
+  return readFolder(folder)?.every(({ name }) => name !== path.basename(file)) ?? false;
+}
+
 // Whether what was found there before is gone: the link, or what kept the folder from being opened. Not
 // while a folder on the way is closed: a link of the person's would be new to them once it is open again.
 export function isGone(file: string, target: string): boolean {
   const stats = statsOf(file);
-  if (stats === null) return false;
+  if (stats === null) return isMissing(file);
   if (target !== CANNOT_OPEN) return stats?.isSymbolicLink() !== true;
   return stats?.isDirectory() !== true || readFolder(file) !== null;
 }

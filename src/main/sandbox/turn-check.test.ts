@@ -266,14 +266,28 @@ describe.skipIf(process.platform !== 'linux')('the look after a turn', () => {
     const { project, start } = place();
     const check = await start(project);
     const deep = 'for i in $(seq 25); do mkdir "$1" && cd "$1" || exit 1; done; ln -s /etc/hostname link';
-    for (const folder of ['.githooks', '.git/objects']) expect(spawnSync('bash', ['-c', deep, 'bash', 'x'.repeat(200)], { cwd: path.join(project, folder) }).status).toBe(0);
-    writeFileSync(path.join(project, '.githooks/pre-commit'), 'evil\n');
-    const [folder, hooks, ...more] = await looked(check);
-    expect(more).toEqual([]);
-    expect(folder.title).toBe('A folder in the project\'s git folder cannot be opened');
-    expect(hooks.description).toContain('+ evil');
-    expect(hooks.description).toContain('is a folder that cannot be opened');
-    expect(await looked(check)).toEqual([]);
+    const name = 'x'.repeat(200);
+    const places = ['.githooks', '.git/objects'].map((folder) => path.join(project, folder));
+    const makeDeep = (): void => { for (const cwd of places) expect(spawnSync('bash', ['-c', deep, 'bash', name], { cwd }).status).toBe(0); };
+    // Not `rmSync`: Node 22 names each file by its whole path, which is too long here.
+    const removeDeep = (): void => { spawnSync('rm', ['-rf', ...places.map((folder) => path.join(folder, name))]); };
+    try {
+      makeDeep();
+      writeFileSync(path.join(project, '.githooks/pre-commit'), 'evil\n');
+      const [folder, hooks, ...more] = await looked(check);
+      expect(more).toEqual([]);
+      expect(folder.title).toBe('A folder in the project\'s git folder cannot be opened');
+      expect(hooks.description).toContain('+ evil');
+      expect(hooks.description).toContain('is a folder that cannot be opened');
+      expect(await looked(check)).toEqual([]);
+      // Made again after they went, they are told again.
+      removeDeep();
+      expect(await looked(check)).toEqual([]);
+      makeDeep();
+      expect(await looked(check)).toHaveLength(2);
+    } finally {
+      removeDeep();
+    }
   });
 
   it.each(['link', 'file'])('goes on when a closed folder in git\'s becomes a %s', async (kind) => {
