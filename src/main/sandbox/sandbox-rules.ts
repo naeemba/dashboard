@@ -51,6 +51,8 @@ export type SandboxRules = {
   // Links the switches close too, but that no mount can: closing one would close where it leads. The look
   // after a turn puts them back.
   closedLinks: ClosedPath[];
+  // The closed folders an agent reads settings in: a link in one can lead to what the program may write.
+  settingsFolders: ClosedPath[];
   // Settings a switch opens where no open folder holds them. A missing one is made first: it could not be
   // opened otherwise.
   opened: ClosedPath[];
@@ -211,19 +213,21 @@ export function sandboxRules(request: SandboxRequest, { home, userId, git }: Mac
   // One inside an open folder is open already, and opened by itself it could not be replaced.
   const opened = switches.agentSettings ? made(recipe.settings).filter((one) => !openFolders.some((open) => isInside(one.path, open))) : [];
 
+  const closedSettings = switches.agentSettings ? [] : [
+    ...made(recipe.settings),
+    ...made(recipe.projectSettings.map((one) => ({ ...one, path: path.join(folder, one.path) }))),
+  ];
   const closedLinks = git?.isPointerLink && !switches.gitSettings ? [{ path: path.join(git.top, '.git') }] : [];
   return {
     closedLinks,
+    settingsFolders: closedSettings.filter((one) => one.made?.kind === 'folder'),
     mayWrite: [...openFolders, ...opened.map((one) => one.path)],
     foldersToMake,
     opened,
     closed: [
       ...ofGit.closed,
       ...(switches.gitSettings ? [] : (git?.unseenHooksFolders ?? []).map((name): ClosedPath => ({ path: name, made: { kind: 'folder' } }))),
-      ...(switches.agentSettings ? [] : [
-        ...made(recipe.settings),
-        ...made(recipe.projectSettings.map((one) => ({ ...one, path: path.join(folder, one.path) }))),
-      ]),
+      ...closedSettings,
     ],
     hidden: [
       ...request.appFolders, request.recordsFolder,

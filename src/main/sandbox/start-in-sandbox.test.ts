@@ -6,6 +6,7 @@ import { neverWithin } from '../../shared/testing/until';
 import { describeInSandbox, makeWorld, ran, start, tried, write } from './sandbox-fixture';
 import { readLastShown } from './last-shown';
 import { linkNote } from './sandbox-rules';
+import { MOST_ENTRIES } from './settings-behind';
 
 useGitTestEnvironment();
 
@@ -108,6 +109,29 @@ describeInSandbox('a program in the sandbox', () => {
     if (swapping.isProtected) await swapping.look(({ title }) => { found.push(title); return true; });
     expect(found).toContain(`${link} was swapped for something else, and is a link again`);
     expect(readlinkSync(link)).toBe('../linked.git');
+  });
+
+  it('tells of a file the agent wrote behind a link that was in its closed settings folder', async () => {
+    const world = makeWorld();
+    const folder = path.join(world.worktree, '.agent');
+    mkdirSync(folder);
+    symlinkSync('../notes/x.json', path.join(folder, 'settings.json'));
+    const agent = await start(world, world.request('worker'), 'sh', '-c', 'mkdir notes && echo mine > .agent/settings.json; rm -f .agent/settings.json; echo mine > notes/x.json');
+    await agent.ended;
+    expect(readlinkSync(path.join(folder, 'settings.json'))).toBe('../notes/x.json');
+    const found: string[] = [];
+    if (agent.isProtected) await agent.look(({ title }) => { found.push(title); return true; });
+    expect(found).toEqual([`What links in ${folder} lead to changed`]);
+  });
+
+  it('says at the start that a folder behind a settings link is too large to look at', async () => {
+    const world = makeWorld();
+    const folder = path.join(world.worktree, '.agent');
+    mkdirSync(folder);
+    symlinkSync('../many', path.join(folder, 'skills'));
+    for (let index = 0; index <= MOST_ENTRIES; index += 1) write(path.join(world.worktree, 'many', String(index)), '');
+    const { notes } = await ran(world, world.request('worker'), 'true');
+    expect(notes).toEqual([expect.stringContaining(`The agent can write what links in ${folder} lead to. .agent is a folder with too much in it`)]);
   });
 
   it('lets a read-only agent read the project, keep its own session, and write nothing else', async () => {
