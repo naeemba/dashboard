@@ -1,15 +1,16 @@
 ---
 id: e0dd55f1-6ffe-4361-b4f9-703c2e735760
 title: "Worker panes read as separate cards: gap, header band with a state dot, focus, one-line footer"
-column: Doing
-order: 2
+column: Review
+order: 5
 priority: medium
 parent: null
 branch: worker-panes-read-as-separate-cards-gap-hea
+pullRequest: 790
 assignee: benyamin chehrazi
 agent: terminal 5
 createdAt: 2026-12-25T21:22:24.266Z
-updatedAt: 2026-12-25T21:29:36.699Z
+updatedAt: 2026-12-25T21:42:17.177Z
 ---
 
 Benyamin (screenshot of three stacked Claude-screen workers): the panes aren't clear, they run into each other. He asked for padding and margin, and approved all six:
@@ -47,3 +48,7 @@ Neither redesigns the panes or the foot, so the conflicts would be small.
 6. Padding: 12px inside each card, so every terminal loses a few columns and rows once.
 
 page.ts (583) and renderer.ts (593) are near the 600-line cap and #786 adds to both, so the new parts go in modules of their own. Pictures: screenshot.mjs needs Linux, so before and after would come from a demo copy on this Mac.
+
+<!-- comment 2026-12-25T21:42:17.093Z -->
+
+Pull request #790 opened: Worker panes read as separate cards, with the plan's usage once on the status bar https://github.com/naeemba/dashboard/pull/790
