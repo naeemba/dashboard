@@ -62,6 +62,18 @@ describeInSandbox('glab from the sandbox', () => {
     expect(output).not.toContain('seen');
   });
 
+  it('keeps a sign-in from a remote the agent could have made, with the git settings open', async () => {
+    const asked: { gitSettings: boolean; host: Record<string, string> }[] = [{ gitSettings: false, host: {} }, { gitSettings: true, host: {} }, { gitSettings: true, host: { GITLAB_HOST: 'https://forge.test/' } }];
+    const [closed, open, named] = await Promise.all(asked.map(async ({ gitSettings, host }) => {
+      const { run } = await agentShell(makeGlabWorld(), helper, 'worker', { switches: { gitSettings }, more: { environment: { GITLAB_TOKEN: 'the-token', ...host } } });
+      return (await run('glab mr view 7')).output;
+    }));
+    expect(closed).toContain('GITLAB_TOKEN=the-token');
+    expect(open).toContain('host forge.test');
+    expect(open).not.toContain('the-token');
+    expect(named).toContain('GITLAB_TOKEN=the-token');
+  });
+
   it('refuses what would show the sign-in or run a program, a file closed to the agent, and a change with pushing off', async () => {
     const world = makeGlabWorld();
     const { run } = await agentShell(world, helper, 'worker');

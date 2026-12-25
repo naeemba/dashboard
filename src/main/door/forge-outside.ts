@@ -10,7 +10,13 @@ import { answerOf, followed, startOutside, type Caller } from './run-outside';
 // repository made for it, never in the project: `gh` and `glab` run git where they stand.
 
 // `known`: the variables the agent has too. `environment` has the sign-in as well.
-export type ForgeOutside = { repository: OutsideRepository; environment: Record<string, string>; known: Record<string, string>; pushing: boolean; mayMerge: MayMerge };
+export type ForgeOutside = { repository: OutsideRepository; environment: Record<string, string>; known: Record<string, string>; pushing: boolean; isGitOpen: boolean; mayMerge: MayMerge };
+
+// Whether a sign-in with no host to its name may go to `host`: to the one the person names beside it, or to one the
+// project has a remote on. With the git settings open to the agent it can have made the remote itself.
+export function mayHaveSignIn(host: string, named: string | undefined, own: Repository[], isGitOpen: boolean): boolean {
+  return host === named?.replace(/^https?:\/\//i, '').replace(/\/+$/, '').toLowerCase() || (!isGitOpen && own.some((one) => one.host === host));
+}
 
 // `git@work:owner/name`, where the person's ssh settings say what `work` is.
 async function onForge(address: string, repository: OutsideRepository): Promise<Repository | null> {

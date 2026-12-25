@@ -221,7 +221,9 @@ const MAY_CHANGE: { methods: string[]; path: RegExp }[] = [
 ];
 // GitLab reads a body of another type in another way than the one looked at here.
 const HEADERS = /^(accept\s*:|content-type\s*:\s*application\/json\s*(;|$))/i;
-const SECRETS = /\b(ciVariables|inheritedCiVariables|manualVariables|pipelineTriggers|runnersToken)\b/;
+// GitLab reads `variables.json` as `variables`, and a schedule shows its own.
+const SECRET_PART = /^(variables|triggers|secure_files|pipeline_schedules)\b/i;
+const SECRET_FIELDS = /\b(ciVariables|inheritedCiVariables|manualVariables|pipelineTriggers|runnersToken|variables(?=\s*[({]))/;
 
 // The project's own values for what `glab` would take from the git folder it stands in.
 function filled(text: string, base: Repository, branch: string | null, write: (value: string) => string): string {
@@ -249,9 +251,11 @@ function apiRun(read: Read, files: Readonly<Record<string, string>>, place: Glab
   const asked: Read = { flags, positional: [path] };
   const method = methodOf(asked);
   const refusal = path === 'graphql' ? queryRefusal(asked, files)
-    : method === 'GET' || method === 'HEAD' ? secretRefusal(path) : changeRefusal(path, method, host, place) ?? textRefusal({ read: asked, command: API }, files);
+    : method === 'GET' || method === 'HEAD' ? secretRefusal(path) : changeRefusal(path, method, host, place) ?? bodyRefusal(asked, files) ?? textRefusal({ read: asked, command: API }, files);
   if (refusal !== null) return { refused: refusal };
-  return { repository: { ...base, host }, words: ['api', ...flags.map((flag) => wordOf(API, flag)), '--', path] };
+  // An older `glab` does not say what a body is, and GitLab then reads it as a form.
+  const isTypeMissing = valuesOf(asked, 'input').length > 0 && !valuesOf(asked, 'header').some((one) => /^content-type/i.test(one));
+  return { repository: { ...base, host }, words: ['api', ...flags.map((flag) => wordOf(API, flag)), ...(isTypeMissing ? ['--header=Content-Type: application/json'] : []), '--', path] };
 }
 
 function decoded(text: string): string | null {
@@ -262,9 +266,21 @@ function decoded(text: string): string | null {
   }
 }
 
+function bodyRefusal(read: Read, files: Readonly<Record<string, string>>): string | null {
+  const isJson = (text: string): boolean => {
+    try {
+      const body: unknown = JSON.parse(text);
+      return typeof body === 'object' && body !== null;
+    } catch {
+      return false;
+    }
+  };
+  return valuesOf(read, 'input').every((file) => isJson(files[file] ?? '')) ? null : '--input has to be JSON, an object';
+}
+
 function secretRefusal(path: string): string | null {
   const parts = decoded(path.replace(/\?.*$/s, ''))?.split('/');
-  return parts === undefined || parts.some((part) => part === 'variables' || part === 'triggers') ? `${path} ${SHOWS_SECRETS}` : null;
+  return parts === undefined || parts.some((part) => SECRET_PART.test(part)) ? `${path} ${SHOWS_SECRETS}` : null;
 }
 
 function changeRefusal(path: string, method: string, host: string, { own, mayWrite }: GlabPlace): string | null {
@@ -282,9 +298,13 @@ function changeRefusal(path: string, method: string, host: string, { own, mayWri
 }
 
 function queryRefusal(read: Read, files: Readonly<Record<string, string>>): string | null {
+  // GitLab takes more queries beside the one looked at, under names such as `_json`.
+  if (valuesOf(read, 'input').length > 0) return 'glab api graphql takes its query as -f query=\'...\', and each variable as -f name=value';
+  const odd = [...valuesOf(read, 'field'), ...valuesOf(read, 'raw-field')].find((one) => !/^[a-z]\w*=/i.test(one));
+  if (odd !== undefined) return `${odd.split('=')[0]} is no name of a variable`;
   const queries = queriesOf(read, files);
-  if (queries === null) return 'glab api graphql needs its query as -f query=\'...\', or as JSON with --input';
-  if (queries.some((query) => SECRETS.test(query))) return `this query ${SHOWS_SECRETS}`;
+  if (queries === null) return 'glab api graphql needs its query as -f query=\'...\'';
+  if (queries.some((query) => SECRET_FIELDS.test(query))) return `this query ${SHOWS_SECRETS}`;
   // Its commands and the paths of `glab api` do all of it, and say whose project it is.
   return queries.map((query) => graphqlRefusal(query, true, new Set())).find((refusal) => refusal !== null) ?? null;
 }

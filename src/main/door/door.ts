@@ -190,7 +190,7 @@ export async function openDoor(sandbox: SandboxRequest, { own, helperFile, runti
         const { type } = request;
         if (find(type) === undefined) return { refused: `${type} is not installed, or only where an agent could have put it` };
         const run = type === 'gh' ? runGh : runGlab;
-        return withRepository((repository) => run(request, { repository, environment, known: { ...agentVariables(environment, switches), PATH: searchPath }, pushing, mayMerge }, caller));
+        return withRepository((repository) => run(request, { repository, environment, known: { ...agentVariables(environment, switches), PATH: searchPath }, pushing, isGitOpen: switches.gitSettings, mayMerge }, caller));
       }
       case 'upstream':
         if (!pushing) return { refused: PUSHING_OFF };

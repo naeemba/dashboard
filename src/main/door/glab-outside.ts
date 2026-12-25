@@ -1,6 +1,6 @@
 import type { DoorReply, ForgeRequest } from './door-protocol';
 import type { ForgeRun, Refused } from './forge-command';
-import { plainVariables, repositoriesOf, runForge, type ForgeOutside } from './forge-outside';
+import { mayHaveSignIn, plainVariables, repositoriesOf, runForge, type ForgeOutside } from './forge-outside';
 import { glabRun, isOnGitLab, projectPath, type GlabPlace } from './glab-command';
 import { answerOf, type Caller } from './run-outside';
 
@@ -26,13 +26,14 @@ async function byNumber(run: ForgeRun, branch: string, { base, pushedTo }: GlabP
   return { ...run, words: [...run.words.slice(0, -1), String(own[0].iid)] };
 }
 
-export async function runGlab({ words, files, branch }: ForgeRequest, { repository, environment, known, pushing, mayMerge }: ForgeOutside, caller: Caller): Promise<DoorReply> {
+export async function runGlab({ words, files, branch }: ForgeRequest, { repository, environment, known, pushing, isGitOpen, mayMerge }: ForgeOutside, caller: Caller): Promise<DoorReply> {
   const { folder } = repository;
   const place: GlabPlace = { ...await repositoriesOf(repository, FIRST, isOnGitLab), branch, mayWrite: pushing, mayMerge };
   let run = glabRun(words, files, place);
   if ('refused' in run) return run;
+  const isTrusted = mayHaveSignIn(run.repository?.host ?? '', environment.GITLAB_HOST || 'gitlab.com', place.own, isGitOpen);
   const outside = {
-    ...plainVariables(known), ...Object.fromEntries([...SIGN_IN, ...CHOSEN].flatMap((name) => (environment[name] ? [[name, environment[name]]] : []))),
+    ...plainVariables(known), ...Object.fromEntries([...(isTrusted ? SIGN_IN : []), ...CHOSEN].flatMap((name) => (environment[name] ? [[name, environment[name]]] : []))),
     ...(run.repository !== null && { GITLAB_HOST: run.repository.host }), GLAB_CHECK_UPDATE: 'false', GLAB_NO_PROMPT: 'true',
   };
   if (run.words[1] === 'merge' && typeof mayMerge === 'object' && mayMerge.ownBranch !== null) {
