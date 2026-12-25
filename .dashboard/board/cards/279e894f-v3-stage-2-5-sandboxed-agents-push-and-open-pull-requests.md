@@ -1,13 +1,16 @@
 ---
 id: 279e894f-f9b0-4a4b-9f9d-023de43763e2
 title: "v3 stage 2.5: sandboxed agents push and open pull requests through the app, with no question"
-column: Todo
-order: 12
+column: Doing
+order: 0
 priority: high
 milestone: v3
 parent: null
+branch: v3-stage-2-5-sandboxed-agents-push-and-open
+assignee: Naeem Baghi
+agent: terminal 2
 createdAt: 2026-12-25T01:16:32.907Z
-updatedAt: 2026-12-25T01:16:32.908Z
+updatedAt: 2026-12-25T04:24:08.905Z
 ---
 
 Goal: an agent in the sandbox pushes and opens pull requests freely, with no question ever, while the keys stay hidden. The person decided this on 2026-12-25; do not add an approval.
