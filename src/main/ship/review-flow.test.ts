@@ -71,6 +71,15 @@ describe('reviewSweep', () => {
   // The number lands on the card mid-run: /start-task pushes that commit and keeps going. Take the
   // folder then and `git worktree remove` kills the shell before the next push, so a commit that is on
   // the branch never reaches the pull request the review is about to merge.
+  it('never runs what an agent in the sandbox wrote outside it, by the sweep or by hand', async () => {
+    const { entry, projectPath } = flight(41);
+    const { ports: made, log } = ports({ ...entry, sandboxed: true });
+    const sweep = sweepWith(made);
+    await sweep.run();
+    expect(await sweep.review(CARD)).toEqual({ refused: expect.stringMatching(/works in the sandbox.*review ship-it yourself/) as string });
+    expect({ ...log, comments: commentsOnCard(projectPath) }).toEqual({ removed: [], added: [], started: [], told: [], comments: [] });
+  });
+
   it('waits for the agent that opened the pull request to stop working', async () => {
     const { entry, projectPath } = flight(12);
     let working = true;

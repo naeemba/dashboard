@@ -101,7 +101,7 @@ describe('sessionRequestPorts', () => {
     expect(await Promise.all([ports.makeCardWorktree('/work/crm', 'b'), ports.makeCardWorktree('/work/crm', 'b'), ports.makeCardWorktree('/work/crm', 'c')])).toEqual([
       expect.objectContaining({ worktreePath: '/tmp/w' }), { refused: 'card b is getting its worktree now' }, { refused: 'card c is not on the board' },
     ]);
-    expect(recorded).toMatchObject([{ cardId: 'b', title: 'Fix logout', projectPath: '/work/crm', branch: 'w', worktreePath: '/tmp/w', pane: null, reviewing: false }]);
+    expect(recorded).toMatchObject([{ cardId: 'b', title: 'Fix logout', projectPath: '/work/crm', branch: 'w', worktreePath: '/tmp/w', pane: null, reviewing: false, sandboxed: true }]);
     expect(ports.cardWorktree('/work/crm', 'b')).toBe('/tmp/w');
   });
 

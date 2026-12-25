@@ -142,7 +142,7 @@ export function sessionRequestPorts(main: SessionRequestMain): SessionPorts {
       cardsInMaking.add(cardId);
       try {
         const made = await main.worktree.makeThrowaway(projectPath, title, undefined, true);
-        worktrees.record({ cardId, title, projectPath, branch: made.branch, worktreePath: made.worktreePath, pane: null, startedAt: new Date().toISOString(), reviewing: false });
+        worktrees.record({ cardId, title, projectPath, branch: made.branch, worktreePath: made.worktreePath, pane: null, startedAt: new Date().toISOString(), reviewing: false, sandboxed: true });
         return made;
       } finally {
         cardsInMaking.delete(cardId);

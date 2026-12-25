@@ -311,6 +311,9 @@ export type ReviewSweep = {
   agentEnded: (paneId: string, why: string) => Promise<void>;
 };
 
+const sandboxedRefusal = ({ title, branch }: WorktreeEntry) =>
+  `the agent of "${title}" works in the sandbox, and the app's review would run what it wrote outside, with your rights: review ${branch} yourself`;
+
 export function reviewSweep(ports: ReviewPorts): ReviewSweep {
   // Cards a review has already been started for, or tried for and refused. Asked only once a card is
   // known not to be past Review, so a reviewed card is still seen reaching Done. Kept for the run
@@ -430,7 +433,7 @@ export function reviewSweep(ports: ReviewPorts): ReviewSweep {
       if (deleted) settled.add(entry.cardId);
       return;
     }
-    if (reviewed.has(entry.cardId)) return;
+    if (reviewed.has(entry.cardId) || entry.sandboxed) return;
     // A review already running for it. Asked here rather than first, so the card reaching Done is
     // still seen above and its worktree cleared. No pane is waited for here: the move's review starts
     // through card.review, whose pane.start queues it while every worker slot is held.
@@ -518,6 +521,8 @@ export function reviewSweep(ports: ReviewPorts): ReviewSweep {
     // A worktree gone with its merged card is told apart from a card never shipped only by its board,
     // which the queue's project would have to be read for: a plain refusal, as a wrong id is.
     if (entry === undefined) return { refused: `card ${id} has no worktree to review; ship it first` };
+    // Here, as the board, the command, the pull request's sweep and the queue all come through here.
+    if (entry.sandboxed) return { refused: sandboxedRefusal(entry) };
     // A restart's record still says reviewing: the agent it names is the one that died.
     if (entry.reviewing && restart === undefined) return needless(`"${entry.title}" is already being reviewed`);
     const slot = ports.slotOf(entry.projectPath);
