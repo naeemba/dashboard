@@ -51,6 +51,36 @@ export function attempt(socketPath: string): Promise<net.Socket | null> {
   });
 }
 
+// How long a host's first answer may take, in greet.
+const ANSWER_WAIT_MS = 5000;
+
+// An app's hello on a host's socket. `taken` reads the host's first message and says whether the host took
+// this app; answers the same, false for silence and for a close too, and then the socket is gone.
+// `heard` gets every message after the first, and `closed` runs once a host that took the app goes.
+export function greet<From>(socket: net.Socket, { taken, heard, closed }: { taken(first: From): boolean; heard(message: From): void; closed(): void }): Promise<boolean> {
+  return new Promise((resolve) => {
+    let answer: boolean | undefined;
+    const settle = (isTaken: boolean): void => {
+      if (answer !== undefined) return;
+      answer = isTaken;
+      clearTimeout(silence);
+      if (!isTaken) socket.destroy();
+      resolve(isTaken);
+    };
+    const silence = setTimeout(() => settle(false), ANSWER_WAIT_MS);
+    socket.setEncoding('utf8');
+    socket.on('data', lineReader<From>((message) => {
+      if (answer === undefined) return settle(taken(message));
+      if (answer) heard(message);
+    }));
+    socket.on('close', () => {
+      settle(false);
+      if (answer) closed();
+    });
+    socket.write(line({ type: 'hello' }));
+  });
+}
+
 // What the host's socket does with each app that connects, here rather than in pane-host-entry.ts so
 // the test drives the same wiring the host runs. `token` is the pipe's on Windows (paneHostAddress).
 // The screen host's socket does the same with its own messages (screen-host-entry.ts).
