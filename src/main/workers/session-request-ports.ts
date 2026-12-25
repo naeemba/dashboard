@@ -102,15 +102,17 @@ export function sessionRequestPorts(main: SessionRequestMain): SessionPorts {
     // A card's worker is the card's agent from here on, so its record names the pane, the way a ship's does,
     // and the card's last review is over, both halves of it as a ship clears them: left marked, the fix
     // this worker pushes would never be reviewed.
-    startWorker(id, { directory, prompt, as, choice, cardId, dispatcherPath, name, asker }) {
+    startWorker(id, { directory: asked, prompt, as, choice, cardId, dispatcherPath, name, asker }) {
       const entry = cardId === null ? undefined : entryForCard(worktrees.entries(), cardId);
       const { slot, index } = paneFromId(id);
+      // Once, so that a link an agent changes meanwhile leads the mark below and the start to one place.
+      const directory = as === 'agent' ? realPath(asked) : asked;
       if (entry) {
         main.reviews.forget(entry.cardId);
         main.giveCardPane({ ...entry, reviewing: false, ...(as === 'agent' && { sandboxed: true }) }, index);
       } else {
         // `--in` leads into a card's worktree too, also through a link.
-        const around = as === 'agent' ? worktrees.entries().find(({ worktreePath }) => isInside(realPath(directory), realPath(worktreePath))) : undefined;
+        const around = as === 'agent' ? worktrees.entries().find(({ worktreePath }) => isInside(directory, realPath(worktreePath))) : undefined;
         if (around) worktrees.record({ ...around, sandboxed: true });
         worktrees.takePane(projectIn(slot)?.path ?? '', index, '');
       }

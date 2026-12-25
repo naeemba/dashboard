@@ -90,10 +90,11 @@ describe('sessionRequestPorts', () => {
     const [worktreePath, link] = [join(folder, 'worktree'), join(folder, 'link')];
     mkdirSync(worktreePath);
     symlinkSync(worktreePath, link);
-    const { main, recorded } = fakeMain();
+    const { main, recorded, dispatched } = fakeMain();
     const linked = { ...main, worktrees: { ...main.worktrees, entries: () => [{ ...entry, worktreePath }] } };
     await sessionRequestPorts(linked).startWorker(terminalId(0, 4), { ...start, as: 'agent', cardId: null, directory: link });
     expect(recorded).toEqual([{ ...entry, worktreePath, sandboxed: true }]);
+    expect(dispatched).toMatchObject([{ directory: worktreePath }]);
   });
 
   it("gives a card's worker the card's record, its review over, and dispatches it in the project, named for the card", async () => {
