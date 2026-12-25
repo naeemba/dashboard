@@ -375,6 +375,10 @@ which models it has, whether the person is signed in and how its limit stands
 
 ## Open questions
 
+- Still to do: a real Claude started through a profile, quit during a turn, reopened and
+  resumed. Only the stand-in agent has done it. It has to use the person's own
+  `~/.claude`, with them present: a renewal in a copy of the sign-in can sign them out
+  ([rule 5 of the trial](../research/v3-trial.md#rules-the-trial-added)).
 - A session whose agent cannot resume is refused, with nothing to go on from but a
   new one.
 - A project that had no git folder when its first agent ran, and gets one outside
