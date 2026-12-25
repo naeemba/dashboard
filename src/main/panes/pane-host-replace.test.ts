@@ -46,7 +46,7 @@ function request(key: string, unit: string | null = null): SpawnRequest {
 // as one does in a host whose node-pty cannot start a shell. `fieldRule` keeps the idle rule of a host
 // already in the field, which never exits while an app is connected. `saysUnstarted` is false for a host
 // from before a failed spawn's exit carried its error.
-function startHost(socketPath: string, build: string | undefined, keys: string[] = [], stubborn: boolean | string = false, fails: string[] = [], fieldRule = false, saysUnstarted = true): void {
+function startHost(socketPath: string, build: string | undefined, keys: string[] = [], stubborn: boolean | string = false, fails: string[] = [], { fieldRule = false, saysUnstarted = true } = {}): void {
   prepareHostSocket(process.platform, socketPath);
   const listener = net.createServer();
   const own: net.Socket[] = [];
@@ -250,7 +250,7 @@ describe('a pane host of another build', () => {
     const kept = paneKey('/project', 1);
     const failing = paneKey('/project', 2);
     // A host in the field, which stays up under the app: the app has to replace it.
-    startHost(socketPath, 'old', [kept], false, [failing], true);
+    startHost(socketPath, 'old', [kept], false, [failing], { fieldRule: true });
     let launched = 0;
     const client = paneHost({ socket: socketPath, build: 'new', keepOlder: true, launch: () => { launched += 1; startHost(socketPath, 'new'); }, lost: () => undefined });
     await client.ready;
@@ -268,7 +268,7 @@ describe('a pane host of another build', () => {
     const slow = paneKey('/project', 1);
     const key = paneKey('/project', 2);
     const fails = [key];
-    startHost(socketPath, 'old', [slow], slow, fails, true, false);
+    startHost(socketPath, 'old', [slow], slow, fails, { fieldRule: true, saysUnstarted: false });
     let launched = 0;
     const client = paneHost({ socket: socketPath, build: 'new', keepOlder: true, launch: () => { launched += 1; startHost(socketPath, 'new'); }, lost: () => undefined });
     await client.ready;
