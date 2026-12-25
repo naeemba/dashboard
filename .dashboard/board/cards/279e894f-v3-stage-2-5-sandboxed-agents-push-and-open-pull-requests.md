@@ -1,16 +1,17 @@
 ---
 id: 279e894f-f9b0-4a4b-9f9d-023de43763e2
 title: "v3 stage 2.5: sandboxed agents push and open pull requests through the app, with no question"
-column: Doing
-order: 0
+column: Review
+order: 1
 priority: high
 milestone: v3
 parent: null
 branch: v3-stage-2-5-sandboxed-agents-push-and-open
+pullRequest: 768
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-25T01:16:32.907Z
-updatedAt: 2026-12-25T05:13:36.561Z
+updatedAt: 2026-12-25T05:13:57.282Z
 ---
 
 Goal: an agent in the sandbox pushes and opens pull requests freely, with no question ever, while the keys stay hidden. The person decided this on 2026-12-25; do not add an approval.
@@ -28,3 +29,7 @@ Working rules: main is v3 now; do not touch the 2.x branch. The person is asleep
 <!-- comment 2026-12-25T05:13:36.561Z -->
 
 Main's pick: a worker's own 'gh pr merge' stays refused at first, main merges. But every limit has a switch (the person's rule), so this one gets a switch too, beside pushing. Add it in #768 after the review loop.
+
+<!-- comment 2026-12-25T05:13:56.967Z -->
+
+Pull request #768 opened: Sandboxed agents push and use gh through the app, with the keys hidden https://github.com/naeemba/dashboard/pull/768
