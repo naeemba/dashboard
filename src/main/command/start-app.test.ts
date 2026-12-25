@@ -17,6 +17,11 @@ describe('appEnvironment', () => {
       CLAUDE_CODE_MESSAGING_TOKEN: 't', DASHBOARD_SOCKET: '/run/s', DASHBOARD_APP: '/opt/d', CLAUDE_CONFIG_DIR: '/c',
     })).toEqual({ HOME: '/home/ann', PATH: '/bin', CLAUDE_CONFIG_DIR: '/c' });
   });
+
+  it('keeps a sign-in the person set in a variable, not one handed to a single session', () => {
+    const signIn = { CLAUDE_CODE_OAUTH_TOKEN: 't', CLAUDE_CODE_USE_BEDROCK: '1' };
+    expect(appEnvironment({ ...signIn, CLAUDE_CODE_OAUTH_TOKEN_FILE_DESCRIPTOR: '3' })).toEqual(signIn);
+  });
 });
 
 describe('appLaunchArguments', () => {

@@ -39,7 +39,9 @@ export function appStartRefusal(executable: string | undefined, exists: (file: s
 // The caller's environment without what belongs to the caller: the app hands its environment to every
 // pane, so a Claude session's own id and messaging token would make every session the app starts look
 // started from inside that one, and those sessions are not saved. The pane variables are the app's to set.
+// A sign-in kept in a variable is the person's and stays: without it Claude answers that it is signed out.
+const SIGN_IN = /^CLAUDE_CODE_(OAUTH_TOKEN$|USE_)/;
 export function appEnvironment(environment: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
   return Object.fromEntries(Object.entries(environment).filter(([name]) =>
-    name !== 'CLAUDECODE' && name !== 'CLAUDE_PID' && !name.startsWith('CLAUDE_CODE_') && !name.startsWith('DASHBOARD_')));
+    name !== 'CLAUDECODE' && name !== 'CLAUDE_PID' && (!name.startsWith('CLAUDE_CODE_') || SIGN_IN.test(name)) && !name.startsWith('DASHBOARD_')));
 }

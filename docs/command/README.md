@@ -218,7 +218,8 @@ and answer, then ask; past that they say so and exit 1. `pane notify` and
 (command-decision-2).
 
 The app starts in the home folder, with the caller's environment minus its
-Claude session (`CLAUDECODE`, `CLAUDE_PID`, every `CLAUDE_CODE_*`) and the pane
+Claude session (`CLAUDECODE`, `CLAUDE_PID`, every `CLAUDE_CODE_*` but a sign-in:
+`CLAUDE_CODE_OAUTH_TOKEN` and `CLAUDE_CODE_USE_*`) and the pane
 variables (`DASHBOARD_*`): every pane inherits the app's environment, and a
 session started with another session's id is not saved. A pane that names a
 userData folder (`DASHBOARD_USER_DATA`, set in a copy run with
