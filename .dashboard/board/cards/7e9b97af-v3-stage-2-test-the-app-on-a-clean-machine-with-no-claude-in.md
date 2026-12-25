@@ -7,9 +7,13 @@ priority: high
 milestone: v3
 parent: null
 createdAt: 2026-12-25T09:32:53.844Z
-updatedAt: 2026-12-25T09:32:53.844Z
+updatedAt: 2026-12-25T21:46:53.376Z
 ---
 
 After the session screen and the first launch without Claude. A clean machine image with no Claude installed, in CI, with a scripted stand-in agent for ACP v1 and for v2: install, first launch, a chat, a worker, quit and reopen. Nothing is written to ~/.claude. See stage 2 in docs/research/v3-plan-details.md.
 
 Working rules: main is v3 now; do not touch the 2.x branch. Pick where there is a sensible answer and list the picks in the pull request; stop only if the card turns out wrong. Docs in the same pull request. Test only in throwaway repositories and a separate copy of the app with its own folders, never the person's records, and never copy their sign-in. One vitest run at a time, subagents run no tests. The disk has under 5 GB free: clean up.
+
+<!-- comment 2026-12-25T21:46:53.376Z -->
+
+Also here, from #789, which ran against stand-ins only: a sandboxed agent clones one real private repository from GitHub, and fetches in it. The sign-in stays the person's own on their machine and is never copied into the container: run this one part on the machine itself, from a separate copy of the app, reading only, and say so if it cannot be done that way.
