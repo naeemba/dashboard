@@ -13,17 +13,19 @@ export const WORKER_BRIEF_PATH = `${DASHBOARD_FOLDER_NAME}/${WORKER_BRIEF_FILE}`
 // A file of the project's .dashboard folder, read from its checkout, under `heading`: '' when it is
 // missing or blank, the usual case, since most projects have neither. An agent can write that folder, and
 // what is read here goes to another agent: a link to a key of the person's, hidden from both, is not followed.
+// A file that is there and not taken is said, or a project's rules would be gone without a word.
 const LONGEST_FILE = 256 * 1024;
+const NOT_READ = '(The app did not read it: it is larger than 256 KB, or leads out of the project. Say so in your report.)';
 function projectFile(projectPath: string, file: string, heading: string): string {
   try {
-    const text = (readTextInside(projectPath, dashboardPath(projectPath, file), LONGEST_FILE) ?? '').trim();
+    const text = (readTextInside(projectPath, dashboardPath(projectPath, file), LONGEST_FILE) ?? NOT_READ).trim();
     return text === '' ? '' : `${heading} ${DASHBOARD_FOLDER_NAME}/${file} in ${projectPath}:\n${text}`;
   } catch {
     return '';
   }
 }
 
-const projectBrief = (projectPath: string) => projectFile(projectPath, WORKER_BRIEF_FILE, "This project's standing brief, from");
+export const projectBrief = (projectPath: string) => projectFile(projectPath, WORKER_BRIEF_FILE, "This project's standing brief, from");
 
 // How a project's app runs in one of its worktrees: what to copy into it, the start command on the
 // pane's $PORT, how to get a signed-in tab. ledger-cli-ui's worktrees have no .env, database or

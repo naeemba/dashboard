@@ -81,12 +81,13 @@ function readText(file: string, most: number, isWanted: (stats: Stats) => boolea
 // The text of a file that holds one path, or null, also for one too large for that.
 export const readPointer = (file: string): string | null => readText(file, 16 * 1024);
 
-// The text of a file that really is in the folder, or null: a folder on the way can be a link as well. What
-// was opened is compared with what stands there, as the way can change between the two.
+// The text of a file that really is in the folder, or null. A link that stays in the folder is followed. What
+// was opened is compared with what stands there, as a folder on the way can become a link between the two.
 export function readTextInside(folder: string, file: string, most: number): string | null {
-  return readText(file, most, ({ dev, ino }) => {
-    const real = realpathSync(file);
+  const real = realpathSync(file);
+  if (!isInside(real, realpathSync(folder))) return null;
+  return readText(real, most, ({ dev, ino }) => {
     const there = lstatSync(real);
-    return isInside(real, realpathSync(folder)) && there.dev === dev && there.ino === ino;
+    return realpathSync(real) === real && there.dev === dev && there.ino === ino;
   });
 }

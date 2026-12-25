@@ -33,7 +33,27 @@ describe('projectWorkerLines', () => {
     mkdirSync(path.join(byFile, '.dashboard'));
     symlinkSync(path.join(outside, 'worker-brief.md'), path.join(byFile, '.dashboard', 'worker-brief.md'));
     symlinkSync(outside, path.join(byFolder, '.dashboard'));
-    for (const project of [byFile, byFolder]) expect(projectWorkerLines(project, project)).toBe('');
+    for (const project of [byFile, byFolder]) {
+      expect(projectWorkerLines(project, project)).toMatch(/worker-brief\.md in .*:\n\(The app did not read it/);
+      expect(projectWorkerLines(project, project)).not.toContain('the key');
+    }
+  });
+
+  fileLinksOnly('follows a link that stays in the project', () => {
+    const project = temporaryFolder('project-brief-');
+    mkdirSync(path.join(project, '.dashboard'));
+    writeFileSync(path.join(project, 'AGENTS.md'), 'Use pnpm.\n');
+    symlinkSync('../AGENTS.md', path.join(project, '.dashboard', 'worker-brief.md'));
+    symlinkSync('../AGENTS.md', path.join(project, '.dashboard', 'preview.md'));
+    expect(projectWorkerLines(project, project)).toMatch(/Use pnpm\.$/);
+    expect(previewRecipe(project)).toMatch(/Use pnpm\.$/);
+  });
+
+  it('says that a brief is too large, and hands on none of it', () => {
+    const project = temporaryFolder('project-brief-');
+    mkdirSync(path.join(project, '.dashboard'));
+    writeFileSync(path.join(project, '.dashboard', 'worker-brief.md'), 'x'.repeat(256 * 1024 + 1));
+    expect(projectWorkerLines(project, project)).toMatch(/:\n\(The app did not read it: it is larger than 256 KB/);
   });
 
   it('leaves out a brief file that holds only blank lines', () => {

@@ -14,9 +14,10 @@ shipped one (board-decision-8).
 A project's `.dashboard/worker-brief.md`, a file the person edits, is added to
 every worker's instructions there, by pane start, pane run or board ship, after
 the app's own rules; a worker in a worktree with no codegraph index is told the
-main checkout's path to run codegraph from. A link that leads out of the project
-is not followed, as an agent could point one at a key. Main's prompt names the file so it
-stops retyping it into briefs (workers-decision-24).
+main checkout's path to run codegraph from. The file can be a link inside the project.
+One that leads out of it is not followed, as an agent could point it at a key, and a
+file over 256 KB is not read: the worker is told so, and says it in its report. Main's
+prompt names the file so it stops retyping it into briefs (workers-decision-24).
 
 ## Files
 
