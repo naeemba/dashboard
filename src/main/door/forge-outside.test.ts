@@ -62,9 +62,13 @@ describe('the repositories of a project on its forge', () => {
     expect((await found(remotes)).base).toEqual(mirror);
   });
 
-  it('takes no remote on another host for the fork of the base', async () => {
-    const remotes = { origin: mine, upstream: 'git@gitlab.com:them/project.git' };
-    expect(await found(remotes)).toMatchObject({ base: at('gitlab.com', 'them'), pushedTo: at('gitlab.com', 'them') });
+  it.each([
+    ['of another name for ssh', 'git@ssh.git.work.test:me/project.git', {}],
+    ['of another port', 'https://git.work.test:8443/me/project.git', {}],
+    ['that a token leaves out', 'git@ssh.git.work.test:me/project.git', { tokenHost: 'git.work.test' }],
+    ['of another forge', 'git@gitlab.com:me/project.git', {}],
+  ])('looks for the fork on the host of the base, with origin on a host %s', async (_, origin, more) => {
+    expect(await found({ origin, upstream: theirs }, more)).toMatchObject({ base: at('git.work.test', 'them'), pushedTo: at('git.work.test', 'me') });
   });
 
   it('leaves out for a GitHub Enterprise token only a server it would go to', async () => {
@@ -72,6 +76,6 @@ describe('the repositories of a project on its forge', () => {
     const [corp, gitHub, other] = [at('ghe.corp', 'me'), at('github.com', 'them'), at('other.corp', 'me')];
     const on = (host: string): ReturnType<typeof repositoriesOf> => found(remotes, { isHere: isOnGitHub, named: host, tokenHost: host, takesToken: (one) => !isGitHubs(one) });
     expect(await on('ghe.corp')).toEqual({ base: corp, pushedTo: corp, own: [corp, gitHub], leftOut: [other] });
-    expect(await on('github.com')).toEqual({ base: gitHub, pushedTo: gitHub, own: [gitHub, corp, other], leftOut: [] });
+    expect(await on('github.com')).toEqual({ base: gitHub, pushedTo: at('github.com', 'me'), own: [gitHub, corp, other], leftOut: [] });
   });
 });

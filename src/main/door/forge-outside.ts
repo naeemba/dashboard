@@ -59,9 +59,12 @@ export async function repositoriesOf(repository: Pick<OutsideRepository, 'remote
   const isTokenHostHere = all.some(({ at }) => isOn(tokenHost, at) && takesToken(at.host));
   const found = isTokenHostHere ? all.filter(({ at }) => isOn(tokenHost, at) || !takesToken(at.host)) : all;
   const base = found[0]?.at ?? null;
-  // A branch is pushed to `origin` or the one the person named, and looked for in the base repository.
-  // On another host than that one, its owner's name can be somebody else's.
-  const pushedTo = found.find(({ remote, at }) => at.host === base?.host && remote === (repository.setting('remote.pushdefault') ?? 'origin'))?.at ?? base;
+  // A branch is pushed to `origin` or the one the person named, and looked for in the base repository. One forge can
+  // have another host name for ssh, so its path is read on the base's host. Taking the base itself for it would
+  // leave only the branch's name to match, and a colleague can have a branch of that name there.
+  const pushRemote = repository.setting('remote.pushdefault') ?? 'origin';
+  const origin = all.find(({ remote }) => remote === pushRemote)?.at;
+  const pushedTo = origin !== undefined && base !== null ? { ...origin, host: base.host } : base;
   return { base, pushedTo, own: found.map(({ at }) => at), leftOut: all.filter((one) => !found.includes(one)).map(({ at }) => at) };
 }
 

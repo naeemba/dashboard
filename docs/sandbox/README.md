@@ -271,8 +271,10 @@ What differs:
   `/move` takes an issue to another project. That holds for main as well.
 - A change to the merge request of the agent's own branch (`mr close`, `mr note`, `mr merge` with no
   number) is made by its number, which the app looks up. `glab` looks for the branch's name alone,
-  and would take one of the same name in somebody's fork. It finds an open one, and a closed one
-  for `mr reopen`; any other is named by its number.
+  and would take one of the same name in somebody's fork. The branch counts as pushed to the project
+  `origin` (or `remote.pushDefault`) names, on the host the command works on, as a GitLab can
+  answer ssh under another name. It finds an open one, and a closed one for `mr reopen`; any other
+  is named by its number.
 - `glab mr note create 7 < note.md` works: a text on the input is read in the sandbox.
 - A sign-in kept in `GITLAB_TOKEN` stays in a variable. `glab` shows a jq program none of its own,
   and `--jq env` is refused all the same. With `gitSettings` open it goes only to the person's
