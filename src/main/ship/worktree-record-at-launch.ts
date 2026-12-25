@@ -1,4 +1,3 @@
-import { app, dialog } from 'electron';
 import { existsSync } from 'node:fs';
 import type { WorktreeEntry } from '../../shared/app/bridge';
 import { failureText } from '../../shared/errors/failure';
@@ -23,20 +22,18 @@ import { livingEntries, panesAtLaunch, readWorktrees, writeWorktrees } from './w
 //
 // The read throws rather than answering an unreadable file with an empty list, and readWorktrees says
 // why. Nothing after it could carry on without the list, so the launch stops here: a box naming the file,
-// then exit. showErrorBox is the only dialog there is before the app is ready — every other one wants
-// a window, and there is not going to be one — and the message is all anyone gets, so it names the
-// file. exit rather than quit, because quit runs the ordinary shutdown over a main process that is
-// half built and has nothing to shut down yet.
-export function worktreeRecordAtLaunch(file: string): { entries: WorktreeEntry[]; panes: Map<string, number> } {
+// then exit, which `stop` is (main.ts). The message is all anyone gets, so it names the file.
+export function worktreeRecordAtLaunch(file: string, stop: (title: string, detail: string) => void): { entries: WorktreeEntry[]; panes: Map<string, number> } {
   let atLaunch: { entries: WorktreeEntry[]; panes: Map<string, number> } = { entries: [], panes: new Map() };
   try {
     atLaunch = panesAtLaunch(livingEntries(readWorktrees(file), existsSync));
   } catch (error: unknown) {
-    dialog.showErrorBox(
+    stop(
       'Dashboard cannot read its worktree record',
       `${file}\n\n${failureText(error)}\n\nNothing has been changed. Open Dashboard again once that file can be read.`,
     );
-    app.exit(1);
+    // Never on to the write below: an empty list would replace the file that could not be read.
+    return atLaunch;
   }
   // Outside the try: a failed write is worktree-store's to swallow, and inside it would read as a write
   // that can stop the launch.

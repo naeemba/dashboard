@@ -54,6 +54,40 @@ describe('process boundaries', () => {
   });
 });
 
+// Pins app-rule-3: core never reaches Electron, and main.ts and src/main/electron/ may.
+describe("core's line in main", () => {
+  it.each([
+    ['src/main/probe.ts', "import { app } from 'electron';"],
+    ['src/main/core.ts', "import { app } from 'electron';"],
+    ['src/main/board/probe.ts', "import type { BrowserWindow } from 'electron';"],
+    ['src/main/board/probe.ts', "import { net } from 'electron/main';"],
+    ['src/main/board/probe.ts', "import started from 'electron-squirrel-startup';"],
+    ['src/main/board/probe.ts', "import { openAppWindow } from '../electron/app-window';"],
+    ['src/main/core.ts', "import type { x } from './electron/app-window';"],
+    ['src/main/board/probe.ts', "export const electron = await import('electron');"],
+    ['src/main/board/probe.ts', "export const page = await import('../electron/app-window');"],
+    ['src/main/board/probe.ts', "export type Window = import('electron').BrowserWindow;"],
+    ['src/main/board/probe.ts', 'export type Contents = Electron.WebContents;'],
+    ['src/main/board/probe.ts', 'export class Probe implements Electron.WebContents {}'],
+    ['src/main/board/probe.test.ts', "import { app } from 'electron';"],
+    ['src/main/command/failure-line.ts', "import { app } from 'electron';"],
+  ])('%s fails on %s', async (filePath, source) => {
+    expect(await boundaryErrors(filePath, source)).toHaveLength(1);
+  });
+
+  it.each([
+    ['src/main/main.ts', "import { app } from 'electron';"],
+    ['src/main/electron/probe.ts', "import { app, type BrowserWindow } from 'electron';"],
+    ['src/main/electron/probe.test.ts', "export const electron = await import('electron');"],
+  ])('%s allows %s', async (filePath, source) => {
+    expect(await boundaryErrors(filePath, source)).toEqual([]);
+  });
+
+  it('keeps the process boundaries in src/main/electron/', async () => {
+    expect(await boundaryErrors('src/main/electron/probe.ts', "import { x } from '../../renderer/page';")).toHaveLength(1);
+  });
+});
+
 // Pins workflow-rule-4: a test makes its folder through temporaryFolder(), never mkdtemp itself.
 describe('test folders', () => {
   const folderErrors = async (filePath: string, source: string): Promise<string[]> => {

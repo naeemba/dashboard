@@ -386,7 +386,7 @@ ended. The viewer still reads through `get_task_output`.
 `/compact` with instructions by the app: at 50 minutes idle while its hour-long cache is still warm,
 or, once the cache has gone cold, ahead of the next notice the app tells it**
 (`src/main/chat/idle-compaction.ts`, the `session.compact` action in
-`src/main/actions/session/compact.ts`, main's minute timer and `delivering` in `main.ts`). A line on
+`src/main/actions/session/compact.ts`, main's minute timer and `delivering` in `core.ts`). A line on
 the screen says the app compacted it and why. Measured over a week (research card 38caaea8, verified
 2026-12-07): cache misses were 5.6% of the week's tokens, 3.2% of it a main woken after more than an
 hour idle and rewriting its whole context; the saving is about $104 a week, 3.4% of it, $86 of that

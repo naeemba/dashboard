@@ -19,7 +19,7 @@ import { readText } from '../../app/missing-file';
 import { realPath } from '../../app/real-path';
 
 // Main's wiring for the worktree actions, and each door's call into them as its port takes it. Out of
-// main.ts, which is over its 600-line ceiling. Every decision is in make.ts and remove.ts; a refusal here
+// core.ts. Every decision is in make.ts and remove.ts; a refusal here
 // is only ever an input the app wrote itself and could not read, so a make throws it as a failure. Main
 // hands over the keeper's removal, the project's git queue and the log.
 async function made(result: Promise<MadeWorktree | Refused>): Promise<MadeWorktree> {

@@ -7,7 +7,7 @@ import type { Probe } from '../processes/scope-support';
 
 // A pane's death, from every way one dies: its shell exiting (a crash, a kill, an `exit` or a /exit), a
 // shell that would not spawn, the pane host lost under it. All of them reach pane-shells.ts's `ended`,
-// and main.ts hands each one here; a death the app asked for (a close, a release, a worktree removal)
+// and core.ts hands each one here; a death the app asked for (a close, a release, a worktree removal)
 // takes the pane out of the shells map or off its agent first, so it never arrives. Every one is
 // logged by its cause; a terminal agent's main is also told why through session-requests.ts's `ended`,
 // the door a screen worker's death takes too, which says nothing of a worker whose work had already

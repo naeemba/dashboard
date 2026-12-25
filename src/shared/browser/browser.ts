@@ -1,5 +1,5 @@
 // A project's browser as main holds it and the screen draws it: its tabs in order and the one on
-// screen. Main owns it (src/main/browser/browser-views.ts) and pushes it on every change; the screen
+// screen. Main owns it (src/main/electron/browser-views.ts) and pushes it on every change; the screen
 // never keeps a copy of its own to go stale.
 
 // Who a tab answers to: you, or the pane id of the agent that opened or claimed it through the

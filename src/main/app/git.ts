@@ -26,7 +26,7 @@ export const NO_HOOKS = ['-c', 'core.hooksPath=/dev/null'];
 
 // The PATH every program here runs on, when the process's own will not do: the app, started from the
 // Dock, has no Homebrew on its PATH, so gh failed with `spawn gh ENOENT` and no pull request was
-// checked. main.ts hands in the reader of the login shell's PATH (shell-path.ts), and it is read at
+// checked. core.ts hands in the reader of the login shell's PATH (shell-path.ts), and it is read at
 // once, so the shell has usually answered before the first git call waits on it. The `dashboard`
 // command never does: it runs in a pane, whose PATH already has gh, and a shell per call would cost it.
 // `pathNow` is the last PATH read, for the blocking calls below, which cannot wait for one.

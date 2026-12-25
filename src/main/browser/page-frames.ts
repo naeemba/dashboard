@@ -1,5 +1,5 @@
 import { isRecord } from '../../shared/app/is-record';
-import type { PagePorts } from './browser-views';
+import type { PagePorts } from './view-ports';
 
 // The frames of a tab's page, which `browser snapshot` lists (page-snapshot.ts) and click, type,
 // upload and eval act in (browser-page.ts). A frame from the page's own site runs in the page's

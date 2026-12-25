@@ -17,7 +17,7 @@ import { pageFolder } from '../projects/page-folder';
 // The folders the manager's page lists the docs of: its own and Claude's.
 const MANAGER_ROOTS = [MANAGER_FOLDER, path.join(homedir(), '.claude')];
 
-// The drawer's channels. Main-process wiring only, out of main.ts because main is at its ceiling; what
+// The drawer's channels. Main-process wiring only, out of core.ts; what
 // a row is and when a resume is refused are drawer-files.ts's and session-index.ts's. Main hands over the
 // one thing only it can do, pane.open: a new worker pane carrying the conversation on. A rename is
 // session.rename's, on its own door (session-actions.ts).

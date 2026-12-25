@@ -25,6 +25,8 @@ export type SlotPaneSources = {
   // The Claude screens, read late: they are made after these readers, and only asked once both exist.
   workerScreens(): Pick<ReturnType<typeof screenWorkers>, 'has' | 'working' | 'ids' | 'folder'>;
   agentsAtWork: Pick<WorkingPanes, 'works'>;
+  // The clock agentsAtWork was told by.
+  now(): number;
   // What the pane's pause waits on while worker-roster.ts's pausedAtWork holds for it, else null; read
   // late: the session answers are made after these readers.
   pausedOn(id: string, now: number): string | null;
@@ -109,11 +111,11 @@ export function slotPanes(sources: SlotPaneSources) {
   function agentWorksIn(slot: number, pane: number | null): boolean {
     if (pane === null || !agentRunsIn(slot, pane)) return false;
     const id = terminalId(slot, pane);
-    return inTurn(id) || sources.pausedOn(id, Date.now()) !== null;
+    return inTurn(id) || sources.pausedOn(id, sources.now()) !== null;
   }
 
   // Whether the pane's agent is in a turn, read off its screen.
-  const inTurn = (id: string): boolean => sources.workerScreens().working(id) ?? sources.agentsAtWork.works(id, Date.now());
+  const inTurn = (id: string): boolean => sources.workerScreens().working(id) ?? sources.agentsAtWork.works(id, sources.now());
 
   // What a card's pane waits on when agentWorksIn holds only for its pause: the review's refusal and
   // main's notice name it (review-notices.ts). Null while its agent is at work in a turn. Asked only
@@ -121,7 +123,7 @@ export function slotPanes(sources: SlotPaneSources) {
   function pausedOn(slot: number, pane: number | null): string | null {
     if (pane === null) return null;
     const id = terminalId(slot, pane);
-    return inTurn(id) ? null : sources.pausedOn(id, Date.now());
+    return inTurn(id) ? null : sources.pausedOn(id, sources.now());
   }
 
   // The list every screen draws its tabs from, with the terminals each one has open, so a screen arriving

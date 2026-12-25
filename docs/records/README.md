@@ -170,7 +170,7 @@ Folder: `src/main/records/`.
 - `import-files.ts`: 2.x's files, read in once
 
 `testState()` in `src/main/testing/kept-state.ts` is the same in a file of its own, for a test.
-`main.ts` opens it before it reads a project, and closes it last in the quit.
+`core.ts` opens it before it reads a project, and closes it last in the quit.
 
 ## Scenarios
 

@@ -136,6 +136,7 @@ because Electron's `fs` treats an `.asar` as a folder.
   (`rebuilt.ts`, the restart onto a build put over the install, which
   `dashboard app restart` asks for), and
   `update-actions.ts`, the wiring
+- `src/main/electron/squirrel-installer.ts`: the Windows installer, Electron's own updater
 - `src/renderer/app/update-view.ts`: the status bar line and the dialog
 
 ## Scenarios

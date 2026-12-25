@@ -55,7 +55,7 @@ events. Once they hold the layout and the queue, an app that opened without them
 would show no projects, and end the kept shells no page took back. The answer is
 settled here, before anything leans on the other one.
 
-`openRecords` throws and nothing in `main.ts` catches it: the failure reporter
+`openRecords` throws and nothing in `core.ts` or `main.ts` catches it: the failure reporter
 already answers a failure before the first window with a box and an exit
 (errors-decision-3).
 

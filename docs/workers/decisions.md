@@ -198,7 +198,7 @@ pane holds it lives in memory, so a file in git's own folder for the worktree ma
 throwaway (`throwaway-marker.ts`), and the launch's worktree.sweep gives each one a restored pane
 stands in back to that pane and lets go of the rest, in one log line.
 
-**Release kills only main's worker, while it is still there.** main.ts keeps one record of the panes
+**Release kills only main's worker, while it is still there.** core.ts keeps one record of the panes
 holding main's worker now: a session run adds the pane, and the agent exiting, anything else started
 in the pane, or the pane closing takes it out. The saved layout marks those panes `dispatched`, so
 after a restart they come back as main's workers, resumed as the pane's agent with the worker's
@@ -275,13 +275,13 @@ to, finish or release it (workers-decision-3).
 
 `session-requests.ts` keeps one record per worker a `pane run` started: the slot whose main ran it
 and the first words of its prompt, until it is released, its number is claimed again, or its pane
-closes or something else starts in it (main.ts calls `forget` where it drops its own mark). An agent
+closes or something else starts in it (core.ts calls `forget` where it drops its own mark). An agent
 that only exits keeps its record and is listed idle. It sits beside the hook states `pane list`
 already reads, so the done report, the foot's count and the workers popup all read the one record
 rather than a store of their own. It is not `dispatchers`, which says who may run a pane, not who
 did: a project's own main may run a pane the manager claimed on its page, and then its own main
 hears the report. Kept in memory, as `dispatchers` is, so after a restart a resumed worker has no
-record. Its report still goes to the main that dispatched it: main.ts saves each worker's dispatcher
+record. Its report still goes to the main that dispatched it: core.ts saves each worker's dispatcher
 path with the pane in the saved layout, `dispatcherOf` hands it over, and that page's main hears the
 report and may report on, send to, finish or release the worker, as the claimer could before. The
 workers popup lists every open pane holding main's worker, not only the ones a run started: after
@@ -541,7 +541,7 @@ How it is built, on the worker screen's own path so nothing forks:
   restart off Windows, and comes back on its conversation when the project opens.
 - Which screen is whose is `screen-owner.ts`: saved with a dispatcher's folder it is main's worker,
   saved with `null` it is yours. A file from before this names a dispatcher on every screen.
-- Yours reports to nobody: it is never put in main.ts's `mainsWorkers`, so `session-requests.ts`
+- Yours reports to nobody: it is never put in core.ts's `mainsWorkers`, so `session-requests.ts`
   never tells a main of its stop, and `pane release` will not kill it. Its hooks still mark the
   pane, so a question still turns its edge yellow and a turn end green.
 - The refusals of /clear, /resume, /branch and /rewind are main's worker's only:

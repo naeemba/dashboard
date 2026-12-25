@@ -81,7 +81,7 @@ channel: on a remote screen it answers for this install, not the host's.
 
 ## Files
 
-Folders: `src/main/`, `src/main/app/`, `src/preload/`, `src/shared/app/`,
+Folders: `src/main/`, `src/main/app/`, `src/main/electron/`, `src/preload/`, `src/shared/app/`,
 `src/renderer/`, `src/renderer/app/`.
 
 A new file goes in `src/<process>/<feature>/`. The process is the side that
@@ -105,11 +105,18 @@ module's test.
 in `renderer/` imports nothing from `main/` or `preload/`, one in `main/` nothing
 from `renderer/` or `preload/`, one in `preload/` or `shared/` only from
 `shared/`; and a package that needs Node or the DOM is a value import only on
-its own side. `eslint.config.test.ts` pins each of those.
+its own side. In `main/`, only `main.ts` and `main/electron/` import Electron (app-rule-3).
+`eslint.config.test.ts` pins each of those.
 
-- Process and window: `index.html` and its test, `main.ts`, `launch-gate.ts`, `renderer.ts`,
-  `preload.ts`, `bridge.ts`, `channels.ts`, `channel-names.test.ts` (app-rule-1), `app-window.ts`,
-  `window-navigation.ts` and its test
+- Core, the app's logic, which starts in plain Node: `core.ts` wires it (`startCore`), and its
+  `CorePorts` is all it is handed of a desktop app; `core.test.ts` starts it with no Electron
+  (app-rule-3)
+- The desktop around it: `main.ts`, which hands core its ports and holds the app's events, and
+  `src/main/electron/`, the only folder that imports Electron: `launch-gate.ts`, `app-window.ts`,
+  `window-channels.ts` (the channel table answered to the window), `squirrel-installer.ts`
+  ([updates](../updates/README.md)) and `browser-views.ts` ([browser](../browser/README.md))
+- Process and window: `index.html` and its test, `renderer.ts`, `preload.ts`, `bridge.ts`,
+  `channels.ts`, `channel-names.test.ts` (app-rule-1), `window-navigation.ts` and its test
 - Build: `vite.build-version.ts`, `vite.changelog.ts` and their tests at the
   repository root, declared in `forge.env.d.ts`
 - What's new: `whats-new.ts` (in `src/shared/app/`), `whats-new-store.ts`,
@@ -352,12 +359,10 @@ on Windows `localhost` bound to `::1` alone while the window asked
 
 ## Open questions
 
-- `main.ts` is at 494 code lines, after the readings of each project's panes
-  moved to `slot-panes.ts` and the session command's ports to
-  `session-request-ports.ts`; the next seam in it is the window and quit
-  wiring at its foot. `renderer.ts` is at 583, after the pane listeners moved
-  into `pane-output-wiring.ts`, the board's file listener into
-  `board-wiring.ts` and the notes' into `notes-wiring.ts`. A feature that
-  adds code to `main.ts` or `renderer.ts` past its ceiling needs a seam split
-  out first (workflow-decision-1); the next one in `renderer.ts` is the
-  session save and restore.
+- `core.ts` is at 591 code lines, after the window, the notices and the quit
+  stayed behind in `main.ts`, which is at 93. `renderer.ts` is at 600, after the pane listeners
+  moved into `pane-output-wiring.ts`, the board's file listener into `board-wiring.ts` and the
+  notes' into `notes-wiring.ts`. A feature that adds code to `core.ts` or `renderer.ts` past its
+  ceiling needs a seam split out first (workflow-decision-1); the next one in `core.ts` is a
+  project's slot opening and closing (`spawnProject`, `restorePanes`, `startMainsWaitedOn`,
+  `placeProject` and `closeProjectSlot`), and in `renderer.ts` the session save and restore.

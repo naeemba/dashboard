@@ -3,7 +3,7 @@ import { isUnder } from '../app/is-under';
 
 // What Claude Code's own logs say a reply cost, and the three totals the app shows from them.
 //
-// Nothing here reads a file or knows where the logs are: usage-store.ts does that, and main.ts does
+// Nothing here reads a file or knows where the logs are: usage-store.ts does that, and core.ts does
 // the sweeping. This is the arithmetic and the two window boundaries, which is the part with branches
 // in it — a week that starts on the wrong Monday and a prune that throws away a sample the five-hour
 // figure still needs are both silent, and both are pinned by the tests beside this file.

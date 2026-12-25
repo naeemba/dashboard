@@ -26,7 +26,7 @@ function sources(overrides: Partial<SlotPaneSources> = {}): SlotPaneSources {
     foregroundOf: (id) => (id === terminalId(0, 3) ? 'npm' : 'zsh'),
     startedWith: new Map([[terminalId(0, 1), 'zsh'], [terminalId(0, 2), 'zsh'], [terminalId(0, 3), 'zsh']]),
     workerScreens: () => ({ has: () => false, working: () => undefined, ids: () => [], folder: () => undefined }),
-    agentsAtWork: { works: () => false },
+    agentsAtWork: { works: () => false }, now: Date.now,
     pausedOn: () => null,
     names: () => ({}),
     ...overrides,

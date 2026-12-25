@@ -8,7 +8,7 @@ import { loginShellValue } from './shell-path';
 // agent runs: on 2026-11-25 every push a worker made over SSH failed with `Permission denied
 // (publickey)`, though `systemctl --user show-environment` named the gcr agent's socket. So at launch
 // the app's own is kept when its socket is there, else the systemd user environment's, else the login
-// shell's. Read once into process.env before the pane environment is built from it (main.ts), so
+// shell's. Read once into process.env before the pane environment is built from it (core.ts), so
 // main's own git, the pane host it launches and every pane and session all get it.
 
 export type AgentSources = {
