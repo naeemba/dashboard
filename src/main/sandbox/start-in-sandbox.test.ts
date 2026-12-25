@@ -6,6 +6,7 @@ import { neverWithin } from '../../shared/testing/until';
 import { describeInSandbox, makeWorld, ran, start, tried, write } from './sandbox-fixture';
 import { readLastShown } from './last-shown';
 import { linkNote } from './sandbox-rules';
+import { MOST_ENTRIES } from './settings-behind';
 
 useGitTestEnvironment();
 
@@ -121,6 +122,16 @@ describeInSandbox('a program in the sandbox', () => {
     const found: string[] = [];
     if (agent.isProtected) await agent.look(({ title }) => { found.push(title); return true; });
     expect(found).toEqual([`What links in ${folder} lead to changed`]);
+  });
+
+  it('says at the start that a folder behind a settings link is too large to look at', async () => {
+    const world = makeWorld();
+    const folder = path.join(world.worktree, '.agent');
+    mkdirSync(folder);
+    symlinkSync('../many', path.join(folder, 'skills'));
+    for (let index = 0; index <= MOST_ENTRIES; index += 1) write(path.join(world.worktree, 'many', String(index)), '');
+    const { notes } = await ran(world, world.request('worker'), 'true');
+    expect(notes).toEqual([expect.stringContaining(`The agent can write what links in ${folder} lead to. .agent is a folder with too much in it`)]);
   });
 
   it('lets a read-only agent read the project, keep its own session, and write nothing else', async () => {

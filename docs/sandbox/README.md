@@ -177,7 +177,9 @@ app closed ([when, and how the person hears of it](../agents/README.md#the-runne
   folders and the project's, and only where the agent may write: not what is closed, or in a
   dotfiles folder it cannot reach. It is compared with what was there when this agent started, which
   is not told (sandbox-decision-8). The limit of 1000 does not count what is in the closed folder
-  itself, as plugins alone can be more. What cannot be looked at from the start on is in the start's
+  itself, as plugins alone can be more. It does count what the agent cannot write behind the links,
+  as each is a read: with a skill linked to a checkout of 1005 files, a change behind another
+  skill's link is not told either. What cannot be looked at from the start on is in the start's
   notes. When a link on the way to the folder was replaced by a commit, the notice of that link
   covers it.
 - **Hooks are read from the disk**, never asked of git: an agent can write what git answers from.

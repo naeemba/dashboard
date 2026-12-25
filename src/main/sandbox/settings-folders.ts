@@ -23,7 +23,8 @@ type WatchedFolder = { links: string[]; look: (tell: (found: Found) => boolean) 
 
 function reachOf(closed: ClosedPath[], mayWrite: string[], targetOf: Reach['targetOf']): Reach {
   const realPlace = (file: string): string => followed(file, targetOf).place;
-  // One that is not made is no mount: a link to git's folder, which stays open.
+  // Without `made` it can be a link to git's folder, which no mount closes. The others without it are git's
+  // own files.
   const held = [...new Set(closed.filter((one) => one.made !== undefined).flatMap((one) => [one.path, realPlace(one.path)]))];
   const open = mayWrite.map(realPlace);
   // Asked for each file, with nothing awaited between: `isInside` took a tenth of a second for a thousand.

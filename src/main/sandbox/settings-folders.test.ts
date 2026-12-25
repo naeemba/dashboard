@@ -1,13 +1,15 @@
-import { chmodSync, mkdirSync, rmSync, symlinkSync } from 'node:fs';
+import { chmodSync, mkdirSync, renameSync, rmSync, symlinkSync } from 'node:fs';
 import path from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { git, useGitTestEnvironment } from '../board/create-task-git-fixture';
 import { write } from './sandbox-fixture';
 import type { ClosedPath } from './sandbox-rules';
-import { MOST_ENTRIES } from './settings-behind';
+import { readLastShown } from './last-shown';
+import { MOST_ENTRIES, readBehind } from './settings-behind';
 import { looked, place, titles } from './turn-check-fixture';
 
 useGitTestEnvironment();
+vi.mock('./settings-behind', { spy: true });
 
 const settingsFolder = (folder: string, reads?: string[]): ClosedPath => ({ path: folder, made: { kind: 'folder', reads } });
 
@@ -106,6 +108,25 @@ describe('the links in a closed settings folder', () => {
     rmSync(folder);
     symlinkSync('second', folder);
     expect(await looked(check)).toEqual([]);
+  });
+
+  it('tells of a change behind a settings link into git\'s folder, where `.git` is a link', async () => {
+    const { base, project, start } = place();
+    const [folder, pointer] = ['.agent', '.git'].map((name) => path.join(project, name));
+    renameSync(pointer, path.join(base, 'linked.git'));
+    symlinkSync('../linked.git', pointer);
+    mkdirSync(folder);
+    symlinkSync('../.git/x.json', path.join(folder, 'settings.json'));
+    const check = await start(project, { closed: [settingsFolder(folder, ['settings.json']), { path: pointer }] });
+    write(path.join(base, 'linked.git/x.json'), 'mine\n');
+    expect(titles(await looked(check))).toEqual([`What links in ${folder} lead to changed`]);
+  });
+
+  it('lets go of the held links when the folders cannot be read at the start', async () => {
+    const { project, home, recordsFolder, settings, start } = place();
+    vi.mocked(readBehind).mockRejectedValueOnce(new Error('no'));
+    await expect(start(project, { closed: [{ path: settings }, settingsFolder(home)] })).rejects.toThrow('no');
+    expect(readLastShown(recordsFolder).heldLinks).toEqual([]);
   });
 
   it.skipIf(process.platform !== 'linux')('starts from the folder a held link led to, when another agent has swapped that link', async () => {
