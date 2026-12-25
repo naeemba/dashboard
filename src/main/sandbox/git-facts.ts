@@ -27,7 +27,11 @@ async function submodulesOf(top: string): Promise<GitFacts['submodules']> {
 
 // The folder core.hooksPath names, by that name, or null when it is not set.
 export async function namedHooksFolder(top: string, options?: GitOptions): Promise<string | null> {
-  const configured = await git(['config', '--type=path', '--get', 'core.hooksPath'], top, options).catch(() => '');
+  const configured = await git(['config', '--type=path', '--get', 'core.hooksPath'], top, options).catch((error: unknown) => {
+    // Only this is "not set". Any other failure taken for it would leave a hooks folder open, unseen.
+    if ((error as { code?: unknown }).code === 1) return '';
+    throw error;
+  });
   return configured === '' ? null : path.resolve(top, configured);
 }
 

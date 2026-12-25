@@ -1,7 +1,7 @@
 // What a caller says about a program it wants started in the sandbox: who runs it, where, what its
 // recipe needs, and which limits are on. Nothing here names an agent: that is the recipe's business.
 
-// Every limit is a switch, and `true` means open for all but `sandbox`, the whole of it
+// Every limit is a switch, and `true` means open for all but `sandbox`, the whole of it, and `hookNotice`
 // (looser-switches.ts compares two sets). What the app has to ask the person first (an
 // agent's settings, Docker) is `false` here until they said yes.
 export type SandboxSwitches = {
@@ -18,6 +18,8 @@ export type SandboxSwitches = {
   agentSettings: boolean;
   // Git's own hooks and settings, which run at the person's next commit with their full rights.
   gitSettings: boolean;
+  // The person is told when a hook of the project's own changed: an agent may write those.
+  hookNotice: boolean;
   docker: boolean;
   readableKeys: boolean;
 };
@@ -42,6 +44,7 @@ export const FIRST_SWITCHES: SandboxSwitches = {
   internet: 'open',
   agentSettings: false,
   gitSettings: false,
+  hookNotice: true,
   docker: false,
   readableKeys: false,
 };

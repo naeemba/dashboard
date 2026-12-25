@@ -14,6 +14,7 @@ import { realRequest } from './real-request';
 import { NO_SANDBOX_ON_WINDOWS, workingFolder, type SandboxRequest, type SandboxRole } from './sandbox-request';
 import { linkNote, sandboxRules } from './sandbox-rules';
 import type { RuntimeReply, RuntimeRequest } from './sandbox-runtime-worker.mjs';
+import { turnCheck, type TurnCheck } from './turn-check';
 
 type ChildProcess = ReturnType<typeof spawnScoped>;
 
@@ -31,7 +32,8 @@ type Started = {
 // to decide (agents-decision-6); this never does that by itself.
 export type SandboxStart =
   | { refused: string }
-  | (Started & { isProtected: true })
+  // `look`: finds what the program changed that runs outside, at the ends of a turn and once it has ended.
+  | (Started & { isProtected: true; look: TurnCheck['look'] })
   | (Started & { isProtected: false; reason: string });
 
 export type StartOptions = {
@@ -107,6 +109,14 @@ async function startProtected(asked: SandboxRequest, { program, programArguments
   const { giveBack, links } = makeClosedPaths([...closed, ...rules.opened], {
     project: git?.shared ?? folder, repository: git, recordsFolder: request.recordsFolder, mayWrite: rules.mayWrite,
   });
+  // What is there now is what the first look compares with, so before anything of the program runs.
+  const check = await turnCheck({
+    recordsFolder: request.recordsFolder, git, mayWrite: rules.mayWrite, hookNotice: request.switches.hookNotice,
+    closed: git?.isPointerLink && !request.switches.gitSettings ? [...closed, { path: path.join(git.top, '.git') }] : closed,
+  }).catch((error: unknown) => {
+    giveBack();
+    throw error;
+  });
   const { mayWrite, hidden, shown, network, temporaryFolder } = rules;
   const inside: RuntimeRequest = {
     command: [program, ...programArguments].map(posixQuoted).join(' '),
@@ -119,6 +129,7 @@ async function startProtected(asked: SandboxRequest, { program, programArguments
   const finish = async (): Promise<void> => {
     thread.postMessage('ended');
     await threadEnded;
+    check.release();
     giveBack();
   };
   const reply = await askRuntime(thread, threadFailed);
@@ -137,7 +148,7 @@ async function startProtected(asked: SandboxRequest, { program, programArguments
     });
   }
   const ended = child.ended.then((end) => (stoppedFor === undefined ? end : { ...end, reason: stoppedFor }));
-  return { process: child.process, ended, notes: [...real.notes, ...rules.notes, ...links.map(linkNote), ...(platform === 'darwin' ? [UNTRIED_ON_A_MAC] : [])], isProtected: true };
+  return { process: child.process, ended, notes: [...real.notes, ...rules.notes, ...links.map(linkNote), ...(platform === 'darwin' ? [UNTRIED_ON_A_MAC] : [])], isProtected: true, look: check.look };
 }
 
 // Each is a way to write past a project that is only read: a push, a project under /tmp, a container.

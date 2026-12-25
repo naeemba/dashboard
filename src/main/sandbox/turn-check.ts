@@ -1,0 +1,145 @@
+import { existsSync } from 'node:fs';
+import path from 'node:path';
+import { gitMessage } from '../app/git';
+import { linkTarget } from '../app/real-path';
+import { namedHooksFolder, submoduleFolders } from './git-facts';
+import { hookDifference, readHookFiles, stateOf } from './hook-files';
+import { changeLastShown, entryOf, type LastShown } from './last-shown';
+import { isNewRepository, isSurelyPlanted, linksInGit, removeLink, submoduleState } from './planted-in-git';
+import type { ClosedPath, GitFacts } from './sandbox-rules';
+import { holdLinks, putBackLink, swappableLinks, type Found } from './settings-links';
+
+// Finds what an agent changed that would run, or write, outside its sandbox, and undoes what is surely not
+// the person's (docs/sandbox/README.md#after-each-turn). It asks nothing: what it finds is told once.
+
+type Git = Pick<GitFacts, 'top' | 'shared' | 'own'>;
+type CheckOptions = {
+  recordsFolder: string;
+  // Null for an agent that works in no repository.
+  git: Git | null;
+  closed: ClosedPath[];
+  mayWrite: string[];
+  hookNotice: boolean;
+};
+
+// Whether what was found is kept for the person. What is not kept is found again.
+export type Tell = (found: Found) => boolean;
+export type TurnCheck = {
+  // Never rejects: a look that fails is told as well.
+  look(tell: Tell): Promise<void>;
+  // The agent is gone. A last look can still come after it.
+  release(): void;
+};
+
+// Git answers from this machine's disk. An agent can put something in the index's place that never ends.
+const GIT_OPTIONS = { timeout: 30_000 };
+
+// What git has to be asked, before the rest is read in one go.
+async function asked({ top }: Git): Promise<{ hooksFolder: string | null; submodules: string[] }> {
+  const [hooksFolder, submodules] = await Promise.all([namedHooksFolder(top, GIT_OPTIONS), submoduleFolders(top, GIT_OPTIONS)]);
+  return { hooksFolder, submodules };
+}
+type Asked = Awaited<ReturnType<typeof asked>>;
+
+const statesNow = (git: Git, { submodules }: Asked) =>
+  submodules.map((folder) => [path.relative(git.top, folder), submoduleState(folder, git)] as const);
+
+// What is there before the first agent runs is the person's. A repository that was seen from another of its
+// working trees keeps what it has.
+function noteFirst(shown: LastShown, git: Git, answers: Asked): void {
+  for (const places of [shown.repositories, shown.workingTrees]) {
+    for (const place of Object.keys(places)) if (!existsSync(place)) delete places[place];
+  }
+  const repository = shown.repositories[git.shared] ??= { hooks: {}, links: linksInGit(git, { whole: true }) };
+  if (shown.workingTrees[git.top] !== undefined) return;
+  const hooks = readHookFiles(answers.hooksFolder, git.top, git.shared);
+  shown.workingTrees[git.top] = { hooks, submodules: Object.fromEntries(statesNow(git, answers)) };
+  for (const [name, file] of Object.entries(hooks)) noteSeen(repository.hooks, name, file.is);
+}
+
+function noteSeen(seen: Record<string, string[]>, name: string, state: string): void {
+  const states = entryOf(seen, name) ?? [];
+  if (!states.includes(state)) seen[name] = [...states, state];
+}
+
+function lookAtHooks(shown: LastShown, git: Git, answers: Asked, tell: Tell): void {
+  const [repository, tree] = [shown.repositories[git.shared], shown.workingTrees[git.top]];
+  const now = readHookFiles(answers.hooksFolder, git.top, git.shared);
+  const changed = [...new Set([...Object.keys(tree.hooks), ...Object.keys(now)])].filter((name) => stateOf(tree.hooks[name]) !== stateOf(now[name]));
+  const unseen = changed.filter((name) => !entryOf(repository.hooks, name)?.includes(stateOf(now[name])));
+  if (unseen.length > 0 && !tell({
+    title: `The project's own git hooks changed: ${unseen.join(', ')}`,
+    description: [`Git runs these with your full rights at your next commit or push in ${git.top}. They changed since you were last shown them.`, ...unseen.map((name) => hookDifference(name, tree.hooks[name], now[name]))].join('\n\n'),
+  })) return;
+  for (const name of changed) noteSeen(repository.hooks, name, stateOf(now[name]));
+  tree.hooks = now;
+}
+
+function lookAtSubmodules(shown: LastShown, git: Git, answers: Asked, tell: Tell): void {
+  const known = shown.workingTrees[git.top].submodules;
+  const now = Object.fromEntries(statesNow(git, answers));
+  const added = Object.keys(now).filter((name) => isNewRepository(entryOf(known, name), now[name]));
+  if (added.length > 0 && !tell({
+    title: `A git repository was put in the project as a submodule: ${added.join(', ')}`,
+    description: `Its own settings can name a command, and git status, git diff or git add in ${git.top} would run it with your full rights. Read them before you use git there:\n${added.map((name) => path.join(name, '.git')).join('\n')}\nWith that .git deleted, nothing of it runs.`,
+  })) return;
+  for (const name of Object.keys(known)) {
+    // One of its own that went is told again when it comes back. A real one goes and comes with a branch.
+    if (known[name] === 'own' && !Object.hasOwn(now, name)) delete known[name];
+  }
+  // One with nothing in it yet is no news, and stays unknown until there is something to tell.
+  for (const [name, state] of Object.entries(now)) if (state !== 'absent' || Object.hasOwn(known, name)) known[name] = state;
+}
+
+function lookAtLinks(shown: LastShown, git: Git, tell: Tell): void {
+  const known = shown.repositories[git.shared].links;
+  for (const link of Object.keys(known)) if (linkTarget(link) === null) delete known[link];
+  const planted = Object.entries(linksInGit(git, { whole: false })).filter(([link, target]) => entryOf(known, link) !== target);
+  const removed = planted.filter(([link, target]) => isSurelyPlanted(link, git) && removeLink(link, target));
+  const left = planted.filter((each) => !removed.includes(each));
+  const lines = (links: [string, string][]): string => links.map(([link, target]) => `${link} led to ${target}`).join('\n');
+  if (removed.length > 0) tell({
+    title: `${removed.length === 1 ? 'A link was' : `${removed.length} links were`} planted in the project's git folder, and removed`,
+    description: `Git writes in these files, so your next commit would have written where they led. Git makes them again by itself.\n${lines(removed)}`,
+  });
+  if (left.length > 0 && tell({
+    title: `${left.length === 1 ? 'A new link is' : `${left.length} new links are`} in the project's git folder`,
+    description: `Git can write where they lead. They were left, since you or a tool of yours may have made them. If not, delete them before your next commit.\n${lines(left)}`,
+  })) for (const [link, target] of left) known[link] = target;
+}
+
+export async function turnCheck({ recordsFolder, git, closed, mayWrite, hookNotice }: CheckOptions): Promise<TurnCheck> {
+  if (git !== null) {
+    const answers = await asked(git);
+    changeLastShown(recordsFolder, (shown) => noteFirst(shown, git, answers));
+  }
+  const held = holdLinks(recordsFolder, swappableLinks(closed, mayWrite));
+  // What cannot be put back or looked at stays so for many turns, and is told when it is new.
+  const troubles = new Set<string>();
+  const tellTrouble = (found: Found, tell: Tell): void => {
+    if (!troubles.has(found.description) && tell(found)) troubles.add(found.description);
+  };
+  return {
+    async look(tell) {
+      try {
+        // First, as an agent started outside the sandbox could read it at any moment.
+        for (const link of held.links) {
+          const found = putBackLink(link);
+          if (found?.isFailed) tellTrouble(found, tell);
+          else if (found !== null) tell(found);
+        }
+        // A worktree can go before the last look.
+        if (git === null || !existsSync(git.top)) return;
+        changeLastShown(recordsFolder, (shown) => lookAtLinks(shown, git, tell));
+        const answers = await asked(git);
+        changeLastShown(recordsFolder, (shown) => {
+          lookAtSubmodules(shown, git, answers, tell);
+          if (hookNotice) lookAtHooks(shown, git, answers, tell);
+        });
+      } catch (error: unknown) {
+        tellTrouble({ title: 'What the agent changed could not be looked at', description: `It may have left something that runs outside the sandbox. ${gitMessage(error)}` }, tell);
+      }
+    },
+    release: held.release,
+  };
+}

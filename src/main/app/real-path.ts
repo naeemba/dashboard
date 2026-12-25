@@ -12,7 +12,8 @@ export function realPath(file: string): string {
   }
 }
 
-function linkTarget(file: string): string | null {
+// Where a link points, as it is written. Null for anything that is no link, or is not there.
+export function linkTarget(file: string): string | null {
   try {
     return readlinkSync(file);
   } catch {

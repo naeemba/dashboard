@@ -327,7 +327,8 @@ start with every session, main's and workers' alike, unless the recipe turns the
 
    Links in the writable parts of `.git` (rule 7) are the same kind: the person's own `git commit`
    follows a `logs/HEAD` that is a link, and adds a line to the file it points at. The check after
-   each turn looks for new links there too.
+   each turn looks for new links there too. **Built since**
+   ([after each turn](../sandbox/README.md#after-each-turn)).
 7. **A file closed by name opens when something outside replaces it.** The closing hangs on the file
    that was there at the start, and git and most editors save by moving a new file into place. Tried
    in the library: main could not change `.git/config`; then a plain `git config` ran outside; then
