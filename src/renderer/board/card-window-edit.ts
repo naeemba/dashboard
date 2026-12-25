@@ -14,6 +14,8 @@ export function windowEditKey(field: WindowField, input: KeyInput): 'save' | 'ca
     if (key === 'Escape') return 'cancel';
     return key === 'Enter' && field === 'title' ? 'save' : null;
   }
+  // A title is one line: a new line put in its box would only be dropped on saving.
+  if (field === 'title' && key === 'Enter' && input.shiftKey && !input.ctrlKey && !input.metaKey && !input.altKey) return 'save';
   const command = (input.ctrlKey || input.metaKey) && !input.shiftKey && !input.altKey;
   return command && key === 'Enter' ? 'save' : null;
 }
