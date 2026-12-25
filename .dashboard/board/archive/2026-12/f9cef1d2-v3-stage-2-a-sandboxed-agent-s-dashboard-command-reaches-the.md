@@ -1,8 +1,8 @@
 ---
 id: f9cef1d2-608b-4b99-bcf9-d475d8c8ec27
 title: "v3 stage 2: a sandboxed agent's dashboard command reaches the running app"
-column: Review
-order: 6
+column: Done
+order: 777
 priority: high
 milestone: v3
 parent: null
@@ -11,7 +11,8 @@ pullRequest: 777
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-25T09:43:50.104Z
-updatedAt: 2026-12-25T13:08:08.497Z
+updatedAt: 2026-12-25T13:14:48.968Z
+finishedAt: 2026-12-25T13:14:48.968Z
 ---
 
 Found while building stage 2.8 (a5a58919). An agent of the new runner cannot reach the app: the sandbox hides the app's socket, and nothing replaces it. So pane, browser, job, message and feedback fail for it, and main or the manager on the runner cannot start a worker.
@@ -49,3 +50,7 @@ The person's decision on reviews is in (aa5cb7ef5, c175e0b18, e723ab1e8, 336185f
 <!-- comment 2026-12-25T13:08:08.497Z -->
 
 Four more findings from an automated security review of the fixes are fixed in 6def705c2: mainly, no sandboxed agent can be put on a branch whose review is queued or starting. pnpm check: 8347 passed. The sandbox try passed again on that commit.
+
+<!-- comment 2026-12-25T13:14:48.878Z -->
+
+Pull request #777 merged: A sandboxed agent's dashboard command reaches the running app https://github.com/naeemba/dashboard/pull/777
