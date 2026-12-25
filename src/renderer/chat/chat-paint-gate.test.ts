@@ -32,7 +32,7 @@ describe('createPaintGate', () => {
     expect(state.scheduled).toBe(0);
   });
 
-  // Told the log entered the window while its page is still hidden: the debt stays.
+  // Called when the screen goes out of view too: the debt stays.
   it('keeps what it owes while still off screen', () => {
     const { state, paints } = gate(false);
     paints.request();
