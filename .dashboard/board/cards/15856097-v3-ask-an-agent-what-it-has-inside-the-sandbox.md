@@ -11,7 +11,7 @@ pullRequest: 785
 assignee: Naeem Baghi
 agent: terminal 4
 createdAt: 2026-12-25T17:22:33.137Z
-updatedAt: 2026-12-25T18:40:19.688Z
+updatedAt: 2026-12-25T19:14:07.928Z
 ---
 
 Found with #782. OpenCode's sign-in file can hold an entry that makes OpenCode run a command at its next start, and an agent in the sandbox can write that file. The app starts OpenCode outside the sandbox when it asks which models and sign-ins it has, so the app itself would run that command with the person's full rights.
@@ -28,3 +28,7 @@ Pull request #785 opened: Ask an agent what it has inside the sandbox https://gi
 <!-- comment 2026-12-25T18:40:19.612Z -->
 
 Pull request #785 opened: Ask an agent what it has inside the sandbox https://github.com/naeemba/dashboard/pull/785
+
+<!-- comment 2026-12-25T19:14:07.928Z -->
+
+Review of #785 converged, ready to merge. 2 rounds, 5 findings fixed, none rejected, nothing open; CI passed on 756d0a49b. The last two low fixes had a final check, not a full re-review. Not run for real with Claude: claude-agent-acp is not installed here.
