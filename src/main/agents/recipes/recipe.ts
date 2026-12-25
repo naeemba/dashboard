@@ -1,3 +1,5 @@
+import type { SettingsPath } from '../../sandbox/sandbox-request';
+
 // How to run one agent, as data: what the runner, the sandbox and the sign-in have to know of it. An
 // agent's name belongs here and nowhere else in the core, which asks the connection's abilities
 // (agents-rule-1). A recipe is written once its agent has been run, never from documentation alone.
@@ -17,9 +19,10 @@ export type AgentRecipe = {
   // Folders it keeps its sessions and its sign-in in, open in the sandbox. Always whole folders: an agent
   // saves its sign-in by moving a new file into place, which a single open file does not allow.
   // `~/` is the person's home; a path without it is in the project.
-  writes: string[];
-  // Its settings and whatever else of its own runs as code. Read-only, inside `writes` as well.
-  closed: string[];
+  folders: string[];
+  // Its settings and whatever else of its own runs as code, named the same way. Read-only, inside `folders`
+  // as well. A missing one is made for the run, so a file says what an empty one of its kind holds.
+  closed: SettingsPath[];
   variables: Record<string, string>;
   // Options each session has to start with, by the agent's own ids.
   options: Record<string, string | boolean>;

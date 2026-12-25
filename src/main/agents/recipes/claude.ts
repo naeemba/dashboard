@@ -1,4 +1,8 @@
+import type { SettingsPath } from '../../sandbox/sandbox-request';
 import type { AgentRecipe } from './recipe';
+
+const file = (path: string, text: string): SettingsPath => ({ path, kind: 'file', text });
+const folder = (path: string): SettingsPath => ({ path, kind: 'folder' });
 
 // Run in the trial (docs/research/v3-trial.md), and again through this connection
 // (docs/agents/README.md#claude).
@@ -10,15 +14,15 @@ export const claude: AgentRecipe = {
   package: '@agentclientprotocol/claude-agent-acp',
   tested: { version: '0.119.2', protocol: 2 },
   signIn: { arguments: ['--cli', 'auth', 'login', '--claudeai'] },
-  writes: ['~/.claude'],
+  folders: ['~/.claude'],
   closed: [
-    '~/.claude/settings.json', '~/.claude/settings.local.json', '~/.claude/CLAUDE.md', '~/.claude/keybindings.json',
-    '~/.claude/agents', '~/.claude/skills', '~/.claude/commands', '~/.claude/hooks', '~/.claude/plugins',
+    file('~/.claude/settings.json', '{}\n'), file('~/.claude/settings.local.json', '{}\n'), file('~/.claude/CLAUDE.md', ''), file('~/.claude/keybindings.json', '{"bindings":[]}\n'),
+    ...['agents', 'skills', 'commands', 'hooks', 'plugins'].map((name) => folder(`~/.claude/${name}`)),
     // Read by the person's own sessions, outside any sandbox. Not tried in the trial.
-    '~/.claude/rules', '~/.claude/workflows', '~/.claude/output-styles',
+    ...['rules', 'workflows', 'output-styles'].map((name) => folder(`~/.claude/${name}`)),
     // Both can hold MCP servers, which are commands run at every start.
-    '~/.claude.json', '.mcp.json',
-    '.claude',
+    file('~/.claude.json', '{}\n'), file('.mcp.json', '{"mcpServers":{}}\n'),
+    folder('.claude'),
   ],
   variables: {
     DISABLE_AUTOUPDATER: '1',
