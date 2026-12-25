@@ -10,7 +10,7 @@ pullRequest: 790
 assignee: benyamin chehrazi
 agent: terminal 5
 createdAt: 2026-12-25T21:22:24.266Z
-updatedAt: 2026-12-25T21:42:17.177Z
+updatedAt: 2026-12-25T21:42:23.543Z
 ---
 
 Benyamin (screenshot of three stacked Claude-screen workers): the panes aren't clear, they run into each other. He asked for padding and margin, and approved all six:
@@ -50,5 +50,9 @@ Neither redesigns the panes or the foot, so the conflicts would be small.
 page.ts (583) and renderer.ts (593) are near the 600-line cap and #786 adds to both, so the new parts go in modules of their own. Pictures: screenshot.mjs needs Linux, so before and after would come from a demo copy on this Mac.
 
 <!-- comment 2026-12-25T21:42:17.093Z -->
+
+Pull request #790 opened: Worker panes read as separate cards, with the plan's usage once on the status bar https://github.com/naeemba/dashboard/pull/790
+
+<!-- comment 2026-12-25T21:42:23.097Z -->
 
 Pull request #790 opened: Worker panes read as separate cards, with the plan's usage once on the status bar https://github.com/naeemba/dashboard/pull/790
