@@ -35,11 +35,17 @@ was open.
 | The sections | Right, Enter | On to its rows |
 | The rows | Up, Down, Page keys | Walk them |
 | The rows | Enter | Changes the row: a list, a box to type in, on or off, or a key to press |
+| A row's box | Enter, or its Save | Keeps what was typed |
+| A row's box | Escape, or its Cancel | Puts the old value back |
 | The rows | `r` | Puts the row's default back |
 | The rows | `x` | Unbinds a key |
 | The rows | Left | Back to the sections |
 | Either list | `/`, or Up from the top | Back to the box |
 | Anywhere | Escape | Puts a search away, then closes the screen |
+
+A row you type into opens a box with Save and Cancel under it, each beside its key
+(settings-decision-4). Clicking away from the box keeps what was typed too. A row with a known set
+of values lists them instead: Theme, Font and the budget's Limit.
 
 A click on a row does what Enter does there, and one on a section opens it. A row that is not as
 shipped shows its default under its value; the keys line names the selected row's line in the file
@@ -107,6 +113,13 @@ theme Custom. An id that is no theme, as `"dark"`, reads as the look's own theme
 Solarized Light is left out: its foreground falls short on its own background.
 The system's light or dark setting is not followed.
 
+The Font row (`font.name`) lists the default first, then the font on now, then the monospace fonts
+installed on this machine, read each time it opens. The arrows walk it, and each font the highlight
+lands on is drawn in every terminal and in a sample beside the list, without saving. Enter keeps it,
+Escape puts the one before back. A name typed that is in no row gets one of its own, last. The
+terminals are measured again only once a font is kept, so the shells and agents are not resized at
+each step; until then a wider or narrower font can leave a gap or be cut off at the edge.
+
 A theme's `background` and `foreground` are what every screen outside a
 terminal is drawn from: its text, muted text, and the bars, cards and dialogs
 under them are mixed out of those two (`src/renderer/app/theme-tokens.ts`), never
@@ -162,7 +175,7 @@ in the server) is kept for you to fix, not dropped. Reset everything to
 defaults leaves it as it is.
 
 The Budget rows say what `dashboard budget` holds the 7-day usage to. The limit
-row (`budget.limit`, default the weekly cap) walks the weekly cap, the daily pace
+row (`budget.limit`, default the weekly cap) lists the weekly cap, the daily pace
 and no limit on Enter. The weekly cap (`budget.weeklyCap`, default not set) is
 the share, in percent, it calls over: above 0 and at most 100, or empty for not
 set, which under the weekly cap makes `budget` exit 2. The
@@ -279,6 +292,7 @@ Folders: `src/main/settings/`, `src/shared/settings/`, `src/renderer/settings/`.
 - the screen: `settings-sections.ts`, what each section lists and what is shipped;
   `settings-place.ts`, the search, the walking and what each key does; `settings-view.ts` and
   `settings.css`, the drawing. A new setting is a row in `settings-sections.ts`
+- `font-choice.ts`: the Font row's list, and which installed fonts are monospace
 - `rebind-notice.ts`: what the screen says after a rebind when the Claude screen or its box answers
   that key first;
 - `settings-rows.ts`: a row's kinds, its line in the file and its reset;
@@ -297,6 +311,10 @@ Folders: `src/main/settings/`, `src/shared/settings/`, `src/renderer/settings/`.
   under Workers and jobs, and Down, Enter opens its box.
 - Given a search, when you press Escape, then the screen stays, on that row in its own section.
 - Given a section open, when you type a search and delete it again, then that section is open.
+- Given a row's box with something typed, when you press Enter, then it is kept; when you press
+  Escape, then the row shows its old value and nothing is saved.
+- Given the Font row's list, when you walk it and press Escape, then the terminals are back in the
+  font they had.
 - Given a section's reset row, when you press Enter, then nothing changes until you press Enter on
   the question too.
 - Given a key row that is not as shipped, when you press `r` and another action holds the default,

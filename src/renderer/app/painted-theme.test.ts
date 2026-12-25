@@ -1,6 +1,6 @@
 import { expect, it, vi } from 'vitest';
 import { defaultSettings, type Settings } from '../../shared/settings/settings';
-import { paintColours, paintedSettings, tryTheme } from './painted-theme';
+import { paintColours, paintedSettings, tryLook } from './painted-theme';
 
 // The real painters need a browser: one writes CSS properties, the other restyles terminals.
 const painted = vi.hoisted(() => ({ chrome: [] as string[], panes: [] as string[] }));
@@ -13,9 +13,9 @@ vi.mock('./page', () => ({
 
 it('keeps a tried theme painted over a settings change until the list closes', () => {
   const settings = defaultSettings(false);
-  tryTheme({ ...settings.theme, background: '#ffffff' }, settings);
+  tryLook({ theme: { ...settings.theme, background: '#ffffff' } }, settings);
   paintColours({ ...settings, zoom: 1.2 });
-  tryTheme(null, settings);
+  tryLook({}, settings);
   const expected = ['#ffffff', '#ffffff', settings.theme.background];
   expect(painted).toEqual({ chrome: expected, panes: expected });
 });
@@ -23,8 +23,17 @@ it('keeps a tried theme painted over a settings change until the list closes', (
 it('hands a pane that opens while the list is up the tried theme, and the saved one after', () => {
   const settings = defaultSettings(false);
   const tried = { ...settings.theme, background: '#ffffff' };
-  tryTheme(tried, settings);
+  tryLook({ theme: tried }, settings);
   expect(paintedSettings(settings)).toEqual({ ...settings, theme: tried });
-  tryTheme(null, settings);
+  tryLook({}, settings);
+  expect(paintedSettings(settings)).toEqual(settings);
+});
+
+it('tries a font the same way, the theme left alone', () => {
+  const settings = defaultSettings(false);
+  const font = { ...settings.font, name: 'Menlo' };
+  tryLook({ font }, settings);
+  expect(paintedSettings(settings)).toEqual({ ...settings, font });
+  tryLook({}, settings);
   expect(paintedSettings(settings)).toEqual(settings);
 });

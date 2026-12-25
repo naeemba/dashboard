@@ -51,6 +51,8 @@ type DrawerPorts = {
   notice(message: string): void;
   // The page's width changed, opening, closing or resizing the panel: its panes are measured again.
   resized(): void;
+  // The settings screen, which its key opens too.
+  openSettings(): void;
   // The keyboard back to the page once the panel goes.
   closed(): void;
   // A resume opened this worker on the page: the keyboard goes to it, on the terminals view.
@@ -119,7 +121,8 @@ export function createDrawer(ports: DrawerPorts): Drawer {
   });
   const rail = document.createElement('nav');
   rail.className = 'drawer-tools';
-  rail.append(...toolButtons);
+  // No tool, so not one of toolButtons: it opens a screen over the page and never lights.
+  rail.append(...toolButtons, iconOnlyButton('drawer-tool drawer-settings', 'settings', 'Settings', () => ports.openSettings()));
   element.append(rail, panel);
   const stepWidth = addDrawerEdge(element, panel, () => ports.resized());
   // A click anywhere in the drawer, on a row, a heading or empty space, leaves the keyboard in the box,

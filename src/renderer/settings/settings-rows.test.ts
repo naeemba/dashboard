@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  canReset, editedSettings, nextBudgetLimit, resetRow, settingKey, shownValue, toggled, withBudgetPercentage, withWorkerCap, type EditableRow, type SettingsRow,
+  canReset, editedSettings, resetRow, settingKey, shownValue, toggled, withBudgetPercentage, withWorkerCap, type EditableRow, type SettingsRow,
 } from './settings-rows';
 import { rowsOf, settingsSections } from './settings-sections';
 import { bindKey, DEFAULT_FONT, DEFAULT_WEATHER_PLACE, defaultSettings, isOn, parseSettings, type Settings } from '../../shared/settings/settings';
@@ -15,21 +15,6 @@ describe('withWorkerCap', () => {
     expect(withWorkerCap(settings, 'cap', '2')?.workers).toEqual({ cap: 2, totalCap: 8, stallMinutes: 5, languageServers: false, extras: false, model: null, effort: null, everyModel: null });
     expect(withWorkerCap(settings, 'totalCap', '')?.workers).toEqual({ cap: 4, totalCap: null, stallMinutes: 5, languageServers: false, extras: false, model: null, effort: null, everyModel: null });
     expect(['0', '2.5', 'lots'].map((text) => withWorkerCap(settings, 'cap', text))).toEqual([null, null, null]);
-  });
-});
-
-describe('nextBudgetLimit', () => {
-  it('walks the cap, the pace and none in turn', () => {
-    const limitRow = (settings: ReturnType<typeof parseSettings>) => rowsListed(settings, 'linux').find((row) => row.kind === 'budget-limit');
-    let settings = parseSettings({ budget: { weeklyCap: 74 } }, false);
-    expect(limitRow(settings)).toMatchObject({ kind: 'budget-limit', value: 'the weekly cap' });
-    const walked = [];
-    for (let step = 0; step < 3; step += 1) {
-      settings = nextBudgetLimit(settings);
-      walked.push(settings.budget.limit);
-    }
-    expect(walked).toEqual(['pace', 'none', 'cap']);
-    expect(settings.budget.weeklyCap).toBe(74);
   });
 });
 
@@ -99,8 +84,7 @@ describe('editedSettings', () => {
     storedRows.find((row): row is Extract<EditableRow, { kind: Kind }> => row.kind === kind && (field === undefined || ('field' in row && row.field === field)))!;
   const edited = (row: EditableRow, text: string) => editedSettings(stored, row, text);
 
-  it('reads an empty box as the shipped font, the shipped place, no port and no figure', () => {
-    expect(edited(rowOf('font-name'), '')).toMatchObject({ settings: { font: { name: DEFAULT_FONT.name } } });
+  it('reads an empty box as the shipped place, no port and no figure', () => {
     expect(edited(rowOf('weather-place'), '')).toMatchObject({ settings: { weatherPlace: DEFAULT_WEATHER_PLACE } });
     expect(edited(rowOf('host-port'), '')).toMatchObject({ settings: { host: { port: null } } });
     expect(edited(rowOf('budget-percentage', 'weeklyCap'), '')).toMatchObject({ settings: { budget: { limit: 'cap', weeklyCap: null } } });
@@ -114,13 +98,12 @@ describe('editedSettings', () => {
     expect(edited(rowOf('host-port'), '8080')).toMatchObject({ settings: { host: { port: 8080 } } });
     expect(edited(rowOf('budget-percentage', 'dailyShare'), '15')).toMatchObject({ settings: { budget: { limit: 'pace', dailyShare: 15 } } });
     expect(edited(rowOf('worker-cap', 'cap'), '2')).toMatchObject({ settings: { workers: { cap: 2 } } });
-    expect(edited(rowOf('font-name'), 'Iosevka')).toMatchObject({ settings: { font: { name: 'Iosevka' } } });
     expect(edited(rowOf('weather-place'), 'Bergen')).toMatchObject({ settings: { weatherPlace: 'Bergen' } });
     expect(edited(rowOf('shell'), '/bin/zsh -l')).toMatchObject({ settings: { shellCommand: '/bin/zsh -l' } });
   });
 
   it('trims the box before reading it', () => {
-    expect(edited(rowOf('font-name'), '  Iosevka ')).toMatchObject({ settings: { font: { name: 'Iosevka' } } });
+    expect(edited(rowOf('weather-place'), '  Bergen ')).toMatchObject({ settings: { weatherPlace: 'Bergen' } });
     const colour = rowOf('color');
     expect(edited(colour, ' #123456')).toMatchObject({ settings: { theme: { [colour.name]: '#123456' } } });
   });

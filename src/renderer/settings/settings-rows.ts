@@ -1,5 +1,5 @@
 import {
-  bindKey, BUDGET_LIMITS, budgetPercentage, budgetPercentageRefusal, DEFAULT_FONT, DEFAULT_WEATHER_PLACE, defaultSettings, isFontSize,
+  bindKey, budgetPercentage, budgetPercentageRefusal, DEFAULT_WEATHER_PLACE, defaultSettings, isFontSize,
   isHexColor, isOn, isPort, themeFrom, TOGGLES, workerCap, type Settings, type ToggleName,
 } from '../../shared/settings/settings';
 import { DEFAULT_JOB_SETTINGS, JOB_SETTING_TAKES, jobSetting, type JobSettingField } from '../../shared/settings/job-settings';
@@ -13,12 +13,6 @@ export function toggled(settings: Settings, name: ToggleName): Settings {
   const next = { ...settings, [section]: { ...settings[section], [field]: !isOn(settings, name) } };
   // The v3 toggle brings its look's own theme, as the same change made in the file would.
   return { ...next, theme: themeFrom(storedTheme(settings.theme, settings.appearance.v3), next.appearance.v3) };
-}
-
-// The budget limit after this one, so Enter on its row walks the cap, the pace and none in turn.
-export function nextBudgetLimit(settings: Settings): Settings {
-  const limit = BUDGET_LIMITS[(BUDGET_LIMITS.indexOf(settings.budget.limit) + 1) % BUDGET_LIMITS.length];
-  return { ...settings, budget: { ...settings.budget, limit } };
 }
 
 // A figure typed into the weekly cap or the daily pace row. A figure also picks its limit, as
@@ -38,7 +32,7 @@ export function withWorkerCap(settings: Settings, field: WorkerCapField, text: s
 export type WorkerCapField = 'cap' | 'totalCap';
 
 // A row Enter opens a box in. The rest are walked past, armed for a key, turned over or reset.
-type EditableKind = 'color' | 'font-name' | 'font-size' | 'shell' | 'weather-place' | 'host-port' | 'budget-percentage' | 'worker-cap' | 'job-setting' | 'agent-cap';
+type EditableKind = 'color' | 'font-size' | 'shell' | 'weather-place' | 'host-port' | 'budget-percentage' | 'worker-cap' | 'job-setting' | 'agent-cap';
 
 export type EditableRow = Extract<SettingsRow, { kind: EditableKind }>;
 
@@ -53,10 +47,6 @@ export function editedSettings(settings: Settings, row: EditableRow, typed: stri
     case 'font-size':
       return isFontSize(text) ? { settings: { ...settings, font: { ...settings.font, size: Number(text) } } }
         : { refused: `"${text}" is not a font size. Anything from 6 to 72.` };
-    case 'font-name':
-      // A font the machine does not have is not something this can check: the browser reports no
-      // error and xterm falls back to Menlo. An empty name means the one it shipped with.
-      return { settings: { ...settings, font: { ...settings.font, name: text === '' ? DEFAULT_FONT.name : text } } };
     case 'weather-place':
       // Blank is not a place the geocoder can find, so it means the one the app ships with.
       return { settings: { ...settings, weatherPlace: text === '' ? DEFAULT_WEATHER_PLACE : text } };
