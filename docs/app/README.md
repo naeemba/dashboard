@@ -366,9 +366,9 @@ on Windows `localhost` bound to `::1` alone while the window asked
 ## Open questions
 
 - `core.ts` is at 600 code lines, its ceiling, after the window, the notices and the quit
-  stayed behind in `main.ts`, which is at 94. `renderer.ts` is at 600, after the pane listeners
-  moved into `pane-output-wiring.ts`, the board's file listener into `board-wiring.ts` and the
-  notes' into `notes-wiring.ts`. A feature that adds code to `core.ts` or `renderer.ts` past its
-  ceiling needs a seam split out first (workflow-decision-1); the next one in `core.ts` is a
-  project's slot opening and closing (`spawnProject`, `restorePanes`, `startMainsWaitedOn`,
-  `placeProject` and `closeProjectSlot`), and in `renderer.ts` the session save and restore.
+  stayed behind in `main.ts`, which is at 94. `renderer.ts` is at about 590, after the pane
+  listeners moved into `pane-output-wiring.ts`, the board's file listener into `board-wiring.ts`,
+  the notes' into `notes-wiring.ts` and the session's save and restore into `session-keeper.ts`.
+  A feature that adds code to `core.ts` or `renderer.ts` past its ceiling needs a seam split out
+  first (workflow-decision-1); the next one in `core.ts` is a project's slot opening and closing
+  (`spawnProject`, `restorePanes`, `startMainsWaitedOn`, `placeProject` and `closeProjectSlot`).
