@@ -1,4 +1,4 @@
-import { progressText, type Release, type UpdateState } from '../../../shared/app/update';
+import { progressText, type DownloadProgress, type Release, type UpdateState } from '../../../shared/app/update';
 import { failureText } from '../../../shared/errors/failure';
 import { action } from '../action';
 import type { UpdateStatePorts } from './check';
@@ -10,7 +10,7 @@ import type { UpdateStatePorts } from './check';
 type UpdateDownloadPorts = UpdateStatePorts & {
   // Downloaded, verified and staged. A machine that cannot install the release was refused by the check.
   // `progress` is told the bytes on disk as they come, where the platform says.
-  stage(release: Release, progress: (received: number, total: number) => void): Promise<void>;
+  stage(release: Release, progress: (progress: DownloadProgress) => void): Promise<void>;
 };
 
 function refusal(state: Exclude<UpdateState, { kind: 'available' }>): string {
@@ -29,8 +29,7 @@ export const updateDownload = action<UpdateDownloadPorts, Record<string, never>,
     ports.set({ kind: 'downloading', release });
     let said = '';
     try {
-      await ports.stage(release, (received, total) => {
-        const progress = { received, total };
+      await ports.stage(release, (progress) => {
         // Told for every chunk; the window only for a figure that reads differently.
         if (progressText(progress) === said) return;
         said = progressText(progress);

@@ -1,7 +1,7 @@
 import { existsSync, rmSync, statSync } from 'node:fs';
 import path from 'node:path';
 import type { LogDraft } from '../../../shared/app/log-entry';
-import type { Release, UpdateState, UpdateView } from '../../../shared/app/update';
+import type { DownloadProgress, Release, UpdateState, UpdateView } from '../../../shared/app/update';
 import type { Channels } from '../../app/channels';
 import type { HostReplace } from '../../panes/pane-host-client';
 import type { SessionReply, SessionRequest } from '../../workers/session-cli';
@@ -51,7 +51,7 @@ const CHECK_TIMEOUT_MS = 15_000;
 const inode = (folder: string): number | null => statSync(folder, { throwIfNoEntry: false })?.ino ?? null;
 
 export type Installer = {
-  stage(release: Release, progress: (received: number, total: number) => void): Promise<void>;
+  stage(release: Release, progress: (progress: DownloadProgress) => void): Promise<void>;
   verify(release: Release): Promise<void>;
   swap(release: Release): Promise<void>;
   // Inside a quit already under way.
@@ -86,7 +86,7 @@ function zipInstaller(installed: string, userData: string, relaunch: () => void)
     async stage(release, progress) {
       const asset = assetFor(release, process.platform, process.arch);
       if (isRefused(asset)) throw new Error(asset.refused);
-      const zip = await download(asset, path.join(userData, 'updates'), (received) => progress(received, asset.size));
+      const zip = await download(asset, path.join(userData, 'updates'), (received) => progress({ received, total: asset.size }));
       try {
         staged = await unpack(zip, staging, process.platform);
       } finally {

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { Release, UpdateState } from '../../../shared/app/update';
+import type { DownloadProgress, Release, UpdateState } from '../../../shared/app/update';
 import { bind } from '../action';
 import { scheduledCheck, updateCheck } from './check';
 import { updateDownload } from './download';
@@ -95,8 +95,8 @@ describe('update.download', () => {
   it('says how far the download is, once for each figure shown', async () => {
     const ports = held({ kind: 'available', release: RELEASE });
     const MB = 1024 * 1024;
-    const stage = vi.fn(async (_release: Release, progress: (received: number, total: number) => void) => {
-      for (const received of [20 * MB, 20 * MB + 1, 21 * MB]) progress(received, 300 * MB);
+    const stage = vi.fn(async (_release: Release, progress: (progress: DownloadProgress) => void) => {
+      for (const received of [20 * MB, 20 * MB + 1, 21 * MB]) progress({ received, total: 300 * MB });
     });
     await bind(updateDownload, { ...ports, stage }).call({});
     expect(ports.set.mock.calls.map(([next]) => ('progress' in next ? next.progress?.received : next.kind)))
