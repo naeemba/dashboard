@@ -45,3 +45,6 @@
   environment says (`KUBECONFIG`, `AWS_SHARED_CREDENTIALS_FILE`, `GNUPGHOME` and six more) are
   hidden like those in the usual places. Before, with `KUBECONFIG=~/clusters/work.yaml` an agent
   read the cluster's key with `cat "$KUBECONFIG"`
+- 2026-12-26 — A worker pushes only to the branch it was started on (sandbox-decision-11). Before,
+  it could push to another card's branch, whose review then ran its code outside the sandbox with
+  nobody asked, and to main where the forge has no branch rules

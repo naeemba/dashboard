@@ -101,6 +101,8 @@ describe('what an agent is told', () => {
       expect(guideText('board', reader).includes('board comment'), readerWords(reader)).toBe(reader.role !== 'manager' && !reader.readOnly);
       const sandbox = guideText('sandbox', reader);
       expect(/`git push`, `fetch` and `pull` go through/.test(sandbox), readerWords(reader)).toBe(reader.role !== 'manager' && !reader.readOnly);
+      expect(sandbox.includes('push only to the branch you were started on'), readerWords(reader)).toBe(reader.role === 'worker' && !reader.readOnly);
+      expect(textFor(reader.role, { level: reader.readOnly ? 'read-only' : 'ask' }).includes('push only to the branch'), readerWords(reader)).toBe(reader.role === 'worker' && !reader.readOnly);
       expect(sandbox.includes('You are in no repository'), readerWords(reader)).toBe(reader.role === 'manager');
       expect(sandbox.includes('write: your own folder'), readerWords(reader)).toBe(!reader.readOnly);
       expect(textFor(reader.role, { level: reader.readOnly ? 'read-only' : 'ask' }).includes('Your own folder is open'), readerWords(reader)).toBe(!reader.readOnly);

@@ -1,5 +1,6 @@
 import { isRecord } from '../../shared/app/is-record';
 import { parsedJson } from '../app/parsed-json';
+import type { SandboxRole } from '../sandbox/sandbox-request';
 import type { Repository } from './address';
 
 // What the lists of `gh` and `glab` commands share (gh-command.ts, glab-command.ts): how a command's words are
@@ -60,10 +61,9 @@ export type ForgePlace = {
 // `ownBranch`: only the pull request of the branch the worker was started on.
 export type MayMerge = 'any' | 'none' | { ownBranch: string | null };
 
-// `startBranch` is asked before the agent runs: the branch it is on later is only its word.
-export async function mayMergeFor(role: 'worker' | 'main' | 'manager', isOpen: boolean, startBranch: () => Promise<string | null>): Promise<MayMerge> {
+export function mayMergeFor(role: SandboxRole['role'], isOpen: boolean, startBranch: string | null): MayMerge {
   if (role !== 'worker') return 'any';
-  return isOpen ? { ownBranch: await startBranch() } : 'none';
+  return isOpen ? { ownBranch: startBranch } : 'none';
 }
 
 const MERGING_OFF = 'merging is switched off for workers, by the sandbox switch workerMerging in the person\'s settings.json. The project\'s main merges';
