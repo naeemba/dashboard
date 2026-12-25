@@ -8,8 +8,9 @@ import { digestFile, MOST_READ, readFolder, readLimit, statsOf, type ReadLimit }
 // it answers from (rule 1 of docs/research/v3-trial.md).
 
 // `is` is for the person. `text` is what a difference is drawn from, where there is one.
-// `isClosedFolder` stands in place of the files in it.
-type HookFile = { is: string; hash?: string; text?: string; isClosedFolder?: true };
+// `isClosedFolder` stands in place of the files in it. `isWayClosed`: the hooks folder itself cannot be
+// looked at, so nobody knows where it leads.
+type HookFile = { is: string; hash?: string; text?: string; isClosedFolder?: true; isWayClosed?: true };
 // By path from the working tree's top folder.
 export type HookFiles = Record<string, HookFile>;
 
@@ -51,6 +52,8 @@ function foldersOf(named: string, top: string, gitFolder: string): string[] {
 export async function readHookFiles(named: string | null, top: string, gitFolder: string): Promise<HookFiles> {
   const listed: { file: string; size: number }[] = [];
   const found: [string, HookFile][] = [];
+  const folders = named === null ? [] : foldersOf(named, top, gitFolder);
+  const isWayClosed = folders.some((folder) => statsOf(folder) === null);
   const list = (file: string): void => {
     const stats = statsOf(file);
     if (stats === undefined) return;
@@ -59,10 +62,10 @@ export async function readHookFiles(named: string | null, top: string, gitFolder
       return;
     }
     const entries = readFolder(file);
-    if (entries === null) found.push([path.relative(top, file), { is: 'a folder that cannot be opened, so what is in it is not known', isClosedFolder: true }]);
+    if (entries === null) found.push([path.relative(top, file), { is: 'a folder that cannot be opened, so what is in it is not known', isClosedFolder: true, ...(isWayClosed && { isWayClosed }) }]);
     for (const { name } of entries ?? []) list(path.join(file, name));
   };
-  if (named !== null) foldersOf(named, top, gitFolder).forEach(list);
+  folders.forEach(list);
   // The smallest first, so that no large file an agent adds keeps a real hook from being read.
   listed.sort((one, other) => one.size - other.size);
   const [limit, textLimit] = [readLimit(), { left: MOST_TEXT_IN_ALL }];
@@ -74,10 +77,12 @@ export async function readHookFiles(named: string | null, top: string, gitFolder
 }
 
 // The hooks as they are now, with those in a folder that cannot be opened as they were last seen: nobody
-// knows that they are gone, and their next change is compared with that.
+// knows that they are gone, and their next change is compared with that. With the way to the hooks folder
+// closed that is all of them, as it can be a link to anywhere.
 export function withHidden(before: HookFiles, now: HookFiles): HookFiles {
   const folders = Object.keys(now).filter((name) => now[name].isClosedFolder);
-  const hidden = Object.entries(before).filter(([name]) => folders.some((folder) => name !== folder && isInside(name, folder)));
+  const isWayClosed = folders.some((name) => now[name].isWayClosed);
+  const hidden = Object.entries(before).filter(([name]) => isWayClosed || folders.some((folder) => name !== folder && isInside(name, folder)));
   return { ...Object.fromEntries(hidden), ...now };
 }
 

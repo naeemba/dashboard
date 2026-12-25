@@ -262,6 +262,24 @@ describe.skipIf(process.platform !== 'linux')('the look after a turn', () => {
     expect((await looked(check))[0].description).toContain('tools/hooks/pre-commit changed.\n- one\n+ two');
   });
 
+  it('does not call hooks gone when the way to the link that leads to them is closed', async () => {
+    const { project, start } = place();
+    const [tools, hook] = ['tools', 'real-hooks/pre-commit'].map((name) => path.join(project, name));
+    write(hook, 'one\n');
+    mkdirSync(tools);
+    symlinkSync('../real-hooks', path.join(tools, 'hooks'));
+    git(project, 'config', 'core.hooksPath', 'tools/hooks');
+    const check = await start(project);
+    chmodSync(tools, 0);
+    const [found, ...more] = await looked(check);
+    expect(more).toEqual([]);
+    expect(found.title).toBe('The project\'s own git hooks changed: tools/hooks');
+    chmodSync(tools, 0o755);
+    expect(await looked(check)).toEqual([]);
+    writeFileSync(hook, 'two\n');
+    expect((await looked(check))[0].description).toContain('real-hooks/pre-commit changed.\n- one\n+ two');
+  });
+
   it('looks at the rest when folders among the hooks and in git\'s are too deep to name', async () => {
     const { project, start } = place();
     const check = await start(project);
