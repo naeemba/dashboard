@@ -13,7 +13,8 @@ blurb for it; this is where the rest lives.
 Features has a row for every optional feature (`features.<name>`, default on): Board, Workers,
 Browser, Files, Notes, nvim, Manager, Jobs, Usage, Remote host, and Markets and weather. Each says
 what goes and what stays, and turns it off or on in every project at once. A project's own
-`features` in projects.yaml wins over it ([features](../features/README.md#turning-one-off)).
+`features` in projects.yaml wins over it, but for what is the whole app's
+([features](../features/README.md#turning-one-off)).
 
 ### The settings screen
 

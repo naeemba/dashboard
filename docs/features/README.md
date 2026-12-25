@@ -52,13 +52,23 @@ view.
 `SWITCHED_FEATURES` is every optional feature of the list. The person's word is the feature's row
 under Features in the settings screen (`features.<name>` in settings.json, default on), its words
 the entry's `label` and `about` (features-decision-4). A project's own is `features` in its
-`projects.yaml` entry, written by hand, and wins over the person's either way:
+`projects.yaml` entry, written by hand, and wins over the person's either way,
+but for what is the whole app's (below):
 
     - name: crm
       path: ~/ghq/crm
       features:
         browser: false
         editor: false
+
+Four features are, in part or whole, the whole app's, so a project's word does less there:
+
+| Feature | What is the whole app's | A project's `false` | A project's `true`, the row off |
+|---|---|---|---|
+| remote-host | The port | Nothing: the port stays open | The port stays open for every screen, though the row says off |
+| markets | The foot line | Nothing | Nothing: the line is gone |
+| manager | The manager's screens, which follow the row | `page` is refused in that project | `page` runs in that project; the screens are gone |
+| usage | The counts and the budget's hold | `budget` is refused and the usage popup's key goes there; the cap still holds that project's starts | The counts go on, and the cap holds every project's starts |
 
 A change to either file counts as soon as it is saved. What is cheap to take down goes at once:
 
@@ -73,7 +83,7 @@ What an off feature does beyond its rows, and what stays:
 | Off | What happens |
 |---|---|
 | board | `$DASHBOARD_BOARD` is refused as `dashboard board` is, its `guard` hook aside. No review starts, since it reads its card by that command. The cards stay on disk |
-| workers | `pane.start` and a held start are refused, a shipped card's and a review's included. A start already queued waits, open panes go on, and a finished card's worktree is removed once workers is on again |
+| workers | `pane.start` and a held start are refused, a shipped card's and a review's included. A start already queued waits, open panes go on, and a finished card's worktree is removed once workers is on again; off for one project alone, it is still removed |
 | browser | Its tabs close ([browser](../browser/README.md#turned-off)) |
 | files | Explorer leaves the drawer's rail; a file link opens over the page |
 | notes | The notes stay on disk |

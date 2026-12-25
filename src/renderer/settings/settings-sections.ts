@@ -81,7 +81,7 @@ function groupsOf(settings: Settings, platform: string): Record<SectionTitle, Se
     ],
     Features: [{
       title: 'Features',
-      note: 'A project\'s features entry in projects.yaml wins. An agent running now keeps its tools and instructions until its next session.',
+      note: 'A project\'s features entry in projects.yaml wins, but Remote host, Markets and weather, the Manager\'s screens and Usage\'s counts and budget are the whole app\'s. An agent running now keeps its tools and instructions until its next session.',
       rows: SWITCHED_FEATURES.map((name) => toggle(name, FEATURES[name].label, `${FEATURES[name].about}${needsNote(settings, name)}`)),
     }],
     Keys: keyGroups(settings),
