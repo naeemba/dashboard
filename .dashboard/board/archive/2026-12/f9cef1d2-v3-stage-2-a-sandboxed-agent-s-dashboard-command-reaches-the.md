@@ -11,7 +11,7 @@ pullRequest: 777
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-25T09:43:50.104Z
-updatedAt: 2026-12-25T13:14:48.968Z
+updatedAt: 2026-12-25T13:15:07.457Z
 finishedAt: 2026-12-25T13:14:48.968Z
 ---
 
@@ -52,5 +52,9 @@ The person's decision on reviews is in (aa5cb7ef5, c175e0b18, e723ab1e8, 336185f
 Four more findings from an automated security review of the fixes are fixed in 6def705c2: mainly, no sandboxed agent can be put on a branch whose review is queued or starting. pnpm check: 8347 passed. The sandbox try passed again on that commit.
 
 <!-- comment 2026-12-25T13:14:48.878Z -->
+
+Pull request #777 merged: A sandboxed agent's dashboard command reaches the running app https://github.com/naeemba/dashboard/pull/777
+
+<!-- comment 2026-12-25T13:15:07.312Z -->
 
 Pull request #777 merged: A sandboxed agent's dashboard command reaches the running app https://github.com/naeemba/dashboard/pull/777
