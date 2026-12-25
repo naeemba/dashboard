@@ -292,6 +292,22 @@ describeInSandbox('what an agent of the runner changed that runs outside the san
     expect(next.found).toEqual([]);
   });
 
+  it('is undone when everything is stopped for a quit during such a question, and told at the next launch', async () => {
+    const { settings, linked, swap } = linkedWorld();
+    const place = machine(entry);
+    const before = place.app();
+    const asked = before.ask(askSwapping(linked(place, 'one'), `${swap}; sleep 60`)).catch(() => 'gone');
+    await until(() => readdirSync(path.dirname(settings)).length === 1 && !isLink(settings));
+    await before.stopAll();
+    await asked;
+    expect(readlinkSync(settings)).toBe('../../dotfiles.json');
+    expect(before.found).toEqual([]);
+    before.leave();
+    const after = place.app();
+    await after.ready;
+    expect(after.found).toEqual([`${settings} was swapped for something else, and is a link again`]);
+  });
+
   it('is undone by the app when the runner was killed', async () => {
     const { settings, linked, swap } = linkedWorld();
     const place = machine(entry, { environment: { ...process.env, TMPDIR: temporaryFolder('killed-') } });

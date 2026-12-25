@@ -43,7 +43,8 @@ export type AgentRunners = {
   choose(session: string, option: SessionSetting, value: string): Promise<void>;
   // One on its way up is stopped as soon as a runner has it. Throws SessionEnded when none does.
   stop(session: string): Promise<void>;
-  // Every agent stopped now, and settled once they are gone.
+  // For a quit: every agent stopped now, and settled once they are gone. What a question found from here
+  // on is told at the next launch.
   stopAll(): Promise<void>;
   // The app lets go: turns run to their end without it.
   leave(): void;
@@ -103,6 +104,7 @@ export function agentRunners({ folder, socket: ownSocket, launch, store, warn, t
   const runners = new Set<Runner>();
   const places = new Map<string, SpoolPlace>();
   let hasLeft = false;
+  let isStoppingAll = false;
 
   // Copied once for the many lines of a burst: each copy waits for the disk, on the app's main thread.
   const waiting = new Set<string>();
@@ -161,7 +163,9 @@ export function agentRunners({ folder, socket: ownSocket, launch, store, warn, t
   }
 
   function tellKept(): void {
-    if (hasLeft) return;
+    // Everything is stopped only to quit, and the window can be gone before the person has read it: the
+    // next launch tells it.
+    if (hasLeft || isStoppingAll) return;
     try {
       takeNotices(folder, tell);
     } catch (error: unknown) {
@@ -359,6 +363,7 @@ export function agentRunners({ folder, socket: ownSocket, launch, store, warn, t
       return callFor(session, { type: 'stop', session });
     },
     async stopAll() {
+      isStoppingAll = true;
       const gone = Promise.all([...runners].map((runner) => {
         runner.send({ type: 'stop-all' });
         return runner.gone;

@@ -185,7 +185,8 @@ finds is a `notice` in the session, marked `by: 'app'`. The app also says it on 
 several things found together in one line, with the whole text in its log, since no screen shows a
 session yet. Found with the app closed, it is told at the next launch. An agent that is only asked
 what it has is looked at once it is gone. It has no session, so what is found is a file in the
-runner's folder until an app has told it (`kept-notices.ts`).
+runner's folder until an app has told it (`kept-notices.ts`). A quit that stops everything leaves
+the file for the next launch, since the window goes before it can be read.
 
 **The door.** For each agent in the sandbox the runner holds [the
 door](../sandbox/README.md#the-door), through which it pushes and runs `gh`. When an update would
