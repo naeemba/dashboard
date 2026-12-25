@@ -83,7 +83,8 @@ describe('a glab command of an agent', () => {
     ['api projects/a%2Frepository/variables', 'secrets'], ['api projects/a%2Frepository%2Fb/variables', 'secrets'], ['api projects/12/repository/../variables', 'cannot tell where it leads'],
     ['api projects/:fullpath/variables.json', 'secrets'], ['api projects/:fullpath/variables#x', 'secrets'], ['api projects/:fullpath/pipeline_schedules/3', 'secrets'],
     ['api projects/:fullpath/issues --input a', 'has to be JSON'],
-    ['api projects/12.txt', 'only as JSON'], ['api projects/12?x=1&%66ormat=txt', 'only as JSON'], ['api projects/12 -X GET -f format=txt', 'only as JSON'], ['api projects/12 -H Accept:text/plain', 'the header Accept'],
+    ['api projects/12.txt', 'only as JSON'], ['api projects/12?x=1&%66ormat=txt', 'only as JSON'], ['api projects/12 -X GET -f format=txt', 'only as JSON'], ['api projects/12 -X GET -F [format]=txt', 'only as JSON'], ['api projects/12?x=%zz&%66ormat=txt', 'only as JSON'],
+    ['api projects/12?+format=txt', 'only as JSON'], ['api projects/12?x=1;%20format=txt', 'only as JSON'], ['api projects/12?format=json&format=txt', 'only as JSON'], ['api projects/12%2etxt/', 'cannot tell where it leads'], ['api projects/12 -H Accept:text/plain', 'the header Accept'],
     ['api graphql -f query={a(x:"\n"){runnersToken\tb(y:"")}}', 'where a string in this query ends'],
     // The whole answer is the secret, and has no field to take out.
     ['api projects/:fullpath/terraform/state/production', 'secrets'], ['api projects/12/%74erraform/state/a/versions/3', 'secrets'], ['api packages/conan/v1/users/authenticate', 'secrets'],

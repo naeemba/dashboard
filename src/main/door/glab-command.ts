@@ -252,8 +252,10 @@ function filled(text: string, base: Repository, branch: string | null, write: (v
   });
 }
 
-// GitLab can be asked for an answer that is no JSON, and secrets are hidden only in JSON.
-const OTHER_FORMAT = /\.(txt|xml)(\?|#|$)|[?&]format=(?!json\b)/i;
+// GitLab can be asked for an answer that is no JSON, and secrets are hidden only in JSON. It reads ` format` and
+// `[format]` as `format`, and some versions take `;` for `&`, so the name is refused whatever its value.
+const OTHER_FORMAT = /\.(txt|xml)\/?(\?|#|$)|[?&;][\s+[\]]*format\b/i;
+const FORMAT_FIELD = /^[\s[\]]*format\b/i;
 
 function apiRun(read: Read, files: Readonly<Record<string, string>>, place: GlabPlace): ForgeRun | Refused {
   const { base } = place;
@@ -278,8 +280,8 @@ function apiRun(read: Read, files: Readonly<Record<string, string>>, place: Glab
     : method === 'GET' || method === 'HEAD' ? secretRefusal(path) : changeRefusal(path, method, host, place) ?? bodyRefusal(asked, files) ?? textRefusal({ read: asked, command: API }, files);
   if (refusal !== null) return { refused: refusal };
   const isAsItIs = path === 'graphql' || AS_IT_IS.test(path);
-  const isOtherFormat = OTHER_FORMAT.test(decoded(path) ?? path) || flags.some(({ name, value }) => name.endsWith('field') && /^format=(?!json$)/i.test(value ?? ''));
-  if (!isAsItIs && isOtherFormat) return { refused: 'the app reads this for agents only as JSON, without another format' };
+  const isOtherFormat = OTHER_FORMAT.test(decoded(path) ?? '?format') || flags.some(({ name, value }) => name.endsWith('field') && FORMAT_FIELD.test(value ?? ''));
+  if (!isAsItIs && isOtherFormat) return { refused: 'the app reads this for agents only as JSON, without `format` or an ending such as .txt' };
   // An older `glab` does not say what a body is, and GitLab then reads it as a form.
   const isTypeMissing = valuesOf(asked, 'input').length > 0 && !valuesOf(asked, 'header').some((one) => /^content-type/i.test(one));
   const { flags: hiding, hidesFields } = isAsItIs ? { flags, hidesFields: false } : hideInFlags(flags);
