@@ -61,15 +61,15 @@ describe('a jq program, which the forge\'s own program runs before the app sees 
   const programOf = (one: string): string => hideInFlags(flags(one)).flags[0].value ?? '';
 
   it('is given the answer with the text hidden, so what it prints need not be looked at', () => {
-    const { flags: [first, other], isSeen } = hideInFlags([...flags('.token'), { name: 'method', value: 'GET' }]);
+    const { flags: [first, other], hidesFields } = hideInFlags([...flags('.token'), { name: 'method', value: 'GET' }]);
     expect(first.value).toMatch(/^walk\(.* \| \(\.token\n\)$/s);
     expect(other).toEqual({ name: 'method', value: 'GET' });
-    expect(isSeen).toBe(true);
+    expect(hidesFields).toBe(false);
   });
 
   // The last one counts, an empty one is none, and `glab` leaves the program out for ndjson.
   it('leaves the look to the app where the program may not run', () => {
-    for (const none of [flags(), flags(''), flags(' '), flags('.', ''), [...flags('.'), { name: 'output', value: 'ndjson' }]]) expect(hideInFlags(none).isSeen, JSON.stringify(none)).toBe(false);
+    for (const none of [flags(), flags(''), flags(' '), flags('.', ''), [...flags('.'), { name: 'output', value: 'ndjson' }]]) expect(hideInFlags(none).hidesFields, JSON.stringify(none)).toBe(true);
     expect(hideInFlags(flags('')).flags).toEqual(flags(''));
   });
 

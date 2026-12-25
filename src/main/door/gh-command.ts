@@ -1,7 +1,7 @@
 import { repositoryAt, type Repository } from './address';
 import { PUSHING_OFF } from './door-protocol';
 import {
-  branchWords, filesOf, isAddress, mergeRefusal, methodOf, nameOf, ownRefusal, queriesOf, readCommand, valuesOf, wordOf, OPENS_PROGRAM, REFUSED_BY_BOTH,
+  branchWords, filesOf, isAddress, isPlainPath, mergeRefusal, methodOf, nameOf, ownRefusal, queriesOf, readCommand, valuesOf, wordOf, OPENS_PROGRAM, REFUSED_BY_BOTH,
   type Command, type Forge, type ForgePlace, type ForgeRun, type Read, type Refused,
 } from './forge-command';
 import { graphqlRefusal } from './graphql';
@@ -128,7 +128,8 @@ export function ghRun(words: readonly string[], files: Readonly<Record<string, s
   const ofBranch = branchWords(found, place.branch);
   if ('refused' in ofBranch) return ofBranch;
   return {
-    repository,
+    // `--json` has only the fields `gh` lists, and none is a secret.
+    repository, hidesFields: false,
     words: [
       ...said.split(' '),
       ...read.flags.filter(({ name }) => command.isSearch || name !== 'repo').map((flag) => wordOf(command, flag)),
@@ -152,7 +153,6 @@ const HEADERS = /^(accept|content-type|x-github-api-version)\s*:/i;
 // Files, logs and archives, which come as they are: a file can have `"token": "x"` in it. A path with anything odd
 // in it is not one of these.
 const AS_IT_IS = /^repos\/[\w.-]+\/[\w.-]+\/(contents|readme|git\/blobs|tarball|zipball|actions\/(runs|jobs|artifacts)\/\d+\/(logs|zip))(\/[\w./@+-]*)?(\?.*)?$/s;
-const LEADS_ELSEWHERE = /(^|\/)\.{0,2}(\/|\?|$)/;
 
 // Takes its repository from the path.
 function apiRun(read: Read, files: Readonly<Record<string, string>>, place: ForgePlace): ForgeRun | Refused {
@@ -167,12 +167,12 @@ function apiRun(read: Read, files: Readonly<Record<string, string>>, place: Forg
   const isGraphql = path === 'graphql';
   const refusal = isGraphql ? queryRefusal(read, files, place) : method === 'GET' || method === 'HEAD' ? null : changeRefusal(path, method, place);
   if (refusal !== null) return { refused: refusal };
-  const isAsItIs = isGraphql || (AS_IT_IS.test(path) && !LEADS_ELSEWHERE.test(path));
+  const isAsItIs = isGraphql || (AS_IT_IS.test(path) && isPlainPath(path));
   // It runs inside `gh` as a jq program does, but nothing can be put before it that hides a field.
   if (!isAsItIs && valuesOf(read, 'template').length > 0) return { refused: 'gh api --template can show a secret in the answer under another name. Use --jq' };
-  const { flags: asked, isSeen } = isAsItIs ? { flags, isSeen: true } : hideInFlags(flags);
+  const { flags: asked, hidesFields } = isAsItIs ? { flags, hidesFields: false } : hideInFlags(flags);
   return {
-    repository: base, hidesFields: !isSeen,
+    repository: base, hidesFields,
     words: ['api', ...asked.map((flag) => wordOf(API, flag)), '--', path],
   };
 }
@@ -181,8 +181,7 @@ function changeRefusal(path: string, method: string, place: ForgePlace): string 
   const { base, mayWrite } = place;
   if (!mayWrite) return PUSHING_OFF;
   const [, owner, name, rest = ''] = /^repos\/([\w.-]+)\/([\w.-]+)\/([\w./-]+)$/.exec(path) ?? [];
-  const isPlain = !path.split('/').some((part) => part === '.' || part === '..' || part === '');
-  if (owner === undefined || !isPlain || !MAY_CHANGE.some((one) => one.test(rest))) {
+  if (owner === undefined || !isPlainPath(path) || !MAY_CHANGE.some((one) => one.test(rest))) {
     return `the app does not send ${method} ${path} for agents. It changes pull requests, issues, their comments and reviews, and runs, below repos/{owner}/{repo}/`;
   }
   return ownRefusal({ host: base?.host ?? 'github.com', owner, name }, place, GH);

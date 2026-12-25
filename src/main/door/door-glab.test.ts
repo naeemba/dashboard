@@ -51,9 +51,12 @@ describeInSandbox('glab from the sandbox', () => {
   });
 
   it('hides a runner token in what the project answers, and not in a file of it', async () => {
-    const { run } = await agentShell(makeGlabWorld(), helper, 'worker');
+    const { run } = await agentShell(makeGlabWorld(), helper, 'worker', { more: { environment: { CLICOLOR_FORCE: '1' } } });
     const { output } = await run('glab api groups/a; glab api projects/5/repository/files/a.json/raw; glab api groups/a --jq .runners_token');
     expect(output).toContain('{"id":6,"runners_token":"hidden from agents","name":"a"}\n{"id":6,"runners_token":"GR13","name":"a"}\n');
+    // With colours it would be no JSON.
+    expect(output).toContain('env NO_COLOR=1\n');
+    expect(output).not.toContain('env CLICOLOR_FORCE');
     // The stand-in runs no jq. That the program does is up to it, so it is only given one that hides the field first.
     expect(output).toMatch(/word --jq=walk\(.*\| \(\.runners_token\n\)/s);
   });

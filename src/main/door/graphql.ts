@@ -43,6 +43,8 @@ function changedBy(query: string): string[] | null {
 }
 
 export function graphqlRefusal(query: string, mayWrite: boolean, mayChange: ReadonlySet<string> = MAY_CHANGE): string | null {
+  // A forge that lets a string go over a line's end reads other fields than the ones seen here.
+  if (query.replace(TEXT, '').includes('"')) return 'the app cannot tell where a string in this query ends. Write a line break in one as \\n, or give it as a variable';
   const changes = changedBy(query);
   if (changes === null) return 'the app cannot tell what this query changes. Write each change by its name, without a fragment in its place';
   if (changes.length > 0 && !mayWrite) return PUSHING_OFF;

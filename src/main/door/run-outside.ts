@@ -1,6 +1,6 @@
 import { execFile, spawn, type ChildProcess, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import { once } from 'node:events';
-import type { Readable, Transform, Writable } from 'node:stream';
+import type { Readable, Writable } from 'node:stream';
 import { promisify } from 'node:util';
 import { framed, writeTo, type Frame } from './frames';
 
@@ -45,8 +45,8 @@ export function endOutside({ pid }: Pick<ChildProcess, 'pid'>): void {
 const AFTER_EXIT_MS = 300;
 
 // Sends what the program says and answers its exit code, once the helper has been sent all of it. The output
-// is the caller's to send when it wants to look at it first, or goes `through` something on its way.
-export async function followed(child: ChildProcess, { outgoing, gone }: Caller, { withOutput = true, through }: { withOutput?: boolean; through?: Transform } = {}): Promise<number> {
+// is the program's own unless the caller names another, or null to send it itself.
+export async function followed(child: ChildProcess, { outgoing, gone }: Caller, { output = child.stdout }: { output?: Readable | null } = {}): Promise<number> {
   void gone.then(() => endOutside(child));
   // One that ends early closes the pipe: its exit code is the answer.
   child.stdin?.on('error', () => undefined);
@@ -57,7 +57,7 @@ export async function followed(child: ChildProcess, { outgoing, gone }: Caller, 
     pieces.pipe(outgoing, { end: false });
     return Promise.race([once(pieces, 'end'), gone]);
   };
-  const said = withOutput ? send(through === undefined || child.stdout === null ? child.stdout : child.stdout.pipe(through), 'output') : undefined;
+  const said = send(output, 'output');
   const complained = send(child.stderr, 'error');
   const [code] = await Promise.race([once(child, 'exit'), failed]) as [number | null];
   await said;

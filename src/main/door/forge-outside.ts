@@ -69,9 +69,10 @@ export async function repositoriesOf(repository: Pick<OutsideRepository, 'remote
   return { base, pushedTo, own: found.map(({ at }) => at), leftOut: all.filter((one) => !found.includes(one)).map(({ at }) => at) };
 }
 
-// What the agent has too, without what tells the program where to go, or how to sign in.
+// What the agent has too, without what tells the program where to go, or how to sign in. With colours an answer is no
+// JSON, and its secrets would not be found.
 export const plainVariables = (known: Record<string, string>): Record<string, string> =>
-  Object.fromEntries(Object.entries(known).filter(([name]) => !/^(GH|GITHUB|GLAB|GITLAB|GIT)_|^(OAUTH_TOKEN|CI_JOB_TOKEN|DEBUG|PAGER|BROWSER|EDITOR|VISUAL)$/.test(name)));
+  ({ ...Object.fromEntries(Object.entries(known).filter(([name]) => !/^(GH|GITHUB|GLAB|GITLAB|GIT)_|^(OAUTH_TOKEN|CI_JOB_TOKEN|DEBUG|PAGER|BROWSER|EDITOR|VISUAL|CLICOLOR|CLICOLOR_FORCE|FORCE_COLOR|COLOR_ENABLED)$/.test(name))), NO_COLOR: '1' });
 
 export async function runForge(program: 'gh' | 'glab', { words, hidesFields }: ForgeRun, { files, folder, environment }: { files: Record<string, string>; folder: string; environment: Record<string, string> }, caller: Caller): Promise<DoorReply> {
   const missing = words.find((word) => typeof word !== 'string' && !Object.hasOwn(files, word.file));
@@ -87,5 +88,5 @@ export async function runForge(program: 'gh' | 'glab', { words, hidesFields }: F
   });
   // `glab` waits for a text on its input. What the agent's had is in `files`.
   child.stdin.end();
-  return { code: await followed(child, caller, { through: hidesFields === true ? hidingFields() : undefined }) };
+  return { code: await followed(child, caller, { output: hidesFields ? child.stdout.pipe(hidingFields()) : child.stdout }) };
 }

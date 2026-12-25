@@ -147,7 +147,7 @@ export async function overHttp({ remote, address }: Http, repository: OutsideRep
   }
   read(caller.incoming).catch(() => endOutside(child));
   const passed = pass().catch(() => undefined);
-  const code = await followed(child, caller, { withOutput: false });
+  const code = await followed(child, caller, { output: null });
   await Promise.race([passed, caller.gone]);
   return refused === undefined ? { code } : { refused };
 }

@@ -82,10 +82,10 @@ export function mergeRefusal({ request }: Forge, positional: readonly string[], 
 // The words for the program, the repository it works in, and which words name a file by the path the agent gave:
 // each is `<before><path>`, and gets the path of a copy outside. `hidesFields`: what it prints is a forge's answer as it
 // came, and the app hides the secrets in it (secret-fields.ts).
-export type ForgeRun = { words: (string | { before: string; file: string })[]; repository: Repository | null; hidesFields?: boolean };
+export type ForgeRun = { words: (string | { before: string; file: string })[]; repository: Repository | null; hidesFields: boolean };
 export type Refused = { refused: string };
 
-type Flag = { name: string; value: string | null };
+export type Flag = { name: string; value: string | null };
 export type Read = { flags: Flag[]; positional: string[] };
 type Names = { values: Map<string, string>; switches: Map<string, string> };
 
@@ -187,6 +187,9 @@ export function branchWords({ command: { branchFlag }, read }: Pick<Said, 'comma
   if (branchFlag === undefined || [branchFlag.name, ...branchFlag.unless].some((name) => read.flags.some((flag) => flag.name === name))) return [];
   return branch === null ? { refused: `the agent is on no branch. Name one with --${branchFlag.name} <branch>` } : [`--${branchFlag.name}=${branch}`];
 }
+
+// Without a part that leads somewhere else than it says.
+export const isPlainPath = (path: string): boolean => !path.replace(/\?.*$/s, '').split('/').some((part) => /^\.{0,2}$/.test(part));
 
 // An address in a word, which could lead anywhere.
 export const isAddress = (word: string): boolean => /:\/|^https?:/i.test(word);

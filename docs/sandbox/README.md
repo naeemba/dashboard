@@ -299,7 +299,8 @@ agent sees `"hidden from agents"` in place of such a text (sandbox-decision-9):
 - That holds for every answer of `gh api` and `glab api`, to a change too, and for every other
   `glab` command with `-F json`. With `--jq` the program gets the answer with the secrets hidden, so
   a new name for the field does not help.
-- Files, logs, artifacts and snippets come as they are.
+- Files, logs, artifacts, packages and snippets come as they are. Anything else of GitLab's is read
+  only as JSON: `.txt` or `format=` is refused.
 - In GraphQL a query that asks for such a field is refused, as are GitLab's variables, trigger
   tokens and where audit events are sent. `gh api --template` works only with GraphQL.
 

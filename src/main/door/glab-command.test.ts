@@ -83,6 +83,8 @@ describe('a glab command of an agent', () => {
     ['api projects/a%2Frepository/variables', 'secrets'], ['api projects/a%2Frepository%2Fb/variables', 'secrets'], ['api projects/12/repository/../variables', 'cannot tell where it leads'],
     ['api projects/:fullpath/variables.json', 'secrets'], ['api projects/:fullpath/variables#x', 'secrets'], ['api projects/:fullpath/pipeline_schedules/3', 'secrets'],
     ['api projects/:fullpath/issues --input a', 'has to be JSON'],
+    ['api projects/12.txt', 'only as JSON'], ['api projects/12?x=1&%66ormat=txt', 'only as JSON'], ['api projects/12 -X GET -f format=txt', 'only as JSON'], ['api projects/12 -H Accept:text/plain', 'the header Accept'],
+    ['api graphql -f query={a(x:"\n"){runnersToken\tb(y:"")}}', 'where a string in this query ends'],
     // The whole answer is the secret, and has no field to take out.
     ['api projects/:fullpath/terraform/state/production', 'secrets'], ['api projects/12/%74erraform/state/a/versions/3', 'secrets'], ['api packages/conan/v1/users/authenticate', 'secrets'],
     ['api graphql -f query={project{x:runnersToken}}', 'secrets'], ['api graphql -f query={group{externalAuditEventDestinations{nodes{headers{nodes{value}}}}}}', 'secrets'],
@@ -101,7 +103,7 @@ describe('a glab command of an agent', () => {
     ]) expect(isHidden(line), line).toBe(true);
     // Text as it is: a file or a log can have `"token": "x"` in it, and what a jq program gets has the secrets hidden.
     for (const line of [
-      'api projects/12/repository/files/a.json/raw', 'api projects/12/jobs/3/trace', 'api projects/12/jobs/3/artifacts/a.json', 'api projects/12/jobs/artifacts/main/raw/a.json?job=x', 'api snippets/3/raw', 'mr diff 7',
+      'api projects/12/repository/files/a.json/raw', 'api projects/12/jobs/3/trace', 'api projects/12/jobs/3/artifacts/a.json', 'api projects/12/jobs/artifacts/main/raw/a.json?job=x', 'api snippets/3/raw', 'api projects/12/packages/generic/a/1/b.txt', 'mr diff 7',
       'mr view 7', 'api projects/:fullpath --jq .name', 'repo view -F json --jq .name', 'api graphql -f query={project{id}}',
     ]) expect(isHidden(line), line).toBe(false);
     expect(run('api projects/:fullpath --jq .runners_token')).toEqual(['api', hidden('.runners_token'), '--', PROJECT]);
