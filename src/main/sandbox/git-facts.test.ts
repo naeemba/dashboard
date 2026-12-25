@@ -1,4 +1,4 @@
-import { mkdirSync, renameSync, symlinkSync, writeFileSync } from 'node:fs';
+import { mkdirSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { git, useGitTestEnvironment } from '../board/create-task-git-fixture';
@@ -73,6 +73,8 @@ describe('what git keeps where', () => {
     const record = path.join(top, '.git/worktrees/one/gitdir');
     writeFileSync(record, `${path.relative(path.dirname(record), path.join(one, '.git'))}\n`);
     expect(await recorded(one)).toBe(true);
+    // Git hides the file on Windows, where a hidden one cannot be written over.
+    rmSync(path.join(two, '.git'));
     writeFileSync(path.join(two, '.git'), `gitdir: ${path.dirname(record)}\n`);
     expect(await recorded(two)).toBe(false);
   });
