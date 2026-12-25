@@ -119,6 +119,15 @@ posixModesSuite('files put back once the agent is gone', () => {
     expect(readdirSync(at('rules'))).toHaveLength(4);
   });
 
+  it('are told of once when each of the others is named by itself', () => {
+    const { folder, own, at } = makePlace();
+    const others = ['1', '2', '3', '4', '5'].map((name) => `rules/${name}`);
+    for (const name of others) writeFileSync(at(name), 'mine\n');
+    expect(putBack(folder, others, new Map(), own, { files: 2, bytes: 100 }).map(({ description }) => description.split(' ', 3).join(' '))).toEqual([
+      expect.stringContaining('rules/1: '), expect.stringContaining('rules/2: '), 'rules/3: more files',
+    ]);
+  });
+
   it('are not read to see that they are too large', () => {
     const { at, back } = makePlace();
     // More than node reads into one buffer, and it takes no disk.
@@ -149,6 +158,12 @@ posixModesSuite('files put back once the agent is gone', () => {
     const kept = told.find(({ isBack }) => isBack)?.description.replace('rules/link: ', '') ?? '';
     expect(readlinkSync(kept, { encoding: 'buffer' }).equals(target)).toBe(true);
     expect(isRight()).toBe(true);
+  });
+
+  it.runIf(process.platform === 'linux')('are told of when one is named by itself and its name is not UTF-8', () => {
+    const { folder, own, at } = makePlace();
+    writeFileSync(Buffer.concat([Buffer.from(at('rules/')), Buffer.from([0xff])]), 'unseen\n');
+    expect(putBack(folder, ['rules/\uFFFD'], new Map(), own)).toEqual([{ description: expect.stringContaining('its name is not UTF-8') as string, isBack: false }]);
   });
 
   it('delete no file that was left in their place', () => {

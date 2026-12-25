@@ -309,6 +309,7 @@ function openUp(folder: string, name: string): void {
   if (parts.every((_part, at) => openOne(path.join(folder, ...parts.slice(0, at))))) openAll(path.join(folder, name));
 }
 
+const NOT_UTF8 = 'its name is not UTF-8, so it was left where it is';
 type Standing = { name: string; problem?: string };
 
 // What stands under a name and is no folder, by name only: what it holds may not fit in memory. `problem`: why
@@ -329,7 +330,7 @@ function* standingAt(folder: string, name: string, skipped?: Set<string>): Gener
     const below = path.join(name, one.toString());
     // Such a name is not found again by its text.
     if (isUtf8(one)) yield* standingAt(folder, below, skipped);
-    else yield { name: below, problem: 'its name is not UTF-8, so it was left where it is' };
+    else yield { name: below, problem: NOT_UTF8 };
   }
 }
 
@@ -401,13 +402,19 @@ export function putBack(folder: string, names: string[], files: Files, own: stri
   // The ones that return come first, under every name, so that no number of other files takes their room.
   const returning = [...files].filter(([name, found]) => closedAbove([{ name }], names).length > 0 && !holds(folder, name, found))
     .map(([name, found]) => ({ name, found, where: attempt(name, () => setAside(folder, name, own, room)) }));
-  for (const closed of names) {
+  everyName: for (const closed of names) {
+    // What is in place of the bytes that are no text: the file is not found by it.
+    if (closed.includes('\uFFFD') && attempt(closed, () => factsOf(path.join(folder, closed))) === undefined) {
+      told.push({ description: `${closed}: ${NOT_UTF8}`, isBack: false });
+      continue;
+    }
     const link = linkBeneath(folder, path.dirname(path.join(folder, closed)));
     for (const { name, problem } of standingAt(folder, link === null ? closed : path.relative(folder, link))) {
       if (files.has(name)) continue;
       if (room.files < 1) {
-        told.push({ description: `${closed}: more files stand there than are looked at, and the others were left where they are`, isBack: false });
-        break;
+        told.push({ description: `${closed}: more files stand there and under the other closed names than are looked at, and the others were left where they are`, isBack: false });
+        // Once: there can be a name for each file.
+        break everyName;
       }
       room.files -= 1;
       if (problem !== undefined) {
