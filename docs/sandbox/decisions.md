@@ -123,3 +123,31 @@ A worker does not merge at first. Main does, in this app's way of working, and n
 workers' logs needs it. Every limit has a switch, so this one has `workerMerging`: open, a worker
 merges the pull request of its own branch. The app reads that branch before the agent runs, since
 the one it is on later is only its word. A number is refused, as it does not say whose it is.
+
+## sandbox-decision-7: `glab` shares gh's door, works only on the project's own GitLab, and sends no line GitLab runs
+
+2026-12-25. `glab` runs by a list as `gh` does (sandbox-decision-6), taken from what agents ran in
+the person's logs: `glab api` first, then `ci status --wait`, `mr list`, `mr note`, `mr diff` and
+`mr create`. How words are read, who may merge and the run outside are one code for both. The lists
+are apart: their flags differ, and one letter means other things (`-F` is a file for `gh pr create`
+and the format for `glab mr view`).
+
+Three things are stricter than for `gh`:
+
+- **Only a GitLab the project has a remote on, reading too.** The person's `GITLAB_TOKEN` goes to
+  whatever host a command names, and there is no one GitLab as there is one github.com. An agent
+  that reads something on another GitLab does it without the sign-in. A host's name does not say
+  that it is a GitLab, so with a token in a variable a remote on the host the person names rules
+  out the others.
+- **No line that GitLab runs as a command.** `/merge` in a comment merges with `workerMerging`
+  closed. A list of the bad ones was the other way, and it misses the next one GitLab adds. The
+  price is a path alone on a line, which is refused too.
+- **No change through GraphQL, and no new merge request through `glab api`.** Its body can name
+  another project as the target, and `glab mr create` does it with the project looked at first.
+
+`glab` is given the project, the branch and the source project each time. Left to find the source
+project from the remotes, version 1.139 crashed.
+
+The sign-in stays in a variable, unlike for `gh`: in a file of its own `glab` would lose the
+person's other settings, a certificate or a server without HTTPS. Tried with 1.139: `--jq env`
+prints nothing.

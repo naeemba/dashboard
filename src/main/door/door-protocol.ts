@@ -9,9 +9,11 @@ export type DoorRequest =
   | { type: 'http'; remote: string; address: string }
   // `files`: the text of every file the words name, read in the sandbox. `-` is what came on its input.
   // `branch`: the one the agent is on.
-  | { type: 'gh'; words: string[]; files: Record<string, string>; branch: string | null }
+  | { type: 'gh' | 'glab'; words: string[]; files: Record<string, string>; branch: string | null }
   | { type: 'upstream'; branch: string; remote: string; onRemote: string }
   | { type: 'update'; update: Update };
+
+export type ForgeRequest = Extract<DoorRequest, { type: 'gh' | 'glab' }>;
 
 export type GitService = 'git-upload-pack' | 'git-receive-pack';
 
@@ -34,6 +36,7 @@ export type DoorReply = { code: number } | { refused: string };
 export type DoorFacts = {
   git: string;
   gh: string | null;
+  glab: string | null;
   // The project or worktree the agent works in, and the project's git folder.
   folder: string;
   gitFolder: string;

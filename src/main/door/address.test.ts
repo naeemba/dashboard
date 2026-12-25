@@ -24,6 +24,7 @@ describe('an address of a remote', () => {
     ['git@GitHub.com:owner/name.git', { host: 'github.com', owner: 'owner', name: 'name' }],
     ['ssh://git@ssh.github.com:443/owner/name.git', { host: 'github.com', owner: 'owner', name: 'name' }],
     ['https://person:word@forge.example:8443/owner/name/', { host: 'forge.example:8443', owner: 'owner', name: 'name' }],
-    ['https://forge.example/group/below/name', null], ['/srv/owner/name', null],
+    ['git@altssh.gitlab.com:group/name.git', { host: 'gitlab.com', owner: 'group', name: 'name' }],
+    ['https://forge.example/group/below/name.git', { host: 'forge.example', owner: 'group/below', name: 'name' }], ['https://forge.example/name', null], ['/srv/owner/name', null],
   ])('%s leads to a repository', (address, repository) => expect(repositoryAt(address)).toEqual(repository));
 });

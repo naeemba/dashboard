@@ -46,15 +46,19 @@ export function sshPlace(address: string): SshPlace | null {
   return isPlace ? place : null;
 }
 
+// On GitLab groups stand in each other, so `owner` can be `group/below`.
 export type Repository = { host: string; owner: string; name: string };
+
+// Where a forge answers ssh on the port of https.
+const SSH_OVER_HTTPS: Partial<Record<string, string>> = { 'ssh.github.com': 'github.com', 'altssh.gitlab.com': 'gitlab.com' };
 
 // The repository on a forge an address leads to, or null for another kind of place.
 export function repositoryAt(address: string): Repository | null {
   const place = addressKind(address) === 'http'
     ? (URL.canParse(address) ? { host: new URL(address).host, path: new URL(address).pathname } : null)
     : sshPlace(address);
-  const [, owner, name] = /^\/?([\w.-]+)\/([\w.-]+?)(?:\.git)?\/?$/.exec(place?.path ?? '') ?? [];
+  const [, owner, name] = /^\/?([\w.-]+(?:\/[\w.-]+)*)\/([\w.-]+?)(?:\.git)?\/?$/.exec(place?.path ?? '') ?? [];
   if (place === null || owner === undefined) return null;
   const host = place.host.slice(place.host.indexOf('@') + 1).toLowerCase();
-  return { host: host === 'ssh.github.com' ? 'github.com' : host, owner, name };
+  return { host: SSH_OVER_HTTPS[host] ?? host, owner, name };
 }

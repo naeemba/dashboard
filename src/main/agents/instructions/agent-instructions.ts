@@ -40,7 +40,8 @@ const READ_ONLY = 'This session only reads: every change to the project is refus
 const sandboxPart = (readOnly: boolean): string => `You run in a sandbox. ${readOnly ? 'Much' : 'Your own folder is open to you, and much of the rest'} of the machine is closed or hidden.`
   + ` When something is refused, pass the reason on and do not look for a way round it. \`${COMMAND} guide sandbox\` says`
   + ' what is closed.';
-const PUSHING = '`git push` works as in any terminal, and so does `gh` for a project on GitHub: the app signs in for you.';
+const PUSHING = '`git push` works as in any terminal, and so do `gh` for a project on GitHub and `glab` for one on GitLab:'
+  + ' the app signs in for you.';
 const NO_PUSHING = 'Pushing is turned off for this session: commit your work, and say in your last message that it is not pushed.';
 
 const MESSAGE_DURING_TURN = 'A message can reach you in the middle of a turn. Take it into account at once, and go on with your'

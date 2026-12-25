@@ -11,7 +11,7 @@ pullRequest: 774
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2026-12-25T09:32:45.810Z
-updatedAt: 2026-12-25T10:34:09.804Z
+updatedAt: 2026-12-25T10:37:33.269Z
 ---
 
 Goal: chat with any agent started through the new runner. The biggest piece left before the first alpha.
@@ -44,3 +44,7 @@ Split agreed: this card is the session screen itself; choosing between agents is
 <!-- comment 2026-12-25T10:34:09.018Z -->
 
 Pull request #774 opened: One session screen for any agent of the runner's, in a worker pane https://github.com/naeemba/dashboard/pull/774
+
+<!-- comment 2026-12-25T10:37:33.269Z -->
+
+For #774 before it lands: four screenshot links in the description point to a literal URL/ and do not open, and the test numbers there are from before the last merge (now 7989 passing).
