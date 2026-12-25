@@ -9,12 +9,14 @@ import { framed, writeTo, type Frame } from './frames';
 
 export type OutsideRun = { program: string; words: string[]; cwd: string; environment: Record<string, string> };
 
-type Asked = { cwd: string; environment: Record<string, string>; encoding?: BufferEncoding; timeout?: number };
+type Asked = { cwd: string; environment: Record<string, string>; encoding?: BufferEncoding; timeout?: number; mostOutput?: number; mostMemoryKb?: number };
 const run = promisify(execFile);
 // Every answer is a short one, and an agent can leave a pipe where git reads: that would wait for ever.
 const LONGEST_ANSWER_MS = 60_000;
-export async function answerOf(program: string, words: string[], { cwd, environment, encoding = 'utf8', timeout = LONGEST_ANSWER_MS }: Asked): Promise<string> {
-  const running = run(program, words, { cwd, env: environment, encoding, maxBuffer: 64 * 1024 * 1024, timeout, killSignal: 'SIGKILL' });
+// `mostMemoryKb` is of its address space, so not for a git that maps packs. A Mac has no such limit, and goes on.
+export async function answerOf(program: string, words: string[], { cwd, environment, encoding = 'utf8', timeout = LONGEST_ANSWER_MS, mostOutput = 64 * 1024 * 1024, mostMemoryKb }: Asked): Promise<string> {
+  const [file, all] = mostMemoryKb === undefined ? [program, words] : ['/bin/sh', ['-c', `ulimit -v ${mostMemoryKb} 2>/dev/null; exec "$@"`, 'sh', program, ...words]];
+  const running = run(file, all, { cwd, env: environment, encoding, maxBuffer: mostOutput, timeout, killSignal: 'SIGKILL' });
   running.child.stdin?.end();
   return (await running).stdout;
 }

@@ -30,6 +30,9 @@
   without a word
 - 2026-12-25 — A file an agent writes in the person's home folder and cannot do without is made for
   it: OpenCode ended in the sandbox on a machine it had never run on
+- 2026-12-26 — Agents clone private repositories on a server the project has a remote on, and fetch
+  and push the project's submodules (sandbox-decision-10). Before, both failed for the hidden
+  sign-in, which stood in the way of agents in the sandbox by default
 - 2026-12-26 — The account in OpenCode's database, a second way out like its sign-in file, is
   closed: the person's `opencode.db` is held read-only and the app's agents keep sessions in a
   database of their own, so neither can an agent plant an account nor does the person's start read

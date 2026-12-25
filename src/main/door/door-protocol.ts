@@ -1,12 +1,17 @@
 import path from 'node:path';
+import type { GitPlace, SshPlace } from './address';
 
 // What an agent in the sandbox can ask the app to do outside it (docs/sandbox/README.md#the-door). The
 // helpers on the agent's path send these. The agent can send them without the helpers, so everything in one
 // is only its word, and is checked outside.
 
 export type DoorRequest =
-  | { type: 'ssh'; remote: string; address: string; service: GitService }
-  | { type: 'http'; remote: string; address: string }
+  // Whether the app makes the connection there: 0 when it does, 1 when git goes by itself.
+  | { type: 'place'; at: GitPlace }
+  // `version`: what git asks the server for in `GIT_PROTOCOL`.
+  | { type: 'ssh'; at: SshPlace; service: GitService; version: string | null }
+  // `gitFolder`: of the repository git runs in, whose objects a push sends.
+  | { type: 'http'; address: string; gitFolder: string | null }
   // `files`: the text of every file the words name, read in the sandbox. `-` is what came on its input.
   // `branch`: the one the agent is on.
   | { type: 'gh' | 'glab'; words: string[]; files: Record<string, string>; branch: string | null }
@@ -40,6 +45,8 @@ export type DoorFacts = {
   // The project or worktree the agent works in, and the project's git folder.
   folder: string;
   gitFolder: string;
+  // Where git's own programs are.
+  gitPrograms: string;
   pushing: boolean;
   isGitOpen: boolean;
   // The files and folders in the working folder that are closed to the agent, as paths in it.
@@ -49,7 +56,7 @@ export type DoorFacts = {
 export const socketIn = (door: string): string => path.join(door, 's');
 export const factsIn = (door: string): string => path.join(door, 'facts.json');
 
-// The remote helper git starts for a remote that has it as its `vcs`: `git-remote-<name>`.
-export const REMOTE_HELPER = 'dashboard';
+// The command the agent had for ssh before the helper took its place.
+export const OTHER_SSH = 'DASHBOARD_OTHER_SSH';
 
 export const PUSHING_OFF = 'Pushing is switched off for this agent, so nothing left this machine.';

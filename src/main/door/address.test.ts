@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addressKind, repositoryAt, sshPlace } from './address';
+import { addressKind, repositoryAt, serverOf, sshPlace } from './address';
 
 describe('an address of a remote', () => {
   it.each([
@@ -19,6 +19,12 @@ describe('an address of a remote', () => {
   it.each(['-oProxyCommand=id:name', 'git@-oProxyCommand=id:name', 'ssh://-oProxyCommand=id/name', 'forge:--upload-pack=id', 'ssh://forge/%zz', 'https://forge/name'])(
     '%s is none', (address) => expect(sshPlace(address)).toBeNull(),
   );
+
+  it.each([
+    ['git@Forge.test:owner/name', 'ssh://git@forge.test', 'forge.test'], ['ssh://git@forge.test:22/owner/name', 'ssh://git@forge.test', 'forge.test'],
+    ['ssh://person@forge.test:2222/name', 'ssh://person@forge.test:2222', 'forge.test'], ['ssh://git@ssh.github.com:443/owner/name', 'ssh://git@github.com', 'github.com'],
+    ['https://person@Forge.test:443/owner/name', 'https://forge.test', 'forge.test'], ['http://forge.test:3000/name', 'http://forge.test:3000', 'forge.test'],
+  ])('%s is on the server %s', (address, server, name) => expect(serverOf(address)).toEqual({ server, name }));
 
   it.each([
     ['git@GitHub.com:owner/name.git', { host: 'github.com', owner: 'owner', name: 'name' }],
