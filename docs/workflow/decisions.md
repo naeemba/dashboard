@@ -465,7 +465,8 @@ test reaches it:
   not hung, on the Windows runner.
   `git-tests.test.ts` fails a test file that runs git without it.
 - **A one-off load happens while the file is collected**, which no timeout counts:
-  `eslint.config.test.ts` loads its config at the top, where the first test used to pay for it.
+  `eslint.config.test.ts` loads its config at the top, where the first test used to pay for it, and
+  `core.test.ts` loads core there, some 550 files that were most of its one test's time.
 
 A test timeout left anywhere says a test hung, not that the machine was busy.
 
