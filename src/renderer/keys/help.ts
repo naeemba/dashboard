@@ -107,7 +107,7 @@ export const UNBOUND_SHORTCUTS: Partial<Record<Mode, Shortcut[]>> = {
   notes: [{ keys: 'Everything else', action: 'Goes into the notes' }],
   files: [
     { keys: 'Up, Down, Page keys', action: 'Scroll the file, or walk its folds' },
-    { keys: 'Enter', action: 'On the Edit row: open the file in nvim; on a fold: fold or unfold it' },
+    { keys: 'Enter', action: 'On the Edit row, there with nvim on: open the file in nvim; on a fold: fold or unfold it' },
     { keys: 'Left, Right, A', action: 'Fold or unfold the highlighted block, or every one' },
   ],
   browser: [

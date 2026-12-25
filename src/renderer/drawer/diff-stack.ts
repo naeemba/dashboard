@@ -18,8 +18,9 @@ export type DiffStackPorts = {
   bridge: Pick<DashboardBridge, 'readChangeDiff' | 'readForViewer'>;
   // What the diffs are put in, after the one element it has already: the line said when there is none.
   scroller: HTMLElement;
-  // The file in the project's nvim.
+  // The file in the project's nvim, or in its Files view with nvim turned off.
   edit(name: string): void;
+  hasNvim(): boolean;
   // A key pressed in a file's diff that asks for more than the diffs, on this line when it is on one.
   ask(action: PanelAsk, name: string, line: number | null): void;
   // What takes the comments written on a diff, asked for as it is read: one half typed is kept as the panel
@@ -122,11 +123,12 @@ export function createDiffStack(ports: DiffStackPorts) {
   // How far the scroller is into a file, past its top; less than none for one that starts lower down.
   const intoSight = ({ element }: Section): number => scroller.getBoundingClientRect().top - element.getBoundingClientRect().top;
 
-  // The file's row, stuck over its lines while they scroll under it: Enter or a click opens it in nvim.
+  // The file's row, stuck over its lines while they scroll under it: Enter or a click opens it, in nvim while that is on.
   function fileTop({ file }: Section): HTMLElement {
     const top = document.createElement('div');
     top.className = 'drawer-row doc-viewer-edit';
-    top.title = 'Edit in nvim (Enter)';
+    // Read as the pointer comes: nvim may be turned off with the diff drawn.
+    top.addEventListener('mouseenter', () => { top.title = ports.hasNvim() ? 'Edit in nvim (Enter)' : 'Open in Files (Enter)'; });
     const name = document.createElement('span');
     name.className = 'drawer-name';
     name.textContent = file.name;

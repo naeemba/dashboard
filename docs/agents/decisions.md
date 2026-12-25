@@ -197,3 +197,45 @@ with the person's full rights. It holds for every agent, since any of them may h
   `read-only`.
 - **Also with the profile's sandbox switched off.** Nobody asked for a program to run by asking what
   there is to choose from.
+
+## agents-decision-15: OpenCode's agents get their own database; the person's is held read-only
+
+2026-12-26. OpenCode keeps its console accounts in `opencode.db` in its data folder, which the
+agent may write. An active account there names a server, and OpenCode fetches `<url>/api/config`
+from it at every start and runs a command in an MCP server the reply holds. So an agent that wrote
+a row of its own — a `url` it controls and any token, made active with an `active_org_id` — ran a
+command at the person's own next start of OpenCode in a terminal, outside any sandbox, with their
+full rights. Shown with OpenCode 1.19.6 in a throwaway home: a planted account and a local server,
+and `opencode`, `opencode mcp list` and `opencode --pure` each ran the command. This is the account
+door of the sign-in-file gap (sandbox Known gaps), now closed.
+
+- **A database of the agents' own, by `OPENCODE_DB`.** The recipe names a store the app's agents
+  keep their sessions in, under the data folder, not the person's `opencode.db`. OpenCode reads its
+  accounts from the one `OPENCODE_DB` names, so a row left in `opencode.db` is never read by an
+  agent, and a row an agent writes in its own is read only at another sandboxed agent's start, never
+  the person's. Sessions there resume across a restart, tried in a throwaway home.
+- **The person's `opencode.db` held read-only**, with its `-wal`, `-shm` and `-journal`: a `held`
+  file in the recipe, closed whatever the settings switch says, unlike the recipe's `closed`
+  settings, which the switch may open. Without the companions closed too, a write-ahead log or
+  rollback journal an agent crafted beside it could be applied at the person's next start. That the
+  database is WAL does not help: SQLite replays a crafted `-journal` over a WAL database too.
+  Each held file is a read-only bind an agent cannot unlink, rename or write, shown in a throwaway
+  home.
+- **Nothing of a sign-in is read** (agents-rule-4). The file is held and the agent's store sent
+  elsewhere; the app never opens `opencode.db` to read what it holds.
+- **Not a data folder of the agents' own.** That would be sturdier against a companion file, but
+  OpenCode reads the sign-in from `auth.json` in the data folder a start names, and names it by
+  `XDG_DATA_HOME`: a folder of the agents' own gives an empty `auth.json`, and the agent is signed
+  out of the person's account. So the data folder stays the person's, shared for the sign-in, and
+  only the database and its companions are held. A master journal under a random name is out of
+  reach, as it needs a database the agent may write in rollback mode, which the held file is not.
+- **Two costs.** A console account the person signed in to in their own `opencode.db` is not seen by
+  the app's agents, so they do not get a model that account would give; and the app's own chats are
+  in `OPENCODE_DB`, not the person's session list in a terminal.
+- **Only the release name is held.** By its code, OpenCode 1.19.6 names the file `opencode.db` on
+  its `latest`, `beta` and `prod` channels, and `opencode-<channel>.db` on any other. A person who
+  runs such a build, or sets an `OPENCODE_DB` of their own in the data folder, reads a file an agent
+  may write, so there the door stays open. A hold names a path, not a pattern, and a channel can
+  have any name.
+- **The sign-in file is not closed this way.** OpenCode renews its OAuth sign-in in `auth.json` in
+  the same data folder, so that file stays writable to the agent and its own door stays open.

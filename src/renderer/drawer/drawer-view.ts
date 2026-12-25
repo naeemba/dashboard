@@ -28,7 +28,7 @@ import type { Settings } from '../../shared/settings/settings';
 import { toggled } from '../settings/settings-rows';
 import {
   drawerFollows, drawerKey, drawerRows, drawerToggle, filterHighlight, landedHighlight, refreshDraws, revealedFolders, rowEntry, rowKey, rowLook, sessionDetail,
-  listsSessions, memoryDetail, showsNotice, showsRemove, toggledFolders, treeStep, type DrawerRow, type ExplorerShows,
+  listsSessions, memoryDetail, showsNotice, showsRemove, toggledFolders, toolShown, toolsOn, treeStep, type DrawerRow, type ExplorerShows,
 } from './drawer-rows';
 
 // The drawer on the left of a page, a side bar of tools: a rail with one button per tool in
@@ -150,6 +150,8 @@ export function createDrawer(ports: DrawerPorts): Drawer {
   let isOpen = false;
   // The tool the drawer shows, kept while it is closed, so its key opens it where it was left.
   let tool: DrawerToolId = DRAWER_TOOLS[0].id;
+  // The one the person chose, shown again on a page that has it after one whose feature for it is off.
+  let chosen: DrawerToolId = tool;
   let shownFor: Page | null = null;
   let files: FileEntry[] = [];
   // The folders open when `files` were read, so one read and found empty is not taken for one still coming.
@@ -488,11 +490,22 @@ export function createDrawer(ports: DrawerPorts): Drawer {
     keys.textContent = TOOL_LOOKS[tool].keys;
   }
 
+  // The rail's tools for this page, and whether the one it shows changed with them.
+  function keepTools(project: string): boolean {
+    const tools = toolsOn(project);
+    for (const [index, { id }] of DRAWER_TOOLS.entries()) toolButtons[index].hidden = !tools.includes(id);
+    const next = toolShown(chosen, project);
+    if (next === tool) return false;
+    tool = next;
+    dress();
+    return true;
+  }
+
   function toggle(pressed?: DrawerToolId): void {
     // A drawer concealed on a project whose folder has gone counts as closed, so the key reaches the report.
     const next = drawerToggle(isOpen && shownFor !== null, tool, pressed ?? null);
     if (next === 'close') return close();
-    tool = pressed ?? tool;
+    if (pressed !== undefined) tool = chosen = pressed;
     dress();
     if (next === 'switch') {
       clearFilter();
@@ -662,7 +675,7 @@ export function createDrawer(ports: DrawerPorts): Drawer {
   });
   element.addEventListener('keydown', (event) => {
     const row = rows[highlighted];
-    const pressed = DRAWER_TOOLS.find((each) => matchesBinding(event, ports.binding(drawerToolAction(each.id))))?.id;
+    const pressed = (shownFor === null ? [] : toolsOn(shownFor.project.path)).find((each) => matchesBinding(event, ports.binding(drawerToolAction(each))));
     const isToggle = matchesBinding(event, ports.binding('project-drawer'));
     const shown = tool === 'explorer'
       ? DRAWER_ACTIONS.find((entry) => entry.scope === 'explorer' && matchesBinding(event, ports.binding(entry.name)))?.action : undefined;
@@ -709,9 +722,11 @@ export function createDrawer(ports: DrawerPorts): Drawer {
     // Asked on every redraw of the title row: once another page is in front, the open drawer lists it.
     render() {
       const front = ports.page();
+      const moved = front !== null && keepTools(front.project.path);
       const follow = drawerFollows(isOpen, shownFor, front);
       if (follow === 'show' && front !== null) show(front);
       else if (follow === 'conceal') conceal();
+      else if (moved && isOpen && front !== null) show(front);
       else if (isOpen && ports.settings().explorer !== drawnShows) draw(isUntouched ? undefined : rowKey(rows[highlighted]));
       // Another worker focused beside it: Explorer goes to that one's worktree.
       if (isOpen && shownFor !== null) branch.focused(focusedPane(shownFor));

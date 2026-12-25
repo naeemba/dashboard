@@ -1,5 +1,6 @@
 import type { DashboardBridge } from '../../shared/app/bridge';
 import { failureText } from '../../shared/errors/failure';
+import { isViewOn } from '../../shared/features/features';
 import { isProjectPage } from '../../shared/manager/manager';
 import type { Page } from '../app/page';
 import { quickOpen } from '../app/quick-open';
@@ -21,7 +22,8 @@ type FileDoorPorts = {
 export type OpenCode = (root: string, name: string | null, line: number | null) => void;
 
 export type FileDoors = {
-  // A project's file in a tab of its Files view, the manager's, which has none, in the viewer over the page.
+  // A project's file in a tab of its Files view, the manager's, which has none, in the viewer over the
+  // page, as every page's is with Files turned off.
   viewFile(page: Page, path: string, line?: number): void;
   openCode: OpenCode;
   // Ctrl+P: a project's files in the quick-open box, the ones git sees so node_modules never floods it,
@@ -31,7 +33,7 @@ export type FileDoors = {
 
 export function createFileDoors(ports: FileDoorPorts): FileDoors {
   function viewFile(page: Page, path: string, line?: number): void {
-    if (!page.files) return openInViewer(ports.bridge, path, ports.report, line);
+    if (!page.files || !isViewOn('files', page.project.path)) return openInViewer(ports.bridge, path, ports.report, line);
     page.files.open(path, line);
     if (ports.inFront(page)) ports.showFiles();
   }

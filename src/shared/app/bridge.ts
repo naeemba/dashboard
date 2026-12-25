@@ -222,8 +222,9 @@ export type DashboardBridge = {
   // bytes going past, not the screen they built. The pane's own index travels too: each pane gets its
   // own file, so two of them can be read side by side. Answers a Handover: opened, refused or failed.
   openScrollback(slot: number, index: number, text: string): Promise<Handover>;
-  // A path a pane printed, opened in the project's nvim. Main finds the file; file-open.ts holds how.
-  openFile(slot: number, index: number, link: FileLink): Promise<Handover>;
+  // A path a pane printed, opened in the project's nvim. Main finds the file; file-open.ts holds how. With
+  // nvim turned off it answers where the file is, for the window to show.
+  openFile(slot: number, index: number, link: FileLink, inEditor: boolean): Promise<Handover | { view: string }>;
   // The drawer: the Explorer's rows, the files git sees for quick open and the Explorer's filter, any
   // file read for the viewer, the newest `count` of the Claude conversations the app started for it, a
   // rename, and a resume into a new worker pane. `open` is the folders the tree has open, each read as

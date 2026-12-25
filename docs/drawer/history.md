@@ -64,3 +64,5 @@
 - 2026-12-25 — A comment is a chip on the message box of the branch's agent, or main's, and is
   written out in the message that goes; the agent is asked to answer each in order. They went out
   with S unseen, with no word of the person's own beside them (drawer-decision-16)
+- 2026-12-26 — Explorer's button and its keys go with the Files feature, and a file link then opens
+  over the page

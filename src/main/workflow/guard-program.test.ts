@@ -1,12 +1,15 @@
 import os from 'node:os';
 import path from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { existingRealPath, hookAnswer, linkTargets } from './guard-program';
 import { mkdirSync, realpathSync, symlinkSync, writeFileSync } from 'node:fs';
 import { NO_KNOWN_CHECKS } from '../jobs/known-checks';
 import { temporaryFolder } from '../testing/temporary-folder';
 import { runningProcess } from './running-app-guard';
 import { JOB_RUN_TOOL } from './job-wait-guard';
+import { off } from '../../shared/testing/features-off';
+
+vi.mock('../../shared/features/is-feature-on', () => import('../../shared/testing/features-off'));
 
 describe('board guard', () => {
   const nothing = {
@@ -42,10 +45,28 @@ describe('board guard', () => {
   it('sends a heavy run to the job queue only as the entry of a session the app started', async () => {
     const build = JSON.stringify({ tool_name: 'Bash', tool_input: { command: 'pnpm build' } });
     expect(await hookAnswer(build, undefined, 'board.js', nothing, undefined)).toBe('');
+    // The plain entry runs in sessions with no pane, so nothing there leaves a pane's scope.
+    const unscoped = JSON.stringify({ tool_name: 'Bash', tool_input: { command: 'systemd-run --user --scope pnpm test' } });
+    expect(await hookAnswer(unscoped, undefined, 'board.js', nothing, undefined)).toBe('');
+    off.add('jobs');
+    expect(await hookAnswer(unscoped, undefined, 'board.js', nothing, undefined)).toBe('');
+    off.clear();
     expect(JSON.parse(await hookAnswer(build, '/app/board.js', 'board.js', nothing, undefined, true)).hookSpecificOutput.permissionDecisionReason).toContain('job run');
     // The board's own refusal first, whichever entry asks.
     const write = JSON.stringify({ tool_name: 'Bash', tool_input: { command: 'pnpm build > .dashboard/board/cards/a.json' } });
     expect(await hookAnswer(write, '/app/board.js', 'board.js', nothing, undefined, true)).toContain('board command');
+  });
+
+  // `job run` is refused then, so a refusal naming it would leave no way to run a check.
+  it('lets a heavy run through with the job queue turned off, and still guards the board', async () => {
+    off.add('jobs');
+    const run = (command: string) => hookAnswer(JSON.stringify({ tool_name: 'Bash', tool_input: { command } }), '/app/board.js', 'board.js', nothing, undefined, true);
+    expect(await run('pnpm build')).toBe('');
+    // What takes a run past the pane's memory has no queue to do with it.
+    expect(await run('systemd-run --user --scope pnpm test')).toMatch(/leaves this pane's scope.*is refused\."/);
+    expect(await run('npx vitest run --root /tmp a.test.ts')).toContain('rooted at /');
+    expect(await run('echo x > .dashboard/board/cards/a.json')).toContain('board command');
+    expect(await hookAnswer(JSON.stringify({ hook_event_name: 'SubagentStart' }), undefined, 'board.js', nothing, '/p', true)).toBe('');
   });
 
   it("refuses an edit in another worktree, read from the hook's cwd", async () => {
@@ -81,6 +102,11 @@ describe('board guard', () => {
     const inSubagent = (input: string) => JSON.stringify({ ...JSON.parse(input) as object, agent_id: 'a21fe819' });
     expect(await hookAnswer(inSubagent(build), '/app/board.js', 'board.js', killed, undefined, true, false)).toContain('job run --wait');
     expect(await hookAnswer(inSubagent(failure), '/app/board.js', 'board.js', killed, undefined, true, false)).toContain('job run --wait');
+    // The cap kills with the queue off too, and `job run` is refused then.
+    off.add('jobs');
+    const unqueued = await hookAnswer(failure, '/app/board.js', 'board.js', killed, undefined, true, false);
+    expect(unqueued).toContain('at its 4G cap');
+    expect(unqueued).not.toContain('job run');
   });
 
   it('tells a subagent the job queue as it starts, as the jobs entry only', async () => {

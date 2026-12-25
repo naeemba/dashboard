@@ -1,7 +1,7 @@
 # Drawer
 
 A side bar on the left of every page: a narrow rail with one button per tool,
-Explorer on top, always there, and beside it the panel of the tool chosen
+Explorer on top, there unless the Files feature is off, and beside it the panel of the tool chosen
 (drawer-decision-6, drawer-decision-13). Sessions lists the
 Claude conversations the app started for the page, and Memory the gone ones
 taken off it, each with what its last report said; Explorer lists the project's
@@ -302,7 +302,9 @@ Folders: `src/main/drawer/`, `src/renderer/drawer/`, `src/shared/drawer/`.
 - Given a markdown file's tab, when you press the arrows or the Page keys, then
   the file scrolls; Escape closes nothing there.
 - Given a file's tab, when you press Enter or click its Edit row at the top, then
-  the file opens in the project's nvim.
+  the file opens in the project's nvim. With nvim turned off a tab read
+  from then on has no such row, and a diff's row in the changes panel opens the file in Files. A tab
+  already open keeps what it was drawn with, the row or none, until its file is opened again.
 - Given the viewer over the manager's page, when you press Escape or click the
   dark margin, then the viewer goes and the keyboard is back in the drawer's
   filter.

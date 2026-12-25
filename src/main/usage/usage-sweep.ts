@@ -93,8 +93,8 @@ export function usageSweep(ports: UsageSweepPorts): UsageSweep {
     const placement = await placeSessions();
     if (placement !== null) ports.placed(placement);
     // Only the counting is the usage feature's: a restart resumes each pane from the placement above.
-    if (!isTimerOn('token-counts', null)) return;
-    const next = await sweep({
+    // Turned off, the figures last drawn are taken down rather than left to go stale.
+    const next = !isTimerOn('token-counts', null) ? NO_USAGE : await sweep({
       root: claudeLogs,
       now,
       projects: ports.openProjects().map((projectPath) => ({ path: projectPath, worktrees: projectWorktreeRoots(projectPath) })),

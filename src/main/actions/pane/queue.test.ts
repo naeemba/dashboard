@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { NO_CHOICE } from '../../../shared/workers/worker-choice';
 import type { Refused } from '../../../shared/app/bridge';
 import { addCard, BACKLOG_COLUMN, emptyBoard } from '../../../shared/board/board';
@@ -10,6 +10,9 @@ import { needless } from '../action';
 import type { FrictionDraft } from '../../../shared/friction/friction-entry';
 import { noticeText, wakesMain } from '../../messages/notice';
 import { limitHoldText } from '../../workers/usage-limit';
+import { off } from '../../../shared/testing/features-off';
+
+vi.mock('../../../shared/features/is-feature-on', () => import('../../../shared/testing/features-off'));
 
 // A total cap of `total`, no cap per project.
 const total = (cap: number) => () => ({ project: null, total: cap });
@@ -90,6 +93,31 @@ describe('pane.start', () => {
     actions.ready();
     await expect(start({ after: 'ze' })).resolves.toEqual({ output: `queued q1, 1st: after "Zeta"\n${QUEUED_NEXT}` });
     await expect(start({ after: 'car' })).resolves.toMatchObject({ refused: expect.stringContaining('more than one') });
+  });
+
+  // A ship and a review come here by no command, which would have refused them.
+  it('keeps a queued start waiting while its workers are turned off, and starts it once they are on', async () => {
+    const { actions, start, begun, counts } = pool();
+    actions.ready();
+    counts.running = 2;
+    await start();
+    counts.running = 0;
+    off.add('workers');
+    actions.drain();
+    expect(begun).toEqual([]);
+    off.clear();
+    actions.drain();
+    expect(begun).toHaveLength(1);
+  });
+
+  it('refuses every start in a project with its workers turned off', async () => {
+    const { actions, start, begun } = pool();
+    actions.ready();
+    off.add('workers');
+    const refused = 'the workers are turned off for this project';
+    await expect(start()).resolves.toEqual({ refused });
+    expect(await actions.hold('/work/api', () => Promise.resolve('ran'))).toBe(refused);
+    expect(begun).toEqual([]);
   });
 
   it('queues everything until the restored panes are counted', async () => {

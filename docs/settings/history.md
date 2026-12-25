@@ -59,3 +59,5 @@ One line per merged change: date and why.
   screen said how a typed value was kept (settings-decision-4)
 - 2026-12-25 — The Font row lists the installed monospace fonts, each tried live, and the budget's
   Limit row lists its values, where Font was a bare box and Limit turned over unseen
+- 2026-12-26 — A row for every optional feature under Features, made from the list, where only
+  the browser had one (features-decision-4)

@@ -51,4 +51,20 @@ describe('usageSweep on its clock', () => {
     await vi.advanceTimersByTimeAsync(30_000);
     await until(() => count.mock.calls.length === 1);
   });
+
+  it('takes the figures down once the counting is turned off', async () => {
+    count.mockResolvedValue({ ...NO_USAGE, days: { '2026-12-25': {} } });
+    const publish = vi.fn();
+    const sweep = usageSweep({
+      counts: { read: () => [], change: () => true }, panePids: () => new Map(), openProjects: () => [], processTree: async () => '',
+      publish, placed: () => undefined, sweepFailed: (error) => { throw error; },
+    });
+    sweep.start();
+    await vi.advanceTimersByTimeAsync(3_000);
+    await until(() => publish.mock.calls.length === 1);
+    off.add('usage');
+    await vi.advanceTimersByTimeAsync(30_000);
+    await until(() => publish.mock.calls.length === 2);
+    expect(publish).toHaveBeenLastCalledWith(NO_USAGE);
+  });
 });

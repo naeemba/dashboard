@@ -18,6 +18,11 @@ export const opencode: AgentRecipe = {
   tested: { version: '1.19.6', protocol: 1 },
   signIn: { arguments: ['auth', 'login'] },
   folders: ['~/.local/share/opencode', '~/.local/state/opencode'],
+  // The person's own session store, held read-only so an agent cannot plant a console account in it: an
+  // active account there has OpenCode fetch its server's config and run a command in an MCP server, at the
+  // person's own next start in a terminal (agents-decision-15). The agent writes its own with OPENCODE_DB.
+  // The write-ahead log and its companions are closed too, or one crafted beside it is applied at that start.
+  held: ['opencode.db', 'opencode.db-wal', 'opencode.db-shm', 'opencode.db-journal'].map((name) => file(`~/.local/share/opencode/${name}`, '')),
   closed: [
     folder(SETTINGS, [...FILES, 'config.json', 'AGENTS.md', ...FOLDERS]), folder('~/.opencode', [...FILES, ...FOLDERS]),
     // Git folders and checkouts of its own. A filter in the settings of one runs the next time the person opens it.
@@ -40,9 +45,12 @@ export const opencode: AgentRecipe = {
     }),
     // With the snapshot folder closed, every message fails unless it takes none.
     OPENCODE_CONFIG_CONTENT: JSON.stringify({ snapshot: false }),
+    // A session store of the app's agents' own, beside the person's held one: a name is taken under the
+    // data folder. So nothing an agent writes here is read at the person's own next start (agents-decision-15).
+    OPENCODE_DB: 'dashboard.db',
   },
   // AGENT is a name others use too, so it goes only where the mark is.
-  sessionVariables: { marker: 'OPENCODE', names: /^(AGENT|OPENCODE(_(PID|CLIENT|PERMISSION|CONFIG_CONTENT|CONSOLE_TOKEN|PURE|PRINT_LOGS|LOG_LEVEL))?)$/ },
+  sessionVariables: { marker: 'OPENCODE', names: /^(AGENT|OPENCODE(_(PID|CLIENT|PERMISSION|CONFIG_CONTENT|DB|CONSOLE_TOKEN|PURE|PRINT_LOGS|LOG_LEVEL))?)$/ },
   asks: true,
   // It takes a free one its makers host, also when the person has a key of their own.
   needsModel: true,

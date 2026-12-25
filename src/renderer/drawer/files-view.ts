@@ -1,5 +1,6 @@
 import type { DashboardBridge } from '../../shared/app/bridge';
 import { baseName } from '../../shared/app/base-name';
+import { isViewOn } from '../../shared/features/features';
 import { failureText } from '../../shared/errors/failure';
 import { closeTab, codePlace, nameInProject, NO_FILE_TABS, openTab, reopenTab, scrolledTab, stepTab, type FileTab, type FileTabs } from '../../shared/drawer/file-tabs';
 import type { ViewerReply } from '../../shared/drawer/drawer';
@@ -82,7 +83,9 @@ export function createFilesView(ports: FilesPorts): FilesView {
   function read(path: string, sheet: HTMLElement, line?: number): void {
     const ticket = (reads.get(sheet) ?? 0) + 1;
     reads.set(sheet, ticket);
-    const show = (reply: ViewerReply): void => showFile(baseName(path), path, reply, () => ports.edit(path), (url) => ports.bridge.openExternal(url), line, hosts.get(sheet)?.host);
+    // With nvim off there is no Edit row.
+    const edit = isViewOn('nvim', ports.projectPath) ? (): void => ports.edit(path) : null;
+    const show = (reply: ViewerReply): void => showFile(baseName(path), path, reply, edit, (url) => ports.bridge.openExternal(url), line, hosts.get(sheet)?.host);
     ports.bridge.readForViewer(path).then((reply) => {
       if (reads.get(sheet) !== ticket || !sheet.isConnected) return;
       show(reply);

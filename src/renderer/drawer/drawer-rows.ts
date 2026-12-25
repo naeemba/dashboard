@@ -2,7 +2,9 @@ import { ranked } from '../../shared/app/fuzzy';
 import { FILE_ROW_LIMIT, rankFiles, type FileMatch } from '../app/file-match';
 import { baseName } from '../../shared/app/base-name';
 import { clampIndex } from '../../shared/app/clamp-index';
-import type { DrawerToolId, FileEntry, ListedSession, SessionList, SessionRecord } from '../../shared/drawer/drawer';
+import { DRAWER_TOOLS, type DrawerToolId, type FileEntry, type ListedSession, type SessionList, type SessionRecord } from '../../shared/drawer/drawer';
+import { isActionOn } from '../../shared/features/features';
+import { DRAWER_ACTIONS, drawerToolAction } from '../../shared/keys/drawer-actions';
 import { isManagerPath } from '../../shared/manager/manager';
 import type { Settings } from '../../shared/settings/settings';
 import type { LineComment } from './line-comments';
@@ -130,6 +132,15 @@ export function memoryDetail(session: SessionRecord): { outcome: string; pullReq
 // as its dot says. Delete asks of any row there, and a running one's refusal says where it runs.
 export function showsRemove(tool: DrawerToolId, row: DrawerRow): boolean {
   return tool === 'sessions' && row.kind === 'session' && row.session.state === 'closed';
+}
+
+// The tools this page's drawer has, all but one whose feature is turned off there, and the one it shows:
+// the tool asked for while it has it, else its first.
+export const toolsOn = (project: string): DrawerToolId[] =>
+  DRAWER_TOOLS.map(({ id }) => id).filter((id) => DRAWER_ACTIONS.some((entry) => entry.name === drawerToolAction(id) && isActionOn(entry, project)));
+export function toolShown(tool: DrawerToolId, project: string): DrawerToolId {
+  const tools = toolsOn(project);
+  return tools.includes(tool) ? tool : tools[0];
 }
 
 // What a tool's key or a click on it in the rail does: shows that tool's panel, switches the shown

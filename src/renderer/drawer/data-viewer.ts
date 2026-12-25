@@ -2,7 +2,7 @@ import { icon } from '../app/icons';
 import { isModified } from '../keys/shortcuts';
 import { matchesBinding } from '../../shared/keys/binding';
 import { dataKey, dataKeysLine, dataStep, dataView, revealedLine, shownLines, startClosed, startRow } from './data-folds';
-import { editRow, OVERLAY, type ViewerHost } from './doc-viewer';
+import { editRow, keysRow, OVERLAY, type ViewerHost } from './doc-viewer';
 
 // A text file, highlighted and its lines numbered, on the sheet the markdown viewer uses; a YAML or
 // JSON one with every object and array that spans lines foldable, and JSON, drawn pretty-printed,
@@ -141,12 +141,4 @@ function lineNumber(line: number): HTMLElement {
   number.className = 'data-number';
   number.textContent = String(line + 1);
   return number;
-}
-
-// The manager's viewer has no Edit row, so the keys line stands alone where it would be.
-function keysRow(keysLine: string): HTMLElement {
-  const row = document.createElement('div');
-  row.className = 'doc-viewer-edit drawer-detail';
-  row.textContent = keysLine;
-  return row;
 }

@@ -2,7 +2,8 @@
 
 Each project's editor view, an nvim the app talks to over its socket. A pane's
 scrollback, the Claude screen's prompt box and any file path a pane printed open
-in it.
+in it. With nvim turned off a printed path opens in the files view instead
+([features](../features/README.md#turning-one-off)).
 
 ## On screen
 

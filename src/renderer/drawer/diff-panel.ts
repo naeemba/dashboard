@@ -135,6 +135,7 @@ export function createDiffPanel(ports: DiffPanelPorts): DiffPanel {
   diffLayout.onChange(() => draw());
   const stack = createDiffStack({
     bridge: ports.bridge, scroller, edit, ask: answer,
+    hasNvim: () => shownFor !== null && isViewOn('nvim', shownFor.project.path),
     keeper() {
       const page = shownFor;
       return (comment) => { if (page !== null) ports.copyComment(page, comment); };

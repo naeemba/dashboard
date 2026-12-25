@@ -55,6 +55,22 @@ describeInSandbox('a program in the sandbox', () => {
     expect(git(world.worktree, 'status', '--short')).toBe('');
   });
 
+  it('holds a file inside an open folder read-only, whatever the settings switch', async () => {
+    // A held file (agents-decision-15) is the agent's own data store that could run a command at the
+    // person's next start. The settings switch opens the recipe's settings; it must never open a held one.
+    for (const agentSettings of [false, true]) {
+      const world = makeWorld();
+      const recipe = {
+        folders: ['~/.agent'], settings: [], projectSettings: [],
+        held: [{ path: '~/.agent/store.db', kind: 'file' as const, text: '' }],
+      };
+      expect(await tried(world, world.request('worker', { agentSettings }, { recipe }), {
+        'write its held store': 'echo x > ~/.agent/store.db',
+        'write a sibling in the same open folder': 'echo x > ~/.agent/session',
+      })).toEqual({ 'write its held store': false, 'write a sibling in the same open folder': true });
+    }
+  });
+
   it('lets main work in the project, with git\'s hooks and settings closed', async () => {
     const world = makeWorld();
     expect(await tried(world, world.request('main'), {
