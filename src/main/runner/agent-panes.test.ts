@@ -192,6 +192,26 @@ describe('the panes that hold an agent of the runner\'s', () => {
     expect([panes.cancel('2:3'), panes.cancel('2:4'), told.at(-1)]).toEqual([true, false, 'cancel s1']);
   });
 
+  // A sign calls off the `continue` the app sends after it stopped a turn that hung.
+  it('takes nothing for a sign of life from its stop of a turn to that turn\'s end, or to the next message', async () => {
+    const { panes, heard, known } = wired();
+    panes.start('2:3', '/work/api', '/work/api');
+    await settled();
+    const say = (...records: AgentRecord[]) => { panes.said('s1', records.map((record) => ({ order: 1, time: '', kind: 'event', session: 'theirs', record }))); };
+    const runs = (id: string): AgentRecord => ({ kind: 'tool-call', id, name: 'Bash' });
+    await panes.tell('2:3', 'Fix it');
+    known.set('s1', { state: 'running', agentSession: 'theirs' });
+    panes.cancel('2:3');
+    say(runs('a'), { kind: 'state', state: 'running' });
+    expect(heard.splice(0)).toEqual(['2:3 running']);
+    say({ kind: 'state', state: 'idle', stopped: 'cancelled' }, { kind: 'state', state: 'running' });
+    expect(heard.splice(0)).toEqual(['2:3 over', '2:3 running']);
+    panes.cancel('2:3');
+    await panes.tell('2:3', 'continue');
+    say(runs('b'));
+    expect(heard).toEqual(['2:3 running', '2:3 running', '2:3 running in Bash']);
+  });
+
   it('reports the turn that ended when a message waited for its end', async () => {
     const { panes, heard, known, lines } = wired();
     panes.start('2:3', '/work/api', '/work/api');

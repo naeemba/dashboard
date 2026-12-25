@@ -817,7 +817,8 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
   (workers-decision-1), then the app
   interrupts the turn as Escape would (an agent of the runner's by its cancel)
   and resumes it as a turn that ended on an API error: `continue` a minute
-  later, the tries and the notice to main as above, the error logged as `unanswered`. An interrupt
+  later, the tries and the notice to main as above, the error logged as `unanswered`. What an agent
+  of the runner's still says before the stopped turn ends does not call that off. An interrupt
   that does not take is not sent again; the stall's notice tells main at 20 minutes. A turn you
   stopped with Escape, which its pane's status or the screen's result says is over, is neither
   interrupted nor called stalled until its next hook (workers-decision-16).

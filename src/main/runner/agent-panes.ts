@@ -117,10 +117,14 @@ export function agentPanes(ports: AgentPanePorts) {
     return calls;
   }
 
+  // The panes whose turn is being stopped. What the agent still says before that turn ends is no sign that
+  // it goes on, and taken for one it would call off the `continue` that is to follow (turn-failures.ts).
+  const stopping = new Set<string>();
+
   const signs = new Map<string, number>();
   function atWork(id: string, told?: HookTold): void {
     const kept = live.get(id);
-    if (kept === undefined) return;
+    if (kept === undefined || stopping.has(id)) return;
     signs.set(id, Date.now());
     if (kept.isAtWork !== true) {
       kept.isAtWork = true;
@@ -132,6 +136,7 @@ export function agentPanes(ports: AgentPanePorts) {
   }
   // Whether there was a turn to end.
   function endWork(id: string): boolean {
+    stopping.delete(id);
     const kept = live.get(id);
     if (kept?.isAtWork !== true) return false;
     kept.isAtWork = false;
@@ -237,6 +242,7 @@ export function agentPanes(ports: AgentPanePorts) {
 
   // It is at work from here, so one that cannot start is told of. `told` says whose words they are.
   async function give(id: string, content: unknown, told: HookTold, isForWhoever = false): Promise<Refused | null> {
+    stopping.delete(id);
     atWork(id, told);
     const refused = await sendTo(id, content, isForWhoever);
     if (refused !== null) failed(id, refused.refused);
@@ -296,8 +302,10 @@ export function agentPanes(ports: AgentPanePorts) {
     // Its turn is stopped, as the person would. Whether an agent of the runner's is in the pane.
     cancel(id: string): boolean {
       const kept = live.get(id);
-      if (kept !== undefined) void actions.cancel.call({ session: kept.session });
-      return kept !== undefined;
+      if (kept === undefined) return false;
+      if (isInTurn(kept.session)) stopping.add(id);
+      void actions.cancel.call({ session: kept.session });
+      return true;
     },
     // The conversation there is stays in the records.
     startAgain(id: string): Refused | null {
@@ -351,6 +359,7 @@ export function agentPanes(ports: AgentPanePorts) {
       live.delete(id);
       undelivered.delete(id);
       callsIn.delete(id);
+      stopping.delete(id);
       save();
       letGo(kept);
     },
