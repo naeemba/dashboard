@@ -195,6 +195,12 @@ runnerSuite('the actions on an agent\'s session', { concurrent: true, timeout: 6
     expect(await ask('answer', { session: 'session-1', question: 'another', answer: { choice: 'yes' } })).toMatchObject({ ok: false, output: expect.stringContaining('not waiting') as string });
     // No answer to this question, which stays open.
     for (const answer of [{ choice: 'allow' }, { values: {} }]) expect(await ask('answer', { session: 'session-1', question: id, answer })).toEqual({ ok: false, output: 'That is no answer to this question' });
+    // Nor is one with a stop right behind it.
+    const stoppedAnswer = ask('answer', { session: 'session-1', question: id, answer: { choice: 'yes' } });
+    expect(await ask('stop', { session: 'session-1' })).toMatchObject({ ok: true });
+    expect(await stoppedAnswer).toEqual({ ok: false, output: 'The session was stopped after this was sent' });
+    expect(place.processes).toHaveLength(1);
+    expect(after.store.openQuestions('session-1')).toMatchObject([{ id }]);
     const { copied } = await stateIs(after, 'session-1', 'needs-you');
     expect(await ask('answer', { session: 'session-1', question: id, answer: { choice: 'yes' } })).toEqual({ ok: true, output: `session-1 ${copied}` });
     await hasSaid(after, 'session-1', 'The answer is: Allow');
