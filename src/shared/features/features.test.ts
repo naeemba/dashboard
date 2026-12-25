@@ -35,11 +35,13 @@ describe('the feature list', () => {
     for (const name of named('needs')) expect(FEATURES[name as FeatureName].optional, name).toBe(true);
   });
 
-  // The settings screen warns of nothing: before a feature another needs gets a switch, its row has to
-  // name what goes with it.
-  it('needs no feature that has a switch', () => {
-    for (const name of named('needs')) expect(SWITCHED_FEATURES, name).not.toContain(name);
-    for (const name of SWITCHED_FEATURES) expect(FEATURES[name].optional, name).toBe(true);
+  // isOwnerOn asks a feature's needs, not theirs in turn.
+  it('needs only features that need none', () => {
+    for (const name of named('needs')) expect((FEATURES[name as FeatureName] as Feature).needs, name).toBeUndefined();
+  });
+
+  it('gives every optional feature a switch, and no other', () => {
+    expect(SWITCHED_FEATURES).toEqual(entries.filter(([, { optional }]) => optional).map(([name]) => name));
   });
 
   it('gives a key that opens a view to the view, and a named one to who names it', () => {

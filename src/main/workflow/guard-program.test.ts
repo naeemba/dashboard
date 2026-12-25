@@ -1,12 +1,15 @@
 import os from 'node:os';
 import path from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { existingRealPath, hookAnswer, linkTargets } from './guard-program';
 import { mkdirSync, realpathSync, symlinkSync, writeFileSync } from 'node:fs';
 import { NO_KNOWN_CHECKS } from '../jobs/known-checks';
 import { temporaryFolder } from '../testing/temporary-folder';
 import { runningProcess } from './running-app-guard';
 import { JOB_RUN_TOOL } from './job-wait-guard';
+import { off } from '../../shared/testing/features-off';
+
+vi.mock('../../shared/features/is-feature-on', () => import('../../shared/testing/features-off'));
 
 describe('board guard', () => {
   const nothing = {
@@ -46,6 +49,15 @@ describe('board guard', () => {
     // The board's own refusal first, whichever entry asks.
     const write = JSON.stringify({ tool_name: 'Bash', tool_input: { command: 'pnpm build > .dashboard/board/cards/a.json' } });
     expect(await hookAnswer(write, '/app/board.js', 'board.js', nothing, undefined, true)).toContain('board command');
+  });
+
+  // `job run` is refused then, so a refusal naming it would leave no way to run a check.
+  it('lets a heavy run through with the job queue turned off, and still guards the board', async () => {
+    off.add('jobs');
+    const run = (command: string) => hookAnswer(JSON.stringify({ tool_name: 'Bash', tool_input: { command } }), '/app/board.js', 'board.js', nothing, undefined, true);
+    expect(await run('pnpm build')).toBe('');
+    expect(await run('echo x > .dashboard/board/cards/a.json')).toContain('board command');
+    expect(await hookAnswer(JSON.stringify({ hook_event_name: 'SubagentStart' }), undefined, 'board.js', nothing, '/p', true)).toBe('');
   });
 
   it("refuses an edit in another worktree, read from the hook's cwd", async () => {

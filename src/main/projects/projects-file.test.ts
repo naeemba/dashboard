@@ -242,8 +242,8 @@ describe('projectFeatures', () => {
   });
 
   it('refuses a feature with no switch and a value that is no yes or no', () => {
-    expect(readProjects('- name: a\n  path: /a\n  features:\n    board: false\n    browser: maybe\n')).toEqual({ ok: false, problems: [
-      'projects.yaml:4: features has no field "board" (it takes browser)', 'projects.yaml:5: browser must be true or false',
+    expect(readProjects('- name: a\n  path: /a\n  features:\n    agents: false\n    browser: maybe\n')).toEqual({ ok: false, problems: [
+      'projects.yaml:4: features has no field "agents" (it takes board, workers, browser, files, notes, editor, manager, jobs, usage, remote-host, markets)', 'projects.yaml:5: browser must be true or false',
     ] });
   });
 });

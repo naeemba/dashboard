@@ -11,9 +11,9 @@ export type FeatureName =
   | 'projects' | 'agents' | 'terminals' | 'settings' | 'keys' | 'errors'
   | 'board' | 'workers' | 'browser' | 'files' | 'notes' | 'editor' | 'manager' | 'jobs' | 'usage' | 'remote-host' | 'markets';
 
-export type Feature = {
-  // Whether a person may turn it off. The rest are what the app is.
-  optional: boolean;
+// Whether a person may turn it off; the rest are what the app is. One that may is a row under Features on
+// the settings screen, `about` saying what goes and what stays with it off.
+export type Feature = ({ optional: false } | { optional: true; label: string; about: string }) & {
   // The optional features it does nothing without.
   needs?: readonly FeatureName[];
   views?: readonly Mode[];
@@ -47,36 +47,66 @@ export const FEATURES = {
   errors: { optional: false, commands: ['feedback'], settings: ['errors'] },
 
   board: {
-    optional: true, views: ['board'], groups: ['board'], commands: ['board'],
+    optional: true, label: 'Board',
+    about: 'Each project\'s kanban board and its command. Off, no card follows its pull request; the cards stay on disk.',
+    views: ['board'], groups: ['board'], commands: ['board'],
     guides: ['board-command', 'create-task'], timers: ['pull-requests'],
   },
   workers: {
-    optional: true, actions: ['claude-workers', 'claude-workers-withdraw', 'worktrees'], commands: ['pane', 'workers'],
+    optional: true, label: 'Workers',
+    about: 'The agents main and the board start. Off, no worker or review starts; the panes open now go on.',
+    actions: ['claude-workers', 'claude-workers-withdraw', 'worktrees'], commands: ['pane', 'workers'],
     settings: ['workers', 'review'], guides: ['dispatching'], timers: ['worktrees-and-reviews', 'stalls', 'worker-queue', 'leftover-worktrees'],
   },
   browser: {
-    optional: true, views: ['browser'], groups: ['browser'], commands: ['browser'], settings: ['browser'],
+    optional: true, label: 'Browser',
+    about: 'Each project\'s own web browser, for you and its agents. Off, its pages close; your tabs and sign-ins stay.',
+    views: ['browser'], groups: ['browser'], commands: ['browser'], settings: ['browser'],
     guides: ['web-pages', 'dashboard-browser'], timers: ['idle-tabs'],
   },
   files: {
-    optional: true, views: ['files'], groups: ['files'], settings: ['explorer'],
+    optional: true, label: 'Files',
+    about: 'The files view, quick open and Explorer. Off, a file link opens over the page.',
+    views: ['files'], groups: ['files'], settings: ['explorer'],
     actions: ['quick-open', 'project-drawer-explorer', 'explorer-show-ignored', 'explorer-show-hidden',
       'explorer-place', 'explorer-changed-only', 'explorer-send-comments', 'explorer-open-code'],
   },
-  notes: { optional: true, views: ['notes'], groups: ['notes'] },
-  editor: { optional: true, views: ['nvim'], actions: ['claude-editor', 'terminal-scrollback'] },
+  notes: {
+    optional: true, label: 'Notes',
+    about: 'Each project\'s notes, typed and handwritten. Off, they stay on disk.',
+    views: ['notes'], groups: ['notes'],
+  },
+  editor: {
+    optional: true, label: 'nvim',
+    about: 'The nvim view, and a scrollback or a prompt opened in it. Off, a path opens in Files, and an nvim running goes on unseen.',
+    views: ['nvim'], actions: ['claude-editor', 'terminal-scrollback'],
+  },
   manager: {
-    optional: true, views: MANAGER_MODES, groups: ['manager', 'sections', 'pages', 'more', 'log', 'queues', 'feedback'],
+    optional: true, label: 'Manager',
+    about: 'The manager\'s overview, pages, log, queues and feedback. Off, its tab keeps its terminal and its browser.',
+    views: MANAGER_MODES, groups: ['manager', 'sections', 'pages', 'more', 'log', 'queues', 'feedback'],
     commands: ['page'], guides: ['dashboard-pages'], timers: ['queue-clocks'],
   },
-  jobs: { optional: true, commands: ['job'], settings: ['jobs'], guides: ['heavy-runs'], timers: ['job-queue'] },
-  usage: {
-    optional: true, actions: ['claude-usage'], commands: ['budget'], settings: ['budget'], guides: ['budget'], timers: ['token-counts'],
+  jobs: {
+    optional: true, label: 'Jobs',
+    about: 'The queue agents\' whole test runs and builds take turns in. Off, each runs at once in its own pane, and a job still queued may wait.',
+    commands: ['job'], settings: ['jobs'], guides: ['heavy-runs'], timers: ['job-queue'],
   },
-  'remote-host': { optional: true, settings: ['host', 'remote'], timers: ['screen-heartbeat'] },
+  usage: {
+    optional: true, label: 'Usage',
+    about: 'The token counts, the usage popup and the budget. Off, no budget holds a worker back.',
+    actions: ['claude-usage'], commands: ['budget'], settings: ['budget'], guides: ['budget'], timers: ['token-counts'],
+  },
+  'remote-host': {
+    optional: true, label: 'Remote host',
+    about: 'The port another Dashboard joins this one on. Off, it closes, and one that has joined is dropped.',
+    settings: ['host', 'remote'], timers: ['screen-heartbeat'],
+  },
   // Drawn along the foot of the manager's page.
   markets: {
-    optional: true, needs: ['manager'], actions: ['section-refresh-markets', 'section-expand-markets'],
+    optional: true, label: 'Markets and weather',
+    about: 'The date, weather and prices along the manager\'s foot.',
+    needs: ['manager'], actions: ['section-refresh-markets', 'section-expand-markets'],
     settings: ['weatherPlace'], timers: ['market-prices'],
   },
 } as const satisfies Record<FeatureName, Feature>;

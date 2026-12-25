@@ -1,5 +1,6 @@
 import type { DashboardBridge } from '../../shared/app/bridge';
 import { baseName } from '../../shared/app/base-name';
+import { isViewOn } from '../../shared/features/features';
 import { failureText } from '../../shared/errors/failure';
 import { closeTab, NO_FILE_TABS, openTab, reopenTab, scrolledTab, stepTab, tabKey, type FileTab, type FileTabs } from '../../shared/drawer/file-tabs';
 import type { ViewerReply } from '../../shared/drawer/drawer';
@@ -114,7 +115,7 @@ export function createFilesView(ports: FilesPorts): FilesView {
     const { path, diff } = tab;
     const ticket = (reads.get(sheet) ?? 0) + 1;
     reads.set(sheet, ticket);
-    const edit = (): void => ports.edit(path);
+    const edit = isViewOn('nvim', ports.projectPath) ? (): void => ports.edit(path) : null;
     const show = (reply: ViewerReply, at?: number): void => showFile(baseName(path), path, reply, edit, (url) => ports.bridge.openExternal(url), at, hostOn(sheet));
     const drawn = diff === undefined
       ? ports.bridge.readForViewer(path).then((reply) => () => show(reply, typeof target === 'number' ? target : undefined))

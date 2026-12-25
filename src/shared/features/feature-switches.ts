@@ -1,10 +1,10 @@
-import type { FeatureName } from './feature-list';
+import { FEATURES, type FeatureName } from './feature-list';
 
-// The features a person can turn off today, each a row under Features on the settings screen, a line
-// under `features` in settings.json and, for one project, in its entry in projects.yaml. A feature
-// joins once every door of its own is shut by the switch (docs/features, Open questions).
-export const SWITCHED_FEATURES = ['browser'] as const satisfies readonly FeatureName[];
-export type SwitchedFeature = typeof SWITCHED_FEATURES[number];
+// The features a person can turn off, every optional one: each a row under Features on the settings
+// screen, a line under `features` in settings.json and, for one project, in its entry in projects.yaml.
+export type SwitchedFeature = { [Name in FeatureName]: typeof FEATURES[Name]['optional'] extends true ? Name : never }[FeatureName];
+export const SWITCHED_FEATURES = (Object.keys(FEATURES) as FeatureName[])
+  .filter((name): name is SwitchedFeature => FEATURES[name].optional);
 
 export type FeatureChoices = Record<SwitchedFeature, boolean>;
 

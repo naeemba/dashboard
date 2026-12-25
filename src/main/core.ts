@@ -199,7 +199,7 @@ export function startCore(ports: CorePorts) {
   // Which features are on (docs/features). `browser` is made further down: the launch's own write turns none over.
   const refreshFeatures = appFeatureSwitches({
     person: () => settings.features, openProjects: () => projects.flatMap((project) => project?.path ?? []),
-    changed: () => { browser.closeTurnedOff(); refreshSkills(); }, reread: () => tellSettings(settings, shellCommand),
+    changed: () => { browser.closeTurnedOff(); refreshSkills(); remoteHost?.follow(); }, reread: () => tellSettings(settings, shellCommand),
   });
   const tellSettings = (next: Settings, shell: string): void => window.send('settings:change', { settings: next, shellCommand: shell, projectFeatures: featureSwitches().projects });
   const settingsDoors = settingsActions(table, {
@@ -401,7 +401,7 @@ export function startCore(ports: CorePorts) {
   }
 
   registerPaneOpeners(table, {
-    shellCommand: () => shellCommand, editorSocket: panes.editorSocketOf, openLink: ports.openLink, home, temporary,
+    shellCommand: () => shellCommand, editorSocket: panes.editorSocketOf, projectPath: (slot) => projectIn(slot)?.path, openLink: ports.openLink, home, temporary,
     paneFolders: (slot, index) => {
       const id = terminalId(slot, index);
       return { pid: shells.get(id)?.pid, startDirectory: terminalCommands.get(id)?.directory, projectPath: projectIn(slot)?.path };

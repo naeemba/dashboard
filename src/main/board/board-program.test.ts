@@ -3,7 +3,11 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { addCard, emptyBoard } from '../../shared/board/board';
 import { BOARD_FOLDER_PATH, EXPLANATION_FOR_AGENTS, readBoard, seedBoardDirectory, writeBoard } from './board-store';
-import { runBoardProgram } from './board-program';
+import { runBoardFile, runBoardProgram } from './board-program';
+import { FEATURES_VARIABLE } from '../features/switches';
+import { ALL_ON } from '../../shared/features/feature-switches';
+import { setFeatureSwitches } from '../../shared/features/is-feature-on';
+import { runGuardProgram } from '../workflow/guard-program';
 import { temporaryFolder } from '../testing/temporary-folder';
 import { syncBoard } from './board-sync-git';
 import { boardOn, clone, git, remote, useGitTestEnvironment } from './create-task-git-fixture';
@@ -11,9 +15,12 @@ import { boardOn, clone, git, remote, useGitTestEnvironment } from './create-tas
 // The `board` command's write is committed, so its read must not salvage: a rename would leave the
 // second run a clean board, and the next `git add -A` would commit the card as deleted.
 
+vi.mock('../workflow/guard-program', () => ({ runGuardProgram: vi.fn(async () => 0) }));
+
 afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllEnvs();
+  setFeatureSwitches(ALL_ON);
 });
 
 describe('the board command over a card file that does not parse', () => {
@@ -195,5 +202,25 @@ describe('the board command on a board git tracks', () => {
     expect(await runBoardProgram(['add', '--help'])).toBe(0);
     expect(await runBoardProgram(['move', 'card', 'Nowhere'])).toBe(1);
     expect(stderr.mock.calls.map((call) => String(call[0]))).toEqual([expect.stringMatching(/^no column called Nowhere/)]);
+  });
+});
+
+describe('the file DASHBOARD_BOARD names', () => {
+  it('is refused with the board turned off, but for the guard every session runs', async () => {
+    vi.stubEnv(FEATURES_VARIABLE, JSON.stringify({ board: false }));
+    vi.stubEnv('DASHBOARD_PANE_PROJECT', '/work/api');
+    const stderr = vi.spyOn(process.stderr, 'write').mockReturnValue(true);
+    expect(await runBoardFile(['list'])).toBe(1);
+    expect(stderr).toHaveBeenLastCalledWith('the board is turned off for this project\n');
+    expect(await runBoardFile(['guard'])).toBe(0);
+    expect(runGuardProgram).toHaveBeenCalledOnce();
+  });
+
+  it('answers as the board command does with the board on', async () => {
+    vi.stubEnv(FEATURES_VARIABLE, '{}');
+    vi.spyOn(process, 'cwd').mockReturnValue(temporaryFolder('board-file-'));
+    const stdout = vi.spyOn(process.stdout, 'write').mockReturnValue(true);
+    expect(await runBoardFile(['add', '--help'])).toBe(0);
+    expect(stdout).toHaveBeenCalled();
   });
 });

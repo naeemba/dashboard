@@ -37,8 +37,12 @@ export function askedProject(project: string | null): string | null {
 }
 
 // A row nobody owns is on: a gap in the list fails a test, and never takes a key away.
-const isOwnerOn = (owner: FeatureName | undefined, project: string | null): boolean =>
-  owner === undefined || isFeatureOn(owner, askedProject(project));
+// A feature is off with one it needs.
+function isOwnerOn(owner: FeatureName | undefined, project: string | null): boolean {
+  if (owner === undefined) return true;
+  const { needs = [] }: Feature = FEATURES[owner];
+  return [owner, ...needs].every((name) => isFeatureOn(name, askedProject(project)));
+}
 
 // Kept by row: a key press asks about every key its screen hears.
 const actionOwner = new WeakMap<ActionEntry, { owner: FeatureName | undefined }>();

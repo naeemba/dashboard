@@ -65,6 +65,8 @@ Folders: `src/main/remote-host/`, `src/shared/remote-host/`, `src/renderer/remot
 
 ## Open questions
 
+- With the feature off (Remote host, in the settings), the port closes and each joined screen is
+  dropped; on again it listens. `host.port` itself is read once, at launch.
 - With no `host.port`, main copies a pane's screen only while this window
   shows another host (`screenCopyWhile` in `pane-screen-copy.ts`). Coming
   home, a pane shows only what it printed while you were away, and one that

@@ -10,9 +10,10 @@ armed so the next keystroke becomes its key.
 What each screen does, in full. The help dialog keeps only a short
 blurb for it; this is where the rest lives.
 
-The Browser row under Features (`features.browser`, default on) turns every project's browser off or
-on, at once. A project's own `features` in projects.yaml wins over it
-([features](../features/README.md#turning-one-off)).
+Features has a row for every optional feature (`features.<name>`, default on): Board, Workers,
+Browser, Files, Notes, nvim, Manager, Jobs, Usage, Remote host, and Markets and weather. Each says
+what goes and what stays, and turns it off or on in every project at once. A project's own
+`features` in projects.yaml wins over it ([features](../features/README.md#turning-one-off)).
 
 ### The settings screen
 

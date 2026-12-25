@@ -3,6 +3,7 @@ import { resizeShellsToScreens } from '../panes/pane-channels';
 import type { HeldForRemote } from './remote-ipc';
 import { replaySession } from './session-replay';
 import { startRemoteHost, type RemoteHost } from './remote-host';
+import { isTimerOn } from '../../shared/features/features';
 import type { Screens } from '../../shared/remote-host/screens';
 
 // What the host needs from the main process, which holds all of it. Out of main.ts because main had
@@ -13,10 +14,12 @@ export type HeldByMain = HeldForRemote & {
 
 // After the join replay a screen gets the same pushes as everyone. A screen that leaves stops voting
 // on pane sizes, so the shells are resized to whoever is left, and its layout no longer keeps a pane
-// open. No port in the settings means the host is off, and nothing listens.
-export function startHost(held: HeldByMain): RemoteHost | null {
+// open. No port in the settings means the host is off, and nothing listens. The port is read once, at
+// launch; `follow` opens or closes it when the feature is turned over, a joined screen dropped.
+export function startHost(held: HeldByMain): (RemoteHost & { follow(): void }) | null {
   const { port, bind } = held.settings().host;
-  return port === null ? null : startRemoteHost(port, bind, {
+  if (port === null) return null;
+  const listen = (): RemoteHost => startRemoteHost(port, bind, {
     table: held.table,
     token: () => held.settings().host.token,
     version: held.version,
@@ -29,4 +32,13 @@ export function startHost(held: HeldByMain): RemoteHost | null {
     log: held.log,
     hold: held.hold,
   });
+  let host: RemoteHost | null = null;
+  function follow(): void {
+    const isOn = isTimerOn('screen-heartbeat', null);
+    if (isOn === (host !== null)) return;
+    host?.close();
+    host = isOn ? listen() : null;
+  }
+  follow();
+  return { follow, broadcast: (...pushed) => host?.broadcast(...pushed), close: () => host?.close() };
 }

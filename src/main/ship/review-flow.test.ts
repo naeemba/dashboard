@@ -7,6 +7,9 @@ import { reviewSweep, type ReviewSweep } from './review-flow';
 import { intoReview } from './review';
 import { CARD, MOVED, boardWithCard, heldBy, columnOfCard, commentsOnCard, flight, inDone, ports, reviewRan, sweepWith } from './review-flow-fixture';
 import { DIRTY_WAIT_MS } from './dirty-wait';
+import { off } from '../../shared/testing/features-off';
+
+vi.mock('../../shared/features/is-feature-on', () => import('../../shared/testing/features-off'));
 
 describe('reviewSweep', () => {
   it('moves the card into Review and swaps the worktree for one that reviews it', async () => {
@@ -18,6 +21,14 @@ describe('reviewSweep', () => {
     expect(log.added).toEqual(['ship-it']);
     expect(log.started[0].prompt).toContain('args `12`');
     expect(log.started[0].prompt).not.toContain('pr land');
+  });
+
+  it('starts no review in a project with its workers turned off', async () => {
+    const { entry } = flight(12);
+    const { ports: made, log } = ports(entry);
+    off.add('workers');
+    await sweepWith(made).run();
+    expect(log.started).toEqual([]);
   });
 
   it('asks the review to merge only when the project may land its pull request', async () => {

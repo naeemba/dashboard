@@ -75,3 +75,5 @@ One line per merged change: date and why.
   closed waits for it to open: both were dropped (messages-decision-1)
 - 2026-12-25 — An agent of the runner registers jobs, each run in a sandbox like the agent's
   (jobs-decision-17)
+- 2026-12-26 — With jobs off the guard lets a heavy run go in the pane, and the review prompt says
+  nothing of the queue

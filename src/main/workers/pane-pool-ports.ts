@@ -7,6 +7,7 @@ import { budgetVerdict } from '../command/budget-cli';
 import { WEEKLY_USAGE_FILE } from '../usage/weekly-usage-file';
 import { processAlive } from '../app/process-alive';
 import { recordFriction } from '../friction/friction-log';
+import { isSettingOn } from '../../shared/features/features';
 import { budgetHold, type CardWork, type QueueEntry } from './pane-pool';
 import type { KeptValue } from '../records/state';
 import { parseQueue, type SavedQueue } from './pane-queue-store';
@@ -38,7 +39,8 @@ export function poolPorts(kept: KeptValue, userData: string, settings: () => Set
       changed();
     },
     cap: () => workerCaps(settings()),
-    budget: () => budgetHold(settings().budget, () => budgetVerdict(() => readText(WEEKLY_USAGE_FILE), settings().budget, Date.now())),
+    // The budget is the usage feature's: turned off, its limit is on no screen and holds nothing.
+    budget: () => (isSettingOn('budget', null) ? budgetHold(settings().budget, () => budgetVerdict(() => readText(WEEKLY_USAGE_FILE), settings().budget, Date.now())) : null),
     // Off the disk, not the move log's last read: a `board move` into Ship is written plainly and read
     // back by the watcher later, and the drain right after it would see the card where it was before.
     // ponytail: a board read per project per drain while card entries are queued; keep the move log's copy fresh if that shows.

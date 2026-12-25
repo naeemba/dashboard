@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { defaultSettings, parseSettings, resetAll, withoutShipped } from '../settings/settings';
 import { ALL_ON, isSwitchedOn } from './feature-switches';
-import { commandRefusal, isViewOn } from './features';
+import { commandRefusal, isTimerOn, isViewOn } from './features';
 import { setFeatureSwitches } from './is-feature-on';
 
 afterEach(() => setFeatureSwitches(ALL_ON));
@@ -41,6 +41,15 @@ describe('the switches a process holds', () => {
     setFeatureSwitches(personOff);
     expect(commandRefusal('browser', '/work/api')).toBe('the browser is turned off for this project');
     for (const manager of ['', 'manager', '/home/me/.dashboard']) expect(isViewOn('browser', manager)).toBe(false);
+  });
+});
+
+describe('a feature another one needs', () => {
+  it('takes it down with it', () => {
+    expect(isTimerOn('market-prices', '')).toBe(true);
+    setFeatureSwitches({ person: { ...ALL_ON.person, manager: false }, projects: {} });
+    expect(isTimerOn('market-prices', '')).toBe(false);
+    expect(isTimerOn('market-prices', null)).toBe(false);
   });
 });
 

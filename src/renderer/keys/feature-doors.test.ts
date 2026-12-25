@@ -1,9 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
 import { off, PROJECT_WITH_ALL } from '../../shared/testing/features-off';
-import { shownView } from '../../shared/features/features';
+import { SWITCHED_FEATURES } from '../../shared/features/feature-switches';
+import { actionOwners, isActionOn, ownersOf, shownView } from '../../shared/features/features';
 import { sectionStep } from '../../shared/manager/manager-sections';
 import { defaultSettings } from '../../shared/settings/settings';
-import { actionByName } from '../../shared/keys/actions';
+import { ACTIONS, actionByName } from '../../shared/keys/actions';
+import { PROJECT_MODES } from '../../shared/keys/modes';
 import { key, keyScreen } from '../../shared/keys/test-key';
 import { rowsOf, settingsSections } from '../settings/settings-sections';
 import { BLURBS, helpSections } from './help';
@@ -24,6 +26,22 @@ describe('a feature turned off', () => {
     off.add('browser');
     expect(mapShortcut(openBrowser, keyScreen(keys, { project: '/work/api' }))).toBeNull();
     expect(mapShortcut(openBrowser, keyScreen(keys, { project: PROJECT_WITH_ALL }))).toEqual(on);
+  });
+
+  it.each(SWITCHED_FEATURES)('%s has its views given up, its keys unlisted and its row kept', (name) => {
+    const views = PROJECT_MODES.filter((mode) => ownersOf('views', mode)[0] === name);
+    const own = ACTIONS.filter((entry) => actionOwners(entry)[0] === name);
+    const keyRows = () => rowsOf(settingsSections(settings, 'linux')).flatMap((row) => (row.kind === 'key' ? [row.name] : []));
+    for (const mode of views) expect(shownView(mode, '/work/api')).toBe(mode);
+    expect(keyRows()).toEqual(expect.arrayContaining(own.map((entry) => entry.name)));
+    off.add(name);
+    for (const mode of views) expect(shownView(mode, '/work/api')).toBe('terminals');
+    for (const entry of own) {
+      expect(isActionOn(entry, '/work/api'), entry.name).toBe(false);
+      expect(isActionOn(entry, PROJECT_WITH_ALL), entry.name).toBe(true);
+      expect(keyRows()).not.toContain(entry.name);
+    }
+    expect(rowsOf(settingsSections(settings, 'linux')).some((row) => row.kind === 'toggle' && row.name === name)).toBe(true);
   });
 
   it('hides no terminals key sharing a binding with one of its Claude keys', () => {

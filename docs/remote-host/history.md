@@ -16,3 +16,4 @@ One line per merged change: date and why.
 - 2026-11-29 — host:connect answers `{ refused }` or `{ joined }`, not '' for both
   a join and an overtaken connect, so an overtaken one no longer saves its host
   over the newer one's (errors-rule-2)
+- 2026-12-26 — The port opens and closes with the feature, where only its heartbeat stopped

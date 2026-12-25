@@ -14,6 +14,8 @@ import { boardTarget } from './board-target';
 import { onProjectBoard } from './linked-worktree';
 import { holdsWorktree } from '../workers/run-folder';
 import { runGuardProgram } from '../workflow/guard-program';
+import { commandRefusal } from '../../shared/features/features';
+import { loadFeatureSwitches } from '../features/switches';
 
 // The whole of the `board` program outside board-cli.ts: the current directory and the words in, a
 // file and a line of output out, and the exit code back. Every decision it could make is made there
@@ -143,4 +145,19 @@ export async function runBoardProgram(commandArguments: readonly string[]): Prom
     process.stderr.write(`${failureLine(error)}\n`);
     return 1;
   }
+}
+
+// The file DASHBOARD_BOARD names, refused with the board turned off as `dashboard board` is. The guard
+// is a hook of every session, not the board's, and goes on answering.
+export async function runBoardFile(words: readonly string[]): Promise<number> {
+  if (words[0] !== 'guard') {
+    const project = process.env.DASHBOARD_PANE_PROJECT || null;
+    loadFeatureSwitches(project);
+    const refusal = commandRefusal('board', project);
+    if (refusal !== null) {
+      process.stderr.write(`${refusal}\n`);
+      return 1;
+    }
+  }
+  return runBoardProgram(words);
 }

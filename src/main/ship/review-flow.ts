@@ -13,6 +13,7 @@ import type { Forge } from '../app/forge';
 import { dirtyWaitNotice, dirtyWaits } from './dirty-wait';
 import { namedFiles } from '../../shared/ship/named-files';
 import { terminalId } from '../../shared/panes/terminals';
+import { isTimerOn } from '../../shared/features/features';
 import type { Ended } from './pull-request-ended';
 import type { DraftMark } from './review-mark';
 import {
@@ -359,7 +360,7 @@ export function reviewSweep(ports: ReviewPorts): ReviewSweep {
   // without two of them starting the same card.
   // `boardOf` is the run's one read of each project's board, shared by every worktree in it.
   async function sweepOne(entry: WorktreeEntry, boardOf: (projectPath: string) => Board | null): Promise<void> {
-    if (settled.has(entry.cardId)) return;
+    if (settled.has(entry.cardId) || !isTimerOn('worktrees-and-reviews', entry.projectPath)) return;
     // Panes belong to an open project. A project closed right now is not a refusal: nothing is marked,
     // and the sweep finds the card again the moment it is opened.
     const slot = ports.slotOf(entry.projectPath);

@@ -1,5 +1,6 @@
 import { addComment, CANCELLED_COLUMN, cardAt, cardById, isColumnNamed, moveCardById, reviewColumnIndex, selectionOf, type Board } from '../../shared/board/board';
 import { posixQuoted } from '../../shared/panes/shell';
+import { guideLines } from '../../shared/features/features';
 import type { Forge } from '../app/forge';
 import { FINISHED } from './review-finished';
 import type { DraftMark } from './review-mark';
@@ -175,9 +176,9 @@ export function reviewPrompt(
     // The card's worker ran by the same recipe in this worktree, so what it copied in is here already.
     // LONG_RUNS with it: a server the review leaves running keeps its pane paused, never finished.
     ...(recipe === '' ? [] : [recipe, LONG_RUNS, '']),
-    heavyRunsRule(projectPath),
-    'Never register a second run of a check while one is queued or going. To tell a failure from load, rerun'
-      + ' only the failed files, never the whole suite.',
+    ...guideLines('heavy-runs', projectPath, heavyRunsRule(projectPath),
+      'Never register a second run of a check while one is queued or going. To tell a failure from load, rerun'
+        + ' only the failed files, never the whole suite.'),
     'Do not quit, kill or rebuild any running app.',
   ].join('\n');
 }

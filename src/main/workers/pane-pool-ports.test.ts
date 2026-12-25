@@ -1,18 +1,22 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { NO_CHOICE } from '../../shared/workers/worker-choice';
 import path from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { testState } from '../testing/kept-state';
 import { temporaryFolder } from '../testing/temporary-folder';
 import { boardFolderPath } from '../board/board-store';
 import { defaultSettings } from '../../shared/settings/settings';
 import type { QueueEntry } from './pane-pool';
 import { poolPorts } from './pane-pool-ports';
+import { off } from '../../shared/testing/features-off';
 
 const ship: QueueEntry = {
   id: 'q4', dispatcherPath: '/work/api', projectPath: '/work/crm', cardId: 'a', after: null, returnTo: { from: 'Todo', into: 'Ship' },
   queuedAt: '2026-11-26T12:00:00.000Z', work: { kind: 'ship', title: 'A', choice: NO_CHOICE },
 };
+
+vi.mock('../../shared/features/is-feature-on', () => import('../../shared/testing/features-off'));
+vi.mock('../usage/weekly-usage-file', async (original) => ({ ...await original<typeof import('../usage/weekly-usage-file')>(), WEEKLY_USAGE_FILE: '/no/such/file' }));
 
 describe('poolPorts', () => {
   const cards = { beginCard: async () => ({ output: '' }), move: async () => ({ output: '' }), gone: () => undefined };
@@ -29,6 +33,14 @@ describe('poolPorts', () => {
     expect(ports.budget()).toBeNull();
     settings = { ...settings, workers: { ...settings.workers, cap: null, totalCap: 6 } };
     expect(ports.cap()).toEqual({ project: null, total: 6 });
+  });
+
+  it('holds nothing for a budget while usage is turned off', () => {
+    const over = { ...defaultSettings(false), budget: { limit: 'cap' as const, weeklyCap: 1, dailyShare: null } };
+    const ports = poolPorts(testState().value('pane-queue'), '', () => over, cards, () => undefined, () => undefined);
+    expect(ports.budget()).not.toBeNull();
+    off.add('usage');
+    expect(ports.budget()).toBeNull();
   });
 
   // The board skips a card file that does not parse, and the drain would then drop that card's start.
