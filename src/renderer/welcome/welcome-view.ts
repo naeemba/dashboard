@@ -158,11 +158,11 @@ export function openWelcome(ports: WelcomePorts): Promise<OpenedProject | null> 
 
     // A click chooses, or turns a switch over, and does not go on (welcome-decision-1).
     function clicked(index: number, target: HTMLElement): void {
-      const button = target.closest('button');
-      // Copy, which is not about the row. A select control opens its own list, and its row has the keyboard then.
-      if (button !== null && !button.classList.contains('base-select')) return;
+      // Its Copy is not about the row, and a redraw would take away the text the person is selecting.
+      if (target.closest('.welcome-command') !== null) return;
       state.row = index;
-      if (button !== null) return;
+      // A select control opens its own list, and its row has the keyboard then.
+      if (target.closest('button') !== null) return;
       const row = step.rows[index];
       if (row.arrive === undefined) {
         draw();
