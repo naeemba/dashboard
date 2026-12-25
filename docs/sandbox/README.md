@@ -258,7 +258,8 @@ Outside:
   the person's ssh settings give it.
 - For any other server the helper starts the ssh or HTTPS program git meant, in the sandbox and with
   no sign-in: a public repository elsewhere is cloned as ever. An `-c core.sshCommand` is not seen
-  there; `GIT_SSH_COMMAND` and the config's are.
+  there; `GIT_SSH_COMMAND` and the config's are. A program that is not `ssh` by its name gets no
+  `-o`, as from git itself.
 - git runs in an empty repository made for that one command, with no hooks. A push over HTTPS gets
   links to the objects of the project, or of the submodule or clone in its folder that it is from.
   Two files there tell git more, `shallow` and `objects/info/alternates`, and git prints a line it

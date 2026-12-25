@@ -75,7 +75,7 @@ describeInSandbox('a clone from the sandbox', () => {
     script(path.join(world.programs, 'plain-ssh'), 'echo "plain ssh $*"  >&2; exit 1\n');
     const { output } = await run(`git clone ${address} t; GIT_SSH_COMMAND=${path.join(world.programs, 'plain-ssh')} git clone git@elsewhere.test:owner/library.git t; git clone git@elsewhere.test:owner/library.git t`);
     expect(output).toContain('could not read Username');
-    expect(output).toContain('plain ssh -o SendEnv=GIT_PROTOCOL git@elsewhere.test git-upload-pack \'owner/library.git\'');
+    expect(output).toContain('plain ssh git@elsewhere.test git-upload-pack \'owner/library.git\'');
     // The person's own `core.sshCommand`, whose key the sandbox hides.
     expect(output).toContain('Permission denied (publickey).');
     // `-G` asks for the settings of the project's host, and connects to none.
