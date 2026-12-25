@@ -49,7 +49,7 @@ html.v3 .card-window .dialog-keys b {
 
 /* Every row the arrows and the pointer can land on: a fill under the pointer, a stronger one and a
    ring where the keys are. */
-html.v3 .card-window .card-detail-stop:not(.base-button) {
+html.v3 .card-window .card-detail-stop:not(.base-button, .card-detail-comment) {
   border-radius: var(--radius-row);
 }
 
