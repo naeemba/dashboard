@@ -152,6 +152,7 @@ export function runnerServer({ folder, start: startAgent, app, idle, stopScope, 
     }
     // The last one: nothing the agent left in the background is there any more to change anything.
     await look(held);
+    held.process.release?.();
     // The sandbox takes all of its own with it.
     const { unit } = held.start.scope;
     if (!held.process.protection.isProtected && unit !== null) await stopScope(unit).catch(() => undefined);
@@ -220,6 +221,7 @@ export function runnerServer({ folder, start: startAgent, app, idle, stopScope, 
       spool = createSpool(spoolFile(folder, start.session), headerOf(start, workingFolder(start.sandbox)), start.after);
     } catch (error: unknown) {
       await stop(started);
+      started.release?.();
       throw error;
     }
     const held: Held = { start, spool, process: started, state: 'unknown', sending: 0, questions: new Map(), looks: Promise.resolve(), isLookDue: false };

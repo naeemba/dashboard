@@ -2,7 +2,7 @@ import { mkdirSync, readdirSync, realpathSync, renameSync, symlinkSync, writeFil
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { temporaryFolder } from '../testing/temporary-folder';
-import { inHeldFolder } from './held-folder';
+import { inHeldFolder, notHeldReason } from './held-folder';
 
 describe.skipIf(process.platform !== 'linux')('a held folder', () => {
   it('stays the one it was when a link takes its place meanwhile', () => {
@@ -24,4 +24,9 @@ describe.skipIf(process.platform !== 'linux')('a held folder', () => {
     for (const name of ['none', 'link', 'link/inner']) expect(inHeldFolder(path.join(base, name), () => true)).toBeNull();
     expect(inHeldFolder(path.join(base, 'real/inner'), () => true)).toBe(true);
   });
+});
+
+it('gives a Mac its own reason, where the folder can be as it was', () => {
+  expect(notHeldReason('/home/one', false)).toContain('on a Mac yet');
+  expect(notHeldReason('/home/one', true)).toContain('/home/one is gone, or');
 });

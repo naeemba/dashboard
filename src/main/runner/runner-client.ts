@@ -143,10 +143,10 @@ export function agentRunners({ folder, socket: ownSocket, launch, store, warn, t
   }
 
   // A runner that was killed looked at nothing its agents did last.
-  function putBackLinks(): void {
+  async function putBackLinks(): Promise<void> {
     if (hasLeft) return;
     try {
-      putBackLinksLeftBehind(folder).forEach(tell);
+      await putBackLinksLeftBehind(folder, tell);
     } catch (error: unknown) {
       warn(`The links to settings that a killed runner left were not looked at: ${failureText(error)}`);
     }
@@ -203,10 +203,10 @@ export function agentRunners({ folder, socket: ownSocket, launch, store, warn, t
         runners.delete(runner);
         for (const pending of calls.values()) pending.reject(new Error(RUNNER_ENDED));
         // Killed, or done and gone before its last word was read. What it left running ends first.
-        const going = endedWithIts(socketPath).then(() => {
+        const going = endedWithIts(socketPath).then(async () => {
           runner.sessions.forEach(finish);
           tellInterrupted();
-          putBackLinks();
+          await putBackLinks();
           goings.delete(going);
           isGone();
         });
@@ -251,7 +251,7 @@ export function agentRunners({ folder, socket: ownSocket, launch, store, warn, t
     const spools = (orMissing(() => readdirSync(spoolFolder(folder))) ?? []).flatMap((name) => /^(.+)\.jsonl$/.exec(name)?.[1] ?? []);
     for (const session of spools) if (!held.includes(session)) finish(session);
     tellInterrupted();
-    putBackLinks();
+    await putBackLinks();
     removeClosedPathsLeftBehind(folder);
   }
 

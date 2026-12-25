@@ -1,6 +1,7 @@
 import { closeSync, constants, fstatSync, lstatSync, openSync, readdirSync, readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import path from 'node:path';
+import { lineDiff } from '../../shared/app/line-diff';
 import { orMissing } from '../app/missing-file';
 import { linkTarget, realPlace } from '../app/real-path';
 import { isInside } from '../panes/shell-directory';
@@ -17,15 +18,18 @@ const GONE = 'gone';
 // Tells two states of a file apart.
 export const stateOf = (file: HookFile | undefined): string => (file === undefined ? GONE : [file.is, file.hash].join(' '));
 
+// No hook and no `.git` pointer is larger. The runner holds every agent, and all of them wait for a read.
+const MOST_BYTES = 4 * 1024 * 1024;
 const MOST_TEXT = 64 * 1024;
 const MOST_LINES = 200;
 
-// The bytes of an ordinary file, or null. Neither a link nor a pipe an agent put there since it was listed
+// The bytes of an ordinary file, or null, also for one that is too large. Neither a link nor a pipe an agent put there since it was listed
 // is opened: the first could lead to a key, and the second would never answer.
 export function readOrdinaryFile(file: string): Buffer | null {
   const open = openSync(file, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
   try {
-    return fstatSync(open).isFile() ? readFileSync(open) : null;
+    const stats = fstatSync(open);
+    return stats.isFile() && stats.size <= MOST_BYTES ? readFileSync(open) : null;
   } finally {
     closeSync(open);
   }
@@ -37,6 +41,8 @@ function readHookFile(file: string): HookFile | null {
   const target = linkTarget(file);
   if (target !== null) return { is: `a link to ${target}` };
   const mode = (stats.mode & 0o777).toString(8);
+  // Nobody can set the time a file's record changed, as they can the time of its last write.
+  if (stats.isFile() && stats.size > MOST_BYTES) return { is: `mode ${mode}, and too large to read: ${stats.size} bytes, changed at ${stats.ctime.toISOString()}` };
   let bytes: Buffer | null = null;
   try {
     bytes = stats.isFile() ? readOrdinaryFile(file) : null;
@@ -69,23 +75,20 @@ export function readHookFiles(named: string | null, top: string, gitFolder: stri
   return Object.fromEntries(found);
 }
 
-// The lines that differ, as one block from the first to the last of them.
-// ponytail: two edits far apart show what is between them as well; a real diff if hooks get long.
+// Of a long change only what was added, so that no removed lines crowd out one that will run.
 function changedLines(before: string, now: string): string {
-  const [old, current] = [before, now].map((text) => (text === '' ? [] : text.split('\n')));
-  let first = 0;
-  while (first < old.length && first < current.length && old[first] === current[first]) first += 1;
-  let same = 0;
-  while (same < old.length - first && same < current.length - first && old[old.length - 1 - same] === current[current.length - 1 - same]) same += 1;
-  const lines = [...old.slice(first, old.length - same).map((line) => `- ${line}`), ...current.slice(first, current.length - same).map((line) => `+ ${line}`)];
-  const left = lines.length - MOST_LINES;
-  return [`line ${first + 1}:`, ...lines.slice(0, MOST_LINES), ...(left > 0 ? [`and ${left} more lines, not shown here: open the file`] : [])].join('\n');
+  const all = lineDiff(before, now);
+  const lines = (all.length > MOST_LINES ? all.filter(({ sign }) => sign === '+') : all).map(({ sign, text }) => `${sign} ${text}`);
+  const left = all.length - Math.min(lines.length, MOST_LINES);
+  return [...lines.slice(0, MOST_LINES), ...(left > 0 ? [`and ${left} more lines, not shown here: open the file`] : [])].join('\n').trimEnd();
 }
 
-export function hookDifference(name: string, before: HookFile | undefined, now: HookFile | undefined): string {
+// `isKnown`: the person has seen this hook before, in whatever version, in this or another worktree.
+export function hookDifference(name: string, before: HookFile | undefined, now: HookFile | undefined, isKnown: boolean): string {
   if (now === undefined) return `${name} is gone.`;
-  const [was, is] = [before, now].map((file) => (file === undefined ? 'new' : file.is));
-  const head = before === undefined ? `${name} is new: ${is}.` : was === is ? `${name} changed.` : `${name} changed: it was ${was}, and is now ${is}.`;
+  const head = before === undefined
+    ? isKnown ? `${name} changed, and this worktree has no earlier version to compare with: ${now.is}.` : `${name} is new: ${now.is}.`
+    : before.is === now.is ? `${name} changed.` : `${name} changed: it was ${before.is}, and is now ${now.is}.`;
   if (before?.text !== undefined && before.text === now.text) return head;
   if (now.text !== undefined) return `${head}\n${changedLines(before?.text ?? '', now.text)}`;
   return now.hash === undefined ? head : `${head}\nIts content is not shown, as it is no text or over ${MOST_TEXT / 1024} KB: open the file.`;

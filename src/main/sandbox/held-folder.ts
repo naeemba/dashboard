@@ -1,4 +1,4 @@
-import { closeSync, constants, openSync, readlinkSync } from 'node:fs';
+import { closeSync, constants, existsSync, openSync, readlinkSync } from 'node:fs';
 
 // Runs `work` on a folder that nothing can swap meanwhile, by the name `work` is given for it. An agent
 // that still runs can put a link in the folder's place between a check of its path and the use of it, and
@@ -26,3 +26,8 @@ export function inHeldFolder<Answer>(folder: string, work: (held: string) => Ans
     closeSync(open);
   }
 }
+
+// Why a link in that folder was not put back, for the person.
+export const notHeldReason = (folder: string, canHold = existsSync('/proc/self/fd')): string => (canHold
+  ? `${folder} is gone, or is now reached through a link, so nothing was changed.`
+  : 'Dashboard does not put links back on a Mac yet, so make it a link again yourself.');

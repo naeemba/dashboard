@@ -1,51 +1,99 @@
 import { randomUUID } from 'node:crypto';
-import { lstatSync, renameSync, symlinkSync } from 'node:fs';
+import { existsSync, lstatSync, renameSync, symlinkSync } from 'node:fs';
 import path from 'node:path';
 import { failureText } from '../../shared/errors/failure';
 import { processAlive } from '../app/process-alive';
-import { followed, linkTarget } from '../app/real-path';
+import { followed, linkTarget, realPlace } from '../app/real-path';
 import { isInside } from '../panes/shell-directory';
 import { bootId } from '../workers/dead-host';
-import { inHeldFolder } from './held-folder';
-import { changeLastShown } from './last-shown';
-import type { ClosedPath } from './sandbox-rules';
+import { committedAt, isAsCommitted } from './committed-files';
+import { inHeldFolder, notHeldReason } from './held-folder';
+import { changeLastShown, readLastShown } from './last-shown';
+import type { ClosedPath, GitFacts } from './sandbox-rules';
 
 // The links on the way to a closed file, `~/.claude/settings.json` into a dotfiles folder for one. No
 // mount holds a link in place, so an agent can put a file of its own there: what each was is noted
 // before the agent runs, and put back after.
 
+type Link = {
+  path: string;
+  target: string;
+  // For one in a working tree, with whether the commit checked out at the start had it: another branch can
+  // then have something else there.
+  tree?: Pick<GitFacts, 'top' | 'own'> & { isCommitted: boolean };
+};
 // `process` and `boot`: the runner that watches it. With that gone, nobody does.
-export type HeldLink = { path: string; target: string; id: string; process: number; boot: string };
-type Link = Pick<HeldLink, 'path' | 'target'>;
-// `isFailed`: it is as bad as before, and will be found at each look.
-export type Found = { title: string; description: string; isFailed?: true };
+export type HeldLink = Link & { id: string; process: number; boot: string };
+// `stays`: it was left as it is, and will be found at each look. Another text means that it changed.
+export type Found = { title: string; description: string; stays?: string };
+
+type HoldOptions = { closed: ClosedPath[]; mayWrite: string[]; git: Pick<GitFacts, 'top' | 'own'> | null };
 
 // Holds every link on the way to these paths that stands in a folder the program may write.
-export function holdLinks(recordsFolder: string, closed: ClosedPath[], mayWrite: string[]): { links: Link[]; release: () => void } {
+export async function holdLinks(recordsFolder: string, { closed, mayWrite, git }: HoldOptions): Promise<{ links: Link[]; release: () => void }> {
   const id = randomUUID();
+  const linksTo = (targetOf?: (file: string) => string | null): string[] => [...new Set(closed.flatMap((one) => followed(one.path, targetOf).links))]
+    .filter((link) => mayWrite.some((folder) => link !== folder && isInside(link, folder)));
+  const isInTree = (link: string): boolean => git !== null && isInside(link, git.top);
+  const committed = new Set<string>();
+  if (git !== null) for (const link of linksTo().filter(isInTree)) {
+    const there = await committedAt(git, link);
+    if (there !== null && Object.keys(there).length > 0 && isAsCommitted(git.top, link, there)) committed.add(link);
+  }
   const held = changeLastShown(recordsFolder, (shown) => {
     // One another agent holds counts as it was before that agent, whatever stands there now: it can have
     // swapped it already.
-    const targets = new Map(shown.heldLinks.map((one) => [one.path, one.target]));
-    const targetOf = (file: string): string | null => targets.get(file) ?? linkTarget(file);
-    const links = new Set(closed.flatMap((one) => followed(one.path, targetOf).links));
-    const own = [...links].filter((link) => mayWrite.some((folder) => link !== folder && isInside(link, folder)))
-      .flatMap((link): Link[] => { const target = targetOf(link); return target === null ? [] : [{ path: link, target }]; });
+    const known = new Map(shown.heldLinks.map((one) => [one.path, one]));
+    const targetOf = (file: string): string | null => known.get(file)?.target ?? linkTarget(file);
+    const own = linksTo(targetOf).flatMap((link): Link[] => {
+      const target = targetOf(link);
+      if (target === null) return [];
+      const tree = known.get(link)?.tree ?? (git !== null && isInTree(link) ? { top: git.top, own: git.own, isCommitted: committed.has(link) } : undefined);
+      return [{ path: link, target, ...(tree !== undefined && { tree }) }];
+    });
     shown.heldLinks.push(...own.map((link) => ({ ...link, id, process: process.pid, boot: bootId() })));
     return own;
   });
   return {
     links: held,
-    release: () => changeLastShown(recordsFolder, (shown) => { shown.heldLinks = shown.heldLinks.filter((one) => one.id !== id); }),
+    release() {
+      try {
+        changeLastShown(recordsFolder, (shown) => { shown.heldLinks = shown.heldLinks.filter((one) => one.id !== id); });
+      } catch {
+        // A full disk. The links count as held until this runner goes, and nothing else depends on it.
+      }
+    },
   };
 }
 
+// By its folder as well: with a link in that folder's place, one of the same text can lead elsewhere.
+const isInRealFolder = (link: string): boolean => realPlace(path.dirname(link)) === path.dirname(link);
+const isInPlace = ({ path: link, target }: Link): boolean => linkTarget(link) === target && isInRealFolder(link);
+
+// Null when the link is as it was, or went with its working tree.
+export async function checkLink(link: Link): Promise<Found | null> {
+  const { tree } = link;
+  if (isInPlace(link) || (tree !== undefined && !existsSync(tree.top))) return null;
+  // As `git switch` leaves it. Undone, the branch would look edited.
+  if (tree?.isCommitted && isInRealFolder(link.path)) {
+    const committed = await committedAt(tree, link.path);
+    if (committed !== null && isAsCommitted(tree.top, link.path, committed)) return {
+      stays: JSON.stringify(committed),
+      title: `${link.path} is no longer the link it was, as the commit checked out there has it otherwise`,
+      description: `It was a link to ${link.target}. It was left as it is, so that the branch does not look edited. An agent can have made that commit: look at it before you start an agent outside the sandbox.`,
+    };
+  }
+  return putBack(link);
+}
+
 // Puts the link back where something else stands. That is moved aside whole, never read and never written
-// in: it can be a link itself, to a file of the person's. Null when the link is as it was.
-export function putBackLink({ path: link, target }: Link): Found | null {
-  if (linkTarget(link) === target) return null;
+// in: it can be a link itself, to a file of the person's.
+function putBack(held: Link): Found | null {
+  // Another look can have done it while git was asked.
+  if (isInPlace(held)) return null;
+  const { path: link, target } = held;
   const failed = (reason: string): Found => ({
-    isFailed: true,
+    stays: 'failed',
     title: `${link} was swapped, and could not be put back`,
     description: `It was a link to ${target}, and an agent can have put something else there. ${reason} Look at it before you start an agent outside the sandbox.`,
   });
@@ -60,24 +108,26 @@ export function putBackLink({ path: link, target }: Link): Found | null {
       symlinkSync(target, place);
       return isTaken;
     });
-    if (isThere === null) return failed(`${folder} is gone, or is now reached through a link, so nothing was changed.`);
+    if (isThere === null) return failed(notHeldReason(folder));
     return {
       title: `${link} was ${isThere ? 'swapped for something else' : 'removed'}, and is a link again`,
       description: `It leads to ${target}, as before. ${isThere ? `What stood there is kept in ${aside}: an agent can have written it, so read it before you use it.` : 'Nothing had taken its place.'}`,
     };
   } catch (error: unknown) {
-    return failed(`${failureText(error)}.`);
+    // Without the paths, which name the open folder and not the link.
+    return failed(`${failureText(error).replace(/, \w+ '.*/s, '')}.`);
   }
 }
 
 // What a killed runner left: at the app's launch, and when a runner goes while the app is there.
-export function putBackLinksLeftBehind(recordsFolder: string): Found[] {
+export async function putBackLinksLeftBehind(recordsFolder: string, tell: (found: Found) => void): Promise<void> {
   const boot = bootId();
-  return changeLastShown(recordsFolder, (shown) => {
-    const isWatched = (one: HeldLink): boolean => one.boot === boot && processAlive(one.process);
-    const left = shown.heldLinks.filter((one) => !isWatched(one));
-    shown.heldLinks = shown.heldLinks.filter(isWatched);
-    // Two agents of that runner can have held the same one.
-    return [...new Map(left.map((one) => [one.path, one])).values()].flatMap((one) => putBackLink(one) ?? []);
-  });
+  const left = readLastShown(recordsFolder).heldLinks.filter((one) => one.boot !== boot || !processAlive(one.process));
+  // Two agents of that runner can have held the same one.
+  for (const link of new Map(left.map((one) => [one.path, one])).values()) {
+    const found = await checkLink(link);
+    if (found !== null) tell(found);
+  }
+  const done = new Set(left.map(({ id }) => id));
+  changeLastShown(recordsFolder, (shown) => { shown.heldLinks = shown.heldLinks.filter(({ id }) => !done.has(id)); });
 }

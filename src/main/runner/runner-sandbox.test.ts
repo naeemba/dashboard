@@ -6,6 +6,7 @@ import { git, useGitTestEnvironment } from '../board/create-task-git-fixture';
 import { isExecutableFile } from '../app/node-on-path';
 import { linkTarget } from '../app/real-path';
 import { FIRST_SWITCHES, type SandboxRequest } from '../sandbox/sandbox-request';
+import { readLastShown } from '../sandbox/last-shown';
 import { describeInSandbox, makeWorld, write, type World } from '../sandbox/sandbox-fixture';
 import { temporaryFolder } from '../testing/temporary-folder';
 import { runnerSuite } from '../testing/windows-skips';
@@ -148,6 +149,7 @@ describeInSandbox('what an agent of the runner changed that runs outside the san
     await exited(place.processes[0]);
     expect(readlinkSync(settings)).toBe('../../dotfiles.json');
     expect(before.found).toEqual([]);
+    expect(readLastShown(runnerFolder(place.userData)).heldLinks).toEqual([]);
     const after = place.app();
     await after.ready;
     expect(after.found).toEqual([`${settings} was swapped for something else, and is a link again`]);
@@ -162,6 +164,23 @@ describeInSandbox('what an agent of the runner changed that runs outside the san
     await until(() => readdirSync(path.dirname(settings)).length === 1 && !isLink(settings));
     place.processes[0].kill('SIGKILL');
     await until(() => app.found.length > 0);
+    expect(readlinkSync(settings)).toBe('../../dotfiles.json');
+  });
+
+  it('is undone at the next launch when the runner was killed with the app closed', async () => {
+    const { settings, linked, swap } = linkedWorld();
+    const place = machine(entry, { environment: { ...process.env, TMPDIR: temporaryFolder('killed-') } });
+    const before = place.app();
+    await before.start(linked(place, 'one'));
+    await before.send('one', text(`do ${swap} && sleep 60`));
+    await until(() => readdirSync(path.dirname(settings)).length === 1 && !isLink(settings));
+    before.leave();
+    place.processes[0].kill('SIGKILL');
+    await exited(place.processes[0]);
+    expect(isLink(settings)).toBe(false);
+    const after = place.app();
+    await after.ready;
+    expect(after.found).toEqual([`${settings} was swapped for something else, and is a link again`]);
     expect(readlinkSync(settings)).toBe('../../dotfiles.json');
   });
 });

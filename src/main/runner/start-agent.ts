@@ -17,6 +17,7 @@ export type StartedAgent = Pick<Exclude<SandboxStart, { refused: string }>, 'pro
   protection: Protection;
   // None without a sandbox: such an agent has the person's full rights, and there is no outside.
   look?: TurnCheck['look'];
+  release?: TurnCheck['release'];
 };
 export type StartAgent = (start: AgentStart) => Promise<StartedAgent | { refused: string }>;
 
@@ -46,7 +47,7 @@ export function agentStarter(folder: string, runtimeFile: string): StartAgent {
     if (!('refused' in started)) {
       const { process, ended } = started;
       if (!started.isProtected) return { process, ended, protection: { isProtected: false, reason: started.reason } };
-      return { process, ended, protection: { isProtected: true, notes: started.notes }, look: started.look };
+      return { process, ended, protection: { isProtected: true, notes: started.notes }, look: started.look, release: started.release };
     }
     if (started.refused !== refusal) return started;
     const open = await startInSandbox({ ...sandbox, switches: { ...sandbox.switches, sandbox: false } }, program, { runtimeFile, scope });

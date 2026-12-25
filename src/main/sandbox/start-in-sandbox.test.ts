@@ -1,9 +1,10 @@
-import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, readFileSync, readlinkSync, renameSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, it } from 'vitest';
 import { git, useGitTestEnvironment } from '../board/create-task-git-fixture';
 import { neverWithin } from '../../shared/testing/until';
 import { describeInSandbox, makeWorld, ran, start, tried, write } from './sandbox-fixture';
+import { readLastShown } from './last-shown';
 import { linkNote } from './sandbox-rules';
 
 useGitTestEnvironment();
@@ -92,9 +93,21 @@ describeInSandbox('a program in the sandbox', () => {
     const link = path.join(world.project, '.git');
     renameSync(link, path.join(world.base, 'linked.git'));
     symlinkSync('../linked.git', link);
-    const { output, notes } = await ran(world, world.request('main', {}, { gitFolder: path.join(world.base, 'linked.git') }), 'echo x > new.txt && git add new.txt && git commit -qm work && echo done; git config core.hooksPath x 2>/dev/null || echo closed');
+    const request = world.request('main', {}, { gitFolder: path.join(world.base, 'linked.git') });
+    const { output, notes } = await ran(world, request, 'echo x > new.txt && git add new.txt && git commit -qm work && echo done; git config core.hooksPath x 2>/dev/null || echo closed');
     expect(output).toBe('done\nclosed\n');
     expect(notes).toEqual([linkNote(link)]);
+
+    // A git folder of the agent's own in its place, which the person's next `git status` would read.
+    const swapping = await start(world, request, 'sh', '-c', 'mkdir mine && rm .git && ln -s mine .git');
+    await swapping.ended;
+    // Until the last look is over, another agent's start still learns where the link led.
+    expect(readLastShown(request.recordsFolder).heldLinks.map(({ target }) => target)).toContain('../linked.git');
+    expect(readlinkSync(link)).toBe('mine');
+    const found: string[] = [];
+    if (swapping.isProtected) await swapping.look(({ title }) => { found.push(title); return true; });
+    expect(found).toContain(`${link} was swapped for something else, and is a link again`);
+    expect(readlinkSync(link)).toBe('../linked.git');
   });
 
   it('lets a read-only agent read the project, keep its own session, and write nothing else', async () => {

@@ -22,8 +22,9 @@ Folder: `src/main/sandbox/`.
   `closed-paths.test.ts`
 - The look after a turn: `turn-check.ts`, `turn-check.test.ts`. What it uses: the project's hooks in
   `hook-files.ts`, git's folder and submodules in `planted-in-git.ts`, links to settings in
-  `settings-links.ts`, and what the person was last shown in `last-shown.ts`. `held-folder.ts` keeps
-  a folder from being swapped while the app changes something in it
+  `settings-links.ts`, what the checked out commit has in `committed-files.ts`, and what the person
+  was last shown in `last-shown.ts`. `held-folder.ts` keeps a folder from being swapped while the
+  app changes something in it
 - The start: `start-in-sandbox.ts`, `start-in-sandbox.test.ts`, `cannot-start.test.ts`
 - What a machine lacks for one, told without a start: `missing-sandbox.ts`
 - The one file that knows the library, run as a thread for each program (sandbox-decision-1):
@@ -136,6 +137,7 @@ app closed ([when, and how the person hears of it](../agents/README.md#the-runne
 | What is found | What happens |
 |---|---|
 | A link on the way to a closed file was swapped, such as `~/.claude/settings.json` into a dotfiles folder | The link is put back. What stood there is moved aside, to `<name>.set-aside-<id>` beside it, and told |
+| Such a link is one the project tracks, and what stands there now is what the checked out commit has, as after `git switch` | It is told. Nothing is undone, or the branch would look edited |
 | A hook of the project's own changed | The difference is shown. Nothing is undone |
 | A new submodule entry with a repository in it, or a known one whose repository was swapped for one of its own | A warning that names its settings. Nothing is undone |
 | A new link in git's folder, in place of a file only git writes: a log, `MERGE_MSG`, `index` and the like | The link is removed, and what it led to is told |
@@ -143,18 +145,22 @@ app closed ([when, and how the person hears of it](../agents/README.md#the-runne
 
 - **Nothing is written through a link.** A swapped one is moved as it is, whatever it leads to. When
   the folder it is in is itself reached through a link by now, nothing is changed, and that is told.
-  On a Mac nothing is put back or removed yet, only told: holding a folder in place needs Linux's
-  `/proc`.
+  On a Mac nothing is put back or removed yet, only told, and the person has to put a link back:
+  holding a folder in place needs Linux's `/proc`.
 - **Hooks are read from the disk**, never asked of git: an agent can write what git answers from.
   All files of the folder `core.hooksPath` names count, with their mode, and for a link where it
   leads. For Husky 9's `.husky/_` it is the folder above. One outside the project is closed, not
-  read.
+  read. A file over 4 MB is not read either: its size and time of change tell its versions apart.
 - **Each thing is told once.** It is compared with what the person was last shown, or with what was
   there before the first agent. That is in `last-shown.json`, in the runner's folder, which no agent
   sees (sandbox-decision-4). A hook shown in one worktree is not shown again when a rebase brings it
   to another. One that no worktree had is shown at the first look in a new worktree: an agent can
   commit a hook without having it in its own. With `hookNotice` off nothing is noted, so switched on
   again it shows what changed.
+- An agent's links count as held until its last look is over, so another agent that starts meanwhile
+  does not take a swapped one for the person's. A link that went with its worktree is no news.
+- A git that gives no answer within 30 seconds is stopped, in a look and at a start: the look says
+  so, and the start is refused.
 - A runner that was killed looks at nothing. The app puts the links back when it notices, or at its
   next launch, and the rest is found when the next agent starts there.
 - A look takes about 11 ms in this repository, and noting what is there before the first agent 0.1
@@ -170,8 +176,9 @@ An agent without the sandbox has the person's full rights, and nothing is looked
   once.
 - An agent makes a repository and adds it with `git add`: a warning comes, and the look itself does
   not run the command in its settings.
+- An agent switches to a branch that has a folder where `main` has the link `.claude`: the folder
+  stays, `git status` is clean, and the person is told.
 - An ordinary turn (files, commits, branches, a stash, a clean-up) shows nothing.
-
 - A worker commits in its worktree. It cannot write in the project's checkout or another worktree.
 - With local servers open, an agent reaches the person's database, and the person's browser reaches
   a server the agent started.

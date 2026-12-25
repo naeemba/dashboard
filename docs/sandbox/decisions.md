@@ -83,4 +83,6 @@ project, and the person would be shown one change twice.
 
 What was found is in the database all the same. It goes there with the session's other lines, and
 `last-shown.json` is changed only after the line is written. A crash between the two shows a thing
-twice and never loses one.
+twice and never loses one. That is so for hooks, submodules and links that are left. A swapped link
+is put back, and a planted one removed, before the line is written: with a full disk, or a runner
+killed right then, the harm is undone and nobody is told.
