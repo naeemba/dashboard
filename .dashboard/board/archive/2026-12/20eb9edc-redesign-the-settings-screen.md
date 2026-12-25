@@ -10,7 +10,7 @@ pullRequest: 748
 assignee: benyamin chehrazi
 agent: terminal 2
 createdAt: 2026-12-21T11:41:41.791Z
-updatedAt: 2026-12-24T21:34:55.842Z
+updatedAt: 2026-12-25T09:17:15.412Z
 finishedAt: 2026-12-24T19:44:45.625Z
 ---
 
@@ -42,3 +42,7 @@ Pull request #748 merged: Settings: sections, a search over every row, and reset
 <!-- comment 2026-12-24T21:34:55.753Z -->
 
 Pull request #748 merged: Settings: sections, a search over every row, and resets https://github.com/naeemba/dashboard/pull/748
+
+<!-- comment 2026-12-25T09:17:15.411Z -->
+
+Follow-up to #748 after the test build: PR #769 adds Save (Enter) and Cancel (Escape) on typed rows, a list of installed monospace fonts with live preview, a list for the budget limit, and a gear at the foot of the drawer's rail. One code review run, both findings fixed.
