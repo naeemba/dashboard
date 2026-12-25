@@ -2,7 +2,7 @@ import type { Permissions, SwitchName } from '../../shared/welcome/welcome';
 import { bindingName } from '../../shared/settings/settings';
 import { icon } from '../app/icons';
 import { choiceRow, groupBox, switchRow } from '../parts/rows';
-import { freedomOf, permissionsFor, switchesOf, type Freedom } from './freedom';
+import { freedomOf, permissionsFor, switchesOf, writtenText, type Freedom } from './freedom';
 import { alertNote, note, part, type Step, type StepContext, type StepRow } from './welcome-step';
 
 // The level and the sandbox's switches of the profile. Each text says what happens today: with no sandbox an
@@ -33,7 +33,7 @@ export function freedomStep(context: StepContext): Step {
   const { read } = state;
   const before: Permissions | null = read === null || read.profile === null ? null : { level: read.profile.level, sandbox: read.profile.sandbox };
   const isProtected = read === null || read.unprotected === null;
-  const options = isProtected ? PROTECTED : UNPROTECTED;
+  const options = [...(isProtected ? PROTECTED : UNPROTECTED), ...(before !== null && freedomOf(before, isProtected) === 'written' ? [writtenOption(before)] : [])];
   const freedom = state.freedom ?? freedomOf(before, isProtected);
   const chosen = options.find(({ value }) => value === freedom) ?? options[0];
   const switches = state.switches ?? switchesOf(before);
@@ -64,7 +64,7 @@ export function freedomStep(context: StepContext): Step {
     body: [
       isProtected ? null : warning(ports.bridge.platform, read?.unprotected ?? ''),
       groupBox({ role: 'radiogroup', label: 'Freedom' }, ...rows.map(({ element }) => element)),
-      isProtected && chosen.value === 'none' ? alertNote(chosen.example) : note(chosen.example),
+      isProtected && (chosen.value === 'none' || (chosen.value === 'written' && before?.sandbox.sandbox === false)) ? alertNote(chosen.example) : note(chosen.example),
     ],
     rows, at: options.indexOf(chosen),
     next: chosen.value === 'own' ? 'Choose the switches' : 'Continue',
@@ -72,6 +72,11 @@ export function freedomStep(context: StepContext): Step {
     hints: [['↑↓', 'choose']],
   };
 }
+
+const writtenOption = (before: Permissions): Option => ({
+  value: 'written', name: 'As it is in settings.json', detail: writtenText(before),
+  example: before.sandbox.sandbox === false ? 'With the sandbox off, an agent can reach everything you can.' : 'Going on keeps it. Another choice takes its place.',
+});
 
 const isSame = (one: Permissions, other: Permissions): boolean => {
   const written = ({ level, sandbox }: Permissions): string => JSON.stringify([level, Object.entries(sandbox).sort(([first], [second]) => first.localeCompare(second))]);

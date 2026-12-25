@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Permissions } from '../../shared/welcome/welcome';
-import { freedomOf, permissionsFor, switchesOf, type Freedom } from './freedom';
+import { freedomOf, permissionsFor, switchesOf, writtenText, type Freedom } from './freedom';
 
 const FIRST = switchesOf(null);
 
@@ -19,11 +19,34 @@ describe('how much freedom agents get', () => {
   });
 
   it('writes the switches that differ, and keeps what the screen does not show', () => {
-    const before: Permissions = { level: 'read-only', sandbox: { internet: ['example.com'], docker: true } };
+    const before: Permissions = { level: 'ask', sandbox: { internet: ['example.com'], docker: true } };
     expect(freedomOf(before, true)).toBe('own');
     expect(switchesOf(before)).toEqual({ ...FIRST, docker: true });
-    expect(permissionsFor('own', { ...FIRST, pushing: false }, before, true)).toEqual({ level: 'read-only', sandbox: { internet: ['example.com'], pushing: false } });
+    expect(permissionsFor('own', { ...FIRST, pushing: false }, before, true)).toEqual({ level: 'ask', sandbox: { internet: ['example.com'], pushing: false } });
     // From no protection to one's own switches is back in the sandbox.
     expect(permissionsFor('own', FIRST, { level: 'go-ahead', sandbox: { sandbox: false } }, true)).toEqual({ level: 'go-ahead', sandbox: {} });
+  });
+
+  it.each<[Permissions, boolean]>([
+    [{ level: 'read-only', sandbox: {} }, true],
+    [{ level: 'read-only', sandbox: {} }, false],
+    [{ level: 'go-ahead', sandbox: { sandbox: false, docker: true } }, true],
+    [{ level: 'ask', sandbox: { sandbox: false } }, true],
+    [{ level: 'go-ahead', sandbox: { readableKeys: true } }, true],
+    [{ level: 'ask', sandbox: { pushing: false } }, false],
+  ])('names no choice for %j, and going on keeps it', (before, isProtected) => {
+    expect(freedomOf(before, isProtected)).toBe('written');
+    expect(permissionsFor('written', FIRST, before, isProtected)).toBe(before);
+  });
+
+  it('keeps nothing that lets an agent out when a person then chooses the switches', () => {
+    const before: Permissions = { level: 'read-only', sandbox: { sandbox: false, readableKeys: true, gitSettings: true, internet: ['example.com'] } };
+    expect(permissionsFor('own', FIRST, before, true)).toEqual({ level: 'ask', sandbox: { internet: ['example.com'] } });
+    expect(writtenText(before)).toBe('level read-only, sandbox off, readableKeys on, gitSettings on, internet example.com');
+  });
+
+  it('leaves the choice the profile already is as it was written', () => {
+    const before: Permissions = { level: 'go-ahead', sandbox: { sandbox: false } };
+    expect(permissionsFor('none', FIRST, before, false)).toBe(before);
   });
 });

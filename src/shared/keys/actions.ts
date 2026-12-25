@@ -322,11 +322,11 @@ export const ACTIONS: readonly ActionEntry[] = [
     group: 'app', scope: 'global',
     action: { kind: 'whats-new' }, mac: 'Ctrl+Shift+L', other: 'Ctrl+Shift+L',
   },
-  // Shift for the reason worktrees above gives. H beside help's own key; Settings has a row for it too.
+  // Shift for the reason worktrees above gives. I for introduction; Settings has a row for it too.
   {
     name: 'welcome', description: 'Walk through the first steps again: agent, project, freedom, workers and look',
     group: 'app', scope: 'global',
-    action: { kind: 'welcome' }, mac: 'Ctrl+Shift+H', other: 'Ctrl+Shift+H',
+    action: { kind: 'welcome' }, mac: 'Ctrl+Shift+I', other: 'Ctrl+Shift+I',
   },
   // Shift for the reason worktrees above gives. J for jump: the next thing waiting on you, in any
   // open project, from wherever you are; the pane the top-right notice names first, while one is up.
