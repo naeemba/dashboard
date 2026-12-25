@@ -1,10 +1,11 @@
 import { spawn } from 'node:child_process';
-import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { useGitTestEnvironment } from '../board/create-task-git-fixture';
+import { realPath } from '../app/real-path';
 import { FIRST_SWITCHES, type SandboxRequest } from '../sandbox/sandbox-request';
-import { describeInSandbox, makeWorld, type World } from '../sandbox/sandbox-fixture';
+import { describeInSandbox, makeWorld, newWorld, write, type World } from '../sandbox/sandbox-fixture';
 import { temporaryFolder } from '../testing/temporary-folder';
 import type { AgentPlace } from './agent-place';
 import type { StoredSession } from './agent-store';
@@ -19,22 +20,40 @@ const STORED = { role: 'worker', project: '/work/api', folder: '/work/api.worktr
 const JOB = { session: 's1', folder: '/work/api.worktrees/fix', command: 'pnpm test' };
 
 describe('what a job of an agent in the sandbox runs as', () => {
+  const base = realPath(newWorld());
+  const [worktree, system] = [path.join(base, 'worktree'), path.join(base, 'system')];
+  for (const folder of [worktree, system]) {
+    write(path.join(folder, 'node'), '');
+    chmodSync(path.join(folder, 'node'), 0o755);
+  }
+  const REQUEST: SandboxRequest = {
+    role: 'worker', worktree, gitFolder: null, agentFolders: [worktree], recipe: { folders: [], settings: [], projectSettings: [] }, switches: FIRST_SWITCHES,
+    moreFolders: [], appFolders: [], cacheFolder: path.join(base, 'cache'), recordsFolder: path.join(base, 'records'), environment: { SECRET: 'the line' },
+  };
   function ports(changes: Partial<JobSandboxPorts> = {}): JobSandboxPorts & { asked: unknown[] } {
     const asked: unknown[] = [];
     return {
       asked, entry: '/app/it\'s/runner-entry.mjs', session: (id) => (id === 's1' ? STORED : undefined), place: () => PLACE,
-      sandboxOf: async (_session, setup) => { asked.push(setup.sandbox); return { environment: { SECRET: 'the line' } } as unknown as SandboxRequest; },
-      environment: async () => ({ PATH: '/bin', GONE: undefined }), ...changes,
+      sandboxOf: async (_session, setup) => { asked.push(setup.sandbox); return REQUEST; },
+      environment: async () => ({ PATH: system, GONE: undefined }), ...changes,
     };
   }
 
   it('is the runner\'s own program, told in a file that only the person can read', async () => {
     const file = path.join(temporaryFolder('job-'), 'j1.start.json');
     const { command, environment } = await sandboxedJob(ports(), JOB, file);
-    expect([command, environment]).toEqual([expect.stringMatching(/^exec node .*runner-entry\.mjs.* --job .*j1\.start\.json/), { PATH: '/bin' }]);
+    expect([command, environment]).toEqual([expect.stringMatching(/^exec .*node' .*runner-entry\.mjs.* --job .*j1\.start\.json/), { PATH: system }]);
     expect(command).not.toContain('pnpm test');
     expect(JSON.parse(readFileSync(file, 'utf8'))).toMatchObject({ sandbox: { environment: { SECRET: 'the line' } }, folder: JOB.folder, command: 'pnpm test' });
     if (process.platform !== 'win32') expect(statSync(file).mode & 0o777).toBe(0o600);
+  });
+
+  // A version manager's node reads the folder it runs in, and the agent writes in the job's.
+  it('starts outside the agent\'s folder, with no node the agent could have put there', async () => {
+    const file = path.join(temporaryFolder('job-'), 'j1.start.json');
+    const { folder, command } = await sandboxedJob(ports({ environment: async () => ({ PATH: [worktree, system].join(path.delimiter) }) }), JOB, file);
+    expect([folder, command]).toEqual([path.dirname(file), expect.stringContaining(path.join(system, 'node')) as string]);
+    await expect(sandboxedJob(ports({ environment: async () => ({ PATH: worktree }) }), JOB, file)).rejects.toThrow('node is not installed');
   });
 
   it('goes without the sandbox only where the session itself has none', async () => {

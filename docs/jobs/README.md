@@ -173,6 +173,8 @@ session was started with, so a job is no way out (jobs-decision-17). For the age
 - Its environment is the session's. A variable the agent set in its own shell is not in it: it goes
   in the command (`job run -- 'CI=1 pnpm test'`).
 - git and `gh` have no sign-in in a job, as there is no [door](../sandbox/README.md#the-door) in it.
+- What makes that sandbox runs outside it, so it starts in the app's own folder and on a `node` no
+  agent can write. With no such `node` the job does not start, and says so.
 - It is the session's own: another agent, or a new conversation in the same pane, cannot stop it.
 
 ## Files

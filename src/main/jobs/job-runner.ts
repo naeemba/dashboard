@@ -32,7 +32,7 @@ export type JobRunnerMain = {
   host: { spawn(request: SpawnRequest): PaneShell; adopt(projectPath: string): { survivor: Survivor; shell: PaneShell }[]; killKept(key: string): void };
   scoped(request: ScopeRequest): Promise<ScopedCommand>;
   // What a job of an agent in the sandbox runs as instead, its words in `file` until it starts (job-sandbox.ts).
-  sandboxed(job: Pick<Job, 'session' | 'folder' | 'command'>, file: string): Promise<Pick<Job, 'command' | 'environment'>>;
+  sandboxed(job: Pick<Job, 'session' | 'folder' | 'command'>, file: string): Promise<Pick<Job, 'folder' | 'command' | 'environment'>>;
   // Each job's own temporary folder, held by its key until it ends: not the asking pane's, which goes
   // when that pane closes, and a job outlives the pane that asked for it (pane-temporary.ts).
   temporary: TemporaryFolders;
@@ -106,13 +106,13 @@ export function jobRunner(main: JobRunnerMain): JobRunner {
     async spawn(job) {
       mkdirSync(logFolder, { recursive: true });
       rmSync(exitFile(job.log), { force: true });
-      const { command, environment: own } = job.session === undefined ? job : await main.sandboxed(job, job.log.replace(/\.log$/, '.start.json'));
+      const { folder, command, environment: own } = job.session === undefined ? job : await main.sandboxed(job, job.log.replace(/\.log$/, '.start.json'));
       const { file: program, args } = jobArguments(command, job.log, own);
       const environment = { ...own, ...temporaryEnvironment(main.temporary.take(jobKey(job.id))) };
       const scoped = await main.scoped({ kind: 'job', id: `${projectName(job.askers[0].paneProject)}-${job.id}`, projectPath: job.askers[0].paneProject, file: program, args, environment });
       listen(job.id, main.host.spawn({
         key: jobKey(job.id), file: program, args, scope: scoped.unit === null ? undefined : scoped,
-        cwd: job.folder, env: environment, cols: 160, rows: 48,
+        cwd: folder, env: environment, cols: 160, rows: 48,
       }));
       return scoped.unit;
     },
