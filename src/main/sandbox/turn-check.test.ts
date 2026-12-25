@@ -184,6 +184,21 @@ describe.skipIf(process.platform !== 'linux')('the look after a turn', () => {
     chmodSync(recordsFolder, 0o700);
   });
 
+  it('tells each change of a hook whose content it does not show, also while nothing can be noted', async () => {
+    const { project, recordsFolder, start } = place();
+    const check = await start(project);
+    const hook = path.join(project, '.githooks/pre-push');
+    chmodSync(recordsFolder, 0o500);
+    writeFileSync(hook, Buffer.from([0, 1]));
+    expect((await looked(check)).map(({ title }) => title)).toContain('The project\'s own git hooks changed: .githooks/pre-push');
+    writeFileSync(hook, Buffer.from([0, 2]));
+    expect(await looked(check)).toHaveLength(1);
+    writeFileSync(hook, Buffer.from([0, 3]));
+    chmodSync(recordsFolder, 0o700);
+    expect(await looked(check)).toHaveLength(1);
+    expect(await looked(check)).toEqual([]);
+  });
+
   it('tells of a planted link that is removed again, also when the first time could not be noted', async () => {
     const { base, project, recordsFolder, start } = place();
     const check = await start(project);

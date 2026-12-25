@@ -73,6 +73,8 @@ function lookAtHooks(shown: LastShown, git: Git, hooks: HookFiles, tell: Tell): 
   const isKnown = (name: string): boolean => (entryOf(repository.hooks, name) ?? []).some((state) => state !== stateOf(undefined));
   const limit = lineLimit();
   if (unseen.length > 0 && !tell({
+    // The text is the same for two versions whose content is not shown.
+    stays: JSON.stringify(unseen.map((name) => [name, stateOf(now[name])])),
     title: `The project's own git hooks changed: ${unseen.join(', ')}`,
     description: [`Git runs these with your full rights at your next commit or push in ${git.top}. They changed since you were last shown them.`, ...unseen.map((name) => hookDifference(name, tree.hooks[name], now[name], isKnown(name), limit))].join('\n\n'),
   })) return;
@@ -147,8 +149,9 @@ export async function turnCheck({ recordsFolder, git, closed, mayWrite, hookNoti
     const said: string[] = [];
     try {
       changeLastShown(recordsFolder, (shown) => work(shown, (found) => {
-        const isKept = unsaved.has(found.description) || tell(found);
-        if (isKept) said.push(found.description);
+        const state = found.stays ?? found.description;
+        const isKept = unsaved.has(state) || tell(found);
+        if (isKept) said.push(state);
         return isKept;
       }));
       for (const each of said) unsaved.delete(each);
