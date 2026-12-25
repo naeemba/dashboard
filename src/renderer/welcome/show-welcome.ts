@@ -2,7 +2,7 @@ import type { DashboardBridge, OpenProjects } from '../../shared/app/bridge';
 import type { Settings } from '../../shared/settings/settings';
 import { openWelcome } from './welcome-view';
 
-// The welcome screen's ways in, out of renderer.ts: a new user's first launch, the settings row and the key.
+// The welcome screen's ways in: a new user's first launch, the settings row and the key.
 export function createWelcome({ bridge, settings, keepSettings, applyProjects, openSlots, isAway, land, notice }: {
   bridge: DashboardBridge;
   settings(): Settings;

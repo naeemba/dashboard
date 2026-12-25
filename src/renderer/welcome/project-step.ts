@@ -1,8 +1,9 @@
 import { relativeAge } from '../../shared/app/age';
 import { icon } from '../app/icons';
+import { part } from '../parts/part';
 import { choiceRow, groupBox } from '../parts/rows';
 import { openChosen } from './opened-project';
-import { part, type Step, type StepContext, type StepRow } from './welcome-step';
+import type { Step, StepContext, StepRow } from './welcome-step';
 
 // The first project: a repository changed lately, any other folder, or none yet.
 

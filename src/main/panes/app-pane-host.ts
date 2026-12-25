@@ -5,7 +5,7 @@ import { stopScope } from '../processes/launch-scopes';
 import { launchPaneHost, paneHost } from './pane-host-client';
 import { olderHostSockets, paneHostAddress, renewPipeToken } from './pane-host-protocol';
 
-// The app's pane host with its real ports, out of core.ts: where its program and its socket are.
+// The app's pane host with its real ports: where its program and its socket are.
 export function appPaneHost({ userData, home, version, buildFolder, lost, log }: {
   userData: string; home: string; version: string; buildFolder: string; lost(message: string): void; log(draft: LogDraft): void;
 }) {

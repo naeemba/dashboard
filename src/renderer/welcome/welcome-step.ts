@@ -89,8 +89,6 @@ export type StepContext = {
   keepSettings(next: Settings): void;
 };
 
-export { part };
-
 export const caption = (text: string): HTMLElement => part('p', 'welcome-caption', text);
 export const note = (...content: (Node | string)[]): HTMLElement => part('p', 'welcome-note', ...content);
 export const alertNote = (text: string): HTMLElement => part('p', 'welcome-note alert', icon('warn'), part('span', '', text));

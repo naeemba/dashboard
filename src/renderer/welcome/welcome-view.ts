@@ -3,6 +3,7 @@ import { openOverlay } from '../app/overlay';
 import { failureText } from '../../shared/errors/failure';
 import { caselessKey, isModified } from '../keys/shortcuts';
 import { baseButton } from '../parts/button';
+import { part } from '../parts/part';
 import { agentStep, filterBox } from './agent-step';
 import { firstStep, readyStep } from './end-steps';
 import { freedomStep } from './freedom-step';
@@ -10,7 +11,7 @@ import type { OpenedProject } from './opened-project';
 import { projectStep } from './project-step';
 import { lookStep, workersStep } from './setting-steps';
 import { welcomeCommand, type WelcomeCommand } from './welcome-keys';
-import { alertNote, part, type Step, type StepContext, type WelcomePorts, type WelcomeState } from './welcome-step';
+import { alertNote, type Step, type StepContext, type WelcomePorts, type WelcomeState } from './welcome-step';
 
 // The welcome screen (docs/welcome): seven steps over the whole window, one at a time.
 
@@ -19,7 +20,7 @@ const STEPS: ((context: StepContext) => Step)[] = [firstStep, agentStep, project
 const LOOKING_STEPS = [agentStep, freedomStep].map((step) => STEPS.indexOf(step));
 // How often main is asked what it has found, while one of them is on the screen.
 const LOOK_AGAIN_MS = 1000;
-// As often with another window in front, where each look can start an agent for nobody.
+// How often with another window in front, where each look can start an agent for nobody.
 const LOOK_AWAY_MS = 15_000;
 
 // Answers the project it opened, for the app to land on.

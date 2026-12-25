@@ -3,12 +3,13 @@ import { DEFAULT_FONT, isOn } from '../../shared/settings/settings';
 import { themeChoices } from '../../shared/settings/theme-choice';
 import { chime } from '../app/needs-notice-view';
 import { selectControl } from '../parts/button';
+import { part } from '../parts/part';
 import { groupBox, plainRow, switchRow } from '../parts/rows';
 import { chooseOption, type SelectOption } from '../parts/select';
 import { installedMonospaceFonts } from '../settings/font-choice';
 import { toggled } from '../settings/settings-rows';
 import { limits, seats, seatsText } from './worker-seats';
-import { caption, part, type Step, type StepContext, type StepRow } from './welcome-step';
+import { caption, type Step, type StepContext, type StepRow } from './welcome-step';
 
 // The two steps whose rows are settings: each is taken the moment it is chosen. Every change starts from the
 // live settings, not those the step was drawn with: the file may have changed since.

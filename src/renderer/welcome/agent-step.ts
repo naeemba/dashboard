@@ -3,9 +3,10 @@ import { bindingName } from '../../shared/settings/settings';
 import { ranked } from '../../shared/app/fuzzy';
 import { icon } from '../app/icons';
 import { baseButton } from '../parts/button';
+import { part } from '../parts/part';
 import { choiceRow, groupBox, plainRow } from '../parts/rows';
 import { chosenAgent, commandOf, currentAgent, detailOf, isFound, modelOf, wayOn, type AgentCommand } from './agent-choice';
-import { alertNote, caption, note, part, type Step, type StepContext, type StepRow } from './welcome-step';
+import { alertNote, caption, note, type Step, type StepContext, type StepRow } from './welcome-step';
 
 // The agent that everything else runs on, and the model of one that needs it named.
 

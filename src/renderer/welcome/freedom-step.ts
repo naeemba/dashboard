@@ -1,9 +1,10 @@
 import type { Permissions, SwitchName } from '../../shared/welcome/welcome';
 import { bindingName } from '../../shared/settings/settings';
 import { icon } from '../app/icons';
+import { part } from '../parts/part';
 import { choiceRow, groupBox, switchRow } from '../parts/rows';
 import { freedomOf, isLeftAlone, permissionsFor, permissionsIn, switchesOf, writtenText, type Freedom } from './freedom';
-import { alertNote, note, part, type Step, type StepContext, type StepRow } from './welcome-step';
+import { alertNote, note, type Step, type StepContext, type StepRow } from './welcome-step';
 
 // The level and the sandbox's switches of the profile. Each text says what happens today: with no sandbox an
 // agent asks, whatever its level (docs/welcome).

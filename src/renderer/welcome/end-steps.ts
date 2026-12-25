@@ -3,8 +3,9 @@ import { ACTIONS } from '../../shared/keys/actions';
 import { bindingName } from '../../shared/settings/settings';
 import { keycaps } from '../keys/keycaps';
 import { columnGlyph, drawGlyph } from '../parts/glyphs';
+import { part } from '../parts/part';
 import { groupBox, plainRow } from '../parts/rows';
-import { note, part, type Step, type StepContext } from './welcome-step';
+import { note, type Step, type StepContext } from './welcome-step';
 
 // The first and the last step, which only tell.
 
