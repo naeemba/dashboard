@@ -1,9 +1,8 @@
-import { lstatSync } from 'node:fs';
 import path from 'node:path';
 import { lineDiff } from '../../shared/app/line-diff';
 import { linkTarget, realPlace } from '../app/real-path';
 import { isInside } from '../panes/shell-directory';
-import { digestFile, MOST_READ, readFolder, readLimit, type ReadLimit } from './ordinary-file';
+import { digestFile, MOST_READ, readFolder, readLimit, statsOf, type ReadLimit } from './ordinary-file';
 
 // A project's own hook files, read from the disk. Git is not asked what changed: an agent can write what
 // it answers from (rule 1 of docs/research/v3-trial.md).
@@ -26,8 +25,9 @@ const MOST_LINES = 200;
 const MOST_LINES_IN_ALL = 400;
 
 async function readHookFile(file: string, limit: ReadLimit, textLimit: ReadLimit): Promise<HookFile | null> {
-  const stats = lstatSync(file, { throwIfNoEntry: false });
+  const stats = statsOf(file);
   if (stats === undefined) return null;
+  if (stats === null) return { is: 'a file that cannot be read' };
   const target = linkTarget(file);
   if (target !== null) return { is: `a link to ${target}` };
   const mode = (stats.mode & 0o777).toString(8);
@@ -52,9 +52,9 @@ export async function readHookFiles(named: string | null, top: string, gitFolder
   const listed: { file: string; size: number }[] = [];
   const found: [string, HookFile][] = [];
   const list = (file: string): void => {
-    const stats = lstatSync(file, { throwIfNoEntry: false });
+    const stats = statsOf(file);
     if (stats === undefined) return;
-    if (!stats.isDirectory()) {
+    if (stats !== null && !stats.isDirectory()) {
       listed.push({ file, size: stats.size });
       return;
     }

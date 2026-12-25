@@ -3,7 +3,7 @@ import path from 'node:path';
 import { linkTarget, realPlace } from '../app/real-path';
 import { isInside } from '../panes/shell-directory';
 import { inHeldFolder } from './held-folder';
-import { readFolder, readPointer } from './ordinary-file';
+import { readFolder, readPointer, statsOf } from './ordinary-file';
 import type { GitFacts } from './sandbox-rules';
 
 // What an agent can leave in a repository that acts later, in the person's own terminal: a link in the git
@@ -19,23 +19,33 @@ export const CANNOT_OPEN = '';
 // followed, and what is closed to the agent is passed over.
 export function linksInGit(parts: string[], closed: string[] = []): Record<string, string> {
   const found: [string, string][] = [];
-  const look = (file: string, isFolder: boolean): void => {
+  // `mayBeFolder`: also a link just listed, as one that cannot be read is told as such a folder is.
+  const look = (file: string, mayBeFolder: boolean): void => {
     if (closed.includes(file)) return;
     const target = linkTarget(file);
     if (target !== null) found.push([file, target]);
-    if (target !== null || !isFolder) return;
+    if (target !== null || !mayBeFolder) return;
     const entries = readFolder(file);
     if (entries === null) found.push([file, CANNOT_OPEN]);
     for (const entry of entries ?? []) {
-      if (entry.isDirectory() || entry.isSymbolicLink()) look(path.join(file, entry.name), entry.isDirectory());
+      if (entry.isDirectory() || entry.isSymbolicLink()) look(path.join(file, entry.name), true);
     }
   };
-  for (const part of parts) look(part, lstatSync(part, { throwIfNoEntry: false })?.isDirectory() ?? false);
+  for (const part of parts) {
+    const stats = statsOf(part);
+    look(part, stats === null || stats?.isDirectory() === true);
+  }
   return Object.fromEntries(found);
 }
 
-// Whether what was found there before is gone: the link, or what kept the folder from being opened.
-export const isGone = (file: string, target: string): boolean => (target === CANNOT_OPEN ? readFolder(file) !== null : linkTarget(file) === null);
+// Whether what was found there before is gone: the link, or what kept the folder from being opened. Not
+// while a folder on the way is closed: a link of the person's would be new to them once it is open again.
+export function isGone(file: string, target: string): boolean {
+  const stats = statsOf(file);
+  if (stats === null) return false;
+  if (target !== CANNOT_OPEN) return stats?.isSymbolicLink() !== true;
+  return stats?.isDirectory() !== true || readFolder(file) !== null;
+}
 
 // Files git writes by itself, and never as a link.
 const GITS_OWN_FILES = [
@@ -63,13 +73,18 @@ export function isSurelyPlanted(link: string, { shared, own }: GitFolders): bool
   });
 }
 
-// Takes a planted link away, never what it leads to. False when it is not there as it was seen any more.
+// Takes a planted link away, never what it leads to. False when it is not there as it was seen any more, or
+// the folder it is in cannot be written.
 export function removeLink(link: string, target: string): boolean {
   return inHeldFolder(path.dirname(link), (held) => {
     const place = path.join(held, path.basename(link));
     if (linkTarget(place) !== target) return false;
-    unlinkSync(place);
-    return true;
+    try {
+      unlinkSync(place);
+      return true;
+    } catch {
+      return false;
+    }
   }) ?? false;
 }
 

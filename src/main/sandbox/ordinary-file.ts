@@ -1,4 +1,4 @@
-import { accessSync, closeSync, constants, fstatSync, openSync, readdirSync, readFileSync, type Dirent } from 'node:fs';
+import { accessSync, closeSync, constants, fstatSync, lstatSync, openSync, readdirSync, readFileSync, type Dirent, type Stats } from 'node:fs';
 import { open } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { orMissing } from '../app/missing-file';
@@ -43,17 +43,27 @@ export async function digestFile(file: string, limit: ReadLimit, algorithm = 'sh
   }
 }
 
-// Nothing for a folder that is gone, and null for one without the right to list it or to open what is in
-// it: an agent can take that away, and what else is looked at must not depend on it.
+// What stands at that path itself, no link followed. Undefined for nothing, and null when nobody can say: an
+// agent can close a folder on the way, or make the path too long, and the rest of a look must go on.
+export function statsOf(file: string): Stats | undefined | null {
+  try {
+    return lstatSync(file, { throwIfNoEntry: false });
+  } catch (error: unknown) {
+    // A file in the place of a folder on the way: nothing can be there.
+    return (error as NodeJS.ErrnoException).code === 'ENOTDIR' ? undefined : null;
+  }
+}
+
+// Nothing for a folder that is gone, and null for one that cannot be listed, or whose entries cannot be
+// opened, for whatever reason.
 export function readFolder(folder: string): Dirent[] | null {
   try {
     return orMissing(() => {
       accessSync(folder, constants.R_OK | constants.X_OK);
       return readdirSync(folder, { withFileTypes: true });
     }) ?? [];
-  } catch (error: unknown) {
-    if ((error as NodeJS.ErrnoException).code === 'EACCES') return null;
-    throw error;
+  } catch {
+    return null;
   }
 }
 

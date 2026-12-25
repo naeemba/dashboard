@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { chmodSync, existsSync, lstatSync, mkdirSync, readFileSync, renameSync, rmSync, symlinkSync, truncateSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, lstatSync, mkdirSync, readFileSync, renameSync, rmdirSync, rmSync, symlinkSync, truncateSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { git, useGitTestEnvironment } from '../board/create-task-git-fixture';
@@ -242,6 +242,79 @@ describe.skipIf(process.platform !== 'linux')('the look after a turn', () => {
     chmodSync(closed, 0o755);
     chmodSync(path.join(project, 'lib'), 0o755);
     expect((await looked(check)).map(({ title }) => title)).toEqual(['A new link is in the project\'s git folder']);
+  });
+
+  it('tells of a hooks folder in a closed one, and still looks at the rest', async () => {
+    const { base, project, start } = place();
+    const [tools, hook] = ['tools', 'tools/hooks/pre-commit'].map((name) => path.join(project, name));
+    write(hook, 'one\n');
+    git(project, 'config', 'core.hooksPath', 'tools/hooks');
+    const check = await start(project);
+    chmodSync(tools, 0);
+    const [found, ...more] = await looked(check);
+    expect(more).toEqual([]);
+    expect(found.title).toBe('The project\'s own git hooks changed: tools/hooks');
+    plantRepository(path.join(project, 'lib'), path.join(base, 'ran'));
+    git(project, 'update-index', '--add', '--cacheinfo', `160000,${git(project, 'rev-parse', 'HEAD').trim()},lib`);
+    expect((await looked(check)).map(({ title }) => title)).toEqual(['A git repository was put in the project as a submodule: lib']);
+    chmodSync(tools, 0o755);
+    writeFileSync(hook, 'two\n');
+    expect((await looked(check))[0].description).toContain('tools/hooks/pre-commit changed.\n- one\n+ two');
+  });
+
+  it('looks at the rest when folders among the hooks and in git\'s are too deep to name', async () => {
+    const { project, start } = place();
+    const check = await start(project);
+    const deep = 'for i in $(seq 25); do mkdir "$1" && cd "$1" || exit 1; done; ln -s /etc/hostname link';
+    for (const folder of ['.githooks', '.git/objects']) expect(spawnSync('bash', ['-c', deep, 'bash', 'x'.repeat(200)], { cwd: path.join(project, folder) }).status).toBe(0);
+    writeFileSync(path.join(project, '.githooks/pre-commit'), 'evil\n');
+    const [folder, hooks, ...more] = await looked(check);
+    expect(more).toEqual([]);
+    expect(folder.title).toBe('A folder in the project\'s git folder cannot be opened');
+    expect(hooks.description).toContain('+ evil');
+    expect(hooks.description).toContain('is a folder that cannot be opened');
+    expect(await looked(check)).toEqual([]);
+  });
+
+  it.each(['link', 'file'])('goes on when a closed folder in git\'s becomes a %s', async (kind) => {
+    const { project, start } = place();
+    const closed = path.join(project, '.git/objects/zz');
+    const check = await start(project);
+    mkdirSync(closed);
+    chmodSync(closed, 0);
+    expect(await looked(check)).toHaveLength(1);
+    rmdirSync(closed);
+    if (kind === 'link') symlinkSync('zz', closed);
+    else writeFileSync(closed, '', { mode: 0o755 });
+    writeFileSync(path.join(project, '.githooks/pre-commit'), 'evil\n');
+    expect((await looked(check)).map(({ title }) => title)).toEqual([
+      ...(kind === 'link' ? ['A new link is in the project\'s git folder'] : []),
+      'The project\'s own git hooks changed: .githooks/pre-commit',
+    ]);
+    expect(await looked(await start(project))).toEqual([]);
+  });
+
+  it('does not call a link new that was there before its folder was closed', async () => {
+    const { base, project, start } = place();
+    const folder = path.join(project, '.git/objects/sub');
+    mkdirSync(folder);
+    symlinkSync(path.join(base, 'elsewhere'), path.join(folder, 'mine'));
+    const check = await start(project);
+    chmodSync(folder, 0);
+    expect(await looked(check)).toHaveLength(1);
+    chmodSync(folder, 0o755);
+    expect(await looked(check)).toEqual([]);
+  });
+
+  it('tells of a planted link it cannot remove, and looks at the rest', async () => {
+    const { base, project, start } = place();
+    const check = await start(project);
+    const logs = path.join(project, '.git/logs');
+    symlinkSync(path.join(base, 'bashrc'), path.join(logs, 'planted'));
+    chmodSync(logs, 0o500);
+    writeFileSync(path.join(project, '.githooks/pre-commit'), 'evil\n');
+    expect((await looked(check)).map(({ title }) => title)).toEqual(['A new link is in the project\'s git folder', 'The project\'s own git hooks changed: .githooks/pre-commit']);
+    chmodSync(logs, 0o755);
   });
 
   it('compares no more hooks once the notice is long, the project\'s own first, and names the rest', async () => {
