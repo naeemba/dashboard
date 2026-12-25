@@ -96,6 +96,7 @@ describe('the copying of a spool', () => {
     idle('theirs', [{ type: 'terminal', id: 't' }]);
     idle('a subagent');
     expect(last()).toEqual({ kind: 'state', state: 'idle', background: [{ type: 'terminal', id: 't' }] });
+    expect([store.lastState('one', 1)?.state, store.lastState('one', 2)]).toEqual(['idle', undefined]);
     spool.append({ kind: 'opened', session: 'theirs', protection: PROTECTED });
     expect(last()).toBeUndefined();
     spool.close();

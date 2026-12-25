@@ -8,8 +8,8 @@ import type { StoredSession } from './agent-store';
 type Answer = { refused: string } | { output: string };
 const settled = () => new Promise((resolve) => { setImmediate(resolve); });
 
-function wired({ kept = null, last, sessions = {}, open = async () => ({ output: '' }), send = async () => ({ output: '' }) }: {
-  kept?: unknown; last?: Omit<StateRecord, 'kind'>; sessions?: Record<string, { state: StoredSession['state']; agentSession: string | null; reason?: string }>; open?: (input: { session: string }) => Promise<Answer>; send?: (input: { session: string; content: unknown }) => Promise<Answer>;
+function wired({ kept = null, last, lastAt = 1, sessions = {}, open = async () => ({ output: '' }), send = async () => ({ output: '' }) }: {
+  kept?: unknown; last?: Omit<StateRecord, 'kind'>; lastAt?: number; sessions?: Record<string, { state: StoredSession['state']; agentSession: string | null; reason?: string; copied?: number }>; open?: (input: { session: string }) => Promise<Answer>; send?: (input: { session: string; content: unknown }) => Promise<Answer>;
 } = {}) {
   const known = new Map(Object.entries(sessions));
   const pushed: [string, AgentPanePush][] = [];
@@ -25,7 +25,10 @@ function wired({ kept = null, last, sessions = {}, open = async () => ({ output:
   const post = (id: string, text: string) => panes.tell(id, text)?.then((refused) => { if (refused !== null) mail.push(text); });
   const panes = agentPanes({
     kept: { read: () => written, write: (value) => { written = value; } },
-    store: { session: (id) => known.get(id) as unknown as StoredSession | undefined, lines: () => lines, openQuestions: () => asked, lastState: () => last && { kind: 'state', ...last } },
+    store: { session: (id) => known.get(id) as unknown as StoredSession | undefined, lines: () => lines, openQuestions: () => asked, lastState: (id, after = 0) => {
+      const said = last ?? (known.get(id)?.state === 'idle' ? { state: 'idle' as const } : undefined);
+      return said && lastAt > after ? { kind: 'state', ...said } : undefined;
+    } },
     actions: {
       open: { call: async (input: { session: string }) => {
         told.push(`open ${input.session}`);
@@ -41,7 +44,7 @@ function wired({ kept = null, last, sessions = {}, open = async () => ({ output:
     ready: Promise.resolve(), newId: () => { made += 1; return `s${made}`; }, changed: () => undefined, agentUp: (id) => { for (const text of mail.splice(0)) void post(id, text); }, push: (id, push) => pushed.push([id, push]),
     notify: (id, state, waiting, { lastMessage, toolStarted } = {}) => { heard.push([id, state, ...(toolStarted ? [`in ${toolStarted.name}`] : []), ...(waiting ? [`waits on ${waiting.background}`] : []), ...(lastMessage === undefined ? [] : [lastMessage])].join(' ')); },
     typedBefore: (id, isTyped) => { if (isTyped) heard.push(`${id} typed`); },
-    atRest: (id, waiting, lastMessage) => heard.push([`${id} at rest`, ...(waiting.background > 0 ? [`waits on ${waiting.background}`] : []), ...(lastMessage === '' ? [] : [lastMessage])].join(', ')), turnOver: (id) => heard.push(`${id} over`), ended: (id, why) => heard.push(`${id} ended: ${why}`),
+    atRest: (id, waiting, lastMessage, isNew) => heard.push([`${id} at rest${isNew ? ' anew' : ''}`, ...(waiting.background > 0 ? [`waits on ${waiting.background}`] : []), ...(lastMessage === '' ? [] : [lastMessage])].join(', ')), turnOver: (id) => heard.push(`${id} over`), ended: (id, why) => heard.push(`${id} ended: ${why}`),
   });
   return { panes, told, heard, lines, pushed, known, asked, mail, post, kept: () => written };
 }
@@ -338,6 +341,7 @@ describe('the panes that hold an agent of the runner\'s', () => {
     ['was paused, and its agent went', { pane: { isPaused: true }, state: 'closed', last: { state: 'idle', background: LEFT } }, ['2:3 at rest, waits on 1, It works', LOST]],
     ['failed', { pane: { isAtWork: true }, state: 'idle', last: { state: 'idle', error: 'No credit' } }, ['2:3 ended: No credit']],
     ['failed, told then, with work left', { state: 'idle', last: { state: 'idle', error: 'No credit', background: LEFT } }, ['2:3 at rest, It works']],
+    ['was paused on work that ended since', { pane: { isPaused: true }, state: 'closed', last: { state: 'idle', background: [] } }, ['2:3 done waits on 0 It works']],
     ['was stopped by the person', { pane: { isAtWork: true }, state: 'idle', last: { state: 'idle', stopped: 'cancelled' } }, ['2:3 at rest, It works']],
     ['never ended', { pane: { isAtWork: true }, state: 'closed', reason: 'stopped', last: { state: 'running' } }, ['2:3 ended: stopped']],
     ['was the person\'s', { pane: { isTyped: true }, state: 'closed', last: { state: 'idle' } }, ['2:3 typed', '2:3 at rest, It works']],
@@ -370,6 +374,15 @@ describe('the panes that hold an agent of the runner\'s', () => {
     expect(heard).toEqual(['2:3 running']);
   });
 
+  it('tells of a question that waits, also in a pane given a text right after the restart', async () => {
+    const { panes, heard, asked } = wired({ kept: [{ ...BACK, isAtWork: true }], sessions: { old: { state: 'needs-you', agentSession: 'theirs' } } });
+    asked.push({ kind: 'question', id: 'q' } as unknown as Question);
+    panes.comeBack(2, '/work/api');
+    await panes.tell('2:3', 'go');
+    await settled();
+    expect(heard.at(-1)).toBe('2:3 blocked');
+  });
+
   it('keeps whose words it was given last, and that its turn left work', async () => {
     const { panes, kept } = wired();
     panes.start('2:3', '/work/api', '/work/api', work);
@@ -380,6 +393,77 @@ describe('the panes that hold an agent of the runner\'s', () => {
     expect(kept()).toMatchObject([{ isTyped: true, isPaused: true }]);
     await panes.tell('2:3', 'And this');
     expect(kept()).toMatchObject([{ isTyped: false, isPaused: false }]);
+  });
+
+  it('tells of the work it left that went with its agent, once', async () => {
+    const paused = async () => {
+      const wire = wired();
+      wire.panes.start('2:3', '/work/api', '/work/api', work);
+      await settled();
+      wire.panes.said('s1', state({ state: 'idle', background: LEFT }));
+      wire.heard.splice(0);
+      return wire;
+    };
+    const closed = (reason: 'agent-ended' | 'time-limit' | 'finished'): SessionLine[] => [{ order: 2, time: '', kind: 'closed', reason }];
+    const died = await paused();
+    died.panes.said('s1', closed('agent-ended'));
+    died.panes.interrupted('s1');
+    expect(died.heard).toEqual([LOST]);
+    const lost = await paused();
+    lost.panes.interrupted('s1');
+    expect(lost.heard).toEqual([LOST]);
+    const quit = await paused();
+    quit.panes.said('s1', closed('finished'));
+    expect([quit.heard, quit.kept()]).toMatchObject([[], [{ isPaused: true }]]);
+  });
+
+  it('ends the pause when the agent says that nothing it left still runs', async () => {
+    const { panes, heard, kept } = wired();
+    panes.start('2:3', '/work/api', '/work/api', work);
+    await settled();
+    panes.said('s1', state({ state: 'idle', background: LEFT }));
+    // It did not say.
+    panes.said('s1', state({ state: 'idle' }));
+    expect(kept()).toMatchObject([{ isPaused: true }]);
+    panes.said('s1', state({ state: 'idle', background: [] }));
+    expect(heard).toEqual(['2:3 running', '2:3 done waits on 1', '2:3 done waits on 0']);
+    expect(kept()).toMatchObject([{ isPaused: false }]);
+  });
+
+  it('settles what the pane was with a new conversation, but not while a text is on its way', async () => {
+    const { panes, heard, kept } = wired({ kept: [{ ...BACK, isPaused: true }], sessions: { old: { state: 'closed', agentSession: 'theirs' } }, last: { state: 'idle', background: LEFT } });
+    panes.comeBack(2, '/work/api');
+    panes.startAgain('2:3');
+    await settled();
+    expect(heard.splice(0)).toEqual(['2:3 at rest anew']);
+    expect(kept()).toMatchObject([{ isAtWork: false, isPaused: false }]);
+    const sent = panes.tell('2:3', 'go');
+    panes.startAgain('2:3');
+    expect(heard).toEqual(['2:3 running']);
+    expect(kept()).toMatchObject([{ isAtWork: true }]);
+    await sent;
+  });
+
+  const UNHEARD = '2:3 ended: the app closed before its agent had the last message';
+  it.each<[string, { state: StoredSession['state']; reason?: string; copied: number; last?: Omit<StateRecord, 'kind'> }, string]>([
+    ['finished', { state: 'closed', reason: 'finished', copied: 5, last: { state: 'idle' } }, UNHEARD],
+    ['failed', { state: 'interrupted', reason: 'the runner ended', copied: 5, last: { state: 'idle', error: 'No credit' } }, UNHEARD],
+    ['finished, its agent still there', { state: 'idle', copied: 5, last: { state: 'idle' } }, UNHEARD],
+    ['finished, and its agent did not start again', { state: 'closed', reason: 'Not signed in', copied: 7 }, '2:3 ended: Not signed in'],
+  ])('does not take the turn before for the one of a text the agent never had: it %s', async (_, { last, ...session }, said) => {
+    const { panes, heard } = wired({ kept: [{ ...BACK, isAtWork: true, givenAt: 5 }], sessions: { old: { agentSession: 'theirs', ...session } }, last, lastAt: 4 });
+    panes.comeBack(2, '/work/api');
+    await settled();
+    expect(heard).toEqual([said]);
+  });
+
+  it('keeps how far the records were when it was given a text', async () => {
+    const { panes, kept } = wired({ kept: [BACK], sessions: { old: { state: 'closed', agentSession: 'theirs', copied: 5 } } });
+    panes.comeBack(2, '/work/api');
+    await panes.tell('2:3', 'go');
+    expect(kept()).toMatchObject([{ givenAt: 5 }]);
+    panes.startAgain('2:3');
+    expect(kept()).toMatchObject([{ givenAt: 0 }]);
   });
 
   // Its line answers only while a pane holds it (app-agents.ts).

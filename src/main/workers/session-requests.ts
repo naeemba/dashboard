@@ -92,7 +92,8 @@ export type SessionAnswers = ((request: SessionRequest) => Promise<SessionReply>
   // A restart brought the pane back with its worker's turn over since before it. Main heard of a finished
   // one then. A pause it is told of only at its ceiling, and that clock died with the app, so it starts
   // again. Without this the pane has no word of its own and reads as at work. `waiting` is what still runs.
-  atRest(id: string, waiting: StopWaiting, lastMessage: string): void;
+  // `isNew`: a new conversation is in the pane, so what was said of the one before no longer holds.
+  atRest(id: string, waiting: StopWaiting, lastMessage: string, isNew?: boolean): void;
   // What the pane's last stop waits on, as `pane list` says it, while worker-roster.ts's pausedAtWork
   // holds for it, else null: the review sweep counts a pause as working and names what it waits on.
   pausedOn(id: string, now: number): string | null;
@@ -722,8 +723,9 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     ended,
     turnOver: (id: string) => stalls.over(id),
     typedBefore: prompts.restore,
-    atRest(id: string, left: StopWaiting, lastMessage: string) {
-      if (states.has(id)) return;
+    atRest(id: string, left: StopWaiting, lastMessage: string, isNew = false) {
+      if (isNew) notices.forget(id);
+      else if (states.has(id)) return;
       const waiting = withJobs(left, ports.jobsWaiting(id));
       states.set(id, { state: 'done', waiting, since: Date.now() });
       if (lastMessage !== '') lastMessages.set(id, lastMessage);

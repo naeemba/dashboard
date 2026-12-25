@@ -61,6 +61,15 @@ describe('a worker at rest since before the restart', () => {
     expect(told).toEqual([expect.stringContaining('has been paused for 30 minutes')]);
   });
 
+  it('is listed done with a new conversation in its pane, and its pause is not told of', async () => {
+    const { answer, list, told } = broughtBack();
+    answer.atRest('2:1', { background: 1, scheduled: 0 }, '');
+    answer.atRest('2:1', NOTHING_LEFT, '', true);
+    expect(await list()).toContain('2:1\tterminal 2\tdone');
+    await vi.advanceTimersByTimeAsync(PAUSE_CEILING_MS);
+    expect(told).toEqual([]);
+  });
+
   it('has the report it ended its turn with', async () => {
     const { answer } = broughtBack();
     answer.atRest('2:1', NOTHING_LEFT, 'It works');

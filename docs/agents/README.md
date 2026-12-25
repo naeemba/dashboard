@@ -277,7 +277,11 @@ session's lines in the records (agents-decision-11). What is its own:
   its last message, and a worker you typed into last is still yours. Main hears
   of a turn that ended while the app was closed, and once of a paused worker
   whose agent went, as the work it waited on went with it. The 30 minutes of a
-  pause that goes on count from the restart.
+  pause that goes on count from the restart. A message the agent never had, as
+  the app closed first, is told as not done, never as the turn before it.
+- **Paused with the app open**, main hears at once that the agent went, and the
+  worker is `done` when the agent says that its background work ended.
+- **`/new`** makes the pane `done` until its next message, whatever it was before.
 - **Mail** from another session or the app goes to it like a message of yours, and
   counts as delivered once the agent has it. What it did not get goes again once
   an agent runs there, each message once, and until then the reason the last start
