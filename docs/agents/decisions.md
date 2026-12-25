@@ -179,3 +179,21 @@ level "ask" untrue. They come back when OpenCode passes the question on.
 
 Its snapshots are what its own undo goes back to, and the app has no such undo. They are a git
 folder an agent can write, whose settings ran a program at the next start.
+
+## agents-decision-14: The runner asks an agent what it has, in the sandbox
+
+2026-12-25. An agent in the sandbox writes its own folder, and what is there can run a program at
+the agent's next start. OpenCode's sign-in file did: an entry in it names a server whose settings
+hold a command. The app started OpenCode outside the sandbox to ask it, so the app ran that command
+with the person's full rights. It holds for every agent, since any of them may have such a file.
+
+- **The runner, and not the app or the command.** A machine with no sandbox starts agents without
+  one, and only the runner knows that a refusal is the machine's: it tried before any agent ran.
+  Tried at each question instead, an agent could fill `/tmp`, have every sandbox refused, and get
+  the next question asked outside. The cost: `dashboard profile` needs the app open to say what a
+  start would use. Its profiles and mistakes are told without it.
+- **With the profile's switches**, or a command an agent limited to a list of sites had left would
+  have the open internet. Less pushing, the shared `/tmp`, Docker and the package stores, as at
+  `read-only`.
+- **Also with the profile's sandbox switched off.** Nobody asked for a program to run by asking what
+  there is to choose from.

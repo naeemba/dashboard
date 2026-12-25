@@ -12,7 +12,7 @@ import { bundleForNode } from '../testing/bundle-for-node';
 import { temporaryFolder } from '../testing/temporary-folder';
 import { agentStore, type AgentStore, type StoredSession } from './agent-store';
 import { agentRunners, type AgentRunners } from './runner-client';
-import { runnerFolder, runnerSocket, type AgentStart } from './runner-protocol';
+import { runnerFolder, runnerSocket, type AgentAsk, type AgentStart } from './runner-protocol';
 import { spoolFolder } from './spool';
 import type { SessionLine } from '../../shared/agents/session-line';
 
@@ -94,6 +94,10 @@ export function machine(entry: string, { finishLimitMs, openLimitMs, environment
   machines.push(made);
   return made;
 }
+
+// The question what an agent has, asked of the one that `start` would start.
+export const askOf = ({ program, sandbox, scope }: AgentStart, more: Partial<AgentAsk> = {}): AgentAsk =>
+  ({ name: 'Stand-in', model: null, options: {}, meta: {}, program, sandbox: { ...sandbox, readOnly: true, mayGoWithout: true, environment: { ...sandbox.environment, STAND_IN_MODELS: 'small,large' } }, scope, ...more });
 
 export const text = (words: string) => [{ type: 'text' as const, text: words }];
 

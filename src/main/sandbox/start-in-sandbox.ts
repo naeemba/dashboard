@@ -162,7 +162,7 @@ const READ_ONLY_NEEDS_SANDBOX = 'Read only is held by the sandbox, so nothing wa
 export async function startInSandbox(asked: SandboxRequest, program: Program, options: StartOptions): Promise<SandboxStart> {
   const request = { ...asked, switches: heldSwitches(asked) };
   if (!request.switches.sandbox) {
-    if (request.readOnly) return { refused: READ_ONLY_NEEDS_SANDBOX };
+    if (request.readOnly && !request.mayGoWithout) return { refused: READ_ONLY_NEEDS_SANDBOX };
     const child = await running(() => spawnIn(request, request.environment, options.scope, program));
     return { ...child, notes: [], isProtected: false, reason: SWITCHED_OFF };
   }

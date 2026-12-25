@@ -83,8 +83,10 @@ export type SandboxRequest = SandboxRole & {
   // Every folder an agent of this app may write, of any project: a link in one is not followed.
   agentFolders: string[];
   // The project, its git folder and `moreFolders` can be read and not written, and the switches that
-  // would let it write anyway are closed. Refused with the sandbox switched off.
+  // would let it write anyway are closed. Refused with the sandbox switched off, unless `mayGoWithout`: an agent
+  // that gets no message, which a machine with no sandbox starts all the same.
   readOnly?: boolean;
+  mayGoWithout?: boolean;
   recipe: SandboxRecipe;
   switches: SandboxSwitches;
   // More folders it may write: the person's package store, folders they added, the manager's pages.

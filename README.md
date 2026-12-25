@@ -348,8 +348,8 @@ where the project's win: `"profiles": { "quick": { "agent": "claude", "effort": 
 `"rules": { "worker": "quick" }`. A profile in projects.yaml can only make a start stricter; to
 loosen one project, put its profiles and rules in settings.json:
 `"projects": { "~/crm": { "rules": … } }`. `dashboard profile list` names each one and any mistake
-in it, and `dashboard profile which worker` says what a start would use, and why. A New Agent
-pane starts by the rule for `main`: with
+in it, and `dashboard profile which worker` says what a start would use, and why, while the app is
+open: it asks the agents. A New Agent pane starts by the rule for `main`: with
 `"profiles": { "open": { "agent": "opencode", "model": "openai/gpt-5-nano" } }` and
 `"rules": { "main": "open" }` it is OpenCode. Name its model: a start with none
 is refused, as OpenCode would take a free one that its makers host. Workers still run on

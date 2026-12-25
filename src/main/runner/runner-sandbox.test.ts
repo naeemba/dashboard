@@ -10,7 +10,7 @@ import { readLastShown } from '../sandbox/last-shown';
 import { describeInSandbox, makeWorld, write, type World } from '../sandbox/sandbox-fixture';
 import { temporaryFolder } from '../testing/temporary-folder';
 import { runnerSuite } from '../testing/windows-skips';
-import { buildRunner, exited, hasBegun, hasSaid, machine, recordsOf, saidIn, stateIs, text, type Machine } from './runner-fixture';
+import { askOf, buildRunner, exited, hasBegun, hasSaid, machine, recordsOf, saidIn, stateIs, text, type Machine } from './runner-fixture';
 import { runnerFolder, type AgentStart } from './runner-protocol';
 
 useGitTestEnvironment();
@@ -47,6 +47,21 @@ describeInSandbox('an agent of the runner in the sandbox', () => {
     // A form asks what only the person knows.
     await app.send('one', text('form'));
     await until(() => app.store.openQuestions('one').length === 1);
+    await app.stopAll();
+  });
+
+  it('is asked what it has in there too, where a program that starts with it reaches nothing outside', async () => {
+    const world = makeWorld();
+    const place = machine(entry);
+    const app = place.app();
+    const [outside, inside] = [path.join(world.project, 'planted'), path.join(world.base, 'cache/planted')];
+    const start = protectedStart(world, place, 'one', 'main', {}, { role: 'manager', folder: path.join(world.base, 'manager') } as Partial<SandboxRequest>);
+    const { program, programArguments } = start.program;
+    const planted = { program: 'sh', programArguments: ['-c', `echo x > "${inside}"; echo x > "${outside}"; exec "$0" "$@"`, program, ...programArguments] };
+    expect(await app.ask(askOf(start, { program: planted }))).toMatchObject({ models: ['small', 'large'] });
+    // The second shows that it ran.
+    expect([existsSync(outside), existsSync(inside)]).toEqual([false, true]);
+    await until(() => !readdirSync(runnerFolder(place.userData)).some((name) => name.startsWith('holds-')));
     await app.stopAll();
   });
 
@@ -284,6 +299,7 @@ runnerSuite('an agent on a machine with no sandbox', { timeout: 60_000 }, () => 
     expect(protection).toEqual({ isProtected: false, reason: expect.stringContaining('The sandbox cannot start') as string });
     await app.send('one', text('ask'));
     await until(() => app.store.openQuestions('one').length === 1);
+    expect(await app.ask(askOf(place.start('one', { sandbox: { ...sandbox, switches: FIRST_SWITCHES } })))).toMatchObject({ models: ['small', 'large'] });
     // A refusal of its own is no reason to go without.
     await expect(app.start(place.start('three', { sandbox: { ...sandbox, switches: FIRST_SWITCHES, role: 'worker', worktree: place.project } as SandboxRequest }))).rejects.toThrow('git has no linked worktree');
     await expect(app.start(place.start('two', { level: 'read-only', sandbox: { ...sandbox, readOnly: true, switches: FIRST_SWITCHES } }))).rejects.toThrow('Read only is held by the sandbox');

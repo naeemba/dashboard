@@ -23,7 +23,7 @@ export type StartedAgent = Pick<Exclude<SandboxStart, { refused: string }>, 'pro
   // Its way out of the sandbox, for a push. None without a sandbox, where git and gh work by themselves.
   door?: Door;
 };
-export type StartAgent = (start: AgentStart) => Promise<StartedAgent | { refused: string }>;
+export type StartAgent = (start: Pick<AgentStart, 'sandbox' | 'program' | 'scope'>) => Promise<StartedAgent | { refused: string }>;
 
 // Why this machine starts nothing in the sandbox, or null when it does.
 async function machineRefusal(folder: string, runtimeFile: string): Promise<string | null> {

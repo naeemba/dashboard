@@ -1,10 +1,13 @@
 import path from 'node:path';
 import type { Content, Question, QuestionAnswer, SessionSetting } from '../../shared/agents/agent-record';
+import type { AgentOffer, OfferQuestion } from '../agents/profiles/agent-offer';
 import type { InstructionPart } from '../agents/instructions/instruction-parts';
 import type { PermissionLevel } from '../agents/profiles/profile';
+import type { Refused } from '../../shared/app/bridge';
 import { hashed } from '../app/hashed';
 import type { ScopedCommand } from '../processes/scope';
 import type { SandboxRequest } from '../sandbox/sandbox-request';
+import type { Found } from '../sandbox/settings-links';
 import type { Program } from '../sandbox/start-in-sandbox';
 
 // What the app and its runner say to each other: one JSON message per line over a unix socket, as the
@@ -56,12 +59,17 @@ export type AgentStart = {
   resume?: { session: string; answered?: AnsweredQuestion };
 };
 
+// An agent asked what it has: started, asked and stopped, with no session and nothing in the records.
+export type AgentAsk = Pick<AgentStart, 'program' | 'sandbox' | 'scope'> & OfferQuestion;
+
 export const NOT_RUNNING = 'This session is not running';
 
 // Each is answered by a `reply` with its id. A `send` or an `answer` to a session that is being stopped has
 // its reply after the `ended`.
 export type RunnerCall =
   | { type: 'start'; start: AgentStart }
+  // Its reply has the `offer`.
+  | { type: 'ask'; ask: AgentAsk }
   | { type: 'send'; session: string; content: Content[] }
   | { type: 'cancel'; session: string }
   | { type: 'answer'; session: string; question: string; answer: QuestionAnswer }
@@ -85,4 +93,6 @@ export type FromRunner =
   | { type: 'grew'; session: string }
   // The runner is done with the session, and writes no more in its spool.
   | { type: 'ended'; session: string }
-  | { type: 'reply'; id: number; refused?: string };
+  // What an agent changed that was only asked what it has: there is no session to tell it in.
+  | { type: 'found'; found: Pick<Found, 'title' | 'description'> }
+  | { type: 'reply'; id: number; refused?: string; offer?: AgentOffer | Refused };

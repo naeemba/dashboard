@@ -1,18 +1,13 @@
-import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
-import { once } from 'node:events';
-import { mkdirSync } from 'node:fs';
+import type { ChildProcessWithoutNullStreams } from 'node:child_process';
 import { settingOf, type ChoiceOption, type SessionOption } from '../../../shared/agents/agent-record';
 import type { Refused } from '../../../shared/app/bridge';
 import { failureText } from '../../../shared/errors/failure';
-import { programOnPath } from '../../app/node-on-path';
-import { appEnvironment } from '../../command/start-app';
 import { connectAgent } from '../acp/agent-connection';
 import { AgentRefusal, SIGN_IN_NEEDED } from '../acp/message-line';
-import type { AgentRecipe } from '../recipes/recipe';
 
 // What an agent says it has, asked before a start: whether the person is signed in, its models, its
-// efforts and its account's limits. It is started, opened in an empty folder with no message, and
-// stopped (agents-decision-8). Outside the sandbox, as nobody tells it to do anything.
+// efforts and its account's limits. It opens a session in an empty folder, with no message
+// (agents-decision-8). The runner starts and stops it, in the sandbox (agents-decision-14).
 
 // Null: the agent has no such choice.
 export type AgentOffer = {
@@ -23,40 +18,28 @@ export type AgentOffer = {
   usedUp: string | null;
 };
 
-type OfferPlace = {
-  // Where programs are looked up: the login shell's PATH.
-  searchPath: string;
-  // An empty one, the same each time: an agent can keep something of its own for every folder it was in.
-  folder: string;
-  patienceMs?: number;
-  platform?: NodeJS.Platform;
+export type OfferQuestion = {
+  // The agent's, for a refusal.
+  name: string;
+  // The one its efforts are asked for. Null for its own choice.
+  model: string | null;
+  options: Record<string, string | boolean>;
+  meta: Record<string, unknown>;
 };
 
 const PATIENCE_MS = 30_000;
-const STOP_MS = 2000;
-
-async function stop(child: ChildProcessWithoutNullStreams): Promise<void> {
-  if (child.pid !== undefined && child.exitCode === null && child.signalCode === null) {
-    const gone = once(child, 'exit');
-    child.kill();
-    const timer = setTimeout(() => child.kill('SIGKILL'), STOP_MS);
-    await gone;
-    clearTimeout(timer);
-  }
-  // A program the agent left running can hold the other ends, and this command would then not end.
-  for (const pipe of [child.stdin, child.stdout, child.stderr]) pipe.destroy();
-}
 
 const valuesOf = (choice: ChoiceOption | undefined): string[] | null => choice?.choices.map(({ value }) => value) ?? null;
+const notSignedIn = (name: string): Refused => ({ refused: `${name} is not signed in` });
 
-async function ask(child: ChildProcessWithoutNullStreams, recipe: AgentRecipe, folder: string, model: string | null): Promise<AgentOffer | Refused> {
+async function ask(child: ChildProcessWithoutNullStreams, { name, model, options: wantedOptions, meta }: OfferQuestion, folder: string): Promise<AgentOffer | Refused> {
   let options: SessionOption[] = [];
   const agent = await connectAgent(child, {
     app: { name: 'dashboard', version: '3' },
     listen: ({ record }) => { if (record.kind === 'details' && record.options !== undefined) ({ options } = record); },
   });
-  if (await agent.signedIn() === false) return notSignedIn(recipe);
-  const open = (wanted: string | null): Promise<string> => agent.open({ folder, options: recipe.options, model: wanted, meta: recipe.innerFenceOff });
+  if (await agent.signedIn() === false) return notSignedIn(name);
+  const open = (wanted: string | null): Promise<string> => agent.open({ folder, options: wantedOptions, model: wanted, meta });
   const first = await open(null);
   const models = settingOf(options, 'model');
   // The efforts are those of the model the session is on.
@@ -71,27 +54,18 @@ async function ask(child: ChildProcessWithoutNullStreams, recipe: AgentRecipe, f
   return { models: valuesOf(models), efforts: valuesOf(efforts), usedUp: usedUp === undefined ? null : usedUp.label ?? usedUp.id };
 }
 
-const notSignedIn = ({ name }: AgentRecipe): Refused => ({ refused: `${name} is not signed in` });
-
-export async function agentOffer(recipe: AgentRecipe, model: string | null, { searchPath, folder, patienceMs = PATIENCE_MS, platform = process.platform }: OfferPlace): Promise<AgentOffer | Refused> {
-  const program = programOnPath(searchPath, recipe.program);
-  if (program === undefined) return { refused: `${recipe.name} is not installed: there is no ${recipe.program} on the PATH of your login shell (npm install -g ${recipe.package})` };
-  // npm puts a shell script and a .cmd there, and `spawn` runs neither on Windows.
-  if (platform === 'win32' && !/\.exe$/i.test(program)) return { refused: `${recipe.name} cannot start: agents installed with npm are not supported on Windows yet` };
-  mkdirSync(folder, { recursive: true });
-  const own = Object.fromEntries(Object.entries(appEnvironment(process.env)).filter(([name]) => !name.startsWith('ELECTRON_')));
-  const child = spawn(program, recipe.arguments, { cwd: folder, env: { ...own, PATH: searchPath, ...recipe.variables }, stdio: 'pipe' });
+export async function agentOffer(child: ChildProcessWithoutNullStreams, question: OfferQuestion, folder: string, patienceMs = PATIENCE_MS): Promise<AgentOffer | Refused> {
+  const { name } = question;
   let timer: NodeJS.Timeout | undefined;
   const tooLate = new Promise<Refused>((resolve) => {
-    timer = setTimeout(() => resolve({ refused: `${recipe.name} did not say what it has in ${patienceMs / 1000} s` }), patienceMs);
+    timer = setTimeout(() => resolve({ refused: `${name} did not say what it has in ${patienceMs / 1000} s` }), patienceMs);
   });
   try {
-    return await Promise.race([ask(child, recipe, folder, model), tooLate]);
+    return await Promise.race([ask(child, question, folder), tooLate]);
   } catch (error: unknown) {
-    if (error instanceof AgentRefusal && error.code === SIGN_IN_NEEDED) return notSignedIn(recipe);
-    return { refused: `${recipe.name} cannot start: ${failureText(error)}` };
+    if (error instanceof AgentRefusal && error.code === SIGN_IN_NEEDED) return notSignedIn(name);
+    return { refused: `${name} cannot start: ${failureText(error)}` };
   } finally {
     clearTimeout(timer);
-    await stop(child);
   }
 }

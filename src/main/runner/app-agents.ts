@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { existsSync, readdirSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
 import type { AgentPanePush, Refused } from '../../shared/app/bridge';
@@ -7,7 +7,7 @@ import type { Channels } from '../app/channels';
 import { cacheHome } from '../app/config-home';
 import { isRefused } from '../actions/action';
 import { agentActions } from '../actions/agent/agent-actions';
-import { startPorts, writtenChoices } from '../agents/profiles/machine-choice';
+import { startPorts, writtenChoices, type AskAgent } from '../agents/profiles/machine-choice';
 import { startChoice } from '../agents/profiles/start-choice';
 import { RECIPES } from '../agents/recipes/recipes';
 import { runProgram } from '../app/git';
@@ -24,7 +24,7 @@ import { recordsFile } from '../records/records-file';
 import type { KeptRows, KeptValue } from '../records/state';
 import { configFolder } from '../settings/settings-store';
 import type { SessionReply, SessionRequest } from '../workers/session-cli';
-import { prepareLaunch, sessionSandbox, type Line } from './agent-launch';
+import { prepareAsk, prepareLaunch, sessionSandbox, type Line } from './agent-launch';
 import { agentLine } from '../line/agent-line';
 import type { Job } from '../jobs/jobs';
 import { sandboxedJob } from './job-sandbox';
@@ -33,6 +33,7 @@ import { registerAgentChannels } from './agent-channels';
 import { agentPlace, type AgentPlace } from './agent-place';
 import { agentRequests } from './agent-requests';
 import { agentStore } from './agent-store';
+import { offerRequests } from './offer-requests';
 import type { MachineFacts } from './agent-request';
 import { foundOnBar } from './found-on-bar';
 import { projectGitFolder } from './project-git-folder';
@@ -135,9 +136,19 @@ export function appAgents(ports: AppAgentsPorts) {
   const launchPorts = {
     recipes: RECIPES, machine, gitFolder: (project: string) => projectGitFolder(project, ports.gitFolders), isExecutable: isExecutableFile, command: ports.command,
   };
+  const offerFolder = path.join(cacheHome(process.env, home), 'dashboard', 'agent-offer');
+  const askAgent: AskAgent = async (recipe, model, sandbox) => {
+    try {
+      mkdirSync(offerFolder, { recursive: true });
+      const asked = await prepareAsk(recipe, { model, sandbox, folder: offerFolder }, launchPorts);
+      return isRefused(asked) ? asked : await runners.ask(asked);
+    } catch (error: unknown) {
+      return { refused: `${recipe.name} cannot start: ${failureText(error)}` };
+    }
+  };
   const actions = agentActions({
     runners, store, newId: randomUUID, place,
-    choose: async ({ project }, purpose, dispatch) => startChoice({ purpose, dispatch }, writtenChoices(project), startPorts(await ports.searchPath())),
+    choose: async ({ project }, purpose, dispatch) => startChoice({ purpose, dispatch }, writtenChoices(project), startPorts(await ports.searchPath(), askAgent)),
     prepare: async (session, setup, at) => prepareLaunch(setup, at, await lineOf(session), { ...launchPorts, scoped: ports.scoped }),
   });
 
@@ -158,8 +169,8 @@ export function appAgents(ports: AppAgentsPorts) {
         return isRefused(prepared) ? prepared : prepared.sandbox;
       },
     }, job, file),
-    // The `agent` command's door on the session socket.
-    requests: (otherwise: (request: SessionRequest) => Promise<SessionReply>) => agentRequests(actions, projectOf, otherwise),
+    // The doors of the `agent` and `profile` commands on the session socket.
+    requests: (otherwise: (request: SessionRequest) => Promise<SessionReply>) => agentRequests(actions, projectOf, offerRequests(askAgent, otherwise)),
     // How many are at work or wait for the person, for the quit's question.
     running: () => agentsAtWork(store.sessions(), runners.holds),
     stopAll: runners.stopAll,

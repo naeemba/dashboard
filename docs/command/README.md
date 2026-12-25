@@ -234,10 +234,10 @@ writes `session-socket` where the command waits for it. Bare `dashboard` with a
 
 Every other `board` verb and move, `project find`, `init`, `add`, `set` and
 `remove` work on files and never start it, `project list` asks it what is open
-and never starts it either, `pr` needs only gh and `budget`,
-`profile` and `guide` nothing: the app already watches each project's `.dashboard` folder. Quitting
-or replacing the app is never the command's, and restarting it only `app restart`'s, onto a build
-installed over it, on the person's yes; it never starts an app.
+and never starts it either, nor does `profile`, which has it ask the agents what they have. `pr`
+needs only gh, and `budget` and `guide` nothing: the app already watches each project's `.dashboard`
+folder. Quitting or replacing the app is never the command's, and restarting it only
+`app restart`'s, onto a build installed over it, on the person's yes; it never starts an app.
 
 ## From the sandbox
 

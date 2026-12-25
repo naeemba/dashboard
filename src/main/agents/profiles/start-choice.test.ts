@@ -166,13 +166,13 @@ describe('what an agent cannot do', () => {
     expect(await whyNot(profile)).toBe(`mine cannot start: ${reason}`);
   });
 
-  it('asks about the model only when an effort depends on it', async () => {
-    const asked: (string | null)[] = [];
+  it('asks about the model only when an effort depends on it, and in the profile\'s own sandbox', async () => {
+    const asked: unknown[] = [];
     const given = ports({});
-    const agents = given.agents.map((agent) => ({ ...agent, offer: (model: string | null) => { asked.push(model); return agent.offer(model); } }));
+    const agents = given.agents.map((agent) => ({ ...agent, offer: (...question: Parameters<typeof agent.offer>) => { asked.push(question); return agent.offer(...question); } }));
     await whyNot({ model: 'large' }, { ...given, agents });
-    await whyNot({ model: 'large', effort: 'low' }, { ...given, agents });
-    expect(asked).toEqual([null, 'large']);
+    await whyNot({ model: 'large', effort: 'low', sandbox: { internet: ['example.com'] } }, { ...given, agents });
+    expect(asked).toEqual([[null, {}], ['large', { internet: ['example.com'] }]]);
   });
 
   it('is told of a choice the agent does not have', async () => {
