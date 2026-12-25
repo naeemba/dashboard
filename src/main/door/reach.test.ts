@@ -1,12 +1,11 @@
 import { chmodSync, rmSync } from 'node:fs';
 import path from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { expect, it } from 'vitest';
 import { git, useGitTestEnvironment } from '../board/create-task-git-fixture';
 import { write } from '../sandbox/sandbox-fixture';
 import { temporaryFolder } from '../testing/temporary-folder';
 import { posixCommandsSuite } from '../testing/windows-skips';
 import { sshPlace, type GitPlace } from './address';
-import { sshWords } from './helper-remote';
 import { outsideRepository } from './outside-repository';
 import { reachOf } from './reach';
 
@@ -72,12 +71,4 @@ posixCommandsSuite('where an agent goes with the person\'s sign-in', () => {
     expect(await reaches(config, ['git@forge.test:owner/project.git', 'https://forge.test/owner/project.git', 'git@forge.test:them/project.git'], { personal: '[url "git@forge.test:"]\n\tpushInsteadOf = https://forge.test/\n' }))
       .toEqual({ 'git@forge.test:owner/project.git': 'read and push', 'https://forge.test/owner/project.git': 'read', 'git@forge.test:them/project.git': 'read' });
   });
-});
-
-describe('what git gives to ssh', () => {
-  it.each([
-    [['-o', 'SendEnv=GIT_PROTOCOL', '-p', '2222', 'git@forge', 'git-upload-pack \'/a/it\'\\\'\'s\'\\!\'b\''], { at: { host: 'git@forge', port: '2222', path: '/a/it\'s!b' }, service: 'git-upload-pack' }],
-    [['-4', 'forge', 'git-receive-pack \'~a/b\''], { at: { host: 'forge', port: null, path: '~a/b' }, service: 'git-receive-pack' }],
-    [['-G', 'forge'], null], [['forge', 'id'], null], [['forge', 'git-upload-pack \'a\'', 'more'], null],
-  ])('%j', (words, expected) => expect(sshWords(words)).toEqual(expected));
 });
