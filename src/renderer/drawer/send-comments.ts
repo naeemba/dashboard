@@ -20,7 +20,8 @@ type SenderPorts = {
   notice(message: string): void;
 };
 
-type Copy = { comment: LineComment; box: WrittenBox; entry: CommentEntry };
+// `name` is what the pane the box is in is called.
+type Copy = { comment: LineComment; box: WrittenBox; entry: CommentEntry; name: string };
 
 // The comments on a branch's diff and the message box of the agent they are for (drawer-decision-16). Each
 // is copied in as it is written, reworded there and taken out again with it. The function answered is the
@@ -37,6 +38,9 @@ export function commentSender(ports: SenderPorts): (page: Page, root: string) =>
     [...copies.values()].filter((copy) => copy.box === box && copy.comment.id !== id).map(({ entry }) => entry);
   const isIn = (text: string, { box, comment, entry }: Copy): boolean => findEntry(text, entry, entriesBeside(box, comment.id)) !== null;
 
+  const nameOf = (agent: CommentAgent): string => paneLabel(paneFromId(agent.pane).index, agent.project);
+  const sentTo = (name: string): string => `Comments sent to ${name}`;
+
   function hear(box: WrittenBox): void {
     if (heard.has(box)) return;
     heard.add(box);
@@ -45,7 +49,9 @@ export function commentSender(ports: SenderPorts): (page: Page, root: string) =>
       const went = inBox.filter((copy) => isIn(text, copy));
       const left = inBox.filter((copy) => !isIn(box.text(), copy));
       for (const { comment } of left) copies.delete(comment.id);
-      if (went.length > 0) diffComments.markSent(went.map(({ comment }) => comment));
+      if (went.length === 0) return;
+      diffComments.markSent(went.map(({ comment }) => comment));
+      ports.notice(sentTo(went[0].name));
     });
   }
 
@@ -56,9 +62,9 @@ export function commentSender(ports: SenderPorts): (page: Page, root: string) =>
     copies.delete(id);
   }
 
-  function write(page: Page, pane: string, box: WrittenBox, comment: LineComment): void {
+  function write(page: Page, agent: CommentAgent, box: WrittenBox, comment: LineComment): void {
     hear(box);
-    const at = isWorker(paneFromId(pane).index) || comment.root === page.project.path ? null : { branch: comment.branch, folder: comment.root.replace(`${page.project.path}/`, '') };
+    const at = isWorker(paneFromId(agent.pane).index) || comment.root === page.project.path ? null : { branch: comment.branch, folder: comment.root.replace(`${page.project.path}/`, '') };
     const entry = commentEntry(comment, at);
     const was = copies.get(comment.id);
     if (was?.box === box) box.edit((text) => replaceEntry(text, was.entry, entry, entriesBeside(box, comment.id)));
@@ -66,7 +72,7 @@ export function commentSender(ports: SenderPorts): (page: Page, root: string) =>
       takeOut(comment.id);
       box.edit((text) => withEntry(text, entry));
     }
-    copies.set(comment.id, { comment, box, entry });
+    copies.set(comment.id, { comment, box, entry, name: nameOf(agent) });
   }
 
   const agentFor = (page: Page, root: string): Promise<CommentAgent | Refused> =>
@@ -82,9 +88,9 @@ export function commentSender(ports: SenderPorts): (page: Page, root: string) =>
     const agent = await agentFor(page, comment.root);
     if ('refused' in agent) return wait(comment, agent.refused);
     const box = ports.boxOf(page, agent.pane);
-    const name = paneLabel(paneFromId(agent.pane).index, agent.project);
+    const name = nameOf(agent);
     if (box === undefined) return wait(comment, `${name} is a terminal, with no message box to copy it into. S sends it`);
-    write(page, agent.pane, box, comment);
+    write(page, agent, box, comment);
     ports.notice(`Comment copied into ${name}'s message box`);
   }
 
@@ -100,16 +106,18 @@ export function commentSender(ports: SenderPorts): (page: Page, root: string) =>
       if ('refused' in agent) return ports.report(`The comments were not sent: ${agent.refused}`);
       for (const { id } of waiting) takeOut(id);
       diffComments.markSent(waiting);
+      ports.notice(sentTo(nameOf(agent)));
     } else {
       // One the person took out of the box by hand stays out, unless the box holds none of them any more:
       // it was emptied, by a restart or the stash key.
       const inBox = waiting.filter(({ id }) => copies.get(id)?.box === box);
       const isEmptied = !inBox.some(({ id }) => isIn(box.text(), copies.get(id) as Copy));
-      for (const comment of isEmptied ? waiting : waiting.filter((each) => !inBox.includes(each))) write(page, agent.pane, box, comment);
+      for (const comment of isEmptied ? waiting : waiting.filter((each) => !inBox.includes(each))) write(page, agent, box, comment);
+      // Said to be sent by `hear`, once a message with them in is out: the screen may refuse it, or run what
+      // is in the box as a command.
       box.submit();
     }
     const { slot, index } = paneFromId(agent.pane);
-    ports.notice(`Comments sent to ${paneLabel(index, agent.project)}`);
     if (slot === page.slot) ports.landed(page, index);
   }
 

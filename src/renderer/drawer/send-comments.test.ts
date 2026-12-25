@@ -22,7 +22,7 @@ const comment = (id: string, over: Partial<LineComment> = {}): LineComment => ({
 const page = { slot: 0, focused: 0, project: { path: '/api' } } as Page;
 
 // A message box as chat-prompt-view.ts makes one, its messages kept.
-function messageBox() {
+function messageBox({ refuses = false } = {}) {
   let value = '';
   const sent: string[] = [];
   const listeners: ((text: string) => void)[] = [];
@@ -30,6 +30,7 @@ function messageBox() {
     text: () => value,
     edit(change) { value = change(value); },
     submit() {
+      if (refuses) return;
       const text = value;
       value = '';
       sent.push(text);
@@ -172,6 +173,14 @@ describe('commentSender', () => {
     at.agent = { pane: '0:0' };
     await send();
     expect(sent[0]).toMatch(/reworded$/);
+  });
+
+  it('says they were sent only once a message with them in is out', async () => {
+    const { box } = messageBox({ refuses: true });
+    const { send, said } = sender({ '0:2': box }, { pane: '0:2' });
+    diffComments.put(comment('a'));
+    await send();
+    expect([said, waiting()]).toEqual([['Comment copied into terminal 3\'s message box'], ['a']]);
   });
 
   it('names the project of an agent on another page, and stays on this one', async () => {
