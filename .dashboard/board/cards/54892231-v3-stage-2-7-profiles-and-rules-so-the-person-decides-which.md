@@ -34,3 +34,7 @@ Working rules: the person is asleep, so pick where there is a sensible answer an
 <!-- comment 2026-12-25T02:19:58.454Z -->
 
 Pull request #765 opened: Profiles and rules, so the person decides which agent does what https://github.com/naeemba/dashboard/pull/765
+
+<!-- comment 2026-12-25T02:19:55.104Z -->
+
+Pull request #765 opened: Profiles and rules, so the person decides which agent does what https://github.com/naeemba/dashboard/pull/765
