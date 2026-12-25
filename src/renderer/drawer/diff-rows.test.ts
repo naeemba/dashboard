@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { parseDiff } from '../../shared/drawer/changes';
 import type { LineComment } from './line-comments';
-import { chosenLines, commentHere, diffKey, diffKeysLine, diffRows, firstRow, lineNow, rowInSight, stepHunk, stepRow, type DiffRow } from './diff-rows';
+import { chosenLines, commentHere, diffKey, diffKeysLine, diffRows, firstRow, lineNow, rowInSight, rowLeft, stepHunk, stepRow, type DiffRow } from './diff-rows';
 
 const hunks = parseDiff(['@@ -1,7 +1,7 @@', ' one', '-two', '+2', ' three', ' four', '-five', ' six', '+seven', ' eight', '@@ -20,2 +20,3 @@', ' twenty', '+new', ' last'].join('\n'));
 const comment = (over: Partial<LineComment> = {}): LineComment => ({
@@ -15,6 +15,14 @@ describe('diffRows', () => {
   it('puts each comment after the last line it is on, by the side it was made on', () => {
     const shown = diffRows(hunks, [comment(), comment({ id: 'old', side: 'before', from: 2, to: 2, quote: ['-two'] }), comment({ id: 'gone', quote: ['+was here'] })]).map(text);
     expect(shown.slice(0, 8)).toEqual(['edit', '"gone"', 'hunk', 'one', 'two', '"old"', '2', '"c1"']);
+  });
+
+  it('has no Edit row with nothing to edit the file in, and the keys never rest on the header left on top', () => {
+    const adrift = comment({ quote: ['+was here'] });
+    expect(diffRows(hunks, [adrift], false).map(text).slice(0, 3)).toEqual(['"c1"', 'hunk', 'one']);
+    const bare = diffRows(hunks, [], false);
+    expect(text(bare[rowLeft(bare, 0)])).toBe('one');
+    expect(text(rows[rowLeft(rows, 1)])).toBe('edit');
   });
 });
 

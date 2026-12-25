@@ -13,6 +13,7 @@ import type { Forge } from '../app/forge';
 import { dirtyWaitNotice, dirtyWaits } from './dirty-wait';
 import { namedFiles } from '../../shared/ship/named-files';
 import { terminalId } from '../../shared/panes/terminals';
+import { isCommandOn } from '../../shared/features/features';
 import type { Ended } from './pull-request-ended';
 import type { DraftMark } from './review-mark';
 import {
@@ -344,10 +345,13 @@ export function reviewSweep(ports: ReviewPorts): ReviewSweep {
   const waits = dirtyWaits();
   // The holds main was told of, so each reason is said once.
   const held = heldNotices();
+  // A review is a worker, and reads and answers its card through the board's command: with either
+  // turned off for the project the sweep starts none, and marks nothing, so it does once both are on.
+  const takesReviews = (projectPath: string) => isCommandOn('pane', projectPath) && isCommandOn('board', projectPath);
   // Whether a review held now starts by itself once the hold ends: the sweep's move starts one only
   // with the loop on and no agent in the sandbox on the branch, a start by hand stopped on a dirty
   // worktree is retried either way, and a card already marked is not retried at all.
-  const startsBySweep = ({ cardId, sandboxed }: WorktreeEntry): boolean => (retries.get(cardId) === true || (!sandboxed && (ports.autoLoop() || retries.has(cardId)))) && !reviewed.has(cardId);
+  const startsBySweep = ({ cardId, sandboxed, projectPath }: WorktreeEntry): boolean => takesReviews(projectPath) && (retries.get(cardId) === true || (!sandboxed && (ports.autoLoop() || retries.has(cardId)))) && !reviewed.has(cardId);
   // `key` is what makes a hold the same one told before, the reason itself unless it names otherwise.
   // `passes`: whether the hold ends by itself (reviewHeldNotice).
   function tellHeld(entry: WorktreeEntry, pullRequest: number | null, reason: string, passes: boolean, key = reason): void {
@@ -448,7 +452,7 @@ export function reviewSweep(ports: ReviewPorts): ReviewSweep {
     // A review already running for it. Asked here rather than first, so the card reaching Done is
     // still seen above and its worktree cleared. No pane is waited for here: the move's review starts
     // through card.review, whose pane.start queues it while every worker slot is held.
-    if (entry.reviewing) return;
+    if (entry.reviewing || !takesReviews(entry.projectPath)) return;
     // Marked whatever the move goes on to do. With review.autoLoop off the card waits in Review, and
     // unmarked the sweep would move it there again every five seconds; `review` takes the mark off
     // again for a card that was only early: its agent back at work, its project closed, or its

@@ -6,6 +6,7 @@ import type { Page } from '../app/page';
 import { bufferLine, cellColumn } from '../panes/pane';
 import type { WidthAt } from '../panes/print-widths';
 import { linksStartingOn, linksTouching, type WrapBuffer } from '../panes/wrapped-links';
+import { isViewOn } from '../../shared/features/features';
 import type { FileLink } from '../../shared/panes/links';
 
 // The two decisions behind both ways of opening a path a pane printed: which paths are on screen and
@@ -39,15 +40,22 @@ export type OpenFileLink = (page: Page, index: number, link: FileLink) => void;
 export type FileLinkEditor = HandoverVoices & {
   startEditor(page: Page): void;
   showEditor(page: Page): void;
+  // With nvim turned off: the file in the project's Files view, or over the page.
+  viewFile(page: Page, file: string, line?: number): void;
 };
 
 // Opening a path, by click or by letter: nvim is started if it is not running, and the page moves to it
 // only once the file is there, so a path that names no file leaves you where you were.
 export function fileLinkOpener(bridge: Pick<DashboardBridge, 'openFile'>, editor: FileLinkEditor): OpenFileLink {
   return (page, index, link) => {
-    editor.startEditor(page);
-    bridge.openFile(page.slot, index, link).then(
+    const inEditor = isViewOn('nvim', page.project.path);
+    if (inEditor) editor.startEditor(page);
+    bridge.openFile(page.slot, index, link, inEditor).then(
       (answer) => {
+        if ('view' in answer) {
+          editor.onError('');
+          return editor.viewFile(page, answer.view, link.line);
+        }
         if ('ok' in answer) editor.showEditor(page);
         sayHandover(answer, editor);
       },

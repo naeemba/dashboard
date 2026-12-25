@@ -1,9 +1,12 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { fileLinkOpener, visibleLinks, type ScreenBuffer } from './file-link-open';
 import type { Page } from '../app/page';
 import type { Handover } from '../../shared/app/bridge';
 import type { FileLink } from '../../shared/panes/links';
 import { nextTurn } from '../../shared/testing/until';
+import { off } from '../../shared/testing/features-off';
+
+vi.mock('../../shared/features/is-feature-on', () => import('../../shared/testing/features-off'));
 
 const COLUMNS = 80;
 
@@ -66,13 +69,14 @@ describe('visibleLinks', () => {
 });
 
 describe('fileLinkOpener', () => {
-  const page = { slot: 2 } as Page;
+  const page = { slot: 2, project: { path: '/work/api' } } as Page;
   const link: FileLink = { start: 0, end: 8, path: 'src/a.ts' };
-  const run = (answer: Promise<Handover>) => {
+  const run = (answer: Promise<Handover | { view: string }>) => {
     const calls: string[] = [];
     const open = fileLinkOpener({ openFile: (slot, index) => { calls.push(`open ${slot} ${index}`); return answer; } }, {
       startEditor: () => calls.push('start'),
       showEditor: () => calls.push('show'),
+      viewFile: (_page, file) => calls.push(`view ${file}`),
       onNotice: (message) => calls.push(`notice ${message}`),
       onError: (message) => calls.push(`error ${message}`),
     });
@@ -88,6 +92,11 @@ describe('fileLinkOpener', () => {
   it('stays put and says why when there is no such file', async () => {
     expect(await run(Promise.resolve({ refused: 'there is no file src/a.ts here' })))
       .toEqual(['start', 'open 2 1', 'notice there is no file src/a.ts here']);
+  });
+
+  it('shows the file in the window with nvim turned off, and starts no nvim', async () => {
+    off.add('editor');
+    expect(await run(Promise.resolve({ view: '/work/api/src/a.ts' }))).toEqual(['open 2 1', 'error ', 'view /work/api/src/a.ts']);
   });
 
   it('reports a call that failed outright', async () => {

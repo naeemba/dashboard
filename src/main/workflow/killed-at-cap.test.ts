@@ -27,10 +27,10 @@ const failed = (command: string, error = 'Exit code 137\nKilled') => ({ hook_eve
 const notice = (answer: string) => (JSON.parse(answer) as { hookSpecificOutput: { hookEventName: string; additionalContext: string } }).hookSpecificOutput;
 
 describe('killedAnswer', () => {
-  // The guard refuses a run it knows is heavy before it starts, so a killed call is one it let through.
+  // With jobs on, the guard refuses a run it knows is heavy before it starts, so a killed call is one it let through.
   it('names the cap and what the job queue takes for a call the kernel killed at the cap during it', async () => {
     const { reading, asked } = machine(1);
-    const output = notice(await killedAnswer(failed('node scripts/big-import.js'), reading));
+    const output = notice(await killedAnswer(failed('node scripts/big-import.js'), reading, true));
     expect(output.hookEventName).toBe('PostToolUseFailure');
     expect(output.additionalContext).toContain("this pane's scope at its 4G cap");
     expect(output.additionalContext).toContain("job run -- '<command>'");
@@ -40,25 +40,25 @@ describe('killedAnswer', () => {
   });
 
   it('claims no cap for a kill with the pane under it: the agents filled their shared memory', async () => {
-    const text = notice(await killedAnswer(failed('pnpm verify'), machine(1, `0::${SCOPE}\n`, events(0)).reading)).additionalContext;
+    const text = notice(await killedAnswer(failed('pnpm verify'), machine(1, `0::${SCOPE}\n`, events(0)).reading, true)).additionalContext;
     expect(text).not.toContain('cap while');
     expect(text).toContain('under its own cap');
   });
 
   it('claims neither the cap nor the shared memory where the scope\'s memory.events cannot be read', async () => {
-    const text = notice(await killedAnswer(failed('pnpm verify'), machine(1, `0::${SCOPE}\n`, null).reading)).additionalContext;
+    const text = notice(await killedAnswer(failed('pnpm verify'), machine(1, `0::${SCOPE}\n`, null).reading, true)).additionalContext;
     expect(text).toMatch(/^Killed for memory: the kernel killed a process in this pane's scope while this ran \(exit 137\)\. If it runs/);
   });
 
   it('adds nothing to a call killed by anything but the memory cap, or that did not end on SIGKILL', async () => {
-    expect(await killedAnswer(failed('pnpm test'), machine(0).reading)).toBe('');
-    expect(await killedAnswer(failed('pnpm test', 'Exit code 1\nFAIL'), machine(1).reading)).toBe('');
-    expect(await killedAnswer({ ...failed('x'), tool_name: 'Read' }, machine(1).reading)).toBe('');
+    expect(await killedAnswer(failed('pnpm test'), machine(0).reading, true)).toBe('');
+    expect(await killedAnswer(failed('pnpm test', 'Exit code 1\nFAIL'), machine(1).reading, true)).toBe('');
+    expect(await killedAnswer({ ...failed('x'), tool_name: 'Read' }, machine(1).reading, true)).toBe('');
   });
 
   it('adds nothing outside an agent scope: an unscoped session, a shell, a job', async () => {
     for (const cgroup of ['0::/user.slice/user-1000.slice/session-2.scope\n', '0::/user.slice/user-1000.slice/user@1000.service/panes.slice/pane-shop-0-a1b2.scope\n', '']) {
-      expect(await killedAnswer(failed('pnpm test'), machine(1, cgroup).reading)).toBe('');
+      expect(await killedAnswer(failed('pnpm test'), machine(1, cgroup).reading, true)).toBe('');
     }
   });
 });

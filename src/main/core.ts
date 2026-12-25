@@ -35,7 +35,7 @@ import { projectActions, registerProjectChannels } from './actions/project/proje
 import { actionRequests, isRefused, registerActions } from './actions/action';
 import { updateActions, type Installer } from './actions/update/update-actions';
 import { sessionRequests } from './workers/session-requests';
-import { poolPorts } from './workers/pane-pool-ports';
+import { budgetInForce, poolPorts } from './workers/pane-pool-ports';
 import { projectRequests } from './projects/project-requests';
 import { MANAGER_FOLDER, projectInSlot } from './manager/manager-terminals';
 import { listOpenedProject } from './projects/projects-write';
@@ -199,7 +199,7 @@ export function startCore(ports: CorePorts) {
   // Which features are on (docs/features). `browser` is made further down: the launch's own write turns none over.
   const refreshFeatures = appFeatureSwitches({
     person: () => settings.features, openProjects: () => projects.flatMap((project) => project?.path ?? []),
-    changed: () => { browser.closeTurnedOff(); refreshSkills(); }, reread: () => tellSettings(settings, shellCommand),
+    changed: () => { browser.closeTurnedOff(); refreshSkills(); remoteHost?.follow(); }, reread: () => tellSettings(settings, shellCommand),
   });
   const tellSettings = (next: Settings, shell: string): void => window.send('settings:change', { settings: next, shellCommand: shell, projectFeatures: featureSwitches().projects });
   const settingsDoors = settingsActions(table, {
@@ -523,7 +523,7 @@ export function startCore(ports: CorePorts) {
   table.handle('usage:read', () => tokenUsage.latest());
 
   // The manager's status line: the reading `budget` decides by, and the usage limit main holds now.
-  table.handle('budget:read', () => ({ reading: readText(WEEKLY_USAGE_FILE), budget: settings.budget, usageLimit: workerAnswers.limitHold() }));
+  table.handle('budget:read', () => ({ reading: readText(WEEKLY_USAGE_FILE), budget: budgetInForce(settings), usageLimit: workerAnswers.limitHold() }));
 
   // Read once at startup and written back whenever the layout changes or a pane's Claude session does,
   // so a crash loses at most the change you were making, or half a minute of sessions.

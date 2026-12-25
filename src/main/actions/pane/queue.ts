@@ -12,7 +12,7 @@ import type { FrictionDraft } from '../../../shared/friction/friction-entry';
 import { budgetNotices, type BudgetHeld } from '../../workers/budget-hold';
 import { isLimitHold } from '../../workers/usage-limit';
 import type { HoldKind } from '../../../shared/workers/worker-roster';
-import { whileOn } from '../../../shared/features/features';
+import { commandRefusal, whileOn } from '../../../shared/features/features';
 import { informationOnly, noticeText, type MainNotice } from '../../messages/notice';
 
 // The app-held pane pool (workers-decision-11): every start of new work, from `pane start`, a ship
@@ -121,7 +121,10 @@ function standing(ports: PaneQueuePorts): Parameters<typeof nextToStart> {
   const budget = () => (ports.pool.budgetRead = ports.budget());
   return [
     ports.pool.entries, taken(ports), ports.cap(), budget,
-    (entry) => readiness(entry, ports.open, () => boardOf(entry.projectPath)),
+    (entry) => {
+      const off = commandRefusal('pane', entry.projectPath);
+      return off === null ? readiness(entry, ports.open, () => boardOf(entry.projectPath)) : { state: 'wait', why: off };
+    },
   ];
 }
 
@@ -270,6 +273,9 @@ const paneStart = action<PaneQueuePorts, PaneStartInput, { output: string }>('pa
   cardIds: ['cardId', 'after'],
   input: startInput,
   async run(ports, { first, ...input }) {
+    // A ship and a review come here by no command, which would have refused them.
+    const off = commandRefusal('pane', input.projectPath);
+    if (off !== null) return { refused: off };
     const board = ports.board(input.projectPath);
     const entry: QueueEntry = { id: `q${ports.pool.next}`, ...input, queuedAt: new Date(ports.now()).toISOString() };
     if (nestedReview(ports, entry)) {
@@ -411,6 +417,8 @@ export function panePool(saved: SavedQueue, main: Omit<PaneQueuePorts, 'pool'>):
     },
     forget: (id) => { ports.pool.ciWaits.delete(id); },
     hold(projectPath, start) {
+      const off = commandRefusal('pane', projectPath);
+      if (off !== null) return off;
       const why = startHeld(ports, projectPath);
       if (why !== null) return `${why}\n${HELD_NEXT}`;
       const { held } = ports.pool;

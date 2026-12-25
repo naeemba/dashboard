@@ -1,7 +1,8 @@
 import './chat.css';
 import './chat-foot.css';
 import type { PermissionMode, PermissionResult } from '@anthropic-ai/claude-agent-sdk';
-import type { ChatCommand } from '../../shared/keys/actions';
+import { actionByName, type ChatCommand } from '../../shared/keys/actions';
+import { isActionOn } from '../../shared/features/features';
 import type { AgentPanePush, ChatContent, DashboardBridge, ChatPreferences } from '../../shared/app/bridge';
 import { createAskPanel } from './chat-ask-view';
 import { createAttachments } from './chat-attachments';
@@ -202,7 +203,8 @@ export function createChatView(options: ChatViewOptions): ChatView {
   };
   foot.addEventListener('click', (event) => {
     const target = event.target instanceof Element ? event.target : null;
-    if (target?.closest(`.${FOOT_WORKERS}`)) openWorkers();
+    // A click does what the popup's key does, and nothing while its feature is off, as the key.
+    if (target?.closest(`.${FOOT_WORKERS}`) && isActionOn(actionByName('claude-workers')!, options.projectPath)) openWorkers();
     if (target?.closest(`.${FOOT_CONTEXT}`)) showContext();
     const setting = target ? footSetting(target.classList) : null;
     if (setting) showFootSetting(setting, commandScreen);

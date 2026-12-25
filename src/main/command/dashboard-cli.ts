@@ -24,7 +24,7 @@ import { commandRefusal, isCommandOn } from '../../shared/features/features';
 // when it was a command of its own, so `dashboard board move <id> Done` and `node "$DASHBOARD_BOARD"
 // move <id> Done` are one parser and cannot drift apart. A new noun is a row in NOUNS, a line in
 // DASHBOARD_USAGE, a row in NOUN_HELP, a branch in the entry and a word of the feature that owns it
-// (features.ts); a new verb belongs to its noun's own parser, never here.
+// (feature-list.ts); a new verb belongs to its noun's own parser, never here.
 //
 // `session` is the old name of `pane`, kept so a skill written against the session command reads
 // the same with `dashboard` in front of it.

@@ -38,6 +38,7 @@ export function startRemoteHost(
   // smaller size keeps every shell shrunk and its share of the output piles up in main.
   const answered = new WeakSet<WebSocket>();
   let nextScreen = 1;
+  let isClosed = false;
 
   const heartbeat = setInterval(whileOn('screen-heartbeat', () => {
     for (const socket of screens.values()) {
@@ -46,6 +47,12 @@ export function startRemoteHost(
     }
   }), heartbeatMs);
   heartbeat.unref();
+
+  function leave(screen: string, address: string): void {
+    if (!screens.delete(screen)) return;
+    ports.onLeave(screen);
+    ports.log({ level: 'info', kind: 'screen', message: `${address} left` });
+  }
 
   function push(socket: WebSocket, frame: Push | Reply): void {
     if (socket.readyState === socket.OPEN) socket.send(encodeFrame(frame));
@@ -67,6 +74,7 @@ export function startRemoteHost(
     socket.on('pong', () => answered.add(socket));
 
     socket.on('message', (raw) => {
+      if (isClosed) return;
       const answer = gateFrame(joined, decodeFrame(String(raw)), ports.token(), ports.version);
       if (answer.action === 'ignore') return;
       if (answer.action === 'close') {
@@ -91,10 +99,7 @@ export function startRemoteHost(
 
     socket.on('close', () => {
       clearTimeout(helloTimer);
-      if (!joined) return;
-      screens.delete(screen);
-      ports.onLeave(screen);
-      ports.log({ level: 'info', kind: 'screen', message: `${address} left` });
+      leave(screen, address);
     });
   });
 
@@ -114,7 +119,11 @@ export function startRemoteHost(
     },
     close() {
       clearInterval(heartbeat);
-      for (const socket of screens.values()) socket.close(1001, 'Host closing');
+      // A socket can take half a minute to go, and until then nothing it says is heard. Its screen
+      // leaves now: a host opened again meanwhile numbers its own from 1, and a late leave took one out.
+      isClosed = true;
+      for (const socket of server.clients) socket.close(1001, 'Host closing');
+      for (const screen of screens.keys()) leave(screen, screen.slice(screen.indexOf('@') + 1));
       server.close();
     },
   };

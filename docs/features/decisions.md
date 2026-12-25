@@ -44,3 +44,15 @@ person's switch alone, since none of its rows is a project's.
 Each process holds the switches in memory and every door asks them, so no door reads a file. A
 command reads both files as it starts. The app reads them on a change to either, and when a project
 opens.
+
+## features-decision-4: An optional feature is a switched one, its row's words in the list
+
+2026-12-26. While features were wired up one at a time, `SWITCHED_FEATURES` named the ones a person
+could turn off, and the settings screen held each row's words. With every optional feature wired, a
+second list could only disagree with the first, so it is derived: `optional: true` is the switch,
+and the type asks for the row's `label` and `about` beside it. A feature that cannot go cleanly yet
+is not marked optional.
+
+Those are words for the screen in a list that otherwise only points at rows. They are there because
+what goes and what stays is a fact about the feature, and a new one gets its row without a second
+file to remember.

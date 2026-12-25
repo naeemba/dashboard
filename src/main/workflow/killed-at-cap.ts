@@ -34,9 +34,10 @@ export function agentScopeOf(cgroupLine: string): { unit: string; path: string }
 }
 
 // What the agent reads beside its killed call: at the pane's `cap`, under it when every agent together
-// filled the agents slice, or, where the scope's memory.events could not be read, neither. The guard
-// refuses a run it knows is heavy before it starts, so a call killed here is one it let through.
-function killedNotice(where: { cap: string } | 'under' | 'unknown', subagent: boolean): string {
+// filled the agents slice, or, where the scope's memory.events could not be read, neither. With
+// `queue` on, the guard refuses a run it knows is heavy before it starts, so a call killed here is one
+// it let through; off, it lets heavy runs go too, and a killed build is what lands here.
+function killedNotice(where: { cap: string } | 'under' | 'unknown', subagent: boolean, queue: boolean): string {
   const ran = 'Killed for memory: the kernel killed a process in this pane\'s scope';
   const killed = where === 'unknown'
     ? `${ran} while this ran (exit 137).`
@@ -44,13 +45,15 @@ function killedNotice(where: { cap: string } | 'under' | 'unknown', subagent: bo
       ? `${ran} while this ran (exit 137), with the pane under its own cap: the agents together filled the memory they share,`
         + ' so the same command may pass once others finish.'
       : `${ran} at its ${where.cap} cap while this ran (exit 137). A pane is boxed for light work, so the same command here is killed again.`;
+  if (!queue) return `${killed} Make it hold less: one test file, a smaller input.`;
   return `${killed} If it runs a whole suite, build, typecheck or lint, or a script that wraps one (\`verify\`, \`ci\`), register`
     + ` that run with ${registerLine('<command>', subagent)} Otherwise make it hold less: one test file, a smaller input.`;
 }
 
 // The hook's answer on stdout for a PostToolUseFailure input, '' for a call it has nothing to add to: not
 // Bash, not killed, outside an agent scope, or killed by something other than the kernel's memory cap.
-export async function killedAnswer(input: Record<string, unknown>, machine: KilledMachine): Promise<string> {
+// `queue` off, the notice names no job queue: `job run` is refused then.
+export async function killedAnswer(input: Record<string, unknown>, machine: KilledMachine, queue: boolean): Promise<string> {
   if (input.tool_name !== 'Bash' || typeof input.error !== 'string' || !KILLED.test(input.error)) return '';
   const scope = agentScopeOf(machine.cgroup());
   if (scope === null) return '';
@@ -62,6 +65,6 @@ export async function killedAnswer(input: Record<string, unknown>, machine: Kill
   // from before the call would tell them apart.
   const [memoryMax, events] = await Promise.all([machine.cgroupFile(folder, 'memory.max'), machine.cgroupFile(folder, 'memory.events')]);
   const counts = killCounts(events);
-  const additionalContext = killedNotice(counts === null ? 'unknown' : counts.atCap > 0 ? { cap: capShown(memoryMax) ?? 'memory' } : 'under', fromSubagent(input));
+  const additionalContext = killedNotice(counts === null ? 'unknown' : counts.atCap > 0 ? { cap: capShown(memoryMax) ?? 'memory' } : 'under', fromSubagent(input), queue);
   return JSON.stringify({ hookSpecificOutput: { hookEventName: 'PostToolUseFailure', additionalContext } });
 }

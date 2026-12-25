@@ -64,6 +64,7 @@ export function createSectionStrip(onPick: (mode: Mode) => void, pages: StripPag
           onPick('pages');
         })));
       }
+      pageNames.hidden = !isOnManager({ mode: 'pages' });
       [...pageNames.children].forEach((item, index) => item.classList.toggle('current', mode === 'pages' && index === pages.current()));
     },
   };

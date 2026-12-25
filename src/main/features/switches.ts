@@ -1,7 +1,7 @@
 import { homedir } from 'node:os';
 import path from 'node:path';
 import { isRecord } from '../../shared/app/is-record';
-import { SWITCHED_FEATURES, type FeatureChoices } from '../../shared/features/feature-switches';
+import { perSwitch, type FeatureChoices } from '../../shared/features/feature-switches';
 import { askedProject } from '../../shared/features/features';
 import { featureSwitches, isFeatureOn, setFeatureSwitches } from '../../shared/features/is-feature-on';
 import { parsedJson } from '../app/parsed-json';
@@ -27,11 +27,12 @@ function anyChooses(): boolean {
 // What is on for the project of an agent of the runner's, in its environment: the sandbox hides the settings.
 export const FEATURES_VARIABLE = 'DASHBOARD_FEATURES';
 export const featuresFor = (project: string): string =>
-  JSON.stringify(Object.fromEntries(SWITCHED_FEATURES.map((name) => [name, isFeatureOn(name, askedProject(project))])));
+  JSON.stringify(perSwitch((name) => isFeatureOn(name, askedProject(project))));
 
 function featuresGiven(words: string | undefined): FeatureChoices | undefined {
   const given = parsedJson(words ?? '');
-  return isRecord(given) && SWITCHED_FEATURES.every((name) => typeof given[name] === 'boolean') ? given as FeatureChoices : undefined;
+  // A session an older app started was handed fewer names: one it does not name is on.
+  return isRecord(given) ? perSwitch((name) => given[name] !== false) : undefined;
 }
 
 // For a command, before it asks any door: `project` is the folder its pane's project is in, null

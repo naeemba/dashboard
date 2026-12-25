@@ -581,7 +581,7 @@ function openScrollback(page: Page): void {
 
 // A file path in a pane, by click or by the hint key; file-link-open.ts holds the order of it.
 const showEditor = (page: Page): void => { if (pages[activeIndex] === page) setMode('nvim'); };
-const openFileLink = fileLinkOpener(bridge, { startEditor, showEditor, ...statusVoices('file') });
+const openFileLink = fileLinkOpener(bridge, { startEditor, showEditor, viewFile, ...statusVoices('file') });
 
 function report(task: Promise<void>): void {
   task.then(

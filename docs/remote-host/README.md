@@ -35,6 +35,8 @@ Folders: `src/main/remote-host/`, `src/shared/remote-host/`, `src/renderer/remot
 - Given only `host.port` is set, when the host starts, then it listens on `127.0.0.1` and a machine
   on the network cannot connect.
 - Given `host.bind` is set in the file, when the host starts, then it listens on that interface.
+- Given the Remote host feature is turned off, then the port closes and each joined screen is
+  dropped; on again, the host listens on the `host.port` it read at launch.
 - Given a hello with a token of a different length, when the host checks it, then it refuses the
   token without throwing.
 - Given the host holds no token, when a screen says hello with an empty one, then the host refuses

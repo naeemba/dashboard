@@ -7,7 +7,8 @@ own (`markets:read` takes its name) every half hour. Alt+R
 (`section-refresh-markets`, any manager section) reads them all now. Alt+E
 (`section-expand-markets`), or a click on the line, opens a second line above it
 with each price's week, month and year change and why a source failed; pressed
-again, it closes.
+again, it closes. With markets or the manager turned off, the line is hidden and
+nothing is read.
 
 ## Files
 
