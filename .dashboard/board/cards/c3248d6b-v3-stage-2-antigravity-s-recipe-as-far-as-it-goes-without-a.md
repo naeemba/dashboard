@@ -1,13 +1,16 @@
 ---
 id: c3248d6b-5c65-48f6-95e6-e25b7b560eac
 title: "v3 stage 2: Antigravity's recipe, as far as it goes without a sign-in"
-column: Todo
-order: 7
+column: Doing
+order: 2
 priority: high
 milestone: v3
 parent: null
+branch: v3-stage-2-antigravity-s-recipe-as-far-as-i
+assignee: Naeem Baghi
+agent: terminal 4
 createdAt: 2026-12-25T21:16:15.522Z
-updatedAt: 2026-12-25T21:16:15.523Z
+updatedAt: 2026-12-25T21:47:35.583Z
 ---
 
 Antigravity (agy acp, ACP version 1) as the third agent. agy 1.6.4 is installed on this machine (/usr/bin/agy), and nobody can sign in here: Google does not offer it to the account's location. Do not look for a way around that. Someone else, who is signed in on their own machine, tries it with the first alpha.
