@@ -247,19 +247,19 @@ export function screenWorkers(ports: ScreenPorts) {
     // when shown or told something, except one the screen host kept, taken up at once so what it did
     // while the app was away is heard, and one a message is still owed. Each says what is known of its turn.
     comeBack(slot: number, projectPath: string): (Saved & { turn: TurnBack })[] {
-      const back = waiting.filter((saved) => saved.projectPath === projectPath);
+      const mine = waiting.filter((saved) => saved.projectPath === projectPath);
       waiting = waiting.filter((saved) => saved.projectPath !== projectPath);
-      const turns = back.map((saved): TurnBack => {
+      const back = mine.map((saved) => {
         const id = terminalId(slot, saved.index);
         add(id, saved, true);
         const kept = ports.host.kept(saved.session);
         if (kept === undefined) ports.sessionLost(screenKey(id));
         if (kept !== undefined || ports.owed(screenKey(id))) ports.start(screenKey(id));
-        if (kept === undefined) return 'lost';
-        return kept.busy ? 'going' : 'over';
+        const turn: TurnBack = kept === undefined ? 'lost' : kept.busy ? 'going' : 'over';
+        return { ...saved, turn };
       });
       if (back.length > 0) save();
-      return back.map((saved, at) => ({ ...saved, turn: turns[at] }));
+      return back;
     },
   };
 }

@@ -12,7 +12,7 @@ import type { KeptValue } from '../records/state';
 // nothing of and `pane landed` closes no pane on.
 export type WorkerStop = { state: WorkerState; waiting?: StopWaiting; left?: StopWaiting; since: number; byUser: boolean };
 
-type SavedStop = { projectPath: string; index: number } & Pick<WorkerStop, 'state' | 'left' | 'byUser'>;
+type SavedStop = { projectPath: string; index: number } & Pick<WorkerStop, 'state' | 'left' | 'since' | 'byUser'>;
 
 export type WorkerStops = {
   get(id: string): WorkerStop | undefined;
@@ -30,7 +30,7 @@ const isWaitingOrUndefined = (value: unknown): boolean => value === undefined ||
   && isTextsOrUndefined(value.tasks) && isTextsOrUndefined(value.workflows) && (value.shells === undefined || isCount(value.shells)));
 
 const isSavedStop = (value: unknown): value is SavedStop => isRecord(value) && typeof value.projectPath === 'string' && typeof value.index === 'number'
-  && (value.state === 'done' || value.state === 'blocked') && typeof value.byUser === 'boolean' && isWaitingOrUndefined(value.left);
+  && (value.state === 'done' || value.state === 'blocked') && typeof value.byUser === 'boolean' && typeof value.since === 'number' && isWaitingOrUndefined(value.left);
 
 // `paneAt` is the project and number of a pane, or undefined once its project is closed.
 export function workerStops(kept: KeptValue, paneAt: (id: string) => { projectPath: string; index: number } | undefined): WorkerStops {
@@ -40,9 +40,9 @@ export function workerStops(kept: KeptValue, paneAt: (id: string) => { projectPa
   let saved = Array.isArray(read) ? read.filter(isSavedStop) : [];
 
   function save(): void {
-    const now = [...stops].flatMap(([id, { state, left, byUser }]) => {
+    const now = [...stops].flatMap(([id, { state, left, since, byUser }]) => {
       const pane = paneAt(id);
-      return pane === undefined ? [] : [{ ...pane, state, left, byUser }];
+      return pane === undefined ? [] : [{ ...pane, state, left, since, byUser }];
     });
     kept.write([...now, ...saved]);
   }

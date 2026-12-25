@@ -4,7 +4,7 @@ import type { SessionPorts, WorkerStart } from './session-ports';
 import { noticeText } from '../messages/notice';
 import { paneFromId, paneLabel } from '../../shared/panes/terminals';
 import { agentAtWorkIn } from '../panes/agent-in-worktree';
-import type { KeptValue } from '../records/state';
+import { keptInMemory } from '../testing/kept-state';
 import { workerStops } from './worker-stops';
 
 // The session command's fake app for session-requests.test.ts and session-landed.test.ts.
@@ -18,12 +18,6 @@ export function readyRequests(ports: SessionPorts) {
   const answer = sessionRequests(ports);
   answer.pool.ready();
   return answer;
-}
-
-// A kept value in memory. Handed to a second project(), it is what a restart finds.
-export function keptInMemory(): KeptValue {
-  let value: unknown;
-  return { read: () => value, write: (next) => { value = JSON.parse(JSON.stringify(next)); } };
 }
 
 // One project, api, in slot 2, with main open and nothing else until a test opens a worker.

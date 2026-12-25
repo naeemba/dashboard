@@ -203,6 +203,7 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
   const reportsTo = new Map<string, number>();
   // Every time a worker is let go of: its stop, its last message and whose turn it was on.
   const forgetWorker = (id: string) => {
+    states.delete(id);
     if (dispatched.has(id) || lastMessages.has(id)) releasedLedger.letGo(id, nameOfPane(id), lastMessages.get(id), Date.now());
     appTurns.delete(id);
     transcripts.delete(id);
@@ -368,7 +369,6 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     if (isRefused(place)) return refused(place.refused);
     const { directory, cardId, addedPrompt, caveats } = place;
     const { index } = paneFromId(id);
-    states.delete(id);
     forgetWorker(id);
     const started = await ports.startWorker(id, { directory, prompt: prompt + addedPrompt, as, choice, cardId, dispatcherPath, name, asker });
     if (isRefused(started)) return refused(started.refused);
@@ -417,7 +417,6 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
       }
     },
     forget(id) {
-      states.delete(id);
       forgetWorker(id);
       dispatchers.delete(id);
       dispatched.delete(id);
@@ -574,10 +573,12 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     if (mainsWorker(id)) notices.state(id, state, waiting);
     if (state === 'done' && !isPaused(waiting)) ports.turnEnded(id);
     pool.drain();
-    // The slot a turn's end frees comes free only once the end settles (STOP_SETTLE_MS).
-    if (state === 'done') setTimeout(pool.drain, STOP_SETTLE_MS).unref();
+    if (state === 'done') drainSoon();
     return answered('');
   }
+
+  // The slot a turn's end frees comes free only once the end settles.
+  const drainSoon = () => { setTimeout(pool.drain, STOP_SETTLE_MS).unref(); };
 
   function ended(id: string, why: string): boolean {
     // Only a worker at work: one whose last stop ended its work already told main it stopped, and a
@@ -706,7 +707,7 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
   };
   const back = turnsBack({
     stops: states, hooksLeft: ports.hooksLeft, jobsWaiting: (id) => ports.jobsWaiting(id), mainsWorker, prompts, lastMessages, notices, notify, hear: answerRequest,
-    drainSoon: () => { setTimeout(pool.drain, STOP_SETTLE_MS).unref(); },
+    drainSoon,
   });
   return Object.assign(answerRequest, {
     ...back,

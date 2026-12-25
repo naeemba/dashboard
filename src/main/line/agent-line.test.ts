@@ -1,7 +1,7 @@
 import net from 'node:net';
 import tls from 'node:tls';
 import { afterEach, expect, it, vi } from 'vitest';
-import type { KeptValue } from '../records/state';
+import { keptInMemory } from '../testing/kept-state';
 import { answered, type SessionRequest } from '../workers/session-cli';
 import { agentLine, type AgentLine } from './agent-line';
 import { APP_IS_CLOSED, askOnLine } from './ask-on-line';
@@ -12,10 +12,6 @@ vi.stubGlobal('__BUILD_VERSION__', '3.0.0');
 const open: AgentLine[] = [];
 afterEach(() => { for (const line of open.splice(0)) line.close(); });
 
-function keptInMemory(): KeptValue {
-  let value: unknown;
-  return { read: () => value, write: (next) => { value = next; } };
-}
 function lineOf(kept = keptInMemory(), failed = (error: Error): void => { throw error; }): AgentLine {
   const line = agentLine({
     kept, version: '3.0.0', holds: (session) => ['one', 'two'].includes(session), failed,

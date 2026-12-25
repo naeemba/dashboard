@@ -16,7 +16,7 @@ describe('workerStops', () => {
     before.delete('1:3');
     const after = workerStops(kept, paneAt);
     expect(after.has('1:2')).toBe(false);
-    expect([...after.takeSaved('/work/1')]).toEqual([[2, { projectPath: '/work/1', index: 2, state: 'done', left: PAUSED, byUser: true }]]);
+    expect([...after.takeSaved('/work/1')]).toEqual([[2, { projectPath: '/work/1', index: 2, state: 'done', left: PAUSED, since: 5, byUser: true }]]);
     expect(after.takeSaved('/work/1').size).toBe(0);
     // The project not opened in this run keeps its own for the next.
     expect([...workerStops(kept, paneAt).takeSaved('/work/2').keys()]).toEqual([2]);
@@ -26,7 +26,7 @@ describe('workerStops', () => {
   it('reads nothing saved, or not its own, as no stop', () => {
     const kept = testState().value('worker-stops');
     expect(workerStops(kept, paneAt).takeSaved('/work/1').size).toBe(0);
-    const stop = { projectPath: '/work/1', index: 2, state: 'done', byUser: false };
+    const stop = { projectPath: '/work/1', index: 2, state: 'done', since: 5, byUser: false };
     for (const wrong of [{ not: 'a list' }, [7], [{ ...stop, state: 'running' }], [{ ...stop, left: { background: 'one' } }], [{ ...stop, left: { ...PAUSED, tasks: [1] } }]]) {
       kept.write(wrong);
       expect(workerStops(kept, paneAt).takeSaved('/work/1').size).toBe(0);

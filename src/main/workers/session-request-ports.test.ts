@@ -82,13 +82,13 @@ describe('sessionRequestPorts', () => {
     const { main } = fakeMain();
     const { stops } = sessionRequestPorts(main);
     for (const id of [terminalId(0, 2), terminalId(1, 2)]) stops.set(id, { state: 'done', since: 1, byUser: false });
-    expect(main.stopsKept.read()).toEqual([{ projectPath: '/work/crm', index: 2, state: 'done', byUser: false }]);
+    expect(main.stopsKept.read()).toEqual([{ projectPath: '/work/crm', index: 2, state: 'done', since: 1, byUser: false }]);
   });
 
   it('reads the hooks a project\'s terminals left while no app ran', () => {
     const { main } = fakeMain();
     leaveHook(main.userData, ['notify', '4:2', 'done'], '/work/crm');
-    expect([...sessionRequestPorts(main).hooksLeft('/work/crm')]).toEqual([[2, ['notify', '4:2', 'done']]]);
+    expect([...sessionRequestPorts(main).hooksLeft('/work/crm')]).toMatchObject([[2, { args: ['notify', '4:2', 'done'] }]]);
   });
 
   // The app's own review runs outside, so it has to know whoever wrote in the worktree.

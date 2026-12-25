@@ -2,6 +2,7 @@ import { terminalId } from '../../shared/panes/terminals';
 import { isPaused, withJobs, type StopWaiting } from '../../shared/workers/worker-roster';
 import type { WorkerState } from '../../shared/app/bridge';
 import type { SessionReply, SessionRequest } from './session-cli';
+import type { HookLeft } from './hooks-left';
 import type { WorkerStops } from './worker-stops';
 
 // What each worker a restart brings back is doing, told to the ledger once its pane is open: no hook of
@@ -18,7 +19,7 @@ const NOTHING_LEFT: StopWaiting = { background: 0, scheduled: 0 };
 
 type TurnsBackPorts = {
   stops: WorkerStops;
-  hooksLeft(projectPath: string): ReadonlyMap<number, string[]>;
+  hooksLeft(projectPath: string): ReadonlyMap<number, HookLeft>;
   jobsWaiting(id: string): readonly string[];
   mainsWorker(id: string): boolean;
   prompts: { fromUser(id: string): boolean; restore(id: string, fromUser: boolean): void };
@@ -54,12 +55,12 @@ export function turnsBack(ports: TurnsBackPorts) {
         const id = terminalId(slot, index);
         const before = saved.get(index);
         if (before !== undefined) prompts.restore(id, before.byUser);
+        if (turn === 'going') continue;
         const hook = hooks.get(index);
         if (turn === 'lost') atRest(id, NOTHING_LEFT, '');
         // Its hooks held by the screen host are heard after this, and say what changed meanwhile.
         else if (turn === 'over') atRest(id, before?.left ?? NOTHING_LEFT, '');
-        else if (turn === 'going') continue;
-        else if (hook !== undefined) void ports.hear({ directory: projectPath, args: hook, paneProject: projectPath });
+        else if (hook !== undefined && hook.at >= (before?.since ?? 0)) void ports.hear({ directory: projectPath, args: hook.args, paneProject: projectPath });
         else if (before?.state === 'blocked') ports.notify(id, 'blocked');
         else if (before !== undefined) atRest(id, before.left ?? NOTHING_LEFT, '');
       }

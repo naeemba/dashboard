@@ -1281,4 +1281,5 @@ not documented, and it says neither what a pause waits on nor what the worker sa
 
 Watch for: a hook that runs after the new app answers and before its project is open is refused, and
 is lost as before. A turn that ends with no Stop hook, one you interrupt in a terminal, reads as at
-work until the next prompt, with a restart or without.
+work until the next prompt, with a restart or without. Whose turn it is is saved only with a stop:
+one you typed that a restart finds under way is told to main when it ends.

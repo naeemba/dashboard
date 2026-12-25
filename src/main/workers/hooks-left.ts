@@ -1,8 +1,8 @@
-import { createHash } from 'node:crypto';
-import { readdirSync, readFileSync, rmSync } from 'node:fs';
+import { readdirSync, rmSync } from 'node:fs';
 import path from 'node:path';
-import { isRecord } from '../../shared/app/is-record';
 import { paneFromId } from '../../shared/panes/terminals';
+import { hashed } from '../app/hashed';
+import { readRecord } from '../app/record-file';
 import { replaceFile } from '../app/replace-file';
 import { HOOK_VERBS } from './session-cli';
 
@@ -15,30 +15,34 @@ import { HOOK_VERBS } from './session-cli';
 // One file for each pane, by project and number, since an id is only good for the run that gave it. Only
 // the last: what a worker does now is what its last hook said.
 
+// The hook's words and when it ran: one left by a single failed connection may be older than what the app
+// heard since.
+export type HookLeft = { args: string[]; at: number };
+
 const HOOKS_LEFT_FOLDER = 'hooks-left';
 
 export function leaveHook(userData: string, commandArguments: readonly string[], projectPath: string | undefined): void {
   if (projectPath === undefined || !HOOK_VERBS.includes(commandArguments[0])) return;
   const { index } = paneFromId(commandArguments[1]);
-  const name = createHash('sha256').update(`${index} ${projectPath}`).digest('hex');
   // It may hold the worker's whole last message, so only its owner reads it.
-  replaceFile(path.join(userData, HOOKS_LEFT_FOLDER, `${name}.json`), JSON.stringify({ projectPath, index, args: commandArguments }), 0o600);
+  replaceFile(path.join(userData, HOOKS_LEFT_FOLDER, `${hashed(`${index} ${projectPath}`, 32)}.json`), JSON.stringify({ projectPath, index, args: commandArguments, at: Date.now() }), 0o600);
 }
 
 // The words of each hook left for the project's panes, by pane number, each file gone once read.
-export function takeHooksLeft(userData: string, projectPath: string): ReadonlyMap<number, string[]> {
+export function takeHooksLeft(userData: string, projectPath: string): ReadonlyMap<number, HookLeft> {
   const folder = path.join(userData, HOOKS_LEFT_FOLDER);
-  const left = new Map<number, string[]>();
+  const left = new Map<number, HookLeft>();
   for (const name of filesIn(folder)) {
     const file = path.join(folder, name);
     const hook = hookIn(file);
     if (hook?.projectPath !== projectPath) continue;
-    left.set(hook.index, hook.args);
+    left.set(hook.index, hook.left);
     rmSync(file, { force: true });
   }
   return left;
 }
 
+// None for a folder that does not read: a throw here would stop the project's panes coming back.
 function filesIn(folder: string): string[] {
   try {
     return readdirSync(folder).filter((name) => name.endsWith('.json'));
@@ -47,13 +51,8 @@ function filesIn(folder: string): string[] {
   }
 }
 
-function hookIn(file: string): { projectPath: string; index: number; args: string[] } | null {
-  try {
-    const read: unknown = JSON.parse(readFileSync(file, 'utf8'));
-    if (!isRecord(read) || typeof read.projectPath !== 'string' || typeof read.index !== 'number') return null;
-    const { projectPath, index, args } = read;
-    return Array.isArray(args) && args.every((each) => typeof each === 'string') ? { projectPath, index, args } : null;
-  } catch {
-    return null;
-  }
+function hookIn(file: string): { projectPath: string; index: number; left: HookLeft } | null {
+  const { projectPath, index, args, at } = readRecord(file);
+  if (typeof projectPath !== 'string' || typeof index !== 'number' || typeof at !== 'number') return null;
+  return Array.isArray(args) && args.every((each) => typeof each === 'string') ? { projectPath, index, left: { args, at } } : null;
 }
