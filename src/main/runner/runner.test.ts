@@ -397,6 +397,20 @@ runnerSuite('the runner', { concurrent: true, timeout: 60_000 }, () => {
     await app.stopAll();
   });
 
+  it('keeps the mode a session has to have when its model changes, and ends one that lost it', async () => {
+    const environment = { ...process.env, STAND_IN_MODELS: 'small,slips,sticks' } as Record<string, string>;
+    const { app: open, start } = machine(entry, { environment });
+    const app = open();
+    await app.start(start('one', { options: { mode: 'default' }, sandbox: { ...start('one').sandbox, environment } }));
+    const mode = () => recordsOf(app, 'one').flatMap((record) => (record.kind === 'details' ? record.options ?? [] : [])).findLast(({ id }) => id === 'mode');
+    await app.choose('one', 'model', 'slips');
+    await until(() => app.store.session('one')?.model === 'slips');
+    expect(mode()).toMatchObject({ value: 'default' });
+    await expect(app.choose('one', 'model', 'sticks')).rejects.toThrow('took away an option');
+    expect(await stateIs(app, 'one', 'interrupted')).toMatchObject({ model: 'slips' });
+    await app.stopAll();
+  });
+
   it('answers no question itself for an agent without a sandbox, whatever its level', async () => {
     const { app: open, start } = machine(entry);
     const app = open();

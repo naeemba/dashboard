@@ -48,12 +48,15 @@ export type AgentConnection = {
   send(session: string, content: Content[]): Promise<void>;
   // Takes a held message back, by the id it was told with. Its `send` resolves, though nothing was sent.
   withdraw(session: string, message: string): void;
-  // Sets the model or the effort, and answers what both are now: one can change the other.
+  // Sets the model or the effort, and answers what both are now: one can change the other. Throws
+  // SessionLost, with the session closed, when that changed an option that has to be what it was.
   choose(session: string, choice: { model: string } | { effort: string }): Promise<{ model: string | null; effort: string | null }>;
   cancel(session: string): void;
   answer(question: string, answer: QuestionAnswer, by: 'person' | 'app'): void;
   close(session: string): Promise<void>;
 };
+
+export class SessionLost extends Error {}
 
 type ConnectOptions = {
   // How the app names itself to the agent.
@@ -82,6 +85,8 @@ type Session = {
   readonly readUpdate: (update: Record<string, unknown>) => AgentRecord;
   // As the agent last told them.
   options: SessionOption[];
+  // What they have to be all the while (SessionRequest).
+  required: SessionRequest['options'];
   // Messages for after the turn, for an agent that takes none during it.
   held: { id: string; content: Content[]; taken(): void; reject(error: Error): void }[];
 };
@@ -199,7 +204,7 @@ export async function connectAgent(child: ChildProcessWithoutNullStreams, { app,
   function sessionOf(id: string): Session {
     const existing = sessions.get(id);
     if (existing !== undefined) return existing;
-    const session: Session = { id, isOurs: false, cancellable: false, state: 'unknown', beforeQuestion: UNKNOWN, readUpdate: recordReader(dialect), options: [], held: [] };
+    const session: Session = { id, isOurs: false, cancellable: false, state: 'unknown', beforeQuestion: UNKNOWN, readUpdate: recordReader(dialect), options: [], required: undefined, held: [] };
     sessions.set(id, session);
     return session;
   }
@@ -349,6 +354,7 @@ export async function connectAgent(child: ChildProcessWithoutNullStreams, { app,
 
   // A session without an option it has to have is none to work in: one left in "auto" asks no permission.
   async function setUp(session: Session, answer: Record<string, unknown>, request: SessionRequest): Promise<void> {
+    session.required = request.options;
     try {
       await applyAnswer(session, answer, request);
     } catch (error) {
@@ -516,7 +522,13 @@ export async function connectAgent(child: ChildProcessWithoutNullStreams, { app,
     },
     choose: async (id, choice) => {
       const session = ownSession(id);
-      const options = await setOptions(session, session.options, wantedOptions(choice));
+      const refusal = await setOptions(session, session.options, wantedOptions(choice)).then(() => null, (error: unknown) => error);
+      // Also after a refusal: the agent can have changed something all the same.
+      const options = await setOptions(session, session.options, wantedOptions({ options: session.required })).catch(async (error: unknown) => {
+        await close(id).catch(() => undefined);
+        throw new SessionLost('The session was closed, as the change took away an option it has to have', { cause: error });
+      });
+      if (refusal !== null) throw refusal as Error;
       const valueOf = (category: string): string | null => {
         const option = options.find((each) => each.category === category);
         return option?.type === 'choice' ? option.value : null;

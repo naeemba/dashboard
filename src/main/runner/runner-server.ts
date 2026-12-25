@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { failureText } from '../../shared/errors/failure';
 import type { AgentEvent, Content, Question, QuestionAnswer, SessionState } from '../../shared/agents/agent-record';
 import type { ClosedReason } from '../../shared/agents/session-line';
-import { answerRefusal, connectAgent, type AgentConnection } from '../agents/acp/agent-connection';
+import { answerRefusal, connectAgent, SessionLost, type AgentConnection } from '../agents/acp/agent-connection';
 import type { Asked } from '../door/person-asked';
 import { workingFolder } from '../sandbox/sandbox-request';
 import { isTimeToLook } from './look-time';
@@ -351,7 +351,11 @@ export function runnerServer({ folder, start: startAgent, app, idle, stopScope, 
     if (call.type === 'withdraw') return connection.withdraw(session, call.message);
     if (call.type === 'choose') {
       const choice = call.option === 'model' ? { model: call.value } : { effort: call.value };
-      write(held, { kind: 'chosen', ...await connection.choose(session, choice) });
+      const now = await connection.choose(session, choice).catch((error: unknown) => {
+        if (error instanceof SessionLost) close(held, 'agent-ended', failureText(error));
+        throw error;
+      });
+      write(held, { kind: 'chosen', ...now });
       return;
     }
     // From an app of a later build.

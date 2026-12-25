@@ -46,7 +46,8 @@ const modelOptions = (): Fields[] => (models.length === 0 ? [] : [
 const signIn = STAND_IN_SIGN_IN === undefined ? {} : { auth: { status: {} } };
 const signInState = () => ({ state: String(STAND_IN_SIGN_IN) });
 const limits = () => ({ pools: [{ poolId: 'plan', label: 'Plan', state: STAND_IN_LIMIT, meters: [] }] });
-// A set of the model leaves the mode, and a new session has "auto".
+// A set of the model leaves the mode, but for one called `slips`, and `sticks`, which takes no other mode
+// after it. A new session has "auto".
 let modeNow = 'auto';
 const newOptions = (): never => {
   if (STAND_IN_SIGN_IN === 'needed') throw new kit1.RequestError(-32000, 'Authentication required');
@@ -56,9 +57,10 @@ const newOptions = (): never => {
   return optionsNow() as never;
 };
 function optionsWith(id: string, value: string): never {
-  if (id === 'mode') modeNow = value;
+  if (id === 'mode') modeNow = model === 'sticks' ? modeNow : value;
   else if (id === 'how-hard') effort = value;
   else if (models.includes(value)) model = value;
+  if (value === 'slips' || value === 'sticks') modeNow = 'auto';
   return optionsNow() as never;
 }
 const optionsNow = (): Fields[] => [...modelOptions(), {
