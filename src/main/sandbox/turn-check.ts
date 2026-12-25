@@ -125,9 +125,9 @@ function lookAtLinks(shown: LastShown, git: Git, places: { open: string[]; close
 
 export async function turnCheck({ recordsFolder, git, closed, mayWrite, hookNotice }: CheckOptions): Promise<TurnCheck> {
   if (git !== null) {
-    // Hooks can be large, and those of a working tree seen before are not noted again.
+    // Hooks can be large, and nothing of a working tree seen before is noted again.
     const isNew = readLastShown(recordsFolder).workingTrees[git.top] === undefined;
-    const [hooks, submodules] = await Promise.all([isNew ? readHooks(git) : {}, submoduleFolders(git.top)]);
+    const [hooks, submodules] = isNew ? await Promise.all([readHooks(git), submoduleFolders(git.top)]) : [{}, []];
     changeLastShown(recordsFolder, (shown) => noteFirst(shown, git, hooks, submodules));
   }
   // What this agent may write of the git folder, as the sandbox has it.
