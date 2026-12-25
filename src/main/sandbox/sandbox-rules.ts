@@ -80,7 +80,7 @@ function otherKeys(home: string, environment: Record<string, string>): string[] 
 const PUSH_VARIABLES = ['SSH_AUTH_SOCK', 'SSH_AGENT_PID', 'GH_TOKEN', 'GITHUB_TOKEN', 'GH_ENTERPRISE_TOKEN', 'GITHUB_ENTERPRISE_TOKEN', 'GITLAB_TOKEN'];
 const OTHER_VARIABLES = ['AWS_ACCESS_KEY_ID', 'AWS_SECRET_ACCESS_KEY', 'AWS_SESSION_TOKEN', 'NPM_TOKEN', 'NODE_AUTH_TOKEN'];
 
-const TEMPORARY_FOLDERS = ['/tmp', '/var/tmp'];
+export const TEMPORARY_FOLDERS = ['/tmp', '/var/tmp'];
 
 export const LOCAL_SERVERS_THROUGH_PROXY =
   'The internet is limited to a list of sites, so servers on this machine are reached only by programs that use the sandbox\'s proxy for them, and your browser does not reach a server the agent starts.';

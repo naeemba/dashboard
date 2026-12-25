@@ -34,7 +34,7 @@ afterAll(() => {
 
 // Not under the system's temporary folder, which an open switch lets every agent write: a refusal has to
 // be seen in a place that is closed for no other reason.
-function newWorld(): string {
+export function newWorld(): string {
   const world = path.resolve('node_modules', '.sandbox-tests', `${process.pid}-${performance.now()}`);
   mkdirSync(world, { recursive: true });
   worlds.push(world);

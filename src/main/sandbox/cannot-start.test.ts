@@ -1,9 +1,11 @@
-import { chmodSync, existsSync, symlinkSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, renameSync, rmSync, symlinkSync } from 'node:fs';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { useGitTestEnvironment } from '../board/create-task-git-fixture';
+import { temporaryFolder } from '../testing/temporary-folder';
 import { posixCommandsSuite } from '../testing/windows-skips';
 import { describeInSandbox, makeWorld, NO_SCOPE, ran, start, write, type World } from './sandbox-fixture';
+import { agentLinkRefusal } from './real-request';
 import { NO_SANDBOX_ON_WINDOWS, startInSandbox } from './start-in-sandbox';
 
 // A start that cannot be protected starts nothing and says why.
@@ -38,6 +40,28 @@ describeInSandbox('a start that cannot be protected', () => {
     expect(await attempt(world)).toMatch(/^The sandbox cannot start: .*bwrap.*socat/);
     expect(existsSync(path.join(world.worktree, 'ran'))).toBe(false);
     expect(existsSync(path.join(world.worktree, '.agent.json'))).toBe(false);
+  });
+
+  it('opens nothing through a link main put in a worktree\'s place', async () => {
+    const world = makeWorld();
+    renameSync(world.worktree, `${world.worktree}-old`);
+    const refused = `The sandbox cannot start: ${world.worktree} is not a git worktree.`;
+    for (const target of [world.home, world.project, path.join(world.otherWorktree, 'deep')]) {
+      mkdirSync(target, { recursive: true });
+      symlinkSync(target, world.worktree);
+      expect(await attempt(world)).toBe(refused);
+      expect(existsSync(path.join(target, 'ran'))).toBe(false);
+      rmSync(world.worktree);
+    }
+  });
+
+  it('opens nothing through a link an agent put above the temporary folder', async () => {
+    const world = makeWorld();
+    const link = path.join(temporaryFolder('sandbox-link-'), 'me');
+    symlinkSync(world.home, link);
+    const environment = { ...world.request('worker').environment, TMPDIR: path.join(link, 'deep') };
+    await expect(start(world, world.request('worker', {}, { environment }), 'true')).rejects.toThrow(agentLinkRefusal(link));
+    expect(existsSync(path.join(world.home, 'deep'))).toBe(false);
   });
 
   it('says which folder cannot be made', async () => {

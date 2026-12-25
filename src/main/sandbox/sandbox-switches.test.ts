@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import http from 'node:http';
 import net, { type AddressInfo } from 'node:net';
 import { networkInterfaces } from 'node:os';
@@ -7,6 +7,7 @@ import { afterAll, expect, it } from 'vitest';
 import { git, useGitTestEnvironment } from '../board/create-task-git-fixture';
 import { temporaryFolder } from '../testing/temporary-folder';
 import { describeInSandbox, makeWorld, ran, start, tried, write, type World } from './sandbox-fixture';
+import { openedFileNote } from './sandbox-rules';
 import { SWITCHED_OFF } from './start-in-sandbox';
 
 // Each switch both ways, by what a small command can then do.
@@ -159,6 +160,18 @@ describeInSandbox('the sandbox\'s switches', () => {
     const commands = { replace: 'echo 1 > ~/.agent/new && mv ~/.agent/new ~/.agent/settings.json', outside: 'echo 1 > ~/.agent.json' };
     expect(await tried(world, request, commands)).toEqual({ replace: true, outside: true });
     expect(readFileSync(outside, 'utf8')).toBe('1\n');
+  });
+
+  it('agentSettings: open, one that is a link to a file not there yet is written where it leads', async () => {
+    const world = makeWorld();
+    const request = world.request('worker', { agentSettings: true });
+    request.recipe.settings.push({ path: '~/.agent.json', kind: 'file', text: '{}\n' });
+    const target = path.join(world.home, 'dotfiles.json');
+    symlinkSync('dotfiles.json', path.join(world.home, '.agent.json'));
+    const { code, notes } = await ran(world, request, 'echo 1 > ~/.agent.json');
+    expect(code).toBe(0);
+    expect(notes).toEqual([openedFileNote(target)]);
+    expect(readFileSync(target, 'utf8')).toBe('1\n');
   });
 
   it('gitSettings', async () => {

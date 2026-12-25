@@ -83,10 +83,14 @@ function spawnIn(role: SandboxRole, env: Record<string, string>, scope: ScopedCo
 
 async function startProtected(asked: SandboxRequest, { program, programArguments }: Program, options: StartOptions): Promise<SandboxStart> {
   const { runtimeFile, scope, home = homedir(), platform = process.platform } = options;
-  const request = realRequest(asked, home);
+  const real = realRequest(asked, home);
+  if ('refused' in real) return cannotStart(real.refused);
+  const { request } = real;
   const folder = workingFolder(request);
   // The manager works in no project, even when its folder happens to be inside one.
   const git = request.role === 'manager' ? null : await readGitFacts(folder, { withSubmodules: !request.switches.submoduleCommits });
+  // What main puts in a worktree's place, a link to the home folder for one, would be opened as it is.
+  if (request.role === 'worker' && (git === null || git.own === git.shared || git.top !== folder)) return cannotStart(`${workingFolder(asked)} is not a git worktree.`);
   const rules = sandboxRules(request, { home, userId: userInfo().uid, git });
   const outside = outsidePrograms(process.env.PATH ?? '', rules.mayWrite);
   // A spawn looks a bare name up on the PATH it passes on, which is the program's.
@@ -127,7 +131,7 @@ async function startProtected(asked: SandboxRequest, { program, programArguments
     });
   }
   const ended = child.ended.then((end) => (stoppedFor === undefined ? end : { ...end, reason: stoppedFor }));
-  return { process: child.process, ended, notes: [...rules.notes, ...links.map(linkNote), ...(platform === 'darwin' ? [UNTRIED_ON_A_MAC] : [])], isProtected: true };
+  return { process: child.process, ended, notes: [...real.notes, ...rules.notes, ...links.map(linkNote), ...(platform === 'darwin' ? [UNTRIED_ON_A_MAC] : [])], isProtected: true };
 }
 
 export async function startInSandbox(request: SandboxRequest, program: Program, options: StartOptions): Promise<SandboxStart> {
