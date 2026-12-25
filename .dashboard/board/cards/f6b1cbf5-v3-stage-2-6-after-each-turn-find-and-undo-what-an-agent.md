@@ -11,7 +11,7 @@ pullRequest: 767
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2026-12-25T01:16:40.842Z
-updatedAt: 2026-12-25T04:54:33.623Z
+updatedAt: 2026-12-25T06:20:32.202Z
 ---
 
 Goal: after each turn the app finds what an agent changed that would run outside the sandbox. Needed before agents run in the sandbox by default.
@@ -35,3 +35,7 @@ Pull request #767 opened: v3: after each turn, find and undo what an agent chang
 <!-- comment 2026-12-25T04:54:33.504Z -->
 
 Pull request #767 opened: v3: after each turn, find and undo what an agent changed that runs outside the sandbox https://github.com/naeemba/dashboard/pull/767
+
+<!-- comment 2026-12-25T06:20:32.202Z -->
+
+Review loop on #767 ended at its 6-round limit, not converged: 47 findings fixed, 0 rejected, CI green on 3f2fc18d2. Round 6's fixes had only the final check, no full re-review. Three narrow gaps are open, read in the code and not reproduced, listed on the pull request: a hook changed again after last-shown.json could not be written, a closed hooks folder in a new worktree, and a later change behind a settings link that a commit replaced. The user decides whether to merge with them.
