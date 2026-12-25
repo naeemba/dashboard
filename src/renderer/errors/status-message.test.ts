@@ -49,6 +49,14 @@ describe('writeStatus', () => {
     expect(covered.shown).toBe(failed);
     expect(writeStatus(covered, clear('jobs')).shown).toBe(downloading);
   });
+  it('leaves a newer message up while the held line under it moves on', () => {
+    const covered = writeStatus(writeStatus(empty, downloading), failed);
+    const further: StatusLine = { ...downloading, message: 'Downloading Dashboard v2.81.0… 20 MB of 300 MB' };
+    const after = writeStatus(covered, further);
+    expect(after).toEqual({ shown: failed, held: further });
+    expect(writeStatus(after, clear('jobs')).shown).toBe(further);
+    expect(writeStatus(writeStatus(empty, downloading), further).shown).toBe(further);
+  });
   it('drops the held line when its owner clears or replaces it, under a newer message too', () => {
     const covered = writeStatus(writeStatus(empty, downloading), failed);
     const dropped = writeStatus(covered, clear('update'));

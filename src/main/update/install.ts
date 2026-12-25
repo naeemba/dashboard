@@ -1,9 +1,8 @@
 import { execFile } from 'node:child_process';
-import { createWriteStream, existsSync, mkdirSync, readdirSync, renameSync, rmSync, statSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, renameSync, rmSync, statSync } from 'node:fs';
+import { open } from 'node:fs/promises';
 import path from 'node:path';
-import { Readable } from 'node:stream';
 import type { ReadableStream } from 'node:stream/web';
-import { pipeline } from 'node:stream/promises';
 import { promisify } from 'node:util';
 import type { ReleaseAsset } from '../../shared/app/update';
 
@@ -21,21 +20,85 @@ function remove(folder: string): Promise<unknown> {
   return run('rm', ['-rf', folder]);
 }
 
-// Into `folder` under the asset's own name. A download that is cut short, or that GitHub answers with
-// something else, is a different size from the asset's, and is thrown away rather than unpacked; so is
-// one whose connection dropped partway.
-export async function download(asset: ReleaseAsset, folder: string): Promise<string> {
-  mkdirSync(folder, { recursive: true });
-  const file = path.join(folder, asset.name);
-  const response = await fetch(asset.url);
-  if (!response.ok || response.body === null) throw new Error(`GitHub answered ${response.status} for ${asset.name}`);
-  try {
-    await pipeline(Readable.fromWeb(response.body as ReadableStream), createWriteStream(file));
-  } catch (error: unknown) {
-    rmSync(file, { force: true });
-    throw error;
+// What a download is kept as until it is unpacked. The name carries the version and this the size, so a
+// file put up again at another size never carries on from the old one's bytes.
+const partialName = (asset: ReleaseAsset): string => `${asset.size}-${asset.name}`;
+
+const sizeOf = (file: string): number => statSync(file, { throwIfNoEntry: false })?.size ?? 0;
+
+// The rest of the asset onto the end of `file`, or all of it from the start when the answer is not that
+// rest: the server ignored the Range (200), or its file is another size than GitHub listed (206 with
+// another total, or 416).
+async function fetchInto(asset: ReleaseAsset, file: string, progress: (received: number) => void): Promise<void> {
+  const from = sizeOf(file);
+  let response = await fetch(asset.url, from > 0 ? { headers: { range: `bytes=${from}-` } } : {});
+  const resumes = response.status === 206 && response.headers.get('content-range') === `bytes ${from}-${asset.size - 1}/${asset.size}`;
+  if (!resumes && (response.status === 206 || response.status === 416)) {
+    await response.body?.cancel();
+    response = await fetch(asset.url);
   }
-  const size = statSync(file).size;
+  if (!response.ok || response.body === null) throw new Error(`GitHub answered ${response.status} for ${asset.name}`);
+  // A proxy's page, or a file changed since GitHub listed it, is refused before it replaces what is held.
+  const length = response.headers.get('content-length');
+  if (!resumes && length !== null && !response.headers.has('content-encoding') && Number(length) !== asset.size) {
+    await response.body.cancel();
+    throw new Error(`${asset.name} was answered with ${length} bytes, not the ${asset.size} GitHub lists`);
+  }
+  const handle = await open(file, resumes ? 'a' : 'w');
+  try {
+    let received = resumes ? from : 0;
+    progress(received);
+    for await (const chunk of response.body as ReadableStream<Uint8Array>) {
+      await handle.appendFile(chunk);
+      received += chunk.length;
+      progress(received);
+    }
+  } finally {
+    await handle.close();
+  }
+}
+
+// Into `folder`, carrying on from what an earlier try left there, and every other file in it deleted:
+// a partial download of another version. A connection that drops is asked again for the rest as long as
+// each try brings more; the one that brings nothing fails, and what came down stays for the next Update.
+// A try made to start over is measured from zero, once: a server that never resumes and always drops at
+// the same point would otherwise be asked forever.
+// A full disk gets its room back instead: the app's own writes fail while the partial file holds it.
+// A download that ends at another size than the asset's is thrown away rather than unpacked.
+export async function download(asset: ReleaseAsset, folder: string, progress: (received: number) => void): Promise<string> {
+  mkdirSync(folder, { recursive: true });
+  const partial = partialName(asset);
+  const file = path.join(folder, partial);
+  for (const entry of readdirSync(folder)) {
+    if (entry !== partial || sizeOf(file) > asset.size) rmSync(path.join(folder, entry), { recursive: true, force: true });
+  }
+  let held = sizeOf(file);
+  // Before GitHub answers, or with nothing left to fetch: a quit from here on keeps the file.
+  progress(held);
+  let done = held === asset.size;
+  let startedOver = false;
+  while (!done) {
+    let began = held;
+    try {
+      await fetchInto(asset, file, (received) => {
+        began = Math.min(began, received);
+        progress(received);
+      });
+      done = true;
+    } catch (error: unknown) {
+      if ((error as NodeJS.ErrnoException).code === 'ENOSPC') {
+        rmSync(file, { force: true });
+        throw error;
+      }
+      const size = sizeOf(file);
+      if (size <= (startedOver ? held : began)) throw error;
+      startedOver ||= began < held;
+      held = size;
+      // Dropped between the last byte and the end of the answer: there is no rest to ask for.
+      done = size === asset.size;
+    }
+  }
+  const size = sizeOf(file);
   if (size !== asset.size) {
     rmSync(file, { force: true });
     throw new Error(`${asset.name} came down as ${size} bytes, not the ${asset.size} GitHub lists`);
@@ -48,8 +111,11 @@ export async function download(asset: ReleaseAsset, folder: string): Promise<str
 export async function unpack(zip: string, staging: string, platform: NodeJS.Platform): Promise<string> {
   await remove(staging);
   mkdirSync(staging, { recursive: true });
-  if (platform === 'darwin') await run('ditto', ['-x', '-k', zip, staging]);
-  else await run('unzip', ['-q', zip, '-d', staging]);
+  if (platform === 'darwin') {
+    // ditto unpacks a zip whose checksums do not match and says nothing; a resumed file may be one.
+    await run('unzip', ['-tq', zip]);
+    await run('ditto', ['-x', '-k', zip, staging]);
+  } else await run('unzip', ['-q', zip, '-d', staging]);
   const entries = readdirSync(staging);
   if (entries.length !== 1) throw new Error(`${path.basename(zip)} held ${entries.length} entries, not one app`);
   const app = path.join(staging, entries[0]);

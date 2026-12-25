@@ -1,3 +1,5 @@
+import { formatSize } from '../ship/git-worktrees';
+
 // The in-app update, as both sides see it (docs/updates). Main reads the newest release off GitHub
 // (src/main/update/release.ts) and moves through these states with the update actions
 // (src/main/actions/update/); the screen draws the notice and the dialog from the state alone.
@@ -6,11 +8,15 @@ export type ReleaseAsset = { name: string; size: number; url: string };
 // `version` is bare semver, no `v`. `notes` are the release body's What's new lines, `url` its page.
 export type Release = { version: string; notes: string[]; url: string; assets: ReleaseAsset[] };
 
+// Bytes on disk, of the size GitHub lists.
+export type DownloadProgress = { received: number; total: number };
+
 // `failure` is the last download or swap that failed, said on the dialog until the next try.
 export type UpdateState =
   | { kind: 'none' }
   | { kind: 'available'; release: Release; failure?: string }
-  | { kind: 'downloading'; release: Release }
+  // `progress` from the start of the download, before GitHub answers; never on Windows, where Squirrel does not say.
+  | { kind: 'downloading'; release: Release; progress?: DownloadProgress }
   | { kind: 'staged'; release: Release; failure?: string };
 
 // What the window is shown: the release's state, and whether the terminals run on another version than
@@ -67,11 +73,24 @@ export function updateFooter(lines: string[]): string {
   return lines.filter((line) => line !== '').map((line) => (/[.…!?]$/.test(line) ? line : `${line}.`)).join(' ');
 }
 
+export function progressText({ received, total }: DownloadProgress): string {
+  return `${formatSize(received)} of ${formatSize(total)}`;
+}
+
+// Whether a change is only the download moving on: the status bar's line changes, and the dialog, which
+// does not show it, is not redrawn under a click.
+export function onlyProgress(before: UpdateView, after: UpdateView): boolean {
+  return before.kind === 'downloading' && after.kind === 'downloading' && before.olderTerminals === after.olderTerminals;
+}
+
 // What the status bar says, unasked, once there is something to do or to wait for; empty clears it.
 // `key` is the binding that opens the dialog, as the help dialog spells it.
 export function updateNotice(view: UpdateView, key: string): string {
   if (view.kind === 'available') return `Dashboard v${view.release.version} is out · ${key} to update`;
-  if (view.kind === 'downloading') return `Downloading Dashboard v${view.release.version}… · quitting now stops it`;
+  if (view.kind === 'downloading') {
+    const line = `Downloading Dashboard v${view.release.version}…`;
+    return view.progress ? `${line} ${progressText(view.progress)} · quitting pauses it` : `${line} · quitting now stops it`;
+  }
   if (view.kind === 'staged') return `Dashboard v${view.release.version} is ready · ${key} to restart into it`;
   if (view.olderTerminals === true) return `Terminals run on another version, and new ones may fail · ${key} to replace them`;
   return '';

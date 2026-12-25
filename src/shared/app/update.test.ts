@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { enterAsks, TERMINALS_CONFIRM, updateFooter, updateNotice, updateNoticeHeld, updateRows, updateTitle, type Release } from './update';
+import { enterAsks, onlyProgress, TERMINALS_CONFIRM, updateFooter, updateNotice, updateNoticeHeld, updateRows, updateTitle, type Release } from './update';
 
 const RELEASE: Release = { version: '2.45.0', notes: [], url: '', assets: [] };
 
@@ -34,6 +34,20 @@ describe('the update notice and dialog', () => {
     expect(updateNotice({ kind: 'available', release: RELEASE }, 'Ctrl+Shift+U')).toBe('Dashboard v2.45.0 is out · Ctrl+Shift+U to update');
     expect(updateNotice({ kind: 'staged', release: RELEASE }, 'Ctrl+Shift+U')).toBe('Dashboard v2.45.0 is ready · Ctrl+Shift+U to restart into it');
     expect(updateNotice({ kind: 'downloading', release: RELEASE }, 'Ctrl+Shift+U')).toBe('Downloading Dashboard v2.45.0… · quitting now stops it');
+  });
+
+  it('says how far a download is, and that a quit only pauses it', () => {
+    const progress = { received: 96 * 1024 * 1024, total: 300 * 1024 * 1024 };
+    expect(updateNotice({ kind: 'downloading', release: RELEASE, progress }, 'Ctrl+Shift+U')).toBe('Downloading Dashboard v2.45.0… 96 MB of 300 MB · quitting pauses it');
+  });
+
+  it('tells a download that only moved on from a change the dialog redraws for', () => {
+    const started = { kind: 'downloading', release: RELEASE } as const;
+    const moved = { ...started, progress: { received: 1, total: 2 } };
+    expect(onlyProgress(started, moved)).toBe(true);
+    expect(onlyProgress({ kind: 'available', release: RELEASE }, started)).toBe(false);
+    expect(onlyProgress(moved, { kind: 'staged', release: RELEASE })).toBe(false);
+    expect(onlyProgress(started, { ...moved, olderTerminals: true })).toBe(false);
   });
 
   it('holds only the downloading line against a click or Escape', () => {

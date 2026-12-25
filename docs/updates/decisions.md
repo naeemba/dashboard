@@ -57,3 +57,22 @@ Agreed on 2026-12-23, with v3's alphas and betas published beside 2.x's patches
 - **An alpha with the row off is told so.** "v3.0.0-alpha.1 is the newest
   release" would be false with alpha.2 out, and nothing would say why it is not
   offered.
+
+## updates-decision-4: A partial download is resumed over one connection, its size in its name
+
+2026-12-25. Through a Tailscale exit node a download ran at about 100 KB/s, and
+one that dropped after 45 minutes started over from zero.
+
+- **The size GitHub lists is in the partial file's name**, beside the version the
+  release file's name carries. A changed release is then another file, and the
+  cleanup deletes whatever is not the one being fetched. A second file recording
+  what the first one is could be lost or left behind on its own.
+- **A drop is asked again only while each try brings more.** That needs no count
+  of tries and no timer, and it ends by itself when the network is gone.
+- **No hash check.** A file put up again at the same size and version would mix
+  two builds; the zip's own checksums refuse it, and the file is deleted, so the
+  next Update starts clean. On a mac `unzip -tq` reads them first: `ditto` unpacks
+  a zip that fails them and says nothing.
+- **Nothing resumes at launch by itself**: a download is the person's pick.
+- Several ranges at once would get past a limit put on each connection. Left out
+  until resuming alone proves too slow.

@@ -1,8 +1,9 @@
 import type { DashboardBridge } from '../../shared/app/bridge';
 import { clampIndex } from '../../shared/app/clamp-index';
-import { TERMINALS_CONFIRM, UPDATE_ROW_LABELS, enterAsks, updateFooter, updateNotice, updateNoticeHeld, updateRows, updateTitle, type UpdateRow, type UpdateView } from '../../shared/app/update';
+import { TERMINALS_CONFIRM, UPDATE_ROW_LABELS, enterAsks, onlyProgress, updateFooter, updateNotice, updateNoticeHeld, updateRows, updateTitle, type UpdateRow, type UpdateView } from '../../shared/app/update';
 import { failureText } from '../../shared/errors/failure';
 import { labelled } from './icons';
+import type { NoticeOptions } from '../errors/status-error';
 import { answerKeys, openOverlay, searchRowElement } from './overlay';
 import { openReleaseNotes } from './whats-new-view';
 import { isModified } from '../keys/shortcuts';
@@ -16,13 +17,14 @@ let current: UpdateView = { kind: 'none' };
 let redraw: (() => void) | null = null;
 
 // From launch: the state main already holds, then every change. `key` is the updates key as the help
-// dialog spells it, read on each change so a rebinding is said. `held` is a line a click or Escape must
-// not clear (updateNoticeHeld).
-export function watchUpdates(bridge: DashboardBridge, notice: (message: string, held: boolean) => void, key: () => string): void {
+// dialog spells it, read on each change so a rebinding is said. The line is held while
+// a click or Escape must not clear it (updateNoticeHeld), and a download moving on is not logged again.
+export function watchUpdates(bridge: DashboardBridge, notice: (message: string, options: NoticeOptions) => void, key: () => string): void {
   const take = (state: UpdateView): void => {
+    const progress = onlyProgress(current, state);
     current = state;
-    notice(updateNotice(state, key()), updateNoticeHeld(state));
-    redraw?.();
+    notice(updateNotice(state, key()), { stays: true, held: updateNoticeHeld(state), logged: progress });
+    if (!progress) redraw?.();
   };
   bridge.onUpdateChange(take);
   void bridge.readUpdate().then(take, () => undefined);
