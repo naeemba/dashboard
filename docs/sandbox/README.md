@@ -137,7 +137,7 @@ app closed ([when, and how the person hears of it](../agents/README.md#the-runne
 | What is found | What happens |
 |---|---|
 | A link on the way to a closed file was swapped, such as `~/.claude/settings.json` into a dotfiles folder | The link is put back. What stood there is moved aside, to `<name>.set-aside-<id>` beside it, and told |
-| Such a link is one the project tracks, and what stands there now is what the checked out commit has, as after `git switch`, or the one being applied, as in a rebase stopped at a conflict | It is told. Nothing is undone, or the branch would look edited |
+| Such a link is one the project tracks, and what stands there now is what the checked out commit has, as after `git switch`, or the one being applied, as in a rebase stopped at a conflict. A stopped merge may have some files from each | It is told. Nothing is undone, or the branch would look edited |
 | A hook of the project's own changed | The difference is shown. Nothing is undone |
 | A new submodule entry with a repository in it, or a known one whose repository was swapped for one of its own | A warning that names its settings. Nothing is undone |
 | A new link in git's folder, in place of a file only git writes: a log, `MERGE_MSG`, `index` and the like | The link is removed, and what it led to is told |
@@ -203,6 +203,9 @@ An agent without the sandbox has the person's full rights, and nothing is looked
   - what a hook calls, such as a file in `node_modules`, and what a link in the hooks folder leads
     to;
   - hooks in the project's top folder itself (`core.hooksPath` set to `.`);
+  - that a folder in a settings link's place came from git, when no commit has it that way: after
+    `git merge --squash` before the commit, or when a stopped merge put the changes of both sides in
+    one file. The folder is moved aside and the link put back;
   - inside a real submodule, whose settings an agent may write while `submoduleCommits` is open;
   - who made a change: a hook the person edited while an agent ran is shown too, and a settings link
     they replaced in that time is put back, with their file kept aside.

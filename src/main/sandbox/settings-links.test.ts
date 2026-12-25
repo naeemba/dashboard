@@ -152,6 +152,46 @@ describe.skipIf(process.platform !== 'linux')('the links to an agent\'s settings
     expect((await looked(check))[0].title).toContain('is a link again');
   });
 
+  it('leaves a folder that a stopped merge has from both sides, and puts the link back where nothing stands', async () => {
+    const { project, start } = place();
+    const link = path.join(project, '.agent');
+    const commit = (text: string): void => {
+      writeFileSync(path.join(project, 'README.md'), text);
+      git(project, 'add', '.');
+      git(project, '-c', 'core.hooksPath=/dev/null', 'commit', '--quiet', '-m', text);
+    };
+    symlinkSync('agents', link);
+    commit('main\n');
+    git(project, 'switch', '--quiet', '-c', 'work');
+    rmSync(link);
+    write(path.join(link, 'settings.json'), '{}\n');
+    write(path.join(link, 'old.json'), '{}\n');
+    commit('folder\n');
+    git(project, 'switch', '--quiet', '-c', 'other');
+    rmSync(path.join(link, 'old.json'));
+    write(path.join(link, 'b.json'), 'b\n');
+    commit('other\n');
+    git(project, 'switch', '--quiet', 'work');
+    write(path.join(link, 'c.json'), 'c\n');
+    commit('work\n');
+    git(project, 'switch', '--quiet', 'main');
+    const check = await start(project, { closed: [{ path: link }] });
+    git(project, 'switch', '--quiet', 'work');
+    expect(spawnSync('git', ['merge', 'other'], { cwd: project }).status).not.toBe(0);
+    expect(readdirSync(link)).toEqual(['b.json', 'c.json', 'settings.json']);
+    expect((await looked(check)).map(({ title }) => title)).toEqual([`${link} is no longer the link it was, as the commit checked out or being applied there has it otherwise`]);
+    expect(setAside(project)).toEqual([]);
+    // One that is in both, taken away by an agent.
+    rmSync(path.join(link, 'settings.json'));
+    expect((await looked(check))[0].title).toContain('swapped for something else, and is a link again');
+
+    // Each side of this one lacks what the other has, but none has nothing there.
+    git(project, 'reset', '--quiet', '--hard', 'main');
+    expect(spawnSync('git', ['merge', '--no-ff', '--no-commit', 'work'], { cwd: project }).status).toBe(0);
+    rmSync(link, { recursive: true });
+    expect((await looked(check))[0].title).toContain('was removed, and is a link again');
+  });
+
   it('says nothing of a link that went with its worktree, after a look or a killed runner', async () => {
     const { project, worktree, recordsFolder, start } = place();
     symlinkSync('README.md', path.join(worktree, '.agent.json'));
