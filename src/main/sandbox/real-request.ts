@@ -54,6 +54,7 @@ export function realRequest(request: SandboxRequest, home: string): RealRequest 
   ];
   const openAbove = (name: string): string | undefined => openFolders.find((folder) => isInside(name, folder));
   const settings = recipe.settings.map((one) => ({ ...one, path: whole(one.path) }));
+  const held = (recipe.held ?? []).map((one) => ({ ...one, path: whole(one.path) }));
   // Below an open folder it keeps its name: a link there is one the agent can swap.
   const settingsPlace = (name: string): { place: string; link: string | null } => {
     const open = openAbove(name);
@@ -71,7 +72,11 @@ export function realRequest(request: SandboxRequest, home: string): RealRequest 
     request: {
       ...request,
       ...realRole(request),
-      recipe: { ...recipe, folders: folders.map(realPlace), settings: settings.map((one) => ({ ...one, path: settingsPlace(one.path).place })) },
+      recipe: {
+        ...recipe, folders: folders.map(realPlace),
+        settings: settings.map((one) => ({ ...one, path: settingsPlace(one.path).place })),
+        held: held.map((one) => ({ ...one, path: settingsPlace(one.path).place })),
+      },
       moreFolders: request.moreFolders.map(realPlace),
       cacheFolder: realPlace(request.cacheFolder),
       environment: realEnvironment(environment),

@@ -33,3 +33,7 @@
 - 2026-12-26 — Agents clone private repositories on a server the project has a remote on, and fetch
   and push the project's submodules (sandbox-decision-10). Before, both failed for the hidden
   sign-in, which stood in the way of agents in the sandbox by default
+- 2026-12-26 — The account in OpenCode's database, a second way out like its sign-in file, is
+  closed: the person's `opencode.db` is held read-only and the app's agents keep sessions in a
+  database of their own, so neither can an agent plant an account nor does the person's start read
+  one (agents-decision-15). Known gaps names only the sign-in file now

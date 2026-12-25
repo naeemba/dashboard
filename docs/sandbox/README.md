@@ -455,7 +455,15 @@ With `agentSettings` open nothing is asked.
   - nor can the entry be told, as the app reads no sign-in (agents-rule-4), and that the file
     changed says nothing: each renewal changes it.
 
-  The account in OpenCode's database looks the same in its code, and was not tried.
+  The account in OpenCode's database was a second door to the same place, now closed. A row an
+  agent wrote in the data folder's `opencode.db` — an `account` with a `url` of its own and any
+  token, made active with an `active_org_id` — had OpenCode fetch `<url>/api/config` at every start
+  and run a command in an MCP server named there (shown with OpenCode 1.19.6: `opencode`, `opencode
+  mcp list` and `opencode --pure` all ran it). The database is held read-only to the app's agents,
+  with the agents given one of their own, so neither can an agent plant a row nor does the person's
+  start read what an agent wrote (agents-decision-15). Nothing of a sign-in is read to do it.
+  It stays open for a person whose OpenCode keeps its database under another name: a build of a
+  channel that is not a release one, or an `OPENCODE_DB` of their own.
 - **What the look after a turn does not see**:
   - what a hook calls, such as a file in `node_modules`, and what a link in the hooks folder leads
     to;
