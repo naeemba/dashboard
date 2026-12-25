@@ -58,11 +58,14 @@ function toTabs(stored: unknown): FileTab[] {
   return (Array.isArray(stored) ? stored : []).flatMap((tab) => toTab(tab) ?? []);
 }
 
-// The saved layout's entry read back: a tab that is not whole is dropped, and an `active` that names no tab
-// lands on the first, so a layout saved wrong or before the view existed opens on what it can.
+// The saved layout's entry read back: a tab that is not whole is dropped, the next coming forward for
+// one in front, and an `active` that names no tab lands on the first, so a layout saved wrong or before the view existed opens on what it can.
 export function parseFileTabs(stored: unknown): FileTabs {
   const { tabs, active, closed } = (stored ?? {}) as { tabs?: unknown; active?: unknown; closed?: unknown };
-  const open = toTabs(tabs);
-  const inRange = typeof active === 'number' && Number.isInteger(active) && active >= 0 && active < open.length;
-  return { tabs: open, active: inRange ? active : open.length > 0 ? 0 : -1, closed: toTabs(closed).slice(-CLOSED_LIMIT) };
+  const saved: unknown[] = Array.isArray(tabs) ? tabs : [];
+  const open = toTabs(saved);
+  const isSaved = typeof active === 'number' && Number.isInteger(active) && active >= 0 && active < saved.length;
+  // Counted without the ones dropped before it, so the file in front stays the one in front.
+  const front = isSaved ? toTabs(saved.slice(0, active)).length : 0;
+  return { tabs: open, active: Math.min(front, open.length - 1), closed: toTabs(closed).slice(-CLOSED_LIMIT) };
 }

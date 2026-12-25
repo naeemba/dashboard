@@ -81,6 +81,13 @@ describe('parseFileTabs', () => {
       .toEqual({ tabs: [{ path: '/w/a.ts', scroll: 0 }], active: 0, closed: [] });
   });
 
+  it('keeps the file in front there when one before it is dropped', () => {
+    const saved = { tabs: [{ ...tab('/a'), diff: '/w' }, tab('/a'), tab('/b'), tab('/c')], active: 2 };
+    expect(parseFileTabs(saved)).toEqual(three);
+    expect(parseFileTabs({ ...saved, active: 0 }).active).toBe(0);
+    expect(parseFileTabs({ tabs: [tab('/a'), { ...tab('/b'), diff: '/w' }], active: 1 }).active).toBe(0);
+  });
+
   it('reads back what it was given', () => {
     const state = { tabs: [tab('/a', 12)], active: 0, closed: [tab('/b', 3)] };
     expect(parseFileTabs(JSON.parse(JSON.stringify(state)))).toEqual(state);
