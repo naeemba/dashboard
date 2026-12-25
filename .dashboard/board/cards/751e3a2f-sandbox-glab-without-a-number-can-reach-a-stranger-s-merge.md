@@ -3,11 +3,11 @@ id: 751e3a2f-085d-4c40-b3b8-b7abc2d3c901
 title: "Sandbox: glab without a number can reach a stranger's merge request when origin is on another forge"
 column: Backlog
 order: 63
-priority: high
+priority: low
 milestone: v3
 parent: null
 createdAt: 2026-12-25T10:59:19.305Z
-updatedAt: 2026-12-25T10:59:19.305Z
+updatedAt: 2026-12-25T20:07:04.249Z
 ---
 
 Left open in the review of #772, forge-outside.ts:67. The push remote's path is taken to be on the base project's host, also when origin is on another forge. Example: origin is codeberg.org/me/project and upstream is on gitlab.com. If a stranger owns me on gitlab.com and has a merge request open from a branch of the same name, glab mr close with no number closes theirs, and mr merge would merge it where merging is allowed. Setting remote.pushDefault to the GitLab remote avoids it.
