@@ -164,6 +164,8 @@ app closed ([when, and how the person hears of it](../agents/README.md#the-runne
   own. With `hookNotice` off nothing is noted, so switched on again it shows what changed.
 - An agent's links count as held until its last look is over, so another agent that starts meanwhile
   does not take a swapped one for the person's. A link that went with its worktree is no news.
+- **What cannot be looked at is told, and the rest is looked at.** An agent that makes its index
+  unreadable hides its submodules by that, not a hook it changed.
 - A git that gives no answer within 30 seconds is stopped, in a look and at a start: the look says
   so, and the start is refused.
 - A runner that was killed looks at nothing. The app puts the links back when it notices, or at its

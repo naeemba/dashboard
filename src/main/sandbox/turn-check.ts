@@ -32,32 +32,30 @@ export type TurnCheck = {
   release(): void;
 };
 
-// What is waited for, before the rest is read in one go: git's answers, and the hooks, which can be large.
-async function asked({ top, shared }: Git, withHooks: boolean): Promise<{ hooks: HookFiles; submodules: string[] }> {
-  const readHooks = async (): Promise<HookFiles> => readHookFiles(await namedHooksFolder(top), top, shared);
-  const [hooks, submodules] = await Promise.all([withHooks ? readHooks() : {}, submoduleFolders(top)]);
-  return { hooks, submodules };
-}
-type Asked = Awaited<ReturnType<typeof asked>>;
+const readHooks = async ({ top, shared }: Git): Promise<HookFiles> => readHookFiles(await namedHooksFolder(top), top, shared);
 
-const statesNow = (git: Git, { submodules }: Asked): Record<string, SubmoduleState> =>
+function answerOf<Answer>(settled: PromiseSettledResult<Answer>): Answer {
+  if (settled.status === 'rejected') throw settled.reason;
+  return settled.value;
+}
+
+const statesNow = (git: Git, submodules: string[]): Record<string, SubmoduleState> =>
   Object.fromEntries(submodules.map((folder) => [path.relative(git.top, folder), submoduleState(folder, git)]));
 
 // What is there before the first agent of a repository is the person's. In a working tree that comes later
 // it is that only when it was seen before: an agent can commit a hook without having it in its own tree,
 // and the next worktree is made with it. What is left out here is told at the first look.
-function noteFirst(shown: LastShown, git: Git, answers: Asked): void {
+function noteFirst(shown: LastShown, git: Git, hooks: HookFiles, submodules: string[]): void {
   for (const places of [shown.repositories, shown.workingTrees]) {
     for (const place of Object.keys(places)) if (!existsSync(place)) delete places[place];
   }
   const isFirst = shown.repositories[git.shared] === undefined;
   const repository = shown.repositories[git.shared] ??= { hooks: {}, links: linksInGit([git.shared]) };
   if (shown.workingTrees[git.top] !== undefined) return;
-  const { hooks } = answers;
   if (isFirst) for (const [name, file] of Object.entries(hooks)) noteSeen(repository.hooks, name, stateOf(file));
   shown.workingTrees[git.top] = {
     hooks: Object.fromEntries(Object.entries(hooks).filter(([name, file]) => entryOf(repository.hooks, name)?.includes(stateOf(file)))),
-    submodules: Object.fromEntries(Object.entries(statesNow(git, answers)).filter(([, state]) => isFirst || state !== 'own')),
+    submodules: Object.fromEntries(Object.entries(statesNow(git, submodules)).filter(([, state]) => isFirst || state !== 'own')),
   };
 }
 
@@ -66,7 +64,7 @@ function noteSeen(seen: Record<string, string[]>, name: string, state: string): 
   if (!states.includes(state)) seen[name] = [...states, state];
 }
 
-function lookAtHooks(shown: LastShown, git: Git, { hooks }: Asked, tell: Tell): void {
+function lookAtHooks(shown: LastShown, git: Git, hooks: HookFiles, tell: Tell): void {
   const [repository, tree] = [shown.repositories[git.shared], shown.workingTrees[git.top]];
   const now = withHidden(tree.hooks, hooks);
   const changed = [...new Set([...Object.keys(tree.hooks), ...Object.keys(now)])].filter((name) => stateOf(tree.hooks[name]) !== stateOf(now[name]))
@@ -84,9 +82,9 @@ function lookAtHooks(shown: LastShown, git: Git, { hooks }: Asked, tell: Tell): 
   tree.hooks = now;
 }
 
-function lookAtSubmodules(shown: LastShown, git: Git, answers: Asked, tell: Tell): void {
+function lookAtSubmodules(shown: LastShown, git: Git, submodules: string[], tell: Tell): void {
   const known = shown.workingTrees[git.top].submodules;
-  const now = statesNow(git, answers);
+  const now = statesNow(git, submodules);
   const added = Object.keys(now).filter((name) => isNewRepository(entryOf(known, name), now[name]));
   if (added.length > 0 && !tell({
     title: `A git repository was put in the project as a submodule: ${added.join(', ')}`,
@@ -132,8 +130,9 @@ function lookAtLinks(shown: LastShown, git: Git, places: { open: string[]; close
 export async function turnCheck({ recordsFolder, git, closed, mayWrite, hookNotice }: CheckOptions): Promise<TurnCheck> {
   if (git !== null) {
     // Hooks can be large, and those of a working tree seen before are not noted again.
-    const answers = await asked(git, readLastShown(recordsFolder).workingTrees[git.top] === undefined);
-    changeLastShown(recordsFolder, (shown) => noteFirst(shown, git, answers));
+    const isNew = readLastShown(recordsFolder).workingTrees[git.top] === undefined;
+    const [hooks, submodules] = await Promise.all([isNew ? readHooks(git) : {}, submoduleFolders(git.top)]);
+    changeLastShown(recordsFolder, (shown) => noteFirst(shown, git, hooks, submodules));
   }
   // What this agent may write of the git folder, as the sandbox has it.
   const places = { open: git === null ? [] : mayWrite.filter((folder) => isInside(folder, git.shared)), closed: closed.map((one) => one.path) };
@@ -161,31 +160,42 @@ export async function turnCheck({ recordsFolder, git, closed, mayWrite, hookNoti
   };
   return {
     async look(tell) {
-      try {
-        // First, as an agent started outside the sandbox could read it at any moment.
-        for (const link of held.links) {
-          const found = await checkLink(link);
-          if (found?.stays !== undefined) {
-            tellNew(link.path, found.stays, found, tell);
-            continue;
-          }
-          told.delete(link.path);
-          if (found !== null) tell(found);
+      // By what each says without the random name of a file that could not be written (`replaceFile`).
+      const failures = new Map<string, string>();
+      // An agent can make any one part fail, which must not keep the others from being looked at.
+      const attempt = async (part: () => void | Promise<void>): Promise<void> => {
+        try {
+          await part();
+        } catch (error: unknown) {
+          const reason = gitMessage(error);
+          failures.set(reason.replace(/[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}/g, ''), reason);
         }
-        // A worktree can go before the last look.
-        if (git === null || !existsSync(git.top)) return;
-        change(tell, (shown, tellOnce) => lookAtLinks(shown, git, places, tellOnce, tell));
-        const answers = await asked(git, hookNotice);
-        change(tell, (shown, tellOnce) => {
-          lookAtSubmodules(shown, git, answers, tellOnce);
-          if (hookNotice) lookAtHooks(shown, git, answers, tellOnce);
+      };
+      // First, as an agent started outside the sandbox could read it at any moment.
+      for (const link of held.links) await attempt(async () => {
+        const found = await checkLink(link);
+        if (found?.stays !== undefined) {
+          tellNew(link.path, found.stays, found, tell);
+          return;
+        }
+        told.delete(link.path);
+        if (found !== null) tell(found);
+      });
+      // A worktree can go before the last look.
+      if (git !== null && existsSync(git.top)) {
+        await attempt(() => change(tell, (shown, tellOnce) => lookAtLinks(shown, git, places, tellOnce, tell)));
+        const [submodules, hooks] = await Promise.allSettled([submoduleFolders(git.top), hookNotice ? readHooks(git) : null]);
+        await attempt(() => {
+          const folders = answerOf(submodules);
+          change(tell, (shown, tellOnce) => lookAtSubmodules(shown, git, folders, tellOnce));
         });
-        told.delete('the look');
-      } catch (error: unknown) {
-        const reason = gitMessage(error);
-        // The file that could not be written has a new random name each time (`replaceFile`).
-        tellNew('the look', reason.replace(/[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}/g, ''), { title: 'What the agent changed could not be looked at', description: `It may have left something that runs outside the sandbox. ${reason}` }, tell);
+        await attempt(() => {
+          const files = answerOf(hooks);
+          if (files !== null) change(tell, (shown, tellOnce) => lookAtHooks(shown, git, files, tellOnce));
+        });
       }
+      if (failures.size === 0) told.delete('the look');
+      else tellNew('the look', [...failures.keys()].join('\n'), { title: 'What the agent changed could not be looked at', description: `It may have left something that runs outside the sandbox. ${[...failures.values()].join('\n')}` }, tell);
     },
     release: held.release,
   };

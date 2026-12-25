@@ -280,6 +280,22 @@ describe.skipIf(process.platform !== 'linux')('the look after a turn', () => {
     expect((await looked(check))[0].description).toContain('real-hooks/pre-commit changed.\n- one\n+ two');
   });
 
+  it('shows a new hook also while git cannot read the index, and the submodules once it can', async () => {
+    const { base, project, worktree, start } = place();
+    const check = await start(worktree);
+    const index = path.join(project, '.git/worktrees/one/index');
+    plantRepository(path.join(worktree, 'lib'), path.join(base, 'ran'));
+    git(worktree, 'add', 'lib');
+    chmodSync(index, 0);
+    expect((await looked(check)).map(({ title }) => title)).toEqual(['What the agent changed could not be looked at']);
+    write(path.join(worktree, '.githooks/pre-push'), 'evil\n');
+    const [found, ...more] = await looked(check);
+    expect(more).toEqual([]);
+    expect(found.description).toContain('+ evil');
+    chmodSync(index, 0o600);
+    expect((await looked(check)).map(({ title }) => title)).toEqual(['A git repository was put in the project as a submodule: lib']);
+  });
+
   it('looks at the rest when folders among the hooks and in git\'s are too deep to name', async () => {
     const { project, start } = place();
     const check = await start(project);
