@@ -3,18 +3,19 @@ import { DEFAULT_FONT } from '../../shared/settings/settings';
 
 // What the Font row's list offers: the default first, the one on now if it is another, then the
 // monospace fonts installed on this machine. What is typed is a row of its own when no font is called
-// that, last, so Enter on a few letters takes the best match.
+// that, last, so Enter on a few letters takes the best match. `installed` is null while they are being
+// read: no typed row then, or Enter would keep `menl` for want of Menlo.
 
 // What the pane beside the list shows, in the font highlighted.
 export const FONT_SAMPLE = [
   'The quick brown fox jumps over the lazy dog', '0O 1lI| {}[]() <> => != === &&', '$ git log --oneline -3', '├── src  │  └── main.ts  ✓',
 ].join('\n');
 
-export function fontRows(installed: readonly string[], on: string, query: string): SearchRow<string>[] {
-  const fonts = [...new Set([DEFAULT_FONT.name, on, ...installed])];
+export function fontRows(installed: readonly string[] | null, on: string, query: string): SearchRow<string>[] {
+  const fonts = [...new Set([DEFAULT_FONT.name, on, ...installed ?? []])];
   const typed = query.trim();
   const rows = markedRows(fonts, on, (font) => font, query, (font) => (font === DEFAULT_FONT.name ? 'default' : ''));
-  if (typed !== '' && !fonts.some((font) => font.toLowerCase() === typed.toLowerCase())) {
+  if (installed !== null && typed !== '' && !fonts.some((font) => font.toLowerCase() === typed.toLowerCase())) {
     rows.push({ name: `Use "${typed}"`, detail: 'not in the list', choice: typed });
   }
   return rows.map((row) => ({ ...row, preview: FONT_SAMPLE }));

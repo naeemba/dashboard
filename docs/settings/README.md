@@ -117,7 +117,7 @@ The Font row (`font.name`) lists the default first, then the font on now, then t
 installed on this machine, read each time it opens. The arrows walk it, and each font the highlight
 lands on is drawn in every terminal and in a sample beside the list, without saving. Enter keeps it,
 Escape puts the one before back. A name typed that is in no row gets one of its own, last. The
-terminals are measured again only once a font is kept, so the shells and agents are not resized at
+terminals are measured again only once the list closes, so the shells and agents are not resized at
 each step; until then a wider or narrower font can leave a gap or be cut off at the edge.
 
 A theme's `background` and `foreground` are what every screen outside a

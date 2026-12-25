@@ -22,8 +22,10 @@ export function paintColours(settings: Settings): void {
 }
 
 // Nothing is saved, and nothing measured again: a font's cells may differ, and measuring would resize
-// every shell and agent at each step down the list. The save does it once.
-export function tryLook(look: TriedLook, settings: Settings): void {
+// every shell and agent at each step down the list. The save does it once, and so does
+// the end of the trying (`refit`): the window resized meanwhile measured the panes in the font tried.
+export function tryLook(look: TriedLook, settings: Settings, refit: () => void): void {
   tried = look;
   paintColours(settings);
+  if (Object.keys(look).length === 0) refit();
 }

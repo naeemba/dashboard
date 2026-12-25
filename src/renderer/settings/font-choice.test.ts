@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_FONT } from '../../shared/settings/settings';
 import { fontRows, isMonospace } from './font-choice';
 
-const choices = (installed: string[], on: string, query = ''): string[] => fontRows(installed, on, query).map(({ choice }) => choice);
+const choices = (installed: string[] | null, on: string, query = ''): string[] => fontRows(installed, on, query).map(({ choice }) => choice);
 
 describe('fontRows', () => {
   it('lists the default first, then the font on now, then the installed ones, none twice', () => {
@@ -12,6 +12,11 @@ describe('fontRows', () => {
 
   it('keeps a font on now that is not installed, so Enter straight away changes nothing', () => {
     expect(choices(['Hack'], 'Iosevka')).toContain('Iosevka');
+  });
+
+  it('does not offer a few letters as a font while the installed ones are still being read', () => {
+    expect(choices(null, 'Hack')).toEqual([DEFAULT_FONT.name, 'Hack']);
+    expect(choices(null, 'Hack', 'menl')).toEqual([]);
   });
 
   it('offers what is typed after the matches, unless a font is called that', () => {

@@ -615,7 +615,7 @@ async function keepSettings(next: Settings): Promise<string | null> {
 }
 
 function showSettings(): void {
-  openSettings(() => settings, bridge.platform, keepSettings, (look) => tryLook(look, settings)).then(() => {
+  openSettings(() => settings, bridge.platform, keepSettings, (look) => tryLook(look, settings, fitAllPages)).then(() => {
     showPage(activeIndex);
     // A rebinding changes the picker key the status bar names, which landing back on the page you
     // never left does not redraw.

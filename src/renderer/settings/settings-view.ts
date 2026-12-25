@@ -330,12 +330,13 @@ export function openSettings(
     // Opens at once on the default and the font on now; the installed ones join when Chromium has them.
     async function pickFont(): Promise<void> {
       const on = current().font.name;
-      let installed: string[] = [];
+      let installed: string[] | null = null;
       let problem = '';
       const chosen = await chosenFrom<string>({
         name: 'font-picker',
         placeholder: 'Find a font, or type the name of one not listed',
         rows: (query) => fontRows(installed, on, query),
+        empty: 'Reading the installed fonts…',
         glyph: () => 'terminal',
         opensOn: on,
         preview: true,
@@ -347,6 +348,7 @@ export function openSettings(
         watch: (changed) => {
           let isOpen = true;
           installedMonospaceFonts().then((fonts) => { installed = fonts; }, (error: unknown) => {
+            installed = [];
             problem = `The installed fonts could not be listed: ${failureText(error)}`;
           }).then(() => { if (isOpen) changed(); });
           return () => { isOpen = false; };
