@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { readyRequests, project } from './session-requests-fixture';
+import { PAUSE_CEILING_MS } from '../../shared/workers/done-report';
 import { REPORT_SETTLE_MS } from './stop-notices';
 
 // The pane's finished mark follows the verdict main's stop notice is told on (panes-decision-9).
@@ -47,6 +48,19 @@ describe('a finished worker\'s report', () => {
     vi.advanceTimersByTime(REPORT_SETTLE_MS);
     expect(drafts.size).toBe(0);
     expect(told).toEqual([expect.stringMatching(/^2 [^]*All tests pass\./)]);
+  });
+
+  it('starts the count between it and its main again, which a pause does not', async () => {
+    const { ports, told, reportsGiven } = project();
+    const answer = readyRequests(ports);
+    await answer({ directory: '/work/api', args: ['claim'] });
+    await answer({ directory: '/work/api', args: ['run', '2:1', 'go'] });
+    await answer({ directory: '/anywhere', args: ['notify', '2:1', 'done', '--background', '1', '--scheduled', '0'] });
+    vi.advanceTimersByTime(PAUSE_CEILING_MS);
+    expect([told.length, reportsGiven]).toEqual([1, []]);
+    await answer({ directory: '/anywhere', args: ['notify', '2:1', 'done', '--background', '0', '--scheduled', '0'] });
+    vi.advanceTimersByTime(REPORT_SETTLE_MS);
+    expect([told.length, reportsGiven]).toEqual([2, ['2:1 to 2']]);
   });
 
   it('is taken back when the worker goes on, and never written for a turn you typed', async () => {

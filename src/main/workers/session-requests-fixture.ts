@@ -38,6 +38,8 @@ export function project(overrides: Partial<SessionPorts> = {}) {
   let draftsWritten = 0;
   // The panes the person typed a prompt of their own into.
   const personTyped: string[] = [];
+  // Each worker's report given to a main, which starts the count between the two again.
+  const reportsGiven: string[] = [];
   const typed: string[] = [];
   // What went into a pane bare, handing it to no main.
   const prompted: string[] = [];
@@ -101,7 +103,7 @@ export function project(overrides: Partial<SessionPorts> = {}) {
       drafts.delete(key);
       return String(told.push(`${slot} ${text}`) - 1);
     },
-    gaveReport: () => undefined,
+    gaveReport: (id, slot) => { reportsGiven.push(`${id} to ${slot}`); },
     personTyped: (id) => { personTyped.push(id); },
     withdraw: (slot, messageId) => { if (!drafts.delete(messageId)) withdrawn.push(`${slot} ${messageId}`); },
     cardWorktree: (_projectPath, cardId) => ({ 'card-1': '/work/api.worktrees/card-one', 'card-3': '/work/api.worktrees/card-three' })[cardId],
@@ -157,5 +159,5 @@ export function project(overrides: Partial<SessionPorts> = {}) {
   };
   const answer = readyRequests(ports);
   const ask = (commandArguments: string[], directory = '/work/api') => answer({ directory, args: commandArguments });
-  return { ports, ask, open, agents, workers, started, closed, marked, turnsEnded, removed, told, withdrawn, drafts, personTyped, typed, prompted, released, keyboard, finishedCards, interrupted };
+  return { ports, ask, open, agents, workers, started, closed, marked, turnsEnded, removed, told, withdrawn, drafts, personTyped, reportsGiven, typed, prompted, released, keyboard, finishedCards, interrupted };
 }
