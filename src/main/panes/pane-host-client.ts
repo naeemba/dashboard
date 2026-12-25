@@ -92,9 +92,11 @@ export function paneHost(options: {
   let holding = false;
   let held: ToHost[] = [];
   let replacing: Promise<HostReplace> | null = null;
-  // Each spawn the host has not answered yet, with what was sent for its key since: a host that goes
-  // for a failed spawn drops them all, and the next is sent them again. And whether a spawn has failed
-  // in the connected host, before this app connected included (pane-host-server.ts's hostLeaves).
+  // The spawns the host has not answered yet, by key, with what was sent for the key since the first of
+  // them: a host that goes for a failed spawn drops them all, and the next is sent them again. While a
+  // key is here, what the host says under it is of the shell before the one spawned last. And whether a
+  // spawn has failed in the connected host, before this app connected included (pane-host-server.ts's
+  // hostLeaves).
   const unanswered = new Map<string, ToHost[]>();
   let spawnFailed = false;
   let changed = (): void => undefined;
@@ -103,6 +105,15 @@ export function paneHost(options: {
     if (holding) held.push(message);
     else connection?.write(line(message));
   };
+  // The host answers a key's spawns in the order they were sent, each once: with its pid, or with the exit
+  // of one that never started. A host from before that exit said `unstarted` is not read as answering a
+  // failed spawn, so its pane shows no exit line; launch replaces such a host unless a shell holds it up.
+  function answered(key: string): void {
+    const sent = unanswered.get(key) ?? [];
+    const next = sent.findIndex(({ type }, index) => index > 0 && type === 'spawn');
+    if (next === -1) unanswered.delete(key);
+    else unanswered.set(key, sent.slice(next));
+  }
   const liveKeys = (): string[] => [...shells.keys(), ...kept.map(({ key }) => key)];
 
   // Settles `ready` only once a host of another build has been replaced, so no project adopts from it
@@ -293,14 +304,19 @@ export function paneHost(options: {
         // A host quit for another (swapHost) can still be saying what its shells did, under a key a pane
         // has spawned again since.
         if (connection !== open) return;
+        const unstarted = message.type === 'exit' && message.unstarted !== undefined;
+        if (message.type === 'exit') {
+          if (unstarted) spawnFailed = true;
+          // A kept shell no project took back ends too, or the host would read as holding it forever.
+          kept = kept.filter(({ key }) => key !== message.key);
+        }
+        if (message.type === 'spawned' || unstarted) answered(message.key);
+        // Still of the shell before this one, whose end was on its way as this one was spawned.
+        if (unanswered.has(message.key)) return;
         const shell = shells.get(message.key);
         shell?.hear(message);
-        if (message.type === 'exit' && message.unstarted !== undefined) spawnFailed = true;
-        if (message.type === 'spawned' || message.type === 'exit') unanswered.delete(message.key);
         if (message.type !== 'exit') return;
         if (shells.get(message.key) === shell) shells.delete(message.key);
-        // A kept shell no project took back ends too, or the host would read as holding it forever.
-        kept = kept.filter(({ key }) => key !== message.key);
         void replaceIfEmpty();
       }));
       open.on('close', () => {
@@ -329,7 +345,7 @@ export function paneHost(options: {
     ready: start(),
     spawn(request) {
       if (connection === null && !holding) return spawnShell(request);
-      unanswered.set(request.key, []);
+      if (!unanswered.has(request.key)) unanswered.set(request.key, []);
       send({ type: 'spawn', ...request });
       // The shell itself is in the foreground until the host's first reading says otherwise. An empty
       // name would read as a program to the busy check, and a pane at its prompt would refuse a ship.
