@@ -1,4 +1,5 @@
-import { toolDiff, type DiffLine } from './chat-tools';
+import type { DiffLine } from '../../shared/app/line-diff';
+import { toolDiff } from './chat-tools';
 import type { ChatEntry } from '../../shared/chat/chat-transcript';
 
 // What /diff shows: every file Claude changed in the conversation, in the order it first touched
