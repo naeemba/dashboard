@@ -87,11 +87,27 @@ describe('files put back once the agent is gone', () => {
     expect(statSync(at('rules/large')).size).toBe(1000);
   });
 
+  it('are put back first under every name, however many others stand under the first', () => {
+    const { at, back, isRight } = makePlace();
+    writeFileSync(at('nested/deep.json'), 'mine\n');
+    for (let one = 0; one < 5; one += 1) writeFileSync(at(`rules/${one}`), '');
+    expect(back({ files: 3, bytes: 5 }).filter(({ isBack }) => !isBack)).toEqual([{ description: expect.stringMatching(/^rules: more files/) as string, isBack: false }]);
+    expect(isRight()).toBe(true);
+  });
+
+  it('are told of beside no more lines than files are looked at, when none of the others can be kept', () => {
+    const { at, back } = makePlace();
+    for (let one = 0; one < 5; one += 1) writeFileSync(at(`rules/${one}`), 'mine\n');
+    const told = back({ files: 3, bytes: 0 }).map(({ description }) => description);
+    expect(told).toHaveLength(4);
+    expect(told[3]).toMatch(/^rules: more files/);
+  });
+
   it('are put back first, however many others stand there', () => {
     const { at, back, isRight } = makePlace();
     writeFileSync(at('rules/one.md'), 'mine\n');
     for (let one = 0; one < 5; one += 1) writeFileSync(at(`rules/${one}`), 'mine\n');
-    const told = back({ files: 3, bytes: 100 });
+    const told = back({ files: 2, bytes: 100 });
     expect(told.filter(({ isBack }) => isBack)).toHaveLength(3);
     expect(told.filter(({ isBack }) => !isBack)).toEqual([{ description: expect.stringMatching(/^rules: more files/) as string, isBack: false }]);
     expect(isRight()).toBe(true);
@@ -110,7 +126,7 @@ describe('files put back once the agent is gone', () => {
     const { own, at, back, isRight } = makePlace();
     rmSync(at('settings.json'));
     for (const name of ['settings.json', 'rules/pipe']) spawnSync('mkfifo', [at(name)]);
-    expect(back()).toEqual(['settings.json', 'rules/pipe'].map((name) => ({ description: `${name}: what was there holds no text to keep`, isBack: true })));
+    expect(back()).toEqual(['rules/pipe', 'settings.json'].map((name) => ({ description: `${name}: what was there holds no text to keep`, isBack: true })));
     expect(isRight()).toBe(true);
     expect(readdirSync(own)).toEqual([]);
     expect(readdirSync(at('rules'))).toEqual(['one.md']);

@@ -259,7 +259,8 @@ function* standingAt(folder: string, name: string): Generator<Standing> {
   }
 }
 
-// How much is set aside for one agent: it chose how much there is, and the disk is the person's.
+// How much is set aside for one agent: it chose how much there is, and the disk is the person's. `files`: how
+// many are looked at beside the ones that return, kept or not, since each is a line the person is told.
 export type Room = { files: number; bytes: number };
 const ROOM: Room = { files: 1000, bytes: 256 * 1024 * 1024 };
 
@@ -271,7 +272,7 @@ function setAside(folder: string, name: string, own: string, room: Room): string
   if (facts === undefined) return 'nothing was there';
   if (facts.isDirectory()) return 'a folder was there';
   if (!facts.isFile() && !facts.isSymbolicLink()) return 'what was there holds no text to keep';
-  if (room.files < 1 || facts.size > room.bytes) throw new Error('too much stands there to keep a copy, so it was left where it is');
+  if (facts.size > room.bytes) throw new Error('too much stands there to keep a copy, so it was left where it is');
   mkdirSync(path.join(own, 'aside'), { recursive: true });
   const place = mkdtempSync(path.join(own, 'aside', 'file-'));
   const kept = path.join(place, path.basename(name));
@@ -283,7 +284,6 @@ function setAside(folder: string, name: string, own: string, room: Room): string
     rmSync(place, { recursive: true, force: true });
     throw error;
   }
-  room.files -= 1;
   room.bytes -= facts.size;
   return kept;
 }
@@ -323,27 +323,27 @@ export function putBack(folder: string, names: string[], files: Files, own: stri
       told.push({ description, isBack: true });
     });
   }
+  for (const closed of names) attempt(closed, () => { openUp(folder, closed); });
+  // The ones that return come first, under every name, so that no number of other files takes their room.
+  const returning = [...files].filter(([name, found]) => closedAbove([{ name }], names).length > 0 && !holds(folder, name, found))
+    .map(([name, found]) => ({ name, found, where: attempt(name, () => setAside(folder, name, own, room)) }));
   for (const closed of names) {
-    attempt(closed, () => { openUp(folder, closed); });
-    // The ones that return come first, so that no number of other files takes their room.
-    const returning = [...files].filter(([name, found]) => isInside(name, closed) && !holds(folder, name, found))
-      .map(([name, found]) => ({ name, found, where: attempt(name, () => setAside(folder, name, own, room)) }));
     const link = linkBeneath(folder, path.dirname(path.join(folder, closed)));
     for (const { name, problem } of standingAt(folder, link === null ? closed : path.relative(folder, link))) {
       if (files.has(name)) continue;
       if (room.files < 1) {
-        told.push({ description: `${closed}: more files stand there than are kept, and the others were left where they are`, isBack: false });
+        told.push({ description: `${closed}: more files stand there than are looked at, and the others were left where they are`, isBack: false });
         break;
       }
+      room.files -= 1;
       if (problem !== undefined) {
-        room.files -= 1;
         told.push({ description: `${name}: ${problem}`, isBack: false });
         continue;
       }
       const where = attempt(name, () => setAside(folder, name, own, room));
       if (where !== undefined) replace(name, null, where);
     }
-    for (const { name, found, where } of returning) if (where !== undefined) replace(name, found, where);
   }
+  for (const { name, found, where } of returning) if (where !== undefined) replace(name, found, where);
   return told;
 }
