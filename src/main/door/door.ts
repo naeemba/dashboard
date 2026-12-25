@@ -13,7 +13,7 @@ import { outsidePrograms } from '../sandbox/outside-programs';
 import { realRequest } from '../sandbox/real-request';
 import { heldSwitches, workingFolder, type SandboxRequest } from '../sandbox/sandbox-request';
 import { agentVariables, sandboxRules, TEMPORARY_FOLDERS } from '../sandbox/sandbox-rules';
-import { everythingAt, putBack, type Files, type Plan } from './closed-files';
+import { everythingAt, putBack, type Expected, type Files } from './closed-files';
 import { updateClosed } from './closed-update';
 import { factsIn, PUSHING_OFF, REMOTE_HELPER, socketIn, type DoorFacts, type DoorReply, type DoorRequest } from './door-protocol';
 import { frame, frames } from './frames';
@@ -141,14 +141,14 @@ export async function openDoor(sandbox: SandboxRequest, { own, helperFile, runti
   // The names that are open to the agent since an update, and what the files there have to hold.
   const opened = new Set<string>();
   const held: Files = new Map();
-  function updated(replaced: string[], { changes }: Plan): void {
+  function updated(replaced: string[], expected: Expected[]): void {
     const names = replaced.filter((name) => !opened.has(name));
     for (const name of names) opened.add(name);
     for (const [name, found] of everythingAt(folder, names)) held.set(name, found);
-    for (const { name, after } of changes) {
+    for (const { name, found } of expected) {
       if (![...opened].some((one) => isInside(name, one))) continue;
-      if (after === null) held.delete(name);
-      else held.set(name, after);
+      if (found === null) held.delete(name);
+      else held.set(name, found);
     }
     if (replaced.length > 0) void attached.promise.then(({ stopAfterTurn }) => stopAfterTurn());
   }

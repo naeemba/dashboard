@@ -38,7 +38,7 @@ describe('a gh command of an agent', () => {
     ['pr view --web', 'opens a program'], ['pr create -e', 'opens a program'], ['pr create --fill', 'Give --title and --body'], ['api user --verbose', 'signed in'],
     ['api user --hostname other', 'another forge'], ['pr view 7 --unknown', '--unknown is not a flag'], ['pr view 7 --R a/b', '--R is not a flag'], ['pr create --title', 'needs a value'], ['pr create -t', 'needs a value'],
     ['pr comment 7 -R somebody/else -b x', 'no remote of this project'], ['pr comment https://github.com/somebody/else/pull/7 -b x', 'no remote of this project'],
-    ['pr comment https://elsewhere -b x', 'by its number'],
+    ['pr comment https://elsewhere -b x', 'by its number'], ['pr comment https:/somebody/else/pull/7 -b x', 'by its number'], ['pr comment HTTPS:somebody -b x', 'by its number'],
     ['pr comment https://github.com/owner/project/pull/7/../../../../somebody/else/pull/7 -b x', 'by its number'],
     ['pr comment https://github.com/owner/project%2f..%2felse/pull/7 -b x', 'by its number'], ['pr comment https://github.com/../project/pull/7 -b x', 'by its number'], ['pr view -R what', 'is not a repository'],
     ['pr merge 7 --squash', 'a worker does not merge'],

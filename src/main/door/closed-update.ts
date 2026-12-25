@@ -4,7 +4,7 @@ import { namedFiles } from '../../shared/ship/named-files';
 import { NO_HOOKS, SAFE_GIT } from '../app/git';
 import type { SandboxRequest } from '../sandbox/sandbox-request';
 import { startInSandbox } from '../sandbox/start-in-sandbox';
-import { heldToPlan, identityOf, isSamePlan, planOf, shownChanges, touchedBy, type Plan, type Place } from './closed-files';
+import { heldToPlan, holds, identityOf, isSamePlan, planOf, shownChanges, closedAbove, type Expected, type Plan, type Place } from './closed-files';
 import { HASH, type DoorReply, type Update } from './door-protocol';
 import { frame } from './frames';
 import type { PersonAsked } from './person-asked';
@@ -27,7 +27,8 @@ export type UpdatePorts = {
   ask: PersonAsked['ask'];
   // It has run. What was closed by the names in `replaced` is another file or folder now, and the agent that
   // runs could write there.
-  updated(replaced: string[], plan: Plan): void;
+  // `expected`: what each file the command was about has to hold.
+  updated(replaced: string[], expected: Expected[]): void;
 };
 
 const VERBS = ['merge', 'rebase', 'reset', 'switch', 'cherry-pick', 'revert'];
@@ -111,19 +112,21 @@ export async function updateClosed(update: Update, ports: UpdatePorts, caller: C
     if (!answer) return { refused: NO };
     agreed = plan;
   }
-  const touched = touchedBy(plan, place.closed);
+  const touched = closedAbove([...plan.changes, ...plan.passing], place.closed);
   const identities = touched.map((name) => identityOf(path.join(place.folder, name)));
   const reply = await runIt({ program: 'git', programArguments: [...SAFE_GIT, ...NO_HOOKS, ...updateWords(update)] }, touched, ports, caller);
-  const wrong = await heldToPlan(place, plan);
+  const { expected, wrong } = await heldToPlan(place, plan);
+  let left: Expected[] = [];
   if (wrong.length > 0) {
     // In the same kind of sandbox: the agent runs meanwhile, and can put a link in the way at any moment.
     const input = JSON.stringify(wrong.map(({ name, found }) => ({ name, found: found && { mode: found.mode, text: found.text.toString('base64') } })));
     await runIt({ program: process.execPath, programArguments: [ports.helperFile, place.folder, 'put'], input }, touched, ports, caller);
-    const left = await heldToPlan(place, plan);
+    left = expected.filter(({ name, found }) => !holds(place.folder, name, found));
     tell(`${namedFiles(wrong.map(({ name }) => name))} did not hold what the person agreed to afterwards, and ${left.length === 0 ? 'was put right' : 'could not all be put right'}.`);
   }
   const replaced = touched.filter((name, at) => identityOf(path.join(place.folder, name)) !== identities[at]);
-  updated(replaced, plan);
+  // One that could not be put right is put back once the agent is gone, and the person is told.
+  updated([...new Set([...replaced, ...closedAbove(left, place.closed)])], expected);
   if (replaced.length > 0) tell(`${namedFiles(replaced)} was replaced, so this agent is stopped after its turn. A message starts it again.`);
   return reply;
 }

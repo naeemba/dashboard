@@ -215,7 +215,7 @@ export function ghRun(words: readonly string[], files: Readonly<Record<string, s
     if (said === 'pr merge' && !place.mayMerge) return { refused: 'a worker does not merge: the project\'s main does' };
     // An address can name a pull request anywhere. `gh` gets only the number and the repository looked at here,
     // since it could read an odd address in another way.
-    if (positional.some((word) => word.includes('://'))) {
+    if (positional.some((word) => /:\/|^https?:/i.test(word))) {
       const at = positional.length === 1 ? numberedAt(positional[0]) : null;
       if (at === null) return { refused: 'name one pull request or issue, by its number or as https://<host>/<owner>/<name>/pull/<number>' };
       repository = at.repository;

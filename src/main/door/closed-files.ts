@@ -153,28 +153,23 @@ export function put(folder: string, name: string, found: Found): void {
 }
 
 // Whether the file is reached through no link and holds what it has to.
-function holds(folder: string, name: string, wanted: Found): boolean {
+export function holds(folder: string, name: string, wanted: Found): boolean {
   return linkBeneath(folder, path.dirname(path.join(folder, name))) === null && isAsFound(foundAt(path.join(folder, name)), wanted);
 }
 
 // After the command: each file holds what the person agreed to where the command got that far, and what it
-// held before where it did not. Answers what is to be put there instead of anything else.
-export type Repair = { name: string; found: Found };
-export async function heldToPlan(place: Place, { changes, passing }: Plan): Promise<Repair[]> {
+// held before where it did not. `wrong`: the ones of them that hold anything else.
+export type Expected = { name: string; found: Found };
+export async function heldToPlan(place: Place, { changes, passing }: Plan): Promise<{ expected: Expected[]; wrong: Expected[] }> {
   const listed = await read(place, 'ls-files', '-s', '-z', '--', ...place.closed);
   const inIndex = new Map(listed.split('\0').filter(Boolean).map((line) => [line.slice(line.indexOf('\t') + 1), line.split(' ')[1]]));
-  const wrong: Repair[] = [];
-  for (const { name, blob, before, after } of [...changes, ...passing]) {
-    if (holds(place.folder, name, after)) continue;
-    const isDone = inIndex.get(name) === blob;
-    if (!isDone && holds(place.folder, name, before)) continue;
-    wrong.push({ name, found: isDone ? after : before });
-  }
-  return wrong;
+  const expected = [...changes, ...passing].map(({ name, blob, before, after }) =>
+    ({ name, found: inIndex.get(name) === blob || holds(place.folder, name, after) ? after : before }));
+  return { expected, wrong: expected.filter(({ name, found }) => !holds(place.folder, name, found)) };
 }
 
-// The closed paths the command writes something in, as the sandbox knows them.
-export const touchedBy = ({ changes, passing }: Plan, closed: string[]): string[] => closed.filter((one) => [...changes, ...passing].some(({ name }) => isInside(name, one)));
+// The closed paths the files are in, as the sandbox knows them.
+export const closedAbove = (files: { name: string }[], closed: string[]): string[] => closed.filter((one) => files.some(({ name }) => isInside(name, one)));
 
 // What a mount holds: another file or folder under the same name is open to an agent that already runs.
 export function identityOf(file: string): string | null {
