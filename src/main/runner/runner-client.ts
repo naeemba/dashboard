@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
+import { mkdirSync, readdirSync, rmSync } from 'node:fs';
 import type net from 'node:net';
 import path from 'node:path';
 import { setTimeout as pause } from 'node:timers/promises';
@@ -297,10 +297,12 @@ export function agentRunners({ folder, socket: ownSocket, launch, store, warn }:
     async catchUp(session) {
       await ready;
       await Promise.all(goings);
-      // The id can be anybody's word, and it names the file that is copied and then deleted.
-      if (store.session(session) === undefined) return;
-      if (!existsSync(spoolFile(folder, session)) || starting.has(session) || holding(session) !== undefined) return;
-      if (isUnsure || !finish(session)) throw new Error(NOT_COPIED);
+      if (starting.has(session) || holding(session) !== undefined) return;
+      // The id can be anybody's word, and it names the file that is copied and then deleted: only one in the
+      // folder itself. One whose first copy failed has no project in the records to check the caller by, so
+      // it is left for the next launch.
+      if (orMissing(() => readdirSync(spoolFolder(folder)))?.includes(`${session}.jsonl`) !== true) return;
+      if (store.session(session) === undefined || isUnsure || !finish(session)) throw new Error(NOT_COPIED);
     },
     send: (session, content) => callFor(session, { type: 'send', session, content }),
     cancel: (session) => callFor(session, { type: 'cancel', session }),

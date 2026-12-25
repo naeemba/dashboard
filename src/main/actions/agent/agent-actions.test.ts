@@ -8,8 +8,9 @@ import { startChoice } from '../../agents/profiles/start-choice';
 import { agentRequests } from '../../runner/agent-requests';
 import { AGENT_REQUEST } from '../../runner/agent-cli';
 import { runnerFolder, type AgentStart } from '../../runner/runner-protocol';
+import type { AgentSetup } from '../../runner/agent-launch';
 import { asksWhileOpening, buildRunner, exited, hasSaid, machine, recordsOf, saidIn, stateIs, type App, type Machine } from '../../runner/runner-fixture';
-import { headerOf } from '../../runner/spool';
+import { createSpool, headerOf, spoolFile } from '../../runner/spool';
 import { runnerSuite } from '../../testing/windows-skips';
 import type { SessionReply } from '../../workers/session-cli';
 import { agentActions } from './agent-actions';
@@ -22,6 +23,7 @@ runnerSuite('the actions on an agent\'s session', { concurrent: true, timeout: 6
   function door(place: Machine, app: App, changes: Partial<AgentStart> = {}, written: { profiles: unknown; rules: unknown } = { profiles: {}, rules: {} }) {
     let made = 0;
     const isWorktree = { is: false };
+    const prepared: AgentSetup[] = [];
     const actions = agentActions({
       runners: app, store: app.store, newId: () => `session-${made += 1}`,
       place: (folder) => (folder !== place.project ? { refused: 'no project' }
@@ -29,7 +31,9 @@ runnerSuite('the actions on an agent\'s session', { concurrent: true, timeout: 6
       choose: ({ role }, dispatch) => startChoice({ purpose: role.role, dispatch }, { project: null, personHere: null, person: readChoices('settings.json', written) }, {
         agents: [{ id: 'stand-in', name: 'Stand-in', asks: true, offer: () => Promise.resolve({ models: ['small', 'large'], efforts: ['low', 'high'], usedUp: null }) }], noSandbox: null,
       }),
-      prepare: ({ level, model, effort, sandbox }) => {
+      prepare: (setup) => {
+        prepared.push(setup);
+        const { level, model, effort, sandbox } = setup;
         const start = place.start('', { level, model, effort, ...changes });
         // The action names the session, and the number to go on from, itself. No test here has a sandbox.
         return Promise.resolve({ ...start, sandbox: { ...start.sandbox, switches: { ...start.sandbox.switches, ...sandbox, sandbox: false } } });
@@ -37,7 +41,7 @@ runnerSuite('the actions on an agent\'s session', { concurrent: true, timeout: 6
     });
     const answer = agentRequests(actions, { folder: (folder) => folder, session: (id) => app.store.session(id)?.project }, () => Promise.resolve({ ok: true, output: 'not mine' }));
     const ask = (verb: string, input: unknown, directory = place.project): Promise<SessionReply> => answer({ directory, args: [AGENT_REQUEST, verb, JSON.stringify(input)] });
-    return { ask, isWorktree, answer };
+    return { ask, isWorktree, answer, prepared };
   }
 
   // `session-1`, stopped, as one the stand-in knows from an earlier run.
@@ -101,6 +105,7 @@ runnerSuite('the actions on an agent\'s session', { concurrent: true, timeout: 6
     expect(await since.ask('send', { session: 'session-1', text: 'model' })).toMatchObject({ ok: true });
     await until(() => saidIn(app, 'session-1').slice(before).includes('On large with high'));
     expect(app.store.session('session-1')).toMatchObject(kept);
+    expect(since.prepared).toMatchObject([{ agent: 'stand-in', level: 'ask', model: 'large', effort: 'high', sandbox: { pushing: false } }]);
     await app.stopAll();
   });
 
@@ -116,6 +121,18 @@ runnerSuite('the actions on an agent\'s session', { concurrent: true, timeout: 6
       expect(await ask(verb, { session: '../forged', ...input }), verb).toEqual({ ok: false, output: 'There is no such session' });
     }
     expect(existsSync(forged)).toBe(true);
+    expect(app.store.sessions()).toEqual([]);
+  });
+
+  it('says so when the first copy of a session failed, and copies it for nobody', async () => {
+    const place = machine(entry);
+    const app = place.app();
+    await app.ready;
+    const { ask } = door(place, app);
+    const file = spoolFile(runnerFolder(place.userData), 'lost');
+    createSpool(file, headerOf(place.start('lost'), place.project), 0).close();
+    expect(await ask('send', { session: 'lost', text: 'x' })).toMatchObject({ ok: false, output: expect.stringContaining('not in the records yet') as string });
+    expect(existsSync(file)).toBe(true);
     expect(app.store.sessions()).toEqual([]);
   });
 
