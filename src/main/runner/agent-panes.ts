@@ -102,7 +102,6 @@ export function agentPanes(ports: AgentPanePorts) {
   const giving: Kept[] = [];
   // Brought back, not told of yet, and given no text and no new session since.
   const untold = new Set<Kept>();
-  let isQuitting = false;
 
   const save = (): void => ports.kept.write([...live.values(), ...waiting]);
   const paneOf = (session: string): string | undefined => [...live].find(([, kept]) => kept.session === session)?.[0];
@@ -214,8 +213,7 @@ export function agentPanes(ports: AgentPanePorts) {
     const isCallChanged = followCalls(callsOf(id, session), lines, own);
     for (const line of lines) {
       if (line.kind === 'closed') {
-        // The app can be gone before main hears of what its quit stopped, so that is told after the restart.
-        if (line.reason === 'question' || isQuitting) continue;
+        if (line.reason === 'question') continue;
         failed(id, line.detail ?? `the agent ended (${line.reason})`);
         workLost(id);
       } else if (line.kind === 'event' && line.record.kind === 'state' && line.session === own) {
@@ -511,8 +509,6 @@ export function agentPanes(ports: AgentPanePorts) {
       const kept = live.get(id);
       if (kept !== undefined && !telling.includes(kept) && lines.some((line) => line.kind === 'opened')) giveUndelivered(id);
     },
-    // Every agent is stopped next, for a quit.
-    quitting(): void { isQuitting = true; },
     interrupted(session: string): void {
       const id = paneOf(session);
       if (id === undefined) return;

@@ -281,8 +281,8 @@ session's lines in the records (agents-decision-11). What is its own:
   the app closed first, is told as not done, never as the turn before it.
 - **Paused with the app open**, main hears at once that the agent went, also when
   the app closed it, `pane list` counts what still runs, and the worker is `done`
-  when the agent says that its background work ended. What a quit stops is told
-  after the restart.
+  when the agent says that its background work ended. The notice of what a quit
+  stops is written down, and goes out after the restart.
 - **`/new`** makes the pane `done` until its next message, whatever it was before.
   A message of yours that the conversation before took just then is back in the box,
   and one from main goes to the new conversation.

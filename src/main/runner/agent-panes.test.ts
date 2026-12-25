@@ -414,10 +414,15 @@ describe('the panes that hold an agent of the runner\'s', () => {
     const lost = await paused();
     lost.panes.interrupted('s1');
     expect(lost.heard).toEqual([LOST]);
-    const quit = await paused();
-    quit.panes.quitting();
-    quit.panes.said('s1', closed('stopped'));
-    expect([quit.heard, quit.kept()]).toMatchObject([[], [{ isPaused: true }]]);
+  });
+
+  it('tells at once of a turn that was stopped in the middle, as by a quit', async () => {
+    const { panes, heard, kept } = wired();
+    panes.start('2:3', '/work/api', '/work/api', work);
+    await settled();
+    panes.said('s1', [{ order: 2, time: '', kind: 'closed', reason: 'stopped' }]);
+    expect(heard).toEqual(['2:3 running', '2:3 ended: the agent ended (stopped)']);
+    expect(kept()).toMatchObject([{ isAtWork: false }]);
   });
 
   it('ends the pause when the agent says that nothing it left still runs', async () => {
