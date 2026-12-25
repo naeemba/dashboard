@@ -4,7 +4,7 @@ import { until } from '../../../shared/testing/until';
 import { agentRequests } from '../../runner/agent-requests';
 import { AGENT_REQUEST } from '../../runner/agent-cli';
 import type { AgentStart } from '../../runner/runner-protocol';
-import { asksWhileOpening, buildRunner, exited, hasSaid, machine, recordsOf, stateIs, type App, type Machine } from '../../runner/runner-fixture';
+import { asksWhileOpening, buildRunner, exited, hasSaid, machine, recordsOf, saidIn, stateIs, type App, type Machine } from '../../runner/runner-fixture';
 import { runnerSuite } from '../../testing/windows-skips';
 import type { SessionReply } from '../../workers/session-cli';
 import { agentActions } from './agent-actions';
@@ -92,6 +92,29 @@ runnerSuite('the actions on an agent\'s session', { concurrent: true, timeout: 6
     const replies = await Promise.all(['wait', 'second'].map((text) => ask('send', { session: 'session-1', text })));
     expect(replies).toMatchObject([{ ok: true }, { ok: true }]);
     await hasSaid(app, 'session-1', 'Heard second');
+    await app.stopAll();
+  });
+
+  it('starts nothing for a message that waited when the stop came, and starts for one after it', async () => {
+    const place = machine(entry);
+    const app = place.app();
+    await stoppedSession(place, app);
+    const { ask } = door(place, app, { program: asksWhileOpening });
+    const waiting = ['first', 'second'].map((text) => ask('send', { session: 'session-1', text }));
+    await until(() => app.store.openQuestions('session-1').length === 1);
+    const [{ id: kept }] = app.store.openQuestions('session-1');
+    expect(await ask('stop', { session: 'session-1' })).toMatchObject({ ok: true });
+    const after = ask('send', { session: 'session-1', text: 'third' });
+    expect(await Promise.all(waiting)).toEqual([
+      { ok: false, output: expect.stringContaining('stopped as it started') as string }, { ok: false, output: 'The session was stopped after this was sent' },
+    ]);
+    // The question it was stopped at is kept, beside the one the next start asks.
+    const next = () => app.store.openQuestions('session-1').find(({ id }) => id !== kept);
+    await until(() => next() !== undefined);
+    await ask('answer', { session: 'session-1', question: next()?.id, answer: { none: 'declined' } });
+    expect(await after).toMatchObject({ ok: true });
+    await hasSaid(app, 'session-1', 'You said third');
+    expect(saidIn(app, 'session-1')).not.toContain('second');
     await app.stopAll();
   });
 
