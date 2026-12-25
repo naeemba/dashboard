@@ -55,7 +55,8 @@ export const FIRST_SWITCHES: SandboxSwitches = {
 // A file or folder of settings. One that is missing is made before the start: a file with this text,
 // which the agent must be able to read as settings that say nothing. `reads`: the files and folders the agent
 // reads in a folder, by their names in it, for the look after a turn. Without it, all that is there.
-// `neededInFolder`: the agent writes this one itself where its folder is there, and ends when it cannot.
+// `neededInFolder`: the agent writes this one itself where its folder is there, and ends when it cannot. It looks
+// in the project and in every folder above it, up to the repository's top or, outside one, to the root.
 export type SettingsPath = { path: string } & ({ kind: 'folder'; reads?: string[] } | { kind: 'file'; text: string; neededInFolder?: true });
 
 // What the sandbox has to know of an agent. A path may start with `~/`.

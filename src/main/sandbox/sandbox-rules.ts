@@ -56,8 +56,8 @@ export type SandboxRules = {
   // Settings a switch opens where no open folder holds them. A missing one is made first: it could not be
   // opened otherwise.
   opened: ClosedPath[];
-  // Files the agent would write in the project's folders by itself, where the project is only read. Made where
-  // their folder is there, whatever the switches say.
+  // Files the agent would write by itself where it only reads: in a project that is only read, and in the folders
+  // above any project. Made where their folder is there, whatever the switches say.
   needed: ClosedPath[];
   hidden: string[];
   // Sockets inside a hidden folder that a switch opens again.
@@ -195,6 +195,12 @@ function dockerSockets(home: string, runtimeFolder: string, environment: Record<
   ];
 }
 
+// `folder` and those above it, up to `top` or, without one, to the root.
+function upTo(top: string | undefined, folder: string): string[] {
+  const parent = path.dirname(folder);
+  return folder === top || parent === folder ? [folder] : [folder, ...upTo(top, parent)];
+}
+
 export function sandboxRules(request: SandboxRequest, { home, userId, git }: MachineFacts): SandboxRules {
   const { recipe, switches, environment, cacheFolder } = request;
   const folder = workingFolder(request);
@@ -221,6 +227,8 @@ export function sandboxRules(request: SandboxRequest, { home, userId, git }: Mac
     ...made(recipe.settings),
     ...made(projectSettings),
   ];
+  const neededFiles = recipe.projectSettings.filter((one) => one.kind === 'file' && one.neededInFolder);
+  const onlyRead = upTo(git?.top, folder).slice(request.readOnly ? 0 : 1);
   const closedLinks = git?.isPointerLink && !switches.gitSettings ? [{ path: path.join(git.top, '.git') }] : [];
   return {
     closedLinks,
@@ -228,7 +236,7 @@ export function sandboxRules(request: SandboxRequest, { home, userId, git }: Mac
     mayWrite: [...openFolders, ...opened.map((one) => one.path)],
     foldersToMake,
     opened,
-    needed: request.readOnly ? made(projectSettings.filter((one) => one.kind === 'file' && one.neededInFolder)) : [],
+    needed: onlyRead.flatMap((place) => made(neededFiles.map((one) => ({ ...one, path: path.join(place, one.path) })))),
     closed: [
       ...ofGit.closed,
       ...(switches.gitSettings ? [] : (git?.unseenHooksFolders ?? []).map((name): ClosedPath => ({ path: name, made: { kind: 'folder' } }))),

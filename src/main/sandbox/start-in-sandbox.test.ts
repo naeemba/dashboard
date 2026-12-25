@@ -160,6 +160,20 @@ describeInSandbox('a program in the sandbox', () => {
     }
   });
 
+  it('makes that file above a project in a subfolder of its repository, at every level', async () => {
+    const world = makeWorld();
+    const project = path.join(world.project, 'packages/x');
+    mkdirSync(project, { recursive: true });
+    write(path.join(world.project, '.agent/mine'), '');
+    for (const readOnly of [false, true]) {
+      const asked = world.request('main', {}, { readOnly });
+      const ignore = { path: '.agent/.gitignore', kind: 'file', text: '.gitignore', neededInFolder: true } as const;
+      const request = { ...asked, role: 'main' as const, project, recipe: { ...asked.recipe, projectSettings: [ignore] } };
+      expect(await tried(world, request, { found: 'test -e ../../.agent/.gitignore', write: 'echo x > ../../.agent/.gitignore' })).toEqual({ found: true, write: false });
+      expect(existsSync(path.join(world.project, '.agent/.gitignore'))).toBe(false);
+    }
+  });
+
   it('writes in folders the request names through a link', async () => {
     const world = makeWorld();
     symlinkSync(world.base, path.join(world.base, 'link'));
