@@ -1,5 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { ChildProcessWithoutNullStreams } from 'node:child_process';
+import type * as kit1 from '@agentclientprotocol/sdk/unstable';
+import type * as kit2 from '@agentclientprotocol/sdk/experimental/v2/unstable';
 import type { AgentAbilities, AgentEvent, AgentRecord, ChildRecord, Content, QuestionAnswer, SessionOption, SessionState, StateRecord } from '../../../shared/agents/agent-record';
 import { isRecord } from '../../../shared/app/is-record';
 import type { AcpDialect, ToolProgram } from './dialect';
@@ -356,10 +358,12 @@ export async function connectAgent(child: ChildProcessWithoutNullStreams, { app,
     // Both versions' fields in one request: an agent of version 1 reads its own, and answers 1. Sent
     // version 2's alone, it would think we can show no form (agents-decision-2).
     const elicitation = { form: {} };
-    const greeting = {
-      protocolVersion: 2, info: app, capabilities: { elicitation, session: { rewind: {} } },
-      clientInfo: app, clientCapabilities: { elicitation, session: { cursors: {}, rewind: {} } },
+    // An agent sends some things only to who says it knows them, so what records.ts reads is named here.
+    const capabilities: kit2.ClientCapabilities = { elicitation, session: { rewind: {} } };
+    const clientCapabilities: kit1.ClientCapabilities = {
+      elicitation, plan: {}, subagents: {}, session: { configOptions: { boolean: {} }, cursors: {}, notices: {}, rewind: {} },
     };
+    const greeting = { protocolVersion: 2, info: app, capabilities, clientInfo: app, clientCapabilities };
     let timer: NodeJS.Timeout | undefined;
     const tooLate = new Promise<never>((_, reject) => {
       timer = setTimeout(() => reject(new Error(`The agent did not say which version it speaks in ${patienceMs / 1000} s`)), patienceMs);

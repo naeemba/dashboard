@@ -40,6 +40,14 @@ const ofChild = (events: AgentEvent[]): AgentEvent[] => events.filter(({ session
 const words = [{ type: 'text' as const, text: 'hello' }];
 
 describe('an agent that can do less', () => {
+  it('is told all that this app can read, as it sends no more than that', async () => {
+    const { asked } = await connected(1, () => undefined);
+    expect(asked[0].params).toMatchObject({
+      capabilities: { elicitation: { form: {} }, session: { rewind: {} } },
+      clientCapabilities: { elicitation: { form: {} }, plan: {}, subagents: {}, session: { configOptions: { boolean: {} }, cursors: {}, notices: {}, rewind: {} } },
+    });
+  });
+
   it('has a turn cancelled when it cannot close the session', async () => {
     const { agent, methods, events } = await connected(1, opened);
     await agent.open({ folder: '/' });
