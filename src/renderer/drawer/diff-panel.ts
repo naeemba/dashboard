@@ -137,8 +137,11 @@ export function createDiffPanel(ports: DiffPanelPorts): DiffPanel {
     changed: () => draw(),
     moved: () => draw(),
     read: () => {
-      isRead = true;
-      draw();
+      // A change is drawn by `changed`: only the first answer has more to say, that git tracks nothing here.
+      if (!isRead) {
+        isRead = true;
+        draw();
+      }
       goToWanted(true);
       for (const section of sections.values()) if (section.isNear && (section.isOld || isInSight(section))) read(section);
     },
