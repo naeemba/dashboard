@@ -49,7 +49,8 @@ type GuardKind = Extract<FrictionKind, 'board' | 'running-app' | 'package-manage
 type Refusal = ReturnType<typeof hookRefusal>;
 
 // The first guard's refusal, in their order, and which guard it was; the heavy-run guard is asked only
-// in the sessions the app starts, less of it while the job queue is off (`queue`), the shared-tooling one only in a worker's.
+// in the sessions the app starts (`jobs`), less of it while the job queue is off (`queue`), the
+// shared-tooling one only in a worker's.
 function guardRefusal(
   inputText: string, boardVariable: string | undefined, programPath: string, machine: GuardMachine, startFolder: string | undefined,
   jobs: boolean, queue: boolean, worker: boolean,
