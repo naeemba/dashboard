@@ -126,7 +126,7 @@ describe('a launch', () => {
   });
 
   it('says how to install a program that is not there, and which agents it knows', async () => {
-    expect(await prepareLaunch(plainProfile('claude'), WORKER, null, ports({ isExecutable: () => false }))).toEqual({ refused: expect.stringContaining(`${claude.install}`) as string });
+    expect(await prepareLaunch(plainProfile('claude'), WORKER, null, ports({ isExecutable: () => false }))).toEqual({ refused: expect.stringContaining(claude.install) as string });
     expect(await prepareLaunch(plainProfile('nobody'), WORKER, null, ports())).toEqual({ refused: 'There is no agent nobody. Known: claude' });
   });
 });

@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { afterAll, describe, expect, it } from 'vitest';
 import type { Refused } from '../../../shared/app/bridge';
 import { temporaryFolder } from '../../testing/temporary-folder';
-import { agentOffer, type AgentOffer } from './agent-offer';
+import { agentOffer, type AgentOffer, type OfferQuestion } from './agent-offer';
 
 // The stand-in agent as a real process. How the runner starts and stops one is in runner.test.ts.
 const STAND_IN = fileURLToPath(new URL('../../testing/stand-in-agent.ts', import.meta.url));
@@ -11,10 +11,10 @@ const folder = temporaryFolder('agent-offer-');
 const children: ChildProcessWithoutNullStreams[] = [];
 afterAll(() => { for (const child of children) child.kill('SIGKILL'); });
 
-function offerOf(variables: Record<string, string>, { model = null, words = ['2'], program = [STAND_IN, ...words], patienceMs }: { model?: string | null; words?: string[]; program?: string[]; patienceMs?: number } = {}): Promise<AgentOffer | Refused> {
+function offerOf(variables: Record<string, string>, { model = null, words = ['2'], program = [STAND_IN, ...words], patienceMs, signIn = { command: 'stand-in login' } }: { signIn?: OfferQuestion['signIn']; model?: string | null; words?: string[]; program?: string[]; patienceMs?: number } = {}): Promise<AgentOffer | Refused> {
   const child = spawn(process.execPath, program, { env: { ...process.env, ...variables } });
   children.push(child);
-  return agentOffer(child, { name: 'Stand-in', model, options: { mode: 'default' }, meta: {} }, folder, patienceMs);
+  return agentOffer(child, { name: 'Stand-in', signIn, model, options: { mode: 'default' }, meta: {} }, folder, patienceMs);
 }
 
 const MODELS = { STAND_IN_MODELS: 'small,large', STAND_IN_SIGN_IN: 'authenticated' };
@@ -43,6 +43,11 @@ describe('what an agent says it has before a start', { concurrent: true }, () =>
   // An agent may open a session only for who is signed in, and not say so before.
   it('is refused by one whose session needs a sign-in', async () => {
     expect(await offerOf({ STAND_IN_SIGN_IN: 'needed' })).toEqual({ refused: 'Stand-in is not signed in' });
+  });
+
+  it('says how to sign in where being signed in elsewhere does not count', async () => {
+    const signIn = { command: 'stand-in login --here', note: 'It needs one of its own.' };
+    expect(await offerOf({ STAND_IN_SIGN_IN: 'needed' }, { words: ['1'], signIn })).toEqual({ refused: 'Stand-in is not signed in. It needs one of its own. Run this in a terminal: stand-in login --here' });
   });
 
   // The agent's makers can refuse a person who is signed in, with the same code.

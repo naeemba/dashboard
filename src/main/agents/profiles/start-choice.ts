@@ -1,5 +1,5 @@
 import type { Refused } from '../../../shared/app/bridge';
-import type { AgentRecipe } from '../recipes/recipe';
+import { listedAgents, type AgentRecipe, type ListedAgent } from '../recipes/recipe';
 import type { AgentOffer } from './agent-offer';
 import { heldProfile } from './held-profile';
 import { EVERY_PURPOSE, plainProfile, type Profile, type ProfileChoices } from './profile';
@@ -17,7 +17,7 @@ export type Choices = { project: ProfileChoices | null; personHere: ProfileChoic
 
 export type StartPorts = {
   // In the order they are tried when no rule names a profile.
-  agents: readonly (Pick<AgentRecipe, 'id' | 'name' | 'asks' | 'needsModel'> & {
+  agents: readonly (Pick<AgentRecipe, 'id' | 'name' | 'asks' | 'needsModel' | 'untried'> & {
     // What it says it has, its efforts for this model; refused when it is not there or not signed in. It is asked
     // in a sandbox with these switches.
     offer(model: string | null, sandbox: Profile['sandbox']): Promise<AgentOffer | Refused>;
@@ -100,13 +100,13 @@ export function looserMistakes(choices: Choices, purposes: readonly string[]): s
   return [...told].map(([note, about]) => `${note} (for ${about.join(', ')})`);
 }
 
-function noAgent(wanted: string, agents: readonly { id: string }[]): string | null {
-  return agents.some(({ id }) => id === wanted) ? null : `there is no agent ${wanted} (known: ${agents.map(({ id }) => id).join(', ')})`;
+function noAgent(wanted: string, agents: readonly ListedAgent[]): string | null {
+  return agents.some(({ id }) => id === wanted) ? null : `there is no agent ${wanted} (known: ${listedAgents(agents)})`;
 }
 
 // What is wrong between the profiles and rules, each of them well written by itself: a name that leads
 // nowhere shows otherwise only at the start that needs it.
-export function nameMistakes(choices: Choices, agents: readonly { id: string }[]): string[] {
+export function nameMistakes(choices: Choices, agents: readonly ListedAgent[]): string[] {
   const places = placesOf(choices);
   // A broken profile is there, and its own mistake is told already.
   const missing = (name: string | null): string | null =>
@@ -161,14 +161,22 @@ async function whyNot(profile: Profile, ports: StartPorts): Promise<string | nul
 function chosen(profile: Profile, why: string[], ports: StartPorts): StartChoice {
   const unprotected = whyUnprotected(profile, ports);
   const asks = profile.level === 'go-ahead' && unprotected !== null;
-  return { profile, why: asks ? [...why, `it asks before it acts, as with the level ask: ${unprotected}`] : why };
+  const untried = ports.agents.find(({ id, untried }) => id === profile.agent && untried);
+  return {
+    profile,
+    why: [...why, ...(asks ? [`it asks before it acts, as with the level ask: ${unprotected}`] : []), ...(untried === undefined ? [] : [`${untried.name} is not tried yet: nobody signed in has run it in this app`])],
+  };
 }
 
 // With no rule to go by: the first agent that can start, on its own model and effort. Never written down,
 // so it follows the person's sign-ins.
 async function madeChoice(why: string[], ports: StartPorts): Promise<StartChoice | Refused> {
   const reasons: string[] = [];
-  for (const { id, name } of ports.agents) {
+  for (const { id, name, untried } of ports.agents) {
+    if (untried) {
+      reasons.push(`${name} is not tried yet, so a start uses it only when a profile names it`);
+      continue;
+    }
     const profile = plainProfile(id);
     const reason = await whyNot(profile, ports);
     if (reason === null) return chosen(profile, [...why, `no rule names a profile that can be used, and ${name} is the first agent that is ready`], ports);

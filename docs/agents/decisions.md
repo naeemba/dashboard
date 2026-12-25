@@ -38,7 +38,8 @@ Both versions say unknown fields are to be ignored.
 2026-12-25. The recipes for Antigravity, Codex and the rest are not written from
 their documentation. A closed file missing from a list is a way out of the
 sandbox, and only a run shows it: the trial found four of Claude's that way.
-Each comes with the card that runs its agent.
+Each comes with the card that runs its agent. Antigravity's is in part an exception
+(agents-decision-16).
 
 ## agents-decision-4: The format waits in src/shared for the screen
 
@@ -239,3 +240,33 @@ door of the sign-in-file gap (sandbox Known gaps), now closed.
   have any name.
 - **The sign-in file is not closed this way.** OpenCode renews its OAuth sign-in in `auth.json` in
   the same data folder, so that file stays writable to the agent and its own door stays open.
+
+## agents-decision-16: Antigravity's recipe is in part from Google's pages, and says so
+
+2026-12-26. agents-decision-3 asks for a run. Google does not offer Antigravity to this project's
+account, and no way round that is looked for. So agy 1.6.4 was run with nobody signed in, and what
+that cannot show is taken from Google's documentation. Waiting for a sign-in was the other way, and
+then nobody who has one could try it.
+
+- **Each line says where it comes from**, in the recipe and in [its table](README.md#antigravity): a
+  run or a page. What neither says is listed as not known.
+- **It is "not tried yet" until a signed-in person has run it.** The words are wherever agents are
+  listed, and no start takes it unless a profile names it: that it asks before it acts is only from
+  a page. The cost: with Antigravity alone on a machine, nothing starts until a profile is written.
+- **An app data folder of the app's own**, by `--app-data-dir`, as OpenCode's agents have their own
+  database (agents-decision-15). The person's `~/.gemini/antigravity-cli` holds the programs of
+  agy's built-in plugins. A line added to one was still there after the next start, so an agent that
+  may write that folder leaves code for the person's own use of the plugin. Closing the parts that
+  run was the other way: agy unpacks some of them itself, and which others it writes once signed in
+  is not known.
+- **A second sign-in is the price, and mostly due anyway.** agy keeps its sign-in in the system's
+  keyring, which the sandbox closes, since the session's bus also starts programs outside. A filter
+  on the bus would hand an agent every password in the keyring. So the person signs in once more,
+  with agy's own command, which keeps that sign-in in a file. The app copies nothing
+  (agents-rule-4).
+- **Without `--process-per-session`**, which Google's entry in the ACP registry has. It keeps
+  sessions of one process apart, and here each has its own.
+- **A refusal counts as a missing sign-in only in the protocol's own words**, for every agent. The
+  code alone would turn "not available in your location" into "not signed in", and send the person
+  to sign in again and again. The cost: an agent with other words for a missing sign-in is told as
+  "cannot start", with those words.

@@ -6,7 +6,7 @@ import { agentInstructions } from '../agents/instructions/agent-instructions';
 import { GUIDE_READER_VARIABLE, readerWords } from '../agents/instructions/guide-reader';
 import { GUIDES_VARIABLE } from '../agents/instructions/guides';
 import type { InstructionPart } from '../agents/instructions/instruction-parts';
-import type { AgentRecipe } from '../agents/recipes/recipe';
+import { listedAgents, type AgentRecipe } from '../agents/recipes/recipe';
 import { isRefused } from '../actions/action';
 import { hashed } from '../app/hashed';
 import { programOnPath } from '../app/node-on-path';
@@ -57,7 +57,7 @@ export async function prepareAsk(recipe: AgentRecipe, { model, sandbox, folder }
   const switches = { ...sandbox, sandbox: true };
   const request = agentRequest({ recipe, recipes: ports.recipes, role: { role: 'manager', folder }, level: 'read-only', switches, gitFolder: null, cacheName: 'agent-offer' }, machine);
   return {
-    name: recipe.name, model, options: recipe.options, meta: recipe.innerFenceOff,
+    name: recipe.name, signIn: recipe.signIn, model, options: recipe.options, meta: recipe.innerFenceOff,
     program: { program, programArguments: recipe.arguments }, sandbox: { ...request, mayGoWithout: true },
     // It ends within half a minute.
     scope: UNSCOPED,
@@ -67,7 +67,7 @@ export async function prepareAsk(recipe: AgentRecipe, { model, sandbox, folder }
 // The sandbox of the session, which a job it asks for gets as well (job-sandbox.ts).
 export async function sessionSandbox({ agent, level, sandbox: switches }: AgentSetup, { project, role }: AgentPlace, line: Line, ports: Omit<LaunchPorts, 'scoped'>): Promise<SessionSandbox | Refused> {
   const recipe = ports.recipes.find((each) => each.id === agent);
-  if (recipe === undefined) return { refused: `There is no agent ${agent}. Known: ${ports.recipes.map(({ id }) => id).join(', ')}` };
+  if (recipe === undefined) return { refused: `There is no agent ${agent}. Known: ${listedAgents(ports.recipes)}` };
   const machine = await ports.machine();
   const program = programOf(recipe, machine, ports.isExecutable);
   if (typeof program !== 'string') return program;

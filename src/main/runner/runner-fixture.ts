@@ -97,7 +97,7 @@ export function machine(entry: string, { finishLimitMs, openLimitMs, environment
 
 // The question what an agent has, asked of the one that `start` would start.
 export const askOf = ({ program, sandbox, scope }: AgentStart, more: Partial<AgentAsk> = {}): AgentAsk =>
-  ({ name: 'Stand-in', model: null, options: {}, meta: {}, program, sandbox: { ...sandbox, readOnly: true, mayGoWithout: true, environment: { ...sandbox.environment, STAND_IN_MODELS: 'small,large' } }, scope, ...more });
+  ({ name: 'Stand-in', signIn: { command: 'stand-in login' }, model: null, options: {}, meta: {}, program, sandbox: { ...sandbox, readOnly: true, mayGoWithout: true, environment: { ...sandbox.environment, STAND_IN_MODELS: 'small,large' } }, scope, ...more });
 
 export const text = (words: string) => [{ type: 'text' as const, text: words }];
 

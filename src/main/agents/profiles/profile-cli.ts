@@ -4,6 +4,7 @@ import { failureText } from '../../../shared/errors/failure';
 import { wholePath } from '../../app/whole-path';
 import { readFlagMap } from '../../command/flags';
 import { listedFolder, projectsListed } from '../../projects/projects-file';
+import { listedAgent, listedAgents, type ListedAgent } from '../recipes/recipe';
 import { RECIPES } from '../recipes/recipes';
 import { EVERY_PURPOSE, PERMISSION_LEVELS, readChoices, switchText, unreadChoices, type Profile, type ProfileChoices } from './profile';
 import { looserMistakes, nameMistakes, placesOf, type Asked, type Choices, type StartChoice } from './start-choice';
@@ -23,15 +24,16 @@ settings.json and in a project's entry of ~/.dashboard/projects.yaml, where the 
                            "sandbox": { "docker": true }, "second": "careful" } },
   "rules": { "worker": "quick", "${EVERY_PURPOSE}": "careful" }
 
-A profile needs only its agent. level is ${PERMISSION_LEVELS.join(', ')}; second is the profile used when this one
-cannot start or its account is at its limit. A profile in projects.yaml only makes a start stricter than
+A profile needs only its agent: ${listedAgents(RECIPES)}.
+level is ${PERMISSION_LEVELS.join(', ')}; second is the profile used when this one cannot start or its
+account is at its limit. A profile in projects.yaml only makes a start stricter than
 settings.json does: a looser level or sandbox switch is a mistake, and yours stays. To loosen one
 project, write it in settings.json:
 
   "projects": { "~/crm": { "profiles": { "quick": { ... } }, "rules": { "worker": "quick" } } }
 
 The rule "${EVERY_PURPOSE}" is for every purpose with none of its own.
-With no rule at all, a start uses the first agent that is installed and signed in. Each agent asked about
+With no rule at all, a start uses the first agent that is installed, signed in and tried. Each agent asked about
 is started for a moment, with no message, by the app and in its sandbox: with the app closed only the
 profiles and their mistakes are told. Nothing on the app's screens uses a profile yet: what its workers
 run on is \`dashboard workers\`.`;
@@ -114,7 +116,7 @@ export function parseProfileCommand([verb, ...words]: readonly string[]): Profil
 
 function profileLine({ name, agent, model, effort, level, sandbox, second }: Profile): string {
   return [
-    `${name}: ${agent}`, model === null ? 'its own model' : `model ${model}`, effort === null ? 'its own effort' : `effort ${effort}`, level,
+    `${name}: ${listedAgent(RECIPES.find(({ id }) => id === agent) ?? { id: agent })}`, model === null ? 'its own model' : `model ${model}`, effort === null ? 'its own effort' : `effort ${effort}`, level,
     ...Object.entries(sandbox).map(([name, value]) => `sandbox ${name} ${switchText(value)}`),
     ...(second === null ? [] : [`second choice ${second}`]),
   ].join(', ');
@@ -137,7 +139,7 @@ export function purposesOf(choices: Choices): string[] {
   return [...new Set([...KNOWN_PURPOSES, ...ruled])].filter((purpose) => purpose !== EVERY_PURPOSE);
 }
 
-export function listLines(choices: Choices, starts: readonly { purpose: string; choice: StartChoice | Refused }[], agents: readonly { id: string }[]): string {
+export function listLines(choices: Choices, starts: readonly { purpose: string; choice: StartChoice | Refused }[], agents: readonly ListedAgent[]): string {
   const places = placesOf(choices);
   const profiles = places.flatMap(({ from, profiles }) => [...profiles.values()].map((profile) => `${profileLine(profile)} (${from})`));
   const mistakes = [...places.flatMap((place) => place.mistakes), ...nameMistakes(choices, agents), ...looserMistakes(choices, purposesOf(choices))];

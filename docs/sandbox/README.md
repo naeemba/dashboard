@@ -128,7 +128,8 @@ value says so, and passes `false` until they said yes.
 - A link in one of `agentFolders`, every folder any agent may write, is not followed either.
 - It may read everything else that is not hidden.
 - The app's folders and `/run/user/<id>` are hidden. The session bus is in the second, and through
-  it the service manager starts a program outside.
+  it the service manager starts a program outside. The system's keyring is reached over it too, so
+  an agent that keeps its sign-in there finds none ([Antigravity](../agents/README.md#antigravity)).
 - Two things of the app are shown again, when the request names them: its line (`appAddress`, one
   port on loopback, and through the sandbox's proxy only that port when there is a list of sites),
   and the folder of its commands (`commands`), read only. What a session may ask over the line is

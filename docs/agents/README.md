@@ -291,7 +291,8 @@ it is run in and prints what it says, a JSON value a line. `agent start` takes t
 prompt, and `--profile <name>` for a profile other than the rules' own; it also says
 why it took the profile it did. Then there are `send`, `answer`, `cancel`, `stop`,
 `list` and `read`. `dashboard agent --help` has them all. Claude needs
-`npm install -g @agentclientprotocol/claude-agent-acp`, OpenCode nothing but itself.
+`npm install -g @agentclientprotocol/claude-agent-acp`, OpenCode and Antigravity nothing but
+themselves.
 
 ## Recipes
 
@@ -300,8 +301,11 @@ and sign in, the version it was tried with, the folders it writes, the files
 that stay closed and what it reads in a folder of them, its variables, the
 options a session starts with, and how to turn off its own sandbox. It also names what a session of
 the agent sets for its programs, so an app started inside one does not hand that on. One is written
-only after its agent has been run (agents-decision-3), so there are two. With nothing written,
-Claude is used, and OpenCode never: its profile has to name a model (`needsModel`).
+only after its agent has been run (agents-decision-3), so there are three. With nothing written,
+Claude is used, and OpenCode never: its profile has to name a model (`needsModel`). Nor is
+Antigravity, whose recipe is in part from Google's pages (agents-decision-16): nobody signed in has
+run it (`untried`), so a profile has to name it, and it says "not tried yet" wherever agents are
+listed.
 
 Each starts the agent's own program as it was installed, and leaves the sign-in to it
 (agents-rule-4). The files closed in a project are those of every recipe, whichever agent is
@@ -384,6 +388,113 @@ limit of 4 GB holds four at work, and two or three while one starts that way.
   denied there runs at `go-ahead`. Write a provider in `~/.config/opencode/opencode.jsonc`, and a
   denied tool under `"agent": {"build": {"permission": …}}` in it, as above.
 
+### Antigravity
+
+**Not tried yet by anyone signed in.** Google does not offer it to this project's account, so agy
+1.6.4 was run on 2026-12-26 on Linux with nobody signed in, in a throwaway home and in our sandbox.
+The rest is from [Google's pages](https://antigravity.google/docs/cli/acp.md), read the same day.
+Nothing below that is marked "page" has been seen to work.
+
+| In the recipe | From | Why |
+|---|---|---|
+| `acp`, version 1 of the protocol | Run | It greets in under 0.2 s, as "Antigravity ACP Server" |
+| `--app-data-dir=antigravity-dashboard` | Run | Its sessions, sign-in and built-in plugins are then in `~/.gemini/antigravity-dashboard`, and an agent writes nothing in the person's own `antigravity-cli` (agents-decision-16) |
+| No `--process-per-session` | Run | With it three processes hold 690 MB after a session was asked for, without it one holds 240 MB. Each session here has a process of its own already |
+| `~/.gemini/config` closed | Run | An MCP server in its `mcp_config.json` was started, also with nobody signed in. With the folder read-only it logs that it cannot write there, and goes on |
+| Its own `settings.json` and `skills` closed | Page | The settings hold permission rules, so an agent could answer the person's questions for all later ones |
+| `~/.gemini/skills`, `~/.agents/skills`, `~/.gemini/GEMINI.md` and `AGENTS.md` closed | Page | [What it reads](https://antigravity.google/docs/customization-discovery.md) in the home folder |
+| `.agents`, `.agent`, `_agents`, `_agent` and `.gemini` closed in a project | Page | Hooks, plugins, MCP servers, agents, rules and skills, by any of the four names; `.gemini/config.json` can name another folder for them |
+| `AGY_CLI_DISABLE_AUTO_UPDATE` | [Page](https://antigravity.google/docs/cli/troubleshooting.md) | It otherwise updates itself |
+| Option `mode` is `default` | Page | It starts in "auto" where the account has that, which answers its own questions and turns its own sandbox on |
+| `asks` | Page | In `default` it asks before an edit and a command |
+| Nothing to turn its own sandbox off | [Page](https://antigravity.google/docs/sandbox.md) | Outside "auto" it is off unless its settings say so, and the person's settings are not those of this folder |
+| `sessionVariables` | The names in the program | Not seen set. An MCP server it started got none of them |
+
+**What it says it can do** (run): go on with a session, with its history repeated (`loadSession`),
+close one, and take images. It does not say whether the person is signed in or how its account's
+limit stands, nor that it takes instructions the protocol's way, so they go ahead of the first
+message.
+
+**Signing in.** With nobody signed in, a session is refused with the protocol's own "Authentication
+required", and the app says that it is not signed in and which command signs in. `agy login` (page)
+is not that command:
+
+- It keeps the sign-in in the system's keyring, under `gemini` and `antigravity`, where there is one
+  (run, with a throwaway keyring). The sandbox hides the session's bus and with it the keyring, on
+  purpose: through the bus a program is started outside. There agy logs "Failed to load stored token
+  from keyring, falling back to file", and the file it then reads is in its own folder (run). So a
+  person signed in with `agy login` alone is told that they are not signed in.
+- `SSH_CONNECTION=1 agy acp --login --app-data-dir=antigravity-dashboard` is: with that variable it
+  logs "Using file-based token storage because SSH session detected", asks the keyring nothing, and
+  looks for the sign-in in the app's folder (run, up to the link it prints). That the sign-in is
+  then saved there, and found in the sandbox, only a signed-in person can say.
+- On a Mac it takes the Keychain over SSH too, when that is unlocked (page). What the sandbox makes
+  of that is not known.
+
+**An error it gives is shown in its own words.** Google's servers can refuse someone who is signed
+in, for their location or their plan. How agy passes that on is not known. The code of a missing
+sign-in counts as one only with the protocol's own words for it, so "not available in your location"
+is told as it is, whichever code it comes with.
+
+**What it writes** (run): its own folder only, with its sessions, its log and its built-in skills
+and plugins. Nothing in the project. In the sandbox a write to anything closed above was refused,
+and to the person's `antigravity-cli`. It ends within 1.2 s, with code 0, when its input is closed,
+and within 1.4 s on SIGTERM. In the sandbox it holds 245 MB with nobody signed in; what it holds in
+a turn is not known.
+
+**Not known without a sign-in:**
+
+- whether a session opens at all with `~/.gemini/config` read-only: agy keeps its project files
+  there, with permissions in them, so an agent may not write them;
+- whether its models and efforts are drawn, what its questions look like, a stop and a resume;
+- a message during a turn. It steers the turn (page). Version 1 of the protocol has no word to
+  declare it, so here it waits for the turn's end, as with OpenCode;
+- whether it goes through the sandbox's proxy, with a list of sites.
+
+**What the person does not get here:** the settings of their own `antigravity-cli`, its permission
+rules and a Google Cloud project among them, and their chats from a terminal. MCP servers, hooks,
+rules and skills of `~/.gemini/config` count as always.
+
+#### Trying it in the alpha
+
+For someone who is signed in to Antigravity on their own machine, on Linux or a Mac. It takes about
+a quarter of an hour. Use a small project you can show to others, with nothing private in it.
+
+1. In a terminal, run `agy --version`. It should say 1.6.4 or later. If there is no `agy`, run
+   `curl -fsSL https://antigravity.google/cli/install.sh | bash`.
+2. Sign in for Dashboard, also if you are signed in already. Run
+   `SSH_CONNECTION=1 agy acp --login --app-data-dir=antigravity-dashboard`, open the link it prints,
+   and paste the code you get. The link and the code are private.
+3. Run `ls ~/.gemini/antigravity-dashboard`. There should be a file `antigravity-oauth-token`. Do
+   not open it and do not send it: it is your sign-in.
+4. Choose Antigravity. In `~/.config/dashboard/settings.json` add
+   `"profiles": { "google": { "agent": "antigravity", "level": "ask" } }` and
+   `"rules": { "main": "google" }`.
+5. Open the alpha with your small project, and in a terminal in that project run
+   `dashboard profile which main`. It should name `antigravity (not tried yet)`.
+6. In the app press Ctrl+Shift+Y and send "Say hello". An answer should come.
+7. Look at the line under the message box: are there a model and an effort? Change the model.
+8. Send "Run the command `date`". It should ask first. Say yes. Send it again and say no.
+9. Send "Add a line to README.md". It should ask first, and show the change.
+10. Send "Count slowly to one hundred", and while it answers send "Stop at twenty". Your message
+    waits under the conversation. Press Enter in the empty box: the counting stops and your message
+    goes.
+11. Close the app, open it again, and send "What did I ask you first?" in the same pane.
+
+**When a step fails**, go on with the next one if you can, and send:
+
+- the number of the step, and what you saw instead, word for word, or a picture of the pane;
+- whether you are on Linux or a Mac, and what `agy --version` and `dashboard profile which main`
+  say;
+- for step 6 also the names of the files in `~/.gemini/antigravity-dashboard`, and not what is in
+  them.
+
+**Before you send it**, take out your name, your email address, and any folder or project you do not
+want others to know. Never send the link or the code of step 2, the file of step 3, or a file from
+the `log` folder.
+
+Once every step has worked, `untried` goes from the recipe, and "page" becomes "run" in the table.
+
 ## Profiles and rules
 
 The person says which agent does what. Only the sessions of
@@ -455,7 +566,8 @@ which never counts.
 
 **With no rule** a start uses the first recipe whose agent is installed, signed in
 and not at its limit, on its own model and effort. One that needs its model named is
-passed over. This profile is worked out each time and never written down.
+passed over, and so is one that nobody signed in has tried. This profile is worked out each time and
+never written down.
 
 **What an agent cannot do** is told before the start. The runner starts the agent in
 an empty folder of the app's cache, asks it, and stops it with no message sent;
@@ -465,7 +577,8 @@ sandbox switched off; without one only on a machine that has none (agents-decisi
 It is refused with the reason when:
 
 - the machine runs Windows, which has no runner yet;
-- it is not installed, not signed in, or says nothing for 30 seconds;
+- it is not installed, not signed in, or says nothing for 30 seconds; a refusal of its own is told
+  in its words;
 - it has no such model, or no such effort for that model;
 - its profile names no model, and the agent would choose a hosted one (`needsModel` in its recipe);
 - a limit of its account is used up;
@@ -491,8 +604,9 @@ picks what it does. It is built on the protocol's own kit, which refuses a
 request of ours that breaks the protocol. The tests start it as a real process,
 on Windows too, and put both versions through the same cases. Its environment says
 which models it has, whether the person is signed in and how its limit stands
-(`STAND_IN_MODELS`, `STAND_IN_SIGN_IN`, `STAND_IN_LIMIT`), and whether it takes instructions at
-system level (`STAND_IN_INSTRUCTIONS`).
+(`STAND_IN_MODELS`, `STAND_IN_SIGN_IN`, `STAND_IN_LIMIT`), whether it takes instructions at
+system level (`STAND_IN_INSTRUCTIONS`), and in which words it refuses a session
+(`STAND_IN_REFUSAL`).
 
 ## Files
 
@@ -590,6 +704,11 @@ system level (`STAND_IN_INSTRUCTIONS`).
   Claude, and with Claude not there or at its limit the start is refused.
 - Given a session of either agent, when it writes `.claude/settings.json` or `opencode.json` in the
   project, then the write is refused.
+- Given Antigravity and no other agent on the machine, when nothing is written, then a start is
+  refused and says that a profile has to name it; with a profile that does, the start says it is not
+  tried yet.
+- Given an agent that refuses a session with "not available in your location", when it is asked what
+  it has, then the person reads those words, and not that they are not signed in.
 - Given an OpenCode main, when a worker it started has been done for three minutes, then the
   worker's last message comes into its conversation.
 
@@ -601,6 +720,9 @@ system level (`STAND_IN_INSTRUCTIONS`).
   (agents-decision-15).
 - OpenCode with a real model and the person's sign-in was not run. It finds none in a test copy of
   the app, which has a home folder of its own, and a sign-in is not copied (agents-rule-4).
+- Antigravity with a sign-in: [what is not known](#antigravity), and the list for whoever tries it.
+  Started by the person in a folder below the project's top it reads the `.agents` there as well
+  (page), which is not closed.
 - With `XDG_DATA_HOME` or `XDG_STATE_HOME` set, OpenCode keeps its data in a folder the recipe does
   not open, so it cannot write there from the sandbox. Not tried.
 - By its code, and not tried: OpenCode reads settings in the folder it starts in, so one an agent
