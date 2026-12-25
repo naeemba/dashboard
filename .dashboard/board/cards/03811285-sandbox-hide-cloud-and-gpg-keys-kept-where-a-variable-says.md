@@ -11,7 +11,7 @@ pullRequest: 802
 assignee: Naeem Baghi
 agent: terminal 9
 createdAt: 2026-12-25T22:08:15.071Z
-updatedAt: 2026-12-25T23:22:30.901Z
+updatedAt: 2026-12-25T23:27:29.160Z
 ---
 
 Found while fixing 09efd1b0 (GH_CONFIG_DIR, GLAB_CONFIG_DIR), which covers only gh and glab.
@@ -33,3 +33,7 @@ Pull request #802 opened: sandbox: hide cloud, cluster and GPG keys kept where a
 <!-- comment 2026-12-25T23:14:21.387Z -->
 
 Pull request #802 opened: sandbox: hide cloud, cluster and GPG keys kept where a variable says https://github.com/naeemba/dashboard/pull/802
+
+<!-- comment 2026-12-25T23:27:29.160Z -->
+
+No review worktree: 1:7 is idle (done) and holds /home/sharp/Workspace/personal/dashboard.worktrees/sandbox-hide-cloud-and-gpg-keys-kept-where: pane send 1:7 to continue it, or pane release 1:7
