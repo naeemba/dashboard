@@ -188,15 +188,27 @@ describe.skipIf(process.platform !== 'linux')('the look after a turn', () => {
     const { project, recordsFolder, start } = place();
     const check = await start(project);
     const hook = path.join(project, '.githooks/pre-push');
+    const titles = async (): Promise<string[]> => (await looked(check)).map(({ title }) => title);
+    const changed = 'The project\'s own git hooks changed: .githooks/pre-push';
     chmodSync(recordsFolder, 0o500);
-    writeFileSync(hook, Buffer.from([0, 1]));
-    expect((await looked(check)).map(({ title }) => title)).toContain('The project\'s own git hooks changed: .githooks/pre-push');
-    writeFileSync(hook, Buffer.from([0, 2]));
-    expect(await looked(check)).toHaveLength(1);
+    try {
+      writeFileSync(hook, Buffer.from([0, 1]));
+      expect(await titles()).toEqual([changed, 'What the agent changed could not be looked at']);
+      writeFileSync(hook, Buffer.from([0, 2]));
+      expect(await titles()).toEqual([changed]);
+    } finally {
+      chmodSync(recordsFolder, 0o700);
+    }
     writeFileSync(hook, Buffer.from([0, 3]));
-    chmodSync(recordsFolder, 0o700);
-    expect(await looked(check)).toHaveLength(1);
-    expect(await looked(check)).toEqual([]);
+    expect(await titles()).toEqual([changed]);
+    expect(await titles()).toEqual([]);
+    // Git can run a program it may not read, and so nobody can say what it is.
+    for (const version of [1, 2]) {
+      rmSync(hook);
+      writeFileSync(hook, Buffer.from([0, version]), { mode: 0o111 });
+      expect(await titles()).toEqual([changed]);
+    }
+    expect(await titles()).toEqual([]);
   });
 
   it('tells of a planted link that is removed again, also when the first time could not be noted', async () => {
@@ -239,16 +251,17 @@ describe.skipIf(process.platform !== 'linux')('the look after a turn', () => {
 
   it('tells of a closed hooks folder in a new worktree too, and not of one that was there before any agent', async () => {
     const { project, worktree, start } = place();
-    const [first, second] = [project, worktree].map((folder) => path.join(folder, '.githooks/lib'));
-    for (const library of [first, second]) {
-      write(path.join(library, 'run'), 'one\n');
-      chmodSync(library, 0o300);
+    const libraries = [project, worktree].map((folder) => path.join(folder, '.githooks/lib'));
+    for (const library of libraries) write(path.join(library, 'run'), 'one\n');
+    try {
+      for (const library of libraries) chmodSync(library, 0o300);
+      expect(await looked(await start(project))).toEqual([]);
+      const check = await start(worktree);
+      expect((await looked(check)).map(({ title }) => title)).toEqual(['The project\'s own git hooks changed: .githooks/lib']);
+      expect(await looked(await start(worktree))).toEqual([]);
+    } finally {
+      for (const library of libraries) chmodSync(library, 0o755);
     }
-    expect(await looked(await start(project))).toEqual([]);
-    const check = await start(worktree);
-    expect((await looked(check)).map(({ title }) => title)).toEqual(['The project\'s own git hooks changed: .githooks/lib']);
-    expect(await looked(await start(worktree))).toEqual([]);
-    for (const library of [first, second]) chmodSync(library, 0o755);
   });
 
   it('tells once of a folder in git\'s that cannot be opened, and of a submodule\'s, and looks at the rest', async () => {

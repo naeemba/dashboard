@@ -36,7 +36,8 @@ async function readHookFile(file: string, limit: ReadLimit, textLimit: ReadLimit
   if (stats.isFile() && stats.size > limit.left) return { is: `mode ${mode}, and not read, as it is over ${MOST_READ / 1024 / 1024} MB with the hooks smaller than it: ${stats.size} bytes, changed at ${stats.ctime.toISOString()}` };
   // No right to read it, or it went or became a link just now. Told as it is, and looked at again.
   const digest = stats.isFile() ? await digestFile(file, limit).catch(() => null) : null;
-  if (digest === null) return { is: `mode ${mode}, and it cannot be read` };
+  // Git still runs a program it may not read, so its time of change tells two of them apart.
+  if (digest === null) return { is: `mode ${mode}, and it cannot be read${stats.isFile() ? `, changed at ${stats.ctime.toISOString()}` : ''}` };
   const isText = digest.size <= Math.min(MOST_TEXT, textLimit.left) && !digest.start.includes(0);
   if (isText) textLimit.left -= digest.size;
   return { is: `mode ${mode}`, hash: digest.hash, ...(isText && { text: digest.start.toString() }) };
