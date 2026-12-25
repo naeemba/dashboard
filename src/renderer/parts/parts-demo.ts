@@ -1,5 +1,5 @@
 import { DEFAULT_COLUMNS, PRIORITIES, type Priority } from '../../shared/board/board';
-import { capital } from '../../shared/app/capital';
+import { capital } from '../app/capital';
 import { icon } from '../app/icons';
 import { isModified } from '../keys/shortcuts';
 import { openOverlay } from '../app/overlay';

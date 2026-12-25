@@ -1,6 +1,6 @@
 import type { Board, Card, Priority } from '../../shared/board/board';
 import type { PullRequestShown } from '../../shared/board/pull-request-status';
-import { capital } from '../../shared/app/capital';
+import { capital } from '../app/capital';
 import type { IconName } from '../app/icons';
 import { columnGlyph, priorityGlyph, type Glyph } from '../parts/glyphs';
 import { cardFields, type CardField, type CardFieldAction, type PickedField } from './card-fields';
