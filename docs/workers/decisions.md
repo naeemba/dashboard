@@ -178,9 +178,9 @@ told to nobody; a `system` prompt, the worker waking on its own background work,
 whose it was. A source the hook does not name, an older Claude Code, decides nothing, so its stops
 are told as before.
 
-Watch for: a worker resumed after a restart counts the first prompt you type into it as main's, and
-main hears that one stop. A turn you typed whose work you then want main to pick up is never told:
-send it through main, or tell main yourself.
+Watch for: a worker resumed after a restart with nothing saved of its turns (workers-decision-27)
+counts the first prompt you type into it as main's, and main hears that one stop. A turn you typed
+whose work you then want main to pick up is never told: send it through main, or tell main yourself.
 
 The words grew, and an app of the build before refuses `--last-message`. A rebuild leaves that app
 running under the new command until the restart, and a refused Stop hook leaves the pane `running`
@@ -1269,17 +1269,25 @@ knows of each Claude's turn once its pane is open (`turns-back.ts`):
   saved stop alone would call that one finished, and `pane landed` would close it mid-turn.
 - **A screen the screen host kept** is at work while the host says so. Otherwise it is as it
   stopped, paused or finished, until the hooks the host held say more. The host knows only whether a
-  turn runs.
+  turn runs. A failed turn's hook is a command in a screen too, so it is left in `hooks-left/`, and
+  heard once the host has replayed that turn's end: heard before, the turn's own replayed hooks
+  would call off its `continue`.
 - **A session that ended with the app** is done: its turn, and what it left running, are over. Its
   main is not told that a turn was cut off.
 
-Whose turn the last one was is saved with the stop: `pane landed` keeps a pane whose last turn was
-the person's. The jobs a worker waits on are not, as the queue has them and they are counted again.
+Whose turn it is is saved with the stop, and when a turn begins: `pane landed` keeps a pane whose
+last turn was the person's, one the restart cut off too. The jobs a worker waits on are not saved:
+the queue has them, and they are counted again.
 
 Reading `status` from Claude Code's own file of each session was the other way for a terminal. It is
 not documented, and it says neither what a pause waits on nor what the worker said last.
 
+A hook is left by any connection that fails, also with the app up. So the next hook the app hears of
+the pane drops the file, or a restart would hear an old stop as the last word. A usage limit's reset
+is worked out as its hook runs: read off the line hours later, `resets 4:40pm` is tomorrow's.
+
 Watch for: a hook that runs after the new app answers and before its project is open is refused, and
 is lost as before. A turn that ends with no Stop hook, one you interrupt in a terminal, reads as at
-work until the next prompt, with a restart or without. Whose turn it is is saved only with a stop:
-one you typed that a restart finds under way is told to main when it ends.
+work until the next prompt, with a restart or without. Only the last hook is left, so a turn you
+both type and finish in a terminal while the app is away counts as yours only if the turn before it
+was.

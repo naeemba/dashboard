@@ -563,7 +563,7 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
       endings.delete(id);
       prompts.prompted(id, told.promptSource, told.handed === true);
       if (isTyped(told.promptSource) && prompts.fromUser(id)) ports.personTyped(id);
-      states.delete(id);
+      states.began(id, prompts.fromUser(id));
     } else states.set(id, { state, waiting, left, since: Date.now(), byUser: prompts.fromUser(id) });
     if (state === 'done') pool.settle(id, waiting?.background ?? 0);
     // Main's worker is marked finished by its notice's verdict (stopNotices' finished), any other
@@ -707,8 +707,7 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     }
   };
   const back = turnsBack({
-    stops: states, hooksLeft: ports.hooksLeft, jobsWaiting: (id) => ports.jobsWaiting(id), mainsWorker, prompts, lastMessages, notices, notify, hear: answerRequest,
-    drainSoon,
+    stops: states, hooksLeft: ports.hooksLeft, jobsWaiting: (id) => ports.jobsWaiting(id), mainsWorker, prompts, lastMessages, notices, notify, hear: answerRequest, drainSoon,
   });
   return Object.assign(answerRequest, {
     ...back,
@@ -733,7 +732,7 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     },
     notify,
     ended,
-    turnOver: (id: string) => stalls.over(id),
+    turnOver(id: string) { stalls.over(id); back.turnOver(id); },
     worktreeHeld,
     pausedOn(id: string, now: number) {
       const said = states.get(id);

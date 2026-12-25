@@ -45,6 +45,11 @@ export function turnsBack(ports: TurnsBackPorts) {
     ports.drainSoon();
   }
 
+  // The failed turn of each screen that was cut short while the app was away. The host replays the hooks
+  // of that turn next, and one saying `running` would call off the `continue` it is owed: heard only once
+  // the turn's end is.
+  const failedAway = new Map<string, SessionRequest>();
+
   return {
     typedBefore: prompts.restore,
     atRest,
@@ -54,16 +59,28 @@ export function turnsBack(ports: TurnsBackPorts) {
       for (const { index, turn } of panes) {
         const id = terminalId(slot, index);
         const before = saved.get(index);
-        if (before !== undefined) prompts.restore(id, before.byUser);
+        if (before !== undefined) {
+          prompts.restore(id, before.byUser);
+          // At work until told otherwise below, and saved again for the restart after this one.
+          stops.began(id, before.byUser);
+        }
         if (turn === 'going') continue;
         const hook = hooks.get(index);
+        const news = hook !== undefined && hook.at >= (before?.since ?? 0) ? { directory: projectPath, args: hook.args, paneProject: projectPath } : undefined;
         if (turn === 'lost') atRest(id, NOTHING_LEFT, '');
+        else if (turn === 'over' && news?.args[0] === 'failed') failedAway.set(id, news);
         // Its hooks held by the screen host are heard after this, and say what changed meanwhile.
         else if (turn === 'over') atRest(id, before?.left ?? NOTHING_LEFT, '');
-        else if (hook !== undefined && hook.at >= (before?.since ?? 0)) void ports.hear({ directory: projectPath, args: hook.args, paneProject: projectPath });
+        else if (news !== undefined) void ports.hear(news);
         else if (before?.state === 'blocked') ports.notify(id, 'blocked');
-        else if (before !== undefined) atRest(id, before.left ?? NOTHING_LEFT, '');
+        else if (before?.state === 'done') atRest(id, before.left ?? NOTHING_LEFT, '');
       }
+    },
+    // A turn of the screen's is over. One that reads as stopped had a Stop hook after the failure.
+    turnOver(id: string): void {
+      const failed = failedAway.get(id);
+      failedAway.delete(id);
+      if (failed !== undefined && !stops.has(id)) void ports.hear(failed);
     },
   };
 }

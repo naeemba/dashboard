@@ -10,6 +10,10 @@ afterEach(() => { vi.useRealTimers(); });
 
 const PAUSED = ['notify', '2:1', 'done', '--background', '1', '--scheduled', '0'];
 const FINISHED = ['notify', '2:1', 'done', '--background', '0', '--scheduled', '0'];
+// A prompt with no line asking for a report: the first a pane gets is main's, any later one the person's.
+const PROMPT = ['notify', '2:1', 'running', '--prompt-source', 'user'];
+const FAILED = ['failed', '2:1', '--project', '/work/api', '--error', 'server_error'];
+const MINUTE = 60_000;
 
 function run(kept: ReturnType<typeof keptInMemory>, hooksLeft: string[] | null = null, at = Date.now()) {
   const fake = project({ hooksLeft: () => new Map(hooksLeft === null ? [] : [[1, { args: hooksLeft, at }]]) }, kept);
@@ -90,13 +94,73 @@ describe('a worker brought back by a restart', () => {
   });
 
   it('is left open by `pane landed` when its last turn was the person\'s, and closed when it was main\'s', async () => {
-    const mains = ['notify', '2:1', 'running', '--prompt-source', 'user'];
-    for (const [said, closed] of [[[mains, FINISHED], ['2:1']], [[mains, mains, FINISHED], []]] as const) {
-      const after = await restarted(said.map((words) => [...words]), 'unheard');
+    for (const [said, turn, left, closed] of [
+      [[PROMPT, FINISHED], 'unheard', null, ['2:1']],
+      [[PROMPT, PROMPT, FINISHED], 'unheard', null, []],
+      // Cut off by the restart, or ended while the app was away.
+      [[PROMPT, FINISHED, PROMPT], 'lost', null, []],
+      [[PROMPT, FINISHED, PROMPT], 'unheard', FINISHED, []],
+      [[PROMPT], 'lost', null, ['2:1']],
+    ] as [string[][], TurnBack, string[] | null, string[]][]) {
+      const after = await restarted(said, turn, left);
       after.ports.branch = async () => 'fix-it';
       after.ports.directoryOf = () => '/work/api.worktrees/fix-it';
       await after.ask(['landed', '--branch', 'fix-it']);
       expect(after.closed).toEqual(closed);
+      await vi.advanceTimersByTimeAsync(STOP_GRACE_MS);
+      if (closed.length === 0) expect(after.told).toEqual([]);
     }
+  });
+
+  it('is still on the person\'s turn after a second restart in the middle of it', async () => {
+    const kept = keptInMemory();
+    const before = run(kept);
+    for (const words of [PROMPT, FINISHED, PROMPT]) await before.ask(words);
+    for (const turn of ['going', 'unheard'] as const) run(kept).answer.cameBack(2, '/work/api', [{ index: 1, turn }]);
+    expect(kept.read()).toMatchObject([{ index: 1, state: 'running', byUser: true }]);
+  });
+
+  it('is sent `continue` when its turn failed while the app was away', async () => {
+    const terminal = await restarted([PROMPT], 'unheard', FAILED);
+    expect(await terminal.list()).toBe('running');
+    await vi.advanceTimersByTimeAsync(MINUTE);
+    expect(terminal.typed).toEqual([expect.stringContaining('continue')]);
+
+    const screen = await restarted([PROMPT], 'over', FAILED);
+    expect(await screen.list()).toBe('running');
+    // What the screen host held: the hooks of the turn, then its end.
+    screen.answer.notify('2:1', 'running');
+    screen.answer.turnOver('2:1');
+    screen.answer.turnOver('2:1');
+    await vi.advanceTimersByTimeAsync(MINUTE);
+    expect(screen.typed).toEqual([expect.stringContaining('continue')]);
+  });
+
+  it('is done, a screen whose failed turn was followed by one that finished', async () => {
+    const { answer, list, typed } = await restarted([PROMPT], 'over', FAILED);
+    answer.notify('2:1', 'done', { background: 0, scheduled: 0 });
+    answer.turnOver('2:1');
+    await vi.advanceTimersByTimeAsync(MINUTE);
+    expect([await list(), typed]).toEqual(['done', []]);
+    const older = await restarted([PROMPT, FINISHED], 'over', FAILED, Date.now() - 1);
+    expect(await older.list()).toBe('done');
+  });
+
+  it('is sent `continue` at once for a usage limit that reset while the app was away', async () => {
+    vi.setSystemTime(Date.UTC(2026, 11, 15, 16, 30));
+    const line = "You've hit your 5-hour limit · resets 4:40pm (Asia/Tehran)";
+    const { answer, typed } = await restarted([PROMPT], 'unheard', [...FAILED.slice(0, 5), 'rate_limit', '--limit', line, '--resets', String(Date.UTC(2026, 11, 15, 13, 10))]);
+    await vi.advanceTimersByTimeAsync(2 * MINUTE);
+    answer.tellStalls();
+    expect(typed).toHaveLength(1);
+    expect(answer.limitHold()).toBeNull();
+  });
+
+  it('drops what a hook left before one the app hears, and not for a pane that is not open', async () => {
+    const heard: string[] = [];
+    const fake = run(keptInMemory());
+    fake.ports.hookHeard = (id) => { heard.push(id); };
+    for (const words of [['notify', '2:1', 'running'], FAILED, ['notify', '2:7', 'running'], ['list']]) await fake.ask(words);
+    expect(heard).toEqual(['2:1', '2:1']);
   });
 });

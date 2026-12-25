@@ -435,10 +435,12 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
 - Given a worker that had finished, paused on its own background work or asked
   for a permission, when the app restarts, then `pane list` says so again and
   its main is not told a second time; one whose session ended with the app is
-  done (workers-decision-27, `turns-back.test.ts`).
+  done, and `pane landed` leaves it open when that turn was yours
+  (workers-decision-27, `turns-back.test.ts`).
 - Given a terminal worker that finishes while the app is closed, when the app
   starts again, then it is `done` and its main is told, with its last message;
-  one that goes on working is `running` (`hooks-left.test.ts`).
+  one that goes on working is `running`, and one whose turn failed is sent
+  `continue` (`turns-back.test.ts`; the file it is left in, `hooks-left.test.ts`).
 - Given a worker one page's main dispatched into another project's pane, when
   the app restarts and it is done, then the main that dispatched it is told and
   may report on or release it; the pane's own page's main is told only when that

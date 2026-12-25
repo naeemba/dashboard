@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { paneFromId } from '../../shared/panes/terminals';
 import { testState } from '../testing/kept-state';
 import { workerStops } from './worker-stops';
@@ -23,11 +23,23 @@ describe('workerStops', () => {
     expect(workerStops(kept, paneAt).takeSaved('/work/1').size).toBe(0);
   });
 
+  it('keeps whose turn a worker at work is on, written once for each turn, and says no stop of it', () => {
+    const kept = testState().value('worker-stops');
+    const write = vi.spyOn(kept, 'write');
+    const before = workerStops(kept, paneAt);
+    for (const byUser of [false, false, true, true]) before.began('1:2', byUser);
+    expect(write).toHaveBeenCalledTimes(2);
+    expect([before.has('1:2'), before.get('1:2')]).toEqual([false, undefined]);
+    expect(workerStops(kept, paneAt).takeSaved('/work/1').get(2)).toMatchObject({ state: 'running', byUser: true });
+    before.delete('1:2');
+    expect(workerStops(kept, paneAt).takeSaved('/work/1').size).toBe(0);
+  });
+
   it('reads nothing saved, or not its own, as no stop', () => {
     const kept = testState().value('worker-stops');
     expect(workerStops(kept, paneAt).takeSaved('/work/1').size).toBe(0);
     const stop = { projectPath: '/work/1', index: 2, state: 'done', since: 5, byUser: false };
-    for (const wrong of [{ not: 'a list' }, [7], [{ ...stop, state: 'running' }], [{ ...stop, left: { background: 'one' } }], [{ ...stop, left: { ...PAUSED, tasks: [1] } }]]) {
+    for (const wrong of [{ not: 'a list' }, [7], [{ ...stop, state: 'gone' }], [{ ...stop, left: { background: 'one' } }], [{ ...stop, left: { ...PAUSED, tasks: [1] } }]]) {
       kept.write(wrong);
       expect(workerStops(kept, paneAt).takeSaved('/work/1').size).toBe(0);
     }
