@@ -41,7 +41,7 @@ export const opencode: AgentRecipe = {
     OPENCODE_CONFIG_CONTENT: JSON.stringify({ snapshot: false }),
   },
   // AGENT is a name others use too, so it goes only where the mark is.
-  sessionVariables: { marker: 'OPENCODE', names: /^(AGENT|OPENCODE(_(PID|CLIENT|PERMISSION|CONFIG_CONTENT))?)$/ },
+  sessionVariables: { marker: 'OPENCODE', names: /^(AGENT|OPENCODE(_(PID|CLIENT|PERMISSION|CONFIG_CONTENT|CONSOLE_TOKEN|PURE|PRINT_LOGS|LOG_LEVEL))?)$/ },
   asks: true,
   // Its mode "plan" is held by a rule that the ones above come after, so it would write there too.
   options: { mode: 'build' },

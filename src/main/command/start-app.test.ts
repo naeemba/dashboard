@@ -20,8 +20,9 @@ describe('appEnvironment', () => {
 
   it('drops the calling OpenCode session, and keeps what the person set for it', () => {
     const own = { AGENT: 'mine', OPENCODE_CONFIG_DIR: '/c' };
+    const ofFlags = { OPENCODE_CONSOLE_TOKEN: 't', OPENCODE_PURE: '1', OPENCODE_PRINT_LOGS: '1', OPENCODE_LOG_LEVEL: 'DEBUG' };
     expect(appEnvironment(own)).toEqual(own);
-    expect(appEnvironment({ ...own, OPENCODE: '1', OPENCODE_PID: '9', OPENCODE_CLIENT: 'acp', OPENCODE_PERMISSION: '{}', OPENCODE_CONFIG_CONTENT: '{}' })).toEqual({ OPENCODE_CONFIG_DIR: '/c' });
+    expect(appEnvironment({ ...own, OPENCODE: '1', OPENCODE_PID: '9', OPENCODE_CLIENT: 'acp', OPENCODE_PERMISSION: '{}', OPENCODE_CONFIG_CONTENT: '{}', ...ofFlags })).toEqual({ OPENCODE_CONFIG_DIR: '/c' });
   });
 
   it('keeps the person\'s own provider when no session is around it', () => {
