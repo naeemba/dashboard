@@ -6,8 +6,8 @@ import { logStore, type LogStore } from './log-store';
 // written and how the files turn over is log-store.ts's. Anything the renderer saw goes through
 // `log:write`, is read the way a line on disk is (so a stack another screen sent is cut the same), and
 // is stamped here, on main's clock and with this build.
-export function registerLog(table: Channels, directory: string, send: (channel: string, ...payload: unknown[]) => void): LogStore {
-  const store = logStore(directory, (entry) => send('log:appended', entry), __BUILD_VERSION__);
+export function registerLog(table: Channels, directory: string, version: string, send: (channel: string, ...payload: unknown[]) => void): LogStore {
+  const store = logStore(directory, (entry) => send('log:appended', entry), version);
   table.on('log:write', (_screen, raw: unknown) => {
     const draft = readLogDraft(raw, 'renderer');
     if (draft !== undefined) store.log(draft);

@@ -8,8 +8,8 @@ import { projectClose, type ProjectClosePorts } from './close';
 import { projectFocus, type ProjectFocusPorts } from './focus';
 import { projectOpen, type ProjectOpenPorts } from './open';
 
-// Main's wiring for the project actions, and the screen's door to them, out of main.ts, which is over
-// its 600-line ceiling. Every decision is in open.ts, close.ts and focus.ts. The command's door is
+// Main's wiring for the project actions, and the screen's door to them, out of core.ts.
+// Every decision is in open.ts, close.ts and focus.ts. The command's door is
 // project-requests.ts; pane.claim's --project takes `openForClaim`.
 export type ProjectActionsMain = ProjectOpenPorts & ProjectClosePorts & ProjectFocusPorts;
 

@@ -45,12 +45,13 @@ export function replacesProject(existing: Project | undefined, picked: Project):
 // The recently opened projects, in the app's userData folder; main and `project init` both read it.
 export const RECENTS_FILE = 'recents.json';
 
-// How many recently opened projects the picker offers.
+// How many recently opened projects are kept, beside the open ones.
 const RECENT_LIMIT = 20;
 
-// Most recent first, each path once.
-export function withRecentPath(paths: string[], projectPath: string): string[] {
-  return [projectPath, ...paths.filter((entry) => entry !== projectPath)].slice(0, RECENT_LIMIT);
+// Most recent first, each path once. An open project stays past the limit: with no projects.yaml its
+// name is found nowhere else (known-folders.ts).
+export function withRecentPath(paths: readonly string[], projectPath: string, open: readonly string[]): string[] {
+  return [...new Set([projectPath, ...paths, ...open])].filter((entry, index) => index < RECENT_LIMIT || open.includes(entry));
 }
 
 // The history is a convenience, not state to recover, reading and writing alike: a missing or damaged file
@@ -64,9 +65,9 @@ export function readRecentPaths(file: string): string[] {
   }
 }
 
-export function rememberRecentPath(file: string, projectPath: string): void {
+export function rememberRecentPath(file: string, projectPath: string, open: readonly string[]): void {
   try {
-    replaceFile(file, JSON.stringify(withRecentPath(readRecentPaths(file), projectPath)));
+    replaceFile(file, JSON.stringify(withRecentPath(readRecentPaths(file), projectPath, open)));
   } catch {
     // No history entry this time.
   }

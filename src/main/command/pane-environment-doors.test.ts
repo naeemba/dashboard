@@ -13,7 +13,7 @@ describe('the doors a process starts through', () => {
     expect(callsOf('host.spawn(')).toEqual({ 'src/main/panes/pane-shells.ts': 1, 'src/main/jobs/job-runner.ts': 1 });
     // The screen host runs a screen's session on the options chat-sessions.ts built and sent it.
     expect(callsOf('{ query }')).toEqual({ 'src/main/chat/chat-sessions.ts': 1, 'src/main/workers/screen-host-entry.ts': 1 });
-    expect(callsOf('paneEnvironment')).toEqual({ 'src/main/main.ts': 3 });
+    expect(callsOf('paneEnvironment')).toEqual({ 'src/main/core.ts': 3 });
   });
 
   // Every process the app starts for work runs with a temporary folder on disk (pane-temporary.ts):

@@ -1,5 +1,5 @@
 // A project's Files view: the files open in it as tabs, which one is in front, and where each was
-// scrolled to, kept in session.json so a restart comes back on the same place (drawer-decision-10).
+// scrolled to, kept in the saved layout so a restart comes back on the same place (drawer-decision-10).
 // `scroll` is the sheet's scrollTop in pixels. `active` is -1 only with no tab open. `closed` is the
 // tabs closed, newest last, for the reopen key.
 export type FileTab = { path: string; scroll: number };
@@ -56,8 +56,8 @@ function toTabs(stored: unknown): FileTab[] {
   return (Array.isArray(stored) ? stored : []).flatMap((tab) => toTab(tab) ?? []);
 }
 
-// session.json's entry read back: a tab that is not whole is dropped, and an `active` that names no tab
-// lands on the first, so a file edited by hand or written before the view existed opens on what it can.
+// The saved layout's entry read back: a tab that is not whole is dropped, and an `active` that names no tab
+// lands on the first, so a layout saved wrong or before the view existed opens on what it can.
 export function parseFileTabs(stored: unknown): FileTabs {
   const { tabs, active, closed } = (stored ?? {}) as { tabs?: unknown; active?: unknown; closed?: unknown };
   const open = toTabs(tabs);

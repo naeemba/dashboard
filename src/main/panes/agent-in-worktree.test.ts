@@ -6,7 +6,7 @@ import { callsOf } from '../testing/source-files';
 // beside one `pane run --in` put in the worktree, which is the bug agentAtWorkIn ended.
 describe('the recorded-pane question', () => {
   it('is asked only by the review sweep\'s agentWorksIn and the pane exit log, never by a door', () => {
-    expect(callsOf('agentRunsIn(')).toEqual({ 'src/main/main.ts': 1, 'src/main/panes/slot-panes.ts': 2 });
+    expect(callsOf('agentRunsIn(')).toEqual({ 'src/main/core.ts': 1, 'src/main/panes/slot-panes.ts': 2 });
   });
 
   // Each door that starts an agent in a worktree that is already there: a ship, a review's start,

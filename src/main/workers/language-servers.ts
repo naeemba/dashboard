@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { isRecord } from '../../shared/app/is-record';
-import { readRecord } from '../app/string-record-file';
+import { readRecord } from '../app/record-file';
 
 // Claude Code's language servers come from plugins (typescript-lsp and its kind), and each session
 // starts its own over stdio: a new-crm worker's tsserver held 1.4-1.7G, the largest share of a

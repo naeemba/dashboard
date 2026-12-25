@@ -1,10 +1,8 @@
-import { writeFileSync } from 'node:fs';
 import { NO_CHOICE } from '../../shared/workers/worker-choice';
-import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { temporaryFolder } from '../testing/temporary-folder';
+import { testState } from '../testing/kept-state';
 import type { QueueEntry } from './pane-pool';
-import { parseQueue, readQueue, writeQueue } from './pane-queue-store';
+import { parseQueue } from './pane-queue-store';
 
 const run: QueueEntry = {
   id: 'q3', dispatcherPath: '/work/api', projectPath: '/work/crm', cardId: null, after: 'b', returnTo: null, queuedAt: '2026-11-26T12:00:00.000Z',
@@ -12,25 +10,22 @@ const run: QueueEntry = {
 };
 const ship: QueueEntry = { ...run, id: 'q4', cardId: 'a', after: null, returnTo: { from: 'Todo', into: 'Ship' }, work: { kind: 'ship', title: 'A', choice: NO_CHOICE } };
 
-describe('the pane queue file', () => {
+describe('the saved pane queue', () => {
   it('reads back what it wrote, in order', () => {
-    const file = path.join(temporaryFolder('dashboard-queue-'), 'pane-queue.json');
-    writeQueue(file, { next: 5, entries: [run, ship] });
-    expect(readQueue(file)).toEqual({ next: 5, entries: [run, ship] });
+    const kept = testState().value('pane-queue');
+    kept.write({ next: 5, entries: [run, ship] });
+    expect(parseQueue(kept.read())).toEqual({ next: 5, entries: [run, ship] });
   });
 
-  // A file from before withdrawals undid moves has no returnTo.
+  // A queue from before withdrawals undid moves has no returnTo.
   it('reads an entry with no returnTo as one no move queued', () => {
     const older: Partial<QueueEntry> = { ...ship };
     delete older.returnTo;
     expect(parseQueue({ next: 5, entries: [older] }).entries).toEqual([{ ...ship, returnTo: null }]);
   });
 
-  it('is an empty queue with no file or one that does not parse', () => {
-    const folder = temporaryFolder('dashboard-queue-');
-    expect(readQueue(path.join(folder, 'none.json'))).toEqual({ next: 1, entries: [] });
-    writeFileSync(path.join(folder, 'broken.json'), '{');
-    expect(readQueue(path.join(folder, 'broken.json'))).toEqual({ next: 1, entries: [] });
+  it('is an empty queue when none was saved', () => {
+    expect(parseQueue(testState().value('pane-queue').read())).toEqual({ next: 1, entries: [] });
   });
 
   it('leaves out an entry that does not read and keeps the rest', () => {

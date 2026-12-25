@@ -9,7 +9,7 @@ lists. A **yes** row with no pin there is held by actions-rule-1 alone.
 
 Doors: **IPC** is a channel the screen asks (keys, buttons and clicks all reach
 main this way), **CLI** a `dashboard` command over the session socket,
-**sweep** the five-second tick in `main.ts:323`, **restart** a project opening
+**sweep** the five-second tick in `core.ts`, **restart** a project opening
 with what the last run left.
 
 ## The inventory
@@ -34,7 +34,7 @@ now.
 | switch model | pane.model, `actions/pane/model.ts` | CLI `pane model` | no; a screen through session.configure |
 | release | pane.release, `actions/pane/release.ts`, bound in `session-requests.ts`; closes through pane.close | CLI `pane release`, `pane finish` and `pane landed` (`session-worktrees.ts`) | the throwaway's removal is worktree.remove's row |
 | close | pane.close, `actions/pane/close.ts` | IPC `pane:close`, pane.release | no |
-| agent exited | `releaseAgentPane`, `main.ts` | the shell's exit | yes, and stays an event, not a request |
+| agent exited | `releaseAgentPane`, `core.ts` | the shell's exit | yes, and stays an event, not a request |
 | restart a shell | pane.restart, `actions/pane/restart.ts` | IPC `pty:restart` (Enter on an exited pane), pane.dispatch's shell started over | no |
 
 Fold, zoom, focus and the layout are the renderer's own, saved through
@@ -58,7 +58,7 @@ door is now. Every door's call is a port in `actions/worktree/worktree-actions.t
 | sweep the throwaways | worktree.sweep, `actions/worktree/sweep.ts`, bound in `worktree-actions.ts` | launch, after pane.reap | no |
 | remove, a reviewed card's | worktree.remove `review`, the review's `removeWorktree` port, in `review-flow.ts` | sweep, card.review | no |
 | a card's pane on its record | `givePane`, `ship/worktree-keeper.ts` | a ship, a review, a card's `pane run`, pane.restore | a record write under pane.dispatch's callers, not a door |
-| drop dead records | `worktrees.dropDead`, `main.ts` and `worktree:list` | sweep, IPC | a read that tidies; stays |
+| drop dead records | `worktrees.dropDead`, `core.ts` and `worktree:list` | sweep, IPC | a read that tidies; stays |
 
 ### project
 
@@ -105,7 +105,7 @@ conversation itself, not changes to app state.
 | move, any other column, or any move on a worktree's board | `board-cli.ts:53` (`asksApp` false) writes the file | CLI `board move` | by design: works with the app closed (actions README, Known limits) |
 | move, the board's own write | `board:write`, `app/project-files-ipc.ts:42` | IPC (every board edit, then `card:move` for a column change) | the write is the board's; the entry is card.move's |
 | move into Review | `editProjectBoard`, `ship/review-flow.ts:97` | sweep | then card.move with `automatic`; the write itself bypasses |
-| start, into Doing with its branch | card.start, `actions/card/start.ts` | `giveCardPane` in main.ts: a ship, the review, `pane run --card`, a restore | no |
+| start, into Doing with its branch | card.start, `actions/card/start.ts` | `giveCardPane` in core.ts: a ship, the review, `pane run --card`, a restore | no |
 | follow its pull request | card.follow, `actions/card/follow.ts` | the pull-request sweep (report, board shown, timer) | no; the move is card.move with `automatic` |
 | add, set, comment, edit, delete | `board-cli.ts`, `board:write` | CLI, IPC | file edits through `board-store.ts` (board-rule-1); no action needed until one starts something |
 
@@ -130,7 +130,7 @@ settings, and stays.
 
 | Verb | Where | Doors | Bypass |
 |---|---|---|---|
-| record | `recordFriction`, `friction/friction-log.ts` | the guard hook (`guard-program.ts`); CLI `feedback`, in its own process with no app needed (`feedback-program.ts`); main: a memory kill (`main.ts`), the job runner (`job-runner.ts`), the pane pool (`pane-pool-ports.ts`) | one writer, which every door calls, and it changes nothing but the log; no action needed |
+| record | `recordFriction`, `friction/friction-log.ts` | the guard hook (`guard-program.ts`); CLI `feedback`, in its own process with no app needed (`feedback-program.ts`); main: a memory kill (`core.ts`), the job runner (`job-runner.ts`), the pane pool (`pane-pool-ports.ts`) | one writer, which every door calls, and it changes nothing but the log; no action needed |
 | link, tick | `changeTriage`, `friction/friction-triage-store.ts` | IPC `friction:link`, `friction:tick`; CLI `feedback link`, `feedback handled`, in its own process with no app needed | one writer for the app and the command; no action needed |
 
 ### update

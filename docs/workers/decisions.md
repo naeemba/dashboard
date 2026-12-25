@@ -34,8 +34,8 @@ worker's SendMessage to `main` with two of them open names two sessions. dispatc
 
 **`<project>` is the folder's own.** `~/work/api` and `~/clients/api` both slug to `api`, and with
 both open a worker's SendMessage to `main-api` could land in the other project's main. The first
-folder to open is `api` and the next is `api-2`, saved by path in project-names.json in the app's
-user data (`project-names.ts`) and never given to another folder, open or not. Not handed out by
+folder to open is `api` and the next is `api-2`, saved by path in the app's
+records (`project-names.ts`) and never given to another folder, open or not. Not handed out by
 open order: a worker resumed after a restart still has `SendMessage to main-api-2` in its
 conversation (`workerResumeArguments` sends no prompt), so a restart with the tabs reordered would
 have sent its report to the other main. Not the projects.yaml name: the file is optional, and an
@@ -198,11 +198,12 @@ pane holds it lives in memory, so a file in git's own folder for the worktree ma
 throwaway (`throwaway-marker.ts`), and the launch's worktree.sweep gives each one a restored pane
 stands in back to that pane and lets go of the rest, in one log line.
 
-**Release kills only main's worker, while it is still there.** main.ts keeps one record of the panes
+**Release kills only main's worker, while it is still there.** core.ts keeps one record of the panes
 holding main's worker now: a session run adds the pane, and the agent exiting, anything else started
-in the pane, or the pane closing takes it out. session.json marks those panes `dispatched`, so after
-a restart they come back as main's workers, resumed as the pane's agent with the worker's flags, and
-no other conversation does: a Claude you opened by hand and no main ever sent work is refused.
+in the pane, or the pane closing takes it out. The saved layout marks those panes `dispatched`, so
+after a restart they come back as main's workers, resumed as the pane's agent with the worker's
+flags, and no other conversation does: a Claude you opened by hand and no main ever sent work is
+refused.
 
 **Work handed over is reported, however it arrived.** The report line,
 `SendMessage to main-<project> when done`, used to be added only by `pane run`. Work that reached a
@@ -220,7 +221,7 @@ it.
 What this costs: a ship's agent on a Claude screen is main's, so /clear, /resume, /branch and
 /rewind are refused in it as in any worker screen, and main may release it. A screen you opened by
 hand and main then sent work keeps its owner (screen-owner.ts) and, after a restart, comes back as
-yours, not main's worker: screen-workers.json is not rewritten on a send.
+yours, not main's worker: its saved row is not rewritten on a send.
 
 **Main's own commands close finished workers, never a timer.** Mains were told to `pane release` a
 worker once they had its report and often did not. A sweep every half minute then closed them, on
@@ -274,14 +275,14 @@ to, finish or release it (workers-decision-3).
 
 `session-requests.ts` keeps one record per worker a `pane run` started: the slot whose main ran it
 and the first words of its prompt, until it is released, its number is claimed again, or its pane
-closes or something else starts in it (main.ts calls `forget` where it drops its own mark). An agent
+closes or something else starts in it (core.ts calls `forget` where it drops its own mark). An agent
 that only exits keeps its record and is listed idle. It sits beside the hook states `pane list`
 already reads, so the done report, the foot's count and the workers popup all read the one record
 rather than a store of their own. It is not `dispatchers`, which says who may run a pane, not who
 did: a project's own main may run a pane the manager claimed on its page, and then its own main
 hears the report. Kept in memory, as `dispatchers` is, so after a restart a resumed worker has no
-record. Its report still goes to the main that dispatched it: main.ts saves each worker's dispatcher
-path with the pane in session.json, `dispatcherOf` hands it over, and that page's main hears the
+record. Its report still goes to the main that dispatched it: core.ts saves each worker's dispatcher
+path with the pane in the saved layout, `dispatcherOf` hands it over, and that page's main hears the
 report and may report on, send to, finish or release the worker, as the claimer could before. The
 workers popup lists every open pane holding main's worker, not only the ones a run started: after
 those, a resumed worker, a card shipped from the board and a Claude handed work with `pane send` are
@@ -337,9 +338,10 @@ build of the same major version** (2026-11-24). After an install main still runs
 restarts, and the refusal cost main every pane until the restart. Their words are a verb and a pane
 id or a flag or two, or for `status` nothing past the verb, so an older parser has nothing to
 misread; an older parser refuses a flag it does not know in words the person can read, a read
-changes nothing, and a release is the one thing main needs to tidy up before restarting. Every
-other verb is still refused across builds: `run`, `send` and `claim` are where the shape of a
-request has changed.
+changes nothing, and a release is the one thing main needs to tidy up before restarting. The two
+words `project list` asks what is open in are let through the same way (2026-12-25): refused, the
+list showed nothing open until the restart. Every other verb is still refused across builds: `run`,
+`send` and `claim` are where the shape of a request has changed.
 
 **The app accepts a request before answering it, and only the acceptance is timed.** An app from
 before the stamp cannot refuse anything; it hung waiting for a half close the command no longer
@@ -388,8 +390,8 @@ How it is built, so the chat code does not fork:
 - Pane readings carry `screen`, so `paneIsBusy` and every picker and refusal built on it count the
   pane as an agent's; its hidden shell sits at a prompt and its command runs nothing.
 - The pane keeps its plain shell, hidden under the screen, so everything that counts panes, releases
-  them and brings shells back after a restart is unchanged. `screen-workers.json` in the user data
-  holds each screen worker by project and pane number, so a restart opens it again on its
+  them and brings shells back after a restart is unchanged. The app's records
+  hold each screen worker by project and pane number, so a restart opens it again on its
   conversation.
 
 What the trial run showed (one real Backlog card, b96468cf, run with `--worktree --screen` in a
@@ -533,13 +535,13 @@ How it is built, on the worker screen's own path so nothing forks:
 
 - `pane:add` takes a `claude` flag; `worker-channels.ts` opens the worker as before, then hands it
   to pane.dispatch with no prompt (workers-decision-8), which starts it through
-  `screen-workers.ts`'s `start`; that saves it in `screen-workers.json` with a new id from the
+  `screen-workers.ts`'s `start`; that saves it in the app's records with a new id from the
   session index (so the drawer lists it) and no first prompt. Its session starts on the first prompt
   and runs in the screen host as a worker screen's does (workers-decision-6), so it outlives a
   restart off Windows, and comes back on its conversation when the project opens.
 - Which screen is whose is `screen-owner.ts`: saved with a dispatcher's folder it is main's worker,
   saved with `null` it is yours. A file from before this names a dispatcher on every screen.
-- Yours reports to nobody: it is never put in main.ts's `mainsWorkers`, so `session-requests.ts`
+- Yours reports to nobody: it is never put in core.ts's `mainsWorkers`, so `session-requests.ts`
   never tells a main of its stop, and `pane release` will not kill it. Its hooks still mark the
   pane, so a question still turns its edge yellow and a turn end green.
 - The refusals of /clear, /resume, /branch and /rewind are main's worker's only:
@@ -720,7 +722,7 @@ review sweep's own starts could push past a main that counted perfectly.
   person's own screen. Lowering the cap stops nothing running; starts wait until fewer run.
 - **The budget holds the queue only with a limit set** (`budgetHold`): a fresh install's settings
   make `budget` exit 2, and a gate on that alone would never start its first queued worker.
-- **The queue is saved in `pane-queue.json` on every change**: a main told `queued` never dispatches
+- **The queue is saved in the app's records on every change**: a main told `queued` never dispatches
   the work again, so a lost queue is planned work gone without a word.
 - **Under the cap a start answers what its start answers**, `pane run`'s line for a run and the
   ship's for a ship, as the board screen's status bar needs; queued, it answers at once.
@@ -1147,7 +1149,7 @@ read only from its box.
   skill is work whose report main waits on. On a screen these three are refused, naming
   `pane model` for the model.
 - **Not kept through a restart**: a worker brought back starts on the model it was started on, as
-  the session index and screen-workers.json keep it. A screen the screen host kept stays on the
+  the session index and the screen's saved row keep it. A screen the screen host kept stays on the
   new one.
 
 ## workers-decision-24: A project's standing worker brief is a file, appended to every worker's instructions

@@ -1,8 +1,8 @@
 ---
 id: d5944035-bb5a-495f-850d-7ea9a8f0a65d
 title: "v3 stage 1.2: sessions, layout, queue, messages, notices and usage move into SQLite, imported once"
-column: Review
-order: 1
+column: Done
+order: 759
 priority: high
 milestone: v3
 parent: null
@@ -11,7 +11,8 @@ pullRequest: 759
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2026-12-24T21:55:41.129Z
-updatedAt: 2026-12-24T23:17:20.195Z
+updatedAt: 2026-12-25T00:15:53.480Z
+finishedAt: 2026-12-25T00:15:53.480Z
 ---
 
 Goal: the app's own state lives in the SQLite file from card 1, so a restart brings everything back. It is a real migration of the person's daily state: losing a layout or the queue on the first start is the main risk.
@@ -43,3 +44,15 @@ Pull request #759 opened: Keep the app's state in its records file, read in once
 <!-- comment 2026-12-24T23:17:20.130Z -->
 
 Pull request #759 opened: Keep the app's state in its records file, read in once from 2.x's files https://github.com/naeemba/dashboard/pull/759
+
+<!-- comment 2026-12-24T23:53:58.454Z -->
+
+Review loop on #759: converged, ready to merge. 2 rounds, 10 findings fixed, 0 rejected, nothing open. Main then conflicted in 3 files and was merged in (4956e3aa5). That merge also moved the records setup out of main.ts into src/main/records/app-records.ts, since main.ts had passed 600 lines, and reads the new skills-written.json through record-file.ts. No review round read this merge, and the app was not started on it. pnpm check and CI pass on 4956e3aa5.
+
+<!-- comment 2026-12-25T00:14:55.361Z -->
+
+Restart check done on #759 after the merge with main, in a separate copy with its own HOME, on files a real 2.86.0 run wrote: first start, SIGKILL, normal quit, and a damaged session.json or pane-queue.json all pass. One bug found and fixed (5c48aac98): the line for a newer release covered the damaged-file message after about a second. A review of the merge commit found no defects. CI passes on 5aa527dc5; ready to merge.
+
+<!-- comment 2026-12-25T00:15:53.254Z -->
+
+Pull request #759 merged: Keep the app's state in its records file, read in once from 2.x's files https://github.com/naeemba/dashboard/pull/759

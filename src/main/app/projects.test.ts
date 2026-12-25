@@ -48,18 +48,26 @@ describe('replacesProject', () => {
 
 describe('withRecentPath', () => {
   it('puts the newest path first', () => {
-    expect(withRecentPath(['/code/web'], '/code/api')).toEqual(['/code/api', '/code/web']);
+    expect(withRecentPath(['/code/web'], '/code/api', [])).toEqual(['/code/api', '/code/web']);
   });
 
   it('moves a path already in the list instead of repeating it', () => {
-    expect(withRecentPath(['/code/web', '/code/api'], '/code/api')).toEqual(['/code/api', '/code/web']);
+    expect(withRecentPath(['/code/web', '/code/api'], '/code/api', [])).toEqual(['/code/api', '/code/web']);
   });
 
   it('keeps the twenty most recent', () => {
     const paths = Array.from({ length: 25 }, (_unused, index) => `/code/${index}`);
-    const kept = withRecentPath(paths, '/code/new');
+    const kept = withRecentPath(paths, '/code/new', []);
     expect(kept).toHaveLength(20);
     expect(kept.at(-1)).toBe('/code/18');
+  });
+
+  // With no projects.yaml, `project init` and a project's name are answered from this list alone.
+  it('keeps every open project past the twenty, one it had lost included', () => {
+    const paths = Array.from({ length: 25 }, (_unused, index) => `/code/${index}`);
+    const kept = withRecentPath(paths, '/code/new', ['/code/22', '/code/lost', '/code/new']);
+    expect(kept).toHaveLength(22);
+    expect(kept.slice(-2)).toEqual(['/code/22', '/code/lost']);
   });
 });
 
@@ -83,14 +91,14 @@ describe('the recents file', () => {
   });
 
   it('does not throw when the file cannot be written', () => {
-    expect(() => rememberRecentPath('/does/not/exist/recents.json', '/code/api')).not.toThrow();
+    expect(() => rememberRecentPath('/does/not/exist/recents.json', '/code/api', [])).not.toThrow();
   });
 
   it('reads back what it wrote, newest first', () => {
     const path = file();
-    rememberRecentPath(path, '/code/api');
-    rememberRecentPath(path, '/code/web');
-    rememberRecentPath(path, '/code/api');
+    rememberRecentPath(path, '/code/api', []);
+    rememberRecentPath(path, '/code/web', []);
+    rememberRecentPath(path, '/code/api', []);
     expect(readRecentPaths(path)).toEqual(['/code/api', '/code/web']);
   });
 });

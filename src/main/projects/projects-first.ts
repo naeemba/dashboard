@@ -1,8 +1,8 @@
 import { basename, sep } from 'node:path';
 import { stringify } from 'yaml';
 
-// `project init`: a first ~/.dashboard/projects.yaml written from the projects the app knows, the
-// open ones first, then the recent ones, so the owner starts from a list rather than a blank file.
+// `project init`: a first ~/.dashboard/projects.yaml written from the projects the app has opened,
+// the newest first, so the owner starts from a list rather than a blank file.
 // Only name and path are filled; aka, site, about, deploy, bumpVersion, autoMerge, worktreeSetup, worktrees, agents and features are the owner's to add. Writing the file,
 // and never over one that is there, is project-program.ts's job.
 
@@ -48,11 +48,6 @@ export function uniqueName(folder: string, taken: Set<string>): string {
   for (let count = 2; taken.has(name.toLowerCase()); count += 1) name = `${base}-${count}`;
   taken.add(name.toLowerCase());
   return name;
-}
-
-// The order init lists the known folders in: the open ones first, then the recent ones.
-export function initialPaths(folders: { open: string[]; recent: string[] }): string[] {
-  return [...folders.open, ...folders.recent];
 }
 
 // Each folder once, in the order given, each under a name of its own: the names init writes, and the

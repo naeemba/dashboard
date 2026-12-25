@@ -97,6 +97,7 @@ export function createManagerPage(options: ManagerPageOptions): Page {
   // The jobs, for the status line's expandable row, redrawn as each read lands.
   whenJobsRead(options.onChanged);
   const manager = createManagerView({
+    snoozes: { read: options.bridge.readSnoozes, write: options.bridge.writeSnoozes },
     onJump: options.onJump,
     onJumpWorktree: options.onJumpWorktree,
     onJumpNeed: options.onJumpNeed,

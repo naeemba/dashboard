@@ -1,7 +1,7 @@
 import { readdirSync } from 'node:fs';
 import path from 'node:path';
 import { isRecord } from '../../shared/app/is-record';
-import { readRecord } from '../app/string-record-file';
+import { readRecord } from '../app/record-file';
 import type { Settings } from '../../shared/settings/settings';
 import { languageServerPlugins } from './language-servers';
 

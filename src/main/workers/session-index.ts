@@ -7,14 +7,14 @@ import { isNoChoice, workerChoiceOf, type WorkerChoice } from '../../shared/work
 
 // The app's own record of every Claude conversation it started, by project, which is what the drawer
 // lists and resumes from. Kept in the app's user data, never in .dashboard/: sessions are one person's
-// and board.json is tracked. session-index-store.ts is the file; this is every rule about its rows.
+// and board.json is tracked. session-index-store.ts keeps it; this is every rule about its rows.
 
 export type SessionIndex = Readonly<Record<string, readonly SessionRecord[]>>;
 
 const isNumber = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value);
 
-// A row read back from disk. The id is typed into a shell by a resume, so it is held to the shape
-// claude-resume.ts holds every resumed id to; anything else in a hand-edited file is dropped.
+// A row read back from the records. The id is typed into a shell by a resume, so it is held to the shape
+// claude-resume.ts holds every resumed id to; anything else is dropped.
 function isSessionRecord(value: unknown): value is SessionRecord {
   if (!isRecord(value)) return false;
   const { id, label, directory, card, kind, choice, startedAt, lastUsedAt } = value;

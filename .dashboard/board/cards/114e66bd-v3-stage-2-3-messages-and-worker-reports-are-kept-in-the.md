@@ -1,13 +1,16 @@
 ---
 id: 114e66bd-6fd8-4d4f-a7cf-6eac7eac4019
 title: "v3 stage 2.3: messages and worker reports are kept in the records, so a quit loses none"
-column: Todo
-order: 10
+column: Doing
+order: 0
 priority: high
 milestone: v3
 parent: null
+branch: v3-stage-2-3-messages-and-worker-reports-ar
+assignee: Naeem Baghi
+agent: terminal 2
 createdAt: 2026-12-24T23:07:31.658Z
-updatedAt: 2026-12-24T23:07:31.658Z
+updatedAt: 2026-12-25T01:04:07.180Z
 ---
 
 Goal: a message or a worker's report is never lost, and any session can write to any other. Today a report queued behind a main's turn exists in memory only, so a quit loses it (found in stage 1.2, #759).

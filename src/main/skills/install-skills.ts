@@ -3,7 +3,8 @@ import { rmdirSync, rmSync } from 'node:fs';
 import path from 'node:path';
 import { readText } from '../app/missing-file';
 import { replaceFileIfChanged } from '../app/replace-file';
-import { readStringRecord } from '../app/string-record-file';
+import { readRecord } from '../app/record-file';
+import { textValues } from '../../shared/app/is-record';
 import { installCreateTask } from '../board/create-task-install';
 import { installBoardGuard } from '../board/board-guard-install';
 import { failureLine } from '../command/failure-line';
@@ -39,7 +40,7 @@ export function installSkills(home: string, buildFolder: string, userData: strin
   const guard = installBoardGuard(home, path.join(buildFolder, 'board-cli-entry.js'));
   if (guard !== null) lines.push(guard);
   const writtenFile = path.join(userData, WRITTEN_FILE);
-  const written = readStringRecord(writtenFile);
+  const written = textValues(readRecord(writtenFile));
   for (const [name, textOf] of Object.entries(TEXT_SKILLS) as [Exclude<AppSkill, 'create-task'>, () => string][]) {
     const text = textOf();
     if (!isGuideOn(name, null)) {

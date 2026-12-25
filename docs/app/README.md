@@ -81,7 +81,7 @@ channel: on a remote screen it answers for this install, not the host's.
 
 ## Files
 
-Folders: `src/main/`, `src/main/app/`, `src/preload/`, `src/shared/app/`,
+Folders: `src/main/`, `src/main/app/`, `src/main/electron/`, `src/preload/`, `src/shared/app/`,
 `src/renderer/`, `src/renderer/app/`.
 
 A new file goes in `src/<process>/<feature>/`. The process is the side that
@@ -105,11 +105,18 @@ module's test.
 in `renderer/` imports nothing from `main/` or `preload/`, one in `main/` nothing
 from `renderer/` or `preload/`, one in `preload/` or `shared/` only from
 `shared/`; and a package that needs Node or the DOM is a value import only on
-its own side. `eslint.config.test.ts` pins each of those.
+its own side. In `main/`, only `main.ts` and `main/electron/` import Electron (app-rule-3).
+`eslint.config.test.ts` pins each of those.
 
-- Process and window: `index.html` and its test, `main.ts`, `launch-gate.ts`, `renderer.ts`,
-  `preload.ts`, `bridge.ts`, `channels.ts`, `channel-names.test.ts` (app-rule-1), `app-window.ts`,
-  `window-navigation.ts` and its test
+- Core, the app's logic, which starts in plain Node: `core.ts` wires it (`startCore`), and its
+  `CorePorts` is all it is handed of a desktop app; `core.test.ts` starts it with no Electron
+  (app-rule-3)
+- The desktop around it: `main.ts`, which hands core its ports and holds the app's events, and
+  `src/main/electron/`, the only folder that imports Electron: `launch-gate.ts`, `app-window.ts`,
+  `window-channels.ts` (the channel table answered to the window), `squirrel-installer.ts`
+  ([updates](../updates/README.md)) and `browser-views.ts` ([browser](../browser/README.md))
+- Process and window: `index.html` and its test, `renderer.ts`, `preload.ts`, `bridge.ts`,
+  `channels.ts`, `channel-names.test.ts` (app-rule-1), `window-navigation.ts` and its test
 - Build: `vite.build-version.ts`, `vite.changelog.ts` and their tests at the
   repository root, declared in `forge.env.d.ts`
 - What's new: `whats-new.ts` (in `src/shared/app/`), `whats-new-store.ts`,
@@ -130,7 +137,7 @@ its own side. `eslint.config.test.ts` pins each of those.
   read at launch), `node-on-path.ts` and its test (whether `node` is on the PATH the shell answered,
   asked once a run; when it is not, the log and the status bar say so)
 - Atomic write, and a write skipped when the bytes match (`replaceFileIfChanged`): `replace-file.ts`
-- A JSON file of string values read as empty when broken: `string-record-file.ts`
+- A JSON object file read as empty when broken: `record-file.ts`
 - A read that answers null for a missing file and throws every other failure: `missing-file.ts`
 - Whether a path names one place (`~`, `~/…`, absolute on this machine): `whole-path.ts`, asked by a
   pane's printed path, projects.yaml, the picker and a browser upload; its test fails a second `~/`
@@ -196,7 +203,7 @@ sets all three. The app's records follow the userData folder by themselves
 (records-decision-2). Without `--user-data-dir`, `pnpm start` while the installed app
 is running only focuses the installed app's window, and says so on stderr.
 
-`session.json` and `recents.json` are written through `replaceFile`
+`recents.json`, like every file the app replaces whole, is written through `replaceFile`
 (`replace-file.ts`), a temporary file flushed to disk and renamed over the old
 one, so a crash or a power cut mid-write leaves the old file or the new one,
 never half of one. The temporary file has a new name on every write, so two
@@ -338,8 +345,8 @@ on Windows `localhost` bound to `::1` alone while the window asked
   opens and the running window comes to the front.
 - Given the app is running, when it is launched again with `--user-data-dir` on
   another folder, then that copy runs on its own.
-- Given the app is killed while it writes `session.json`, when it next launches,
-  then it opens the projects of the last whole write.
+- Given the app is killed while it saves the layout, when it next launches, then
+  it opens the projects of the last whole save.
 - Given a reply carries markup that gets past the markdown renderer, when it is
   drawn, then no script in it runs.
 - Given a build merged two pull requests since the one the app last ran, when it
@@ -352,12 +359,10 @@ on Windows `localhost` bound to `::1` alone while the window asked
 
 ## Open questions
 
-- `main.ts` is at 494 code lines, after the readings of each project's panes
-  moved to `slot-panes.ts` and the session command's ports to
-  `session-request-ports.ts`; the next seam in it is the window and quit
-  wiring at its foot. `renderer.ts` is at 583, after the pane listeners moved
-  into `pane-output-wiring.ts`, the board's file listener into
-  `board-wiring.ts` and the notes' into `notes-wiring.ts`. A feature that
-  adds code to `main.ts` or `renderer.ts` past its ceiling needs a seam split
-  out first (workflow-decision-1); the next one in `renderer.ts` is the
-  session save and restore.
+- `core.ts` is at 591 code lines, after the window, the notices and the quit
+  stayed behind in `main.ts`, which is at 93. `renderer.ts` is at 600, after the pane listeners
+  moved into `pane-output-wiring.ts`, the board's file listener into `board-wiring.ts` and the
+  notes' into `notes-wiring.ts`. A feature that adds code to `core.ts` or `renderer.ts` past its
+  ceiling needs a seam split out first (workflow-decision-1); the next one in `core.ts` is a
+  project's slot opening and closing (`spawnProject`, `restorePanes`, `startMainsWaitedOn`,
+  `placeProject` and `closeProjectSlot`), and in `renderer.ts` the session save and restore.

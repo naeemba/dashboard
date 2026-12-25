@@ -8,7 +8,7 @@ import { PORTS_PER_PANE, type PanePortLeases } from './pane-ports';
 import { temporaryEnvironment, type TemporaryFolders } from './pane-temporary';
 
 // What every pane's shell is handed so an agent in it can reach this app: the command files and the
-// socket. Built once in main.ts; every pane gets the same object, and the values that are each pane's
+// socket. Built once in core.ts; every pane gets the same object, and the values that are each pane's
 // own, DASHBOARD_PANE, DASHBOARD_PANE_PROJECT, its ports and its temporary folder, are added by leasedPaneEnvironment at its spawn (pane-shells.ts,
 // and chat-sessions.ts for a Claude screen).
 //
@@ -105,7 +105,7 @@ export function environmentForPanes(
     DASHBOARD_BOARD: commands.board,
     DASHBOARD_SESSION: commands.session,
     DASHBOARD_SOCKET: socket,
-    // Where session.json and recents.json are, for `dashboard project init`, `list`, and a name with no projects.yaml.
+    // Where recents.json is, for `dashboard project init` and a name with no projects.yaml.
     DASHBOARD_USER_DATA: userData,
     ...(appExecutable === null ? {} : { DASHBOARD_APP: appExecutable }),
   } as Record<string, string>;

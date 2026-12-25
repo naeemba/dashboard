@@ -127,7 +127,7 @@ describe('a worker\'s turns, as main hears them', () => {
   });
 
   // The pane cleared of its agent and its main before anything forgets the worker: a removal that did
-  // not let go of it first, or a worker that exited inside the settle (main.ts's releaseAgentPane). The
+  // not let go of it first, or a worker that exited inside the settle (core.ts's releaseAgentPane). The
   // finished stop is still the worker's report, whether it was settling or held for main's turn then.
   describe('when a review starts in the pane after the worker\'s last message', () => {
     const swapped = async (secondsAfter: number, mainBusy: boolean) => {
@@ -195,7 +195,7 @@ describe('a worker\'s turns, as main hears them', () => {
     const { answer } = await running();
     stop(answer, 'Opened #12.');
     await answer({ directory: '/work/api', args: ['release', '2:1'] });
-    // The release's close drops the pane, as main.ts's dropPane does.
+    // The release's close drops the pane, as core.ts's dropPane does.
     await answer.dropped('2:1');
     await answer({ directory: '/work/api', args: ['claim'] });
     await answer({ directory: '/work/api', args: ['run', '2:1', 'next task'] });

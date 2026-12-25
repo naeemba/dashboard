@@ -16,8 +16,8 @@ import { sessionResume, type SessionResumePorts } from './resume';
 import { sessionRewind, type SessionRewindPorts } from './rewind';
 import { sessionStart, type SessionStartPorts } from './start';
 
-// Main's wiring for the session actions, and the screen's doors to them, out of main.ts, which is over
-// its 600-line ceiling. Every decision is in the actions' own files; what each asks of the page's
+// Main's wiring for the session actions, and the screen's doors to them, out of core.ts.
+// Every decision is in the actions' own files; what each asks of the page's
 // session is chat-sessions.ts's `actionPorts`.
 
 // The session's models too, which pane.model reads through `models`.

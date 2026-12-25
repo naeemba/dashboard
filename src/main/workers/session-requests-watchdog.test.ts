@@ -4,7 +4,7 @@ import { readyRequests, project } from './session-requests-fixture';
 import { lostShellsText } from './watchdog';
 
 // watchdog.test.ts holds its decisions; this is what each session the app runs is sent, through the
-// same sweep main.ts runs each minute, and the resume path a turn ended on an API error takes.
+// same sweep core.ts runs each minute, and the resume path a turn ended on an API error takes.
 beforeEach(() => { vi.useFakeTimers(); });
 afterEach(() => { vi.useRealTimers(); });
 
@@ -13,7 +13,7 @@ async function worker(overrides: Partial<SessionPorts> = {}) {
   const answer = readyRequests(fake.ports);
   await answer({ directory: '/work/api', args: ['claim'] });
   await answer({ directory: '/work/api', args: ['run', '2:1', 'run the tests'] });
-  // The sweep each minute, as main.ts's interval runs it: a longer gap is the machine asleep.
+  // The sweep each minute, as core.ts's interval runs it: a longer gap is the machine asleep.
   const sweeps = (count: number) => {
     for (let at = 0; at < count; at++) {
       vi.advanceTimersByTime(60_000);

@@ -4,7 +4,7 @@ import { scanWorktrees, worktreeState } from './worktree-scan';
 import type { worktreeKeeper } from './worktree-keeper';
 
 // The worktree dialog's and the manager's channels: the record, git's state of each worktree, the scan
-// and a removal. Main-process wiring only, out of main.ts at its 600-line ceiling; main hands over the
+// and a removal. Main-process wiring only, out of core.ts; main hands over the
 // record it holds. A ship is the card.ship action's (actions/card/), a removal worktree.remove's.
 export function registerWorktreeChannels(table: Channels, main: {
   worktrees: ReturnType<typeof worktreeKeeper>;

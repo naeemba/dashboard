@@ -18,4 +18,18 @@ export const LAYOUT_STEPS: readonly string[] = [
     BEGIN SELECT RAISE(ABORT, 'events are only added to'); END;
   CREATE TRIGGER events_never_removed BEFORE DELETE ON events
     BEGIN SELECT RAISE(ABORT, 'events are only added to'); END;`,
+  // What the app puts back after a restart, one JSON value per row: `name` is the project, the log or
+  // whatever else tells one row of a kind from the next, '' for a kind that is one value
+  // (records-decision-5). The other table is which of 2.x's files have been read in (import-files.ts).
+  `CREATE TABLE state (
+    kind TEXT NOT NULL,
+    name TEXT NOT NULL,
+    value TEXT NOT NULL CHECK (json_valid(value)),
+    PRIMARY KEY (kind, name)
+  ) STRICT;
+  CREATE TABLE imported_files (
+    name TEXT PRIMARY KEY,
+    time TEXT NOT NULL,
+    outcome TEXT NOT NULL
+  ) STRICT;`,
 ];

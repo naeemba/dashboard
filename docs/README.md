@@ -46,7 +46,7 @@ lint or CI step that holds it.
 | [processes](processes/README.md) | The systemd scope each pane runs in, and the agents, panes and jobs slices |
 | [sandbox](sandbox/README.md) | Any program started with limits on what it reads, writes and reaches, a switch for each |
 | [jobs](jobs/README.md) | The machine-wide queue of heavy runs, and the guard that sends them there |
-| [records](records/README.md) | The app's own records in one SQLite file: its layout steps, copies, damage, and the events table |
+| [records](records/README.md) | The app's own records in one SQLite file: its layout steps, copies, damage, the state a restart brings back, 2.x's files read in once, every file the app writes and why, and the events table |
 | [friction](friction/README.md) | What got in the agents' way: the app's refusals and failures, the agents' feedback, the manager's Feedback section |
 
 ## Cross-cutting

@@ -224,9 +224,9 @@ userData folder (`DASHBOARD_USER_DATA`, set in a copy run with
 writes `session-socket` where the command waits for it. Bare `dashboard` with a
 `DASHBOARD_APP` that is gone says so and exits 1.
 
-Every other `board` verb and move, `project list`, `find`, `init`, `add`, `set`
-and `remove` work on
-files and never start it, `pr` needs only gh and `budget` nothing:
+Every other `board` verb and move, `project find`, `init`, `add`, `set` and
+`remove` work on files and never start it, `project list` asks it what is open
+and never starts it either, `pr` needs only gh and `budget` nothing:
 the app already watches each project's `.dashboard` folder. Quitting or
 replacing the app is never the command's, and restarting it only `app restart`'s,
 onto a build installed over it, on the person's yes; it never starts an app.
@@ -363,7 +363,7 @@ Folders: `src/main/command/`.
   (`src/main/actions/settings/workers.ts`), its port `writeSettingsSection` in
   `src/main/settings/settings-store.ts`.
 - What a main is told when the app comes back on a build whose tools differ: `command-surface.ts`,
-  `command-surface.test.ts`, held for each main as its page opens (`src/main/main.ts`).
+  `command-surface.test.ts`, held for each main as its page opens (`src/main/core.ts`).
 - The `budget` noun: `budget-cli.ts`, `budget-cli.test.ts`, `budget-program.ts`,
   and the cap it holds to today in `src/shared/settings/budget-cap.ts`; what counts as stale,
   dated ahead and over in `src/shared/usage/weekly-reading.ts`;

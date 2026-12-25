@@ -46,7 +46,7 @@ export function landingAfterMoves(
 // so and acted on with its first list, so the page you stood on lands on the new host's page of the
 // same slot, as one arrival, rather than on whatever was left in between. A repeat of the host the
 // pages already show changes nothing. `home` says the list brought this machine's own pages back, which
-// were rebuilt bare and get their layout back from session.json. `replacing` says the list came from a
+// were rebuilt bare and get their layout back from the one saved. `replacing` says the list came from a
 // different host than the pages, so what is not a project page — the manager's terminals — is filled
 // again too.
 export type HostTracker = {

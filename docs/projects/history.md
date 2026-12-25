@@ -35,5 +35,7 @@ One line per merged change: date and why.
 - 2026-12-22 — With no projects.yaml, a folder name two open or recent projects share is refused
   with their paths, and a project can be named by its path: `project open dashboard` opened one of
   two silently
+- 2026-12-25 — `project list` asks the running app what is open, since no command can read the
+  records the layout moved to (records-decision-7)
 - 2026-12-25 — A project's `features` turns the browser on or off over the settings
   (features-decision-3)

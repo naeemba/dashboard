@@ -12,7 +12,7 @@ export type AttachPanePorts = {
   openProject(slot: number): { path: string } | undefined;
   // A free worker in the slot, or the index of a new one (slot-panes.ts).
   freePane(slot: number): number;
-  // The pane recorded on the entry, and the card into Doing (giveCardPane in main.ts).
+  // The pane recorded on the entry, and the card into Doing (giveCardPane in core.ts).
   givePane(entry: WorktreeEntry, index: number): WorktreeEntry;
   dispatch: Pick<BoundAction, 'call'>;
 };

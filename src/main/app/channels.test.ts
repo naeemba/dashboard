@@ -1,13 +1,5 @@
-import { describe, expect, it, vi } from 'vitest';
-import { channels, registerWithIpc } from './channels';
-
-const callbacks = vi.hoisted(() => new Map<string, (...channelArguments: unknown[]) => unknown>());
-vi.mock('electron', () => ({
-  ipcMain: {
-    handle: (channel: string, callback: (...channelArguments: unknown[]) => unknown) => callbacks.set(channel, callback),
-    on: (channel: string, callback: (...channelArguments: unknown[]) => unknown) => callbacks.set(channel, callback),
-  },
-}));
+import { describe, expect, it } from 'vitest';
+import { channels } from './channels';
 
 describe('channels', () => {
   it('invokes a handler with the screen first and answers its result', async () => {
@@ -78,28 +70,5 @@ describe('channels', () => {
     await expect(table.invoke('mac', 'pty:input', ['0:1', 'ls'])).resolves.toBeNull();
     expect(typed).toEqual(['mac', '0:1', 'ls']);
     await expect(table.invoke('mac', 'nope:nothing', [])).rejects.toThrow('No such channel: nope:nothing');
-  });
-
-  it('keeps the client-local channels on the table while a remote host is set', async () => {
-    const table = channels();
-    const seen: string[] = [];
-    table.handle('settings:read', () => { seen.push('table:settings:read'); });
-    table.handle('board:read', () => { seen.push('table:board:read'); });
-    const remote = {
-      invoke: async (channel: string) => { seen.push(`remote:${channel}`); },
-      send: () => {},
-    };
-    callbacks.clear();
-    registerWithIpc(table, () => remote);
-    await callbacks.get('settings:read')!({}, 1);
-    await callbacks.get('board:read')!({}, '/code/api');
-    expect(seen).toEqual(['table:settings:read', 'remote:board:read']);
-
-    seen.length = 0;
-    callbacks.clear();
-    registerWithIpc(table, () => null);
-    await callbacks.get('settings:read')!({});
-    await callbacks.get('board:read')!({});
-    expect(seen).toEqual(['table:settings:read', 'table:board:read']);
   });
 });

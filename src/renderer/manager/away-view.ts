@@ -21,7 +21,7 @@ export type Away = {
   draw(items: readonly HTMLElement[], lines: readonly ManagerLine[], shown: boolean): void;
 };
 
-// The window's own storage, which outlives a restart, as the snoozes are kept.
+// The window's own storage, which outlives a restart.
 const SEEN_KEY = 'manager-last-seen';
 
 export function createAway(reads: ManagerReads): Away {

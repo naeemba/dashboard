@@ -1,4 +1,3 @@
-import { Notification, type BrowserWindow } from 'electron';
 import type { Channels } from '../app/channels';
 import { outputPauses } from './output-pauses';
 import type { PaneShell } from './pane-shell';
@@ -19,6 +18,8 @@ export function registerPaneChannels(table: Channels, main: {
   land(paneId: string): void;
   // The window to the front, for a banner that named no pane (a status-bar error).
   raise(): void;
+  // A banner on this machine's desk, and what a click on it does.
+  notify(title: string, body: string, clicked: () => void): void;
 }): void {
   // Clicking the banner is the answer to it: the app comes forward, and the renderer is told which pane
   // to land on. Without that half you arrive at whatever project you were last on and go looking for the
@@ -26,12 +27,10 @@ export function registerPaneChannels(table: Channels, main: {
   // desk it was raised on, and a remote screen landing on the pane would be answering a banner it never saw.
   // The status bar's banner names no pane, so anything not a string only raises the window.
   table.on('notification:show', (_screen, title: string, body: string, paneId: unknown) => {
-    const notification = new Notification({ title, body });
-    notification.on('click', () => {
+    main.notify(title, body, () => {
       if (typeof paneId === 'string') main.land(paneId);
       else main.raise();
     });
-    notification.show();
   });
 
   table.on('pty:input', (_screen, id: string, data: string) => {
@@ -68,20 +67,10 @@ function fitShell(shells: Map<string, PaneShell>, screens: Screens, id: string):
 
 // The window to the front, then the renderer to the pane: project.focus's landing, for a notification
 // click and `dashboard project focus`. Landing on the pane is no use behind a window that is not on
-// screen. macOS activates the app for a click but leaves a minimized window in the Dock, and on
-// Windows and Linux nothing activates it at all, so ask for the window every time. show() is the
-// hidden-to-shown transition; coming back from the Dock is restore()'s, so both are needed.
-export function landOnPane(window: BrowserWindow | undefined, paneId: string): void {
-  if (!window) return;
-  raiseWindow(window);
-  window.webContents.send('notification:click', paneId);
-}
-
-export function raiseWindow(window: BrowserWindow | undefined): void {
-  if (!window) return;
-  if (window.isMinimized()) window.restore();
-  window.show();
-  window.focus();
+// screen.
+export function landOnPane(window: { raise(): void; send(channel: string, ...payload: unknown[]): void }, paneId: string): void {
+  window.raise();
+  window.send('notification:click', paneId);
 }
 
 // ponytail: a fixed pause; a pty that echoes slower than this still gets the Enter inside the paste.

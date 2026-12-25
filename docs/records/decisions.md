@@ -40,7 +40,7 @@ second would find the file locked. The cost: someone who always sets it to
 another folder has the file in their userData and not in `~/.dashboard`.
 
 `pnpm start` with no `--user-data-dir` is the installed app's userData, so it
-opens the person's own records, as it opens their `session.json`. A branch with
+opens the person's own records. A branch with
 a new layout step run that way moves the file on, and the installed app refuses
 it from then on: run it on a copy.
 
@@ -55,7 +55,7 @@ events. Once they hold the layout and the queue, an app that opened without them
 would show no projects, and end the kept shells no page took back. The answer is
 settled here, before anything leans on the other one.
 
-`openRecords` throws and nothing in `main.ts` catches it: the failure reporter
+`openRecords` throws and nothing in `core.ts` or `main.ts` catches it: the failure reporter
 already answers a failure before the first window with a box and an exit
 (errors-decision-3).
 
@@ -72,3 +72,51 @@ would push out the last copy of an older layout.
 the log beside the file, and a copy of the file alone is without them. It goes
 under a `.tmp` name first, so a full disk leaves no half copy under the real one.
 If the copy cannot be made, the layout does not change.
+
+## records-decision-5: One table of JSON values, not a table per kind
+
+What a restart brings back is one `state` table: a kind, a name, a value as
+JSON. Each store already had a parser that takes any JSON and drops what it
+cannot use, so the parser stayed and only the place it reads from changed.
+
+A table per kind, with typed columns, was the other way. Nothing asks these
+values a question SQL would answer: each is read whole at launch. Stage 2 gives
+the queue, the sessions and the messages new shapes, so typed columns made now
+would be a layout step to make and another to undo. A kind that gets such a
+question takes its own table then.
+
+A kind with many values keeps a row for each (a project, a session log), so a
+change writes its row and not the whole: the token counts are 6 MB on one
+machine.
+
+## records-decision-6: 2.x's files are read in once, and left
+
+All of them in one transaction, with a row in `imported_files` for each, the
+missing and the damaged ones too. A later version can add a file to the list and
+only that one is read.
+
+The files are not deleted or renamed: 2.x reads them, and going back has to
+work. Nor are they written: a second copy kept up to date is one that can
+disagree.
+
+- **A damaged file costs its own part**, and the bar says so. It is not read
+  again when mended: by then the app has state of its own.
+- **A write that fails stops the launch**, as records that will not open do
+  (records-decision-3). Going on would open an empty window and save it. The
+  transaction leaves nothing behind, so the next start does it all again.
+- **Not after damaged records were replaced.** The files are from the day of the
+  upgrade; months on, their queue would start work that was finished long ago.
+  Nothing left says whether they were ever read in, so the bar says they were
+  not this time.
+
+## records-decision-7: `project list` asks the running app what is open
+
+It read `session.json`, and no command can read the records: the app holds
+their lock (records-decision-1). `list` asks the app and never starts it. With
+the app closed nothing is marked open; it used to mark what was open at the last
+save, which was not open either. An app of another build of the same major version answers it too
+(workers-decision-4), and a reason the app gives for not answering is printed.
+
+`init` needed the open projects only to find their folders, and `recents.json`
+has every one: the 20 opened last, and any other still open when a project was
+last opened.

@@ -130,7 +130,7 @@ export type MemorySweepPorts = {
   publish(snapshot: MemorySnapshot): void;
   // Tell the main of the page the terminal id is on that the kernel killed in that pane's scope.
   killed(id: string, text: string): void;
-  // A sweep that threw, held on the bar the way the token sweep's is (main.ts).
+  // A sweep that threw, held on the bar the way the token sweep's is (core.ts).
   sweepFailed(error: unknown): void;
   // The kernel log and /proc, which a test stands in for.
   machine?: KilledProcessMachine;

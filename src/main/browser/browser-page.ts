@@ -9,7 +9,7 @@ import type { PageAct, PageNode, ScriptOptions } from '../actions/browser/browse
 import { isRefused } from '../actions/action';
 import { LONGEST_WAIT_SECONDS } from '../actions/browser/page';
 import { heldTab, tabFound, tabLines } from './browser-holds';
-import { PageTimeout, PROTOCOL_SECONDS, type PagePorts } from './browser-views';
+import { PageTimeout, PROTOCOL_SECONDS, type PagePorts } from './view-ports';
 import { findInPage, findPattern, foundText } from './page-find';
 import { DEFAULT_READ_TOKENS, READ_SCRIPT, readingText, readPage, shortForPage, type ReaderPage } from './page-reader';
 import { framesOf, PAGE_ITSELF, scriptPlaceOf, type PageFrame, type ScriptPlace } from './page-frames';

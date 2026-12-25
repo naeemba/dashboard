@@ -36,7 +36,7 @@ Neither door holds any of the logic; each only asks.
 - **card.start**: a card whose agent has just been given its pane: its branch
   written and the card into Doing, unless it is there or past it. No door of
   its own; every door that gives a card's agent a pane (`giveCardPane` in
-  main.ts: a ship, the review, `pane run --card`, a restore) calls it.
+  core.ts: a ship, the review, `pane run --card`, a restore) calls it.
 - **card.follow**: one card's column from its pull request, asked of `gh` from
   its branch (board-decision-6); the move goes through card.move as the app's
   own. Called by the sweep in `pull-request-sweep.ts`, and by the review start

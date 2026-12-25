@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { PagePorts } from './browser-views';
+import type { PagePorts } from './view-ports';
 import { framesOf, scriptPlaceOf, type PageFrame } from './page-frames';
 
 // A page whose sessions answer Page.getFrameTree from `trees` and send the events in `heard` while a

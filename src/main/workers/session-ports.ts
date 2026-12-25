@@ -7,7 +7,7 @@ import type { PoolPorts } from './pane-pool-ports';
 import type { MainNotice } from '../chat/notice-hold';
 import type { WorkflowRun } from './watchdog';
 
-// What session-requests.ts is handed by main.ts (session-request-ports.ts), and by its tests' fixture.
+// What session-requests.ts is handed by core.ts (session-request-ports.ts), and by its tests' fixture.
 
 // What a worker is started on. Whether it is a Claude screen or Claude Code in the pane's terminal,
 // and what either is started with, is pane.dispatch's (actions/pane/dispatch.ts).
@@ -36,7 +36,7 @@ export type SessionPorts = {
   directoryOf(id: string): string | undefined;
   // The path of the page whose main dispatched the worker in the pane now, or undefined when it holds
   // none of main's: one a session run started, or one resumed at launch because the pane held one when
-  // the app quit, its dispatcher read back from session.json. Main clears it the moment that stops
+  // the app quit, its dispatcher read back from the saved layout. Main clears it the moment that stops
   // being true — the agent exits, something else is started in the pane, or the pane closes — so
   // release never kills what somebody else put there afterwards.
   dispatcherOf(id: string): string | undefined;

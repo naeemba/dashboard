@@ -22,7 +22,7 @@ export function readyRequests(ports: SessionPorts) {
 export function project(overrides: Partial<SessionPorts> = {}) {
   const open = [0];
   const agents = new Set<string>(['2:0']);
-  // Main's record of its workers and whose main dispatched each, which main.ts keeps: added by a run,
+  // Main's record of its workers and whose main dispatched each, which core.ts keeps: added by a run,
   // gone with the agent or the pane.
   const workers = new Map<string, string>();
   const started: ({ id: string } & WorkerStart)[] = [];

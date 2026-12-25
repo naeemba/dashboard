@@ -1,0 +1,30 @@
+---
+id: 51ff5acc-9c66-4cb5-8a39-38ec61fe4c0d
+title: "v3 stage 2.4: the runner, a process that keeps sandboxed agents working while the app is closed"
+column: Todo
+order: 11
+priority: high
+milestone: v3
+parent: null
+createdAt: 2026-12-24T23:49:02.315Z
+updatedAt: 2026-12-24T23:49:02.316Z
+---
+
+Goal: a real agent runs inside the sandbox, over ACP, in a process that outlives the window. It joins stage 2.1 (the connection, docs/agents) and 2.2 (the sandbox, docs/sandbox). Both must be in main: if 2.1 is not yet, merge its branch in and say so in the pull request.
+
+Read first: the runner in part 2, and parts 4 and 5, of docs/research/v3-plan-details.md; docs/agents and docs/sandbox. main is v3 now; do not touch the 2.x branch.
+
+- One runner process per app build, started by the app, never at login. It holds the agents, their sandboxes and the answers given while the app is away. Look at the existing pane host first: it already outlives the app, and its socket, versions and replacement of an older build are solved there. Reuse them; do not write them twice.
+- Each session's events go to a plain append-only file (the spool) with a version number, before they are passed on. The app copies them into the records and marks how far it got. A crash of either side loses nothing and repeats nothing.
+- Quit: 'let N running finish' or 'stop everything'. With finish, each turn ends, then the runner exits. Time limit two hours after the quit.
+- Runner dies: agents end with it, the session is marked interrupted and can be resumed.
+- Permission levels of part 4: ask me, go ahead inside the sandbox, read only.
+- Every agent starts in the sandbox with the switches' first values. Where the sandbox cannot start, the session is marked 'not protected' and says why.
+- Packages: the app installs a new worktree's packages outside the sandbox, as today, so they are linked to the person's store as usual. Only what an agent installs itself is copied (sandbox-decision-3).
+- Do not reach the screens yet: a hidden development command that starts a session, sends a prompt and prints the shared messages is enough to try it. Today's Claude connection stays as it is.
+
+Left out, with cards of their own later: pushing through the app, the checks after a turn (hooks, swapped links to settings files, git links), profiles and the session screen.
+
+Tests with the scripted stand-in agent, real processes: the app goes away and comes back during a turn, a killed runner, a killed agent, a half-written spool line, two builds. One real run with Claude in a throwaway folder.
+
+Working rules: the person is asleep, so pick where there is a sensible answer and list the picks in the pull request. Stop only if the card turns out wrong. Docs in the same pull request. Test only in a separate copy of the app with its own folders. Never more than one vitest run at a time, and subagents run no tests: a worker was killed for memory that way tonight. The disk has about 5 GB free: clean up what your tests make.
