@@ -12,8 +12,10 @@ export type SentFile = { name: string; content: string };
 
 const isSent = (value: unknown): value is SentFile => isRecord(value) && typeof value.name === 'string' && typeof value.content === 'string';
 
-// The first line of an answer that saved a file is the app's own, never the page's: the path of a picture, or
-// how long a script's answer was and its file.
+// The verbs that save a file. The first line of their answer is the app's own, the path of a picture or how long
+// a script's answer was and its file. Any other verb's can hold an address the agent wrote.
+const SAVING_VERBS: readonly unknown[] = ['screenshot', 'eval'];
+
 function savedFile(output: string, folder: string): string | undefined {
   const [line] = output.split('\n');
   const start = line.indexOf(folder + path.sep);
@@ -41,7 +43,7 @@ export async function browserOnLine(request: SessionRequest, folder: string, ans
   const saved = typeof out === 'string' ? path.join(folder, `out-${randomUUID()}`) : null;
   if (saved !== null) await mkdir(folder, { recursive: true, mode: 0o700 });
   const reply = await answer({ ...request, args: [word, pane, JSON.stringify({ ...command, ...(files !== undefined && { files: sent }), ...(out !== undefined && { out: saved }) }), project] });
-  const file = reply.ok ? savedFile(reply.output, folder) : undefined;
+  const file = reply.ok && SAVING_VERBS.includes(command.verb) ? savedFile(reply.output, folder) : undefined;
   if (file === undefined) return reply;
   return { ...reply, file: { path: file, content: (await readFile(file)).toString('base64') } };
 }

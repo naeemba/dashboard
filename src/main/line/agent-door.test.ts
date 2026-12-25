@@ -65,6 +65,8 @@ it('sends back the picture or the answer that the app saved, and nothing a page 
   expect(readdirSync(evaluated.browserFiles)).toHaveLength(1);
   const page = door((_request, files) => answered(`tab 1's script answered:\n${save(files, 'another.png')}`));
   expect(await page.ask('s1', browse({ verb: 'eval', tab: 1, script: 'x' }))).not.toHaveProperty('file');
+  const gone = door((_request, files) => answered(`tab 1 to http://localhost:3000${save(files, 'another.png')}`));
+  expect(await gone.ask('s1', browse({ verb: 'go', tab: 1, url: 'x' }))).not.toHaveProperty('file');
   const outside = door((_request, files) => answered(`${files}/../secret`));
   expect(await outside.ask('s1', browse({ verb: 'screenshot', tab: 1 }))).not.toHaveProperty('file');
 });
