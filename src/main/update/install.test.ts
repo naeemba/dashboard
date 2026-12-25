@@ -3,6 +3,7 @@ import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, 
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import path from 'node:path';
+import { gzipSync } from 'node:zlib';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { temporaryFolder } from '../testing/temporary-folder';
 import { posixCommandsSuite } from '../testing/windows-skips';
@@ -54,12 +55,17 @@ type Served = { url: string; ranges: (string | undefined)[] };
 
 // A release's download as GitHub serves it: a Range is answered 206 from its first byte. Each request
 // takes the next of `sends`, how many bytes go out before the connection drops; past the list, all of
-// them do. `ranged: false` is a server that answers every request 200 from the start.
-async function serving({ body = BODY, sends = [], ranged = true, sized = true, status }: { body?: Buffer; sends?: number[]; ranged?: boolean; sized?: boolean; status?: number } = {}): Promise<Served> {
+// them do. `ranged: false` is a server that answers every request 200 from the start, `gzipped` a proxy
+// that compresses the file on its way.
+async function serving({ body = BODY, sends = [], ranged = true, sized = true, gzipped = false, status }: { body?: Buffer; sends?: number[]; ranged?: boolean; sized?: boolean; gzipped?: boolean; status?: number } = {}): Promise<Served> {
   const ranges: (string | undefined)[] = [];
   const server = createServer((request, response) => {
     ranges.push(request.headers.range);
     if (status !== undefined) return void response.writeHead(status).end();
+    if (gzipped) {
+      const packed = gzipSync(body);
+      return void response.writeHead(200, { 'content-encoding': 'gzip', 'content-length': packed.length }).end(packed);
+    }
     const from = ranged ? Number(/^bytes=(\d+)-$/.exec(request.headers.range ?? '')?.[1] ?? 0) : 0;
     if (from >= body.length) return void response.writeHead(416, { 'content-range': `bytes */${body.length}` }).end();
     const rest = body.subarray(from);
@@ -154,6 +160,10 @@ describe('download', () => {
     const { folder, fetched } = into(await serving({ body: BODY.subarray(0, 8), ranged: false }), { [PARTIAL]: BODY.subarray(0, 32) });
     await expect(fetched()).rejects.toThrow('was answered with 8 bytes, not the 64');
     expect(readFileSync(path.join(folder, PARTIAL))).toEqual(BODY.subarray(0, 32));
+  });
+
+  it('takes a compressed answer, whose stated length counts the compressed bytes', async () => {
+    expect(readFileSync(await into(await serving({ gzipped: true })).fetched())).toEqual(BODY);
   });
 
   // 48 bytes of a file GitHub now has only 40 of (416), and 32 of it (206, another total).
