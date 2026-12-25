@@ -10,7 +10,7 @@ pullRequest: 796
 assignee: Naeem Baghi
 agent: terminal 8
 createdAt: 2026-12-23T00:45:58.318Z
-updatedAt: 2026-12-25T22:17:33.827Z
+updatedAt: 2026-12-25T23:02:30.352Z
 ---
 
 Performance review 2026-12-23 (v2.84.1 build 0272c4bc, includes #725), demo instance, headless weston with a fake seat, 712-card board in each of 5 projects (644 cards in Done), 4 workers streaming 200 lines/s on alpha.
@@ -44,3 +44,7 @@ Performance review 2026-12-23 (v2.84.1 build 0272c4bc, includes #725), demo inst
 <!-- comment 2026-12-25T22:17:33.648Z -->
 
 Pull request #796 opened: Lay out only the board cards on screen https://github.com/naeemba/dashboard/pull/796
+
+<!-- comment 2026-12-25T23:02:30.352Z -->
+
+Review loop on #796 converged, ready to merge: 1 round, 2 nits (stale comments and docs) fixed in e01e906ee and c92f0bf3d, nothing open, no conflict with main, CI green on c92f0bf3d.
