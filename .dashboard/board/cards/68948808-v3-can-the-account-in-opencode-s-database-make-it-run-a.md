@@ -11,7 +11,7 @@ pullRequest: 787
 assignee: Naeem Baghi
 agent: terminal 5
 createdAt: 2026-12-25T19:14:41.587Z
-updatedAt: 2026-12-25T20:44:31.562Z
+updatedAt: 2026-12-25T21:35:35.285Z
 ---
 
 Left untried by #785, and in Known gaps of docs/sandbox/README.md. Try it with a planted account in a throwaway home, never the person's own. Since #785 the app asks agents what they have inside the sandbox, so what is left is the person's own next start of OpenCode in a terminal. If it works, say so in Known gaps and look for a way to close it that does not have the app read a sign-in (agents-rule-4). Before the first alpha.
@@ -23,3 +23,7 @@ From main-dashboard: 'it cannot be closed' is not shown for the database. OpenCo
 <!-- comment 2026-12-25T20:44:31.378Z -->
 
 Pull request #787 opened: docs(sandbox): confirm OpenCode's database account is a way out, like its sign-in file https://github.com/naeemba/dashboard/pull/787
+
+<!-- comment 2026-12-25T21:35:35.285Z -->
+
+Review of #787 converged, ready to merge. 1 round, 2 low findings, both fixed in docs only (b3045af74, c6509d5a5); CI passed on c6509d5a5. Known limit, now in Known gaps: the hold covers opencode.db only, so the door stays open for an OpenCode build on a non-release channel (opencode-<channel>.db) or a person's own OPENCODE_DB in the data folder. The 2026-12-26 line in docs/sandbox/history.md still says Known gaps names only the sign-in file, which is no longer exact.
