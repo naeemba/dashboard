@@ -11,7 +11,7 @@ pullRequest: 768
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-25T01:16:32.907Z
-updatedAt: 2026-12-25T06:57:06.023Z
+updatedAt: 2026-12-25T07:21:19.389Z
 ---
 
 Goal: an agent in the sandbox pushes and opens pull requests freely, with no question ever, while the keys stay hidden. The person decided this on 2026-12-25; do not add an approval.
@@ -45,3 +45,7 @@ Review of #768 done: the loop hit its limit of 6 rounds with all 15 findings fix
 <!-- comment 2026-12-25T06:57:06.022Z -->
 
 Loop on #768 ended at its 6-round limit, 15 findings fixed, CI green on c2ac791af. Before landing: the worker adds the switch for a worker merging its own pull request (first value: refused), then one re-review of round 6's fixes, the four later commits and the switch.
+
+<!-- comment 2026-12-25T07:21:19.389Z -->
+
+Switch workerMerging added to #768 (first value: refused) and the one re-review is done: 19 new findings, 18 fixed, among them one high (an agent that ended during an update could leave closed files nobody saw). Open: one thread with six known limits, written in docs/sandbox. pnpm check passes on fd6a8ac2c. Not merged. The fixes from the re-review have had no review of their own.
