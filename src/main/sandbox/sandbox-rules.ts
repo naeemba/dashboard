@@ -118,7 +118,7 @@ function gitRules(git: GitFacts, { gitSettings, submoduleCommits }: SandboxReque
       file('.', shared, 'commondir'),
       folder(shared, 'info'), folder(shared, 'worktrees'),
       // A file where the git folder is elsewhere: it could name a copy with hooks of the agent's own.
-      ...(pointer === shared ? [] : [{ path: pointer }]), ...submodules,
+      ...(pointer === path.normalize(shared) ? [] : [{ path: pointer }]), ...submodules,
     ],
   };
 }

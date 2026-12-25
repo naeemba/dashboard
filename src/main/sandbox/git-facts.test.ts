@@ -1,7 +1,6 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { realPath } from '../app/real-path';
 import { git, useGitTestEnvironment } from '../board/create-task-git-fixture';
 import { temporaryFolder } from '../testing/temporary-folder';
 import { readGitFacts } from './git-facts';
@@ -9,14 +8,15 @@ import { readGitFacts } from './git-facts';
 useGitTestEnvironment();
 
 function repository(): string {
-  const top = path.join(realPath(temporaryFolder('git-facts-')), 'project');
+  const top = path.join(temporaryFolder('git-facts-'), 'project');
   git(path.dirname(top), 'init', '--quiet', '-b', 'main', top);
   mkdirSync(path.join(top, 'tracked'));
   writeFileSync(path.join(top, 'tracked/pre-commit'), '');
   writeFileSync(path.join(top, '.gitignore'), '/ignored\n');
   git(top, 'add', '.');
   git(top, 'commit', '--quiet', '-m', 'start');
-  return top;
+  // Git's own name for it: a Windows temporary folder can be a short one (`RUNNER~1`), which git spells out.
+  return path.normalize(git(top, 'rev-parse', '--show-toplevel'));
 }
 const facts = (folder: string) => readGitFacts(folder, { withSubmodules: true });
 
