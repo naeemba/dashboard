@@ -14,7 +14,7 @@ describe('the quit question', () => {
   });
 
   it('counts the agents that are held, and at work or waiting', () => {
-    const sessions = [{ id: 'a', state: 'running' }, { id: 'b', state: 'needs-you' }, { id: 'c', state: 'idle' }, { id: 'gone', state: 'running' }];
+    const sessions = [{ id: 'a', state: 'running' }, { id: 'b', state: 'needs-you' }, { id: 'c', state: 'idle' }, { id: 'gone', state: 'running' }] as const;
     expect(agentsAtWork(sessions, (id) => id !== 'gone')).toBe(2);
   });
 
