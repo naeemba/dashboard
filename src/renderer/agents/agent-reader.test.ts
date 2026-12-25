@@ -62,6 +62,16 @@ describe('the conversation of a pane', () => {
     expect(reader.refused()).toBeNull();
   });
 
+  it('knows whether an agent runs', () => {
+    const { reader } = landed(answer([line(1)]));
+    expect(reader.isUp()).toBe(false);
+    reader.take('s1', [line(2, OPENED), line(3)]);
+    expect(reader.isUp()).toBe(true);
+    reader.take('s1', [line(4, { kind: 'closed', reason: 'finished' })]);
+    expect(reader.isUp()).toBe(false);
+    expect(landed(answer([line(1, OPENED)], { isInterrupted: true })).reader.isUp()).toBe(false);
+  });
+
   it('ends a turn whose runner went without a word', () => {
     const running = line(1, { kind: 'event', session: 'own', record: { kind: 'state', state: 'running' } });
     expect(landed(answer([running])).reader.conversation().transcript.busy).toBe(true);

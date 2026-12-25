@@ -18,6 +18,8 @@ export type AgentReader = {
   // Why no agent is there, when the conversation does not say it.
   refused(): string | null;
   isOpening(): boolean;
+  // The session's agent runs, as far as its lines say.
+  isUp(): boolean;
   conversation(): AgentConversation;
 };
 
@@ -26,14 +28,17 @@ export function agentReader(): AgentReader {
   let session: string | null = null;
   let refused: string | null = null;
   let isOpening = true;
+  let isUp = false;
   let last = 0;
   let early: (() => boolean)[] | null = null;
 
   function fold(line: SessionLine): void {
     last = line.order;
     folded.take(line);
-    if (line.kind === 'opened' || line.kind === 'closed') isOpening = false;
-    if (line.kind === 'opened') refused = null;
+    if (line.kind !== 'opened' && line.kind !== 'closed') return;
+    isOpening = false;
+    isUp = line.kind === 'opened';
+    if (isUp) refused = null;
   }
 
   function add(lines: SessionLine[]): boolean {
@@ -52,7 +57,10 @@ export function agentReader(): AgentReader {
   function stands(state: AgentPaneState): boolean {
     if (state.session !== session) return false;
     ({ isOpening, refused } = state);
-    if (state.isInterrupted) folded.interrupted();
+    if (state.isInterrupted) {
+      isUp = false;
+      folded.interrupted();
+    }
     return true;
   }
 
@@ -69,6 +77,7 @@ export function agentReader(): AgentReader {
     landed(read) {
       folded = agentConversation();
       last = 0;
+      isUp = false;
       ({ session } = read);
       read.lines.forEach(fold);
       stands(read);
@@ -81,6 +90,7 @@ export function agentReader(): AgentReader {
     session: () => session,
     refused: () => refused,
     isOpening: () => isOpening,
+    isUp: () => isUp,
     conversation: () => folded.read(),
   };
 }

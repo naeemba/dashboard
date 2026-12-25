@@ -4,8 +4,7 @@ import { settingOf, type Content, type Question, type QuestionAnswer, type Sessi
 import type { Refused } from '../../shared/app/bridge';
 import { screenCommand, type CommandRow, type ScreenCommand } from '../../shared/chat/chat-commands';
 import { sentPrompts } from '../../shared/chat/chat-history';
-import { workingLine, type FootState } from '../../shared/chat/chat-status';
-import { turnTokens } from '../../shared/chat/chat-transcript';
+import type { FootState } from '../../shared/chat/chat-status';
 import { failureText } from '../../shared/errors/failure';
 import { paneFromId } from '../../shared/panes/terminals';
 import { searchOverlay } from '../app/overlay';
@@ -24,6 +23,7 @@ import { copyReply, showEdits } from '../chat/chat-screen-commands';
 import { followLinks } from '../chat/chat-screen-links';
 import type { ChatView, ChatViewOptions } from '../chat/chat-view';
 import { FOOT_EFFORT, footSetting } from '../chat/foot-choices';
+import { activityLine } from './agent-activity';
 import { createAgentAsk } from './agent-ask-view';
 import { agentLacks, agentMeters, choiceRows, currentChoice, namedChoice, nextChoice, ownCommands } from './agent-offers';
 import { callAsked, digitAnswer, questionLines, questionTitle, takesDigit } from './agent-questions';
@@ -42,7 +42,8 @@ export function createAgentView(options: ChatViewOptions): ChatView {
   const reader = agentReader();
   let shown = reader.conversation();
   let lastEventAt = 0;
-  // Messages on their way to an agent that may still have to start.
+  // What is on its way to an agent that may still have to start, and how much of it is messages.
+  let telling = 0;
   let sending = 0;
 
   const log = createLogView({
@@ -89,6 +90,16 @@ export function createAgentView(options: ChatViewOptions): ChatView {
     });
   }
 
+  // The same for what starts an agent that is not running.
+  function toldAgent(asked: Promise<object | null>, failure: string): Promise<boolean> {
+    telling += 1;
+    log.render();
+    return said(asked, failure).finally(() => {
+      telling -= 1;
+      log.render();
+    });
+  }
+
   let drawnFoot = '';
   function drawFoot(): void {
     const { options: offered, usage, limits } = shown;
@@ -112,15 +123,12 @@ export function createAgentView(options: ChatViewOptions): ChatView {
     if (setting === 'model' || setting === 'effort') pickSetting(setting, '');
   });
 
-  // The line over the box: the turn that runs, else why there is no agent or that it starts.
   function drawActivity(): void {
     const { transcript } = shown;
-    const isWorking = turnState() === 'working' && transcript.started !== null;
-    const line = isWorking ? workingLine(Math.floor((Date.now() - (transcript.started ?? 0)) / 1000), turnTokens(transcript), transcript.thinking)
-      : reader.isOpening() ? `Starting the agent…${sending > 0 ? ' Your message goes to it then.' : ''}` : reader.refused();
+    const line = activityLine({ transcript, isWorking: turnState() === 'working', isOpening: reader.isOpening(), isUp: reader.isUp(), telling, sending, refused: reader.refused() }, Date.now());
     activity.hidden = line === null;
-    spinner.hidden = !isWorking && !reader.isOpening();
-    activityText.textContent = line;
+    spinner.hidden = line?.isBusy !== true;
+    activityText.textContent = line?.text ?? '';
   }
 
   function paint(): void {
@@ -169,7 +177,7 @@ export function createAgentView(options: ChatViewOptions): ChatView {
 
   function answer(id: string, given: QuestionAnswer): void {
     const session = reader.session();
-    if (session !== null) void said(bridge.agentAnswer(session, id, given), 'Answer not sent');
+    if (session !== null) void toldAgent(bridge.agentAnswer(session, id, given), 'Answer not sent');
   }
 
   function cancel(): void {
@@ -203,12 +211,10 @@ export function createAgentView(options: ChatViewOptions): ChatView {
     log.toEnd();
     sending += 1;
     // The message comes back among the session's lines, which is what draws it.
-    void said(bridge.agentSend(paneId, content), 'Message not sent').then((isSent) => {
+    void toldAgent(bridge.agentSend(paneId, content), 'Message not sent').then((isSent) => {
       sending -= 1;
       if (!isSent) putBack(text, images);
-      log.render();
     });
-    log.render();
   }
 
   function putBack(text: string, images: ReturnType<typeof attachments.list>): void {
@@ -232,7 +238,7 @@ export function createAgentView(options: ChatViewOptions): ChatView {
 
   function choose(setting: SessionSetting, value: string): void {
     const session = reader.session();
-    if (session !== null) void said(bridge.agentChoose(session, setting, value), `The ${setting} was not changed`);
+    if (session !== null) void toldAgent(bridge.agentChoose(session, setting, value), `The ${setting} was not changed`);
   }
 
   // The agent's own choices in a sheet, or straight to the one named.
