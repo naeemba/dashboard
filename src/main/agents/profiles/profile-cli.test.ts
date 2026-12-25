@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { readChoices } from './profile';
-import { choiceLines, listLines, parseProfileCommand, projectChoices, PROFILE_USAGE, purposesOf } from './profile-cli';
+import { askedOnce, choiceLines, listLines, parseProfileCommand, personChoices, projectChoices, projectHere, PROFILE_USAGE, purposesOf, whichAnswer } from './profile-cli';
 
 const person = readChoices('settings.json', {
   profiles: { quick: { agent: 'one', model: 'small', effort: 'low', sandbox: { docker: true, internet: ['a.com', 'b.com'] }, second: 'plain' }, plain: { agent: 'two', level: 'ask' }, bad: {} },
@@ -41,14 +41,56 @@ describe('what projects.yaml says', () => {
   });
 });
 
+describe('what settings.json says', () => {
+  const read = (text: string | null) => personChoices({ text, filePath: '/me/settings.json' });
+
+  it('is its profiles and rules, none for no file', () => {
+    expect([...read('{ "rules": { "worker": "quick" } }').rules]).toEqual([['worker', 'quick']]);
+    expect(read(null)).toMatchObject({ mistakes: [], rules: new Map() });
+  });
+
+  it('is what is wrong with a file that does not read', () => {
+    const { mistakes, unread } = read('{ "rules": { "worker": "quick" }, }');
+    expect(mistakes).toEqual([expect.stringMatching(/^\/me\/settings\.json: .*JSON/)]);
+    expect(unread).toEqual(mistakes);
+    expect(read('[]').unread).toEqual(['/me/settings.json: it does not hold an object']);
+  });
+});
+
+describe('the project a command is about', () => {
+  const rootOf = (folder: string): string | null => (folder === '/none' ? null : folder);
+  const checkoutOf = (folder: string): string | undefined => (folder === '/crm.worktrees/card' ? '/crm' : undefined);
+
+  it('is the pane\'s before the folder\'s, and a worktree\'s checkout', () => {
+    expect(projectHere('/crm', '/other', rootOf, checkoutOf)).toBe('/crm');
+    expect(projectHere('/crm.worktrees/card', '/other', rootOf, checkoutOf)).toBe('/crm');
+    expect(projectHere(undefined, '/crm.worktrees/card', rootOf, checkoutOf)).toBe('/crm');
+    expect(projectHere('', '/other', rootOf, checkoutOf)).toBe('/other');
+    expect(projectHere(undefined, '/none', rootOf, checkoutOf)).toBeNull();
+  });
+});
+
+it('asks an agent about each model once', async () => {
+  const asked: (string | null)[] = [];
+  const offer = askedOnce(async (model) => { asked.push(model); return model; });
+  expect(await Promise.all([offer(null), offer('large'), offer(null)])).toEqual([null, 'large', null]);
+  expect(asked).toEqual([null, 'large']);
+});
+
 describe('the answers', () => {
+  it('to which exits 1 when nothing can start', () => {
+    expect(whichAnswer({ refused: 'no' })).toEqual({ text: 'nothing can start\n  no', code: 1 });
+    expect(whichAnswer({ profile: person.profiles.get('plain')!, why: [] }).code).toBe(0);
+  });
+
   it('lists the profiles, the mistakes and what each purpose would use', () => {
     const plain = person.profiles.get('plain')!;
-    expect(listLines({ project: null, person }, [{ purpose: 'main', choice: { profile: plain, why: ['first', 'then'] } }, { purpose: 'worker', choice: { refused: 'no\nreally' } }])).toBe(`Profiles
+    expect(listLines({ project: null, person }, [{ purpose: 'main', choice: { profile: plain, why: ['first', 'then'] } }, { purpose: 'worker', choice: { refused: 'no\nreally' } }], [{ id: 'one' }])).toBe(`Profiles
   quick: one, model small, effort low, go-ahead, sandbox docker on, sandbox internet a.com b.com, second choice plain (settings.json)
   plain: two, its own model, its own effort, ask (settings.json)
 Mistakes
   settings.json: profile bad: it names no agent
+  settings.json: profile plain: there is no agent two (known: one)
 What a start would use
   main → plain: two, its own model, its own effort, ask
     first
@@ -59,7 +101,7 @@ What a start would use
   });
 
   it('says when there is no profile', () => {
-    expect(listLines({ project: null, person: readChoices('settings.json', { profiles: {}, rules: {} }) }, [])).toBe('Profiles\n  none\nWhat a start would use');
+    expect(listLines({ project: null, person: readChoices('settings.json', { profiles: {}, rules: {} }) }, [], [])).toBe('Profiles\n  none\nWhat a start would use');
     expect(choiceLines({ refused: 'no' })).toBe('nothing can start\n  no');
   });
 

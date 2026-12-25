@@ -1,12 +1,11 @@
 import type { Refused } from '../../../shared/app/bridge';
+import { isRecord } from '../../../shared/app/is-record';
+import { failureText } from '../../../shared/errors/failure';
 import { readFlagMap } from '../../command/flags';
 import { listedFolder, projectsListed } from '../../projects/projects-file';
 import { RECIPES } from '../recipes/recipes';
-import { EVERY_PURPOSE, PERMISSION_LEVELS, readChoices, type Profile, type ProfileChoices } from './profile';
-import { placesOf, type Asked, type Choices, type StartChoice } from './start-choice';
-
-// The words of `dashboard profile` and what it answers. profile-program.ts reads the files and asks the
-// agents.
+import { EVERY_PURPOSE, PERMISSION_LEVELS, readChoices, unreadChoices, type Profile, type ProfileChoices } from './profile';
+import { nameMistakes, placesOf, type Asked, type Choices, type StartChoice } from './start-choice';
 
 export const PROFILE_USAGE = `profile — which agent does what: your profiles, the rules that use them, and what a start would use
 
@@ -34,9 +33,37 @@ export function projectChoices({ text, filePath }: { text: string | null; filePa
   if (text === null) return null;
   const listed = projectsListed(text, filePath);
   // Not one profile of the file can be read, and the person's own in settings.json still can.
-  if (!listed.ok) return { ...readChoices(filePath, { profiles: {}, rules: {} }), mistakes: listed.message.split('\n') };
+  if (!listed.ok) return unreadChoices(filePath, listed.message.split('\n'));
   const entry = listedFolder(listed.projects, folder, home, realPath);
   return entry === undefined ? null : readChoices(`projects.yaml, ${entry.name}`, entry);
+}
+
+// What settings.json says. Not the app's readSettings, which takes a damaged file for an empty one.
+export function personChoices({ text, filePath }: { text: string | null; filePath: string }): ProfileChoices {
+  let stored: unknown;
+  try {
+    stored = JSON.parse(text ?? '{}');
+  } catch (error: unknown) {
+    return unreadChoices(filePath, [`${filePath}: ${failureText(error)}`]);
+  }
+  if (!isRecord(stored)) return unreadChoices(filePath, [`${filePath}: it does not hold an object`]);
+  return readChoices('settings.json', { profiles: stored.profiles, rules: stored.rules });
+}
+
+// The project of the pane the command runs in, else of the folder: a worktree is its checkout's.
+export function projectHere(paneProject: string | undefined, folder: string, rootOf: (folder: string) => string | null, checkoutOf: (folder: string) => string | undefined): string | null {
+  const root = paneProject || rootOf(folder);
+  return root === null ? null : checkoutOf(root) ?? root;
+}
+
+// Asks about each model once: every purpose asks again, and each question is a start of the agent.
+export function askedOnce<Offer>(ask: (model: string | null) => Promise<Offer>): (model: string | null) => Promise<Offer> {
+  const offers = new Map<string | null, Promise<Offer>>();
+  return (model) => {
+    const offer = offers.get(model) ?? ask(model);
+    offers.set(model, offer);
+    return offer;
+  };
 }
 
 const KNOWN_PURPOSES = ['main', 'manager', 'worker'];
@@ -66,16 +93,19 @@ const indented = (text: string): string => text.split('\n').map((line) => `  ${l
 export const choiceLines = (choice: StartChoice | Refused): string =>
   ('refused' in choice ? `nothing can start\n${indented(choice.refused)}` : `${profileLine(choice.profile)}\n${indented(choice.why.join('\n'))}`);
 
-// Every purpose the rules name besides the ones the app has.
+// What `which` answers, and its exit code.
+export const whichAnswer = (choice: StartChoice | Refused): { text: string; code: number } =>
+  ({ text: choiceLines(choice), code: 'refused' in choice ? 1 : 0 });
+
 export function purposesOf(choices: Choices): string[] {
   const ruled = placesOf(choices).flatMap(({ rules }) => [...rules.keys()]);
   return [...new Set([...KNOWN_PURPOSES, ...ruled])].filter((purpose) => purpose !== EVERY_PURPOSE);
 }
 
-export function listLines(choices: Choices, starts: readonly { purpose: string; choice: StartChoice | Refused }[]): string {
+export function listLines(choices: Choices, starts: readonly { purpose: string; choice: StartChoice | Refused }[], agents: readonly { id: string }[]): string {
   const places = placesOf(choices);
   const profiles = places.flatMap(({ from, profiles }) => [...profiles.values()].map((profile) => `${profileLine(profile)} (${from})`));
-  const mistakes = places.flatMap((place) => place.mistakes);
+  const mistakes = [...places.flatMap((place) => place.mistakes), ...nameMistakes(choices, agents)];
   return [
     'Profiles', indented(profiles.length === 0 ? 'none' : profiles.join('\n')),
     ...(mistakes.length === 0 ? [] : ['Mistakes', indented(mistakes.join('\n'))]),

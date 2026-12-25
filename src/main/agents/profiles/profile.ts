@@ -1,6 +1,6 @@
 import { isRecord } from '../../../shared/app/is-record';
 import { trimmedTextOrNull } from '../../actions/input';
-import { FIRST_SWITCHES, type SandboxSwitches } from '../../sandbox/sandbox-request';
+import { FIRST_SWITCHES, isSite, type SandboxSwitches } from '../../sandbox/sandbox-request';
 
 // Which agent does what, as the person writes it: `profiles`, each under its name, and `rules`, a
 // profile's name for each purpose. The same two are in settings.json and in a project's entry of
@@ -35,10 +35,17 @@ export type ProfileChoices = {
   profiles: Map<string, Profile>;
   // The mistakes of each profile that has any. No start uses one.
   broken: Map<string, string[]>;
-  rules: Map<string, string>;
+  // Null for a rule that is written and names nothing.
+  rules: Map<string, string | null>;
   // Everything wrong in this place, a line each.
   mistakes: string[];
+  // Those of `mistakes` that cost the whole place, or all its profiles or rules: any start may miss them.
+  unread: string[];
 };
+
+// A place whose file does not read.
+export const unreadChoices = (from: string, unread: string[]): ProfileChoices =>
+  ({ from, profiles: new Map(), broken: new Map(), rules: new Map(), mistakes: unread, unread });
 
 const FIELDS = ['agent', 'model', 'effort', 'level', 'sandbox', 'second'];
 const listed = (names: readonly string[]): string => names.join(', ');
@@ -48,14 +55,18 @@ function readSwitches(stored: unknown, mistake: (text: string) => void): Partial
     mistake('sandbox must be a set of switches');
     return {};
   }
+  const switches = { ...stored };
   for (const [name, value] of Object.entries(stored)) {
     if (!Object.hasOwn(FIRST_SWITCHES, name)) mistake(`sandbox has no switch "${name}" (it has ${listed(Object.keys(FIRST_SWITCHES))})`);
     else if (name === 'internet') {
-      const isSites = Array.isArray(value) && value.every((site) => trimmedTextOrNull(site) !== null);
-      if (value !== 'open' && !isSites) mistake('sandbox internet must be "open" or a list of sites');
+      if (value === 'open') continue;
+      const sites = Array.isArray(value) ? value.map(trimmedTextOrNull) : [null];
+      if (sites.includes(null)) mistake('sandbox internet must be "open" or a list of sites');
+      for (const site of sites) if (site !== null && !isSite(site)) mistake(`sandbox internet takes no site "${site}" (one is example.com, *.example.com or example.com:443)`);
+      switches.internet = sites;
     } else if (typeof value !== 'boolean') mistake(`sandbox ${name} must be true or false`);
   }
-  return stored;
+  return switches;
 }
 
 // The profile, or its mistakes.
@@ -81,12 +92,14 @@ function readProfile(name: string, stored: unknown): Profile | string[] {
 }
 
 export function readChoices(from: string, stored: { profiles: unknown; rules: unknown }): ProfileChoices {
-  const choices: ProfileChoices = { from, profiles: new Map(), broken: new Map(), rules: new Map(), mistakes: [] };
+  const choices: ProfileChoices = { ...unreadChoices(from, []), mistakes: [] };
   const mistake = (text: string): void => { choices.mistakes.push(`${from}: ${text}`); };
   const entries = (field: 'profiles' | 'rules'): [string, unknown][] => {
     const value = stored[field] ?? {};
-    if (!isRecord(value)) mistake(`${field} must be a set of names`);
-    return isRecord(value) ? Object.entries(value) : [];
+    if (isRecord(value)) return Object.entries(value);
+    mistake(`${field} must be a set of names`);
+    choices.unread.push(...choices.mistakes.slice(-1));
+    return [];
   };
   for (const [name, value] of entries('profiles')) {
     const read = readProfile(name, value);
@@ -100,7 +113,7 @@ export function readChoices(from: string, stored: { profiles: unknown; rules: un
   for (const [purpose, value] of entries('rules')) {
     const name = trimmedTextOrNull(value);
     if (name === null) mistake(`the rule for ${purpose} must be a profile's name`);
-    else choices.rules.set(purpose, name);
+    choices.rules.set(purpose, name);
   }
   return choices;
 }

@@ -21,6 +21,11 @@ export type SandboxSwitches = {
   readableKeys: boolean;
 };
 
+// A site `internet` takes: a name with a dot in it, `*.` before two parts or more, or an address, and a
+// port or none. The library refuses `*` and `*.com` as too wide, and a scheme or a path never matches.
+const SITE = /^(localhost|(\*\.)?[^\s/:*.[\]]+(\.[^\s/:*.[\]]+)+|\[[\da-f:.]+\])(:[1-9]\d{0,4})?$/i;
+export const isSite = (text: string): boolean => SITE.test(text);
+
 // What a new user starts with: the table under Protection in docs/research/v3-plan.md.
 export const FIRST_SWITCHES: SandboxSwitches = {
   sandbox: true,

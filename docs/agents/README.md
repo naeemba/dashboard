@@ -160,8 +160,10 @@ person's rules count for it.
 
 **A mistake** is named, with its place, and costs that profile only. A rule that
 names a broken profile, or one that is not there, is passed over for the next
-nearest, and the answer says so. A start that names one itself is refused
-(agents-decision-7).
+nearest, and the answer says so, as it does of a file that does not read. A start that names one
+itself is refused (agents-decision-7). `dashboard profile list` also names what only shows between
+them: a second choice, a rule or an agent that is not there, and a project's rule for the manager,
+which never counts.
 
 **With no rule** a start uses the first recipe whose agent is installed, signed in
 and not at its limit, on its own model and effort. This profile is worked out each
@@ -171,6 +173,8 @@ time and never written down.
 empty folder of the app's cache, asked, and stopped with no message sent; Claude's
 took under two seconds (agents-decision-8). It is refused with the reason when:
 
+- the machine runs Windows and the agent came with npm, whose scripts cannot be
+  started there yet;
 - it is not installed, not signed in, or says nothing for 30 seconds;
 - it has no such model, or no such effort for that model;
 - a limit of its account is used up;
@@ -238,6 +242,8 @@ which models it has, whether the person is signed in and how its limit stands
   that agent.
 - The protocol does not say which model a limit is about. One used up for a single
   model counts for all, so the second choice can come in early.
+- On Windows npm installs an agent as a shell script and a `.cmd`, and neither can be
+  started directly. The script behind the `.cmd` has to be found and started with node.
 - The person's own weekly cap (`dashboard budget`) is not asked: only the limit the
   account itself has. Caps for each provider are a card of their own.
 

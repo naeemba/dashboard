@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { AgentOffer } from './agent-offer';
-import { readChoices } from './profile';
-import { startChoice, type Asked, type StartPorts } from './start-choice';
+import { readChoices, unreadChoices } from './profile';
+import { nameMistakes, startChoice, type Asked, type StartPorts } from './start-choice';
 
 const OFFER: AgentOffer = { models: ['small', 'large'], efforts: ['low', 'high'], usedUp: null };
 type Offers = Record<string, Partial<AgentOffer> | string>;
@@ -82,12 +82,54 @@ describe('a profile that is broken or not there', () => {
   });
 });
 
+describe('what was not read', () => {
+  const person = readChoices('settings.json', { profiles: { quick: { agent: 'one' } }, rules: { worker: 'quick', main: 3 } });
+  const project = unreadChoices('projects.yaml', ['projects.yaml:4: project has no field "sote"']);
+  const passedOver = 'passed over, as it does not read: projects.yaml:4: project has no field "sote"';
+
+  it('is told in the answer, for a file', async () => {
+    expect(await startChoice({ purpose: 'worker' }, { project, person }, ports({}))).toMatchObject({ why: [passedOver, 'the rule for worker in settings.json names it'] });
+    expect(await startChoice({ purpose: 'worker', dispatch: 'gone' }, { project, person }, ports({}))).toEqual({ refused: `${passedOver}\nthere is no profile gone` });
+    expect(await startChoice({ purpose: 'manager' }, { project, person }, ports({}))).toMatchObject({ why: [expect.stringContaining('no rule names')] });
+  });
+
+  it('is told in the answer, for a rule that names nothing', async () => {
+    expect(await startChoice({ purpose: 'main' }, { project: null, person }, ports({})))
+      .toMatchObject({ why: ['the rule for main in settings.json is passed over: it names nothing', expect.stringContaining('no rule names')] });
+  });
+});
+
+describe('names that lead nowhere', () => {
+  const agents = [{ id: 'one' }, { id: 'two' }];
+  const mistakes = (project: Written | null, person: Written) => nameMistakes({
+    project: project === null ? null : readChoices('projects.yaml, crm', { profiles: {}, rules: {}, ...project }),
+    person: readChoices('settings.json', { profiles: {}, rules: {}, ...person }),
+  }, agents);
+
+  it('are a second choice, an agent and a rule', () => {
+    expect(mistakes(null, { profiles: { quick: { agent: 'one', second: 'carefull' }, careful: { agent: 'oen' } }, rules: { worker: 'quik' } })).toEqual([
+      'settings.json: profile quick: second choice: there is no profile carefull',
+      'settings.json: profile careful: there is no agent oen (known: one, two)',
+      'settings.json: the rule for worker: there is no profile quik',
+    ]);
+  });
+
+  it('are not a profile of the other file, nor a broken one', () => {
+    expect(mistakes({ profiles: { near: { agent: 'one', second: 'far' } }, rules: { main: 'bad' } }, { profiles: { far: { agent: 'two' }, bad: {} }, rules: { worker: 'near', main: 3 } })).toEqual([]);
+  });
+
+  it('are a rule for the manager in a project, and not in the person\'s own', () => {
+    const written = { profiles: { quick: { agent: 'one' } }, rules: { manager: 'quick' } };
+    expect(mistakes(written, written)).toEqual(['projects.yaml, crm: the rule for manager: it never counts here, as the manager works in no project']);
+  });
+});
+
 describe('with no rule', () => {
   it('makes a profile of the first agent that is ready, for every purpose', async () => {
     for (const purpose of ['main', 'manager', 'worker', 'research']) {
       expect(await choose({ purpose }, {})).toEqual({
         profile: { name: 'one', agent: 'one', model: null, effort: null, level: 'go-ahead', sandbox: {}, second: null },
-        why: ['no rule names a profile, and One is the first agent that is ready'],
+        why: ['no rule names a profile that can be used, and One is the first agent that is ready'],
       });
     }
   });
@@ -98,7 +140,7 @@ describe('with no rule', () => {
 
   it('says why each cannot start when none can', async () => {
     expect(await choose({ purpose: 'main' }, {}, ports({ one: 'One is not installed', two: 'Two is not signed in' })))
-      .toEqual({ refused: 'no rule names a profile, and no agent is ready\nOne is not installed\nTwo is not signed in' });
+      .toEqual({ refused: 'no rule names a profile that can be used, and no agent is ready\nOne is not installed\nTwo is not signed in' });
   });
 });
 
