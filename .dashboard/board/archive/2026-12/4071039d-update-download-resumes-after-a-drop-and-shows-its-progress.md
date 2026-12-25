@@ -10,7 +10,7 @@ pullRequest: 784
 assignee: benyamin chehrazi
 agent: terminal 2
 createdAt: 2026-12-25T17:50:38.592Z
-updatedAt: 2026-12-25T18:39:17.844Z
+updatedAt: 2026-12-25T18:39:23.147Z
 finishedAt: 2026-12-25T18:39:17.844Z
 ---
 
@@ -28,5 +28,9 @@ Out of scope: parallel range downloads. Docs: the update feature's README.
 Pull request #784 opened: Resume an update download after a drop and show its progress https://github.com/naeemba/dashboard/pull/784
 
 <!-- comment 2026-12-25T18:39:17.636Z -->
+
+Pull request #784 merged: Resume an update download after a drop and show its progress https://github.com/naeemba/dashboard/pull/784
+
+<!-- comment 2026-12-25T18:39:23.074Z -->
 
 Pull request #784 merged: Resume an update download after a drop and show its progress https://github.com/naeemba/dashboard/pull/784
