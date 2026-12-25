@@ -4,19 +4,24 @@ import { appUserDataFolder } from '../command/app-address';
 import { peekBoard } from '../board/board-store';
 import { boardTarget } from '../board/board-target';
 import { worktreeCheckoutOf } from '../board/linked-worktree';
-import { parseFeedbackCommand } from './feedback-cli';
+import { LINE_VARIABLE } from '../line/line-words';
+import { askRunningApp } from '../workers/session-socket';
+import { FEEDBACK_REQUEST, parseFeedbackCommand } from './feedback-cli';
 import { feedbackTriage } from './feedback-triage';
 import { paneContext, readFriction, recordFriction } from './friction-log';
 import { changeTriage, readTriage } from './friction-triage-store';
 
 // The whole of `dashboard feedback` outside feedback-cli.ts: the entry written with where it was sent
 // from, the log read back, or an entry linked or ticked. Needs no running app: the files are the app's
-// userData folder's.
-export function runFeedbackProgram(words: readonly string[]): number {
+// userData folder's. The sandbox hides them, so an agent in it hands its entry to the app.
+export function runFeedbackProgram(words: readonly string[]): number | Promise<number> {
   const parsed = parseFeedbackCommand(words);
   if (!parsed.ok) return fail(parsed.message);
-  const userData = appUserDataFolder();
   const { command } = parsed;
+  if (process.env[LINE_VARIABLE] !== undefined) {
+    return command.verb === 'send' ? askRunningApp([FEEDBACK_REQUEST, command.level, command.text]) : fail(`feedback ${command.verb} is not for an agent in the sandbox, which does not see the log`);
+  }
+  const userData = appUserDataFolder();
   if (command.verb === 'list') {
     const triage = readTriage(userData);
     const kept = filtered(readFriction(userData), command.filter);

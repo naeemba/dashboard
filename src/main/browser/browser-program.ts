@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
-import { homedir } from 'node:os';
+import { homedir, tmpdir } from 'node:os';
+import path from 'node:path';
 import { bind, isRefused } from '../actions/action';
 import { settingsProxy, type SettingsProxyPorts } from '../actions/settings/proxy';
 import { readText } from '../app/missing-file';
@@ -8,7 +9,9 @@ import { failureLine } from '../command/failure-line';
 import { settingsFilePath, writeSettingsSection } from '../settings/settings-store';
 import { failureText } from '../../shared/errors/failure';
 import { projectNamedInFile } from '../projects/project-named';
-import { askRunningApp } from '../workers/session-socket';
+import { LINE_VARIABLE } from '../line/line-words';
+import { askThen } from '../workers/session-socket';
+import { fileHere, sentFiles } from './files-on-line';
 import { addressWord, BROWSER_REQUEST, evalRequest, OUTSIDE_PANE, parseBrowserCommand, wholeFiles, type BrowserRequest } from './browser-cli';
 import { parseProxyCommand, shownProxy } from './proxy-cli';
 
@@ -50,10 +53,12 @@ export async function runBrowserProgram(words: readonly string[]): Promise<numbe
     process.stderr.write(`${parsed.message}\n`);
     return 1;
   }
+  // An agent in the sandbox has a line instead, and the app knows its pane.
+  const isOnLine = process.env[LINE_VARIABLE] !== undefined;
   // Every pane the app opens carries these, and nothing else does.
   const pane = process.env.DASHBOARD_PANE;
   const paneProject = process.env.DASHBOARD_PANE_PROJECT;
-  if (!pane || !paneProject || process.env.DASHBOARD_SOCKET === undefined) {
+  if (!isOnLine && (!pane || !paneProject || process.env.DASHBOARD_SOCKET === undefined)) {
     process.stderr.write(`${OUTSIDE_PANE}\n`);
     return 1;
   }
@@ -81,5 +86,11 @@ export async function runBrowserProgram(words: readonly string[]): Promise<numbe
     }
     command = { ...command, project: named.path };
   }
-  return askRunningApp([BROWSER_REQUEST, pane, JSON.stringify(command), paneProject]);
+  const sent = isOnLine && command.verb === 'upload' ? sentFiles(command.files) : undefined;
+  if (sent !== undefined && 'refused' in sent) {
+    process.stderr.write(`${sent.refused}\n`);
+    return 1;
+  }
+  const out = command.verb === 'eval' ? command.out : null;
+  return askThen([BROWSER_REQUEST, pane ?? '', JSON.stringify(sent === undefined ? command : { ...command, ...sent }), paneProject ?? ''], (reply) => fileHere(reply, out, path.join(tmpdir(), 'dashboard-browser')));
 }
