@@ -13,3 +13,5 @@ One line per merged change: date and why.
   before a start (agents-decision-7, agents-decision-8)
 - 2026-12-25 — projects.yaml only tightens the sandbox and the level, and settings.json
   loosens one project, since an agent may write the first (agents-decision-9)
+- 2026-12-25 — The runner opens each sandboxed agent's door and asks the person the app's own
+  questions, so a push works while the app is closed (sandbox-decision-5)

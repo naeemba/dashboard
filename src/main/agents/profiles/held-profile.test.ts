@@ -12,7 +12,7 @@ const held = (project: Profile, person: Profile) => {
 describe('each switch, held to the person\'s', () => {
   // The switches with two values, and which is the looser.
   const LOOSER = {
-    sandbox: false, localServers: true, sharedTemporaryFolder: true, submoduleCommits: true, pushing: true,
+    sandbox: false, localServers: true, sharedTemporaryFolder: true, submoduleCommits: true, pushing: true, workerMerging: true,
     agentSettings: true, gitSettings: true, docker: true, readableKeys: true,
   } satisfies Record<Exclude<keyof SandboxSwitches, 'internet'>, boolean>;
 

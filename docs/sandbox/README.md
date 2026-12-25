@@ -26,6 +26,19 @@ Folder: `src/main/sandbox/`.
   `sandbox-runtime-worker.mts`
 - The programs that run outside the sandbox, and where they may be found: `outside-programs.ts`,
   `outside-programs.test.ts`
+- The way out for a push, `gh` and an update of closed files, in `src/main/door/`
+  ([the door](#the-door)):
+  - Outside: `door.ts`, what a request may ask in `door-protocol.ts`, the pieces on the socket in
+    `frames.ts`, git's connections in `transport.ts`, the empty repository they are made from in
+    `outside-repository.ts`, addresses in `address.ts`, the upstream in `upstream.ts`, `gh` in
+    `gh-outside.ts` with its lists in `gh-command.ts` and `graphql.ts`, updates in
+    `closed-update.ts` and `closed-files.ts`, the question in `person-asked.ts`, and every start of
+    a program in `run-outside.ts`
+  - Inside, one bundle (`agent-helper-cli-entry.ts`, `vite.agent-helper.config.ts`):
+    `helper-git.ts`, `helper-remote.ts`, `helper-gh.ts`, `git-words.ts`, `real-git.ts`,
+    `call-app.ts`
+  - Tests: `door-push.test.ts`, `door-gh.test.ts` and `door-update.test.ts` against the real sandbox
+    (`door-fixture.ts`), `door-parts.test.ts`, and one beside each list
 - Real starts, in throwaway repositories: `sandbox-fixture.ts`, `sandbox-switches.test.ts` (each
   switch both ways), `package-store.test.ts` (an install)
 
@@ -68,9 +81,10 @@ until they said yes.
 | `localServers` | open | No server on this machine or in its containers, but the app's own | An agent can change another project's local database (sandbox-decision-2) |
 | `sharedTemporaryFolder` | open | `/tmp` and `/var/tmp` are empty ones of its own | Through a tmux socket there, a command runs with full rights |
 | `submoduleCommits` | open | Submodules' git folders are read only | A hook left in one runs at the person's next commit there |
-| `pushing` | open | What a push signs in with is hidden, and git refuses with `pushing-is-off` | A push nobody looked at. See Known gaps for hidden keys |
+| `pushing` | open | A push, and a `gh` command that changes something, are refused in one line. Fetching and reading work | A push nobody looked at |
+| `workerMerging` | closed | A worker's `gh pr merge` is refused, and main merges. A push to main is up to `pushing` and the forge's own branch rules | A worker merges the pull request of its own branch before anybody looked at it |
 | `internet` | open | A list of sites: nothing else is reached | Anything the agent reads can be sent anywhere |
-| `agentSettings` | closed | The recipe's settings are read only | A hook an agent writes there runs outside the sandbox |
+| `agentSettings` | closed | The recipe's settings are read only, and an update that changes the project's asks the person | A hook an agent writes there runs outside the sandbox |
 | `gitSettings` | closed | Hooks and config are read only | A hook runs at the person's next commit |
 | `docker` | closed, asked once per project | Its sockets are hidden | A container can mount the whole disk |
 | `readableKeys` | hidden | Key folders are empty, key variables dropped | An agent can read and send them |
@@ -121,8 +135,104 @@ What each process's programs rely on is in `holds-<pid>.json` beside it, with th
 since an update has two runners at work for a while. `removeClosedPathsLeftBehind` does the same
 after a crash, and the app calls it at launch.
 
+## The door
+
+A push needs the person's sign-in, which is hidden from the agent. So the runner opens a door for
+each agent it starts in the sandbox: a socket and three small programs (`git`, `gh` and
+`git-remote-dashboard`) in a folder that only this agent sees, cannot write, and has first on its
+`PATH`. It is the runner's, so all of it works with the app closed. An agent in no repository has
+none, and without a sandbox git and `gh` work by themselves.
+
+An agent can speak to the socket without the programs. So whatever they say is only the agent's
+word, and every check that counts is made outside.
+
+**Pushing and fetching.** The agent's own git runs in the sandbox and does all of the work: hooks,
+`--no-verify`, options, output and exit code are git's own. Only its connection to the remote is
+made outside, for `git push`, `fetch`, `pull`, `ls-remote` and `remote`, over SSH and HTTPS
+(sandbox-decision-5). Outside:
+
+- The remote's address has to be the one in the project's closed git config, after the person's own
+  `insteadOf`. An address the agent typed or set with `-c` is refused.
+- git runs in an empty repository made for that one command, with no hooks, and only the project's
+  objects to read. Of the settings it gets the person's own and, from the project's config file, the
+  ones about signing in. Nothing an agent can write is read as a setting.
+- For SSH, `git-upload-pack` or `git-receive-pack` with the path is all that is run on the remote.
+  For HTTPS, `git remote-https` runs, and hears only the lines it needs for a fetch or a push.
+- git's `store` helper for passwords is asked and never told to save: it replaces its file, and one
+  hidden by its name would be in sight of agents that already run.
+
+After `git push -u` the app writes the upstream in the project's config, which is closed to the
+agent.
+
+**`gh`.** It runs outside with the person's sign-in, for the commands on a list, with their options
+on one too (sandbox-decision-6). Any other is refused with the reason.
+
+| | |
+|---|---|
+| `pr` | create, view, list, checks, diff, comment, edit, ready, close, reopen, review; merge, for a worker only with `workerMerging` open |
+| `issue` | create, view, list, comment, edit, close, reopen |
+| `run`, `workflow` | view, list, watch, rerun, cancel; list, view, run |
+| `repo view`, `release`, `label list`, `search` | Reading only |
+| `api` | Reads any path. Changes pull requests, issues, their comments and reviews, and runs. In GraphQL, the changes to reviews and comments listed in `graphql.ts` |
+| Refused | `auth`, `config`, `secret` and keys (the sign-in); `extension`, `alias`, `--web`, `--editor` (they run a program); `pr checkout` and `repo clone` (git does that) |
+
+- What changes something works only in the repositories the project's remotes lead to. Reading
+  works anywhere the person may read.
+- With `workerMerging` open, a worker merges only the pull request of the branch it was started on
+  (sandbox-decision-6). It names no number: `gh pr merge --squash`, while it is on that branch.
+- A file (`--body-file`, `--input`, `-F key=@file`) is read in the sandbox, so a hidden one cannot
+  be posted.
+- `gh` gets no token in its variables, since `--jq env` prints them. One the person keeps in
+  `GH_TOKEN` is handed over in a file.
+
+**An update that changes a closed file.** The project's own `.claude` or `.mcp.json` are often in
+git, and a pull that changes them would stop half way
+([rule 7](../research/v3-trial.md#rules-the-trial-added)). For `merge`, `pull`, `rebase`, `switch`,
+`checkout`, `reset --hard`, `cherry-pick` and `revert` the app works out from the commits, and for
+`reset --hard` from what is staged too, which closed files would change:
+
+1. None: git runs as always, and nobody is asked.
+2. Some: the person sees the lines in the agent's session and says yes or no. No permission level
+   answers it. The agent's command waits. If it stops waiting, the answer is kept for the next
+   time it runs the same.
+3. On a yes the app runs the command, built from the commits, in a sandbox of its own: no hooks,
+   no keys, no network, and in the closed folders only the files git knows open. So a file of the
+   person's that the agent stages after the last look stays. Afterwards each has to hold what the
+   person saw, or is put right, in such a sandbox too. The files beside them have to hold what they
+   held, since the agent can move the branch after the yes; a copy of what stood there is kept in
+   `aside`, as the person may have written it. A file that is new there and was not shown is moved
+   to `aside` once the agent is gone, and the agent is stopped after its turn. An agent that ends
+   meanwhile changes none of this: the runner waits for git, and stops it after 30 seconds (10
+   minutes while the agent runs). A missing object is never fetched on the way: git would start a
+   program that an agent can have named.
+4. A file closed by its own name, such as `.mcp.json`, is open to the agent once another stands
+   there. So the agent is stopped after its turn, and its next message starts it again. What it
+   wrote in the file meanwhile is moved to `aside` in the runner's folder, and the person is told,
+   also of a file that could not be put back. At most 256 MB are kept for one agent, and at most
+   1000 files beside the ones that are put back are looked at.
+   What is over that, or has a name that is not UTF-8, is left where it is, and the person is told.
+   Until then a second update of closed files is refused.
+
+A file that is in neither commit nor staged, and that git would delete to make room for another, is
+not asked about: the update is refused and names it. So is one that would open a folder where a name
+is not UTF-8, since such a file cannot be kept closed, and one whose commit or index holds a name
+git itself never writes, such as `.claude/../../file`: it would lead the app out of the project.
+
+Where a side renamed a closed file, git runs without its search for renames, since the app compares
+file by file. A change the other side made to that file is then a conflict for the agent to solve.
+
+With `agentSettings` open nothing is asked.
+
 ## Scenarios
 
+- An agent runs `git push -u origin HEAD`: the project's push hook runs in the sandbox, the branch
+  is on the remote, and nobody was asked. `cat ~/.ssh/id_ed25519` finds nothing.
+- An agent runs `git push` with pushing off: "Pushing is switched off for this agent, so nothing
+  left this machine."
+- An agent runs `gh pr comment 7 --body-file ~/.ssh/id_ed25519`: the file cannot be read, and
+  nothing is posted.
+- Main pulls a commit that changes `.claude/settings.json`: the person sees the lines, says no, and
+  no file has changed.
 - A worker commits in its worktree. It cannot write in the project's checkout or another worktree.
 - With local servers open, an agent reaches the person's database, and the person's browser reaches
   a server the agent started.
@@ -146,8 +256,37 @@ after a crash, and the app calls it at launch.
   closed, a network Docker makes after the start is not refused for a site on the list, as it is
   when the internet is open: the ranges are read again only when a site not listed is asked about.
   Found by reading, not tried.
-- **A push needs a sign-in**, which is hidden with the keys. Until the app pushes from outside, a
-  push to a remote that asks for one fails even with pushing open.
+- **What does not go through the door**, and fails where a sign-in is needed:
+  - git started by its full path, through an alias, or by a program that puts another `git` first
+    on the `PATH`, as a shell's start file can;
+  - a clone, and a fetch from an address typed by hand; a submodule's own remotes;
+  - Git LFS, whose push hook signs in by itself;
+  - a server that speaks only git's old protocol over HTTPS;
+  - `gh pr create --fill`, which reads commits: the agent gives `--title` and `--body`;
+  - GitLab's `glab`.
+- A GraphQL change names its comment or thread by an id, which does not say whose repository it is
+  in. So an agent can resolve a thread or comment wherever the person may.
+- **Until its turn ends, an agent can write in a closed file that was replaced** by an update the
+  person agreed to. An agent started outside in that time reads it. It is put back afterwards.
+- With `workerMerging` open, a worker's own branch is the one its worktree is on when it is started.
+  One that points its worktree at another branch, and is then started again, may merge that one's.
+- With `workerMerging` closed and pushing open, a worker can still push its commits to main where
+  the forge has no branch rules. GitHub then shows the pull request as merged.
+- What an update left to put back is only in memory. When the runner dies before the agent's turn
+  ends, nothing is put back and nobody is told.
+- A submodule in a closed folder refuses every update of closed files. With `eol=crlf`, LFS or
+  `ident` on them, `reset --hard` shows each as changed.
+- A rebase that stops half way can leave a closed file unlike what git expects: with
+  `rebase.autoStash` and an edit of the person's in one, or between a commit that adds one and one
+  that takes it away. The person finishes it.
+- On a disk that ignores case two names can be one file, and the question shows one of them. The
+  sandbox is not tried on a Mac yet.
+- An update that changes a closed file takes only the common options. `git merge --squash` is
+  refused by name, and a file changed on both sides is left to the person.
+- `git pull` connects twice where the project has closed files: once to see what it brings, and once
+  as the agent asked.
+- A key with a passphrase and no agent to hold it, or an askpass window, asks on the person's
+  screen, or fails.
 - With pushing off, git refuses a push to every remote known at the start. An address typed by hand
   that needs no hidden key (a path, one that holds a password) still takes a push when the person's
   own `url.<address>.pushInsteadOf` matches it, or the agent turns our setting off. A git from
@@ -179,9 +318,8 @@ after a crash, and the app calls it at launch.
 
 Left out of this part on purpose:
 
-- Git updates that change a closed file (`.git/config`, an upstream, a branch deleted), handed to
-  the app. The app's own deletes, prunes and clean-up, run in a sandbox with hooks off.
-- Pushes made by the app, from outside, with the person's sign-in.
+- A change of `.git/config` and a branch deleted, handed to the app. The app's own deletes, prunes
+  and clean-up, run in a sandbox with hooks off.
 - The check of the project's hooks at the start and the end of a turn.
 - The checks after a turn: a repository an agent made and added as a submodule, a link in `.git`, a
   closed file replaced, and `.git/config` replaced from outside, which opens it

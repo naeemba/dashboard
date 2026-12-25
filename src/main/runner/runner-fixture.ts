@@ -1,15 +1,14 @@
 import { spawn, type ChildProcess } from 'node:child_process';
-import { builtinModules } from 'node:module';
 import { existsSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
-import { build } from 'vite';
 import { afterAll } from 'vitest';
 import type { AgentRecord } from '../../shared/agents/agent-record';
 import { until } from '../../shared/testing/until';
 import { openRecords } from '../records/open-records';
 import { NO_SCOPE } from '../sandbox/sandbox-fixture';
 import { FIRST_SWITCHES } from '../sandbox/sandbox-request';
+import { bundleForNode } from '../testing/bundle-for-node';
 import { temporaryFolder } from '../testing/temporary-folder';
 import { agentStore, type AgentStore, type StoredSession } from './agent-store';
 import { agentRunners, type AgentRunners } from './runner-client';
@@ -26,19 +25,10 @@ const STAND_IN = path.join(repository, 'src/main/testing/stand-in-agent.ts');
 const standIn = (...words: string[]) => ({ program: process.execPath, programArguments: [STAND_IN, ...words] });
 export const silentAfterGreeting = standIn('2', JSON.stringify({ protocolVersion: 2, info: { name: 'silent', version: '1' }, capabilities: {} }));
 export const asksWhileOpening = standIn('2', 'asks');
-const NODE_MODULES = new Set(builtinModules);
 
-// Forge makes them with these two files. It adds only what stays outside a bundle for node.
 export async function buildRunner(): Promise<string> {
   const outDir = temporaryFolder('runner-build-');
-  for (const configFile of ['vite.runner.config.ts', 'vite.sandbox-runtime.config.ts']) {
-    await build({
-      configFile: path.join(repository, configFile), root: repository, logLevel: 'error',
-      // As Forge resolves a package: its files for node, which can be others than the ones for a browser.
-      resolve: { conditions: ['node'], mainFields: ['module', 'jsnext:main', 'jsnext'] },
-      build: { outDir, emptyOutDir: false, target: 'node22', rolldownOptions: { external: (name) => name.startsWith('node:') || NODE_MODULES.has(name) } },
-    });
-  }
+  await bundleForNode(['vite.runner.config.ts', 'vite.sandbox-runtime.config.ts', 'vite.agent-helper.config.ts'], outDir);
   return path.join(outDir, 'runner-entry.mjs');
 }
 

@@ -857,4 +857,6 @@ A machine with no Claude: no program, no `~/.claude`, no subscription.
    socket, `~/.config/gh` and the key rings stay hidden. **Open pick** for how: the `git` helper on
    the path hands the push to the app. The app runs the project's push hook in the sandbox, unless
    the agent passed `--no-verify`, and then pushes from outside with hooks off. Pull requests go
-   through the app in the same way. None of this has been tried, and stage 2 cannot ship without it.
+   through the app in the same way. **Built since**, with one change: the agent's own git pushes in
+   the sandbox, and only its connection is made outside
+   ([the door](../sandbox/README.md#the-door), sandbox-decision-5).

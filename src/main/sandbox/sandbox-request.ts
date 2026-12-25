@@ -13,6 +13,8 @@ export type SandboxSwitches = {
   sharedTemporaryFolder: boolean;
   submoduleCommits: boolean;
   pushing: boolean;
+  // A worker merges the pull request of its own branch. Main merges with or without it.
+  workerMerging: boolean;
   // Every site, or only these: `example.com`, `*.example.com`, `example.com:443`.
   internet: 'open' | string[];
   agentSettings: boolean;
@@ -39,6 +41,7 @@ export const FIRST_SWITCHES: SandboxSwitches = {
   sharedTemporaryFolder: true,
   submoduleCommits: true,
   pushing: true,
+  workerMerging: false,
   internet: 'open',
   agentSettings: false,
   gitSettings: false,
@@ -84,6 +87,9 @@ export type SandboxRequest = SandboxRole & {
   cacheFolder: string;
   // Where the app notes which closed files it made, so a crash leaves none behind. Hidden like appFolders.
   recordsFolder: string;
+  // A folder of the app's own programs for this one agent, first on its path: shown though it is in a hidden
+  // folder, and read only.
+  helpers?: string;
   // Where the app itself listens, `127.0.0.1:<port>`: reachable with every other local server refused.
   appAddress?: string;
   // What the program would start with unprotected.
@@ -96,3 +102,8 @@ export function workingFolder(role: SandboxRole): string {
 }
 
 export const NO_SANDBOX_ON_WINDOWS = 'The sandbox cannot start: there is none on Windows.';
+
+// Each is a way to write past a project that is only read: a push, a project under /tmp, a container.
+const CLOSED_TO_READ_ONLY = { pushing: false, sharedTemporaryFolder: false, docker: false };
+export const heldSwitches = ({ readOnly, switches }: Pick<SandboxRequest, 'readOnly' | 'switches'>): SandboxSwitches =>
+  (readOnly ? { ...switches, ...CLOSED_TO_READ_ONLY } : switches);
