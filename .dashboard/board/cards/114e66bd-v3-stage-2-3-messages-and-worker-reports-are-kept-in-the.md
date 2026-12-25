@@ -11,7 +11,7 @@ pullRequest: 763
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-24T23:07:31.658Z
-updatedAt: 2026-12-25T01:41:54.891Z
+updatedAt: 2026-12-25T01:45:01.941Z
 ---
 
 Goal: a message or a worker's report is never lost, and any session can write to any other. Today a report queued behind a main's turn exists in memory only, so a quit loses it (found in stage 1.2, #759).
@@ -31,5 +31,9 @@ Tests: a quit between write and delivery, a quit between delivery and mark, orde
 Working rules: the person is asleep, so pick where there is a sensible answer and list the picks in the pull request. Stop only if the card turns out wrong. Docs in the same pull request. Test only in a separate copy of the app with its own folders: pnpm start without --user-data-dir opens the person's real records.
 
 <!-- comment 2026-12-25T01:41:54.682Z -->
+
+Pull request #763 opened: Keep every message to a session in the records, so a quit loses none https://github.com/naeemba/dashboard/pull/763
+
+<!-- comment 2026-12-25T01:45:01.804Z -->
 
 Pull request #763 opened: Keep every message to a session in the records, so a quit loses none https://github.com/naeemba/dashboard/pull/763
