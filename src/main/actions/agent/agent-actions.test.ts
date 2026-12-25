@@ -1,4 +1,5 @@
 import { beforeAll, expect, it } from 'vitest';
+import { MAIN_INDEX } from '../../../shared/panes/terminals';
 import { until } from '../../../shared/testing/until';
 import { agentRequests } from '../../runner/agent-requests';
 import { AGENT_REQUEST } from '../../runner/agent-cli';
@@ -24,7 +25,7 @@ runnerSuite('the actions on an agent\'s session', { concurrent: true }, () => {
         return Promise.resolve(agent === 'nobody' ? { refused: 'no such agent' } : place.start('', { level }));
       },
     });
-    const answer = agentRequests(actions, () => Promise.resolve({ ok: true, output: 'not mine' }));
+    const answer = agentRequests(actions, { folder: (folder) => folder, session: (id) => app.store.session(id)?.project }, () => Promise.resolve({ ok: true, output: 'not mine' }));
     const ask = (verb: string, input: unknown, directory = place.project): Promise<SessionReply> => answer({ directory, args: [AGENT_REQUEST, verb, JSON.stringify(input)] });
     return { ask, isWorktree, answer };
   }
@@ -55,6 +56,21 @@ runnerSuite('the actions on an agent\'s session', { concurrent: true }, () => {
     ] as const) expect(await ask(verb, input), `${verb} ${JSON.stringify(input)}`).toMatchObject({ ok: false });
     expect(await ask('start', { prompt: 'x' }, '/elsewhere')).toEqual({ ok: false, output: 'no project' });
     expect(place.processes).toEqual([]);
+  });
+
+  it('starts no work for the main of another project, by a new session or an old one', async () => {
+    const place = machine(entry);
+    const app = place.app();
+    const { ask, answer } = door(place, app);
+    await ask('start', { prompt: 'hello' });
+    await stateIs(app, 'session-1', 'idle');
+    const asked = (verb: string, input: unknown): Promise<SessionReply> =>
+      answer({ directory: place.project, args: [AGENT_REQUEST, verb, JSON.stringify(input)], pane: `1:${MAIN_INDEX}`, paneProject: '/another' });
+    for (const [verb, input] of [
+      ['start', { prompt: 'hello' }], ['send', { session: 'session-1', text: 'hello' }], ['answer', { session: 'session-1', question: 'q', answer: { choice: 'x' } }],
+    ] as const) expect(await asked(verb, input), verb).toMatchObject({ ok: false, output: expect.stringContaining('another project') as string });
+    expect(await asked('read', { session: 'session-1' })).toMatchObject({ ok: true });
+    await app.stopAll();
   });
 
   it('resumes a session by a message, and by the answer it was stopped for', async () => {

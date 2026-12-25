@@ -110,7 +110,6 @@ import { readLaunchEnvironment } from './app/launch-environment';
 import { worktreeRecordAtLaunch } from './ship/worktree-record-at-launch';
 import { slotPanes } from './panes/slot-panes';
 import { sessionRequestPorts } from './workers/session-request-ports';
-import { agentRequests } from './runner/agent-requests';
 import { appAgents } from './runner/app-agents';
 
 // The app's logic, wired: projects, cards, the queue, messages, limits, settings and records. It imports
@@ -786,7 +785,7 @@ export function startCore(ports: CorePorts) {
     projects: () => [...openProjectPaths(), ...readRecentPaths(recentsFile)],
     searchPath: async () => (await shellPathRead()).path, scoped: scopes.whenReady, warn: appWarning,
   });
-  const answerSession = agentRequests(agents.actions, updates.requests(jobRequests({ slotOfProject, queue: jobs }, browser.requests(projectRequests({ slotOf: slotOfProject, openFolders: openProjectPaths, ...project }, actionRequests(cardActionList, workerAnswers))))));
+  const answerSession = agents.requests(updates.requests(jobRequests({ slotOfProject, queue: jobs }, browser.requests(projectRequests({ slotOf: slotOfProject, openFolders: openProjectPaths, ...project }, actionRequests(cardActionList, workerAnswers))))));
   // Every answer waits for the pane host: a pane the command opens or runs in before it has said what it
   // kept would get a fresh shell over one it already has. They wait on the scope check too (panesReady),
   // so no pane starts unscoped for being early. project.open waits for the screen host as well.

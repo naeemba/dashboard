@@ -2,7 +2,9 @@ import { randomUUID } from 'node:crypto';
 import { existsSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
+import type { Refused } from '../../shared/app/bridge';
 import { cacheHome } from '../app/config-home';
+import { isRefused } from '../actions/action';
 import { agentActions } from '../actions/agent/agent-actions';
 import { claude } from '../agents/recipes/claude';
 import { runProgram } from '../app/git';
@@ -15,8 +17,10 @@ import { projectWorktreeRoots } from '../projects/projects-file';
 import { recordsFile } from '../records/records-file';
 import type { KeptRows } from '../records/state';
 import { configFolder } from '../settings/settings-store';
+import type { SessionReply, SessionRequest } from '../workers/session-cli';
 import { prepareLaunch } from './agent-launch';
-import { agentPlace } from './agent-place';
+import { agentPlace, type AgentPlace } from './agent-place';
+import { agentRequests } from './agent-requests';
 import { agentStore } from './agent-store';
 import type { MachineFacts } from './agent-request';
 import { projectGitFolder } from './project-git-folder';
@@ -77,14 +81,24 @@ export function appAgents(ports: AppAgentsPorts) {
     environment: { ...process.env, PATH: await ports.searchPath() },
   });
 
-  return {
-    actions: agentActions({
-      runners, store, newId: randomUUID,
-      place: (place) => agentPlace(realPath(place), { projects: known(), worktreeRoots: roots, managerFolder }),
-      prepare: (agent, place, level) => prepareLaunch(agent, place, level, {
-        recipes: [claude], machine, gitFolder: (project) => projectGitFolder(project, ports.gitFolders), isExecutable: isExecutableFile, scoped: ports.scoped,
-      }),
+  const place = (at: string): AgentPlace | Refused => agentPlace(realPath(at), { projects: known(), worktreeRoots: roots, managerFolder });
+  const projectOf = {
+    folder(at: string): string | undefined {
+      const placed = place(at);
+      return isRefused(placed) ? undefined : placed.project;
+    },
+    session: (id: string): string | undefined => store.session(id)?.project,
+  };
+  const actions = agentActions({
+    runners, store, newId: randomUUID, place,
+    prepare: (agent, place, level) => prepareLaunch(agent, place, level, {
+      recipes: [claude], machine, gitFolder: (project) => projectGitFolder(project, ports.gitFolders), isExecutable: isExecutableFile, scoped: ports.scoped,
     }),
+  });
+
+  return {
+    // The `agent` command's door on the session socket.
+    requests: (otherwise: (request: SessionRequest) => Promise<SessionReply>) => agentRequests(actions, projectOf, otherwise),
     // How many are at work or wait for the person, for the quit's question.
     running: () => store.sessions().filter(({ id, state }) => runners.holds(id) && (state === 'running' || state === 'needs-you')).length,
     stopAll: runners.stopAll,

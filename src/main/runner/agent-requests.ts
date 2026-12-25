@@ -8,17 +8,25 @@ import { AGENT_REQUEST } from './agent-cli';
 
 // The `agent` command's door on the session socket: [AGENT_REQUEST, verb, the action's input as JSON].
 // Anything else is `otherwise`'s.
-export function agentRequests(actions: AgentActions, otherwise: (request: SessionRequest) => Promise<SessionReply>): (request: SessionRequest) => Promise<SessionReply> {
+
+// Undefined where there is none, which the action refuses by itself.
+type ProjectOf = { folder(folder: string): string | undefined; session(id: string): string | undefined };
+
+export function agentRequests(
+  actions: AgentActions,
+  projectOf: ProjectOf,
+  otherwise: (request: SessionRequest) => Promise<SessionReply>,
+): (request: SessionRequest) => Promise<SessionReply> {
   return async (request) => {
     const [word, verb, json] = request.args;
     if (word !== AGENT_REQUEST) return otherwise(request);
     const action = Object.entries(actions).find(([name]) => name === verb)?.[1];
-    const input = parsedJson(json);
-    if (action === undefined || !isRecord(input)) return refused('the agent request was not one the app could read');
-    if (verb === 'start') {
-      const refusal = crossProjectRefusal(request, request.directory);
-      if (refusal !== null) return refused(refusal);
-    }
-    return sessionReply(await action.call({ ...input, ...(verb === 'start' && { folder: request.directory }) }));
+    const read = parsedJson(json);
+    if (action === undefined || !isRecord(read)) return refused('the agent request was not one the app could read');
+    const input = verb === 'start' ? { ...read, folder: request.directory } : read;
+    // A message or an answer starts work too: it resumes an agent that is stopped.
+    const project = verb === 'start' ? projectOf.folder(request.directory) : verb === 'send' || verb === 'answer' ? projectOf.session(String(read.session)) : undefined;
+    const refusal = project === undefined ? null : crossProjectRefusal(request, project);
+    return refusal === null ? sessionReply(await action.call(input)) : refused(refusal);
   };
 }
