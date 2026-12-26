@@ -490,14 +490,18 @@
   .chat-prompt::placeholder { max-height: 2lh; }
 }
 
-/* A worker at its shortest (MIN_WEIGHT) has room for the box alone: the log's padding and the foot go
-   before the box is cut, and the box itself while a question waits, which had its padding's room alone.
-   The log is not hidden, or it would lose its place. */
-@container (max-height: 118px) {
-  .chat > .chat-log { padding: 0; }
-  .chat > .chat-foot,
+/* No room for a question and the box both, as in three workers at the even height in a small window: the
+   box goes while one waits, or the question is left its own padding with Enter still answering it. */
+@container (max-height: 240px) {
   .chat > .chat-ask:not([hidden]) ~ .chat-prompt { display: none; }
   .chat > .chat-ask { max-height: none; margin: 0; }
+}
+
+/* A worker at its shortest (MIN_WEIGHT) has room for the box alone: the log's padding and the foot go
+   before the box is cut. The log is not hidden, or it would lose its place. */
+@container (max-height: 118px) {
+  .chat > .chat-log { padding: 0; }
+  .chat > .chat-foot { display: none; }
 }
 
 .chat-prompt:focus {

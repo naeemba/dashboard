@@ -173,7 +173,8 @@ about often offers a row that stops it asking again this session, and every one
 has a row to say no with a reason typed into it, which Claude reads. In plan
 mode Claude works the plan out without changing anything and puts it up in the
 same box: go ahead accepting edits, go ahead asking before each one, or keep
-planning, with what to change typed in. A question Claude asks you comes the
+planning, with what to change typed in. In a card too short for the box and the
+message box both, the message box goes until you have answered. A question Claude asks you comes the
 same way, one question at a time, with a row to type an answer of your own. A
 form an MCP server sends comes the same way too, a field at a time, and a
 sign-in link it sends has a row to open it; every step of either has a row to
