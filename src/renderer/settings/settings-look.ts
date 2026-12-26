@@ -1,9 +1,7 @@
 import type { SettingsRow } from './settings-rows';
 
-// How the settings screen's rows are drawn, apart from what they do: settings-view.ts keeps the arrows, the
-// clicks, the box and the writes, and asks a look what to draw. One look per value of `appearance.v3`
-// (conventions-decision-1), so both answer the same keys. The sections, the headings and the notes are the
-// same elements in either.
+// How the settings screen's rows are drawn, apart from what they do. One look per value of `appearance.v3`
+// (conventions-decision-1), so both answer the same keys.
 
 export type RowState = {
   isSelected: boolean;
@@ -18,7 +16,6 @@ export type DrawnRow = { element: HTMLElement; value: HTMLElement };
 
 export type SettingsLook = {
   row(row: SettingsRow, state: RowState): DrawnRow;
-  // The rows of one group, under its heading.
   list(title: string, rows: HTMLElement[]): HTMLElement;
   // The class of the box a value is typed into.
   boxClass: string;

@@ -3,8 +3,8 @@ import { icon, iconOnlyButton, type IconName } from '../app/icons';
 import { part } from './part';
 
 // The v3 look's button, chip, field row and the control a select opens from (docs/conventions says
-// which to use where). Each is a real <button>, so Tab, Enter and Space work and its disabled state is
-// the browser's; walkParts adds the arrows.
+// which to use where). Each one that is pressed is a real <button>, so Tab, Enter and Space work and its
+// disabled state is the browser's; walkParts adds the arrows.
 
 type Press = { onPress: () => void; disabled?: boolean };
 

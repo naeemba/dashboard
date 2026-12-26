@@ -6,8 +6,6 @@ import { groupBox, plainRow, switchRow } from '../parts/rows';
 import type { DrawnRow, SettingsLook } from './settings-look';
 import { controlOf, shownValue, type RowControl, type SettingsRow } from './settings-rows';
 
-// The settings screen's rows in the v3 look, from the base parts.
-
 // A button here has no press of its own: a click on it is the row's, which acts once.
 function controlElement(row: SettingsRow, control: Exclude<RowControl, 'switch'>, isArmed: boolean): HTMLElement {
   const text = shownValue(row);
