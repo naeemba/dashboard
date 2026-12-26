@@ -35,7 +35,8 @@ const OWN_AGENT = /^lfs\.(.+\.)?standalonetransferagent$/;
 // goes to any other server by itself, and to all when the person has it use a program of their own.
 export async function lfsSettings(repository: OutsideRepository, helper: string): Promise<[string, string][]> {
   if (repository.allNames.some((name) => OWN_AGENT.test(name))) return [];
-  const [addresses, servers, lfsServers] = await Promise.all([repository.addresses(), serversReached(repository), Promise.all([true, false].map((isPush) => repository.lfsServers(isPush)))]);
+  const addresses = await repository.addresses();
+  const [servers, lfsServers] = await Promise.all([serversReached(addresses, repository), Promise.all([true, false].map((isPush) => repository.lfsServers(isPush)))]);
   const places = new Set([...addresses.flatMap(({ remote, address }) => placesOf(address, remote !== null)), ...servers, ...lfsServers.flat().flatMap((server) => placesOf(server, false))]);
   return [
     [`lfs.customtransfer.${HANDED_TO}.path`, helper],

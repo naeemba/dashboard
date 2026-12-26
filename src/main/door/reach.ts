@@ -1,6 +1,6 @@
 import { isSshPlace, serverOf, sshPlace, type GitPlace } from './address';
 import { sshNameOf } from './forge-outside';
-import type { OutsideRepository } from './outside-repository';
+import type { OutsideRepository, ProjectAddress } from './outside-repository';
 
 // Which repositories the app connects an agent's git to with the person's sign-in (sandbox-decision-10). It pushes
 // only where the closed git settings of the project name the very address, for a remote or a submodule. It reads
@@ -32,9 +32,9 @@ async function serversBeside(address: string, repository: OutsideRepository): Pr
   return [found.server, ...names.flatMap((name) => [`https://${name}`, `ssh://git@${name}`])];
 }
 
-// Every repository on one of these is read.
-export async function serversReached(repository: OutsideRepository): Promise<string[]> {
-  const remotes = new Set((await repository.addresses()).flatMap(({ remote, address }) => (remote === null ? [] : [address])));
+// Every repository on one of these is read. `all`: what `repository.addresses()` answered.
+export async function serversReached(all: ProjectAddress[], repository: OutsideRepository): Promise<string[]> {
+  const remotes = new Set(all.flatMap(({ remote, address }) => (remote === null ? [] : [address])));
   return (await Promise.all([...remotes].map((address) => serversBeside(address, repository)))).flat();
 }
 
@@ -44,7 +44,7 @@ export async function reachOf(at: GitPlace, repository: OutsideRepository): Prom
   const all = await repository.addresses();
   const here = all.filter(({ address }) => isAt(at, address));
   const server = typeof at === 'string' && !PLAIN_HTTP.test(at) ? undefined : serverOf(at)?.server;
-  const isBeside = async (): Promise<boolean> => server !== undefined && (await serversReached(repository)).includes(server);
+  const isBeside = async (): Promise<boolean> => server !== undefined && (await serversReached(all, repository)).includes(server);
   return {
     mayPush: here.some(({ isPush }) => isPush),
     mayRead: here.some(({ isPush }) => !isPush) || await isBeside(),
