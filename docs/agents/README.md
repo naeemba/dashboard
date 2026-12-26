@@ -113,6 +113,11 @@ app is connected and nothing is left to do. There is one for each build of the a
 its socket's name. It is found, claimed and replaced the way the pane host is
 (`host-socket.ts`, `dead-host.ts`; `docs/panes`). None on Windows yet.
 
+It runs on the `node` of the login shell, which has to be version 22.12 or later: the sandbox's
+library asks for that, and Claude's program for 22. The runner looks at its own version first and
+leaves on an older one, and New Agent, `dashboard profile` and the welcome screen all say the
+version needed. The app does not ask `node` itself: the one on its PATH can be another.
+
 **The spool.** What an agent says is added to a plain file, a JSON value a line,
 before the app hears that there is more. The app copies it into its records and
 notes the last number it has in the same write, so a crash of either side loses
@@ -552,6 +557,7 @@ sandbox switched off; without one only on a machine that has none (agents-decisi
 It is refused with the reason when:
 
 - the machine runs Windows, which has no runner yet;
+- the login shell's `node` is older than 22.12;
 - it is not installed, not signed in, or says nothing for 30 seconds;
 - it has no such model, or no such effort for that model;
 - its profile names no model, and the agent would choose a hosted one (`needsModel` in its recipe);
@@ -615,7 +621,7 @@ system level (`STAND_IN_INSTRUCTIONS`).
   `kept-notices.ts`. The app's side: `runner-client.ts`, `agent-store.ts`, `agent-place.ts`,
   `project-git-folder.ts`, `agent-request.ts`, `agent-launch.ts`, and `offer-requests.ts` for
   `dashboard profile`, wired in `app-agents.ts`, with `found-on-bar.ts` for the status bar. Both:
-  `runner-protocol.ts`
+  `runner-protocol.ts`, `runner-node.ts`
 - The actions `src/main/actions/agent/agent-actions.ts`, and the command:
   `agent-cli.ts`, `agent-program.ts`, `agent-requests.ts`
 - Its bundles: `vite.runner.config.ts`, `vite.sandbox-runtime.config.ts`, and
