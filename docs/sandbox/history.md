@@ -52,3 +52,5 @@
   it
 - 2026-12-26 — Files of Git LFS go and come through the app (sandbox-decision-12). Before, a push
   with one failed for the hidden sign-in, and a private clone stopped at its first one
+- 2026-12-26 — The Linux packages depend on git, bubblewrap, socat and ripgrep: on a machine without
+  them every agent ran with the person's full rights

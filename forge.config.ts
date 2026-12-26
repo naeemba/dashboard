@@ -40,6 +40,11 @@ const keep = [
   `${agentBinary}-musl`,
 ];
 
+// What the app runs and does not bring: git, and the three the sandbox is made of. Both makers add these to
+// Electron's own list, and the names are the same in Debian and Fedora. Without them a machine that has none
+// runs every agent with the person's full rights.
+const programs = ['git', 'bubblewrap', 'socat', 'ripgrep'];
+
 // rpmbuild runs strip on every ELF in the package. The Claude binary is a Bun program with the app
 // embedded past what strip keeps, so a stripped copy runs as bare Bun, and some SDK builds make
 // strip fail the build outright. So the rpm strips nothing, through the library's own spec with the
@@ -47,7 +52,7 @@ const keep = [
 // specTemplate is read by electron-installer-redhat but missing from maker-rpm's types, so the
 // options go in through a variable rather than an object literal.
 const rpmSpec = path.join(__dirname, 'out', 'rpm.spec.ejs');
-const rpmOptions = { bin: 'Dashboard', specTemplate: rpmSpec, version: rpmVersion(version) };
+const rpmOptions = { bin: 'Dashboard', requires: programs, specTemplate: rpmSpec, version: rpmVersion(version) };
 async function writeRpmSpec() {
   const upstream = path.join(path.dirname(require.resolve('electron-installer-redhat')), '../resources/spec.ejs');
   await mkdir(path.dirname(rpmSpec), { recursive: true });
@@ -120,7 +125,7 @@ const config: ForgeConfig = {
     // The packaged binary is named for productName, Dashboard; both Linux makers look for the
     // package name, dashboard, unless told.
     new MakerRpm({ options: rpmOptions }),
-    new MakerDeb({ options: { bin: 'Dashboard' } }),
+    new MakerDeb({ options: { bin: 'Dashboard', depends: programs } }),
   ],
   plugins: [
     new VitePlugin({
