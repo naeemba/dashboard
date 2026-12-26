@@ -11,10 +11,10 @@ export const claude: AgentRecipe = {
   name: 'Claude',
   program: 'claude-agent-acp',
   arguments: [],
-  package: '@agentclientprotocol/claude-agent-acp',
+  install: 'npm install -g @agentclientprotocol/claude-agent-acp',
   installNote: 'Dashboard reaches Claude through this program, so it needs it even where you have Claude Code.',
   tested: { version: '0.119.2', protocol: 2 },
-  signIn: { arguments: ['--cli', 'auth', 'login', '--claudeai'] },
+  signIn: { command: 'claude-agent-acp --cli auth login --claudeai' },
   folders: ['~/.claude'],
   closed: [
     file('~/.claude/settings.json'), file('~/.claude/settings.local.json'), file('~/.claude/CLAUDE.md', ''), file('~/.claude/keybindings.json', '{"bindings":[]}\n'),

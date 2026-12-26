@@ -6,7 +6,7 @@ import { agentInstructions } from '../agents/instructions/agent-instructions';
 import { GUIDE_READER_VARIABLE, readerWords } from '../agents/instructions/guide-reader';
 import { GUIDES_VARIABLE } from '../agents/instructions/guides';
 import type { InstructionPart } from '../agents/instructions/instruction-parts';
-import { installCommand, type AgentRecipe } from '../agents/recipes/recipe';
+import { listedAgents, type AgentRecipe } from '../agents/recipes/recipe';
 import { isRefused } from '../actions/action';
 import { hashed } from '../app/hashed';
 import { programOnPath } from '../app/node-on-path';
@@ -39,8 +39,8 @@ export type Launch = Omit<AgentStart, 'session' | 'after' | 'resume'>;
 export type Line = { address: string; words: string } | null;
 type SessionSandbox = { recipe: AgentRecipe; program: string; sandbox: SandboxRequest; instructions: InstructionPart[] };
 
-const notInstalled = (recipe: AgentRecipe): string =>
-  `${recipe.name} has no ${recipe.program} on the PATH of your login shell. Install it: ${installCommand(recipe)}`;
+const notInstalled = ({ name, program, install }: AgentRecipe): string =>
+  `${name} has no ${program} on the PATH of your login shell. Install it: ${install}`;
 
 // Where the agent's program is on the login shell's PATH, or why it cannot be started.
 function programOf(recipe: AgentRecipe, { environment }: MachineFacts, isExecutable: (file: string) => boolean): string | Refused {
@@ -57,7 +57,7 @@ export async function prepareAsk(recipe: AgentRecipe, { model, sandbox, folder }
   const switches = { ...sandbox, sandbox: true };
   const request = agentRequest({ recipe, recipes: ports.recipes, role: { role: 'manager', folder }, level: 'read-only', switches, gitFolder: null, cacheName: 'agent-offer' }, machine);
   return {
-    name: recipe.name, model, options: recipe.options, meta: recipe.innerFenceOff,
+    name: recipe.name, signIn: recipe.signIn, model, options: recipe.options, meta: recipe.innerFenceOff,
     program: { program, programArguments: recipe.arguments }, sandbox: { ...request, mayGoWithout: true },
     // It ends within half a minute.
     scope: UNSCOPED,
@@ -67,7 +67,7 @@ export async function prepareAsk(recipe: AgentRecipe, { model, sandbox, folder }
 // The sandbox of the session, which a job it asks for gets as well (job-sandbox.ts).
 export async function sessionSandbox({ agent, level, sandbox: switches }: AgentSetup, { project, role }: AgentPlace, line: Line, ports: Omit<LaunchPorts, 'scoped'>): Promise<SessionSandbox | Refused> {
   const recipe = ports.recipes.find((each) => each.id === agent);
-  if (recipe === undefined) return { refused: `There is no agent ${agent}. Known: ${ports.recipes.map(({ id }) => id).join(', ')}` };
+  if (recipe === undefined) return { refused: `There is no agent ${agent}. Known: ${listedAgents(ports.recipes)}` };
   const machine = await ports.machine();
   const program = programOf(recipe, machine, ports.isExecutable);
   if (typeof program !== 'string') return program;
@@ -92,5 +92,5 @@ export async function prepareLaunch(setup: AgentSetup, place: AgentPlace, line: 
   const scope = await ports.scoped({
     kind: 'agent', id: `${path.basename(workingFolder(role))}-${agent}`, projectPath: project, file: program, args: recipe.arguments, environment: sandbox.environment,
   });
-  return { agent, project, level, model, effort, program: { program, programArguments: recipe.arguments }, sandbox, scope, options: recipe.options, meta: recipe.innerFenceOff, instructions };
+  return { agent, name: recipe.name, signIn: recipe.signIn, project, level, model, effort, program: { program, programArguments: recipe.arguments }, sandbox, scope, options: recipe.options, meta: recipe.innerFenceOff, instructions };
 }

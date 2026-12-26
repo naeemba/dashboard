@@ -32,6 +32,10 @@ One line per merged change: date and why.
 - 2026-12-26 — OpenCode's agents get their own session database (`OPENCODE_DB`) and the person's
   `opencode.db` is held read-only: an active account an agent wrote there ran a command from its
   server at the person's next start (agents-decision-15)
+- 2026-12-26 — Antigravity, the third agent, "not tried yet": agy was run with nobody signed in, the
+  rest is from Google's pages, and someone who is signed in tries it with the first alpha. An
+  agent's own words are told when it refuses for another reason than a missing sign-in
+  (agents-decision-16)
 - 2026-12-26 — An offer says when the agent is signed in or signed out, the runner says whether the
   sandbox works, and a recipe names who gets the code sent to a model, for the welcome screen
 - 2026-12-26 — A pane of the runner's comes back from a restart as done, blocked or paused, as it

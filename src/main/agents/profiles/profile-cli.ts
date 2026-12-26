@@ -4,6 +4,7 @@ import { failureText } from '../../../shared/errors/failure';
 import { wholePath } from '../../app/whole-path';
 import { readFlagMap } from '../../command/flags';
 import { listedFolder, projectsListed } from '../../projects/projects-file';
+import { listedAgent, listedAgents, type ListedAgent } from '../recipes/recipe';
 import { RECIPES } from '../recipes/recipes';
 import { switchText } from '../../../shared/agents/switch-text';
 import { EVERY_PURPOSE, PERMISSION_LEVELS, readChoices, unreadChoices, type Profile, type ProfileChoices } from './profile';
@@ -24,15 +25,16 @@ settings.json and in a project's entry of ~/.dashboard/projects.yaml, where the 
                            "sandbox": { "docker": true }, "second": "careful" } },
   "rules": { "worker": "quick", "${EVERY_PURPOSE}": "careful" }
 
-A profile needs only its agent. level is ${PERMISSION_LEVELS.join(', ')}; second is the profile used when this one
-cannot start or its account is at its limit. A profile in projects.yaml only makes a start stricter than
+A profile needs only its agent: ${listedAgents(RECIPES)}.
+level is ${PERMISSION_LEVELS.join(', ')}; second is the profile used when this one cannot start or its
+account is at its limit. A profile in projects.yaml only makes a start stricter than
 settings.json does: a looser level or sandbox switch is a mistake, and yours stays. To loosen one
 project, write it in settings.json:
 
   "projects": { "~/crm": { "profiles": { "quick": { ... } }, "rules": { "worker": "quick" } } }
 
 The rule "${EVERY_PURPOSE}" is for every purpose with none of its own.
-With no rule at all, a start uses the first agent that is installed and signed in. Each agent asked about
+With no rule at all, a start uses the first agent that is installed, signed in and tried. Each agent asked about
 is started for a moment, with no message, by the app and in its sandbox: with the app closed only the
 profiles and their mistakes are told. Nothing on the app's screens uses a profile yet: what its workers
 run on is \`dashboard workers\`.`;
@@ -113,9 +115,9 @@ export function parseProfileCommand([verb, ...words]: readonly string[]): Profil
   return verb === 'list' ? { verb, project } : { verb, project, asked: { purpose: positional[0], dispatch: flags.get('profile') } };
 }
 
-function profileLine({ name, agent, model, effort, level, sandbox, second }: Profile): string {
+function profileLine({ name, agent, model, effort, level, sandbox, second }: Profile, agents: readonly ListedAgent[]): string {
   return [
-    `${name}: ${agent}`, model === null ? 'its own model' : `model ${model}`, effort === null ? 'its own effort' : `effort ${effort}`, level,
+    `${name}: ${listedAgent(agents.find(({ id }) => id === agent) ?? { id: agent })}`, model === null ? 'its own model' : `model ${model}`, effort === null ? 'its own effort' : `effort ${effort}`, level,
     ...Object.entries(sandbox).map(([name, value]) => `sandbox ${name} ${switchText(value)}`),
     ...(second === null ? [] : [`second choice ${second}`]),
   ].join(', ');
@@ -126,25 +128,25 @@ export const printable = (text: string): string => text.replace(/[^\P{Cc}\n]/gu,
 
 const indented = (text: string): string => text.split('\n').map((line) => `  ${line}`).join('\n');
 
-export const choiceLines = (choice: StartChoice | Refused): string =>
-  ('refused' in choice ? `nothing can start\n${indented(choice.refused)}` : `${profileLine(choice.profile)}\n${indented(choice.why.join('\n'))}`);
+export const choiceLines = (choice: StartChoice | Refused, agents: readonly ListedAgent[]): string =>
+  ('refused' in choice ? `nothing can start\n${indented(choice.refused)}` : `${profileLine(choice.profile, agents)}\n${indented(choice.why.join('\n'))}`);
 
 // What `which` answers, and its exit code.
-export const whichAnswer = (choice: StartChoice | Refused): { text: string; code: number } =>
-  ({ text: choiceLines(choice), code: 'refused' in choice ? 1 : 0 });
+export const whichAnswer = (choice: StartChoice | Refused, agents: readonly ListedAgent[]): { text: string; code: number } =>
+  ({ text: choiceLines(choice, agents), code: 'refused' in choice ? 1 : 0 });
 
 export function purposesOf(choices: Choices): string[] {
   const ruled = placesOf(choices).flatMap(({ rules }) => [...rules.keys()]);
   return [...new Set([...KNOWN_PURPOSES, ...ruled])].filter((purpose) => purpose !== EVERY_PURPOSE);
 }
 
-export function listLines(choices: Choices, starts: readonly { purpose: string; choice: StartChoice | Refused }[], agents: readonly { id: string }[]): string {
+export function listLines(choices: Choices, starts: readonly { purpose: string; choice: StartChoice | Refused }[], agents: readonly ListedAgent[]): string {
   const places = placesOf(choices);
-  const profiles = places.flatMap(({ from, profiles }) => [...profiles.values()].map((profile) => `${profileLine(profile)} (${from})`));
+  const profiles = places.flatMap(({ from, profiles }) => [...profiles.values()].map((profile) => `${profileLine(profile, agents)} (${from})`));
   const mistakes = [...places.flatMap((place) => place.mistakes), ...nameMistakes(choices, agents), ...looserMistakes(choices, purposesOf(choices))];
   return [
     'Profiles', indented(profiles.length === 0 ? 'none' : profiles.join('\n')),
     ...(mistakes.length === 0 ? [] : ['Mistakes', indented(mistakes.join('\n'))]),
-    'What a start would use', ...starts.map(({ purpose, choice }) => indented(`${purpose} → ${choiceLines(choice)}`)),
+    'What a start would use', ...starts.map(({ purpose, choice }) => indented(`${purpose} → ${choiceLines(choice, agents)}`)),
   ].join('\n');
 }

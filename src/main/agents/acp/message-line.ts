@@ -6,8 +6,8 @@ import { failureText } from '../../../shared/errors/failure';
 // drops a line that is no message without a word, and closes when the agent answers with the other
 // version (agents-decision-1).
 
-// The agent answered with an error. `code` is JSON-RPC's or ACP's: -32000 asks for a sign-in, -32002
-// says the session is not there.
+// The agent answered with an error. `code` is JSON-RPC's or ACP's: -32002 says the session is
+// not there, and signInNeeded reads -32000.
 export class AgentRefusal extends Error {
   constructor(readonly code: number, message: string) {
     super(message);
@@ -15,7 +15,15 @@ export class AgentRefusal extends Error {
   }
 }
 
-export const SIGN_IN_NEEDED = -32000;
+const SIGN_IN_NEEDED = -32000;
+// The code alone does not say it: an agent may send it with a reason no sign-in mends, such as that its makers
+// do not offer it in the person's country, and that reason is what the person has to read. The words are the
+// protocol kit's (`RequestError.authRequired`), which puts a reason of the agent's own after a colon.
+export function signInNeeded(error: unknown): { reason: string } | null {
+  if (!(error instanceof AgentRefusal) || error.code !== SIGN_IN_NEEDED) return null;
+  const words = /^authentication required(?:\.?$|:(.*)$)/is.exec(error.message.trim());
+  return words && { reason: (words[1] ?? '').trim() };
+}
 
 export type IncomingRequest = {
   id: unknown;
