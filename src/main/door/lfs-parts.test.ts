@@ -6,6 +6,7 @@ import { realPlace } from '../app/real-path';
 import { git, useGitTestEnvironment } from '../board/create-task-git-fixture';
 import { write } from '../sandbox/sandbox-fixture';
 import { temporaryFolder } from '../testing/temporary-folder';
+import { posixCommandsSuite } from '../testing/windows-skips';
 import { sshPlace } from './address';
 import type { DoorRequest } from './door-protocol';
 import { frames } from './frames';
@@ -97,7 +98,7 @@ describe('an address written back for git-lfs', () => {
   });
 });
 
-describe('the servers for Git LFS that settings name', () => {
+posixCommandsSuite('the servers for Git LFS that settings name', () => {
   const serversOf = async (...settings: [string, string][]): Promise<{ to: string[]; from: string[] }> => {
     const folder = temporaryFolder('lfs-servers-');
     git(folder, 'init', '--quiet');
