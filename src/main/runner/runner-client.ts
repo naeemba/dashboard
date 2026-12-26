@@ -94,10 +94,12 @@ const RUNNER_ENDED = 'The runner ended';
 const RUNS_ALREADY = 'This session is running already';
 const NOT_COPIED = 'What this session said last is not in the records yet, so it cannot go on. The log of the app says why.';
 
-export function agentRunners({ folder, socket: ownSocket, launch, store, warn, tell }: {
+export function agentRunners({ folder, socket: ownSocket, nodeRefusal, launch, store, warn, tell }: {
   folder: string;
   // This build's, or null where there is no runner (runnerSocket).
   socket: string | null;
+  // Why the node a runner would run on is no good for one, or null.
+  nodeRefusal(): Promise<string | null>;
   launch(socket: string): LaunchFailure;
   store: AgentStore;
   warn(message: string): void;
@@ -292,6 +294,8 @@ export function agentRunners({ folder, socket: ownSocket, launch, store, warn, t
     for (let tried = 0; tried < 3; tried += 1) {
       const running = [...runners].find(({ isOwn }) => isOwn);
       if (running !== undefined) return running;
+      const refusal = await nodeRefusal();
+      if (refusal !== null) throw new Error(refusal);
       const socket = await reachHost(ownSocket, launch);
       if (socket !== null && 'notStarted' in socket) throw new Error(noRunner(ownSocket, socket.notStarted));
       const runner = socket === null ? null : await join(ownSocket, socket);

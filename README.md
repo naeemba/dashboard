@@ -20,9 +20,9 @@ right](docs/screenshots/terminals.png)
   has the models, efforts and images the agent offers, and the help lists what it does not. It goes
   on while the app is closed and comes back with its conversation. It needs the agent's ACP program;
   Claude's is `npm install -g @agentclientprotocol/claude-agent-acp`, and OpenCode has it built in.
-  Claude is used unless your rules name another. Not on Windows yet. It works
-  in a sandbox, and from there its `dashboard` command starts more agents, runs jobs and uses
-  the project's browser.
+  Claude is used unless your rules name another. Agents need Node 22.12 or later as the `node` of
+  your login shell. Not on Windows yet. It works in a sandbox, and from there its `dashboard`
+  command starts more agents, runs jobs and uses the project's browser.
 - **The Claude screen.** A project's main session is Claude Code drawn as a page rather than a
   terminal: tables as tables, highlighted code, diffs, images, slash commands and rewind. A worker's
   report is one line until you unfold it, and main's answers stand out from the notices around them.

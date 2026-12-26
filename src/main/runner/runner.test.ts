@@ -54,6 +54,15 @@ runnerSuite('the runner', { concurrent: true, timeout: 60_000 }, () => {
     await expect(open().ask(askOf(start('one')))).rejects.toThrow('No runner started ($SHELL is not set), so no agent can. It needs a socket at ');
   });
 
+  it('starts no runner on a node that is too old, whatever is asked of it', async () => {
+    const { app: open, start, processes } = machine(entry, { nodeRefusal: 'Agents need a newer Node' });
+    const app = open();
+    await expect(app.ask(askOf(start('one')))).rejects.toThrow('Agents need a newer Node');
+    await expect(app.start(start('one'))).rejects.toThrow('Agents need a newer Node');
+    await expect(app.machineRefusal()).rejects.toThrow('Agents need a newer Node');
+    expect(processes).toEqual([]);
+  });
+
   it('goes on with a turn while the app is away, and tells all of it once', async () => {
     const { app: open, start, processes } = machine(entry);
     const before = open();
