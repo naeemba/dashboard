@@ -99,6 +99,11 @@ export function pageMains(ports: PageMainsPorts) {
     // to give it what waits.
     actionPorts: {
       ...claude,
+      newConversationRefusal(slot: number): Refused | null {
+        const folder = folderOf(slot);
+        const agent = folder === undefined ? null : ports.mainAgent(slot, folder);
+        return isRefused(agent) ? agent : null;
+      },
       // A new conversation on a page's Claude screen goes by the rules too.
       change(slot: number, projectPath: string, from: Parameters<typeof claude.change>[2], next: Parameters<typeof claude.change>[3]): Promise<Refused | null> {
         const folder = next === undefined ? folderOf(slot) : undefined;

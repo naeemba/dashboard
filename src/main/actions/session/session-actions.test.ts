@@ -15,6 +15,7 @@ function wired(start: (slot: number) => Promise<string> = async () => 'api-1') {
     working: () => false,
     stop: () => undefined,
     change: async () => null,
+    newConversationRefusal: () => null,
     rewindFiles: async () => ({ canRewind: false, error: 'nothing to restore' }),
     session: (slot: number) => (slot === 1 ? Promise.resolve({ supportedModels: async () => [{ value: 'opus' }] }) : undefined),
   } as unknown as ChatActionPorts;
@@ -51,13 +52,13 @@ describe('sessionActions', () => {
     expect(renameSession).toHaveBeenCalledWith('abc', 'login fix', { dir: '/api.worktrees/card' });
   });
 
-  it('answers /rename its sentence and /rewind null on a refusal, the restored files otherwise', async () => {
+  it('answers /rename its sentence and /rewind the refusal, or the restored files', async () => {
     const { invoke } = wired();
     await expect(invoke('chat:rename', 1, '')).resolves.toEqual(expect.any(String));
     await expect(invoke('chat:rename', 1, 'login fix')).resolves.toBeNull();
     const point = { id: 'p1', before: null, text: 'fix it' };
     const choice = { code: true, conversation: true };
-    await expect(invoke('chat:rewind', 2, point, choice)).resolves.toBeNull();
+    await expect(invoke('chat:rewind', 2, point, choice)).resolves.toEqual({ refused: expect.any(String) as string });
     await expect(invoke('chat:rewind', 1, point, choice)).resolves.toEqual({ canRewind: false, error: 'nothing to restore' });
   });
 });

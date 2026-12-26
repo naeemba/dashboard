@@ -563,6 +563,7 @@ export function registerChatSessions(
       working: turns.has,
       stop,
       change: changeConversation,
+      newConversationRefusal: () => null,
       runningInPane: host.runningInPane,
       fork: forkInto,
       rewindFiles: async (slot, projectPath, pointId, dryRun) => (

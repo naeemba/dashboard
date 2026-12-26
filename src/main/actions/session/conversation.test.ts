@@ -27,6 +27,7 @@ function setUp() {
     change: vi.fn(async (): Promise<Refused | null> => null),
     runningInPane: (sessionId: string) => (sessionId === 'busy' ? 'terminal 3' : null),
     fork: vi.fn(async () => undefined),
+    newConversationRefusal: vi.fn((): Refused | null => null),
     rewindFiles: vi.fn<SessionRewindPorts['rewindFiles']>(async () => ({ canRewind: true, filesChanged: ['a.ts'] })),
   };
   return { ports, conversations, midTurn };
@@ -118,6 +119,19 @@ describe('session.rewind', () => {
     expect(ports.rewindFiles.mock.calls.map((call) => call[3])).toEqual([true, false]);
     await rewind.call({ slot: 1, point: { id: 'p1', before: null, text: 'x' }, choice: { code: false, conversation: true } });
     expect(ports.change.mock.calls).toEqual([[1, '/api', conversations[1], { cutAt: 'm1' }], [1, '/api', conversations[1], undefined]]);
+  });
+
+  it('puts no code back when the new conversation it leads to is refused', async () => {
+    const { ports } = setUp();
+    const mistake = { refused: 'a mistake in its rules' };
+    ports.newConversationRefusal.mockReturnValue(mistake);
+    const rewind = bind(sessionRewind, ports);
+    const both = { code: true, conversation: true };
+    await expect(rewind.call({ slot: 1, point: { id: 'p1', before: null, text: 'x' }, choice: both })).resolves.toBe(mistake);
+    expect(ports.rewindFiles).not.toHaveBeenCalled();
+    // Neither of these starts one.
+    await expect(rewind.call({ slot: 1, point: { id: 'p2', before: 'm1', text: 'x' }, choice: both })).resolves.toHaveProperty('output');
+    await expect(rewind.call({ slot: 1, point: { id: 'p1', before: null, text: 'x' }, choice: { code: true, conversation: false } })).resolves.toHaveProperty('output');
   });
 
   it('leaves the conversation alone when the code cannot go back', async () => {
