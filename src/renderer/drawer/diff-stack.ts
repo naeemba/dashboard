@@ -255,6 +255,8 @@ export function createDiffStack(ports: DiffStackPorts) {
     has: (name: string): boolean => sections.has(name),
     // For `returnTo`, or null with no file in sight.
     place(): StackPlace | null {
+      // Its lines not drawn yet, the view is only at the top of the file.
+      if (asked?.place && asked.section.drawn === null) return asked.place;
       const reading = [...sections.values()].find(isInSight);
       return reading === undefined ? null : { name: reading.file.name, into: intoSight(reading), at: reading.viewer?.place() ?? null };
     },
