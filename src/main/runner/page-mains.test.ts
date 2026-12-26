@@ -12,7 +12,7 @@ function wired(agent: string | null) {
   const asked: string[] = [];
   const mains = pageMains({
     project: (slot) => projects.get(slot), openSlots: () => [MANAGER_SLOT, 1, 2],
-    agentFor: (purpose) => { asked.push(purpose); return rules.agent === null ? null : { agent: rules.agent, model: null }; },
+    mainAgent: (slot, folder) => { asked.push(`${slot} ${folder}`); return rules.agent === null ? null : { agent: rules.agent, model: null }; },
     panes: {
       has: (id) => live.has(id),
       openMain: (slot, folder, { agent: name }, isNew = false) => { live.add(`${slot}:0`); told.push(`open ${slot} ${folder} on ${name}${isNew ? ' anew' : ''}`); },
@@ -40,14 +40,14 @@ it('opens the Claude screen where the rules name no agent for the runner', async
   expect(await mains.actionPorts.start(1)).toBe('claude-1');
   mains.close(1);
   expect(told).toEqual(['stop kept /work/api', 'claude 1 from left', 'claude stops 1']);
-  expect(asked).toEqual(['main']);
+  expect(asked).toEqual(['1 /work/api']);
 });
 
 it('opens a project\'s main and the manager on the agent the rules name', async () => {
   const { mains, told, asked, projects } = wired('other');
   expect(mains.open(1)).toBe(false);
   expect(mains.open(MANAGER_SLOT)).toBe(false);
-  expect(asked).toEqual(['main', 'manager']);
+  expect(asked).toEqual(['1 /work/api', `${MANAGER_SLOT} /home/me/.dashboard`]);
   // What waits for it is what starts it.
   expect(await mains.actionPorts.start(1)).toBe('main-api');
   mains.close(1);

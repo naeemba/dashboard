@@ -593,7 +593,7 @@ export function startCore(ports: CorePorts) {
     // Called only once a notice is told, by which time the session actions are set up below.
     delivering: (slot) => { void session.compact.call({ slot, when: 'before-delivering' }); },
   });
-  const mains = pageMains({ project: projectIn, openSlots: () => [MANAGER_SLOT, ...projects.keys()], agentFor: agents.agentFor, panes: agents.panes, chats, deliver: mail.deliver });
+  const mains = pageMains({ project: projectIn, openSlots: () => [MANAGER_SLOT, ...projects.keys()], mainAgent: agents.mainAgent, panes: agents.panes, chats, deliver: mail.deliver });
   // One jobs:change per burst of saves: a job ending saves two or three times.
   let jobsChangeDue = false;
   // The machine-wide job queue (docs/jobs): every heavy run an agent of the app's would make, run here a

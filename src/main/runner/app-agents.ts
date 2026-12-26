@@ -4,13 +4,12 @@ import path from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
 import type { AgentPick } from '../../shared/agents/agent-pick';
 import type { AgentPanePush, Refused } from '../../shared/app/bridge';
-import { MANAGER_SLOT } from '../../shared/manager/manager';
 import type { Channels } from '../app/channels';
 import { cacheHome } from '../app/config-home';
 import { isRefused } from '../actions/action';
 import { agentActions } from '../actions/agent/agent-actions';
 import { startPorts, writtenChoices, type AskAgent } from '../agents/profiles/machine-choice';
-import { runnerAgent } from '../agents/profiles/runner-agent';
+import { mainPurpose, runnerAgent } from '../agents/profiles/runner-agent';
 import { pickedChoice, startChoice } from '../agents/profiles/start-choice';
 import { RECIPES } from '../agents/recipes/recipes';
 import { runProgram } from '../app/git';
@@ -166,16 +165,17 @@ export function appAgents(ports: AppAgentsPorts) {
   // Who runs the main or the workers of the project in the folder, or the manager; null for the Claude screen.
   const agentFor = (purpose: 'main' | 'manager' | 'worker', project: string): AgentPick | null =>
     runnerAgent(purpose, writtenChoices(purpose === 'manager' ? null : project), RECIPES, process.platform);
+  const mainAgent = (slot: number, project: string): AgentPick | null => agentFor(mainPurpose(slot), project);
   const panes = agentPanes({
     kept: ports.panes, store, actions, ready: runners.ready, newId: randomUUID, changed: ports.panesChanged, agentUp: ports.agentUp, push: (id, push) => ports.push('agent-pane:push', id, push),
-    mainAgent: (slot, project) => agentFor(slot === MANAGER_SLOT ? 'manager' : 'main', project),
-    ...ports.turns,
+    mainAgent, ...ports.turns,
   });
   registerAgentChannels(ports.table, actions, { ...panes, startAgain: ports.startAgain }, (folder) => store.prompts(projectOf.folder(folder) ?? folder));
 
   return {
     panes,
     agentFor,
+    mainAgent,
     ask: askAgent,
     machineRefusal: runners.machineRefusal,
     session: store.session,

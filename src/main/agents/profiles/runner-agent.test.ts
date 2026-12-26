@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { MANAGER_SLOT } from '../../../shared/manager/manager';
 import { readChoices } from './profile';
-import { runnerAgent } from './runner-agent';
+import { mainPurpose, runnerAgent } from './runner-agent';
 
 const recipes = [{ id: 'screened', hasOwnScreen: true as const }, { id: 'other' }];
 const profiles = { screened: { agent: 'screened' }, other: { agent: 'other', model: 'large' }, unknown: { agent: 'nobody' } };
@@ -23,6 +24,11 @@ describe('who runs a main, its workers and the manager', () => {
   it('is the app\'s own screen where the runner does not run, or the agent is not known', () => {
     expect(runnerAgent('main', choices({ default: 'other' }), recipes, 'win32')).toBeNull();
     expect(runnerAgent('main', choices({ default: 'unknown' }), recipes, 'linux')).toBeNull();
+  });
+
+  it('is asked for the manager on its own page, and for a main on a project\'s', () => {
+    expect(mainPurpose(MANAGER_SLOT)).toBe('manager');
+    expect(mainPurpose(1)).toBe('main');
   });
 
   it('goes by the person\'s own rules for the manager, which works in no project', () => {
