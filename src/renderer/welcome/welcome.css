@@ -248,12 +248,7 @@
 }
 
 .welcome kbd {
-  border: none;
-  border-radius: var(--radius-key);
   background: var(--base-overlay);
-  box-shadow: 0 0 0 1px var(--base-ring);
-  color: var(--base-strong);
-  font: var(--weight-medium) 11px var(--ui-font);
 }
 
 /* 1: what the app is, in one picture. */

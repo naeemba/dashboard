@@ -1,9 +1,9 @@
 // The parts of screenshot.mjs that decide something: its arguments, the files a run writes, the tree
 // pushed to the screenshots branch and the link a pull request shows. Pinned by screenshot-plan.test.mjs.
 
-export const USAGE = 'usage: screenshot.mjs <out.png> [key | --type <text> | --wait <seconds> ...] [--width <px>] [--theme default|mocha|both] [--look today|v3] [--settle <seconds>] [--push <name>]';
+export const USAGE = 'usage: screenshot.mjs <out.png> [key | --type <text> | --wait <seconds> ...] [--width <px>] [--theme default|mocha|light|both|dark-and-light] [--look today|v3] [--settle <seconds>] [--push <name>]';
 
-const THEMES = { default: ['default'], mocha: ['mocha'], both: ['default', 'mocha'] };
+const THEMES = { default: ['default'], mocha: ['mocha'], light: ['light'], both: ['default', 'mocha'], 'dark-and-light': ['default', 'light'] };
 
 // Keys, typed text and waits are steps, run in the order given: `--type "a prompt" Enter --wait 20`
 // sends a prompt and shoots the screen twenty seconds into the answer.
@@ -31,7 +31,7 @@ export function parseArguments(argv) {
   return options;
 }
 
-// One theme writes the file named; both put the theme's name before each: shots/open.png is
+// One theme writes the file named; two put the theme's name before each: shots/open.png is
 // shots/default-open.png and shots/mocha-open.png, as the screenshots branches have named them.
 export function shotFiles(out, themes) {
   if (themes.length === 1) return [{ theme: themes[0], file: out }];
