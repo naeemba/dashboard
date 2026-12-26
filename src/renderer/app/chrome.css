@@ -249,8 +249,8 @@
   margin-left: 8px;
 }
 
-/* The two notices in the v3 look: one round shape, its words in plain text and a dot for the colour, red
-   for a failure or a pane that asks and green for one that finished. */
+/* The two notices in the v3 look. A red dot is a pane that asks, or any line on the status bar: a failure
+   and a plain notice share that element. A green one is a pane that finished. */
 html.v3 :is(.needs-notice, .error:not(:empty)) {
   border: none;
   background: var(--base-raised);
