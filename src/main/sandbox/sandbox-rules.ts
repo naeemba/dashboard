@@ -167,8 +167,8 @@ function gitRules(git: GitFacts, { gitSettings, submoduleCommits }: SandboxReque
 
 // The settings git reads from the environment, which wins over every file. Added to any the caller
 // already passes that way.
-function gitEnvironment(git: GitFacts | null, { role, switches, environment }: SandboxRequest): Record<string, string> {
-  const settings: [string, string][] = [];
+function gitEnvironment(git: GitFacts | null, { role, switches, environment, helperSettings = [] }: SandboxRequest): Record<string, string> {
+  const settings: [string, string][] = [...helperSettings];
   if (git !== null && !switches.gitSettings) {
     // It writes the closed config, and `git switch -c <name> origin/<base>` then stays on the old branch.
     settings.push(['branch.autoSetupMerge', 'false']);

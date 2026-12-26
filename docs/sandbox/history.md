@@ -50,3 +50,5 @@
   nobody asked, and to main where the forge has no branch rules
 - 2026-12-26 — A chat that goes on from another may read the one folder with what was carried into
   it
+- 2026-12-26 — Files of Git LFS go and come through the app (sandbox-decision-12). Before, a push
+  with one failed for the hidden sign-in, and a private clone stopped at its first one

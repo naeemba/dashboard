@@ -53,6 +53,11 @@ describe('the paths of a start', () => {
     expect(rulesFor().environment.PATH).toBe('/bin');
   });
 
+  it('adds the git settings those programs need', () => {
+    const { environment } = rulesFor({}, { helperSettings: [['lfs.https://forge.test.standalonetransferagent', 'dashboard']] });
+    expect(Object.values(environment)).toEqual(expect.arrayContaining(['lfs.https://forge.test.standalonetransferagent', 'dashboard', 'branch.autoSetupMerge']));
+  });
+
   it('gives main the whole .git but its hooks and settings', () => {
     const rules = rulesFor({}, main);
     expect(names(rules.mayWrite).slice(0, 2)).toEqual(['/code/project', '/code/project/.git']);

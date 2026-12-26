@@ -15,11 +15,16 @@ const ONLY_OWN = 'a worker pushes only to the branch it was started on';
 // Whether git failed for this refusal. Over ssh git adds that it lost the connection, which it did not.
 export const isPushRefusal = (gitWords: string): boolean => gitWords.includes(ONLY_OWN);
 
-export function pushRefusal(pushesTo: PushesTo, reference: string): string | null {
-  if (pushesTo === 'any') return null;
+// For one who pushes nowhere at all.
+export function noPushRefusal(pushesTo: PushesTo): string | null {
   if (pushesTo === 'none') return PUSHING_OFF;
+  if (pushesTo === 'any' || pushesTo.ownBranch !== null) return null;
+  return `${ONLY_OWN}, and this one was started on none. The project's main has to push it`;
+}
+
+export function pushRefusal(pushesTo: PushesTo, reference: string): string | null {
+  if (typeof pushesTo === 'string' || pushesTo.ownBranch === null) return noPushRefusal(pushesTo);
   const { ownBranch } = pushesTo;
-  if (ownBranch === null) return `${ONLY_OWN}, and this one was started on none. The project's main has to push it`;
   if (reference === `refs/heads/${ownBranch}`) return null;
   return `${ONLY_OWN}, ${ownBranch}, and not to ${reference}. The project's main pushes anywhere else`;
 }

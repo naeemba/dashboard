@@ -643,3 +643,18 @@ instead of the card.
 
 The title and the description are not the base part `editableText`: there Escape saves, and here it
 cancels.
+
+## board-decision-20: One choice of fields for the whole board, under a Display button
+
+**The Display button on the top row picks which of eight fields every card draws, in every column,
+and the choice is this machine's.** The owner confirmed one choice for the whole board on 2026-12-23
+(card 73983fd0, comment 1), and a labelled button, as Linear has, over the eye icon the card first
+asked for (comment 2). It is kept as the milestone shown is (board-decision-13), so two people
+sharing a board each see the fields they picked.
+
+As shipped a card draws what it drew before there was a choice; a milestone and an age, which no
+card showed, are there to turn on. The title is always drawn, and so are the description, the parent
+and the line of a card in flight on this machine, which the owner's list does not name.
+
+Hiding a field changes the drawing only. Its key still opens its box on the card, and sorts, filters
+and `/` still read it.

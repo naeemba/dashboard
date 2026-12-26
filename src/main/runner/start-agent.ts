@@ -49,7 +49,7 @@ export function agentStarter(folder: string, { runtimeFile, helperFile }: Files)
   const start: StartAgent = async ({ sandbox, program, scope }) => {
     const refusal = await machine;
     const door = sandbox.switches.sandbox && refusal === null ? await openDoor(sandbox, { own: folder, helperFile, runtimeFile }) : null;
-    const started = await startInSandbox(door === null ? sandbox : { ...sandbox, helpers: door.folder }, program, { runtimeFile, scope })
+    const started = await startInSandbox(door === null ? sandbox : { ...sandbox, helpers: door.folder, helperSettings: door.settings }, program, { runtimeFile, scope })
       .catch((error: unknown) => {
         door?.close();
         throw error;
@@ -61,7 +61,7 @@ export function agentStarter(folder: string, { runtimeFile, helperFile }: Files)
       ended.then(close, close);
       const agent = { process, ended, ...(door !== null && { door }) };
       if (!started.isProtected) return { ...agent, protection: { isProtected: false, reason: started.reason } };
-      return { ...agent, protection: { isProtected: true, notes: started.notes }, look: started.look, release: started.release };
+      return { ...agent, protection: { isProtected: true, notes: [...started.notes, ...door?.notes ?? []] }, look: started.look, release: started.release };
     }
     if (started.refused !== refusal) return started;
     const open = await startInSandbox({ ...sandbox, switches: { ...sandbox.switches, sandbox: false } }, program, { runtimeFile, scope });

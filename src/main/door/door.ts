@@ -2,6 +2,7 @@ import { chmodSync, mkdirSync, readdirSync, rmSync, symlinkSync, writeFileSync }
 import net from 'node:net';
 import { homedir, userInfo } from 'node:os';
 import path from 'node:path';
+import { setTimeout as delay } from 'node:timers/promises';
 import { failureText } from '../../shared/errors/failure';
 import { posixQuoted } from '../../shared/panes/shell';
 import { SAFE_GIT } from '../app/git';
@@ -29,6 +30,7 @@ import { pushesToFor } from './pushed-refs';
 import { reachOf } from './reach';
 import { answerOf, listen, type Caller } from './run-outside';
 import { branchOf } from './real-git';
+import { carryLfs, lfsSettings } from './lfs-outside';
 import { overHttp, overSsh } from './transport';
 import { recordUpstream } from './upstream';
 
@@ -40,6 +42,10 @@ type Notice = { title: string; description: string };
 export type Door = {
   // For the sandbox to show, and to put first on the agent's path.
   folder: string;
+  // Git settings the helpers need, for the sandbox to add.
+  settings: [string, string][];
+  // For the person, of what does not work for this agent.
+  notes: string[];
   // The agent's session, once there is one to ask in. A request waits for it.
   attach(ports: AgentPorts & {
     // A file closed to the agent was replaced, and is open to it until it is started anew.
@@ -63,6 +69,9 @@ export type DoorPorts = {
   afterAgentMs?: number;
 };
 const AFTER_AGENT_MS = 30_000;
+const LONGEST_SETTINGS_MS = 5_000;
+
+const LFS_IS_OFF = 'The project\'s git settings could not be read as this agent started, so files of Git LFS go without your sign-in until it is started again.';
 
 const OPEN_NOW = 'a file closed to agents was just replaced, so the next update of one waits until this agent was started again. That is once its turn is over and it gets a message';
 
@@ -85,6 +94,7 @@ const TAKES_VALUE = BEFORE_WITH_VALUE.filter((option) => !CHANGE_PLACE.includes(
 
 const SSH_HELPER = 'git-ssh';
 const GIT_PROGRAMS = 'git-programs';
+const LFS_HELPER = 'git-lfs-files';
 
 // Its first lines put the helpers in the place of what git starts for a connection, for this git and every one it
 // starts: the environment reaches the one inside `git submodule`, and a git setting would stay in a new clone.
@@ -122,6 +132,7 @@ function writeHelpers(folder: string, helperFile: string, facts: DoorFacts): voi
     git: gitHelper(run, folder, facts),
     gh: `#!/bin/sh\nexec ${run} gh "$@"\n`,
     glab: `#!/bin/sh\nexec ${run} glab "$@"\n`,
+    [LFS_HELPER]: `#!/bin/sh\nexec ${run} lfs\n`,
     [SSH_HELPER]: `#!/bin/sh\nexec ${run} ssh "$@"\n`,
     ...Object.fromEntries(http.map((name) => [path.join(GIT_PROGRAMS, name), `#!/bin/sh\nexec ${run} http "$@"\n`])),
   };
@@ -183,7 +194,7 @@ export async function openDoor(sandbox: SandboxRequest, { own, helperFile, runti
   }
 
   const { hidden } = sandboxRules(real.request, { home: homedir(), userId: userInfo().uid, git: null });
-  async function withRepository(use: (repository: OutsideRepository) => Promise<DoorReply>, objectsOf?: string): Promise<DoorReply> {
+  async function withRepository<Answer>(use: (repository: OutsideRepository) => Promise<Answer>, objectsOf?: string): Promise<Answer> {
     const repository = await outsideRepository({ folder, gitFolder, objectsOf, hidden, isGitOpen: switches.gitSettings, environment: outside, own });
     try {
       return await use(repository);
@@ -192,12 +203,18 @@ export async function openDoor(sandbox: SandboxRequest, { own, helperFile, runti
     }
   }
 
+  // Settings that cannot be read hold up no agent. git's own connections read them again each time, git-lfs has only these.
+  const settings = find('git-lfs') === undefined ? [] : await Promise.race([
+    withRepository((repository) => lfsSettings(repository, path.join(door, LFS_HELPER))).catch(() => null),
+    delay(LONGEST_SETTINGS_MS, null, { ref: false }),
+  ]);
+
   // One update at a time: two would each count with the files as they were.
   let updating: Promise<unknown> = Promise.resolve();
   const agentGone = Promise.withResolvers<void>();
   let isClosing = false;
   async function answer(request: DoorRequest, caller: Caller): Promise<DoorReply> {
-    if (request.type !== 'ssh' && request.type !== 'http') listen(caller);
+    if (!['ssh', 'http', 'lfs'].includes(request.type)) listen(caller);
     switch (request.type) {
       case 'place': return withRepository(async (repository) => {
         const { mayRead, mayPush } = await reachOf(request.at, repository);
@@ -210,6 +227,7 @@ export async function openDoor(sandbox: SandboxRequest, { own, helperFile, runti
         const objectsOf = from !== null && [folder, gitFolder].some((one) => isInside(from, one)) ? from : undefined;
         return withRepository((repository) => overHttp(request, repository, { pushesTo, hasObjects: objectsOf !== undefined }, caller), objectsOf);
       }
+      case 'lfs': return withRepository((repository) => carryLfs(request, repository, { pushesTo }, caller));
       case 'gh':
       case 'glab': {
         const { type } = request;
@@ -279,6 +297,8 @@ export async function openDoor(sandbox: SandboxRequest, { own, helperFile, runti
 
   return {
     folder: door,
+    settings: settings ?? [],
+    notes: settings === null ? [LFS_IS_OFF] : [],
     attach(ports) {
       if (ports.answered !== undefined) person.remember(ports.answered.question, ports.answered.isYes);
       attached.resolve(ports);

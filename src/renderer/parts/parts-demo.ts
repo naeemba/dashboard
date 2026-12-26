@@ -7,7 +7,7 @@ import { baseButton, baseIconButton, chip, fieldRow, selectControl } from './but
 import { editableText } from './editable-text';
 import { columnGlyph, drawGlyph, priorityGlyph } from './glyphs';
 import { choiceRow, groupBox, plainRow, switchRow } from './rows';
-import { chooseOption } from './select';
+import { chooseOption, tickOptions } from './select';
 import { walkParts } from './walk-parts';
 
 // Every base part, live, in the theme the app is in: the page to look at when a part or a token
@@ -67,6 +67,21 @@ function fields(): HTMLElement {
   );
 }
 
+// The button stays as it is while its menu ticks, so the menu alone shows what is on.
+function ticks(): HTMLElement {
+  const on = new Set(['Branch']);
+  const button = baseButton({ text: 'Display', glyph: 'display', onPress: () => void open() });
+  async function open(): Promise<void> {
+    await tickOptions(button, {
+      heading: 'Show on every card', options: ['Branch', 'Age'].map((name) => ({ name, value: name })),
+      isOn: (name) => on.has(name),
+      toggle: (name) => { if (!on.delete(name)) on.add(name); },
+    });
+    button.focus();
+  }
+  return button;
+}
+
 // Drawn again at each press, as a screen does with what the row set; the keyboard stays on the row.
 function rows(): HTMLElement {
   const slot = element('base-demo-slot');
@@ -118,6 +133,7 @@ export function openPartsDemo(closed: () => void): void {
       fields(),
       section('Select control', choice([{ name: 'The weekly cap', value: 'cap' }, { name: 'The daily pace', value: 'pace' }, { name: 'No limit', value: 'none' }], undefined, 'cap',
         (_value, name, onPress) => selectControl({ label: 'Limit', value: name, onPress }), 'Hold the usage to')),
+      section('Menu of ticks', ticks()),
       section('Priority and column', element('base-demo-row', ...PRIORITIES.map((priority) => drawGlyph(priorityGlyph(priority)))),
         element('base-demo-row', ...DEFAULT_COLUMNS.map((name) => drawGlyph(columnGlyph(name))))),
       section('Type', ...['title', 'reading', 'row', 'small'].map((size) => element(`base-demo-type ${size}`, capital(size)))),
