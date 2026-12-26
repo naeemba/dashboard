@@ -41,8 +41,8 @@ const keep = [
 ];
 
 // What the app runs and does not bring: git, and the three the sandbox is made of. Both makers add these to
-// Electron's own list, and the names are the same in Debian and Fedora. Without them a machine that has none
-// runs every agent with the person's full rights.
+// Electron's own list, by the names Debian and Fedora both use; RHEL and its kin have ripgrep only in EPEL.
+// Without them a machine that has none runs every agent with the person's full rights.
 const programs = ['git', 'bubblewrap', 'socat', 'ripgrep'];
 
 // rpmbuild runs strip on every ELF in the package. The Claude binary is a Bun program with the app
