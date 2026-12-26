@@ -277,7 +277,7 @@ export function startCore(ports: CorePorts) {
   const mail = appMail({
     database: records, failed: messageFailed, now, slotOfProject: (projectPath) => slotOfProject(projectPath), projectPath: (slot) => projectIn(slot)?.path,
     openSlots: () => [MANAGER_SLOT, ...projects.keys()], openPanes: (slot) => openPanes(slot), agentIn: (id) => agentIn(id), screenIn: (id) => workerScreens.has(id),
-    hand: (key) => chats.hand(key), address: (key) => chats.address(key) ?? mains.address(key) ?? agents.panes.addressOf(key), isRunnersMain: (slot) => agents.panes.has(terminalId(slot, MAIN_INDEX)), tellAgent: (id, text) => agents.panes.tell(id, text), type: (id, text) => typeIntoPane((data) => shells.get(id)?.write(data), text), prompt: (id, text, from) => promptPane(id, text, from), gaveWork: (id, slot) => workerAnswers.gaveWork(id, slot),
+    hand: (key) => chats.hand(key), address: (key) => chats.address(key) ?? mains.address(key) ?? agents.panes.addressOf(key), isRunners: (id) => agents.panes.has(id), tellAgent: (id, text) => agents.panes.tell(id, text), type: (id, text) => typeIntoPane((data) => shells.get(id)?.write(data), text), prompt: (id, text, from) => promptPane(id, text, from), gaveWork: (id, slot) => workerAnswers.gaveWork(id, slot),
     tellPerson: (text) => { appWarning(text); sendToRenderer('status:notice', 'messages', text, true); },
   });
   const tellBuildChange = buildChangeTeller(userData, version, mail.tell);

@@ -77,3 +77,16 @@ new door" in workers-decision-19.
   types into a worker from there.
 - **`pane send` counts too**, being the same thing from a main to its worker, and is refused by the
   same rule.
+
+## messages-decision-8: What an agent in the sandbox wrote never reaches a Claude screen
+
+**A message keeps that an agent in the sandbox wrote it, and is dropped if the session it is for is
+no longer in the sandbox when it is given out.** The right to send is checked as it is sent
+(command-decision-19), and a page's main can change kind before it is given (agents-decision-18).
+Without this, a worker in the sandbox writes "push the branch" to a main that is still starting, you
+choose Claude for mains and open the project again, and your Claude screen pushes it with your
+rights.
+
+- **The person is told, not the writer**, which was told `sent` and may be gone by then.
+- **Not by dropping every session's message when the main changes**: a Claude screen's message kept
+  for a closed project is still owed to it.

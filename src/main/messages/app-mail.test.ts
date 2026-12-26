@@ -24,14 +24,14 @@ const RUNNER = '1:5';
 const RUNNERS_MAIN = '7:0';
 
 // api on slot 1 with a screen, a terminal agent, a shell and an agent of the runner's; web on slot 2, open or not.
-function app({ records = testRecords(), web = true, webFolder = '/work/web', refused = null as string | null } = {}) {
+function app({ records = testRecords(), web = true, webFolder = '/work/web', refused = null as string | null, isMainRunners = true } = {}) {
   const given: [string, string][] = [];
   const told: string[] = [];
   // The panes a main gave work, with the main's slot.
   const worked: string[] = [];
   const paths = new Map<number, string>([[1, '/work/api'], [MANAGER_SLOT, MANAGER_FOLDER], [7, '/work/shop']]);
   if (web) paths.set(2, webFolder);
-  const names = new Map([[1, 'main-api'], [2, 'main-web'], [MANAGER_SLOT, 'manager'], [screenKey(SCREEN), SCREEN]]);
+  const names = new Map([[1, 'main-api'], [2, 'main-web'], [MANAGER_SLOT, 'manager'], [screenKey(SCREEN), SCREEN], [7, 'main-shop']]);
   const words = (content: ChatContent) => content.map((part) => (part.type === 'text' ? part.text : '')).join(' + ');
   const slotOfProject = (projectPath: string) => [...paths].find(([, each]) => each === projectPath)?.[0] ?? -1;
   const agentIn = (pane: string) => [SCREEN, TERMINAL, RUNNER].includes(pane);
@@ -39,7 +39,7 @@ function app({ records = testRecords(), web = true, webFolder = '/work/web', ref
     database: records.database, failed: (error) => { throw error; }, now: () => Date.now(), slotOfProject,
     projectPath: (slot) => paths.get(slot),
     openSlots: () => [...paths.keys()], openPanes: (slot) => (slot === 1 ? [2, 3, 4, 5] : []),
-    agentIn, screenIn: (pane) => pane === SCREEN, isRunnersMain: (slot) => `${slot}:0` === RUNNERS_MAIN,
+    agentIn, screenIn: (pane) => pane === SCREEN, isRunners: (pane) => pane === RUNNER || (pane === RUNNERS_MAIN && isMainRunners),
     hand: (key) => (_id, content) => { given.push([names.get(key) ?? '?', words(content)]); return 'queued'; },
     address: (key) => {
       if (key === screenKey(SCREEN)) return { project: '/work/api', place: 2 };
@@ -68,7 +68,7 @@ function app({ records = testRecords(), web = true, webFolder = '/work/web', ref
     refuse: (reason: string | null) => { refused = reason; },
     closes: (slot: number) => { mail.projectClosed(paths.get(slot) ?? ''); paths.delete(slot); },
     states: () => records.database.prepare('SELECT state FROM messages ORDER BY id').all().map((row) => row.state),
-    restart: () => app({ records: testRecords(copyAsKilled(records.file)), webFolder }),
+    restart: (changed: { isMainRunners?: boolean } = {}) => app({ records: testRecords(copyAsKilled(records.file)), webFolder, ...changed }),
   };
 }
 
@@ -90,6 +90,23 @@ describe('a message for an agent of the runner\'s', () => {
     expect(states()).toEqual(['delivered']);
   });
 
+  it('goes from an agent in the sandbox to a main that is one too, and to no Claude screen there since', async () => {
+    const before = app({ refused: 'the agent is still starting' });
+    await before.says(RUNNER, 'main-shop', 'push it');
+    before.mail.tell(7, 'terminal 5 finished');
+    await Promise.resolve();
+    expect(before.states()).toEqual(['written', 'written']);
+
+    const still = before.restart();
+    still.mail.agentUp(RUNNERS_MAIN);
+    expect(still.given.map(([to]) => to)).toEqual([RUNNERS_MAIN, RUNNERS_MAIN]);
+
+    const { mail, given, told, states } = before.restart({ isMainRunners: false });
+    mail.deliver({ project: '/work/shop', place: 0 });
+    expect(given).toEqual([['main-shop', expect.stringContaining('terminal 5 finished')]]);
+    expect(states()).toEqual(['dropped', 'handed']);
+    expect(told).toEqual([expect.stringContaining('main-shop')]);
+  });
   it('waits again alone when another is still on its way', async () => {
     const { mail, states, refuse } = app();
     refuse('Not installed');
