@@ -283,3 +283,22 @@ command work as they are. Two others were looked at:
 
 What it costs: git-lfs looks for locks only where it speaks to a server itself, so a push from the
 sandbox does not see them.
+
+## sandbox-decision-13: Settings below the project's folder are told, not closed
+
+2026-12-26. An agent the person starts in `packages/api` reads the settings there, and in the
+folders above. With OpenCode 1.19.6 a command in `packages/api/opencode.json` ran at
+`opencode mcp list` in `packages/api/src`. The sandbox closes such files at the project's top only.
+
+Closing them was the other way. A file that is not there yet is closed by making it first, and here
+that would be each name of each recipe in each folder. Closing only those that are there refuses an
+agent that is asked to edit a package's skill, stops git at a branch that changes one, and holds
+nothing: the agent writes another file, in the folder beside it. So a change is told after the turn,
+as behind a link (sandbox-decision-8), with the same price: until the turn ends it can be read.
+
+- **Compared with this agent's start**, for the reason in sandbox-decision-8.
+- **The disk is walked, and git is not asked.** An agent writes what git answers from, `.gitignore`
+  for one.
+- **Files a commit brought are told too**, after a pull for one: an agent can have made it.
+- **`node_modules` is passed over.** Packages come with settings of their own, each install would be
+  told, and nobody starts an agent there.

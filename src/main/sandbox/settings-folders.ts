@@ -2,15 +2,18 @@ import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { followed, linkTarget } from '../app/real-path';
 import { isInside } from '../panes/shell-directory';
-import type { ClosedPath } from './sandbox-rules';
-import { readBehind, type Reach } from './settings-behind';
+import type { ClosedPath, SettingsBelow } from './sandbox-rules';
+import { readBelow } from './settings-below';
+import { readBehind, type FilesBehind, type Reach } from './settings-behind';
 import { readsIn, tellBehind, toBehind, type Behind, type Found } from './settings-links';
 
 // The links in a closed settings folder. No agent can swap one, but it can write what one leads to where that
 // is open: what is there before the agent runs is known, and each later change is told (sandbox-decision-8).
+// The settings in the folders below the project's are watched the same way (settings-below.ts).
 
 type WatchOptions = {
   settingsFolders: ClosedPath[];
+  below: SettingsBelow | null;
   closed: ClosedPath[];
   mayWrite: string[];
   // The held ones (settings-links.ts), as another agent can have swapped one already.
@@ -32,31 +35,37 @@ function reachOf(closed: ClosedPath[], mayWrite: string[], targetOf: Reach['targ
   return { isHeld, isOut: (place) => !isHeld(place) && open.some((folder) => isInside(place, folder)) };
 }
 
-export async function watchSettingsFolders({ settingsFolders, closed, mayWrite, links, top }: WatchOptions): Promise<{ notes: string[]; watched: WatchedFolder[] }> {
+export async function watchSettingsFolders({ settingsFolders, below, closed, mayWrite, links, top }: WatchOptions): Promise<{ notes: string[]; watched: WatchedFolder[] }> {
   const targets = new Map(links.map((link) => [link.path, link.target]));
   const targetAtStart = (file: string): string | null => targets.get(file) ?? linkTarget(file);
   const reach = reachOf([...closed, ...settingsFolders], mayWrite, targetAtStart);
   const notes: string[] = [];
   const watched: WatchedFolder[] = [];
+  const watch = async (folder: string, title: string, links: string[], read: (targetOf: Reach['targetOf'], known: FilesBehind) => Promise<Behind>): Promise<void> => {
+    const first = await read(targetAtStart, {});
+    if (Object.values(first.files).some((file) => file.isClosedFolder)) notes.push(first.where);
+    let before = first.files;
+    watched.push({
+      links,
+      async look(tell) {
+        // It went with its working tree.
+        if (top !== undefined && isInside(folder, top) && !existsSync(top)) return;
+        before = tellBehind(title, await read(linkTarget, before), before, tell);
+      },
+    });
+  };
   for (const settings of settingsFolders) {
     const folder = settings.path;
-    const read = async (targetOf: Reach['targetOf']): Promise<Behind> => {
+    await watch(folder, `What links in ${folder} lead to changed`, followed(folder, targetAtStart).links, async (targetOf) => {
       const behind = await readBehind(folder, readsIn(settings), top ?? folder, { ...reach, targetOf });
       // Compared all the same, or a link made to lead nowhere would hide what changed.
       if (behind === null) return { files: {}, order: [], where: `Links in ${folder} led to what the agent can write.` };
       return toBehind(behind, `The agent can write what links in ${folder} lead to.`);
-    };
-    const first = await read(targetAtStart);
-    if (Object.values(first.files).some((file) => file.isClosedFolder)) notes.push(first.where);
-    let before = first.files;
-    watched.push({
-      links: followed(folder, targetAtStart).links,
-      async look(tell) {
-        // It went with its working tree.
-        if (top !== undefined && isInside(folder, top) && !existsSync(top)) return;
-        before = tellBehind(`What links in ${folder} lead to changed`, await read(linkTarget), before, tell);
-      },
     });
+  }
+  if (below !== null) {
+    const { folder } = below;
+    await watch(folder, `Settings of agents in folders of ${folder} changed`, [], (targetOf, known) => readBelow(below, top ?? folder, { ...reach, targetOf }, known));
   }
   return { notes, watched };
 }
