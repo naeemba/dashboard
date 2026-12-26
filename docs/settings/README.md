@@ -25,10 +25,11 @@ structure and the keys are the same with `appearance.v3` on or off; `settings-lo
 look draws, `settings-classic.ts` and `settings-v3.ts` are the two.
 
 In the v3 look each group is a box of rows, and a row ends in what Enter does on it (`controlOf`): a
-switch, a list's select control, the value in a box to type over, keycaps, or an Open or Reset
-button. The control is the row's drawing: a click on it is a click on the row. The stronger fill is
-where the keyboard is, the fainter keeps the place in the other list. Turning New look over redraws
-the open screen at once.
+switch, a list's select control, the value in a box to type over, keycaps, the host token beside a
+Copy button, or an Open or Reset button. A value too long for one line wraps, never cut short. The
+control is the row's drawing: a click on it is a click on the row. The stronger fill is where the
+keyboard is, the fainter keeps the place in the other list. Turning New look over redraws the open
+screen at once.
 
 The search box over both has the keyboard when the screen opens. Every word typed must be in a row's
 name, its sentence, the line it writes in settings.json (`jobs.slots`) or the titles over it. Rows
@@ -54,7 +55,7 @@ was open.
 
 A row you type into opens a box with Save and Cancel under it, each beside its key
 (settings-decision-4). Clicking away from the box keeps what was typed too. A row with a known set
-of values lists them instead: Theme, Font and the budget's Limit.
+of values lists them instead: Theme, Font, Agent and the budget's Limit.
 
 A click on a row does what Enter does there, and one on a section opens it. A row that is not as
 shipped shows its default under its value, or beside its name in the v3 look; the keys line names
@@ -311,11 +312,16 @@ Folders: `src/main/settings/`, `src/shared/settings/`, `src/renderer/settings/`.
   `.env` are in)
 - the screen: `settings-sections.ts`, what each section lists and what is shipped;
   `settings-place.ts`, the search, the walking and what each key does; `settings-view.ts` and
-  `settings.css`, the drawing. A new setting is a row in `settings-sections.ts`
+  `settings.css`, the frame, the lists of sections and what a row does. A new setting is a row in
+  `settings-sections.ts`
+- how a row is drawn: `settings-look.ts`, what a look answers; `settings-classic.ts`, the look with
+  `appearance.v3` off, and `settings-v3.ts` with `settings-v3.css`, the one with it on. A change to
+  a row's drawing is made in both
 - `font-choice.ts`: the Font row's list, and which installed fonts are monospace
 - `rebind-notice.ts`: what the screen says after a rebind when the Claude screen or its box answers
   that key first;
-- `settings-rows.ts`: a row's kinds, its line in the file and its reset;
+- `settings-rows.ts`: a row's kinds, its line in the file, its reset and the control it
+  ends in (`controlOf`);
   what a row's typed box makes of the settings, or the sentence refusing it, is
   `editedSettings` in `settings-rows.ts`
 - the app's writes go through settings.write and `budget --cap`'s and `--pace`'s
