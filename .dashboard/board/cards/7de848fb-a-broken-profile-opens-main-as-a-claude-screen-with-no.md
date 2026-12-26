@@ -1,13 +1,16 @@
 ---
 id: 7de848fb-5395-4814-a5b2-a8edc0240c72
 title: A broken profile opens main as a Claude screen with no sandbox, without a word
-column: Backlog
-order: 94
+column: Doing
+order: 4
 priority: high
 milestone: v3
 parent: null
+branch: a-broken-profile-opens-main-as-a-claude-scr
+assignee: Naeem Baghi
+agent: terminal 3
 createdAt: 2026-12-26T15:22:45.621Z
-updatedAt: 2026-12-26T15:22:45.621Z
+updatedAt: 2026-12-26T23:23:06.602Z
 ---
 
 Found reading #812 while merging it into #793. When a rule names a profile that is broken, or an agent the app does not know, runnerAgent (runner-agent.ts) returns null and the page falls back to a Claude screen. Someone who mistypes the agent in a profile meant to hold main to the sandbox gets a main with no sandbox, and nothing says so. On a machine with no Claude it opens a screen that cannot work.
