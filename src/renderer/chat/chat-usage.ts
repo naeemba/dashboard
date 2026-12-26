@@ -7,8 +7,8 @@ import { formatTokens, WEEK_DAYS, weekdayIndex, type UsageSnapshot } from '../..
 import { baseName } from '../../shared/app/base-name';
 import { clockTime, toneOf, type ChatMeasure, type PlanWindow, type RateLimits, type StatusTone } from '../../shared/chat/chat-status';
 
-// The usage popup's rows, opened from the plan meters in a Claude screen's foot: every limit window
-// the session reported, then the plan, the budget and how old the reading is, then the tokens the
+// The usage popup's rows, opened from the plan meters on the status bar: every limit window the
+// session reported, then the plan, the budget and how old the reading is, then the tokens the
 // app counted itself by project. Read from the last measure, never asked again; a window the session
 // did not report is left out rather than read as 0%. chat-usage-view.ts draws them.
 

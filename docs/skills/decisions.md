@@ -71,3 +71,23 @@ ever launched with it on, is left.
 The folder serves every session on the machine, so the file stays while the feature is on for any
 project. A session in a project it is off for is started with `skillOverrides` setting that skill to
 `off`; one started outside the app reads it still.
+
+## skills-decision-6: Nothing is written to `~/.claude` on a machine without Claude
+
+2026-12-26. With no Claude on the machine every launch made `~/.claude`, with five skills, the board
+guard and a `settings.json` that runs it. The app has to work without Claude and leave no trace of
+it, so skills and guard wait for a folder of Claude's, which Claude makes as it runs or signs in, or
+for a session of it to start.
+
+A look for a `claude` program was turned down: the app brings its own, and one installed but never
+run reads no skill yet. Who installs Claude and picks it on the welcome screen or in the settings'
+Agent row gets the skills with that choice, anybody else as the app starts a Claude session or at
+the next launch. A session's start does not look for the folder: its hooks run
+`~/.claude/dashboard/board.js`, and with that missing Claude Code lets every call through.
+
+The folder is `~/.claude` or the one `CLAUDE_CONFIG_DIR` names. With the second the files still go
+to `~/.claude`, where the guard is run from, though a Claude with its folder elsewhere does not read
+the skills there.
+
+One limit. A folder an earlier build made on a machine with no Claude counts as Claude's, and goes
+on being refreshed: delete it to be rid of it.

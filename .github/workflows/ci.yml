@@ -49,6 +49,32 @@ jobs:
       - run: pnpm run package
       - run: node scripts/command-bundles-step.mjs .vite/build
 
+  # The app from its .deb on a machine with no Claude, driven by keys on the stand-in agent
+  # (docs/workflow/README.md#the-clean-machine). A job of its own, so it holds up no other check.
+  clean-machine:
+    # Not for a board write, which is a push of its own and most of main's.
+    if: github.event_name != 'push' || !startsWith(github.event.head_commit.message, 'board:')
+    # As the release's Linux leg: a .deb built on a newer one does not start on an older system.
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run make --targets deb
+      - run: scripts/clean-machine/run.sh
+      # The pictures and the window's text of a run that failed.
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: clean-machine
+          path: out/clean-machine
+          retention-days: 7
+
   # Windows is a target since #191. Lint is left to the Ubuntu job: it reads the same files on any platform.
   windows:
     runs-on: windows-latest

@@ -1,0 +1,6 @@
+#!/bin/sh
+# The scripted stand-in under the name of an agent the app has a recipe for. ACP_VERSION is in a file, not
+# the environment: the version is the machine's, whoever starts the program.
+export STAND_IN_MODELS=stand-in/plain,stand-in/careful STAND_IN_MODES=plan,build
+export STAND_IN_SESSIONS="$HOME/.local/share/opencode/stand-in-sessions"
+exec node /opt/stand-in/stand-in-agent.ts "$(cat "$HOME/acp-version")"

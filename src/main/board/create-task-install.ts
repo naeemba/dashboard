@@ -6,7 +6,7 @@ import { markCommonJs, replaceFileIfChanged } from '../app/replace-file';
 import { skillFile, skillFolder } from '../skills/skill-folder';
 
 // /create-task and the program it runs, which install-skills.ts writes under ~/.claude at every
-// launch so an upgrade reaches it with no step of its own.
+// launch once there is a Claude (skills-decision-6), so an upgrade reaches it with no step of its own.
 //
 // A skill, not a file in ~/.claude/commands: commands/ is often a link into a dotfiles repo, and
 // writing there would edit somebody's dotfiles. skills/<name>/ is a folder of its own, and it keeps

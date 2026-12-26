@@ -74,16 +74,18 @@ export type StatusMeter = { label: string; percentage: number; tone: StatusTone;
 export const meter = (label: string, percentage: number, detail: string | null): StatusMeter => ({ label, percentage, tone: toneOf(percentage), detail });
 export const contextMeter = ({ percentage, used, size }: ChatMeasure['context']): StatusMeter => meter('context', percentage, `${formatTokens(used)} / ${formatTokens(size)}`);
 
-// The context window and the plan's two limits, as Claude Code's status line orders them. The
-// seven-day reset is days off and Claude Code leaves it out; only the five-hour one is said.
-export function statusMeters(measure: ChatMeasure): StatusMeter[] {
-  const meters = [contextMeter(measure.context)];
-  const { fiveHour, sevenDay } = measure;
-  if (fiveHour) {
+// The plan's two limits, as Claude Code's status line orders them. The seven-day reset is days off and
+// Claude Code leaves it out; only the five-hour one is said. They stand on the status bar with no
+// session running to read them again, so a window that has reset since is left out: its figure is the
+// last window's.
+export function planMeters({ fiveHour, sevenDay }: Pick<ChatMeasure, 'fiveHour' | 'sevenDay'>, now: number): StatusMeter[] {
+  const meters: StatusMeter[] = [];
+  const stands = (window: UsageWindow | null): window is UsageWindow => window !== null && !(window.resetsAt && Date.parse(window.resetsAt) <= now);
+  if (stands(fiveHour)) {
     const reset = fiveHour.resetsAt ? clockTime(fiveHour.resetsAt) : null;
     meters.push(meter('5h', fiveHour.percentage, reset ? `resets ${reset}` : null));
   }
-  if (sevenDay) meters.push(meter('7d', sevenDay.percentage, null));
+  if (stands(sevenDay)) meters.push(meter('7d', sevenDay.percentage, null));
   return meters;
 }
 

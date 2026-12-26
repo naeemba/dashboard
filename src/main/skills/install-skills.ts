@@ -29,8 +29,8 @@ const TEXT_SKILLS: Record<Exclude<AppSkill, 'create-task'>, () => string> = {
 const WRITTEN_FILE = 'skills-written.json';
 const hashOf = (text: string): string => createHash('sha256').update(text).digest('hex');
 
-// Every skill the app puts under ~/.claude/skills, refreshed from this build at each launch and when a
-// feature is turned on or off, one of a feature that is off for every project taken away. Answers
+// Every skill the app puts under ~/.claude/skills, refreshed from this build each time skillRefresh says
+// so (skills-decision-6), one of a feature that is off for every project taken away. Answers
 // a line to log for each one it could not write: a failure costs that skill, never the launch or
 // the other skills. `buildFolder` holds create-task-cli-entry.js, the program /create-task runs.
 export function installSkills(home: string, buildFolder: string, userData: string): string[] {

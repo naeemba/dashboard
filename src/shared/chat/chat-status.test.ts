@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clockTime, measureOf, modelTone, statusMeters, toneOf, workingLine, type ChatMeasure } from './chat-status';
+import { clockTime, measureOf, modelTone, planMeters, toneOf, workingLine, type ChatMeasure } from './chat-status';
 
 const models = [
   { value: 'default', resolvedModel: 'claude-opus-5-5', displayName: 'Default (recommended)', description: '' },
@@ -35,23 +35,28 @@ describe('measureOf', () => {
   });
 });
 
-describe('statusMeters', () => {
+describe('planMeters', () => {
   const measure: ChatMeasure = {
     context: { percentage: 7.4, used: 70_400, size: 1_000_000 }, model: 'Opus 5.5',
     fiveHour: { percentage: 25.9, resetsAt: new Date(2026, 9, 30, 7, 19).toISOString() }, sevenDay: { percentage: 89, resetsAt: null },
     plan: null, breakdown: empty, at: 0,
   };
 
-  it('carries the context and both plan limits, each with its colour and what else it says', () => {
-    expect(statusMeters(measure)).toEqual([
-      { label: 'context', percentage: 7.4, tone: 'green', detail: '70.4K / 1M' },
+  it('carries both plan limits, each with its colour and what else it says', () => {
+    expect(planMeters(measure, 0)).toEqual([
       { label: '5h', percentage: 25.9, tone: 'green', detail: 'resets 7:19am' },
       { label: '7d', percentage: 89, tone: 'yellow', detail: null },
     ]);
   });
 
   it('leaves out a limit the plan does not have', () => {
-    expect(statusMeters({ ...measure, fiveHour: null, sevenDay: null }).map((each) => each.label)).toEqual(['context']);
+    expect(planMeters({ ...measure, fiveHour: null }, 0).map((each) => each.label)).toEqual(['7d']);
+    expect(planMeters({ fiveHour: null, sevenDay: null }, 0)).toEqual([]);
+  });
+
+  it('leaves out a window that has reset since it was read', () => {
+    const past = new Date(2026, 9, 30, 7, 20).getTime();
+    expect(planMeters(measure, past).map((each) => each.label)).toEqual(['7d']);
   });
 });
 

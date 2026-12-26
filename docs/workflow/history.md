@@ -243,3 +243,5 @@ One line per merged change: date and why.
   (workflow-decision-21)
 - 2026-12-26 — `core.test.ts` loads core before its test starts: on a busy machine the load alone
   passed the 5 s limit and turned full checks red (workflow-decision-15)
+- 2026-12-26 — CI installs the `.deb` on a clean machine with no Claude and uses it there on the
+  stand-in agent, over both versions of ACP

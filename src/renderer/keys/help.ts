@@ -24,8 +24,8 @@ export const BLURB_WORD_LIMIT = 60;
 
 export const BLURBS: Record<Mode | ActionGroup | 'agent' | 'lacking', string> = {
   terminals: 'Main, your chosen agent, left; worker panes named for their task down the right, screens '
-    + 'or terminals; New buttons open yours. Drag lines to resize, grips to move. Yellow: a worker '
-    + 'waits on you; green: done; both chime, named top right; the jump key reaches yellow. Panes outlive '
+    + 'or terminals; New buttons open yours. Drag gaps to resize, grips to move. A header\'s dot: yellow '
+    + 'working, red waiting on you, green ready; red chimes, the jump key goes there. Panes outlive '
     + 'restarts. Ctrl+C interrupts; off a mac copy and paste have keys.',
   nvim: 'One nvim filling the window, started the first time you press the nvim key here, not at '
     + 'launch, and kept through a restart. Quit it and Enter starts it again. The scrollback key on the terminals screen sends a '

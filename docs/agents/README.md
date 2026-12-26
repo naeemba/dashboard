@@ -271,7 +271,7 @@ session's lines in the records (agents-decision-11). What is its own:
   the line under the message, stops the turn, and the message goes then. Up in
   the empty box takes it back.
 - **A question** comes with the choices the agent gave, or as a form, a field at a time. The
-  pane turns yellow, and its manager row takes a digit only for a command it
+  pane's border turns red, and its manager row takes a digit only for a command it
   shows whole.
 - **The model menu** lists every agent's models, below. `/model` is always there, as it
   leads to another agent when this one has no models or did not start.
@@ -706,8 +706,10 @@ request of ours that breaks the protocol. The tests start it as a real process,
 on Windows too, and put both versions through the same cases. Its environment says
 which models it has, whether the person is signed in and how its limit stands
 (`STAND_IN_MODELS`, `STAND_IN_SIGN_IN`, `STAND_IN_LIMIT`), whether it takes instructions at
-system level (`STAND_IN_INSTRUCTIONS`), and in which words it refuses a session
-(`STAND_IN_REFUSAL`).
+system level (`STAND_IN_INSTRUCTIONS`), in which words it refuses a session (`STAND_IN_REFUSAL`),
+its modes (`STAND_IN_MODES`) and the file it keeps its sessions in (`STAND_IN_SESSIONS`), so that
+one can be resumed after a stop. [The clean machine](../workflow/README.md#the-clean-machine) runs
+it under the name `opencode`.
 
 ## Files
 

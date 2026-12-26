@@ -1,11 +1,11 @@
 import type { CacheWarmth } from '../../shared/usage/cache-warmth';
 import { FOOT_EFFORT, FOOT_MODE, FOOT_MODEL } from './foot-choices';
-import { modelTone, statusMeters, type ChatMeasure, type StatusMeter, type StatusTone, type FootState } from '../../shared/chat/chat-status';
+import { contextMeter, modelTone, type ChatMeasure, type StatusMeter, type StatusTone, type FootState } from '../../shared/chat/chat-status';
 
-// The row under the Claude screen's box as DOM: on the left the model, the mode, the effort, what
-// Claude is doing and how its workers stand; on the right the meters Claude Code's status line
-// carries and the button that reads them again, whether the prompt cache is warm, then the version. What the meters say is
-// chat-status.ts's; this only builds the elements.
+// The row under the Claude screen's box as DOM, one line however narrow the pane: on the left the model,
+// the mode, the effort, what Claude is doing and how its workers stand; on the right how full the context
+// is. The plan's limits are the account's, not the pane's, so they stand once on the status bar
+// (usage-bar.ts). What a meter says is chat-status.ts's; this only builds the elements.
 
 const STATE_LABELS: Record<FootState, string> = { ready: 'ready', working: 'working', waiting: 'waiting on you' };
 
@@ -66,25 +66,26 @@ export const FOOT_WORKERS = 'chat-foot-workers';
 // The context meter, which a click opens the context popup from (chat-context-view.ts).
 export const FOOT_CONTEXT = 'chat-foot-context';
 
-// The plan meters, five-hour and seven-day, which a click opens the usage popup from (chat-usage-view.ts).
-export const FOOT_USAGE = 'chat-foot-usage';
+// A meter as a foot shows it, its detail in the tooltip: the foot is one line, however narrow the pane.
+export function footMeter(each: StatusMeter, note = ''): HTMLElement {
+  const drawn = meterOf({ ...each, detail: null });
+  drawn.title = [each.detail, note].filter(Boolean).join(' · ');
+  return drawn;
+}
 
-export function footSides(model: string, mode: string, effort: string, ultrathink: boolean, state: FootState, measured: ChatMeasure | null, cache: CacheWarmth | null, version: string | null, workers: string, refresh: HTMLElement): HTMLElement[] {
+// What the context meter's tooltip and its popup's heading add to its figures: whether the prompt cache
+// is warm, then Claude Code's version.
+export function contextNote(cache: CacheWarmth | null, version: string | null): string {
+  return [cache?.text, version && `v${version}`].filter(Boolean).join(' · ');
+}
+
+export function footSides(model: string, mode: string, effort: string, ultrathink: boolean, state: FootState, measured: ChatMeasure | null, note: string, workers: string): HTMLElement[] {
   const effortName = piece(FOOT_EFFORT, effort);
   effortName.classList.toggle('ultrathink', ultrathink);
   const chosen = footSide(modelName(model), piece(FOOT_MODE, mode), effortName, stateName(state));
   if (workers) chosen.append(piece(FOOT_WORKERS, workers));
-  const meters = footSide();
-  for (const each of measured ? statusMeters(measured) : []) {
-    const meter = meterOf(each);
-    meter.classList.add(each.label === 'context' ? FOOT_CONTEXT : FOOT_USAGE);
-    meters.append(meter);
-  }
-  // The refresh button, after the meters it reads again; the view keeps the one element, so its spin
-  // survives a redraw.
-  if (measured) meters.append(refresh);
-  // Whether the prompt cache is warm, beside the meters: green, yellow in its last five minutes.
-  if (cache) meters.append(toned(piece('chat-foot-cache', cache.text), cache.tone));
-  if (version) meters.append(piece('chat-foot-version', `v${version}`));
-  return [chosen, meters];
+  if (!measured) return [chosen];
+  const context = footMeter(contextMeter(measured.context), note);
+  context.classList.add(FOOT_CONTEXT);
+  return [chosen, footSide(context)];
 }
