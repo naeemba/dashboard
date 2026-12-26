@@ -11,7 +11,7 @@ pullRequest: 800
 assignee: Naeem Baghi
 agent: terminal 11
 createdAt: 2026-12-25T21:10:03.811Z
-updatedAt: 2026-12-25T23:27:29.433Z
+updatedAt: 2026-12-26T00:05:52.224Z
 ---
 
 Build the welcome screen from the approved mockup: ~/Documents/dashboard-v3/welcome-screen/ on this machine (welcome-screen.html, the PNGs, source/). It is the first launch of stage 2 in docs/research/v3-plan-details.md. Read the mockup and its source first; it holds the words, the spacing and the keys.
@@ -53,3 +53,7 @@ Pull request #800 opened: Open a welcome screen at a new user's first launch htt
 <!-- comment 2026-12-25T23:27:29.433Z -->
 
 No review worktree: 1:6 is idle (done) and holds /home/sharp/Workspace/personal/dashboard.worktrees/v3-stage-2-the-welcome-screen-for-a-first-l: pane send 1:6 to continue it, or pane release 1:6
+
+<!-- comment 2026-12-26T00:05:52.224Z -->
+
+Review loop on #800 converged in 3 rounds, CI passed on 17a3618df: ready to merge. 14 findings fixed, 1 rejected as out of scope (font licences, issue #805). Still short of the card, and said on the screen: the chosen agent does not yet run main, the workers main dispatches or the manager, which stay on Claude's screen with no sandbox; it reaches only agents opened with New Agent.
