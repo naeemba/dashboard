@@ -1,0 +1,15 @@
+---
+id: ebcfb6dd-bf04-4a88-8757-88f164f40e28
+title: Links in an agent's sheet are the browser's dark blue
+column: Backlog
+order: 97
+priority: medium
+parent: null
+createdAt: 2026-12-26T23:41:22.802Z
+updatedAt: 2026-12-26T23:41:22.802Z
+---
+
+Open an agent from the task strip on the Claude screen: a file or pane link in the prompt it was given, in a tool's output or in a notice is rgb(0, 0, 238), close to unreadable on a dark page, in both looks. The link colour in src/renderer/chat/chat.css names .chat a, .chat-btw-answer a and .chat-text a, and the sheet hangs off the body, outside .chat. Name .chat-agent-dialog a there and in the hover rule.
+
+Issue: https://github.com/naeemba/dashboard/issues/822
+Review: https://github.com/naeemba/dashboard/pull/820#discussion_r5063495413

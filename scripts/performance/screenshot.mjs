@@ -1,6 +1,6 @@
 // A pull request's pictures of the app in one command: stages the screenshot demo (stage-screenshots.sh)
 // in a new folder, runs it on a headless weston, runs the steps given (keys, typed text, waits), shoots
-// the window under the default theme and Catppuccin Mocha, optionally pushes the pictures to the orphan
+// the window under the default theme, Catppuccin Mocha or GitHub Light, optionally pushes the pictures to the orphan
 // branch screenshots/<name>, and tears down only what it started. Never the installed app
 // (workflow-rule-1): the demo has its own HOME, user data, compositor and ports, the ports picked per
 // run, so runs in several worktrees go at once. docs/performance/README.md has the details.
@@ -13,8 +13,9 @@ import { parseArguments, rawUrl, shotFiles, treeLines } from './screenshot-plan.
 
 const here = path.dirname(new URL(import.meta.url).pathname);
 const repository = path.resolve(here, '../..');
-// The built-in theme's id, and its background, which says the window has taken it.
-const MOCHA = { id: 'catppuccin-mocha', background: '#1e1e2e' };
+// Each built-in theme's id, and its background, which says the window has taken it. The default is what
+// the demo starts in.
+const CHOSEN = { mocha: { id: 'catppuccin-mocha', background: '#1e1e2e' }, light: { id: 'github-light', background: '#ffffff' } };
 
 let options;
 try { options = parseArguments(process.argv.slice(2)); } catch (error) { console.error(error.message); process.exit(2); }
@@ -52,11 +53,12 @@ try {
     }
     await wait(500);
     for (const { theme, file } of shots) {
-      if (theme === 'mocha') {
-        changeSettings({ theme: MOCHA.id });
+      const chosen = CHOSEN[theme];
+      if (chosen) {
+        changeSettings({ theme: chosen.id });
         await retry(async () => {
           const background = await page.evaluate(`document.documentElement.style.getPropertyValue('--background')`);
-          if (background !== MOCHA.background) throw new Error('the demo did not take the Mocha theme');
+          if (background !== chosen.background) throw new Error(`the demo did not take the ${theme} theme`);
         }, 10000, 100);
         await wait(300);
       }

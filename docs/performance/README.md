@@ -130,7 +130,7 @@ read-only task that starts three workers, then take each picture with DevTools
 
 ### A pull request's screenshots
 
-    node scripts/performance/screenshot.mjs shots/board.png Ctrl+B [--theme default|mocha|both] [--look today|v3] [--settle 10] [--push <name>]
+    node scripts/performance/screenshot.mjs shots/board.png Ctrl+B [--theme default|mocha|light|both|dark-and-light] [--look today|v3] [--settle 10] [--push <name>]
     node scripts/performance/screenshot.mjs shots/task.png --type "run the tests" Enter --wait 20 --width 900
 
 After a `pnpm run package` build, it runs `stage-screenshots.sh` through
@@ -145,8 +145,9 @@ before the first step, and `--look v3` turns `appearance.v3` on in the demo's se
 `default` is then Near Black. Then it shoots the window. Both themes (the default) write
 `shots/default-board.png`, then put Catppuccin Mocha in the demo's settings file, which the app
 watches, wait for the window to take it, and write `shots/mocha-board.png` from the same window; one
-theme writes the file named. It then kills the demo, stops only a weston it started, and deletes the
-demo folder, Ctrl+C included. `--push <name>` adds the pictures to the orphan branch
+theme writes the file named. `--theme dark-and-light` does the same with GitHub Light in Mocha's
+place, into `shots/light-board.png`. It then kills the demo, stops only a weston it started, and
+deletes the demo folder, Ctrl+C included. `--push <name>` adds the pictures to the orphan branch
 `screenshots/<name>` on origin through git's plumbing, leaving the worktree and its index alone, and
 prints a markdown image line per picture for the pull request's body. A run takes about 20 seconds;
 a different state is another run.

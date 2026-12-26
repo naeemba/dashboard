@@ -374,8 +374,7 @@ export function openSettings(
     async function pickNewChat(): Promise<void> {
       const { profile } = await readNewChats();
       const menu = agentMenu({ read: async () => (await profiles.readWelcome()).agents, chat: { agent: null, models: undefined }, on: profile, failed: newChatsFailed });
-      // Under a name of its own: the chat screens open the same list, and move to the v3 look on their own.
-      const item = menu.item(await chosenFrom({ ...menu.sheet, name: 'agent-picker' }));
+      const item = menu.item(await chosenFrom(menu.sheet));
       if (item === undefined) return;
       if (item.why !== undefined) return say(item.why);
       const saved = await profiles.saveProfile({ agent: item.agent, ...(item.model !== null && { model: item.model }) })

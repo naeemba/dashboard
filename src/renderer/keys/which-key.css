@@ -77,6 +77,18 @@
   white-space: nowrap;
 }
 
+/* The v3 look. Never the empty panel: it has to go on painting nothing. */
+html.v3 .which-key:not(:empty) {
+  --text: var(--base-text);
+  --muted: var(--base-muted);
+  --surface-raised: var(--base-raised);
+  padding: var(--space-12) var(--space-16);
+  border: none;
+  background: var(--base-overlay);
+  box-shadow: var(--elevation-popup);
+  line-height: var(--type-row-line);
+}
+
 /* Each class above that sets display beats the browser's own [hidden] (conventions-rule-3). */
 .which-key-row[hidden],
 .which-key-key[hidden] {
