@@ -1,20 +1,26 @@
 import { emptyFilter, filterFromStored, filterParts, filterSummary, type BoardFilter } from './board-filter';
 import { sortFromStored, SORT_WORDS, SORTS, type BoardSort } from './board-sort';
+import { DISPLAY_FIELDS, DISPLAY_WORDS, displayFromStored, toggledDisplay, type DisplayField } from './card-display';
 import { openFilterDialog } from './filter-dialog';
-import { iconButton, iconOnlyButton, type IconName } from '../app/icons';
+import { icon, iconButton, iconOnlyButton, type IconName } from '../app/icons';
 import { searchOverlay } from '../app/overlay';
+import { drawGlyph, priorityGlyph } from '../parts/glyphs';
+import { tickOptions } from '../parts/select';
 import { markedRows } from '../../shared/app/fuzzy';
 
-// The right side of the board's top row: the search box, the sort menu and the filter button, and the
-// filter and sort they set, kept per project until reset. Every control is drawn, its key on its
+// The right side of the board's top row: the search box, the sort menu, the filter button and the
+// Display menu, and what they set, kept per project in the window's storage. Every control is drawn, its key on its
 // tooltip, so none is a key you have to know about.
 export type BoardToolbar = {
   filter(): BoardFilter;
   sort(): BoardSort;
+  // The fields every card draws.
+  display(): readonly DisplayField[];
   setFilter(filter: BoardFilter): void;
   resetFilter(): void;
   openFilter(): void;
   pickSort(): Promise<void>;
+  pickDisplay(): Promise<void>;
   // Drawn from the filter and sort the render already read. `shown` and `total` count the cards
   // drawn and the cards on the board, for the filter's tooltip.
   element(currentFilter: BoardFilter, currentSort: BoardSort, shown: number, total: number): HTMLElement;
@@ -31,6 +37,12 @@ export type ToolbarPorts = {
 
 const FILTER_KEY = 'board-filter:';
 const SORT_KEY = 'board-sort:';
+const DISPLAY_KEY = 'board-display:';
+
+const DISPLAY_GLYPHS: Record<Exclude<DisplayField, 'priority'>, IconName> = {
+  milestone: 'milestone', branch: 'branch', pullRequest: 'pullRequest', assignee: 'assignee', age: 'calendar',
+  comments: 'comments', subtasks: 'parent',
+};
 
 function control(className: string, glyph: IconName, label: string, title: string, onClick: () => void): HTMLButtonElement {
   const button = iconButton(`board-control ${className}`, glyph, label, onClick);
@@ -44,6 +56,9 @@ export function createBoardToolbar(projectPath: string, ports: ToolbarPorts): Bo
   // manager each draw a board for the same project.
   const filter = () => filterFromStored(localStorage.getItem(FILTER_KEY + projectPath));
   const sort = () => sortFromStored(localStorage.getItem(SORT_KEY + projectPath));
+
+  const display = () => displayFromStored(localStorage.getItem(DISPLAY_KEY + projectPath));
+  const displayButton = control('board-display-button', 'display', 'Display', 'Choose the fields every card shows (V)', () => void pickDisplay());
 
   function setFilter(next: BoardFilter): void {
     localStorage.setItem(FILTER_KEY + projectPath, JSON.stringify(next));
@@ -80,6 +95,24 @@ export function createBoardToolbar(projectPath: string, ports: ToolbarPorts): Bo
     ports.settled(false);
   }
 
+  // Each tick redraws the cards behind the menu, so you see what a field adds as you choose it.
+  async function pickDisplay(): Promise<void> {
+    // On the manager's page the board's top row can be scrolled off, and the menu opens beside it.
+    displayButton.scrollIntoView({ block: 'nearest' });
+    await tickOptions<DisplayField>(displayButton, {
+      heading: 'Show on every card',
+      options: DISPLAY_FIELDS.map((field) => ({
+        name: DISPLAY_WORDS[field], value: field, glyph: field === 'priority' ? drawGlyph(priorityGlyph('high')) : icon(DISPLAY_GLYPHS[field]),
+      })),
+      isOn: (field) => display().includes(field),
+      toggle: (field) => {
+        localStorage.setItem(DISPLAY_KEY + projectPath, JSON.stringify(toggledDisplay(display(), field)));
+        ports.changed();
+      },
+    });
+    ports.settled(false);
+  }
+
   function element(currentFilter: BoardFilter, currentSort: BoardSort, shown: number, total: number): HTMLElement {
     const right = document.createElement('div');
     right.className = 'board-top-right';
@@ -91,7 +124,7 @@ export function createBoardToolbar(projectPath: string, ports: ToolbarPorts): Bo
     sortButton.classList.toggle('active', currentSort !== 'own');
     const parts = filterParts(currentFilter);
     if (parts.length === 0) {
-      right.append(search, sortButton, control('board-filter-button', 'filter', 'Filter', 'Filter the board (F)', openFilter));
+      right.append(search, sortButton, control('board-filter-button', 'filter', 'Filter', 'Filter the board (F)', openFilter), displayButton);
       return right;
     }
     const summary = filterSummary(currentFilter);
@@ -101,9 +134,9 @@ export function createBoardToolbar(projectPath: string, ports: ToolbarPorts): Bo
     count.className = 'board-control-count';
     count.textContent = String(parts.length);
     filterButton.append(count);
-    right.append(search, sortButton, filterButton, iconOnlyButton('board-filter-reset', 'reset', 'Reset the filter (Shift+F)', resetFilter));
+    right.append(search, sortButton, filterButton, iconOnlyButton('board-filter-reset', 'reset', 'Reset the filter (Shift+F)', resetFilter), displayButton);
     return right;
   }
 
-  return { filter, sort, setFilter, resetFilter, openFilter, pickSort, element };
+  return { filter, sort, display, setFilter, resetFilter, openFilter, pickSort, pickDisplay, element };
 }

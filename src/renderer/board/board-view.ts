@@ -76,6 +76,7 @@ import {
 } from './board-state';
 import type { BoardShown, DashboardBridge, WorktreeEntry } from '../../shared/app/bridge';
 import { cardRows } from './card-search';
+import type { DisplayField } from './card-display';
 import { cardItem } from './card-item';
 import { createMilestoneRow, pickMilestoneName } from './milestone-row';
 import { ALL_CARDS, inMilestone, viewLabel, viewShowing, type MilestoneView, type Waiting } from '../../shared/board/milestones';
@@ -435,12 +436,13 @@ export function createBoardView(options: BoardOptions): BoardView {
     return cardEditor(field, value, (typed, goingTo) => commitEditing(field, typed, goingTo), () => editing === field);
   }
 
-  function renderCard(card: Card, selected: boolean): HTMLElement {
+  function renderCard(card: Card, selected: boolean, fields: readonly DisplayField[]): HTMLElement {
     const item = cardItem(card, selected, {
       board: state.board,
       editing,
       flying: inFlight.get(card.id),
       pullRequestStatus: pullRequests[card.id]?.status,
+      shown: fields,
       editor: renderEditor,
     });
     item.classList.toggle('marked', marked.has(card.id));
@@ -546,6 +548,7 @@ export function createBoardView(options: BoardOptions): BoardView {
     const asked = waiting();
     showing = { view: shown, facts: cardFacts(state.board, asked, [...inFlight.values()]), sort: toolbar.sort() };
     const filter = toolbar.filter();
+    const fields = toolbar.display();
     const drawn = drawnRows(state.board, filter, Date.now(), state.selection, editing !== null, changedCardId, showing);
     visible = drawn.visible;
     if (drawn.selection !== state.selection) state = { ...state, selection: drawn.selection };
@@ -563,7 +566,7 @@ export function createBoardView(options: BoardOptions): BoardView {
       heading.append(icon(columnIcon(column.name)), column.name, count);
       const list = document.createElement('ul');
       list.append(...visible[columnIndex].map((cardIndex) =>
-        renderCard(column.cards[cardIndex], columnIndex === state.selection.column && cardIndex === state.selection.card)));
+        renderCard(column.cards[cardIndex], columnIndex === state.selection.column && cardIndex === state.selection.card, fields)));
       dragging.column(section, list, columnIndex);
       if (visible[columnIndex].length === 0) {
         const empty = document.createElement('p');
@@ -853,6 +856,7 @@ export function createBoardView(options: BoardOptions): BoardView {
         case 'board-edit': return startEditing(action.field);
         case 'board-priority': return change(cyclePriority(state.board, state.selection));
         case 'board-sort': return void toolbar.pickSort();
+        case 'board-display': return void toolbar.pickDisplay();
         case 'board-filter': return toolbar.openFilter();
         case 'board-filter-reset': return toolbar.resetFilter();
         case 'board-add':

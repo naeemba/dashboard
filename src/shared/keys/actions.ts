@@ -71,6 +71,7 @@ export type Action =
   | { kind: 'board-sort' }
   | { kind: 'board-filter' }
   | { kind: 'board-filter-reset' }
+  | { kind: 'board-display' }
   | { kind: 'board-undo' }
   | { kind: 'board-milestone-next' }
   | { kind: 'board-milestone-pick' }
