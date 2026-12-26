@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
 import { open } from 'node:fs/promises';
 import path from 'node:path';
-import { splitHost, sshPlace, type GitPlace } from './address';
+import { addressKind, splitHost, sshPlace, type GitPlace } from './address';
 import type { DoorReply, DoorRequest } from './door-protocol';
 import { PUSH } from './git-words';
 import type { OutsideRepository } from './outside-repository';
@@ -22,7 +22,7 @@ const HANDED_TO = 'dashboard';
 // the name as it is written, and tries a protocol of its own over ssh first.
 function placesOf(address: string, isWholeServer: boolean): string[] {
   const place = sshPlace(address);
-  if (place === null) return URL.canParse(address) ? [isWholeServer ? new URL(address).origin : address] : [];
+  if (place === null) return addressKind(address) === 'http' && URL.canParse(address) ? [isWholeServer ? new URL(address).origin : address] : [];
   const { name } = splitHost(place.host);
   const below = isWholeServer ? '' : `/${place.path.replace(/^\/+/, '')}`;
   return [`https://${name}${below}`, `ssh://${name}${place.port === null ? '' : `:${place.port}`}${below}`];
@@ -35,8 +35,8 @@ const OWN_AGENT = /^lfs\.(.+\.)?standalonetransferagent$/;
 // goes to any other server by itself, and to all when the person has it use a program of their own.
 export async function lfsSettings(repository: OutsideRepository, helper: string): Promise<[string, string][]> {
   if (repository.allNames.some((name) => OWN_AGENT.test(name))) return [];
-  const [addresses, servers, lfsServers] = await Promise.all([repository.addresses(), serversReached(repository), repository.lfsServers()]);
-  const places = new Set([...addresses.flatMap(({ remote, address }) => placesOf(address, remote !== null)), ...servers, ...lfsServers.flatMap((server) => placesOf(server, false))]);
+  const [addresses, servers, lfsServers] = await Promise.all([repository.addresses(), serversReached(repository), Promise.all([true, false].map((isPush) => repository.lfsServers(isPush)))]);
+  const places = new Set([...addresses.flatMap(({ remote, address }) => placesOf(address, remote !== null)), ...servers, ...lfsServers.flat().flatMap((server) => placesOf(server, false))]);
   return [
     [`lfs.customtransfer.${HANDED_TO}.path`, helper],
     ...[...places].map((place): [string, string] => (place.startsWith('ssh:') ? [`lfs.${place}.sshtransfer`, 'never'] : [`lfs.${place}.standalonetransferagent`, HANDED_TO])),
@@ -57,15 +57,17 @@ function textOf(at: GitPlace): string | null {
 }
 
 async function goalOf({ at, isServer, operation }: Lfs, repository: OutsideRepository): Promise<{ address: string; isServer: boolean } | { refused: string }> {
+  const isPush = operation === 'upload';
   let place = at;
   if (isServer) {
-    const named = (await repository.lfsServers()).find((server) => isAt(at, server));
+    // Never a folder (`file://`): git-lfs would read and write it here, outside the sandbox.
+    const named = (await repository.lfsServers(isPush)).find((server) => addressKind(server) !== null && isAt(at, server));
     if (named !== undefined) return { address: named, isServer };
     const text = textOf(at) ?? '';
     if (!REPOSITORYS_OWN.test(text)) return { refused: notNamed(text) };
     place = text.replace(REPOSITORYS_OWN, '$1');
   }
-  const refusal = await reachRefusal(place, operation === 'upload', repository);
+  const refusal = await reachRefusal(place, isPush, repository);
   if (refusal !== null) return { refused: refusal };
   const address = textOf(place);
   return address === null ? { refused: 'the app takes no files of Git LFS to an address written like that' } : { address, isServer: false };

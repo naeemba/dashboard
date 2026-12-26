@@ -39,8 +39,8 @@ export type OutsideRepository = {
   setting(key: string): string | undefined;
   // Where git goes for the project, after the person's `insteadOf`.
   addresses(): Promise<ProjectAddress[]>;
-  // Servers for the files of Git LFS alone, from the same settings.
-  lfsServers(): Promise<string[]>;
+  // Servers for the files of Git LFS alone, from the same settings: the ones they go to, or come from.
+  lfsServers(isPush: boolean): Promise<string[]>;
   remotes: string[];
   // Every setting git sees in the agent's folder, by name alone: one an agent wrote is among them.
   allNames: string[];
@@ -143,15 +143,17 @@ export async function outsideRepository(place: OutsidePlace): Promise<OutsideRep
     remove();
     throw error;
   }
-  const valuesOf = (name: RegExp): string[] => settings.flatMap(({ key, value }) => (name.test(key) && value !== null ? [value] : []));
   return {
     folder, environment, remove, allNames,
     remotes: [...new Set(settings.flatMap(({ key }) => /^remote\.(.+)\.(?:url|pushurl)$/.exec(key)?.[1] ?? []))],
     setting: (key) => settings.findLast((one) => one.key === key)?.value ?? undefined,
-    addresses: () => addressesIn(valuesOf(SUBMODULE), { cwd: folder, environment }),
-    async lfsServers() {
-      const named = valuesOf(LFS_SERVER);
-      return named.length === 0 ? [] : (await addressesIn(named, { cwd: folder, environment })).flatMap(({ remote, address, isPush }) => (remote === null && !isPush ? [address] : []));
+    addresses: () => addressesIn(settings.flatMap(({ key, value }) => (SUBMODULE.test(key) && value !== null ? [value] : [])), { cwd: folder, environment }),
+    async lfsServers(isPush) {
+      const isNamed = (name: string): boolean => settings.some(({ key }) => key === name);
+      // One for pushes stands before the other, and `lfs.pushurl` before all.
+      const counts = (key: string): boolean => (key.endsWith('pushurl') ? isPush : !isPush || !(isNamed('lfs.pushurl') || isNamed(key.replace(/url$/, 'pushurl'))));
+      const named = settings.flatMap(({ key, value }) => (LFS_SERVER.test(key) && counts(key) && value !== null ? [value] : []));
+      return named.length === 0 ? [] : (await addressesIn(named, { cwd: folder, environment })).flatMap(({ remote, address, isPush: isPushRow }) => (remote === null && !isPushRow ? [address] : []));
     },
   };
 }

@@ -2,6 +2,7 @@ import { rmSync } from 'node:fs';
 import path from 'node:path';
 import { Readable } from 'node:stream';
 import { describe, expect, it } from 'vitest';
+import { realPlace } from '../app/real-path';
 import { git, useGitTestEnvironment } from '../board/create-task-git-fixture';
 import { write } from '../sandbox/sandbox-fixture';
 import { temporaryFolder } from '../testing/temporary-folder';
@@ -9,7 +10,7 @@ import type { DoorRequest } from './door-protocol';
 import { frames } from './frames';
 import { lfsPlace } from './helper-lfs';
 import { carryLfs, lfsSettings } from './lfs-outside';
-import type { OutsideRepository, ProjectAddress } from './outside-repository';
+import { outsideRepository, type OutsideRepository, type ProjectAddress } from './outside-repository';
 import type { PushesTo } from './pushed-refs';
 import { realGit } from './real-git';
 
@@ -68,8 +69,36 @@ describe('a file of Git LFS is refused outside', () => {
     }
   });
 
+  it('for a folder, which git-lfs would write outside the sandbox', async () => {
+    const at = 'file:///home/person/files';
+    const repository = { ...repositoryWith(), lfsServers: () => Promise.resolve([at]) };
+    expect(await carryLfs({ ...fine, at, isServer: true }, repository, { pushesTo: 'any' }, { incoming: frames(Readable.from([])), outgoing: process.stdout, gone: new Promise(() => undefined) })).toHaveProperty('refused');
+    expect(await lfsSettings(repository, '/door/helper')).toHaveLength(1);
+  });
+
   it('for an address git-lfs could read another way', async () => {
     expect(await refusal({ operation: 'download', at: { host: 'git@forge.test', port: null, path: 'a:b/c.git' } }, 'any', 'git@forge.test:owner/project.git')).toHaveProperty('refused', expect.stringContaining('written like that'));
+  });
+});
+
+describe('the servers for Git LFS that settings name', () => {
+  const serversOf = async (...settings: [string, string][]): Promise<{ to: string[]; from: string[] }> => {
+    const folder = temporaryFolder('lfs-servers-');
+    git(folder, 'init', '--quiet');
+    for (const [name, value] of settings) git(folder, 'config', name, value);
+    const repository = await outsideRepository({ folder, gitFolder: realPlace(path.join(folder, '.git')), hidden: [], isGitOpen: false, environment: { PATH: process.env.PATH ?? '' }, own: temporaryFolder('lfs-own-') });
+    try {
+      return { to: await repository.lfsServers(true), from: await repository.lfsServers(false) };
+    } finally {
+      repository.remove();
+    }
+  };
+
+  it('take files only where nothing else is named for a push', async () => {
+    const [one, two] = ['https://one.test/x', 'https://two.test/x'];
+    expect(await serversOf(['lfs.url', one])).toEqual({ to: [one], from: [one] });
+    expect(await serversOf(['remote.origin.lfsurl', one], ['remote.origin.lfspushurl', two])).toEqual({ to: [two], from: [one] });
+    expect(await serversOf(['remote.origin.lfsurl', one], ['lfs.pushurl', two])).toEqual({ to: [two], from: [one] });
   });
 });
 
