@@ -184,6 +184,8 @@ export type DashboardBridge = WelcomeBridge & {
   platform: string;
   getRecentProjects(): Promise<Project[]>;
   openProject(projectPath: string | null): Promise<ProjectOpen>;
+  // The list as it stands, for a window that has not been sent one yet.
+  readOpenProjects(): Promise<OpenProjects>;
   onProjectsChange(listener: (open: OpenProjects) => void): void;
   // Join another Dashboard's session, or go back to this one. A join overtaken by a newer connect or a
   // disconnect answers joined false: it was closed, so its target is not the host the window is on.

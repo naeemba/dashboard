@@ -5,6 +5,7 @@ import { AGENTS_CHANNEL, WELCOME_CHANNELS } from '../shared/welcome/welcome';
 const bridge: DashboardBridge = {
   platform: process.platform,
   getRecentProjects: () => ipcRenderer.invoke('recent-projects:read'),
+  readOpenProjects: () => ipcRenderer.invoke('projects:read'),
   openProject: (projectPath) => ipcRenderer.invoke('projects:open', projectPath),
   closeProject: (request) => ipcRenderer.invoke('projects:close', request),
   onProjectsChange: (listener) =>

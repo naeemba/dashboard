@@ -99,7 +99,7 @@ function groupsOf(settings: Settings, platform: string, newChat: string): Record
     'Workers and jobs': [
       {
         title: 'New chats',
-        rows: [{ kind: 'new-chat', label: 'Agent', about: 'What New Agent starts, and its model. The main screen, its workers and the manager still run Claude. Enter lists the agents on this machine.', value: newChat }],
+        rows: [{ kind: 'new-chat', label: 'Agent', about: 'What main screens, their workers, the manager and New Agent run on, and its model. A main screen already in use changes when its project opens next. Enter lists the agents on this machine.', value: newChat }],
       },
       {
         title: 'Workers',

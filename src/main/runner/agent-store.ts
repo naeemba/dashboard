@@ -57,6 +57,8 @@ export type AgentStore = {
   lastState(id: string, number?: number): StateRecord | undefined;
   // The lines after `number`, in order.
   lines(session: string, number: number): SessionLine[];
+  // Whether anything was said in the session.
+  isBegun(session: string): boolean;
   // Those of the session's last run that nobody answered.
   openQuestions(session: string): Question[];
   // What the person said in each session of the project, the newest session first.
@@ -82,6 +84,7 @@ export function agentStore(database: DatabaseSync, found: (session: SpoolHeader,
   const update = database.prepare('UPDATE agent_sessions SET agent_session = ?, state = ?, reason = ?, protection = ?, model = ?, effort = ?, copied = ? WHERE id = ?');
   const add = database.prepare('INSERT INTO agent_events (session, number, time, event) VALUES (?, ?, ?, ?)');
   const read = database.prepare('SELECT number, time, event FROM agent_events WHERE session = ? AND number > ? ORDER BY number');
+  const firstMessage = database.prepare("SELECT 1 FROM agent_events WHERE session = ? AND event ->> '$.record.kind' = 'message' LIMIT 1");
   const inLastRun = "session = :session AND number > (SELECT coalesce(max(number), 0) FROM agent_events WHERE session = :session AND event ->> '$.kind' = 'opened')";
   const asked = database.prepare(`SELECT event ->> '$.record' AS record FROM agent_events
     WHERE ${inLastRun} AND event ->> '$.record.kind' = 'question' ORDER BY number`);
@@ -141,6 +144,7 @@ export function agentStore(database: DatabaseSync, found: (session: SpoolHeader,
     session,
     sessions: () => all.all().map(sessionOf),
     lines: (id, number) => read.all(id, number).map((row) => ({ order: Number(row.number), time: String(row.time), ...JSON.parse(String(row.event)) as object }) as SessionLine),
+    isBegun: (id) => firstMessage.get(id) !== undefined,
     lastState(id, number = 0) {
       const row = ownState.get({ session: id, number, agentSession: session(id)?.agentSession ?? null });
       return row === undefined ? undefined : JSON.parse(String(row.record)) as StateRecord;

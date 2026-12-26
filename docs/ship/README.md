@@ -27,9 +27,13 @@ pane.start: with `workers.cap` workers running in its project, or `workers.total
 ship or review is queued, and its worktree is
 made, or swapped for the review's, only when it starts (workers-decision-11). The agent itself, and
 the review's, is started by pane.dispatch: a Claude screen off Windows, Claude Code in the terminal
-on it (workers-decision-8). Every worktree, a ship's, a review's or a throwaway's, is made by
-worktree.make and removed by worktree.remove; the record naming a card's pane is written by the
-keeper's `givePane`, whichever door started the agent. Once the worktree is added, worktree.make
+on it (workers-decision-8). When the rules name another agent for workers, a card's is that one, in
+the sandbox: it gets the card's text (`agentWorkPrompt`) in place of `/start-task`, installs the
+packages itself, takes no `--model`, `--effort` or `--mode`, and only you start its review
+(agents-decision-18, workers-decision-26). It is refused for uncommitted changes and a base that
+cannot be fetched as any ship is. Every worktree, a ship's, a review's or a throwaway's, is
+made by worktree.make and removed by worktree.remove; the record naming a card's pane is written by
+the keeper's `givePane`, whichever door started the agent. Once the worktree is added, worktree.make
 runs the project's frozen install, picked by its lockfile (`pnpm install --frozen-lockfile`,
 `npm ci`, and yarn's and bun's `install --frozen-lockfile`), on the PATH the login shell builds
 (`src/main/app/shell-path.ts`), which every program main runs gets (`runProgramsOn` in `git.ts`), so
@@ -141,6 +145,8 @@ Whether its loop already finished is read off the merge request's notes through 
 
 - Given a card in Todo, when you move it into Ship, then a branch off origin's base and a worktree
   are made and an agent starts in a free pane, on a Claude screen off Windows.
+- Given rules that name OpenCode for workers, when you move a card into Ship, then OpenCode starts
+  on it in the card's worktree and its sandbox, and its report reaches main (`ship-flow.test.ts`).
 - Given 4 of main's workers running, when you move a card into Ship, then the status bar says
   `queued q7, 1st`, the card waits in Ship with no worktree, and the ship runs, from a fresh base,
   once a worker is done.

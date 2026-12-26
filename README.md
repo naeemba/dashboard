@@ -22,11 +22,13 @@ right](docs/screenshots/terminals.png)
   Claude's is `npm install -g @agentclientprotocol/claude-agent-acp`; OpenCode and Google's
   Antigravity have it built in. Antigravity is [not tried yet](docs/agents/README.md#antigravity)
   with a sign-in.
-  Claude is used unless you choose another: the Agent row under New chats in the settings is what a
-  new one starts with, and the model menu in the message box lists every agent's models. Pick
-  another agent's there and the chat goes on in a new pane, with a summary and the whole
-  conversation to read, while the first stays as it was. Agents need Node 22.12 or later as the
-  `node` of your login shell. Not on Windows yet. It works in a sandbox, and from there its
+  Claude is used unless you choose another, on the first launch or in the Agent row under New chats
+  in the settings. What you choose is also each project's main session, the workers it starts, the
+  cards you ship and the manager, so none of them needs Claude. A main you have already talked to
+  changes when its project opens next. The model menu in the message box lists every agent's
+  models. Pick another agent's there and the chat goes on in a new pane, with a summary and the
+  whole conversation to read, while the first stays as it was. Agents need Node 22.12 or later as
+  the `node` of your login shell. Not on Windows yet. It works in a sandbox, and from there its
   `dashboard` command starts more agents, runs jobs and uses the project's browser.
 - **The Claude screen.** A project's main session is Claude Code drawn as a page rather than a
   terminal: tables as tables, highlighted code, diffs, images, slash commands and rewind. A worker's
@@ -364,11 +366,11 @@ where the project's win: `"profiles": { "quick": { "agent": "claude", "effort": 
 loosen one project, put its profiles and rules in settings.json:
 `"projects": { "~/crm": { "rules": … } }`. `dashboard profile list` names each one and any mistake
 in it, and `dashboard profile which worker` says what a start would use, and why, while the app is
-open: it asks the agents. A New Agent pane starts by the rule for `main`, or
-with none by the Agent row under New chats in the settings. With
-`"profiles": { "open": { "agent": "opencode", "model": "openai/gpt-5-nano" } }` and
-`"rules": { "main": "open" }` it is OpenCode. Name its model: a start with none
-is refused, as OpenCode would take a free one that its makers host. Workers still run on
+open: it asks the agents. A project's main and a New Agent pane start by the rule for `main`,
+workers by `worker` and the manager by `manager`, or with none by the Agent row under New chats in
+the settings. With `"profiles": { "open": { "agent": "opencode", "model": "openai/gpt-5-nano" } }`
+and `"rules": { "main": "open" }` it is OpenCode. Name its model: a start with none is refused, as
+OpenCode would take a free one that its makers host. Workers on Claude screens run on
 `workers.model` and `workers.effort`. The fields are in
 [docs/agents](docs/agents/README.md#profiles-and-rules).
 

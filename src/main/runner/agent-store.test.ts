@@ -36,6 +36,20 @@ describe('the copying of a spool', () => {
     database.close();
   });
 
+  it('knows whether anything was said in a session', () => {
+    const { store, database, file } = records();
+    const spool = createSpool(file, HEADER, 0);
+    spool.append({ kind: 'opened', session: 'theirs', protection: PROTECTED });
+    const place = store.copy(file);
+    expect(store.isBegun('one')).toBe(false);
+    spool.append({ kind: 'event', session: 'theirs', record: { kind: 'message', id: '1', who: 'agent', content: [{ type: 'text', text: 'Hi' }] } });
+    store.copy(file, place);
+    spool.close();
+    expect(store.isBegun('one')).toBe(true);
+    expect(store.isBegun('another')).toBe(false);
+    database.close();
+  });
+
   it('tells what the app found once, and not what the agent says by itself', () => {
     const { store, found, database, file } = records();
     const spool = createSpool(file, HEADER, 0);

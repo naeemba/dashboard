@@ -29,6 +29,8 @@ export type PageSyncPorts = {
 
 export type PageSync = {
   applyProjects(open: OpenProjects): void;
+  // Only what the manager's page has open, before the window has put its projects back.
+  applyManager(open: OpenProjects): void;
   // Which host the pages on screen were built from; LOCAL_SCREEN for this machine's own.
   host(): string;
 };
@@ -105,8 +107,12 @@ export function createPageSync(ports: PageSyncPorts): PageSync {
     if (home) ports.comeHome(apply);
     else apply();
   }
+  function applyManager(open: OpenProjects): void {
+    setScreenPanes(open.screens ?? [], open.agents ?? []);
+    for (const page of ports.pages()) if (!isProjectPage(page)) ports.syncPanes(page, openPanesOf(open, page.slot));
+  }
   ports.onProjectsChange(applyProjects);
   ports.onHostChange(hosts.change);
 
-  return { applyProjects, host: hosts.host };
+  return { applyProjects, applyManager, host: hosts.host };
 }

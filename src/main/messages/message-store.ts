@@ -13,7 +13,7 @@ export type Address = { project: string; place: number };
 // `wakes` starts a turn; `waits` rides along with the next prompt that does.
 export type Urgency = 'wakes' | 'waits';
 
-export type Message = { key: string; from: Address | null; to: Address; text: string; urgency: Urgency };
+export type Message = { key: string; from: Address | null; to: Address; text: string; urgency: Urgency; fromSandbox?: boolean };
 
 export type Outgoing = { key: string; text: string; repeated: boolean };
 
@@ -32,8 +32,8 @@ export function messageStore(database: DatabaseSync, failed: (error: unknown) =>
     one.project, one.place, other.project, other.place, other.project, other.place, one.project, one.place,
   ];
   const insert = database.prepare(`INSERT INTO messages
-    (key, time, sender_project, sender_place, receiver_project, receiver_place, text, urgency, state, counted)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'written', ?)`);
+    (key, time, sender_project, sender_place, receiver_project, receiver_place, text, urgency, state, counted, from_sandbox)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'written', ?, ?)`);
   const outgoing = database.prepare(`SELECT key, text, repeated FROM messages WHERE ${TO} AND state = 'written' AND urgency = ? ORDER BY id`);
   const revise = database.prepare("UPDATE messages SET text = ? WHERE key = ? AND state = 'written'");
   const hand = database.prepare("UPDATE messages SET state = 'handed', carrier = ? WHERE state = 'written' AND key IN (SELECT value FROM json_each(?))");
@@ -45,6 +45,7 @@ export function messageStore(database: DatabaseSync, failed: (error: unknown) =>
   const recover = database.prepare(`UPDATE messages SET state = 'written', carrier = NULL, repeated = 1 WHERE ${TO} AND state = 'handed'`);
   const recoverMains = database.prepare(`UPDATE messages SET state = 'written', carrier = NULL, repeated = 1 WHERE receiver_place = ${MAIN_INDEX} AND state = 'handed'`);
   const forget = database.prepare(`UPDATE messages SET state = 'dropped' WHERE ${TO} AND state IN ('written', 'handed')`);
+  const dropFromSandbox = database.prepare(`UPDATE messages SET state = 'dropped' WHERE ${TO} AND state = 'written' AND from_sandbox = 1`);
   const closeProject = database.prepare(`UPDATE messages SET state = 'dropped' WHERE receiver_project = ? AND state IN ('written', 'handed')
     AND (receiver_place <> ${MAIN_INDEX} OR urgency = 'waits')`);
   const exchange = database.prepare(`SELECT count(*) AS sent, count(DISTINCT sender_project || char(0) || sender_place) AS senders FROM messages WHERE counted = 1 AND ${BETWEEN}`);
@@ -70,13 +71,15 @@ export function messageStore(database: DatabaseSync, failed: (error: unknown) =>
 
   return {
     // Whether it was written: one that was not is still to be said, only not kept.
-    write: ({ key, from, to, text, urgency }: Message): boolean => changes(() => insert.run(
-      key, new Date(now()).toISOString(), from?.project ?? null, from?.place ?? null, to.project, to.place, text, urgency, from === null ? 0 : 1,
+    write: ({ key, from, to, text, urgency, fromSandbox = false }: Message): boolean => changes(() => insert.run(
+      key, new Date(now()).toISOString(), from?.project ?? null, from?.place ?? null, to.project, to.place, text, urgency, from === null ? 0 : 1, fromSandbox ? 1 : 0,
     )),
     // What was not given to the session there, oldest first.
     outgoing: (to: Address, urgency: Urgency): Outgoing[] => attempt([], () => outgoing.all(to.project, to.place, urgency)
       .map((row) => ({ key: String(row.key), text: String(row.text), repeated: row.repeated === 1 }))),
     revise: (key: string, text: string): boolean => changes(() => revise.run(text, key)),
+    // Whether an agent in the sandbox had written something for the session there that it was not given.
+    dropFromSandbox: (to: Address): boolean => changes(() => dropFromSandbox.run(to.project, to.place)),
     // These go in the prompt `carrier`, from now until the session says it took it.
     hand: (carrier: string, keys: readonly string[]): void => run(() => hand.run(carrier, JSON.stringify(keys))),
     taken: (carrier: string): void => run(() => take.run(carrier)),
