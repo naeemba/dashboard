@@ -11,7 +11,7 @@ pullRequest: 817
 assignee: Naeem Baghi
 agent: terminal 4
 createdAt: 2026-12-25T17:22:41.497Z
-updatedAt: 2026-12-26T16:13:10.954Z
+updatedAt: 2026-12-26T16:51:48.596Z
 ---
 
 Found with #782. Settings an agent writes in a subfolder, such as packages/api/opencode.json, are read by an OpenCode started there later, and may name commands. Only the project's own folder is closed. Look at every recipe, not OpenCode alone.
@@ -19,3 +19,7 @@ Found with #782. Settings an agent writes in a subfolder, such as packages/api/o
 <!-- comment 2026-12-26T16:13:10.813Z -->
 
 Pull request #817 opened: Tell of agents' settings that changed below the project's folder https://github.com/naeemba/dashboard/pull/817
+
+<!-- comment 2026-12-26T16:51:48.596Z -->
+
+Converged, ready to merge: 3 rounds, 10 findings fixed, none rejected or open, CI green on the head commit. CI first failed on the test 'are those of every recipe', which broke with XDG_CONFIG_HOME set; the test alone was wrong and its fix was pushed after the loop, so no round reviewed it. Note for the merge: settings in subfolders are told to the person after the turn, not closed (sandbox-decision-13).
