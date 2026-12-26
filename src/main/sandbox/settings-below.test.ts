@@ -14,10 +14,10 @@ const SETTINGS: SettingsPath[] = [{ path: '.agent.json', kind: 'file', text: '{}
 
 // The project's own two are closed, as in a real start.
 async function started(put: (project: string) => void = () => {}, below = SETTINGS) {
-  const { base, project, start } = place();
+  const { base, project, home, start } = place();
   put(project);
   const closed = below.map((one) => ({ path: path.join(project, one.path), made: one }));
-  return { base, project, check: await start(project, { closed, below }), title: `Settings of agents in folders of ${project} changed` };
+  return { base, project, home, check: await start(project, { closed, below }), title: `Settings of agents in folders of ${project} changed` };
 }
 
 // As the other looks: the sandbox is Linux's so far.
@@ -67,6 +67,23 @@ describe.skipIf(process.platform !== 'linux')('settings of agents below the proj
     expect(titles(await looked(check))).toEqual([title]);
     write(path.join(project, 'notes/settings.json'), '2\n');
     expect((await looked(check))[0].description).toContain('told: notes/settings.json.');
+    expect(await looked(check)).toEqual([]);
+  });
+
+  it('are looked for where a link to a folder leads, in a package or outside the project, and once in a loop', async () => {
+    const { base, project, home, check } = await started((at) => symlinkSync('.', path.join(at, 'loop')));
+    const outside = path.join(home, 'outside');
+    for (const [name, folder] of [['one', path.join(project, 'node_modules/one')], ['two', outside]]) {
+      write(path.join(folder, 'src/.agent.json'), 'mine\n');
+      expect(await looked(check)).toEqual([]);
+      symlinkSync(folder, path.join(project, name));
+      const [found, ...more] = await looked(check);
+      expect(more).toEqual([]);
+      expect(found.description).toContain(`${path.relative(project, folder).startsWith('..') ? folder : path.relative(project, folder)}/src/.agent.json.`);
+    }
+    // Where the agent cannot write, it changes nothing.
+    write(path.join(base, 'theirs/.agent.json'), 'theirs\n');
+    symlinkSync(path.join(base, 'theirs'), path.join(project, 'three'));
     expect(await looked(check)).toEqual([]);
   });
 

@@ -215,10 +215,11 @@ app closed ([when, and how the person hears of it](../agents/README.md#the-runne
 - **Settings below the project's folder are looked for by name**, in every folder but `.git` and
   `node_modules`: those every recipe closes at the top, whichever agent runs
   (sandbox-decision-13). What was there when this agent started is not told. Of `.claude`,
-  `.opencode` and the like the files the recipe names count, skills among them, and a link is
-  followed. After 20,000 folders and settings the look stops, the nearest first, and says so. A
-  folder of the person's that cannot be opened is named. With `agentSettings` open, or a project
-  that is only read, nothing is looked for.
+  `.opencode` and the like the files the recipe names count, skills among them. A link is
+  followed, also one to a folder that the agent may write outside the project. After 20,000 folders
+  and settings the look stops, the nearest first, and says so. A folder of the person's that cannot
+  be opened is named. With `agentSettings` open, or a project that is only read, nothing is looked
+  for.
 - **Hooks are read from the disk**, never asked of git: an agent can write what git answers from.
   All files of the folder `core.hooksPath` names count, with their mode, and for a link where it
   leads. For Husky 9's `.husky/_` it is the folder above. One outside the project is closed, not
@@ -539,7 +540,7 @@ With `agentSettings` open nothing is asked.
     that is closed or has too much in it, which is said, or that a file beside such a folder went;
   - what changed behind a link in a settings folder, or in settings below the project's folder,
     while a runner was killed, or before this agent started;
-  - settings in `node_modules`, and in a folder elsewhere that a link in the project leads to;
+  - settings in `node_modules`, but where a link elsewhere in the project leads into it;
   - hooks in the project's top folder itself (`core.hooksPath` set to `.`);
   - that a folder in a settings link's place came from git, when no commit has it that way: after
     `git merge --squash` before the commit, or when a stopped merge put the changes of both sides in
