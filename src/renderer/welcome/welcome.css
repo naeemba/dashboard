@@ -1,0 +1,409 @@
+/* The welcome screen (welcome-view.ts): a dialog as large as the window, drawn from the base parts' tokens in
+   both looks. The rows and their boxes are base parts (parts.css). */
+.overlay.welcome {
+  padding: var(--space-8);
+  background: var(--base-frame);
+  backdrop-filter: none;
+}
+
+/* The traffic lights stay over the frame, and the window is moved by the strip they are on. */
+.mac .overlay.welcome {
+  padding-top: var(--title-bar-height);
+  -webkit-app-region: drag;
+}
+
+.overlay-dialog.welcome-dialog {
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  border: none;
+  border-radius: var(--radius-panel);
+  background: var(--background);
+  box-shadow: 0 0 0 1px var(--base-line);
+  color: var(--base-text);
+  font: var(--weight-normal) var(--type-row)/var(--type-row-line) var(--ui-font);
+  /* Linux otherwise sets each letter on a whole pixel, and Inter comes out wide and uneven. */
+  text-rendering: geometricPrecision;
+  -webkit-app-region: no-drag;
+}
+
+.welcome-dialog > .dialog-head,
+.welcome-dialog > .dialog-keys {
+  display: none;
+}
+
+.welcome-dialog > .dialog-body {
+  display: grid;
+  box-sizing: border-box;
+  height: 100%;
+  overflow: hidden;
+  padding: var(--space-32);
+  place-items: center;
+}
+
+.welcome :is(p, h1) {
+  margin: 0;
+}
+
+/* A control starts from the browser's own. */
+.welcome :is(button, input) {
+  text-rendering: inherit;
+}
+
+.welcome-stage {
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 560px);
+  height: min(100%, 680px);
+  min-height: 0;
+}
+
+.arriving > :is(h1, .welcome-text, .welcome-body) {
+  animation: welcome-arrive 220ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+.arriving > .welcome-text { animation-delay: 30ms; }
+.arriving > .welcome-body { animation-delay: 60ms; }
+
+@keyframes welcome-arrive {
+  from { opacity: 0; transform: translateY(6px); }
+}
+
+.welcome-progress {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  margin-bottom: var(--space-32);
+  color: var(--base-muted);
+  font-size: var(--type-small);
+  line-height: var(--type-small-line);
+}
+
+.welcome-dots {
+  display: flex;
+  gap: var(--space-4);
+}
+
+.welcome-dots span {
+  width: 16px;
+  height: 3px;
+  border-radius: var(--radius-round);
+  background: var(--base-ring);
+}
+
+.welcome-dots .past { background: var(--base-muted); }
+.welcome-dots .now { background: var(--base-strong); }
+
+.welcome h1 {
+  color: var(--base-strong);
+  font: var(--weight-heavy) var(--type-title)/var(--type-title-line) var(--ui-font);
+  letter-spacing: -0.01em;
+}
+
+.welcome .welcome-text {
+  margin: var(--space-8) 0 var(--space-24);
+  font-size: var(--type-reading);
+  line-height: var(--type-reading-line);
+  text-wrap: pretty;
+}
+
+/* The pixel around it keeps a box's own line from being cut by the scroll. */
+.welcome-body {
+  flex: 1;
+  min-height: 0;
+  margin: 0 -1px;
+  padding: 1px;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.welcome .icon svg {
+  width: 14px;
+  height: 14px;
+}
+
+.welcome-status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-6);
+  color: var(--base-muted);
+  font-size: var(--type-small);
+}
+
+.welcome-status.good .icon { color: var(--green); }
+
+.welcome-status.warn .icon,
+.welcome-note.alert .icon,
+.welcome-warning .icon {
+  color: var(--yellow);
+}
+
+.welcome-more { color: var(--base-muted); }
+
+.welcome .welcome-caption {
+  margin: var(--space-20) 0 var(--space-8);
+  color: var(--base-muted);
+  font-size: var(--type-small);
+  line-height: var(--type-small-line);
+}
+
+.welcome .welcome-note {
+  margin-top: var(--space-16);
+  color: var(--base-muted);
+  text-wrap: pretty;
+}
+
+.welcome .welcome-note.alert {
+  display: flex;
+  gap: var(--space-8);
+  color: var(--base-text);
+}
+
+.welcome-note.alert .icon { margin-top: 2px; }
+
+.welcome .welcome-filter + .welcome-note.alert { margin: 0 0 var(--space-12); }
+
+.welcome-warning {
+  display: flex;
+  gap: var(--space-12);
+  margin-bottom: var(--space-16);
+  padding: var(--space-16);
+  border-radius: var(--radius-card);
+  background: color-mix(in srgb, var(--yellow) 9%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--yellow) 28%, transparent);
+}
+
+.welcome-warning .icon { margin-top: 2px; }
+
+.welcome-warning strong {
+  color: var(--base-strong);
+  font-weight: var(--weight-medium);
+}
+
+.welcome .welcome-warning p { margin-top: var(--space-4); }
+
+.welcome-command { padding-bottom: var(--space-16); }
+
+/* Under the name, past the mark at the row's start. */
+.base-row:has(.base-radio) > .welcome-command { padding-left: 28px; }
+
+.welcome-command p {
+  font-size: var(--type-small);
+  line-height: var(--type-small-line);
+}
+
+.welcome-command-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-8);
+  margin-top: var(--space-8);
+  padding: var(--space-4) var(--space-4) var(--space-4) var(--space-12);
+  border-radius: var(--radius-row);
+  background: var(--base-frame);
+  box-shadow: inset 0 0 0 1px var(--base-line);
+}
+
+/* Whole, however long: it is what the person is about to run. */
+.welcome-command code {
+  min-width: 0;
+  color: var(--base-strong);
+  font: var(--type-small)/var(--type-small-line) var(--mono-font);
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.welcome-note .keycaps {
+  margin-left: var(--space-4);
+  vertical-align: middle;
+}
+
+.welcome .welcome-filter { margin-bottom: var(--space-12); }
+
+.welcome-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-16);
+  margin-top: var(--space-24);
+}
+
+.welcome-hints {
+  display: flex;
+  gap: var(--space-16);
+  color: var(--base-muted);
+  font-size: var(--type-small);
+  white-space: nowrap;
+}
+
+.welcome-hints b {
+  margin-right: var(--space-6);
+  color: var(--base-text);
+  font-weight: var(--weight-medium);
+}
+
+.welcome-buttons {
+  display: flex;
+  gap: var(--space-8);
+}
+
+.welcome kbd {
+  border: none;
+  border-radius: var(--radius-key);
+  background: var(--base-overlay);
+  box-shadow: 0 0 0 1px var(--base-ring);
+  color: var(--base-strong);
+  font: var(--weight-medium) 11px var(--ui-font);
+}
+
+/* 1: what the app is, in one picture. */
+.picture {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  overflow: hidden;
+  border-radius: var(--radius-card);
+  background: var(--base-frame);
+  box-shadow: inset 0 0 0 1px var(--base-line);
+}
+
+.picture-main,
+.picture-workers {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+  padding: var(--space-20);
+}
+
+.picture-workers { box-shadow: inset 1px 0 0 var(--base-line); }
+
+.picture-label {
+  color: var(--base-muted);
+  font-size: var(--type-small);
+  line-height: var(--type-small-line);
+}
+
+.picture-said {
+  padding: var(--space-8) var(--space-12);
+  border-radius: var(--radius-popup);
+  background: var(--base-overlay);
+  color: var(--base-strong);
+}
+
+.picture-worker {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  height: 36px;
+  padding: 0 var(--space-12);
+  border-radius: var(--radius-row);
+  background: var(--base-raised);
+  box-shadow: 0 0 0 1px var(--base-line);
+}
+
+.picture-name {
+  flex: 1;
+  color: var(--base-strong);
+  font-weight: var(--weight-medium);
+}
+
+.picture-doing {
+  color: var(--base-muted);
+  font-size: var(--type-small);
+}
+
+.arriving :is(.picture-answer, .picture-worker) {
+  animation: welcome-arrive 360ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation-delay: 500ms;
+}
+
+.arriving .picture-worker:nth-child(2) { animation-delay: 750ms; }
+.arriving .picture-worker:nth-child(3) { animation-delay: 900ms; }
+.arriving .picture-worker:nth-child(4) { animation-delay: 1050ms; }
+
+/* 5: who works and who waits. */
+.seats-all {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-12);
+}
+
+.seats {
+  padding: var(--space-16);
+  border-radius: var(--radius-card);
+  box-shadow: inset 0 0 0 1px var(--base-line);
+}
+
+.seats-name {
+  color: var(--base-strong);
+  font-weight: var(--weight-medium);
+}
+
+.seats-row {
+  display: flex;
+  gap: var(--space-6);
+  margin: var(--space-12) 0;
+}
+
+.seat {
+  box-sizing: border-box;
+  width: 16px;
+  height: 16px;
+  border: 1px dashed var(--base-muted);
+  border-radius: var(--radius-key);
+  transition: background 160ms;
+}
+
+.seat.on {
+  border: none;
+  background: var(--blue);
+}
+
+.seats-count {
+  color: var(--base-muted);
+  font-size: var(--type-small);
+}
+
+/* 6: the preview, as high at every text size so the rows above it stay where they are. */
+.sample {
+  display: grid;
+  align-content: center;
+  box-sizing: border-box;
+  height: 116px;
+  margin-top: var(--space-16);
+  padding: var(--space-8) var(--space-16);
+  overflow: hidden;
+  border-radius: var(--radius-card);
+  background: var(--background);
+  box-shadow: inset 0 0 0 1px var(--base-ring);
+  color: var(--foreground);
+}
+
+.sample-line {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: pre;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .welcome * { animation: none !important; transition: none !important; }
+}
+
+/* Each class above that sets display beats the browser's own [hidden] (conventions-rule-3). */
+.welcome-stage[hidden],
+.welcome-progress[hidden],
+.welcome-dots[hidden],
+.welcome-status[hidden],
+.welcome-warning[hidden],
+.welcome-command-line[hidden],
+.welcome-foot[hidden],
+.welcome-hints[hidden],
+.welcome-buttons[hidden],
+.picture[hidden],
+.picture-main[hidden],
+.picture-workers[hidden],
+.picture-worker[hidden],
+.seats-all[hidden],
+.seats-row[hidden],
+.sample[hidden] {
+  display: none;
+}

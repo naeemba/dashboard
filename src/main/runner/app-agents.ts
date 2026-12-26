@@ -160,6 +160,8 @@ export function appAgents(ports: AppAgentsPorts) {
 
   return {
     panes,
+    ask: askAgent,
+    machineRefusal: runners.machineRefusal,
     session: store.session,
     // What a job of one of them runs as (jobs/job-runner.ts).
     sandboxedJob: (job: Pick<Job, 'session' | 'folder' | 'command'>, file: string) => sandboxedJob({

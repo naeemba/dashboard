@@ -1,5 +1,6 @@
 import { contextBridge, ipcRenderer, webFrame, webUtils } from 'electron';
 import type { DashboardBridge } from '../shared/app/bridge';
+import { WELCOME_CHANNELS } from '../shared/welcome/welcome';
 
 const bridge: DashboardBridge = {
   platform: process.platform,
@@ -15,6 +16,11 @@ const bridge: DashboardBridge = {
   getPathForFile: (file) => webUtils.getPathForFile(file),
   openExternal: (url) => ipcRenderer.send('link:open', url),
   recordWhatsNew: (current) => ipcRenderer.invoke('whats-new:record', current),
+  isWelcomeDue: () => ipcRenderer.invoke(WELCOME_CHANNELS.due),
+  readWelcome: () => ipcRenderer.invoke(WELCOME_CHANNELS.read),
+  recentRepositories: () => ipcRenderer.invoke(WELCOME_CHANNELS.repositories),
+  pickProjectFolder: () => ipcRenderer.invoke(WELCOME_CHANNELS.folder),
+  saveProfile: (change) => ipcRenderer.invoke(WELCOME_CHANNELS.profile, change),
   readSnoozes: () => ipcRenderer.invoke('snoozes:read'),
   writeSnoozes: (snoozes) => ipcRenderer.send('snoozes:write', snoozes),
   readUpdate: () => ipcRenderer.invoke('update:read'),

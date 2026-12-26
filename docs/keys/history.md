@@ -44,3 +44,5 @@ One line per merged change: date and why.
 - 2026-12-25 — The changes panel's keys: Cmd+D, or Ctrl+Shift+R off a mac; the view beside it hears
   none while it has the keyboard, and Alt+V opens VS Code from it and the Files view
   (keys-decision-9)
+- 2026-12-26 — Ctrl+Shift+I opens the welcome screen again, I for introduction: H, beside help, is
+  the pen's in the notes

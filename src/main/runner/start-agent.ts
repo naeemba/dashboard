@@ -43,10 +43,10 @@ async function machineRefusal(folder: string, runtimeFile: string): Promise<stri
 // The files node runs: the sandbox's thread, and the helpers on the agent's path.
 type Files = { runtimeFile: string; helperFile: string };
 
-export function agentStarter(folder: string, { runtimeFile, helperFile }: Files): StartAgent {
+export function agentStarter(folder: string, { runtimeFile, helperFile }: Files): { start: StartAgent; machineRefusal(): Promise<string | null> } {
   // A try that could not be made says nothing about the machine, so every refusal stands.
   const machine = machineRefusal(folder, runtimeFile).catch(() => null);
-  return async ({ sandbox, program, scope }) => {
+  const start: StartAgent = async ({ sandbox, program, scope }) => {
     const refusal = await machine;
     const door = sandbox.switches.sandbox && refusal === null ? await openDoor(sandbox, { own: folder, helperFile, runtimeFile }) : null;
     const started = await startInSandbox(door === null ? sandbox : { ...sandbox, helpers: door.folder }, program, { runtimeFile, scope })
@@ -68,4 +68,5 @@ export function agentStarter(folder: string, { runtimeFile, helperFile }: Files)
     if ('refused' in open) return { refused: `${started.refused} ${open.refused}` };
     return { process: open.process, ended: open.ended, protection: { isProtected: false, reason: started.refused } };
   };
+  return { start, machineRefusal: () => machine };
 }

@@ -21,6 +21,7 @@ lint or CI step that holds it.
 | Feature | What it is |
 |---|---|
 | [app](app/README.md) | The window, its pages, restore, the log and shared helpers |
+| [welcome](welcome/README.md) | A new user's first launch: their agent, a first project, how much freedom agents get, and the look |
 | [panes](panes/README.md) | A project's terminals: main on the left, workers on the right |
 | [workers](workers/README.md) | Main dispatching into worker panes, the `session` command, resume |
 | [chat](chat/README.md) | The Claude screen: the project's main session as an Agent SDK chat |

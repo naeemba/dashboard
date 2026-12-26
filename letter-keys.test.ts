@@ -35,6 +35,7 @@ const RAW_READS: Record<string, number> = {
   'src/renderer/manager/manager-view.ts': 1,
   'src/renderer/notes/notes-view.ts': 1,
   'src/renderer/parts/parts-demo.ts': 1,
+  'src/renderer/parts/rows.ts': 2,
   'src/renderer/parts/text-editor.ts': 2,
   'src/renderer/parts/walk-parts.ts': 1,
   'src/renderer/settings/settings-view.ts': 2,

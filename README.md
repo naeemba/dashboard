@@ -10,6 +10,11 @@ right](docs/screenshots/terminals.png)
 
 ## What it does
 
+- **A first launch that asks.** Seven short steps: which of your agents to use (Claude or OpenCode,
+  with the command to install or sign in to one that is missing), a first project from the
+  repositories you changed last, how much freedom agents get, how many work at once, and the look.
+  Enter goes through them. First steps in the settings, or Ctrl+Shift+I, opens them again.
+  [Welcome](docs/welcome/README.md)
 - **Any agent in a pane.** New Agent in the title row, or Ctrl+Shift+Y, opens an agent that speaks
   [ACP](https://agentclientprotocol.com) in a worker pane, on the same screen with the same keys. It
   has the models, efforts and images the agent offers, and the help lists what it does not. It goes

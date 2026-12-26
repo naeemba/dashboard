@@ -31,7 +31,7 @@ removeDoorsLeftBehind(folder);
 
 const server = runnerServer({
   folder,
-  start: agentStarter(folder, {
+  ...agentStarter(folder, {
     runtimeFile, helperFile: path.join(import.meta.dirname, 'agent-helper-cli-entry.js'),
   }),
   app: { name: 'dashboard', version: __BUILD_VERSION__ },

@@ -94,6 +94,10 @@ screens move onto it one at a time (conventions-decision-1). Turning it on moves
 theme from Default to Near Black, and off moves it back; any other theme stays.
 While it is on, a row under it opens the look's base parts, live.
 
+The First steps row, last under Look, closes the settings and opens the
+[welcome screen](../welcome/README.md). A person with no settings, projects or records starts on
+Near Black or GitHub Light, as the computer is dark or light.
+
 The Theme row, first under Appearance, names the theme the colours are: a built-in
 one (`src/shared/app/themes.ts`, each palette from a theme file Ghostty ships,
 named on its row where the names differ, but for Near Black, the app's own) or
@@ -302,9 +306,8 @@ Folders: `src/main/settings/`, `src/shared/settings/`, `src/renderer/settings/`.
   what a row's typed box makes of the settings, or the sentence refusing it, is
   `editedSettings` in `settings-rows.ts`
 - the app's writes go through settings.write and `budget --cap`'s and `--pace`'s
-  through settings.cap and settings.pace, `src/main/actions/settings/`
-  (docs/actions); a change on disk
-  comes in through settings.adopt
+  through settings.cap and settings.pace, the welcome screen's through settings.profile,
+  `src/main/actions/settings/` (docs/actions); a change on disk comes in through settings.adopt
 
 ## Scenarios
 
