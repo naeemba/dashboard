@@ -706,8 +706,10 @@ request of ours that breaks the protocol. The tests start it as a real process,
 on Windows too, and put both versions through the same cases. Its environment says
 which models it has, whether the person is signed in and how its limit stands
 (`STAND_IN_MODELS`, `STAND_IN_SIGN_IN`, `STAND_IN_LIMIT`), whether it takes instructions at
-system level (`STAND_IN_INSTRUCTIONS`), and in which words it refuses a session
-(`STAND_IN_REFUSAL`).
+system level (`STAND_IN_INSTRUCTIONS`), in which words it refuses a session (`STAND_IN_REFUSAL`),
+its modes (`STAND_IN_MODES`) and the file it keeps its sessions in (`STAND_IN_SESSIONS`), so that
+one can be resumed after a stop. [The clean machine](../workflow/README.md#the-clean-machine) runs
+it under the name `opencode`.
 
 ## Files
 

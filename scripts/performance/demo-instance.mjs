@@ -36,9 +36,17 @@ export async function connect(port, pick = (target) => target.type === 'page' ||
     if (message.error) pending.reject(new Error(JSON.stringify(message.error)));
     else pending.resolve(message.result);
   };
+  // A socket that is gone answers nothing and refuses nothing: without these two a run whose app has quit or
+  // crashed would wait for ever.
+  const gone = (method) => new Error(`${method}: the DevTools connection is closed`);
+  socket.onclose = () => {
+    for (const { method, reject } of waiting.values()) reject(gone(method));
+    waiting.clear();
+  };
   const send = (method, params = {}) => new Promise((resolve, reject) => {
+    if (socket.readyState !== WebSocket.OPEN) { reject(gone(method)); return; }
     const id = next++;
-    waiting.set(id, { resolve, reject });
+    waiting.set(id, { method, resolve, reject });
     socket.send(JSON.stringify({ id, method, params }));
   });
   const evaluate = async (expression) => {

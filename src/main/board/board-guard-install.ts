@@ -8,8 +8,9 @@ import { failureLine } from '../command/failure-line';
 import { GUARD_COMMAND, GUARD_ENTRY } from './board-guard';
 
 // The board guard for a Claude the app did not start: a terminal of your own, another editor's
-// agent. At each launch the app copies this build's board program to ~/.claude/dashboard/board.js and,
-// only when ~/.claude/settings.json has no PreToolUse entry running it, adds one (board-decision-8).
+// agent. At each launch, once there is a Claude (skills-decision-6), the app copies this
+// build's board program to ~/.claude/dashboard/board.js and, only when ~/.claude/settings.json has no
+// PreToolUse entry running it, adds one (board-decision-8).
 //
 // The copy is at one path under $HOME, so the entry reads the same on every machine a dotfiles
 // settings.json is shared between, and keeps working while the app is being swapped for a new build.
@@ -18,7 +19,7 @@ import { GUARD_COMMAND, GUARD_ENTRY } from './board-guard';
 // The settings file is never rewritten for anything else: an entry already there, under any matcher,
 // is left as it is, and so is every other key. A file that is not a JSON object, or whose hooks are
 // not the shape Claude Code reads, is refused rather than repaired. Removing the entry is undone at
-// the next launch; that is what "only if missing" means here.
+// the next launch or Claude session; that is what "only if missing" means here.
 
 function runsGuard(entry: unknown): boolean {
   return isRecord(entry) && Array.isArray(entry.hooks)

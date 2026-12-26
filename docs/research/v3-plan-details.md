@@ -803,7 +803,7 @@ A machine with no Claude: no program, no `~/.claude`, no subscription.
 
 | Step | What happens | What this check changed |
 |---|---|---|
-| Install | The package brings the app and names the sandbox tools. No Claude file is bundled as needed | The sandbox library comes from Anthropic; it must work with no Claude present. The trial had Claude, so the clean-machine test of stage 2 shows it |
+| Install | The package brings the app and names the sandbox tools. No Claude file is bundled as needed | The sandbox library comes from Anthropic; it must work with no Claude present. **Tested**: it does ([the clean machine](../workflow/README.md#the-clean-machine)) |
 | First launch | No agent found; list from the registry. Antigravity is a plain download with a checksum there | Codex's adapter and Gemini CLI are listed as `npx` packages, which need Node. The app now says so instead of failing |
 | Offline | The recipes in the app still list agents to install by hand | Added |
 | Sign in | The agent opens the person's web browser | It would fail in the sandbox, so it now runs outside it |

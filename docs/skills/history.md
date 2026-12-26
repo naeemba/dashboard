@@ -63,3 +63,4 @@ One line per merged change: date and why.
   a shipped card starts on it, with what only a worker needs in the app's prompt, after two skills
   drifted while sharing their method
 - 2026-12-25 — A skill of a feature turned off is removed from disk, if unedited (skills-decision-5)
+- 2026-12-26 — Nothing is written to `~/.claude` on a machine without it (skills-decision-6)
