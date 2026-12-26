@@ -1,13 +1,16 @@
 ---
 id: c04eba6c-c934-4e1f-80bf-351401da1ff0
 title: "v3 stage 2: a project's main, the workers it dispatches and the manager run on the chosen agent"
-column: Backlog
-order: 81
+column: Doing
+order: 1
 priority: high
 milestone: v3
 parent: null
+branch: v3-stage-2-a-project-s-main-the-workers-it
+assignee: Naeem Baghi
+agent: terminal 7
 createdAt: 2026-12-25T23:10:11.115Z
-updatedAt: 2026-12-25T23:10:11.116Z
+updatedAt: 2026-12-26T12:40:36.001Z
 ---
 
 Today the agent chosen in settings reaches only the agents New Agent opens and their workers. A project's main, the workers it dispatches or ships, and the manager always start a Claude screen (src/main/actions/session/start.ts, src/main/actions/pane/dispatch.ts). So on a machine with no Claude, a project's main pane and the manager do not work.
