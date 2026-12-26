@@ -1,15 +1,16 @@
 import { access, constants, opendir, readdir } from 'node:fs/promises';
 import path from 'node:path';
+import { setImmediate } from 'node:timers/promises';
 import { followed, linkTarget } from '../app/real-path';
 import { isInside } from '../panes/shell-directory';
 import { CLOSED_FOLDER, readFiles, type HookFile } from './hook-files';
 import { entryOf } from './last-shown';
 import { statsOf } from './ordinary-file';
 
-// What an agent reads behind a settings link that a commit replaced, or behind the links in a closed settings
-// folder (settings-folders.ts), each link followed to its end wherever that is. Only the names its recipe has
-// are looked for, so that a link to the project's top folder, or to one with a great many files, costs a few
-// reads and does not tell of ordinary work.
+// What an agent reads behind a settings link that a commit replaced, behind the links in a closed settings
+// folder (settings-folders.ts), or in the folders below the project's (settings-below.ts), each link followed
+// to its end wherever that is. Only the names its recipe has are looked for, so that a link to the project's
+// top folder, or to one with a great many files, costs a few reads and does not tell of ordinary work.
 
 // Of one folder the agent reads, with what is under it: a link in it can lead to the whole disk. Each folder
 // and link counts, as each is a read.
@@ -91,6 +92,8 @@ export async function readBehind(
   let [leadsOut, isUnsure] = [false, false];
   if (end !== link && [end, ...way].some(isOut)) answer.set(nameOf(link), linkTo(nameOf(end)));
   for (const read of reads) {
+    // One that is a file awaits nothing else, and there can be thousands.
+    await setImmediate();
     const note = (place: string, file?: HookFile): void => {
       const name = nameOf(place);
       if (file !== undefined) answer.set(name, file);

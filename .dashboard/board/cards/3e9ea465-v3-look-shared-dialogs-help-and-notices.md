@@ -1,16 +1,17 @@
 ---
 id: 3e9ea465-ba04-4f1f-ac08-6d3d042935e3
 title: "v3 look: shared dialogs, help and notices"
-column: Doing
-order: 2
+column: Review
+order: 9
 priority: medium
 milestone: v3
 parent: null
 branch: v3-look-shared-dialogs-help-and-notices
+pullRequest: 819
 assignee: Naeem Baghi
 agent: terminal 7
 createdAt: 2026-12-23T20:07:17.951Z
-updatedAt: 2026-12-26T23:16:37.604Z
+updatedAt: 2026-12-26T23:30:20.517Z
 ---
 
 Move these screens onto the base parts and tokens from a8c7f3db (#744), behind `appearance.v3`. With the setting off they look exactly as today.
@@ -27,3 +28,11 @@ Move these screens onto the base parts and tokens from a8c7f3db (#744), behind `
 - The approved mockup and Linear measurements: https://github.com/naeemba/dashboard/tree/screenshots/base-parts-mockup
 - Behaviour and keys stay as they are; this card changes the look only.
 - Before and after screenshots in the PR, dark and light, from `scripts/performance/screenshot.mjs`.
+
+<!-- comment 2026-12-26T23:30:00.158Z -->
+
+Pull request #819 opened: Shared dialogs, help and notices in the v3 look https://github.com/naeemba/dashboard/pull/819
+
+<!-- comment 2026-12-26T23:30:19.812Z -->
+
+Pull request #819 opened: Shared dialogs, help and notices in the v3 look https://github.com/naeemba/dashboard/pull/819

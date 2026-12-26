@@ -861,14 +861,16 @@ it under the name `opencode`.
   the app, which has a home folder of its own, and a sign-in is not copied (agents-rule-4).
 - Antigravity with a sign-in: [what is not known](#antigravity), and the list for whoever tries it.
   Started by the person in a folder below the project's top it reads the `.agents` there as well
-  (page), which is not closed. Nor is a personal folder that the project already names in its
-  `.gemini/config.json` (page): with `people/{user}` there, a worker of any agent can write
-  `people/ann/.agents/hooks.json`, and it runs when Ann next starts `agy` in that project.
+  (page), which is told and not closed (sandbox-decision-13). So is a personal folder that the
+  project already names in its `.gemini/config.json` (page): with `people/{user}` there, a worker of
+  any agent can write `people/ann/.agents/hooks.json`, and it runs when Ann next starts `agy` in
+  that project.
 - With `XDG_DATA_HOME` or `XDG_STATE_HOME` set, OpenCode keeps its data in a folder the recipe does
   not open, so it cannot write there from the sandbox. Not tried.
-- By its code, and not tried: OpenCode reads settings in the folder it starts in, so one an agent
-  writes in `packages/api/opencode.json` is not closed, and runs when the person starts OpenCode in
-  `packages/api`. Its data, state and cache folders can hold plugins too.
+- OpenCode reads settings in the folder it starts in and those above, so a command an agent writes
+  in `packages/api/opencode.json` runs when the person starts OpenCode in `packages/api`. That
+  file is not closed, and is told after the turn (sandbox-decision-13).
+- By its code, and not tried: OpenCode's data, state and cache folders can hold plugins too.
 - An agent that was told its place ahead of its first message can lose it when it shortens a long
   conversation. Nothing tells it again.
 - The project's own `.dashboard/worker-brief.md` can name what only one agent has. It is the

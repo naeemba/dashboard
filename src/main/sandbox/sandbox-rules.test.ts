@@ -109,6 +109,14 @@ describe('the paths of a start', () => {
     expect(rulesFor({ agentSettings: true }).settingsFolders).toEqual([]);
   });
 
+  it('names the settings to look for below the project\'s folder, and none where the agent may write them all or nothing', () => {
+    const settings = [{ path: '.agent', kind: 'folder' as const }, { path: '.agent.json', kind: 'file' as const, text: '' }];
+    const recipe = { folders: [], settings: [], projectSettings: [...settings, { path: '.agent/.gitignore', kind: 'file' as const, text: '' }] };
+    expect(rulesFor({}, { ...main, recipe }).settingsBelow).toEqual({ folder: main.project, settings });
+    expect(rulesFor({ agentSettings: true }, { ...main, recipe }).settingsBelow).toBeNull();
+    expect(rulesFor({}, { ...main, recipe, readOnly: true }).settingsBelow).toBeNull();
+  });
+
   it('closes the hooks folder git does not show', () => {
     expect(closed(rulesFor({}, { git: { ...inWorktree, unseenHooksFolders: ['/code/one/.husky/_'] } }))).toContain('/code/one/.husky/_');
     expect(closed(rulesFor({ gitSettings: true }, { git: { ...inWorktree, unseenHooksFolders: ['/code/one/.husky/_'] } }))).not.toContain('/code/one/.husky/_');
