@@ -216,10 +216,11 @@ app closed ([when, and how the person hears of it](../agents/README.md#the-runne
   `node_modules`: those every recipe closes at the top, whichever agent runs
   (sandbox-decision-13). What was there when this agent started is not told. Of `.claude`,
   `.opencode` and the like the files the recipe names count, skills among them. A link is
-  followed, also one to a folder that the agent may write outside the project. After 20,000 folders
-  and settings the look stops, the nearest first, and says so. A folder of the person's that cannot
-  be opened is named. With `agentSettings` open, or a project that is only read, nothing is looked
-  for.
+  followed, also one to a folder that the agent may write outside the project. The nearest 20,000
+  folders, 20,000 links and 20,000 settings are looked at, and a look that leaves some out says so.
+  Settings that are new to the look after such a one are told as "New, or not looked at before", as
+  they can have been there all along. A folder of the person's that cannot be opened is named. With
+  `agentSettings` open, or a project that is only read, nothing is looked for.
 - **Hooks are read from the disk**, never asked of git: an agent can write what git answers from.
   All files of the folder `core.hooksPath` names count, with their mode, and for a link where it
   leads. For Husky 9's `.husky/_` it is the folder above. One outside the project is closed, not
@@ -245,8 +246,8 @@ app closed ([when, and how the person hears of it](../agents/README.md#the-runne
   a settings folder: the next start takes that as known.
 - A look takes about 11 ms in this repository, and noting what is there before the first agent 0.1
   s. With 10,000 files and folders in the person's own settings folders a look takes
-  about 0.1 s more. The folders below the project's take 5 ms in this repository, and 0.3 s where
-  there are 20,000.
+  about 0.1 s more. The folders below the project's take 5 ms in this repository, 0.3 s where
+  there are 20,000, and 1.3 s with 20,000 links in them, in which other agents go on.
 
 - The last look comes after [the door](#the-door) has put back the closed files the agent changed
   since an update. The look at the end of the turn is left to it when the agent is stopped then. So

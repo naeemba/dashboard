@@ -10,7 +10,7 @@ import { bootId } from '../workers/dead-host';
 import { standsAsCommitted, type Tree } from './committed-files';
 import { inHeldFolder, notHeldReason } from './held-folder';
 import { changedNames } from './hook-files';
-import { changeLastShown, readLastShown } from './last-shown';
+import { changeLastShown, entryOf, readLastShown } from './last-shown';
 import type { ClosedPath } from './sandbox-rules';
 import { readBehind, withHiddenBehind, type FilesBehind, type LookBehind } from './settings-behind';
 
@@ -32,7 +32,8 @@ export type HeldLink = Link & { id: string; process: number; boot: string };
 // `stays`: tells one version of it from another where the words do not, for what a later look can find again.
 // `behind`: what a link that was left leads to, to be told when that changes (tellBehind).
 export type Found = { title: string; description: string; stays?: string; behind?: Behind };
-export type Behind = Pick<LookBehind, 'files' | 'order'> & { where: string };
+// `wasCutShort`: the look before did not reach everything, so a file that is new to this one can be an old one.
+export type Behind = Pick<LookBehind, 'files' | 'order'> & { where: string; wasCutShort?: boolean };
 
 type HoldOptions = { closed: ClosedPath[]; mayWrite: string[]; git: Tree | null };
 
@@ -109,12 +110,17 @@ const readNow = ({ files, order }: Behind, linkName: string): string => {
 };
 
 // `before`: what the person was last told of. Answers that as it is afterwards.
-export function tellBehind(title: string, { where, files, order }: Behind, before: FilesBehind, tell: (found: Found) => boolean): FilesBehind {
+export function tellBehind(title: string, { where, files, order, wasCutShort = false }: Behind, before: FilesBehind, tell: (found: Found) => boolean): FilesBehind {
   const now = withHiddenBehind(before, files);
   const changed = new Set(changedNames(before, now));
   if (changed.size === 0) return before;
   const inOrder = [...new Set([...order.filter((name) => changed.has(name)), ...changed])];
-  const isKept = tell({ title, description: `${where} Changed since you were last told: ${namedFiles(inOrder)}. Look at it before you start an agent outside the sandbox.` });
+  const isUnsure = (name: string): boolean => wasCutShort && entryOf(before, name) === undefined;
+  const told = [
+    { words: 'Changed since you were last told', names: inOrder.filter((name) => !isUnsure(name)) },
+    { words: 'New, or not looked at before', names: inOrder.filter(isUnsure) },
+  ].filter(({ names }) => names.length > 0).map(({ words, names }) => `${words}: ${namedFiles(names)}.`);
+  const isKept = tell({ title, description: `${where} ${told.join(' ')} Look at it before you start an agent outside the sandbox.` });
   return isKept ? now : before;
 }
 

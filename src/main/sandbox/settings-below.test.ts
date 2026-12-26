@@ -5,7 +5,7 @@ import { RECIPES } from '../agents/recipes/recipes';
 import { git, useGitTestEnvironment } from '../board/create-task-git-fixture';
 import { write } from './sandbox-fixture';
 import type { SettingsPath } from './sandbox-request';
-import { MOST_FOLDERS } from './settings-below';
+import { MOST_OF_EACH } from './settings-below';
 import { looked, place, titles } from './turn-check-fixture';
 
 useGitTestEnvironment();
@@ -109,15 +109,51 @@ describe.skipIf(process.platform !== 'linux')('settings of agents below the proj
     chmodSync(path.join(project, 'closed'), 0o755);
   });
 
-  it('says when there are too many folders, and still knows those it had seen', async () => {
+  const tooMany = (project: string): string => `${project} is a folder with more than ${MOST_OF_EACH} folders, links or settings in it`;
+
+  it('are still looked for near the top when one folder there has too many in it', async () => {
     const { project, check } = await started((at) => write(path.join(at, 'z/y/.agent.json'), '{}\n'));
-    for (let index = 0; index <= MOST_FOLDERS; index += 1) mkdirSync(path.join(project, `many/${index}`), { recursive: true });
+    for (let index = 0; index <= MOST_OF_EACH; index += 1) mkdirSync(path.join(project, `many/${index}`), { recursive: true });
     const [found, ...more] = await looked(check);
     expect(more).toEqual([]);
-    expect(found.description).toContain(`more than ${MOST_FOLDERS} folders and settings in it`);
+    expect(found.description).toContain(tooMany(project));
     expect(found.description).not.toContain('z/y/.agent.json');
     write(path.join(project, 'z/y/.agent.json'), 'mine\n');
-    expect((await looked(check))[0].description).toContain('told: z/y/.agent.json.');
+    write(path.join(project, 'z/.agent.json'), 'mine\n');
+    const [{ description }] = await looked(check);
+    expect(description).toContain('told: z/y/.agent.json.');
+    expect(description).toContain('New, or not looked at before: z/.agent.json.');
+  }, 60_000);
+
+  it('are not called changed where the look before did not reach them', async () => {
+    const { project, check } = await started((at) => {
+      for (let index = 0; index <= MOST_OF_EACH; index += 1) mkdirSync(path.join(at, `many/${index}`), { recursive: true });
+      // Below the folders that fill the limit, however the disk lists them.
+      write(path.join(at, 'many/0/a/b/.agent.json'), '{}\n');
+    });
+    expect(check.notes).toEqual([expect.stringContaining(tooMany(project))]);
+    for (let index = 1; index <= MOST_OF_EACH; index += 1) rmSync(path.join(project, `many/${index}`), { recursive: true });
+    const [{ description }, ...more] = await looked(check);
+    expect(more).toEqual([]);
+    expect(description).toContain('New, or not looked at before: many/0/a/b/.agent.json.');
+    expect(description).not.toContain('Changed since');
+    write(path.join(project, 'many/2/.agent.json'), 'mine\n');
+    expect((await looked(check))[0].description).toContain('told: many/2/.agent.json.');
+  }, 60_000);
+
+  it('are looked for past a folder with too many links, which hold up nothing else', async () => {
+    const { project, check } = await started();
+    write(path.join(project, 'data'), 'one\n');
+    mkdirSync(path.join(project, 'links'));
+    for (let index = 0; index <= MOST_OF_EACH; index += 1) symlinkSync('../data', path.join(project, `links/${index}`));
+    write(path.join(project, 'z/y/.agent.json'), 'mine\n');
+    let turns = 0;
+    const timer = setInterval(() => { turns += 1; }, 1);
+    const [{ description }] = await looked(check);
+    clearInterval(timer);
+    expect(turns).toBeGreaterThan(10);
+    expect(description).toContain(tooMany(project));
+    expect(description).toContain('z/y/.agent.json.');
   }, 60_000);
 
   it('go with their working tree without a word', async () => {
