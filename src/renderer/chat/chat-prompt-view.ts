@@ -193,7 +193,7 @@ export function createPromptBox(options: PromptBoxOptions): PromptBox {
       draft = '';
     },
     ownText() {
-      if (recalled !== null) prompt.value = draft;
+      prompt.value = stashedText(prompt.value, draft, recalled);
       recalled = null;
       return prompt.value;
     },
