@@ -32,6 +32,7 @@ type StripActions = {
   stop(task: ChatTask | 'ended' | null): void;
   // What the stop key is bound to, for the stop mark's tooltip.
   stopKey(): string | null;
+  onNotice(message: string): void;
 };
 
 export function createTaskStrip(actions: StripActions, back: () => void): TaskStrip {
@@ -168,6 +169,8 @@ export function createTaskStrip(actions: StripActions, back: () => void): TaskSt
       draw();
     },
     step() {
+      // A short pane does not draw the strip (chat-v3.css), and a row picked unseen is one the stop key acts on.
+      if (!element.hidden && !element.checkVisibility()) return actions.onNotice('This pane is too short to show its tasks. Make it taller to pick one.');
       pick(nextRow(panel.ids, selected));
       if (selected === null) back();
       else element.focus();

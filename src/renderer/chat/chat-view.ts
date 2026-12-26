@@ -146,7 +146,7 @@ export function createChatView(options: ChatViewOptions): ChatView {
   const stop = (task: ChatTask | 'ended' | null): void => void stopTask(options, slot, task, () => transcript.tasks, () => focus());
   const workflows = createWorkflowView(() => transcript, stop, () => focus());
   const agents = createAgentsView(() => transcript, { ...options, openPdf, openWorkflow: workflows.open }, () => focus());
-  const tasks = createTaskStrip({ open: agents.open, stop, stopKey: () => options.binding('claude-task-stop') }, () => focus());
+  const tasks = createTaskStrip({ open: agents.open, stop, stopKey: () => options.binding('claude-task-stop'), onNotice: options.onNotice }, () => focus());
   const queue = createQueueStrip();
   const editor = createPromptEditor(bridge, slot, prompt, options);
   element.append(log.element, queue.element, tasks.element, activity, ask.element, box.menu, attachments.element, prompt, foot);

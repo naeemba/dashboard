@@ -717,5 +717,10 @@ Folders: `src/main/chat/`, `src/shared/chat/`, `src/renderer/chat/`.
   is sent as Enter sends it and the box keeps the keyboard.
 - Given the v3 look and the command or file list open over the box, when you click the arrow, then
   the picked row is taken as Enter takes it, and the half-typed text is not sent.
+- Given the v3 look and a mouse button held on the arrow, when the turn ends before you let go, then
+  the message is still sent.
+- Given the v3 look and a worker 150px tall with a turn and tasks running, when it is drawn, then
+  the foot is whole and the task and queue strips are not drawn. The task key says the pane is too
+  short and picks nothing.
 - Given the v3 look is off, when a Claude screen is drawn, then there is no send button and the foot
   is a row of its own under the box.

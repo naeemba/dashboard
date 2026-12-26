@@ -259,6 +259,7 @@ html.v3 .chat {
 
 /* A short pane that drops one half (chat.css) closes the other's edge. */
 @container (max-height: 240px) {
+  html.v3 .chat > .chat-log { padding: 0; }
   html.v3 .chat > .chat-ask { margin: 0; }
 
   html.v3 .chat > .chat-ask:not([hidden]) ~ .chat-foot {
@@ -270,10 +271,14 @@ html.v3 .chat {
   }
 }
 
-/* Where chat.css's 118px stands in this look: its box (73), its foot (40) and the log's padding (24) need
-   137. */
-@container (max-height: 136px) {
-  html.v3 .chat > .chat-log { padding: 0; }
+/* Under this the strips have no room for a row: what is left of them is a line of border and padding. */
+@container (max-height: 165px) {
+  html.v3 .chat > :is(.chat-tasks, .chat-queued) { display: none; }
+}
+
+/* Where chat.css's 118px stands in this look: its box (73), its foot (40) and the working line (26) need
+   139. */
+@container (max-height: 138px) {
   html.v3 .chat > .chat-foot { display: none; }
 
   html.v3 .chat .chat-prompt {
@@ -325,6 +330,8 @@ html.v3 .chat-foot {
 
 /* The task strip */
 html.v3 .chat-tasks {
+  /* Lets a short pane squeeze the strip before the foot is cut; its rows scroll. */
+  overflow: hidden;
   margin: var(--space-8) 0 0;
   font: var(--weight-normal) var(--type-row)/var(--type-row-line) var(--ui-font);
 
