@@ -552,7 +552,7 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     if (told.transcript !== undefined) transcripts.set(id, told.transcript);
     // A stop too: a failed turn's end can be heard once the next turn's last `running` hook was
     // (turns-back.ts). Not a question, which an agent of the runner's can still ask of a turn being stopped.
-    if (state !== 'blocked') failures.working(id);
+    if (state !== 'blocked') failures.callOff(id);
     if (state === 'running') {
       limits.working(id);
       back.working(id, told.promptSource);
@@ -809,7 +809,7 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     },
     mainTurn(slot: number, running: boolean) {
       if (running) {
-        failures.working(terminalId(slot, MAIN_INDEX));
+        failures.callOff(terminalId(slot, MAIN_INDEX));
         limits.working(terminalId(slot, MAIN_INDEX));
         if (busyMains.has(slot)) return;
         const turn = { overCeiling: false, stop: () => clearTimeout(timer) };

@@ -42,9 +42,9 @@ export type TurnFailurePorts = {
 export type TurnFailures = {
   // The pane's turn ended on `apiError`, as its StopFailure hook named it.
   failed(id: string, apiError: string): void;
-  // The pane began a turn, or ended one that did not fail: somebody else resumed it, so the `continue`
-  // waiting is called off.
-  working(id: string): void;
+  // Calls off the `continue` waiting: the pane began a turn, or ended one that did not fail, so
+  // somebody else resumed it.
+  callOff(id: string): void;
   // The pane is no longer that worker's.
   forget(id: string): void;
 };
@@ -93,7 +93,7 @@ export function turnFailures(ports: TurnFailurePorts, delays = RESUME_DELAYS_MS,
         ports.resume(id);
       }));
     },
-    working: callOff,
+    callOff,
     forget(id) {
       callOff(id);
       outages.delete(id);
