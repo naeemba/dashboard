@@ -11,7 +11,7 @@ pullRequest: 814
 assignee: Naeem Baghi
 agent: terminal 8
 createdAt: 2026-12-26T14:27:45.989Z
-updatedAt: 2026-12-26T15:38:07.259Z
+updatedAt: 2026-12-26T15:38:07.877Z
 finishedAt: 2026-12-26T15:38:07.259Z
 ---
 
@@ -32,5 +32,9 @@ Pull request #814 opened: Welcome: compare folder ids exactly, so none is missed
 Review loop converged, ready to merge: 1 round, no findings, no commits added. CI passed on the head commit of #814.
 
 <!-- comment 2026-12-26T15:38:07.182Z -->
+
+Pull request #814 merged: Welcome: compare folder ids exactly, so none is missed on Windows https://github.com/naeemba/dashboard/pull/814
+
+<!-- comment 2026-12-26T15:38:07.427Z -->
 
 Pull request #814 merged: Welcome: compare folder ids exactly, so none is missed on Windows https://github.com/naeemba/dashboard/pull/814
