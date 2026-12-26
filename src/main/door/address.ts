@@ -6,7 +6,7 @@ export type SshPlace = { host: string; port: string | null; path: string };
 export type GitPlace = string | SshPlace;
 
 // Ssh takes the last `@` for the end of the user.
-function splitHost(host: string): { user: string; name: string } {
+export function splitHost(host: string): { user: string; name: string } {
   const end = host.lastIndexOf('@') + 1;
   return { user: host.slice(0, end), name: host.slice(end) };
 }

@@ -12,7 +12,10 @@ export type Call = {
   reply: Promise<DoorReply>;
 };
 
-export async function callApp(door: string, request: DoorRequest, output: (data: Buffer) => Promise<void> = (data) => writeTo(process.stdout, data)): Promise<Call> {
+// Where what the program outside says goes: to this one's own output, unless the caller takes it.
+type Sinks = { output?: (data: Buffer) => Promise<void>; error?: (data: Buffer) => Promise<void> };
+
+export async function callApp(door: string, request: DoorRequest, { output = (data) => writeTo(process.stdout, data), error = (data) => writeTo(process.stderr, data) }: Sinks = {}): Promise<Call> {
   const socket = net.connect(socketIn(door));
   await once(socket, 'connect');
   // The app went: the read below ends, and that is the answer.
@@ -22,7 +25,7 @@ export async function callApp(door: string, request: DoorRequest, output: (data:
   const reply = (async (): Promise<DoorReply> => {
     for await (const { kind, data } of frames(socket)) {
       if (kind === 'output') await output(data);
-      if (kind === 'error') await writeTo(process.stderr, data);
+      if (kind === 'error') await error(data);
       if (kind === 'reply') return JSON.parse(data.toString()) as DoorReply;
     }
     return { refused: 'Dashboard stopped answering' };
