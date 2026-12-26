@@ -48,7 +48,8 @@ export function nextChoice({ choices, value }: ChoiceOption): Choice | undefined
   return choices.at((choices.findIndex((choice) => choice.value === value) + 1) % choices.length);
 }
 
-// The commands the screen answers itself. `/model` is one whatever the agent offers: it goes to another agent too. Every other one is the agent's, and goes to it as it was typed.
+// The commands the screen answers itself, `/model` whatever the agent offers, as it leads to another agent too.
+// Any other goes to the agent as typed.
 export function ownCommands(options: SessionOption[]): CommandRow[] {
   const row = (name: string, description: string): CommandRow => ({ name, description, argumentHint: '' });
   return [

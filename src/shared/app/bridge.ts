@@ -277,9 +277,9 @@ export type DashboardBridge = WelcomeBridge & {
   agentRead(id: string): Promise<AgentPaneRead | Refused>;
   agentSend(id: string, content: Content[]): Promise<Refused | null>;
   agentNew(id: string): Promise<Refused | null>;
-  // Another agent and model for a chat nothing was said in yet: one that has begun says so and stays. And a new chat on them that goes on from the
-  // pane's, in a pane of its own, which the answer names.
+  // Another agent and model for a chat nothing was said in yet. One that has begun says so and stays.
   agentPick(id: string, pick: AgentPick): Promise<Refused | { isBegun: true } | null>;
+  // A new chat that goes on from the pane's, in a pane of its own, which the answer names.
   agentContinue(id: string, pick: AgentPick): Promise<{ output: string; pane: string } | Refused>;
   // The agents of the machine the panes are on, as the welcome screen lists them.
   agentList(): Promise<WelcomeAgent[]>;

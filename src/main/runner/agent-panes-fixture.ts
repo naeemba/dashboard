@@ -5,9 +5,9 @@ import { agentPanes } from './agent-panes';
 import type { StoredSession } from './agent-store';
 
 export type Answer = { refused: string } | { output: string };
-// The panes over a store, an agent and a mailbox that are all in memory.
 export const settled = () => new Promise((resolve) => { setImmediate(resolve); });
 
+// The panes over a store, an agent and a mailbox that are all in memory.
 export function wired({ kept = null, last, lastAt = 1, sessions = {}, open = async () => ({ output: '' }), send = async () => ({ output: '' }) }: {
   kept?: unknown; last?: Omit<StateRecord, 'kind'>; lastAt?: number; sessions?: Record<string, { state: StoredSession['state']; agentSession: string | null; reason?: string; copied?: number }>; open?: (input: { session: string }) => Promise<Answer>; send?: (input: { session: string; content: unknown }) => Promise<Answer>;
 } = {}) {

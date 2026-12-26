@@ -40,7 +40,7 @@ export function menuItems(agents: readonly WelcomeAgent[], { agent: own, models 
   return [...models.choices.map(({ value, name, description = '' }) => ({ agent: own ?? '', model: value, agentName, name, detail: description })), ...others];
 }
 
-// One agent needs no heading, and its list is the one it always was.
+// One agent needs no heading.
 export function menuRows(items: readonly MenuItem[], on: AgentPick | null, query: string): SearchRow<string>[] {
   const groups = [...Map.groupBy(items, ({ agent }) => agent).values()];
   const current = on === null ? undefined : items.find((item) => keyOf(item) === keyOf(on));

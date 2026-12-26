@@ -23,8 +23,8 @@ import { recentRepositories } from './recent-repositories';
 // every second.
 const TRY_AGAIN_MS = 30_000;
 
-// The welcome screen's door to main (docs/welcome): what it reads, and the two things it sets that the
-// settings screen has no row for.
+// The welcome screen's door to main (docs/welcome): what it reads and what it sets. The Agent row of the
+// settings and the menu of agents come through it too.
 export function registerWelcome(table: Channels, { isDue, settingsFile, home, searchPath, ask, machineRefusal, openProjects, chooseFolder }: {
   // It opens by itself at this launch.
   isDue: boolean;
