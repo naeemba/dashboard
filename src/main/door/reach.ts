@@ -32,9 +32,9 @@ async function serversBeside(address: string, repository: OutsideRepository): Pr
   return [found.server, ...names.flatMap((name) => [`https://${name}`, `ssh://git@${name}`])];
 }
 
-// Every repository on one of these is read. `all`: what `repository.addresses()` answered.
-export async function serversReached(all: ProjectAddress[], repository: OutsideRepository): Promise<string[]> {
-  const remotes = new Set(all.flatMap(({ remote, address }) => (remote === null ? [] : [address])));
+// Every repository on one of these is read.
+export async function serversReached(addresses: ProjectAddress[], repository: OutsideRepository): Promise<string[]> {
+  const remotes = new Set(addresses.flatMap(({ remote, address }) => (remote === null ? [] : [address])));
   return (await Promise.all([...remotes].map((address) => serversBeside(address, repository)))).flat();
 }
 
