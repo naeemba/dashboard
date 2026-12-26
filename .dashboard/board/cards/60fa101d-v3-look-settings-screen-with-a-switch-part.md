@@ -1,13 +1,16 @@
 ---
 id: 60fa101d-32ae-4eb3-a198-5d20b5e6af1f
 title: "v3 look: settings screen, with a switch part"
-column: Backlog
-order: 41
+column: Doing
+order: 1
 priority: medium
 milestone: v3
 parent: null
+branch: v3-look-settings-screen-with-a-switch-part
+assignee: Naeem Baghi
+agent: terminal 6
 createdAt: 2026-12-23T20:07:10.122Z
-updatedAt: 2026-12-25T21:58:24.486Z
+updatedAt: 2026-12-26T23:16:28.145Z
 ---
 
 Move these screens onto the base parts and tokens from a8c7f3db (#744), behind `appearance.v3`. With the setting off they look exactly as today.
