@@ -19,7 +19,7 @@ board key or a click on the strip leaves it.
 
 Main is Claude Code, or [the agent you chose](../agents/README.md#main-its-workers-and-the-manager),
 drawn as a page rather than a terminal (its keys are in Ctrl+H), started the first time you show it,
-another agent the first time you write to it, and told to
+another agent as its page opens, and told to
 dispatch the tasks you give it — do this, review that, research the other — into
 workers rather than run them itself. It does that with DASHBOARD_COMMAND, a
 command every pane carries: run `node "$DASHBOARD_COMMAND" pane` to see what it

@@ -37,7 +37,7 @@ import { icon, type IconName } from './icons';
 import { needSaying } from './needs-notice';
 import { bellAfterAnswer, isRinging, looksBusy, markAfterReport, markRings, marksWaiting, raisesNotification, redrawsForBell } from '../../shared/panes/waiting';
 import type { FileLink, LinkSpan } from '../../shared/panes/links';
-import { screenKey } from '../../shared/workers/screen-key';
+import { screenKey, sessionKey } from '../../shared/workers/screen-key';
 import { evenLayout, keepOpen, type PaneLayout } from '../../shared/panes/pane-arrangement';
 import { addSplit, addWorkerHandles, drawArrangement } from '../panes/pane-arrangement-view';
 
@@ -426,10 +426,7 @@ export type PageBuilder = {
 // from the renderer are handed over once rather than on every call.
 export function createPageBuilder(options: PageOptions): PageBuilder {
   options.bridge.onChat((slot, event) => chatsBySlot.get(slot)?.receive(event));
-  options.bridge.onAgentPane((id, push) => {
-    const { slot, index } = paneFromId(id);
-    chatsBySlot.get(index === MAIN_INDEX ? slot : screenKey(id))?.pushed?.(push);
-  });
+  options.bridge.onAgentPane((id, push) => chatsBySlot.get(sessionKey(id))?.pushed?.(push));
   options.bridge.onPaneMark((id, state) => markersById.get(id)?.(state));
   // A pane or main waiting out the usage limit says until when after its name, those already waiting
   // read once for a window loaded again.

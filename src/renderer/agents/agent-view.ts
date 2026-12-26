@@ -333,6 +333,7 @@ export function createAgentView(options: ChatViewOptions): ChatView {
     open: read,
     shown: () => undefined,
     focus,
+    say: (text) => { void toldAgent(bridge.agentSend(paneId, [{ type: 'text', text }]), 'Message not sent'); },
     receive: () => undefined,
     lacks: () => agentLacks(shown),
     pushed(push) {

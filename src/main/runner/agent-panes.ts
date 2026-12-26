@@ -4,8 +4,8 @@ import { isAgentPick, type AgentPick } from '../../shared/agents/agent-pick';
 import { isAtWork, type StateRecord } from '../../shared/agents/agent-record';
 import type { SessionLine } from '../../shared/agents/session-line';
 import { isRecord } from '../../shared/app/is-record';
-import { MAIN_INDEX, terminalId, paneFromId } from '../../shared/panes/terminals';
-import { screenKey } from '../../shared/workers/screen-key';
+import { MAIN_INDEX, mainSlotOf, paneFromId, terminalId } from '../../shared/panes/terminals';
+import { sessionKey } from '../../shared/workers/screen-key';
 import { isRefused } from '../actions/action';
 import { isInside } from '../panes/shell-directory';
 import type { AgentActions } from '../actions/agent/agent-actions';
@@ -112,7 +112,7 @@ export function agentPanes(ports: AgentPanePorts) {
   const save = (): void => ports.kept.write([...live.values(), ...waiting]);
   const paneOf = (session: string): string | undefined => [...live].find(([, kept]) => kept.session === session)?.[0];
   // Under a pane's screen key, or a page's slot for its main, as the Claude screens are (screen-key.ts).
-  const keptAt = (key: number): Kept | undefined => [...live].find(([id]) => key === (paneFromId(id).index === MAIN_INDEX ? paneFromId(id).slot : screenKey(id)))?.[1];
+  const keptAt = (key: number): Kept | undefined => [...live].find(([id]) => key === sessionKey(id))?.[1];
   // One that was stopped at its question waits for the answer with no agent running.
   function isInTurn(session: string): boolean {
     const { state, reason } = store.session(session) ?? {};
@@ -181,10 +181,11 @@ export function agentPanes(ports: AgentPanePorts) {
   }
   // `until`: the line that ended the turn. A message that waited for that end is in the records after it.
   // ponytail: reads the whole conversation, about 80 ms at 30,000 lines; ask the store for the last turn if that shows.
-  const lastSaid = (session: string, until = Infinity): string =>
-    lastMessage(joinedLines(store.lines(session, 0).filter(({ order }) => order <= until)), store.session(session)?.agentSession);
+  // A main's report goes to nobody, so its conversation, the longest there is, is not read for one.
+  const lastSaid = (id: string, session: string, until = Infinity): string => (mainSlotOf(id) !== null ? '' :
+    lastMessage(joinedLines(store.lines(session, 0).filter(({ order }) => order <= until)), store.session(session)?.agentSession));
   function tellStop(id: string, session: string, background?: readonly unknown[], until?: number): void {
-    const said = lastSaid(session, until);
+    const said = lastSaid(id, session, until);
     ports.notify(id, 'done', background && { background: background.length, scheduled: 0 }, said === '' ? {} : { lastMessage: said });
   }
 
@@ -348,7 +349,7 @@ export function agentPanes(ports: AgentPanePorts) {
     if (kept.isAtWork !== true || (end?.stopped === 'cancelled' && end.error === undefined)) {
       endWork(id);
       const left = end?.error === undefined && (isRunning || kept.isPaused === true) ? end?.background?.length ?? 0 : 0;
-      ports.atRest(id, { background: left, scheduled: 0 }, lastSaid(session));
+      ports.atRest(id, { background: left, scheduled: 0 }, lastSaid(id, session));
     }
     else if (end !== undefined) tellEnd(id, session, end);
     else {
@@ -360,8 +361,8 @@ export function agentPanes(ports: AgentPanePorts) {
     if (!isRunning) workLost(id);
   }
 
-  // Its pane holds no agent any more, which is stopped. `isKept`: what it held is there for the next open.
-  function drop(id: string, isKept = false): void {
+  // Its pane holds no agent any more, which is stopped.
+  function drop(id: string): void {
     const kept = live.get(id);
     if (kept === undefined) return;
     live.delete(id);
@@ -369,7 +370,6 @@ export function agentPanes(ports: AgentPanePorts) {
     callsIn.delete(id);
     stopping.delete(id);
     untold.delete(kept);
-    if (isKept) waiting.push({ ...kept, isAtWork: false, isPaused: false });
     save();
     letGo(kept);
   }
@@ -396,6 +396,9 @@ export function agentPanes(ports: AgentPanePorts) {
 
   // Whether anything was said in the session.
   const isBegun = (session: string): boolean => store.lines(session, 0).some((line) => line.kind === 'event' && line.record.kind === 'message');
+
+  // Whether a main goes by the rules' agent still: nothing was said to it, and the person picked none.
+  const isUnused = (kept: Kept): boolean => kept.pick === undefined && !isBegun(kept.session);
 
   function start(id: string, projectPath: string, directory: string, work?: AgentWork, goesOn?: { pick: AgentPick; from: string }): void {
     const before = live.get(id);
@@ -523,13 +526,13 @@ export function agentPanes(ports: AgentPanePorts) {
       return hasOpened(session) ? actions.choose.call({ session, option: 'model', value: name }) : { refused: NOT_STARTED };
     },
     // The pane closed: its agent goes with it.
-    drop: (id: string) => drop(id),
+    drop,
     // The main of the page in `slot`, back on the session it had, or on a new one. `agent`: whom the rules name for
     // it, which a main that nothing was said in yet goes by.
     openMain(slot: number, projectPath: string, agent: string): void {
       const isMain = (kept: Kept): boolean => kept.projectPath === projectPath && kept.index === MAIN_INDEX;
       const kept = waiting.find(isMain);
-      const isOthers = kept !== undefined && kept.pick === undefined && !isBegun(kept.session) && store.session(kept.session)?.agent !== agent;
+      const isOthers = kept !== undefined && store.session(kept.session)?.agent !== agent && isUnused(kept);
       if (kept === undefined || isOthers) {
         waiting = waiting.filter((each) => !isMain(each));
         return start(terminalId(slot, MAIN_INDEX), projectPath, projectPath);
@@ -540,21 +543,22 @@ export function agentPanes(ports: AgentPanePorts) {
     // Its page closed, or shows a main of another kind now.
     leaveMain(slot: number): void {
       const id = terminalId(slot, MAIN_INDEX);
-      if (!live.has(id)) return;
-      drop(id, true);
+      const kept = live.get(id);
+      if (kept === undefined) return;
+      waiting.push({ ...kept, isAtWork: false, isPaused: false });
+      drop(id);
       ports.atRest(id, { background: 0, scheduled: 0 }, '', true);
       ports.changed();
     },
-    // Whether the main in `slot` still goes by the rules' agent: nothing was said to it, and the person picked none.
     isMainUnused(slot: number): boolean {
       const kept = live.get(terminalId(slot, MAIN_INDEX));
-      return kept !== undefined && kept.pick === undefined && !isBegun(kept.session);
+      return kept !== undefined && isUnused(kept);
     },
     // The folder is gone, and its agents go with it: a review makes the worktree again, and one left behind
     // would work beside it.
     closeIn(folder: string): void {
       const inside = [...live].filter(([, kept]) => isInside(kept.directory, folder)).map(([id]) => id);
-      inside.forEach((id) => drop(id));
+      inside.forEach(drop);
       if (inside.length > 0) ports.changed();
     },
     // The project opened in `slot`: its workers' panes, back on the sessions they had. Its main is openMain's.

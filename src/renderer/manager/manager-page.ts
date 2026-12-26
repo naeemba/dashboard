@@ -21,8 +21,7 @@ import { removeWorktreeAsking } from '../ship/worktree-removal';
 import type { JumpToWorktree } from '../ship/worktree-view';
 import { evenLayout } from '../../shared/panes/pane-arrangement';
 import type { ManagerRow } from '../../shared/manager/manager';
-import { failureText } from '../../shared/errors/failure';
-import { MAIN_INDEX, terminalId } from '../../shared/panes/terminals';
+import { MAIN_INDEX } from '../../shared/panes/terminals';
 import { listedJobs } from '../chat/chat-job-view';
 import { createPagesView } from './pages-view';
 import { pageLive } from './pages-live';
@@ -178,15 +177,7 @@ export function createManagerPage(options: ManagerPageOptions): Page {
         now: Date.now(),
       });
     },
-    ask(text) {
-      const content = [{ type: 'text' as const, text }];
-      // Only an agent of the runner's is pushed its lines; the Claude screen has a session of its own.
-      if (page.chat?.pushed === undefined) return options.bridge.chatSend(MANAGER_SLOT, content);
-      options.bridge.agentSend(terminalId(MANAGER_SLOT, MAIN_INDEX), content).then(
-        (refused) => { if (refused !== null) options.onNotice('pages', refused.refused); },
-        (error: unknown) => options.onError('pages', `The manager's agent was not asked: ${failureText(error)}`),
-      );
-    },
+    ask: (text) => page.chat?.say(text),
     openProject: (name) => {
       const found = options.projects().find((entry) => entry.project.name === name);
       if (!found) return `project ${name} is not open`;

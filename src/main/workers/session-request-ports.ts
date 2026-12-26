@@ -3,8 +3,8 @@ import type { LogDraft } from '../../shared/app/log-entry';
 import { cardById } from '../../shared/board/board';
 import { MANAGER_SLOT } from '../../shared/manager/manager';
 import { paneIsBusy, programIn } from '../../shared/panes/pane-reading';
-import { MAIN_INDEX, paneFromId, startName, terminalId } from '../../shared/panes/terminals';
-import { screenKey } from '../../shared/workers/screen-key';
+import { paneFromId, startName, terminalId } from '../../shared/panes/terminals';
+import { sessionKey } from '../../shared/workers/screen-key';
 import type { AgentPanes } from '../runner/agent-panes';
 import type { AskingAgent } from './asking-agent';
 import type { CardActions } from '../actions/card/card-actions';
@@ -75,7 +75,7 @@ export function sessionRequestPorts(main: SessionRequestMain): SessionPorts {
     const id = terminalId(slot, asker.place);
     if (slot === -1 || !main.agents.has(id)) return undefined;
     // Its main is told by its slot, as a Claude main is, and what is told waits for the end of its turn.
-    return asker.place === MAIN_INDEX ? slot : screenKey(id);
+    return sessionKey(id);
   }
   const cardsInMaking = new Set<string>();
   // An agent in the sandbox goes nowhere that a review is about to start: the yes to that review was to

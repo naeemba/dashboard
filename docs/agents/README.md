@@ -314,8 +314,9 @@ Each runs on the agent the [rules](#profiles-and-rules) name for its purpose: `m
 
 On Windows it is always the Claude screen, as there is no runner.
 
-- **Main and the manager** take their place on the page as the Claude screen does, and start with
-  the first thing said to them. `/new`, the model menu, a restart and mail work as in any pane.
+- **Main and the manager** take their place on the page as the Claude screen does. A new one starts
+  as its page opens, and one that comes back with the first thing said to it. `/new`, the model
+  menu, a restart and mail work as in any pane.
 - **A worker** is what `pane start` starts with no kind named, and what a card shipped by you or by
   a main on a Claude screen gets
   ([workers](../workers/README.md#a-worker-an-agent-of-the-runner-starts),

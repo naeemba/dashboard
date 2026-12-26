@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { BrowserState, BrowserTab } from '../../shared/browser/browser';
+import { mainSlotOf } from '../../shared/panes/terminals';
 import { isAppQuestion } from '../workers/app-question';
-import { idleQuestion, leftOpenNotice, mainSlotOf, tabClock, turnEndQuestion } from './tab-idle';
+import { idleQuestion, leftOpenNotice, tabClock, turnEndQuestion } from './tab-idle';
 
 const MINUTE = 60_000;
 const IDLE = 30 * MINUTE;
