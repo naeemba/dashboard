@@ -3,7 +3,7 @@ import path from 'node:path';
 import { followed, linkTarget } from '../app/real-path';
 import { isInside } from '../panes/shell-directory';
 import type { ClosedPath } from './sandbox-rules';
-import { readBehind, type Reach } from './settings-behind';
+import { readBehind, type FilesBehind, type Reach } from './settings-behind';
 import { readsIn, tellBehind, toBehind, type Behind, type Found } from './settings-links';
 
 // The links in a closed settings folder. No agent can swap one, but it can write what one leads to where that
@@ -38,24 +38,27 @@ export async function watchSettingsFolders({ settingsFolders, closed, mayWrite, 
   const reach = reachOf([...closed, ...settingsFolders], mayWrite, targetAtStart);
   const notes: string[] = [];
   const watched: WatchedFolder[] = [];
+  // `read` gets what was told before.
+  const watch = async (folder: string, title: string, links: string[], read: (targetOf: Reach['targetOf'], known: FilesBehind) => Promise<Behind>): Promise<void> => {
+    const first = await read(targetAtStart, {});
+    if (Object.values(first.files).some((file) => file.isClosedFolder)) notes.push(first.where);
+    let before = first.files;
+    watched.push({
+      links,
+      async look(tell) {
+        // It went with its working tree.
+        if (top !== undefined && isInside(folder, top) && !existsSync(top)) return;
+        before = tellBehind(title, await read(linkTarget, before), before, tell);
+      },
+    });
+  };
   for (const settings of settingsFolders) {
     const folder = settings.path;
-    const read = async (targetOf: Reach['targetOf']): Promise<Behind> => {
+    await watch(folder, `What links in ${folder} lead to changed`, followed(folder, targetAtStart).links, async (targetOf) => {
       const behind = await readBehind(folder, readsIn(settings), top ?? folder, { ...reach, targetOf });
       // Compared all the same, or a link made to lead nowhere would hide what changed.
       if (behind === null) return { files: {}, order: [], where: `Links in ${folder} led to what the agent can write.` };
       return toBehind(behind, `The agent can write what links in ${folder} lead to.`);
-    };
-    const first = await read(targetAtStart);
-    if (Object.values(first.files).some((file) => file.isClosedFolder)) notes.push(first.where);
-    let before = first.files;
-    watched.push({
-      links: followed(folder, targetAtStart).links,
-      async look(tell) {
-        // It went with its working tree.
-        if (top !== undefined && isInside(folder, top) && !existsSync(top)) return;
-        before = tellBehind(`What links in ${folder} lead to changed`, await read(linkTarget), before, tell);
-      },
     });
   }
   return { notes, watched };
