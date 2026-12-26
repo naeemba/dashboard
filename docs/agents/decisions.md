@@ -279,12 +279,16 @@ a project's main and the manager did not work.
   again. Keeping its agent past that, until `/new`, was the other way: then the choice made in the
   welcome screen would not reach the project already open behind it after one word was said there,
   and nothing would say why.
+- **Another model counts as another agent**, since the person may have changed it for who gets their
+  code. What the rules named is kept with the conversation and compared. What it runs on is not, as
+  that can be the second choice, or a model picked in the menu, and the conversation would be lost
+  at each open. Freedom is not compared: one switch flipped would cost every main its conversation.
 - **Nothing is guessed with no rule.** The first installed agent could be one the person never chose
   to send code to.
 - **`--model`, `--effort` and `--mode` are refused** where workers run on another agent, and not
   dropped: `pane start --model opus` would otherwise start something else and say it was done.
 - **A ship starts the agent with the card's text in place of `/start-task`**, a skill only Claude
-  has.
+  has. It is held to the same clean checkout and fresh base as a Claude's.
 - **Rights are the role's, as before.** Main and the manager have the wider sandboxes that
   `agent-instructions.ts` already tells them of. A main in the sandbox still starts no ship and no
   review (workers-decision-26); it starts a worker on the card, and the refusal says how.

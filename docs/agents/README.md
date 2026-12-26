@@ -322,8 +322,12 @@ On Windows it is always the Claude screen, as there is no runner.
   ([workers](../workers/README.md#a-worker-an-agent-of-the-runner-starts),
   [ship](../ship/README.md)). `--screen` and `--terminal` still start a Claude.
 - **The rules are read as the page opens.** Change them and a main that nothing was said to follows
-  at once. One you have talked to stays until its project is opened again, or until its `/new`. A
-  conversation is not carried from one kind to the other. What another agent in the sandbox had
+  at once. One you have talked to stays until its project is opened again, or until its `/new`. It
+  then starts a new conversation when the rules name another agent or another model than they did
+  for the one it had. A change of freedom alone reaches it with `/new`. A main whose agent you
+  picked yourself moves only when they name Claude, and a model picked in its menu is no change of
+  the rules. A conversation is not carried from one kind to the other, and one that was still at
+  work after a restart is stopped as another takes its place. What another agent in the sandbox had
   written to it and it did not have yet is dropped when it becomes a Claude screen
   (messages-decision-8).
 - **Not there yet.** With no rule the Claude screen opens, also on a machine with no Claude: the

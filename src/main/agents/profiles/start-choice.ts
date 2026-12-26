@@ -77,8 +77,11 @@ function ruledProfile(purpose: string, choices: Choices): Profile {
   return plainProfile('');
 }
 
-// The agent the rules name for the purpose, null when they name none. Whether it can start is not asked.
-export const ruledAgent = (purpose: string, given: Choices): string | null => ruledProfile(purpose, choicesFor(purpose, given)).agent || null;
+// The agent the rules name for the purpose, '' when they name none, and its model. Whether it can start is not asked.
+export function ruledPick(purpose: string, given: Choices): AgentPick {
+  const { agent, model } = ruledProfile(purpose, choicesFor(purpose, given));
+  return { agent, model };
+}
 
 // What the project's profiles loosen, each with the purposes it is about: those that use the profile, or
 // all of them for one that no rule uses, as a start can still name it.

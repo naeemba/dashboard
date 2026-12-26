@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
+import type { AgentPick } from '../../shared/agents/agent-pick';
 import type { AgentPanePush, Refused } from '../../shared/app/bridge';
 import type { Channels } from '../app/channels';
 import { cacheHome } from '../app/config-home';
@@ -170,7 +171,7 @@ export function appAgents(ports: AppAgentsPorts) {
   return {
     panes,
     // Who runs the main or the workers of the project in the folder, or the manager; null for the Claude screen.
-    agentFor: (purpose: 'main' | 'manager' | 'worker', project: string): string | null =>
+    agentFor: (purpose: 'main' | 'manager' | 'worker', project: string): AgentPick | null =>
       runnerAgent(purpose, writtenChoices(purpose === 'manager' ? null : project), RECIPES, process.platform),
     ask: askAgent,
     machineRefusal: runners.machineRefusal,

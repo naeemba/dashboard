@@ -25,7 +25,7 @@ export function wired({ kept = null, last, lastAt = 1, sessions = {}, open = asy
   const post = (id: string, text: string) => panes.tell(id, text)?.then((refused) => { if (refused !== null) mail.push(text); });
   const panes = agentPanes({
     kept: { read: () => written, write: (value) => { written = value; } },
-    store: { session: (id) => known.get(id) as unknown as StoredSession | undefined, lines: () => lines, openQuestions: () => asked, lastState: (id, after = 0) => {
+    store: { session: (id) => known.get(id) as unknown as StoredSession | undefined, lines: () => lines, isBegun: () => lines.some((line) => line.kind === 'event' && line.record.kind === 'message'), openQuestions: () => asked, lastState: (id, after = 0) => {
       const said = last ?? (known.get(id)?.state === 'idle' ? { state: 'idle' as const } : undefined);
       return said && lastAt > after ? { kind: 'state', ...said } : undefined;
     } },
