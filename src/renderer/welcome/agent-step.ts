@@ -66,7 +66,7 @@ export function agentStep(context: StepContext): Step {
       found.length === 0 ? null : groupBox({ role: 'radiogroup', label: 'Agents on this machine' }, ...foundRows.map(({ element }) => element)),
       found.length === 0 || missing.length === 0 ? null : caption('You can add these'),
       missing.length === 0 ? null : groupBox({ label: 'Agents you can add' }, ...missingRows.map(({ element }) => element)),
-      note(reach(way === 'go-on' ? null : chosen, bindingName(ports.settings(), 'terminal-add-agent'))),
+      note(reach(way === 'go-on' ? null : chosen, bindingName(ports.settings(), 'terminal-add-agent'), ports.bridge.platform)),
       read.ruled.length === 0 ? null : note(`Your settings have rules of their own for ${read.ruled.join(', ')}, which this leaves as they are.`),
     ],
     rows: [...foundRows, ...missingRows],
@@ -86,11 +86,12 @@ export function agentStep(context: StepContext): Step {
   };
 }
 
-// What the choice does not reach yet (docs/welcome): the app's own Claude screens. Null for one that going on
-// does not keep.
-function reach(chosen: WelcomeAgent | null, newAgent: string): string {
-  const opened = `New Agent (${newAgent}) opens ${chosen === null ? 'the agent you choose here' : chosen.name}, and its workers are the same.`;
-  return `${opened} The main screen of a project, the workers it starts and the manager still run Claude, whichever you choose.`;
+// What runs on the choice (agents-decision-18). Null for one that going on does not keep.
+function reach(chosen: WelcomeAgent | null, newAgent: string, platform: string): string {
+  const agent = chosen === null ? 'the agent you choose here' : chosen.name;
+  return platform === 'win32'
+    ? `New Agent (${newAgent}) opens ${agent}. On Windows the main screen of a project, the workers it starts and the manager still run Claude, whichever you choose.`
+    : `The main screen of each project, the workers it starts and the manager run on ${agent}, and so do New Agent (${newAgent}) and its workers.`;
 }
 
 function modelStep(agent: WelcomeAgent, context: StepContext): Step {

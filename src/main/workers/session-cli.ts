@@ -156,7 +156,9 @@ claim opens a worker pane and prints its id: --project opens it on the page of t
 ~/.dashboard/projects.yaml calls that, opening the project first if it is closed; a project's main
 naming another project, for claim or start, is refused and told to ask that project's main. run starts Claude
 in it with the prompt as its argument, refused where the queue would wait (a restart, the cap, the
-budget): --card runs it in the worktree the card was shipped into, which --agent makes for a card
+budget), or the agent the person's profile for workers names, as --agent does, when that is not
+Claude: --screen or --terminal starts Claude all the same, and --model, --effort and --mode are
+refused without one of them: --card runs it in the worktree the card was shipped into, which --agent makes for a card
 that has none, --worktree in a throwaway one
 removed when its pane goes, unless it holds work not on a remote (run answers once the project's
 packages are installed there, or its projects.yaml worktreeSetup has run, which can take minutes:

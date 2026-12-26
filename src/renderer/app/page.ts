@@ -89,7 +89,8 @@ export type PageOptions = {
 // exit and a keystroke sent to a pane all arrive naming an id and nothing else, so this is how any of
 // them finds the terminal it belongs to.
 export const panesById = new Map<string, Pane>();
-// The same for the Claude screens, by slot: a chat event names the page's slot and nothing else.
+// The same for the screens, a main's by its slot and a worker's by its screen key: a chat event names
+// nothing else.
 const chatsBySlot = new Map<number, ChatView>();
 // What each pane does when its worker's hooks report, by terminal id, the way a pty's bytes find it.
 const markersById = new Map<string, (state: PaneMark) => void>();
@@ -98,8 +99,8 @@ const markersById = new Map<string, (state: PaneMark) => void>();
 const limitsById = new Map<string, string>();
 // Main's frame's name row by slot, which showLimit writes: main is no pane, so panesById lacks it.
 const mainNamesBySlot = new Map<number, HTMLElement>();
-// The worker panes drawn as a screen, as main's last list said: a Claude screen (pane run, the default off
-// Windows) or one of an agent in the runner.
+// The panes drawn as a screen, as main's last list said: a worker's Claude screen (pane run, the default off
+// Windows), or one of an agent in the runner. A main it does not name is a Claude screen.
 let screenPanes: ReadonlyMap<string, ScreenKind> = new Map();
 export function setScreenPanes(claude: readonly string[], agents: readonly string[]): void {
   screenPanes = new Map([...claude.map((id) => [id, 'claude'] as const), ...agents.map((id) => [id, 'agent'] as const)]);
@@ -425,7 +426,10 @@ export type PageBuilder = {
 // from the renderer are handed over once rather than on every call.
 export function createPageBuilder(options: PageOptions): PageBuilder {
   options.bridge.onChat((slot, event) => chatsBySlot.get(slot)?.receive(event));
-  options.bridge.onAgentPane((id, push) => panesById.get(id)?.screen?.pushed?.(push));
+  options.bridge.onAgentPane((id, push) => {
+    const { slot, index } = paneFromId(id);
+    chatsBySlot.get(index === MAIN_INDEX ? slot : screenKey(id))?.pushed?.(push);
+  });
   options.bridge.onPaneMark((id, state) => markersById.get(id)?.(state));
   // A pane or main waiting out the usage limit says until when after its name, those already waiting
   // read once for a window loaded again.
@@ -674,21 +678,22 @@ export function createPageBuilder(options: PageOptions): PageBuilder {
   // under it out of sight, under the pane's screen key. Built the way main's is, and shown at once, which
   // starts a Claude screen's session.
   function addScreen(pane: Pane, id: string, page: Page): void {
-    const key = screenKey(id);
-    const isAgent = screenPanes.get(id) === 'agent';
-    const chat = isAgent ? createAgentView(viewOptions(page, key, id)) : chatFor(page, key, id);
+    const chat = chatFor(page, screenKey(id), id);
     pane.screen = chat;
     pane.screenKind = screenPanes.get(id);
     pane.element.classList.add('pane-screen');
     pane.element.append(chat.element);
-    if (!isAgent) chatsBySlot.set(key, chat);
     chat.open();
     chat.shown();
   }
 
-  // A Claude screen of the page under `key`: main's under its slot, a worker's under its screen key.
+  // The screen of the page under `key`, Claude's or an agent's: main's under its slot, a worker's under
+  // its screen key.
   function chatFor(page: Page, key: number, paneId: string): ChatView {
-    return createChatView(viewOptions(page, key, paneId));
+    const chatOptions = viewOptions(page, key, paneId);
+    const chat = screenPanes.get(paneId) === 'agent' ? createAgentView(chatOptions) : createChatView(chatOptions);
+    chatsBySlot.set(key, chat);
+    return chat;
   }
 
   function viewOptions(page: Page, key: number, paneId: string): ChatViewOptions {
@@ -733,8 +738,9 @@ export function createPageBuilder(options: PageOptions): PageBuilder {
   // The page's terminals made to match main's list: a worker main opened is built, one it closed goes.
   // Closing the pane that had the keyboard hands it to main, since there is nowhere else it is sure to
   // be; the page with the keyboard is in front, so the move is one you can see.
-  // A worker that became a Claude screen, or stopped being one, is built again as what it is now.
+  // A pane that became a Claude screen, or stopped being one, is built again as what it is now.
   function syncPanes(page: Page, open: readonly number[]): void {
+    syncMain(page);
     const asListed = (pane: Pane): boolean => open.includes(pane.index) && pane.screenKind === screenPanes.get(terminalId(page.slot, pane.index));
     if (page.panes.length === open.length && page.panes.every(asListed)) return;
     let lostFocus = false;
@@ -753,6 +759,22 @@ export function createPageBuilder(options: PageOptions): PageBuilder {
     if (!page.panes.some((pane) => pane.index === page.focused)) page.focused = MAIN_INDEX;
     if (lostFocus) focusTerminals(page);
     fitPanes(page.panes);
+  }
+
+  // Main's conversation drawn again when its page went from a Claude screen to an agent of the runner's, or
+  // back (agents-decision-18).
+  function syncMain(page: Page): void {
+    const { chat: before, slot } = page;
+    const id = terminalId(slot, MAIN_INDEX);
+    if (before === null || (before.pushed !== undefined) === (screenPanes.get(id) === 'agent')) return;
+    const hadFocus = before.element.contains(document.activeElement);
+    const isShown = before.element.checkVisibility();
+    const chat = chatFor(page, slot, id);
+    page.chat = chat;
+    before.element.replaceWith(chat.element);
+    chat.open();
+    if (isShown) chat.shown();
+    if (hadFocus) chat.focus();
   }
 
   function buildPage(project: Project, slot: number, open: readonly number[]): Page {
@@ -863,7 +885,6 @@ export function createPageBuilder(options: PageOptions): PageBuilder {
     view.prepend(main);
     addSplit(page, view, options.onChanged);
     drawArrangement(page);
-    chatsBySlot.set(slot, chat);
     chat.open();
   }
 

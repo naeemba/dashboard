@@ -496,7 +496,7 @@ function setPage(project: Project, slot: number, open: readonly number[]): void 
   fitPage(page);
 }
 
-const { applyProjects, host } = createPageSync({
+const { applyProjects, applyManager, host } = createPageSync({
   pages: () => pages, positionOfSlot, projectPages, activeIndex: () => activeIndex, follow: (index) => { activeIndex = index; },
   setPage, syncPanes: builder.syncPanes, addTerminals: (page) => panel.redrawn(() => builder.addTerminals(page)), landOn, renderStatus, onProjectsChange: bridge.onProjectsChange, onHostChange: bridge.onHostChange,
   // While away every save went to the host, which keeps only its own window's, so main still holds this
@@ -862,6 +862,8 @@ async function start(): Promise<void> {
   // xterm measures cell size when a pane opens, so the font must be in before openProject() builds one.
   await preloadFont(settings.font).then(remeasureCells);
   applyAppearance();
+  // Which kind of main the manager has, before it is shown: with no project to reopen nothing else says.
+  await bridge.readOpenProjects().then(applyManager, (error: unknown) => showError('start', `Open projects not read: ${failureText(error)}`));
   // Said whether or not the restore threw: a launch with `--remote` joins its host only after this.
   await restore(session).finally(() => bridge.sessionRestored());
   // Over the restored page, so closing it lands where the session left you.
