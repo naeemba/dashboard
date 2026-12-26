@@ -309,6 +309,9 @@ Folders: `src/main/panes/`, `src/shared/panes/`, `src/renderer/panes/`.
   busy before `systemd-run` has started its shell, then it is free; a
   `systemd-run` you start at the prompt once the shell is up reads as a program
   like any other.
+- Given a Claude or agent worker that is folded or scrolled out of the column, when its turn starts,
+  ends or stops on a question, then the dot in its header says so at once, though the screen under
+  it is not painted until it is back.
 - Given an agent started in a pane whose shell was killed for it, when that
   shell's end arrives after the agent's start, then the agent goes on reading as
   running and main is told nothing of it.

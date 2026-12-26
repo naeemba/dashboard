@@ -39,6 +39,7 @@ import { failureText } from '../../shared/errors/failure';
 import type { PermissionAsk } from '../../shared/chat/chat-elicitation';
 import type { ChatTask } from '../../shared/chat/chat-tasks';
 import { showJobLog } from './chat-job-view';
+import { changeTeller } from '../panes/pane-state';
 import { planUsage, USAGE_BAR_SHOWN } from '../usage/plan-usage';
 
 // The Claude screen: a conversation drawn as HTML over a prompt box, run through the Agent SDK by
@@ -57,7 +58,7 @@ export type ChatViewOptions = {
   onNotice(message: string): void;
   // A question arrived or the last one went, so whatever marks a project that wants you redraws.
   onWaiting(): void;
-  // The foot was drawn again, so the turn may have started, ended or stopped on a question.
+  // The turn started, ended or stopped on a question.
   onTurn(): void;
   // Puts the page's nvim in front, starting it if it is not running: the editor key's last step.
   showEditor(): void;
@@ -164,9 +165,11 @@ export function createChatView(options: ChatViewOptions): ChatView {
   const turnState = (): FootState => (asks.length > 0 ? 'waiting' : transcript.busy ? 'working' : 'ready');
   const cacheClock = createCacheClock(() => foot.checkVisibility(), () => drawFoot());
   const noteNow = (): string => contextNote(cacheClock.read(transcript.cache), transcript.version);
+  const tellTurn = changeTeller(() => turnState(), options.onTurn);
   let drawnFoot = '';
   let drawnMeasure: ChatMeasure | null = null;
   function drawFoot(): void {
+    tellTurn();
     const measured = measures.latest();
     const note = noteNow();
     const shown = `${measured?.model ?? model ?? transcript.model ?? 'default model'}${fast ? ' · fast' : ''}`;
@@ -179,7 +182,6 @@ export function createChatView(options: ChatViewOptions): ChatView {
     drawnFoot = key;
     drawnMeasure = measured;
     foot.replaceChildren(...footSides(shown, MODE_LABELS[mode], effortShown.label, effortShown.ultrathink, state, measured, note, workers));
-    options.onTurn();
   }
   let workers = '';
   followWorkers(bridge, slot, (count) => {
@@ -225,6 +227,7 @@ export function createChatView(options: ChatViewOptions): ChatView {
   }
 
   function render(): void {
+    tellTurn();
     updateSheets();
     log.render();
   }

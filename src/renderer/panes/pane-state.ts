@@ -20,3 +20,15 @@ export function paneState({ turn, worker, isRinging }: PaneReading): { dot: Sess
   if (isRinging) return SESSION_DOTS.blocked;
   return worker === undefined ? SHELL : SESSION_DOTS[worker];
 }
+
+// Calls `tell` when what `read` answers has changed since the last call. A screen asks at every change to its
+// session, not at a paint: a folded or scrolled-out worker's paints are held, and its dot is all it shows.
+export function changeTeller<T>(read: () => T, tell: () => void): () => void {
+  let told: T | undefined;
+  return () => {
+    const now = read();
+    if (now === told) return;
+    told = now;
+    tell();
+  };
+}

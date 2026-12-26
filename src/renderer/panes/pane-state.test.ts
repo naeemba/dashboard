@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { paneState, type PaneReading } from './pane-state';
+import { changeTeller, paneState, type PaneReading } from './pane-state';
 
 const read = (reading: Partial<PaneReading>) => {
   const { dot, word } = paneState({ turn: undefined, worker: undefined, isRinging: false, ...reading });
@@ -35,5 +35,19 @@ describe('paneState', () => {
   it('is grey for a plain shell until it rings', () => {
     expect(read({})).toBe('idle: No agent running');
     expect(read({ isRinging: true })).toBe('asking: Needs an answer');
+  });
+});
+
+describe('changeTeller', () => {
+  it('tells the first answer and each change once', () => {
+    let turn = 'ready';
+    const told: string[] = [];
+    const ask = changeTeller(() => turn, () => told.push(turn));
+    ask();
+    ask();
+    turn = 'working';
+    ask();
+    ask();
+    expect(told).toEqual(['ready', 'working']);
   });
 });
