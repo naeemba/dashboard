@@ -39,12 +39,25 @@ export function footSide(...pieces: HTMLElement[]): HTMLElement {
 
 // The v3 look's button at the foot's end, for the pointer: Enter in the box is the key. The old look
 // hides it (chat-v3.css). The box keeps the keyboard.
-export function sendButton(enter: () => void): HTMLElement {
+function sendButton(enter: () => void): HTMLElement {
   const button = baseIconButton({ text: 'Send (Enter)', glyph: 'send', onPress: enter });
   button.classList.add('chat-send');
   button.tabIndex = -1;
   button.addEventListener('mousedown', (event) => event.preventDefault());
   return button;
+}
+
+export function createFoot(enter: () => void): HTMLElement {
+  const foot = document.createElement('div');
+  foot.className = 'chat-foot';
+  foot.append(sendButton(enter));
+  return foot;
+}
+
+// The send button stays where it is: taken out and put back under a pressed mouse, it loses the click.
+export function redrawFoot(foot: HTMLElement, sides: HTMLElement[]): void {
+  for (const side of foot.querySelectorAll('.chat-foot-side')) side.remove();
+  foot.prepend(...sides);
 }
 
 export function piece(className: string, text: string): HTMLSpanElement {
