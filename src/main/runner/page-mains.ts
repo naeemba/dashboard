@@ -74,7 +74,7 @@ export function pageMains(ports: PageMainsPorts) {
         if (folder === undefined) continue;
         const [isRunners, agent] = [has(slot), agentOf(slot, folder)];
         if (isRunners ? !panes.isMainUnused(slot) : agent === null || claude.conversation(slot).live !== undefined || claude.working(slot)) continue;
-        if (isRunners && agent !== null) panes.startAgain(mainPane(slot), undefined, agent);
+        if (isRunners && agent !== null) panes.startAgain(mainPane(slot));
         else {
           close(slot);
           open(slot);
@@ -85,9 +85,7 @@ export function pageMains(ports: PageMainsPorts) {
     startAgain(id: string): Refused | null {
       const { slot, index } = paneFromId(id);
       const folder = index === MAIN_INDEX ? folderOf(slot) : undefined;
-      if (folder === undefined) return panes.startAgain(id);
-      const agent = agentOf(slot, folder);
-      if (agent !== null) return panes.startAgain(id, undefined, agent);
+      if (folder === undefined || agentOf(slot, folder) !== null) return panes.startAgain(id);
       const before = panes.goOnFrom(id);
       if (isRefused(before)) return before;
       panes.leaveMain(slot, true);

@@ -60,6 +60,8 @@ export type AgentPanePorts = {
   actions: Pick<AgentActions, 'open' | 'send' | 'stop' | 'cancel' | 'choose'>;
   // Settled once the records have what was said while the app was away.
   ready: Promise<void>;
+  // Whom the rules name for the main of the page in `slot`, null for the Claude screen.
+  mainAgent(slot: number, projectPath: string): AgentPick | null;
   newId(): string;
   // The pages' panes changed: every screen draws them again.
   changed(): void;
@@ -267,6 +269,9 @@ export function agentPanes(ports: AgentPanePorts) {
 
   // Puts a new session in the pane.
   function begin(id: string, kept: Kept): Promise<Refused | null> {
+    const slot = mainSlotOf(id);
+    // Here, as a message to a main that never opened also begins one, by the rules as they are by then.
+    if (slot !== null) kept.ruled = ports.mainAgent(slot, kept.projectPath) ?? undefined;
     kept.session = ports.newId();
     kept.givenAt = 0;
     save();
@@ -378,8 +383,8 @@ export function agentPanes(ports: AgentPanePorts) {
   }
 
   // The conversation there is stays in the records. With `pick`, for a chat nothing was said in yet, it is the
-  // same chat on another agent, so what it goes on from stays. `ruled`: whom the rules name by now, for a main.
-  function startAgain(id: string, pick?: AgentPick, ruled?: AgentPick): Refused | null {
+  // same chat on another agent, so what it goes on from stays.
+  function startAgain(id: string, pick?: AgentPick): Refused | null {
     const kept = live.get(id);
     if (kept === undefined) return NOT_A_PANE;
     if (isInTurn(kept.session)) return { refused: 'The agent is at work. Stop its turn before you start a new conversation.' };
@@ -387,7 +392,6 @@ export function agentPanes(ports: AgentPanePorts) {
     untold.delete(kept);
     kept.pick = pick;
     if (pick === undefined) kept.from = undefined;
-    if (ruled !== undefined) kept.ruled = ruled;
     // A text on its way goes to the new conversation, or is told of as refused, so the pane stays at work.
     if (!giving.includes(kept)) {
       kept.isAtWork = false;
@@ -401,7 +405,7 @@ export function agentPanes(ports: AgentPanePorts) {
   // Whether a main goes by the rules' agent still: nothing was said to it, and the person picked none.
   const isUnused = (kept: Kept): boolean => kept.pick === undefined && !store.isBegun(kept.session);
 
-  function start(id: string, projectPath: string, directory: string, work?: AgentWork, goesOn?: Pick<Kept, 'pick' | 'from' | 'ruled'>): void {
+  function start(id: string, projectPath: string, directory: string, work?: AgentWork, goesOn?: Pick<Kept, 'pick' | 'from'>): void {
     const before = live.get(id);
     if (before !== undefined) letGo(before);
     const kept: Kept = { projectPath, index: paneFromId(id).index, directory, session: '', ...goesOn };
@@ -539,7 +543,7 @@ export function agentPanes(ports: AgentPanePorts) {
         // After a restart its runner can still be at work on it.
         waiting.filter(isMain).forEach(letGo);
         waiting = waiting.filter((kept) => !isMain(kept));
-        return start(terminalId(slot, MAIN_INDEX), projectPath, projectPath, undefined, { ruled });
+        return start(terminalId(slot, MAIN_INDEX), projectPath, projectPath);
       }
       bringBack(slot, isMain);
       ports.changed();

@@ -1,3 +1,4 @@
+import type { AgentPick } from '../../shared/agents/agent-pick';
 import type { Question, StateRecord } from '../../shared/agents/agent-record';
 import type { SessionLine } from '../../shared/agents/session-line';
 import type { AgentPanePush } from '../../shared/app/bridge';
@@ -14,6 +15,8 @@ export function wired({ kept = null, last, lastAt = 1, sessions = {}, open = asy
   const known = new Map(Object.entries(sessions));
   const pushed: [string, AgentPanePush][] = [];
   const told: string[] = [];
+  // Whom the rules name for a main.
+  const rules: { main: AgentPick | null } = { main: { agent: 'other', model: 'a' } };
   const heard: string[] = [];
   const lines: SessionLine[] = [];
   let written = kept;
@@ -41,10 +44,10 @@ export function wired({ kept = null, last, lastAt = 1, sessions = {}, open = asy
       cancel: { call: async (input: { session: string }) => { told.push(`cancel ${input.session}`); return { output: '' }; } },
       stop: { call: async (input: { session: string }) => { told.push(`stop ${input.session}`); return { output: '' }; } },
     } as unknown as Parameters<typeof agentPanes>[0]['actions'],
-    ready: Promise.resolve(), newId: () => { made += 1; return `s${made}`; }, changed: () => undefined, agentUp: (id) => { for (const text of mail.splice(0)) void post(id, text); }, push: (id, push) => pushed.push([id, push]),
+    ready: Promise.resolve(), mainAgent: () => rules.main, newId: () => { made += 1; return `s${made}`; }, changed: () => undefined, agentUp: (id) => { for (const text of mail.splice(0)) void post(id, text); }, push: (id, push) => pushed.push([id, push]),
     notify: (id, state, waiting, { lastMessage, toolStarted } = {}) => { heard.push([id, state, ...(toolStarted ? [`in ${toolStarted.name}`] : []), ...(waiting ? [`waits on ${waiting.background}`] : []), ...(lastMessage === undefined ? [] : [lastMessage])].join(' ')); },
     typedBefore: (id, isTyped) => { if (isTyped) heard.push(`${id} typed`); },
     atRest: (id, waiting, lastMessage, isNew) => heard.push([`${id} at rest${isNew ? ' anew' : ''}`, ...(waiting.background > 0 ? [`waits on ${waiting.background}`] : []), ...(lastMessage === '' ? [] : [lastMessage])].join(', ')), turnOver: (id) => heard.push(`${id} over`), ended: (id, why) => heard.push(`${id} ended: ${why}`),
   });
-  return { panes, told, heard, lines, pushed, known, asked, mail, post, kept: () => written };
+  return { panes, rules, told, heard, lines, pushed, known, asked, mail, post, kept: () => written };
 }

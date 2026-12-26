@@ -30,7 +30,8 @@ it('brings the main back on its session after a restart, apart from the workers'
 
 it('starts anew the main whom the rules name another agent or model for by now, and stops the one it was', async () => {
   for (const ruled of [{ ...other, agent: 'mine' }, { ...other, model: 'b' }]) {
-    const { panes, told, kept, lines } = wired({ kept: [main], sessions: { old: { state: 'running', agentSession: 'theirs' } } });
+    const { panes, rules, told, kept, lines } = wired({ kept: [main], sessions: { old: { state: 'running', agentSession: 'theirs' } } });
+    rules.main = ruled;
     lines.push(message);
     panes.openMain(2, API, ruled);
     await settled();
@@ -57,15 +58,32 @@ it('stops a kept main still at work when its page opens on a Claude screen, and 
 });
 
 it('goes by whom the rules named as its last conversation began', async () => {
-  const { panes, lines } = wired();
+  const { panes, rules, lines } = wired();
   const later = { ...other, model: 'b' };
   panes.openMain(2, API, other);
   await settled();
-  panes.startAgain('2:0', undefined, later);
+  rules.main = later;
+  panes.startAgain('2:0');
   await settled();
   lines.push(message);
   panes.leaveMain(2);
   panes.openMain(2, API, later);
+  expect(panes.sessionIn('2:0')).toBe('s2');
+});
+
+it('keeps the conversation a message began on the model that its refused start asked for', async () => {
+  const unnamed = { ...other, model: null };
+  const refusals = ['name a model'];
+  const { panes, rules, lines } = wired({ open: async () => { const refused = refusals.pop(); return refused === undefined ? { output: '' } : { refused }; } });
+  rules.main = unnamed;
+  panes.openMain(2, API, unnamed);
+  await settled();
+  rules.main = other;
+  await panes.send('2:0', []);
+  lines.push(message);
+  expect(panes.sessionIn('2:0')).toBe('s2');
+  panes.leaveMain(2);
+  panes.openMain(2, API, other);
   expect(panes.sessionIn('2:0')).toBe('s2');
 });
 

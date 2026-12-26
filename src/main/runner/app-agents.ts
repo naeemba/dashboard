@@ -4,6 +4,7 @@ import path from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
 import type { AgentPick } from '../../shared/agents/agent-pick';
 import type { AgentPanePush, Refused } from '../../shared/app/bridge';
+import { MANAGER_SLOT } from '../../shared/manager/manager';
 import type { Channels } from '../app/channels';
 import { cacheHome } from '../app/config-home';
 import { isRefused } from '../actions/action';
@@ -162,17 +163,19 @@ export function appAgents(ports: AppAgentsPorts) {
     },
   });
 
+  // Who runs the main or the workers of the project in the folder, or the manager; null for the Claude screen.
+  const agentFor = (purpose: 'main' | 'manager' | 'worker', project: string): AgentPick | null =>
+    runnerAgent(purpose, writtenChoices(purpose === 'manager' ? null : project), RECIPES, process.platform);
   const panes = agentPanes({
     kept: ports.panes, store, actions, ready: runners.ready, newId: randomUUID, changed: ports.panesChanged, agentUp: ports.agentUp, push: (id, push) => ports.push('agent-pane:push', id, push),
+    mainAgent: (slot, project) => agentFor(slot === MANAGER_SLOT ? 'manager' : 'main', project),
     ...ports.turns,
   });
   registerAgentChannels(ports.table, actions, { ...panes, startAgain: ports.startAgain }, (folder) => store.prompts(projectOf.folder(folder) ?? folder));
 
   return {
     panes,
-    // Who runs the main or the workers of the project in the folder, or the manager; null for the Claude screen.
-    agentFor: (purpose: 'main' | 'manager' | 'worker', project: string): AgentPick | null =>
-      runnerAgent(purpose, writtenChoices(purpose === 'manager' ? null : project), RECIPES, process.platform),
+    agentFor,
     ask: askAgent,
     machineRefusal: runners.machineRefusal,
     session: store.session,
