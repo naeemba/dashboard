@@ -11,7 +11,7 @@ pullRequest: 809
 assignee: Naeem Baghi
 agent: terminal 7
 createdAt: 2026-12-25T09:37:49.750Z
-updatedAt: 2026-12-26T00:32:37.270Z
+updatedAt: 2026-12-26T00:33:22.745Z
 ---
 
 The second half of 12673ece (stage 2.9). Start it once that is merged and a second agent's recipe is in the app: with only Claude's, nobody can see it.
@@ -32,5 +32,9 @@ From #782: with no model named, OpenCode sends the project's text to a free mode
 OpenCode's recipe is in (#782), so there is a second agent. The welcome screen (99f36655) chooses an agent and a named model too: share its list of agents and models and what it says about where the code goes, rather than a second one.
 
 <!-- comment 2026-12-26T00:32:37.186Z -->
+
+Pull request #809 opened: Pick the agent in the message box, and continue a chat on another agent https://github.com/naeemba/dashboard/pull/809
+
+<!-- comment 2026-12-26T00:33:22.667Z -->
 
 Pull request #809 opened: Pick the agent in the message box, and continue a chat on another agent https://github.com/naeemba/dashboard/pull/809
