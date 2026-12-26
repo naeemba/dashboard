@@ -23,9 +23,9 @@ right](docs/screenshots/terminals.png)
   Claude is used unless you choose another: the Agent row under New chats in the settings is what a
   new one starts with, and the model menu in the message box lists every agent's models. Pick
   another agent's there and the chat goes on in a new pane, with a summary and the whole
-  conversation to read, while the first stays as it was. Not on Windows yet. It works in a sandbox,
-  and from there its `dashboard` command starts more agents, runs jobs and uses the project's
-  browser.
+  conversation to read, while the first stays as it was. Agents need Node 22.12 or later as the
+  `node` of your login shell. Not on Windows yet. It works in a sandbox, and from there its
+  `dashboard` command starts more agents, runs jobs and uses the project's browser.
 - **The Claude screen.** A project's main session is Claude Code drawn as a page rather than a
   terminal: tables as tables, highlighted code, diffs, images, slash commands and rewind. A worker's
   report is one line until you unfold it, and main's answers stand out from the notices around them.
