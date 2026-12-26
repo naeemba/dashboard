@@ -5,6 +5,7 @@ import { put } from './closed-files';
 import { factsIn, type DoorFacts } from './door-protocol';
 import { runForgeHelper } from './helper-forge';
 import { runGit } from './helper-git';
+import { runLfs } from './helper-lfs';
 import { runHttp, runSsh } from './helper-remote';
 import { realGit } from './real-git';
 
@@ -34,6 +35,7 @@ async function run(): Promise<number> {
   const facts = JSON.parse(readFileSync(factsIn(door), 'utf8')) as DoorFacts;
   if (which === 'gh' || which === 'glab') return runForgeHelper(which, door, facts, words);
   if (which === 'ssh') return runSsh(door, words, realGit(facts.git, []));
+  if (which === 'lfs') return runLfs(door, realGit(facts.git, []));
   return which === 'git' ? runGit(door, facts, words) : runHttp(door, facts, words, realGit(facts.git, []));
 }
 

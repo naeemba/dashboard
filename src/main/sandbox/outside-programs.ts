@@ -10,7 +10,7 @@ import { sandboxRules, TEMPORARY_FOLDERS } from './sandbox-rules';
 // full rights. So they are looked up on a PATH from the app, never one a program made, and never where the
 // program may write: an agent could leave its own `bwrap` in a `node_modules/.bin` and be started
 // unprotected.
-const NAMES = ['systemd-run', 'bwrap', 'socat', 'rg', 'ip', 'which', 'bash', 'sh', 'git', 'gh', 'glab', 'ssh', 'node'];
+const NAMES = ['systemd-run', 'bwrap', 'socat', 'rg', 'ip', 'which', 'bash', 'sh', 'git', 'git-lfs', 'gh', 'glab', 'ssh', 'node'];
 
 export type OutsidePrograms = {
   // The folders left to look in, as a PATH.

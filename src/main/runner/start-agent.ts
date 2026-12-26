@@ -49,7 +49,7 @@ export function agentStarter(folder: string, { runtimeFile, helperFile }: Files)
   return async ({ sandbox, program, scope }) => {
     const refusal = await machine;
     const door = sandbox.switches.sandbox && refusal === null ? await openDoor(sandbox, { own: folder, helperFile, runtimeFile }) : null;
-    const started = await startInSandbox(door === null ? sandbox : { ...sandbox, helpers: door.folder }, program, { runtimeFile, scope })
+    const started = await startInSandbox(door === null ? sandbox : { ...sandbox, helpers: door.folder, helperSettings: door.settings }, program, { runtimeFile, scope })
       .catch((error: unknown) => {
         door?.close();
         throw error;
