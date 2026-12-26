@@ -1,13 +1,16 @@
 ---
 id: 7908f8c8-b31e-49a7-a990-715e5fe995f1
 title: "New Agent fails when the login shell's node is version 20: Promise.withResolvers is not a function"
-column: Backlog
-order: 82
+column: Doing
+order: 1
 priority: medium
 milestone: v3
 parent: null
+branch: new-agent-fails-when-the-login-shell-s-node
+assignee: Naeem Baghi
+agent: terminal 6
 createdAt: 2026-12-25T23:10:18.642Z
-updatedAt: 2026-12-25T23:10:18.642Z
+updatedAt: 2026-12-26T11:55:19.155Z
 ---
 
 Found while testing the welcome screen (#800). With Node 20 as the login shell's node, New Agent fails with 'Promise.withResolvers is not a function', though the welcome screen says the agent is ready. Promise.withResolvers needs Node 22.
