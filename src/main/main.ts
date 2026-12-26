@@ -1,4 +1,4 @@
-import { app, BrowserWindow, dialog, net, Notification, shell } from 'electron';
+import { app, BrowserWindow, dialog, nativeTheme, net, Notification, shell } from 'electron';
 // First: a launch that is not going to be the app stops inside it, before any line below runs.
 import { whenLaunchedAgain } from './electron/launch-gate';
 import { startCore } from './core';
@@ -109,8 +109,22 @@ function createWindow(): void {
   failures.windowOpened();
 }
 
-app.on('ready', () => {
+// On Linux the desktop answers after `ready`, 50 ms later or 600 on a busy machine, and reads as light until
+// then. A light desktop never answers, so there a new user waits this long, once.
+const DESKTOP_ANSWER_MS = 1000;
+async function isComputerDark(): Promise<boolean> {
+  if (process.platform === 'linux' && !nativeTheme.shouldUseDarkColors) {
+    await new Promise<void>((resolve) => {
+      nativeTheme.once('updated', () => resolve());
+      setTimeout(resolve, DESKTOP_ANSWER_MS);
+    });
+  }
+  return nativeTheme.shouldUseDarkColors;
+}
+
+app.on('ready', async () => {
   app.setAboutPanelOptions({ applicationVersion: __BUILD_VERSION__ });
+  if (core.openAs !== null) core.openAs(await isComputerDark());
   createWindow();
   // After the window, since nothing on screen needs it: /create-task with its program, /adopt-docs
   // and /start-task, under ~/.claude, refreshed from this build (install-skills.ts).

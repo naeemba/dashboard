@@ -1,6 +1,7 @@
 import { heldTo } from '../../sandbox/looser-switches';
 import { FIRST_SWITCHES, type SandboxSwitches } from '../../sandbox/sandbox-request';
-import { switchText, type PermissionLevel, type Profile } from './profile';
+import { switchText } from '../../../shared/agents/switch-text';
+import { type PermissionLevel, type Profile } from './profile';
 
 // A project's profile held to what the person's settings.json gives. An agent may write projects.yaml,
 // so what is written there makes a start stricter and never looser (agents-decision-9).

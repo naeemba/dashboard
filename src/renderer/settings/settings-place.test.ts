@@ -107,7 +107,7 @@ describe('onRow', () => {
     expect(rowsShown(sections, held)[held.row]).toEqual(last);
     const demo = rowsShown(v3, start).findIndex((row) => row.kind === 'base-parts');
     const near = onRow(sections, { ...start, row: demo }, rowsShown(v3, start)[demo]);
-    expect(rowsShown(sections, near)[near.row].kind).toBe('color');
+    expect(rowsShown(sections, near)[near.row].kind).toBe('welcome');
   });
 });
 

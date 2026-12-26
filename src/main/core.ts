@@ -19,8 +19,7 @@ import { checkReviewLoop } from './ship/review-loop-install';
 import { registerWorktreeChannels } from './ship/worktree-channels';
 import { shellDirectories, shellLiveness } from './panes/shell-directory-lookup';
 import { processTree } from './panes/process-tree';
-import { launchPaneHost, paneHost } from './panes/pane-host-client';
-import { olderHostSockets, paneHostAddress, renewPipeToken } from './panes/pane-host-protocol';
+import { appPaneHost } from './panes/app-pane-host';
 import { diesAtQuit, paneShells } from './panes/pane-shells';
 import { pickShell } from '../shared/panes/shell';
 import { jobRunner } from './jobs/job-runner';
@@ -112,6 +111,8 @@ import { slotPanes } from './panes/slot-panes';
 import { sessionRequestPorts } from './workers/session-request-ports';
 import { appAgents } from './runner/app-agents';
 import { appAgentDoor } from './line/app-agent-door';
+import { isNewUser, withFirstTheme } from './welcome/new-user';
+import { registerWelcome } from './welcome/welcome-channels';
 
 // The app's logic, wired: projects, cards, the queue, messages, limits, settings and records. It imports
 // nothing from Electron, itself or through what it imports (app-rule-3), so it starts in plain Node:
@@ -157,6 +158,8 @@ export function startCore(ports: CorePorts) {
   const appWarning = (message: string) => logStore.log({ level: 'warn', kind: 'app', message });
   // Something the person has to know: in the log, and on the bar once there is one.
   const tellPerson = (message: string) => { appWarning(message); hold(message); };
+  // Before the records, the first file a launch writes (new-user.ts).
+  const isNew = isNewUser({ userData, home, platform: process.platform, environment: process.env });
   // Stops the launch when it cannot open them (records-decision-3), and reads 2.x's files in before
   // anything below reads the state they held.
   const { database: records, recordEvent, messageFailed, kept } = appRecords({ userData, home, platform: process.platform }, { tell: tellPerson, log: logStore.log });
@@ -247,16 +250,7 @@ export function startCore(ports: CorePorts) {
   // own temporary folder on disk (pane-temporary.ts).
   const leases = paneLeases(panePortLeases(path.join(configFolder(process.env, home), 'pane-ports.json'), userData), temporaryFolders(temporaryRoot(process.platform, process.env, home, userData)));
   // Where every pane's shell runs, so it outlives this process: pane-host-client.ts and panes-decision-1.
-  // Built and unpacked beside the commands above, since `node` is what runs it.
-  const paneHostEntry = path.join(buildFolder, 'pane-host-entry.js');
-  const paneAddress = paneHostAddress(process.platform, userData);
-  const shellHost = paneHost({
-    socket: paneAddress?.socket ?? null,
-    token: paneAddress?.token, older: olderHostSockets(process.platform, userData, paneAddress?.token), build: version,
-    launch: (socket) => launchPaneHost(process.env.SHELL, paneHostEntry, socket, home, paneAddress?.tokenFile),
-    impostor: () => renewPipeToken(userData),
-    lost: hold, stopScope: (unit) => void stopOrWarn({ stopScope, log: (draft) => logStore.log(draft) }, unit, 'pane-host.older', {}),
-  });
+  const shellHost = appPaneHost({ userData, home, version, buildFolder, lost: hold, log: (draft) => logStore.log(draft) });
   // The systemd scope each pane's shell starts in, once the check at launch has answered: docs/processes.
   // Every pane waits on it with the host (panesReady), so no pane starts unscoped for being early. An
   // agent's caps are read as its scope starts: settings.json's, under its project's in projects.yaml.
@@ -560,6 +554,9 @@ export function startCore(ports: CorePorts) {
     say: hold, table, panes: kept.value('agent-panes'), line: kept.value('agent-line'), asked: (from, request) => panesReady.then(() => askedByAgent(from, request)), panesChanged: () => panesChanged(), agentUp: mail.agentUp, push: sendToRenderer,
     turns: { notify: (id, state, waiting, told) => { workerAnswers.notify(id, state, waiting, told); }, turnOver: (id) => workerAnswers.turnOver(id), typedBefore: (id, isTyped) => workerAnswers.typedBefore(id, isTyped), atRest: (id, waiting, lastMessage, isNew) => workerAnswers.atRest(id, waiting, lastMessage, isNew), ended: (id, why) => { workerAnswers.ended(id, why); } },
   });
+  registerWelcome(table, {
+    isDue: isNew, settingsFile, home, searchPath: async () => (await shellPathRead()).path, ask: agents.ask, machineRefusal: agents.machineRefusal, openProjects: openProjectPaths, chooseFolder: ports.chooseFolder,
+  });
   // Every change to a pane, from every door: every agent a pane starts, of every kind (workers-decision-8),
   // a pane opened, closed, typed into, and each one back after a restart.
   const pane = paneActions({
@@ -859,6 +856,8 @@ export function startCore(ports: CorePorts) {
   logStore.log({ level: 'info', kind: 'app', message: `started v${version}` });
   return {
     table,
+    // For a new user, before the window: the app opens as dark or as light as the computer is set. Null for anybody else.
+    openAs: isNew ? (isDark: boolean) => settingsDoors.save(withFirstTheme(settings, isDark)) : null,
     // The host this app is a screen of, null while it shows its own session (window-channels.ts).
     remote: remote.current,
     settings: () => settings,

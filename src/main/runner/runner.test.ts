@@ -314,7 +314,7 @@ runnerSuite('the runner', { concurrent: true, timeout: 60_000 }, () => {
     let comesUp: (agent: StartedAgent) => void = () => undefined;
     let isIdle = false;
     const server = runnerServer({
-      folder, app: { name: 'dashboard', version: 'one' }, idle: () => { isIdle = true; }, stopScope: () => Promise.resolve(),
+      folder, app: { name: 'dashboard', version: 'one' }, idle: () => { isIdle = true; }, stopScope: () => Promise.resolve(), machineRefusal: () => Promise.resolve(null),
       start: () => new Promise((resolve) => { comesUp = resolve; }),
     });
     server.connect(() => undefined);

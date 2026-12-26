@@ -53,11 +53,6 @@ export const unreadChoices = (from: string, unread: string[]): ProfileChoices =>
 export const plainProfile = (agent: string): Profile =>
   ({ name: agent, agent, model: null, effort: null, level: FIRST_LEVEL, sandbox: {}, second: null });
 
-export function switchText(value: boolean | 'open' | string[]): string {
-  if (typeof value === 'boolean') return value ? 'on' : 'off';
-  return value === 'open' ? value : value.join(' ') || 'no site';
-}
-
 const FIELDS = ['agent', 'model', 'effort', 'level', 'sandbox', 'second'];
 const listed = (names: readonly string[]): string => names.join(', ');
 
