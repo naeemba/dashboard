@@ -305,7 +305,7 @@ repository: `git lfs push --object-id` for one that goes, `git lfs smudge` for o
   <address>`, run by the person, opens it from the agent's next start. A `.lfsconfig` that
   names another repository (`<address>.git/info/lfs`), as in a fork, counts as that repository. One
   that names the project's own over https, in a project cloned over ssh, goes to the remote's
-  address.
+  address, also where that has an SSH alias.
 - What an agent sends has to have the hash and size it says.
 - For any other server git-lfs goes by itself, with no sign-in. So it does everywhere when the
   person has it use a transfer program of their own (`lfs.standalonetransferagent`).

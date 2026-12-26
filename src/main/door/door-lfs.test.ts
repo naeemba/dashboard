@@ -125,6 +125,19 @@ describeInSandbox('a file of Git LFS from the sandbox', () => {
     expect(calls()).toEqual([`push ${address}`, ...overSshCalls, ...overSshCalls, ...overSshCalls]);
   });
 
+  it('goes to the project\'s own repository that .lfsconfig names, under the written name of its server and under the one of ssh', async () => {
+    const { world, calls } = lfsWorld();
+    script(path.join(world.programs, 'ssh'), '[ "$1" = -G ] && case $2 in forge.test-work) echo "hostname forge.test" ;; forge.test) echo "hostname 10.0.0.5" ;; esac\n');
+    write(path.join(world.project, '.lfsconfig'), '[lfs]\n\turl = https://forge.test/owner/project.git/info/lfs\n');
+    const alias = 'git@forge.test-work:owner/project.git';
+    for (const address of [alias, SSH_ADDRESS]) {
+      git(world.project, 'config', 'remote.origin.url', address);
+      const { run } = await agentShell(world, helper, 'main');
+      expect((await run(up('origin'))).output).toContain('"event":"complete"');
+    }
+    expect(calls()).toEqual([`push ${alias}`, `push ${SSH_ADDRESS}`]);
+  });
+
   it('says why a file was refused that is larger than what a connection holds', async () => {
     const { world } = lfsWorld();
     write(path.join(world.project, '.lfsconfig'), '[lfs]\n\turl = https://forge.test/files\n');

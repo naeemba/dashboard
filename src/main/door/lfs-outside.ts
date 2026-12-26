@@ -2,10 +2,10 @@ import { createHash } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
 import { open } from 'node:fs/promises';
 import path from 'node:path';
-import { addressKind, splitHost, sshPlace, type GitPlace } from './address';
+import { addressKind, repositoryAt, splitHost, sshPlace, type GitPlace, type Repository } from './address';
 import type { DoorReply, DoorRequest } from './door-protocol';
 import { isSame } from './forge-command';
-import { onForge } from './forge-outside';
+import { sshNameOf } from './forge-outside';
 import { PUSH } from './git-words';
 import type { OutsideRepository } from './outside-repository';
 import { noPushRefusal, type PushesTo } from './pushed-refs';
@@ -61,19 +61,23 @@ export function textOf(at: GitPlace): string | null {
   return PLAIN_SSH.test(text) ? text : null;
 }
 
+// The repository an address leads to, under each name its server has: an ssh alias can have a dot in it, and a real
+// name can lead to a bare number.
+async function repositoriesAt(address: string, repository: OutsideRepository): Promise<Repository[]> {
+  const found = repositoryAt(address);
+  if (found === null) return [];
+  return sshPlace(address) === null ? [found] : [found, { ...found, host: await sshNameOf(found.host, repository) }];
+}
+
 // The project's address for the repository at `named`: .lfsconfig is shared, so it can say https where the person
 // cloned over ssh. A place that is none of the project's stays as it is.
 async function projectsPlace(named: string, isPush: boolean, repository: OutsideRepository): Promise<GitPlace> {
   const place = sshPlace(named) ?? named;
   const addresses = (await repository.addresses()).filter((one) => one.isPush === isPush).map(({ address }) => address);
   if (addresses.some((address) => isAt(place, address))) return place;
-  const wanted = await onForge(named, repository);
-  if (wanted === null) return place;
-  const found = await Promise.all(addresses.map((address) => onForge(address, repository)));
-  const same = addresses.find((_, at) => {
-    const one = found[at];
-    return one !== null && isSame(one, wanted);
-  });
+  const wanted = await repositoriesAt(named, repository);
+  const found = await Promise.all(addresses.map((address) => repositoriesAt(address, repository)));
+  const same = addresses.find((_, at) => found[at].some((one) => wanted.some((other) => isSame(one, other))));
   return same === undefined ? place : sshPlace(same) ?? same;
 }
 
