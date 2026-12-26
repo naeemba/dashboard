@@ -8,7 +8,7 @@ import { cacheHome } from '../app/config-home';
 import { isRefused } from '../actions/action';
 import { agentActions } from '../actions/agent/agent-actions';
 import { startPorts, writtenChoices, type AskAgent } from '../agents/profiles/machine-choice';
-import { startChoice } from '../agents/profiles/start-choice';
+import { pickedChoice, startChoice } from '../agents/profiles/start-choice';
 import { RECIPES } from '../agents/recipes/recipes';
 import { runProgram } from '../app/git';
 import { isExecutableFile } from '../app/node-on-path';
@@ -33,6 +33,7 @@ import { registerAgentChannels } from './agent-channels';
 import { agentPlace, type AgentPlace } from './agent-place';
 import { agentRequests } from './agent-requests';
 import { agentStore } from './agent-store';
+import { carry, withCarried } from './carried-chat';
 import { offerRequests } from './offer-requests';
 import type { MachineFacts } from './agent-request';
 import { foundOnBar } from './found-on-bar';
@@ -149,7 +150,12 @@ export function appAgents(ports: AppAgentsPorts) {
   const actions = agentActions({
     runners, store, newId: randomUUID, place,
     choose: async ({ project }, purpose, dispatch) => startChoice({ purpose, dispatch }, writtenChoices(project), startPorts(await ports.searchPath(), askAgent)),
-    prepare: async (session, setup, at) => prepareLaunch(setup, at, await lineOf(session), { ...launchPorts, scoped: ports.scoped }),
+    chooseAs: async ({ project }, purpose, pick, before) => pickedChoice(purpose, pick, before, writtenChoices(project), startPorts(await ports.searchPath(), askAgent)),
+    carry: (session, before) => carry(folder, session, { ...before, agent: RECIPES.find(({ id }) => id === before.agent)?.name ?? before.agent, lines: store.lines(before.id, 0) }),
+    prepare: async (session, setup, at) => {
+      const launch = await prepareLaunch(setup, at, await lineOf(session), { ...launchPorts, scoped: ports.scoped });
+      return isRefused(launch) ? launch : withCarried(launch, folder, session);
+    },
   });
 
   const panes = agentPanes({

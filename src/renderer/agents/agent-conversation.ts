@@ -3,6 +3,7 @@ import { cutOutput, EMPTY_TRANSCRIPT, type ChatEntry, type ChatImage, type ToolR
 import {
   isAtWork, isToolCallRunning, type AccountLimit, type AgentAbilities, type AgentRecord, type Content, type Question, type SessionOption, type SessionState, type StateRecord, type ToolCallRecord,
 } from '../../shared/agents/agent-record';
+import { jsonText, textIn } from '../../shared/agents/content-text';
 import { isRecord } from '../../shared/app/is-record';
 import type { SessionLine } from '../../shared/agents/session-line';
 
@@ -62,13 +63,6 @@ const TURN_ENDS: Record<string, string | null> = {
 // What a call is named when the agent gave it no name, by ACP's word for its kind.
 const ACTIONS: Record<string, string> = { read: 'Read', edit: 'Edit', delete: 'Delete', move: 'Move', search: 'Search', execute: 'Run', think: 'Think', fetch: 'Fetch' };
 
-function otherText(content: unknown): string {
-  const { type, uri, name, resource } = isRecord(content) ? content : {};
-  const place = uri ?? (isRecord(resource) ? resource.uri : undefined);
-  return typeof place === 'string' ? `[${typeof name === 'string' ? name : place}](${place})` : `[${String(type)}]`;
-}
-
-const textIn = (content: Content): string => (content.type === 'text' ? content.text : content.type === 'other' ? otherText(content.content) : '');
 const textOf = (contents: Content[]): string => contents.map(textIn).join('');
 const imagesOf = (contents: Content[]): ChatImage[] => contents.flatMap((content) => (content.type === 'image' ? [{ mediaType: content.mimeType, data: content.data }] : []));
 
@@ -88,7 +82,6 @@ function messageEntry({ who, text, images, at }: Growing, from?: string | null):
   return shown.trim() ? { kind: 'text', text: shown, at } : null;
 }
 
-const jsonText = (value: unknown): string => (typeof value === 'string' ? value : JSON.stringify(value, null, 2));
 const isBadEnd = (stopped: string | undefined): boolean => stopped !== undefined && stopped !== 'end_turn';
 
 export function agentConversation() {

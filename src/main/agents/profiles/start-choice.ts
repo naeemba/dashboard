@@ -1,3 +1,4 @@
+import type { AgentPick } from '../../../shared/agents/agent-pick';
 import type { Refused } from '../../../shared/app/bridge';
 import { listedAgents, type AgentRecipe, type ListedAgent } from '../recipes/recipe';
 import type { OfferAnswer } from './agent-offer';
@@ -63,10 +64,14 @@ function heldHere(profile: Profile, from: string, purpose: string, choices: Choi
 // rules name for the purpose. Without the second, a new name would be a way past the first.
 function personsFor(name: string, purpose: string, choices: Choices): Profile {
   const own = { ...choices, project: null };
-  const ruled = [...namesFor({ purpose }, placesOf(own))].map((each) => each.name);
-  for (const each of [name, ...ruled]) {
-    if (each === null) continue;
-    const found = profileNamed(each, purpose, own);
+  const found = profileNamed(name, purpose, own);
+  return typeof found === 'string' ? ruledProfile(purpose, own) : found.profile;
+}
+
+// The first that reads of those the rules name for the purpose, else the first values.
+function ruledProfile(purpose: string, choices: Choices): Profile {
+  for (const { name } of namesFor({ purpose }, placesOf(choices))) {
+    const found = name === null ? '' : profileNamed(name, purpose, choices);
     if (typeof found !== 'string') return found.profile;
   }
   return plainProfile('');
@@ -194,6 +199,15 @@ async function withSecond({ profile, notes }: Found, why: string[], asked: Asked
   const secondReason = typeof second === 'string' ? second : await whyNot(second.profile, ports);
   if (typeof second === 'string' || secondReason !== null) return { refused: [...soFar, `its second choice ${profile.second} cannot start: ${secondReason}`].join('\n') };
   return chosen(second.profile, [...soFar, `${second.profile.name} is its second choice`, ...second.notes], ports);
+}
+
+// The agent and the model the person picked on the screen. How it is held is not theirs to change there: that is
+// as the chat it goes on from is held (`before`), else as the rules say for the purpose.
+export async function pickedChoice(purpose: string, { agent, model }: AgentPick, before: { level: Profile['level']; switches: Profile['sandbox'] } | undefined, given: Choices, ports: StartPorts): Promise<StartChoice | Refused> {
+  const { level, sandbox } = before === undefined ? ruledProfile(purpose, choicesFor(purpose, given)) : { level: before.level, sandbox: before.switches };
+  const profile = { ...plainProfile(agent), name: 'picked', model, level, sandbox };
+  const reason = await whyNot(profile, ports);
+  return reason === null ? chosen(profile, ['the person picked it'], ports) : { refused: reason };
 }
 
 export async function startChoice(asked: Asked, given: Choices, ports: StartPorts): Promise<StartChoice | Refused> {

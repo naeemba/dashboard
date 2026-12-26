@@ -50,7 +50,7 @@ costs that value.
 | `main-conversations` | The conversation each project's main was in | When it changes |
 | `main-contexts` | How full each main's conversation was | At the end of its turn |
 | `screen-workers` | The workers on a Claude screen | When it changes |
-| `agent-panes` | The panes with an agent of the runner's, each with its folder and session | When one opens, closes or gets a new conversation |
+| `agent-panes` | The panes with an agent of the runner's, each with its folder and session, the agent picked for it and the session it goes on from | When one opens, closes or gets a new conversation |
 | `agent-line` | The secret the agents' keys are worked out from, and the port they ask at | At the first launch, and when the port changes |
 | `session-index` | The drawer's list of past sessions | When a row changes |
 | `project-names` | The name each project's sessions go by | When one is given |

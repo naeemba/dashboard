@@ -1,13 +1,17 @@
 ---
 id: c04eba6c-c934-4e1f-80bf-351401da1ff0
 title: "v3 stage 2: a project's main, the workers it dispatches and the manager run on the chosen agent"
-column: Backlog
-order: 81
+column: Review
+order: 22
 priority: high
 milestone: v3
 parent: null
+branch: v3-stage-2-a-project-s-main-the-workers-it
+pullRequest: 812
+assignee: Naeem Baghi
+agent: terminal 7
 createdAt: 2026-12-25T23:10:11.115Z
-updatedAt: 2026-12-25T23:10:11.116Z
+updatedAt: 2026-12-26T14:27:05.582Z
 ---
 
 Today the agent chosen in settings reaches only the agents New Agent opens and their workers. A project's main, the workers it dispatches or ships, and the manager always start a Claude screen (src/main/actions/session/start.ts, src/main/actions/pane/dispatch.ts). So on a machine with no Claude, a project's main pane and the manager do not work.
@@ -23,3 +27,11 @@ Done when:
 - the welcome screen's agent step no longer says the choice leaves these out.
 
 The clean-machine test (7e9b97af) should cover it, so it comes before that card.
+
+<!-- comment 2026-12-26T13:20:42.733Z -->
+
+Pull request #812 opened: Main, its workers and the manager run on the chosen agent https://github.com/naeemba/dashboard/pull/812
+
+<!-- comment 2026-12-26T14:27:05.582Z -->
+
+Review of #812 converged, ready to merge: 3 rounds, 17 findings fixed, 0 rejected, no conflict with main. CI is green on 61d16a59f after one rerun of the Windows job: recent-repositories.test.ts, which the pull request does not touch, failed once. Likely cause, not reproduced: identityOf in src/main/welcome/recent-repositories.ts reads a file id as a number, which rounds large ids on Windows, so two folders can look like one; stat with bigint would fix it, as a change of its own. Design change from the review: a main already talked to starts a new conversation when its project next opens, if the rules name another agent or model by then (agents-decision-18).

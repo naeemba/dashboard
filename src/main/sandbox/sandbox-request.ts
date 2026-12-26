@@ -107,6 +107,8 @@ export type SandboxRequest = SandboxRole & {
   helperSettings?: [string, string][];
   // The folder of the commands the app keeps for every agent: shown and read only too.
   commands?: string;
+  // The folder with the conversation this one goes on from, shown and read only like them.
+  carried?: string;
   // Where the app itself listens, `127.0.0.1:<port>`: reachable with every other local server refused.
   appAddress?: string;
   // What the program would start with unprotected.

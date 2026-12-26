@@ -132,6 +132,8 @@ value says so, and passes `false` until they said yes.
 - The app's folders and `/run/user/<id>` are hidden. The session bus is in the second, and through
   it the service manager starts a program outside. The system's keyring is reached over it too, so
   an agent that keeps its sign-in there finds none ([Antigravity](../agents/README.md#antigravity)).
+  Of the app's, a chat that goes on from another reads one folder, with the conversation carried
+  into it ([docs/agents](../agents/README.md#on-another-agent)).
 - The sign-in of `gh` and `glab` is hidden in the usual folders and in the ones `GH_CONFIG_DIR` and
   `GLAB_CONFIG_DIR` name, while `readableKeys` or `pushing` is closed.
 - The cloud, cluster, Docker, GPG and `pass` keys are hidden while `readableKeys` is closed, in the

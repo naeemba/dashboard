@@ -110,6 +110,8 @@ export type SettingsRow = { label: string; about?: string } & (
   | { kind: 'agent-cap'; field: AgentCapField; value: string }
   // Opens the base parts' demo.
   | { kind: 'base-parts' }
+  // The agent and the model of a new chat: a profile in settings.json, which this screen's settings do not hold.
+  | { kind: 'new-chat'; value: string }
   // Closes the settings and opens the welcome screen.
   | { kind: 'welcome' }
   | { kind: 'reset-section'; section: SectionTitle }
@@ -135,6 +137,7 @@ export function settingKey(row: SettingsRow): string | null {
     case 'job-setting': return `jobs.${row.field}`;
     case 'agent-cap': return `agents.${row.field}`;
     case 'base-parts':
+    case 'new-chat':
     case 'welcome':
     case 'reset-section':
     case 'reset-all': return null;
@@ -150,6 +153,7 @@ export function shownValue(row: SettingsRow): string {
     case 'host-port': return 'not listening';
     case 'budget-percentage': return row.empty;
     case 'worker-cap': return 'no cap';
+    case 'new-chat': return 'the first one that is ready';
     default: return 'from the environment';
   }
 }

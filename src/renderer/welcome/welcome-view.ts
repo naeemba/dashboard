@@ -9,6 +9,7 @@ import { firstStep, readyStep } from './end-steps';
 import { freedomStep } from './freedom-step';
 import type { OpenedProject } from './opened-project';
 import { projectStep } from './project-step';
+import { keepLooking } from './keep-looking';
 import { lookStep, workersStep } from './setting-steps';
 import { welcomeCommand, type WelcomeCommand } from './welcome-keys';
 import { alertNote, type Step, type StepContext, type WelcomePorts, type WelcomeState } from './welcome-step';
@@ -18,10 +19,6 @@ import { alertNote, type Step, type StepContext, type WelcomePorts, type Welcome
 const STEPS: ((context: StepContext) => Step)[] = [firstStep, agentStep, projectStep, freedomStep, workersStep, lookStep, readyStep];
 // The steps that show what main finds on this machine: its agents, and whether the sandbox works.
 const LOOKING_STEPS = [agentStep, freedomStep].map((step) => STEPS.indexOf(step));
-// How often main is asked what it has found, while one of them is on the screen.
-const LOOK_AGAIN_MS = 1000;
-// How often with another window in front, where each look can start an agent for nobody.
-const LOOK_AWAY_MS = 15_000;
 
 // Answers the project it opened, for the app to land on.
 export function openWelcome(ports: WelcomePorts): Promise<OpenedProject | null> {
@@ -41,7 +38,7 @@ export function openWelcome(ports: WelcomePorts): Promise<OpenedProject | null> 
 
     function close(): void {
       isClosed = true;
-      clearInterval(timer);
+      stopLooking();
       remove();
       resolve(state.opened);
     }
@@ -212,12 +209,7 @@ export function openWelcome(ports: WelcomePorts): Promise<OpenedProject | null> 
       DOES[command]();
     });
 
-    let lookedAt = 0;
-    const timer = setInterval(() => {
-      if (!LOOKING_STEPS.includes(state.step) || (!document.hasFocus() && Date.now() - lookedAt < LOOK_AWAY_MS)) return;
-      lookedAt = Date.now();
-      void look();
-    }, LOOK_AGAIN_MS);
+    const stopLooking = keepLooking(() => void look(), () => LOOKING_STEPS.includes(state.step));
     draw();
     // Both take a moment, and nobody is at their step yet.
     void look();

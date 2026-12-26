@@ -50,6 +50,9 @@ An agent whose recipe says `needsModel` opens a list of its models, each with wh
 (`modelHosts` in the recipe), and cannot be left without one. "Sent to" names the part before the
 first `/`; one the recipe does not know is shown as it is written.
 
+The model menu of an agent's message box and the settings' Agent row read this same list
+([docs/agents](../agents/README.md#on-another-agent)).
+
 ### How much freedom agents get
 
 | Choice | `level` | `sandbox` |

@@ -43,3 +43,9 @@ One line per merged change: date and why.
   slot
 - 2026-12-26 — An agent whose runner cannot start is refused at once with the reason, in place of
   after three waits of five seconds
+- 2026-12-26 — With a `node` older than 22.12 no runner starts, and the reason names the version
+  needed: on Node 20 the welcome screen called an agent ready, and New Agent then failed with
+  "Promise.withResolvers is not a function"
+- 2026-12-26 — The agent is picked in the message box, and a chat goes on with another agent in a
+  new one. Before, a second agent took a rule written by hand, and nothing of a chat could come
+  along (agents-decision-17)

@@ -23,9 +23,9 @@ function machine(answers: Record<string, OfferAnswer | Error | undefined>) {
     now: () => at.now,
   });
   const read = async () => {
-    watch.read();
+    await watch.read();
     await settled();
-    const agents = watch.read();
+    const agents = await watch.read();
     // Its look is over before a test changes the machine.
     await settled();
     return Object.fromEntries(agents.map((agent) => [agent.id, agent]));
@@ -34,30 +34,30 @@ function machine(answers: Record<string, OfferAnswer | Error | undefined>) {
 }
 
 describe('the agents the welcome screen lists', () => {
-  it('are looked for at once and answered for later, each with its own commands', async () => {
+  it('are there from the first read and answered for later, each with its own commands', async () => {
     const { watch, read } = machine({ claude: undefined });
-    expect(watch.read().map(({ state }) => state)).toEqual(['looking', 'looking']);
+    expect((await watch.read()).map(({ state }) => state)).toEqual(['looking', 'missing']);
     expect(await read()).toMatchObject({
       claude: { state: 'looking', signIn: 'claude-agent-acp --cli auth login --claudeai' },
       opencode: { state: 'missing', install: 'npm install -g opencode-ai' },
     });
   });
 
-  it('say of one nobody has tried that it is so, and why its sign-in has to be run', () => {
+  it('say of one nobody has tried that it is so, and why its sign-in has to be run', async () => {
     const watch = agentWatch({ recipes: [claude, antigravity], isInstalled: async () => false, ask: () => new Promise<never>(() => undefined), now: () => 0 });
     const { install, signIn: { command, note } } = antigravity;
-    expect(watch.read()).toMatchObject([
+    expect(await watch.read()).toMatchObject([
       { id: 'claude', isUntried: false, signInNote: null, installNote: claude.installNote },
       { id: 'antigravity', isUntried: true, signIn: command, signInNote: note, install, installNote: null },
     ]);
   });
 
   it('say they are signed in only where the agent does, and where a model sends the code', async () => {
-    const models = ['anthropic/some', 'mine/other'];
+    const models = ['anthropic/some', 'mine/other', 'plain'];
     const { read } = machine({ claude: { ...OFFER, signedIn: true }, opencode: { ...OFFER, models } });
     expect(await read()).toMatchObject({
       claude: { state: 'ready', isSignedIn: true },
-      opencode: { state: 'ready', isSignedIn: false, needsModel: true, models: [{ id: 'anthropic/some', goesTo: 'Sent to Anthropic' }, { id: 'mine/other', goesTo: 'Through mine' }] },
+      opencode: { state: 'ready', isSignedIn: false, needsModel: true, models: [{ id: 'anthropic/some', goesTo: 'Sent to Anthropic' }, { id: 'mine/other', goesTo: 'Through mine' }, { id: 'plain', goesTo: '' }] },
     });
   });
 
