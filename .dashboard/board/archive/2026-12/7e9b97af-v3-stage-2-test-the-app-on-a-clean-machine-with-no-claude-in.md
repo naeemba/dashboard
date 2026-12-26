@@ -11,7 +11,7 @@ pullRequest: 815
 assignee: Naeem Baghi
 agent: terminal 7
 createdAt: 2026-12-25T09:32:53.844Z
-updatedAt: 2026-12-26T23:16:11.296Z
+updatedAt: 2026-12-26T23:16:59.866Z
 finishedAt: 2026-12-26T23:16:11.296Z
 ---
 
@@ -36,5 +36,9 @@ The private repository from #789 is done: from a separate copy of the app on thi
 Pull request 815 converged, ready to merge: 3 review rounds, 9 findings fixed, none rejected, none open. CI is green on the head commit ad4481828, with no conflict. One behaviour the review added: the skills and the board guard are also written to ~/.claude just before the app starts a Claude session, even with no such folder yet; other agents never cause that write.
 
 <!-- comment 2026-12-26T23:16:11.095Z -->
+
+Pull request #815 merged: Test the app on a clean machine with no Claude, in CI https://github.com/naeemba/dashboard/pull/815
+
+<!-- comment 2026-12-26T23:16:59.772Z -->
 
 Pull request #815 merged: Test the app on a clean machine with no Claude, in CI https://github.com/naeemba/dashboard/pull/815
