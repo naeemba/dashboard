@@ -61,7 +61,7 @@ export function agentStarter(folder: string, { runtimeFile, helperFile }: Files)
       ended.then(close, close);
       const agent = { process, ended, ...(door !== null && { door }) };
       if (!started.isProtected) return { ...agent, protection: { isProtected: false, reason: started.reason } };
-      return { ...agent, protection: { isProtected: true, notes: started.notes }, look: started.look, release: started.release };
+      return { ...agent, protection: { isProtected: true, notes: [...started.notes, ...door?.notes ?? []] }, look: started.look, release: started.release };
     }
     if (started.refused !== refusal) return started;
     const open = await startInSandbox({ ...sandbox, switches: { ...sandbox.switches, sandbox: false } }, program, { runtimeFile, scope });

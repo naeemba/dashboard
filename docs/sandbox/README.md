@@ -302,8 +302,8 @@ repository: `git lfs push --object-id` for one that goes, `git lfs smudge` for o
 - A server for the files alone counts when the project's closed git config or the person's own
   settings name it (`lfs.url`, `lfs.pushurl`, `remote.<name>.lfsurl`, `lfspushurl`). `.lfsconfig` is
   a file an agent writes, so one named only there is not signed in to: `git config lfs.url
-  <address>`, run by the person, opens it. A `.lfsconfig` that names another repository
-  (`<address>.git/info/lfs`), as in a fork, counts as that repository.
+  <address>`, run by the person, opens it from the agent's next start. A `.lfsconfig` that
+  names another repository (`<address>.git/info/lfs`), as in a fork, counts as that repository.
 - What an agent sends has to have the hash and size it says.
 - For any other server git-lfs goes by itself, with no sign-in. So it does everywhere when the
   person has it use a transfer program of their own (`lfs.standalonetransferagent`).

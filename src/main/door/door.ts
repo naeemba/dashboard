@@ -44,6 +44,8 @@ export type Door = {
   folder: string;
   // Git settings the helpers need, for the sandbox to add.
   settings: [string, string][];
+  // For the person, of what does not work for this agent.
+  notes: string[];
   // The agent's session, once there is one to ask in. A request waits for it.
   attach(ports: AgentPorts & {
     // A file closed to the agent was replaced, and is open to it until it is started anew.
@@ -68,6 +70,8 @@ export type DoorPorts = {
 };
 const AFTER_AGENT_MS = 30_000;
 const LONGEST_SETTINGS_MS = 5_000;
+
+const LFS_IS_OFF = 'The project\'s git settings could not be read as this agent started, so files of Git LFS go without your sign-in until it is started again.';
 
 const OPEN_NOW = 'a file closed to agents was just replaced, so the next update of one waits until this agent was started again. That is once its turn is over and it gets a message';
 
@@ -199,10 +203,10 @@ export async function openDoor(sandbox: SandboxRequest, { own, helperFile, runti
     }
   }
 
-  // Settings that cannot be read hold up no agent: the door says so when it is asked for something.
+  // Settings that cannot be read hold up no agent. git's own connections read them again each time, git-lfs has only these.
   const settings = find('git-lfs') === undefined ? [] : await Promise.race([
-    withRepository((repository) => lfsSettings(repository, path.join(door, LFS_HELPER))).catch(() => []),
-    delay(LONGEST_SETTINGS_MS, [], { ref: false }),
+    withRepository((repository) => lfsSettings(repository, path.join(door, LFS_HELPER))).catch(() => null),
+    delay(LONGEST_SETTINGS_MS, null, { ref: false }),
   ]);
 
   // One update at a time: two would each count with the files as they were.
@@ -293,7 +297,8 @@ export async function openDoor(sandbox: SandboxRequest, { own, helperFile, runti
 
   return {
     folder: door,
-    settings,
+    settings: settings ?? [],
+    notes: settings === null ? [LFS_IS_OFF] : [],
     attach(ports) {
       if (ports.answered !== undefined) person.remember(ports.answered.question, ports.answered.isYes);
       attached.resolve(ports);

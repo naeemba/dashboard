@@ -137,6 +137,14 @@ describeInSandbox('a file of Git LFS from the sandbox', () => {
     expect(calls().filter((call) => call.startsWith('push'))).toEqual([]);
   });
 
+  it('goes without the sign-in when the settings could not be read at the start, and the person is told', async () => {
+    const { world } = lfsWorld();
+    expect((await agentShell(world, helper, 'main')).door.notes).toEqual([]);
+    git(world.project, 'config', 'include.path', 'damaged');
+    write(path.join(world.project, '.git/damaged'), '[never closed');
+    expect((await agentShell(world, helper, 'main')).door).toMatchObject({ settings: [], notes: [expect.stringContaining('files of Git LFS go without your sign-in')] });
+  });
+
   it('is left to the program the person has git-lfs use', async () => {
     const { world } = lfsWorld();
     script(path.join(world.programs, 'own-transfer'), 'echo "their own"\n');
