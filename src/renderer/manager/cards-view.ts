@@ -23,6 +23,7 @@ export type CardsOptions = {
   // Handed straight to every stacked board, so all of them draw their badges from the renderer's one
   // copy of the record.
   worktrees(): readonly WorktreeEntry[];
+  binding(actionName: string): string;
 };
 
 type ProjectBoard = { page: CardsPage; view: BoardView; section: HTMLElement };
@@ -69,6 +70,7 @@ export function createCardsView(options: CardsOptions): BoardView {
       onError: (message) => options.onError(page.slot, message),
       onNotice: (message) => options.onNotice(page.slot, message),
       worktrees: options.worktrees,
+      binding: options.binding,
     });
     const section = document.createElement('section');
     section.className = 'cards-project';

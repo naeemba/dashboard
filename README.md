@@ -111,7 +111,8 @@ right](docs/screenshots/terminals.png)
   window, with its subtasks and comments, where a click or Enter on a field edits it. / finds a
   card: the live ones first, each with its column, priority, age and pull request, and its
   description beside the list. The top row searches, sorts and filters (`needs me`, `running`,
-  `changed today`), and Done shows the last 14 days.
+  `changed today`), its Display button picks the fields every card shows, and Done shows the last
+  14 days.
   [Board](docs/board/README.md), [Ship](docs/ship/README.md)
 - **Notes.** A page of free text and a page of handwriting per project, kept beside the board.
   [Notes](docs/notes/README.md)
