@@ -252,13 +252,12 @@ export function createAgentView(options: ChatViewOptions): ChatView {
     const option = chat.models;
     if (name) {
       const own = option && namedItem(menuItems([], chat), name);
-      if (own) return picked(own, true);
+      if (own) return picked(own);
       bridge.agentList().then((agents) => {
         // The chat's own agent can have come up meanwhile.
-        const now = chatNow();
-        const found = modelNamed(agents, now, name, reader.isOpening());
+        const found = modelNamed(agents, chatNow(), name, reader.isOpening());
         if (typeof found === 'string') options.onNotice(found);
-        else picked(found, now.models !== undefined);
+        else picked(found);
       }, notListed);
       return;
     }
@@ -267,15 +266,16 @@ export function createAgentView(options: ChatViewOptions): ChatView {
     });
     void searchOverlay(menu.sheet).then((choice) => {
       const item = menu.item(choice);
-      if (item) picked(item, option !== undefined);
+      if (item) picked(item);
       if (!item || item.why !== undefined) focus();
     });
   }
   const notListed = (error: unknown): void => options.onError(`Agents not listed: ${failureText(error)}`);
 
-  // `isUp`: the pane's own agent said which models it has, so one of them is a choice in this chat.
-  function picked(item: MenuItem, isUp: boolean): void {
+  function picked(item: MenuItem): void {
     if (item.why !== undefined) return options.onNotice(item.why);
+    // Asked at the pick: the chat's own agent can have come up while the sheet was open.
+    const isUp = settingOf(shown.options, 'model') !== undefined;
     if (isUp && item.agent === reader.agent() && item.model !== null) {
       choose('model', item.model);
       return focus();
