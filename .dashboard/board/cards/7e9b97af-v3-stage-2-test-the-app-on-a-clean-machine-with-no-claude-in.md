@@ -1,13 +1,17 @@
 ---
 id: 7e9b97af-24ca-4371-988f-baa6311f6141
 title: "v3 stage 2: test the app on a clean machine with no Claude, in CI"
-column: Backlog
-order: 53
+column: Review
+order: 6
 priority: high
 milestone: v3
 parent: null
+branch: v3-stage-2-test-the-app-on-a-clean-machine
+pullRequest: 815
+assignee: Naeem Baghi
+agent: terminal 7
 createdAt: 2026-12-25T09:32:53.844Z
-updatedAt: 2026-12-25T21:46:53.376Z
+updatedAt: 2026-12-26T15:55:04.123Z
 ---
 
 After the session screen and the first launch without Claude. A clean machine image with no Claude installed, in CI, with a scripted stand-in agent for ACP v1 and for v2: install, first launch, a chat, a worker, quit and reopen. Nothing is written to ~/.claude. See stage 2 in docs/research/v3-plan-details.md.
@@ -17,3 +21,7 @@ Working rules: main is v3 now; do not touch the 2.x branch. Pick where there is 
 <!-- comment 2026-12-25T21:46:53.376Z -->
 
 Also here, from #789, which ran against stand-ins only: a sandboxed agent clones one real private repository from GitHub, and fetches in it. The sign-in stays the person's own on their machine and is never copied into the container: run this one part on the machine itself, from a separate copy of the app, reading only, and say so if it cannot be done that way.
+
+<!-- comment 2026-12-26T15:55:04.052Z -->
+
+Pull request #815 opened: Test the app on a clean machine with no Claude, in CI https://github.com/naeemba/dashboard/pull/815

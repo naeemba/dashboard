@@ -24,7 +24,7 @@ export async function runProfileProgram(words: readonly string[]): Promise<numbe
     const choices = writtenChoices(folder);
     const ports = startPorts(await loginShellSearchPath(), askAppFor);
     if (command.verb === 'which') {
-      const { text, code } = whichAnswer(await startChoice(command.asked, choices, ports));
+      const { text, code } = whichAnswer(await startChoice(command.asked, choices, ports), RECIPES);
       (code === 0 ? process.stdout : process.stderr).write(`${printable(text)}\n`);
       return code;
     }

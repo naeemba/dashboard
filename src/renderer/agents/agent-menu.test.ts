@@ -36,7 +36,6 @@ describe('the menu of models', () => {
   });
 
   it('says why an agent cannot be picked, and never offers one that needs a model without one', () => {
-    expect(menuItems([{ ...TWO, isUntried: true }], CHAT).at(-1)?.detail).toBe('Not tried yet. Through mine');
     const only = (more: Partial<WelcomeAgent>) => menuItems([agent('two', more)], CHAT).at(-1);
     expect(only({ state: 'looking' })?.why).toContain('not said yet');
     expect(only({ state: 'signed-out' })?.why).toContain('two login');
@@ -44,6 +43,17 @@ describe('the menu of models', () => {
     expect(only({ needsModel: true })?.why).toContain('no model to choose from');
     expect(only({})).toMatchObject({ model: null, detail: 'On its own model' });
     expect(only({})?.why).toBeUndefined();
+  });
+
+  it.each([
+    ['has models', { models: TWO.models }, 'Not tried yet. Through mine'],
+    ['has one that names no provider', { models: [{ id: 'big', goesTo: '' }] }, 'Not tried yet'],
+    ['has none', {}, 'Not tried yet. On its own model'],
+    ['is signed out', { state: 'signed-out' }, 'Not tried yet. Not signed in. Run two login in a terminal'],
+    ['is looked for', { state: 'looking' }, 'Not tried yet. Looking for its models…'],
+    ['cannot start', { state: 'cannot-start' }, 'Not tried yet. Cannot start'],
+  ] as [string, Partial<WelcomeAgent>, string][])('says of an agent nobody has tried that it is so, when it %s', (_, more, detail) => {
+    expect(menuItems([agent('two', { ...more, isUntried: true })], CHAT).at(-1)?.detail).toBe(detail);
   });
 
   it('says that no agent has a model only once each has said which it has', () => {

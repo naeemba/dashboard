@@ -19,7 +19,9 @@ right](docs/screenshots/terminals.png)
   [ACP](https://agentclientprotocol.com) in a worker pane, on the same screen with the same keys. It
   has the models, efforts and images the agent offers, and the help lists what it does not. It goes
   on while the app is closed and comes back with its conversation. It needs the agent's ACP program;
-  Claude's is `npm install -g @agentclientprotocol/claude-agent-acp`, and OpenCode has it built in.
+  Claude's is `npm install -g @agentclientprotocol/claude-agent-acp`; OpenCode and Google's
+  Antigravity have it built in. Antigravity is [not tried yet](docs/agents/README.md#antigravity)
+  with a sign-in.
   Claude is used unless you choose another, on the first launch or in the Agent row under New chats
   in the settings. What you choose is also each project's main session, the workers it starts, the
   cards you ship and the manager, so none of them needs Claude. A main you have already talked to

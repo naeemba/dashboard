@@ -1,8 +1,28 @@
 import { mkdirSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { temporaryFolder } from '../testing/temporary-folder';
 import { recentRepositories } from './recent-repositories';
+
+// NTFS keeps a reuse count in an id's top 16 bits, so its ids pass 2^53, and folders made one after the
+// other can be one apart. Lets one test number the folders that way, on any platform.
+const ids = vi.hoisted(() => ({ areLarge: false, given: new Map<bigint, bigint>() }));
+vi.mock('node:fs/promises', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('node:fs/promises')>();
+  return {
+    ...actual,
+    stat: async (file: string, options?: { bigint?: boolean }) => {
+      const facts = await actual.stat(file, options);
+      if (!ids.areLarge) return facts;
+      const { ino } = await actual.stat(file, { bigint: true });
+      const large = ids.given.get(ino) ?? 2n ** 60n + BigInt(ids.given.size);
+      ids.given.set(ino, large);
+      return Object.assign(facts, { ino: options?.bigint === true ? large : Number(large) });
+    },
+  };
+});
+
+afterEach(() => { ids.areLarge = false; });
 
 const DAY = 86_400;
 
@@ -31,6 +51,11 @@ describe('the repositories offered as a first project', () => {
     const folder = home({ 'Code/a': 0, 'Code/b': 1, 'Code/c': 2, 'Code/d': 3, 'Code/e': 4, 'Code/f': 5, 'Code/g': 6 });
     const open = ['a', 'b', 'c', 'd', 'e'].map((name) => path.join(folder, 'Code', name));
     expect((await recentRepositories(folder, (each) => open.includes(each))).map(({ name }) => name)).toEqual(['f', 'g']);
+  });
+
+  it('are all found where folder ids are too large for a plain number', async () => {
+    ids.areLarge = true;
+    expect(await namesIn(home({ 'Code/a': 0, 'Code/b': 1 }))).toEqual(['a', 'b']);
   });
 
   it('leave out what is too deep, a dependency, a worktree, a link and one inside another', async () => {

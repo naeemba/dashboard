@@ -33,10 +33,12 @@ const pause = (milliseconds: number): Promise<void> => new Promise((resolve) => 
 const text = (value: string): Fields => ({ type: 'text', text: value });
 const USAGE = { totalTokens: 12, inputTokens: 10, outputTokens: 2 };
 // What a test starts it with, in its environment: the models it has, whether the person is signed in and how
-// its account's limit stands, whether it takes instructions at system level, its modes (a version 1 then has
-// them as an option after a resume too), and the file it keeps its sessions' ids in, to resume one after it
-// was stopped. The first model has no efforts.
-const { STAND_IN_MODELS, STAND_IN_SIGN_IN, STAND_IN_LIMIT = 'available', STAND_IN_INSTRUCTIONS, STAND_IN_MODES, STAND_IN_SESSIONS } = process.env;
+// its account's limit stands, whether it takes instructions at system level, in which words it refuses a
+// session that needs a sign-in, its modes (a version 1 then has them as an option after a resume too), and
+// the file it keeps its sessions' ids in, to resume one after it was stopped. The first model has no efforts.
+const {
+  STAND_IN_MODELS, STAND_IN_SIGN_IN, STAND_IN_LIMIT = 'available', STAND_IN_INSTRUCTIONS, STAND_IN_REFUSAL = 'Authentication required', STAND_IN_MODES, STAND_IN_SESSIONS,
+} = process.env;
 const models = STAND_IN_MODELS?.split(',') ?? [];
 let [model] = models;
 let effort = 'low';
@@ -55,8 +57,9 @@ const limits = () => ({ pools: [{ poolId: 'plan', label: 'Plan', state: STAND_IN
 const MODE_NAMES: Record<string, string> = { auto: 'Auto', default: 'Ask' };
 const modes = (STAND_IN_MODES ?? 'auto,default').split(',');
 let [modeNow] = modes;
+const askSignIn = (): void => { if (STAND_IN_SIGN_IN === 'needed') throw new kit1.RequestError(-32000, STAND_IN_REFUSAL); };
 const newOptions = (): never => {
-  if (STAND_IN_SIGN_IN === 'needed') throw new kit1.RequestError(-32000, 'Authentication required');
+  askSignIn();
   [model] = models;
   effort = 'low';
   [modeNow] = modes;
@@ -274,6 +277,7 @@ function serveVersion1(): kit1.AgentApp {
     .onRequest('session/new', ({ params }) => ({ sessionId: added(begun(), params.systemPrompt), configOptions: newOptions() }))
     .onRequest('auth/status', signInState)
     .onRequest('session/load', async ({ params, client }) => {
+      askSignIn();
       known(params.sessionId);
       added(params.sessionId, params.systemPrompt);
       await replay(params.sessionId, client);
