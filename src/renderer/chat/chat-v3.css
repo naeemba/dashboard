@@ -177,13 +177,18 @@ html.v3 .chat-entry.chat-work-end[open] > summary::after {
   rotate: -90deg;
 }
 
-/* A link in the words is the accent; one in a tool call's line is the line's own colour until pointed at. */
-html.v3 .chat a:not(:hover) {
+/* A link in the words is the accent; one in a tool call's line is the line's own colour until pointed at.
+   The sheets are named as they hang off the body, outside .chat. */
+html.v3 :is(.chat, .chat-agent-dialog, .chat-btw-answer) a:not(:hover) {
   text-decoration: none;
 }
 
 html.v3 .chat-entry :is(.chat-tool-summary, .chat-step-tool) a {
   color: inherit;
+
+  &:hover {
+    color: var(--brightBlue);
+  }
 }
 
 /* Done is the common case and says nothing; running and failed keep their colour. */
@@ -193,6 +198,7 @@ html.v3 .chat-tool-state:not(.running, .failed) {
 
 html.v3 .chat-entry.chat-job {
   padding: var(--space-6) var(--space-12);
+  border-left-color: var(--base-line);
   border-radius: var(--radius-card);
 }
 
@@ -264,7 +270,12 @@ html.v3 .chat {
   }
 }
 
-@container (max-height: 118px) {
+/* Where chat.css's 118px stands in this look: its box (73), its foot (40) and the log's padding (24) need
+   137. */
+@container (max-height: 136px) {
+  html.v3 .chat > .chat-log { padding: 0; }
+  html.v3 .chat > .chat-foot { display: none; }
+
   html.v3 .chat .chat-prompt {
     margin: 0;
     border-bottom: 1px solid var(--base-ring);
