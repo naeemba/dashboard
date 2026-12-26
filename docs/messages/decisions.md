@@ -90,3 +90,20 @@ rights.
 - **The person is told, not the writer**, which was told `sent` and may be gone by then.
 - **Not by dropping every session's message when the main changes**: a Claude screen's message kept
   for a closed project is still owed to it.
+
+## messages-decision-9: What an agent in the sandbox wrote goes to no agent that may do more
+
+2026-12-27. **A message from the sandbox keeps the session it was let through to, and is dropped,
+and the person told, when the session there now may do more than that one.** messages-decision-8
+asked only whether the receiver is still in the sandbox. A worker writes "run the migration in
+docker" to a main whose docker is closed, the message waits, you open docker in the profile and
+start main again, and the new main runs it.
+
+- **Compared with the receiver it was let through to, not with the writer.** The right to send was
+  given for that one (command-decision-19), and the writer can be gone by then.
+- **Asked once the agent is up, in the pane, and again when another took its place meanwhile.**
+  Before that its rights are not known: a message to a main that never came up starts the next one,
+  by the rules as they are by then. So a dropped message can have started the agent it is not given
+  to.
+- **`ask` and `go-ahead` count the same**, as they do for the right to send.
+- **One written before this column** goes by messages-decision-8 alone.

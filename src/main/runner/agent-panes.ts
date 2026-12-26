@@ -12,7 +12,8 @@ import type { AgentActions } from '../actions/agent/agent-actions';
 import type { KeptValue } from '../records/state';
 import { readAskingAgent, type AskingAgent } from '../workers/asking-agent';
 import type { HookTold } from '../workers/session-cli';
-import type { AgentStore } from './agent-store';
+import { doesNoMore, mostToGive } from '../sandbox/looser-switches';
+import { heldAs, type AgentStore } from './agent-store';
 import { joinedLines } from './joined-lines';
 import { lastMessage } from './last-message';
 import { followCalls, runningIn, type ToolCalls } from './running-calls';
@@ -92,6 +93,8 @@ const WORK_LOST = 'its agent no longer runs, nor the work it had left in the bac
 const NOT_GIVEN = 'the app closed before its agent had the last message';
 const OTHER_CONVERSATION = 'A new conversation began as this was sent, and it went to the one before';
 const NOT_A_PANE: Refused = { refused: 'No agent is in this pane' };
+// Never sent again: the text was let through to an agent that may do less (messages-decision-9).
+export const NOT_FOR_IT: Refused = { refused: 'The agent in this pane may do more than the one this was written to' };
 
 // How often an agent in the middle of a turn is said to be alive: a stall is counted in minutes.
 const SIGN_EVERY_MS = 30_000;
@@ -307,29 +310,43 @@ export function agentPanes(ports: AgentPanePorts) {
     save();
   }
 
+  // Whether a text let through to the session `writtenFor` may go to this one. One with no records is a worker
+  // that never came up, and the next in its pane is held to the same asker.
+  function isFor(session: string, writtenFor: string | undefined): boolean {
+    const before = writtenFor === undefined || writtenFor === session ? undefined : store.session(writtenFor);
+    if (before === undefined) return true;
+    const [now, { readOnly, switches }] = [store.session(session), heldAs(before)];
+    return now !== undefined && doesNoMore(heldAs(now), { readOnly, switches: mostToGive({ role: before.role, switches }) });
+  }
+
   // `isForWhoever`: a text for the agent in the pane, whichever that is by now. What the person writes is
   // for the conversation they see.
-  async function sendTo(id: string, content: unknown, isForWhoever = false): Promise<Refused | null> {
+  async function sendTo(id: string, content: unknown, isForWhoever = false, writtenFor?: string): Promise<Refused | null> {
     const kept = live.get(id);
     if (kept === undefined) return NOT_A_PANE;
     await ports.ready;
     const notOpen = await whenOpen(id, kept);
     if (notOpen !== null) return notOpen;
+    // Not before: the rights of one still on its way up are not known.
+    if (!isFor(kept.session, writtenFor)) {
+      giveUndelivered(id);
+      return NOT_FOR_IT;
+    }
     // Again, as the records may have got only now what was said while the app was closed.
     markGiven(kept);
     const { session } = kept;
     const answer = await actions.send.call({ session, content });
     const isReplaced = live.get(id) === kept && kept.session !== session;
-    if (isRefused(answer)) return isForWhoever && isReplaced && hasOpened(kept.session) ? sendTo(id, content, true) : answer;
+    if (isRefused(answer)) return isForWhoever && isReplaced && hasOpened(kept.session) ? sendTo(id, content, true, writtenFor) : answer;
     // The agent that took it was stopped for the new conversation, so nobody works on it.
-    if (isReplaced) return isForWhoever ? sendTo(id, content, true) : { refused: OTHER_CONVERSATION };
+    if (isReplaced) return isForWhoever ? sendTo(id, content, true, writtenFor) : { refused: OTHER_CONVERSATION };
     if (refusals.delete(session)) tellState(id, session);
     giveUndelivered(id);
     return null;
   }
 
   // It is at work from here, so one that cannot start is told of. `told` says whose words they are.
-  async function give(id: string, content: unknown, told: HookTold, isForWhoever = false): Promise<Refused | null> {
+  async function give(id: string, content: unknown, told: HookTold, isForWhoever = false, writtenFor?: string): Promise<Refused | null> {
     stopping.delete(id);
     const kept = live.get(id);
     if (kept === undefined) return NOT_A_PANE;
@@ -338,12 +355,15 @@ export function agentPanes(ports: AgentPanePorts) {
     markGiven(kept);
     atWork(id, told);
     giving.push(kept);
-    const refused = await sendTo(id, content, isForWhoever).finally(() => giving.splice(giving.indexOf(kept), 1));
-    if (refused !== null) failed(id, refused.refused);
+    const refused = await sendTo(id, content, isForWhoever, writtenFor).finally(() => giving.splice(giving.indexOf(kept), 1));
+    // No turn began, and nobody has to hear of it as an agent that failed.
+    if (refused === NOT_FOR_IT) {
+      if (!isInTurn(kept.session) && endWork(id)) ports.turnOver(id);
+    } else if (refused !== null) failed(id, refused.refused);
     return refused;
   }
   // From a main, another session or the app.
-  const hand = (id: string, text: string): Promise<Refused | null> => give(id, [{ type: 'text', text }], { promptSource: 'sdk', handed: true }, true);
+  const hand = (id: string, text: string, writtenFor?: string): Promise<Refused | null> => give(id, [{ type: 'text', text }], { promptSource: 'sdk', handed: true }, true, writtenFor);
 
   // What a pane that is back does now, as the app has heard nothing of it since its restart.
   function tellBack(id: string, kept: Kept, isGiven: boolean): void {
@@ -501,15 +521,15 @@ export function agentPanes(ports: AgentPanePorts) {
       return store.isBegun(before.from) ? { isBegun: true } : startAgain(id, pick);
     },
     // Text another session or the app has for whoever is in the pane. Undefined when that is no agent of the runner's.
-    tell(id: string, text: string): Promise<Refused | null> | undefined {
+    tell(id: string, text: string, writtenFor?: string): Promise<Refused | null> | undefined {
       const kept = live.get(id);
       if (kept === undefined) return undefined;
       telling.push(kept);
-      return hand(id, text).finally(() => telling.splice(telling.indexOf(kept), 1)).then((refused) => {
+      return hand(id, text, writtenFor).finally(() => telling.splice(telling.indexOf(kept), 1)).then((refused) => {
         if (live.get(id) !== kept) return refused;
         // Nobody in front of the screen asked for it, so the screen says that it waits.
-        if (refused !== null) undelivered.set(id, refused.refused);
-        else if (!undelivered.delete(id)) return null;
+        if (refused !== null && refused !== NOT_FOR_IT) undelivered.set(id, refused.refused);
+        else if (!undelivered.delete(id)) return refused;
         tellState(id, kept.session);
         return refused;
       });

@@ -2,7 +2,8 @@ import type { DatabaseSync } from 'node:sqlite';
 import type { AgentRecord, NoticeRecord, Question, SessionState, StateRecord } from '../../shared/agents/agent-record';
 import type { ClosedReason, Protection, SessionLine } from '../../shared/agents/session-line';
 import { inTransaction } from '../records/state';
-import { FIRST_SWITCHES, type SandboxSwitches } from '../sandbox/sandbox-request';
+import type { Held } from '../sandbox/looser-switches';
+import { FIRST_SWITCHES, heldSwitches, type SandboxSwitches } from '../sandbox/sandbox-request';
 import { isSpoolHeader, readLines, SPOOL_VERSION, type SpoolHeader } from './spool';
 
 // The agents' sessions in the app's records, and the copying of their spools into them. A line and the
@@ -26,6 +27,11 @@ export type StoredSession = Omit<SpoolHeader, 'version' | 'session'> & {
   protection: Protection | null;
   copied: number;
 };
+
+export function heldAs({ level, switches }: Pick<StoredSession, 'level' | 'switches'>): Held {
+  const readOnly = level === 'read-only';
+  return { readOnly, switches: heldSwitches({ readOnly, switches }) };
+}
 
 // Its agent went, and nobody asked for that.
 const INTERRUPTED: readonly ClosedReason[] = ['agent-ended', 'time-limit'];

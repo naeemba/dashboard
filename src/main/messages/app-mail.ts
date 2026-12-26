@@ -8,6 +8,7 @@ import { bind } from '../actions/action';
 import { existingProjects } from '../app/projects';
 import { MANAGER_FOLDER } from '../manager/manager-terminals';
 import { sessionNameAt } from '../workers/dispatch';
+import { NOT_FOR_IT } from '../runner/agent-panes';
 import { openedProjects } from '../workers/project-names';
 import { exchanges } from './exchange';
 import { mailbox, type Hand } from './mailbox';
@@ -29,16 +30,16 @@ export type AppMailPorts = {
   // Its workers' places: main is not among them.
   openPanes(slot: number): readonly number[];
   agentIn(pane: string): boolean;
-  // Whether the agent in the pane is one of the runner's, a page's main included.
-  isRunners(pane: string): boolean;
+  // The session of the agent of the runner's in the pane, a page's main included. Undefined when there is none.
+  sessionIn(pane: string): string | undefined;
   // Whether the pane's agent is a Claude screen.
   screenIn(pane: string): boolean;
   // A Claude session's prompt, by its slot or screen key, and where that one gets its messages.
   hand(key: number): Hand;
   address(key: number): Address | null;
   // Text for the agent of the runner's in the pane, answered once the agent has it; undefined when there
-  // is none in it.
-  tellAgent(pane: string, text: string): Promise<Refused | null> | undefined;
+  // is none in it. `writtenFor` as a Hand has it: NOT_FOR_IT for a session that may do more than that one.
+  tellAgent(pane: string, text: string, writtenFor?: string): Promise<Refused | null> | undefined;
   // Text typed into a pane's shell, Enter after it.
   type(pane: string, text: string): void;
   // pane.send's own way into a worker: refused while its session is being replaced.
@@ -60,28 +61,35 @@ export function appMail(ports: AppMailPorts) {
     const slot = slotOf(to.project);
     if (slot === -1) return null;
     const pane = terminalId(slot, to.place);
-    if (to.place === MAIN_INDEX) return ports.isRunners(pane) ? words(pane) : ports.hand(slot);
+    if (to.place === MAIN_INDEX) return ports.sessionIn(pane) !== undefined ? words(pane) : ports.hand(slot);
     if (ports.screenIn(pane)) return ports.hand(screenKey(pane));
     return ports.agentIn(pane) ? words(pane) : null;
   }
   // An agent of the runner's says whether it has it, and what it did not get goes with the next. A
   // terminal says nothing of what it took.
-  const words = (pane: string): Hand => (key, content) => {
+  const words = (pane: string): Hand => (key, content, writtenFor) => {
     const text = content.flatMap((part) => (part.type === 'text' ? [part.text] : [])).join('\n\n');
-    const told = ports.tellAgent(pane, text);
+    const told = ports.tellAgent(pane, text, writtenFor);
     if (told === undefined) {
       ports.type(pane, text);
       return 'given';
     }
-    void told.then((refused) => (refused === null ? store.taken(key) : store.refused(key)));
+    void told.then((refused) => {
+      if (refused === null) return store.taken(key);
+      if (refused !== NOT_FOR_IT) return store.refused(key);
+      store.withdrawn(key);
+      const at = addressOfPane(pane);
+      notGiven(at === null ? pane : nameOf(at), 'the agent there now may do more than the one it was written to');
+    });
     return 'queued';
   };
 
   const nameOf = ({ project, place }: Address) => sessionNameAt(project, place);
+  const notGiven = (name: string, why: string): void => { ports.tellPerson(`Not given to ${name}: what an agent in the sandbox wrote to it, as ${why}.`); };
   const mail = mailbox({
     store, reach,
-    isInSandbox: ({ project, place }) => ports.isRunners(terminalId(slotOf(project), place)),
-    dropped: (to) => { ports.tellPerson(`Not given to ${nameOf(to)}: what an agent in the sandbox wrote to it, as it is no longer an agent in the sandbox itself.`); },
+    sessionAt: ({ project, place }) => ports.sessionIn(terminalId(slotOf(project), place)),
+    dropped: (to) => { notGiven(nameOf(to), 'it is no longer an agent in the sandbox itself'); },
   });
   const talk = exchanges({ store, nameOf, tellPerson: ports.tellPerson });
 

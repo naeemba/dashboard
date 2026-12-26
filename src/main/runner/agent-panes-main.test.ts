@@ -1,4 +1,6 @@
 import { expect, it } from 'vitest';
+import { FIRST_SWITCHES } from '../sandbox/sandbox-request';
+import { NOT_FOR_IT } from './agent-panes';
 import { settled, wired } from './agent-panes-fixture';
 
 const API = '/work/api';
@@ -153,4 +155,25 @@ it('has the conversation back that a mistake in the rules found there, with the 
   expect(await panes.send('2:0', [])).toBeNull();
   expect(await panes.read('2:0')).toMatchObject({ refused: null });
   expect(told).toEqual(['send old']);
+});
+
+it('gives no text that was let through to one session to another that may do more', async () => {
+  const session = (switches: object, level = 'go-ahead') => ({ state: 'idle' as const, agentSession: 'theirs', role: 'main', level, switches: { ...FIRST_SWITCHES, ...switches } });
+  const { panes, told, heard, known } = wired({ sessions: { old: session({ pushing: false }), same: session({ pushing: false }), readOnly: session({}, 'read-only') } });
+  panes.openMain(2, API, other);
+  await settled();
+  known.set('s1', session({}) as never);
+  told.length = 0;
+  expect(await panes.tell('2:0', 'push it', 'old')).toEqual(NOT_FOR_IT);
+  expect(await panes.tell('2:0', 'push it', 'readOnly')).toEqual(NOT_FOR_IT);
+  // Nobody is told of a turn that never was, and nothing is over its box.
+  expect(heard.at(-1)).toBe('2:0 over');
+  expect(await panes.read('2:0')).toMatchObject({ refused: null });
+  expect(told).toEqual([]);
+  known.set('s1', session({ pushing: false }) as never);
+  expect(await panes.tell('2:0', 'push it', 'same')).toBeNull();
+  // A worker that never came up has no records, and the next one there is held to the same asker.
+  expect(await panes.tell('2:0', 'go on', 'never came up')).toBeNull();
+  known.set('s1', session({}) as never);
+  expect(await panes.tell('2:0', 'push it', 's1')).toBeNull();
 });

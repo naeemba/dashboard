@@ -28,6 +28,12 @@ export const heldTo = (wanted: SandboxSwitches, given: SandboxSwitches): Partial
 export const mostToGive = ({ role, switches }: { role: SandboxRole['role']; switches: SandboxSwitches }): SandboxSwitches =>
   (role === 'main' ? { ...switches, workerMerging: true } : switches);
 
+// How an agent is held: whether it only reads, and its switches.
+export type Held = { readOnly: boolean; switches: SandboxSwitches };
+// Whether an agent may do no more than one held as `given`, so that what is fit for that one to do is for it too.
+export const doesNoMore = (one: Held, given: Held): boolean =>
+  (one.readOnly || !given.readOnly) && looserSwitches(one.switches, given.switches).length === 0;
+
 // The switches that `wanted` opens further than `given` does.
 export const looserSwitches = (wanted: SandboxSwitches, given: SandboxSwitches): (keyof SandboxSwitches)[] =>
   (Object.keys(given) as (keyof SandboxSwitches)[]).filter((name) => isLooser(name, wanted, given));
