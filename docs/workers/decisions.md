@@ -178,9 +178,9 @@ told to nobody; a `system` prompt, the worker waking on its own background work,
 whose it was. A source the hook does not name, an older Claude Code, decides nothing, so its stops
 are told as before.
 
-Watch for: a worker resumed after a restart counts the first prompt you type into it as main's, and
-main hears that one stop. A turn you typed whose work you then want main to pick up is never told:
-send it through main, or tell main yourself.
+Watch for: a worker resumed after a restart with nothing saved of its turns (workers-decision-27)
+counts the first prompt you type into it as main's, and main hears that one stop. A turn you typed
+whose work you then want main to pick up is never told: send it through main, or tell main yourself.
 
 The words grew, and an app of the build before refuses `--last-message`. A rebuild leaves that app
 running under the new command until the restart, and a refused Stop hook leaves the pane `running`
@@ -251,8 +251,8 @@ follow moved to Done), is listed by `pane list` as `done, work in: pane finish 2
 list tells main what is left. Its 30-minute pause notice is not told, nor one of a worker main read
 a report from since it last handed it work.
 
-Watch for: a Claude brought back by a restart has said nothing to its hooks yet, so it reads as
-mid-turn and is kept; `pane finish` closes it. An agent of the runner reads as what its records say.
+A worker brought back by a restart reads as what it was doing (workers-decision-27), an agent of the
+runner as its records say.
 
 Watch for: worker numbers stay put while others close, and a new one takes the lowest number free,
 so it can appear in the middle of the list. Workers come back after a restart only when they were
@@ -804,9 +804,9 @@ ends sat in Doing holding a pool slot (workers-decision-11) with nothing to say 
   which the watchdog interrupts and resumes (workers-decision-16). It keeps its pane and its slot
   and is never released: a long build looks the same as a hang from the hooks, and killing one
   loses work. The user or main decides.
-- **A worker no hook has spoken for since the launch is never stalled.** One resumed after a
-  restart gets no prompt, so no hook runs and it reads as at work (workers-decision-1); starting
-  its clock at the first look only told main of every resumed worker at once twenty minutes later.
+- **A worker no hook has spoken for since the launch is never stalled.** Starting its clock at the
+  first look only told main of every resumed worker at once twenty minutes later, when each still
+  read as at work after a restart (workers-decision-27).
   A worker screen whose turn carried on through the restart starts its clock at its next tool. The
   cost: one hung across a restart is never called stalled.
 - **A notice still waiting for main is taken back** when the worker's next hook comes in, or it is
@@ -848,9 +848,12 @@ session-minutes, one pull request sitting with green CI.
   and a reset that came second would retry for ever. The cost: a resumed turn that works 20
   minutes and then fails counts as a try, and its main hears sooner.
 - **A prompt in between calls the wait off**: a worker's prompt or tool hook, or main beginning a
-  turn, means somebody else resumed it. A stop of main's session you asked for calls it off too:
+  turn, means somebody else resumed it. So does a worker's Stop, which a failed turn does not run:
+  after a restart it can be all that is still to be heard of the turn that followed
+  (workers-decision-27). A stop of main's session you asked for calls it off too:
   the `continue` would land in the next conversation. An end nobody asked for keeps it, and it
-  starts the same conversation again.
+  starts the same conversation again; so does a worker's turn that ends on an error once the
+  watchdog interrupted it.
 - **A main's worker on main's turn is sent it as `pane send` would**, typed into a terminal or
   handed to a screen, and main gets it queued as a worker's report is. Any other pane, a screen
   opened by hand or a worker on a turn you typed, gets the bare text: through `pane send` it would
@@ -1253,3 +1256,44 @@ sandbox.
 A review that runs in the sandbox belongs to v3's own work stages. Not recording the worktree was
 the other way: the card would stay in Backlog with no branch, and its worker could not comment on
 it.
+
+## workers-decision-27: What each worker's hooks last said outlives the app
+
+2026-12-26. The ledger of what each worker is doing was in memory, and a pane with no entry reads as
+at work. So after a restart `pane list` said `running` for every Claude that had finished: main
+waited on it, it held its slot, and `pane landed` left it open. Now each stop is in the app's
+records (`worker-stops.ts`), by project and pane number, and pane.restore tells the ledger what it
+knows of each Claude's turn once its pane is open (`turns-back.ts`):
+
+- **A terminal the pane host kept** is what its hooks last said. The hooks go on while the app is
+  closed, with nobody to tell, so the command leaves the last one of each pane in `hooks-left/` in
+  the app's folder (`hooks-left.ts`), and the next launch hears it as if it came then: a worker that
+  finished meanwhile is reported to its main, and one that its background work woke is at work. The
+  saved stop alone would call that one finished, and `pane landed` would close it mid-turn.
+- **A screen the screen host kept** is at work while the host says so. Otherwise it is as it
+  stopped, paused or finished, until the hooks the host held say more. The host knows only whether a
+  turn runs. A failed turn's hook is a command in a screen too, so it is left in `hooks-left/`, and
+  heard at the first replayed turn end that finds the pane at work: heard before, the turn's own
+  replayed hooks would call off its `continue`. A turn end that finds it stopped is another turn's,
+  so the failure is kept, and one of those hooks that comes after it was heard has it heard again at
+  the next end. Heard inside a later turn that then finished or paused, its `continue` is called off
+  by that turn's Stop. It is let go of at the first live prompt, or when the pane is forgotten.
+- **A session that ended with the app** is done: its turn, and what it left running, are over. Its
+  main is not told that a turn was cut off.
+
+Whose turn it is is saved with the stop, and when a turn begins: `pane landed` keeps a pane whose
+last turn was the person's, one the restart cut off too. The jobs a worker waits on are not saved:
+the queue has them, and they are counted again.
+
+Reading `status` from Claude Code's own file of each session was the other way for a terminal. It is
+not documented, and it says neither what a pause waits on nor what the worker said last.
+
+A hook is left by any connection that fails, also with the app up. So the next hook the app hears of
+the pane drops the file, or a restart would hear an old stop as the last word. A usage limit's reset
+is worked out as its hook runs: read off the line hours later, `resets 4:40pm` is tomorrow's.
+
+Watch for: a hook that runs after the new app answers and before its project is open is refused, and
+is lost as before. A turn that ends with no Stop hook, one you interrupt in a terminal, reads as at
+work until the next prompt, with a restart or without. Only the last hook is left, so a turn you
+both type and finish in a terminal while the app is away counts as yours only if the turn before it
+was.

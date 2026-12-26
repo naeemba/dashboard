@@ -9,6 +9,7 @@ import { mayStartApp, reachApp } from '../command/reach-app';
 import { appStarter } from '../command/start-app';
 import { ACCEPTANCE_TIMEOUT, ACCEPTED, versionRefusal } from './app-handshake';
 import { askOver, REQUEST_END } from './ask-over';
+import { leaveHook } from './hooks-left';
 import { askOnLine } from '../line/ask-on-line';
 import { lineEnd, LINE_VARIABLE } from '../line/line-words';
 
@@ -164,7 +165,10 @@ async function runningAppReply(commandArguments: readonly string[], directory: s
     sleep: (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds)),
     now: Date.now,
   }, mayStart);
-  if (!reached.ok) return { ok: false, output: reached.message };
+  if (!reached.ok) {
+    leaveHook(userData, commandArguments, process.env.DASHBOARD_PANE_PROJECT || undefined);
+    return { ok: false, output: reached.message };
+  }
   const ask = (args: readonly string[]) => askApp(reached.socket, { directory, args, version: __BUILD_VERSION__, paneProject: process.env.DASHBOARD_PANE_PROJECT || undefined, pane: process.env.DASHBOARD_PANE || undefined });
   const reply = await ask(commandArguments);
   return refusedForItsWords(reply, commandArguments, older) ? ask(older) : reply;

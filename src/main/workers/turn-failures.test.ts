@@ -109,7 +109,7 @@ describe('turnFailures', () => {
   it('calls off the continue waiting when the pane begins a turn of its own, or is let go of', () => {
     const { failures, resumed, pass } = clock();
     failures.failed('2:1', 'server_error');
-    failures.working('2:1');
+    failures.callOff('2:1');
     failures.failed('2:2', 'server_error');
     failures.forget('2:2');
     pass(100);
