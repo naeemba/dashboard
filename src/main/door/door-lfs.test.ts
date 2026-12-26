@@ -105,6 +105,14 @@ describeInSandbox('a file of Git LFS from the sandbox', () => {
     expect(calls()).toEqual([`push ${named}`]);
   });
 
+  it('says why a file was refused that is larger than what a connection holds', async () => {
+    const { world } = lfsWorld();
+    write(path.join(world.project, '.lfsconfig'), '[lfs]\n\turl = https://forge.test/files\n');
+    const { run } = await agentShell(world, helper, 'main');
+    const size = 8 * 1024 * 1024;
+    expect((await run(`head -c ${size} /dev/zero > big; git lfs hand upload origin ${hashOf('\0'.repeat(size))} ${size} "$PWD/big"`)).output).toContain('is not in the project\'s git settings');
+  });
+
   it('is not sent with pushing off, and not when it is another file than its hash says', async () => {
     const { world, calls } = lfsWorld();
     const off = await agentShell(world, helper, 'main', { switches: { pushing: false } });

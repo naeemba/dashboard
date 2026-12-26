@@ -65,7 +65,11 @@ async function carry(door: string, request: Lfs, file: string): Promise<void> {
       output: async (data) => { if (!isPush) await opened.writeFile(data); },
       error: async (data) => { said += data.toString(); },
     });
-    if (isPush) for await (const piece of opened.createReadStream({ autoClose: false }) as AsyncIterable<Buffer>) await app.say(piece);
+    if (isPush) {
+      for await (const piece of opened.createReadStream({ autoClose: false }) as AsyncIterable<Buffer>) {
+        if (!(await app.say(piece))) break;
+      }
+    }
     app.end();
     const reply = await app.reply;
     if ('refused' in reply) throw new Error(reply.refused);
