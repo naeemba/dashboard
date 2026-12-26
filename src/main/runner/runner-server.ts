@@ -34,6 +34,7 @@ const [YES, NO] = ['yes', 'no'];
 const isYes = (answer: QuestionAnswer): boolean => 'choice' in answer && answer.choice === YES;
 // The ids of the app's own questions begin with it.
 const OWN = 'app-';
+const GOES_ON = 'This chat goes on from an earlier one. The agent gets a summary of it with your first message, and can read the whole conversation.';
 
 type Held = {
   start: AgentStart;
@@ -299,14 +300,15 @@ export function runnerServer({ folder, start: startAgent, machineRefusal, app, i
       held.connection = connection;
       // The app may have gone while the agent came up.
       settle();
-      const { resume, options, model, effort, meta } = start;
+      const { resume, options, model, effort, meta, background } = start;
       const instructions = instructionText(start.instructions, { ...connection.abilities, sandbox: started.protection.isProtected });
-      const request = { folder: workingFolder(start.sandbox), options, model, effort, meta, instructions };
+      const request = { folder: workingFolder(start.sandbox), options, model, effort, meta, instructions, background };
       if (resume !== undefined) await inTime(held, connection.resume(resume.session, request));
       const session = resume?.session ?? await inTime(held, connection.open(request));
       if (held.closing !== undefined) throw new Error(NOT_RUNNING);
       held.session = session;
       write(held, { kind: 'opened', session, protection: started.protection, abilities: connection.abilities });
+      if (background !== undefined && resume === undefined) write(held, { kind: 'event', session, record: { kind: 'notice', severity: 'info', title: GOES_ON } });
       if (resume?.answered === undefined) return;
       const { question, answer } = resume.answered;
       write(held, { kind: 'event', session, record: { kind: 'question', id: question.id, answer, by: 'person' } });

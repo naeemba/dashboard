@@ -20,9 +20,12 @@ right](docs/screenshots/terminals.png)
   has the models, efforts and images the agent offers, and the help lists what it does not. It goes
   on while the app is closed and comes back with its conversation. It needs the agent's ACP program;
   Claude's is `npm install -g @agentclientprotocol/claude-agent-acp`, and OpenCode has it built in.
-  Claude is used unless your rules name another. Not on Windows yet. It works
-  in a sandbox, and from there its `dashboard` command starts more agents, runs jobs and uses
-  the project's browser.
+  Claude is used unless you choose another: the Agent row under New chats in the settings is what a
+  new one starts with, and the model menu in the message box lists every agent's models. Pick
+  another agent's there and the chat goes on in a new pane, with a summary and the whole
+  conversation to read, while the first stays as it was. Agents need Node 22.12 or later as the
+  `node` of your login shell. Not on Windows yet. It works in a sandbox, and from there its
+  `dashboard` command starts more agents, runs jobs and uses the project's browser.
 - **The Claude screen.** A project's main session is Claude Code drawn as a page rather than a
   terminal: tables as tables, highlighted code, diffs, images, slash commands and rewind. A worker's
   report is one line until you unfold it, and main's answers stand out from the notices around them.
@@ -111,7 +114,8 @@ right](docs/screenshots/terminals.png)
   window, with its subtasks and comments, where a click or Enter on a field edits it. / finds a
   card: the live ones first, each with its column, priority, age and pull request, and its
   description beside the list. The top row searches, sorts and filters (`needs me`, `running`,
-  `changed today`), and Done shows the last 14 days.
+  `changed today`), its Display button picks the fields every card shows, and Done shows the last
+  14 days.
   [Board](docs/board/README.md), [Ship](docs/ship/README.md)
 - **Notes.** A page of free text and a page of handwriting per project, kept beside the board.
   [Notes](docs/notes/README.md)
@@ -358,7 +362,8 @@ where the project's win: `"profiles": { "quick": { "agent": "claude", "effort": 
 loosen one project, put its profiles and rules in settings.json:
 `"projects": { "~/crm": { "rules": … } }`. `dashboard profile list` names each one and any mistake
 in it, and `dashboard profile which worker` says what a start would use, and why, while the app is
-open: it asks the agents. A New Agent pane starts by the rule for `main`: with
+open: it asks the agents. A New Agent pane starts by the rule for `main`, or
+with none by the Agent row under New chats in the settings. With
 `"profiles": { "open": { "agent": "opencode", "model": "openai/gpt-5-nano" } }` and
 `"rules": { "main": "open" }` it is OpenCode. Name its model: a start with none
 is refused, as OpenCode would take a free one that its makers host. Workers still run on

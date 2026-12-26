@@ -596,11 +596,12 @@ async function keepSettings(next: Settings): Promise<string | null> {
 }
 
 function showSettings(): void {
-  openSettings(() => settings, bridge.platform, keepSettings, (look) => tryLook(look, settings, fitAllPages)).then((exit) => {
+  openSettings(() => settings, bridge.platform, keepSettings, (look) => tryLook(look, settings, fitAllPages), bridge).then((exit) => {
     showPage(activeIndex);
-    // A rebinding changes the picker key the status bar names, which landing back on the page you
-    // never left does not redraw.
+    // A rebinding changes the picker key the status bar names, and the keys the board names, which
+    // landing back on the page you never left does not redraw.
     renderStatus();
+    pages[activeIndex].board?.redraw();
     if (exit === 'welcome') welcome.open();
   });
 }

@@ -31,7 +31,7 @@ export const BLURBS: Record<Mode | ActionGroup | 'agent' | 'lacking', string> = 
     + 'launch, and kept through a restart. Quit it and Enter starts it again. The scrollback key on the terminals screen sends a '
     + 'pane here as a file in a tab of its own: a copy, so editing it changes nothing in the pane.',
   board: 'The kanban board in .dashboard/board, saved on every change. The top row shows one '
-    + 'milestone\'s cards and progress, then search, sort and filter. Done and Cancelled show two weeks; '
+    + 'milestone\'s cards and progress, then search, sort, filter and Display. Done and Cancelled show two weeks; '
     + 'searches reach older. Click card window fields to edit. Ship starts agents, Review reviews; pull '
     + 'requests move cards. Only dragging moves Done. Delete cancels, or deletes in Cancelled and Done.',
   notes: 'Two pages for what is not a card: free text in .dashboard/notes.md and handwriting in '
@@ -55,8 +55,8 @@ export const BLURBS: Record<Mode | ActionGroup | 'agent' | 'lacking', string> = 
     + 'copy a paste box. A slash lists commands, @ files. Task and workers keys open their '
     + 'panels. Caret keys edit the box.',
   agent: 'An agent in the runner, on the screen Claude has. A message sent during a turn may wait for its end: '
-    + 'Enter in the empty box stops the turn and sends it now, Up takes it back. A message also '
-    + 'starts an agent that is not running, after a restart too. A slash lists commands, @ files.',
+    + 'Enter in the empty box sends it now, Up takes it back. A message also starts an agent that '
+    + 'is not running. A slash lists commands, @ files. /model goes on with another agent, in a new chat.',
   lacking: 'These keys work on a Claude screen and do nothing here.',
   sections: 'The manager is tabs, named along its top: its terminals first, your pages, then More, which lists the '
     + 'rest. Two of these keys walk them, page by page; from a section under More, back is its list. The '

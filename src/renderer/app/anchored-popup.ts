@@ -9,7 +9,8 @@ import { placePopup, type PopupSide } from './popup-placement';
 //
 // The arrows walk every row of every section; Enter takes the highlighted row's choice and a click on
 // a row moves the highlight there, then does what Enter does. A row with no choice is only read, so
-// Enter leaves the popup open on it. Escape closes, answering `escape` when given, the way a popup
+// Enter leaves the popup open on it; one with a `toggle` is ticked by Enter, Space or a click, and the
+// popup stays open for the next. Escape closes, answering `escape` when given, the way a popup
 // with levels goes back one; a click beside it always closes. Undefined is the popup being closed.
 
 export type PopupRow<Choice> = {
@@ -18,6 +19,8 @@ export type PopupRow<Choice> = {
   key: string;
   cells: HTMLElement[];
   choice?: Choice;
+  // For a list of ticks: run in place of taking a choice, and the rows are read again after it.
+  toggle?: () => void;
   // A key that takes the row from anywhere in the list, as a digit printed at its end; a letter in lower case.
   shortcut?: string;
 };
@@ -72,8 +75,12 @@ export function anchoredPopup<Choice>(options: {
     head.append(heading);
 
     function take(): void {
-      const choice = rows()[highlighted]?.choice;
-      if (choice !== undefined) finish(choice);
+      const row = rows()[highlighted];
+      if (row?.toggle) {
+        row.toggle();
+        return read();
+      }
+      if (row?.choice !== undefined) finish(row.choice);
     }
 
     function draw(): void {
@@ -130,6 +137,10 @@ export function anchoredPopup<Choice>(options: {
       switch (event.key) {
         case 'ArrowDown': event.preventDefault(); return move(1);
         case 'ArrowUp': event.preventDefault(); return move(-1);
+        case ' ':
+          if (!rows()[highlighted]?.toggle) return;
+          event.preventDefault();
+          return take();
         // Nothing in it takes focus but the box itself, so Tab would leave for the pane behind.
         case 'Tab': return event.preventDefault();
       }

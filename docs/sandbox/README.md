@@ -38,7 +38,8 @@ Folder: `src/main/sandbox/`.
   - Outside: `door.ts`, what a request may ask in `door-protocol.ts`, the pieces on the socket in
     `frames.ts`, git's connections in `transport.ts`, which repositories they may go to in
     `reach.ts`, which branches a push may go to in `pushed-refs.ts`, the ssh to use in
-    `ssh-program.ts`, the objects a push sends in `lent-objects.ts`, the empty repository they are
+    `ssh-program.ts`, the files of Git LFS in `lfs-outside.ts`, the objects a push sends in
+    `lent-objects.ts`, the empty repository they are
     made from in `outside-repository.ts`, addresses in `address.ts`, the upstream in `upstream.ts`,
     `gh` in `gh-outside.ts` and `glab-outside.ts` with their lists in `gh-command.ts`,
     `glab-command.ts` and `graphql.ts`, what the two share in `forge-outside.ts` and
@@ -46,11 +47,11 @@ Folder: `src/main/sandbox/`.
     `closed-update.ts` and `closed-files.ts`, the question in `person-asked.ts`, and every start of
     a program in `run-outside.ts`
   - Inside, one bundle (`agent-helper-cli-entry.ts`, `vite.agent-helper.config.ts`):
-    `helper-git.ts`, `helper-remote.ts`, `helper-forge.ts`, `git-words.ts`, `real-git.ts`,
-    `call-app.ts`
-  - Tests: `door-push.test.ts`, `door-clone.test.ts`, `door-gh.test.ts`, `door-glab.test.ts` and
-    `door-update.test.ts` against the real sandbox (`door-fixture.ts`), `door-parts.test.ts`, and
-    one beside each list
+    `helper-git.ts`, `helper-remote.ts`, `helper-lfs.ts`, `helper-forge.ts`, `git-words.ts`,
+    `real-git.ts`, `call-app.ts`
+  - Tests: `door-push.test.ts`, `door-clone.test.ts`, `door-gh.test.ts`, `door-glab.test.ts`,
+    `door-lfs.test.ts` and `door-update.test.ts` against the real sandbox (`door-fixture.ts`),
+    `door-parts.test.ts`, `lfs-parts.test.ts`, and one beside each list
 - Real starts, in throwaway repositories: `sandbox-fixture.ts`, `sandbox-switches.test.ts` (each
   switch both ways), `package-store.test.ts` (an install)
 
@@ -129,7 +130,9 @@ value says so, and passes `false` until they said yes.
 - A link in one of `agentFolders`, every folder any agent may write, is not followed either.
 - It may read everything else that is not hidden.
 - The app's folders and `/run/user/<id>` are hidden. The session bus is in the second, and through
-  it the service manager starts a program outside.
+  it the service manager starts a program outside. Of the app's, a chat that goes on from another
+  reads one folder, with the conversation carried into it
+  ([docs/agents](../agents/README.md#on-another-agent)).
 - The sign-in of `gh` and `glab` is hidden in the usual folders and in the ones `GH_CONFIG_DIR` and
   `GLAB_CONFIG_DIR` name, while `readableKeys` or `pushing` is closed.
 - The cloud, cluster, Docker, GPG and `pass` keys are hidden while `readableKeys` is closed, in the
@@ -291,6 +294,25 @@ Outside:
 - git's `store` helper for passwords is asked and never told to save: it replaces its file, and one
   hidden by its name would be in sight of agents that already run.
 
+**Git LFS.** The agent's git-lfs runs in the sandbox, from the push hook, a checkout or by hand, and
+finds out which files have to go or come. For each one it asks the app, by the file's hash
+(sandbox-decision-12). Outside, the person's git-lfs carries it in the same kind of empty
+repository: `git lfs push --object-id` for one that goes, `git lfs smudge` for one that comes.
+
+- The same places count as for git: files come from any repository on a server the project has a
+  remote on, and go only to a remote or submodule. With pushing off none goes.
+- A server for the files alone counts when the project's closed git config or the person's own
+  settings name it (`lfs.url`, `lfs.pushurl`, `remote.<name>.lfsurl`, `lfspushurl`). `.lfsconfig` is
+  a file an agent writes, so one named only there is not signed in to: `git config lfs.url
+  <address>`, run by the person, opens it from the agent's next start. A `.lfsconfig` that
+  names another repository (`<address>.git/info/lfs`), as in a fork, counts as that repository. One
+  that names the project's own over https, in a project cloned over ssh, goes to the remote's
+  address, also where that has an SSH alias.
+- What an agent sends has to have the hash and size it says.
+- For any other server git-lfs goes by itself, with no sign-in. So it does everywhere when the
+  person has it use a transfer program of their own (`lfs.standalonetransferagent`).
+- The app needs `git-lfs` on its own `PATH`, where no agent can write.
+
 After `git push -u` the app writes the upstream in the project's config, which is closed to the
 agent.
 
@@ -434,6 +456,9 @@ With `agentSettings` open nothing is asked.
   there.
 - An agent runs `git push` with pushing off: "Pushing is switched off for this agent, so nothing
   left this machine."
+- A worker commits a picture that Git LFS keeps and runs `git push`: the picture is on the remote's
+  LFS server, then the branch is on the remote. Another worker's `git switch` to it brings the
+  picture.
 - An agent runs `git clone git@github.com:owner/private.git` in a project whose remote is on GitHub:
   it is there, and `git fetch` in it works later too. A commit pushed from it is refused: "is no
   remote or submodule in the project's git settings, so an agent does not push there."
@@ -516,11 +541,26 @@ With `agentSettings` open nothing is asked.
     shell's start file can;
   - an address with a `%`, a `?` or a `-` as a whole part in it, unless a remote or a submodule has
     that very one: git and the app could read its host two ways, or it is no repository;
-  - Git LFS, whose push hook signs in by itself. It speaks HTTP of its own and never asks git for a
-    connection, so it takes a request of its own: the app runs `git lfs push` and `fetch` outside
-    for objects named by their hash;
+  - locks of Git LFS: `git lfs lock`, `locks` and `unlock` fail for the sign-in;
   - a server that speaks only git's old protocol over HTTPS;
   - `gh pr create --fill`, which reads commits: the agent gives `--title` and `--body`.
+- **Git LFS**:
+  - A push does not look for locks. With `design.psd` locked by a colleague, a push of the person's
+    own is refused by git-lfs, and an agent's goes through.
+  - The first file it keeps in a project fails in a worker: `git add` says that `.git/lfs/tmp/...`
+    does not exist, as a worker cannot make `.git/lfs`. Main can, and a checkout of such a file
+    does.
+  - Each file is a run of git-lfs of its own, over ssh with two connections, so a first checkout of
+    a thousand files takes minutes.
+  - An update of a closed file that also brings a file of Git LFS fails when the person says yes:
+    git runs there with no network. `git lfs fetch <remote> <branch>` before it helps.
+  - A remote, submodule or server for the files added while an agent runs counts from the agent's
+    next start. So does everything when the git settings could not be read within 5 seconds of the
+    start: the agent's files go without a sign-in, and the start says so in its notes.
+  - A push stops at a file that is not on this disk, though the server has it: `(missing) a.bin`,
+    and a hint at `lfs.allowincompletepush`. The person's git-lfs asks the server first and goes
+    on. It takes an old version of a file, never downloaded, and a remote nothing was fetched from.
+    `git lfs fetch --all <remote>`, from a remote that has the files, before the push helps.
 - **A submodule the person never set up** (`git submodule init`) is not in the closed config. `git
   submodule update --init` fails on writing it there, and nothing is pushed to it. It is read with
   its address on the command line, which the agents' guide says how to do.

@@ -33,9 +33,14 @@ async function onForge(address: string, repository: Pick<OutsideRepository, 'fol
   return found === null || found.host.includes('.') || sshPlace(address) === null ? found : { ...found, host: await sshNameOf(found.host, repository) };
 }
 // The host the person's ssh settings give a name.
-export async function sshNameOf(host: string, { folder, environment }: Pick<OutsideRepository, 'folder' | 'environment'>): Promise<string> {
+async function sshNameOf(host: string, { folder, environment }: Pick<OutsideRepository, 'folder' | 'environment'>): Promise<string> {
   const answer = await answerOf('ssh', ['-G', host], { cwd: folder, environment }).catch(() => '');
   return forgeName(/^hostname (.+)$/m.exec(answer)?.[1] ?? host);
+}
+// The names of the server an address is on: `name`, as it is written there, and over ssh the one ssh gives it too. An
+// ssh alias can have a dot in it, and a real name can lead to a bare number, so neither stands for the other.
+export async function serverNames(address: string, name: string, repository: Pick<OutsideRepository, 'folder' | 'environment'>): Promise<string[]> {
+  return sshPlace(address) === null ? [name] : [name, await sshNameOf(name, repository)];
 }
 
 export type ForgeRemotes = {

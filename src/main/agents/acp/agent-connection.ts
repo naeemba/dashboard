@@ -23,6 +23,9 @@ type SessionRequest = {
   // What the app tells the agent about its place: at system level where it takes that (`instructions` in its
   // abilities), else ahead of the session's first message. The same text again on a resume.
   instructions?: string;
+  // What the session goes on from, ahead of its first message whatever the agent takes: it has the words of an
+  // earlier conversation in it, which are nobody's instructions.
+  background?: string;
   // What the session's own options have to be, by id: a recipe's, such as the mode. A session that cannot
   // have one is refused, and so is one that cannot have the model or the effort, which each agent has under
   // an id of its own. Null is the agent's own choice.
@@ -462,7 +465,10 @@ export async function connectAgent(child: ChildProcessWithoutNullStreams, { app,
     ...(instructions && abilities.instructions && { systemPrompt: { mode: 'append', content: [{ type: 'text', text: instructions }] } satisfies kit2.SystemPrompt }),
   });
 
-  const aheadOf = ({ instructions }: SessionRequest): string | undefined => (instructions && !abilities.instructions ? instructions + AHEAD_ENDS : undefined);
+  function aheadOf({ instructions, background }: SessionRequest): string | undefined {
+    const told = [abilities.instructions ? undefined : instructions, background].filter(Boolean).join('\n\n');
+    return told === '' ? undefined : told + AHEAD_ENDS;
+  }
 
   async function greet(): Promise<{ identity: string; abilities: AgentAbilities }> {
     // Both versions' fields in one request: an agent of version 1 reads its own, and answers 1. Sent
