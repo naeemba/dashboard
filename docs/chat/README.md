@@ -715,5 +715,7 @@ Folders: `src/main/chat/`, `src/shared/chat/`, `src/renderer/chat/`.
   folder or already taken is refused and nothing is written.
 - Given the v3 look and text in the box, when you click the arrow at the box's end, then the message
   is sent as Enter sends it and the box keeps the keyboard.
+- Given the v3 look and the command or file list open over the box, when you click the arrow, then
+  the picked row is taken as Enter takes it, and the half-typed text is not sent.
 - Given the v3 look is off, when a Claude screen is drawn, then there is no send button and the foot
   is a row of its own under the box.

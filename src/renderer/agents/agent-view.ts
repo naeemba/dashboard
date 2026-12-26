@@ -70,7 +70,7 @@ export function createAgentView(options: ChatViewOptions): ChatView {
   const queue = createQueueStrip(sendNow);
   const foot = document.createElement('div');
   foot.className = 'chat-foot';
-  const sender = sendButton(send);
+  const sender = sendButton(box.enter);
   element.append(log.element, queue.element, activity, ask.element, box.menu, attachments.element, prompt, foot);
 
   const sessionCommands = (): CommandRow[] => shown.commands.map(({ name, description }) => ({ name, description, argumentHint: '' }));
