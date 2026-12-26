@@ -59,16 +59,20 @@ function profileNamed(name: string, purpose: string, choices: Choices): Found | 
 }
 
 function heldHere(profile: Profile, from: string, purpose: string, choices: Choices): Found {
-  const held = heldProfile(profile, personsFor(profile.name, purpose, choices));
-  return { profile: held.profile, mistakes: [], notes: held.mistakes.map((mistake) => `${from}: profile ${profile.name}: ${mistake}`) };
+  const persons = personsFor(profile.name, purpose, choices);
+  const held = heldProfile(profile, persons.profile);
+  return { profile: held.profile, mistakes: persons.mistakes, notes: held.mistakes.map((mistake) => `${from}: profile ${profile.name}: ${mistake}`) };
 }
 
 // What the person gives in place of a project's profile: their own of that name, else the one their
 // rules name for the purpose. Without the second, a new name would be a way past the first.
-function personsFor(name: string, purpose: string, choices: Choices): Profile {
+// `mistakes` are what the person wrote that could have held it closer.
+function personsFor(name: string, purpose: string, choices: Choices): Pick<Found, 'profile' | 'mistakes'> {
   const own = { ...choices, project: null };
   const found = profileNamed(name, purpose, own);
-  return typeof found === 'string' ? ruledProfile(purpose, own) : found.profile;
+  if (typeof found !== 'string') return found;
+  const { profile, passedOver } = ruledFor(purpose, own);
+  return { profile: profile ?? plainProfile(''), mistakes: found === noProfile(name) ? passedOver : [found, ...passedOver] };
 }
 
 // The first profile that reads of those named for the start, null for none, and a line for each name before it.
@@ -81,9 +85,6 @@ function firstNamed(asked: Asked, choices: Choices): { found: Found & { by: stri
   }
   return { found: null, passedOver };
 }
-
-// The one the rules name for the purpose, else the first values.
-const ruledProfile = (purpose: string, choices: Choices): Profile => firstNamed({ purpose }, choices).found?.profile ?? plainProfile('');
 
 // Whether nothing would hold an agent on the profile. A mistake in the rules leads to none (agents-decision-19).
 export const isUnheld = ({ sandbox }: Profile): boolean => sandbox.sandbox === false;
