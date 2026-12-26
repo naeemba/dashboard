@@ -3,6 +3,7 @@ import { failureText } from '../../shared/errors/failure';
 import { isViewOn } from '../../shared/features/features';
 import { isProjectPage } from '../../shared/manager/manager';
 import type { Page } from '../app/page';
+import type { CodeDoor } from '../nvim/code-door';
 import { quickOpen } from '../app/quick-open';
 import { openInViewer } from './open-in-viewer';
 
@@ -10,6 +11,7 @@ import { openInViewer } from './open-in-viewer';
 // link all come here.
 type FileDoorPorts = {
   bridge: DashboardBridge;
+  code: CodeDoor;
   inFront(page: Page): boolean;
   // The page in front on its Files view, the keyboard in it.
   showFiles(): void;
@@ -22,23 +24,29 @@ type FileDoorPorts = {
 export type OpenCode = (root: string, name: string | null, line: number | null) => void;
 
 export type FileDoors = {
+  // A file opened: in VS Code when files go there and it can be (code-door.ts), else as showFile does.
+  viewFile(page: Page, path: string, line?: number): void;
   // A project's file in a tab of its Files view, the manager's, which has none, in the viewer over the
   // page, as every page's is with Files turned off.
-  viewFile(page: Page, path: string, line?: number): void;
+  showFile(page: Page, path: string, line?: number): void;
   openCode: OpenCode;
   // Ctrl+P: a project's files in the quick-open box, the ones git sees so node_modules never floods it,
-  // and Enter opens one in its Files view. The keyboard goes back to the page first.
+  // and Enter opens one as viewFile does. The keyboard goes back to the page first.
   openQuickOpen(page: Page): void;
 };
 
 export function createFileDoors(ports: FileDoorPorts): FileDoors {
-  function viewFile(page: Page, path: string, line?: number): void {
+  function showFile(page: Page, path: string, line?: number): void {
     if (!page.files || !isViewOn('files', page.project.path)) return openInViewer(ports.bridge, path, ports.report, line);
     page.files.open(path, line);
     if (ports.inFront(page)) ports.showFiles();
   }
+  function viewFile(page: Page, path: string, line?: number): void {
+    if (!ports.code.wants(page.project.path)) return showFile(page, path, line);
+    void ports.code.open(page.project.path, path, line).then((isOpened) => { if (!isOpened) showFile(page, path, line); });
+  }
   return {
-    viewFile,
+    viewFile, showFile,
     openCode(root, name, line) {
       ports.bridge.openCode(root, name, line).then(
         (reply) => { if (reply !== null) ports.report(reply.refused); },

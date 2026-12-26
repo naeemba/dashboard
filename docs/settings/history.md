@@ -65,3 +65,4 @@ One line per merged change: date and why.
   or the light theme their computer is on
 - 2026-12-26 — The Agent row under New chats: the agent and the model a new chat starts with, which
   took the welcome screen or a profile written by hand before
+- 2026-12-27 — An Open files in row, nvim or VS Code, under Explorer (nvim-decision-3)

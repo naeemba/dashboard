@@ -135,8 +135,9 @@ right](docs/screenshots/terminals.png)
   markdown rendered, code highlighted, an image as itself, a PDF in Chromium's viewer, each
   project's tabs and places kept through a restart. It shows the checkout or any worktree (Alt+W,
   the focused worker's by default) with its branch, pull request and checks, and colours what the
-  branch changed (Alt+C lists that alone); Alt+V opens VS Code. The panel's edge or Alt+= and Alt+-
-  resize it, and the width is kept. [Drawer](docs/drawer/README.md)
+  branch changed (Alt+C lists that alone); Alt+V opens VS Code, and a
+  Settings row opens every file there instead of in Files and nvim. The panel's edge or Alt+= and
+  Alt+- resize it, and the width is kept. [Drawer](docs/drawer/README.md)
 - **The changes panel.** Cmd+D (Ctrl+Shift+R off a mac), or the branch button on a worker, opens its
   branch's changes to the right of it: the changed files in a list, a click jumping to one, and
   every diff under it, old and new side by side or in one column. A line's + comments on it, and

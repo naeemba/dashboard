@@ -412,7 +412,7 @@ export function openSettings(
       }
       if (row.kind === 'reset-section' || row.kind === 'reset-all') return void resetMany(row);
       // On or off, so Enter turns it over rather than opening a box.
-      if (row.kind === 'toggle') return commit(toggled(settings, row.name));
+      if (row.kind === 'toggle') return row.fixed === undefined ? commit(toggled(settings, row.name)) : say(row.fixed);
       if (row.kind === 'host-token') {
         void navigator.clipboard.writeText(row.value);
         return say('Token copied');

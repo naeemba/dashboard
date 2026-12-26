@@ -10,3 +10,5 @@ One line per merged change: date and why.
 - 2026-11-01 #142 — The file-link test buffer keeps written spaces, so it catches a lost trim
 - 2026-11-29 — A hand-over nvim turns down is a notice, not an error that raises a banner
 - 2026-12-26 — With nvim off a path a pane printed opens in the files view, and no nvim starts
+- 2026-12-27 — Files open in nvim or VS Code, a row in Settings: a project's folder and files could
+  go to VS Code only from Explorer's row and Alt+V (nvim-decision-3)

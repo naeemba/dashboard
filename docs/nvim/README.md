@@ -2,7 +2,9 @@
 
 Each project's editor view, an nvim the app talks to over its socket. A pane's
 scrollback, the Claude screen's prompt box and any file path a pane printed open
-in it. With nvim turned off a printed path opens in the files view instead
+in it. Files can open in VS Code instead, a row in Settings (`editor.code`,
+nvim-decision-3). With nvim turned off they open there whatever the row says, or
+in the files view without VS Code
 ([features](../features/README.md#turning-one-off)).
 
 ## On screen
@@ -34,12 +36,19 @@ one, and with the window in the background it raises a desktop banner.
 Folders: `src/main/nvim/`, `src/renderer/nvim/`.
 
 - `nvim-remote.ts`, `file-links.ts`, `file-hints.ts`, `file-link-open.ts`,
-  `handover.ts`, `file-open.ts`
+  `code-door.ts`, `handover.ts`, `file-open.ts`
 
 ## Scenarios
 
 - Given a pane printed `src/main/main.ts:42`, when you click it, then the
   project's nvim opens the file at line 42 in the window you were editing in.
+- Given files open in VS Code, when you click a path in a pane, press Enter on an
+  Edit row or open a file from Explorer, quick open or a Claude screen, then VS Code
+  opens it at its line, in the window of the checkout or worktree that holds it. A
+  printed path to a folder, the project's own too, opens as that folder.
+- Given files open in VS Code, but `code` is not on the PATH, or the window is on
+  another machine, then the file opens as it does without the setting, and a
+  notice says why, once a run.
 - Given a pane has paths on screen, when you press Alt+O, then a letter sits
   over each and one keystroke opens it. On a Claude screen the letters go over
   its file links, which open in the drawer's viewer (docs/chat).

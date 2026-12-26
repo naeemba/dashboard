@@ -250,6 +250,8 @@ Folders: `src/main/drawer/`, `src/renderer/drawer/`, `src/shared/drawer/`.
 - Given a tab whose file can no longer be read (renamed, or gone with a branch
   switch), when it is shown, then its sheet says why under the Edit row, and the
   tab stays until you close it.
+- Given files open in VS Code (Settings), when you open one from Explorer, quick open or a Claude
+  screen's link, then it opens there and not in a tab. A changed file still opens on its diff.
 - Given the Files view with no tab open, then it says how a file gets there.
 - Given a markdown file row, when you press Enter or click it, then the file is
   shown rendered as markdown: tables, highlighted code, and the images the file
@@ -279,8 +281,8 @@ Folders: `src/main/drawer/`, `src/renderer/drawer/`, `src/shared/drawer/`.
   and Escape gives the keyboard back to the tab (`viewerKey`).
 - Given a binary file, one over 2 MB, or a pipe, socket or device, when you
   press Enter, then the viewer shows one line saying it cannot be shown and
-  why; its Edit row still opens it in nvim, except a pipe, socket or device,
-  which Edit refuses: only a regular file reaches nvim (`firstFile`).
+  why; its Edit row still opens it in the editor, except a pipe, socket or device,
+  which Edit refuses: only a regular file reaches an editor (`firstFile`).
 - Given a YAML or JSON file row, when you press Enter, then it is shown
   highlighted: keys, strings, numbers, booleans, null and YAML comments each in
   their colour; JSON pretty-printed with a two-space indent and unnumbered, YAML
@@ -302,8 +304,9 @@ Folders: `src/main/drawer/`, `src/renderer/drawer/`, `src/shared/drawer/`.
 - Given a markdown file's tab, when you press the arrows or the Page keys, then
   the file scrolls; Escape closes nothing there.
 - Given a file's tab, when you press Enter or click its Edit row at the top, then
-  the file opens in the project's nvim. With nvim turned off a tab read
-  from then on has no such row, and a diff's row in the changes panel opens the file in Files. A tab
+  the file opens in the project's nvim, or in VS Code when Settings says so or nvim is turned off
+  (nvim-decision-3). With neither, a tab read from then on has no such row, and a diff's row in the
+  changes panel opens the file in Files. A tab
   already open keeps what it was drawn with, the row or none, until its file is opened again.
 - Given the viewer over the manager's page, when you press Escape or click the
   dark margin, then the viewer goes and the keyboard is back in the drawer's

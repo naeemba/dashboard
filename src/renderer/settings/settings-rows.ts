@@ -101,7 +101,8 @@ export type SettingsRow = { label: string; about?: string } & (
   | { kind: 'budget-limit'; value: string }
   // The weekly cap and the daily pace: a percentage, or empty for what `empty` names.
   | { kind: 'budget-percentage'; field: 'weeklyCap' | 'dailyShare'; noun: string; empty: string; value: string }
-  | { kind: 'toggle'; name: ToggleName; value: string }
+  // `fixed` is why it cannot be turned over, said on Enter.
+  | { kind: 'toggle'; name: ToggleName; value: string; fixed?: string }
   // workers.cap or workers.totalCap: a whole number, or empty for no cap.
   | { kind: 'worker-cap'; field: WorkerCapField; value: string }
   // One of the job queue's gate figures (job-settings.ts).

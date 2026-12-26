@@ -35,6 +35,7 @@ import { mapShortcut, pressesWalkedToButton, type Action } from './keys/shortcut
 import { escapeDrag } from './app/pointer-drag';
 import { failureText } from '../shared/errors/failure';
 import { createStatusError } from './errors/status-error';
+import { createCodeDoor } from './nvim/code-door';
 import { fileLinkOpener, showFileHints } from './nvim/file-hints';
 import { type Mode } from '../shared/keys/modes';
 import { openPicker } from './app/picker';
@@ -50,7 +51,7 @@ import type { LoadedSettings, WorktreeList, Project, WorktreeEntry } from '../sh
 import { createPageSync } from './app/page-sync';
 import { NO_USAGE, type UsageSnapshot } from '../shared/usage/usage';
 import type { MemorySnapshot } from '../shared/processes/scope-memory';
-import { bindingName, defaultSettings, type Settings } from '../shared/settings/settings';
+import { bindingName, defaultSettings, isOn, type Settings } from '../shared/settings/settings';
 import { openSettings } from './settings/settings-view';
 import { publishAppearance } from './app/appearance';
 import { paintColours, paintedSettings, tryLook } from './app/painted-theme';
@@ -145,8 +146,10 @@ const needsNotice = createNeedsNotice({ soundOn: () => settings.notices.sound, g
 const pagesElement = document.getElementById('pages') as HTMLElement;
 const pages: Page[] = [];
 let activeIndex = 0;
-const { viewFile, openCode, openQuickOpen } = createFileDoors({
-  bridge, inFront: (page) => pages[activeIndex] === page, showFiles: () => setMode('files'), showPage: () => showPage(activeIndex),
+// Whether files open in VS Code, asked by every door that opens one.
+const codeDoor = createCodeDoor(bridge, () => isOn(settings, 'filesInCode'), statusVoices('editor'));
+const { viewFile, showFile, openCode, openQuickOpen } = createFileDoors({
+  bridge, code: codeDoor, inFront: (page) => pages[activeIndex] === page, showFiles: () => setMode('files'), showPage: () => showPage(activeIndex),
   report: (message) => showError('file', message),
 });
 // Its button leads the title row, beside the tabs; the drawer's rail is always at the pages' left, and
@@ -471,7 +474,7 @@ const builder = createPageBuilder({
   worktrees: () => worktrees,
   openFile: (page, index, link) => openFileLink(page, index, link),
   showEditor: (page) => showEditor(page),
-  viewFile, openCode, toggleChanges: (page, index) => diffPanel.toggleBeside(page, index),
+  viewFile, openCode, hasEditor: codeDoor.hasEditor, toggleChanges: (page, index) => diffPanel.toggleBeside(page, index),
   closePane: (page, index) => closePane(page, index, panePorts), sendComments: drawer.sendComments,
   goToPane: (id) => goToPaneId(id),
   panelElement: panel.element,
@@ -575,7 +578,7 @@ bridge.onStatusNotice((owner, text, stays) => showNotice(owner, text, { stays })
 
 // A file path in a pane, by click or by the hint key; file-link-open.ts holds the order of it.
 const showEditor = (page: Page): void => { if (pages[activeIndex] === page) setMode('nvim'); };
-const openFileLink = fileLinkOpener(bridge, { startEditor, showEditor, viewFile, ...statusVoices('file') });
+const openFileLink = fileLinkOpener(bridge, codeDoor, { startEditor, showEditor, showFile, ...statusVoices('file') });
 
 function report(task: Promise<void>): void {
   task.then(

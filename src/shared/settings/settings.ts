@@ -56,6 +56,8 @@ export type Settings = {
   // both on as shipped so nothing goes missing unasked (drawer-decision-11). Off, the tree and its
   // filter leave them out.
   explorer: { showIgnored: boolean; showHidden: boolean };
+  // code: whether files open in VS Code rather than in nvim and the Files view (nvim-decision-3).
+  editor: { code: boolean };
   // limit: what `dashboard budget` holds the 7-day usage to (docs/command). 'cap' is weeklyCap, the
   // share in percent, null until one is set; 'pace' is dailyShare for each day begun since the weekly
   // reset, a seventh of the week when null; 'none' is no limit, and budget answers under. Set on the
@@ -114,6 +116,7 @@ export const TOGGLES = {
   extras: ['workers', 'extras'],
   showIgnored: ['explorer', 'showIgnored'],
   showHidden: ['explorer', 'showHidden'],
+  filesInCode: ['editor', 'code'],
 } as const;
 export type ToggleName = keyof typeof TOGGLES;
 
@@ -259,6 +262,7 @@ export function defaultSettings(isMac: boolean): Settings {
     errors: { notify: true },
     notices: { sound: true },
     explorer: { showIgnored: true, showHidden: true },
+    editor: { code: false },
     budget: { limit: 'cap', weeklyCap: null, dailyShare: null },
     browser: { idleMinutes: 30, proxy: null },
     workers: { cap: DEFAULT_WORKER_CAP, totalCap: DEFAULT_TOTAL_WORKER_CAP, stallMinutes: DEFAULT_STALL_MINUTES, languageServers: false, extras: false, model: null, effort: null, everyModel: null },
@@ -389,6 +393,7 @@ export function parseSettings(stored: unknown, isMac: boolean): Settings {
     errors: { notify: toggle('errors') },
     notices: { sound: toggle('sound') },
     explorer: { showIgnored: toggle('showIgnored'), showHidden: toggle('showHidden') },
+    editor: { code: toggle('filesInCode') },
     budget: {
       limit: BUDGET_LIMITS.find((limit) => limit === storedBudget.limit) ?? defaults.budget.limit,
       weeklyCap: percentage(storedBudget.weeklyCap),

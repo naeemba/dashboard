@@ -1,6 +1,7 @@
 import type { DashboardBridge } from '../../shared/app/bridge';
 import { failureText } from '../../shared/errors/failure';
 import { fileLinksIn } from './file-links';
+import type { CodeDoor } from './code-door';
 import { sayHandover, type HandoverVoices } from './handover';
 import type { Page } from '../app/page';
 import { bufferLine, cellColumn } from '../panes/pane';
@@ -40,26 +41,29 @@ export type OpenFileLink = (page: Page, index: number, link: FileLink) => void;
 export type FileLinkEditor = HandoverVoices & {
   startEditor(page: Page): void;
   showEditor(page: Page): void;
-  // With nvim turned off: the file in the project's Files view, or over the page.
-  viewFile(page: Page, file: string, line?: number): void;
+  // With nvim turned off and no VS Code: the file in the project's Files view, or over the page.
+  showFile(page: Page, file: string, line?: number): void;
 };
 
 // Opening a path, by click or by letter: nvim is started if it is not running, and the page moves to it
-// only once the file is there, so a path that names no file leaves you where you were.
-export function fileLinkOpener(bridge: Pick<DashboardBridge, 'openFile'>, editor: FileLinkEditor): OpenFileLink {
-  return (page, index, link) => {
-    const inEditor = isViewOn('nvim', page.project.path);
+// only once the file is there, so a path that names no file leaves you where you were. A file VS Code is to
+// have is only found by main, and nvim is started for it once VS Code has turned it down.
+export function fileLinkOpener(bridge: Pick<DashboardBridge, 'openFile'>, code: Pick<CodeDoor, 'wants' | 'open'>, editor: FileLinkEditor): OpenFileLink {
+  function open(page: Page, index: number, link: FileLink, inEditor: boolean): void {
     if (inEditor) editor.startEditor(page);
     bridge.openFile(page.slot, index, link, inEditor).then(
-      (answer) => {
+      async (answer) => {
         if ('view' in answer) {
           editor.onError('');
-          return editor.viewFile(page, answer.view, link.line);
+          if (await code.open(page.project.path, answer.view, link.line)) return;
+          if (isViewOn('nvim', page.project.path)) return open(page, index, link, true);
+          return editor.showFile(page, answer.view, link.line);
         }
         if ('ok' in answer) editor.showEditor(page);
         sayHandover(answer, editor);
       },
       (error: unknown) => editor.onError(`Could not open ${link.path}: ${failureText(error)}`),
     );
-  };
+  }
+  return (page, index, link) => open(page, index, link, !code.wants(page.project.path));
 }

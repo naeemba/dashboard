@@ -41,7 +41,7 @@ export const FEATURES = {
   // The app itself is here too: its version, updates and window.
   settings: {
     optional: false, groups: ['app'], commands: ['app', '--version'],
-    settings: ['theme', 'appearance', 'opacity', 'zoom', 'updates', 'features'],
+    settings: ['theme', 'appearance', 'opacity', 'zoom', 'updates', 'features', 'editor'],
   },
   keys: { optional: false, actions: ['help'], settings: ['keys'] },
   errors: { optional: false, commands: ['feedback'], settings: ['errors'] },
@@ -78,7 +78,7 @@ export const FEATURES = {
   },
   editor: {
     optional: true, label: 'nvim',
-    about: 'The nvim view, and a scrollback or a prompt opened in it. Off, a path opens in Files, and an nvim running goes on unseen.',
+    about: 'The nvim view, and a scrollback or a prompt opened in it. Off, a path opens in VS Code, or in Files without it, and an nvim running goes on unseen.',
     views: ['nvim'], actions: ['claude-editor', 'terminal-scrollback'],
   },
   manager: {

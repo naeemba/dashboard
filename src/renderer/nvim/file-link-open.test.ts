@@ -71,17 +71,25 @@ describe('visibleLinks', () => {
 describe('fileLinkOpener', () => {
   const page = { slot: 2, project: { path: '/work/api' } } as Page;
   const link: FileLink = { start: 0, end: 8, path: 'src/a.ts' };
-  const run = (answer: Promise<Handover | { view: string }>) => {
+  const run = (answer: Promise<Handover | { view: string }>, code: 'unwanted' | 'takes' | 'refuses' = 'unwanted') => {
     const calls: string[] = [];
-    const open = fileLinkOpener({ openFile: (slot, index) => { calls.push(`open ${slot} ${index}`); return answer; } }, {
+    const open = fileLinkOpener({
+      openFile: (slot, index, _link, inEditor) => {
+        calls.push(`open ${slot} ${index}`);
+        return code !== 'unwanted' && inEditor ? Promise.resolve({ ok: true }) : answer;
+      },
+    }, {
+      wants: () => code !== 'unwanted',
+      open: async (_project, file) => { calls.push(`code ${file}`); return code === 'takes'; },
+    }, {
       startEditor: () => calls.push('start'),
       showEditor: () => calls.push('show'),
-      viewFile: (_page, file) => calls.push(`view ${file}`),
+      showFile: (_page, file) => calls.push(`view ${file}`),
       onNotice: (message) => calls.push(`notice ${message}`),
       onError: (message) => calls.push(`error ${message}`),
     });
     open(page, 1, link);
-    return answer.catch(() => undefined).then(nextTurn).then(() => calls);
+    return answer.catch(() => undefined).then(nextTurn).then(nextTurn).then(() => calls);
   };
 
   it('starts nvim, then moves to it once the file is open', async () => {
@@ -94,9 +102,21 @@ describe('fileLinkOpener', () => {
       .toEqual(['start', 'open 2 1', 'notice there is no file src/a.ts here']);
   });
 
-  it('shows the file in the window with nvim turned off, and starts no nvim', async () => {
+  it('hands the file to VS Code when files go there, and starts no nvim', async () => {
+    expect(await run(Promise.resolve({ view: '/work/api/src/a.ts' }), 'takes')).toEqual(['open 2 1', 'error ', 'code /work/api/src/a.ts']);
+  });
+
+  // nvim is started before the second ask, or main waits on a socket nothing is making.
+  it('goes to nvim once VS Code turns the file down', async () => {
+    expect(await run(Promise.resolve({ view: '/work/api/src/a.ts' }), 'refuses'))
+      .toEqual(['open 2 1', 'error ', 'code /work/api/src/a.ts', 'start', 'open 2 1', 'show', 'error ']);
+  });
+
+  it('shows the file in the window with nvim turned off too', async () => {
     off.add('editor');
-    expect(await run(Promise.resolve({ view: '/work/api/src/a.ts' }))).toEqual(['open 2 1', 'error ', 'view /work/api/src/a.ts']);
+    expect(await run(Promise.resolve({ view: '/work/api/src/a.ts' }), 'refuses'))
+      .toEqual(['open 2 1', 'error ', 'code /work/api/src/a.ts', 'view /work/api/src/a.ts']);
+    off.clear();
   });
 
   it('reports a call that failed outright', async () => {

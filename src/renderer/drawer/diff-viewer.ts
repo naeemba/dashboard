@@ -20,7 +20,7 @@ import type { ViewerHost } from './doc-viewer';
 // started. What a key does and where it lands is diff-rows.ts's; the comments are comment-store.ts's,
 // so Explorer lists the same ones.
 export type DiffViewerPorts = {
-  // The file in nvim.
+  // The file in nvim or VS Code.
   edit(): void;
   // A comment written or reworded, which is in the store.
   kept(comment: LineComment): void;

@@ -37,7 +37,7 @@ export type DiffPanelPorts = Pick<FileDoors, 'viewFile' | 'openCode'> & Handover
   // The keyboard back on the pane beside the panel, or on one of them by its number.
   focusPage(): void;
   focusPane(index: number): void;
-  // A file in the project's nvim.
+  // A file in the project's nvim, or VS Code.
   edit(page: Page, path: string): void;
   sendComments(page: Page, root: string): void;
   // A comment written on the page's branch, to go with its agent's next message.
@@ -135,7 +135,6 @@ export function createDiffPanel(ports: DiffPanelPorts): DiffPanel {
   diffLayout.onChange(() => draw());
   const stack = createDiffStack({
     bridge: ports.bridge, scroller, edit, ask: answer,
-    hasNvim: () => shownFor !== null && isViewOn('nvim', shownFor.project.path),
     keeper() {
       const page = shownFor;
       return (comment) => { if (page !== null) ports.copyComment(page, comment); };

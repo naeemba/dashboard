@@ -46,14 +46,14 @@ export function sheetOverlay(name: string, body: HTMLElement, edit: (() => void)
   row.addEventListener('click', editing);
 }
 
-// The row at the top of a viewer that opens the doc in nvim, with the viewer's keys beside it. Kept in
+// The row at the top of a viewer that opens the doc in nvim or VS Code, with the viewer's keys beside it. Kept in
 // sight while the doc scrolls under it.
 export function editRow(name: string, keysLine: string): HTMLElement {
   const row = document.createElement('div');
   row.className = 'drawer-row highlighted doc-viewer-edit';
   const label = document.createElement('span');
   label.className = 'drawer-name';
-  label.textContent = `Edit ${name} in nvim`;
+  label.textContent = `Edit ${name}`;
   const keys = document.createElement('span');
   keys.className = 'drawer-detail';
   keys.textContent = keysLine;

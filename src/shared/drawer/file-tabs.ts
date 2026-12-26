@@ -50,9 +50,9 @@ export function nameInProject(project: string, path: string): string {
 }
 
 // What VS Code opens for the file in front: it in the project's window, or in its own folder's for one from
-// anywhere else; the project alone with no file open.
+// anywhere else; the project alone with no file open, or when the path is the project's own folder.
 export function codePlace(project: string, path: string | undefined): { root: string; name: string | null } {
-  if (path === undefined) return { root: project, name: null };
+  if (path === undefined || path === project) return { root: project, name: null };
   const name = nameInProject(project, path);
   if (name !== path) return { root: project, name };
   const file = baseName(path);

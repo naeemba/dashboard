@@ -16,7 +16,7 @@ import { listWorktrees } from '../ship/worktree-scan';
 import { checkRunFolder } from '../workers/run-folder';
 import { readChangeDiff, readChanges } from './branch-changes';
 import { explorerPlaces } from './explorer-places';
-import { codeArguments, hasCode, NO_CODE } from './open-code';
+import { codeArguments, codeRefusal } from './open-code';
 
 const FORGE_ANSWER_TIMEOUT_MS = 20_000;
 const CODE_TIMEOUT_MS = 15_000;
@@ -56,9 +56,10 @@ export function registerChanges(table: Channels, main: ChangesMain): void {
     return isRefused(sent) ? sent : sent.agent;
   }, comment.name);
 
-  table.handle('code:check', async (screen) => hasCode(screen, await loginShellSearchPath()));
+  table.handle('code:check', async (screen) => codeRefusal(screen, await loginShellSearchPath()) === null);
   table.handle('code:open', async (screen, root: string, name: string | null, line: number | null): Promise<Refused | null> => {
-    if (!hasCode(screen, await loginShellSearchPath())) return NO_CODE;
+    const refusal = codeRefusal(screen, await loginShellSearchPath());
+    if (refusal !== null) return refusal;
     await runProgram('code', codeArguments(root, name, line), root, { timeout: CODE_TIMEOUT_MS });
     return null;
   });

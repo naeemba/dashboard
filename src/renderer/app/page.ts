@@ -15,6 +15,7 @@ import type { LogView } from '../manager/log-view';
 import type { QueuesView } from '../manager/queues-view';
 import type { FeedbackView } from '../manager/feedback-view';
 import type { PagesView } from '../manager/pages-view';
+import type { CodeDoor } from '../nvim/code-door';
 import { fileLinksIn, webLinksIn } from '../nvim/file-links';
 import type { ManagerView } from '../manager/manager-view';
 import type { MoreView } from '../manager/more-view';
@@ -74,13 +75,14 @@ export type PageOptions = {
   managerInFront(): boolean;
   // A ship leaves a new worktree behind, and the badges are drawn from the list of them.
   worktrees(): readonly WorktreeEntry[];
-  // A file path clicked in one of the page's panes, which the renderer opens in the page's nvim.
+  // A file path clicked in one of the page's panes, which the renderer opens in the page's nvim or VS Code.
   openFile(page: Page, index: number, link: FileLink): void;
   // The page's nvim put in front, started if it is not running, when it is the page you are on.
   showEditor(page: Page): void;
   // A file link on a Claude screen of the page: in a tab of its Files view, or over the manager's page.
   viewFile(page: Page, file: string, line?: number): void;
   openCode: OpenCode;
+  hasEditor: CodeDoor['hasEditor'];
   // A worker's changes button: its branch's diffs beside it (diff-panel.ts).
   toggleChanges(page: Page, index: number): void;
   // The comments on the branch checked out in the folder, sent to its agent, from a worker's strip of them.
@@ -843,6 +845,7 @@ export function createPageBuilder(given: PageOptions): PageBuilder {
       bridge: options.bridge,
       projectPath: project.path,
       edit: (path) => options.openFile(page, MAIN_INDEX, { path, start: 0, end: 0 }),
+      hasEditor: () => options.hasEditor(page.project.path),
       openCode: options.openCode,
       onError: (message) => options.onError(`files:${slot}`, message),
       onChanged: options.onChanged,
