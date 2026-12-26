@@ -17,7 +17,13 @@ export type AgentOffer = {
   efforts: string[] | null;
   // The limit of its account that is used up, by its name, or null.
   usedUp: string | null;
+  // The agent itself says the person is signed in. Not every one does.
+  signedIn?: true;
 };
+
+// `signedOut` tells the refusal the person can answer with a sign-in from every other.
+type SignedOut = Refused & { signedOut: true };
+export type OfferAnswer = AgentOffer | (Refused & Partial<SignedOut>);
 
 // What a refusal says of the agent.
 export type AgentToSignIn = Pick<AgentRecipe, 'name' | 'signIn'>;
@@ -32,23 +38,26 @@ export type OfferQuestion = AgentToSignIn & {
 const PATIENCE_MS = 30_000;
 
 const valuesOf = (choice: ChoiceOption | undefined): string[] | null => choice?.choices.map(({ value }) => value) ?? null;
-export const notSignedIn = ({ name, signIn: { command, note } }: AgentToSignIn, reason = ''): string =>
-  `${name} is not signed in${reason && ` (${reason})`}. ${note === undefined ? '' : `${note} `}Run this in a terminal: ${command}`;
+export const notSignedIn = ({ name, signIn: { command, note } }: AgentToSignIn, reason = ''): SignedOut => ({
+  refused: `${name} is not signed in${reason && ` (${reason})`}. ${note === undefined ? '' : `${note} `}Run this in a terminal: ${command}`,
+  signedOut: true,
+});
 
 // Why a session did not open, when a sign-in would mend it. Null for any other failure.
-export function signInRefusal(error: unknown, agent: AgentToSignIn): string | null {
+export function signInRefusal(error: unknown, agent: AgentToSignIn): SignedOut | null {
   const needed = signInNeeded(error);
   return needed && notSignedIn(agent, needed.reason);
 }
 
-async function ask(child: ChildProcessWithoutNullStreams, question: OfferQuestion, folder: string): Promise<AgentOffer | Refused> {
+async function ask(child: ChildProcessWithoutNullStreams, question: OfferQuestion, folder: string): Promise<OfferAnswer> {
   const { model, options: wantedOptions, meta } = question;
   let options: SessionOption[] = [];
   const agent = await connectAgent(child, {
     app: { name: 'dashboard', version: '3' },
     listen: ({ record }) => { if (record.kind === 'details' && record.options !== undefined) ({ options } = record); },
   });
-  if (await agent.signedIn() === false) return { refused: notSignedIn(question) };
+  const signedIn = await agent.signedIn();
+  if (signedIn === false) return notSignedIn(question);
   const open = (wanted: string | null): Promise<string> => agent.open({ folder, options: wantedOptions, model: wanted, meta });
   const first = await open(null);
   const models = settingOf(options, 'model');
@@ -61,10 +70,10 @@ async function ask(child: ChildProcessWithoutNullStreams, question: OfferQuestio
   // ponytail: a limit of one model alone counts for every model, as nothing in the protocol says which
   // it is about. The second choice then comes in early; read it by model once the protocol tells.
   const usedUp = (await agent.limits()).find(({ state }) => state === 'exhausted');
-  return { models: valuesOf(models), efforts: valuesOf(efforts), usedUp: usedUp === undefined ? null : usedUp.label ?? usedUp.id };
+  return { models: valuesOf(models), efforts: valuesOf(efforts), usedUp: usedUp === undefined ? null : usedUp.label ?? usedUp.id, ...(signedIn === true && { signedIn }) };
 }
 
-export async function agentOffer(child: ChildProcessWithoutNullStreams, question: OfferQuestion, folder: string, patienceMs = PATIENCE_MS): Promise<AgentOffer | Refused> {
+export async function agentOffer(child: ChildProcessWithoutNullStreams, question: OfferQuestion, folder: string, patienceMs = PATIENCE_MS): Promise<OfferAnswer> {
   const { name } = question;
   let timer: NodeJS.Timeout | undefined;
   const tooLate = new Promise<Refused>((resolve) => {
@@ -73,7 +82,7 @@ export async function agentOffer(child: ChildProcessWithoutNullStreams, question
   try {
     return await Promise.race([ask(child, question, folder), tooLate]);
   } catch (error: unknown) {
-    return { refused: signInRefusal(error, question) ?? `${name} cannot start: ${failureText(error)}` };
+    return signInRefusal(error, question) ?? { refused: `${name} cannot start: ${failureText(error)}` };
   } finally {
     clearTimeout(timer);
   }

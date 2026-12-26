@@ -39,6 +39,7 @@ export type Action =
   | { kind: 'settings' }
   | { kind: 'worktrees' }
   | { kind: 'whats-new' }
+  | { kind: 'welcome' }
   | { kind: 'updates' }
   | { kind: 'window-zoom'; direction: ZoomDirection }
 | { kind: 'needs-you-next' }
@@ -71,6 +72,7 @@ export type Action =
   | { kind: 'board-sort' }
   | { kind: 'board-filter' }
   | { kind: 'board-filter-reset' }
+  | { kind: 'board-display' }
   | { kind: 'board-undo' }
   | { kind: 'board-milestone-next' }
   | { kind: 'board-milestone-pick' }
@@ -320,6 +322,12 @@ export const ACTIONS: readonly ActionEntry[] = [
     name: 'whats-new', description: "Show what changed in this build: the pull requests merged into it",
     group: 'app', scope: 'global',
     action: { kind: 'whats-new' }, mac: 'Ctrl+Shift+L', other: 'Ctrl+Shift+L',
+  },
+  // Shift for the reason worktrees above gives. I for introduction; Settings has a row for it too.
+  {
+    name: 'welcome', description: 'Walk through the first steps again: agent, project, freedom, workers and look',
+    group: 'app', scope: 'global',
+    action: { kind: 'welcome' }, mac: 'Ctrl+Shift+I', other: 'Ctrl+Shift+I',
   },
   // Shift for the reason worktrees above gives. J for jump: the next thing waiting on you, in any
   // open project, from wherever you are; the pane the top-right notice names first, while one is up.

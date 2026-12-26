@@ -6,7 +6,9 @@ import './app/app.css';
 import './app/chrome.css';
 import './board/board.css';
 import './app/dialogs.css';
+import './app/dialogs-v3.css';
 import './board/card-detail.css';
+import './board/card-window-v3.css';
 import './keys/which-key.css';
 import './app/index.css';
 import './ship/worktrees.css';
@@ -18,6 +20,7 @@ import { openHelp } from './keys/help';
 import { paneReading } from './manager/pane-reading';
 import { mainEntry, namedPanes, pageNeeds, pageTab } from './app/page-panes';
 import { createNeedsNotice } from './app/needs-notice-view';
+import { createWelcome } from './welcome/show-welcome';
 import { openWhatsNew, whatsNewAtLaunch } from './app/whats-new-view';
 import { openUpdates, watchUpdates } from './app/update-view';
 import { preloadFont } from './app/font-preload';
@@ -58,7 +61,7 @@ import { createManagerPage } from './manager/manager-page';
 import { createProjectCloser } from './app/close-project';
 import { paneSends } from './panes/pane-sends';
 import type { NewPane } from '../shared/panes/pane-kind';
-import { paneScrollback, paneTail } from './panes/pane';
+import { paneTail } from './panes/pane';
 import { createPaneOutputWiring } from './panes/pane-output-wiring';
 import { createBoardWiring } from './board/board-wiring';
 import { createNotesWiring } from './notes/notes-wiring';
@@ -69,7 +72,8 @@ import { neighborPane, paneAtPosition, stepPane } from '../shared/panes/pane-lay
 import { closePane, runLayoutAction, runPaneAction, type PanePorts } from './panes/pane-actions';
 import { applyLayout, sessionOf } from './app/apply-layout';
 import { createWhichKeyTracking } from './keys/which-key-tracking';
-import { sayHandover, type HandoverVoices } from './nvim/handover';
+import type { HandoverVoices } from './nvim/handover';
+import { openScrollback } from './nvim/open-scrollback';
 import { screenView } from './keys/screen-view';
 import { leavingTerminals } from '../shared/manager/manager-sections';
 import { actionByName } from '../shared/keys/actions';
@@ -559,23 +563,6 @@ bridge.onHostReport((text) => showNotice('host', text));
 bridge.onPaneReleased((text) => showNotice('pane', text, { logged: true }));
 bridge.onStatusNotice((owner, text, stays) => showNotice(owner, text, { stays }));
 
-// Ctrl+`: the pane you are looking at, as a file in the project's nvim.
-//
-// Main is asked before the mode is switched, and the order matters on a cold editor: the switch is what
-// starts nvim, and main is already waiting on the socket by the time it does, so the file is handed over
-// the moment nvim is listening rather than a round trip later. On a warm editor it is the same tick
-// either way.
-function openScrollback(page: Page): void {
-  const pane = focusedPane(page);
-  if (!pane) return;
-  const sending = bridge.openScrollback(page.slot, page.focused, paneScrollback(pane.terminal));
-  setMode('nvim');
-  sending.then(
-    (answer) => sayHandover(answer, statusVoices('scrollback')),
-    (error: unknown) => showError('scrollback', `Could not open the scrollback: ${failureText(error)}`),
-  );
-}
-
 // A file path in a pane, by click or by the hint key; file-link-open.ts holds the order of it.
 const showEditor = (page: Page): void => { if (pages[activeIndex] === page) setMode('nvim'); };
 const openFileLink = fileLinkOpener(bridge, { startEditor, showEditor, viewFile, ...statusVoices('file') });
@@ -609,18 +596,27 @@ async function keepSettings(next: Settings): Promise<string | null> {
 }
 
 function showSettings(): void {
-  openSettings(() => settings, bridge.platform, keepSettings, (look) => tryLook(look, settings, fitAllPages)).then(() => {
+  openSettings(() => settings, bridge.platform, keepSettings, (look) => tryLook(look, settings, fitAllPages)).then((exit) => {
     showPage(activeIndex);
-    // A rebinding changes the picker key the status bar names, which landing back on the page you
-    // never left does not redraw.
+    // A rebinding changes the picker key the status bar names, and the keys the board names, which
+    // landing back on the page you never left does not redraw.
     renderStatus();
+    pages[activeIndex].board?.redraw();
+    if (exit === 'welcome') welcome.open();
   });
 }
+
+// The first steps, for a new user and again whenever they are asked for (docs/welcome).
+const welcome = createWelcome({
+  bridge, settings: () => settings, keepSettings, applyProjects, openSlots: () => pages.map(({ slot }) => slot), isAway: () => isRemoteHost(host()),
+  land: (slot) => showPage(slot === null ? activeIndex : positionOfSlot(slot)), notice: (message) => showNotice('welcome', message),
+});
 
 function apply(action: Action): void {
   if (action.kind === 'project-picker') return report(showPicker());
   if (action.kind === 'help') return showHelp();
   if (action.kind === 'settings') return showSettings();
+  if (action.kind === 'welcome') return welcome.open();
   if (action.kind === 'whats-new') return void openWhatsNew(bridge).then(() => showPage(activeIndex));
   // Another owner than the download's line (watchUpdates), whose next figure would replace the error.
   if (action.kind === 'updates') return void openUpdates(bridge, (message) => showError('update-dialog', message)).then(() => showPage(activeIndex));
@@ -669,7 +665,7 @@ function apply(action: Action): void {
       return leaving === null ? focusTerminal(to) : moveSection(page, leaving);
     }
     case 'terminal-add': return addPane(page, action.pane);
-    case 'terminal-scrollback': return openScrollback(page);
+    case 'terminal-scrollback': return openScrollback(bridge, page, statusVoices('scrollback'), () => setMode('nvim'));
     case 'terminal-name': return namePane(page, () => showPage(activeIndex));
     case 'terminal-file-hints': return showNotice('file', showFileHints(page, openFileLink));
     // Straight to the focused shell: onData already routes it to the pty.
@@ -869,6 +865,8 @@ async function start(): Promise<void> {
   // Said whether or not the restore threw: a launch with `--remote` joins its host only after this.
   await restore(session).finally(() => bridge.sessionRestored());
   // Over the restored page, so closing it lands where the session left you.
+  void welcome.openAtLaunch();
+  // Says nothing to a new user, and records the build it said that for.
   void whatsNewAtLaunch(bridge, () => showPage(activeIndex));
 }
 

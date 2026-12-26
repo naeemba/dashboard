@@ -4,7 +4,7 @@ import { parseArguments, rawUrl, shotFiles, treeLines } from './screenshot-plan.
 describe('parseArguments', () => {
   it('takes the file, then every key, and shoots both themes at the window\'s width by default', () => {
     expect(parseArguments(['open.png', 'Alt+Q', 'ArrowDown'])).toEqual({
-      out: 'open.png', steps: [{ press: 'Alt+Q' }, { press: 'ArrowDown' }], width: undefined, themes: ['default', 'mocha'], settle: 10, push: undefined,
+      out: 'open.png', steps: [{ press: 'Alt+Q' }, { press: 'ArrowDown' }], width: undefined, themes: ['default', 'mocha'], look: 'today', settle: 10, push: undefined,
     });
   });
 
@@ -15,13 +15,14 @@ describe('parseArguments', () => {
   });
 
   it('reads the options wherever they stand', () => {
-    expect(parseArguments(['--theme', 'mocha', 'open.png', '--push', 'usage-popup', 'x', '--settle', '3']))
-      .toMatchObject({ out: 'open.png', steps: [{ press: 'x' }], themes: ['mocha'], settle: 3, push: 'usage-popup' });
+    expect(parseArguments(['--theme', 'mocha', 'open.png', '--push', 'usage-popup', 'x', '--settle', '3', '--look', 'v3']))
+      .toMatchObject({ look: 'v3', out: 'open.png', steps: [{ press: 'x' }], themes: ['mocha'], settle: 3, push: 'usage-popup' });
   });
 
   it('refuses a file that is not a png, an unknown theme, a bad width or wait and an option with no value', () => {
     expect(() => parseArguments(['open.jpg'])).toThrow('usage');
     expect(() => parseArguments(['open.png', '--theme', 'latte'])).toThrow('not an option');
+    expect(() => parseArguments(['open.png', '--look', 'v4'])).toThrow('not an option');
     expect(() => parseArguments(['open.png', '--push'])).toThrow('needs a value');
     expect(() => parseArguments(['open.png', '--width', 'narrow'])).toThrow('not an option');
     expect(() => parseArguments(['open.png', '--width', '900.5'])).toThrow('not an option');

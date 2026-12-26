@@ -111,6 +111,18 @@ describe('pane landed', () => {
     expect(closed).toEqual([]);
   });
 
+  it('keeps one you typed into before a restart', async () => {
+    const { ports, agents, workers, open, closed } = project({ directoryOf: (id) => (id === '2:1' ? WORKTREE : '/work/api'), branch: async () => 'card-one' });
+    open.push(1);
+    agents.add('2:1');
+    workers.set('2:1', '/work/api');
+    const answer = readyRequests(ports);
+    answer.typedBefore('2:1', true);
+    answer.atRest('2:1', NOTHING_WAITING, '');
+    expect(await answer({ directory: '/work/api', args: ['landed', '--branch', 'card-one'] })).toEqual({ ok: true, output: 'kept 2:1: you typed into it since main last sent it work' });
+    expect(closed).toEqual([]);
+  });
+
   it('keeps an agent no main handed work', async () => {
     const { ports, agents, closed } = project({ directoryOf: (id) => (id === '2:1' ? WORKTREE : '/work/api'), branch: async () => 'card-one' });
     const answer = readyRequests(ports);

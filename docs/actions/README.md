@@ -160,6 +160,10 @@ Neither door holds any of the logic; each only asks.
   `workers.model`, `workers.effort` and `workers.everyModel` written the same way
   (`writeSettingsSection`, its port), only the ones given, all checked before the
   one write; `none` clears one; the next start reads them.
+- **settings.profile** (`settings:profile`, the welcome screen): the agent, model
+  and permissions of the profile the rule for every purpose names, or a first one,
+  written the same way; refused for an agent with no recipe, or one that needs a
+  model and has none.
 - **settings.adopt** (main's watch on the settings folder): a file that changed
   on disk to something main does not hold becomes main's live copy with its
   shell, and the window's; nothing is written back.

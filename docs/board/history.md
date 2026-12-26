@@ -132,3 +132,11 @@ One line per merged change: date and why.
 - 2026-12-25 — A worker of the runner comments on its own card, through the app
 - 2026-12-26 — `$DASHBOARD_BOARD` is refused with the board off, as `dashboard board` is; its guard
   still answers
+- 2026-12-26 — In the v3 look the card's window is two columns with room between its parts, its
+  fields marked by glyphs, and its lists are the base parts' menus; the filter, the search and the
+  milestone lists take the look's surfaces: the owner found the window stuck together and lifeless.
+  In both looks the title's box is as tall as its title (board-decision-19)
+- 2026-12-26 — Cards off screen, and boards on hidden pages, are not laid out: arriving on a board
+  froze for half a second and the drawer for up to ten (board-decision-18)
+- 2026-12-26 — A Display button on the top row picks which fields every card shows, a milestone and
+  an age among them: the owner wanted to choose what a card says (board-decision-20)

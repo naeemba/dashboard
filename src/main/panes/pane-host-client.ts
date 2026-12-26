@@ -3,9 +3,10 @@ import { randomBytes } from 'node:crypto';
 import net from 'node:net';
 import { hostProof, line, lineReader, paneOfKey, type FromHost, type SpawnRequest, type Survivor, type ToHost } from './pane-host-protocol';
 import { spawnShell, type PaneShell, type ShellExit } from './pane-shell';
-import { attempt, reachHost, stopsAnswering } from './host-socket';
+import { attempt, reachHost, stopsAnswering, type LaunchFailure } from './host-socket';
 import { hostBuildVerdict, type HostBuildVerdict } from './host-build';
 import { posixQuoted, taskArguments } from '../../shared/panes/shell';
+import { failureText } from '../../shared/errors/failure';
 
 // The app's half of the pane host: the shells main asks for, run in the host when there is one and in
 // this process when there is not. panes-decision-1 says why, and what costs what.
@@ -59,7 +60,7 @@ export function paneHost(options: {
   socket: string | null;
   // On Windows, what the host proves it holds before it is sent anything but hello.
   token?: string;
-  launch(): void;
+  launch(socket: string): LaunchFailure;
   // What answered at the socket failed the proof: it is not this app's host.
   impostor?(): void;
   // In place of ANSWER_WAIT_MS, for a test.
@@ -92,9 +93,11 @@ export function paneHost(options: {
   let holding = false;
   let held: ToHost[] = [];
   let replacing: Promise<HostReplace> | null = null;
-  // Each spawn the host has not answered yet, with what was sent for its key since: a host that goes
-  // for a failed spawn drops them all, and the next is sent them again. And whether a spawn has failed
-  // in the connected host, before this app connected included (pane-host-server.ts's hostLeaves).
+  // The spawns the host has not answered yet, by key, with what was sent for the key since the first of
+  // them: a host that goes for a failed spawn drops them all, and the next is sent them again. While a
+  // key is here, what the host says under it is of the shell before the one spawned last. And whether a
+  // spawn has failed in the connected host, before this app connected included (pane-host-server.ts's
+  // hostLeaves).
   const unanswered = new Map<string, ToHost[]>();
   let spawnFailed = false;
   let changed = (): void => undefined;
@@ -103,6 +106,14 @@ export function paneHost(options: {
     if (holding) held.push(message);
     else connection?.write(line(message));
   };
+  // The host answers a key's spawns in the order they were sent, each once: with its pid, or with the exit
+  // of one that never started.
+  function answered(key: string): void {
+    const sent = unanswered.get(key) ?? [];
+    const next = sent.findIndex(({ type }, index) => index > 0 && type === 'spawn');
+    if (next === -1) unanswered.delete(key);
+    else unanswered.set(key, sent.slice(next));
+  }
   const liveKeys = (): string[] => [...shells.keys(), ...kept.map(({ key }) => key)];
 
   // Settles `ready` only once a host of another build has been replaced, so no project adopts from it
@@ -240,8 +251,9 @@ export function paneHost(options: {
       return;
     }
     const open = await reachHost(socketPath, options.launch, options.connectTries);
-    if (open === null) {
-      options.lost(`No pane host answered at ${socketPath}; shells die with the app this run`);
+    if (open === null || 'notStarted' in open) {
+      const why = open === null ? `No pane host answered at ${socketPath}` : `The pane host could not start: ${open.notStarted}`;
+      options.lost(`${why}; shells die with the app this run`);
       return;
     }
     const { token } = options;
@@ -293,14 +305,23 @@ export function paneHost(options: {
         // A host quit for another (swapHost) can still be saying what its shells did, under a key a pane
         // has spawned again since.
         if (connection !== open) return;
+        const unstarted = message.type === 'exit' && message.unstarted !== undefined;
+        if (message.type === 'exit') {
+          if (unstarted) spawnFailed = true;
+          // A kept shell no project took back ends too, or the host would read as holding it forever.
+          kept = kept.filter(({ key }) => key !== message.key);
+        }
+        // A host from before that exit said `unstarted` tells a failed spawn by the bare 127 alone. A real
+        // shell's exit carries a signal, 0 when none killed it, except on Windows, where one replaced there
+        // that ended with 127 is taken for a failed spawn.
+        const failedInOlder = message.type === 'exit' && message.code === 127 && message.signal === undefined && runsOlder();
+        if (message.type === 'spawned' || unstarted || failedInOlder) answered(message.key);
+        // Still of the shell before this one, whose end was on its way as this one was spawned.
+        if (unanswered.has(message.key)) return;
         const shell = shells.get(message.key);
         shell?.hear(message);
-        if (message.type === 'exit' && message.unstarted !== undefined) spawnFailed = true;
-        if (message.type === 'spawned' || message.type === 'exit') unanswered.delete(message.key);
         if (message.type !== 'exit') return;
         if (shells.get(message.key) === shell) shells.delete(message.key);
-        // A kept shell no project took back ends too, or the host would read as holding it forever.
-        kept = kept.filter(({ key }) => key !== message.key);
         void replaceIfEmpty();
       }));
       open.on('close', () => {
@@ -329,7 +350,7 @@ export function paneHost(options: {
     ready: start(),
     spawn(request) {
       if (connection === null && !holding) return spawnShell(request);
-      unanswered.set(request.key, []);
+      if (!unanswered.has(request.key)) unanswered.set(request.key, []);
       send({ type: 'spawn', ...request });
       // The shell itself is in the foreground until the host's first reading says otherwise. An empty
       // name would read as a program to the busy check, and a pane at its prompt would refuse a ship.
@@ -460,13 +481,21 @@ export function hostShell(
 }
 
 // Starts the host detached, as hostLaunch says. No way to start one means no host.
-export function launchPaneHost(shell: string | undefined, entry: string, socket: string, home: string, tokenFile?: string): void {
+export function launchPaneHost(shell: string | undefined, entry: string, socket: string, home: string, tokenFile?: string): Promise<string> {
   const launch = hostLaunch(process.platform, shell, entry, socket, tokenFile);
-  if (launch === null) return;
+  if (launch === null) return Promise.resolve('$SHELL is not set');
   // windowsHide: detached on Windows gives the host a console window of its own, which would sit open.
   const child = spawnProcess(launch.file, launch.args, { detached: true, stdio: 'ignore', cwd: home, windowsHide: true });
-  child.on('error', () => undefined);
   child.unref();
+  return new Promise((resolve) => {
+    child.on('error', (error: NodeJS.ErrnoException) => resolve(error.code === 'ENOENT' ? `${launch.file} was not found` : failureText(error)));
+    // A host that leaves with 0 found another answering at its address (claimHostSocket): the next try reaches it.
+    child.on('exit', (code, signal) => {
+      // 127 is a shell's own word for a program it did not find.
+      if (code === 127) resolve(`${launch.file} found no node on its PATH`);
+      else if (code !== 0) resolve(`${launch.file} ended with ${code ?? signal} and nothing answers at ${socket}`);
+    });
+  });
 }
 
 // Through the user's login shell on a mac or Linux: the host runs on the `node` a pane's shell finds,

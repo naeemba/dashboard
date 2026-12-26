@@ -10,6 +10,11 @@ right](docs/screenshots/terminals.png)
 
 ## What it does
 
+- **A first launch that asks.** Seven short steps: which of your agents to use (Claude or OpenCode,
+  with the command to install or sign in to one that is missing), a first project from the
+  repositories you changed last, how much freedom agents get, how many work at once, and the look.
+  Enter goes through them. First steps in the settings, or Ctrl+Shift+I, opens them again.
+  [Welcome](docs/welcome/README.md)
 - **Any agent in a pane.** New Agent in the title row, or Ctrl+Shift+Y, opens an agent that speaks
   [ACP](https://agentclientprotocol.com) in a worker pane, on the same screen with the same keys. It
   has the models, efforts and images the agent offers, and the help lists what it does not. It goes
@@ -108,7 +113,8 @@ right](docs/screenshots/terminals.png)
   window, with its subtasks and comments, where a click or Enter on a field edits it. / finds a
   card: the live ones first, each with its column, priority, age and pull request, and its
   description beside the list. The top row searches, sorts and filters (`needs me`, `running`,
-  `changed today`), and Done shows the last 14 days.
+  `changed today`), its Display button picks the fields every card shows, and Done shows the last
+  14 days.
   [Board](docs/board/README.md), [Ship](docs/ship/README.md)
 - **Notes.** A page of free text and a page of handwriting per project, kept beside the board.
   [Notes](docs/notes/README.md)
@@ -339,8 +345,8 @@ is, stays readable on every screen.
 
 The New look row, `"appearance": { "v3": true }` in the file, draws the app in its new look, off
 until you turn it on. It is not finished: screens move to it one at a time, and today it brings the
-Near Black theme, unless you chose a theme yourself, and a row that shows the parts it is built
-from.
+Near Black theme, unless you chose a theme yourself, the board's card window and popups, and a row
+that shows the parts it is built from.
 
 `"opacity": 0.7` in the file lets the desktop show through behind the text, from 0.2 up; it takes
 effect at the next launch, and on Linux it needs a compositor.

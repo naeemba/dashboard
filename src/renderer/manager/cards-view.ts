@@ -1,4 +1,5 @@
 import type { Action } from '../../shared/keys/actions';
+import { bringIntoView } from '../board/bring-into-view';
 import { isActionOf } from '../keys/action-of';
 import { SELECTED_CARD, createBoardView, type BoardView } from '../board/board-view';
 import type { DashboardBridge, WorktreeEntry } from '../../shared/app/bridge';
@@ -22,6 +23,7 @@ export type CardsOptions = {
   // Handed straight to every stacked board, so all of them draw their badges from the renderer's one
   // copy of the record.
   worktrees(): readonly WorktreeEntry[];
+  binding(actionName: string): string;
 };
 
 type ProjectBoard = { page: CardsPage; view: BoardView; section: HTMLElement };
@@ -68,6 +70,7 @@ export function createCardsView(options: CardsOptions): BoardView {
       onError: (message) => options.onError(page.slot, message),
       onNotice: (message) => options.onNotice(page.slot, message),
       worktrees: options.worktrees,
+      binding: options.binding,
     });
     const section = document.createElement('section');
     section.className = 'cards-project';
@@ -113,8 +116,7 @@ export function createCardsView(options: CardsOptions): BoardView {
   function focusActive(): void {
     const board = boards.get(activePath);
     (board?.view.element ?? element).focus();
-    board?.section.scrollIntoView({ block: 'nearest' });
-    board?.section.querySelector(SELECTED_CARD)?.scrollIntoView({ block: 'nearest' });
+    if (board) bringIntoView(board.section, ...board.section.querySelectorAll(SELECTED_CARD));
   }
 
   return {

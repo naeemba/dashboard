@@ -22,6 +22,7 @@ import {
   type Selection,
   type ShipHome,
 } from '../../shared/board/board';
+import { baseName } from '../../shared/app/base-name';
 import type { Action } from '../../shared/keys/actions';
 import { isActionOf } from '../keys/action-of';
 import { openCardDetail, type CardDetail } from './board-detail';
@@ -43,6 +44,7 @@ import {
   type Showing,
 } from './board-filter';
 import { sortedReorderRefusal } from './board-sort';
+import { bringIntoView } from './bring-into-view';
 import { createCardDragging } from './card-dragging';
 import { createCardAim } from './card-aim';
 import { createBoardSaves } from './board-saves';
@@ -74,6 +76,7 @@ import {
 } from './board-state';
 import type { BoardShown, DashboardBridge, WorktreeEntry } from '../../shared/app/bridge';
 import { cardRows } from './card-search';
+import type { DisplayField } from './card-display';
 import { cardItem } from './card-item';
 import { createMilestoneRow, pickMilestoneName } from './milestone-row';
 import { ALL_CARDS, inMilestone, viewLabel, viewShowing, type MilestoneView, type Waiting } from '../../shared/board/milestones';
@@ -104,6 +107,8 @@ export type BoardOptions = {
   // The panes of this project asking you something, for the status line's count of what needs you.
   // The manager's stacked boards have none to give.
   askingPanes?(): ReadonlySet<number>;
+  // The key an action has in the settings, for the words on screen that name one.
+  binding(actionName: string): string;
 };
 
 export type BoardView = {
@@ -200,13 +205,10 @@ export function createBoardView(options: BoardOptions): BoardView {
   // The card the next arrival lands on, set by aimAt and spent by open().
   const aim = createCardAim();
   const toolbar = createBoardToolbar(options.projectPath, {
-    changed: () => { changedCardId = null; render(); },
-    settled: (filterReset) => {
-      if (filterReset) changedCardId = null;
-      element.focus({ preventScroll: true });
-      render();
-    },
+    redraw: (filterChanged) => { if (filterChanged) changedCardId = null; render(); },
+    focus: () => element.focus({ preventScroll: true }),
     search: () => openSearch(),
+    binding: options.binding,
   });
   // The rows the filter keeps, in the order drawn, worked out once per render, which the keys and the
   // drop then read; and what else they were drawn by.
@@ -339,9 +341,9 @@ export function createBoardView(options: BoardOptions): BoardView {
       // Said once the write lands, since a write that lands clears the status bar.
       written = save().then((saved) => {
         const hidden = saved ? hiddenSelectedCard(state.board, state.selection, toolbar.filter(), Date.now(), editing !== null, showing.facts) : undefined;
-        if (hidden) options.onNotice(`"${hidden.title}" is hidden by the filter — Shift+F shows every card`);
+        if (hidden) options.onNotice(`"${hidden.title}" is hidden by the filter — ${options.binding('board-filter-reset')} shows every card`);
         const away = saved && editing === null ? cardAt(state.board, state.selection) : undefined;
-        if (away && !inMilestone(away, shown)) options.onNotice(`"${away.title}" is in ${away.milestone ?? 'unplanned'}, not shown here — Shift+M picks a milestone`);
+        if (away && !inMilestone(away, shown)) options.onNotice(`"${away.title}" is in ${away.milestone ?? 'unplanned'}, not shown here — ${options.binding('board-milestone-pick')} picks a milestone`);
         return saved;
       });
     }
@@ -377,7 +379,7 @@ export function createBoardView(options: BoardOptions): BoardView {
   // A key that bounced has to say so when the bounce outlasts the keystroke. A box being open and a
   // read in flight are both over in a moment and the screen shows both — including the first read,
   // which is the one where a board nobody has read yet is also a board a read is about to fill. A
-  // board whose read came back empty-handed shows three empty columns each offering `n adds a card`,
+  // board whose read came back empty-handed shows three empty columns each offering `N adds a card`,
   // and stays that way for the session — so without a word here you press `n`, then `d`, then an
   // arrow, and nothing happens or ever will.
   function sayIfUnread(): void {
@@ -433,12 +435,13 @@ export function createBoardView(options: BoardOptions): BoardView {
     return cardEditor(field, value, (typed, goingTo) => commitEditing(field, typed, goingTo), () => editing === field);
   }
 
-  function renderCard(card: Card, selected: boolean): HTMLElement {
+  function renderCard(card: Card, selected: boolean, fields: readonly DisplayField[]): HTMLElement {
     const item = cardItem(card, selected, {
       board: state.board,
       editing,
       flying: inFlight.get(card.id),
       pullRequestStatus: pullRequests[card.id]?.status,
+      shown: fields,
       editor: renderEditor,
     });
     item.classList.toggle('marked', marked.has(card.id));
@@ -544,6 +547,7 @@ export function createBoardView(options: BoardOptions): BoardView {
     const asked = waiting();
     showing = { view: shown, facts: cardFacts(state.board, asked, [...inFlight.values()]), sort: toolbar.sort() };
     const filter = toolbar.filter();
+    const fields = toolbar.display();
     const drawn = drawnRows(state.board, filter, Date.now(), state.selection, editing !== null, changedCardId, showing);
     visible = drawn.visible;
     if (drawn.selection !== state.selection) state = { ...state, selection: drawn.selection };
@@ -561,13 +565,13 @@ export function createBoardView(options: BoardOptions): BoardView {
       heading.append(icon(columnIcon(column.name)), column.name, count);
       const list = document.createElement('ul');
       list.append(...visible[columnIndex].map((cardIndex) =>
-        renderCard(column.cards[cardIndex], columnIndex === state.selection.column && cardIndex === state.selection.card)));
+        renderCard(column.cards[cardIndex], columnIndex === state.selection.column && cardIndex === state.selection.card, fields)));
       dragging.column(section, list, columnIndex);
       if (visible[columnIndex].length === 0) {
         const empty = document.createElement('p');
         empty.className = 'board-empty';
         empty.textContent = column.cards.length === 0
-          ? 'n adds a card'
+          ? `${options.binding('board-add')} adds a card`
           : HIDDEN_WORDS[whatHidesColumn(state.board, filter, shown, columnIndex)].empty(viewLabel(shown));
         section.append(heading, list, empty);
         return section;
@@ -577,7 +581,7 @@ export function createBoardView(options: BoardOptions): BoardView {
     }));
     const right = toolbar.element(filter, showing.sort, visible.flat().length, allCards(state.board).length);
     element.replaceChildren(milestones.element(state.board, shown, asked, right), columns);
-    element.querySelector(SELECTED_CARD)?.scrollIntoView({ block: 'nearest' });
+    bringIntoView(...element.querySelectorAll(SELECTED_CARD));
     options.onChanged();
   }
 
@@ -590,7 +594,7 @@ export function createBoardView(options: BoardOptions): BoardView {
     if (!item || !movesHighlightOnly(visible, drawn, state.selection)) return render();
     element.querySelector(SELECTED_CARD)?.classList.remove('selected');
     item.classList.add('selected');
-    item.scrollIntoView({ block: 'nearest' });
+    bringIntoView(item);
     options.onChanged();
   }
 
@@ -740,6 +744,7 @@ export function createBoardView(options: BoardOptions): BoardView {
       // and a subtask added to the board from before it would put that board back over the write.
       board: () => state.board,
       selection: state.selection,
+      project: baseName(options.projectPath),
       makeId: () => crypto.randomUUID(),
       onChange: change,
       onMove: moveThenAsk,
@@ -850,6 +855,7 @@ export function createBoardView(options: BoardOptions): BoardView {
         case 'board-edit': return startEditing(action.field);
         case 'board-priority': return change(cyclePriority(state.board, state.selection));
         case 'board-sort': return void toolbar.pickSort();
+        case 'board-display': return void toolbar.pickDisplay();
         case 'board-filter': return toolbar.openFilter();
         case 'board-filter-reset': return toolbar.resetFilter();
         case 'board-add':

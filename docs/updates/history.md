@@ -17,3 +17,6 @@ One line per merged change: date and why.
   (updates-decision-3)
 - 2026-12-25 — A download carries on after a drop, a quit or a restart, and the status bar says how
   far it is: a 45-minute one over a slow link failed and started over (updates-decision-4)
+- 2026-12-26 — A drop while the disk is still opening the partial file no longer loses the bytes
+  that came: that try counted as bringing nothing, so the download failed instead of asking for the
+  rest

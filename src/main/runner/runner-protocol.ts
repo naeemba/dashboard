@@ -1,9 +1,8 @@
 import path from 'node:path';
 import type { Content, Question, QuestionAnswer, SessionSetting } from '../../shared/agents/agent-record';
-import type { AgentOffer, AgentToSignIn, OfferQuestion } from '../agents/profiles/agent-offer';
+import type { AgentToSignIn, OfferAnswer, OfferQuestion } from '../agents/profiles/agent-offer';
 import type { InstructionPart } from '../agents/instructions/instruction-parts';
 import type { PermissionLevel } from '../agents/profiles/profile';
-import type { Refused } from '../../shared/app/bridge';
 import { hashed } from '../app/hashed';
 import type { ScopedCommand } from '../processes/scope';
 import type { SandboxRequest } from '../sandbox/sandbox-request';
@@ -70,6 +69,8 @@ export type RunnerCall =
   | { type: 'start'; start: AgentStart }
   // Its reply has the `offer`.
   | { type: 'ask'; ask: AgentAsk }
+  // Its reply has `unprotected`: whether the sandbox works here is known with no agent to start.
+  | { type: 'try-sandbox' }
   | { type: 'send'; session: string; content: Content[] }
   | { type: 'cancel'; session: string }
   | { type: 'answer'; session: string; question: string; answer: QuestionAnswer }
@@ -85,6 +86,9 @@ export type ToRunner =
   | { type: 'finish' }
   | { type: 'stop-all' };
 
+// What a reply holds besides its id. `unprotected` is why this machine has no sandbox, null where it has.
+export type RunnerAnswer = { offer?: OfferAnswer; unprotected?: string | null };
+
 export type FromRunner =
   | { type: 'runner'; sessions: string[] }
   // Another app is connected.
@@ -96,4 +100,4 @@ export type FromRunner =
   // What an agent changed that was only asked what it has: there is no session to tell it in.
   // It is in a file (kept-notices.ts), or here when that could not be written.
   | { type: 'found'; unkept?: Notice }
-  | { type: 'reply'; id: number; refused?: string; offer?: AgentOffer | Refused };
+  | ({ type: 'reply'; id: number; refused?: string } & RunnerAnswer);

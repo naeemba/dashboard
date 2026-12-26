@@ -39,6 +39,12 @@ describe('toggled', () => {
     expect(toggled(mocha, 'v3').theme).toEqual(mocha.theme);
   });
 
+  it('lists the way back to the welcome screen in every look, with nothing to reset', () => {
+    const [row] = rowsListed(settings, 'linux').filter(({ kind }) => kind === 'welcome');
+    expect(row).toMatchObject({ label: 'First steps' });
+    expect(canReset(settings, row)).toBe(false);
+  });
+
   it('turns one on/off setting over and leaves the others', () => {
     const off = toggled(settings, 'errors');
     expect(off.errors).toEqual({ notify: false });

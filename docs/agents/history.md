@@ -36,3 +36,10 @@ One line per merged change: date and why.
   rest is from Google's pages, and someone who is signed in tries it with the first alpha. An
   agent's own words are told when it refuses for another reason than a missing sign-in
   (agents-decision-16)
+- 2026-12-26 — An offer says when the agent is signed in or signed out, the runner says whether the
+  sandbox works, and a recipe names who gets the code sent to a model, for the welcome screen
+- 2026-12-26 — A pane of the runner's comes back from a restart as done, blocked or paused, as it
+  was: it read as running, so main waited for a worker that was not working, which also kept its
+  slot
+- 2026-12-26 — An agent whose runner cannot start is refused at once with the reason, in place of
+  after three waits of five seconds

@@ -64,7 +64,7 @@ type AppAgentsPorts = {
   agentUp(id: string): void;
   push(channel: string, id: string, push: AgentPanePush): void;
   // The turns of the agents in the panes, for whoever waits on them (session-requests.ts).
-  turns: Pick<AgentPanePorts, 'notify' | 'turnOver' | 'ended'>;
+  turns: Pick<AgentPanePorts, 'notify' | 'turnOver' | 'typedBefore' | 'atRest' | 'ended'>;
   // Every project the app knows, open or not.
   projects(): string[];
   searchPath(): Promise<string>;
@@ -160,6 +160,8 @@ export function appAgents(ports: AppAgentsPorts) {
 
   return {
     panes,
+    ask: askAgent,
+    machineRefusal: runners.machineRefusal,
     session: store.session,
     // What a job of one of them runs as (jobs/job-runner.ts).
     sandboxedJob: (job: Pick<Job, 'session' | 'folder' | 'command'>, file: string) => sandboxedJob({

@@ -12,6 +12,7 @@ export const claude: AgentRecipe = {
   program: 'claude-agent-acp',
   arguments: [],
   install: 'npm install -g @agentclientprotocol/claude-agent-acp',
+  installNote: 'Dashboard reaches Claude through this program, so it needs it even where you have Claude Code.',
   tested: { version: '0.119.2', protocol: 2 },
   signIn: { command: 'claude-agent-acp --cli auth login --claudeai' },
   folders: ['~/.claude'],

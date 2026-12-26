@@ -1,6 +1,7 @@
 import { timingSafeEqual } from 'node:crypto';
 import { BROWSER_VERBS } from '../../shared/browser/browser';
 import { isRecord } from '../../shared/app/is-record';
+import { WELCOME_CHANNELS } from '../../shared/welcome/welcome';
 
 // The wire between a screen and the host: the bridge's own channels, one JSON frame per
 // message. A request carries an id so its reply finds it; a push has none. Shared by remote-host.ts and
@@ -34,12 +35,13 @@ export const MAX_FRAME_BYTES = 8 * 1024 * 1024;
 // what's-new record: it says which build of this install you last saw, whatever host it shows. So are
 // the manager's snoozed rows, a choice about this screen (manager-decision-4). And the
 // update: the app that updates is the one on this desk, not the host's (docs/updates). And the
-// browser: its tabs are drawn on this window, so they are this app's (docs/browser).
+// browser: its tabs are drawn on this window, so they are this app's (docs/browser). And the welcome
+// screen: its agents, folders and profile are this machine's.
 const CLIENT_CHANNELS = new Set([
   'link:open', 'notification:show', 'settings:read', 'settings:write', 'host:connect', 'host:disconnect',
   'session:restored', 'markets:read', 'whats-new:record', 'snoozes:read', 'snoozes:write',
   'update:read', 'update:check', 'update:download', 'update:restart', 'update:terminals',
-  ...BROWSER_VERBS.map((verb) => `browser:${verb}`), 'browser:read',
+  ...BROWSER_VERBS.map((verb) => `browser:${verb}`), 'browser:read', ...Object.values(WELCOME_CHANNELS),
 ]);
 
 export function isClientChannel(channel: string): boolean {

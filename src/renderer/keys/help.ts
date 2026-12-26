@@ -31,7 +31,7 @@ export const BLURBS: Record<Mode | ActionGroup | 'agent' | 'lacking', string> = 
     + 'launch, and kept through a restart. Quit it and Enter starts it again. The scrollback key on the terminals screen sends a '
     + 'pane here as a file in a tab of its own: a copy, so editing it changes nothing in the pane.',
   board: 'The kanban board in .dashboard/board, saved on every change. The top row shows one '
-    + 'milestone\'s cards and progress, then search, sort and filter. Done and Cancelled show two weeks; '
+    + 'milestone\'s cards and progress, then search, sort, filter and Display. Done and Cancelled show two weeks; '
     + 'searches reach older. Click card window fields to edit. Ship starts agents, Review reviews; pull '
     + 'requests move cards. Only dragging moves Done. Delete cancels, or deletes in Cancelled and Done.',
   notes: 'Two pages for what is not a card: free text in .dashboard/notes.md and handwriting in '
@@ -92,7 +92,7 @@ export const BLURBS: Record<Mode | ActionGroup | 'agent' | 'lacking', string> = 
   app: 'Hold Ctrl, Cmd or Alt alone to list its keys. '
     + 'In Settings, Enter saves and Escape cancels; kept in ~/.config/dashboard/settings.json. '
     + 'The worktree list asks before losing unsynced board edits. What\'s new lists updates. The updates key '
-    + 'checks for a release and can replace terminals on another version. Zoom outlives restarts. Bar messages fade; Escape or a click clears one.',
+    + 'checks for a release and can replace terminals. First steps reopens the welcome. Zoom outlives restarts. Escape or a click clears a bar message.',
 };
 
 // What a screen does with the keys no binding names, which is why these are written out rather than

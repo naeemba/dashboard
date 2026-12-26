@@ -88,6 +88,9 @@
   border: 1px solid var(--blue);
   border-radius: 4px;
   outline: none;
+  /* As tall as the text, so the window scrolls rather than a box inside it. */
+  field-sizing: content;
+  resize: none;
 }
 
 /* The heading's own size (.dialog-title), so the caret lands on the letter that was clicked. */
@@ -96,12 +99,9 @@
   font-weight: 600;
 }
 
-/* As tall as the text, so the window scrolls rather than a box inside it. */
 .card-detail-edit-notes {
-  field-sizing: content;
   min-height: 6em;
   line-height: 1.55;
-  resize: none;
 }
 
 .card-detail-add-comment {

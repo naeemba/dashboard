@@ -17,3 +17,10 @@ Near Black is the look's own theme, as Default is today's (`shippedTheme` in `th
 Turn the look over and its own theme comes with it; any other theme stays. Settings hold colours and
 not who chose them, so Near Black picked by hand with the look off counts as the look's own once it
 is on.
+
+## conventions-decision-2: The new look's font ships with the app
+
+2026-12-26, agreed with the owner. Inter, variable, from `@fontsource-variable/inter`, for the v3
+look and the welcome screen; the old look keeps the system's font. The base parts were measured on
+Inter, and on a system font the same button is a different width on each machine. Its licence (OFL)
+goes out with the app as `licences/Inter.txt`, which `forge.config.ts` copies into the resources.

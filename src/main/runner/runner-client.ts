@@ -3,18 +3,17 @@ import type net from 'node:net';
 import path from 'node:path';
 import { setTimeout as pause } from 'node:timers/promises';
 import type { Content, QuestionAnswer, SessionSetting } from '../../shared/agents/agent-record';
-import type { Refused } from '../../shared/app/bridge';
 import { failureText } from '../../shared/errors/failure';
-import type { AgentOffer } from '../agents/profiles/agent-offer';
+import type { OfferAnswer } from '../agents/profiles/agent-offer';
 import { orMissing } from '../app/missing-file';
-import { attempt, greet, reachHost } from '../panes/host-socket';
+import { attempt, greet, reachHost, type LaunchFailure } from '../panes/host-socket';
 import { line } from '../panes/pane-host-protocol';
 import { removeClosedPathsLeftBehind } from '../sandbox/closed-paths';
 import { putBackLinksLeftBehind, type Found } from '../sandbox/settings-links';
 import { endDeadHostAt, hostPidFile, recordedPid } from '../workers/dead-host';
 import type { AgentStore, SpoolPlace } from './agent-store';
 import { takeNotices } from './kept-notices';
-import { isRunnerSocket, NOT_RUNNING, type AgentAsk, type AgentStart, type FromRunner, type RunnerCall, type ToRunner } from './runner-protocol';
+import { isRunnerSocket, NOT_RUNNING, type AgentAsk, type AgentStart, type FromRunner, type RunnerAnswer, type RunnerCall, type ToRunner } from './runner-protocol';
 import { spoolFile, spoolFolder } from './spool';
 
 // The app's half of the runner: finds the ones that run, starts its own build's when there is work for
@@ -28,7 +27,9 @@ export type AgentRunners = {
   // Resolves when the agent has opened the session, and the records say so.
   start(start: AgentStart): Promise<void>;
   // What an agent says it has, with no session.
-  ask(ask: AgentAsk): Promise<AgentOffer | Refused>;
+  ask(ask: AgentAsk): Promise<OfferAnswer>;
+  // Why this machine holds no agent in the sandbox, or null when it does.
+  machineRefusal(): Promise<string | null>;
   // Whether an agent has the session now, one that is being stopped included.
   holds(session: string): boolean;
   // The records have all that a session nobody holds or starts said, so it can start again. Throws when
@@ -62,7 +63,7 @@ type Runner = {
   isOwn: boolean;
   sessions: Set<string>;
   send(message: ToRunner): void;
-  call(call: RunnerCall): Promise<AgentOffer | Refused | void>;
+  call(call: RunnerCall): Promise<RunnerAnswer>;
   end(): void;
   gone: Promise<void>;
 };
@@ -84,8 +85,10 @@ const BUSY_LIMIT_MS = 2000;
 const BUSY_PAUSE_MS = 100;
 // Longer than an agent is given to go by itself (runner-server.ts).
 const STOP_WAIT_MS = 10_000;
-const noRunner = (socketPath: string): string =>
-  `No runner started, so no agent can. It needs \`node\` on the PATH of your login shell (${process.env.SHELL ?? '$SHELL is not set'}), and a socket at ${socketPath}, a path of about 100 letters at most.`;
+// A known reason already says what is wrong with the shell or its `node`. A path too long for a socket only
+// shows as a runner that ended with 1.
+const noRunner = (socketPath: string, why?: string): string =>
+  `No runner started (${why ?? 'nothing answered'}), so no agent can. It needs ${why === undefined ? `\`node\` on the PATH of your login shell (${process.env.SHELL ?? '$SHELL is not set'}), and ` : ''}a socket at ${socketPath}, a path of about 100 letters at most.`;
 const NOT_ON_WINDOWS = 'Agents over ACP do not run on Windows yet';
 const RUNNER_ENDED = 'The runner ended';
 const RUNS_ALREADY = 'This session is running already';
@@ -95,7 +98,7 @@ export function agentRunners({ folder, socket: ownSocket, launch, store, warn, t
   folder: string;
   // This build's, or null where there is no runner (runnerSocket).
   socket: string | null;
-  launch(socket: string): void;
+  launch(socket: string): LaunchFailure;
   store: AgentStore;
   warn(message: string): void;
   // Something the person has to know, and no session tells.
@@ -177,7 +180,7 @@ export function agentRunners({ folder, socket: ownSocket, launch, store, warn, t
   const goings = new Set<Promise<void>>();
 
   async function join(socketPath: string, socket: net.Socket): Promise<Runner | null> {
-    const calls = new Map<number, { call: RunnerCall; resolve(offer: AgentOffer | Refused | void): void; reject(error: Error): void }>();
+    const calls = new Map<number, { call: RunnerCall; resolve(answer: RunnerAnswer): void; reject(error: Error): void }>();
     let lastCall = 0;
     let isGone: () => void = () => undefined;
     const send = (message: ToRunner): void => { socket.write(line(message)); };
@@ -219,7 +222,7 @@ export function agentRunners({ folder, socket: ownSocket, launch, store, warn, t
         } else if (message.type === 'reply') {
           const pending = calls.get(message.id);
           calls.delete(message.id);
-          if (message.refused === undefined) pending?.resolve(message.offer);
+          if (message.refused === undefined) pending?.resolve(message);
           else pending?.reject(new Error(message.refused));
         }
       },
@@ -289,7 +292,8 @@ export function agentRunners({ folder, socket: ownSocket, launch, store, warn, t
     for (let tried = 0; tried < 3; tried += 1) {
       const running = [...runners].find(({ isOwn }) => isOwn);
       if (running !== undefined) return running;
-      const socket = await reachHost(ownSocket, () => launch(ownSocket));
+      const socket = await reachHost(ownSocket, launch);
+      if (socket !== null && 'notStarted' in socket) throw new Error(noRunner(ownSocket, socket.notStarted));
       const runner = socket === null ? null : await join(ownSocket, socket);
       if (runner !== null) return runner;
       await pause(BUSY_PAUSE_MS);
@@ -338,9 +342,14 @@ export function agentRunners({ folder, socket: ownSocket, launch, store, warn, t
       }
     },
     async ask(ask) {
-      const offer = await (await ownRunner()).call({ type: 'ask', ask });
+      const { offer } = await (await ownRunner()).call({ type: 'ask', ask });
       if (offer === undefined) throw new Error('The runner did not say what the agent has');
       return offer;
+    },
+    async machineRefusal() {
+      const { unprotected } = await (await ownRunner()).call({ type: 'try-sandbox' });
+      if (unprotected === undefined) throw new Error('The runner did not say whether the sandbox works');
+      return unprotected;
     },
     holds: (session) => holding(session) !== undefined,
     async catchUp(session) {

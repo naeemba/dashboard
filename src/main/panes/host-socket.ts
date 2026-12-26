@@ -1,4 +1,5 @@
 import net from 'node:net';
+import { setTimeout as pause } from 'node:timers/promises';
 import { canConnect } from '../app/can-connect';
 import { hostProof, line, lineReader, prepareHostSocket } from './pane-host-protocol';
 
@@ -10,16 +11,23 @@ import { hostProof, line, lineReader, prepareHostSocket } from './pane-host-prot
 const CONNECT_TRIES = 50;
 const CONNECT_PAUSE_MS = 100;
 
-// A host's socket, starting the host when nothing answers on it.
-export async function reachHost(socketPath: string, launch: () => void, tries = CONNECT_TRIES): Promise<net.Socket | null> {
-  let socket = await attempt(socketPath);
-  if (socket !== null) return socket;
-  launch();
-  for (let tried = 0; socket === null && tried < tries; tried += 1) {
-    await new Promise((resolve) => setTimeout(resolve, CONNECT_PAUSE_MS));
-    socket = await attempt(socketPath);
+// Why a host just launched could not start, once that is known. It never settles for one that may still
+// answer; undefined from a launcher that cannot tell.
+export type LaunchFailure = Promise<string> | undefined;
+
+// A host's socket, starting the host when nothing answers on it. Null when none answered in time.
+export async function reachHost(socketPath: string, launch: (socketPath: string) => LaunchFailure, tries = CONNECT_TRIES): Promise<net.Socket | { notStarted: string } | null> {
+  const running = await attempt(socketPath);
+  if (running !== null) return running;
+  const failed = launch(socketPath) ?? new Promise<never>(() => undefined);
+  for (let tried = 0; tried < tries; tried += 1) {
+    const notStarted = await Promise.race([failed, pause(CONNECT_PAUSE_MS)]);
+    // After a failure too: the host may have failed because another one took the address first.
+    const socket = await attempt(socketPath);
+    if (socket !== null) return socket;
+    if (typeof notStarted === 'string') return { notStarted };
   }
-  return socket;
+  return null;
 }
 
 // Whether a host told to quit has gone from its socket within `tries` pauses: a host of this build

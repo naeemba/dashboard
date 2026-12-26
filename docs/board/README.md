@@ -70,20 +70,20 @@ undo step, or takes it away when one of them has one; `board add` and
 hand-written `milestone: 2.80` as the number 2.8, so a name ending in 0 is quoted by hand.
 
 The board's top row holds, on its left, the milestone switcher and the shown milestone's status
-line, and on its right search, sort and filter, each with its key on its tooltip. The columns show
-only the shown milestone's cards: each open milestone, a parent with its children under it, then
-`unplanned` and `all`. M shows the next and Shift+M opens them as a list the arrows walk, with each
-one's open cards counted; a click on the switcher opens it too. The status line says how many of the
-milestone's cards are Done of all but Cancelled, how many need you (the cards `needs me` keeps,
-below), and the next card, the top of Todo; a parent sums its children. A narrow window cuts the
-status line, never the switcher. `n` under a milestone plans the new card for it, and a card that
-leaves the shown milestone says so, as does a card key in a column with none of its cards. The list
-also closes the shown milestone, which leaves the switcher, its children with a parent, and lists
-the closed ones to reopen; a closed milestone's cards stay under `all`, `/` and `f`, whose text
-matches a milestone's name. A card picked with `/` outside the shown milestone switches to its own,
-or to `all` for a closed one. The view and the closed milestones are this machine's, remembered per
-project in the window's storage, so nothing is added to the project; a remembered milestone no
-longer on the board shows `all`.
+line, and on its right search, sort, filter and Display, each with its key, as the settings have it,
+on its tooltip. The columns show only the shown milestone's cards: each open milestone, a parent
+with its children under it, then `unplanned` and `all`. M shows the next and Shift+M opens them as a
+list the arrows walk, with each one's open cards counted; a click on the switcher opens it too. The
+status line says how many of the milestone's cards are Done of all but Cancelled, how many need you
+(the cards `needs me` keeps, below), and the next card, the top of Todo; a parent sums its children.
+A narrow window cuts the status line, never the switcher. `n` under a milestone plans the new card
+for it, and a card that leaves the shown milestone says so, as does a card key in a column with none
+of its cards. The list also closes the shown milestone, which leaves the switcher, its children with
+a parent, and lists the closed ones to reopen; a closed milestone's cards stay under `all`, `/` and
+`f`, whose text matches a milestone's name. A card picked with `/` outside the shown milestone
+switches to its own, or to `all` for a closed one. The view and the closed milestones are this
+machine's, remembered per project in the window's storage, so nothing is added to the project; a
+remembered milestone no longer on the board shows `all`.
 
 Backlog is where a card waits until somebody picks it; Todo holds only what has
 been picked. Every board gets Backlog in front of Todo, and the board command
@@ -262,8 +262,16 @@ Done and Cancelled (board-decision-15).
 Done and Cancelled always put the newest first and show only the cards that finished in the last 14
 days; a filter that is on, and / with the search box beside it, reach every finished card, archived
 ones too, and a card picked there stays drawn until you step off it (board-decision-16). A narrow
-row folds sort and filter to their icons and the filter's count, then the search to its icon; the
-switcher never hides.
+row folds sort, filter and Display to their icons and the filter's count, then the search to its
+icon; the switcher never hides.
+
+The Display button, or v, opens a list of the fields a card can show: priority (the stripe down its
+edge), milestone, branch, pull request with its checks, who works it, age since it was written,
+comment count and subtasks. The arrows walk it; Enter, Space, a click or a row's digit turns a field
+on or off on every card at once, behind the open list, and Escape closes it. The title is always
+shown, with the description, the parent and the line of a card in flight here. Milestone and age are
+off until turned on. The choice is kept per project in the window's storage (board-decision-20). A
+hidden field's own key still opens its box.
 
 The mouse moves a card too: drag one to another column or to another row in its
 own column and it does what Shift with an arrow does, the drop into Ship
@@ -286,8 +294,8 @@ goes to the card.
 
 In that window the fields are edited where they stand (board-decision-17). The
 title turns into a box with the caret where you clicked and nothing selected;
-the description into one over its Markdown, as tall as the text. Enter saves a
-title, Ctrl+Enter (or Cmd+Enter) either, and so does a click outside; Escape
+the description into one over its Markdown; both are as tall as their text.
+Enter saves a title, Ctrl+Enter (or Cmd+Enter) either, and so does a click outside; Escape
 cancels, and a blank title is refused. Dragging over the text selects it to copy
 and opens no box. The column, the priority, the milestone and who is working it
 open a short list just below them, the arrows walking it and Enter picking; the
@@ -463,15 +471,21 @@ Folders: `src/main/board/`, `src/shared/board/`, `src/renderer/board/`.
 - `/create-task` and its program: `create-task.ts`, `create-task-program.ts`,
   `create-task-cli-entry.ts` (built by `vite.create-task-cli.config.ts`), `create-task-install.ts`
   (what the app writes under `~/.claude` at launch), each beside its `.test.ts`
-- Screen: `board-view.ts`, `board-detail.ts` (the card's window, its fields from `card-fields.ts`,
-  its styles in `card-detail.css`), `card-window-edit.ts` (what saves or cancels its boxes),
-  `card-picks.ts` (the lists beside its fields, drawn by `card-pick-popup.ts`), `board-toolbar.ts`,
-  `board-state.ts`, `src/renderer/app/drop-row.ts` (which row a pointer names, the
-  worker list's and a dragged project tab's too), `card-dragging.ts` (the drag's DOM: grab, line,
-  drop), `src/renderer/app/drop-marker.ts` (the line, the worker list's too), `card-aim.ts`,
+- Screen: `board-view.ts`, `board-detail.ts` (the card's window: its keys, clicks and writes), drawn
+  by `card-window-classic.ts` and `card-detail.css`, or in the v3 look by `card-window-v3.ts` and
+  its stylesheet (`card-window-look.ts` is what either is handed; the other
+  popups are `src/renderer/app/dialogs-v3.css`'s), its fields from `card-fields.ts`, which
+  `card-properties.ts` groups and marks for the v3 look, `card-window-edit.ts` (what saves or
+  cancels its boxes), `card-picks.ts` (the lists beside its fields, drawn by `card-pick-popup.ts`),
+  `card-display.ts` (which of its fields a card draws),
+  `board-toolbar.ts`, `board-state.ts`, `src/renderer/app/drop-row.ts` (which row a pointer names,
+  the worker list's and a dragged project tab's too), `card-dragging.ts` (the drag's DOM: grab,
+  line, drop), `src/renderer/app/drop-marker.ts` (the line, the worker list's too), `card-aim.ts`,
   `card-editor.ts`, `board-saves.ts` (the screen's saves, one at a time, each beside the board it
   replays from), `last-line.ts` (whose message a read or a save clears), `board-wiring.ts` (the
   board's files written elsewhere, re-read on the page in front)
+- Scrolling to the selected card: `bring-into-view.ts`, the manager's board's too
+  (board-decision-18)
 - The delete key: `card-delete.ts`, Cancelled or gone
 - Narrowing: `board-filter.ts`, `filter-dialog.ts`, `card-search.ts`
 - Styles: `board.css`
@@ -524,6 +538,9 @@ board there does not parse, and when it cannot tell which branch on the remote i
 
 ## Scenarios
 
+- Given a board of several hundred cards with the selection deep in Done, when you leave it and come
+  back, or drop a card there, then the selected card is wholly in view, or fills its column when it
+  is the taller of the two (`bring-into-view.test.ts` for the second scroll; by hand in the app).
 - Given a plain terminal in a folder with no `.dashboard` and no git repository above it, when
   `dashboard board list` runs, then it is refused naming `--project` and no board is seeded there.
 - Given a worktree of a project that does not commit `.dashboard/`, when `board show <id>` runs
@@ -560,6 +577,10 @@ board there does not parse, and when it cannot tell which branch on the remote i
   box, from the board or the window.
 - Given a card's window, when you click in its title and type one letter, then the title gains that
   letter where you clicked; Enter or a click outside saves it and Escape puts it back.
+- Given the Display list with Branch turned off, when you look at any column, then no card shows its
+  branch, and after a restart none does either; b on a card still opens its branch box.
+- Given a card finished a month ago that the search picked, when you turn a field on or off, then
+  the card stays drawn and selected.
 - Given a card's window and a board folder that cannot be written, when you rename the card there,
   then the window's last line says `Board not saved` and why, until a save lands. Clicking
   another row to leave the title's box keeps it there too.
@@ -569,6 +590,9 @@ board there does not parse, and when it cannot tell which branch on the remote i
   anywhere else in the description opens its Markdown in a box.
 - Given a card's window, when you press Enter on Column and pick Ship, then the card ships as if you
   had dragged it there.
+- Given the v3 look, when you open a card, then its fields stand beside it as a glyph and a value,
+  and Enter on one opens a menu whose rows a digit takes.
+- Given the v3 look and a long trail, when you scroll it, then the card's fields stay in sight.
 - Given a card with a branch and an open pull request, when you open its window, then the branch
   is in full, and the arrows reach the pull request, where Enter opens it in the browser.
 - Given you deleted a card, when you undo, then it comes back where it was.

@@ -12,6 +12,8 @@ export type AgentRecipe = {
   program: string;
   arguments: string[];
   install: string;
+  // For the person, where they can have the agent and still lack that program.
+  installNote?: string;
   // Its version when it was last run, and the version of ACP it then answered with.
   tested: { version: string; protocol: 1 | 2 };
   // Nobody signed in has run it through this app yet. Told wherever the agent is listed, and no start takes it
@@ -41,6 +43,8 @@ export type AgentRecipe = {
   // Whether a start has to name the model: with none, the agent sends the project's text to a service the person
   // did not choose.
   needsModel: boolean;
+  // Who gets the project's text with a model, by what its name has before the first slash.
+  modelHosts?: Record<string, string>;
   // Options each session has to start with, by the agent's own ids.
   options: Record<string, string | boolean>;
   // Sent with each session, to turn off the agent's own sandbox: it can fail inside ours.

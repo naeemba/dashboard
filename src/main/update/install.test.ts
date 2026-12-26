@@ -5,6 +5,7 @@ import type { AddressInfo } from 'node:net';
 import path from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { until } from '../../shared/testing/until';
 import { temporaryFolder } from '../testing/temporary-folder';
 import { posixCommandsSuite } from '../testing/windows-skips';
 import { download, swapInto, unpack } from './install';
@@ -22,13 +23,15 @@ vi.mock('node:fs', async (importOriginal) => {
   };
 });
 
-// Lets one test make the disk full: every write of a downloaded chunk fails.
-const disk = vi.hoisted(() => ({ full: false }));
+// Lets one test make the disk full: every write of a downloaded chunk fails. Another makes it slow: a
+// file opens only once `ready` settles.
+const disk = vi.hoisted(() => ({ full: false, ready: undefined as Promise<unknown> | undefined }));
 vi.mock('node:fs/promises', async (importOriginal) => {
   const actual = await importOriginal<typeof import('node:fs/promises')>();
   return {
     ...actual,
     open: async (...parameters: Parameters<typeof actual.open>) => {
+      await disk.ready;
       const handle = await actual.open(...parameters);
       if (disk.full) handle.appendFile = () => Promise.reject(Object.assign(new Error('ENOSPC: no space left on device, write'), { code: 'ENOSPC' }));
       return handle;
@@ -41,6 +44,7 @@ const servers: Server[] = [];
 afterEach(() => {
   renames.failing = '';
   disk.full = false;
+  disk.ready = undefined;
   for (const server of servers.splice(0)) server.close();
 });
 
@@ -51,7 +55,7 @@ function scratch(): string {
 const NAME = 'Dashboard-linux-x64-2.45.0.zip';
 const BODY = Buffer.from(Array.from({ length: 64 }, (_, index) => index));
 
-type Served = { url: string; ranges: (string | undefined)[] };
+type Served = { url: string; ranges: (string | undefined)[]; drops: () => number };
 
 // A release's download as GitHub serves it: a Range is answered 206 from its first byte. Each request
 // takes the next of `sends`, how many bytes go out before the connection drops; past the list, all of
@@ -59,6 +63,7 @@ type Served = { url: string; ranges: (string | undefined)[] };
 // that compresses the file on its way.
 async function serving({ body = BODY, sends = [], ranged = true, sized = true, gzipped = false, status }: { body?: Buffer; sends?: number[]; ranged?: boolean; sized?: boolean; gzipped?: boolean; status?: number } = {}): Promise<Served> {
   const ranges: (string | undefined)[] = [];
+  let drops = 0;
   const server = createServer((request, response) => {
     ranges.push(request.headers.range);
     if (status !== undefined) return void response.writeHead(status).end();
@@ -75,12 +80,13 @@ async function serving({ body = BODY, sends = [], ranged = true, sized = true, g
     const sent = sends[ranges.length - 1];
     if (sent === undefined) return void response.end(rest);
     // Dropped only once the first bytes are out, so fetch answers and the body is what fails.
+    response.socket?.once('close', () => { drops += 1; });
     response.flushHeaders();
     response.write(rest.subarray(0, sent), () => setTimeout(() => response.socket?.destroy(), 20));
   });
   servers.push(server);
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
-  return { url: `http://127.0.0.1:${(server.address() as AddressInfo).port}/${NAME}`, ranges };
+  return { url: `http://127.0.0.1:${(server.address() as AddressInfo).port}/${NAME}`, ranges, drops: () => drops };
 }
 
 describe('download', () => {
@@ -108,6 +114,13 @@ describe('download', () => {
     const { fetched } = into(served);
     expect(readFileSync(await fetched())).toEqual(BODY);
     expect(served.ranges).toEqual([undefined, 'bytes=32-', 'bytes=48-']);
+  });
+
+  it('keeps what came down before the drop when the disk opens the file only after it', async () => {
+    const served = await serving({ sends: [32] });
+    disk.ready = until(() => served.drops() === 1);
+    expect(readFileSync(await into(served).fetched())).toEqual(BODY);
+    expect(served.ranges).toEqual([undefined, 'bytes=32-']);
   });
 
   it('asks for nothing more when the connection drops after the last byte', async () => {

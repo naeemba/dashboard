@@ -54,7 +54,6 @@ export async function workerFolder(id: string, projectPath: string, words: RunWo
     const made = await ports.makeWorktree(projectPath, prompt, from, as === 'agent');
     const directory = made.worktreePath;
     ledger.throwaways.set(id, { worktreePath: directory, projectPath });
-    // Every worktree worker is asked to pull before it pushes.
     const neighbours = worktreeNeighbours(projectPath, ledger.throwaways, ports.agentIn, ledger.about, ledger.state);
     // Marked only once held here, so the sweep never takes one still being made for a pane. A mark
     // that fails costs only the sweep finding it after a restart, so the worker starts anyway.
@@ -64,8 +63,8 @@ export async function workerFolder(id: string, projectPath: string, words: RunWo
     );
     return {
       directory, cardId,
-      addedPrompt: worktreePrompt(neighbours) + setUpPrompt(made.toSetUp),
-      caveats: warned(made.warning) + unmarked + neighboursCaveat(neighbours),
+      addedPrompt: worktreePrompt(neighbours, as === 'agent') + setUpPrompt(made.toSetUp),
+      caveats: warned(made.warning) + unmarked + neighboursCaveat(neighbours, as === 'agent'),
     };
   }
   if (folder === null) return { ...plain, directory: projectPath };

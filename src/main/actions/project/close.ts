@@ -13,10 +13,8 @@ import { isFilledText, isSlot } from '../input';
 // go is closeRefusal's, asked here and nowhere else, so neither door can close over something the
 // other would have refused.
 
-// The close key's request (`ProjectClose`), or the command's: `name` is the word projects.yaml has, and
-// `names` null, so its panes are named the way the close key names them by default.
-type ProjectCloseInput = Omit<ProjectClose, 'names'> & { names: PaneName[] | null };
-
+// The command's request has the word of projects.yaml for `name`, and `names` null, so its panes are named the
+// way the close key names them by default.
 export type ProjectClosePorts = {
   isOpen(slot: number): boolean;
   // The project's terminals as main reads them, editor left out: it runs nvim the whole time it is open.
@@ -32,7 +30,7 @@ export type ProjectClosePorts = {
   log(draft: LogDraft): void;
 };
 
-function read(raw: Record<string, unknown>): ProjectCloseInput | null {
+function read(raw: Record<string, unknown>): ProjectClose | null {
   const { slot, name, names = null, onlyCheck = false } = raw;
   if (!isSlot(slot) || !isFilledText(name) || typeof onlyCheck !== 'boolean') return null;
   if (names !== null && !(Array.isArray(names) && names.every(isPaneName))) return null;
@@ -43,7 +41,7 @@ function isPaneName(value: unknown): value is PaneName {
   return isRecord(value) && Number.isInteger(value.index) && typeof value.name === 'string';
 }
 
-export const projectClose = action<ProjectClosePorts, ProjectCloseInput, { output: string }>('project.close', {
+export const projectClose = action<ProjectClosePorts, ProjectClose, { output: string }>('project.close', {
   words: [],
   input: (raw) => read(raw) ?? { refused: 'the project to close was not one the app could read' },
   async run(ports, { slot, name, names, onlyCheck }) {

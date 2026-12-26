@@ -1,3 +1,4 @@
+import '@fontsource-variable/inter';
 import '../parts/tokens.css';
 import { isSeeThrough, type Settings } from '../../shared/settings/settings';
 import { baseTokens, themeTokens } from './theme-tokens';
@@ -17,3 +18,6 @@ export function publishAppearance(settings: Settings): void {
   // A screen moved to the v3 look styles itself under `html.v3`, so with the setting off nothing changes.
   root.classList.toggle('v3', settings.appearance.v3);
 }
+
+// Which look a screen that draws the two differently opens in.
+export const isNewLook = (): boolean => document.documentElement.classList.contains('v3');

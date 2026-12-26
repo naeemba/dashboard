@@ -25,6 +25,21 @@ describe('an agent of the runner\'s that starts a worker', () => {
     expect(world.told.map((line) => Number.parseInt(line))).toEqual([AGENT_KEY]);
   });
 
+  // Its push to the base is refused, so main would wait for a commit that cannot come.
+  it('has its worker name its branch and leave the base to main, who is told so', async () => {
+    const world = project();
+    const answer = readyRequests(world.ports);
+    const start = (task: string) => answer({ directory: '/work/api', args: ['start', '--agent', '--worktree', task], asker });
+    await start('dedupe the feed');
+    const handOver = 'Leave the project\'s base branch to main: when you commit, tell main your branch and its last commit.';
+    expect((await start('fix the avatar')).output).toContain('(dedupe the feed); told to leave the base to you and name its branch and last commit)');
+    expect(world.started.map(({ prompt }) => prompt)).toEqual([
+      expect.stringContaining(`dedupe the feed\n\n${handOver}`),
+      expect.stringMatching(/^fix the avatar\n\nOthers in worktrees of this project: .*\(dedupe the feed\)\. Leave the project's base/),
+    ]);
+    for (const { prompt } of world.started) expect(prompt).not.toMatch(/push/i);
+  });
+
   it('has a card worked on that has no worktree yet, in one made for it', async () => {
     const world = project();
     const answer = readyRequests(world.ports);

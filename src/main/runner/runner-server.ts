@@ -2,17 +2,16 @@ import type { ChildProcessWithoutNullStreams } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { failureText } from '../../shared/errors/failure';
 import { isAtWork, type AgentEvent, type Content, type Question, type QuestionAnswer, type SessionState } from '../../shared/agents/agent-record';
-import type { Refused } from '../../shared/app/bridge';
 import type { ClosedReason } from '../../shared/agents/session-line';
 import { answerRefusal, connectAgent, HeldMessageLost, SessionLost, type AgentConnection } from '../agents/acp/agent-connection';
-import { agentOffer, notSignedIn, signInRefusal, type AgentOffer } from '../agents/profiles/agent-offer';
+import { agentOffer, notSignedIn, signInRefusal, type OfferAnswer } from '../agents/profiles/agent-offer';
 import { instructionText } from '../agents/instructions/instruction-parts';
 import type { Asked } from '../door/person-asked';
 import { workingFolder } from '../sandbox/sandbox-request';
 import { keepNotice, type Notice } from './kept-notices';
 import { isTimeToLook } from './look-time';
 import { answerAgain, answerFor, answerText } from './permission-level';
-import { NOT_RUNNING, type AgentAsk, type AgentStart, type FromRunner, type RunnerCall, type ToRunner } from './runner-protocol';
+import { NOT_RUNNING, type AgentAsk, type AgentStart, type FromRunner, type RunnerAnswer, type RunnerCall, type ToRunner } from './runner-protocol';
 import { createSpool, headerOf, spoolFile, type Spool } from './spool';
 import type { StartAgent, StartedAgent } from './start-agent';
 
@@ -69,6 +68,8 @@ type Held = {
 type RunnerPorts = {
   folder: string;
   start: StartAgent;
+  // Why this machine holds no agent in the sandbox, or null when it does.
+  machineRefusal(): Promise<string | null>;
   app: { name: string; version: string };
   // Nothing is left to run and nobody is there: the process exits.
   idle(): void;
@@ -78,7 +79,7 @@ type RunnerPorts = {
   openLimitMs?: number;
 };
 
-export function runnerServer({ folder, start: startAgent, app, idle, stopScope, finishLimitMs = FINISH_LIMIT_MS, openLimitMs = OPEN_LIMIT_MS }: RunnerPorts) {
+export function runnerServer({ folder, start: startAgent, machineRefusal, app, idle, stopScope, finishLimitMs = FINISH_LIMIT_MS, openLimitMs = OPEN_LIMIT_MS }: RunnerPorts) {
   const sessions = new Map<string, Held>();
   // Sessions whose agent is on its way up, which are in no list yet.
   let starting = 0;
@@ -303,7 +304,7 @@ export function runnerServer({ folder, start: startAgent, app, idle, stopScope, 
       const request = { folder: workingFolder(start.sandbox), options, model, effort, meta, instructions };
       if (resume !== undefined) {
         // No offer was asked before a resume, and an agent can open a session signed out and refuse its first message.
-        if (await inTime(held, connection.signedIn()) === false) throw new Error(notSignedIn(start));
+        if (await inTime(held, connection.signedIn()) === false) throw new Error(notSignedIn(start).refused);
         await inTime(held, connection.resume(resume.session, request));
       }
       const session = resume?.session ?? await inTime(held, connection.open(request));
@@ -317,14 +318,14 @@ export function runnerServer({ folder, start: startAgent, app, idle, stopScope, 
     } catch (error: unknown) {
       if (held.closing === 'stopped') throw new Error('The session was stopped as it started', { cause: error });
       // An agent that does not say whether the person is signed in refuses the session instead.
-      const reason = signInRefusal(error, start) ?? failureText(error);
+      const reason = signInRefusal(error, start)?.refused ?? failureText(error);
       close(held, 'could-not-start', reason);
       throw new Error(reason, { cause: error });
     }
   }
 
   // Says what the agent has as soon as it is known, and stops it after that.
-  async function ask(asked: AgentAsk): Promise<AgentOffer | Refused> {
+  async function ask(asked: AgentAsk): Promise<OfferAnswer> {
     const started = await startAgent(asked);
     if ('refused' in started) return started;
     asking.add(started);
@@ -384,11 +385,12 @@ export function runnerServer({ folder, start: startAgent, app, idle, stopScope, 
     });
   }
 
-  async function perform(call: RunnerCall): Promise<AgentOffer | Refused | void> {
+  async function perform(call: RunnerCall): Promise<RunnerAnswer | void> {
+    if (call.type === 'try-sandbox') return { unprotected: await machineRefusal() };
     if (call.type === 'start' || call.type === 'ask') {
       if (isLeaving()) throw new Error('The runner is finishing and starts nothing new');
       starting += 1;
-      return (call.type === 'ask' ? ask(call.ask) : begin(call.start)).finally(() => { starting -= 1; settle(); });
+      return (call.type === 'ask' ? ask(call.ask).then((offer) => ({ offer })) : begin(call.start)).finally(() => { starting -= 1; settle(); });
     }
     const held = sessions.get(call.session);
     if (held === undefined) throw new Error(NOT_RUNNING);
@@ -439,7 +441,7 @@ export function runnerServer({ folder, start: startAgent, app, idle, stopScope, 
         return leave();
       }
       const { id } = message;
-      perform(message).then((offer) => send?.({ type: 'reply', id, ...(offer !== undefined && { offer }) }), (error: unknown) => send?.({ type: 'reply', id, refused: failureText(error) }));
+      perform(message).then((answer) => send?.({ type: 'reply', id, ...answer }), (error: unknown) => send?.({ type: 'reply', id, refused: failureText(error) }));
     },
     // Nobody came: the app that started this process went before it could say hello.
     leaveIfAlone(): void {

@@ -251,8 +251,8 @@ follow moved to Done), is listed by `pane list` as `done, work in: pane finish 2
 list tells main what is left. Its 30-minute pause notice is not told, nor one of a worker main read
 a report from since it last handed it work.
 
-Watch for: a worker brought back by a restart has said nothing to its hooks yet, so it reads as
-mid-turn and is kept; `pane finish` closes it.
+Watch for: a Claude brought back by a restart has said nothing to its hooks yet, so it reads as
+mid-turn and is kept; `pane finish` closes it. An agent of the runner reads as what its records say.
 
 Watch for: worker numbers stay put while others close, and a new one takes the lowest number free,
 so it can appear in the middle of the list. Workers come back after a restart only when they were

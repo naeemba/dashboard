@@ -1,5 +1,4 @@
 import { homedir } from 'node:os';
-import type { Refused } from '../../../shared/app/bridge';
 import { readText } from '../../app/missing-file';
 import { realPath } from '../../app/real-path';
 import { recordedCheckoutOf } from '../../board/linked-worktree';
@@ -8,14 +7,14 @@ import { missingSandbox } from '../../sandbox/missing-sandbox';
 import { settingsFilePath } from '../../settings/settings-store';
 import type { AgentRecipe } from '../recipes/recipe';
 import { RECIPES } from '../recipes/recipes';
-import type { AgentOffer } from './agent-offer';
+import type { OfferAnswer } from './agent-offer';
 import type { Profile } from './profile';
 import { askedOnce, personChoices, projectChoices } from './profile-cli';
 import type { Choices, StartPorts } from './start-choice';
 
 // The choice of a profile with this machine's files and agents, for the `profile` command and for a start.
 
-export type AskAgent = (recipe: AgentRecipe, model: string | null, sandbox: Profile['sandbox']) => Promise<AgentOffer | Refused>;
+export type AskAgent = (recipe: AgentRecipe, model: string | null, sandbox: Profile['sandbox']) => Promise<OfferAnswer>;
 
 // `searchPath` is the login shell's PATH, which the sandbox's programs are started from.
 export function startPorts(searchPath: string, ask: AskAgent): StartPorts {

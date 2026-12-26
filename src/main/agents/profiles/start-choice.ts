@@ -1,6 +1,6 @@
 import type { Refused } from '../../../shared/app/bridge';
 import { listedAgents, type AgentRecipe, type ListedAgent } from '../recipes/recipe';
-import type { AgentOffer } from './agent-offer';
+import type { OfferAnswer } from './agent-offer';
 import { heldProfile } from './held-profile';
 import { EVERY_PURPOSE, plainProfile, type Profile, type ProfileChoices } from './profile';
 
@@ -20,7 +20,7 @@ export type StartPorts = {
   agents: readonly (Pick<AgentRecipe, 'id' | 'name' | 'asks' | 'needsModel' | 'untried'> & {
     // What it says it has, its efforts for this model; refused when it is not there or not signed in. It is asked
     // in a sandbox with these switches.
-    offer(model: string | null, sandbox: Profile['sandbox']): Promise<AgentOffer | Refused>;
+    offer(model: string | null, sandbox: Profile['sandbox']): Promise<OfferAnswer>;
   })[];
   // Why this machine holds nothing back, or null when it has a sandbox.
   noSandbox: string | null;
