@@ -125,6 +125,6 @@ export async function agentShell(world: ForgeWorld, helperFile: string, role: 'w
   door.attach({ ask: ask ?? (() => Promise.reject(new Error('Nobody was to be asked'))), tell: (text) => told.push(text), stopAfterTurn: () => { stops += 1; } });
   return {
     door, told, stops: () => stops,
-    run: (text) => ran(world, { ...request, helpers: door.folder }, text),
+    run: (text) => ran(world, { ...request, helpers: door.folder, helperSettings: door.settings }, text),
   };
 }

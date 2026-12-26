@@ -256,3 +256,30 @@ later. One place refuses the push instead, as `workerMerging` limits a merge to 
 - **No tag.** It is nobody's branch, but it often starts a release.
 - **No switch of its own.** It is a part of what `pushing` opens. Main pushes anywhere, and with the
   sandbox off nothing here holds.
+
+## sandbox-decision-12: The agent's git-lfs asks the app for each file by its hash, through git-lfs's own setting for a transfer program
+
+2026-12-26. Git LFS speaks HTTP of its own and never asks git for a connection, so the helpers of
+sandbox-decision-10 did not see it: a push with one file of it failed for the hidden sign-in, and a
+clone stopped at the first.
+
+git-lfs has a setting for this, `lfs.<server>.standalonetransferagent`: it then contacts no server,
+and hands each file to a program, named by its hash. So the hook, a checkout and every `git lfs`
+command work as they are. Two others were looked at:
+
+- **The `git` on the agent's `PATH` sends `git lfs push` and `fetch` out.** Most files go and come
+  in the push hook and the checkout filter, which git starts by itself.
+- **The app passes git-lfs's HTTP on.** It would have to add the person's sign-in itself, and to
+  know which addresses a server's answer may send it to. git-lfs outside does both.
+
+- **For the servers the app reaches, and no other.** With the setting for all, a public repository
+  elsewhere and a remote in a folder would stop working, and git-lfs's own program for those would
+  have to be started again by hand.
+- **A checkout's `smudge` outside, not `fetch`.** `git lfs fetch` takes commits. The app would have
+  to make one for each file.
+- **The hash is checked before a file goes out.** It is the name a colleague's commit has for it.
+- **Not held to a worker's branch.** A file of Git LFS is on no branch. Nobody sees it before a
+  pushed commit names it, and that push is held.
+
+What it costs: git-lfs looks for locks only where it speaks to a server itself, so a push from the
+sandbox does not see them.

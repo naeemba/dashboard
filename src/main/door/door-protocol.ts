@@ -12,6 +12,9 @@ export type DoorRequest =
   | { type: 'ssh'; at: SshPlace; service: GitService; version: string | null }
   // `gitFolder`: of the repository git runs in, whose objects a push sends.
   | { type: 'http'; address: string; gitFolder: string | null }
+  // One file of Git LFS, whose bytes come or go beside this. `at`: the repository it belongs to, or with `isServer` the
+  // server that a setting of git-lfs names.
+  | { type: 'lfs'; operation: 'upload' | 'download'; at: GitPlace; isServer: boolean; oid: string; size: number }
   // `files`: the text of every file the words name, read in the sandbox. `-` is what came on its input.
   // `branch`: the one the agent is on.
   | { type: 'gh' | 'glab'; words: string[]; files: Record<string, string>; branch: string | null }
