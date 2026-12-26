@@ -179,6 +179,16 @@ describe.skipIf(process.platform !== 'linux')('settings of agents below the proj
     expect((await looked(check))[0].description).toContain('Changed since you were last told: packages/.agent.json.');
   }, 60_000);
 
+  it('are read up to a limit of their own', async () => {
+    // Three in each folder, so that the limit on folders is not the one that is met.
+    const { project, check } = await started((at) => {
+      for (let index = 0; index <= MOST_OF_EACH / 3; index += 1) {
+        for (const name of ['.agent.json', '.agent/settings.json', '.agent/skills']) write(path.join(at, `packages/${index}`, name), '');
+      }
+    });
+    expect(check.notes).toEqual([expect.stringContaining(tooMany(project))]);
+  }, 60_000);
+
   it('are looked for past a folder with too many links, which hold up nothing else', async () => {
     const { project, check } = await started();
     write(path.join(project, 'data'), 'one\n');
@@ -189,7 +199,7 @@ describe.skipIf(process.platform !== 'linux')('settings of agents below the proj
     const timer = setInterval(() => { turns += 1; }, 1);
     const [{ description }] = await looked(check);
     clearInterval(timer);
-    expect(turns).toBeGreaterThan(10);
+    expect(turns).toBeGreaterThan(100);
     expect(description).toContain(tooMany(project));
     expect(description).toContain('z/y/.agent.json.');
   }, 60_000);
