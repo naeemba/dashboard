@@ -88,23 +88,33 @@ agents of a project. So \`git fetch\`, \`git push\`, \`gh\` and \`glab\` fail he
 they need a sign-in.`;
 const GIT_OF_READER = `- What only reads works: \`git log\`, \`git diff\`, \`git show\`. \`git commit\`, \`fetch\`,
   \`pull\` and \`push\` fail.
+- \`git clone\` works in $TMPDIR, also of a private repository on a server the project
+  has a remote on.
 - \`gh\` and \`glab\` go through the app with the person's sign-in, for reading: pull
   and merge requests, issues, runs and pipelines. What changes one is refused.`;
 const GIT = `- \`git commit\` works as always. \`git push\`, \`fetch\` and \`pull\` go through the
-  app with the person's sign-in, to the remotes the project already has. A push
-  is refused where your instructions say that pushing is off.
+  app with the person's sign-in, to the remotes the project already has and to its
+  submodules. A push is refused where your instructions say that pushing is off.
+- \`git clone\` and \`git fetch\` read any repository on a server the project has a
+  remote on, private ones too. An agent does not push there.
+- \`git submodule update --init\` fails for a submodule the person never set up, as it
+  writes the closed settings. This one works: \`git -c submodule.<name>.active=true
+  -c submodule.<name>.url=<address> submodule update\`.
 - \`gh\` and \`glab\` go the same way, for pull and merge requests, issues, runs and
   pipelines of this project, and for reading. What signs in, reads secrets or checks
   out a request (\`gh auth\`, \`glab variable\`, \`gh pr checkout\`) is refused.
 - A merge, pull or switch that would change a closed file asks the person, and your
   command waits for the answer. If it gives up first, run the same command again
   later: the answer is kept.`;
+const GIT_OF_WORKER = `${GIT}
+- You push only to the branch you were started on, in a submodule too: to no other
+  branch, and no tag. The project's main pushes anywhere else.`;
 
 function sandbox({ role, readOnly }: GuideReader): string {
   const isManager = role === 'manager';
   const open = readOnly ? OPEN_TO_READER : isManager ? OPEN_TO_MANAGER : OPEN;
   const closed = readOnly ? '' : isManager ? CLOSED_TO_MANAGER : CLOSED;
-  const git = isManager ? GIT_OF_MANAGER : readOnly ? GIT_OF_READER : GIT;
+  const git = isManager ? GIT_OF_MANAGER : readOnly ? GIT_OF_READER : role === 'worker' ? GIT_OF_WORKER : GIT;
   return `Your session runs in a sandbox: you, your commands and all they start have the
 same limits. Some are the person's settings, so another session can have others.
 

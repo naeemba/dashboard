@@ -7,7 +7,7 @@ priority: medium
 milestone: v3
 parent: null
 createdAt: 2026-12-23T20:07:10.122Z
-updatedAt: 2026-12-24T10:16:20.400Z
+updatedAt: 2026-12-25T21:58:24.486Z
 ---
 
 Move these screens onto the base parts and tokens from a8c7f3db (#744), behind `appearance.v3`. With the setting off they look exactly as today.
@@ -22,3 +22,7 @@ Move these screens onto the base parts and tokens from a8c7f3db (#744), behind `
 - The approved mockup and Linear measurements: https://github.com/naeemba/dashboard/tree/screenshots/base-parts-mockup
 - Behaviour and keys stay as they are; this card changes the look only.
 - Before and after screenshots in the PR, dark and light, from `scripts/performance/screenshot.mjs`.
+
+<!-- comment 2026-12-25T21:58:24.486Z -->
+
+The welcome screen (99f36655) makes the switch, the choice row and the group box as base parts: use those.

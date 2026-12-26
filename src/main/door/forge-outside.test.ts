@@ -21,7 +21,7 @@ describe('the repositories of a project on its forge', () => {
   const found = (remotes: Record<string, string>, more: Partial<ForgeRemotes> = {}, pushDefault?: string): ReturnType<typeof repositoriesOf> => repositoriesOf({
     remotes: Object.keys(remotes), folder: '/', environment: {},
     setting: (key) => (key === 'remote.pushdefault' ? pushDefault : undefined),
-    addresses: (remote) => Promise.resolve([remotes[remote]]),
+    addresses: () => Promise.resolve(Object.entries(remotes).map(([remote, address]) => ({ remote, address, isPush: true }))),
   }, { first: ['upstream', 'gitlab', 'origin'], isHere: isOnGitLab, named: undefined, tokenHost: undefined, takesToken: () => true, ...more });
   const at = (host: string, owner: string): { host: string; owner: string; name: string } => ({ host, owner, name: 'project' });
   const [mine, theirs] = ['git@git.work.test:me/project.git', 'https://git.work.test/them/project.git'];

@@ -114,7 +114,7 @@ export function createChatView(options: ChatViewOptions): ChatView {
   const element = document.createElement('div');
   element.className = 'chat';
   const log = createLogView({
-    viewKey: `chat-view:${options.projectPath}:${paneFromId(options.paneId).index}`, paint, openPdf,
+    viewKey: `chat-view:${options.projectPath}:${paneFromId(options.paneId).index}`, screen: element, paint, openPdf,
     openJobLog: (id, file) => showJobLog(bridge, id, file, options), openTask: (task) => agents.open(task), onNotice: options.onNotice,
   });
   // The ask box's rows and a digit on a manager row both answer here.
@@ -225,7 +225,15 @@ export function createChatView(options: ChatViewOptions): ChatView {
   }
 
   function render(): void {
+    updateSheets();
     log.render();
+  }
+
+  // Not part of a paint: a sheet covers the window, so it is in view while the screen that opened it may
+  // not be, and that screen's paints are held.
+  function updateSheets(): void {
+    agents.update();
+    workflows.update();
   }
 
   function paint(): void {
@@ -235,8 +243,6 @@ export function createChatView(options: ChatViewOptions): ChatView {
     const placeholder = transcript.suggestion ?? PLACEHOLDER;
     if (prompt.placeholder !== placeholder) prompt.placeholder = placeholder;
     tasks.render(transcript.tasks, transcript.finished);
-    agents.update();
-    workflows.update();
     queue.render(transcript.queued);
     log.keepEnd();
   }
@@ -264,7 +270,7 @@ export function createChatView(options: ChatViewOptions): ChatView {
   // On screen and in front: the screen is not under a hidden view or page, and the window has focus.
   // Decides the banner and the top-right notice: main sits beside the workers, so it is seen while a
   // worker has the keyboard.
-  const seen = () => document.hasFocus() && log.onScreen();
+  const seen = () => document.hasFocus() && log.onShownPage();
   // Whether main has the keyboard. Only then does a question take it, so a line half-typed into a
   // worker never ends in an Enter that answers main's question for you.
   const holdsKeyboard = () => element.contains(document.activeElement);
@@ -350,6 +356,7 @@ export function createChatView(options: ChatViewOptions): ChatView {
       transcript = withEarlier(transcript, state.messages);
       choose(state.preferences);
       for (const waiting of state.asks) addAsk(waiting);
+      updateSheets();
       log.paint();
       log.toEnd();
     }, (error: unknown) => options.onError(`Earlier conversation not read: ${failureText(error)}`));

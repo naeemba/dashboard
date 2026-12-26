@@ -6,7 +6,7 @@ import {
   CloudDrizzle, CloudFog, CloudLightning, CloudRain, CloudSnow, CloudSun, Coins, Columns3, Copy, CornerLeftUp, createElement,
   DollarSign, Droplet, Ellipsis, Eye, File, FileArchive, FileBraces, FileCheck, FileCode, FileCog, FileImage, FileKey, FileLock, FilePen,
   FileTerminal, FileText, Folder, FolderOpen, FolderPlus, Funnel, GitBranch, GitPullRequest, Globe, GripVertical, Inbox, Keyboard, LayoutDashboard,
-  Info, ListOrdered, MessageSquare, Milestone, MessageSquareWarning, NotebookPen, OctagonX, TriangleAlert, PanelLeft, Plug, RefreshCw, Rocket, ScrollText, Search, Settings, Sun,
+  Info, ListOrdered, MessageSquare, Milestone, MessageSquareWarning, NotebookPen, OctagonX, TriangleAlert, PanelLeft, Plug, Plus, RefreshCw, Rocket, ScrollText, Search, Settings, Sun,
   Terminal, Trees, User, X,
   type IconNode,
 } from 'lucide';
@@ -14,6 +14,7 @@ import { BACKLOG_COLUMN, CANCELLED_COLUMN, DONE_COLUMN, REVIEW_COLUMN, SHIP_COLU
 import type { Mode } from '../../shared/keys/modes';
 
 const ICONS = {
+  add: Plus,
   assignee: User,
   back: ArrowLeft,
   backlog: Inbox,

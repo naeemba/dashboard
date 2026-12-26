@@ -1,8 +1,9 @@
 import { existsSync, writeFileSync } from 'node:fs';
 import net from 'node:net';
 import path from 'node:path';
-import { expect, it } from 'vitest';
-import { claimHostSocket } from './host-socket';
+import { describe, expect, it } from 'vitest';
+import { claimHostSocket, reachHost } from './host-socket';
+import { hostSocketIn } from './pane-host-fixture';
 import { temporaryFolder } from '../testing/temporary-folder';
 import { socketFilesSuite } from '../testing/windows-skips';
 
@@ -21,5 +22,17 @@ socketFilesSuite('claimHostSocket', () => {
     expect(await claimHostSocket(process.platform, socket, ending)).toBe(true);
     expect(existsSync(socket)).toBe(false);
     expect(before).toBe(2);
+  });
+});
+
+describe('reachHost', () => {
+  it('reaches the host that holds the address when the one it started failed', async () => {
+    const socketPath = hostSocketIn(temporaryFolder('pane-host-'));
+    const listener = net.createServer();
+    const launch = () => new Promise<string>((resolve) => listener.listen(socketPath, () => resolve('address in use')));
+    const reached = await reachHost(socketPath, launch);
+    expect(reached).toBeInstanceOf(net.Socket);
+    if (reached instanceof net.Socket) reached.destroy();
+    listener.close();
   });
 });

@@ -22,6 +22,8 @@ export type PromptSources = {
   prompted(id: string, source: string | undefined, handed: boolean): void;
   // Whether the last typed prompt in the pane was yours.
   fromUser(id: string): boolean;
+  // A restart brought the pane back, with whether its last typed prompt was yours.
+  restore(id: string, fromUser: boolean): void;
   // The pane's worker is gone or started again: the first typed prompt after is the one it was
   // started on, main's, whoever started it (a run, a ship, the review loop, a resume).
   forget(id: string): void;
@@ -37,6 +39,7 @@ export function promptSources(): PromptSources {
       if (isTyped(source)) panes.set(id, panes.has(id) && !handed);
     },
     fromUser: (id) => panes.get(id) ?? false,
+    restore: (id, fromUser) => { panes.set(id, fromUser); },
     forget(id) {
       panes.delete(id);
     },

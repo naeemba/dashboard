@@ -20,7 +20,7 @@ these and builds no control of its own:
 |---|---|---|
 | An action with a name | `baseButton`: `main` for the one a dialog is for, `bare` beside it | `button.ts` |
 | An action everyone knows by its icon | `baseIconButton`; its name is the tooltip | `button.ts` |
-| A property of a thing: column, priority, branch | `fieldRow`; the label is not drawn, only its tooltip | `button.ts` |
+| A property of a thing: column, priority, branch | `fieldRow`; the label is not drawn, only its tooltip; pressable only when given something to do | `button.ts` |
 | A choice in a form, its label beside it | `selectControl` | `button.ts` |
 | The menu either of those opens | `chooseOption`, on `anchored-popup.ts` | `select.ts` |
 | A title or a description edited in place | `editableText`, `multiline` for a description | `editable-text.ts` |
@@ -53,7 +53,8 @@ The scales are `parts/tokens.css`. The colours and shadows depend on the theme, 
 the same contrast as today's tokens under every built-in theme, on the hover and selected fills too.
 Where the theme's foreground cannot reach it on a fill, as Solarized Dark's cannot, the text goes a
 step past the foreground and the fill stays. A moved screen's own CSS sits under
-`html.v3`, the class the setting puts on the page.
+`html.v3`, the class the setting puts on the page; a dialog takes the look's surface by its name in
+`src/renderer/app/dialogs-v3.css`.
 
 To see every part live, turn on the v3 look on the settings screen and press Enter on the row under
 it (`parts-demo.ts`). It is drawn in the theme that is on.

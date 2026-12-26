@@ -10,15 +10,18 @@ import {
   type Selection,
 } from '../../shared/board/board';
 import type { PullRequestShown } from '../../shared/board/pull-request-status';
-import { localTime, relativeAge } from '../../shared/app/age';
 import { failureText } from '../../shared/errors/failure';
 import { clampIndex, heldIndex } from '../../shared/app/clamp-index';
 import { renderMarkdown } from '../chat/chat-markdown';
-import { cardFields, type CardField, type CardFieldAction, type PickedField } from './card-fields';
+import type { CardFieldAction, PickedField } from './card-fields';
 import { pickCardValue } from './card-pick-popup';
 import { cardPickChange } from './card-picks';
+import { classicLook } from './card-window-classic';
 import { windowEditChange, windowEditKey, type WindowField } from './card-window-edit';
+import { COMMENTS_HEADING, type WindowLook } from './card-window-look';
+import { newLook } from './card-window-v3';
 import { keyboardMoveRefusal } from './done-lock';
+import { isNewLook } from '../app/appearance';
 import { openOverlay } from '../app/overlay';
 import { putEditBack, takeEdit, type EditBox } from '../app/carried-edit';
 import { isDrag, type Point } from '../app/is-drag';
@@ -33,6 +36,8 @@ export type CardDetailOptions = {
   // The row the card was on when the dialog opened. The card itself is followed by id from here on,
   // since a write that lands can shift it to another row or another column.
   selection: Selection;
+  // The project's name, for the window's top line.
+  project: string;
   makeId(): string;
   // Adding a child changes the board, and the board is written to disk on every change everywhere
   // else — so the dialog hands each change straight out rather than batching them until it closes.
@@ -80,6 +85,9 @@ export function startOnScreen(
   return step === 1 ? rows.findIndex((row) => row.bottom > top) : rows.findLastIndex((row) => row.top < bottom);
 }
 
+// A row startOnScreen never starts on.
+export const NOWHERE = { top: Infinity, bottom: -Infinity };
+
 // Whether a row is still past the edge the arrow points at. The arrow then scrolls toward it rather
 // than lighting it, so what lies between, a comment trail or a long description, is read on the way.
 export function pastEdge(row: { top: number; bottom: number }, top: number, bottom: number, step: 1 | -1): boolean {
@@ -103,13 +111,6 @@ export type CardDetail = {
 };
 
 const BOARD_BOXES = { c: 'comment', b: 'branch', r: 'pullRequest' } as const satisfies Record<string, CardDetailEdit>;
-
-const WINDOW_KEYS = 'Arrows walk the rows and links; Enter, or a click, edits, picks, copies or opens one. Page keys scroll.'
-  + ' n adds a subtask. t, e, a, b, r and c edit as on the board. Escape closes.';
-const EDITING_KEYS: Record<WindowField, string> = {
-  title: 'Enter, or a click outside, saves. Escape cancels.',
-  notes: 'Ctrl+Enter, or a click outside, saves. Enter adds a line. Escape cancels.',
-};
 
 // Resolves with the card to select when the dialog closes: the one you opened, or the child you
 // pressed Enter on.
@@ -154,21 +155,22 @@ export function openCardDetail(options: CardDetailOptions): CardDetail {
       return selectionOf(board, openedId) ?? options.selection;
     }
 
-    const { dialog, head, keys: keysLine, frame, remove } = openOverlay('card-detail', () => close(openedAt(options.board())), {
-      // Large: a long title stays on one line, and a card's notes read as a page rather than a column.
+    const dismiss = (): void => close(openedAt(options.board()));
+    const sheet = openOverlay('card-detail', dismiss, {
+      // Large: a card's notes read as a page rather than a column.
       size: 'large',
-      keys: WINDOW_KEYS,
     });
+    const { dialog, keys: keysLine, frame, remove } = sheet;
+    const look: WindowLook = isNewLook() ? newLook(sheet, options.project, dismiss) : classicLook(sheet);
+    // What the last line says over the keys, empty while it shows them.
+    let said = '';
 
     // The next row lit, or the next render that is not a write landing, puts the keys back.
     lastLine = (message) => {
       if (pressed) pressed.said = message;
-      keysLine.textContent = message || keysNow();
+      said = message;
+      keysLine.replaceChildren(...(message ? [message] : look.keys(editing?.field ?? null)));
     };
-
-    function keysNow(): string {
-      return editing === null ? WINDOW_KEYS : EDITING_KEYS[editing.field];
-    }
 
     function say(message: string): void {
       options.onNotice(message);
@@ -229,7 +231,7 @@ export function openCardDetail(options: CardDetailOptions): CardDetail {
     }
 
     function editBox(field: WindowField, opened: string): EditBox {
-      const input = document.createElement(field === 'title' ? 'input' : 'textarea');
+      const input = document.createElement('textarea');
       input.className = `card-detail-edit card-detail-edit-${field}`;
       input.value = opened;
       input.dir = 'auto';
@@ -296,8 +298,10 @@ export function openCardDetail(options: CardDetailOptions): CardDetail {
     // On the sheet, for a frame that shrank away from under the pointer.
     frame.parentElement?.addEventListener('mouseup', (event) => {
       if (event.button !== 0 || pressed === null) return;
-      const { key, at, said } = pressed;
+      const { key, at, said: saidSince } = pressed;
       pressed = null;
+      // A row that is a button took the keyboard from what the Page keys scroll.
+      dialog.focus({ preventScroll: true });
       const dragged = isDrag(at, { x: event.clientX, y: event.clientY });
       if (dragged && stopUnder(event) !== key) return;
       const index = stops.findIndex((each) => each.key === key);
@@ -307,7 +311,7 @@ export function openCardDetail(options: CardDetailOptions): CardDetail {
       stops[index].act(event, dragged);
       // The press closed a box whose save has failed since: the reason outlives the row's keys, though
       // not a word of the row's own.
-      if (said !== '' && keysLine.textContent === keysNow()) lastLine(said);
+      if (saidSince !== '' && said === '') lastLine(saidSince);
     });
 
     // A row a click types over: the title or the description.
@@ -330,37 +334,14 @@ export function openCardDetail(options: CardDetailOptions): CardDetail {
       return heading;
     }
 
-    function notesRow(card: Card): HTMLElement {
+    function notesRow(card: Card, placeholder: string): HTMLElement {
       const opens = (body: HTMLElement) => editable('notes', body);
       if (card.notes !== '') return markdown(card.notes, 'notes', opens);
       const empty = document.createElement('p');
       empty.className = 'card-detail-empty';
-      empty.textContent = 'No description yet. e writes one.';
+      empty.textContent = placeholder;
       opens(empty);
       return empty;
-    }
-
-    function fieldRow(field: CardField): HTMLElement[] {
-      const label = document.createElement('dt');
-      label.textContent = field.label;
-      const value = document.createElement('dd');
-      const text = document.createElement('span');
-      text.textContent = field.text;
-      if (field.priority) text.className = `card-detail-chip priority-${field.priority}`;
-      if (field.action?.kind === 'copy') text.classList.add('card-detail-branch');
-      if (field.exact) text.title = localTime(field.exact);
-      const { action } = field;
-      if (action) stop(`field:${action.kind === 'pick' ? action.field : field.label}`, text, () => act(action, field.label, text));
-      value.append(text);
-      return [label, value];
-    }
-
-    // The class names the heading for a scroll to land on: the comments', from the board's count.
-    function section(title: string, className = ''): HTMLElement {
-      const heading = document.createElement('h3');
-      heading.className = `card-detail-section ${className}`.trim();
-      heading.textContent = title;
-      return heading;
     }
 
     // Notes and comments are drawn by the chat's own renderer, so a list, a code block, a link or an
@@ -379,6 +360,55 @@ export function openCardDetail(options: CardDetailOptions): CardDetail {
       return body;
     }
 
+    function subtaskBox(): EditBox {
+      const input = document.createElement('input');
+      input.className = 'card-detail-add';
+      input.placeholder = 'Subtask title';
+      // A subtask titled in Persian turns the box round as you type.
+      input.dir = 'auto';
+      // onkeydown rather than addEventListener, for the same reason board-view.ts uses it: the tag
+      // declares it as taking a KeyboardEvent, which the listener overloads do not.
+      input.onkeydown = (event) => {
+        if (isModified(event)) return;
+        if (event.key !== 'Enter' && event.key !== 'Escape') return;
+        event.preventDefault();
+        event.stopPropagation();
+        const title = input.value.trim();
+        adding = false;
+        // An empty title adds nothing, the same way a blank card is dropped on the board.
+        if (event.key === 'Enter' && title !== '') {
+          // Built on the board as it is at this keystroke, not on one taken when the dialog opened.
+          const before = options.board();
+          // The card this box belongs to, not the row it was opened on. openedAt falls back to that
+          // row for a card that has gone, and the card sitting there now is somebody else's — the
+          // subtask would hang off it, badge and progress bar and all, for work it never got. Write
+          // nothing instead; render() below finds the card gone and closes.
+          const at = selectionOf(before, openedId);
+          if (at) {
+            const id = options.makeId();
+            options.onChange(addChildCard(before, at, id, title));
+            // By key, not by row: childrenOf orders by column, so the new card is not the last one.
+            highlighted = `child:${id}`;
+          }
+        }
+        render();
+        dialog.focus();
+      };
+      // Clicking away from the input leaves it blurred with the dialog focused. Without this the
+      // dialog would still think a subtask was being named, and every key after that does nothing.
+      input.onblur = () => {
+        if (!adding) return;
+        adding = false;
+        render();
+      };
+      return input;
+    }
+
+    function startAdding(): void {
+      adding = true;
+      render();
+    }
+
     // `reveal` brings the lit row into view. Not for a write landing: it would pull you off the comment
     // you had scrolled to, back to the row you left. Nor does a write touch the last line: a refused
     // ship is written back to its column just as the reason is said there.
@@ -386,140 +416,52 @@ export function openCardDetail(options: CardDetailOptions): CardDetail {
       const board = options.board();
       const card = cardById(board, openedId);
       if (!card) return close(openedAt(board));
-      const children = childrenOf(board, card.id);
       stops = [];
       if (reveal) lastLine('');
 
       // The box being typed into, if this render is putting one back on screen.
-      let box: EditBox | null = null;
+      const addingBox = adding ? subtaskBox() : null;
+      let box: EditBox | null = addingBox;
       const editableRow = (field: WindowField, row: () => HTMLElement): HTMLElement => {
         if (editing?.field !== field) return row();
         box = editBox(field, editing.opened);
         return box;
       };
-      const heading = editableRow('title', () => titleRow(card));
-
-      const fields = document.createElement('dl');
-      fields.className = 'card-detail-fields';
-      fields.append(...cardFields(board, card, options.pullRequest(card.id)).flatMap(fieldRow));
-
-      const parts: HTMLElement[] = [fields, section('Notes'), editableRow('notes', () => notesRow(card))];
-
-      const list = document.createElement('ul');
-      list.className = 'card-detail-children';
-      list.append(...children.map((child) => {
-        const row = document.createElement('li');
-        const title = document.createElement('span');
-        title.className = 'card-detail-child-title';
-        title.textContent = child.title;
-        const where = document.createElement('span');
-        where.className = 'card-detail-child-where';
-        const at = selectionOf(board, child.id);
-        where.textContent = at ? `${board.columns[at.column].name} · ${child.priority}` : child.priority;
-        row.append(title, where);
-        stop(`child:${child.id}`, row, () => goTo(child.id));
-        return row;
-      }));
-      parts.push(section('Subtasks'));
-      if (children.length === 0 && !adding) {
-        const empty = document.createElement('p');
-        empty.className = 'card-detail-empty';
-        empty.textContent = 'No subtasks yet. n adds one.';
-        parts.push(empty);
-      } else {
-        parts.push(list);
-      }
-      if (adding) {
-        const input = document.createElement('input');
-        input.className = 'card-detail-add';
-        input.placeholder = 'Subtask title';
-        // A subtask titled in Persian turns the box round as you type.
-        input.dir = 'auto';
-        // onkeydown rather than addEventListener, for the same reason board-view.ts uses it: the tag
-        // declares it as taking a KeyboardEvent, which the listener overloads do not.
-        input.onkeydown = (event) => {
-          if (isModified(event)) return;
-          if (event.key !== 'Enter' && event.key !== 'Escape') return;
-          event.preventDefault();
-          event.stopPropagation();
-          const title = input.value.trim();
-          adding = false;
-          // An empty title adds nothing, the same way a blank card is dropped on the board.
-          if (event.key === 'Enter' && title !== '') {
-            // Built on the board as it is at this keystroke, not on one taken when the dialog opened.
-            const before = options.board();
-            // The card this box belongs to, not the row it was opened on. openedAt falls back to that
-            // row for a card that has gone, and the card sitting there now is somebody else's — the
-            // subtask would hang off it, badge and progress bar and all, for work it never got. Write
-            // nothing instead; render() below finds the card gone and closes.
-            const at = selectionOf(before, openedId);
-            if (at) {
-              const id = options.makeId();
-              options.onChange(addChildCard(before, at, id, title));
-              // By key, not by row: childrenOf orders by column, so the new card is not the last one.
-              highlighted = `child:${id}`;
-            }
-          }
-          render();
-          dialog.focus();
-        };
-        // Clicking away from the input leaves it blurred with the dialog focused. Without this the
-        // dialog would still think a subtask was being named, and every key after that does nothing.
-        input.onblur = () => {
-          if (!adding) return;
-          adding = false;
-          render();
-        };
-        box = input;
-        parts.push(input);
-      }
-
-      // The trail, oldest first, so reading down it is reading the card's history in the order it
-      // happened. This is the only screen that shows it; the board only says how many there are.
-      parts.push(section('Comments', 'card-detail-comments'));
-      card.comments?.forEach((comment, index) => {
-        const entry = document.createElement('div');
-        entry.className = 'card-detail-comment';
-        const when = document.createElement('span');
-        when.className = 'card-detail-comment-when';
-        // A comment written by hand carries no date, and one the clock cannot read says nothing
-        // rather than "Invalid Date" — the same ruling cardFields makes about a card's own stamps.
-        const age = comment.at === undefined ? null : relativeAge(comment.at);
-        when.textContent = age ?? '';
-        if (age !== null) when.title = localTime(comment.at ?? '');
-        entry.append(when, markdown(comment.body, `comment:${index}`));
-        parts.push(entry);
-      });
-      const comment = document.createElement('p');
-      comment.className = 'card-detail-add-comment';
-      comment.textContent = 'Add a comment';
-      stop('add-comment', comment, () => close(openedAt(options.board()), 'comment'));
-      parts.push(comment);
-
       // A write landing while you are typing in a box redraws this dialog under you, and
       // replaceChildren throws the box away — so what is half-typed in it is taken out first and put
       // back into the one this render drew.
       const carried = takeEdit(openBox);
+      look.draw({
+        board, card, markdown, stop, act, goTo,
+        children: childrenOf(board, card.id),
+        pullRequest: options.pullRequest(card.id),
+        title: () => editableRow('title', () => titleRow(card)),
+        notes: (empty) => editableRow('notes', () => notesRow(card, empty)),
+        addSubtask: startAdding,
+        subtaskBox: addingBox,
+        addComment: () => close(openedAt(options.board()), 'comment'),
+      });
       openBox = box;
 
-      head.replaceChildren(heading);
-      dialog.replaceChildren(...parts);
       const lit = stops.find((each) => each.key === highlighted)?.element;
       lit?.classList.add('highlighted');
       if (reveal) lit?.scrollIntoView({ block: 'nearest' });
       // Once, on the first draw: a redraw from a write landing must not pull you back up the trail.
-      if (scrollToComments) dialog.querySelector('.card-detail-comments')?.scrollIntoView({ block: 'start' });
+      if (scrollToComments) dialog.querySelector(`.${COMMENTS_HEADING}`)?.scrollIntoView({ block: 'start' });
       scrollToComments = false;
       if (!openBox) return dialog.focus();
       if (carried) return void putEditBack(openBox, carried);
       // Nothing to carry means the box was asked for just now. preventScroll, so a click halfway down a
       // long description is not answered with a jump to its caret at the end.
       openBox.focus({ preventScroll: true });
+      // It is drawn under the list, away from the lit row, and can be past the window's edge.
+      if (adding) openBox.scrollIntoView({ block: 'nearest' });
       if (editing?.caret === 'all') openBox.select();
       else if (editing) openBox.setSelectionRange(editing.caret, editing.caret);
     }
 
-    dialog.addEventListener('keydown', (event) => {
+    // On the frame: a button beside what scrolls can have the keyboard, after a drag that ended off it.
+    frame.addEventListener('keydown', (event) => {
       // An open box owns every key; its own handler ends that.
       if (adding || editing) return;
       // Nothing else claims a modified key here: renderer.ts hands every key typed inside
@@ -536,7 +478,10 @@ export function openCardDetail(options: CardDetailOptions): CardDetail {
           const { top, bottom } = dialog.getBoundingClientRect();
           const step = key === 'ArrowDown' ? 1 : -1;
           const rows = stops.map((each) => each.element.getBoundingClientRect());
-          const next = walkStep(stops.map((each) => each.key), highlighted, highlightedIndex, step, startOnScreen(rows, top, bottom, step));
+          // The title or the fields beside what scrolls are always in sight, so they say nothing about
+          // where you are reading.
+          const scrolled = rows.map((row, index) => (dialog.contains(stops[index].element) ? row : NOWHERE));
+          const next = walkStep(stops.map((each) => each.key), highlighted, highlightedIndex, step, startOnScreen(scrolled, top, bottom, step));
           // Nothing further to walk to: the key falls through to the dialog, which scrolls, so the
           // end of a long note is still reachable past its last link.
           if (next === null) return;
@@ -552,8 +497,7 @@ export function openCardDetail(options: CardDetailOptions): CardDetail {
           return stops.find((each) => each.key === highlighted)?.act();
         case 'n':
           event.preventDefault();
-          adding = true;
-          return render();
+          return startAdding();
         case 'c':
         case 'b':
         case 'r':

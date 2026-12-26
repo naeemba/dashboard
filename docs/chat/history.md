@@ -154,3 +154,6 @@ One line per merged change: date and why.
 - 2026-12-26 — The foot is one line and the plan's limits stand once on the status bar
   (chat-decision-24); the message box is never under two whole lines, where a short pane cut its
   placeholder in half
+- 2026-12-26 — A folded worker's screen, and one scrolled out of the column, draw a streamed reply
+  once they are back too: only a hidden page or view counted as out of sight, so a worker folded mid
+  turn still drew its markdown while you typed in main

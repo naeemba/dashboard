@@ -1,13 +1,16 @@
 ---
 id: 73983fd0-a70f-46d0-beea-361c4303e058
 title: "Board: choose which fields each card shows, from an eye icon on the top row"
-column: Todo
-order: 6
+column: Doing
+order: 2
 priority: medium
 milestone: v3
 parent: null
+branch: board-choose-which-fields-each-card-shows-f
+assignee: Naeem Baghi
+agent: terminal 8
 createdAt: 2026-12-23T19:19:48.452Z
-updatedAt: 2026-12-24T11:48:27.443Z
+updatedAt: 2026-12-26T00:02:58.575Z
 ---
 
 The owner wants to choose which fields show on each card on the board.

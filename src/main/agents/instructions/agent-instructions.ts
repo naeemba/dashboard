@@ -47,6 +47,7 @@ const sandboxPart = (readOnly: boolean): string => `You run in a sandbox. ${read
   + ' what is closed.';
 const PUSHING = '`git push` works as in any terminal, and so do `gh` for a project on GitHub and `glab` for one on GitLab:'
   + ' the app signs in for you.';
+const PUSHING_OF_WORKER = `${PUSHING} You push only to the branch you were started on.`;
 const NO_PUSHING = 'Pushing is turned off for this session: commit your work, and say in your last message that it is not pushed.';
 
 const MESSAGE_DURING_TURN = 'A message can reach you in the middle of a turn. Take it into account at once, and go on with your'
@@ -88,7 +89,7 @@ export function agentInstructions(session: InstructedSession): { parts: Instruct
       ...when(reader.readOnly, READ_ONLY),
       { text: sandboxPart(reader.readOnly), needs: 'sandbox' },
       // The manager is in no repository.
-      ...when(!reader.readOnly && role !== 'manager', pushing ? PUSHING : NO_PUSHING, 'sandbox'),
+      ...when(!reader.readOnly && role !== 'manager', !pushing ? NO_PUSHING : role === 'worker' ? PUSHING_OF_WORKER : PUSHING, 'sandbox'),
       { text: MESSAGE_DURING_TURN, needs: 'messageDuringTurn' },
       ...on('board', role === 'manager' ? BOARDS : changesBoard(reader) ? BOARD : commentsOnCard(reader) && reachesApp && pushing ? BOARD_TO_COMMENT : BOARD_TO_READ),
       ...on('workers', WORKERS),

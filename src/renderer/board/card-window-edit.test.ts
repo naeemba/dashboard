@@ -12,11 +12,15 @@ describe('windowEditKey', () => {
     expect(windowEditKey('notes', key('Enter'))).toBeNull();
   });
 
-  it('saves either on Ctrl+Enter or Cmd+Enter, and on no other modified Enter', () => {
+  it('saves a title on Shift+Enter too, where a description takes a new line', () => {
+    expect(windowEditKey('title', key('Enter', { shiftKey: true }))).toBe('save');
+    expect(windowEditKey('notes', key('Enter', { shiftKey: true }))).toBeNull();
+  });
+
+  it('saves either on Ctrl+Enter or Cmd+Enter, and on neither with another modifier held', () => {
     for (const field of ['title', 'notes'] as const) {
       expect(windowEditKey(field, key('Enter', { ctrlKey: true }))).toBe('save');
       expect(windowEditKey(field, key('Enter', { metaKey: true }))).toBe('save');
-      expect(windowEditKey(field, key('Enter', { shiftKey: true }))).toBeNull();
       expect(windowEditKey(field, key('Enter', { ctrlKey: true, altKey: true }))).toBeNull();
       expect(windowEditKey(field, key('Enter', { ctrlKey: true, shiftKey: true }))).toBeNull();
     }
@@ -40,6 +44,10 @@ describe('windowEditChange', () => {
   it('writes the title or the description on the card named, trimmed', () => {
     expect(after('title', 'Other', ' Renamed ')).toMatchObject({ title: 'Renamed' });
     expect(after('notes', '', 'One\n\nTwo\n')).toMatchObject({ notes: 'One\n\nTwo' });
+  });
+
+  it('keeps a title on one line, whatever was pasted into it', () => {
+    expect(after('title', 'Other', 'One\r\n  two\n\nthree  four\n')).toMatchObject({ title: 'One two three  four' });
   });
 
   it('clears a description, and refuses a blank title rather than dropping the card', () => {

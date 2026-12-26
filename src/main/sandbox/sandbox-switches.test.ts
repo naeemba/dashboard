@@ -198,8 +198,15 @@ describeInSandbox('the sandbox\'s switches', () => {
     const world = makeWorld();
     mkdirSync(path.join(world.home, '.aws'));
     write(path.join(world.home, '.aws/credentials'), 'secret\n');
-    const commands = { ssh: 'cat ~/.ssh/id_test', aws: 'cat ~/.aws/credentials' };
-    expect(await tried(world, world.request('worker'), commands)).toEqual({ ssh: false, aws: false });
-    expect(await tried(world, world.request('worker', { readableKeys: true }), commands)).toEqual({ ssh: true, aws: true });
+    write(path.join(world.home, '.gh-work/hosts.yml'), 'secret\n');
+    write(path.join(world.home, '.glab/config.yml'), 'secret\n');
+    write(path.join(world.home, 'clusters/work.yaml'), 'secret\n');
+    const more = { environment: {
+      ...world.request('worker').environment, GH_CONFIG_DIR: path.join(world.home, '.gh-work'), GLAB_CONFIG_DIR: path.join(world.home, '.glab'),
+      KUBECONFIG: path.join(world.home, 'clusters/work.yaml'),
+    } };
+    const commands = { ssh: 'cat ~/.ssh/id_test', aws: 'cat ~/.aws/credentials', gh: 'cat "$GH_CONFIG_DIR/hosts.yml"', glab: 'cat "$GLAB_CONFIG_DIR/config.yml"', kube: 'cat "$KUBECONFIG"' };
+    expect(await tried(world, world.request('worker', {}, more), commands)).toEqual({ ssh: false, aws: false, gh: false, glab: false, kube: false });
+    expect(await tried(world, world.request('worker', { readableKeys: true }, more), commands)).toEqual({ ssh: true, aws: true, gh: true, glab: true, kube: true });
   });
 });

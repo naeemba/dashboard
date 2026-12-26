@@ -596,6 +596,9 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
   to the same base. Every `--worktree` worker, 2:1 too with nobody beside it, is asked to pull
   before it pushes and tell main the commit it pushed, since a later one may push to that base. A
   worker still making its worktree is not named yet.
+- Given the same with `--agent`, then the worker is asked to leave the base to main and name its
+  branch and last commit, and the reply says so: the sandbox lets it push only to its own branch
+  (sandbox-decision-11), so a commit of its own on the base would never come.
 - Given `pane start --name "cache study" "research the cache"`, when it starts in 2:2, then 2:2's
   bar, the status bar and `pane list` call it `cache study · terminal 3`; with no `--name` it is
   `research the cache`, and with `--card` the card's title. A queued start keeps its `--name`.

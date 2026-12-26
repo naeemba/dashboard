@@ -94,11 +94,12 @@ its own outside, built from the branch, the remote and known options. Looked at 
 is a second one: the app would have to know every option, run the hook with the input git gives it,
 and print what git would have printed. An option it does not know is refused or, worse, lost.
 
-git has a place for this: with `remote.<name>.vcs` set, it starts a helper of ours in place of ssh
-or its HTTPS part. So the agent's git runs in the sandbox as ever, hook and all, and the helper
-hands only the connection to the app. The words that go out are `git-receive-pack` and a path the
-app took from the closed config. It keeps what the card asked: hooks stay in the sandbox, none runs
-outside, and nothing of the agent's command line gets there.
+git has a place for this: it starts a helper of ours in place of ssh or its HTTPS part (how it is
+told to is sandbox-decision-10; at first it was `remote.<name>.vcs`). So the agent's git runs in the
+sandbox as ever, hook and all, and the helper hands only the connection to the app. The words that
+go out are `git-receive-pack` and a path the app took from the closed config. It keeps what the card
+asked: hooks stay in the sandbox, none runs outside, and nothing of the agent's command line gets
+there.
 
 It also gives what the plan left out. Fetching from a private repository needs the same hidden
 sign-in, and `git fetch` is as common in the logs of this project's workers as a push.
@@ -205,3 +206,53 @@ refused.
 
 The text is replaced and the field stays, so an agent reads why it has no token and does not look
 for another way.
+
+## sandbox-decision-10: An agent reads any repository beside the project's, pushes only to the closed config's, and the way in is the environment
+
+2026-12-26. The door knew only the addresses of the project's remotes, so a private clone and a
+submodule failed for the sign-in.
+
+**Reading is by server.** `gh api` already reads whatever the person may read, so a clone shows an
+agent nothing new. The other way was to ask the person for each repository; the card rules that out.
+A server is a name with a port and, for ssh, a user. A port alone is another program there, which an
+agent may have started itself when the project's remote is on this machine.
+
+**Pushing is by address**, and stays so. By server, an agent that read something harmful could push
+to any other project of the person's (sandbox-decision-6). A submodule's address counts only from
+the project's own config: `.gitmodules` and the submodule's config are files an agent writes.
+
+**The way in is the environment**: `GIT_SSH_COMMAND` and `GIT_EXEC_PATH`, set by the `git` on the
+agent's `PATH`. Three others were looked at:
+
+- `remote.<name>.vcs`, as it was: it goes by a remote's name, and a clone has none yet. Given with
+  `-c` it would reach a submodule's `origin` as well, also one on another forge, where git has to go
+  by itself.
+- `url.dashboard::<address>.insteadOf`: it loses to a person's own rule of the same length, such as
+  the common one from `https://github.com/` to `git@github.com:`, and git then prints
+  `dashboard::https://...` for a remote.
+- `git clone -c`: the setting stays in the new clone, and the person's own `git fetch` there fails.
+
+What it costs: a folder of about 190 links for each agent, and that the agent's git is the one the
+app finds for itself, never one in a folder an agent may write.
+
+## sandbox-decision-11: A worker pushes only to the branch it was started on, and the app reads the references git sends
+
+2026-12-26. With pushing open a worker could push to any branch. Pushed to the branch of a card that
+no agent in the sandbox worked on, its commits were reviewed by the app without anybody's yes, which
+runs them with the person's rights (workers-decision-26). Pushed to main, they were merged.
+
+The other way was to hold back the review: record who pushed to which branch, and ask before each
+use of one. Everything that takes a branch for the person's would have to ask, also what is built
+later. One place refuses the push instead, as `workerMerging` limits a merge to the same branch
+(sandbox-decision-6).
+
+- **Checked on the connection, not on the command.** An agent can speak to the socket without our
+  `git`. Over HTTPS git names each reference in a line of its own. Over SSH they stand in the first
+  packets of the push, before the objects, so the app reads those and passes on only whole ones of
+  the form git writes. The server acts after the last of them, so nothing is half done.
+- **A signed push over SSH is refused.** Its references stand in another form, which would be a
+  second one to read right. Over HTTPS it never worked.
+- **In a submodule the same name counts.** It can be a project with cards of its own.
+- **No tag.** It is nobody's branch, but it often starts a release.
+- **No switch of its own.** It is a part of what `pushing` opens. Main pushes anywhere, and with the
+  sandbox off nothing here holds.

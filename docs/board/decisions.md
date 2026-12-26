@@ -607,3 +607,39 @@ opens no list. The comment trail stays append-only: its Add a comment row opens
 the board's comment box, as c does. The branch and the pull request number are
 the app's to write, so a click copies one and opens the other, and b and r go
 out to their boxes on the board.
+
+## board-decision-18: Only the cards on screen are laid out
+
+**A card off screen is skipped by `content-visibility: auto`, and a board on a hidden page or view
+is `display: none`.** Every card used to be laid out wherever it was, so arriving on a board of 790
+froze for half a second, and one drawer toggle with six boards drawn froze for ten: each pane's fit
+measures itself, which lays out every board again. The other views stay laid out while hidden
+because their terminals are measured; a board holds none.
+
+A skipped card has a guessed height, 220px, about what a card with a description takes. Its real one
+comes only once it is near the screen, which moves the cards beside it. So the scroll to the
+selected card runs twice, the second time after that layout and before the paint. Scrolled once, a
+dropped card sat 69px past the foot of its column.
+
+Drawing only the rows on screen by hand was the other way. It needs its own scroll bar arithmetic
+and its own answer for a drag over cards that are not there; the browser does both here.
+
+## board-decision-19: In the v3 look the card reads on the left and its fields stand on the right
+
+**With `appearance.v3` on, the card's window has two columns: title, description, subtasks and
+activity, and beside them the fields, each a glyph and a value with no label, in named groups.** The
+owner approved it as a mockup on 2026-12-23 (card a8c7f3db, comments 3 and 4), after Linear. The
+fields stay in sight while a long description or trail scrolls.
+
+It is a second drawing and not a second window. `board-detail.ts` keeps the arrows, the clicks, the
+boxes and the writes, and hands a look what to draw (`card-window-look.ts`):
+`card-window-classic.ts` with the setting off, `card-window-v3.ts` with it on. So board-decision-17
+holds in both, and the classic one is deleted in one file when the new look ships.
+
+The arrows walk title, fields, description, subtasks, trail, the order they had when the fields sat
+above the description: the column would otherwise be past every comment on the card. The rows are
+the base parts' buttons but never hold the keyboard, or the Page keys would scroll the fields
+instead of the card.
+
+The title and the description are not the base part `editableText`: there Escape saves, and here it
+cancels.

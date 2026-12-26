@@ -6,9 +6,9 @@ export type GitWords = { before: string[]; verb: string; words: string[] };
 // Of git itself, before the command.
 export const BEFORE_WITH_VALUE = ['-C', '-c', '--git-dir', '--work-tree', '--namespace', '--config-env', '--attr-source'];
 
-// The commands that reach a remote, and the ones that can write the working folder's files (wishOf).
+// The commands the helper has a part in: a push for its `-u`, and the ones that can write the working folder's
+// files (wishOf).
 export const PUSH = 'push';
-export const REACHES_REMOTE = [PUSH, 'fetch', 'pull', 'ls-remote', 'remote'];
 export const WRITES_FILES = ['merge', 'pull', 'rebase', 'reset', 'switch', 'checkout', 'cherry-pick', 'revert'];
 
 export function gitWords(all: readonly string[]): GitWords {

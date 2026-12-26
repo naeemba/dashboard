@@ -91,3 +91,8 @@ One line per merged change: date and why.
 - 2026-12-26 — Each worker and main is a card with a header band and a state dot, 8px apart, 12px of
   room inside, the one with the keyboard brighter (panes-decision-11): stacked workers ran into each
   other
+- 2026-12-26 — A pane host that cannot start is no longer waited for: with no `$SHELL`, or no
+  `node` to run it on, the first project took five seconds to open, and nothing said why
+- 2026-12-26 — An agent started in a new pane no longer reads as ended: the end of the plain shell
+  it replaced, on its way as the agent was spawned, was taken for the agent's, so main was told a
+  worker still at work was killed by SIGHUP

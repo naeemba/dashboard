@@ -1,5 +1,6 @@
 import type { Board } from '../../shared/board/board';
 import { sameBoard } from '../../shared/board/board-merge';
+import { isPushRefusal } from '../door/pushed-refs';
 import { blockingChanges } from '../ship/ship';
 import { namedFiles } from '../../shared/ship/named-files';
 import { cardMoves, moveText } from './card-moves';
@@ -31,7 +32,7 @@ export const PUSH_TIMEOUT = 30_000;
 // fail the same way every time, nor a fetch that ran out of time: offline on a train, three of those
 // is half a minute before the command answers.
 export function droppedConnection(gitMessage: string): boolean {
-  return /Connection (closed|reset)|early EOF|unexpected disconnect|kex_exchange_identification/i.test(gitMessage);
+  return !isPushRefusal(gitMessage) && /Connection (closed|reset)|early EOF|unexpected disconnect|kex_exchange_identification/i.test(gitMessage);
 }
 
 // Whether a push was killed on PUSH_TIMEOUT, in gitFailure's words. Unlike a fetch that ran out of
