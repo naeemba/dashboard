@@ -239,6 +239,8 @@ export function startCore(ports: CorePorts) {
   // why the socket is this run's own.
   const buildFolder = unpacked(path.join(paths.app, '.vite', 'build'));
   const refreshSkills = skillRefresh({ packaged, home, claudeFolder: claudeFolder(process.env, home), userData }, buildFolder, (message) => logStore.log({ level: 'warn', kind: 'app', message }));
+  // Its hooks run the guard from ~/.claude, so that is written first (skills-decision-6).
+  const beforeClaudeStarts = () => refreshSkills(true);
   const commands = keptCommands(buildFolder, path.join(userData, 'commands'), (message) => logStore.log({ level: 'warn', kind: 'app', message }));
   const sessionSocket = sessionSocketPath(process.platform, socketsFolder(process.platform, userData, temporary), process.pid);
   const paneEnvironment = environmentForPanes(process.env, commands, sessionSocket, userData, packaged ? process.execPath : null);
@@ -567,7 +569,7 @@ export function startCore(ports: CorePorts) {
     platform: process.platform, shellCommand: () => shellCommand, userData, workerOff: workerOffNow, newSession: sessionIndex.launched, ranAs: sessionIndex.ranAs,
     startedWith: sessionIndex.choiceOf, defaults: () => settings.workers, forgetAnswers: forgetPane, mainsWorkers,
     commands: terminalCommands, setPaneCommand, shells, spawn: panes.spawn,
-    agentStarted: (id) => { refreshSkills(true); agentsAtWork.started(id, now()); }, startScreen: workerScreens.start,
+    agentStarted: (id) => { beforeClaudeStarts(); agentsAtWork.started(id, now()); }, startScreen: workerScreens.start,
     log: (draft) => logStore.log(draft),
     project: projectIn, agents: agents.panes, openPanes, drop: dropPane, changed: () => panesChanged(), scopeOf: (id) => panes.scopeUnits.get(id), stopScope,
     endClaim: (projectPath, index) => worktrees.takePane(projectPath, index, ''),
@@ -584,7 +586,7 @@ export function startCore(ports: CorePorts) {
   });
   const chats = registerChatSessions(table, {
     send: (slot, event) => { sendToRenderer('chat:receive', slot, event); workerScreens.observe(slot, event); },
-    projectPath: (slot) => workerScreens.directoryOf(slot) ?? agents.panes.directoryOf(slot) ?? projectIn(slot)?.path, isRunners: (slot) => agents.panes.has(terminalId(slot, MAIN_INDEX)), worker: workerScreens.session, hosted: workerScreens.host.query, kept: workerScreens.host.kept, environment: paneEnvironment, leases, userData, saved: { conversations: kept.rows('main-conversations'), contexts: kept.rows('main-contexts') }, mail, personSpoke: mail.personSpoke, workerAgent: (projectPath) => agents.agentFor('worker', projectPath)?.agent ?? null, workerOff: workerOffNow, scoped: (request) => { refreshSkills(true); return scopes.whenReady(request); },
+    projectPath: (slot) => workerScreens.directoryOf(slot) ?? agents.panes.directoryOf(slot) ?? projectIn(slot)?.path, isRunners: (slot) => agents.panes.has(terminalId(slot, MAIN_INDEX)), worker: workerScreens.session, hosted: workerScreens.host.query, kept: workerScreens.host.kept, environment: paneEnvironment, leases, userData, saved: { conversations: kept.rows('main-conversations'), contexts: kept.rows('main-contexts') }, mail, personSpoke: mail.personSpoke, workerAgent: (projectPath) => agents.agentFor('worker', projectPath)?.agent ?? null, workerOff: workerOffNow, scoped: (request) => { beforeClaudeStarts(); return scopes.whenReady(request); },
     conversation: sessionIndex.mainIs, remembered: sessionIndex.mainRemembers, runningInPane: sessionIndex.inPane,
     // Called only once a session runs, by which time the session command's answers are set up below.
     heard: (slot, sender) => { workerAnswers.heard(slot, sender); followPullRequests(slot); },
