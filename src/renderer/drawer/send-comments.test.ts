@@ -37,12 +37,13 @@ function messageBox(pane: string, typed = '', { refuses = false } = {}) {
 }
 
 function sender(boxes: Record<string, ChatView['box'] | undefined>, first: CommentAgent | Refused) {
-  const at = { agent: first };
+  // The agent at work in each folder that has one of its own, `agent` in any other.
+  const at: { agent: CommentAgent | Refused; in: Record<string, CommentAgent | Refused> } = { agent: first, in: {} };
   const typed = vi.fn<DashboardBridge['sendComments']>(async () => at.agent);
   const said: string[] = [];
   const landed: number[] = [];
   const made = commentSender({
-    bridge: { readChanges: async () => ({ branch: 'fix', base: 'origin/main', files: [] }), commentAgent: async () => at.agent, sendComments: typed },
+    bridge: { readChanges: async () => ({ branch: 'fix', base: 'origin/main', files: [] }), commentAgent: async (_slot, root) => at.in[root] ?? at.agent, sendComments: typed },
     boxOf: (_page, pane) => boxes[pane],
     landed: (_page, index) => landed.push(index), report: (message) => said.push(message), notice: (message) => said.push(message),
   });
@@ -111,15 +112,38 @@ describe('commentSender', () => {
     expect([landed, waiting()]).toEqual([[2], []]);
   });
 
-  it('sends a terminal those of the branch checked out, and from its own button all it has', async () => {
-    const { put, made, send, typed } = sender({}, { pane: '0:2' });
+  it('sends a terminal all it has by the key, one from a branch it has left alone too', async () => {
+    const { put, send, typed } = sender({}, { pane: '0:2' });
     await put(comment('a'), comment('old', { branch: 'before' }));
     await send();
-    expect([typed.mock.calls[0][2].includes('old.ts'), on('0:2')]).toEqual([false, ['old']]);
-    made.send(page, '/w', '0:2');
-    await nextTurn();
-    expect(typed.mock.calls[1][2]).toMatch(/### old\.ts:1, branch before\n/);
+    expect(typed.mock.calls[0][2]).toMatch(/### a\.ts:1, branch fix\n[^]*### old\.ts:1, branch before\n/);
+    await put(comment('older', { branch: 'before' }));
+    await send();
+    expect(typed.mock.calls[1][2]).toMatch(/### older\.ts:1, branch before\n/);
     expect(waiting()).toEqual([]);
+  });
+
+  it('sends a terminal all it has from its own button, while it is at work in the folder of any', async () => {
+    const { put, made, at, typed } = sender({}, { pane: '0:2' });
+    await put(comment('old', { root: '/before' }), comment('a'));
+    at.in['/before'] = { pane: '0:0' };
+    made.send(page, '/before', '0:2');
+    await nextTurn();
+    expect(typed.mock.calls.map(([, root, text, focused]) => [root, text.match(/### \w+/g), focused])).toEqual([['/w', ['### old', '### a'], '0:2']]);
+    expect(waiting()).toEqual([]);
+  });
+
+  it('sends none from a terminal\'s own button to main or another worker', async () => {
+    const { box, sent } = messageBox('0:0', 'a draft of mine');
+    const { put, made, at, typed, said } = sender({ '0:0': box }, { pane: '0:2' });
+    await put(comment('a'));
+    for (const pane of ['0:0', '0:3']) {
+      at.agent = { pane };
+      made.send(page, '/w', '0:2');
+      await nextTurn();
+    }
+    expect([sent, typed.mock.calls, on('0:2')]).toEqual([[], [], ['a']]);
+    expect(said).toEqual(Array(2).fill('The comments were not sent: terminal 3 is not at work in their folder any more. S in that folder\'s changes sends them'));
   });
 
   it('sends none behind a slash command in the box', async () => {

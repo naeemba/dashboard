@@ -39,22 +39,16 @@ describe('commentChips', () => {
     expect([on(), sent(), told.mock.calls.length]).toEqual([[], ['a', 'b'], 2]);
   });
 
-  it('sends only the ones asked for, and leaves the rest on the pane', () => {
-    const { made, on } = chips('a', 'b');
-    const message = made.leave('0:2', '', [comment('b')]);
-    message.settled(true);
-    expect([message.text.includes('a.ts'), on()]).toEqual([false, ['a']]);
-  });
-
   it('leaves a pane that is gone, so the next one with its number gets none of them', () => {
-    const { store, made, on, sent } = chips('a', 'b');
+    const { store, made, on, sent } = chips('a');
     const told = vi.fn();
     made.onChange('0:2', told);
-    const message = made.leave('0:2', '', [comment('a')]);
+    const message = made.leave('0:2', '');
     message.settled(true);
-    told.mockClear();
-    made.place('c', '0:3', null);
-    store.put(comment('c'));
+    for (const [id, pane] of [['b', '0:2'], ['c', '0:3']]) {
+      made.place(id, pane, null);
+      store.put(comment(id));
+    }
     told.mockClear();
     made.forget('0:2');
     store.put(comment('b', 'reworded'));

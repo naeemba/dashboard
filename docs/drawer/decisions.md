@@ -506,6 +506,9 @@ only in the message that goes.
 - **A worker in a terminal has the chips in the foot of its frame**, under the program's prompt,
   which can hold none and cannot be read back. Enter in that prompt is the program's, so the
   strip's button or S types the comments out, through pane.comment, still the person's own words.
+  Either takes the whole strip: S sent only the branch checked out there, so a comment from the
+  branch before was the mouse's alone. The button never sends to another pane: it once took a
+  worker's old chips to main and sent the draft in main's box with them.
 - **Which pane a comment is for is not kept across a restart**, since the agent may have gone, nor
   past the pane: the next worker opened takes its number. The send key asks again and takes every
   waiting one.
