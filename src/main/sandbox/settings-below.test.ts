@@ -6,6 +6,7 @@ import { git, useGitTestEnvironment } from '../board/create-task-git-fixture';
 import { write } from './sandbox-fixture';
 import type { SettingsPath } from './sandbox-request';
 import { MOST_OF_EACH } from './settings-below';
+import { MOST_ENTRIES } from './settings-behind';
 import { looked, place, titles } from './turn-check-fixture';
 
 useGitTestEnvironment();
@@ -109,6 +110,33 @@ describe.skipIf(process.platform !== 'linux')('settings of agents below the proj
     chmodSync(path.join(project, 'closed'), 0o755);
   });
 
+  it.skipIf(process.getuid?.() === 0)('are not called changed where a folder was closed, until a look has been in it', async () => {
+    const { project, check } = await started((at) => {
+      write(path.join(at, 'closed/.agent.json'), '{}\n');
+      chmodSync(path.join(at, 'closed'), 0o000);
+    });
+    chmodSync(path.join(project, 'closed'), 0o755);
+    const [{ description }, ...more] = await looked(check);
+    expect(more).toEqual([]);
+    expect(description).toContain('New, or not looked at before: closed/.agent.json.');
+    expect(description).not.toContain('Changed since');
+    write(path.join(project, 'closed/one/.agent.json'), 'mine\n');
+    expect((await looked(check))[0].description).toContain('told: closed/one/.agent.json.');
+  });
+
+  it('are not called changed where a folder of them had too much in it', async () => {
+    const skills = 'packages/api/.agent/skills';
+    const { project, check } = await started((at) => {
+      for (let index = 0; index <= MOST_ENTRIES; index += 1) write(path.join(at, skills, String(index)), '');
+    });
+    expect(check.notes).toEqual([expect.stringContaining(`${skills} is a folder with too much in it`)]);
+    for (let index = 1; index <= MOST_ENTRIES; index += 1) rmSync(path.join(project, skills, String(index)));
+    const [{ description }, ...more] = await looked(check);
+    expect(more).toEqual([]);
+    expect(description).toContain(`New, or not looked at before: ${skills}/0.`);
+    expect(description).not.toContain('Changed since');
+  });
+
   const tooMany = (project: string): string => `${project} is a folder with more than ${MOST_OF_EACH} folders, links or settings in it`;
 
   it('are still looked for near the top when one folder there has too many in it', async () => {
@@ -139,6 +167,16 @@ describe.skipIf(process.platform !== 'linux')('settings of agents below the proj
     expect(description).not.toContain('Changed since');
     write(path.join(project, 'many/2/.agent.json'), 'mine\n');
     expect((await looked(check))[0].description).toContain('told: many/2/.agent.json.');
+  }, 60_000);
+
+  it('are called changed once a look has reached everything, also one with nothing to tell', async () => {
+    const { project, check } = await started((at) => {
+      for (let index = 0; index <= MOST_OF_EACH; index += 1) mkdirSync(path.join(at, `many/${index}`), { recursive: true });
+    });
+    rmSync(path.join(project, 'many'), { recursive: true });
+    expect(await looked(check)).toEqual([]);
+    write(path.join(project, 'packages/.agent.json'), 'mine\n');
+    expect((await looked(check))[0].description).toContain('Changed since you were last told: packages/.agent.json.');
   }, 60_000);
 
   it('are looked for past a folder with too many links, which hold up nothing else', async () => {

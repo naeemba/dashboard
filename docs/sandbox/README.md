@@ -218,9 +218,11 @@ app closed ([when, and how the person hears of it](../agents/README.md#the-runne
   `.opencode` and the like the files the recipe names count, skills among them. A link is
   followed, also one to a folder that the agent may write outside the project. The nearest 20,000
   folders, 20,000 links and 20,000 settings are looked at, and a look that leaves some out says so.
-  Settings that are new to the look after such a one are told as "New, or not looked at before", as
-  they can have been there all along. A folder of the person's that cannot be opened is named. With
-  `agentSettings` open, or a project that is only read, nothing is looked for.
+  A folder of the person's that cannot be opened is named. With `agentSettings` open, or a project
+  that is only read, nothing is looked for.
+- **What is new to the look after one that could not see everything**, past a limit or in a folder
+  that could not be opened, is told as "New, or not looked at before", as it can have been there all
+  along. So behind links too.
 - **Hooks are read from the disk**, never asked of git: an agent can write what git answers from.
   All files of the folder `core.hooksPath` names count, with their mode, and for a link where it
   leads. For Husky 9's `.husky/_` it is the folder above. One outside the project is closed, not

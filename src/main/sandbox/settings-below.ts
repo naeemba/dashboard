@@ -2,7 +2,6 @@ import { readdir } from 'node:fs/promises';
 import path from 'node:path';
 import { setImmediate } from 'node:timers/promises';
 import { followed } from '../app/real-path';
-import { entryOf } from './last-shown';
 import { statsOf } from './ordinary-file';
 import type { SettingsPath } from './sandbox-request';
 import type { SettingsBelow } from './sandbox-rules';
@@ -81,8 +80,5 @@ export async function readBelow(below: SettingsBelow, top: string, reach: Reach,
     found.files[folder] = { is: `a folder with more than ${MOST_OF_EACH} folders, links or settings in it, so a change past the nearest ${MOST_OF_EACH} of each is not told`, isClosedFolder: true, foundBy: [folder] };
     found.order = [folder, ...found.order.filter((name) => name !== folder)];
   }
-  return {
-    ...toBehind(found, `An agent started in a folder below ${folder} reads the settings there, and they can name commands.`),
-    wasCutShort: entryOf(known, folder) !== undefined,
-  };
+  return toBehind(found, `An agent started in a folder below ${folder} reads the settings there, and they can name commands.`);
 }
