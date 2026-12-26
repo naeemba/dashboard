@@ -32,8 +32,9 @@ const pause = (milliseconds: number): Promise<void> => new Promise((resolve) => 
 const text = (value: string): Fields => ({ type: 'text', text: value });
 const USAGE = { totalTokens: 12, inputTokens: 10, outputTokens: 2 };
 // What a test starts it with, in its environment: the models it has, whether the person is signed in and how
-// its account's limit stands, and whether it takes instructions at system level. The first model has no efforts.
-const { STAND_IN_MODELS, STAND_IN_SIGN_IN, STAND_IN_LIMIT = 'available', STAND_IN_INSTRUCTIONS } = process.env;
+// its account's limit stands, whether it takes instructions at system level, and in which words it refuses a
+// session that needs a sign-in. The first model has no efforts.
+const { STAND_IN_MODELS, STAND_IN_SIGN_IN, STAND_IN_LIMIT = 'available', STAND_IN_INSTRUCTIONS, STAND_IN_REFUSAL = 'Authentication required' } = process.env;
 const models = STAND_IN_MODELS?.split(',') ?? [];
 let [model] = models;
 let effort = 'low';
@@ -50,8 +51,9 @@ const limits = () => ({ pools: [{ poolId: 'plan', label: 'Plan', state: STAND_IN
 // A set of the model leaves the mode, but for one called `slips`, and `sticks`, which takes no other mode
 // after it. A new session has "auto".
 let modeNow = 'auto';
+const askSignIn = (): void => { if (STAND_IN_SIGN_IN === 'needed') throw new kit1.RequestError(-32000, STAND_IN_REFUSAL); };
 const newOptions = (): never => {
-  if (STAND_IN_SIGN_IN === 'needed') throw new kit1.RequestError(-32000, 'Authentication required');
+  askSignIn();
   [model] = models;
   effort = 'low';
   modeNow = 'auto';
@@ -261,6 +263,7 @@ function serveVersion1(): kit1.AgentApp {
     .onRequest('session/new', ({ params }) => ({ sessionId: added(randomUUID(), params.systemPrompt), configOptions: newOptions() }))
     .onRequest('auth/status', signInState)
     .onRequest('session/load', async ({ params, client }) => {
+      askSignIn();
       known(params.sessionId);
       added(params.sessionId, params.systemPrompt);
       await replay(params.sessionId, client);

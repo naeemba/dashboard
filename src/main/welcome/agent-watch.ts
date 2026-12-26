@@ -1,6 +1,6 @@
 import type { WelcomeAgent, WelcomeModel } from '../../shared/welcome/welcome';
 import type { OfferAnswer } from '../agents/profiles/agent-offer';
-import { installCommand, type AgentRecipe } from '../agents/recipes/recipe';
+import type { AgentRecipe } from '../agents/recipes/recipe';
 
 // Which agents are on this machine and what each has, kept up to date while the welcome screen or a menu of
 // agents looks. A read waits for the look at which are installed, and never for an agent's answer, and none is
@@ -67,10 +67,9 @@ function shown(recipe: AgentRecipe, { installed, answer }: Known): WelcomeAgent 
     state: installed === false ? 'missing' : offer !== null ? 'ready' : refusal === null ? 'looking' : refusal.signedOut === true ? 'signed-out' : 'cannot-start',
     isSignedIn: offer?.signedIn === true,
     reason: refusal?.refused ?? null,
-    // No recipe says either yet. The list words both, and never chooses an untried agent itself.
-    isUntried: false, signInNote: null,
-    signIn: [recipe.program, ...recipe.signIn.arguments].join(' '),
-    install: installCommand(recipe), installNote: recipe.installNote ?? null,
+    isUntried: recipe.untried === true,
+    signIn: recipe.signIn.command, signInNote: recipe.signIn.note ?? null,
+    install: recipe.install, installNote: recipe.installNote ?? null,
     needsModel: recipe.needsModel,
     models: (offer?.models ?? []).map((id): WelcomeModel => ({ id, goesTo: goesTo(id, recipe) })),
   };

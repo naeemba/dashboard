@@ -43,6 +43,9 @@ signed in.
 | Cannot start | With the reason, as `dashboard profile` words it |
 | Not installed | With the command that installs it |
 
+An agent whose recipe says `untried` ([Antigravity](../agents/README.md#antigravity)) also says "Not
+tried yet" on its row, and is never chosen for you.
+
 An agent whose recipe says `needsModel` opens a list of its models, each with who gets your code
 (`modelHosts` in the recipe), and cannot be left without one. "Sent to" names the part before the
 first `/`; one the recipe does not know is shown as it is written.

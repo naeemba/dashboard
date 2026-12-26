@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { OfferAnswer } from '../agents/profiles/agent-offer';
+import { antigravity } from '../agents/recipes/antigravity';
 import { claude } from '../agents/recipes/claude';
 import { opencode } from '../agents/recipes/opencode';
 import { agentWatch } from './agent-watch';
@@ -40,6 +41,15 @@ describe('the agents the welcome screen lists', () => {
       claude: { state: 'looking', signIn: 'claude-agent-acp --cli auth login --claudeai' },
       opencode: { state: 'missing', install: 'npm install -g opencode-ai' },
     });
+  });
+
+  it('say of one nobody has tried that it is so, and why its sign-in has to be run', async () => {
+    const watch = agentWatch({ recipes: [claude, antigravity], isInstalled: async () => false, ask: () => new Promise<never>(() => undefined), now: () => 0 });
+    const { install, signIn: { command, note } } = antigravity;
+    expect(await watch.read()).toMatchObject([
+      { id: 'claude', isUntried: false, signInNote: null, installNote: claude.installNote },
+      { id: 'antigravity', isUntried: true, signIn: command, signInNote: note, install, installNote: null },
+    ]);
   });
 
   it('say they are signed in only where the agent does, and where a model sends the code', async () => {

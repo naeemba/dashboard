@@ -1,6 +1,6 @@
 import path from 'node:path';
 import type { Content, Question, QuestionAnswer, SessionSetting } from '../../shared/agents/agent-record';
-import type { OfferAnswer, OfferQuestion } from '../agents/profiles/agent-offer';
+import type { AgentToSignIn, OfferAnswer, OfferQuestion } from '../agents/profiles/agent-offer';
 import type { InstructionPart } from '../agents/instructions/instruction-parts';
 import type { PermissionLevel } from '../agents/profiles/profile';
 import { hashed } from '../app/hashed';
@@ -35,7 +35,7 @@ export type AnsweredQuestion = { question: Question; answer: QuestionAnswer };
 
 // Everything the runner has to know of a session. It knows no recipe and no project: the app has
 // turned both into this, so an older runner misses nothing a newer recipe says.
-export type AgentStart = {
+export type AgentStart = AgentToSignIn & {
   // Ours, not the agent's: it names the spool.
   session: string;
   // The last number the records have of it. The spool goes on from there.
