@@ -210,3 +210,9 @@ export function startsWhenShown(pane: { started: boolean; exited: boolean }): bo
 export function closeQuestion(label: string, exited: boolean): string | null {
   return exited ? null : `Close ${label}? What runs in it stops.`;
 }
+
+// The page whose main session the pane is, or null for a worker pane.
+export function mainSlotOf(pane: string): number | null {
+  const { slot, index } = paneFromId(pane);
+  return index === MAIN_INDEX ? slot : null;
+}

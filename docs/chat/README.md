@@ -1,6 +1,7 @@
 # Chat
 
-The Claude screen: the project's main session, an Agent SDK `query()` kept open
+The Claude screen: the project's main session, unless you chose [another agent for
+it](../agents/README.md#main-its-workers-and-the-manager), an Agent SDK `query()` kept open
 per project and drawn as HTML over a prompt box. It asks for tool permissions
 itself, runs slash commands, rewinds to an earlier prompt, and shows images,
 PDFs and the agents Claude has running.

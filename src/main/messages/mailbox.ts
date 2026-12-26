@@ -19,6 +19,10 @@ export type MailboxPorts = {
   store: MessageStore;
   // How the session at the address is given a prompt now, or null while there is none there.
   reach(to: Address): Hand | null;
+  // Whether the agent there is in the sandbox, by what sits there now.
+  isInSandbox(at: Address): boolean;
+  // What agents in the sandbox had written for the session there was dropped.
+  dropped(to: Address): void;
 };
 
 export type Mailbox = ReturnType<typeof mailbox>;
@@ -28,7 +32,7 @@ const isSlashCommand = (content: ChatContent) => content[0]?.type === 'text' && 
 
 const block = (text: string): ChatContent[number] => ({ type: 'text', text });
 
-export function mailbox({ store, reach }: MailboxPorts) {
+export function mailbox({ store, reach, isInSandbox, dropped }: MailboxPorts) {
   // Written in this run and not due yet: a worker's report waiting for its main's turn to end
   // (draft). Not kept, so after a restart a draft goes out like any other.
   const drafts = new Set<string>();
@@ -53,6 +57,9 @@ export function mailbox({ store, reach }: MailboxPorts) {
   function deliver(to: Address): void {
     const hand = reach(to);
     if (hand === null) return;
+    // It was let through to an agent that may do no more than its writer. A page's main can be the person's own
+    // Claude screen by now, which would do what it says with all their rights (messages-decision-8).
+    if (!isInSandbox(to) && store.dropFromSandbox(to)) dropped(to);
     for (const message of store.outgoing(to, 'wakes')) if (!drafts.has(message.key)) handOver(to, message, hand);
   }
 
@@ -61,7 +68,7 @@ export function mailbox({ store, reach }: MailboxPorts) {
   function send(to: Address, notice: MainNotice, from: Address | null = null): string {
     const key = randomUUID();
     const text = noticeText(notice);
-    const written = store.write({ key, from, to, text, urgency: wakesMain(notice) ? 'wakes' : 'waits' });
+    const written = store.write({ key, from, to, text, urgency: wakesMain(notice) ? 'wakes' : 'waits', fromSandbox: from !== null && isInSandbox(from) });
     if (written && !wakesMain(notice)) return key;
     if (written) deliver(to);
     // A disk that will not take it costs the record, not the message.

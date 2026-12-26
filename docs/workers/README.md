@@ -26,7 +26,9 @@ says it in its report. Main's prompt names the file so it stops retyping it into
 Main and the manager on the runner start workers with `pane start`, which is there always
 `pane start --agent`: the worker is an agent of the runner, in the sandbox
 ([what may be asked](../command/README.md#from-the-sandbox)). Main on a Claude screen can use
-`--agent` too. It takes a slot and a place in the queue as any other worker does.
+`--agent` too, and gets it with no kind named when the rules name another agent than Claude for
+workers (`ruled-kind.ts`, agents-decision-18). It takes a slot and a place in the queue as any other
+worker does.
 
 - **Which agent, and how free.** The person's profile for `worker` says
   ([agents](../agents/README.md)). Every switch closed for the agent that asks is closed for the
@@ -62,7 +64,8 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
   and mode a worker starts on, and `workers.everyModel` over them),
   `../projects/project-named.ts` (the project
   `--project` names), `project-names.ts` (the name each project's sessions go
-  by), `worker-channels.ts`, `finished-work.ts` (also whether a worktree's
+  by), `ruled-kind.ts` (what a worker runs as when its start does not say), `worker-starts.ts`,
+  `worker-channels.ts`, `finished-work.ts` (also whether a worktree's
   branch merged, for `pane finish`, tested in `session-finish.test.ts`, and the
   branch `pane landed` finds a worker by)
 - The `session` command: `session-cli.ts`, `session-cli-entry.ts`,

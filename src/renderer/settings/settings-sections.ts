@@ -63,7 +63,7 @@ function needsNote({ features }: Settings, name: SwitchedFeature): string {
 
 // `platform` is the app's: an agent's caps are a systemd scope's, so off Linux the Agents group says
 // there are none and the job queue is the only limit (processes-decision-9).
-function groupsOf(settings: Settings, platform: string): Record<SectionTitle, SettingsGroup[]> {
+function groupsOf(settings: Settings, platform: string, newChat: string): Record<SectionTitle, SettingsGroup[]> {
   const toggle = (name: ToggleName, label: string, about: string): SettingsRow => (
     { kind: 'toggle', name, label, about, value: isOn(settings, name) ? 'on' : 'off' });
   const { budget, workers, jobs, agents, host, font } = settings;
@@ -75,6 +75,7 @@ function groupsOf(settings: Settings, platform: string): Record<SectionTitle, Se
           { kind: 'theme', label: 'Theme', about: 'The colours of the whole app. Enter lists the built-in themes.', value: themeLabel(settings.theme) },
           toggle('v3', 'New look', 'Draw the app in the new v3 look, not finished yet.'),
           ...(settings.appearance.v3 ? [{ kind: 'base-parts', label: 'Base parts', about: 'See the parts the new look is built from.' } as const] : []),
+          { kind: 'welcome', label: 'First steps', about: 'Walk through them again: your agent, a project, freedom, workers and the look.' },
         ],
       },
       { title: 'Colours', rows: Object.entries(settings.theme).map(([name, value]) => ({ kind: 'color', name, label: name, value })) },
@@ -96,6 +97,10 @@ function groupsOf(settings: Settings, platform: string): Record<SectionTitle, Se
       { title: 'Shell', rows: [{ kind: 'shell', label: 'Shell command', about: 'What a new terminal runs. Empty takes it from the environment.', value: settings.shellCommand }] },
     ],
     'Workers and jobs': [
+      {
+        title: 'New chats',
+        rows: [{ kind: 'new-chat', label: 'Agent', about: 'What main screens, their workers, the manager and New Agent run on, and its model. A main screen already in use changes when its project opens next. Enter lists the agents on this machine.', value: newChat }],
+      },
       {
         title: 'Workers',
         rows: [
@@ -189,13 +194,14 @@ function groupsOn(groups: SettingsGroup[]): SettingsGroup[] {
 
 // Each section ends with its own reset, a row the arrows reach like any other; Advanced also has the one
 // for everything.
-export function settingsSections(settings: Settings, platform: string): SettingsSection[] {
-  const groups = groupsOf(settings, platform);
+// `newChat` is what the row for a new chat's agent says it is on, once it is read.
+export function settingsSections(settings: Settings, platform: string, newChat = ''): SettingsSection[] {
+  const groups = groupsOf(settings, platform, newChat);
   return SECTION_TITLES.map((title) => {
     const advanced = title === 'Advanced';
-    const about = `Put every row in this section back to its default.${advanced ? ' The host token stays.' : ''}`;
+    const about = `Put every row in this section back to its default.${advanced ? ' The host token stays.' : title === 'Workers and jobs' ? ' The agent of new chats stays.' : ''}`;
     const rows: SettingsRow[] = [{ kind: 'reset-section', section: title, label: `Reset ${title}`, about }];
-    if (advanced) rows.push({ kind: 'reset-all', label: 'Reset everything', about: 'Put every setting and key back to its default. The host token stays.' });
+    if (advanced) rows.push({ kind: 'reset-all', label: 'Reset everything', about: 'Put every setting and key back to its default. The host token and the agent of new chats stay.' });
     return { title, groups: [...groupsOn(groups[title]), { title: 'Reset', rows }] };
   });
 }

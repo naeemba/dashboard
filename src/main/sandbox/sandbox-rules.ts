@@ -167,8 +167,8 @@ function gitRules(git: GitFacts, { gitSettings, submoduleCommits }: SandboxReque
 
 // The settings git reads from the environment, which wins over every file. Added to any the caller
 // already passes that way.
-function gitEnvironment(git: GitFacts | null, { role, switches, environment }: SandboxRequest): Record<string, string> {
-  const settings: [string, string][] = [];
+function gitEnvironment(git: GitFacts | null, { role, switches, environment, helperSettings = [] }: SandboxRequest): Record<string, string> {
+  const settings: [string, string][] = [...helperSettings];
   if (git !== null && !switches.gitSettings) {
     // It writes the closed config, and `git switch -c <name> origin/<base>` then stays on the old branch.
     settings.push(['branch.autoSetupMerge', 'false']);
@@ -275,7 +275,7 @@ export function sandboxRules(request: SandboxRequest, { home, userId, git }: Mac
       ...(switches.sharedTemporaryFolder ? [] : TEMPORARY_FOLDERS),
     ],
     shown: [
-      ...[request.helpers, request.commands].filter((name) => name !== undefined),
+      ...[request.helpers, request.commands, request.carried].filter((name) => name !== undefined),
       ...(switches.docker ? docker : []),
       // GPG signs through its agent, which answers for SSH keys too: a push could sign in with it.
       ...(keysAreHidden ? [] : [...sshAgent, path.join(runtimeFolder, 'gnupg')]),

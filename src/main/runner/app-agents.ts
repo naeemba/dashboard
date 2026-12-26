@@ -2,13 +2,15 @@ import { randomUUID } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
+import type { AgentPick } from '../../shared/agents/agent-pick';
 import type { AgentPanePush, Refused } from '../../shared/app/bridge';
 import type { Channels } from '../app/channels';
 import { cacheHome } from '../app/config-home';
 import { isRefused } from '../actions/action';
 import { agentActions } from '../actions/agent/agent-actions';
 import { startPorts, writtenChoices, type AskAgent } from '../agents/profiles/machine-choice';
-import { startChoice } from '../agents/profiles/start-choice';
+import { mainPurpose, runnerAgent } from '../agents/profiles/runner-agent';
+import { pickedChoice, startChoice } from '../agents/profiles/start-choice';
 import { RECIPES } from '../agents/recipes/recipes';
 import { runProgram } from '../app/git';
 import { isExecutableFile } from '../app/node-on-path';
@@ -33,6 +35,7 @@ import { registerAgentChannels } from './agent-channels';
 import { agentPlace, type AgentPlace } from './agent-place';
 import { agentRequests } from './agent-requests';
 import { agentStore } from './agent-store';
+import { carry, withCarried } from './carried-chat';
 import { offerRequests } from './offer-requests';
 import type { MachineFacts } from './agent-request';
 import { foundOnBar } from './found-on-bar';
@@ -63,6 +66,8 @@ type AppAgentsPorts = {
   // An agent runs in the pane that had not taken what the app has for it.
   agentUp(id: string): void;
   push(channel: string, id: string, push: AgentPanePush): void;
+  // The person's new conversation in a pane (page-mains.ts).
+  startAgain(id: string): Refused | null;
   // The turns of the agents in the panes, for whoever waits on them (session-requests.ts).
   turns: Pick<AgentPanePorts, 'notify' | 'turnOver' | 'typedBefore' | 'atRest' | 'ended'>;
   // Every project the app knows, open or not.
@@ -149,17 +154,30 @@ export function appAgents(ports: AppAgentsPorts) {
   const actions = agentActions({
     runners, store, newId: randomUUID, place,
     choose: async ({ project }, purpose, dispatch) => startChoice({ purpose, dispatch }, writtenChoices(project), startPorts(await ports.searchPath(), askAgent)),
-    prepare: async (session, setup, at) => prepareLaunch(setup, at, await lineOf(session), { ...launchPorts, scoped: ports.scoped }),
+    chooseAs: async ({ project }, purpose, pick, before) => pickedChoice(purpose, pick, before, writtenChoices(project), startPorts(await ports.searchPath(), askAgent)),
+    carry: (session, before) => carry(folder, session, { ...before, agent: RECIPES.find(({ id }) => id === before.agent)?.name ?? before.agent, lines: store.lines(before.id, 0) }),
+    prepare: async (session, setup, at) => {
+      const launch = await prepareLaunch(setup, at, await lineOf(session), { ...launchPorts, scoped: ports.scoped });
+      return isRefused(launch) ? launch : withCarried(launch, folder, session);
+    },
   });
 
+  // Who runs the main or the workers of the project in the folder, or the manager; null for the Claude screen.
+  const agentFor = (purpose: 'main' | 'manager' | 'worker', project: string): AgentPick | null =>
+    runnerAgent(purpose, writtenChoices(purpose === 'manager' ? null : project), RECIPES, process.platform);
+  const mainAgent = (slot: number, project: string): AgentPick | null => agentFor(mainPurpose(slot), project);
   const panes = agentPanes({
     kept: ports.panes, store, actions, ready: runners.ready, newId: randomUUID, changed: ports.panesChanged, agentUp: ports.agentUp, push: (id, push) => ports.push('agent-pane:push', id, push),
-    ...ports.turns,
+    mainAgent, ...ports.turns,
   });
-  registerAgentChannels(ports.table, actions, panes, (folder) => store.prompts(projectOf.folder(folder) ?? folder));
+  registerAgentChannels(ports.table, actions, { ...panes, startAgain: ports.startAgain }, (folder) => store.prompts(projectOf.folder(folder) ?? folder));
 
   return {
     panes,
+    agentFor,
+    mainAgent,
+    ask: askAgent,
+    machineRefusal: runners.machineRefusal,
     session: store.session,
     // What a job of one of them runs as (jobs/job-runner.ts).
     sandboxedJob: (job: Pick<Job, 'session' | 'folder' | 'command'>, file: string) => sandboxedJob({

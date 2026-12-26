@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { AgentOffer } from './agent-offer';
 import { readChoices, unreadChoices } from './profile';
-import { looserMistakes, nameMistakes, startChoice, type Asked, type StartPorts } from './start-choice';
+import { looserMistakes, nameMistakes, pickedChoice, startChoice, type Asked, type StartPorts } from './start-choice';
 
 const OFFER: AgentOffer = { models: ['small', 'large'], efforts: ['low', 'high'], usedUp: null };
 type Offers = Record<string, Partial<AgentOffer> | string>;
@@ -59,6 +59,35 @@ describe('the order of the rules', () => {
   it('takes the project\'s profile over the person\'s of the same name', async () => {
     const choice = await choose({ purpose: 'main' }, { project: { profiles: { same: { agent: 'one', model: 'large' } } }, person: { profiles: { same: { agent: 'one' } }, rules: { main: 'same' } } });
     expect(choice).toMatchObject({ profile: { model: 'large' }, why: ['the rule for main in settings.json names it'] });
+  });
+});
+
+describe('an agent the person picked on the screen', () => {
+  const given = (person: Written, project?: Written) => ({
+    project: project === undefined ? null : readChoices('projects.yaml, crm', { profiles: {}, rules: {}, ...project }), personHere: null, person: readChoices('settings.json', { profiles: {}, rules: {}, ...person }),
+  });
+  const written = given({ profiles: { closed: { agent: 'one', model: 'small', effort: 'high', level: 'ask', second: 'two', sandbox: { pushing: false } }, two: { agent: 'two' } }, rules: { main: 'closed' } });
+
+  it('is held as the rules say, with nothing else of the profile they name', async () => {
+    expect(await pickedChoice('main', { agent: 'one', model: 'large' }, undefined, written, ports({})))
+      .toMatchObject({ profile: { agent: 'one', model: 'large', effort: null, level: 'ask', sandbox: { pushing: false }, second: null } });
+    expect(await pickedChoice('main', { agent: 'one', model: null }, undefined, given({}), ports({}))).toMatchObject({ profile: { model: null, level: 'go-ahead', sandbox: {} } });
+  });
+
+  it('is held as the chat it goes on from, whatever the rules say since', async () => {
+    const before = { level: 'read-only' as const, switches: { pushing: true } };
+    expect(await pickedChoice('main', { agent: 'one', model: 'large' }, before, written, ports({}))).toMatchObject({ profile: { level: 'read-only', sandbox: { pushing: true } } });
+    expect(await pickedChoice('main', { agent: 'one', model: 'large' }, before, written, ports({}, { noSandbox: 'none here' }))).toEqual({ refused: expect.stringContaining('read-only') as string });
+  });
+
+  it('is refused with the reason, and no other agent is started in its place', async () => {
+    expect(await pickedChoice('main', { agent: 'one', model: 'large' }, undefined, written, ports({ one: 'One is not signed in' }))).toEqual({ refused: 'One is not signed in' });
+    expect(await pickedChoice('main', { agent: 'one', model: 'gone' }, undefined, written, ports({}))).toEqual({ refused: expect.stringContaining('no model gone') as string });
+  });
+
+  it('is never one left to choose a hosted model by itself', async () => {
+    const [one] = ports({}).agents;
+    expect(await pickedChoice('main', { agent: 'one', model: null }, undefined, written, ports({}, { agents: [{ ...one, needsModel: true }] }))).toEqual({ refused: expect.stringContaining('would choose a model by itself') as string });
   });
 });
 

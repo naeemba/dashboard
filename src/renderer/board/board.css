@@ -19,8 +19,8 @@
   display: none;
 }
 
-/* The top row: the milestone switcher and its status line on the left; search, sort and filter on the
-   right. On a narrow window the status line is cut first, and the switcher never. */
+/* The top row: the milestone switcher and its status line on the left; search, sort, filter and
+   display on the right. On a narrow window the status line is cut first, and the switcher never. */
 .board-top {
   display: flex;
   align-items: center;
@@ -82,9 +82,9 @@
   min-height: 0;
 }
 
-/* The right side: the search box, the sort menu and the filter button, each a control you can see
-   with its key on its tooltip. A narrow row folds sort and filter to their icons and the filter's
-   count first, then the search to its icon; the switcher on the left never hides. */
+/* The right side: the search box, the sort menu, the filter button and the Display menu, each a
+   control you can see with its key on its tooltip. A narrow row folds all but the search to their
+   icons and the filter's count first, then the search to its icon; the switcher on the left never hides. */
 .board-control {
   display: inline-flex;
   flex: none;
@@ -147,7 +147,8 @@
 
 @container (max-width: 1000px) {
   .board-sort-menu-button .board-control-label,
-  .board-filter-button .board-control-label {
+  .board-filter-button .board-control-label,
+  .board-display-button .board-control-label {
     display: none;
   }
 }
@@ -222,7 +223,7 @@
   contain-intrinsic-size: auto 220px;
   /* The priority reads as a stripe down the edge, so it is legible at a glance across five columns
      without spending a word of the card on it. The status bar names the one you are on. */
-  border-left: 3px solid var(--priority);
+  border-left: 3px solid var(--priority, var(--line));
 }
 
 /* --priority is the colour itself, which the card's window reads for its priority chip. */
@@ -256,7 +257,7 @@
 .board-parent,
 .board-comments,
 .board-flight,
-.board-assignee,
+.board-fact,
 .board-shipped {
   display: flex;
   align-items: center;
@@ -273,7 +274,7 @@
 .board-parent > span,
 .board-comments > span,
 .board-flight > span,
-.board-assignee > span,
+.board-fact > span,
 .board-shipped > span {
   min-width: 0;
   overflow: hidden;
@@ -283,7 +284,7 @@
 .board-parent { margin: 0 0 6px; }
 .board-flight { margin: 8px 0 0; font-family: var(--mono-font); }
 .board-comments { margin: 8px 0 0; cursor: pointer; }
-.board-assignee { margin: 8px 0 0; }
+.board-fact { margin: 8px 0 0; }
 
 .board-card p .icon svg {
   width: 12px;
@@ -434,7 +435,7 @@ textarea.board-edit {
 .board-parent[hidden],
 .board-comments[hidden],
 .board-flight[hidden],
-.board-assignee[hidden],
+.board-fact[hidden],
 .board-shipped[hidden],
 .board-progress[hidden],
 .board-edit[hidden] {

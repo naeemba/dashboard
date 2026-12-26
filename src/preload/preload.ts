@@ -1,9 +1,11 @@
 import { contextBridge, ipcRenderer, webFrame, webUtils } from 'electron';
 import type { DashboardBridge } from '../shared/app/bridge';
+import { AGENTS_CHANNEL, WELCOME_CHANNELS } from '../shared/welcome/welcome';
 
 const bridge: DashboardBridge = {
   platform: process.platform,
   getRecentProjects: () => ipcRenderer.invoke('recent-projects:read'),
+  readOpenProjects: () => ipcRenderer.invoke('projects:read'),
   openProject: (projectPath) => ipcRenderer.invoke('projects:open', projectPath),
   closeProject: (request) => ipcRenderer.invoke('projects:close', request),
   onProjectsChange: (listener) =>
@@ -15,6 +17,12 @@ const bridge: DashboardBridge = {
   getPathForFile: (file) => webUtils.getPathForFile(file),
   openExternal: (url) => ipcRenderer.send('link:open', url),
   recordWhatsNew: (current) => ipcRenderer.invoke('whats-new:record', current),
+  isWelcomeDue: () => ipcRenderer.invoke(WELCOME_CHANNELS.due),
+  readWelcome: () => ipcRenderer.invoke(WELCOME_CHANNELS.read),
+  readEveryday: () => ipcRenderer.invoke(WELCOME_CHANNELS.everyday),
+  recentRepositories: () => ipcRenderer.invoke(WELCOME_CHANNELS.repositories),
+  pickProjectFolder: () => ipcRenderer.invoke(WELCOME_CHANNELS.folder),
+  saveProfile: (change) => ipcRenderer.invoke(WELCOME_CHANNELS.profile, change),
   readSnoozes: () => ipcRenderer.invoke('snoozes:read'),
   writeSnoozes: (snoozes) => ipcRenderer.send('snoozes:write', snoozes),
   readUpdate: () => ipcRenderer.invoke('update:read'),
@@ -54,6 +62,9 @@ const bridge: DashboardBridge = {
   agentRead: (id) => ipcRenderer.invoke('agent-pane:read', id),
   agentSend: (id, content) => ipcRenderer.invoke('agent-pane:send', id, content),
   agentNew: (id) => ipcRenderer.invoke('agent-pane:new', id),
+  agentPick: (id, pick) => ipcRenderer.invoke('agent-pane:pick', id, pick),
+  agentContinue: (id, pick) => ipcRenderer.invoke('pane:continue', { id, pick }),
+  agentList: () => ipcRenderer.invoke(AGENTS_CHANNEL),
   agentPrompts: (id) => ipcRenderer.invoke('agent-pane:prompts', id),
   agentAnswer: (session, question, answer) => ipcRenderer.invoke('agent:answer', { session, question, answer }),
   agentCancel: (session) => ipcRenderer.invoke('agent:cancel', { session }),

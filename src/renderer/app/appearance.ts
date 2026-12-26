@@ -1,3 +1,4 @@
+import '@fontsource-variable/inter';
 import '../parts/tokens.css';
 import { isSeeThrough, type Settings } from '../../shared/settings/settings';
 import { baseTokens, themeTokens } from './theme-tokens';

@@ -36,3 +36,12 @@ html, body {
   --base-line: color-mix(in srgb, var(--foreground) 8%, transparent);
   --base-ring: color-mix(in srgb, var(--foreground) 12%, transparent);
 }
+
+/* The body is named too, as app.css sets the old look's font on it. The welcome screen, and the menu it opens
+   as a child of the body, have this font in the old look as well. */
+html.v3,
+html.v3 body,
+.welcome,
+.base-menu {
+  --ui-font: "Inter Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+}

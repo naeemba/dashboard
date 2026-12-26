@@ -6,7 +6,8 @@ import { openOverlay } from '../app/overlay';
 import { baseButton, baseIconButton, chip, fieldRow, selectControl } from './button';
 import { editableText } from './editable-text';
 import { columnGlyph, drawGlyph, priorityGlyph } from './glyphs';
-import { chooseOption } from './select';
+import { choiceRow, groupBox, plainRow, switchRow } from './rows';
+import { chooseOption, tickOptions } from './select';
 import { walkParts } from './walk-parts';
 
 // Every base part, live, in the theme the app is in: the page to look at when a part or a token
@@ -66,6 +67,38 @@ function fields(): HTMLElement {
   );
 }
 
+// The button stays as it is while its menu ticks, so the menu alone shows what is on.
+function ticks(): HTMLElement {
+  const on = new Set(['Branch']);
+  const button = baseButton({ text: 'Display', glyph: 'display', onPress: () => void open() });
+  async function open(): Promise<void> {
+    await tickOptions(button, {
+      heading: 'Show on every card', options: ['Branch', 'Age'].map((name) => ({ name, value: name })),
+      isOn: (name) => on.has(name),
+      toggle: (name) => { if (!on.delete(name)) on.add(name); },
+    });
+    button.focus();
+  }
+  return button;
+}
+
+// Drawn again at each press, as a screen does with what the row set; the keyboard stays on the row.
+function rows(): HTMLElement {
+  const slot = element('base-demo-slot');
+  let chosen = 'Protected';
+  let isOn = true;
+  function draw(pressed?: number): void {
+    slot.replaceChildren(groupBox({ role: 'radiogroup', label: 'Permissions' }, ...[['Protected', 'Works freely inside the project'], ['Ask me', 'Asks before it acts']].map(([name, detail]) => (
+      choiceRow({ name, detail, isOn: chosen === name, tag: name === 'Protected' ? 'Suggested' : undefined, onPress: () => { chosen = name; draw(name === 'Protected' ? 0 : 1); } })))),
+    element('base-demo-gap'), groupBox({ label: 'Notices' },
+      switchRow({ name: 'Sound', detail: 'A short sound when an agent needs you', isOn, onPress: () => { isOn = !isOn; draw(2); } }),
+      plainRow({ name: 'Text size', end: selectControl({ label: 'Text size', value: '13', onPress: nothing }), isShort: true })));
+    if (pressed !== undefined) slot.querySelectorAll<HTMLElement>('.base-row')[pressed].focus();
+  }
+  draw();
+  return slot;
+}
+
 export function openPartsDemo(closed: () => void): void {
   function close(): void {
     remove();
@@ -93,12 +126,14 @@ export function openPartsDemo(closed: () => void): void {
       section('Chip', element('base-demo-row',
         chip('v1.5', icon('milestone')), chip('2/3', drawGlyph(columnGlyph('Review'))), chip('42', icon('pullRequest'), { onPress: nothing }),
         chip('43', icon('pullRequest'), { onPress: nothing, disabled: true }))),
+      section('Group box, choice row and switch', rows()),
     ),
     element(
       'base-demo-column',
       fields(),
       section('Select control', choice([{ name: 'The weekly cap', value: 'cap' }, { name: 'The daily pace', value: 'pace' }, { name: 'No limit', value: 'none' }], undefined, 'cap',
         (_value, name, onPress) => selectControl({ label: 'Limit', value: name, onPress }), 'Hold the usage to')),
+      section('Menu of ticks', ticks()),
       section('Priority and column', element('base-demo-row', ...PRIORITIES.map((priority) => drawGlyph(priorityGlyph(priority)))),
         element('base-demo-row', ...DEFAULT_COLUMNS.map((name) => drawGlyph(columnGlyph(name))))),
       section('Type', ...['title', 'reading', 'row', 'small'].map((size) => element(`base-demo-type ${size}`, capital(size)))),

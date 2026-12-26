@@ -5,8 +5,9 @@ The base of v3's agent layer: a connection to any coding agent that speaks
 that an agent says. It needs no Claude.
 
 New Agent opens one in a worker pane, on [a screen](#the-screen) of its own. A hidden command
-([below](#trying-it)), `dashboard profile` and `dashboard guide` use it too. Main and the workers it
-dispatches are still on today's Claude screen (`docs/chat`). The plan is in [part 4 of the
+([below](#trying-it)), `dashboard profile` and `dashboard guide` use it too. A project's main, the
+workers it starts and the manager run on it when the person chose an agent other than Claude
+([below](#main-its-workers-and-the-manager)). The plan is in [part 4 of the
 details](../research/v3-plan-details.md#4-the-agent-layer).
 
 ## The connection
@@ -111,6 +112,11 @@ app starts it when the first agent starts, never at login, and it exits once no
 app is connected and nothing is left to do. There is one for each build of the app, told apart by
 its socket's name. It is found, claimed and replaced the way the pane host is
 (`host-socket.ts`, `dead-host.ts`; `docs/panes`). None on Windows yet.
+
+It runs on the `node` of the login shell, which has to be version 22.12 or later: the sandbox's
+library asks for that, and Claude's program for 22. The runner looks at its own version first and
+leaves on an older one, and New Agent, `dashboard profile` and the welcome screen all say the
+version needed. The app does not ask `node` itself: the one on its PATH can be another.
 
 **The spool.** What an agent says is added to a plain file, a JSON value a line,
 before the app hears that there is more. The app copies it into its records and
@@ -247,14 +253,15 @@ Today's Claude screens keep the texts they have (`workers/dispatch.ts`,
 
 New Agent, a part of the button at the right end of the title row, or
 Ctrl+Shift+Y, opens a worker pane with an agent of yours in the project's folder.
-Which one, and its model, is what the [rules](#profiles-and-rules) give main. The
-agent starts with the pane, so the screen knows what it can do before you type.
+Which one, and its model, is what the [rules](#profiles-and-rules) give main; the
+Agent row under New chats in the [settings](../settings/README.md) sets it with no file to write.
+The agent starts with the pane, so the screen knows what it can do before you type.
 
 It is the Claude screen's conversation, box and keys (`docs/chat`) over the
 session's lines in the records (agents-decision-11). What is its own:
 
 - **What the agent does not offer is not there.** Its models and efforts are on
-  the foot, in `/model` and `/effort` and under the model key only when it has
+  the foot, in `/effort` and under the model key only when it has
   them, and images only when it takes them. The context and the limits are drawn once it gives
   numbers. The help has an Agent section, and under it the keys this agent has
   nothing for. Those keys are not heard. All of it is read from what the agent
@@ -266,8 +273,10 @@ session's lines in the records (agents-decision-11). What is its own:
 - **A question** comes with the choices the agent gave, or as a form, a field at a time. The
   pane turns yellow, and its manager row takes a digit only for a command it
   shows whole.
-- **Its commands**: `/diff`, `/copy` and `/export` are the screen's, with `/model`
-  and `/effort` where they apply. Any other goes to the agent as typed.
+- **The model menu** lists every agent's models, below. `/model` is always there, as it
+  leads to another agent when this one has no models or did not start.
+- **Its commands**: `/diff`, `/copy`, `/export` and `/model` are the screen's, with
+  `/effort` where it applies. Any other goes to the agent as typed.
 - **A restart** brings the pane back with its conversation from the records, and
   starts nothing. The next message starts the agent and goes to the same session.
   An agent that never opened its session, not installed for example, has the
@@ -295,8 +304,75 @@ session's lines in the records (agents-decision-11). What is its own:
   in the records. It is refused during a turn, and not for a session
   that was stopped at its question. Closing the pane stops its agent.
 
-Not there yet: a choice of agent in the model menu and in the settings, and a
-panel for subagents, whose steps are under the call that started them.
+Not there yet: a panel for subagents, whose steps are under the call that started them.
+A Claude screen's menu has Claude's models alone.
+
+### Main, its workers and the manager
+
+Each runs on the agent the [rules](#profiles-and-rules) name for its purpose: `main`, `worker` or
+`manager` (agents-decision-18).
+
+| The rules name | It is |
+|---|---|
+| An agent other than Claude | An agent of the runner, in the sandbox of its role, on this screen |
+| Claude, no agent the app knows, or nothing | Today's Claude screen (`docs/chat`), as before |
+
+On Windows it is always the Claude screen, as there is no runner.
+
+- **Main and the manager** take their place on the page as the Claude screen does. A new one starts
+  as its page opens, and one that comes back with the first thing said to it. `/new`, the model
+  menu, a restart and mail work as in any pane.
+- **A worker** is what `pane start` starts with no kind named, and what a card shipped by you or by
+  a main on a Claude screen gets
+  ([workers](../workers/README.md#a-worker-an-agent-of-the-runner-starts),
+  [ship](../ship/README.md)). `--screen` and `--terminal` still start a Claude.
+- **The rules are read as the page opens.** Change them and a main that nothing was said to follows
+  at once. One you have talked to stays until its project is opened again, or until its `/new`. It
+  then starts a new conversation when the rules name another agent or another model than they did
+  for the one it had. A change of freedom alone reaches it with `/new`. A main whose agent you
+  picked yourself moves only when they name Claude, and a model picked in its menu is no change of
+  the rules. A conversation is not carried from one kind to the other, and one that was still at
+  work after a restart is stopped as another takes its place. What another agent in the sandbox had
+  written to it and it did not have yet is dropped when it becomes a Claude screen
+  (messages-decision-8).
+- **Not there yet.** With no rule the Claude screen opens, also on a machine with no Claude: the
+  welcome screen, or the Agent row in the settings, writes the rule. A review still runs on a Claude
+  screen. A notice that only informs waits for the next message from the app, not for yours.
+
+### On another agent
+
+The model on the foot, or `/model`, opens the models of every agent on the machine,
+grouped by agent: the chat's own first, then the others from the [welcome
+screen](../welcome/README.md)'s list, each model with who gets your code. With one agent
+there are no groups, and the menu is the list of its models. An agent that is signed out or
+cannot start has one row with the reason, and one that is not installed has none. An account at
+its limit shows only once a chat starts there. The model
+key goes through the chat's own models only. `/model` with a name no agent has says so only
+once every agent has answered, and before that to try again in a moment.
+
+- **Another model of the chat's agent** is taken in the chat.
+- **A chat nothing was said in yet** starts again in its pane on the agent you pick. Main
+  decides that from the records, not the screen.
+- **Any other chat** asks "Continue on OpenCode in a new chat?". Yes opens a pane
+  beside it, in the same folder, with a new session on that agent and model. The first
+  chat gets no message and is not stopped (agents-decision-17). During a turn
+  it is refused, as two agents would then work in one folder.
+
+**What the new chat gets.** A summary goes ahead of your first message, once: what you
+asked, the files that changed, the plan and the last answer. The whole conversation is in a file
+the summary names, which the agent can read and not change. The app makes both from the
+records, with no model. They are in `carried/<session>/` of the runner's folder, for you
+alone, and the sandbox shows a session its own folder and no other. A chat that goes on from
+one that went on itself has both conversations in its file.
+
+**How it is held.** The new chat has the level and the switches of the one before, so a pick
+never loosens them. A chat with none before it has those of the profile the rules give main.
+
+**A named model.** An agent that would choose a hosted model by itself (`needsModel`) is
+listed by its models, and with none it is refused with what to do. A start without a model is
+refused as well, wherever it comes from.
+
+`/new` goes back to the agent of the rules, with nothing carried.
 
 ### Trying it
 
@@ -402,12 +478,14 @@ limit of 4 GB holds four at work, and two or three while one starts that way.
 
 The person says which agent does what. Only the sessions of
 [the runner](#the-runner) start through this ([the
-plan](../research/v3-plan-details.md#profiles-and-rules)): the workers of today's Claude connection
-still run on `workers.model` and `workers.effort` ([settings](../settings/README.md)).
+plan](../research/v3-plan-details.md#profiles-and-rules)). Where the rules name Claude for mains and
+workers those are Claude screens, whose workers run on `workers.model` and `workers.effort`
+([settings](../settings/README.md)).
 
 A **profile** is a name for these. A **rule** gives a purpose a profile. Both are
 written by hand, in settings.json (for one project under `projects`, below) or in
-a project's entry of projects.yaml:
+a project's entry of projects.yaml. The [welcome screen](../welcome/README.md) writes the person's
+everyday one:
 
 ```json
 "profiles": {
@@ -479,6 +557,7 @@ sandbox switched off; without one only on a machine that has none (agents-decisi
 It is refused with the reason when:
 
 - the machine runs Windows, which has no runner yet;
+- the login shell's `node` is older than 22.12;
 - it is not installed, not signed in, or says nothing for 30 seconds;
 - it has no such model, or no such effort for that model;
 - its profile names no model, and the agent would choose a hosted one (`needsModel` in its recipe);
@@ -518,6 +597,12 @@ system level (`STAND_IN_INSTRUCTIONS`).
   `agent-questions.ts` what it asks, and `agent-reader.ts` keeps up with what main pushes. Main's
   side, in `src/main/runner/`: `agent-panes.ts` (which session is in which pane), `joined-lines.ts`
   and `agent-channels.ts`
+- Which kind of main a page has: `page-mains.ts` and `main-turns.ts` in `src/main/runner/`, by
+  `runner-agent.ts` in `src/main/agents/profiles/`; drawn by `page.ts` of the window
+- Another agent: `agent-menu.ts` of the screen has the menu and its question,
+  `src/main/actions/pane/continue.ts` opens the new chat, and `carried-chat.ts` in
+  `src/main/runner/` makes the summary and the file. What was picked is
+  `src/shared/agents/agent-pick.ts`
 - The connection, in `src/main/agents/acp/`: `agent-connection.ts`, the
   JSON-RPC under it in `message-line.ts`, what differs by version in
   `dialect.ts`, `version-1.ts` and `version-2.ts`, and `records.ts`
@@ -536,7 +621,7 @@ system level (`STAND_IN_INSTRUCTIONS`).
   `kept-notices.ts`. The app's side: `runner-client.ts`, `agent-store.ts`, `agent-place.ts`,
   `project-git-folder.ts`, `agent-request.ts`, `agent-launch.ts`, and `offer-requests.ts` for
   `dashboard profile`, wired in `app-agents.ts`, with `found-on-bar.ts` for the status bar. Both:
-  `runner-protocol.ts`
+  `runner-protocol.ts`, `runner-node.ts`
 - The actions `src/main/actions/agent/agent-actions.ts`, and the command:
   `agent-cli.ts`, `agent-program.ts`, `agent-requests.ts`
 - Its bundles: `vite.runner.config.ts`, `vite.sandbox-runtime.config.ts`, and
@@ -547,6 +632,11 @@ system level (`STAND_IN_INSTRUCTIONS`).
 
 ## Scenarios
 
+- Given OpenCode chosen for everything and no Claude signed in, when a project opens, then its main
+  is OpenCode in the sandbox, no Claude process runs, and a worker it starts with `pane start
+  --worktree` is OpenCode too, in its own worktree; after a restart both are back with their
+  conversations.
+- Given the manager on OpenCode, when a page's Ask button is pressed, then OpenCode is asked.
 - Given an agent that only knows version 1, when it is asked for 2 and answers
   1, then a conversation with it gives the same kinds of record as version 2's.
 - Given a turn in progress and an agent of version 1, when a message is sent,
@@ -576,8 +666,18 @@ system level (`STAND_IN_INSTRUCTIONS`).
   conversation, and a message goes on with it.
 - Given a worker of the runner's whose turn had ended, when the app restarts, then `pane list` says
   `done` and not `running`, its slot is free, and main is not told again.
-- Given an agent with no models to choose from, then the foot names none, `/model` is
-  not listed, and the help lists the model key as not offered.
+- Given an agent with no models to choose from, then the foot names none, `/model` lists
+  the other agents, and the help lists the model key as not offered.
+- Given a chat with Claude and OpenCode signed in, when you pick one of OpenCode's models and
+  press Enter at the question, then a pane opens beside it on that model, its first line
+  says it goes on from an earlier chat, and the first chat has not changed.
+- Given that new chat, when you send its first message, then the agent has the summary ahead of
+  it, and the records hold your words alone.
+- Given a new pane nothing was said in, when you pick another agent, then the pane is on it, and
+  nothing is asked.
+- Given an agent at work, when you pick another agent, then it is refused with nothing asked, and
+  the turn goes on.
+- Given a chat whose level is `ask`, when it goes on with another agent, then that one asks too.
 - Given an agent that is not installed, when you press New Agent, then the pane says so
   and how to install it.
 - Given a rule for `worker` in both files, when a worker of that project is asked

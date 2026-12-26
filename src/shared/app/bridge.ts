@@ -1,5 +1,6 @@
 import type { EffortLevel, ModelInfo, PermissionMode, PermissionResult, RewindFilesResult, SDKSessionInfo } from '@anthropic-ai/claude-agent-sdk';
 import type { NewPane } from '../panes/pane-kind';
+import type { AgentPick } from '../agents/agent-pick';
 import type { Content, QuestionAnswer, SessionSetting } from '../agents/agent-record';
 import type { SessionLine } from '../agents/session-line';
 import type { CommandRow } from '../chat/chat-commands';
@@ -36,6 +37,7 @@ import type { QueueStanding } from '../workers/worker-roster';
 import type { BranchChanges, BranchPullRequest, ChangeDiff, CommentReply, ExplorerPlace } from '../drawer/changes';
 import type { FileEntry, ViewerReply, DrawerReply, ResumeReply, SessionList } from '../drawer/drawer';
 import type { LastShown, ShownRecord } from './whats-new';
+import type { WelcomeAgent, WelcomeBridge } from '../welcome/welcome';
 import type { UpdateView } from './update';
 import type { FrictionEntry } from '../friction/friction-entry';
 import type { CardLink, Triage } from '../friction/friction-triage';
@@ -135,7 +137,7 @@ export type Refused = { refused: string };
 
 // The session in an agent's pane, with all it said. `refused` is why its agent is not there, when the
 // session itself does not say so. `isInterrupted`: it ended with no last line.
-export type AgentPaneState = { session: string; isOpening: boolean; isInterrupted: boolean; refused: string | null };
+export type AgentPaneState = { session: string; agent: string | null; isOpening: boolean; isInterrupted: boolean; refused: string | null };
 export type AgentPaneRead = AgentPaneState & { lines: SessionLine[] };
 // What the session said since, or how it stands now where its lines do not say.
 export type AgentPanePush = { kind: 'lines'; session: string; lines: SessionLine[] } | ({ kind: 'state' } & AgentPaneState);
@@ -168,8 +170,8 @@ export type WorktreeList = { entries: WorktreeEntry[]; paneDirectories: Record<s
 export type ProjectOpen = { index: number; open: OpenProjects } | { refused: string } | null;
 
 // What the close key asks project.close: the project's name for its refusal, the page's names for its
-// panes (any you gave one among them), and whether only to check, before its question, closing nothing.
-export type ProjectClose = { slot: number; name: string; names: PaneName[]; onlyCheck: boolean };
+// panes (any you gave one among them; null for main's own names), and whether only to check, before its question, closing nothing.
+export type ProjectClose = { slot: number; name: string; names: PaneName[] | null; onlyCheck: boolean };
 
 // The settings and the shell main resolved from them, as it answers a read and pushes a change.
 // `projectFeatures` is what a project of this machine's says of a feature over the settings' own.
@@ -178,10 +180,12 @@ export type LoadedSettings = { settings: Settings; shellCommand: string; project
 // A path in a Claude screen's message found as a file.
 export type ChatFile = { file: string };
 
-export type DashboardBridge = {
+export type DashboardBridge = WelcomeBridge & {
   platform: string;
   getRecentProjects(): Promise<Project[]>;
   openProject(projectPath: string | null): Promise<ProjectOpen>;
+  // The list as it stands, for a window that has not been sent one yet.
+  readOpenProjects(): Promise<OpenProjects>;
   onProjectsChange(listener: (open: OpenProjects) => void): void;
   // Join another Dashboard's session, or go back to this one. A join overtaken by a newer connect or a
   // disconnect answers joined false: it was closed, so its target is not the host the window is on.
@@ -275,6 +279,12 @@ export type DashboardBridge = {
   agentRead(id: string): Promise<AgentPaneRead | Refused>;
   agentSend(id: string, content: Content[]): Promise<Refused | null>;
   agentNew(id: string): Promise<Refused | null>;
+  // Another agent and model for a chat nothing was said in yet. One that has begun says so and stays.
+  agentPick(id: string, pick: AgentPick): Promise<Refused | { isBegun: true } | null>;
+  // A new chat that goes on from the pane's, in a pane of its own, which the answer names.
+  agentContinue(id: string, pick: AgentPick): Promise<{ output: string; pane: string } | Refused>;
+  // The agents of the machine the panes are on, as the welcome screen lists them.
+  agentList(): Promise<WelcomeAgent[]>;
   // The prompts sent in each of the project's sessions, the newest session first.
   agentPrompts(id: string): Promise<string[][]>;
   agentAnswer(session: string, question: string, answer: QuestionAnswer): Promise<{ output: string } | Refused>;

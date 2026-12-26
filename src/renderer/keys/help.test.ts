@@ -91,7 +91,7 @@ describe('helpSections', () => {
   // project's own screens, off the manager page, where a manager-page key like section-previous is
   // listed nowhere and so is not checked; `manager`, `board` and `log` are the manager's
   // own screens, where those keys are printed and must actually fire.
-  // The manager's terminals are a project's terminals in every key: its main is a Claude screen too,
+  // The manager's terminals are a project's terminals in every key: its main is a screen too,
   // and the section keys are not heard there, so the dialog does not list them.
   it('lists the manager\'s terminals as a project\'s, with no section keys', () => {
     expect(titles('terminals', true)).toEqual(titles('terminals', false));

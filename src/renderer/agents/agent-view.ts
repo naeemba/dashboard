@@ -7,7 +7,7 @@ import { sentPrompts } from '../../shared/chat/chat-history';
 import type { FootState } from '../../shared/chat/chat-status';
 import { failureText } from '../../shared/errors/failure';
 import { paneFromId } from '../../shared/panes/terminals';
-import { searchOverlay } from '../app/overlay';
+import { confirmOverlay, searchOverlay } from '../app/overlay';
 import { createAttachments } from '../chat/chat-attachments';
 import { runBoxCommand } from '../chat/chat-box-commands';
 import { exportConversation } from '../chat/chat-export-view';
@@ -26,6 +26,7 @@ import type { ChatView, ChatViewOptions } from '../chat/chat-view';
 import { FOOT_EFFORT, footSetting } from '../chat/foot-choices';
 import { activityLine } from './agent-activity';
 import { createAgentAsk } from './agent-ask-view';
+import { agentMenu, continueQuestion, menuItems, modelNamed, namedItem, type MenuChat, type MenuItem } from './agent-menu';
 import { agentLacks, agentMeters, choiceRows, currentChoice, imageRefusal, namedChoice, nextChoice, ownCommands } from './agent-offers';
 import { callAsked, digitAnswer, questionLines, questionTitle, takesDigit } from './agent-questions';
 import { agentReader } from './agent-reader';
@@ -112,18 +113,21 @@ export function createAgentView(options: ChatViewOptions): ChatView {
     });
     const meters = agentMeters({ usage, limits });
     const state = turnState();
+    // With no agent there, the way to another one.
+    const named = model ?? (reader.refused() === null ? undefined : 'Choose an agent');
     // Every paint asks, a streamed token included.
-    const key = JSON.stringify([model, effort, state, meters]);
+    const key = JSON.stringify([named, effort, state, meters]);
     if (key === drawnFoot) return;
     drawnFoot = key;
     foot.replaceChildren(
-      footSide(...(model === undefined ? [] : [modelName(model)]), ...(effort === undefined ? [] : [piece(FOOT_EFFORT, effort)]), stateName(state)),
+      footSide(...(named === undefined ? [] : [modelName(named)]), ...(effort === undefined ? [] : [piece(FOOT_EFFORT, effort)]), stateName(state)),
       footSide(...meters.map((each) => footMeter(each))),
     );
   }
   foot.addEventListener('click', (event) => {
     const setting = event.target instanceof Element ? footSetting(event.target.classList) : null;
-    if (setting === 'model' || setting === 'effort') pickSetting(setting, '');
+    if (setting === 'model') pickModel('');
+    if (setting === 'effort') pickEffort('');
   });
 
   function drawActivity(): void {
@@ -204,7 +208,7 @@ export function createAgentView(options: ChatViewOptions): ChatView {
       return runOwn(own);
     }
     // Whether it has any is not known yet, and as a message the command would only confuse it.
-    if ((own?.kind === 'model' || own?.kind === 'effort') && reader.isOpening()) return options.onNotice(`The agent is still starting. Try /${own.kind} once it has.`);
+    if (own?.kind === 'effort' && reader.isOpening()) return options.onNotice('The agent is still starting. Try /effort once it has.');
     const content: Content[] = [
       ...images.map(({ mediaType, data }) => ({ type: 'image' as const, mimeType: mediaType, data })),
       ...(text ? [{ type: 'text' as const, text }] : []),
@@ -245,28 +249,76 @@ export function createAgentView(options: ChatViewOptions): ChatView {
     if (session !== null) void toldAgent(bridge.agentChoose(session, setting, value), `The ${setting} was not changed`);
   }
 
-  // The agent's own choices in a sheet, or straight to the one named.
-  function pickSetting(setting: SessionSetting, name: string): void {
-    const option = settingOf(shown.options, setting);
+  // The models of the pane's agent and of every other, in a sheet or straight to the one named.
+  function pickModel(name: string): void {
+    const chatNow = (): MenuChat => ({ agent: reader.agent(), models: settingOf(shown.options, 'model') });
+    const chat = chatNow();
+    const option = chat.models;
+    if (name) {
+      const own = option && namedItem(menuItems([], chat), name);
+      if (own) return picked(own);
+      bridge.agentList().then((agents) => {
+        // The chat's own agent can have come up meanwhile.
+        const found = modelNamed(agents, chatNow(), name, reader.isOpening());
+        if (typeof found === 'string') options.onNotice(found);
+        else picked(found);
+      }, notListed);
+      return;
+    }
+    const menu = agentMenu({
+      read: () => bridge.agentList(), chat, on: option && chat.agent !== null ? { agent: chat.agent, model: option.value } : null, failed: notListed,
+    });
+    void searchOverlay(menu.sheet).then((choice) => {
+      const item = menu.item(choice);
+      if (item) picked(item);
+      if (!item || item.why !== undefined) focus();
+    });
+  }
+  const notListed = (error: unknown): void => options.onError(`Agents not listed: ${failureText(error)}`);
+
+  function picked(item: MenuItem): void {
+    if (item.why !== undefined) return options.onNotice(item.why);
+    // Asked at the pick: the chat's own agent can have come up while the sheet was open.
+    const isUp = settingOf(shown.options, 'model') !== undefined;
+    if (isUp && item.agent === reader.agent() && item.model !== null) {
+      choose('model', item.model);
+      return focus();
+    }
+    const { agent, model } = item;
+    focus();
+    void said(bridge.agentPick(paneId, { agent, model }).then(async (answer) => {
+      if (answer === null || !('isBegun' in answer)) return answer;
+      const isYes = await confirmOverlay(continueQuestion(item), 'Enter opens the new chat beside this one. Escape stays here.');
+      const opened = isYes ? await bridge.agentContinue(paneId, { agent, model }) : null;
+      if (opened !== null && 'pane' in opened) options.goToPane(opened.pane);
+      else focus();
+      return opened;
+    }), 'Agent not changed');
+  }
+
+  // The agent's own efforts in a sheet, or straight to the one named.
+  function pickEffort(name: string): void {
+    const option = settingOf(shown.options, 'effort');
     if (option === undefined) return;
     if (name) {
       const named = namedChoice(option, name);
-      if (named) choose(setting, named.value);
-      else options.onNotice(`The agent has no ${setting} named ${name}. /${setting} lists the ones it has.`);
+      if (named) choose('effort', named.value);
+      else options.onNotice(`The agent has no effort named ${name}. /effort lists the ones it has.`);
       return;
     }
     void searchOverlay({
-      name: `chat-${setting}`, placeholder: `Search ${setting}s`, rows: (query) => choiceRows(option, query), empty: `No ${setting} matches.`,
+      name: 'chat-effort', placeholder: 'Search efforts', rows: (query) => choiceRows(option, query), empty: 'No effort matches.',
       glyph: () => 'settings', opensOn: currentChoice(option),
     }).then((picked) => {
-      if (picked !== undefined) choose(setting, picked.value);
+      if (picked !== undefined) choose('effort', picked.value);
       focus();
     });
   }
 
   function runOwn(command: ScreenCommand): void {
     const { entries } = shown.transcript;
-    if (command.kind === 'model' || command.kind === 'effort') pickSetting(command.kind, command.rest);
+    if (command.kind === 'model') pickModel(command.rest);
+    if (command.kind === 'effort') pickEffort(command.rest);
     if (command.kind === 'diff') showEdits(entries, options);
     if (command.kind === 'copy') void copyReply(entries, command.rest, options);
     if (command.kind === 'export') void exportConversation(bridge, slot, options, entries, command.rest).then(focus);
@@ -286,6 +338,7 @@ export function createAgentView(options: ChatViewOptions): ChatView {
     open: read,
     shown: () => undefined,
     focus,
+    say: (text) => { void toldAgent(bridge.agentSend(paneId, [{ type: 'text', text }]), 'Message not sent'); },
     receive: () => undefined,
     lacks: () => agentLacks(shown),
     pushed(push) {

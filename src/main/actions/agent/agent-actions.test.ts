@@ -4,7 +4,8 @@ import { beforeAll, expect, it } from 'vitest';
 import { MAIN_INDEX } from '../../../shared/panes/terminals';
 import { until } from '../../../shared/testing/until';
 import { readChoices } from '../../agents/profiles/profile';
-import { startChoice } from '../../agents/profiles/start-choice';
+import { pickedChoice, startChoice, type Choices, type StartPorts } from '../../agents/profiles/start-choice';
+import { carry, withCarried } from '../../runner/carried-chat';
 import { agentRequests } from '../../runner/agent-requests';
 import { AGENT_REQUEST } from '../../runner/agent-cli';
 import { runnerFolder, type AgentStart } from '../../runner/runner-protocol';
@@ -24,19 +25,22 @@ runnerSuite('the actions on an agent\'s session', { concurrent: true, timeout: 6
     let made = 0;
     const isWorktree = { is: false };
     const prepared: AgentSetup[] = [];
+    const choices: Choices = { project: null, personHere: null, person: readChoices('settings.json', written) };
+    const startPorts: StartPorts = { agents: [{ id: 'stand-in', name: 'Stand-in', asks: true, needsModel: false, offer: () => Promise.resolve({ models: ['small', 'large'], efforts: ['low', 'high'], usedUp: null }) }], noSandbox: null };
+    const runnersFolder = runnerFolder(place.userData);
     const actions = agentActions({
       runners: app, store: app.store, newId: () => `session-${made += 1}`,
       place: (folder) => (folder !== place.project ? { refused: 'no project' }
         : { project: place.project, role: isWorktree.is ? { role: 'worker', worktree: folder } : { role: 'main', project: place.project } }),
-      choose: (_place, purpose, dispatch) => startChoice({ purpose, dispatch }, { project: null, personHere: null, person: readChoices('settings.json', written) }, {
-        agents: [{ id: 'stand-in', name: 'Stand-in', asks: true, needsModel: false, offer: () => Promise.resolve({ models: ['small', 'large'], efforts: ['low', 'high'], usedUp: null }) }], noSandbox: null,
-      }),
-      prepare: (_session, setup) => {
+      choose: (_place, purpose, dispatch) => startChoice({ purpose, dispatch }, choices, startPorts),
+      chooseAs: (_place, purpose, pick, before) => pickedChoice(purpose, pick, before, choices, startPorts),
+      carry: (session, before) => carry(runnersFolder, session, { ...before, agent: 'Stand-in', lines: app.store.lines(before.id, 0) }),
+      prepare: (session, setup) => {
         prepared.push(setup);
         const { level, model, effort, sandbox } = setup;
         const start = place.start('', { level, model, effort, ...changes });
         // The action names the session, and the number to go on from, itself. No test here has a sandbox.
-        return Promise.resolve({ ...start, sandbox: { ...start.sandbox, switches: { ...start.sandbox.switches, ...sandbox, sandbox: false } } });
+        return Promise.resolve(withCarried({ ...start, sandbox: { ...start.sandbox, switches: { ...start.sandbox.switches, ...sandbox, sandbox: false } } }, runnersFolder, session));
       },
     });
     const answer = agentRequests(actions, { folder: (folder) => folder, session: (id) => app.store.session(id)?.project }, () => Promise.resolve({ ok: true, output: 'not mine' }));
@@ -115,6 +119,30 @@ runnerSuite('the actions on an agent\'s session', { concurrent: true, timeout: 6
     expect(await actions.withdraw.call({ session })).toHaveProperty('refused');
     // The command has no way to them: they check no project.
     expect(await ask('open', { folder: place.project, session: 'theirs' })).toMatchObject({ ok: false });
+    await app.stopAll();
+  });
+
+  it('goes on from a chat on the agent and model picked, held as that chat was, which stays as it is', async () => {
+    const environment = { ...process.env, STAND_IN_MODELS: 'small,large' } as Record<string, string>;
+    const place = machine(entry, { environment });
+    const app = place.app();
+    const { actions, prepared } = door(place, app, { sandbox: { ...place.start('').sandbox, environment } }, { profiles: { closed: { agent: 'stand-in', level: 'ask', sandbox: { pushing: false } } }, rules: { main: 'closed' } });
+    const folder = place.project;
+    await actions.open.call({ folder, session: 'before' });
+    await actions.send.call({ session: 'before', content: [{ type: 'text', text: 'hello' }] });
+    await hasSaid(app, 'before', 'Hello there');
+    await stateIs(app, 'before', 'idle');
+    const lines = app.store.lines('before', 0);
+    const pick = { agent: 'stand-in', model: 'large' };
+    expect(await actions.open.call({ folder, session: 'after', from: 'before', pick })).toHaveProperty('output');
+    expect(prepared.at(-1)).toMatchObject({ model: 'large', level: 'ask', sandbox: { pushing: false } });
+    expect(app.store.lines('after', 0)).toContainEqual(expect.objectContaining({ record: expect.objectContaining({ kind: 'notice', title: expect.stringContaining('goes on from an earlier one') as string }) as object }));
+    await actions.send.call({ session: 'after', content: [{ type: 'text', text: 'told' }] });
+    await hasSaid(app, 'after', '- hello');
+    expect(saidIn(app, 'after')).toContain('Hello there');
+    expect(app.store.lines('before', 0)).toEqual(lines);
+    expect(await actions.open.call({ folder, session: 'lost', from: 'nobody', pick })).toEqual({ refused: expect.stringContaining('no session any more') as string });
+    expect(await actions.open.call({ folder, session: 'lost', pick: { agent: '' } })).toHaveProperty('refused');
     await app.stopAll();
   });
 

@@ -37,6 +37,7 @@ describe('isClientChannel', () => {
       'markets:read', 'whats-new:record', 'snoozes:read', 'snoozes:write',
       // The app that updates, and whose terminals are replaced, is the one on this desk.
       'update:read', 'update:check', 'update:download', 'update:restart', 'update:terminals',
+      'welcome:read', 'settings:profile',
     ]) {
       expect(isClientChannel(channel)).toBe(true);
     }

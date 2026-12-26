@@ -66,7 +66,7 @@ export function createNeedsNotice(ports: NeedsNoticePorts): NeedsNotice {
 
 // Two short rising tones, made rather than loaded: no sound file to ship, and nothing to fetch.
 let audio: AudioContext | null = null;
-function chime(): void {
+export function chime(): void {
   audio ??= new AudioContext();
   // Sleep or a device change can leave it suspended, and every later chime silent.
   if (audio.state !== 'running') void audio.resume();

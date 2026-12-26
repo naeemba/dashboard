@@ -1,9 +1,13 @@
 import { execFileSync, spawn } from 'node:child_process';
+import { once } from 'node:events';
 import { appendFileSync, readFileSync } from 'node:fs';
+import path from 'node:path';
 import { beforeAll, expect, it } from 'vitest';
 import { neverWithin, nextTurn, until } from '../../shared/testing/until';
+import { temporaryFolder } from '../testing/temporary-folder';
 import { runnerSuite } from '../testing/windows-skips';
 import { askOf, asksWhileOpening, buildRunner, exited, hasBegun, hasSaid, isWhole, machine, recordsOf, saidIn, silentAfterGreeting, spoolsIn, stateIs, text } from './runner-fixture';
+import { NODE_TOO_OLD_EXIT } from './runner-node';
 import { runnerFolder, type AnsweredQuestion } from './runner-protocol';
 import { runnerServer } from './runner-server';
 import { createSpool, headerOf, spoolFile } from './spool';
@@ -50,8 +54,19 @@ runnerSuite('the runner', { concurrent: true, timeout: 60_000 }, () => {
   });
 
   it('says why at once when the runner could not start', async () => {
-    const { app: open, start } = machine(entry, { notStarted: '$SHELL is not set' });
-    await expect(open().ask(askOf(start('one')))).rejects.toThrow('No runner started ($SHELL is not set), so no agent can. It needs a socket at ');
+    const { app: open, start } = machine(entry, { notStarted: () => '$SHELL is not set' });
+    await expect(open().ask(askOf(start('one')))).rejects.toThrow(new Error('No runner started ($SHELL is not set), so no agent can.'));
+  });
+
+  it('says how long the path of its socket may be when the reason is about the socket', async () => {
+    const { app: open, start } = machine(entry, { notStarted: (socket) => `zsh ended with 1 and nothing answers at ${socket}` });
+    await expect(open().ask(askOf(start('one')))).rejects.toThrow('a path of about 100 letters at most.');
+  });
+
+  it('leaves with a code of its own on a node that is too old', async () => {
+    const oldNode = "data:text/javascript,Object.defineProperty(process, 'version', { value: 'v20.19.5' })";
+    const runner = spawn(process.execPath, ['--import', oldNode, entry, path.join(temporaryFolder('runner-'), 'socket')], { stdio: 'ignore' });
+    expect(await once(runner, 'exit')).toEqual([NODE_TOO_OLD_EXIT, null]);
   });
 
   it('goes on with a turn while the app is away, and tells all of it once', async () => {
@@ -314,7 +329,7 @@ runnerSuite('the runner', { concurrent: true, timeout: 60_000 }, () => {
     let comesUp: (agent: StartedAgent) => void = () => undefined;
     let isIdle = false;
     const server = runnerServer({
-      folder, app: { name: 'dashboard', version: 'one' }, idle: () => { isIdle = true; }, stopScope: () => Promise.resolve(),
+      folder, app: { name: 'dashboard', version: 'one' }, idle: () => { isIdle = true; }, stopScope: () => Promise.resolve(), machineRefusal: () => Promise.resolve(null),
       start: () => new Promise((resolve) => { comesUp = resolve; }),
     });
     server.connect(() => undefined);

@@ -1,6 +1,5 @@
-import type { Refused } from '../../shared/app/bridge';
 import { isRecord } from '../../shared/app/is-record';
-import type { AgentOffer } from '../agents/profiles/agent-offer';
+import type { OfferAnswer } from '../agents/profiles/agent-offer';
 import type { AskAgent } from '../agents/profiles/machine-choice';
 import { RECIPES } from '../agents/recipes/recipes';
 import { parsedJson } from '../app/parsed-json';
@@ -27,5 +26,5 @@ export const askAppFor: AskAgent = async (recipe, model, sandbox) => {
   const { ok, output } = await askNeverStarting([OFFER_REQUEST, recipe.id, JSON.stringify({ model, sandbox })], process.cwd());
   if (!ok) return { refused: `${recipe.name} was not asked what it has, which the app does: ${output}` };
   const offer = parsedJson(output);
-  return isRecord(offer) ? offer as AgentOffer | Refused : { refused: `${recipe.name} was asked what it has, and the app's answer does not read` };
+  return isRecord(offer) ? offer as OfferAnswer : { refused: `${recipe.name} was asked what it has, and the app's answer does not read` };
 };

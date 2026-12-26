@@ -2,17 +2,16 @@ import type { ChildProcessWithoutNullStreams } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { failureText } from '../../shared/errors/failure';
 import { isAtWork, type AgentEvent, type Content, type Question, type QuestionAnswer, type SessionState } from '../../shared/agents/agent-record';
-import type { Refused } from '../../shared/app/bridge';
 import type { ClosedReason } from '../../shared/agents/session-line';
 import { answerRefusal, connectAgent, HeldMessageLost, SessionLost, type AgentConnection } from '../agents/acp/agent-connection';
-import { agentOffer, type AgentOffer } from '../agents/profiles/agent-offer';
+import { agentOffer, type OfferAnswer } from '../agents/profiles/agent-offer';
 import { instructionText } from '../agents/instructions/instruction-parts';
 import type { Asked } from '../door/person-asked';
 import { workingFolder } from '../sandbox/sandbox-request';
 import { keepNotice, type Notice } from './kept-notices';
 import { isTimeToLook } from './look-time';
 import { answerAgain, answerFor, answerText } from './permission-level';
-import { NOT_RUNNING, type AgentAsk, type AgentStart, type FromRunner, type RunnerCall, type ToRunner } from './runner-protocol';
+import { NOT_RUNNING, type AgentAsk, type AgentStart, type FromRunner, type RunnerAnswer, type RunnerCall, type ToRunner } from './runner-protocol';
 import { createSpool, headerOf, spoolFile, type Spool } from './spool';
 import type { StartAgent, StartedAgent } from './start-agent';
 
@@ -35,6 +34,7 @@ const [YES, NO] = ['yes', 'no'];
 const isYes = (answer: QuestionAnswer): boolean => 'choice' in answer && answer.choice === YES;
 // The ids of the app's own questions begin with it.
 const OWN = 'app-';
+const GOES_ON = 'This chat goes on from an earlier one. The agent gets a summary of it with your first message, and can read the whole conversation.';
 
 type Held = {
   start: AgentStart;
@@ -69,6 +69,8 @@ type Held = {
 type RunnerPorts = {
   folder: string;
   start: StartAgent;
+  // Why this machine holds no agent in the sandbox, or null when it does.
+  machineRefusal(): Promise<string | null>;
   app: { name: string; version: string };
   // Nothing is left to run and nobody is there: the process exits.
   idle(): void;
@@ -78,7 +80,7 @@ type RunnerPorts = {
   openLimitMs?: number;
 };
 
-export function runnerServer({ folder, start: startAgent, app, idle, stopScope, finishLimitMs = FINISH_LIMIT_MS, openLimitMs = OPEN_LIMIT_MS }: RunnerPorts) {
+export function runnerServer({ folder, start: startAgent, machineRefusal, app, idle, stopScope, finishLimitMs = FINISH_LIMIT_MS, openLimitMs = OPEN_LIMIT_MS }: RunnerPorts) {
   const sessions = new Map<string, Held>();
   // Sessions whose agent is on its way up, which are in no list yet.
   let starting = 0;
@@ -298,14 +300,15 @@ export function runnerServer({ folder, start: startAgent, app, idle, stopScope, 
       held.connection = connection;
       // The app may have gone while the agent came up.
       settle();
-      const { resume, options, model, effort, meta } = start;
+      const { resume, options, model, effort, meta, background } = start;
       const instructions = instructionText(start.instructions, { ...connection.abilities, sandbox: started.protection.isProtected });
-      const request = { folder: workingFolder(start.sandbox), options, model, effort, meta, instructions };
+      const request = { folder: workingFolder(start.sandbox), options, model, effort, meta, instructions, background };
       if (resume !== undefined) await inTime(held, connection.resume(resume.session, request));
       const session = resume?.session ?? await inTime(held, connection.open(request));
       if (held.closing !== undefined) throw new Error(NOT_RUNNING);
       held.session = session;
       write(held, { kind: 'opened', session, protection: started.protection, abilities: connection.abilities });
+      if (background !== undefined && resume === undefined) write(held, { kind: 'event', session, record: { kind: 'notice', severity: 'info', title: GOES_ON } });
       if (resume?.answered === undefined) return;
       const { question, answer } = resume.answered;
       write(held, { kind: 'event', session, record: { kind: 'question', id: question.id, answer, by: 'person' } });
@@ -318,7 +321,7 @@ export function runnerServer({ folder, start: startAgent, app, idle, stopScope, 
   }
 
   // Says what the agent has as soon as it is known, and stops it after that.
-  async function ask(asked: AgentAsk): Promise<AgentOffer | Refused> {
+  async function ask(asked: AgentAsk): Promise<OfferAnswer> {
     const started = await startAgent(asked);
     if ('refused' in started) return started;
     asking.add(started);
@@ -378,11 +381,12 @@ export function runnerServer({ folder, start: startAgent, app, idle, stopScope, 
     });
   }
 
-  async function perform(call: RunnerCall): Promise<AgentOffer | Refused | void> {
+  async function perform(call: RunnerCall): Promise<RunnerAnswer | void> {
+    if (call.type === 'try-sandbox') return { unprotected: await machineRefusal() };
     if (call.type === 'start' || call.type === 'ask') {
       if (isLeaving()) throw new Error('The runner is finishing and starts nothing new');
       starting += 1;
-      return (call.type === 'ask' ? ask(call.ask) : begin(call.start)).finally(() => { starting -= 1; settle(); });
+      return (call.type === 'ask' ? ask(call.ask).then((offer) => ({ offer })) : begin(call.start)).finally(() => { starting -= 1; settle(); });
     }
     const held = sessions.get(call.session);
     if (held === undefined) throw new Error(NOT_RUNNING);
@@ -433,7 +437,7 @@ export function runnerServer({ folder, start: startAgent, app, idle, stopScope, 
         return leave();
       }
       const { id } = message;
-      perform(message).then((offer) => send?.({ type: 'reply', id, ...(offer !== undefined && { offer }) }), (error: unknown) => send?.({ type: 'reply', id, refused: failureText(error) }));
+      perform(message).then((answer) => send?.({ type: 'reply', id, ...answer }), (error: unknown) => send?.({ type: 'reply', id, refused: failureText(error) }));
     },
     // Nobody came: the app that started this process went before it could say hello.
     leaveIfAlone(): void {

@@ -1,5 +1,5 @@
 import { MANAGER_SLOT } from '../manager/manager';
-import { paneFromId } from '../panes/terminals';
+import { mainSlotOf, paneFromId } from '../panes/terminals';
 
 // The key a worker pane's Claude screen runs under, in the same numbers the pages' Claude screens use
 // for their slots, so the screen's every channel and event names it the way main's does. Slots start
@@ -13,3 +13,6 @@ export function screenKey(id: string): number {
   const { slot, index } = paneFromId(id);
   return SCREEN_KEY_BASE + (slot - MANAGER_SLOT) * PANES_PER_SLOT + index;
 }
+
+// The number a pane's session is told and drawn by: a main's is its page's slot, and a worker's its screen key.
+export const sessionKey = (id: string): number => mainSlotOf(id) ?? screenKey(id);

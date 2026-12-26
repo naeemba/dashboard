@@ -6,7 +6,7 @@ import { agentInstructions } from '../agents/instructions/agent-instructions';
 import { GUIDE_READER_VARIABLE, readerWords } from '../agents/instructions/guide-reader';
 import { GUIDES_VARIABLE } from '../agents/instructions/guides';
 import type { InstructionPart } from '../agents/instructions/instruction-parts';
-import type { AgentRecipe } from '../agents/recipes/recipe';
+import { installCommand, type AgentRecipe } from '../agents/recipes/recipe';
 import { isRefused } from '../actions/action';
 import { hashed } from '../app/hashed';
 import { programOnPath } from '../app/node-on-path';
@@ -39,8 +39,8 @@ export type Launch = Omit<AgentStart, 'session' | 'after' | 'resume'>;
 export type Line = { address: string; words: string } | null;
 type SessionSandbox = { recipe: AgentRecipe; program: string; sandbox: SandboxRequest; instructions: InstructionPart[] };
 
-const notInstalled = ({ name, program, package: packageName }: AgentRecipe): string =>
-  `${name} has no ${program} on the PATH of your login shell. Install it: npm install -g ${packageName}`;
+const notInstalled = (recipe: AgentRecipe): string =>
+  `${recipe.name} has no ${recipe.program} on the PATH of your login shell. Install it: ${installCommand(recipe)}`;
 
 // Where the agent's program is on the login shell's PATH, or why it cannot be started.
 function programOf(recipe: AgentRecipe, { environment }: MachineFacts, isExecutable: (file: string) => boolean): string | Refused {

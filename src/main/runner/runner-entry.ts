@@ -5,6 +5,7 @@ import { acceptApps, claimHostSocket } from '../panes/host-socket';
 import { stopScope } from '../processes/launch-scopes';
 import { removeClosedPathsLeftBehind } from '../sandbox/closed-paths';
 import { endDeadHostAt, forgetHost, recordHost } from '../workers/dead-host';
+import { isNodeTooOld, NODE_TOO_OLD_EXIT } from './runner-node';
 import type { ToRunner } from './runner-protocol';
 import { runnerServer } from './runner-server';
 import { runSandboxedJob } from './sandboxed-job';
@@ -16,6 +17,8 @@ import { agentStarter } from './start-agent';
 // an agent may take to open a session, in milliseconds, after it for a test. `--job <file>` is another
 // program in the same bundle: it needs the same sandbox beside it.
 const [socketPath, finishLimit, openLimit] = process.argv.slice(2);
+// Before anything an older node may not have.
+if (socketPath !== '--job' && isNodeTooOld(process.version)) process.exit(NODE_TOO_OLD_EXIT);
 const runtimeFile = path.join(import.meta.dirname, 'sandbox-runtime-worker.mjs');
 if (socketPath === '--job') process.exit(await runSandboxedJob(finishLimit, runtimeFile));
 
@@ -31,7 +34,7 @@ removeDoorsLeftBehind(folder);
 
 const server = runnerServer({
   folder,
-  start: agentStarter(folder, {
+  ...agentStarter(folder, {
     runtimeFile, helperFile: path.join(import.meta.dirname, 'agent-helper-cli-entry.js'),
   }),
   app: { name: 'dashboard', version: __BUILD_VERSION__ },

@@ -12,6 +12,7 @@ export const claude: AgentRecipe = {
   program: 'claude-agent-acp',
   arguments: [],
   package: '@agentclientprotocol/claude-agent-acp',
+  installNote: 'Dashboard reaches Claude through this program, so it needs it even where you have Claude Code.',
   tested: { version: '0.119.2', protocol: 2 },
   signIn: { arguments: ['--cli', 'auth', 'login', '--claudeai'] },
   folders: ['~/.claude'],
@@ -37,4 +38,5 @@ export const claude: AgentRecipe = {
   // A session otherwise starts in "auto", where Claude answers its own permission questions.
   options: { mode: 'default' },
   innerFenceOff: { claudeCode: { options: { settings: { sandbox: { enabled: false } } } } },
+  hasOwnScreen: true,
 };
