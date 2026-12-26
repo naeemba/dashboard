@@ -106,12 +106,15 @@ const GIT = `- \`git commit\` works as always. \`git push\`, \`fetch\` and \`pul
 - A merge, pull or switch that would change a closed file asks the person, and your
   command waits for the answer. If it gives up first, run the same command again
   later: the answer is kept.`;
+const GIT_OF_WORKER = `${GIT}
+- You push only to the branch you were started on, in a submodule too: to no other
+  branch, and no tag. The project's main pushes anywhere else.`;
 
 function sandbox({ role, readOnly }: GuideReader): string {
   const isManager = role === 'manager';
   const open = readOnly ? OPEN_TO_READER : isManager ? OPEN_TO_MANAGER : OPEN;
   const closed = readOnly ? '' : isManager ? CLOSED_TO_MANAGER : CLOSED;
-  const git = isManager ? GIT_OF_MANAGER : readOnly ? GIT_OF_READER : GIT;
+  const git = isManager ? GIT_OF_MANAGER : readOnly ? GIT_OF_READER : role === 'worker' ? GIT_OF_WORKER : GIT;
   return `Your session runs in a sandbox: you, your commands and all they start have the
 same limits. Some are the person's settings, so another session can have others.
 

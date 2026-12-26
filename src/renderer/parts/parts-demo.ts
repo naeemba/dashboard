@@ -1,10 +1,12 @@
 import { DEFAULT_COLUMNS, PRIORITIES, type Priority } from '../../shared/board/board';
+import { capital } from '../app/capital';
 import { icon } from '../app/icons';
 import { isModified } from '../keys/shortcuts';
 import { openOverlay } from '../app/overlay';
 import { baseButton, baseIconButton, chip, fieldRow, selectControl } from './button';
 import { editableText } from './editable-text';
 import { columnGlyph, drawGlyph, priorityGlyph } from './glyphs';
+import { choiceRow, groupBox, plainRow, switchRow } from './rows';
 import { chooseOption } from './select';
 import { walkParts } from './walk-parts';
 
@@ -13,7 +15,6 @@ import { walkParts } from './walk-parts';
 // Nothing here is saved.
 
 const nothing = (): void => undefined;
-const capital = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
 
 function element(className: string, ...content: (Node | string)[]): HTMLElement {
   const made = document.createElement('div');
@@ -33,10 +34,10 @@ function section(title: string, ...content: Node[]): HTMLElement {
 // A field that redraws itself with what its menu answered, as a screen redraws the field it changed.
 function choice<Value extends string>(
   options: readonly { name: string; value: Value }[], glyphOf: ((value: Value) => HTMLElement) | undefined, start: Value,
-  draw: (value: Value, name: string, open: () => void) => HTMLButtonElement, heading: string,
+  draw: (value: Value, name: string, open: () => void) => HTMLElement, heading: string,
 ): HTMLElement {
   const slot = element('base-demo-slot');
-  function show(value: Value): HTMLButtonElement {
+  function show(value: Value): HTMLElement {
     const drawn = draw(value, options.find((option) => option.value === value)?.name ?? value, () => void open(value));
     slot.replaceChildren(drawn);
     return drawn;
@@ -62,7 +63,25 @@ function fields(): HTMLElement {
       (value, name, onPress) => fieldRow({ label: 'Priority', value: name, glyph: priorityOf(value), onPress }), 'Change priority...'),
     fieldRow({ label: 'Assignee', value: null, unset: 'Assign', glyph: icon('assignee'), onPress: nothing }),
     fieldRow({ label: 'Branch', value: 'discount-codes', glyph: icon('branch'), onPress: nothing, disabled: true }),
+    fieldRow({ label: 'Working in', value: 'terminal 2', glyph: icon('claude') }),
   );
+}
+
+// Drawn again at each press, as a screen does with what the row set; the keyboard stays on the row.
+function rows(): HTMLElement {
+  const slot = element('base-demo-slot');
+  let chosen = 'Protected';
+  let isOn = true;
+  function draw(pressed?: number): void {
+    slot.replaceChildren(groupBox({ role: 'radiogroup', label: 'Permissions' }, ...[['Protected', 'Works freely inside the project'], ['Ask me', 'Asks before it acts']].map(([name, detail]) => (
+      choiceRow({ name, detail, isOn: chosen === name, tag: name === 'Protected' ? 'Suggested' : undefined, onPress: () => { chosen = name; draw(name === 'Protected' ? 0 : 1); } })))),
+    element('base-demo-gap'), groupBox({ label: 'Notices' },
+      switchRow({ name: 'Sound', detail: 'A short sound when an agent needs you', isOn, onPress: () => { isOn = !isOn; draw(2); } }),
+      plainRow({ name: 'Text size', end: selectControl({ label: 'Text size', value: '13', onPress: nothing }), isShort: true })));
+    if (pressed !== undefined) slot.querySelectorAll<HTMLElement>('.base-row')[pressed].focus();
+  }
+  draw();
+  return slot;
 }
 
 export function openPartsDemo(closed: () => void): void {
@@ -92,6 +111,7 @@ export function openPartsDemo(closed: () => void): void {
       section('Chip', element('base-demo-row',
         chip('v1.5', icon('milestone')), chip('2/3', drawGlyph(columnGlyph('Review'))), chip('42', icon('pullRequest'), { onPress: nothing }),
         chip('43', icon('pullRequest'), { onPress: nothing, disabled: true }))),
+      section('Group box, choice row and switch', rows()),
     ),
     element(
       'base-demo-column',

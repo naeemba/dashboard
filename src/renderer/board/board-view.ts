@@ -22,6 +22,7 @@ import {
   type Selection,
   type ShipHome,
 } from '../../shared/board/board';
+import { baseName } from '../../shared/app/base-name';
 import type { Action } from '../../shared/keys/actions';
 import { isActionOf } from '../keys/action-of';
 import { openCardDetail, type CardDetail } from './board-detail';
@@ -741,6 +742,7 @@ export function createBoardView(options: BoardOptions): BoardView {
       // and a subtask added to the board from before it would put that board back over the write.
       board: () => state.board,
       selection: state.selection,
+      project: baseName(options.projectPath),
       makeId: () => crypto.randomUUID(),
       onChange: change,
       onMove: moveThenAsk,

@@ -92,7 +92,7 @@ export const BLURBS: Record<Mode | ActionGroup | 'agent' | 'lacking', string> = 
   app: 'Hold Ctrl, Cmd or Alt alone to list its keys. '
     + 'In Settings, Enter saves and Escape cancels; kept in ~/.config/dashboard/settings.json. '
     + 'The worktree list asks before losing unsynced board edits. What\'s new lists updates. The updates key '
-    + 'checks for a release and can replace terminals on another version. Zoom outlives restarts. Bar messages fade; Escape or a click clears one.',
+    + 'checks for a release and can replace terminals. First steps reopens the welcome. Zoom outlives restarts. Escape or a click clears a bar message.',
 };
 
 // What a screen does with the keys no binding names, which is why these are written out rather than

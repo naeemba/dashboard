@@ -358,7 +358,7 @@ on Windows `localhost` bound to `::1` alone while the window asked
   launches, then what's new lists those two and nothing older.
 - Given the same build launches again, when the window opens, then what's new does not come up.
 - Given a fresh userData folder, when the app first launches, then what's new
-  does not come up and the build is remembered.
+  does not come up and the build is remembered; the [welcome screen](../welcome/README.md) does.
 - Given what's new is open, when you press Enter on a row, then its pull request
   opens in the browser and the list stays up.
 

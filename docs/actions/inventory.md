@@ -120,6 +120,7 @@ settings, and stays.
 | Verb | Where | Doors | Bypass |
 |---|---|---|---|
 | settings.write | settings.write, `actions/settings/write.ts`, bound in `settings-actions.ts`; main's `writeSettings` its `writeFile` port | launch (`keepHostToken`), IPC `settings:write`, IPC `host:connect` (`saveSettings`) | no: the shell is picked again on every write, the join's included |
+| settings.profile | settings.profile, `actions/settings/profile.ts`, bound in `welcome-channels.ts` | IPC `settings:profile`, from the welcome screen | no |
 | settings.adopt | settings.adopt, `actions/settings/adopt.ts`, bound in `settings-actions.ts` | the watch on the settings folder | no |
 | page.tick | page.tick, `actions/page/tick.ts`, bound in `pages/pages-ipc.ts` | IPC `page:tick` (the pages screen's tick) | no |
 | settings.cap | settings.cap, `actions/settings/budget.ts`, bound in `budget-program.ts`; `writeSettingsSection` its `writeFile` port | `dashboard budget --cap` | no |

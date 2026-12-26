@@ -20,12 +20,16 @@ these and builds no control of its own:
 |---|---|---|
 | An action with a name | `baseButton`: `main` for the one a dialog is for, `bare` beside it | `button.ts` |
 | An action everyone knows by its icon | `baseIconButton`; its name is the tooltip | `button.ts` |
-| A property of a thing: column, priority, branch | `fieldRow`; the label is not drawn, only its tooltip | `button.ts` |
+| A property of a thing: column, priority, branch | `fieldRow`; the label is not drawn, only its tooltip; pressable only when given something to do | `button.ts` |
 | A choice in a form, its label beside it | `selectControl` | `button.ts` |
 | The menu either of those opens | `chooseOption`, on `anchored-popup.ts` | `select.ts` |
 | A title or a description edited in place | `editableText`, `multiline` for a description | `editable-text.ts` |
 | A small fact on a card or a row | `chip`; pressable only when given something to do | `button.ts` |
 | A priority or a column | `drawGlyph` of `priorityGlyph` or `columnGlyph` | `glyphs.ts` |
+| Settings or choices that belong together | `groupBox`, around rows | `rows.ts` |
+| One of a few choices, each with its sentence | `choiceRow`, in a `groupBox` whose role is `radiogroup` | `rows.ts` |
+| Something on or off | `switchRow`; `baseSwitch` is its switch alone | `rows.ts` |
+| Any other row of a box: a select control, keycaps | `plainRow` | `rows.ts` |
 | Arrow keys over the parts shown in a dialog | `walkParts` | `walk-parts.ts` |
 
 Every pressable part is a `<button>`, so Tab, Enter, Space and the disabled state are the browser's.
@@ -40,8 +44,9 @@ The tokens, for the parts and for any layout around them:
   card, 16 to 32 between groups.
 - **Radius** `--radius-key`, `-row`, `-card`, `-popup`, `-panel`, `-composer` and `-round`, each
   named for what it is on; buttons and chips are round.
-- **Type** `--type-small`, `-row`, `-reading` and `-title`, each with its `-line` height, and
-  `--weight-normal`, `-medium` and `-heavy`.
+- **Type** The font is Inter, which ships with the app (conventions-decision-2). `--type-small`,
+  `-row`, `-reading` and `-title`, each with its `-line` height, and `--weight-normal`, `-medium`
+  and `-heavy`.
 - **Elevation** `--elevation-button`, `-popup` and `-dialog`, each with the thin line round it.
 - **Colour** `--base-strong`, `--base-text` and `--base-muted` for text; `--base-frame` under the
   panels, `--base-raised` for a card, `--base-overlay` for a menu; `--base-line`, `--base-ring`,
@@ -53,7 +58,8 @@ The scales are `parts/tokens.css`. The colours and shadows depend on the theme, 
 the same contrast as today's tokens under every built-in theme, on the hover and selected fills too.
 Where the theme's foreground cannot reach it on a fill, as Solarized Dark's cannot, the text goes a
 step past the foreground and the fill stays. A moved screen's own CSS sits under
-`html.v3`, the class the setting puts on the page.
+`html.v3`, the class the setting puts on the page; a dialog takes the look's surface by its name in
+`src/renderer/app/dialogs-v3.css`.
 
 To see every part live, turn on the v3 look on the settings screen and press Enter on the row under
 it (`parts-demo.ts`). It is drawn in the theme that is on.

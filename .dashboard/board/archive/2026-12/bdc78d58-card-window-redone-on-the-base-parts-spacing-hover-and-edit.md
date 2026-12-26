@@ -1,8 +1,8 @@
 ---
 id: bdc78d58-4841-429f-bda0-06de33534835
 title: "Card window redone on the base parts: spacing, hover and edit states, styled menus"
-column: Review
-order: 16
+column: Done
+order: 798
 priority: high
 milestone: v3
 parent: null
@@ -11,7 +11,8 @@ pullRequest: 803
 assignee: Naeem Baghi
 agent: terminal 10
 createdAt: 2026-12-23T19:19:41.009Z
-updatedAt: 2026-12-25T23:30:19.725Z
+updatedAt: 2026-12-26T00:02:43.630Z
+finishedAt: 2026-12-26T00:02:28.314Z
 ---
 
 Builds on the card "Base UI parts: spacing tokens, field row, select, editable text, chip, button". Rebuild the card window (`board-detail.ts`, `card-detail.css`, `card-fields.ts`, `card-pick-popup.ts`) and the board's popups on those parts, following the mockup the owner approved there.
@@ -31,3 +32,15 @@ Pull request #803 opened: Card window in the v3 look: two columns, room between 
 <!-- comment 2026-12-25T23:30:19.648Z -->
 
 Pull request #803 opened: Card window in the v3 look: two columns, room between the parts, styled menus https://github.com/naeemba/dashboard/pull/803
+
+<!-- comment 2026-12-26T00:01:21.387Z -->
+
+Review loop on #803 converged, ready to merge: 2 rounds, 11 findings fixed, 0 rejected, nothing open, CI passed on the head commit. One fix reaches the old look too: the title's edit box now wraps and grows with a long title in both looks.
+
+<!-- comment 2026-12-26T00:02:28.171Z -->
+
+Pull request #803 merged: Card window in the v3 look: two columns, room between the parts, styled menus https://github.com/naeemba/dashboard/pull/803
+
+<!-- comment 2026-12-26T00:02:43.553Z -->
+
+Pull request #803 merged: Card window in the v3 look: two columns, room between the parts, styled menus https://github.com/naeemba/dashboard/pull/803

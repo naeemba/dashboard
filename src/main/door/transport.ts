@@ -4,6 +4,7 @@ import type { GitPlace } from './address';
 import { PUSHING_OFF, type DoorReply, type DoorRequest, type GitService } from './door-protocol';
 import { frame, writeTo, type Frame } from './frames';
 import type { OutsideRepository } from './outside-repository';
+import { onlyTo, pushRefusal, type PushesTo } from './pushed-refs';
 import { reachOf } from './reach';
 import { endOutside, feed, followed, startOutside, type Caller } from './run-outside';
 import { sshProgram } from './ssh-program';
@@ -14,19 +15,19 @@ import { sshProgram } from './ssh-program';
 
 type Ssh = Extract<DoorRequest, { type: 'ssh' }>;
 type Http = Extract<DoorRequest, { type: 'http' }>;
-type Allowed = { pushing: boolean };
+type Allowed = { pushesTo: PushesTo };
 
 const written = (at: GitPlace): string => (typeof at === 'string' ? at : `${at.host}:${at.path}`);
 const notRead = (at: GitPlace): string => `${written(at)} is not on a server the project has a remote on`;
 const notPushedTo = (at: GitPlace): string => `${written(at)} is no remote or submodule in the project's git settings, so an agent does not push there`;
 const OTHER_OBJECTS = 'the app pushes over http only from the project\'s folder and its git folder, submodules with them';
 
-export async function overSsh({ at, service, version }: Ssh, repository: OutsideRepository, { pushing }: Allowed, caller: Caller): Promise<DoorReply> {
+export async function overSsh({ at, service, version }: Ssh, repository: OutsideRepository, { pushesTo }: Allowed, caller: Caller): Promise<DoorReply> {
   // The word is the agent's, and it becomes part of a command on the forge.
   const services: GitService[] = ['git-upload-pack', 'git-receive-pack'];
   if (!services.includes(service)) return { refused: `${String(service)} is not something git asks a remote for` };
   const isPush = service === 'git-receive-pack';
-  if (isPush && !pushing) return { refused: PUSHING_OFF };
+  if (isPush && pushesTo === 'none') return { refused: PUSHING_OFF };
   const { mayRead, mayPush } = await reachOf(at, repository);
   if (!(isPush ? mayPush : mayRead)) return { refused: isPush ? notPushedTo(at) : notRead(at) };
   const protocol: Record<string, string> = !isPush && version !== null && /^version=[12]$/.test(version) ? { GIT_PROTOCOL: version } : {};
@@ -39,8 +40,14 @@ export async function overSsh({ at, service, version }: Ssh, repository: Outside
     ],
     environment: { ...repository.environment, ...protocol },
   });
-  feed(child, caller.incoming).catch(() => endOutside(child));
-  return { code: await followed(child, caller) };
+  let refused: string | undefined;
+  const refuse = (why: string): void => {
+    refused = why;
+    endOutside(child);
+  };
+  feed(child, isPush && pushesTo !== 'any' ? onlyTo(pushesTo, caller.incoming, refuse) : caller.incoming).catch(() => endOutside(child));
+  const code = await followed(child, caller);
+  return refused === undefined ? { code } : { refused };
 }
 
 // What git may say to its helper for http, line by line. The helper would also write a file anywhere (`get`),
@@ -50,7 +57,7 @@ const OPTION = /^option (verbosity|progress|depth|deepen-since|deepen-not|deepen
 // found an object, which would spell out the hash of one the agent cannot see. A name has no colon: git splits at another one.
 // In quotes where the name has a letter outside ASCII, then written `\303\251`. One below `\200` could be that colon.
 const LEASE = /^option cas ("?)refs\/([^\s:"\\]|\\[23][0-7]{2}|\\")+:([0-9a-f]{40}|[0-9a-f]{64})\1$/;
-const PUSH = /^push \+?([0-9a-f]{40}|[0-9a-f]{64})?:refs\/[^\s:]+$/;
+const PUSH = /^push \+?([0-9a-f]{40}|[0-9a-f]{64})?:(refs\/[^\s:]+)$/;
 const OLD_SERVER = 'This server speaks only an old version of git\'s protocol, which does not work from the sandbox';
 const FETCH_ALL = 'stateless-connect git-upload-pack';
 
@@ -69,7 +76,7 @@ export function httpLine(line: string): Said {
 
 // `git remote-https`, which knows the person's way to sign in, with the agent's git at the other end.
 // `hasObjects`: `repository` reads those of the one the agent pushes from.
-export async function overHttp({ address }: Http, repository: OutsideRepository, { pushing, hasObjects }: Allowed & { hasObjects: boolean }, caller: Caller): Promise<DoorReply> {
+export async function overHttp({ address }: Http, repository: OutsideRepository, { pushesTo, hasObjects }: Allowed & { hasObjects: boolean }, caller: Caller): Promise<DoorReply> {
   const { mayRead, mayPush, remote } = await reachOf(address, repository);
   if (!mayRead && !mayPush) return { refused: notRead(address) };
   const child = startOutside({ program: 'git', words: [/^https/i.test(address) ? 'remote-https' : 'remote-http', remote ?? address, address], cwd: repository.folder, environment: repository.environment });
@@ -110,13 +117,15 @@ export async function overHttp({ address }: Http, repository: OutsideRepository,
       await writeTo(caller.outgoing, frame('output', 'unsupported\n'));
       return 'lines';
     }
+    const reference = PUSH.exec(line)?.[2];
+    const isPush = reference !== undefined;
     if (typeof said === 'object') refused = said.refused;
-    else if (said === 'writes' && !pushing) refused = PUSHING_OFF;
+    else if (said === 'writes' && pushesTo === 'none') refused = PUSHING_OFF;
     else if (said === 'writes' && !mayPush) refused = notPushedTo(address);
     else if (said === 'writes' && !hasObjects) refused = OTHER_OBJECTS;
     else if (said === 'reads' && !mayRead) refused = notRead(address);
+    else if (reference !== undefined) refused = pushRefusal(pushesTo, reference) ?? undefined;
     if (refused !== undefined) return 'over';
-    const isPush = PUSH.test(line);
     const isAnswered = !isPush && (line !== '' || isPushing);
     isPushing = isPush;
     const goesOn = await give(line, !isAnswered ? () => true : line === FETCH_ALL ? () => heard.length > 0 : line.startsWith('option ') ? isLine : isBlock);

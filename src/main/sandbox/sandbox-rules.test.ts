@@ -178,6 +178,21 @@ describe('what a start hides', () => {
     expect(rulesFor({}, { environment: { GH_CONFIG_DIR: '.', GLAB_CONFIG_DIR: '.glab' } }).hidden).toEqual(rulesFor().hidden);
   });
 
+  it('finds the cloud, cluster and GPG keys where a variable names them, beside the usual places', () => {
+    const named = { environment: {
+      AWS_SHARED_CREDENTIALS_FILE: '~/work/aws-keys', AWS_CONFIG_FILE: '/home/me/work/aws', AZURE_CONFIG_DIR: '/home/me/work/azure',
+      KUBECONFIG: ['/home/me/work/one.yaml', '', 'here.yaml', '/home/me/work/two.yaml'].join(path.delimiter),
+      DOCKER_CONFIG: '/home/me/work/docker', GNUPGHOME: '/home/me/work/gpg', PASSWORD_STORE_DIR: '/home/me/work/passwords', CLOUDSDK_CONFIG: '/home/me/work/gcloud',
+      GOOGLE_APPLICATION_CREDENTIALS: '/home/me/work/google.json',
+    } };
+    const places = ['aws-keys', 'aws', 'azure', 'one.yaml', 'two.yaml', 'docker/config.json', 'gpg', 'passwords', 'gcloud', 'google.json'].map((name) => `/home/me/work/${name}`);
+    const usual = names(rulesFor().hidden);
+    expect(names(rulesFor({}, named).hidden).sort()).toEqual([...usual, ...places].sort());
+    expect(rulesFor({ readableKeys: true }, named).hidden).toEqual(rulesFor({ readableKeys: true }).hidden);
+    const empty = Object.fromEntries(Object.keys(named.environment).map((name) => [name, '']));
+    expect(rulesFor({}, { environment: empty }).hidden).toEqual(rulesFor().hidden);
+  });
+
   it('gives a program temporary files of its own with /tmp closed', () => {
     const rules = rulesFor({ sharedTemporaryFolder: false });
     expect(names([rules.environment.TMPDIR, rules.environment.TMP, rules.environment.TEMP])).toEqual(Array(3).fill('/home/me/cache/tmp'));
@@ -209,9 +224,10 @@ describe('the git settings of a start', () => {
     Array.from({ length: Number(environment.GIT_CONFIG_COUNT ?? 0) }, (_, index) => `${environment[`GIT_CONFIG_KEY_${index}`]}=${environment[`GIT_CONFIG_VALUE_${index}`]}`);
 
   it('turns off what fails with the settings closed or the keys hidden', () => {
-    expect(settings(rulesFor())).toEqual(['branch.autoSetupMerge=false', 'fetch.prune=false', 'remote.origin.prune=false', 'commit.gpgSign=false', 'tag.gpgSign=false']);
+    expect(settings(rulesFor())).toEqual(['branch.autoSetupMerge=false', 'fetch.prune=false', 'remote.origin.prune=false', 'commit.gpgSign=false', 'tag.gpgSign=false', 'push.followTags=false', 'push.gpgSign=false', 'push.default=current']);
     expect(settings(rulesFor({}, main))).toEqual(['branch.autoSetupMerge=false', 'commit.gpgSign=false', 'tag.gpgSign=false']);
-    expect(settings(rulesFor({ gitSettings: true, readableKeys: true }))).toEqual([]);
+    expect(settings(rulesFor({ gitSettings: true, readableKeys: true }))).toEqual(['push.followTags=false', 'push.gpgSign=false', 'push.default=current']);
+    expect(settings(rulesFor({ gitSettings: true, readableKeys: true }, main))).toEqual([]);
     expect(settings(rulesFor({ gitSettings: true, readableKeys: true, pushing: false }))).toEqual([
       'commit.gpgSign=false', 'tag.gpgSign=false', 'url.pushing-is-off::.pushInsteadOf=', 'remote.origin.pushurl=', 'remote.origin.pushurl=pushing-is-off::',
     ]);
@@ -219,6 +235,6 @@ describe('the git settings of a start', () => {
 
   it('adds them after the ones the caller passes', () => {
     const environment = { GIT_CONFIG_COUNT: '1', GIT_CONFIG_KEY_0: 'user.name', GIT_CONFIG_VALUE_0: 'Me' };
-    expect(settings(rulesFor({ gitSettings: true }, { environment }))).toEqual(['user.name=Me', 'commit.gpgSign=false', 'tag.gpgSign=false']);
+    expect(settings(rulesFor({ gitSettings: true }, { environment }))).toEqual(['user.name=Me', 'commit.gpgSign=false', 'tag.gpgSign=false', 'push.followTags=false', 'push.gpgSign=false', 'push.default=current']);
   });
 });

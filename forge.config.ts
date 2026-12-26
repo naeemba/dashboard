@@ -69,6 +69,8 @@ const config: ForgeConfig = {
     // their own temp folder) unpacked nothing: no Claude binary, no spawn-helper, no CLI entries.
     // The same holds for the checkout path itself, so it must hold no dot folder.
     tmpdir: path.join(__dirname, 'out'),
+    // The Inter font's licence asks that it travels with the font.
+    extraResource: ['licences'],
     // Re-sign the bundle. A packaged app otherwise keeps the prebuilt Electron binary's signature,
     // which still calls itself com.github.Electron while Info.plist says com.electron.dashboard.
     // macOS files an app with Notification Center under the *signing* name, so a Dashboard that

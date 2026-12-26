@@ -25,6 +25,7 @@ import { BEFORE_WITH_VALUE, PUSH, WRITES_FILES } from './git-words';
 import { runGlab } from './glab-outside';
 import { outsideRepository, type OutsideRepository } from './outside-repository';
 import { personAsked, type AgentPorts, type Asked } from './person-asked';
+import { pushesToFor } from './pushed-refs';
 import { reachOf } from './reach';
 import { answerOf, listen, type Caller } from './run-outside';
 import { branchOf } from './real-git';
@@ -158,8 +159,10 @@ export async function openDoor(sandbox: SandboxRequest, { own, helperFile, runti
   const gitPrograms = (await answerOf(git, ['--exec-path'], { cwd: door, environment: outside })).trimEnd();
   writeHelpers(door, helperFile, { git: realPath(git), gh: programOnPath(environment.PATH ?? '', 'gh') ?? null, glab: programOnPath(environment.PATH ?? '', 'glab') ?? null, folder, gitFolder, gitPrograms, pushing, isGitOpen: switches.gitSettings, closed });
 
-  const mayMerge = await mayMergeFor(sandbox.role, switches.workerMerging, () =>
-    answerOf('git', [...SAFE_GIT, 'symbolic-ref', '-q', 'HEAD'], { cwd: folder, environment: outside }).then(branchOf, () => null));
+  // Asked before the agent runs: the branch it is on later is only its word.
+  const startBranch = sandbox.role !== 'worker' ? null : await answerOf('git', [...SAFE_GIT, 'symbolic-ref', '-q', 'HEAD'], { cwd: folder, environment: outside }).then(branchOf, () => null);
+  const mayMerge = mayMergeFor(sandbox.role, switches.workerMerging, startBranch);
+  const pushesTo = pushesToFor(sandbox.role, pushing, startBranch);
 
   const attached = Promise.withResolvers<Parameters<Door['attach']>[0]>();
   const person = personAsked({
@@ -200,12 +203,12 @@ export async function openDoor(sandbox: SandboxRequest, { own, helperFile, runti
         const { mayRead, mayPush } = await reachOf(request.at, repository);
         return { code: mayRead || mayPush ? 0 : 1 };
       });
-      case 'ssh': return withRepository((repository) => overSsh(request, repository, { pushing }, caller));
+      case 'ssh': return withRepository((repository) => overSsh(request, repository, { pushesTo }, caller));
       case 'http': {
         // Only the agent's word: any other folder could be one it cannot see.
         const from = typeof request.gitFolder === 'string' ? realPlace(request.gitFolder) : null;
         const objectsOf = from !== null && [folder, gitFolder].some((one) => isInside(from, one)) ? from : undefined;
-        return withRepository((repository) => overHttp(request, repository, { pushing, hasObjects: objectsOf !== undefined }, caller), objectsOf);
+        return withRepository((repository) => overHttp(request, repository, { pushesTo, hasObjects: objectsOf !== undefined }, caller), objectsOf);
       }
       case 'gh':
       case 'glab': {

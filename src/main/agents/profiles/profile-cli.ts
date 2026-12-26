@@ -5,7 +5,8 @@ import { wholePath } from '../../app/whole-path';
 import { readFlagMap } from '../../command/flags';
 import { listedFolder, projectsListed } from '../../projects/projects-file';
 import { RECIPES } from '../recipes/recipes';
-import { EVERY_PURPOSE, PERMISSION_LEVELS, readChoices, switchText, unreadChoices, type Profile, type ProfileChoices } from './profile';
+import { switchText } from '../../../shared/agents/switch-text';
+import { EVERY_PURPOSE, PERMISSION_LEVELS, readChoices, unreadChoices, type Profile, type ProfileChoices } from './profile';
 import { looserMistakes, nameMistakes, placesOf, type Asked, type Choices, type StartChoice } from './start-choice';
 
 export const PROFILE_USAGE = `profile — which agent does what: your profiles, the rules that use them, and what a start would use

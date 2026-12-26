@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { addCard, deleteCard, emptyBoard, moveCardToColumn, renameCard, selectionOf } from '../../shared/board/board';
+import { pushRefusal } from '../door/pushed-refs';
 import { checkoutStep, damagedBoardRefusal, droppedConnection, droppedPushReason, lostRace, notSyncedRefusal, publishesCheckout, RETRY_PAUSE, retryAfter, SYNC_ATTEMPTS, syncCommitMessage, type CheckoutState } from './board-sync';
 
 const behind: CheckoutState = { branch: 'main', defaultBranch: 'main', current: false, behind: true, porcelain: '' };
@@ -96,6 +97,11 @@ describe('retryAfter', () => {
     expect(retryAfter(1, dropped, false)).toBe(RETRY_PAUSE);
     expect(retryAfter(SYNC_ATTEMPTS - 1, dropped, true)).toBe(RETRY_PAUSE);
     expect(retryAfter(SYNC_ATTEMPTS, dropped, false)).toBeNull();
+  });
+
+  it('never tries a push again that the sandbox refused, though git says it lost the connection', () => {
+    const refused = `git: ${pushRefusal({ ownBranch: 'one' }, 'refs/heads/main')}\nsend-pack: unexpected disconnect while reading sideband packet`;
+    expect(retryAfter(1, refused, true)).toBeNull();
   });
 
   it('tries a push that lost a race again at once, and never a fetch on those words', () => {

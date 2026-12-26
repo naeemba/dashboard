@@ -123,18 +123,26 @@ export function tidySettingsFile(file: string, isMac: boolean): void {
 // every other line is written back as it was. A file that does not read as an object is refused rather
 // than replaced: one setting is not worth the rest of somebody's.
 export function writeSettingsSection<Section extends 'budget' | 'workers' | 'browser'>(file: string, section: Section, fields: Partial<Settings[Section]>): void {
-  const text = readText(file);
+  const stored = storedSettings(file);
+  const kept = isRecord(stored[section]) ? stored[section] : {};
+  const refusal = writeStored(file, { ...stored, [section]: { ...kept, ...fields } });
+  if (refusal !== undefined) throw new ExpectedFailure(refusal.refused);
+}
+
+// The file as it is written, for a writer of what the app's own Settings do not hold. One that is not there
+// holds nothing yet.
+export function storedSettings(file: string): Record<string, unknown> {
   let stored: unknown;
   try {
-    stored = JSON.parse(text ?? '{}');
+    stored = JSON.parse(readText(file) ?? '{}');
   } catch {
     throw new ExpectedFailure(`${file} does not read as JSON; fix it, then set it again`);
   }
   if (!isRecord(stored)) throw new ExpectedFailure(`${file} does not hold an object; fix it, then set it again`);
-  const kept = isRecord(stored[section]) ? stored[section] : {};
-  const refusal = writePrivately(file, serialize({ ...stored, [section]: { ...kept, ...fields } }));
-  if (refusal !== undefined) throw new ExpectedFailure(refusal.refused);
+  return stored;
 }
+
+export const writeStored = (file: string, stored: Record<string, unknown>): Refused | undefined => writePrivately(file, serialize(stored));
 
 // What the app takes from the file when it changes on disk: `budget --cap`, or an edit by hand. Null
 // leaves the app's settings as they are: a file that is gone (the app's own next write brings it back,
