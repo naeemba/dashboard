@@ -1,0 +1,19 @@
+---
+id: 7de848fb-5395-4814-a5b2-a8edc0240c72
+title: A broken profile opens main as a Claude screen with no sandbox, without a word
+column: Backlog
+order: 94
+priority: high
+milestone: v3
+parent: null
+createdAt: 2026-12-26T15:22:45.621Z
+updatedAt: 2026-12-26T15:22:45.621Z
+---
+
+Found reading #812 while merging it into #793. When a rule names a profile that is broken, or an agent the app does not know, runnerAgent (runner-agent.ts) returns null and the page falls back to a Claude screen. Someone who mistypes the agent in a profile meant to hold main to the sandbox gets a main with no sandbox, and nothing says so. On a machine with no Claude it opens a screen that cannot work.
+
+agents-decision-18 and the table in the agents README list this fallback as intended, so the change revisits that decision: say what is wrong with the profile and start nothing, as opposed to no rule at all, which keeps today's Claude screen.
+
+Also here, narrower: messages written in the sandbox are dropped only when the receiver has left the sandbox (mailbox.ts). A main replaced by another sandboxed agent with more rights before delivery still gets a message approved for the weaker one. messages-decision-8 does not cover it.
+
+Done when: a broken profile or unknown agent is named to the person and starts nothing unsandboxed, with a test; and the mailbox case is closed or decided.
