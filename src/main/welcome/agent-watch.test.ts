@@ -43,11 +43,11 @@ describe('the agents the welcome screen lists', () => {
   });
 
   it('say they are signed in only where the agent does, and where a model sends the code', async () => {
-    const models = ['anthropic/some', 'mine/other'];
+    const models = ['anthropic/some', 'mine/other', 'plain'];
     const { read } = machine({ claude: { ...OFFER, signedIn: true }, opencode: { ...OFFER, models } });
     expect(await read()).toMatchObject({
       claude: { state: 'ready', isSignedIn: true },
-      opencode: { state: 'ready', isSignedIn: false, needsModel: true, models: [{ id: 'anthropic/some', goesTo: 'Sent to Anthropic' }, { id: 'mine/other', goesTo: 'Through mine' }] },
+      opencode: { state: 'ready', isSignedIn: false, needsModel: true, models: [{ id: 'anthropic/some', goesTo: 'Sent to Anthropic' }, { id: 'mine/other', goesTo: 'Through mine' }, { id: 'plain', goesTo: '' }] },
     });
   });
 

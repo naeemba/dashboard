@@ -24,7 +24,7 @@ function itemsOf({ id, name, state, models, needsModel, signIn, reason, isUntrie
     case 'signed-out': return without(`Not signed in. Run ${signIn} in a terminal`, `${name} is not signed in. Run ${signIn} in a terminal, then pick it again.`);
     case 'cannot-start': return without('Cannot start', reason ?? `${name} cannot start.`);
     case 'ready':
-      if (models.length > 0) return models.map((model) => ({ agent: id, model: model.id, agentName: name, name: model.id, detail: isUntried ? `Not tried yet. ${model.goesTo}` : model.goesTo }));
+      if (models.length > 0) return models.map((model) => ({ agent: id, model: model.id, agentName: name, name: model.id, detail: [isUntried ? 'Not tried yet' : '', model.goesTo].filter(Boolean).join('. ') }));
       // Without one it would choose a hosted one by itself.
       return needsModel ? without('No model yet', `${name} has no model to choose from. Sign in with ${signIn} in a terminal, then pick it again.`) : without('On its own model');
   }

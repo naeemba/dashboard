@@ -76,8 +76,10 @@ function shown(recipe: AgentRecipe, { installed, answer }: Known): WelcomeAgent 
   };
 }
 
-// A provider nobody listed may be one of the person's own, on this machine even: so its name, and no claim.
+// A provider nobody listed may be one of the person's own, on this machine even: so its name, and no claim. A model
+// named with none, as Claude's are, says nothing of it.
 function goesTo(model: string, { modelHosts = {} }: AgentRecipe): string {
-  const [provider] = model.split('/');
+  const [provider, name] = model.split('/');
+  if (name === undefined) return '';
   return Object.hasOwn(modelHosts, provider) ? `Sent to ${modelHosts[provider]}` : `Through ${provider}`;
 }
