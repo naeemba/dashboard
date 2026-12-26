@@ -1,7 +1,9 @@
 import { chmodSync, mkdirSync, rmSync, symlinkSync } from 'node:fs';
+import { homedir } from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { RECIPES } from '../agents/recipes/recipes';
+import { wholePath } from '../app/whole-path';
 import { git, useGitTestEnvironment } from '../board/create-task-git-fixture';
 import { write } from './sandbox-fixture';
 import type { SettingsPath } from './sandbox-request';
@@ -40,7 +42,7 @@ describe.skipIf(process.platform !== 'linux')('settings of agents below the proj
   });
 
   it('are those of every recipe', async () => {
-    const below = RECIPES.flatMap(({ closed }) => closed).filter((one) => !one.path.startsWith('~/'));
+    const below = RECIPES.flatMap(({ closed }) => closed).filter((one) => wholePath(one.path, homedir()) === undefined);
     const names = below.filter((one) => !one.path.includes('/'));
     // What sandboxRules leaves out has to be in a folder that is looked at.
     for (const one of below) expect(names.map(({ path: name }) => name)).toContain(one.path.split('/')[0]);
