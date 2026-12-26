@@ -62,7 +62,7 @@ export type FolderPick = Omit<Repository, 'changedAt'> | Refused | null;
 export type WelcomeBridge = {
   // Whether it opens by itself. True once, for a new user's first launch.
   isWelcomeDue(): Promise<boolean>;
-  // Answers at once with what is known, and looks again meanwhile.
+  // Answers with what is known, waiting for no agent, and asks them again meanwhile.
   readWelcome(): Promise<WelcomeRead>;
   // The ones changed last, but for those open already.
   recentRepositories(): Promise<Repository[]>;

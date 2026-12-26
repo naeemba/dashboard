@@ -70,7 +70,7 @@ export function registerWelcome(table: Channels, { isDue, settingsFile, home, se
     // One somebody is still correcting by hand reads as empty.
     const settings = stored();
     return {
-      agents: agents.read(),
+      agents: await agents.read(),
       unprotected: missingSandbox(process.platform, await searchPath()) ?? tryMachine(),
       ...everydayProfile(isRefused(settings) ? {} : settings),
     };
