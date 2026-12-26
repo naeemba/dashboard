@@ -11,7 +11,7 @@ pullRequest: 807
 assignee: Naeem Baghi
 agent: terminal 8
 createdAt: 2026-12-23T19:19:48.452Z
-updatedAt: 2026-12-26T00:39:45.143Z
+updatedAt: 2026-12-26T00:40:28.331Z
 finishedAt: 2026-12-26T00:39:45.143Z
 ---
 
@@ -44,5 +44,9 @@ Pull request #807 opened: Choose the fields every board card shows, from a Displ
 Review loop on #807 converged, ready to merge: 2 rounds, 5 findings fixed (1 medium, 1 low, 3 nits), 0 rejected, nothing open. CI passed on the head commit a27af6e7a. No round changed what the card asked for.
 
 <!-- comment 2026-12-26T00:39:45.053Z -->
+
+Pull request #807 merged: Choose the fields every board card shows, from a Display button https://github.com/naeemba/dashboard/pull/807
+
+<!-- comment 2026-12-26T00:40:28.239Z -->
 
 Pull request #807 merged: Choose the fields every board card shows, from a Display button https://github.com/naeemba/dashboard/pull/807
