@@ -6,7 +6,8 @@ only when this build's copy differs (`replaceFileIfChanged`), and a skill that c
 logs one warning line and costs only that skill. A skill of a feature turned off for every project
 ([features](../features/README.md)) is not written, and the copy an earlier launch wrote is removed,
 only while its text is one the app wrote (skills-decision-5); both happen again as the switch turns.
-A dev run (`pnpm start`) installs nothing.
+A dev run (`pnpm start`) installs nothing, and neither does a machine with no `~/.claude`
+(skills-decision-6).
 
 | Skill | What it does | Where it is documented |
 |---|---|---|

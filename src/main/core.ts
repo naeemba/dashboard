@@ -558,7 +558,7 @@ export function startCore(ports: CorePorts) {
     startAgain: (id) => mains.startAgain(id), turns: mainTurns(() => workerAnswers, mail.personSpoke),
   });
   registerWelcome(table, {
-    isDue: isNew, settingsFile, home, searchPath: async () => (await shellPathRead()).path, ask: agents.ask, machineRefusal: agents.machineRefusal, openProjects: openProjectPaths, chooseFolder: ports.chooseFolder, profileWritten: () => mains.follow(),
+    isDue: isNew, settingsFile, home, searchPath: async () => (await shellPathRead()).path, ask: agents.ask, machineRefusal: agents.machineRefusal, openProjects: openProjectPaths, chooseFolder: ports.chooseFolder, profileWritten: () => { refreshSkills(); mains.follow(); },
   });
   // Every change to a pane, from every door: every agent a pane starts, of every kind (workers-decision-8),
   // a pane opened, closed, typed into, and each one back after a restart.

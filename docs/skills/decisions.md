@@ -71,3 +71,18 @@ ever launched with it on, is left.
 The folder serves every session on the machine, so the file stays while the feature is on for any
 project. A session in a project it is off for is started with `skillOverrides` setting that skill to
 `off`; one started outside the app reads it still.
+
+## skills-decision-6: Nothing is written to `~/.claude` before Claude has made it
+
+2026-12-26. With no Claude on the machine every launch made `~/.claude`, with five skills, the board
+guard and a `settings.json` that runs it. The app has to work without Claude and leave no trace of
+it, so skills and guard wait for that folder, which Claude makes as it runs or signs in.
+
+A look for a `claude` program was turned down: the app brings its own, and one installed but never
+run reads no skill yet. Who installs Claude and picks it on the welcome screen or in the settings'
+Agent row gets the skills with that choice, anybody else at the next launch.
+
+Two limits. A folder an earlier build made on a machine with no Claude counts as Claude's, and goes
+on being refreshed: delete it to be rid of it. And a person whose `CLAUDE_CONFIG_DIR` is elsewhere
+and who has no `~/.claude` gets no skills; before, they got them in a folder their Claude does not
+read.
