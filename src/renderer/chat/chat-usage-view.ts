@@ -6,7 +6,7 @@ import { anchoredPopup, type PopupRow } from '../app/anchored-popup';
 import { meterBar, piece } from './chat-foot-view';
 import type { Measures } from './chat-context-view';
 
-// The usage popup, over the plan meters in the foot: every window the session reported, the plan, the
+// The usage popup, over the plan meters on the status bar: every window the session reported, the plan, the
 // budget and the app's own token counts. Which rows and how each reads is chat-usage.ts's; this reads
 // the budget and the token counts once, then draws, again as each new measure lands. The rows are only
 // read: the arrows walk them, Escape or a click beside closes it.
@@ -17,7 +17,7 @@ function row(each: UsageRow): PopupRow<never> {
   return { key: each.key, cells: [name, bar, piece('chat-usage-value', each.value), piece('chat-usage-detail', each.detail ?? '')] };
 }
 
-export async function showUsage(bridge: DashboardBridge, measures: Measures, anchor: HTMLElement | null, say: (message: string) => void): Promise<void> {
+export async function showUsage(bridge: DashboardBridge, measures: Pick<Measures, 'latest' | 'watch'>, anchor: HTMLElement | null, say: (message: string) => void): Promise<void> {
   if (!anchor || !measures.latest()) return say('Nothing measured yet: usage is measured once Claude has answered.');
   let loaded: [LoadedSettings, UsageSnapshot];
   try {

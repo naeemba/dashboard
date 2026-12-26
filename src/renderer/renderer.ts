@@ -42,6 +42,7 @@ import {
   EDITOR_INDEX, paneFromId, paneName, startsWhenShown, terminalId,
 } from '../shared/panes/terminals';
 import { terminalStatus, type StatusPage } from './app/status';
+import { createUsageBar } from './usage/usage-bar';
 import type { LoadedSettings, WorktreeList, Project, Session, WorktreeEntry } from '../shared/app/bridge';
 import { createPageSync } from './app/page-sync';
 import { NO_USAGE, type UsageSnapshot } from '../shared/usage/usage';
@@ -131,7 +132,8 @@ const statusVoices = (owner: string): HandoverVoices => (
   { onNotice: (message) => showNotice(owner, message), onError: (message) => showError(owner, message) }
 );
 watchUpdates(bridge, (message, options) => showNotice('update', message, options), () => bindingName(settings, 'updates'));
-statusElement.append(modeSwitch.element, statusError.element, statusTerminal);
+const usageBar = createUsageBar({ bridge, say: (message) => showNotice('usage', message), page: () => pages[activeIndex], closed: () => showPage(activeIndex) });
+statusElement.append(modeSwitch.element, statusError.element, usageBar.element, statusTerminal);
 // The job queue every Claude screen's job cards draw from (chat-job-view.ts).
 followJobs(bridge, (message) => showError('jobs', message), redrawJobCards);
 
@@ -271,6 +273,7 @@ function renderStatus(rowsOnly = false): void {
   modeSwitch.render(page.mode, page.manager === null && !page.project.missing, page.project.path);
   addPaneButton.render(showsAddPane(page.mode, page.workers !== null));
   drawer.render();
+  usageBar.render();
   statusTerminal.textContent = terminalStatus(statusPage(page), waitingNames([...mainEntry(page), ...namedPanes(page)]));
   saveSession();
 }

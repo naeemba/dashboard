@@ -271,7 +271,7 @@ session's lines in the records (agents-decision-11). What is its own:
   the line under the message, stops the turn, and the message goes then. Up in
   the empty box takes it back.
 - **A question** comes with the choices the agent gave, or as a form, a field at a time. The
-  pane turns yellow, and its manager row takes a digit only for a command it
+  pane's border turns red, and its manager row takes a digit only for a command it
   shows whole.
 - **The model menu** lists every agent's models, below. `/model` is always there, as it
   leads to another agent when this one has no models or did not start.

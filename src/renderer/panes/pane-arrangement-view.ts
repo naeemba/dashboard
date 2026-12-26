@@ -79,7 +79,7 @@ function select(pane: Pane): void {
   if (!pane.folded) focusPane(pane);
 }
 
-// A worker's grip, among its corner buttons, and the edge along its foot.
+// A worker's grip, among its header's buttons, and the edge in the gap under its card.
 export function addWorkerHandles(page: Page, pane: Pane, controls: HTMLElement, changed: () => void): void {
   // Out of the Tab order: it does nothing from the keyboard, where Alt+Shift+K and J move the worker.
   const grip = document.createElement('button');

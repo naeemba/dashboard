@@ -11,8 +11,9 @@ import { confirmOverlay, searchOverlay } from '../app/overlay';
 import { createAttachments } from '../chat/chat-attachments';
 import { runBoxCommand } from '../chat/chat-box-commands';
 import { exportConversation } from '../chat/chat-export-view';
-import { footSide, meterOf, modelName, piece, stateName } from '../chat/chat-foot-view';
+import { footMeter, footSide, modelName, piece, stateName } from '../chat/chat-foot-view';
 import { showJobLog } from '../chat/chat-job-view';
+import { changeTeller } from '../panes/pane-state';
 import { createLogView } from '../chat/chat-log-view';
 import { openTilePdf } from '../chat/chat-pdf';
 import { createPromptEditor } from '../chat/chat-prompt-editor';
@@ -101,8 +102,10 @@ export function createAgentView(options: ChatViewOptions): ChatView {
     });
   }
 
+  const tellTurn = changeTeller(turnState, options.onTurn);
   let drawnFoot = '';
   function drawFoot(): void {
+    tellTurn();
     const { options: offered, usage, limits } = shown;
     const [model, effort] = (['model', 'effort'] as const).map((setting) => {
       const option = settingOf(offered, setting);
@@ -118,7 +121,7 @@ export function createAgentView(options: ChatViewOptions): ChatView {
     drawnFoot = key;
     foot.replaceChildren(
       footSide(...(named === undefined ? [] : [modelName(named)]), ...(effort === undefined ? [] : [piece(FOOT_EFFORT, effort)]), stateName(state)),
-      footSide(...meters.map(meterOf)),
+      footSide(...meters.map((each) => footMeter(each))),
     );
   }
   foot.addEventListener('click', (event) => {
@@ -160,6 +163,7 @@ export function createAgentView(options: ChatViewOptions): ChatView {
       if (asked && !seen()) bridge.notify(options.projectName, `The agent is asking: ${titleOf(asked)}`, paneId);
       options.onWaiting();
     }
+    tellTurn();
     log.render();
   }
 
@@ -330,6 +334,7 @@ export function createAgentView(options: ChatViewOptions): ChatView {
 
   return {
     element,
+    turn: turnState,
     open: read,
     shown: () => undefined,
     focus,

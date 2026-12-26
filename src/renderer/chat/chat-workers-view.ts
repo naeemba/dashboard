@@ -15,7 +15,8 @@ import type { UsageSnapshot } from '../../shared/usage/usage';
 // and a terminal worker's agent exiting ends its pane's shell, which main says after it has stopped
 // counting the agent; the queue says when it changes; and main's stall sweep says each minute while one
 // is stalled and once after, since a stall begins with no hook, and a raised `workers.stallMinutes`
-// ends one with none either: those five events are every change there is.
+// ends one with none either; and a pane begins or ends its wait on the usage limit with no Stop hook:
+// those six events are every change there is.
 // One read per change serves every page: each watcher picks out its own slot's.
 const watchers = new Set<() => void>();
 // Told only when the queue itself is read again, not on every roster mark: followQueue's.
@@ -60,6 +61,7 @@ function listen(bridge: DashboardBridge): void {
     bridge.onProjectsChange(() => { read(bridge); readQueue(bridge); });
     bridge.onWorkerQueueChange(() => readQueue(bridge));
     bridge.onWorkersChange(() => read(bridge));
+    bridge.onPaneLimit(() => read(bridge));
     // Only a listed worker's pane: a plain shell or nvim ending changes nothing here.
     bridge.onExit((id) => { if (roster.some((worker) => worker.id === id)) read(bridge); });
     const takeCaches = (usage: UsageSnapshot) => {

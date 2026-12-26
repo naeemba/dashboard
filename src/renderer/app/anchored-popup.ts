@@ -1,7 +1,7 @@
 import { heldIndex } from '../../shared/app/clamp-index';
 import { caselessKey, isModified } from '../keys/shortcuts';
 import { answerKeys, openOverlay, type DialogSize } from './overlay';
-import { placePopup, type PopupSide } from './popup-placement';
+import { placePopup, roomierSide, type PopupSide } from './popup-placement';
 
 // A small list opened from something on screen and drawn just above or below it rather than in the
 // middle of a dark sheet: the Claude screen's context popup, opened from its meter. Built on openOverlay's sheet,
@@ -33,7 +33,7 @@ export function anchoredPopup<Choice>(options: {
   // Small unless its rows need more room.
   size?: DialogSize;
   anchor: HTMLElement;
-  // Above unless its anchor sits high on the screen.
+  // Whichever side of the anchor has more room, unless given.
   side?: PopupSide;
   heading: () => string;
   sections: () => PopupSection<Choice>[];
@@ -64,7 +64,8 @@ export function anchoredPopup<Choice>(options: {
     frame.classList.add('anchored-dialog');
     // Placed once, when it opens: the anchor is part of a row that is rebuilt as it changes, but it
     // stays where it was.
-    const place = placePopup(options.anchor.getBoundingClientRect(), { width: window.innerWidth, height: window.innerHeight }, frame.offsetWidth, options.side ?? 'above');
+    const anchor = options.anchor.getBoundingClientRect();
+    const place = placePopup(anchor, { width: window.innerWidth, height: window.innerHeight }, frame.offsetWidth, options.side ?? roomierSide(anchor, window.innerHeight));
     if (place.top !== null) frame.style.top = `${place.top}px`;
     if (place.bottom !== null) frame.style.bottom = `${place.bottom}px`;
     frame.style.maxHeight = `${place.maxHeight}px`;
