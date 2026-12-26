@@ -1,13 +1,16 @@
 ---
 id: bc2243d9-3020-4e81-af57-f9f687ec83aa
 title: "v3 stage 2.10: pick the agent in the message box, and continue a chat on another agent"
-column: Backlog
-order: 54
+column: Doing
+order: 3
 priority: high
 milestone: v3
 parent: null
+branch: v3-stage-2-10-pick-the-agent-in-the-message
+assignee: Naeem Baghi
+agent: terminal 7
 createdAt: 2026-12-25T09:37:49.750Z
-updatedAt: 2026-12-25T21:47:01.975Z
+updatedAt: 2026-12-26T00:06:56.378Z
 ---
 
 The second half of 12673ece (stage 2.9). Start it once that is merged and a second agent's recipe is in the app: with only Claude's, nobody can see it.
