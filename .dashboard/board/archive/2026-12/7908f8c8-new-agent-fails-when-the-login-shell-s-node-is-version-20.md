@@ -11,7 +11,7 @@ pullRequest: 811
 assignee: Naeem Baghi
 agent: terminal 6
 createdAt: 2026-12-25T23:10:18.642Z
-updatedAt: 2026-12-26T15:02:03.725Z
+updatedAt: 2026-12-26T15:02:07.421Z
 finishedAt: 2026-12-26T15:02:03.725Z
 ---
 
@@ -28,5 +28,9 @@ Pull request #811 opened: Name the Node version agents need, before one starts h
 PR #811: review converged, ready to merge. 2 rounds, 3 findings fixed, none open. main merged in for a README.md conflict (367bec14d); CI passed on that commit. Round 1 moved the Node check into the runner itself, so the message names the version needed (22.12) but no longer the one found. Not looked at in a running app on Node 20.
 
 <!-- comment 2026-12-26T15:02:03.620Z -->
+
+Pull request #811 merged: Name the Node version agents need, before one starts https://github.com/naeemba/dashboard/pull/811
+
+<!-- comment 2026-12-26T15:02:07.343Z -->
 
 Pull request #811 merged: Name the Node version agents need, before one starts https://github.com/naeemba/dashboard/pull/811
