@@ -185,6 +185,12 @@ export function createChatView(options: ChatViewOptions): ChatView {
     drawnMeasure = measured;
     foot.replaceChildren(...footSides(shown, MODE_LABELS[mode], effortShown.label, effortShown.ultrathink, state, measured, note, workers));
   }
+  // A part of the foot for its popup to open from, or in a card too short for the foot (chat.css) what is
+  // drawn instead: the box, or the question in its place.
+  const footAnchor = (part: string): HTMLElement | null => {
+    const found = foot.querySelector<HTMLElement>(`.${part}`);
+    return found && ([found, prompt, ask.element].find((each) => each.checkVisibility()) ?? found);
+  };
   let workers = '';
   followWorkers(bridge, slot, (count) => {
     workers = count;
@@ -193,16 +199,16 @@ export function createChatView(options: ChatViewOptions): ChatView {
   // The count is drawn only while there is a worker, and the popup opens above it, so with none the
   // key says so instead.
   const openWorkers = (): void => {
-    const count = foot.querySelector<HTMLElement>(`.${FOOT_WORKERS}`);
+    const count = footAnchor(FOOT_WORKERS);
     if (!count) return options.onNotice('No worker of this session is open or queued.');
     void showWorkers({ bridge, slot, anchor: count, withdrawKey: options.withdrawKey, goToPane: options.goToPane, onNotice: options.onNotice })
       .then((landed) => { if (!landed) focus(); });
   };
-  const showContext = (): void => void measures.show(() => foot.querySelector<HTMLElement>(`.${FOOT_CONTEXT}`), () => transcript, noteNow, log.selectEntry).then(focus);
+  const showContext = (): void => void measures.show(() => footAnchor(FOOT_CONTEXT), () => transcript, noteNow, log.selectEntry).then(focus);
   // Over the status bar's plan meters; with none there, on an API key, over the context meter to say so.
   // It reads what the bar shows, the newest from any screen; its own only while the bar has none.
   const openUsage = (): void => {
-    const anchor = document.querySelector<HTMLElement>(USAGE_BAR_SHOWN) ?? foot.querySelector<HTMLElement>(`.${FOOT_CONTEXT}`);
+    const anchor = document.querySelector<HTMLElement>(USAGE_BAR_SHOWN) ?? footAnchor(FOOT_CONTEXT);
     void showUsage(bridge, planUsage.latest() ? planUsage : measures, anchor, options.onNotice).then(focus);
   };
   foot.addEventListener('click', (event) => {

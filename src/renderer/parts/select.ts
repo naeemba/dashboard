@@ -1,6 +1,5 @@
 import { anchoredPopup, type PopupRow } from '../app/anchored-popup';
 import { icon } from '../app/icons';
-import { roomierSide } from '../app/popup-placement';
 
 export type SelectOption<Value> = { name: string; value: Value; glyph?: HTMLElement };
 
@@ -25,7 +24,6 @@ async function openMenu<Value>(
   const chosen = await anchoredPopup<SelectOption<Value>>({
     name: 'base-menu',
     anchor,
-    side: roomierSide(anchor.getBoundingClientRect(), window.innerHeight),
     heading: () => heading,
     sections: () => [{
       title: null,

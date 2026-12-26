@@ -306,7 +306,8 @@ the account's, so they stand once on the status bar, from the newest reading of 
 Claude screen, a window left out once it has reset (chat-decision-24). Another
 agent keeps its own limits in its foot. The box over the row is three lines, two in a pane too
 short for that, never part of one. A click on the
-context meter, the context key or /context opens a popup over the meter listing
+context meter, the context key or /context opens a popup by the meter, on its side with more
+room (by the box in a card too short for the foot), listing
 what fills the window: each part (the system prompt, tools, memory files,
 skills, messages, free space and the rest) with its tokens, its share of the
 window and a bar in its colour, then the memory files and the MCP tools, biggest
