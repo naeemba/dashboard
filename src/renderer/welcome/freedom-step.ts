@@ -65,7 +65,7 @@ export function freedomStep(context: StepContext): Step {
   }));
   return {
     title: 'How much freedom agents get',
-    text: `This holds in every project, for the agents you open with New Agent (${bindingName(ports.settings(), 'terminal-add-agent')}) and their workers. The main screen of a project and the manager do not follow it yet.`,
+    text: `This holds in every project, for the agents you open with New Agent (${bindingName(ports.settings(), 'terminal-add-agent')}) and their workers, and for the main screens, their workers and the manager when they run on an agent other than Claude. An agent already in use follows a new choice after /new. Claude's own screens ask as Claude Code is set to.`,
     body: [
       isProtected ? null : warning(ports.bridge.platform, read?.unprotected ?? ''),
       groupBox({ role: 'radiogroup', label: 'Freedom' }, ...rows.map(({ element }) => element)),

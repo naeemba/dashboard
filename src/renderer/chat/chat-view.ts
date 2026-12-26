@@ -75,6 +75,8 @@ export type ChatView = {
   shown(): void;
   focus(): void;
   receive(event: ChatEvent): void;
+  // A message from elsewhere in the window, past the box: a manager page's Ask button.
+  say(text: string): void;
   // The same for an agent's screen, from the runner's side of main.
   pushed?(push: AgentPanePush): void;
   runCommand(command: ChatCommand): void;
@@ -424,6 +426,7 @@ export function createChatView(options: ChatViewOptions): ChatView {
       drawFoot();
     },
     focus,
+    say: (text) => bridge.chatSend(slot, [{ type: 'text', text }]),
     receive(event) {
       lastEventAt = Date.now();
       if (event.kind === 'ask') return addAsk(event.ask);

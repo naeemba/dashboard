@@ -16,13 +16,17 @@ const STARTS: { call: string; allowed: Record<string, number> }[] = [
   { call: 'shipCard(', allowed: { 'src/main/ship/ship-flow.ts': 1, 'src/main/actions/card/card-actions.ts': 1 } },
   { call: 'reviews.review(', allowed: { 'src/main/actions/card/card-actions.ts': 1 } },
   // A run's start: in `run`, which startRun calls from `begin` and the `run` command from `hold`.
-  { call: 'ports.startWorker(', allowed: { 'src/main/workers/session-requests.ts': 1 } },
-  { call: 'startRun(', allowed: { 'src/main/workers/session-requests.ts': 2 } },
+  { call: 'ports.startWorker(', allowed: { 'src/main/workers/worker-starts.ts': 1 } },
+  // Its definition, and its calls from `begin` and from startAgentOnCard.
+  { call: 'startRun(', allowed: { 'src/main/workers/worker-starts.ts': 1, 'src/main/workers/session-requests.ts': 2 } },
+  // A ship's agent of the runner's: its two port types, core.ts's wiring, and the one call, in shipCard, for
+  // which the pool holds the slot.
+  { call: 'startAgentOnCard(', allowed: { 'src/main/core.ts': 1, 'src/main/workers/session-requests.ts': 1, 'src/main/ship/ship-flow.ts': 2 } },
 ];
 
-// `run` itself, a name too common to look for outside the file it is defined in: its definition and
-// those two calls.
-const RUNS_IN_SESSION_REQUESTS = 3;
+// `run` itself, a name too common to look for outside the files it is used in: its definition and the
+// call in startRun, and the one the `run` command makes.
+const RUNS = { 'src/main/workers/worker-starts.ts': 2, 'src/main/workers/session-requests.ts': 1 };
 
 describe('starts of a worker', () => {
   it.each(STARTS)('$call is made only where the pane pool holds its slot', ({ call, allowed }) => {
@@ -38,7 +42,6 @@ describe('starts of a worker', () => {
   });
 
   it('runs a worker only from startRun and the run command', () => {
-    const source = codeOf('src/main/workers/session-requests.ts');
-    expect(source.match(/[^\w.]run\(/g)).toHaveLength(RUNS_IN_SESSION_REQUESTS);
+    for (const [file, count] of Object.entries(RUNS)) expect(codeOf(file).match(/[^\w.]run\(/g), file).toHaveLength(count);
   });
 });

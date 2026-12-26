@@ -177,7 +177,7 @@ export function createManagerPage(options: ManagerPageOptions): Page {
         now: Date.now(),
       });
     },
-    ask: (text) => options.bridge.chatSend(MANAGER_SLOT, [{ type: 'text', text }]),
+    ask: (text) => page.chat?.say(text),
     openProject: (name) => {
       const found = options.projects().find((entry) => entry.project.name === name);
       if (!found) return `project ${name} is not open`;
