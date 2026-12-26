@@ -1,6 +1,7 @@
 import '../chat/chat.css';
 import '../chat/chat-foot.css';
 import '../chat/chat-v3.css';
+import '../chat/chat-dialogs-v3.css';
 import { settingOf, type Content, type Question, type QuestionAnswer, type SessionSetting } from '../../shared/agents/agent-record';
 import type { Refused } from '../../shared/app/bridge';
 import { screenCommand, type CommandRow, type ScreenCommand } from '../../shared/chat/chat-commands';

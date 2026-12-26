@@ -1,6 +1,5 @@
-/* The dialogs moved to the v3 look, over dialogs.css: a dialog joins by its name in the lists here. So
-   far the board's, the Claude screen's, and the question and the box to type in that every
-   screen asks with. The menus beside a field are base parts of their own (parts/select.ts). */
+/* The dialogs moved to the v3 look, over dialogs.css: a dialog joins by its name in the lists here. The
+   menus beside a field are base parts of their own (parts/select.ts). */
 
 html.v3 :is(
   .card-window, .filter-dialog, .card-search-dialog, .board-sort-menu-dialog, .milestone-switcher-dialog, .milestone-picker-dialog,
