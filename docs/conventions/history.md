@@ -14,3 +14,6 @@ One line per merged change: date and why.
   was closed on the first choice, so eight fields were eight openings
 - 2026-12-26 — A choice row, a switch row and a group box among the base parts, for the welcome
   screen now and the settings screen later, and Inter with the app (conventions-decision-2)
+- 2026-12-27 — The shared dialogs, the help, the which-key panel and the notices move to the v3
+  look. A search list joins by its list and not its name, so one added later is never left in the
+  old look

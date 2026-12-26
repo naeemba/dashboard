@@ -49,6 +49,19 @@ kbd {
   font: 500 11px var(--ui-font);
 }
 
+/* The v3 look's keycap, on the screens moved to it: each gives the cap its own fill. */
+:is(.welcome, html.v3 .help-dialog, html.v3 .which-key) kbd {
+  border: none;
+  border-radius: var(--radius-key);
+  box-shadow: 0 0 0 1px var(--base-ring);
+  color: var(--base-strong);
+  font: var(--weight-medium) 11px var(--ui-font);
+}
+
+html.v3 :is(.help-dialog, .which-key) .keycaps {
+  gap: var(--space-4);
+}
+
 /* The heading a dialog opens with, in its frame's title row, an icon beside its name. */
 .dialog-title {
   display: flex;
