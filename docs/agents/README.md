@@ -308,11 +308,13 @@ The model on the foot, or `/model`, opens the models of every agent on the machi
 grouped by agent: the chat's own first, then the others from the [welcome
 screen](../welcome/README.md)'s list, each model with who gets your code. With one agent
 there are no groups, and the menu is the list of its models. An agent that is signed out or
-cannot start has one row with the reason, and one that is not installed has none. The model
+cannot start has one row with the reason, and one that is not installed has none. An account at
+its limit shows only once a chat starts there. The model
 key goes through the chat's own models only.
 
 - **Another model of the chat's agent** is taken in the chat.
-- **A chat nothing was said in yet** starts again in its pane on the agent you pick.
+- **A chat nothing was said in yet** starts again in its pane on the agent you pick. Main
+  decides that from the records, not the screen.
 - **Any other chat** asks "Continue on OpenCode in a new chat?". Yes opens a pane
   beside it, in the same folder, with a new session on that agent and model. The first
   chat gets no message and is not stopped (agents-decision-17). During a turn
@@ -626,8 +628,8 @@ system level (`STAND_IN_INSTRUCTIONS`).
   it, and the records hold your words alone.
 - Given a new pane nothing was said in, when you pick another agent, then the pane is on it, and
   nothing is asked.
-- Given an agent at work, when you pick another agent and say yes, then it is refused, and the
-  turn goes on.
+- Given an agent at work, when you pick another agent, then it is refused with nothing asked, and
+  the turn goes on.
 - Given a chat whose level is `ask`, when it goes on with another agent, then that one asks too.
 - Given an agent that is not installed, when you press New Agent, then the pane says so
   and how to install it.

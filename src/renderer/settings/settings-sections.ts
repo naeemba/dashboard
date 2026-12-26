@@ -199,9 +199,9 @@ export function settingsSections(settings: Settings, platform: string, newChat =
   const groups = groupsOf(settings, platform, newChat);
   return SECTION_TITLES.map((title) => {
     const advanced = title === 'Advanced';
-    const about = `Put every row in this section back to its default.${advanced ? ' The host token stays.' : ''}`;
+    const about = `Put every row in this section back to its default.${advanced ? ' The host token stays.' : title === 'Workers and jobs' ? ' The agent of new chats stays.' : ''}`;
     const rows: SettingsRow[] = [{ kind: 'reset-section', section: title, label: `Reset ${title}`, about }];
-    if (advanced) rows.push({ kind: 'reset-all', label: 'Reset everything', about: 'Put every setting and key back to its default. The host token stays.' });
+    if (advanced) rows.push({ kind: 'reset-all', label: 'Reset everything', about: 'Put every setting and key back to its default. The host token and the agent of new chats stay.' });
     return { title, groups: [...groupsOn(groups[title]), { title: 'Reset', rows }] };
   });
 }

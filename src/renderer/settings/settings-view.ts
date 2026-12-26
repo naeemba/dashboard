@@ -2,7 +2,7 @@ import './settings.css';
 import { actionByName } from '../../shared/keys/actions';
 import { formatBinding, keystrokeOf } from '../../shared/keys/binding';
 import { keycaps } from '../keys/keycaps';
-import type { WelcomeBridge, WelcomeRead } from '../../shared/welcome/welcome';
+import type { EverydayRead, WelcomeBridge } from '../../shared/welcome/welcome';
 import { agentMenu } from '../agents/agent-menu';
 import { newChatNote, newChatValue } from './new-chat';
 import { confirmOverlay, openOverlay, searchOverlay } from '../app/overlay';
@@ -39,7 +39,7 @@ export function openSettings(
   // Paints the app in this theme or font without saving it, until an empty look puts the live one back.
   preview: (look: TriedLook) => void,
   // The agent of a new chat, read and written in the profiles.
-  profiles: Pick<WelcomeBridge, 'readWelcome' | 'saveProfile'>,
+  profiles: Pick<WelcomeBridge, 'readEveryday' | 'readWelcome' | 'saveProfile'>,
 ): Promise<SettingsExit> {
   const isMac = platform === 'darwin';
   return new Promise<SettingsExit>((resolve) => {
@@ -56,7 +56,7 @@ export function openSettings(
       shipped = shippedValues(settings, platform);
       place = onRow(sections, place, row);
     }
-    let newChats: WelcomeRead | null = null;
+    let newChats: EverydayRead | null = null;
     let sections = settingsSections(settings, platform);
     let shipped = shippedValues(settings, platform);
     let place: Place = { query: '', section: 'Appearance', row: 0 };
@@ -382,12 +382,12 @@ export function openSettings(
       if (limit !== undefined) commit({ ...settings, budget: { ...settings.budget, limit } });
     }
 
-    const readNewChats = async (): Promise<WelcomeRead> => (newChats = await profiles.readWelcome());
+    const readNewChats = async (): Promise<EverydayRead> => (newChats = await profiles.readEveryday());
     const newChatsFailed = (error: unknown): void => say(`The agents could not be listed: ${failureText(error)}`);
 
     async function pickNewChat(): Promise<void> {
       const { profile } = await readNewChats();
-      const menu = agentMenu({ read: async () => (await readNewChats()).agents, chat: { agent: null, models: undefined }, on: profile, failed: newChatsFailed });
+      const menu = agentMenu({ read: async () => (await profiles.readWelcome()).agents, chat: { agent: null, models: undefined }, on: profile, failed: newChatsFailed });
       const item = menu.item(await chosenFrom(menu.sheet));
       if (item === undefined) return;
       if (item.why !== undefined) return say(item.why);

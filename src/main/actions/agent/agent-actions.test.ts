@@ -33,7 +33,7 @@ runnerSuite('the actions on an agent\'s session', { concurrent: true, timeout: 6
       place: (folder) => (folder !== place.project ? { refused: 'no project' }
         : { project: place.project, role: isWorktree.is ? { role: 'worker', worktree: folder } : { role: 'main', project: place.project } }),
       choose: (_place, purpose, dispatch) => startChoice({ purpose, dispatch }, choices, startPorts),
-      chooseAs: (_place, purpose, pick, before) => pickedChoice(purpose, pick, before === undefined ? null : { level: before.level, sandbox: before.switches }, choices, startPorts),
+      chooseAs: (_place, purpose, pick, before) => pickedChoice(purpose, pick, before, choices, startPorts),
       carry: (session, before) => carry(runnersFolder, session, { ...before, agent: 'Stand-in', lines: app.store.lines(before.id, 0) }),
       prepare: (session, setup) => {
         prepared.push(setup);

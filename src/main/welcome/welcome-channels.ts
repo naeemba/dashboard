@@ -1,4 +1,4 @@
-import { AGENTS_CHANNEL, WELCOME_CHANNELS, type FolderPick, type Repository, type WelcomeRead } from '../../shared/welcome/welcome';
+import { AGENTS_CHANNEL, WELCOME_CHANNELS, type EverydayRead, type FolderPick, type Repository, type WelcomeRead } from '../../shared/welcome/welcome';
 import type { Refused } from '../../shared/app/bridge';
 import { failureText } from '../../shared/errors/failure';
 import { bind, isRefused, registerActions } from '../actions/action';
@@ -60,6 +60,11 @@ export function registerWelcome(table: Channels, { isDue, settingsFile, home, se
       throw error;
     }
   };
+  // A file somebody is still correcting by hand reads as empty.
+  const everyday = (): ReturnType<typeof everydayProfile> => {
+    const settings = stored();
+    return everydayProfile(isRefused(settings) ? {} : settings);
+  };
   let due = isDue;
   table.handle(WELCOME_CHANNELS.due, (): boolean => {
     const answer = due;
@@ -67,13 +72,15 @@ export function registerWelcome(table: Channels, { isDue, settingsFile, home, se
     return answer;
   });
   table.handle(WELCOME_CHANNELS.read, async (): Promise<WelcomeRead> => {
-    // One somebody is still correcting by hand reads as empty.
-    const settings = stored();
     return {
       agents: await agents.read(),
       unprotected: missingSandbox(process.platform, await searchPath()) ?? tryMachine(),
-      ...everydayProfile(isRefused(settings) ? {} : settings),
+      ...everyday(),
     };
+  });
+  table.handle(WELCOME_CHANNELS.everyday, (): EverydayRead => {
+    const read = everyday();
+    return { ...read, agentName: RECIPES.find(({ id }) => id === read.profile?.agent)?.name ?? null };
   });
   table.handle(AGENTS_CHANNEL, () => agents.read());
   table.handle(WELCOME_CHANNELS.repositories, async (): Promise<Repository[]> => {

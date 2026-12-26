@@ -18,6 +18,7 @@ const bridge: DashboardBridge = {
   recordWhatsNew: (current) => ipcRenderer.invoke('whats-new:record', current),
   isWelcomeDue: () => ipcRenderer.invoke(WELCOME_CHANNELS.due),
   readWelcome: () => ipcRenderer.invoke(WELCOME_CHANNELS.read),
+  readEveryday: () => ipcRenderer.invoke(WELCOME_CHANNELS.everyday),
   recentRepositories: () => ipcRenderer.invoke(WELCOME_CHANNELS.repositories),
   pickProjectFolder: () => ipcRenderer.invoke(WELCOME_CHANNELS.folder),
   saveProfile: (change) => ipcRenderer.invoke(WELCOME_CHANNELS.profile, change),

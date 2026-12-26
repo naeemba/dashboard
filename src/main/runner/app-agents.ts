@@ -150,7 +150,7 @@ export function appAgents(ports: AppAgentsPorts) {
   const actions = agentActions({
     runners, store, newId: randomUUID, place,
     choose: async ({ project }, purpose, dispatch) => startChoice({ purpose, dispatch }, writtenChoices(project), startPorts(await ports.searchPath(), askAgent)),
-    chooseAs: async ({ project }, purpose, pick, before) => pickedChoice(purpose, pick, before === undefined ? null : { level: before.level, sandbox: before.switches }, writtenChoices(project), startPorts(await ports.searchPath(), askAgent)),
+    chooseAs: async ({ project }, purpose, pick, before) => pickedChoice(purpose, pick, before, writtenChoices(project), startPorts(await ports.searchPath(), askAgent)),
     carry: (session, before) => carry(folder, session, { ...before, agent: RECIPES.find(({ id }) => id === before.agent)?.name ?? before.agent, lines: store.lines(before.id, 0) }),
     prepare: async (session, setup, at) => {
       const launch = await prepareLaunch(setup, at, await lineOf(session), { ...launchPorts, scoped: ports.scoped });

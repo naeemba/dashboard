@@ -5,7 +5,6 @@ import type { Refused } from '../../shared/app/bridge';
 import { screenCommand, type CommandRow, type ScreenCommand } from '../../shared/chat/chat-commands';
 import { sentPrompts } from '../../shared/chat/chat-history';
 import type { FootState } from '../../shared/chat/chat-status';
-import type { WelcomeAgent } from '../../shared/welcome/welcome';
 import { failureText } from '../../shared/errors/failure';
 import { paneFromId } from '../../shared/panes/terminals';
 import { confirmOverlay, searchOverlay } from '../app/overlay';
@@ -125,7 +124,7 @@ export function createAgentView(options: ChatViewOptions): ChatView {
   foot.addEventListener('click', (event) => {
     const setting = event.target instanceof Element ? footSetting(event.target.classList) : null;
     if (setting === 'model') pickModel('');
-    if (setting === 'effort') pickSetting(setting, '');
+    if (setting === 'effort') pickEffort('');
   });
 
   function drawActivity(): void {
@@ -205,7 +204,7 @@ export function createAgentView(options: ChatViewOptions): ChatView {
       return runOwn(own);
     }
     // Whether it has any is not known yet, and as a message the command would only confuse it.
-    if (own?.kind === 'effort' && reader.isOpening()) return options.onNotice(`The agent is still starting. Try /${own.kind} once it has.`);
+    if (own?.kind === 'effort' && reader.isOpening()) return options.onNotice('The agent is still starting. Try /effort once it has.');
     const content: Content[] = [
       ...images.map(({ mediaType, data }) => ({ type: 'image' as const, mimeType: mediaType, data })),
       ...(text ? [{ type: 'text' as const, text }] : []),
@@ -251,8 +250,8 @@ export function createAgentView(options: ChatViewOptions): ChatView {
     const option = settingOf(shown.options, 'model');
     const chat: MenuChat = { agent: reader.agent(), models: option };
     if (name) {
-      const own = option && namedChoice(option, name);
-      if (own) return choose('model', own.value);
+      const own = option && namedItem(menuItems([], chat), name);
+      if (own) return picked(own, true);
       bridge.agentList().then((agents) => {
         const item = namedItem(menuItems(agents, chat), name);
         if (item) picked(item, option !== undefined);
@@ -261,7 +260,7 @@ export function createAgentView(options: ChatViewOptions): ChatView {
       return;
     }
     const menu = agentMenu({
-      read: (): Promise<WelcomeAgent[]> => bridge.agentList(), chat, on: option && chat.agent !== null ? { agent: chat.agent, model: option.value } : null, failed: notListed,
+      read: () => bridge.agentList(), chat, on: option && chat.agent !== null ? { agent: chat.agent, model: option.value } : null, failed: notListed,
     });
     void searchOverlay(menu.sheet).then((choice) => {
       const item = menu.item(choice);
@@ -278,35 +277,33 @@ export function createAgentView(options: ChatViewOptions): ChatView {
       choose('model', item.model);
       return focus();
     }
-    const { transcript } = shown;
-    const isBegun = sending > 0 || transcript.queued.length > 0 || transcript.entries.some(({ kind }) => kind !== 'notice');
     const { agent, model } = item;
-    if (!isBegun) return void said(bridge.agentPick(paneId, { agent, model }), 'Agent not changed').then(focus);
-    void confirmOverlay(continueQuestion(item), 'Enter opens the new chat beside this one. Escape stays here.').then((isYes) => {
-      focus();
-      if (!isYes) return;
-      bridge.agentContinue(paneId, { agent, model }).then((answer) => {
-        if ('refused' in answer) options.onNotice(answer.refused);
-        else options.goToPane(answer.pane);
-      }, (error: unknown) => options.onError(`No new chat: ${failureText(error)}`));
-    });
+    focus();
+    void said(bridge.agentPick(paneId, { agent, model }).then(async (answer) => {
+      if (answer === null || !('isBegun' in answer)) return answer;
+      const isYes = await confirmOverlay(continueQuestion(item), 'Enter opens the new chat beside this one. Escape stays here.');
+      const opened = isYes ? await bridge.agentContinue(paneId, { agent, model }) : null;
+      if (opened !== null && 'pane' in opened) options.goToPane(opened.pane);
+      else focus();
+      return opened;
+    }), 'Agent not changed');
   }
 
-  // The agent's own choices in a sheet, or straight to the one named.
-  function pickSetting(setting: SessionSetting, name: string): void {
-    const option = settingOf(shown.options, setting);
+  // The agent's own efforts in a sheet, or straight to the one named.
+  function pickEffort(name: string): void {
+    const option = settingOf(shown.options, 'effort');
     if (option === undefined) return;
     if (name) {
       const named = namedChoice(option, name);
-      if (named) choose(setting, named.value);
-      else options.onNotice(`The agent has no ${setting} named ${name}. /${setting} lists the ones it has.`);
+      if (named) choose('effort', named.value);
+      else options.onNotice(`The agent has no effort named ${name}. /effort lists the ones it has.`);
       return;
     }
     void searchOverlay({
-      name: `chat-${setting}`, placeholder: `Search ${setting}s`, rows: (query) => choiceRows(option, query), empty: `No ${setting} matches.`,
+      name: 'chat-effort', placeholder: 'Search efforts', rows: (query) => choiceRows(option, query), empty: 'No effort matches.',
       glyph: () => 'settings', opensOn: currentChoice(option),
     }).then((picked) => {
-      if (picked !== undefined) choose(setting, picked.value);
+      if (picked !== undefined) choose('effort', picked.value);
       focus();
     });
   }
@@ -314,7 +311,7 @@ export function createAgentView(options: ChatViewOptions): ChatView {
   function runOwn(command: ScreenCommand): void {
     const { entries } = shown.transcript;
     if (command.kind === 'model') pickModel(command.rest);
-    if (command.kind === 'effort') pickSetting(command.kind, command.rest);
+    if (command.kind === 'effort') pickEffort(command.rest);
     if (command.kind === 'diff') showEdits(entries, options);
     if (command.kind === 'copy') void copyReply(entries, command.rest, options);
     if (command.kind === 'export') void exportConversation(bridge, slot, options, entries, command.rest).then(focus);

@@ -4,7 +4,7 @@ import type { Refused } from '../app/bridge';
 
 // Each is about this machine, so none ever goes to a joined host (remote-protocol.ts).
 export const WELCOME_CHANNELS = {
-  due: 'welcome:due', read: 'welcome:read', repositories: 'welcome:repositories', folder: 'welcome:folder', profile: 'settings:profile',
+  due: 'welcome:due', read: 'welcome:read', everyday: 'welcome:everyday', repositories: 'welcome:repositories', folder: 'welcome:folder', profile: 'settings:profile',
 } as const;
 
 // The same list of agents for an agent's screen, whose pane can be on a joined host: so this one does go there.
@@ -54,6 +54,9 @@ export type WelcomeRead = {
   ruled: string[];
 };
 
+// What the settings say alone, with no agent asked: a question can start one. `agentName` is of the profile's.
+export type EverydayRead = Pick<WelcomeRead, 'profile' | 'ruled'> & { agentName: string | null };
+
 // `place` is the path as a person writes it, from `~/`.
 export type Repository = { name: string; path: string; place: string; changedAt: number };
 
@@ -67,6 +70,7 @@ export type WelcomeBridge = {
   isWelcomeDue(): Promise<boolean>;
   // Answers with what is known, waiting for no agent, and asks them again meanwhile.
   readWelcome(): Promise<WelcomeRead>;
+  readEveryday(): Promise<EverydayRead>;
   // The ones changed last, but for those open already.
   recentRepositories(): Promise<Repository[]>;
   // The folder dialog. Nothing is opened.

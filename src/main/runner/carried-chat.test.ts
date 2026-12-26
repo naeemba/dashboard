@@ -38,6 +38,20 @@ describe('what a chat on another agent is told of the one before', () => {
     for (const left of ['A secret thought', 'From a subagent', 'xxxx']) expect(summary + conversation).not.toContain(left);
   });
 
+  it('has what a command printed, what a tool gave back, and links', () => {
+    const { conversation } = told(linesOf([
+      { kind: 'message', id: '1', who: 'person', content: [{ type: 'other', content: { type: 'resource_link', uri: 'file:///notes.md', name: 'notes' } }] },
+      { kind: 'tool-call', id: 'c', title: 'pnpm test', content: [{ type: 'terminal', id: 't' }] },
+      { kind: 'terminal', id: 't', output: '3 ' },
+      { kind: 'terminal', id: 't', append: 'passed' },
+      { kind: 'tool-call', id: 'd', title: 'Ask', output: { answer: 42 } },
+      { kind: 'tool-call', id: 'd', status: 'completed' },
+    ]));
+    expect(conversation).toContain('[notes](file:///notes.md)');
+    expect(conversation).toContain('pnpm test\n\n3 passed');
+    expect(conversation).toContain('"answer": 42');
+  });
+
   it('stays short for a long chat, with its beginning and its end', () => {
     const { summary, conversation } = told(linesOf(Array.from({ length: 200 }, (_, index): AgentRecord => (
       { kind: 'message', id: `${index}`, who: index % 2 === 0 ? 'person' : 'agent', content: text(`${index === 0 ? 'First' : index === 199 ? 'Last' : 'Middle'} ${'word '.repeat(2000)}`) }))));

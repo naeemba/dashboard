@@ -35,6 +35,7 @@ describe('the menu of models', () => {
   });
 
   it('says why an agent cannot be picked, and never offers one that needs a model without one', () => {
+    expect(menuItems([{ ...TWO, isUntried: true }], CHAT).at(-1)?.detail).toBe('Not tried yet. Through mine');
     const only = (more: Partial<WelcomeAgent>) => menuItems([agent('two', more)], CHAT).at(-1);
     expect(only({ state: 'looking' })?.why).toContain('not said yet');
     expect(only({ state: 'signed-out' })?.why).toContain('two login');
@@ -52,10 +53,15 @@ describe('the menu of models', () => {
 });
 
 describe('the menu while it is open', () => {
-  afterEach(() => { vi.useRealTimers(); });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
 
   function opened(answers: (WelcomeAgent[] | Error)[]) {
     vi.useFakeTimers();
+    const front = { hasFocus: () => true };
+    vi.stubGlobal('document', front);
     let changes = 0;
     const failures: unknown[] = [];
     const read = vi.fn(async () => {
@@ -65,7 +71,7 @@ describe('the menu while it is open', () => {
     });
     const menu = agentMenu({ read, chat: { agent: null, models: undefined }, on: null, failed: (error) => failures.push(error) });
     const close = menu.sheet.watch!(() => { changes += 1; });
-    return { menu, read, close, failures, changes: () => changes };
+    return { menu, read, close, failures, front, changes: () => changes };
   }
 
   it('takes in each agent as it answers, and asks no more once it is closed', async () => {
@@ -82,6 +88,15 @@ describe('the menu while it is open', () => {
     await vi.advanceTimersByTimeAsync(5000);
     expect(read).toHaveBeenCalledTimes(asked);
     expect(menu.item(undefined)).toBeUndefined();
+  });
+
+  it('asks seldom with another window in front, as a look can start an agent', async () => {
+    const { read, front } = opened([[TWO]]);
+    front.hasFocus = () => false;
+    await vi.advanceTimersByTimeAsync(14_000);
+    expect(read).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(read).toHaveBeenCalledTimes(2);
   });
 
   it('says that it looks, and what went wrong', async () => {

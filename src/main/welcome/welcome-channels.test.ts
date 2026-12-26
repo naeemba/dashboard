@@ -49,6 +49,13 @@ it('keeps a choice in the settings file, and reads it back', async () => {
   expect((await call(WELCOME_CHANNELS.read) as WelcomeRead).profile).toMatchObject({ level: 'ask' });
 });
 
+it('names the agent of new chats from the settings alone', async () => {
+  const { call } = door('everyday');
+  expect(await call(WELCOME_CHANNELS.everyday)).toEqual({ profile: null, ruled: [], agentName: null });
+  await call(WELCOME_CHANNELS.profile, { agent: 'opencode', model: 'openai/large' });
+  expect(await call(WELCOME_CHANNELS.everyday)).toMatchObject({ profile: { agent: 'opencode', model: 'openai/large' }, agentName: 'OpenCode' });
+});
+
 it('reads a settings file with a mistake in it as empty, and leaves it as it is', async () => {
   const { call, stored } = door('mistake', '{"theme":');
   expect(await call(WELCOME_CHANNELS.read)).toMatchObject({ profile: null, ruled: [] });

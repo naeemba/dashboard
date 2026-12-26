@@ -24,15 +24,29 @@ describe('a pane whose chat goes on with another agent', () => {
 
   it('puts a chat nothing was said in on another agent, and /new back on what the settings say', async () => {
     const opened: unknown[] = [];
-    const { panes } = wired({ open: async (input) => { opened.push(input); return { output: '' }; } });
+    const { panes, lines } = wired({ open: async (input) => { opened.push(input); return { output: '' }; } });
     const pick = { agent: 'other', model: 'large' };
     panes.start('2:3', '/work/api', '/work/api', undefined, { pick: { agent: 'one', model: null }, from: 's0' });
     await settled();
-    expect(panes.startAgain('2:3', pick)).toBeNull();
+    lines.push({ order: 1, time: '', kind: 'event', session: 'theirs', record: { kind: 'notice', severity: 'info', title: 'This chat goes on' } });
+    expect(panes.pickAgent('2:3', pick)).toBeNull();
     await settled();
     expect(opened.at(-1)).toEqual({ folder: '/work/api', session: 's2', pick, from: 's0' });
     expect(panes.startAgain('2:3')).toBeNull();
     await settled();
     expect(opened.at(-1)).toEqual({ folder: '/work/api', session: 's3' });
+  });
+
+  it('leaves a chat that has begun as it is, and one at work', async () => {
+    const { panes, known, lines, told } = wired();
+    const pick = { agent: 'other', model: 'large' };
+    panes.start('2:3', '/work/api', '/work/api');
+    await settled();
+    lines.push({ order: 1, time: '', kind: 'event', session: 'theirs', record: { kind: 'message', id: '1', who: 'person', content: [{ type: 'text', text: 'Hi' }] } });
+    expect(panes.pickAgent('2:3', pick)).toEqual({ isBegun: true });
+    known.set('s1', { state: 'running', agentSession: 'theirs' });
+    expect(panes.pickAgent('2:3', pick)).toHaveProperty('refused');
+    expect(panes.pickAgent('2:9', pick)).toHaveProperty('refused');
+    expect(told).toEqual(['open s1']);
   });
 });

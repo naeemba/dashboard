@@ -1,11 +1,12 @@
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync } from 'node:fs';
 import path from 'node:path';
-import type { AgentRecord, Content } from '../../shared/agents/agent-record';
+import type { AgentRecord, Content, ToolCallContent } from '../../shared/agents/agent-record';
+import { jsonText, textIn } from '../../shared/agents/content-text';
 import type { SessionLine } from '../../shared/agents/session-line';
 import { cut, oneLineCut } from '../../shared/workers/done-report';
 import { readText } from '../app/missing-file';
+import { replaceFile } from '../app/replace-file';
 import type { Launch } from './agent-launch';
-import { joinedLines } from './joined-lines';
 
 // A chat that goes on from one with another agent (docs/agents/README.md#on-another-agent): what the new
 // agent is told of it. A summary goes ahead of the person's first message, and the whole conversation is a
@@ -28,11 +29,13 @@ type ToolCall = Extract<AgentRecord, { kind: 'tool-call' }>;
 type Message = Extract<AgentRecord, { kind: 'message' }>;
 
 const wordsOf = (content: readonly Content[] = []): string =>
-  content.map((part) => (part.type === 'text' ? part.text : part.type === 'image' ? '[an image]' : '')).join('');
+  content.map((part) => (part.type === 'image' ? '[an image]' : textIn(part))).join('');
 
 // What the two of them said and what the agent did, in order: its thoughts and its subagents' steps are left out.
 function partsOf(lines: readonly SessionLine[], own: string | null): { parts: Part[]; plan: string } {
   const parts = new Map<string, Part>();
+  const calls = new Map<Did, { pieces: ToolCallContent[]; output: unknown }>();
+  const terminals = new Map<string, string>();
   let plan = '';
   const place = <Kind extends Part>(key: string, empty: Kind): Kind => {
     const there = parts.get(key) as Kind | undefined;
@@ -45,22 +48,26 @@ function partsOf(lines: readonly SessionLine[], own: string | null): { parts: Pa
     const said = place<Said>(`${who} ${id}`, { kind: 'said', who, text: '' });
     said.text = (content === undefined ? said.text : wordsOf(content)) + wordsOf(append);
   }
-  function call({ id, title, name, content, append }: ToolCall): void {
+  function call({ id, title, name, content, append = [], output }: ToolCall): void {
     const did = place<Did>(`call ${id}`, { kind: 'did', title: '', files: [], output: '' });
     did.title = title ?? (did.title || (name ?? ''));
-    const pieces = [...content ?? [], ...append ?? []];
-    const changed = pieces.flatMap((piece) => (piece.type === 'file-change' ? piece.files.map((file) => file.path) : []));
-    // What it only read is no change, and is in the call's title.
-    did.files = [...new Set([...did.files, ...changed])];
-    const output = pieces.flatMap((piece) => (piece.type === 'text' ? [piece.text] : [])).join('\n');
-    did.output = content === undefined ? did.output + output : output;
+    const before = calls.get(did) ?? { pieces: [], output: undefined };
+    calls.set(did, { pieces: [...content ?? before.pieces, ...append], output: output ?? before.output });
   }
   for (const line of lines) {
     if (line.kind !== 'event' || line.session !== own) continue;
     const { record } = line;
     if (record.kind === 'message') message(record);
     else if (record.kind === 'tool-call') call(record);
+    else if (record.kind === 'terminal') terminals.set(record.id, (record.output ?? terminals.get(record.id) ?? '') + (record.append ?? ''));
     else if (record.kind === 'plan') plan = 'entries' in record ? record.entries.map(({ text, status }) => `- ${text} (${status})`).join('\n') : 'text' in record ? record.text : '';
+  }
+  // At the end: a command's output can come after the call that points to it.
+  for (const [did, { pieces, output }] of calls) {
+    // What it only read is no change, and is in the call's title.
+    did.files = [...new Set(pieces.flatMap((piece) => (piece.type === 'file-change' ? piece.files.map((file) => file.path) : [])))];
+    const shown = pieces.map((piece) => (piece.type === 'terminal' ? terminals.get(piece.id) ?? '' : piece.type === 'file-change' || piece.type === 'session' ? '' : textIn(piece))).filter(Boolean).join('\n');
+    did.output = shown === '' && did.files.length === 0 && output != null ? jsonText(output) : shown;
   }
   return { parts: [...parts.values()], plan };
 }
@@ -82,15 +89,14 @@ function mostOf(items: string[], most: number): string[] {
 
 // `agent` is the name of the one before, and `earlier` the conversation that chat itself went on from.
 export function carriedChat({ agent, lines, own, earlier, file }: { agent: string; lines: SessionLine[]; own: string | null; earlier: string; file: string }): { summary: string; conversation: string } {
-  const { parts, plan } = partsOf(joinedLines(lines), own);
+  const { parts, plan } = partsOf(lines, own);
   const said = (who: Said['who']): string[] => parts.flatMap((part) => (part.kind === 'said' && part.who === who && part.text.trim() !== '' ? [part.text.trim()] : []));
   const files = [...new Set(parts.flatMap((part) => (part.kind === 'did' ? part.files : [])))];
-  const last = said('agent').at(-1);
   const sections: [string, string][] = [
     ['What the person asked there', listed(mostOf(said('person').map((text) => oneLineCut(text, ASKED_KEPT)), MOST_ASKED))],
     ['Files that were changed there', listed(mostOf(files, MOST_FILES))],
     ['The plan there', cut(plan, LAST_KEPT)],
-    [`The last thing ${agent} said there`, last === undefined ? '' : cut(last, LAST_KEPT)],
+    [`The last thing ${agent} said there`, cut(said('agent').at(-1) ?? '', LAST_KEPT)],
   ];
   return {
     summary: [
@@ -116,13 +122,14 @@ export function carry(runnerFolder: string, session: string, before: { id: strin
   });
   // As the spool is: the person's alone.
   mkdirSync(folder, { recursive: true, mode: 0o700 });
-  writeFileSync(conversation, carried.conversation, { mode: 0o600 });
-  writeFileSync(summary, carried.summary, { mode: 0o600 });
+  replaceFile(conversation, carried.conversation, 0o600);
+  // The last, as it is what says that there is something carried.
+  replaceFile(summary, carried.summary, 0o600);
 }
 
 // The launch of a session that goes on from another, with what was carried into it. Any other as it is.
 export function withCarried(launch: Launch, runnerFolder: string, session: string): Launch {
   const { folder, summary } = placeOf(runnerFolder, session);
-  if (!existsSync(summary)) return launch;
-  return { ...launch, background: readText(summary) ?? '', sandbox: { ...launch.sandbox, carried: folder } };
+  const background = readText(summary);
+  return background === null ? launch : { ...launch, background, sandbox: { ...launch.sandbox, carried: folder } };
 }
