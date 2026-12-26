@@ -379,8 +379,10 @@ export function createChatView(options: ChatViewOptions): ChatView {
     if (asks.some((each) => each.id === waiting.id)) return;
     asks = [...asks, waiting];
     if (asks.length === 1) {
+      // Asked before the question takes the box's place in a short card, which drops the keyboard.
+      const hadKeyboard = holdsKeyboard();
       showAsk();
-      if (holdsKeyboard()) ask.focus();
+      if (hadKeyboard) ask.focus();
     }
     if (!seen()) bridge.notify(options.projectName, `Claude is asking: ${permissionTitle(waiting)}`, options.paneId);
   }

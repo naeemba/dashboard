@@ -376,5 +376,6 @@ again a moment later and which lists no Claude you opened yourself.
 It costs every terminal about two rows and a few columns, once. The floor under a resize
 (panes-decision-7's quarter) is half an even share since: a card's header and padding left a quarter
 less than one row, and a Claude screen's message box needs the rest. In a card that short its log
-and foot give way to the box. The others' contents dim only while a pane has the keyboard, so
-opening a dialog changes nothing under it, and the headers never dim.
+and foot give way to the box, and the box to a question until it is answered. The others' contents
+dim only while a pane has the keyboard, so opening a dialog changes nothing under it, and the
+headers never dim.

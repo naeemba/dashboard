@@ -491,10 +491,13 @@
 }
 
 /* A worker at its shortest (MIN_WEIGHT) has room for the box alone: the log's padding and the foot go
-   before the box is cut. The log is not hidden, or it would lose its place. */
+   before the box is cut, and the box itself while a question waits, which had its padding's room alone.
+   The log is not hidden, or it would lose its place. */
 @container (max-height: 118px) {
   .chat > .chat-log { padding: 0; }
-  .chat > .chat-foot { display: none; }
+  .chat > .chat-foot,
+  .chat > .chat-ask:not([hidden]) ~ .chat-prompt { display: none; }
+  .chat > .chat-ask { max-height: none; margin: 0; }
 }
 
 .chat-prompt:focus {
