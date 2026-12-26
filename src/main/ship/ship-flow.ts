@@ -1,5 +1,8 @@
-import type { ShipRequest, ShipResult, WorktreeEntry } from '../../shared/app/bridge';
-import type { WorkerChoice } from '../../shared/workers/worker-choice';
+import type { Refused, ShipRequest, ShipResult, WorktreeEntry } from '../../shared/app/bridge';
+import { NO_CHOICE, type WorkerChoice } from '../../shared/workers/worker-choice';
+import { terminalId } from '../../shared/panes/terminals';
+import { isRefused } from '../actions/action';
+import { ruledKind } from '../workers/ruled-kind';
 import type { WorktreeHeld } from '../workers/worktree-held';
 import type { LogDraft } from '../../shared/app/log-entry';
 import { failureText } from '../../shared/errors/failure';
@@ -7,7 +10,7 @@ import { git } from '../app/git';
 import { baseBranch, type BaseBranch } from '../app/base-branch';
 import { isManagerPath } from '../../shared/manager/manager';
 import { blockingChanges } from './ship';
-import { workPrompt } from './work-prompt';
+import { agentWorkPrompt, workPrompt } from './work-prompt';
 import { fastForwardCheckout } from '../command/fast-forward-checkout';
 import { answering } from '../command/gh-answer';
 import { namedFiles } from '../../shared/ship/named-files';
@@ -28,6 +31,10 @@ export type ShipPorts = {
   makeWorktree(request: ShipWorktreeRequest): Promise<ShipWorktree>;
   // A free worker for the card's agent, or a new one; slot-panes.ts says how it picks.
   attachPane(entry: WorktreeEntry, slot: number, prompt: string, choice?: WorkerChoice): Promise<ShipResult>;
+  // The agent of the runner's the rules name for the project's workers, null for a Claude's. The second starts it
+  // on the card, in a sandbox and in the card's worktree, which it makes when there is none.
+  workerAgent(projectPath: string): string | null;
+  startAgentOnCard(projectPath: string, cardId: string, prompt: string): Promise<{ output: string } | Refused>;
   // Whether a card shipped in the project bumps its version: its projects.yaml entry, off by default.
   bumpsVersion(projectPath: string): boolean;
   // settings.review.autoLoop: whether the app starts a review once the card's pull request opens.
@@ -54,13 +61,14 @@ export function shipFlow(ports: ShipPorts): (request: ShipRequest) => Promise<Sh
   // Read at each ship, so a hand edit of projects.yaml or the settings screen holds from the next one.
   // Not async: a board that fails to read throws here, in the ship's try, rather than as a rejection
   // nobody awaits while the worktree is made.
-  function prompt(projectPath: string, cardId: string, base: BaseBranch): Promise<string> {
+  function prompt(projectPath: string, cardId: string, base: BaseBranch, inSandbox = false): Promise<string> {
     const board = ports.board(projectPath);
     const inFlight = inFlightBranches(board, cardId);
     return Promise.all(inFlight.map(async (other) => ({ ...other, files: await branchFiles(projectPath, base, other.branch) })))
       .then((withFiles) => {
         const brief = [cardBrief(board, cardId, base, withFiles), previewRecipe(projectPath)].filter((part) => part !== '').join('\n\n');
-        return workPrompt(cardId, ports.bumpsVersion(projectPath), base, ports.autoLoop(), brief);
+        const bumps = ports.bumpsVersion(projectPath);
+        return inSandbox ? agentWorkPrompt(bumps, base, brief) : workPrompt(cardId, bumps, base, ports.autoLoop(), brief);
       });
   }
 
@@ -106,6 +114,19 @@ export function shipFlow(ports: ShipPorts): (request: ShipRequest) => Promise<Sh
     return ports.attachPane(entry, slot, await brief, request.choice);
   }
 
+  // The same onto an agent of the runner's. Without the project's queue, which the start takes for itself while it
+  // makes the worktree.
+  async function shipToAgent({ projectPath, cardId, title, slot, choice = NO_CHOICE }: ShipRequest, agent: string): Promise<ShipResult> {
+    const kind = ruledKind({ as: null, choice }, agent);
+    if (isRefused(kind)) return { ok: false, message: kind.refused };
+    const started = await ports.startAgentOnCard(projectPath, cardId, await prompt(projectPath, cardId, await baseBranch(projectPath), true));
+    if (isRefused(started)) return { ok: false, message: started.refused };
+    const entry = entryForCard(ports.worktrees(), cardId);
+    // Taken back in the moment since, by hand.
+    if (entry === undefined || entry.pane === null) return { ok: false, message: `"${title}" was started and has no pane any more` };
+    return { ok: true, entry, pane: terminalId(slot, entry.pane) };
+  }
+
   return async function shipCard(request: ShipRequest): Promise<ShipResult> {
     const { projectPath, cardId, title, slot } = request;
     // The board already declines to ship from the manager's page. This is the second lock, for a caller
@@ -131,6 +152,8 @@ export function shipFlow(ports: ShipPorts): (request: ShipRequest) => Promise<Sh
     if (shippingCards.has(cardId)) return { ok: false, message: `"${title}" is already being shipped` };
     shippingCards.add(cardId);
     try {
+      const agent = ports.workerAgent(projectPath);
+      if (agent !== null) return await shipToAgent(request, agent);
       return await ports.queue(projectPath, async () => {
         if (!existing) return runShip(request);
         // An existing record that got past the refusal is a card nothing is running for: a ship that

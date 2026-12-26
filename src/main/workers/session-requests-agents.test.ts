@@ -78,6 +78,14 @@ describe('an agent of the runner\'s that starts a worker', () => {
     expect(world.started).toHaveLength(2);
   });
 
+  it('takes a shipped card, in a pane of the project\'s and on its main\'s books', async () => {
+    const world = project();
+    const answer = readyRequests(world.ports);
+    expect(await answer.startAgentOnCard('/work/api', 'card-7', 'work the card')).toMatchObject({ output: expect.stringContaining('started api-terminal-2') as string });
+    expect(world.started).toMatchObject([{ as: 'agent', cardId: 'card-7', dispatcherPath: '/work/api', prompt: expect.stringMatching(/^work the card/) as string }]);
+    expect(await answer.startAgentOnCard('/work/api', 'card-9', 'work the card')).toEqual({ refused: 'card card-9 is not on the board' });
+  });
+
   it('tells the next one in a card\'s worktree that nothing may be installed there, and a worker outside not', async () => {
     const world = project({ setUpLeft: () => 'pnpm install' });
     const answer = readyRequests(world.ports);

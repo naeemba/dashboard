@@ -720,7 +720,7 @@ export function startCore(ports: CorePorts) {
     boardSync,
     autoLoop: () => settings.review.autoLoop,
     autoMerge: () => settings.review.autoMerge,
-    startWork: (start) => workerAnswers.startCard(start), reviewQueued: (cardId) => workerAnswers.pool.reviewQueued(cardId),
+    startWork: (start) => workerAnswers.startCard(start), workerAgent: (projectPath) => agents.agentFor('worker', projectPath), startAgentOnCard: (...card) => workerAnswers.startAgentOnCard(...card), reviewQueued: (cardId) => workerAnswers.pool.reviewQueued(cardId),
     log: (draft) => logStore.log(draft),
     pullRequestOf: async (projectPath, branch) => {
       const pull = await branchPullRequest(runProgram, projectPath, branch, FORGE_ANSWER_TIMEOUT_MS);

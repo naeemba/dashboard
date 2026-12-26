@@ -11,6 +11,7 @@ import { answered, namesItsTarget, parseSessionCommand, refused, type HookTold, 
 import { MAIN_INDEX, paneFromId, terminalId, workerAbout } from '../../shared/panes/terminals';
 import type { Refused, WorkerState } from '../../shared/app/bridge';
 import { waitingText, withJobs, isPaused, pausedAtWork, pausedOnlyOnCi, type DispatchedWorker, type QueueStanding, type StopWaiting, type WorkerStatus } from '../../shared/workers/worker-roster';
+import { NO_CHOICE } from '../../shared/workers/worker-choice';
 import { baseName } from '../../shared/app/base-name';
 import { doneReport, PAUSE_CEILING_MS, oneLine, REVIEW_HELD, stallNotice } from '../../shared/workers/done-report';
 import { stopNotices } from './stop-notices';
@@ -111,6 +112,8 @@ export type SessionAnswers = ((request: SessionRequest) => Promise<SessionReply>
   // A ship's or a review's start, through the pool's `start`, told to the main of the page the `board`
   // command ran in, or the card's project's main for one no command asked for.
   startCard(start: CardStart): Promise<{ output: string } | Refused>;
+  // A ship's agent of the runner's put on its card, once the pool has begun the ship (ship-flow.ts).
+  startAgentOnCard(projectPath: string, card: string, prompt: string): Promise<{ output: string } | Refused>;
   // Main told, once, of each of its workers at work that has gone silent past the setting (stall.ts).
   // Asked on a timer (worker-channels.ts).
   // Whether any worker is stalled now, listed whether or not main was told. The watchdog looks at every
@@ -692,6 +695,7 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
       const asker = askedFrom === null ? undefined : ports.projectPath(ports.slotOf(askedFrom));
       return pool.start.call({ ...start, dispatcherPath: asker ?? start.projectPath });
     },
+    startAgentOnCard: (projectPath: string, card: string, prompt: string) => startRun(projectPath, { kind: 'run', project: null, prompt, card, worktree: false, folder: null, as: 'agent', choice: NO_CHOICE }),
     // A stall is taken back if the worker speaks again before main reads it, as its stop notice is.
     tellStalls() {
       watch.sweep();
