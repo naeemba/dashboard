@@ -2,7 +2,7 @@ import { copyFileSync, existsSync } from 'node:fs';
 import path from 'node:path';
 import { afterAll } from 'vitest';
 import { openRecords } from '../records/open-records';
-import { keptState, type KeptState } from '../records/state';
+import { keptState, type KeptState, type KeptValue } from '../records/state';
 import { temporaryFolder } from './temporary-folder';
 
 // The app's state in a records file of its own, for a test of a store kept in it. Handed to a second
@@ -35,4 +35,10 @@ export function copyAsKilled(file: string): string {
   copyFileSync(file, copy);
   if (existsSync(`${file}-wal`)) copyFileSync(`${file}-wal`, `${copy}-wal`);
   return copy;
+}
+
+// A kept value in memory. Handed to a second store, it is what a restart finds.
+export function keptInMemory(): KeptValue {
+  let value: unknown;
+  return { read: () => value, write: (next) => { value = JSON.parse(JSON.stringify(next)); } };
 }

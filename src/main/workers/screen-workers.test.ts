@@ -216,7 +216,7 @@ describe('screenWorkers', () => {
     before.screens.start('2:3', '/work/api', '/work/api', START, null, '/work/api');
     before.screens.start('2:4', '/work/api', '/work/api', { ...START, session: 'other' }, null, '/work/api');
     const after = workers(before.saved, { [SESSION]: { busy: true }, other: { busy: false } });
-    after.screens.comeBack(4, '/work/api');
+    expect(after.screens.comeBack(4, '/work/api')).toMatchObject([{ turn: 'going' }, { turn: 'over' }]);
     expect(after.screens.working('4:3')).toBe(true);
     expect(after.screens.working('4:4')).toBe(false);
     expect(after.said).toEqual([`start ${screenKey('4:3')}`, `start ${screenKey('4:4')}`]);
@@ -230,7 +230,7 @@ describe('screenWorkers', () => {
     before.screens.start('2:3', '/work/api', '/work/api', START, null, '/work/api');
     before.screens.start('2:4', '/work/api', '/work/api', { ...START, session: 'other' }, null, '/work/api');
     const after = workers(before.saved, {}, (key) => key === screenKey('4:3'));
-    after.screens.comeBack(4, '/work/api');
+    expect(after.screens.comeBack(4, '/work/api')).toMatchObject([{ turn: 'lost' }, { turn: 'lost' }]);
     expect(after.said).toEqual([`start ${screenKey('4:3')}`]);
     expect(after.lost).toEqual([screenKey('4:3'), screenKey('4:4')]);
   });

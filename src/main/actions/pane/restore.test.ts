@@ -30,7 +30,10 @@ function restoring(saved: Map<number, PaneConversation>, kept: Survivor[] = [], 
   const listened: string[] = [];
   const names = new Map<string, string>();
   const spawned: string[] = [];
+  const cameBack: unknown[][] = [];
   const ports: PaneRestorePorts = {
+    // With the mains the panes report to at that moment: what a worker does is told to its main.
+    cameBack: (...said) => { cameBack.push([...said, [...mainsWorkers.keys()]]); },
     kept: () => kept.map((each) => ({ survivor: each, shell: {} as PaneShell })),
     ended: () => ended,
     listenTo: (id) => { listened.push(id); },
@@ -55,7 +58,7 @@ function restoring(saved: Map<number, PaneConversation>, kept: Survivor[] = [], 
       return { output: 'started' };
     },
   };
-  return { restore: bind(paneRestore, ports), commands, dispatched, records, mainsWorkers, listened, names, spawned };
+  return { restore: bind(paneRestore, ports), commands, dispatched, records, mainsWorkers, listened, names, spawned, cameBack };
 }
 
 describe('pane.restore', () => {
@@ -98,6 +101,16 @@ describe('pane.restore', () => {
     expect(commands.get('2:-1')).toEqual({ args: 'editor', directory: API });
     expect(listened).toEqual(['2:1', '2:-1']);
     expect(dispatched).toEqual([]);
+  });
+
+  it('says what is known of each Claude\'s turn once every pane is back, before anything is awaited', () => {
+    const screen = { index: 4, directory: API, session: CARDS, dispatcherPath: '/work/desk' };
+    const { restore, cameBack } = restoring(
+      new Map([[1, { session: OURS, directory: API, dispatched: true }], [2, { session: MAINS, directory: API }]]),
+      [survivor(1)], [{ ...screen, turn: 'over' }, { ...screen, index: 5 }],
+    );
+    void restore.call({ slot: 2, projectPath: API, firstPane: null });
+    expect(cameBack).toEqual([[2, API, [{ index: 1, turn: 'unheard' }, { index: 2, turn: 'lost' }, { index: 4, turn: 'over' }], ['2:1', '2:4', '2:5']]]);
   });
 
   it('names a card\'s pane for its card when the host kept it or its screen comes back, with no dispatch to name it', async () => {

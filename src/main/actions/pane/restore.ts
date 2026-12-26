@@ -6,6 +6,7 @@ import { isPlainShell } from '../../../shared/panes/shell';
 import { adoptedPane } from '../../panes/adopted-pane';
 import { paneOfKey, type Survivor } from '../../panes/pane-host-protocol';
 import type { PaneShell } from '../../panes/pane-shell';
+import type { PaneBack, TurnBack } from '../../workers/turns-back';
 import { agentToResume, isPaneConversation, workerDispatcher, type PaneConversation } from '../../workers/claude-resume';
 import { NO_CHOICE, type WorkerChoice } from '../../../shared/workers/worker-choice';
 import { action, isRefused } from '../action';
@@ -30,8 +31,9 @@ type PaneRestoreInput = {
   firstPane: PaneConversation | null;
 };
 
-// A worker screen saved for the page (screen-workers.ts's comeBack), with what it was started on.
-export type ScreenBack = { index: number; directory: string; session: string; dispatcherPath: string | null; choice?: WorkerChoice; taskName?: string | null };
+// A worker screen saved for the page (screen-workers.ts's comeBack), with what it was started on. One of the
+// runner's names no turn: its records say what it does (agent-panes.ts's comeBack).
+export type ScreenBack = { index: number; directory: string; session: string; dispatcherPath: string | null; choice?: WorkerChoice; taskName?: string | null; turn?: TurnBack };
 
 export type PaneRestorePorts = {
   // The shells the pane host kept for the project (pane-host-client.ts).
@@ -63,6 +65,8 @@ export type PaneRestorePorts = {
   spawn(id: string): void;
   openPanes(slot: number): readonly number[];
   dispatch(input: PaneDispatchInput): Promise<{ output: string } | Refused>;
+  // Every Claude back in its pane, said to be main's worker where it is, so what it does can be told.
+  cameBack(slot: number, projectPath: string, panes: readonly PaneBack[]): void;
 };
 
 function paneRestoreInput(raw: Record<string, unknown>): PaneRestoreInput | Refused {
@@ -76,6 +80,7 @@ export const paneRestore = action<PaneRestorePorts, PaneRestoreInput, { output: 
   words: [],
   input: paneRestoreInput,
   async run(ports, { slot, projectPath, firstPane }) {
+    const back: PaneBack[] = [];
     // Before the resumes, which skip the panes taken here. One no page takes back is
     // pane.reap's, once the launch's restore is done.
     for (const { survivor, shell } of ports.kept(projectPath)) {
@@ -90,6 +95,7 @@ export const paneRestore = action<PaneRestorePorts, PaneRestoreInput, { output: 
         ports.name(id, cardPaneName(pane.card));
       }
       if (pane.worker && saved !== null) ports.mainsWorkers.set(id, workerDispatcher(saved, projectPath));
+      back.push({ index, turn: 'unheard' });
     }
 
     // A card's agent comes back as it, exactly as the ship started it; agentToResume says which sessions
@@ -100,6 +106,7 @@ export const paneRestore = action<PaneRestorePorts, PaneRestoreInput, { output: 
       const card = agentToResume(ports.worktrees(), ports.panesBeforeLaunch, conversation, projectPath, savedIndex, ports.realPath);
       if (card !== undefined) ports.givePane(card, paneFromId(id).index);
       const dispatcherPath = conversation.dispatched === true ? workerDispatcher(conversation, projectPath) : null;
+      back.push({ index: paneFromId(id).index, turn: 'lost' });
       return ports.dispatch({
         id, projectPath, directory: card?.worktreePath ?? conversation.directory, prompt: null,
         resume: conversation.session, cardId: null, dispatcherPath, as: 'terminal', choice: NO_CHOICE,
@@ -134,20 +141,22 @@ export const paneRestore = action<PaneRestorePorts, PaneRestoreInput, { output: 
     }
 
     // The pane opened again if it closed. One opened by hand comes back as yours, not as main's worker.
-    for (const back of ports.screensBack(slot, projectPath)) {
-      const id = terminalId(slot, back.index);
+    for (const screen of ports.screensBack(slot, projectPath)) {
+      const id = terminalId(slot, screen.index);
       if (!ports.hasCommand(id)) {
-        ports.setPaneCommand(id, { args: [], directory: back.directory });
+        ports.setPaneCommand(id, { args: [], directory: screen.directory });
         ports.spawn(id);
       }
-      if (back.dispatcherPath !== null) ports.mainsWorkers.set(id, back.dispatcherPath);
-      const card = agentToResume(ports.worktrees(), ports.panesBeforeLaunch, back, projectPath, back.index, ports.realPath);
+      if (screen.dispatcherPath !== null) ports.mainsWorkers.set(id, screen.dispatcherPath);
+      if (screen.turn !== undefined) back.push({ index: screen.index, turn: screen.turn });
+      const card = agentToResume(ports.worktrees(), ports.panesBeforeLaunch, screen, projectPath, screen.index, ports.realPath);
       // A worker with no card keeps the name it started with, saved with its screen (a prompt's words).
       if (card !== undefined) {
-        ports.givePane(card, back.index);
+        ports.givePane(card, screen.index);
         ports.name(id, cardPaneName(card));
-      } else if (back.taskName) ports.name(id, back.taskName);
+      } else if (screen.taskName) ports.name(id, screen.taskName);
     }
+    ports.cameBack(slot, projectPath, back);
 
     const refusals = (await Promise.all(started)).filter(isRefused);
     if (refusals.length > 0) return { refused: refusals.map((each) => each.refused).join('; ') };

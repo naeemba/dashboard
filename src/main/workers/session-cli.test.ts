@@ -345,7 +345,8 @@ const LIMIT_LINE = "You've hit your 5-hour limit · resets 4:40pm (Asia/Tehran)"
 describe('a failed turn\'s usage limit', () => {
   const given = ['failed', '2:1', '--project', '/work/api', '--failure-input'];
   const now = Date.UTC(2026, 11, 15, 12, 43, 42);
-  const resetsAt = Date.UTC(2026, 11, 15, 13, 10);
+  // The entry's own reset, a minute off the line's, so the two are told apart.
+  const resetsAt = Date.UTC(2026, 11, 15, 13, 11);
   const entry = (error: string, at: number) => JSON.stringify({
     error, isApiErrorMessage: true, timestamp: new Date(at).toISOString(),
     apiErrorParams: { rate_limit_info: { resetsAt: resetsAt / 1000, rateLimitType: 'five_hour' } },
@@ -353,9 +354,12 @@ describe('a failed turn\'s usage limit', () => {
   });
   const words = (input: Record<string, unknown>, transcript = '') => hookArguments(given, JSON.stringify(input), () => transcript, now).slice(6);
 
+  const readOff = Date.UTC(2026, 11, 15, 13, 10);
+
   it('carries the line from the input\'s last message or details, and the reset and window from a fresh entry', () => {
-    expect(words({ error: 'rate_limit', last_assistant_message: LIMIT_LINE })).toEqual(['--limit', LIMIT_LINE]);
-    expect(words({ error: 'rate_limit', error_details: LIMIT_LINE })).toEqual(['--limit', LIMIT_LINE]);
+    expect(words({ error: 'rate_limit', last_assistant_message: LIMIT_LINE })).toEqual(['--limit', LIMIT_LINE, '--resets', String(readOff)]);
+    expect(words({ error: 'rate_limit', error_details: LIMIT_LINE })).toEqual(['--limit', LIMIT_LINE, '--resets', String(readOff)]);
+    expect(words({ error: 'rate_limit', error_details: LIMIT_LINE.replace('Asia/Tehran', 'Mars/Olympus') })).toHaveLength(2);
     expect(words({ error: 'rate_limit', transcript_path: '/t.jsonl' }, `{"type":"user"}\n${entry('rate_limit', now - 5_000)}\n`))
       .toEqual(['--limit', LIMIT_LINE, '--resets', String(resetsAt), '--window', 'five_hour']);
   });

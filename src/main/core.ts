@@ -574,7 +574,7 @@ export function startCore(ports: CorePorts) {
     programRunsIn: (id) => runsAProgram(panes.foregroundOf(id), panes.startedWith.get(id)),
     kept: shellHost.adopt, ended: shellHost.endedAtLaunch, listenTo: panes.listenTo, screensBack: (slot, projectPath) => [...workerScreens.comeBack(slot, projectPath), ...agents.panes.comeBack(slot, projectPath)],
     unclaimed: shellHost.unclaimed, keep: shellHost.keep, killKept: shellHost.killKept, pruneLeases: () => leases.prune(shellHost.liveKeys()), inSession: (projectPath) => projectPath === MANAGER_FOLDER || claudeSessions.launchedWith(projectPath),
-    takeResume: claudeSessions.takeResume, owedResumes: claudeSessions.owedResumes, moveResume: claudeSessions.moveResume,
+    cameBack: (slot, projectPath, back) => workerAnswers.cameBack(slot, projectPath, back), takeResume: claudeSessions.takeResume, owedResumes: claudeSessions.owedResumes, moveResume: claudeSessions.moveResume,
     worktrees: worktrees.entries, panesBeforeLaunch: agentPanesBeforeLaunch, realPath, givePane: giveCardPane,
   });
   registerDrawer(table, {
@@ -760,7 +760,7 @@ export function startCore(ports: CorePorts) {
     projects, readings: slotReadings, mainsWorkers, agents: agents.panes, workerAgent: (projectPath) => agents.agentFor('worker', projectPath)?.agent ?? null,
     openProject: project.openForClaim, pane, worktrees, reviews, giveCardPane, sendToRenderer, prompt: promptPane, browser, chats, mail, worktree,
     hasKeyboard: claudeSessions.hasKeyboard, reviewQueued: (cardId): boolean => workerAnswers.pool.reviewQueued(cardId), boardLog, log: (draft) => logStore.log(draft), pool: poolPorts(kept.value('pane-queue'), userData, () => settings, cardPool, () => sendToRenderer('workers:queue-change'), (text, stays) => sendToRenderer('status:notice', 'budget', text, stays)),
-    stallMinutes: () => settings.workers.stallMinutes, jobsWaiting: jobs.waitingFor, reported: session.reported,
+    stallMinutes: () => settings.workers.stallMinutes, jobsWaiting: jobs.waitingFor, reported: session.reported, stopsKept: kept.value('worker-stops'), userData,
     interrupt: paneInterrupt({
       shell: (id) => shells.get(id), isScreen: (id) => workerScreens.has(id),
       interrupt: (key) => chats.interrupt(key), cancelAgent: agents.panes.cancel,

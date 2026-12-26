@@ -5,7 +5,7 @@ import type { DatabaseSync } from 'node:sqlite';
 // known to be JSON (records-decision-5).
 
 // Which door a kind goes through is part of what it is: one opened as a value would drop its rows.
-type ValueKind = 'layout' | 'pane-queue' | 'screen-workers' | 'agent-panes' | 'agent-line' | 'snoozes';
+type ValueKind = 'layout' | 'pane-queue' | 'screen-workers' | 'agent-panes' | 'agent-line' | 'snoozes' | 'worker-stops';
 type RowsKind = 'main-conversations' | 'main-contexts' | 'session-index' | 'project-names' | 'browser-tabs' | 'git-folders';
 type TextsKind = 'usage-counts';
 export type StateKind = ValueKind | RowsKind | TextsKind;
