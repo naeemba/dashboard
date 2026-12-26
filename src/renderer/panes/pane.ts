@@ -67,7 +67,7 @@ export type Pane = {
   taskName?: string;
   title?: string;
   bell: Bell;
-  // What a worker's hooks last said, its frame's colour: blocked or done until you arrive or it works on.
+  // What a worker's hooks last said: blocked, or done, which is its card's green border, until you arrive or it works on.
   mark?: WorkerState;
   bellTimer?: number;
   lastPrintedAt: number;

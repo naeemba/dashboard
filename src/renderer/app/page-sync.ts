@@ -2,6 +2,8 @@ import type { OpenProjects, Project } from '../../shared/app/bridge';
 import { isProjectPage, openPanesOf } from '../../shared/manager/manager';
 import { discardPanes, setScreenPanes, setTaskName, type Page } from './page';
 import { terminalId } from '../../shared/panes/terminals';
+import { paneLimits } from '../panes/pane-limits';
+import { planUsage } from '../usage/plan-usage';
 import { hostTracker, landingAfterMoves } from './page-reconcile';
 
 // What the renderer hands over: its live list of pages, the tab it is on, and the few things that put
@@ -29,6 +31,8 @@ export type PageSyncPorts = {
 
 export type PageSync = {
   applyProjects(open: OpenProjects): void;
+  // Only what the manager's page has open, before the window has put its projects back.
+  applyManager(open: OpenProjects): void;
   // Which host the pages on screen were built from; LOCAL_SCREEN for this machine's own.
   host(): string;
 };
@@ -63,6 +67,10 @@ export function createPageSync(ports: PageSyncPorts): PageSync {
     const current = projectPages().map((page) => ({ slot: page.slot, project: page.project }));
     const { moves, home, replacing } = hosts.movesFor(current, open);
     const apply = (): void => {
+      if (replacing) {
+        planUsage.forget();
+        paneLimits.hostChanged();
+      }
       for (const move of moves) {
         if (move.kind === 'remove') removePage(move.slot);
         else {
@@ -105,8 +113,12 @@ export function createPageSync(ports: PageSyncPorts): PageSync {
     if (home) ports.comeHome(apply);
     else apply();
   }
+  function applyManager(open: OpenProjects): void {
+    setScreenPanes(open.screens ?? [], open.agents ?? []);
+    for (const page of ports.pages()) if (!isProjectPage(page)) ports.syncPanes(page, openPanesOf(open, page.slot));
+  }
   ports.onProjectsChange(applyProjects);
   ports.onHostChange(hosts.change);
 
-  return { applyProjects, host: hosts.host };
+  return { applyProjects, applyManager, host: hosts.host };
 }

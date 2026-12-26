@@ -209,6 +209,11 @@ group under Workers and jobs.
 connectors, the skills synced from claude.ai and the Playwright and
 product-tracking plugins; main always does (docs/workers, workers-decision-20).
 The Connectors and extras row below it.
+The Agent row, under New chats there, is the agent and the model a New Agent pane starts with
+([docs/agents](../agents/README.md#on-another-agent)). Enter opens the menu of the message
+box. It is the everyday profile the welcome screen writes, saved through settings.profile
+(welcome-decision-4), so it is no setting of this table and is not reset here. A rule for
+`main` written by hand wins over it, and the row says so once it is saved.
 `workers.model` and `workers.effort` (default none, Claude Code's own) are what a
 worker main starts runs on when its `pane start`, `pane run` or `board ship`
 names no `--model` or `--effort` (docs/workers); a model's name or alias, and
@@ -315,6 +320,8 @@ Folders: `src/main/settings/`, `src/shared/settings/`, `src/renderer/settings/`.
   becomes the binding.
 - Given the settings screen opens, when you type `ceiling`, then only the Longest job row is left,
   under Workers and jobs, and Down, Enter opens its box.
+- Given the Agent row under New chats, when you pick an agent's model, then the next New Agent pane
+  starts on it, and one that is open keeps its own.
 - Given a search, when you press Escape, then the screen stays, on that row in its own section.
 - Given a section open, when you type a search and delete it again, then that section is open.
 - Given a row's box with something typed, when you press Enter, then it is kept; when you press

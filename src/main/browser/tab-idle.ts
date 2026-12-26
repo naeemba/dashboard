@@ -1,5 +1,5 @@
 import type { BrowserState, BrowserTab } from '../../shared/browser/browser';
-import { MAIN_INDEX, paneFromId } from '../../shared/panes/terminals';
+import { mainSlotOf } from '../../shared/panes/terminals';
 import { APP_QUESTION_OPENING } from '../workers/app-question';
 import { heldTabs, tabLine } from './browser-holds';
 
@@ -97,12 +97,6 @@ export function turnEndQuestion(tabs: readonly BrowserTab[]): string {
     'without a report: this question is not your work, and main still has the report you just gave.',
     'Leave the rest open: you are not asked about one again until you use it.',
   ].join('\n');
-}
-
-// The page whose main session the pane is, which is told through its chat, or null for a worker pane.
-export function mainSlotOf(pane: string): number | null {
-  const { slot, index } = paneFromId(pane);
-  return index === MAIN_INDEX ? slot : null;
 }
 
 // Who is told, and what, when a pane is let go of still holding tabs: `main`, the main the worker

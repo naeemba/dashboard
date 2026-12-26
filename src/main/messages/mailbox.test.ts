@@ -26,7 +26,7 @@ function app(records = testRecords()) {
     return (key, content) => { given.push({ to: at[0], key, content }); return at[1]; };
   };
   return {
-    mail: mailbox({ store, reach }), store, given, failures, records,
+    mail: mailbox({ store, reach, isInSandbox: () => false, dropped: () => undefined }), store, given, failures, records,
     opens: (at: Address, takes: 'queued' | 'given' = 'queued') => { here.set(at, takes); },
     closes: (at: Address) => { here.delete(at); },
     said: (to?: Address) => given.filter((each) => to === undefined || each.to === to).map(({ content }) => content.map((part) => (part.type === 'text' ? part.text : 'image')).join(' + ')),
@@ -47,7 +47,7 @@ describe('mailbox', () => {
   it('writes a message down before it is handed over, and marks it before and after', () => {
     const { mail, store, records, states } = app();
     const seen: string[][] = [];
-    const watched = mailbox({ store, reach: () => () => { seen.push(states()); return 'queued'; } });
+    const watched = mailbox({ store, isInSandbox: () => false, dropped: () => undefined, reach: () => () => { seen.push(states()); return 'queued'; } });
     const key = watched.send(API, 'the tests pass');
     expect(seen).toEqual([['the tests pass: handed']]);
     expect(records.database.prepare('SELECT sender_project, receiver_project, receiver_place, urgency FROM messages').all())

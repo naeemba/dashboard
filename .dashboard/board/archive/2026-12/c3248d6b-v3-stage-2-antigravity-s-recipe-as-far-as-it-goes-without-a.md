@@ -1,8 +1,8 @@
 ---
 id: c3248d6b-5c65-48f6-95e6-e25b7b560eac
 title: "v3 stage 2: Antigravity's recipe, as far as it goes without a sign-in"
-column: Review
-order: 8
+column: Done
+order: 807
 priority: high
 milestone: v3
 parent: null
@@ -11,7 +11,8 @@ pullRequest: 793
 assignee: Naeem Baghi
 agent: terminal 4
 createdAt: 2026-12-25T21:16:15.522Z
-updatedAt: 2026-12-25T22:53:15.994Z
+updatedAt: 2026-12-26T15:55:03.609Z
+finishedAt: 2026-12-26T15:48:06.504Z
 ---
 
 Antigravity (agy acp, ACP version 1) as the third agent. agy 1.6.4 is installed on this machine (/usr/bin/agy), and nobody can sign in here: Google does not offer it to the account's location. Do not look for a way around that. Someone else, who is signed in on their own machine, tries it with the first alpha.
@@ -36,3 +37,11 @@ Pull request #793 opened: Antigravity is the third agent, not tried yet https://
 <!-- comment 2026-12-25T22:53:15.992Z -->
 
 Review loop on #793: converged, ready to merge. 2 rounds, 9 findings fixed, 0 rejected, no thread open, CI green on 6f8f83eee. The loop changed one rule for every agent: 'Authentication required: <reason>' now counts as a missing sign-in, with the reason shown in brackets. If agy words its location refusal that way, the person is told to sign in, with the location reason beside it; how agy words it is not known without a signed-in person.
+
+<!-- comment 2026-12-26T15:48:06.427Z -->
+
+Pull request #793 merged: Antigravity is the third agent, not tried yet https://github.com/naeemba/dashboard/pull/793
+
+<!-- comment 2026-12-26T15:55:03.214Z -->
+
+Pull request #793 merged: Antigravity is the third agent, not tried yet https://github.com/naeemba/dashboard/pull/793

@@ -1,4 +1,5 @@
 import type { Refused } from '../../../shared/app/bridge';
+import { isAgentPick, type AgentPick } from '../../../shared/agents/agent-pick';
 import type { Content, QuestionAnswer, SessionSetting } from '../../../shared/agents/agent-record';
 import { isRecord } from '../../../shared/app/is-record';
 import { failureText } from '../../../shared/errors/failure';
@@ -27,6 +28,10 @@ type AgentPorts = {
   place(folder: string): AgentPlace | Refused;
   // The profile a new session gets for the purpose there: the one named for it, or what the rules give.
   choose(place: AgentPlace, purpose: string, named?: string): Promise<StartChoice | Refused>;
+  // The same for an agent and a model the person picked on the screen. `before` is the session it goes on from.
+  chooseAs(place: AgentPlace, purpose: string, pick: AgentPick, before?: StoredSession): Promise<StartChoice | Refused>;
+  // Saves what the new session is told of the one it goes on from, for `prepare` to find.
+  carry(session: string, before: StoredSession): void;
   prepare(session: string, setup: AgentSetup, place: AgentPlace): Promise<Launch | Refused>;
 };
 
@@ -94,7 +99,8 @@ async function resume({ runners, place, prepare }: AgentPorts, stored: StoredSes
 }
 
 // `isWorker`: a main or another agent started it. `askedBy` is that agent's session.
-type NewSession = { folder: string; profile?: string; session: string; isWorker?: true; askedBy?: string };
+// `pick`: what the person picked in place of what the rules give. `from`: the session it goes on from.
+type NewSession = { folder: string; profile?: string; session: string; isWorker?: true; askedBy?: string; pick?: AgentPick; from?: string };
 
 // A worker of an agent gets nothing its asker does not have, or starting one would be a way out of the
 // asker's own sandbox.
@@ -102,10 +108,13 @@ const heldToAsker = (profile: Profile, asker: StoredSession): Profile =>
   ({ ...profile, sandbox: { ...profile.sandbox, ...heldTo({ ...FIRST_SWITCHES, ...profile.sandbox }, mostToGive(asker)) } });
 
 // Starts an agent for a new session, and answers why it got the profile it has.
-async function begin({ runners, store, place, choose, prepare }: AgentPorts, { folder, profile, session, isWorker, askedBy }: NewSession): Promise<string[] | Refused> {
+async function begin({ runners, store, place, choose, chooseAs, carry, prepare }: AgentPorts, { folder, profile, session, isWorker, askedBy, pick, from }: NewSession): Promise<string[] | Refused> {
   const placed = place(folder);
   if (isRefused(placed)) return placed;
-  const choice = await choose(placed, isWorker ? 'worker' : placed.role.role, profile);
+  const before = from === undefined ? undefined : store.session(from);
+  if (from !== undefined && before === undefined) return { refused: 'The chat this one goes on from has no session any more' };
+  const purpose = isWorker ? 'worker' : placed.role.role;
+  const choice = await (pick === undefined ? choose(placed, purpose, profile) : chooseAs(placed, purpose, pick, before));
   if (isRefused(choice)) return choice;
   const asker = askedBy === undefined ? undefined : store.session(askedBy);
   if (askedBy !== undefined && asker === undefined) return { refused: 'The agent that asked for this worker has no session any more' };
@@ -115,6 +124,7 @@ async function begin({ runners, store, place, choose, prepare }: AgentPorts, { f
   const held = asker === undefined ? choice.profile : heldToAsker(choice.profile, asker);
   // One without a worktree of its own is in the checkout of the main agent, and the person's.
   const isGuest = isWorker && placed.role.role !== 'worker';
+  if (before !== undefined) carry(session, before);
   const launch = await prepare(session, isGuest ? { ...held, level: 'read-only' } : held, placed);
   if (isRefused(launch)) return launch;
   await runners.start({ ...launch, session, after: 0 });
@@ -165,10 +175,11 @@ const agentStart = action('agent.start', {
 // caller names the session, to hear of it while it opens.
 const agentOpen = action('agent.open', {
   words: ['folder', 'session'],
-  input({ folder, session, isWorker, askedBy }): NewSession | Refused {
+  input({ folder, session, isWorker, askedBy, pick, from }): NewSession | Refused {
     if (!isFilledText(folder) || !isFilledText(session)) return { refused: 'no folder or no session was given' };
     if (askedBy !== undefined && !isFilledText(askedBy)) return { refused: 'the asking session was not one the app could read' };
-    return { folder, session, ...(isWorker === true && { isWorker }), ...(askedBy !== undefined && { askedBy }) };
+    if ((pick !== undefined && !isAgentPick(pick)) || (from !== undefined && !isFilledText(from))) return { refused: 'the agent that was picked was not one the app could read' };
+    return { folder, session, ...(pick !== undefined && { pick }), ...(from !== undefined && { from }), ...(isWorker === true && { isWorker }), ...(askedBy !== undefined && { askedBy }) };
   },
   async run(ports: AgentPorts, input) {
     if (ports.store.session(input.session) !== undefined) return { refused: 'There is such a session already' };

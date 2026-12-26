@@ -136,12 +136,20 @@ export const appSessionSettings = (userData: string, kind: 'main' | 'worker', of
 
 // The one line about what a pane is for, as the card has it, and the commands that dispatch one.
 // Appended to Claude Code's own system prompt, so main is still an ordinary session otherwise.
-export function mainPrompt(projectPath: string, platform: string = process.platform): string {
+// `workerAgent`: the agent of the runner's its workers run on, null for the platform's default.
+export function mainPrompt(projectPath: string, platform: string = process.platform, workerAgent: string | null = null): string {
   const manager = projectPath === MANAGER_FOLDER;
   // The manager's folder is in no project, so the board and pr commands are told which.
   const projectFlag = manager ? ' --project <name|aka>' : '';
-  // What a plain start runs on this platform, so main is told: pane.dispatch's default.
-  const startUsage = defaultPaneKind(platform) === 'screen'
+  // What a plain start runs, so main is told: the agent the rules name, else pane.dispatch's default.
+  const startUsage = workerAgent !== null
+    ? ['  start [--project <name|aka>] [--card <card id> | --worktree [--from <ref>] | --in <folder>] [--screen]',
+      '        [--first] [--after <card id>] "<prompt>"',
+      `                         start the agent I chose for workers, ${workerAgent}, on the task in a worker`,
+      '                         pane, in a sandbox. Without --card or --worktree it only reads. --screen',
+      '                         runs Claude there instead, and only then are --model, --effort and',
+      '                         --mode taken']
+    : defaultPaneKind(platform) === 'screen'
     ? ['  start [--project <name|aka>] [--card <card id> | --worktree [--from <ref>] | --in <folder>] [--terminal]',
       '        [--model <name|alias>] [--effort <level>] [--mode <permission mode>]',
       '        [--first] [--after <card id>] "<prompt>"',
@@ -152,6 +160,21 @@ export function mainPrompt(projectPath: string, platform: string = process.platf
       '        [--first] [--after <card id>] "<prompt>"',
       '                         start Claude Code on the task in a worker pane\'s terminal;',
       '                         --screen runs it as a Claude screen instead'];
+  // What decides the workers' model, and how main changes it when asked.
+  const modelUsage = workerAgent !== null
+    ? ['                         The model is the one I chose with that agent, in the Agent row of the',
+       '                         settings: asked to run the workers on another, tell me to change it',
+       '                         there. A ship takes no --model, --effort or --mode either.']
+    : [`                         --model, --effort (${EFFORTS.join(', ')}) and --mode choose`,
+       '                         what the worker runs on; left out, settings workers.model and',
+       '                         workers.effort, else Claude Code\'s own, and auto mode;',
+       '                         workers.everyModel replaces --model. Asked to run workers on a model',
+       '                         or effort, set those defaults, read at each start with no restart:',
+       '                         `node "$DASHBOARD_COMMAND" workers --model <name> --effort <level>`,',
+       '                         none clearing one, --every-model <name> for every start. With --mode',
+       '                         default or plan, each call that would ask a person is refused instead,',
+       '                         so the worker does only what allow rules let it. board ship takes',
+       '                         the same three.'];
   // A sentence about the workers inside a paragraph that is not.
   const onWorkers = (text: string): string => guideLines('dispatching', projectPath, text).join('');
   return [
@@ -193,16 +216,7 @@ export function mainPrompt(projectPath: string, platform: string = process.platf
       '                         waiting only on CI in the background gives its slot back. You are',
       '                         told when a queued start starts. A reason on an entry\'s line holds',
       '                         only that entry.',
-      `                         --model, --effort (${EFFORTS.join(', ')}) and --mode choose`,
-      '                         what the worker runs on; left out, settings workers.model and',
-      '                         workers.effort, else Claude Code\'s own, and auto mode;',
-      '                         workers.everyModel replaces --model. Asked to run workers on a model',
-      '                         or effort, set those defaults, read at each start with no restart:',
-      '                         `node "$DASHBOARD_COMMAND" workers --model <name> --effort <level>`,',
-      '                         none clearing one, --every-model <name> for every start. With --mode',
-      '                         default or plan, each call that would ask a person is refused instead,',
-      '                         so the worker does only what allow rules let it. board ship takes',
-      '                         the same three.',
+      ...modelUsage,
       ...(manager ? [
         '                         --project puts the pane on the page of the project of that name,',
         '                         opening it if it is closed. Work in a repository that is not a',

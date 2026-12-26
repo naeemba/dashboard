@@ -4,7 +4,7 @@ import { cardById } from '../../shared/board/board';
 import { MANAGER_SLOT } from '../../shared/manager/manager';
 import { paneIsBusy, programIn } from '../../shared/panes/pane-reading';
 import { paneFromId, startName, terminalId } from '../../shared/panes/terminals';
-import { screenKey } from '../../shared/workers/screen-key';
+import { sessionKey } from '../../shared/workers/screen-key';
 import type { AgentPanes } from '../runner/agent-panes';
 import type { AskingAgent } from './asking-agent';
 import type { CardActions } from '../actions/card/card-actions';
@@ -31,6 +31,9 @@ import { projectOfFolder } from './project-of-folder';
 import { projectWorktreeRoots } from '../projects/projects-file';
 import { paneCardIn } from './status-lines';
 import { lastWorkflowRun, shellsOfPane } from './watchdog-readings';
+import { dropHookLeft, takeHooksLeft } from './hooks-left';
+import { workerStops } from './worker-stops';
+import type { KeptValue } from '../records/state';
 
 // The `session` command's ports, built from what main holds. Every decision is session-requests.ts's;
 // what is handed over here is the panes and the git that only main holds. Git runs on the project's
@@ -41,6 +44,7 @@ export type SessionRequestMain = {
   readings: Pick<SlotPanes, 'slotOfProject' | 'openPanes' | 'agentIn' | 'inTurn' | 'agentAtWorkIn' | 'directoryOf' | 'paneReadingsIn'>;
   mainsWorkers: ReadonlyMap<string, string>;
   agents: Pick<AgentPanes, 'has' | 'askerOf'>;
+  workerAgent: SessionPorts['workerAgent'];
   openProject: SessionPorts['openProject'];
   pane: Pick<PaneActions, 'open' | 'dispatch' | 'close' | 'send' | 'model' | 'modelOf' | 'nameOf'>;
   worktrees: Pick<ReturnType<typeof worktreeKeeper>, 'entries' | 'takePane' | 'record'>;
@@ -62,6 +66,9 @@ export type SessionRequestMain = {
   interrupt: SessionPorts['interrupt'];
   // The job queue's jobs a pane's agent waits on (job-queue.ts's waitingFor).
   jobsWaiting(pane: string): string[];
+  // The state and the folder a restart reads each worker's last stop back from.
+  stopsKept: KeptValue;
+  userData: string;
   // session.report's door: a Stop hook's last message, kept on its row for Memory.
   reported: SessionPorts['reported'];
 };
@@ -72,7 +79,14 @@ export function sessionRequestPorts(main: SessionRequestMain): SessionPorts {
   function agentAt(dispatcherPath: string, asker: AskingAgent): number | undefined {
     const slot = dispatcherPath === projectIn(MANAGER_SLOT)?.path ? MANAGER_SLOT : readings.slotOfProject(dispatcherPath);
     const id = terminalId(slot, asker.place);
-    return slot !== -1 && main.agents.has(id) ? screenKey(id) : undefined;
+    if (slot === -1 || !main.agents.has(id)) return undefined;
+    // Its main is told by its slot, as a Claude main is, and what is told waits for the end of its turn.
+    return sessionKey(id);
+  }
+  function paneAt(id: string): { projectPath: string; index: number } | undefined {
+    const { slot, index } = paneFromId(id);
+    const projectPath = projectIn(slot)?.path;
+    return projectPath === undefined ? undefined : { projectPath, index };
   }
   const cardsInMaking = new Set<string>();
   // An agent in the sandbox goes nowhere that a review is about to start: the yes to that review was to
@@ -87,6 +101,7 @@ export function sessionRequestPorts(main: SessionRequestMain): SessionPorts {
   return {
     agentAt,
     askerOf: main.agents.askerOf,
+    workerAgent: main.workerAgent,
     agentHearing(id) {
       const [asker, dispatcherPath] = [main.agents.askerOf(id), main.mainsWorkers.get(id)];
       return asker === undefined || dispatcherPath === undefined ? undefined : agentAt(dispatcherPath, asker);
@@ -210,5 +225,11 @@ export function sessionRequestPorts(main: SessionRequestMain): SessionPorts {
     },
     lastWorkflowRun,
     jobsWaiting: main.jobsWaiting,
+    stops: workerStops(main.stopsKept, paneAt),
+    hooksLeft: (projectPath) => takeHooksLeft(main.userData, projectPath),
+    hookHeard(id) {
+      const pane = paneAt(id);
+      if (pane !== undefined) dropHookLeft(main.userData, pane.projectPath, pane.index);
+    },
   };
 }

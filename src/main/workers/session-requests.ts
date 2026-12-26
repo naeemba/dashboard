@@ -1,18 +1,19 @@
 import { workerSessionName } from './dispatch';
 import type { SessionPorts } from './session-ports';
 import type { Address } from '../messages/message-store';
-import { kindRefusal, type AskingAgent } from './asking-agent';
+import type { AskingAgent } from './asking-agent';
 import { sessionWorktrees } from './session-worktrees';
 import { sessionLines } from './session-lines';
 import { failureText } from '../../shared/errors/failure';
 import path from 'node:path';
 import { isInside } from '../panes/shell-directory';
-import { answered, namesItsTarget, parseSessionCommand, refused, type HookTold, type RunWords, type SessionCommand, type SessionReply, type SessionRequest } from './session-cli';
+import { answered, namesItsTarget, parseSessionCommand, refused, type HookTold, type SessionReply, type SessionRequest } from './session-cli';
 import { MAIN_INDEX, paneFromId, terminalId, workerAbout } from '../../shared/panes/terminals';
 import type { Refused, WorkerState } from '../../shared/app/bridge';
 import { waitingText, withJobs, isPaused, pausedAtWork, pausedOnlyOnCi, type DispatchedWorker, type QueueStanding, type StopWaiting, type WorkerStatus } from '../../shared/workers/worker-roster';
+import { ruledKind } from './ruled-kind';
+import { NO_CHOICE } from '../../shared/workers/worker-choice';
 import { baseName } from '../../shared/app/base-name';
-import { paneLink } from '../../shared/workers/pane-link';
 import { doneReport, PAUSE_CEILING_MS, oneLine, REVIEW_HELD, stallNotice } from '../../shared/workers/done-report';
 import { stopNotices } from './stop-notices';
 import { gaveUpText, RESUME_TEXT, turnFailures } from './turn-failures';
@@ -25,17 +26,17 @@ import { stalledState, stallWatch, type Stall } from './stall';
 import { watchdog } from './watchdog';
 import { workHanded } from './work-handed';
 import { worktreeHeldText, type WorktreeHeld } from './worktree-held';
-import { workerFolder } from './worker-folder';
+import { workerStarts } from './worker-starts';
 import { isTyped, promptSources } from './prompt-source';
+import { turnsBack, type PaneBack } from './turns-back';
 import { bind, isRefused, sessionReply } from '../actions/action';
 import { pageFolder } from '../projects/page-folder';
-import { paneClaim } from '../actions/pane/claim';
 import { paneRelease } from '../actions/pane/release';
 import type { WorkerLook } from './auto-release';
 import { letGoAndSay, type Throwaway } from '../actions/worktree/throwaway';
 import { noticeDrafts } from './notice-drafts';
 import { draftRow, tellWithRow } from './row-notice';
-import { entryAbout, entryTitle, holdsSlot, ordinal, STOP_SETTLE_MS, type RunWork } from './pane-pool';
+import { entryAbout, entryTitle, holdsSlot, ordinal, STOP_SETTLE_MS } from './pane-pool';
 import { panePool, type PanePoolActions } from '../actions/pane/queue';
 import type { CardStart } from './pane-pool-ports';
 import { informationOnly } from '../messages/notice';
@@ -94,6 +95,8 @@ export type SessionAnswers = ((request: SessionRequest) => Promise<SessionReply>
   // again. Without this the pane has no word of its own and reads as at work. `waiting` is what still runs.
   // `isNew`: a new conversation is in the pane, so what was said of the one before no longer holds.
   atRest(id: string, waiting: StopWaiting, lastMessage: string, isNew?: boolean): void;
+  // The Claudes of a project a restart brought back, each pane open again (turns-back.ts).
+  cameBack(slot: number, projectPath: string, panes: readonly PaneBack[]): void;
   // What the pane's last stop waits on, as `pane list` says it, while worker-roster.ts's pausedAtWork
   // holds for it, else null: the review sweep counts a pause as working and names what it waits on.
   pausedOn(id: string, now: number): string | null;
@@ -113,6 +116,8 @@ export type SessionAnswers = ((request: SessionRequest) => Promise<SessionReply>
   // A ship's or a review's start, through the pool's `start`, told to the main of the page the `board`
   // command ran in, or the card's project's main for one no command asked for.
   startCard(start: CardStart): Promise<{ output: string } | Refused>;
+  // A ship's agent of the runner's put on its card, once the pool has begun the ship (ship-flow.ts).
+  startAgentOnCard(projectPath: string, card: string, prompt: string): Promise<{ output: string } | Refused>;
   // Main told, once, of each of its workers at work that has gone silent past the setting (stall.ts).
   // Asked on a timer (worker-channels.ts).
   // Whether any worker is stalled now, listed whether or not main was told. The watchdog looks at every
@@ -131,7 +136,7 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
   // What each worker's hooks last said, until it is run again or released. Cleared rather than kept,
   // because a worker run a second time has not finished the second task, with what a done's Stop hook
   // said the session still waits on.
-  const states = new Map<string, { state: WorkerState; waiting?: StopWaiting; since: number }>();
+  const states = ports.stops;
   function worktreeHeld(worktree: string, except?: string): WorktreeHeld | undefined {
     const holder = ports.agentAtWorkIn(worktree, except);
     return holder === undefined ? undefined : { holder, refused: worktreeHeldText(holder, worktree, states.get(holder)?.state) };
@@ -200,6 +205,7 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
   const reportsTo = new Map<string, number>();
   // Every time a worker is let go of: its stop, its last message and whose turn it was on.
   const forgetWorker = (id: string) => {
+    states.delete(id);
     if (dispatched.has(id) || lastMessages.has(id)) releasedLedger.letGo(id, nameOfPane(id), lastMessages.get(id), Date.now());
     appTurns.delete(id);
     transcripts.delete(id);
@@ -212,6 +218,7 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     failures.forget(id);
     limits.forget(id);
     watch.forget(id);
+    back.forget(id);
   };
   // Whether the worker is on main's turn: main's, and not on a turn you typed (prompt-source.ts).
   const onMainsTurn = (id: string) => mainsWorker(id) && !prompts.fromUser(id);
@@ -334,72 +341,19 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
   // Claude nobody handed work runs no hooks of the app's, so it is never one.
   const silentAtWork = (id: string): Stall | null => (mainsWorker(id) && states.get(id) === undefined ? stalls.silentFor(id) : null);
 
-  const claim = bind(paneClaim, {
-    ...ports,
-    claimedBy(id, slot) {
-      dispatched.delete(id);
-      handedWork(id);
-      if (slot === null) dispatchers.delete(id);
-      else dispatchers.set(id, slot);
-    },
-  });
-
   // The pane's own project, which is where its worker works and whose cards and worktrees it takes.
   const paneProject = (id: string): string | undefined => ports.projectPath(paneFromId(id).slot);
   // The session name of the worker in the pane, which its reports to main are signed with.
   const nameOfPane = (id: string): string => workerSessionName(paneProject(id) ?? '', paneFromId(id).index);
 
-  async function run(id: string, slot: number, dispatcherPath: string, words: RunWords): Promise<SessionReply> {
-    const { prompt, as, choice, name, asker } = words;
-    // First: a worktree made for another kind is set up with the person's full rights.
-    const refusal = kindRefusal(asker, as) ?? worker(id, slot);
-    if (refusal !== null) return refused(refusal);
-    const projectPath = pageFolder(ports, paneFromId(id).slot);
-    if (isRefused(projectPath)) return refused(`${id} is not in a project open in Dashboard`);
-    if (ports.agentIn(id)) return refused(`${id} already has a worker running — release it or claim another`);
-    const program = ports.busyWith(id);
-    if (program !== null) return refused(`${id} is running ${program} — claim another`);
-    const place = await workerFolder(id, projectPath, words, ports, {
-      throwaways, worktreeHeld, about: (other) => dispatched.get(other)?.about, state: (other) => states.get(other)?.state,
-    });
-    if (isRefused(place)) return refused(place.refused);
-    const { directory, cardId, addedPrompt, caveats } = place;
-    const { index } = paneFromId(id);
-    states.delete(id);
-    forgetWorker(id);
-    const started = await ports.startWorker(id, { directory, prompt: prompt + addedPrompt, as, choice, cardId, dispatcherPath, name, asker });
-    if (isRefused(started)) return refused(started.refused);
-    dispatched.set(id, { dispatcher: slot, about: workerAbout(prompt) });
-    handedWork(id);
-    // As its hooks would say it, so a status line counting the asker's workers counts this one now.
-    ports.mark(id, 'running');
-    return answered(`started ${workerSessionName(projectPath, index)} in ${id}, in ${directory}${caveats} ${paneLink(id)}`);
-  }
-
-  // `pane start`: `asked` is its --project's folder, null for the asker's own.
-  function start(command: Extract<SessionCommand, { kind: 'start' }>, projectPath: string, folder: string | null, asked: string | null): Promise<{ output: string } | Refused> | Refused {
-    const { project, first, after, prompt, card, worktree, from, as, choice, name, asker } = command;
-    const refusedKind = kindRefusal(asker, as);
-    if (refusedKind !== null) return { refused: refusedKind };
-    return pool.start.call({
-      dispatcherPath: projectPath, projectPath: asked ?? projectPath, cardId: card, after, first, returnTo: null,
-      work: { kind: 'run', project, prompt, card, worktree, from, folder, as, choice, ...(name === undefined ? {} : { name }), ...(asker && { asker }) },
-    });
-  }
-
-  // A queued `pane start`, started: a pane claimed for it as claim would, and run in it. A pane claimed
-  // for a run that is refused is released again.
-  async function startRun(dispatcherPath: string, work: RunWork): Promise<{ output: string } | Refused> {
-    const slot = ports.slotOf(dispatcherPath);
-    if (slot === -1) return { refused: `${dispatcherPath} is not open` };
-    const claimed = await claim.call({ slot, project: work.project });
-    if (isRefused(claimed)) return claimed;
-    const id = claimed.output;
-    const ran = await run(id, slot, dispatcherPath, work);
-    if (ran.ok) return { output: ran.output };
-    await release.call({ id });
-    return { refused: ran.output };
-  }
+  const { claim, run, start, startRun } = workerStarts(ports, {
+    dispatched, dispatchers, throwaways, handedWork, worktreeHeld,
+    refusalOf: worker,
+    state: (id) => states.get(id)?.state,
+    forget: forgetWorker,
+    start: (input) => pool.start.call(input),
+    release: (id) => release.call({ id }),
+  });
 
   const release = bind(paneRelease, {
     ...ports,
@@ -414,7 +368,6 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
       }
     },
     forget(id) {
-      states.delete(id);
       forgetWorker(id);
       dispatchers.delete(id);
       dispatched.delete(id);
@@ -538,17 +491,22 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
   // A hook's word: a stop's waits counting the jobs the worker registered and waits on, each a wait the
   // app wakes it from by typing the job's result in (jobs-decision-4).
   function notify(id: string, state: WorkerState, waiting?: StopWaiting, told: HookTold = {}): SessionReply {
-    return record(id, state, state === 'done' ? withJobs(waiting, ports.jobsWaiting(id)) : waiting, told);
+    // A stop too: a failed turn's end can be heard once the next turn's last `running` hook was
+    // (turns-back.ts). Not a question, which an agent of the runner's can still ask of a turn being
+    // stopped, nor `ended`: the watchdog's interrupt can end the turn on an error, and `continue` follows.
+    if (state !== 'blocked') failures.callOff(id);
+    return record(id, state, waiting, told, state === 'done' ? ports.jobsWaiting(id) : []);
   }
 
-  function record(id: string, state: WorkerState, waiting?: StopWaiting, told: HookTold = {}): SessionReply {
+  function record(id: string, state: WorkerState, left?: StopWaiting, told: HookTold = {}, jobs: readonly string[] = []): SessionReply {
+    const waiting = withJobs(left, jobs);
     const closed = notOpen(id);
     if (closed) return closed;
     stalls.sign(id, told);
     if (told.transcript !== undefined) transcripts.set(id, told.transcript);
     if (state === 'running') {
-      failures.working(id);
       limits.working(id);
+      back.working(id, told.promptSource);
     }
     if (state === 'done') limits.forget(id);
     if (onAppTurn(id, state, told)) return answered('');
@@ -560,8 +518,8 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
       endings.delete(id);
       prompts.prompted(id, told.promptSource, told.handed === true);
       if (isTyped(told.promptSource) && prompts.fromUser(id)) ports.personTyped(id);
-      states.delete(id);
-    } else states.set(id, { state, waiting, since: Date.now() });
+      states.began(id, prompts.fromUser(id));
+    } else states.set(id, { state, waiting, left, since: Date.now(), byUser: prompts.fromUser(id) });
     if (state === 'done') pool.settle(id, waiting?.background ?? 0);
     // Main's worker is marked finished by its notice's verdict (stopNotices' finished), any other
     // worker on a stop that waits on nothing: a turn ended on a CI wait is not a finish.
@@ -570,10 +528,12 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     if (mainsWorker(id)) notices.state(id, state, waiting);
     if (state === 'done' && !isPaused(waiting)) ports.turnEnded(id);
     pool.drain();
-    // The slot a turn's end frees comes free only once the end settles (STOP_SETTLE_MS).
-    if (state === 'done') setTimeout(pool.drain, STOP_SETTLE_MS).unref();
+    if (state === 'done') drainSoon();
     return answered('');
   }
+
+  // The slot a turn's end frees comes free only once the end settles.
+  const drainSoon = () => { setTimeout(pool.drain, STOP_SETTLE_MS).unref(); };
 
   function ended(id: string, why: string): boolean {
     // Only a worker at work: one whose last stop ended its work already told main it stopped, and a
@@ -630,11 +590,12 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     return answered('');
   }
 
-  return Object.assign(async (request: SessionRequest): Promise<SessionReply> => {
+  const answerRequest = async (request: SessionRequest): Promise<SessionReply> => {
     const parsed = parseSessionCommand(request.args);
     if (!parsed.ok) return refused(parsed.message);
     const command = liveOwnPane(ports, parsed.command, request.paneProject);
     if (isRefused(command)) return refused(command.refused);
+    if ((command.kind === 'notify' || command.kind === 'failed') && notOpen(command.id) === null) ports.hookHeard(command.id);
     if (command.kind === 'notify') return notify(command.id, command.state, command.waiting, command.told);
     if (command.kind === 'failed') return turnFailed(command.id, command.error, command.limit);
     const folderSlot = sessionSlot(ports.slotOf, request);
@@ -699,7 +660,12 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
       // worker with its work in.
       pool.drain();
     }
-  }, {
+  };
+  const back = turnsBack({
+    stops: states, hooksLeft: ports.hooksLeft, jobsWaiting: (id) => ports.jobsWaiting(id), mainsWorker, prompts, lastMessages, notices, stalls, notify, hear: answerRequest, drainSoon,
+  });
+  return Object.assign(answerRequest, {
+    ...back,
     workers: lines.workers,
     statusOf: lines.statusOf,
     limits: limits.states,
@@ -721,17 +687,6 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     },
     notify,
     ended,
-    turnOver: (id: string) => stalls.over(id),
-    typedBefore: prompts.restore,
-    atRest(id: string, left: StopWaiting, lastMessage: string, isNew = false) {
-      if (isNew) notices.forget(id);
-      else if (states.has(id)) return;
-      const waiting = withJobs(left, ports.jobsWaiting(id));
-      states.set(id, { state: 'done', waiting, since: Date.now() });
-      if (lastMessage !== '') lastMessages.set(id, lastMessage);
-      if (mainsWorker(id) && isPaused(waiting)) notices.state(id, 'done', waiting);
-      setTimeout(pool.drain, STOP_SETTLE_MS).unref();
-    },
     worktreeHeld,
     pausedOn(id: string, now: number) {
       const said = states.get(id);
@@ -741,9 +696,13 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     gaveWork(id: string, slot: number) { if (mainsWorker(id) && mainOf(id) === slot) putToWork(id); },
     pool,
     startCard({ askedFrom, ...start }: CardStart) {
+      // Refused before it is queued, while whoever typed it is there to read why.
+      const kind = start.work.kind === 'ship' ? ruledKind({ as: null, choice: start.work.choice }, ports.workerAgent(start.projectPath)) : null;
+      if (isRefused(kind)) return Promise.resolve(kind);
       const asker = askedFrom === null ? undefined : ports.projectPath(ports.slotOf(askedFrom));
       return pool.start.call({ ...start, dispatcherPath: asker ?? start.projectPath });
     },
+    startAgentOnCard: (projectPath: string, card: string, prompt: string) => startRun(projectPath, { kind: 'run', project: null, prompt, card, worktree: false, folder: null, as: 'agent', choice: NO_CHOICE }),
     // A stall is taken back if the worker speaks again before main reads it, as its stop notice is.
     tellStalls() {
       watch.sweep();
@@ -805,7 +764,7 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     },
     mainTurn(slot: number, running: boolean) {
       if (running) {
-        failures.working(terminalId(slot, MAIN_INDEX));
+        failures.callOff(terminalId(slot, MAIN_INDEX));
         limits.working(terminalId(slot, MAIN_INDEX));
         if (busyMains.has(slot)) return;
         const turn = { overCeiling: false, stop: () => clearTimeout(timer) };

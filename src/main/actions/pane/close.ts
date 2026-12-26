@@ -6,7 +6,7 @@ import { action } from '../action';
 import { paneIdInput } from '../input';
 
 // A worker pane closed for good: by its close key or button, or by `pane release`. Only a worker that is
-// open: main is the Claude screen and the editor is not in the list.
+// open: main is a screen, and the editor is not in the list.
 
 export type PaneClosePorts = {
   openPanes(slot: number): readonly number[];

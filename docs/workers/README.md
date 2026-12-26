@@ -26,7 +26,9 @@ says it in its report. Main's prompt names the file so it stops retyping it into
 Main and the manager on the runner start workers with `pane start`, which is there always
 `pane start --agent`: the worker is an agent of the runner, in the sandbox
 ([what may be asked](../command/README.md#from-the-sandbox)). Main on a Claude screen can use
-`--agent` too. It takes a slot and a place in the queue as any other worker does.
+`--agent` too, and gets it with no kind named when the rules name another agent than Claude for
+workers (`ruled-kind.ts`, agents-decision-18). It takes a slot and a place in the queue as any other
+worker does.
 
 - **Which agent, and how free.** The person's profile for `worker` says
   ([agents](../agents/README.md)). Every switch closed for the agent that asks is closed for the
@@ -62,7 +64,8 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
   and mode a worker starts on, and `workers.everyModel` over them),
   `../projects/project-named.ts` (the project
   `--project` names), `project-names.ts` (the name each project's sessions go
-  by), `worker-channels.ts`, `finished-work.ts` (also whether a worktree's
+  by), `ruled-kind.ts` (what a worker runs as when its start does not say), `worker-starts.ts`,
+  `worker-channels.ts`, `finished-work.ts` (also whether a worktree's
   branch merged, for `pane finish`, tested in `session-finish.test.ts`, and the
   branch `pane landed` finds a worker by)
 - The `session` command: `session-cli.ts`, `session-cli-entry.ts`,
@@ -99,7 +102,8 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
 - A conflicting pull request's `/pr-conflicts` sent to the agent on its branch:
   `pane conflicted` in `session-worktrees.ts` (tested in `session-landed.test.ts`),
   asked by `pr land`
-- Resume: `pane-sessions.ts`, `claude-resume.ts`, `resume-ledger.ts`
+- Resume: `pane-sessions.ts`, `claude-resume.ts`, `resume-ledger.ts`; what each worker was doing:
+  `worker-stops.ts`, `hooks-left.ts`, `turns-back.ts` (workers-decision-27)
 - What each main dispatched, as its status line and workers popup read it:
   `worker-roster.ts`, `pane-link.ts`; the pane pool's queue in the same popup,
   `queued` and `unqueue` in `session-requests.ts`, drawn by
@@ -324,7 +328,7 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
   prompt holds double quotes, then the worker starts with its --settings JSON
   and its prompt exactly as they were written.
 - Given a worker's agent stops, when its Stop hook runs
-  `session notify <id> done`, then the pane gets a green frame and `session list` says `done`.
+  `session notify <id> done`, then the pane gets a green border and `session list` says `done`.
 - Given main dispatched a worker, when the worker's Stop hook runs
   `session notify <id> done --stop-input` with no background task in flight and no wakeup scheduled,
   and main has not read a report from it within 10 seconds, then the main that dispatched it (the
@@ -431,6 +435,15 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
   (workers-decision-18).
 - Given a worker ran Claude Code, when the app restarts, then the pane comes
   back resumed as main's worker with the worker's flags.
+- Given a worker that had finished, paused on its own background work or asked
+  for a permission, when the app restarts, then `pane list` says so again and
+  its main is not told a second time; one whose session ended with the app is
+  done, and `pane landed` leaves it open when that turn was yours
+  (workers-decision-27, `turns-back.test.ts`).
+- Given a terminal worker that finishes while the app is closed, when the app
+  starts again, then it is `done` and its main is told, with its last message;
+  one that goes on working is `running`, and one whose turn failed is sent
+  `continue` (`turns-back.test.ts`; the file it is left in, `hooks-left.test.ts`).
 - Given a worker one page's main dispatched into another project's pane, when
   the app restarts and it is done, then the main that dispatched it is told and
   may report on or release it; the pane's own page's main is told only when that

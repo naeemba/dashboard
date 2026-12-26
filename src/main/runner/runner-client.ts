@@ -86,9 +86,12 @@ const BUSY_PAUSE_MS = 100;
 // Longer than an agent is given to go by itself (runner-server.ts).
 const STOP_WAIT_MS = 10_000;
 // A known reason already says what is wrong with the shell or its `node`. A path too long for a socket only
-// shows as a runner that ended with 1.
-const noRunner = (socketPath: string, why?: string): string =>
-  `No runner started (${why ?? 'nothing answered'}), so no agent can. It needs ${why === undefined ? `\`node\` on the PATH of your login shell (${process.env.SHELL ?? '$SHELL is not set'}), and ` : ''}a socket at ${socketPath}, a path of about 100 letters at most.`;
+// shows as a runner that ended with 1, a reason that names the socket: any other is not about it.
+function noRunner(socketPath: string, why?: string): string {
+  const failed = `No runner started (${why ?? 'nothing answered'}), so no agent can.`;
+  if (why !== undefined && !why.includes(socketPath)) return failed;
+  return `${failed} It needs ${why === undefined ? `\`node\` on the PATH of your login shell (${process.env.SHELL ?? '$SHELL is not set'}), and ` : ''}a socket at ${socketPath}, a path of about 100 letters at most.`;
+}
 const NOT_ON_WINDOWS = 'Agents over ACP do not run on Windows yet';
 const RUNNER_ENDED = 'The runner ended';
 const RUNS_ALREADY = 'This session is running already';

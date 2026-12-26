@@ -64,6 +64,35 @@ describe('an agent of the runner\'s that starts a worker', () => {
     expect(world.started).toMatchObject([{ as: 'agent', asker }]);
   });
 
+  it('is what a main\'s worker runs on where the rules name one, unless the start says otherwise', async () => {
+    const world = project({ workerAgent: (projectPath) => (projectPath === '/work/api' ? 'other' : null) });
+    const answer = readyRequests(world.ports);
+    const start = (...words: string[]) => answer({ directory: '/work/api', args: ['start', ...words, 'fix it'] });
+    expect(await start('--card', 'card-7')).toMatchObject({ ok: true });
+    expect(await start('--screen', '--model', 'opus')).toMatchObject({ ok: true });
+    expect(world.started).toMatchObject([{ as: 'agent', directory: '/work/api.worktrees/card-7', dispatcherPath: '/work/api' }, { as: 'screen', choice: { model: 'opus' } }]);
+    await answer({ directory: '/work/api', args: ['claim'] });
+    for (const reply of [await start('--model', 'opus'), await answer({ directory: '/work/api', args: ['run', '2:3', '--model', 'opus', 'fix it'] })]) {
+      expect(reply).toEqual({ ok: false, output: expect.stringContaining('takes no --model') as string });
+    }
+    expect(world.started).toHaveLength(2);
+  });
+
+  it('takes a shipped card, in a pane of the project\'s and on its main\'s books', async () => {
+    const world = project();
+    const answer = readyRequests(world.ports);
+    expect(await answer.startAgentOnCard('/work/api', 'card-7', 'work the card')).toMatchObject({ output: expect.stringContaining('started api-terminal-2') as string });
+    expect(world.started).toMatchObject([{ as: 'agent', cardId: 'card-7', dispatcherPath: '/work/api', prompt: expect.stringMatching(/^work the card/) as string }]);
+    expect(await answer.startAgentOnCard('/work/api', 'card-9', 'work the card')).toEqual({ refused: 'card card-9 is not on the board' });
+  });
+
+  it('takes no choice with a ship, and says so before the ship is queued', async () => {
+    const world = project({ workerAgent: () => 'other' });
+    const ship = { projectPath: '/work/api', cardId: 'card-7', after: null, first: false, returnTo: null, askedFrom: null };
+    const choice = { model: 'opus', effort: null, mode: null };
+    expect(await readyRequests(world.ports).startCard({ ...ship, work: { kind: 'ship', title: 'C', choice } })).toEqual({ refused: expect.stringContaining('takes no --model') as string });
+  });
+
   it('tells the next one in a card\'s worktree that nothing may be installed there, and a worker outside not', async () => {
     const world = project({ setUpLeft: () => 'pnpm install' });
     const answer = readyRequests(world.ports);

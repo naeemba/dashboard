@@ -18,3 +18,4 @@ One line per merged change: date and why.
 - 2026-12-25 — pane.comment types to a worker in a terminal only, and pane.open's first prompt is
   gone: a screen's comments go with its own message (drawer-decision-16)
 - 2026-12-26 — settings.profile: the welcome screen's agent, model and permissions
+- 2026-12-26 — pane.continue: a chat goes on with another agent in a new pane

@@ -8,3 +8,5 @@ One line per merged change: date and why.
 - 2026-12-25 — Mail for an agent of the runner's counts as delivered once the agent has it
 - 2026-12-25 — An agent of the runner sends messages, only to one that may do no more than it, and
   its key says who sent it (command-decision-19)
+- 2026-12-26 — A message an agent in the sandbox wrote is dropped when its main is a Claude screen
+  by the time it is given: a page's main can now be either kind, and change between the two

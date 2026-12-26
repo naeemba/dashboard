@@ -32,6 +32,10 @@ One line per merged change: date and why.
 - 2026-12-26 — OpenCode's agents get their own session database (`OPENCODE_DB`) and the person's
   `opencode.db` is held read-only: an active account an agent wrote there ran a command from its
   server at the person's next start (agents-decision-15)
+- 2026-12-26 — Antigravity, the third agent, "not tried yet": agy was run with nobody signed in, the
+  rest is from Google's pages, and someone who is signed in tries it with the first alpha. An
+  agent's own words are told when it refuses for another reason than a missing sign-in
+  (agents-decision-16)
 - 2026-12-26 — An offer says when the agent is signed in or signed out, the runner says whether the
   sandbox works, and a recipe names who gets the code sent to a model, for the welcome screen
 - 2026-12-26 — A pane of the runner's comes back from a restart as done, blocked or paused, as it
@@ -39,3 +43,12 @@ One line per merged change: date and why.
   slot
 - 2026-12-26 — An agent whose runner cannot start is refused at once with the reason, in place of
   after three waits of five seconds
+- 2026-12-26 — With a `node` older than 22.12 no runner starts, and the reason names the version
+  needed: on Node 20 the welcome screen called an agent ready, and New Agent then failed with
+  "Promise.withResolvers is not a function"
+- 2026-12-26 — The agent is picked in the message box, and a chat goes on with another agent in a
+  new one. Before, a second agent took a rule written by hand, and nothing of a chat could come
+  along (agents-decision-17)
+- 2026-12-26 — A project's main, the workers it starts and the manager run on the agent the rules
+  name: the choice reached New Agent only, so with no Claude on the machine a project's main did not
+  work (agents-decision-18)

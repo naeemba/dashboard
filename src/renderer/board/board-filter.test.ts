@@ -206,7 +206,7 @@ describe('actsOnHiddenCard', () => {
   });
 
   it('lets through the keys that are not about the selected card', () => {
-    for (const kind of ['board-select', 'board-add', 'board-sort', 'board-search', 'board-undo', 'board-filter'] as const) {
+    for (const kind of ['board-select', 'board-add', 'board-sort', 'board-search', 'board-undo', 'board-filter', 'board-display'] as const) {
       expect(actsOnHiddenCard(board, shown, { column: 0, card: 0 }, kind)).toBe(false);
     }
   });

@@ -31,7 +31,7 @@ export function firstStep(): Step {
 
 const KEYS: [string, string, string][] = [
   ['mode-terminals', 'Agents', 'Your main agent and its workers'],
-  ['terminal-add-agent', 'New Agent', 'Open the agent you chose, on the Agents view'],
+  ['terminal-add-agent', 'New Agent', 'Open one more of the agent you chose, on the Agents view'],
   ['mode-board', 'Board', 'Every task as a card'],
   ['project-picker', 'Projects', 'Go to another project, or add one'],
   ['needs-you-next', 'Who needs you', 'Go to the agent that waits for an answer'],

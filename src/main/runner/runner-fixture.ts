@@ -56,7 +56,7 @@ afterAll(() => {
   }
 });
 
-export function machine(entry: string, { finishLimitMs, openLimitMs, environment, notStarted }: { finishLimitMs?: number; openLimitMs?: number; environment?: NodeJS.ProcessEnv; notStarted?: string } = {}): Machine {
+export function machine(entry: string, { finishLimitMs, openLimitMs, environment, notStarted }: { finishLimitMs?: number; openLimitMs?: number; environment?: NodeJS.ProcessEnv; notStarted?: (socket: string) => string } = {}): Machine {
   const userData = temporaryFolder('runner-');
   const project = temporaryFolder('project-');
   const database = openRecords(path.join(userData, 'dashboard.sqlite'), () => undefined);
@@ -70,7 +70,7 @@ export function machine(entry: string, { finishLimitMs, openLimitMs, environment
       const runners = agentRunners({
         folder: runnerFolder(userData), socket: runnerSocket(process.platform, userData, version), store, warn: (message) => warnings.push(message), tell: ({ title }) => found.push(title),
         launch(socket) {
-          if (notStarted !== undefined) return Promise.resolve(notStarted);
+          if (notStarted !== undefined) return Promise.resolve(notStarted(socket));
           const child = spawn(process.execPath, [entry, socket, ...[finishLimitMs, openLimitMs].filter((limit) => limit !== undefined).map(String)], { detached: true, stdio: ['ignore', 'ignore', 'inherit'], env: environment ?? process.env });
           child.unref();
           processes.push(child);
@@ -82,7 +82,7 @@ export function machine(entry: string, { finishLimitMs, openLimitMs, environment
       return opened;
     },
     start: (session, changes = {}, protocol = 2) => ({
-      session, after: 0, agent: 'stand-in', project, level: 'ask', model: null, effort: null, options: {}, meta: {}, instructions: [],
+      session, after: 0, agent: 'stand-in', name: 'Stand-in', signIn: { command: 'stand-in login' }, project, level: 'ask', model: null, effort: null, options: {}, meta: {}, instructions: [],
       program: standIn(String(protocol)),
       scope: NO_SCOPE,
       sandbox: {
@@ -98,8 +98,8 @@ export function machine(entry: string, { finishLimitMs, openLimitMs, environment
 }
 
 // The question what an agent has, asked of the one that `start` would start.
-export const askOf = ({ program, sandbox, scope }: AgentStart, more: Partial<AgentAsk> = {}): AgentAsk =>
-  ({ name: 'Stand-in', model: null, options: {}, meta: {}, program, sandbox: { ...sandbox, readOnly: true, mayGoWithout: true, environment: { ...sandbox.environment, STAND_IN_MODELS: 'small,large' } }, scope, ...more });
+export const askOf = ({ name, signIn, program, sandbox, scope }: AgentStart, more: Partial<AgentAsk> = {}): AgentAsk =>
+  ({ name, signIn, model: null, options: {}, meta: {}, program, sandbox: { ...sandbox, readOnly: true, mayGoWithout: true, environment: { ...sandbox.environment, STAND_IN_MODELS: 'small,large' } }, scope, ...more });
 
 export const text = (words: string) => [{ type: 'text' as const, text: words }];
 

@@ -23,6 +23,7 @@ these and builds no control of its own:
 | A property of a thing: column, priority, branch | `fieldRow`; the label is not drawn, only its tooltip; pressable only when given something to do | `button.ts` |
 | A choice in a form, its label beside it | `selectControl` | `button.ts` |
 | The menu either of those opens | `chooseOption`, on `anchored-popup.ts` | `select.ts` |
+| A list of things to turn on or off, from a button | `tickOptions`; Enter, Space, a click or a digit ticks a row and the menu stays open | `select.ts` |
 | A title or a description edited in place | `editableText`, `multiline` for a description | `editable-text.ts` |
 | A small fact on a card or a row | `chip`; pressable only when given something to do | `button.ts` |
 | A priority or a column | `drawGlyph` of `priorityGlyph` or `columnGlyph` | `glyphs.ts` |

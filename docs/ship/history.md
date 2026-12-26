@@ -120,3 +120,5 @@ One line per merged change: date and why.
 - 2026-12-19 — The review brief passes pr-loop.js the pull request number bare (args `652`), not
   in quotes: the agent passed the quotes through and pr-loop.js refused every plain review's first
   start, each worker retrying with the bare number
+- 2026-12-26 — A card goes to the agent the rules name for workers: a ship always started Claude
+  (agents-decision-18)

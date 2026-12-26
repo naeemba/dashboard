@@ -36,6 +36,8 @@ function ports(projectPath: string, worktrees: WorktreeEntry[], autoLoop = () =>
     makeWorktree: () => Promise.resolve({ branch: 'trunk', worktreePath: projectPath }),
     attachPane: (entry, _, prompt): Promise<ShipResult> => { prompts.push(prompt); return Promise.resolve({ ok: true, entry, pane: '0:1' }); },
     worktreeHeld,
+    workerAgent: () => null,
+    startAgentOnCard: () => Promise.resolve({ refused: 'not asked for' }),
     dropDeadWorktrees: () => undefined,
     forgetReview: () => undefined,
     bumpsVersion: (path) => { asked.push(path); return true; },
@@ -47,7 +49,7 @@ function ports(projectPath: string, worktrees: WorktreeEntry[], autoLoop = () =>
   // The app's part of each prompt, as long as the one expected, cut before the brief:
   // card-brief.test.ts holds what follows it.
   const commands = (expected: string) => prompts.map((prompt) => prompt.slice(0, expected.length));
-  return { shipCard: shipFlow(flowPorts), asked, prompts, commands, logged };
+  return { shipCard: shipFlow(flowPorts), flowPorts, asked, prompts, commands, logged };
 }
 
 const request = (projectPath: string) => ({ projectPath, cardId: 'card', title: 'the card', slot: 0 });
@@ -234,5 +236,51 @@ describe('a ship from a checkout with changes in it', () => {
     expect(await shipCard(request(projectPath)))
       .toEqual({ ok: false, message: 'uncommitted changes in the checkout (notes.md) — commit or stash them first' });
     expect(prompts).toEqual([]);
+  });
+});
+
+describe('a ship in a project whose workers run on an agent of the runner\'s', () => {
+  const entry = (projectPath: string, pane: number | null = 3): WorktreeEntry =>
+    ({ cardId: 'card', title: 'the card', projectPath, branch: 'the-card', worktreePath: '/w/the-card', pane, startedAt: '', reviewing: false, sandboxed: true });
+
+  it('starts that agent on the card, on a text that names nothing it does not have', async () => {
+    const projectPath = project();
+    const worktrees: WorktreeEntry[] = [];
+    const { shipCard, flowPorts, prompts } = ports(projectPath, worktrees);
+    const started: string[][] = [];
+    flowPorts.workerAgent = (path) => (path === projectPath ? 'other' : null);
+    flowPorts.startAgentOnCard = async (...words) => { started.push(words); worktrees.push(entry(projectPath)); return { output: 'started' }; };
+    expect(await shipCard(request(projectPath))).toEqual({ ok: true, entry: entry(projectPath), pane: '0:3' });
+    expect(started).toEqual([[projectPath, 'card', expect.stringContaining('The base branch is trunk, on the remote origin.')]]);
+    expect(started[0][2]).toContain('The card, as `board show` printed it');
+    expect(started[0][2]).not.toMatch(/\/start-task|skill/);
+    expect(prompts).toEqual([]);
+  });
+
+  it('is held to a clean checkout and a fresh base as a Claude\'s is, and only when a worktree is still to be made', async () => {
+    const projectPath = project();
+    git(projectPath, 'remote', 'set-url', 'origin', temporaryFolder('ship-gone-') + '/missing');
+    const worktrees: WorktreeEntry[] = [];
+    const { shipCard, flowPorts } = ports(projectPath, worktrees);
+    let starts = 0;
+    flowPorts.workerAgent = () => 'other';
+    flowPorts.startAgentOnCard = async () => { starts += 1; return { output: 'started' }; };
+    expect(await shipCard(request(projectPath))).toEqual({ ok: false, message: expect.stringMatching(/^fetching origin trunk failed: fatal: /) as string });
+    writeFileSync(join(projectPath, 'notes.md'), 'one');
+    git(projectPath, 'add', 'notes.md');
+    expect(await shipCard(request(projectPath))).toEqual({ ok: false, message: 'uncommitted changes in the checkout (notes.md) — commit or stash them first' });
+    expect(starts).toBe(0);
+    worktrees.push(entry(projectPath));
+    expect(await shipCard(request(projectPath))).toMatchObject({ ok: true });
+  });
+
+  it('says why the agent did not start, and refuses the choices only a Claude takes', async () => {
+    const projectPath = project();
+    const { shipCard, flowPorts } = ports(projectPath, [entry(projectPath, null)]);
+    flowPorts.workerAgent = () => 'other';
+    expect(await shipCard(request(projectPath))).toEqual({ ok: false, message: 'not asked for' });
+    expect(await shipCard({ ...request(projectPath), choice: { model: 'opus', effort: null, mode: null } })).toEqual({ ok: false, message: expect.stringContaining('takes no --model') as string });
+    flowPorts.startAgentOnCard = () => Promise.resolve({ output: 'started' });
+    expect(await shipCard(request(projectPath))).toMatchObject({ ok: false, message: expect.stringContaining('no pane any more') as string });
   });
 });

@@ -45,6 +45,7 @@ export function registerProjectChannels(table: Channels, actions: ProjectActions
   chooseFolder(): Promise<string | null>;
   openProjects(): OpenProjects;
 }): void {
+  table.handle('projects:read', () => main.openProjects());
   table.handle('projects:open', async (screen, projectPath: string | null): Promise<ProjectOpen> => {
     const folder = projectPath === null ? await folderFromDialog(screen, main.chooseFolder) : pickedFolder(projectPath);
     if (folder === null || isRefused(folder)) return folder;

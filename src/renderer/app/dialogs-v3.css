@@ -43,7 +43,7 @@ html.v3 :is(
     box-sizing: border-box;
   }
 
-  :is(.search-list li, .filter-row):hover {
+  :is(.search-list li:not(.search-group), .filter-row):hover {
     background: var(--base-hover);
   }
 
@@ -55,7 +55,7 @@ html.v3 :is(
     color: var(--base-strong);
   }
 
-  :is(.search-detail, .filter-label, .prompt-question, .search-list .icon, .search-list .search-empty) {
+  :is(.search-detail, .filter-label, .prompt-question, .search-list .icon, .search-list .search-empty, .search-list .search-group) {
     color: var(--base-muted);
   }
 

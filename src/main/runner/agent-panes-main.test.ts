@@ -1,0 +1,125 @@
+import { expect, it } from 'vitest';
+import { settled, wired } from './agent-panes-fixture';
+
+const API = '/work/api';
+const other = { agent: 'other', model: 'a' };
+const main = { projectPath: API, index: 0, directory: API, session: 'old', ruled: other };
+const message = { order: 1, time: '', kind: 'event' as const, session: 'theirs', record: { kind: 'message' as const, id: '1', who: 'person' as const, content: [{ type: 'text' as const, text: 'Hi' }] } };
+
+it('starts a page\'s main in the project\'s folder, under the page\'s slot', async () => {
+  const { panes, told, kept } = wired();
+  panes.openMain(2, API, other);
+  await settled();
+  expect(told).toEqual(['open s1']);
+  expect(kept()).toMatchObject([{ projectPath: API, index: 0, directory: API }]);
+  expect(panes.addressOf(2)).toEqual({ project: API, place: 0 });
+  expect(panes.directoryOf(2)).toBe(API);
+});
+
+it('brings the main back on its session after a restart, apart from the workers', async () => {
+  const { panes, told, heard, lines } = wired({ kept: [main, { ...main, index: 3, session: 'worker' }], sessions: { old: { state: 'idle', agentSession: 'theirs' } } });
+  lines.push(message);
+  expect(panes.comeBack(2, API)).toMatchObject([{ index: 3 }]);
+  expect(panes.has('2:0')).toBe(false);
+  panes.openMain(2, API, other);
+  await settled();
+  expect(panes.sessionIn('2:0')).toBe('old');
+  expect(told).toEqual([]);
+  expect(heard).toContain('2:0 at rest');
+});
+
+it('starts anew the main whom the rules name another agent or model for by now, and stops the one it was', async () => {
+  for (const ruled of [{ ...other, agent: 'mine' }, { ...other, model: 'b' }]) {
+    const { panes, rules, told, kept, lines } = wired({ kept: [main], sessions: { old: { state: 'running', agentSession: 'theirs' } } });
+    rules.main = ruled;
+    lines.push(message);
+    panes.openMain(2, API, ruled);
+    await settled();
+    expect(told).toEqual(['stop old', 'open s1']);
+    expect(kept()).toMatchObject([{ session: 's1', ruled }]);
+    expect(kept()).toHaveLength(1);
+  }
+  // One the person picked an agent for is theirs.
+  const picked = wired({ kept: [{ ...main, pick: { agent: 'mine', model: null } }], sessions: { old: { state: 'idle', agentSession: 'theirs' } } });
+  picked.panes.openMain(2, API, { ...other, model: 'b' });
+  expect(picked.panes.sessionIn('2:0')).toBe('old');
+  expect(picked.panes.isMainUnused(2)).toBe(false);
+});
+
+it('stops a kept main still at work when its page opens on a Claude screen, and has it back later', async () => {
+  const { panes, told, kept, lines } = wired({ kept: [{ ...main, isAtWork: true }, { ...main, index: 3, session: 'worker' }], sessions: { old: { state: 'running', agentSession: 'theirs' } } });
+  lines.push(message);
+  panes.stopKeptMain(API);
+  await settled();
+  expect(told).toEqual(['stop old']);
+  expect(kept()).toMatchObject([{ session: 'old', isAtWork: false }, { session: 'worker' }]);
+  panes.openMain(2, API, other);
+  expect(panes.sessionIn('2:0')).toBe('old');
+});
+
+it('goes by whom the rules named as its last conversation began', async () => {
+  const { panes, rules, lines } = wired();
+  const later = { ...other, model: 'b' };
+  panes.openMain(2, API, other);
+  await settled();
+  rules.main = later;
+  panes.startAgain('2:0');
+  await settled();
+  lines.push(message);
+  panes.leaveMain(2);
+  panes.openMain(2, API, later);
+  expect(panes.sessionIn('2:0')).toBe('s2');
+});
+
+it('keeps the conversation a message began on the model that its refused start asked for', async () => {
+  const unnamed = { ...other, model: null };
+  const refusals = ['name a model'];
+  const { panes, rules, lines } = wired({ open: async () => { const refused = refusals.pop(); return refused === undefined ? { output: '' } : { refused }; } });
+  rules.main = unnamed;
+  panes.openMain(2, API, unnamed);
+  await settled();
+  rules.main = other;
+  await panes.send('2:0', []);
+  lines.push(message);
+  expect(panes.sessionIn('2:0')).toBe('s2');
+  panes.leaveMain(2);
+  panes.openMain(2, API, other);
+  expect(panes.sessionIn('2:0')).toBe('s2');
+});
+
+it('stops the main its page closes, and has it back when the page opens again', async () => {
+  const { panes, told, heard, lines, kept } = wired();
+  panes.openMain(2, API, other);
+  await settled();
+  expect(panes.isMainUnused(2)).toBe(true);
+  lines.push(message);
+  expect(panes.isMainUnused(2)).toBe(false);
+  void panes.send('2:0', []);
+  panes.leaveMain(2);
+  await settled();
+  expect(told).toContain('stop s1');
+  expect(heard).toContain('2:0 at rest anew');
+  expect(panes.has('2:0')).toBe(false);
+  expect(panes.keeps('s1')).toBe(true);
+  expect(kept()).toMatchObject([{ session: 's1', isAtWork: false }]);
+  panes.openMain(5, API, other);
+  expect(panes.sessionIn('5:0')).toBe('s1');
+  // A page with a main of another kind has none to stop.
+  const before = told.length;
+  panes.leaveMain(9);
+  expect(told).toHaveLength(before);
+});
+
+it('has no conversation to go back to after a new one was asked for', async () => {
+  const { panes, told, lines } = wired();
+  panes.openMain(2, API, other);
+  await settled();
+  lines.push(message);
+  panes.leaveMain(2, true);
+  panes.openMain(2, API, other);
+  expect(panes.sessionIn('2:0')).not.toBe('s1');
+  panes.leaveMain(2);
+  panes.openMain(2, API, other, true);
+  await settled();
+  expect(told.at(-1)).toBe('open s3');
+});

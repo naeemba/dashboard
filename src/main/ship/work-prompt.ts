@@ -33,3 +33,20 @@ export function workPrompt(cardId: string, bumpVersion: boolean, base: BaseBranc
     .filter((part) => part !== '')
     .join('\n\n');
 }
+
+// The same for an agent of the runner's, which has no /start-task and no review coming (workers-decision-26). How
+// it works in the sandbox, comments and reports it has from its instructions (agent-instructions.ts).
+export function agentWorkPrompt(bumpVersion: boolean, base: BaseBranch, brief: string): string {
+  return [
+    'Work on the card below, on your own from start to end.',
+    `The base branch is ${base.branch}, on the remote ${base.remote}. Read the project's own rules for agents first, and look at`
+      + ' what is in flight beside the card: say in your last message when another branch is about the same thing.',
+    'Work in small commits, each with a message that says what changed and why. Give a change of behaviour a test. Run the'
+      + ' project\'s checks before you finish, and go on until they pass or you can say why they do not.',
+    bumpVersion ? BUMP_VERSION : KEEP_VERSION,
+    `Then push your branch and open a pull request against ${base.branch}: what changed and why, how you tested it, and what is`
+      + ' left out. When you cannot push, leave the work committed and say so.',
+    'When the card is wrong, unclear or cannot be done, change nothing and say why.',
+    brief,
+  ].filter((part) => part !== '').join('\n\n');
+}

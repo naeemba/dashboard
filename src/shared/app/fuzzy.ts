@@ -68,6 +68,9 @@ export type SearchRow<Choice> = {
   // The row's own class, on top of the list's. Only a row that is not one of the things being
   // searched needs one — the picker's line that opens a folder dialog.
   className?: string;
+  // The name of the group the row is in, drawn over the first row of each. The caller keeps the rows of one
+  // group together.
+  group?: string;
   // The letters the query matched, by place in the name and in the detail, drawn marked.
   marks?: { name: number[]; detail: number[] };
   // Short words drawn as chips between the name and the detail, each with its own class if any.

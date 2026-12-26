@@ -1,16 +1,18 @@
 ---
 id: 73983fd0-a70f-46d0-beea-361c4303e058
 title: "Board: choose which fields each card shows, from an eye icon on the top row"
-column: Doing
-order: 2
+column: Done
+order: 800
 priority: medium
 milestone: v3
 parent: null
 branch: board-choose-which-fields-each-card-shows-f
+pullRequest: 807
 assignee: Naeem Baghi
 agent: terminal 8
 createdAt: 2026-12-23T19:19:48.452Z
-updatedAt: 2026-12-26T00:02:58.575Z
+updatedAt: 2026-12-26T00:40:28.331Z
+finishedAt: 2026-12-26T00:39:45.143Z
 ---
 
 The owner wants to choose which fields show on each card on the board.
@@ -28,3 +30,23 @@ The owner confirmed on 2026-12-23: one visibility choice for the whole board.
 <!-- comment 2026-12-23T19:48:06.722Z -->
 
 Approved on 2026-12-23: field visibility lives under a labelled Display button on the top row, as Linear does, instead of an eye icon.
+
+<!-- comment 2026-12-26T00:12:37.208Z -->
+
+Pull request #807 opened: Choose the fields every board card shows, from a Display button https://github.com/naeemba/dashboard/pull/807
+
+<!-- comment 2026-12-26T00:13:22.037Z -->
+
+Pull request #807 opened: Choose the fields every board card shows, from a Display button https://github.com/naeemba/dashboard/pull/807
+
+<!-- comment 2026-12-26T00:38:53.752Z -->
+
+Review loop on #807 converged, ready to merge: 2 rounds, 5 findings fixed (1 medium, 1 low, 3 nits), 0 rejected, nothing open. CI passed on the head commit a27af6e7a. No round changed what the card asked for.
+
+<!-- comment 2026-12-26T00:39:45.053Z -->
+
+Pull request #807 merged: Choose the fields every board card shows, from a Display button https://github.com/naeemba/dashboard/pull/807
+
+<!-- comment 2026-12-26T00:40:28.239Z -->
+
+Pull request #807 merged: Choose the fields every board card shows, from a Display button https://github.com/naeemba/dashboard/pull/807

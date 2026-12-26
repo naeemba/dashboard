@@ -1,8 +1,8 @@
 ---
 id: e0dd55f1-6ffe-4361-b4f9-703c2e735760
 title: "Worker panes read as separate cards: gap, header band with a state dot, focus, one-line footer"
-column: Review
-order: 5
+column: Done
+order: 808
 priority: medium
 parent: null
 branch: worker-panes-read-as-separate-cards-gap-hea
@@ -10,7 +10,8 @@ pullRequest: 790
 assignee: benyamin chehrazi
 agent: terminal 5
 createdAt: 2026-12-25T21:22:24.266Z
-updatedAt: 2026-12-25T21:42:23.543Z
+updatedAt: 2026-12-26T16:16:14.688Z
+finishedAt: 2026-12-26T16:16:06.603Z
 ---
 
 Benyamin (screenshot of three stacked Claude-screen workers): the panes aren't clear, they run into each other. He asked for padding and margin, and approved all six:
@@ -56,3 +57,11 @@ Pull request #790 opened: Worker panes read as separate cards, with the plan's u
 <!-- comment 2026-12-25T21:42:23.097Z -->
 
 Pull request #790 opened: Worker panes read as separate cards, with the plan's usage once on the status bar https://github.com/naeemba/dashboard/pull/790
+
+<!-- comment 2026-12-26T16:16:06.518Z -->
+
+Pull request #790 merged: Worker panes read as separate cards, with the plan's usage once on the status bar https://github.com/naeemba/dashboard/pull/790
+
+<!-- comment 2026-12-26T16:16:14.543Z -->
+
+Pull request #790 merged: Worker panes read as separate cards, with the plan's usage once on the status bar https://github.com/naeemba/dashboard/pull/790

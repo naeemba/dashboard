@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BUMP_VERSION, CARD_COMMENTS, KEEP_VERSION, REVIEW_LOOP, workPrompt } from './work-prompt';
+import { agentWorkPrompt, BUMP_VERSION, CARD_COMMENTS, KEEP_VERSION, REVIEW_LOOP, workPrompt } from './work-prompt';
 
 const cardId = 'fc2bf7b0-1234-4321-8888-aaaaaaaaaaaa';
 
@@ -20,4 +20,13 @@ describe('workPrompt', () => {
   it('puts the brief last, after a blank line', () => {
     expect(workPrompt(cardId, false, { remote: 'origin', branch: 'main' }, true, 'the card')).toBe(`${workPrompt(cardId, false, { remote: 'origin', branch: 'main' }, true)}\n\nthe card`);
   });
+});
+
+it('tells an agent of the runner\'s the base, the version and the pull request, the card last', () => {
+  const base = { remote: 'gitlab', branch: 'develop' };
+  const parts = agentWorkPrompt(true, base, 'the card').split('\n\n');
+  expect(parts).toContain(BUMP_VERSION);
+  expect(parts.at(-1)).toBe('the card');
+  expect(parts.join(' ')).toContain('open a pull request against develop');
+  expect(agentWorkPrompt(false, base, '')).toContain(KEEP_VERSION);
 });

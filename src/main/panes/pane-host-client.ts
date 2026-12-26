@@ -7,6 +7,7 @@ import { attempt, reachHost, stopsAnswering, type LaunchFailure } from './host-s
 import { hostBuildVerdict, type HostBuildVerdict } from './host-build';
 import { posixQuoted, taskArguments } from '../../shared/panes/shell';
 import { failureText } from '../../shared/errors/failure';
+import { NODE_TOO_OLD, NODE_TOO_OLD_EXIT } from '../runner/runner-node';
 
 // The app's half of the pane host: the shells main asks for, run in the host when there is one and in
 // this process when there is not. panes-decision-1 says why, and what costs what.
@@ -493,6 +494,7 @@ export function launchPaneHost(shell: string | undefined, entry: string, socket:
     child.on('exit', (code, signal) => {
       // 127 is a shell's own word for a program it did not find.
       if (code === 127) resolve(`${launch.file} found no node on its PATH`);
+      else if (code === NODE_TOO_OLD_EXIT) resolve(NODE_TOO_OLD);
       else if (code !== 0) resolve(`${launch.file} ended with ${code ?? signal} and nothing answers at ${socket}`);
     });
   });

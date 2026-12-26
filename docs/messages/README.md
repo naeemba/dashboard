@@ -24,7 +24,8 @@ none.
   opens with who sent it, which the app reads off the session that asks and
   never off the text (messages-decision-7). An agent in the sandbox writes only to
   one that may do no more than it does, so never to a Claude screen
-  (command-decision-19).
+  (command-decision-19). One still waiting when the main it is for has become a
+  Claude screen is dropped, and the status bar says so (messages-decision-8).
 - **A main that writes to its own worker gives it work**, as `pane send` does:
   the worker counts as running, and no longer as one whose work is in. A message
   from any other session leaves finished work counted as in; the worker still
@@ -83,6 +84,7 @@ so withdrawing that prompt puts it back.
 | `carrier` | The key of the prompt it went in |
 | `repeated` | It may have been given before |
 | `counted` | It counts towards the 10 |
+| `from_sandbox` | An agent in the sandbox wrote it |
 
 ## Files
 

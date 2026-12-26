@@ -95,9 +95,9 @@ describe('paneInterrupt', () => {
       shell: () => ({ write: (data) => { written.push(data); } }),
       isScreen: (id) => id === '2:2',
       interrupt: (key) => { keys.push(key); },
-      cancelAgent: (id) => id === '2:3',
+      cancelAgent: (id) => id === '2:3' || id === '4:0',
     });
-    for (const id of ['2:0', '2:2', '2:1', '2:3']) interrupt(id);
+    for (const id of ['2:0', '2:2', '2:1', '2:3', '4:0']) interrupt(id);
     expect(keys).toEqual([2, screenKey('2:2')]);
     expect(written).toEqual(['\x1b']);
   });

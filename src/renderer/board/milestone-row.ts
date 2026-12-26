@@ -8,7 +8,7 @@ import { icon } from '../app/icons';
 import { searchOverlay } from '../app/overlay';
 
 // The board's top row, its left side the milestone switcher and the shown milestone's status line; its
-// right side is kept for search, sort and filter. The view and the closed milestones are this
+// right side is the toolbar's (board-toolbar.ts). The view and the closed milestones are this
 // machine's, kept in the window's storage by project: nothing is written into the project
 // (board-decision-13).
 

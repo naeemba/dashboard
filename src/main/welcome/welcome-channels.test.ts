@@ -1,7 +1,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, it, onTestFinished, vi } from 'vitest';
-import { WELCOME_CHANNELS, type WelcomeRead } from '../../shared/welcome/welcome';
+import { AGENTS_CHANNEL, WELCOME_CHANNELS, type WelcomeAgent, type WelcomeRead } from '../../shared/welcome/welcome';
 import { channels } from '../app/channels';
 import { missingSandbox } from '../sandbox/missing-sandbox';
 import { temporaryFolder } from '../testing/temporary-folder';
@@ -18,7 +18,7 @@ function door(name: string, settings?: string) {
     writeFileSync(join(path, '.git', 'HEAD'), '');
   }
   if (settings !== undefined) writeFileSync(settingsFile, settings);
-  const at: { picked: string | null; machine: () => Promise<string | null> } = { picked: null, machine: () => Promise.resolve(null) };
+  const at: { picked: string | null; written: number; machine: () => Promise<string | null> } = { picked: null, written: 0, machine: () => Promise.resolve(null) };
   const table = channels();
   registerWelcome(table, {
     isDue: true, settingsFile, home,
@@ -27,10 +27,16 @@ function door(name: string, settings?: string) {
     machineRefusal: () => at.machine(),
     openProjects: () => [repositories[0]],
     chooseFolder: async () => at.picked,
+    profileWritten: () => { at.written += 1; },
   });
   const call = (channel: string, ...words: unknown[]): Promise<unknown> => table.invoke('local', channel, words);
   return { at, call, home, stored: () => readFileSync(settingsFile, 'utf8') };
 }
+
+it('has the same list of agents for an agent\'s screen', async () => {
+  const { call } = door('agents');
+  expect((await call(AGENTS_CHANNEL) as WelcomeAgent[]).map(({ id }) => id)).toEqual((await call(WELCOME_CHANNELS.read) as WelcomeRead).agents.map(({ id }) => id));
+});
 
 it('is due once a launch', async () => {
   const { call } = door('due');
@@ -38,17 +44,26 @@ it('is due once a launch', async () => {
 });
 
 it('keeps a choice in the settings file, and reads it back', async () => {
-  const { call, stored } = door('keep', '{"theme":"nord"}');
+  const { at, call, stored } = door('keep', '{"theme":"nord"}');
   await call(WELCOME_CHANNELS.profile, { permissions: { level: 'ask', sandbox: {} } });
   expect(JSON.parse(stored())).toMatchObject({ theme: 'nord', profiles: { everyday: { level: 'ask' } } });
+  expect(at.written).toBe(1);
   expect((await call(WELCOME_CHANNELS.read) as WelcomeRead).profile).toMatchObject({ level: 'ask' });
 });
 
+it('names the agent of new chats from the settings alone', async () => {
+  const { call } = door('everyday');
+  expect(await call(WELCOME_CHANNELS.everyday)).toEqual({ profile: null, ruled: [], agentName: null });
+  await call(WELCOME_CHANNELS.profile, { agent: 'opencode', model: 'openai/large' });
+  expect(await call(WELCOME_CHANNELS.everyday)).toMatchObject({ profile: { agent: 'opencode', model: 'openai/large' }, agentName: 'OpenCode' });
+});
+
 it('reads a settings file with a mistake in it as empty, and leaves it as it is', async () => {
-  const { call, stored } = door('mistake', '{"theme":');
+  const { at, call, stored } = door('mistake', '{"theme":');
   expect(await call(WELCOME_CHANNELS.read)).toMatchObject({ profile: null, ruled: [] });
   expect(await call(WELCOME_CHANNELS.profile, { permissions: { level: 'ask', sandbox: {} } })).toHaveProperty('refused');
   expect(stored()).toBe('{"theme":');
+  expect(at.written).toBe(0);
 });
 
 // On any machine but one with the sandbox's programs, their absence is told first.

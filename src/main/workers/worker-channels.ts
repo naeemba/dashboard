@@ -9,7 +9,7 @@ import type { sessionRequests } from './session-requests';
 import { STALL_SWEEP_MS, stallRedraws } from './stall';
 
 // The new-pane and close-pane channels: doors of pane.open and pane.close, which decide.
-export function registerWorkerChannels(table: Channels, main: Pick<PaneActions, 'open' | 'close'> & {
+export function registerWorkerChannels(table: Channels, main: Pick<PaneActions, 'open' | 'close' | 'continue'> & {
   openProjects(): OpenProjects;
 }): void {
   // The keys and the parts of the button above the worker list: a shell, or a Claude screen or an agent
@@ -19,6 +19,7 @@ export function registerWorkerChannels(table: Channels, main: Pick<PaneActions, 
     const opened = await main.open.call({ slot, kind });
     return isRefused(opened) ? null : { index: opened.index, open: main.openProjects() };
   });
+  registerActions(table, [main.continue]);
   // The close key and a worker's close button. The screen only closes a pane it shows, so a refusal has
   // nobody to tell.
   table.handle('pane:close', async (_screen, slot: number, index: number) => {

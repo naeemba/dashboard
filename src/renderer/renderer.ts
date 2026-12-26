@@ -45,6 +45,7 @@ import {
   EDITOR_INDEX, MAIN_INDEX, paneFromId, paneName, startsWhenShown, terminalId,
 } from '../shared/panes/terminals';
 import { terminalStatus, type StatusPage } from './app/status';
+import { createUsageBar } from './usage/usage-bar';
 import type { LoadedSettings, WorktreeList, Project, WorktreeEntry } from '../shared/app/bridge';
 import { createPageSync } from './app/page-sync';
 import { NO_USAGE, type UsageSnapshot } from '../shared/usage/usage';
@@ -134,7 +135,8 @@ const statusVoices = (owner: string): HandoverVoices => (
   { onNotice: (message) => showNotice(owner, message), onError: (message) => showError(owner, message) }
 );
 watchUpdates(bridge, (message, options) => showNotice('update', message, options), () => bindingName(settings, 'updates'));
-statusElement.append(modeSwitch.element, statusError.element, statusTerminal);
+const usageBar = createUsageBar({ bridge, say: (message) => showNotice('usage', message), page: () => pages[activeIndex], closed: () => showPage(activeIndex) });
+statusElement.append(modeSwitch.element, statusError.element, usageBar.element, statusTerminal);
 // The job queue every Claude screen's job cards draw from (chat-job-view.ts).
 followJobs(bridge, (message) => showError('jobs', message), redrawJobCards);
 
@@ -281,6 +283,7 @@ function renderStatus(rowsOnly = false): void {
   addPaneButton.render(showsAddPane(page.mode, page.workers !== null));
   drawer.render();
   diffPanel.render();
+  usageBar.render();
   statusTerminal.textContent = terminalStatus(statusPage(page), waitingNames([...mainEntry(page), ...namedPanes(page)]));
   sessionKeeper.save();
 }
@@ -503,7 +506,7 @@ function setPage(project: Project, slot: number, open: readonly number[]): void 
   fitPage(page);
 }
 
-const { applyProjects, host } = createPageSync({
+const { applyProjects, applyManager, host } = createPageSync({
   pages: () => pages, positionOfSlot, projectPages, activeIndex: () => activeIndex, follow: (index) => { activeIndex = index; },
   setPage, syncPanes: builder.syncPanes, addTerminals: (page) => panel.redrawn(() => builder.addTerminals(page)), landOn, renderStatus, onProjectsChange: bridge.onProjectsChange, onHostChange: bridge.onHostChange,
   // While away every save went to the host, which keeps only its own window's, so main still holds this
@@ -603,11 +606,12 @@ async function keepSettings(next: Settings): Promise<string | null> {
 }
 
 function showSettings(): void {
-  openSettings(() => settings, bridge.platform, keepSettings, (look) => tryLook(look, settings, fitAllPages)).then((exit) => {
+  openSettings(() => settings, bridge.platform, keepSettings, (look) => tryLook(look, settings, fitAllPages), bridge).then((exit) => {
     showPage(activeIndex);
-    // A rebinding changes the picker key the status bar names, which landing back on the page you
-    // never left does not redraw.
+    // A rebinding changes the picker key the status bar names, and the keys the board names, which
+    // landing back on the page you never left does not redraw.
     renderStatus();
+    pages[activeIndex].board?.redraw();
     if (exit === 'welcome') welcome.open();
   });
 }
@@ -838,6 +842,8 @@ async function start(): Promise<void> {
   // xterm measures cell size when a pane opens, so the font must be in before openProject() builds one.
   await preloadFont(settings.font).then(remeasureCells);
   applyAppearance();
+  // Which kind of main the manager has, before it is shown: with no project to reopen nothing else says.
+  await bridge.readOpenProjects().then(applyManager, (error: unknown) => showError('start', `Open projects not read: ${failureText(error)}`));
   // Said whether or not the restore threw: a launch with `--remote` joins its host only after this.
   await sessionKeeper.restore(session).finally(() => bridge.sessionRestored());
   // Over the restored page, so closing it lands where the session left you.

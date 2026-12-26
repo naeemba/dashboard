@@ -14,9 +14,9 @@ export const opencode: AgentRecipe = {
   name: 'OpenCode',
   program: 'opencode',
   arguments: ['acp'],
-  package: 'opencode-ai',
+  install: 'npm install -g opencode-ai',
   tested: { version: '1.19.6', protocol: 1 },
-  signIn: { arguments: ['auth', 'login'] },
+  signIn: { command: 'opencode auth login' },
   folders: ['~/.local/share/opencode', '~/.local/state/opencode'],
   // The person's own session store, held read-only so an agent cannot plant a console account in it: an
   // active account there has OpenCode fetch its server's config and run a command in an MCP server, at the

@@ -7,6 +7,7 @@ import type { PaneCommand } from '../../../shared/panes/pane-reading';
 import { paneFromId, paneTaskLabel, terminalId } from '../../../shared/panes/terminals';
 import { bind, type BoundAction } from '../action';
 import { paneClose, type PaneClosePorts } from './close';
+import { paneContinue } from './continue';
 import { paneDispatch, type PaneDispatchPorts } from './dispatch';
 import { paneReap, type PaneReapPorts } from './reap';
 import { paneOpen, type PaneOpenPorts } from './open';
@@ -23,7 +24,7 @@ type PaneActionsMain = Pick<PaneDispatchPorts, 'platform' | 'shellCommand' | 'us
   & Omit<PaneClosePorts, 'project'> & Pick<PaneOpenPorts, 'project'> & Omit<PaneSendPorts, 'handTo' | 'mainsWorkerIn' | 'runnerAgentIn'> & Pick<PaneModelPorts, 'screenIn' | 'agentIn' | 'prompt'>
   & Omit<PaneRestorePorts, 'dispatch' | 'mainsWorkers' | 'hasCommand' | 'reserve' | 'name'> & Pick<PaneReapPorts, 'unclaimed' | 'keep' | 'inSession' | 'killKept' | 'pruneLeases'> & {
     // The panes with an agent of the runner's.
-    agents: Pick<AgentPanes, 'start' | 'has' | 'chooseModel' | 'handTo'>;
+    agents: Pick<AgentPanes, 'start' | 'has' | 'chooseModel' | 'handTo' | 'goOnFrom'>;
     // The session command's answers about the pane, forgotten: it is the new agent's.
     forgetAnswers(id: string): void;
     // Main's claim on each pane: the main its worker reports to.
@@ -44,6 +45,7 @@ type PaneActionsMain = Pick<PaneDispatchPorts, 'platform' | 'shellCommand' | 'us
 export type PaneActions = {
   dispatch: BoundAction;
   open: BoundAction<{ output: string; index: number }>;
+  continue: BoundAction<{ output: string; pane: string }>;
   close: BoundAction;
   send: BoundAction<{ output: string; handed: boolean }>;
   model: BoundAction;
@@ -113,6 +115,7 @@ export function paneActions(main: PaneActionsMain): PaneActions {
     open: bind(paneOpen, {
       project: main.project, openPanes: main.openPanes, dispatch: dispatch.call, shell: plainShell, agent: main.agents.start,
     }),
+    continue: bind(paneContinue, { openPanes: main.openPanes, shell: plainShell, ...main.agents }),
     close: bind(paneClose, main),
     send: bind(paneSend, {
       ...main,

@@ -74,7 +74,7 @@ describe('withClaude', () => {
     expect(withClaude(layout, slotOf, held, none, none).pages[0].claude).toEqual([]);
   });
 
-  // Main is the Claude screen. Pane 0's conversation, taken on the launch that handed it over, would
+  // Main is a screen. Pane 0's conversation, taken on the launch that handed it over, would
   // otherwise be written back and handed over again, over the one main has moved on to.
   it('leaves out main', () => {
     const held = new Map([['0:0', conversation(ID)]]);

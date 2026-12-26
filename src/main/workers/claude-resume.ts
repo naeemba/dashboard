@@ -41,7 +41,7 @@ export function isPaneConversation(value: unknown): value is PaneConversation {
 // (manager-decision-2). Only the fields a resume needs are copied: the live reading carries the pid as well.
 // The list runs to the highest-numbered terminal holding one, since workers have no fixed count.
 // `dispatcherOf` says which panes hold main's worker now, and whose main dispatched it, which only main knows. Workers only: the
-// editor runs nvim, and main is the Claude screen, which keeps its own conversation. Pane 0's saved one
+// editor runs nvim, and main is a screen, which keeps its own conversation. Pane 0's saved one
 // is taken once, on the launch that hands the terminal main over, and written back it would be handed
 // over again on the next, over whatever main has moved on to.
 export function withClaude(

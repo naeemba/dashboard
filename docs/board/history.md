@@ -138,3 +138,5 @@ One line per merged change: date and why.
   In both looks the title's box is as tall as its title (board-decision-19)
 - 2026-12-26 — Cards off screen, and boards on hidden pages, are not laid out: arriving on a board
   froze for half a second and the drawer for up to ten (board-decision-18)
+- 2026-12-26 — A Display button on the top row picks which fields every card shows, a milestone and
+  an age among them: the owner wanted to choose what a card says (board-decision-20)

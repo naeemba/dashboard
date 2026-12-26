@@ -63,3 +63,5 @@ One line per merged change: date and why.
   the browser had one (features-decision-4)
 - 2026-12-26 — A First steps row opens the welcome screen again, and a new user starts on the dark
   or the light theme their computer is on
+- 2026-12-26 — The Agent row under New chats: the agent and the model a new chat starts with, which
+  took the welcome screen or a profile written by hand before

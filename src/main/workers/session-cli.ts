@@ -2,6 +2,7 @@
 // so a typo is answered without the app, and by main, which answers the rest. One parser, because the
 // command and the app it talks to are built from the same tree and must not disagree on a spelling.
 
+import { TAKES_NO_CHOICE } from './ruled-kind';
 import type { WorkerState } from '../../shared/app/bridge';
 import type { StopWaiting } from '../../shared/workers/worker-roster';
 import { isRecord } from '../../shared/app/is-record';
@@ -13,7 +14,7 @@ import { sessionMessage } from '../../shared/chat/session-message';
 import { asksForReport, oneLine } from '../../shared/workers/done-report';
 import { isAppQuestion } from './app-question';
 import { parsedJson } from '../app/parsed-json';
-import { limitInTranscript, limitLine, type LimitRead } from './usage-limit';
+import { limitInTranscript, limitLine, limitResetsAt, type LimitRead } from './usage-limit';
 import { isFilledText, isProcessId } from '../actions/input';
 import { isAskerPaneId, isCommandPaneId, paneTaskLabel } from '../../shared/panes/terminals';
 import { flagOf, readFlagList, readFlagMap, readFlagWords, type FlagMap } from '../command/flags';
@@ -155,10 +156,12 @@ claim opens a worker pane and prints its id: --project opens it on the page of t
 ~/.dashboard/projects.yaml calls that, opening the project first if it is closed; a project's main
 naming another project, for claim or start, is refused and told to ask that project's main. run starts Claude
 in it with the prompt as its argument, refused where the queue would wait (a restart, the cap, the
-budget): --card runs it in the worktree the card was shipped into, which --agent makes for a card
-that has none, --worktree in a throwaway one
-removed when its pane goes, unless it holds work not on a remote (run answers once the project's
-packages are installed there, or its projects.yaml worktreeSetup has run, which can take minutes:
+budget), or the agent the person's profile for workers names, as --agent does, when that is not
+Claude: --screen or --terminal starts Claude all the same, and --model, --effort and --mode are
+refused without one of them. --card runs it in the worktree the card was shipped into, which
+--agent makes for a card that has none, --worktree in a throwaway one removed when its pane goes,
+unless it holds work not on a remote (run answers once the project's packages are installed there,
+or its projects.yaml worktreeSetup has run, which can take minutes:
 give it the longest Bash timeout, ${LONGEST_BASH_MS} ms). It is a new branch off the base unless
 --from names a ref, fetched first: a branch name works on that branch, a local one or one only a
 remote has (made a local branch tracking it); anything else (a commit, a tag, origin/x) stands
@@ -249,7 +252,7 @@ function parseRunWords(read: FlagMap, verb: 'run' | 'start'): RunWords | Parsed 
   if (from === '') return refuse('--from needs a branch or a commit');
   const choice = typedChoice(flags.get('model') ?? null, flags.get('effort') ?? null, flags.get('mode') ?? null);
   if (typeof choice === 'string') return refuse(choice);
-  if (as === 'agent' && RUN_CHOICES.some((name) => flags.has(name))) return refuse('an agent in the sandbox runs on what its profile says; it takes no --model, --effort or --mode');
+  if (as === 'agent' && RUN_CHOICES.some((name) => flags.has(name))) return refuse(TAKES_NO_CHOICE);
   // Cleaned here, where it enters, so a queued one lists as the pane's bar will show it.
   const typedName = flags.get('name');
   const name = typedName === undefined ? undefined : paneTaskLabel(typedName);
@@ -420,7 +423,9 @@ function failureError(input: string | undefined): string {
 
 // The usage limit a StopFailure hook's input says a `rate_limit` turn ended on: the line from its last
 // message or its details, else from its transcript's last API error while that is minutes old, and the
-// reset and window from that entry (usage-limit.ts's limitInTranscript). `transcriptEnd` reads the
+// reset and window from that entry (usage-limit.ts's limitInTranscript). With no reset there it is read
+// off the line now: the app may hear this hours later (hooks-left.ts), when the line's time of day would
+// be tomorrow's. `transcriptEnd` reads the
 // file's end. Any other error is no limit, whatever an older line in the transcript says.
 function failureLimit(input: string | undefined, transcriptEnd: (file: string) => string, now: number): string[] {
   const parsed = input === undefined ? undefined : parsedJson(input);
@@ -430,9 +435,10 @@ function failureLimit(input: string | undefined, transcriptEnd: (file: string) =
   const entry = isFilledText(transcript) ? limitInTranscript(transcriptEnd(transcript), now) : null;
   const line = said.find((each) => each !== null) ?? entry?.line;
   if (line === undefined) return [];
+  const resetsAt = entry?.resetsAt ?? limitResetsAt(line, now);
   return [
     LIMIT_FLAG, line,
-    ...(entry?.resetsAt === undefined ? [] : [RESETS_FLAG, String(entry.resetsAt)]),
+    ...(resetsAt === null ? [] : [RESETS_FLAG, String(resetsAt)]),
     ...(entry?.window === undefined ? [] : [WINDOW_FLAG, entry.window]),
   ];
 }

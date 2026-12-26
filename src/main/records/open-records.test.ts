@@ -304,6 +304,7 @@ describe('LAYOUT_STEPS', () => {
         ) STRICT, WITHOUT ROWID;",
         "CREATE INDEX agent_prompts ON agent_events (session, number)
           WHERE event ->> '$.record.kind' = 'message' AND event ->> '$.record.who' = 'person';",
+        "ALTER TABLE messages ADD COLUMN from_sandbox INTEGER NOT NULL DEFAULT 0;",
       ]
     `);
   });

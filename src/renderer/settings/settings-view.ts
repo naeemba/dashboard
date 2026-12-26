@@ -2,6 +2,9 @@ import './settings.css';
 import { actionByName } from '../../shared/keys/actions';
 import { formatBinding, keystrokeOf } from '../../shared/keys/binding';
 import { keycaps } from '../keys/keycaps';
+import type { EverydayRead, WelcomeBridge } from '../../shared/welcome/welcome';
+import { agentMenu } from '../agents/agent-menu';
+import { newChatNote, newChatValue } from './new-chat';
 import { confirmOverlay, openOverlay, searchOverlay } from '../app/overlay';
 import { markedRows } from '../../shared/app/fuzzy';
 import { themeChoices, type ThemeChoice } from '../../shared/settings/theme-choice';
@@ -35,6 +38,8 @@ export function openSettings(
   onChange: (next: Settings) => Promise<string | null>,
   // Paints the app in this theme or font without saving it, until an empty look puts the live one back.
   preview: (look: TriedLook) => void,
+  // The agent of a new chat, read and written in the profiles.
+  profiles: Pick<WelcomeBridge, 'readEveryday' | 'readWelcome' | 'saveProfile'>,
 ): Promise<SettingsExit> {
   const isMac = platform === 'darwin';
   return new Promise<SettingsExit>((resolve) => {
@@ -47,10 +52,11 @@ export function openSettings(
     function adopt(next: Settings): void {
       settings = next;
       const row = selectedRow();
-      sections = settingsSections(settings, platform);
+      sections = settingsSections(settings, platform, newChatValue(newChats));
       shipped = shippedValues(settings, platform);
       place = onRow(sections, place, row);
     }
+    let newChats: EverydayRead | null = null;
     let sections = settingsSections(settings, platform);
     let shipped = shippedValues(settings, platform);
     let place: Place = { query: '', section: 'Appearance', row: 0 };
@@ -376,7 +382,25 @@ export function openSettings(
       if (limit !== undefined) commit({ ...settings, budget: { ...settings.budget, limit } });
     }
 
+    const readNewChats = async (): Promise<EverydayRead> => (newChats = await profiles.readEveryday());
+    const newChatsFailed = (error: unknown): void => say(`The agents could not be listed: ${failureText(error)}`);
+
+    async function pickNewChat(): Promise<void> {
+      const { profile } = await readNewChats();
+      const menu = agentMenu({ read: async () => (await profiles.readWelcome()).agents, chat: { agent: null, models: undefined }, on: profile, failed: newChatsFailed });
+      const item = menu.item(await chosenFrom(menu.sheet));
+      if (item === undefined) return;
+      if (item.why !== undefined) return say(item.why);
+      const saved = await profiles.saveProfile({ agent: item.agent, ...(item.model !== null && { model: item.model }) })
+        .catch((error: unknown) => ({ refused: `The agent was not saved: ${failureText(error)}` }));
+      if ('refused' in saved) return say(saved.refused);
+      const { ruled } = await readNewChats();
+      refresh();
+      say(newChatNote(ruled));
+    }
+
     function activate(row: SettingsRow): void {
+      if (row.kind === 'new-chat') return void pickNewChat().catch(newChatsFailed);
       if (row.kind === 'theme') return void pickTheme();
       if (row.kind === 'font-name') return void pickFont();
       if (row.kind === 'budget-limit') return void pickBudgetLimit();
@@ -460,6 +484,12 @@ export function openSettings(
     dialog.addEventListener('mousedown', (event) => {
       if (event.target !== editor) event.preventDefault();
     });
+
+    void readNewChats().then(() => {
+      refresh();
+      // Drawn again, a box somebody types in would go.
+      if (editor === null) render();
+    }, newChatsFailed);
 
     // The one font the page loads itself, ready before the list or a reset draws the terminals in it.
     void preloadFont({ ...settings.font, name: DEFAULT_FONT.name });
