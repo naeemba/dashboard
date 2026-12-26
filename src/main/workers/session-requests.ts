@@ -541,6 +541,10 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
   // A hook's word: a stop's waits counting the jobs the worker registered and waits on, each a wait the
   // app wakes it from by typing the job's result in (jobs-decision-4).
   function notify(id: string, state: WorkerState, waiting?: StopWaiting, told: HookTold = {}): SessionReply {
+    // A stop too: a failed turn's end can be heard once the next turn's last `running` hook was
+    // (turns-back.ts). Not a question, which an agent of the runner's can still ask of a turn being
+    // stopped, nor `ended`: the watchdog's interrupt can end the turn on an error, and `continue` follows.
+    if (state !== 'blocked') failures.callOff(id);
     return record(id, state, waiting, told, state === 'done' ? ports.jobsWaiting(id) : []);
   }
 
@@ -550,9 +554,6 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     if (closed) return closed;
     stalls.sign(id, told);
     if (told.transcript !== undefined) transcripts.set(id, told.transcript);
-    // A stop too: a failed turn's end can be heard once the next turn's last `running` hook was
-    // (turns-back.ts). Not a question, which an agent of the runner's can still ask of a turn being stopped.
-    if (state !== 'blocked') failures.callOff(id);
     if (state === 'running') {
       limits.working(id);
       back.working(id, told.promptSource);

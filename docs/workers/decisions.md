@@ -852,7 +852,8 @@ session-minutes, one pull request sitting with green CI.
   after a restart it can be all that is still to be heard of the turn that followed
   (workers-decision-27). A stop of main's session you asked for calls it off too:
   the `continue` would land in the next conversation. An end nobody asked for keeps it, and it
-  starts the same conversation again.
+  starts the same conversation again; so does a worker's turn that ends on an error once the
+  watchdog interrupted it.
 - **A main's worker on main's turn is sent it as `pane send` would**, typed into a terminal or
   handed to a screen, and main gets it queued as a worker's report is. Any other pane, a screen
   opened by hand or a worker on a turn you typed, gets the bare text: through `pane send` it would

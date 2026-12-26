@@ -35,6 +35,17 @@ describe('the watchdog', () => {
     expect(typed).toEqual(['2:1 continue']);
   });
 
+  // An agent of the runner's can answer the interrupted prompt with an error, not with `cancelled`.
+  it('sends continue to a worker whose interrupted turn ends on an error', async () => {
+    const { answer, sweeps, interrupted, typed } = await worker();
+    answer.notify('2:1', 'running', undefined, { promptSource: 'sdk', handed: true });
+    sweeps(15);
+    expect(interrupted).toEqual(['2:1']);
+    answer.ended('2:1', 'Request aborted');
+    sweeps(1);
+    expect(typed).toEqual(['2:1 continue']);
+  });
+
   // Escape runs no Stop hook: only the pane's status, or a screen's result, says the turn is over.
   it('leaves a worker whose turn you stopped, until a hook says it works again', async () => {
     const { answer, sweeps, interrupted } = await worker();
