@@ -14,16 +14,16 @@ import { carryLfs, lfsSettings, textOf } from './lfs-outside';
 import { outsideRepository, type OutsideRepository, type ProjectAddress } from './outside-repository';
 import type { PushesTo } from './pushed-refs';
 import { realGit } from './real-git';
-
 import type { Caller } from './run-outside';
+
 useGitTestEnvironment();
 
 const repositoryWith = (...addresses: ProjectAddress[]): OutsideRepository => ({
   folder: '/nowhere', environment: { PATH: '' }, setting: () => undefined, addresses: () => Promise.resolve(addresses), lfsServers: () => Promise.resolve(['https://files.test/x']), remotes: [], allNames: [], remove: () => undefined,
 });
-const remote = (address: string): ProjectAddress => ({ remote: 'origin', address, isPush: true });
 // A helper that sends nothing.
 const nobody = (): Caller => ({ incoming: frames(Readable.from([])), outgoing: process.stdout, gone: new Promise(() => undefined) });
+const remote = (address: string): ProjectAddress => ({ remote: 'origin', address, isPush: true });
 
 describe('the settings that hand the files of Git LFS to the app', () => {
   it('cover the whole server of a remote, by both ways and as it is written', async () => {
@@ -142,6 +142,12 @@ describe('where git-lfs would go', () => {
     expect(place('upload', (folder) => { committed(folder, 'https://one.test/x'); })).toEqual({ at: 'https://one.test/x', isServer: true });
     expect(place('upload', (folder) => { committed(folder, 'https://one.test/x'); git(folder, 'config', 'lfs.url', 'https://two.test/x'); })).toEqual({ at: 'https://two.test/x', isServer: true });
     expect(place('download', (folder) => { git(folder, 'config', 'lfs.pushurl', 'https://two.test/x'); git(folder, 'config', 'remote.origin.lfsurl', 'https://three.test/x'); })).toEqual({ at: 'https://three.test/x', isServer: true });
+  });
+
+  it('is not the push server of a remote that .lfsconfig names, which git-lfs ignores there', () => {
+    const named = ['remote.origin.lfspushurl', 'https://two.test/x'];
+    expect(place('upload', (folder) => { git(folder, 'config', '--file', path.join(folder, '.lfsconfig'), ...named); })).toEqual({ at: 'https://forge.test/a/b.git', isServer: false });
+    expect(place('upload', (folder) => { git(folder, 'config', ...named); })).toEqual({ at: 'https://two.test/x', isServer: true });
   });
 
   it('is read from the staged .lfsconfig where a checkout has not written it yet', () => {

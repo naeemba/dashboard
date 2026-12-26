@@ -2,6 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { realPlace } from '../app/real-path';
 import { SAFE_GIT } from '../app/git';
+import { LFS_SERVER } from './address';
 import { PUSH } from './git-words';
 import { lendObjects } from './lent-objects';
 import { answerOf } from './run-outside';
@@ -47,8 +48,6 @@ export type OutsideRepository = {
   remove(): void;
 };
 
-// Where Git LFS keeps its files when that is not the remote itself.
-const LFS_SERVER = /^(lfs\.(push)?url|remote\..+\.lfs(push)?url)$/;
 const SUBMODULE = /^submodule\..+\.url$/;
 const ADDRESS = /^(remote\..+\.(url|pushurl)|submodule\..+\.url)$/;
 const isAddress = (key: string): boolean => ADDRESS.test(key) || LFS_SERVER.test(key);

@@ -4,7 +4,7 @@ import { open } from 'node:fs/promises';
 import path from 'node:path';
 import { createInterface } from 'node:readline';
 import { failureText } from '../../shared/errors/failure';
-import { sshPlace } from './address';
+import { LFS_SERVER, sshPlace } from './address';
 import { callApp } from './call-app';
 import type { DoorRequest } from './door-protocol';
 import { writeTo } from './frames';
@@ -22,21 +22,22 @@ type Asked =
 
 // The servers for Git LFS that a file of settings names. The last of a name counts, as for git.
 function serversIn(git: RealGit, ...file: string[]): Map<string, string> | null {
-  const found = git.tryAnswer('config', ...file, '-z', '--get-regexp', String.raw`^(lfs\.(push)?url|remote\..*\.lfs(push)?url)$`);
+  const found = git.tryAnswer('config', ...file, '-z', '--get-regexp', LFS_SERVER.source);
   return found === null ? null : new Map(found.split('\0').filter(Boolean).map((entry) => [entry.slice(0, entry.indexOf('\n')), entry.slice(entry.indexOf('\n') + 1)]));
 }
 
 // What git-lfs reads after git's own settings: the file, or where there is none the one in git.
-function committedServers(git: RealGit): Map<string, string> | null {
+function committedServers(git: RealGit): [string, string][] {
   const top = git.tryAnswer('rev-parse', '--show-toplevel');
   const file = path.join(top ?? '', '.lfsconfig');
-  if (top !== null && existsSync(file)) return serversIn(git, '--file', file);
-  return serversIn(git, '--blob', ':.lfsconfig') ?? serversIn(git, '--blob', 'HEAD:.lfsconfig');
+  const named = top !== null && existsSync(file) ? serversIn(git, '--file', file) : serversIn(git, '--blob', ':.lfsconfig') ?? serversIn(git, '--blob', 'HEAD:.lfsconfig');
+  // git-lfs takes this one from git's own settings only.
+  return [...named ?? []].filter(([name]) => !name.endsWith('.lfspushurl'));
 }
 
 // The server git-lfs would go to, by its own rules: one that a setting names, or the remote's own.
 export function lfsPlace(git: RealGit, operation: Lfs['operation'], remote: string): Pick<Lfs, 'at' | 'isServer'> {
-  const named = new Map([...committedServers(git) ?? [], ...serversIn(git) ?? []]);
+  const named = new Map([...committedServers(git), ...serversIn(git) ?? []]);
   const isPush = operation === 'upload';
   const names = [...(isPush ? ['lfs.pushurl'] : []), 'lfs.url', ...(isPush ? [`remote.${remote}.lfspushurl`] : []), `remote.${remote}.lfsurl`];
   const server = names.map((name) => named.get(name)).find((one) => one !== undefined);

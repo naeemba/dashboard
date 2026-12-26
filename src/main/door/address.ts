@@ -11,6 +11,9 @@ export function splitHost(host: string): { user: string; name: string } {
   return { user: host.slice(0, end), name: host.slice(end) };
 }
 
+// The git settings that name a server for the files of Git LFS, where that is not the remote itself.
+export const LFS_SERVER = /^(lfs\.(push)?url|remote\..+\.lfs(push)?url)$/;
+
 const SSH_URL = /^(ssh|git\+ssh|ssh\+git):\/\//i;
 
 // Null for one git reaches without a sign-in of the person's (a folder, git://), or by a helper of its own.
