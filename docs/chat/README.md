@@ -85,35 +85,31 @@ puts it back; kills one straight after another join into one, the yank-pop key
 straight after a yank swaps it for the kill before, and undo takes any of them
 back.
 
-Enter sends what is in the box and Shift+Enter starts a new line; you can send
-while Claude is working: the message waits grey under the conversation until the
-turn gets to it, and Up in the empty box takes the last one waiting back to
-edit. Paste an image or drop one on the screen to attach it; any other file or
-folder dropped goes in the box as an @ mention, so Claude reads it — a thumbnail
-of each sits over the box, up to 5 MB of images a prompt. The x on a hovered
-thumbnail takes that one off, and Backspace in an empty box takes the last one
-off. From the keyboard, the attachments key (Alt+D) selects the last thumbnail:
-the arrows walk them, Delete or Backspace takes the selected one off (Delete
-keeps the place, Backspace steps back, as a caret does;
-`chat-attachment-keys.ts` decides), Enter shows it full size, and Escape goes
-back to the box, as it does once the last one is gone (to a waiting permission
-ask instead, when one is open). A click on an image, or the image key, shows
-it full size: the selected entry's first one, or with nothing selected the first
-one attached. Write @ and a path to point Claude at a file; @ opens a list of
-the project's files that narrows as you type, ranked as quick open ranks them
-(docs/keys), and Tab or Enter puts the one picked in the box. A PDF mentioned
-that way shows as a [PDF File] tile with its name, and so does one Claude
-reads, once its Read call is unfolded; a click or the image key opens it in the
-built-in PDF viewer, Escape puts it away, and one missing or over 5 MB says so
-on the tile. A file link to a PDF opens it in its Files tab, in the same viewer
-under the same limit (docs/drawer). Up and Down on the box's top or bottom row, as it draws
-them, so a long prompt that wraps still walks row by row, bring back the prompts sent before, the
-stash key empties the box and Up brings the draft back first (the last 10 stashed), and the history
-key searches every prompt sent in the project's 20 most recent conversations, the terminal's too,
-and puts the one picked in the box. After a turn Claude may suggest what you will ask next: it shows
-grey in the empty box, Tab puts it there to edit or send, and typing anything else replaces it. The
-editor key opens what is in the box in the project's nvim; save it there and come back, and the box
-holds what you saved.
+A comment on a line of the changes panel is a chip over the box and goes with
+what you send (drawer-decision-16). Enter sends what is in the box and Shift+Enter starts a new
+line; you can send while Claude is working: the message waits grey under the conversation until the
+turn gets to it, and Up in the empty box takes the last one waiting back to edit. Paste an image or
+drop one on the screen to attach it; any other file or folder dropped goes in the box as an @
+mention, so Claude reads it — a thumbnail of each sits over the box, up to 5 MB of images a prompt.
+The x on a hovered thumbnail takes that one off, and Backspace in an empty box takes the last one
+off. From the keyboard, the attachments key (Alt+D) selects the last thumbnail: the arrows walk
+them, Delete or Backspace takes the selected one off (Delete keeps the place, Backspace steps back,
+as a caret does; `chat-attachment-keys.ts` decides), Enter shows it full size, and Escape goes back
+to the box, as it does once the last one is gone (to a waiting permission ask instead, when one is
+open). A click on an image, or the image key, shows it full size: the selected entry's first one, or
+with nothing selected the first one attached. Write @ and a path to point Claude at a file; @ opens
+a list of the project's files that narrows as you type, ranked as quick open ranks them (docs/keys),
+and Tab or Enter puts the one picked in the box. A PDF mentioned that way shows as a [PDF File] tile
+with its name, and so does one Claude reads, once its Read call is unfolded; a click or the image
+key opens it in the built-in PDF viewer, Escape puts it away, and one missing or over 5 MB says so
+on the tile. A file link to a PDF opens it in its Files tab, in the same viewer under the same limit
+(docs/drawer). Up and Down on the box's top or bottom row, as it draws them, so a long prompt that
+wraps still walks row by row, bring back the prompts sent before, the stash key empties the box and
+Up brings the draft back first (the last 10 stashed), and the history key searches every prompt sent
+in the project's 20 most recent conversations, the terminal's too, and puts the one picked in the
+box. After a turn Claude may suggest what you will ask next: it shows grey in the empty box, Tab
+puts it there to edit or send, and typing anything else replaces it. The editor key opens what is in
+the box in the project's nvim; save it there and come back, and the box holds what you saved.
 
 A slash opens the list of commands, the same ones claude has in a pane: its own,
 your skills and the project's. The arrows walk it, Tab fills the box with the

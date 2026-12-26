@@ -127,7 +127,8 @@ its own side. In `main/`, only `main.ts` and `main/electron/` import Electron (a
   `projects.ts`, `picker.ts`, `close-project.ts` (asks main's project.close),
   `close-refusal.ts` (in `src/shared/panes/`), `chrome-bars.ts`, `status.ts`,
   `page-panes.ts` (a page's panes as its lists read them)
-- Restore: `session.ts`, `session-store.ts`
+- Restore: `session.ts`, `session-store.ts`, and in the window `session-keeper.ts` (when the
+  layout is saved, and the order a launch puts it back in)
 - What `process.env` holds before main builds on it: `launch-environment.ts` (the `.env`, then the
   SSH agent), `ssh-agent.ts` and its test (on Linux, an `SSH_AUTH_SOCK` missing or naming a gone
   socket is taken from `systemctl --user show-environment`, else a login shell started without the
@@ -365,9 +366,9 @@ on Windows `localhost` bound to `::1` alone while the window asked
 ## Open questions
 
 - `core.ts` is at 600 code lines, its ceiling, after the window, the notices and the quit
-  stayed behind in `main.ts`, which is at 94. `renderer.ts` is at 600, after the pane listeners
-  moved into `pane-output-wiring.ts`, the board's file listener into `board-wiring.ts` and the
-  notes' into `notes-wiring.ts`. A feature that adds code to `core.ts` or `renderer.ts` past its
-  ceiling needs a seam split out first (workflow-decision-1); the next one in `core.ts` is a
-  project's slot opening and closing (`spawnProject`, `restorePanes`, `startMainsWaitedOn`,
-  `placeProject` and `closeProjectSlot`), and in `renderer.ts` the session save and restore.
+  stayed behind in `main.ts`, which is at 94. `renderer.ts` is at about 590, after the pane
+  listeners moved into `pane-output-wiring.ts`, the board's file listener into `board-wiring.ts`,
+  the notes' into `notes-wiring.ts` and the session's save and restore into `session-keeper.ts`.
+  A feature that adds code to `core.ts` or `renderer.ts` past its ceiling needs a seam split out
+  first (workflow-decision-1); the next one in `core.ts` is a project's slot opening and closing
+  (`spawnProject`, `restorePanes`, `startMainsWaitedOn`, `placeProject` and `closeProjectSlot`).

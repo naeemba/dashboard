@@ -2,7 +2,7 @@ import { isRecord } from '../../shared/app/is-record';
 import type { NumberedLine } from '../../shared/drawer/changes';
 
 // A person's comments on the lines of a branch's diff, kept until they are sent to the agent in that
-// folder, and the message they go as (drawer-decision-14).
+// folder (drawer-decision-14); how they read there is comment-message.ts's.
 
 // `root` is the folder the branch is checked out in and `branch` its name, since a folder is switched from
 // one to another; empty on a detached HEAD. `name` the file's path from it. `from` and `to` are
@@ -51,19 +51,6 @@ export function quotedAt(comment: LineComment, lines: readonly NumberedLine[]): 
     if (nearest === null || away < nearest.away) nearest = { at: start + quote.length - 1, away };
   }
   return nearest?.at ?? null;
-}
-
-// The comments as one prompt: file by file, each with its place as `file:line`, the lines it is on quoted
-// as the diff had them, and what was said. The numbers may have moved since, and the message says so.
-export function commentsMessage(comments: readonly LineComment[], base: string): string {
-  const files = [...new Set(comments.map((comment) => comment.name))].sort();
-  const ordered = files.flatMap((name) => comments.filter((comment) => comment.name === name).sort((one, other) => one.from - other.from));
-  const said = ordered.map((comment) => [
-    `${comment.name}:${lineSpan(comment)}${comment.side === 'before' ? ` (removed, as numbered in ${base})` : ''}`,
-    ...comment.quote.map((line) => `> ${line}`),
-    comment.text,
-  ].join('\n'));
-  return [`My comments on this branch's changes against ${base}. Line numbers are from when I wrote each; go by the quoted lines:`, ...said].join('\n\n');
 }
 
 const isLine = (value: unknown): value is number => Number.isInteger(value) && (value as number) >= 0;

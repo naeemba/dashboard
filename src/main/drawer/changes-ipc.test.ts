@@ -14,11 +14,9 @@ function channels(overrides: Partial<ChangesMain> = {}) {
   const handlers = new Map<string, ChannelHandler>();
   const table = { handle: (name: string, handler: ChannelHandler) => { handlers.set(name, handler); } } as unknown as Channels;
   registerChanges(table, {
-    open: { call: async () => ({ output: 'started', index: 4 }) } as unknown as ChangesMain['open'],
     prompt: () => null,
     panes: { slotOfProject: () => 2, openPanes: () => [0, 1, 3], directoryOf: () => undefined, agentsAtWorkIn: () => [] },
     projectPath: () => undefined,
-    openProjects: () => ({ projects: [] }) as unknown as ReturnType<ChangesMain['openProjects']>,
     ...overrides,
   });
   return (name: string, ...rest: unknown[]): unknown => handlers.get(name)?.(LOCAL_SCREEN, ...rest);
@@ -42,17 +40,14 @@ describe('registerChanges', () => {
     expect(await ask('changes:pull', '/w', 'fix')).toMatchObject({ number: 7, url: 'https://example.com/7' });
   });
 
-  it('says which pane the comments went to, that there is none, or why they were not typed', async () => {
+  it('says whose the comments are, and which pane they were typed to or why not', async () => {
     const at = { slotOfProject: () => 2, openPanes: () => [], directoryOf: () => undefined, agentsAtWorkIn: () => ['2:3'] };
-    expect(await channels({ panes: at })('changes:comment', 2, '/w', 'why?', false)).toEqual({ pane: '2:3', opened: null });
-    expect(await channels()('changes:comment', 2, '/w', 'why?', false)).toEqual({ pane: null, opened: null });
-    expect(await channels({ panes: at, prompt: () => 'its shell is gone' })('changes:comment', 2, '/w', 'why?', false)).toEqual({ refused: 'its shell is gone' });
-  });
-
-  it('answers the pane it opened on them, with the pages as they are now', async () => {
+    expect(await channels({ panes: at })('changes:agent', 2, '/w', '2:0')).toEqual({ pane: '2:3' });
     const folder = temporaryFolder('dashboard-changes-ipc-');
-    const reply = await channels({ projectPath: () => folder })('changes:comment', 2, folder, 'why?', true);
-    expect(reply).toEqual({ pane: null, opened: { index: 4, open: { projects: [] } } });
+    expect(await channels({ projectPath: () => folder })('changes:agent', 2, folder, '2:0')).toEqual({ pane: '2:0' });
+    expect(await channels({ projectPath: () => folder })('changes:agent', 2, temporaryFolder('dashboard-changes-ipc-'), '2:0')).toHaveProperty('refused');
+    expect(await channels({ panes: at })('changes:comment', 2, '/w', 'why?', '2:0')).toEqual({ pane: '2:3' });
+    expect(await channels({ panes: at, prompt: () => 'its shell is gone' })('changes:comment', 2, '/w', 'why?', '2:0')).toEqual({ refused: 'its shell is gone' });
   });
 
   it('refuses VS Code where there is no code command', async () => {

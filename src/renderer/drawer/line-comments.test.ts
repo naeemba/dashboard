@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parseDiff } from '../../shared/drawer/changes';
-import { commentsMessage, keptComments, linesPlace, lineSpan, parseComments, SENT_KEPT, unsentIn, type LineComment } from './line-comments';
+import { keptComments, linesPlace, lineSpan, parseComments, SENT_KEPT, unsentIn, type LineComment } from './line-comments';
 
 const comment = (over: Partial<LineComment> = {}): LineComment => ({
   id: 'c1', root: '/w/fix', branch: 'fix', name: 'src/a.ts', side: 'after', from: 4, to: 4, quote: ['+four'], text: 'why four?', ...over,
@@ -15,22 +15,6 @@ describe('linesPlace', () => {
   it('names lines only removed by their numbers in the base, and no line as nothing', () => {
     expect(linesPlace(lines.slice(1, 2))).toEqual({ side: 'before', from: 4, to: 4, quote: ['-4'] });
     expect(linesPlace([])).toBeNull();
-  });
-});
-
-describe('commentsMessage', () => {
-  it('says each comment under its file and line with the lines quoted, file by file from the top', () => {
-    const sent = commentsMessage([
-      comment({ name: 'src/b.ts', from: 9, to: 9, quote: ['+b'], text: 'second file' }),
-      comment({ from: 7, to: 8, quote: [' x', '+y'], text: 'two lines\nof words' }),
-      comment({ from: 2, to: 2, side: 'before', quote: ['-old'], text: 'keep this' }),
-    ], 'origin/main');
-    expect(sent).toBe([
-      'My comments on this branch\'s changes against origin/main. Line numbers are from when I wrote each; go by the quoted lines:', '',
-      'src/a.ts:2 (removed, as numbered in origin/main)', '> -old', 'keep this', '',
-      'src/a.ts:7-8', '>  x', '> +y', 'two lines', 'of words', '',
-      'src/b.ts:9', '> +b', 'second file',
-    ].join('\n'));
   });
 });
 

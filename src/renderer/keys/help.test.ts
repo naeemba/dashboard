@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BLURBS, BLURB_WORD_LIMIT, MODE_NAMES, UNBOUND_SHORTCUTS, helpSections } from './help';
+import { BLURBS, BLURB_WORD_LIMIT, DIFF_SHORTCUTS, MODE_NAMES, UNBOUND_SHORTCUTS, helpSections } from './help';
 import type { Shortcut } from './shortcut-rows';
 import { mapShortcut } from './shortcuts';
 import { ACTIONS, isSelfMatched, actionByName } from '../../shared/keys/actions';
@@ -94,7 +94,7 @@ describe('helpSections', () => {
   // The manager's terminals are a project's terminals in every key: its main is a Claude screen too,
   // and the section keys are not heard there, so the dialog does not list them.
   it('lists the manager\'s terminals as a project\'s, with no section keys', () => {
-    expect(titles('terminals', true)).toEqual(titles('terminals', false));
+    expect(titles('terminals', true)).toEqual(titles('terminals', false).filter((title) => title !== 'Changes'));
     const sectionKey = actionByName('section-previous')?.description;
     expect(sectionKey).toBeDefined();
     expect(rows('terminals', true).map((row) => row.action)).not.toContain(sectionKey);
@@ -113,7 +113,7 @@ describe('helpSections', () => {
           // A screen's unbound keys are read by the view itself, not the table this test is checking
           // against — they belong to `UNBOUND_SHORTCUTS`, and 'leaves a screen its own unbound keys'
           // below checks those instead.
-          if (UNBOUND_SHORTCUTS[mode]?.some((row) => row.keys === shortcut.keys)) continue;
+          if (UNBOUND_SHORTCUTS[mode]?.some((row) => row.keys === shortcut.keys) || DIFF_SHORTCUTS.includes(shortcut)) continue;
           // The workers popup's and the drawer's Explorer's own keys, each matched by its view while it
           // holds the keyboard.
           if (ACTIONS.some((entry) => isSelfMatched(entry.scope) && entry.description === shortcut.action)) continue;
@@ -134,7 +134,9 @@ describe('helpSections', () => {
             const inkShowing = mode === 'notes';
             // The terminal panel's own keys are heard while it has the keyboard.
             const panelFocused = ACTIONS.some((entry) => entry.scope === 'panel' && entry.description === shortcut.action);
-            expect(mapShortcut(pressed, keyScreen(mac, { mode, onManagerPage, chatFocused, inkShowing, panelFocused })), `${mode}: ${text}`)
+            // And the changes' while theirs do.
+            const diffFocused = section.title === 'Changes';
+            expect(mapShortcut(pressed, keyScreen(mac, { mode, onManagerPage, chatFocused, inkShowing, panelFocused, diffFocused })), `${mode}: ${text}`)
               .not.toBeNull();
           }
         }
@@ -146,7 +148,7 @@ describe('helpSections', () => {
   // The day one of these is given a row in the table, the view stops receiving it and nothing else
   // says so.
   it('leaves a screen its own unbound keys', () => {
-    for (const [mode, shortcuts] of Object.entries(UNBOUND_SHORTCUTS) as [Mode, Shortcut[]][]) {
+    for (const [mode, shortcuts] of [...Object.entries(UNBOUND_SHORTCUTS), ['terminals', DIFF_SHORTCUTS]] as [Mode, Shortcut[]][]) {
       for (const shortcut of shortcuts) {
         const stroke = parseBinding(shortcut.keys);
         if (stroke === null) continue;
@@ -157,7 +159,7 @@ describe('helpSections', () => {
           altKey: stroke.alt,
           shiftKey: stroke.shift,
         });
-        expect(mapShortcut(pressed, keyScreen(mac, { mode, onManagerPage: true })), `${mode}: ${shortcut.keys}`).toBeNull();
+        expect(mapShortcut(pressed, keyScreen(mac, { mode, onManagerPage: true, diffFocused: shortcuts === DIFF_SHORTCUTS })), `${mode}: ${shortcut.keys}`).toBeNull();
       }
     }
   });

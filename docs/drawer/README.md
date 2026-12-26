@@ -8,8 +8,9 @@ taken off it, each with what its last report said; Explorer lists the project's
 files as a tree, every file and folder read a folder at a time, those git
 ignores dimmed, or on the manager's page the files under `~/.dashboard` and
 `~/.claude`. On a project page Explorer shows the checkout or one of its
-worktrees, the files its branch changed coloured, and a changed file opens on its
-diff, whose lines take comments that go to the branch's agent (drawer-decision-14).
+worktrees, the files its branch changed coloured. A changed file opens on its diff in the
+[changes panel](#the-changes-panel), beside the worker, whose lines take comments that go to the
+branch's agent (drawer-decision-14, drawer-decision-15).
 The tools are rows of `DRAWER_TOOLS`, each with
 its own key. Open, the panel pushes the page to its right; closed, only the rail
 is left. The panel's right edge, or a pair of keys, makes it wider or narrower, and
@@ -19,6 +20,18 @@ object and array foldable, any other text highlighted with its lines numbered, a
 PDF in Chromium's own viewer. Quick open (Ctrl+P, docs/keys) and a Claude screen's file link open
 one there too. The manager's page has no Files view, and its files open in the same viewer over the
 page.
+
+## The changes panel
+
+Cmd+D (Ctrl+Shift+R off a mac, keys-decision-9) opens a branch's changes to the right of a project's
+terminals, and closes them; so does the branch button on a worker's frame. The panel has the branch,
+its pull request and the changed files at the top, each with its A, M or D and its lines added and
+removed, and under them every file's diff, one after another. It follows the focused worker as
+Explorer does, and shows on the terminals view alone.
+
+A diff is drawn in one column or split, the old code left and the new right; the choice is kept
+across a restart. While the panel has the keyboard no key of the terminals view is heard (the `diff`
+scope), so Escape goes back to the pane rather than stopping its turn.
 
 ## Files
 
@@ -36,10 +49,18 @@ Folders: `src/main/drawer/`, `src/renderer/drawer/`, `src/shared/drawer/`.
   `changes-ipc.ts`; on screen `explorer-changes.ts` (the rows over the tree, the
   changed-only tree, which folder Explorer stands in), `explorer-branch.ts` (when each is
   read again), `explorer-rows-view.ts`
-- A diff and its comments: `diff-rows.ts` (its rows, keys, changes and ranges),
-  `diff-viewer.ts`, `line-comments.ts` (a comment, and the message they are sent as),
-  `comment-store.ts` (kept in the window's storage), `send-comments.ts`; the sending is
-  pane.comment (`actions/pane/comment.ts`)
+- The changes panel: `diff-panel.ts`, `diff-panel-rows.ts` (its rows and the list's keys),
+  `diff-stack.ts` (the diffs in one scroll: when each is read, where the keys land),
+  `diff-layout.ts` (split or one column, kept), `diff-panel.css`, its keys in
+  `src/shared/keys/diff-actions.ts`
+- A viewer drawn into the page, a Files tab or a file of the changes panel: `sheet-host.ts`
+- A diff and its comments: `diff-rows.ts` (its rows, keys, changes, ranges and split halves),
+  `diff-chunks.ts` (the stretches drawn only near the view, drawer-decision-17),
+  `diff-viewer.ts`, `line-comments.ts` (a comment), `comment-store.ts` (kept in the window's
+  storage), `comment-message.ts` (a chip's words, and the comments written out), `comment-chips.ts`
+  (which pane each is for), `comment-chip-strip.ts` (the chips over a box or in a pane's foot),
+  `comment-chips.css`, `send-comments.ts`; whose they are, and typing them to a terminal, is
+  `actions/pane/comment.ts`
 - How a file is opened, from Explorer, quick open or a link: `file-doors.ts`
 - The width: `drawer-edge.ts` (its bounds and where it is measured), over
   `src/renderer/app/edge-size.ts` (a size kept, held to a least and a share, stepped) and
@@ -162,29 +183,63 @@ Folders: `src/main/drawer/`, `src/renderer/drawer/`, `src/shared/drawer/`.
   They are read again every 10 seconds, the pull request every minute.
 - Given Explorer, when you press Alt+C or Enter on `Show changed files only`, then the
   tree is the changed files alone, its folders open; again, every file comes back.
-- Given a changed file, when you press Enter on it, then its tab shows the diff from the
-  base, the number before and after beside each line. The arrows walk the lines, N and P
-  the changes, F opens the whole file and O VS Code at the line; Enter on the Edit row
-  opens nvim. Enter on a changed submodule shows the commit it moved to, and Right opens
-  its folder. An image, a PDF or a file with no changed line to show opens as itself.
+- Given a changed file in Explorer, when you press Enter on it, then the changes panel opens at
+  its diff from the base, the number before and after beside each line, and the keyboard stays in
+  Explorer. Enter on a changed submodule shows the commit it moved to, and Right opens its folder.
+- Given a project's terminals, when you press Cmd+D, then the changes of the focused worker's
+  branch open right of them with the keyboard on the file list, and the panes are narrower; again,
+  they close and the keyboard is back on the pane. On any other view it goes to the terminals first.
+- Given a worker, when you click the branch button on its frame, then its changes open beside it,
+  or close if they are what is showing.
+- Given the changes panel, when you focus another worker, then it shows that worker's worktree;
+  focusing main leaves it. When the page, the view or the project changes and you come back, then it
+  is scrolled where it was.
+- Given the file list, when you click a file or press Enter on it, then the panel scrolls to its
+  diff and the keyboard is in it. The arrows walk the lines and go on into the next file, N and P
+  walk the changes, F opens the whole file, O or Alt+V VS Code at the line, Enter on the file's row
+  nvim, Tab goes between the list and the diff, and Escape back to the pane.
+- Given a diff, when you press T, or Enter on the layout's row, then old and new are side by side,
+  a changed line beside the one it replaced; again, one column. The next launch opens on the same.
+- Given the panel, when you drag its left edge or press Alt+= or Alt+-, then it is wider or
+  narrower, and keeps that width across a restart.
+- Given a diff in sight whose file changes, then it is read again within 10 seconds, and a comment
+  being typed is left alone. An image is shown as itself; a file with no line to compare says why.
 - Given a line of a diff, when you press C or click the + in its gutter, then a box opens
   under it: Enter keeps the comment, Shift+Enter starts a line, Escape drops what was
   typed. V, or a Shift click, chooses a range first. Enter on a comment not sent yet edits
   it, and Delete, there or on its row in Explorer, removes it. That row is under the file,
   or over the tree with the file's name when the file has no row there.
-- Given a comment's row in Explorer, when you press Enter on it, then its file's diff opens on
+- Given a comment's row in Explorer, when you press Enter on it, then the changes panel opens on
   the comment, under its lines wherever they are now, with their numbers now.
-- Given comments waiting, when you press S on the diff, or Alt+S or Enter on `Send to
-  agent` in Explorer, then the agent at work in that folder gets them all as one prompt,
-  each with its file, lines and the code quoted, the keyboard goes to its pane, and the
-  comments stay, marked sent. With no agent there you are asked whether to start one on
-  them; Escape keeps them waiting. With several there they go to the focused one, and
-  with none of them focused nothing is sent and you are told which to choose from. An agent
-  on this project's page is taken over one on another's. Text that could not be typed leaves
-  them waiting too.
+- Given a comment, when Enter keeps it, then it is a chip over the message box of the agent at work
+  in that folder, or of main when none is: the file's name, the line and your words, cut short.
+  Several stand in the order written, and what you type in the box is left alone.
+- Given a chip, when you point at it, click it, or select it with the attachments key (Alt+D, again
+  to go on from the images), then the file, lines, quoted code and comment show over it. The arrows
+  walk the chips; the x, Delete, or Backspace in the empty box deletes the comment, in the panel
+  too. One edited in the panel changes on its chip.
+- Given chips, when you press Enter in the box, S on the diff, or Alt+S or Enter on `Send to agent`
+  in Explorer, then what you typed goes with every comment written out under it, asking for an
+  answer to each in order, headed by its comment. They stay in the panel, marked sent. Each names
+  its branch, and to main its folder too. S, Alt+S and the row also take the keyboard to the pane,
+  and take in comments from before a restart, which have no chip yet.
+- Given a slash command in the box, then it goes alone and the chips stay; S says so instead.
+- Given a message taken back with Up before it was read, then your words are in the box and the
+  comments are chips again.
+- Given a worker running in a terminal, then its chips are at the foot of its pane, and its prompt
+  holds nothing of them. The arrow at their end types all of them out to it as one prompt, S those
+  of the branch checked out there now; Enter in the prompt sends only what is typed there.
+- Given a worker closed with chips on it, then its comments wait in the panel, and the next pane
+  given its number has none of them.
+- Given a comment half typed, when you switch to another project, then it is a chip on its own
+  project's agent: the other project's main never gets it.
+- Given several agents in the folder, then the focused one gets them. With none of them focused
+  a comment gets no chip and is not sent, and you are told which to choose from. An agent on this
+  project's page is taken over one on another's. Text that could not be typed leaves them waiting.
 - Given VS Code's `code` command on this machine, when you press Alt+V, then it opens the
   highlighted file, a comment's at its line, and Enter on `Open in VS Code` the folder.
-  Without `code`, on Windows, or in a window on another machine, the row is not there.
+  Without `code`, on Windows, or in a window on another machine, the row is not there. In the
+  Files view Alt+V opens the file in front. On a Claude screen it is the summary view's key.
 - Given the Files view, when you press Ctrl+Tab or Ctrl+Shift+Tab, Ctrl+W
   (Cmd+W), or Ctrl+Shift+T (Cmd+Shift+T), then the next or previous tab comes
   forward, the tab in front closes, or the last one closed opens again where it
@@ -248,8 +303,8 @@ Folders: `src/main/drawer/`, `src/renderer/drawer/`, `src/shared/drawer/`.
   the file scrolls; Escape closes nothing there.
 - Given a file's tab, when you press Enter or click its Edit row at the top, then
   the file opens in the project's nvim. With nvim turned off a tab read
-  from then on has no such row, a diff's included. A tab already open keeps what it
-  was drawn with, the row or none, until its file is opened again.
+  from then on has no such row, and a diff's row in the changes panel opens the file in Files. A tab
+  already open keeps what it was drawn with, the row or none, until its file is opened again.
 - Given the viewer over the manager's page, when you press Escape or click the
   dark margin, then the viewer goes and the keyboard is back in the drawer's
   filter.

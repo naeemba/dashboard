@@ -7,6 +7,7 @@ import type { AgentPanePush, ChatContent, DashboardBridge, ChatPreferences } fro
 import { createAskPanel } from './chat-ask-view';
 import { createAttachments } from './chat-attachments';
 import { createLogView } from './chat-log-view';
+import { createChipStrip } from '../drawer/comment-chip-strip';
 import { openTilePdf } from './chat-pdf';
 import { createPromptEditor } from './chat-prompt-editor';
 import { createPromptBox } from './chat-prompt-view';
@@ -93,6 +94,8 @@ export type ChatView = {
   // The keys an agent's screen does not answer, as its agent offers nothing for them. Left out for the
   // Claude screen, which has every one.
   lacks?(): ReadonlySet<ChatCommand>;
+  // Its message box, for another view that sends what is in it: a diff's comments (send-comments.ts).
+  box: { text(): string; submit(): void };
   // When the session last sent this screen anything, 0 before it has: the age on its manager row.
   lastEventAt(): number;
 };
@@ -120,11 +123,13 @@ export function createChatView(options: ChatViewOptions): ChatView {
   const ask = createAskPanel(answer, bridge.openExternal);
   const box = createPromptBox({
     commands: () => bridge.chatCommands(slot), files: () => bridge.chatFiles(slot), sent: () => sentPrompts(transcript.entries),
-    withdraw, send, dropAttachment: () => attachments.dropLast(),
+    withdraw, send, dropAttachment: () => { if (attachments.list().length > 0) attachments.dropLast(); else chips.dropLast(); },
   });
   const prompt = box.element;
   prompt.placeholder = PLACEHOLDER;
   const attachments = createAttachments(element, prompt, bridge, options, () => focus());
+  // The comments made on a diff for this session, which go with the next prompt.
+  const chips = createChipStrip(options.paneId, () => focus());
   const activity = document.createElement('div');
   activity.className = 'chat-working';
   activity.hidden = true;
@@ -138,7 +143,7 @@ export function createChatView(options: ChatViewOptions): ChatView {
   const tasks = createTaskStrip({ open: agents.open, stop, stopKey: () => options.binding('claude-task-stop') }, () => focus());
   const queue = createQueueStrip();
   const editor = createPromptEditor(bridge, slot, prompt, options);
-  element.append(log.element, queue.element, tasks.element, activity, ask.element, box.menu, attachments.element, prompt, foot);
+  element.append(log.element, queue.element, tasks.element, activity, ask.element, box.menu, attachments.element, chips.element, prompt, foot);
 
   let transcript: Transcript = EMPTY_TRANSCRIPT;
   let lastEventAt = 0;
@@ -272,7 +277,7 @@ export function createChatView(options: ChatViewOptions): ChatView {
 
   function send(): void {
     let text = prompt.value.trim();
-    if (!text && attachments.list().length === 0) return;
+    if (!text && attachments.list().length === 0 && chips.count() === 0) return;
     const own = screenCommand(text);
     if (own) {
       box.empty(text);
@@ -280,17 +285,19 @@ export function createChatView(options: ChatViewOptions): ChatView {
       if (rest === null) return;
       text = rest;
     }
+    const going = chips.leave(text);
     const content: ChatContent = [
       ...attachments.list().map((picture) => ({
         type: 'image' as const,
         source: { type: 'base64' as const, media_type: picture.mediaType as ImageType, data: picture.data },
       })),
-      ...(text ? [{ type: 'text' as const, text }] : []),
+      ...(going.text ? [{ type: 'text' as const, text: going.text }] : []),
     ];
     // Main sends the prompt back to every screen, this one included, as a `prompt` event.
     bridge.chatSend(slot, content);
     box.askAgain();
     box.empty(text);
+    going.settled(true);
     attachments.clear();
     log.forgetSelection();
     log.toEnd();
@@ -302,13 +309,14 @@ export function createChatView(options: ChatViewOptions): ChatView {
   // One at a time: an Up pressed again before main answers would ask to withdraw the same prompt.
   let withdrawing = false;
   function withdraw(): boolean {
-    const waiting = withdrawable(transcript.queued, prompt.value, attachments.list().length);
+    const waiting = withdrawable(transcript.queued, prompt.value, attachments.list().length + chips.count());
     if (!waiting || withdrawing) return waiting !== null;
     withdrawing = true;
     bridge.chatWithdraw(slot, waiting.id).finally(() => { withdrawing = false; }).then((withdrawn) => {
       if (!withdrawn) return options.onNotice('Claude has already read that message.');
       const parts = promptParts(waiting.content);
-      prompt.value = prompt.value ? `${prompt.value}\n${parts.text}` : parts.text;
+      const text = chips.back(parts.text);
+      prompt.value = prompt.value ? `${prompt.value}\n${text}` : text;
       attachments.add(parts.images);
     }, (error: unknown) => options.onError(`Message not withdrawn: ${failureText(error)}`));
     return true;
@@ -400,6 +408,7 @@ export function createChatView(options: ChatViewOptions): ChatView {
 
   return {
     element,
+    box: { text: box.ownText, submit: send },
     question: () => (asks.length > 0 ? rowTitle(asks[0]) : null),
     seen,
     questionLines: () => (asks.length > 0 ? rowLines(asks[0]) : []),
@@ -446,7 +455,7 @@ export function createChatView(options: ChatViewOptions): ChatView {
     },
     runCommand(command) {
       if (runBoxCommand(command, {
-        log, box, attachments, editor, notices: options, focus, suggestion: transcript.suggestion, isAside: tasks.holdsKeyboard,
+        log, box, attachments, chips, editor, notices: options, focus, suggestion: transcript.suggestion, isAside: tasks.holdsKeyboard,
         // Always sent: this screen may not know of a turn another one started, and interrupting an idle
         // session does nothing.
         interrupt: () => bridge.chatInterrupt(slot), earlier: () => bridge.chatHistory(slot), own: () => sentPrompts(transcript.entries),

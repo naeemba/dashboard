@@ -165,7 +165,7 @@ body *:not(.xterm, .xterm *) {
    would be fitted a row too tall. The basis takes the padding off instead (the frame's row on top, the
    foot below), so each worker's whole box is its weight of a third of the list. */
 .workers > .pane {
-  --pane-foot: var(--frame-edge);
+  --pane-foot: calc(var(--frame-edge) + var(--comments-row, 0px));
   position: relative;
   flex: var(--weight, 1) 0 calc(100% / 3 * var(--weight, 1) - var(--frame-row) - var(--pane-foot));
 }
@@ -173,7 +173,7 @@ body *:not(.xterm, .xterm *) {
 /* Room at the foot for the edge, so the terminal and the screen end above it. A folded bar is one
    fixed height wherever it sits. */
 .view-terminals:not(.zoom) .workers > .pane:not(.folded):has(> .pane-resize:not([hidden])) {
-  --pane-foot: var(--pane-edge);
+  --pane-foot: calc(var(--pane-edge) + var(--comments-row, 0px));
 }
 
 /* What the pointer takes hold of: the worker's line and the room above it. */

@@ -1,82 +1,185 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DashboardBridge, Refused } from '../../shared/app/bridge';
-import type { CommentReply } from '../../shared/drawer/changes';
+import type { CommentAgent } from '../../shared/drawer/changes';
 import { nextTurn } from '../../shared/testing/until';
 import type { Page } from '../app/page';
+import type { ChatView } from '../chat/chat-view';
 import type { LineComment } from './line-comments';
 
-// The sheet's question answered from here, and the comments kept here rather than in the window's storage.
-const asked: string[] = [];
-let answer = false;
-vi.mock('../app/overlay', () => ({ confirmOverlay: async (question: string) => { asked.push(question); return answer; } }));
-const waiting: LineComment = { id: 'c1', root: '/w', branch: 'fix', name: 'a.ts', side: 'after', from: 1, to: 1, quote: ['+a'], text: 'why?' };
-const store = vi.hoisted(() => ({ comments: [] as unknown[], sent: [] as unknown[] }));
-vi.mock('./comment-store', () => ({ diffComments: { all: () => store.comments, markSent: (sent: unknown[]) => store.sent.push(...sent) } }));
-
+// The window's storage kept here.
+const kept = vi.hoisted(() => {
+  const items = new Map<string, string>();
+  const localStorage = { getItem: (key: string) => items.get(key) ?? null, setItem: (key: string, value: string) => void items.set(key, value) };
+  Object.assign(globalThis, { window: { localStorage } });
+  return items;
+});
+const { diffComments } = await import('./comment-store');
+const { paneChips } = await import('./comment-chips');
 const { commentSender } = await import('./send-comments');
 
-const page = { slot: 0, focused: 0 } as Page;
-const NOBODY: CommentReply = { pane: null, opened: null };
+const comment = (id: string, over: Partial<LineComment> = {}): LineComment => ({
+  id, root: '/w', branch: 'fix', name: `${id}.ts`, side: 'after', from: 1, to: 1, quote: ['+a'], text: `why ${id}?`, ...over,
+});
+const page = { slot: 0, focused: 0, project: { name: 'api', path: '/api' } } as Page;
 
-function sender(...replies: (CommentReply | Refused)[]) {
-  const sendComments = vi.fn<DashboardBridge['sendComments']>(async () => replies.shift() ?? NOBODY);
-  const said: string[] = [];
-  const landed: number[] = [];
-  const send = commentSender({
-    bridge: { readChanges: async () => ({ branch: 'fix', base: 'origin/main', files: [] }), sendComments },
-    landed: (_page, index) => landed.push(index), report: (message) => said.push(message), notice: (message) => said.push(message),
-  });
-  const press = async (times = 1): Promise<void> => {
-    for (let each = 0; each < times; each += 1) send(page, '/w');
-    await nextTurn();
+// A screen's message box, sent as chat-view.ts sends it, its messages kept.
+function messageBox(pane: string, typed = '', { refuses = false } = {}) {
+  const sent: string[] = [];
+  const box: ChatView['box'] = {
+    text: () => typed,
+    submit() {
+      const message = paneChips.leave(pane, typed);
+      if (!refuses) sent.push(message.text);
+      message.settled(!refuses);
+    },
   };
-  return { send: press, sendComments, said, landed };
+  return { box, sent };
 }
 
+function sender(boxes: Record<string, ChatView['box'] | undefined>, first: CommentAgent | Refused) {
+  const at = { agent: first };
+  const typed = vi.fn<DashboardBridge['sendComments']>(async () => at.agent);
+  const said: string[] = [];
+  const landed: number[] = [];
+  const made = commentSender({
+    bridge: { readChanges: async () => ({ branch: 'fix', base: 'origin/main', files: [] }), commentAgent: async () => at.agent, sendComments: typed },
+    boxOf: (_page, pane) => boxes[pane],
+    landed: (_page, index) => landed.push(index), report: (message) => said.push(message), notice: (message) => said.push(message),
+  });
+  // As the diff viewer keeps one: in the store, then to its agent.
+  const put = async (...comments: LineComment[]): Promise<void> => {
+    for (const each of comments) {
+      diffComments.put(each);
+      made.copy(page, each);
+    }
+    await nextTurn();
+  };
+  const send = async (times = 1): Promise<void> => {
+    for (let each = 0; each < times; each += 1) made.send(page, '/w');
+    await nextTurn();
+  };
+  return { put, made, send, at, typed, said, landed };
+}
+
+const on = (pane: string): string[] => paneChips.on(pane).map(({ id }) => id);
+const waiting = (): string[] => diffComments.all().filter((each) => !each.sent).map(({ id }) => id);
+
 beforeEach(() => {
-  vi.stubGlobal('HTMLElement', class {});
-  vi.stubGlobal('document', { activeElement: null });
-  asked.length = 0;
-  answer = false;
-  store.comments = [waiting];
-  store.sent = [];
+  kept.clear();
+  for (const { id } of diffComments.all()) diffComments.remove(id);
 });
 
 describe('commentSender', () => {
-  it('sends once for the key pressed twice, marks them sent and goes to the pane', async () => {
-    const { send, sendComments, landed } = sender({ pane: '0:2', opened: null });
+  it('puts each comment on its agent\'s pane as it is written, and sends none', async () => {
+    const { box, sent } = messageBox('0:2');
+    const { put, said } = sender({ '0:2': box }, { pane: '0:2' });
+    await put(comment('a'), comment('b'));
+    expect([on('0:2'), sent, waiting(), said]).toEqual([['a', 'b'], [], ['a', 'b'], []]);
+  });
+
+  it('tells main which branch and folder they are on', async () => {
+    const { put } = sender({}, { pane: '0:0' });
+    await put(comment('a'), comment('b', { root: '/api/.worktrees/fix' }), comment('c', { root: '/api' }));
+    expect(['a', 'b', 'c'].map(paneChips.folderOf)).toEqual([{ branch: 'fix', folder: '/w' }, { branch: 'fix', folder: '.worktrees/fix' }, { branch: 'fix' }]);
+  });
+
+  it('sends the box once for the key pressed twice, the comments with it, and goes to the pane', async () => {
+    const { box, sent } = messageBox('0:2', 'First,');
+    const { put, send, landed } = sender({ '0:2': box }, { pane: '0:2' });
+    await put(comment('a'), comment('b'));
     await send(2);
-    expect(sendComments).toHaveBeenCalledTimes(1);
-    expect([store.sent, landed]).toEqual([[waiting], [2]]);
+    expect([sent.length, landed, waiting()]).toEqual([1, [2], []]);
+    expect(sent[0]).toMatch(/^First,\n\n[^]*### a\.ts:1[^]*### b\.ts:1/);
   });
 
-  it('leaves them waiting when they were refused, and sends again when asked again', async () => {
-    const { send, said, landed } = sender({ refused: 'its shell is gone' }, { pane: '0:2', opened: null });
+  it('takes them, and any kept from before a restart, to the agent that has the branch now', async () => {
+    const { box, sent } = messageBox('0:2');
+    const { put, send, at } = sender({ '0:2': box }, { pane: '0:0' });
+    diffComments.put(comment('old'));
+    await put(comment('a'));
+    at.agent = { pane: '0:2' };
     await send();
-    expect([store.sent, landed, said]).toEqual([[], [], ['The comments were not sent: its shell is gone']]);
-    await send();
-    expect(store.sent).toEqual([waiting]);
+    expect(sent[0]).toMatch(/### old\.ts:1, branch fix\n[^]*### a\.ts:1, branch fix\n/);
+    expect([on('0:0'), waiting()]).toEqual([[], []]);
   });
 
-  it('starts an agent only once told to', async () => {
-    const { send, sendComments } = sender(NOBODY, NOBODY, { pane: null, opened: { index: 4, open: {} as never } });
+  it('types them to a worker in a terminal', async () => {
+    const { put, send, typed, landed } = sender({}, { pane: '0:2' });
+    await put(comment('a'));
     await send();
-    expect([asked.length, store.sent, sendComments.mock.calls.map((call) => call[3])]).toEqual([1, [], [false]]);
-    answer = true;
+    expect(typed.mock.calls[0][2]).toMatch(/one by one[^]*### a\.ts:1/);
+    expect([landed, waiting()]).toEqual([[2], []]);
+  });
+
+  it('sends a terminal those of the branch checked out, and from its own button all it has', async () => {
+    const { put, made, send, typed } = sender({}, { pane: '0:2' });
+    await put(comment('a'), comment('old', { branch: 'before' }));
     await send();
-    expect([store.sent, sendComments.mock.calls.map((call) => call[3])]).toEqual([[waiting], [false, false, true]]);
+    expect([typed.mock.calls[0][2].includes('old.ts'), on('0:2')]).toEqual([false, ['old']]);
+    made.send(page, '/w', '0:2');
+    await nextTurn();
+    expect(typed.mock.calls[1][2]).toMatch(/### old\.ts:1, branch before\n/);
+    expect(waiting()).toEqual([]);
+  });
+
+  it('sends none behind a slash command in the box', async () => {
+    const { box, sent } = messageBox('0:0', '/model');
+    const { put, send, said } = sender({ '0:0': box }, { pane: '0:0' });
+    await put(comment('a'));
+    await send();
+    expect([sent, on('0:0'), said.at(-1)]).toEqual([[], ['a'], 'The comments were not sent: main\'s message box holds a command. Send or clear it first']);
+  });
+
+  it('leaves them waiting when refused', async () => {
+    const { put, send, at, typed, said } = sender({}, { refused: 'two are there' });
+    await put(comment('a'));
+    await send();
+    at.agent = { pane: '0:2' };
+    typed.mockResolvedValueOnce({ refused: 'its shell is gone' });
+    await send();
+    typed.mockRejectedValueOnce(new Error('the app is closing'));
+    await send();
+    expect(said).toEqual([
+      'The comment waits in api\'s changes: two are there', 'The comments were not sent: two are there',
+      'The comments were not sent: its shell is gone', 'The comments were not sent: the app is closing',
+    ]);
+    expect(on('0:2')).toEqual(['a']);
+  });
+
+  it('sends the new words of one reworded while no agent could have it', async () => {
+    const { box, sent } = messageBox('0:0');
+    const { put, send, at } = sender({ '0:0': box }, { pane: '0:0' });
+    await put(comment('a'));
+    at.agent = { refused: '/w is not in /shop' };
+    await put(comment('a', { text: 'reworded' }));
+    expect(waiting()).toEqual(['a']);
+    at.agent = { pane: '0:0' };
+    await send();
+    expect(sent[0]).toMatch(/reworded$/);
+  });
+
+  it('says they were sent only once the message with them in is out', async () => {
+    const { box } = messageBox('0:2', '', { refuses: true });
+    const { put, send, said } = sender({ '0:2': box }, { pane: '0:2' });
+    await put(comment('a'));
+    await send();
+    expect([said, on('0:2')]).toEqual([[], ['a']]);
+    paneChips.leave('0:2', '').settled(true);
+    expect([said, waiting()]).toEqual([['Comments sent to terminal 3'], []]);
   });
 
   it('names the project of an agent on another page, and stays on this one', async () => {
-    const { send, said, landed } = sender({ pane: '1:2', project: 'api.fix', opened: null });
+    const { box } = messageBox('1:2');
+    const { put, send, said, landed } = sender({ '1:2': box }, { pane: '1:2', project: 'api.fix' });
+    await put(comment('a'));
     await send();
-    expect([said, landed]).toEqual([['Comments sent to terminal 3 · api.fix'], []]);
+    expect([said, landed]).toEqual([['Comment added to terminal 3 · api.fix, to go with your next message', 'Comments sent to terminal 3 · api.fix'], []]);
   });
 
   it('sends nothing with no comment waiting', async () => {
-    store.comments = [{ ...waiting, sent: true }];
-    const { send, sendComments } = sender();
+    const { box, sent } = messageBox('0:2', 'a draft of mine');
+    const { send, said } = sender({ '0:2': box }, { pane: '0:2' });
     await send();
-    expect(sendComments).not.toHaveBeenCalled();
+    expect([sent, said]).toEqual([[], ['No comment is waiting to be sent']]);
   });
 });

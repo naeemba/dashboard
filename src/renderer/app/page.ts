@@ -5,8 +5,11 @@ import { createBoardView, type BoardView } from '../board/board-view';
 import { createBrowserView, listenForBrowsers, type BrowserView } from '../browser/browser-view';
 import type { DashboardBridge, PaneMark, Project, WorktreeEntry } from '../../shared/app/bridge';
 import { focusedBox } from '../chat/chat-line-editing';
+import { addPaneChips } from '../drawer/comment-chip-strip';
+import { paneChips } from '../drawer/comment-chips';
 import { createAgentView } from '../agents/agent-view';
 import { createChatView, type ChatView, type ChatViewOptions } from '../chat/chat-view';
+import type { OpenCode } from '../drawer/file-doors';
 import { createFilesView, type FilesView } from '../drawer/files-view';
 import type { LogView } from '../manager/log-view';
 import type { QueuesView } from '../manager/queues-view';
@@ -75,8 +78,11 @@ export type PageOptions = {
   showEditor(page: Page): void;
   // A file link on a Claude screen of the page: in a tab of its Files view, or over the manager's page.
   viewFile(page: Page, file: string, line?: number): void;
-  // The comments waiting on a branch's diff, sent to its agent (send-comments.ts).
-  sendComments(page: Page, root: string): void;
+  openCode: OpenCode;
+  // A worker's changes button: its branch's diffs beside it (diff-panel.ts).
+  toggleChanges(page: Page, index: number): void;
+  // The comments on the branch checked out in the folder, sent to its agent, from a worker's strip of them.
+  sendComments(page: Page, root: string, pane: string): void;
   // A worker's close button, which does what the close key does.
   closePane(page: Page, index: number): void;
   // Where every page's terminal panel shell is drawn (terminal-panel.ts).
@@ -116,6 +122,7 @@ function discardPane(id: string, pane: Pane): void {
   pane.element.remove();
   panesById.delete(id);
   markersById.delete(id);
+  paneChips.forget(id);
 }
 
 // Every pane of one slot, let go for good. What a closed project's panes need, and the maps are why it
@@ -124,6 +131,7 @@ function discardPane(id: string, pane: Pane): void {
 export function discardPanes(slot: number): void {
   chatsBySlot.delete(slot);
   mainNamesBySlot.delete(slot);
+  paneChips.forget(terminalId(slot, MAIN_INDEX));
   for (const [id, pane] of [...panesById]) if (paneFromId(id).slot === slot) discardPane(id, pane);
 }
 
@@ -214,10 +222,13 @@ export function focusedChat(page: Page): ChatView | undefined {
 // What a key pressed on the page is looked up by. A Claude screen's keys are heard while it holds the
 // terminals view's keyboard, and its box keeps the caret keys while it is typed in (keys-rule-3).
 export function screenOf(page: Page, keys: Settings['keys']): KeyScreen {
-  const chat = page.mode === 'terminals' ? focusedChat(page) : undefined;
+  // The diff panel stands beside the terminals and leaves `focused` on the pane it was opened from.
+  const diff = document.activeElement?.closest<HTMLElement>('.diff-panel') ?? undefined;
+  const chat = page.mode === 'terminals' && diff === undefined ? focusedChat(page) : undefined;
   return {
     keys, mode: page.mode, onManagerPage: !isProjectPage(page), project: page.project.path,
-    chatFocused: chat !== undefined, agentLacks: chat?.lacks?.() ?? null, inkShowing: page.inkShowing, panelFocused: panelHasKeyboard(page), boxTyping: focusedBox(chat?.element) !== null,
+    chatFocused: chat !== undefined, agentLacks: chat?.lacks?.() ?? null, inkShowing: page.inkShowing, panelFocused: panelHasKeyboard(page), diffFocused: diff !== undefined,
+    boxTyping: focusedBox(diff ?? chat?.element) !== null,
   };
 }
 
@@ -461,6 +472,12 @@ export function createPageBuilder(options: PageOptions): PageBuilder {
       const fold = button('collapse', 'Fold', () => toggleFold(page, index));
       // Named, so a folded bar turns its chevron and nothing else.
       fold.classList.add('pane-fold');
+      // Hidden where Files is off, by diff-panel.ts as that changes.
+      if (isProjectPage(page)) {
+        const changes = button('branch', 'Changes beside it', () => options.toggleChanges(page, index));
+        changes.classList.add('pane-changes');
+        controls.append(changes);
+      }
       controls.append(
         fold,
         button('reset', 'Close', () => options.closePane(page, index)),
@@ -642,6 +659,8 @@ export function createPageBuilder(options: PageOptions): PageBuilder {
     };
     if (pane.screen) container.addEventListener('focusin', arrive);
     else terminal.textarea?.addEventListener('focus', arrive);
+    // After onResize is listened to: chips already waiting take a row from the terminal at once.
+    if (isWorker(index) && !pane.screen) addPaneChips(pane, (root, from) => options.sendComments(page, root, from), arrive);
     // A worker's hooks. Blocked is a question waiting on you, so it rings the way a bell that turned
     // out to be a question does; done is drawn on the box and nothing more — main is the one it is
     // for, though the pane is marked done for you too: a report to read. The pane you are looking at is
@@ -825,9 +844,8 @@ export function createPageBuilder(options: PageOptions): PageBuilder {
       bridge: options.bridge,
       projectPath: project.path,
       edit: (path) => options.openFile(page, MAIN_INDEX, { path, start: 0, end: 0 }),
-      sendComments: (root) => options.sendComments(page, root),
+      openCode: options.openCode,
       onError: (message) => options.onError(`files:${slot}`, message),
-      onNotice: (message) => options.onNotice(`files:${slot}`, message),
       onChanged: options.onChanged,
     });
     views.files.append(page.files.element);

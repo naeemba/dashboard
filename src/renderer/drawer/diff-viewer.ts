@@ -1,31 +1,38 @@
 import { escapeHtml } from '../../shared/app/escape-html';
-import { parseDiff, type Hunk } from '../../shared/drawer/changes';
+import { parseDiff, type Hunk, type NumberedLine } from '../../shared/drawer/changes';
 import { fileLanguage } from '../../shared/drawer/drawer';
-import { commentsOn, unsentIn, type LineComment } from './line-comments';
+import { commentsOn, type LineComment } from './line-comments';
 import { icon } from '../app/icons';
 import { highlightCode } from '../chat/chat-markdown';
 import { isModified } from '../keys/shortcuts';
 import { diffComments } from './comment-store';
 import { FOLD_SIZE_LIMIT, splitLines } from './data-folds';
+import { diffChunks, guessedHeight, placeRows } from './diff-chunks';
+import { diffLayout } from './diff-layout';
 import {
-  commentHere, diffKey, diffKeysLine, diffRows, firstRow, lineNow, rowInSight, rowLeft, stepHunk, stepRow, type DiffRow,
+  commentHere, diffKey, diffRows, entryRow, firstRow, lineNow, rowInSight, splitPlaces, stepHunk, stepRow, type DiffKey, type DiffRow, type SplitPlace,
 } from './diff-rows';
-import { editRow, keysRow, type ViewerHost } from './doc-viewer';
+import type { ViewerHost } from './doc-viewer';
 
-// A file's changes on a branch in a Files tab, unified, each line with its number before and after
-// (drawer-decision-14). The keys walk the lines and the changes; C, or the + in a line's gutter, opens a
-// box under it to comment on it, or on the range V started. What a key does and where it lands is
-// diff-rows.ts's; the comments are comment-store.ts's, so Explorer lists the same ones.
+// A file's changes on a branch, one of those stacked in the diff panel (drawer-decision-15), in one column or old and
+// new side by side, each line with its number before and after. The keys walk the lines and the
+// changes; C, or the + in a line's gutter, opens a box under it to comment on it, or on the range V
+// started. What a key does and where it lands is diff-rows.ts's; the comments are comment-store.ts's,
+// so Explorer lists the same ones.
 export type DiffViewerPorts = {
-  // The file in nvim, null with nvim turned off.
-  edit: (() => void) | null;
-  // The file itself in a tab of its own.
-  openFile(line: number | null): void;
-  // Null where VS Code cannot be opened.
-  openCode: ((line: number | null) => void) | null;
-  // Every comment waiting on the branch, sent to its agent.
-  send(): void;
+  // The file in nvim.
+  edit(): void;
+  // A comment written or reworded, which is in the store.
+  kept(comment: LineComment): void;
+  // A key that asks for more than this file: the panel's to answer.
+  run(action: PanelAsk): void;
+  // Down past the last row, or on to the change after the last one, and up past the first.
+  cross(step: 1 | -1, byChange: boolean): void;
 };
+export type PanelAsk = Extract<DiffKey, 'back' | 'send' | 'split' | 'file' | 'code' | 'list'>;
+
+// Where the keys land in a diff come into: a comment on it, its first change, or the end it was entered by.
+export type DiffTarget = { comment?: LineComment } | { step: 1 | -1; byChange: boolean };
 
 // Each line highlighted within its own side of its hunk, so a comment or a string running over several
 // lines keeps its colour. Too much to highlight is drawn as written, as the data viewer does.
@@ -44,39 +51,72 @@ function highlighted(hunks: readonly Hunk[], language: string): Map<object, stri
 }
 
 // `line` is the one the keys are on. `keysInSight` puts them on that line of the file, or the first row
-// in sight, once the diff has been scrolled.
-export type DiffViewer = { line(): number | null; keysInSight(line: number | null): void };
+// in sight, once the diff has been drawn again. `typing` while a comment's box is open.
+export type DiffViewer = { line(): number | null; land(target: DiffTarget): void; keysInSight(line: number | null): void; typing(): boolean };
 
+// A stretch of the diff (diff-chunks.ts), and the height it keeps while it is not drawn.
+type Chunk = { element: HTMLElement; places: SplitPlace[]; height: number; isDrawn: boolean };
+
+// `top` is the row naming the file, stuck over its lines, and `scroller` what they scroll in.
 export function diffOverlay(
-  { name, root, branch, patch, comment: asked }: { name: string; root: string; branch: string; patch: string; comment?: LineComment }, ports: DiffViewerPorts, host: ViewerHost,
+  { name, root, branch, patch, top, scroller }: { name: string; root: string; branch: string; patch: string; top: HTMLElement; scroller: HTMLElement },
+  ports: DiffViewerPorts, host: ViewerHost,
 ): DiffViewer {
   const hunks = parseDiff(patch);
   const html = highlighted(hunks, fileLanguage(name));
   const ownComments = (): LineComment[] => commentsOn(diffComments.all(), root, branch).filter((comment) => comment.name === name);
   let drawnComments = ownComments();
-  const { edit } = ports;
-  let rows = diffRows(hunks, drawnComments, edit !== null);
-  let at = firstRow(rows, asked);
+  let rows = diffRows(hunks, drawnComments);
+  let at = firstRow(rows, undefined);
   let rangeFrom: number | null = null;
   // The box a comment is typed in, while it is open: `save` keeps what is in it.
   let box: { save(): void; focus(): void } | null = null;
-  // A comment changed elsewhere while a box was open: drawn once it closes.
+  // A comment or the layout changed elsewhere while a box was open: drawn once it closes.
   let isStale = false;
-  let items: HTMLElement[] = [];
+  let isSplit = diffLayout.isSplit();
+  // Each row's element, only while its stretch is drawn.
+  let items: (HTMLElement | undefined)[] = [];
+  let chunks: Chunk[] = [];
   let lit: HTMLElement[] = [];
 
-  const top = edit === null ? keysRow('') : editRow(name, '');
-  // Lit only while the keys are on it, which light() says.
-  top.classList.remove('highlighted');
-  const keysLine = edit === null ? top : top.querySelector('.drawer-detail');
+  // As far as a file is read ahead (diff-stack.ts), so a stretch is drawn before it is scrolled to.
+  const chunkSight = new IntersectionObserver((entries) => {
+    for (const { target, isIntersecting } of entries) {
+      const chunk = chunks.find(({ element }) => element === target);
+      if (chunk !== undefined) (isIntersecting ? drawChunk : dropChunk)(chunk);
+    }
+  }, { root: scroller, rootMargin: '100% 0px' });
+
   const body = document.createElement('div');
   body.className = 'data-viewer-text diff-text';
   const shown = document.createElement('div');
   shown.append(body);
 
   function lineElement(row: Extract<DiffRow, { kind: 'line' }>, index: number): HTMLElement {
+    const { line } = row;
     const item = document.createElement('div');
-    item.className = `data-line diff-line diff-${row.line.kind}`;
+    item.className = `data-line diff-line diff-${line.kind}`;
+    // Side by side, a line that did not change is on both.
+    if (isSplit && line.kind === 'same') {
+      item.classList.add('diff-pair');
+      item.append(...[line.before, line.after].map((number) => {
+        const half = document.createElement('div');
+        half.className = 'diff-half';
+        half.append(...lineParts(line, [number], item, index));
+        return half;
+      }));
+    } else item.append(...lineParts(line, isSplit ? [line.before ?? line.after] : [line.before, line.after], item, index));
+    // A Shift click chooses the lines from the one the keys are on, the mouse's V.
+    item.addEventListener('click', (event) => {
+      rangeFrom = event.shiftKey ? rangeFrom ?? at : null;
+      at = index;
+      light();
+    });
+    return item;
+  }
+
+  // A line's numbers, the + to comment on it, its sign and its code.
+  function lineParts(line: NumberedLine, numbers: (number | undefined)[], item: HTMLElement, index: number): HTMLElement[] {
     const add = document.createElement('span');
     add.className = 'diff-comment-add';
     add.textContent = '+';
@@ -90,18 +130,11 @@ export function diffOverlay(
     const code = document.createElement('span');
     code.className = 'data-code';
     code.dir = 'auto';
-    code.innerHTML = html.get(row.line) ?? '';
+    code.innerHTML = html.get(line) ?? '';
     const sign = document.createElement('span');
     sign.className = 'diff-sign';
-    sign.textContent = { same: '', added: '+', removed: '−' }[row.line.kind];
-    item.append(numberElement(row.line.before), numberElement(row.line.after), add, sign, code);
-    // A Shift click chooses the lines from the one the keys are on, the mouse's V.
-    item.addEventListener('click', (event) => {
-      rangeFrom = event.shiftKey ? rangeFrom ?? at : null;
-      at = index;
-      light();
-    });
-    return item;
+    sign.textContent = { same: '', added: '+', removed: '−' }[line.kind];
+    return [...numbers.map(numberElement), add, sign, code];
   }
 
   function commentElement({ comment, span }: Extract<DiffRow, { kind: 'comment' }>, index: number): HTMLElement {
@@ -145,27 +178,94 @@ export function diffOverlay(
     return header;
   }
 
+  // Drawing scrolls nothing: a file drawn as it comes near is not the one being read. Only the stretches
+  // near the view are built, the rest room of their height: all of them, built again for each comment and
+  // each turn of the layout, took the window past 2.5 GB on a 1.8 MB diff (drawer-decision-17).
   function draw(): void {
-    items = rows.map(rowElement);
-    // Through a fragment, not spread as arguments: a diff of a hundred thousand lines overflows the stack.
-    const fragment = document.createDocumentFragment();
-    for (const item of items) if (item !== top) fragment.append(item);
-    body.replaceChildren(fragment);
-    drawKeysLine();
-    light();
+    const isTurned = isSplit !== diffLayout.isSplit();
+    isSplit = diffLayout.isSplit();
+    body.classList.toggle('split', isSplit);
+    // The file's own row stays over the lines, where the host put it.
+    items = rows.map((row) => (row.kind === 'edit' ? top : undefined));
+    const places = isSplit ? splitPlaces(rows) : rows.map((_row, index): SplitPlace => ({ full: index }));
+    const heights = isTurned ? [] : chunks.map(heightOf);
+    chunkSight.disconnect();
+    chunks = diffChunks(rows, places.filter((place) => !('full' in place && rows[place.full].kind === 'edit'))).map((inside, index) => {
+      const element = document.createElement('div');
+      element.className = 'diff-chunk';
+      const chunk: Chunk = { element, places: inside, height: heights[index] ?? guessedHeight(inside), isDrawn: false };
+      element.style.height = `${chunk.height}px`;
+      return chunk;
+    });
+    body.replaceChildren(...chunks.map(({ element }) => element));
+    // The ones in sight at once, so what is scrolled to next is where it will be; the observer does the rest.
+    const sight = scroller.getBoundingClientRect();
+    const near = chunks.filter(({ element }) => {
+      const place = element.getBoundingClientRect();
+      return place.bottom > sight.top && place.top < sight.bottom;
+    });
+    for (const chunk of near) drawChunk(chunk);
+    for (const { element } of chunks) chunkSight.observe(element);
+    mark();
   }
 
-  function drawKeysLine(): void {
-    if (keysLine) keysLine.textContent = diffKeysLine(unsentIn(diffComments.all(), root, branch).length, ports.openCode !== null);
+  // Not measured while the panel is out of sight, when everything is 0 high.
+  const heightOf = (chunk: Chunk): number => (chunk.isDrawn ? chunk.element.offsetHeight : 0) || chunk.height;
+
+  function drawChunk(chunk: Chunk): void {
+    if (chunk.isDrawn) return;
+    chunk.isDrawn = true;
+    chunk.element.style.height = '';
+    for (const index of chunk.places.flatMap(placeRows)) items[index] = rowElement(rows[index], index);
+    chunk.element.replaceChildren(...chunk.places.flatMap((place) => ('full' in place ? items[place.full] ?? [] : pairElement(place.left, place.right))));
+    mark();
   }
 
-  // The row the keys are on, or every row of the range.
-  function light(): void {
+  // A comment being typed or text being selected in it keeps it.
+  function dropChunk(chunk: Chunk): void {
+    if (!chunk.isDrawn || scroller.clientHeight === 0 || chunk.element.querySelector('textarea') !== null) return;
+    const selection = getSelection();
+    if (selection !== null && !selection.isCollapsed && selection.containsNode(chunk.element, true)) return;
+    chunk.height = heightOf(chunk);
+    chunk.isDrawn = false;
+    chunk.element.style.height = `${chunk.height}px`;
+    chunk.element.replaceChildren();
+    for (const index of chunk.places.flatMap(placeRows)) items[index] = undefined;
+  }
+
+  // The row's element, its stretch drawn first when it was not.
+  function itemAt(index: number): HTMLElement | undefined {
+    if (items[index] === undefined) {
+      const chunk = chunks.find(({ places }) => places.some((place) => placeRows(place).includes(index)));
+      if (chunk !== undefined) drawChunk(chunk);
+    }
+    return items[index];
+  }
+
+  function pairElement(left: number | null, right: number | null): HTMLElement {
+    const pair = document.createElement('div');
+    pair.className = 'diff-pair';
+    pair.append(...[left, right].map((index) => {
+      const item = index === null ? undefined : items[index];
+      if (item !== undefined) return item;
+      const blank = document.createElement('div');
+      blank.className = 'diff-blank';
+      return blank;
+    }));
+    return pair;
+  }
+
+  // The row the keys are on, or every row of the range, brought into sight.
+  function light(block: ScrollLogicalPosition = 'nearest'): void {
+    mark();
+    itemAt(at)?.scrollIntoView({ block });
+  }
+
+  function mark(): void {
     for (const item of lit) item.classList.remove('highlighted');
     const [first, last] = rangeFrom === null ? [at, at] : [Math.min(at, rangeFrom), Math.max(at, rangeFrom)];
-    lit = items.slice(first, last + 1);
+    lit = items.slice(first, last + 1).filter((item) => item !== undefined);
     for (const item of lit) item.classList.add('highlighted');
-    items[at]?.scrollIntoView({ block: 'nearest' });
   }
 
   // The rows with the comments as they are now, the keys left on the line or comment they were on, or the
@@ -174,14 +274,14 @@ export function diffOverlay(
     if (box !== null) { isStale = true; return; }
     isStale = false;
     const own = ownComments();
-    // Another file's comment changed: only the count of those waiting is this diff's too.
-    if (own.length === drawnComments.length && own.every((comment, index) => comment === drawnComments[index])) return drawKeysLine();
+    // Another file's comment changed.
+    if (isSplit === diffLayout.isSplit() && own.length === drawnComments.length && own.every((comment, index) => comment === drawnComments[index])) return;
     drawnComments = own;
     const was = rows[at];
-    rows = diffRows(hunks, own, edit !== null);
+    rows = diffRows(hunks, own);
     const now = rows.findIndex((row) => (row.kind === 'line' && was.kind === 'line' && row.line === was.line)
       || (row.kind === 'comment' && was.kind === 'comment' && row.comment.id === was.comment.id));
-    at = now !== -1 ? now : was.kind === 'edit' ? 0 : rowLeft(rows, at);
+    at = now !== -1 ? now : was.kind === 'edit' ? 0 : stepRow(rows, Math.min(at, rows.length), -1);
     rangeFrom = null;
     draw();
   }
@@ -190,7 +290,8 @@ export function diffOverlay(
     if (box !== null) return;
     const here = commentHere(rows, at, rangeFrom);
     if (here === null) return;
-    const under = items[Math.max(at, rangeFrom ?? at)];
+    const under = itemAt(Math.max(at, rangeFrom ?? at));
+    if (under === undefined) return;
     const area = document.createElement('textarea');
     area.className = 'diff-comment-box';
     area.dir = 'auto';
@@ -199,53 +300,64 @@ export function diffOverlay(
     area.value = 'id' in here ? here.text : '';
     const keep = (): void => {
       const text = area.value.trim();
-      if (text !== '') diffComments.put({ ...here, id: 'id' in here ? here.id : crypto.randomUUID(), root, branch, name, text });
+      if (text === '') return;
+      const comment = { ...here, id: 'id' in here ? here.id : crypto.randomUUID(), root, branch, name, text };
+      diffComments.put(comment);
+      ports.kept(comment);
     };
     const close = (): void => {
       box = null;
       area.remove();
-      shown.parentElement?.focus();
+      sheet?.focus({ preventScroll: true });
       if (isStale) redraw();
       light();
     };
     box = { save: keep, focus: () => area.focus() };
     area.addEventListener('keydown', (event) => {
       if (isModified(event) || event.isComposing || (event.key !== 'Enter' && event.key !== 'Escape')) return;
-      // Its own keys: the tab under it answers both too.
+      // Its own keys: the sheet under it answers both too.
       event.preventDefault();
       event.stopPropagation();
       if (event.key === 'Enter') keep();
       close();
     });
-    under.after(area);
+    (under.closest('.diff-pair') ?? under).after(area);
     area.focus();
     area.scrollIntoView({ block: 'nearest' });
   }
 
   function enter(): void {
     if (box !== null) return;
-    if (rows[at]?.kind === 'edit') return edit?.();
+    if (rows[at]?.kind === 'edit') return ports.edit();
     if (rows[at]?.kind === 'comment') openBox();
   }
 
   function press(action: Exclude<ReturnType<typeof diffKey>, 'ignore'>): void {
     const row = rows[at];
     switch (action) {
-      case 'next': at = stepRow(rows, at, 1); return light();
-      case 'previous': at = stepRow(rows, at, -1); return light();
-      case 'next-hunk': at = stepHunk(rows, at, 1); return light();
-      case 'previous-hunk': at = stepHunk(rows, at, -1); return light();
+      case 'next': return step(stepRow(rows, at, 1), 1, false);
+      case 'previous': return step(stepRow(rows, at, -1), -1, false);
+      case 'next-hunk': return step(stepHunk(rows, at, 1), 1, true);
+      case 'previous-hunk': return step(stepHunk(rows, at, -1), -1, true);
       case 'range': rangeFrom = rangeFrom === null ? at : null; return light();
-      case 'drop-range': rangeFrom = null; return light();
       case 'comment': return openBox();
       case 'delete': return row.kind === 'comment' ? diffComments.remove(row.comment.id) : undefined;
-      case 'send': return ports.send();
-      case 'file': return ports.openFile(lineNow(rows, at));
-      case 'code': return ports.openCode?.(lineNow(rows, at));
+      case 'back':
+        if (rangeFrom === null) return ports.run(action);
+        rangeFrom = null;
+        return light();
+      default: return ports.run(action);
     }
   }
 
-  const stop = diffComments.onChange(redraw);
+  // At either end the keys go on into the next file, but for a range, which is one file's.
+  function step(next: number, by: 1 | -1, byChange: boolean): void {
+    if (next === at && rangeFrom === null) return ports.cross(by, byChange);
+    at = next;
+    light();
+  }
+
+  const stops = [diffComments.onChange(redraw), diffLayout.onChange(redraw)];
   host.show('doc-viewer', shown, {
     head: top,
     enter,
@@ -256,36 +368,44 @@ export function diffOverlay(
       event.preventDefault();
       press(action);
     },
-    // Read again or its tab closed with a comment half typed: what was typed is kept, never lost.
+    // Read again or its file gone from the panel with a comment half typed: what was typed is kept, never lost.
     closed: () => {
-      stop();
+      for (const stop of stops) stop();
+      chunkSight.disconnect();
       sheet?.removeEventListener('focus', toBox);
-      box?.save();
+      // Let go of first: saving tells every view of the comments, which may put this one away again.
+      const open = box;
       box = null;
+      open?.save();
     },
   });
-  // The tab given the keyboard with a comment half typed, by a click or on coming back to it: the box
+  // The file given the keyboard with a comment half typed, by a click or on coming back to it: the box
   // has it, since no key of the diff's answers until the box closes.
   const sheet = shown.parentElement;
   const toBox = (): void => box?.focus();
   sheet?.addEventListener('focus', toBox);
-  if (edit !== null) top.addEventListener('click', edit);
   draw();
-  items[at]?.scrollIntoView({ block: 'center' });
 
   return {
     line: () => lineNow(rows, at),
+    typing: () => box !== null,
+    land(target) {
+      if (box !== null) return;
+      rangeFrom = null;
+      at = 'step' in target ? entryRow(rows, target.step, target.byChange) : firstRow(rows, target.comment);
+      light('comment' in target && target.comment !== undefined ? 'center' : 'nearest');
+    },
     keysInSight(line) {
-      if (sheet === null || box !== null) return;
-      const above = top.getBoundingClientRect().bottom;
-      const below = sheet.getBoundingClientRect().bottom;
+      if (box !== null) return;
+      const above = Math.max(top.getBoundingClientRect().bottom, scroller.getBoundingClientRect().top);
+      const below = scroller.getBoundingClientRect().bottom;
       const next = rowInSight(rows, line, (index) => {
-        const place = items[index].getBoundingClientRect();
-        return place.height > 0 && place.top >= above && place.bottom <= below;
+        const place = items[index]?.getBoundingClientRect();
+        return place !== undefined && place.height > 0 && place.top >= above && place.bottom <= below;
       });
       if (next === null) return;
       at = next;
-      light();
+      mark();
     },
   };
 }

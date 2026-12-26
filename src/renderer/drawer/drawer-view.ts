@@ -10,15 +10,15 @@ import { diffComments } from './comment-store';
 import type { LineComment } from './line-comments';
 import { explorerBranch } from './explorer-branch';
 import { changedFile, explorerRows, firstTreeRow, rowChange, rowChangedFile } from './explorer-changes';
-import { fillCommentRow, fillHeadRow, markChanged } from './explorer-rows-view';
+import { fileIcon, fillCommentRow, fillHeadRow, markChanged } from './explorer-rows-view';
+import type { OpenCode } from './file-doors';
 import { commentSender } from './send-comments';
-import { fileLook } from './file-icons';
 import { addDrawerEdge } from './drawer-edge';
 import { followRoster } from '../chat/chat-workers-view';
 import { SESSION_DOTS } from '../../shared/drawer/session-state';
 import { WORKING_REPORT_MS } from '../../shared/panes/working-panes';
-import type { Page } from '../app/page';
-import { terminalId } from '../../shared/panes/terminals';
+import { panesById, type Page } from '../app/page';
+import { MAIN_INDEX, paneFromId, terminalId } from '../../shared/panes/terminals';
 import { isModified } from '../keys/shortcuts';
 import { matchesBinding } from '../../shared/keys/binding';
 import { DRAWER_ACTIONS, drawerToolAction, type ExplorerCommand } from '../../shared/keys/drawer-actions';
@@ -54,8 +54,9 @@ type DrawerPorts = {
   keepSettings(next: Settings): Promise<string | null>;
   // A project's file in a tab of its Files view; the manager's, which has none, over the page.
   viewFile(page: Page, path: string): void;
-  // A changed file's diff there, on the branch checked out in `root`.
+  // A changed file's diff in the diff panel, on the branch checked out in `root`.
   viewDiff(page: Page, root: string, name: string, comment?: LineComment): void;
+  openCode: OpenCode;
   report(message: string): void;
   notice(message: string): void;
   // The page's width changed, opening, closing or resizing the panel: its panes are measured again.
@@ -64,8 +65,8 @@ type DrawerPorts = {
   openSettings(): void;
   // The keyboard back to the page once the panel goes.
   closed(): void;
-  // A resume opened this worker on the page, or a branch's comments went to it: the keyboard goes to it, on
-  // the terminals view. `open` is null for one that was open already.
+  // A resume opened this worker on the page, or a branch's comments went to it or to main: the keyboard goes
+  // to it, on the terminals view. `open` is null for one that was open already.
   resumed(page: Page, index: number, open: OpenProjects | null): void;
 };
 
@@ -73,7 +74,9 @@ type DrawerPorts = {
 type Drawer = {
   button: HTMLButtonElement; element: HTMLElement; toggle(tool?: DrawerToolId): void; render(): void;
   // The comments waiting on a branch sent to its agent, from its diff.
-  sendComments(page: Page, root: string): void;
+  sendComments(page: Page, root: string, pane?: string): void;
+  // One just written, put over its agent's message box.
+  copyComment(page: Page, comment: LineComment): void;
 };
 
 // How the session stands, as a coloured dot with its word as the tooltip and what a screen reader says.
@@ -84,13 +87,6 @@ function sessionDot(state: keyof typeof SESSION_DOTS): HTMLElement {
   element.title = word;
   element.setAttribute('role', 'img');
   element.setAttribute('aria-label', word);
-  return element;
-}
-
-function fileIcon(name: string): HTMLElement {
-  const look = fileLook(name);
-  const element = icon(look.icon);
-  if (look.colour) element.style.color = `var(--${look.colour})`;
   return element;
 }
 
@@ -224,9 +220,10 @@ export function createDrawer(ports: DrawerPorts): Drawer {
     if (shownFor !== null && tool === 'explorer' && isProjectPage(shownFor)) branch.open(shownFor.project.path, focusedPane(shownFor));
     else branch.close();
   }
-  const sendComments = commentSender({
+  const { send: sendComments, copy: copyComment } = commentSender({
     bridge: ports.bridge, report: ports.report, notice: ports.notice,
-    landed: (page, index, open) => ports.resumed(page, index, open),
+    boxOf: (page, pane) => (paneFromId(pane).index === MAIN_INDEX ? page.chat : panesById.get(pane)?.screen)?.box,
+    landed: (page, index) => ports.resumed(page, index, null),
   });
 
   function heading(text: string, empty: boolean, emptyText: string): HTMLElement[] {
@@ -588,10 +585,7 @@ export function createDrawer(ports: DrawerPorts): Drawer {
     }
     const file = row?.kind === 'comment' ? row.comment.name : rowEntry(row)?.name ?? null;
     const line = row?.kind === 'comment' && row.comment.side === 'after' ? row.comment.from : null;
-    ports.bridge.openCode(rootOf(page), file, line).then(
-      (reply) => { if (reply !== null) ports.report(reply.refused); },
-      (error: unknown) => ports.report(`Could not open VS Code: ${failureText(error)}`),
-    );
+    ports.openCode(rootOf(page), file, line);
   }
 
   function fold(folder: string): void {
@@ -724,7 +718,7 @@ export function createDrawer(ports: DrawerPorts): Drawer {
     button,
     element,
     toggle,
-    sendComments,
+    sendComments, copyComment,
     // Asked on every redraw of the title row: once another page is in front, the open drawer lists it.
     render() {
       const front = ports.page();

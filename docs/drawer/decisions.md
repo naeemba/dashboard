@@ -452,11 +452,77 @@ rows, and a diff is a tab beside the file's own (`tabKey` keeps the two apart).
   lines have since changed is still shown, over the diff, and still makes sense when sent. Each is
   kept under its branch as well as its folder: a checkout switched to another branch keeps the first
   one's back.
-- **Sending is the person typing.** pane.comment uses the prompt door but adds no line telling the
-  agent to report to main, as pane.send does for a main: that line would make the turn main's
-  (`prompt-source.ts`), and the point is to talk it through in that pane.
+- **Sending is the person typing** (with the message box since drawer-decision-16). pane.comment
+  uses the prompt door but adds no line telling the agent to report to main, as pane.send does for a
+  main: that line would make the turn main's (`prompt-source.ts`), and the point is to talk it
+  through in that pane.
 - **VS Code only on the machine the app runs on.** A window on another machine would open it out of
   sight there. On Windows `code` is a `.cmd`, which needs a shell to run, so it is left out.
 
 Watch for: comments are marked sent only on main's answer that they were typed. Marked before it, a
 refused send loses them from the next one.
+
+## drawer-decision-15: A diff is read beside the worker, not in a Files tab
+
+Benyamin, 2026-12-25: "make it like t3 for me". A diff in a Files tab covered the worker whose work
+it was, so reading and talking to it took turns. It is a panel right of the terminals now, and the
+only home a diff has: the Files tab of drawer-decision-14 is gone, and a saved one is dropped. The
+rest of 14 stands: which folder, measured from where, comments, VS Code.
+
+- **Every file in one scroll**, the list over it, so a click jumps and the wheel reads on. A file's
+  diff is read when it comes within a screen of sight, so a branch of 300 files asks git for a few.
+  Those in sight are read again on the branch's own 10 seconds; the same answer redraws nothing.
+- **Open is one value for the app**, as the drawer's is, and every project's terminals give it its
+  width at once: a tab switch then measures no pane.
+- **Its own key scope.** The page still counts its pane as focused, so without one Escape in a diff
+  would stop the worker's turn.
+- **Split is drawn from the same rows** as one column (`splitPlaces`): a run of removed lines beside
+  the added ones after it. The keys, ranges and comments walk the rows, so they mean the same in
+  both and a comment made in one is under the same lines in the other.
+
+Not built, on his word: the changes of one turn.
+
+## drawer-decision-16: A comment is a chip on its agent's message box, written out when it goes
+
+Benyamin, 2026-12-25, after commenting in the panel: each comment goes to the message box of the
+agent the diff belongs to, "the agent at work in that worktree, else main", and the agent answers
+them one by one. Copied in as text they filled the box, so: "exactly like T3 Code", a short chip per
+comment, its text shown when pointed at or clicked, an x to remove it, and the whole written out
+only in the message that goes.
+
+- **The box is the person's text alone.** The chips are the comments kept for the panel, drawn by
+  which pane each is for, so one reworded or deleted in either place is so in both. The x deletes
+  the comment. T3 sets its chips among the words; a plain text box holds none, so they are over it.
+- **Main takes them when nobody is at work there**, so the question whether to start an agent on
+  them is gone, and pane.open's first prompt with it. Each comment names its
+  branch, which its worker may have left by the time it goes, and to main its folder.
+  Only the main of that folder's own project: a comment half typed as you switch to another is kept
+  on the way, for the page it was written on.
+- **Sent is what reached the agent.** An agent's message that is refused, and any taken back with Up
+  before it was read, has its comments waiting on the box again. A Claude screen's message has no
+  answer to wait for, so it counts once it leaves the box, though a session that cannot start loses
+  it.
+- **A slash command goes alone**: it would take the comments as what it is told.
+- **A worker in a terminal has the chips in the foot of its frame**, under the program's prompt,
+  which can hold none and cannot be read back. Enter in that prompt is the program's, so the
+  strip's button or S types the comments out, through pane.comment, still the person's own words.
+- **Which pane a comment is for is not kept across a restart**, since the agent may have gone, nor
+  past the pane: the next worker opened takes its number. The send key asks again and takes every
+  waiting one.
+
+## drawer-decision-17: A diff draws only the rows near the view
+
+2026-12-25, the review of the changes panel. A demo window died at 3.3 GB on a branch with one 1.8
+MB diff. Each comment and each turn of the layout built all 48,000 rows again, the old ones not
+freed yet: opening it, turning the layout and writing one comment passed 2.5 GB. In the person's app
+that takes the whole window, every pane with it.
+
+- **Stretches of 200 lines** (`diff-chunks.ts`), drawn within a screen of the view, as a file is
+  read, and emptied past it to the height they had. The same steps now peak at 207 MB, and the diff
+  opens in 0.3 seconds, not 2.8. Many files scrolled through hold no more than the ones near.
+- **Not a lower size limit**: main's Files tab showed diffs up to 2 MB, and a lockfile is one.
+- **Cut by lines, not comments**, so writing a comment moves no line to another stretch and the page
+  stays where it was.
+
+Watch for: a row's element is there only while its stretch is drawn. Ask `itemAt`, which draws it. A
+stretch with a comment's box open, or with text selected in it, is never emptied.

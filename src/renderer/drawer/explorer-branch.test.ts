@@ -19,6 +19,7 @@ function explorer() {
   const main = { places: PLACES, changes: { '/p': on('main'), '/w': on('fix'), '/x': on('other') } as Record<string, BranchChanges> };
   const said: string[] = [];
   let moves = 0;
+  let reads = 0;
   const bridge = {
     explorerPlaces: vi.fn(async () => main.places),
     readChanges: vi.fn(async (root: string): Promise<BranchChanges | null> => main.changes[root]),
@@ -27,8 +28,9 @@ function explorer() {
   };
   const branch = explorerBranch({
     bridge: bridge as unknown as DashboardBridge, report: (message) => said.push(message), changed: () => undefined, moved: () => { moves += 1; },
+    read: () => { reads += 1; },
   });
-  return { branch, bridge, main, said, moves: () => moves };
+  return { branch, bridge, main, said, moves: () => moves, reads: () => reads };
 }
 
 beforeEach(() => {
@@ -41,6 +43,37 @@ afterEach(() => {
 });
 
 describe('explorerBranch', () => {
+  it('goes to the folder a pane stands in, the checkout too, where focusing one there would not', async () => {
+    const { branch, main } = explorer();
+    main.places = PLACES.map((place) => (place.checkout ? { ...place, panes: ['0:3'] } : place));
+    branch.open('/p', '0:2');
+    await settled();
+    branch.focused('0:3');
+    await settled();
+    expect([branch.root(), branch.folderOf('0:3'), branch.folderOf('0:9')]).toEqual(['/w', '/p', undefined]);
+    branch.goTo('0:3');
+    await settled();
+    expect(branch.root()).toBe('/p');
+    branch.goTo('0:9');
+    await settled();
+    expect(branch.root()).toBe('/p');
+  });
+
+  it('asks git again at once, the answer on its way dropped', async () => {
+    const { branch, bridge, main } = explorer();
+    branch.open('/p', '0:2');
+    await settled();
+    let late: (changes: BranchChanges) => void = () => undefined;
+    bridge.readChanges.mockImplementationOnce(() => new Promise((resolve) => { late = resolve; }));
+    await vi.advanceTimersByTimeAsync(10_000);
+    main.changes['/w'] = on('new');
+    branch.again();
+    await settled();
+    late(on('old'));
+    await settled();
+    expect(branch.view().changes?.branch).toBe('new');
+  });
+
   it('drops an answer about a folder already left', async () => {
     const { branch, bridge } = explorer();
     let answer: (changes: BranchChanges) => void = () => undefined;
@@ -62,6 +95,24 @@ describe('explorerBranch', () => {
     main.changes['/w'] = on('next');
     await vi.advanceTimersByTimeAsync(10_000);
     expect([branch.view().changes?.branch, branch.view().pull]).toEqual(['next', null]);
+  });
+
+  it('stands in a folder it is sent to until another pane is focused, and says each answer git gives', async () => {
+    const { branch, moves, reads } = explorer();
+    branch.choose('/x');
+    expect([branch.root(), moves()]).toEqual(['', 0]);
+    branch.open('/p', '0:2');
+    await settled();
+    branch.choose('/x');
+    await settled();
+    expect([branch.root(), branch.view().changes?.branch, moves()]).toEqual(['/x', 'other', 2]);
+    const answered = reads();
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect([reads(), branch.root()]).toEqual([answered + 1, '/x']);
+    branch.focused('0:0');
+    branch.focused('0:2');
+    await settled();
+    expect(branch.root()).toBe('/w');
   });
 
   it('says a failed read once, not again on every tick', async () => {
