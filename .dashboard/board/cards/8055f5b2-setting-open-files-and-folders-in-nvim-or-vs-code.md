@@ -10,7 +10,7 @@ pullRequest: 818
 assignee: benyamin chehrazi
 agent: terminal 3
 createdAt: 2026-12-25T20:56:43.554Z
-updatedAt: 2026-12-26T21:26:08.132Z
+updatedAt: 2026-12-26T22:01:07.102Z
 ---
 
 Benyamin: in Files, clicking the project folder opens it in nvim. He wants that optional now that VS Code can be opened (#781/#786, src/main/drawer/open-code.ts). Add a setting (Explorer or Files section in Settings, a row the arrows walk) choosing the editor: nvim (default, as today) or VS Code. Everywhere a click or Enter opens a file or folder in nvim, it follows the setting: the Files view's folder and file opening, the diff's Edit row, Explorer. Find each such door. With VS Code chosen but no code command, or in a remote window, fall back to nvim and say why once. If the editor feature (nvim) is turned off, VS Code is the only choice. Docs, help blurb if keys or screens change.
@@ -50,3 +50,7 @@ Pull request #818 opened: settings: open files in nvim or VS Code, from every do
 <!-- comment 2026-12-26T21:26:07.936Z -->
 
 Pull request #818 opened: settings: open files in nvim or VS Code, from every door https://github.com/naeemba/dashboard/pull/818
+
+<!-- comment 2026-12-26T22:01:07.100Z -->
+
+Benyamin 2026-12-27: Explorer/quick open/Claude links follow the setting too (as built). Project folder: keep as built (Open in VS Code row + terminal folder paths), no new click.
