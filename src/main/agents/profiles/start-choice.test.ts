@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { AgentOffer } from './agent-offer';
 import { readChoices, unreadChoices } from './profile';
-import { looserMistakes, nameMistakes, pickedChoice, startChoice, type Asked, type StartPorts } from './start-choice';
+import { looserMistakes, mistakeRefusal, nameMistakes, pickedChoice, ruledFor, startChoice, type Asked, type StartPorts } from './start-choice';
 
 const OFFER: AgentOffer = { models: ['small', 'large'], efforts: ['low', 'high'], usedUp: null };
 type Offers = Record<string, Partial<AgentOffer> | string>;
@@ -349,4 +349,12 @@ it('starts nothing where a mistake in the rules leads to a profile with its sand
   // The agent the person picked is held as the rules say.
   const given = { project: null, personHere: null, person: readChoices('settings.json', person) };
   expect(await pickedChoice('worker', { agent: 'one', model: null }, undefined, given, ports({}))).toEqual(refused);
+});
+
+it('tells each mistake once', () => {
+  const person = unreadChoices('settings.json', ['settings.json: Unexpected token']);
+  const project = readChoices('projects.yaml, crm', { profiles: { mine: { agent: 'one', sandbox: { sandbox: false } } }, rules: { main: 'mine' } });
+  const { passedOver } = ruledFor('main', { project, personHere: null, person });
+  expect(passedOver).toHaveLength(2);
+  expect(mistakeRefusal('main', passedOver).refused.match(/Unexpected token/g)).toHaveLength(1);
 });

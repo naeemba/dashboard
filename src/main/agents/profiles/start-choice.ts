@@ -89,7 +89,7 @@ function firstNamed(asked: Asked, choices: Choices): { found: Found & { by: stri
 // Whether nothing would hold an agent on the profile. A mistake in the rules leads to none (agents-decision-19).
 export const isUnheld = ({ sandbox }: Profile): boolean => sandbox.sandbox === false;
 export const mistakeRefusal = (purpose: string, mistakes: readonly string[]): Refused => ({
-  refused: [`Nothing is started for ${purpose}, as a mistake in its rules could leave it without the sandbox you meant for it`, ...mistakes, 'Correct it, and start a new conversation'].join('\n'),
+  refused: [`Nothing is started for ${purpose}, as a mistake in its rules could leave it without the sandbox you meant for it`, ...new Set(mistakes), 'Correct it, and start again'].join('\n'),
 });
 
 // The profile the rules name for the purpose, null when they name none, and a line for each file and rule that could
