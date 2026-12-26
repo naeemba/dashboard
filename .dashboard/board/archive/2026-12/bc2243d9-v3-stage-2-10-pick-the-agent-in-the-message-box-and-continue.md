@@ -11,7 +11,7 @@ pullRequest: 809
 assignee: Naeem Baghi
 agent: terminal 7
 createdAt: 2026-12-25T09:37:49.750Z
-updatedAt: 2026-12-26T12:40:00.241Z
+updatedAt: 2026-12-26T12:40:01.935Z
 finishedAt: 2026-12-26T12:40:00.241Z
 ---
 
@@ -45,5 +45,9 @@ Pull request #809 opened: Pick the agent in the message box, and continue a chat
 Pull request #809: review loop converged, ready to merge. 3 rounds, 8 findings fixed, none rejected, no thread open. CI passed on the head commit and there is no conflict with the base.
 
 <!-- comment 2026-12-26T12:40:00.163Z -->
+
+Pull request #809 merged: Pick the agent in the message box, and continue a chat on another agent https://github.com/naeemba/dashboard/pull/809
+
+<!-- comment 2026-12-26T12:40:01.610Z -->
 
 Pull request #809 merged: Pick the agent in the message box, and continue a chat on another agent https://github.com/naeemba/dashboard/pull/809
