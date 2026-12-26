@@ -4,11 +4,11 @@ import type { Refused } from '../app/bridge';
 
 // Each is about this machine, so none ever goes to a joined host (remote-protocol.ts).
 export const WELCOME_CHANNELS = {
-  due: 'welcome:due', read: 'welcome:read', everyday: 'welcome:everyday', repositories: 'welcome:repositories', folder: 'welcome:folder', profile: 'settings:profile',
+  due: 'welcome:due', read: 'welcome:read', everyday: 'everyday-profile:read', repositories: 'welcome:repositories', folder: 'welcome:folder', profile: 'settings:profile',
 } as const;
 
 // The same list of agents for an agent's screen, whose pane can be on a joined host: so this one does go there.
-export const AGENTS_CHANNEL = 'agents:list';
+export const AGENTS_CHANNEL = 'agents:read';
 
 export type WelcomeModel = { id: string; goesTo: string };
 
