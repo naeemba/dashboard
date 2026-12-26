@@ -8,17 +8,14 @@ import { controlOf, shownValue, type RowControl, type SettingsRow } from './sett
 
 // The settings screen's rows in the v3 look, from the base parts.
 
-// A button in a row is only what the row does, drawn: its click goes on to the row, which acts once, and the
-// keyboard stays on the screen.
-const pressedByRow = (): void => undefined;
-
+// A button here has no press of its own: a click on it is the row's, which acts once.
 function controlElement(row: SettingsRow, control: Exclude<RowControl, 'switch'>, isArmed: boolean): HTMLElement {
   const text = shownValue(row);
   if (isArmed) return valueControl({ text: 'press a key…', isTyping: true });
   switch (control) {
-    case 'list': return selectControl({ label: row.label, value: text, onPress: pressedByRow });
-    case 'open': return baseButton({ text: 'Open', onPress: pressedByRow });
-    case 'reset': return baseButton({ text: 'Reset', onPress: pressedByRow });
+    case 'list': return selectControl({ label: row.label, value: text });
+    case 'open': return baseButton({ text: 'Open' });
+    case 'reset': return baseButton({ text: 'Reset' });
     case 'key': return row.kind === 'key' && row.binding !== null ? keycaps(row.binding) : valueControl({ text, isUnset: true });
     case 'value': {
       const swatch = row.kind === 'color' ? part('span', 'settings-swatch') : undefined;
@@ -36,7 +33,6 @@ function drawn(row: SettingsRow, isArmed: boolean, usual: string | null): DrawnR
     return { element, value: element };
   }
   const value = part('div', 'settings-control', controlElement(row, control, isArmed));
-  for (const button of value.querySelectorAll('button')) button.tabIndex = -1;
   return { element: plainRow({ ...words, end: value }), value };
 }
 
@@ -47,6 +43,7 @@ export const newLook: SettingsLook = {
     return made;
   },
   list: (title, rows) => groupBox({ label: title }, ...rows),
+  boxClass: 'base-value typing settings-box',
   editButton(key, label, onPress) {
     const button = baseButton({ text: label, kind: 'bare', onPress });
     button.prepend(keycaps(key));

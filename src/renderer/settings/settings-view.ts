@@ -96,6 +96,7 @@ export function openSettings(
     const look = (): SettingsLook => (isNewLook() ? newLook : classicLook);
     // The selected row as last drawn, where a box opens; none for a search that finds nothing.
     let selectedDrawn: DrawnRow | undefined;
+    // Read through a function: render() clears it, and TypeScript would hold it undefined for the rest of render.
     const drawnRow = (): DrawnRow | undefined => selectedDrawn;
     const zone = (): Zone => (document.activeElement === box ? 'box' : onSections ? 'sections' : 'rows');
 
@@ -181,7 +182,7 @@ export function openSettings(
       // A section of one group carries its name already.
       if (group.title !== title) element.append(part('h3', 'settings-heading', group.title));
       if (group.note !== undefined) element.append(part('p', 'settings-note', group.note));
-      element.append(look().list(group.title, group.rows.map((row, index) => rowElement(row, start + index))));
+      if (group.rows.length > 0) element.append(look().list(group.title, group.rows.map((row, index) => rowElement(row, start + index))));
       return element;
     }
 
@@ -239,7 +240,7 @@ export function openSettings(
     // was typed, Escape puts the old value back (settings-decision-4). Leaving the box keeps it too.
     function startEditing(row: EditableRow): void {
       const input = document.createElement('input');
-      input.className = 'settings-edit';
+      input.className = look().boxClass;
       input.value = row.value;
       // A shell or a place with a Persian name in it turns the box round as you type.
       input.dir = 'auto';

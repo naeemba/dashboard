@@ -16,6 +16,18 @@ html.v3 :is(
     border-top-color: var(--base-line);
     color: var(--base-muted);
   }
+
+  :is(.search-input, .prompt-input, .filter-text) {
+    border: none;
+    border-radius: var(--radius-row);
+    background-color: var(--base-raised);
+    box-shadow: 0 0 0 1px var(--base-ring);
+    color: var(--base-strong);
+  }
+
+  :is(.search-input, .prompt-input, .filter-text):focus {
+    box-shadow: 0 0 0 1px var(--blue);
+  }
 }
 
 /* The small ones, raised over the page: what is in them is shared, a list, a box or a question. */
@@ -62,17 +74,5 @@ html.v3 :is(
   .search-preview {
     border-left-color: var(--base-line);
     color: var(--base-text);
-  }
-
-  :is(.search-input, .prompt-input, .filter-text) {
-    border: none;
-    border-radius: var(--radius-row);
-    background-color: var(--base-raised);
-    box-shadow: 0 0 0 1px var(--base-ring);
-    color: var(--base-strong);
-  }
-
-  :is(.search-input, .prompt-input, .filter-text):focus {
-    box-shadow: 0 0 0 1px var(--blue);
   }
 }

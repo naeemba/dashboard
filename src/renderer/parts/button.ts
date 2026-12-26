@@ -8,13 +8,15 @@ import { part } from './part';
 
 type Press = { onPress: () => void; disabled?: boolean };
 
-function pressable(className: string, { onPress, disabled = false }: Press, ...content: (Node | string)[]): HTMLButtonElement {
+// With no `onPress` it is a drawing: what it stands in is pressed, and Tab passes it.
+function pressable(className: string, { onPress, disabled = false }: Partial<Press>, ...content: (Node | string)[]): HTMLButtonElement {
   const button = document.createElement('button');
   button.type = 'button';
   button.className = className;
   button.disabled = disabled;
   button.append(...content);
-  button.addEventListener('click', onPress);
+  if (onPress === undefined) button.tabIndex = -1;
+  else button.addEventListener('click', onPress);
   return button;
 }
 
@@ -28,7 +30,7 @@ function named(text: string): HTMLElement {
 // `main` is the one action a dialog is for, `bare` one that shows its fill only under the pointer.
 export type ButtonKind = 'plain' | 'main' | 'bare';
 
-export function baseButton({ text, glyph, kind = 'plain', ...press }: Press & { text: string; glyph?: IconName; kind?: ButtonKind }): HTMLButtonElement {
+export function baseButton({ text, glyph, kind = 'plain', ...press }: Partial<Press> & { text: string; glyph?: IconName; kind?: ButtonKind }): HTMLButtonElement {
   return pressable(`base-button ${kind}`, press, ...(glyph ? [icon(glyph)] : []), named(text));
 }
 
@@ -69,14 +71,15 @@ export function fieldRow({ label, value, unset = '', glyph, ...press }: Partial<
 }
 
 // The boxed control of a form, a settings row's, where the label stands beside it.
-export function selectControl({ label, value, ...press }: Press & { label: string; value: string }): HTMLButtonElement {
+export function selectControl({ label, value, ...press }: Partial<Press> & { label: string; value: string }): HTMLButtonElement {
   const control = pressable('base-select', press, named(value), icon('collapse'));
   control.setAttribute('aria-label', `${label}: ${value}`);
   return control;
 }
 
 // The same box round a value with no menu, one that is typed: the row it stands in is what a person presses.
-// `isUnset` is a value nobody gave, in words; `isTyping` is waiting for what is typed.
+// `isUnset` is a value nobody gave, in words; `isTyping` is waiting for what is typed. The box it is typed into is
+// an <input> of the classes `base-value typing`.
 export function valueControl({ text, glyph, isUnset = false, isTyping = false }: { text: string; glyph?: Node; isUnset?: boolean; isTyping?: boolean }): HTMLElement {
   return part('span', `base-value${isUnset ? ' unset' : ''}${isTyping ? ' typing' : ''}`, glyph, text);
 }

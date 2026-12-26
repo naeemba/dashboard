@@ -20,6 +20,8 @@ export type SettingsLook = {
   row(row: SettingsRow, state: RowState): DrawnRow;
   // The rows of one group, under its heading.
   list(title: string, rows: HTMLElement[]): HTMLElement;
+  // The class of the box a value is typed into.
+  boxClass: string;
   // A button under a row's box, beside the key that does the same.
   editButton(key: string, label: string, onPress: () => void): HTMLButtonElement;
 };

@@ -29,6 +29,7 @@ export const classicLook: SettingsLook = {
     return { element, value };
   },
   list: (_title, rows) => part('ul', '', ...rows),
+  boxClass: 'settings-edit',
   editButton(key, label, onPress) {
     const button = document.createElement('button');
     button.type = 'button';

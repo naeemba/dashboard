@@ -32,19 +32,10 @@ html.v3 .settings-dialog .dialog-title .icon {
 html.v3 .settings-dialog .search-input {
   height: 30px;
   padding-block: 0;
-  border: none;
-  border-radius: var(--radius-row);
-  background-color: var(--base-overlay);
-  box-shadow: 0 0 0 1px var(--base-ring);
-  color: var(--base-strong);
 }
 
 html.v3 .settings-dialog .search-input::placeholder {
   color: var(--base-muted);
-}
-
-html.v3 .settings-dialog .search-input:focus {
-  box-shadow: 0 0 0 1px var(--blue);
 }
 
 html.v3 .settings-dialog .dialog-body {
@@ -138,16 +129,8 @@ html.v3 .settings-control .settings-swatch {
   border-color: var(--base-ring);
 }
 
-html.v3 .settings-edit {
-  width: auto;
+html.v3 .settings-box {
   min-width: 66px;
-  max-width: 100%;
-  height: 30px;
-  padding: 0 11px;
-  border: none;
-  background: var(--base-raised);
-  box-shadow: 0 0 0 1px var(--blue);
-  color: var(--base-strong);
   field-sizing: content;
 }
 
