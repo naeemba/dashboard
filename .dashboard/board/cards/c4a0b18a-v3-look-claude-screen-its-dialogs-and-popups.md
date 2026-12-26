@@ -1,13 +1,16 @@
 ---
 id: c4a0b18a-fcc7-4863-84e4-ae2c9fdd65d8
 title: "v3 look: Claude screen, its dialogs and popups"
-column: Backlog
-order: 43
+column: Doing
+order: 3
 priority: high
 milestone: v3
 parent: null
+branch: v3-look-claude-screen-its-dialogs-and-popup
+assignee: Naeem Baghi
+agent: terminal 8
 createdAt: 2026-12-23T20:07:25.408Z
-updatedAt: 2026-12-24T10:16:28.757Z
+updatedAt: 2026-12-26T23:16:46.629Z
 ---
 
 Move these screens onto the base parts and tokens from a8c7f3db (#744), behind `appearance.v3`. With the setting off they look exactly as today.
