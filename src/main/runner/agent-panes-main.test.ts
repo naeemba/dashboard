@@ -62,3 +62,17 @@ it('stops the main its page closes, and has it back when the page opens again', 
   panes.leaveMain(9);
   expect(told).toHaveLength(before);
 });
+
+it('has no conversation to go back to after a new one was asked for', async () => {
+  const { panes, told, lines } = wired();
+  panes.openMain(2, API, 'other');
+  await settled();
+  lines.push(message);
+  panes.leaveMain(2, true);
+  panes.openMain(2, API, 'other');
+  expect(panes.sessionIn('2:0')).not.toBe('s1');
+  panes.leaveMain(2);
+  panes.openMain(2, API, 'other', true);
+  await settled();
+  expect(told.at(-1)).toBe('open s3');
+});

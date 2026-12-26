@@ -11,6 +11,7 @@ import { answered, namesItsTarget, parseSessionCommand, refused, type HookTold, 
 import { MAIN_INDEX, paneFromId, terminalId, workerAbout } from '../../shared/panes/terminals';
 import type { Refused, WorkerState } from '../../shared/app/bridge';
 import { waitingText, withJobs, isPaused, pausedAtWork, pausedOnlyOnCi, type DispatchedWorker, type QueueStanding, type StopWaiting, type WorkerStatus } from '../../shared/workers/worker-roster';
+import { ruledKind } from './ruled-kind';
 import { NO_CHOICE } from '../../shared/workers/worker-choice';
 import { baseName } from '../../shared/app/base-name';
 import { doneReport, PAUSE_CEILING_MS, oneLine, REVIEW_HELD, stallNotice } from '../../shared/workers/done-report';
@@ -692,6 +693,9 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     gaveWork(id: string, slot: number) { if (mainsWorker(id) && mainOf(id) === slot) putToWork(id); },
     pool,
     startCard({ askedFrom, ...start }: CardStart) {
+      // Refused before it is queued, while whoever typed it is there to read why.
+      const kind = start.work.kind === 'ship' ? ruledKind({ as: null, choice: start.work.choice }, ports.workerAgent(start.projectPath)) : null;
+      if (isRefused(kind)) return Promise.resolve(kind);
       const asker = askedFrom === null ? undefined : ports.projectPath(ports.slotOf(askedFrom));
       return pool.start.call({ ...start, dispatcherPath: asker ?? start.projectPath });
     },

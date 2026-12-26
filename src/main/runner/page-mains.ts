@@ -18,7 +18,7 @@ export type PageMainsPorts = {
   // Who runs it in the runner, null for the Claude screen (runner-agent.ts).
   agentFor(purpose: 'main' | 'manager', folder: string): string | null;
   panes: Pick<AgentPanes, 'has' | 'openMain' | 'leaveMain' | 'isMainUnused' | 'startAgain' | 'goOnFrom'>;
-  chats: Pick<ReturnType<typeof registerChatSessions>, 'open' | 'stop' | 'actionPorts'>;
+  chats: Pick<ReturnType<typeof registerChatSessions>, 'open' | 'stop' | 'forget' | 'actionPorts'>;
   // Gives it what waits for it.
   deliver(to: Address): void;
 };
@@ -78,7 +78,8 @@ export function pageMains(ports: PageMainsPorts) {
       if (folder === undefined || agentOf(slot, folder) !== null) return panes.startAgain(id);
       const before = panes.goOnFrom(id);
       if (isRefused(before)) return before;
-      close(slot);
+      panes.leaveMain(slot, true);
+      chats.forget(slot);
       open(slot);
       return null;
     },
@@ -86,6 +87,17 @@ export function pageMains(ports: PageMainsPorts) {
     // to give it what waits.
     actionPorts: {
       ...claude,
+      // A new conversation on a page's Claude screen goes by the rules too.
+      change(slot: number, projectPath: string, from: Parameters<typeof claude.change>[2], next: Parameters<typeof claude.change>[3]): Promise<void> {
+        const folder = next === undefined ? ports.folder(slot) : undefined;
+        const agent = folder === undefined ? null : agentOf(slot, folder);
+        if (folder === undefined || agent === null) return claude.change(slot, projectPath, from, next);
+        chats.stop(slot);
+        chats.forget(slot);
+        folders.set(slot, folder);
+        panes.openMain(slot, folder, agent, true);
+        return Promise.resolve();
+      },
       start(slot: number): Promise<string> {
         const folder = folders.get(slot);
         if (!has(slot) || folder === undefined) return claude.start(slot);

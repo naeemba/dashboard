@@ -15,8 +15,8 @@ function wired(agent: string | null) {
     agentFor: (purpose) => { asked.push(purpose); return rules.agent; },
     panes: {
       has: (id) => live.has(id),
-      openMain: (slot, folder, name) => { live.add(`${slot}:0`); told.push(`open ${slot} ${folder} on ${name}`); },
-      leaveMain: (slot) => { live.delete(`${slot}:0`); told.push(`leave ${slot}`); },
+      openMain: (slot, folder, name, isNew = false) => { live.add(`${slot}:0`); told.push(`open ${slot} ${folder} on ${name}${isNew ? ' anew' : ''}`); },
+      leaveMain: (slot, isOver = false) => { live.delete(`${slot}:0`); told.push(`leave ${slot}${isOver ? ' for good' : ''}`); },
       isMainUnused: (slot) => !begun.has(slot),
       startAgain: (id) => { told.push(`again ${id}`); return null; },
       goOnFrom: () => (begun.has(9) ? { refused: 'at work' } : { projectPath: '', directory: '', from: '' }),
@@ -24,7 +24,8 @@ function wired(agent: string | null) {
     chats: {
       open: (slot, adopt) => { told.push(`claude ${slot}${adopt === undefined ? '' : ` from ${adopt}`}`); return true; },
       stop: (slot) => { told.push(`claude stops ${slot}`); },
-      actionPorts: { start: async (slot: number) => `claude-${slot}`, working: () => false, conversation: (slot: number) => ({ live: begun.has(slot) ? 'c1' : undefined }) } as unknown as Parameters<typeof pageMains>[0]['chats']['actionPorts'],
+      forget: (slot) => { told.push(`claude forgets ${slot}`); },
+      actionPorts: { start: async (slot: number) => `claude-${slot}`, working: () => false, change: async (slot: number, _folder: string, _from: unknown, next?: string) => { told.push(`claude ${slot} goes on in ${next ?? 'a new one'}`); }, conversation: (slot: number) => ({ live: begun.has(slot) ? 'c1' : undefined }) } as unknown as Parameters<typeof pageMains>[0]['chats']['actionPorts'],
     },
     deliver: ({ project, place }) => { told.push(`deliver ${project} ${place}`); },
   });
@@ -91,5 +92,18 @@ it('starts a new conversation on whom the rules name by now', () => {
   expect(told).toEqual([]);
   begun.delete(9);
   expect(mains.startAgain('1:0')).toBeNull();
-  expect(told).toEqual(['leave 1', 'claude 1']);
+  expect(told).toEqual(['leave 1 for good', 'claude forgets 1', 'claude 1']);
+});
+
+it('starts a Claude screen\'s new conversation on whom the rules name by now, and no earlier one', async () => {
+  const { mains, told, rules } = wired(null);
+  mains.open(1);
+  told.length = 0;
+  const change = (next?: string) => mains.actionPorts.change(1, '/work/api', {} as Parameters<typeof mains.actionPorts.change>[2], next);
+  await change();
+  rules.agent = 'other';
+  await change('earlier');
+  expect(told.splice(0)).toEqual(['claude 1 goes on in a new one', 'claude 1 goes on in earlier']);
+  await change();
+  expect(told).toEqual(['claude stops 1', 'claude forgets 1', 'open 1 /work/api on other anew']);
 });

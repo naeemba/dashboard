@@ -583,7 +583,7 @@ export function startCore(ports: CorePorts) {
   });
   const chats = registerChatSessions(table, {
     send: (slot, event) => { sendToRenderer('chat:receive', slot, event); workerScreens.observe(slot, event); },
-    projectPath: (slot) => workerScreens.directoryOf(slot) ?? agents.panes.directoryOf(slot) ?? projectIn(slot)?.path, worker: workerScreens.session, hosted: workerScreens.host.query, kept: workerScreens.host.kept, environment: paneEnvironment, leases, userData, saved: { conversations: kept.rows('main-conversations'), contexts: kept.rows('main-contexts') }, mail, personSpoke: mail.personSpoke, workerAgent: (projectPath) => agents.agentFor('worker', projectPath), workerOff: workerOffNow, scoped: scopes.whenReady,
+    projectPath: (slot) => workerScreens.directoryOf(slot) ?? agents.panes.directoryOf(slot) ?? projectIn(slot)?.path, isRunners: (slot) => agents.panes.has(terminalId(slot, MAIN_INDEX)), worker: workerScreens.session, hosted: workerScreens.host.query, kept: workerScreens.host.kept, environment: paneEnvironment, leases, userData, saved: { conversations: kept.rows('main-conversations'), contexts: kept.rows('main-contexts') }, mail, personSpoke: mail.personSpoke, workerAgent: (projectPath) => agents.agentFor('worker', projectPath), workerOff: workerOffNow, scoped: scopes.whenReady,
     conversation: sessionIndex.mainIs, remembered: sessionIndex.mainRemembers, runningInPane: sessionIndex.inPane,
     // Called only once a session runs, by which time the session command's answers are set up below.
     heard: (slot, sender) => { workerAnswers.heard(slot, sender); followPullRequests(slot); },

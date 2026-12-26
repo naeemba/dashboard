@@ -29,16 +29,16 @@ made, or swapped for the review's, only when it starts (workers-decision-11). Th
 the review's, is started by pane.dispatch: a Claude screen off Windows, Claude Code in the terminal
 on it (workers-decision-8). When the rules name another agent for workers, a card's is that one, in
 the sandbox: it gets the card's text (`agentWorkPrompt`) in place of `/start-task`, installs the
-packages itself, and only you start its review (agents-decision-18, workers-decision-26). Every
-worktree, a ship's, a review's or a throwaway's, is made by worktree.make and removed by
-worktree.remove; the record naming a card's pane is written by the keeper's `givePane`, whichever
-door started the agent. Once the worktree is added, worktree.make runs the project's frozen install,
-picked by its lockfile (`pnpm install --frozen-lockfile`, `npm ci`, and yarn's and bun's
-`install --frozen-lockfile`), on the PATH the login shell builds (`src/main/app/shell-path.ts`),
-which every program main runs gets (`runProgramsOn` in `git.ts`), so the agent can run the checks
-straight away. An install that fails, or runs past five minutes (logged as
-`stopped after 5 minutes`), is a warning in the log, with ten lines of what the install printed on
-stdout and stderr from the first that names an error (pnpm says why on stdout, npm at the top of
+packages itself, takes no `--model`, `--effort` or `--mode`, and only you start its review
+(agents-decision-18, workers-decision-26). Every worktree, a ship's, a review's or a throwaway's, is
+made by worktree.make and removed by worktree.remove; the record naming a card's pane is written by
+the keeper's `givePane`, whichever door started the agent. Once the worktree is added, worktree.make
+runs the project's frozen install, picked by its lockfile (`pnpm install --frozen-lockfile`,
+`npm ci`, and yarn's and bun's `install --frozen-lockfile`), on the PATH the login shell builds
+(`src/main/app/shell-path.ts`), which every program main runs gets (`runProgramsOn` in `git.ts`), so
+the agent can run the checks straight away. An install that fails, or runs past five minutes (logged
+as `stopped after 5 minutes`), is a warning in the log, with ten lines of what the install printed
+on stdout and stderr from the first that names an error (pnpm says why on stdout, npm at the top of
 stderr above its help); the worktree stays.
 
 The agent is started on `/start-task <card id>` (`workPrompt`), the skill a person types for any

@@ -77,6 +77,8 @@ export type ChatHost = {
   send(slot: number, event: ChatEvent): void;
   // The folder the session runs in: the page's project, or a worker screen's own folder.
   projectPath(slot: number): string | undefined;
+  // Whether the page's main is an agent of the runner's: no Claude may start beside it.
+  isRunners(slot: number): boolean;
   // The worker screen running under this key, or undefined for a page's main.
   worker(slot: number): ScreenSession | undefined;
   // A worker screen's session run in the screen host, so it outlives the app, or null when there is
@@ -146,7 +148,7 @@ type Session = {
 export function registerChatSessions(
   table: Channels,
   host: ChatHost,
-): { open(slot: number, adopt?: string): boolean; actionPorts: ChatActionPorts; stop(slot: number): void; interrupt(slot: number): void; stopAll(): void; hand(slot: number): Hand; address(slot: number): Address | null; withdraw(slot: number, id: string): Promise<boolean>; units(): Promise<[number, string][]> } {
+): { open(slot: number, adopt?: string): boolean; actionPorts: ChatActionPorts; forget(slot: number): void; stop(slot: number): void; interrupt(slot: number): void; stopAll(): void; hand(slot: number): Hand; address(slot: number): Address | null; withdraw(slot: number, id: string): Promise<boolean>; units(): Promise<[number, string][]> } {
   // Promises, so a second prompt sent while the SDK is still loading joins the session the first one
   // is starting rather than starting a second process.
   const sessions = new Map<number, Promise<Session>>();
@@ -381,6 +383,9 @@ export function registerChatSessions(
   // This page's session, started if it is not running. One that fails to start is forgotten, so the
   // next prompt tries again.
   function running(slot: number, projectPath: string): Promise<Session> {
+    // A window drawn before it was told still has the Claude screen there, which would run in the same folder
+    // with the person's own rights.
+    if (host.isRunners(slot)) return Promise.reject(new Error('Another agent is this page\'s main'));
     let session = sessions.get(slot);
     if (!session) {
       const worker = host.worker(slot);
@@ -540,6 +545,11 @@ export function registerChatSessions(
       if (context) contexts.set(slot, context);
       mains.set(slot, projectPath);
       return opening.resume !== undefined;
+    },
+    // The project's next session is a new conversation.
+    forget(slot) {
+      const projectPath = pageFolder(host, slot);
+      if (!isRefused(projectPath)) remember(projectPath, undefined);
     },
     // What the session actions ask of the page's session (actions/session/session-actions.ts).
     actionPorts: {

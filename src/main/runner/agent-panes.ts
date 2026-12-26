@@ -529,23 +529,24 @@ export function agentPanes(ports: AgentPanePorts) {
     drop,
     // The main of the page in `slot`, back on the session it had, or on a new one. `agent`: whom the rules name for
     // it, which a main that nothing was said in yet goes by.
-    openMain(slot: number, projectPath: string, agent: string): void {
+    // `isNew`: on a new one whatever it had.
+    openMain(slot: number, projectPath: string, agent: string, isNew = false): void {
       const isMain = (kept: Kept): boolean => kept.projectPath === projectPath && kept.index === MAIN_INDEX;
       const kept = waiting.find(isMain);
       const isOthers = kept !== undefined && store.session(kept.session)?.agent !== agent && isUnused(kept);
-      if (kept === undefined || isOthers) {
+      if (isNew || kept === undefined || isOthers) {
         waiting = waiting.filter((each) => !isMain(each));
         return start(terminalId(slot, MAIN_INDEX), projectPath, projectPath);
       }
       bringBack(slot, isMain);
       ports.changed();
     },
-    // Its page closed, or shows a main of another kind now.
-    leaveMain(slot: number): void {
+    // Its page closed, or shows a main of another kind now. `isOver`: it is not there for the next open.
+    leaveMain(slot: number, isOver = false): void {
       const id = terminalId(slot, MAIN_INDEX);
       const kept = live.get(id);
       if (kept === undefined) return;
-      waiting.push({ ...kept, isAtWork: false, isPaused: false });
+      if (!isOver) waiting.push({ ...kept, isAtWork: false, isPaused: false });
       drop(id);
       ports.atRest(id, { background: 0, scheduled: 0 }, '', true);
       ports.changed();

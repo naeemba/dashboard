@@ -86,6 +86,13 @@ describe('an agent of the runner\'s that starts a worker', () => {
     expect(await answer.startAgentOnCard('/work/api', 'card-9', 'work the card')).toEqual({ refused: 'card card-9 is not on the board' });
   });
 
+  it('takes no choice with a ship, and says so before the ship is queued', async () => {
+    const world = project({ workerAgent: () => 'other' });
+    const ship = { projectPath: '/work/api', cardId: 'card-7', after: null, first: false, returnTo: null, askedFrom: null };
+    const choice = { model: 'opus', effort: null, mode: null };
+    expect(await readyRequests(world.ports).startCard({ ...ship, work: { kind: 'ship', title: 'C', choice } })).toEqual({ refused: expect.stringContaining('takes no --model') as string });
+  });
+
   it('tells the next one in a card\'s worktree that nothing may be installed there, and a worker outside not', async () => {
     const world = project({ setUpLeft: () => 'pnpm install' });
     const answer = readyRequests(world.ports);
