@@ -329,12 +329,15 @@ On Windows it is always the Claude screen, as there is no runner.
   [ship](../ship/README.md)). `--screen` and `--terminal` still start a Claude.
 - **A mistake in the rules starts nothing** where it would end in a Claude screen, or in an agent
   with its sandbox off. Main's pane says over the box what is wrong and in which file, and `pane
-  start` and a ship are refused with it. Correct it and start a new conversation. A settings.json or
-  projects.yaml that does not read counts as one. A conversation main already had on the runner
-  comes back with the mistake over its box, and goes on in the sandbox it had; its `/new` is refused
-  until then, as is one on a Claude screen. Where the next rule, or the profile's second choice,
-  leads to an agent in the sandbox, that one starts, as everywhere ([below](#profiles-and-rules)).
-  `--screen` still starts a Claude.
+  start` and a ship are refused with it. Correct it and start again: in main's pane with `/new`,
+  which also opens the Claude screen where the rules leave main to that, on the conversation it
+  had. A message there starts only an agent the rules name, and one you pick with "Choose an agent"
+  is held as the rules that do read say. A settings.json or projects.yaml that does not read counts
+  as a mistake. A conversation main already had on the runner comes back with the mistake over its
+  box, and goes on in the sandbox it had; its `/new` is refused until then, as is one on a Claude
+  screen, and a `/rewind` to before its first prompt, which then puts no files back either. Where
+  the next rule, or the profile's second choice, leads to an agent in the sandbox, that one starts,
+  as everywhere ([below](#profiles-and-rules)). `--screen` still starts a Claude.
 - **The rules are read as the page opens.** Change them and a main that nothing was said to follows
   at once. One you have talked to stays until its project is opened again, or until its `/new`. It
   then starts a new conversation when the rules name another agent or another model than they did

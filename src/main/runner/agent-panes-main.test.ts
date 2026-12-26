@@ -144,6 +144,30 @@ it('starts nothing when what the rules say has a mistake, says it, and starts on
   expect(told).toHaveLength(2);
 });
 
+it('starts no agent nobody chose once the corrected rules leave main to its Claude screen', async () => {
+  const mistake = { refused: 'there is no agent nobody' };
+  const { panes, rules, told } = wired();
+  rules.main = mistake;
+  panes.openMain(2, API, mistake);
+  await settled();
+  rules.main = null;
+  expect(await panes.send('2:0', [])).toEqual({ refused: expect.stringContaining('/new') as string });
+  expect(await panes.tell('2:0', 'worker 3 is done')).toHaveProperty('refused');
+  expect(told).toEqual([]);
+});
+
+it('starts the agent the person picked in place of a main that a mistake holds', async () => {
+  const mistake = { refused: 'there is no agent nobody' };
+  const { panes, rules, told } = wired();
+  rules.main = mistake;
+  panes.openMain(2, API, mistake);
+  await settled();
+  expect(panes.pickAgent('2:0', { agent: 'third', model: null })).toBeNull();
+  await settled();
+  expect(told.at(-1)).toMatch(/^open /);
+  expect(await panes.read('2:0')).toMatchObject({ refused: null });
+});
+
 it('has the conversation back that a mistake in the rules found there, with the mistake over its box', async () => {
   const mistake = { refused: 'there is no agent nobody' };
   const { panes, rules, told, lines } = wired({ kept: [main], sessions: { old: { state: 'idle', agentSession: 'theirs' } } });

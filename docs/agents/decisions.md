@@ -345,7 +345,8 @@ Claude screen.
   too many in settings.json, and no main opens until it is corrected, also for a person who wrote no
   rule. The other way is the silent one this decision is about.
 - **A conversation is not lost to a typo.** The one main had on the runner comes back, held as it
-  was.
+  was. The one on its Claude screen comes back with that screen, also by `/new` in the pane that
+  told the mistake.
 - **Asked where a start chooses its profile too** (`startChoice`): New Agent, `--agent` and an agent
   you picked go by the rules without the page, and a second choice or a farther profile of the same
   name can have its sandbox off.

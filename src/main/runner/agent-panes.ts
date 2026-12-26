@@ -94,6 +94,8 @@ const NOT_RUNNING = 'its agent no longer runs';
 const WORK_LOST = 'its agent no longer runs, nor the work it had left in the background';
 const NOT_GIVEN = 'the app closed before its agent had the last message';
 const OTHER_CONVERSATION = 'A new conversation began as this was sent, and it went to the one before';
+// The first agent that is ready would be one that nobody chose (agents-decision-18).
+const IS_CLAUDES: Refused = { refused: 'The rules leave main to its Claude screen by now. Start a new conversation with /new to open it' };
 const NOT_A_PANE: Refused = { refused: 'No agent is in this pane' };
 // Never sent again: the text was let through to an agent that may do less (messages-decision-9).
 export const NOT_FOR_IT: Refused = { refused: 'The agent in this pane may do more than the one this was written to' };
@@ -277,14 +279,17 @@ export function agentPanes(ports: AgentPanePorts) {
     const slot = mainSlotOf(id);
     // Here, as a message to a main that never opened also begins one, by the rules as they are by then.
     const ruled = slot === null ? null : ports.mainAgent(slot, kept.projectPath);
+    // An agent the person picked is held by the rules where it starts (pickedChoice).
+    const named = slot !== null && ruled === null ? IS_CLAUDES : ruled;
+    const refused = kept.pick === undefined && isRefused(named) ? named : null;
     kept.ruled = isRefused(ruled) ? undefined : ruled ?? undefined;
     kept.session = ports.newId();
     kept.givenAt = 0;
     save();
-    if (!isRefused(ruled)) return open(id, kept);
-    refusals.set(kept.session, ruled.refused);
+    if (refused === null) return open(id, kept);
+    refusals.set(kept.session, refused.refused);
     tellState(id, kept.session);
-    return Promise.resolve(ruled);
+    return Promise.resolve(refused);
   }
 
   // It may not run, and then there is nothing to stop.
