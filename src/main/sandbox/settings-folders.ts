@@ -9,6 +9,7 @@ import { readsIn, tellBehind, toBehind, type Behind, type Found } from './settin
 
 // The links in a closed settings folder. No agent can swap one, but it can write what one leads to where that
 // is open: what is there before the agent runs is known, and each later change is told (sandbox-decision-8).
+// The settings in the folders below the project's are watched the same way (settings-below.ts).
 
 type WatchOptions = {
   settingsFolders: ClosedPath[];
@@ -40,7 +41,6 @@ export async function watchSettingsFolders({ settingsFolders, below, closed, may
   const reach = reachOf([...closed, ...settingsFolders], mayWrite, targetAtStart);
   const notes: string[] = [];
   const watched: WatchedFolder[] = [];
-  // `read` gets what was told before.
   const watch = async (folder: string, title: string, links: string[], read: (targetOf: Reach['targetOf'], known: FilesBehind) => Promise<Behind>): Promise<void> => {
     const first = await read(targetAtStart, {});
     if (Object.values(first.files).some((file) => file.isClosedFolder)) notes.push(first.where);
