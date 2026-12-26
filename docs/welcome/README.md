@@ -70,11 +70,12 @@ settings.json", and going on keeps it.
 
 The screen says each of these where it matters (welcome-decision-2):
 
-- The main screen of a project, the workers it dispatches and the manager run Claude, whichever
-  agent is chosen, and no sandbox holds them. The choices reach the agents New Agent opens and
-  their workers.
+- With Claude chosen, the main screen of a project, the workers it dispatches and the manager are
+  Claude screens. No sandbox holds those, and they ask as Claude Code is set to, whatever is chosen
+  under How much freedom agents get. Any other agent runs all three in the sandbox
+  ([agents](../agents/README.md#main-its-workers-and-the-manager)).
 - With no sandbox, or with it off, an agent asks before it acts at every level.
-- On Windows no agent starts from New Agent yet.
+- On Windows no agent starts from New Agent yet, and those three run Claude.
 - There is no switch for the internet: a list of sites also cuts an agent off from its own model.
 
 ## Files
@@ -105,6 +106,8 @@ Its rows, switches and boxes are [base parts](../conventions/README.md#base-part
   for one.
 - Given OpenCode and a model are chosen, when you press Ctrl+Shift+Y, then OpenCode opens on that
   model, and a file it writes outside the project is refused.
+- Given OpenCode is chosen and nothing was said to the main screens yet, when the step is left, then
+  the open project's main and the manager are OpenCode at once.
 - Given a click on the second agent, when nothing else is pressed, then it is chosen and the step is
   still there.
 - Given a read-only profile written by hand, when you press Enter through every step, then it is

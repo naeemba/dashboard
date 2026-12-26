@@ -272,3 +272,5 @@ One line per merged change: date and why.
   commit. It was asked to push to the base, which the sandbox refuses (sandbox-decision-11)
 - 2026-12-26 — A worker whose screen host cannot start runs in the app at once, in place of after
   five seconds of waiting for the host
+- 2026-12-26 — A start with no kind named, and a shipped card, run on the agent the rules name for
+  workers (agents-decision-18)

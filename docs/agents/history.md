@@ -42,3 +42,6 @@ One line per merged change: date and why.
 - 2026-12-26 — The agent is picked in the message box, and a chat goes on with another agent in a
   new one. Before, a second agent took a rule written by hand, and nothing of a chat could come
   along (agents-decision-17)
+- 2026-12-26 — A project's main, the workers it starts and the manager run on the agent the rules
+  name: the choice reached New Agent only, so with no Claude on the machine a project's main did not
+  work (agents-decision-18)

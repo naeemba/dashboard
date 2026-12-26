@@ -5,8 +5,9 @@ The base of v3's agent layer: a connection to any coding agent that speaks
 that an agent says. It needs no Claude.
 
 New Agent opens one in a worker pane, on [a screen](#the-screen) of its own. A hidden command
-([below](#trying-it)), `dashboard profile` and `dashboard guide` use it too. Main and the workers it
-dispatches are still on today's Claude screen (`docs/chat`). The plan is in [part 4 of the
+([below](#trying-it)), `dashboard profile` and `dashboard guide` use it too. A project's main, the
+workers it starts and the manager run on it when the person chose an agent other than Claude
+([below](#main-its-workers-and-the-manager)). The plan is in [part 4 of the
 details](../research/v3-plan-details.md#4-the-agent-layer).
 
 ## The connection
@@ -299,8 +300,34 @@ session's lines in the records (agents-decision-11). What is its own:
   that was stopped at its question. Closing the pane stops its agent.
 
 Not there yet: a panel for subagents, whose steps are under the call that started them.
-Main, the workers it starts and the manager are still on today's Claude screen, whose
-menu has Claude's models alone.
+A Claude screen's menu has Claude's models alone.
+
+### Main, its workers and the manager
+
+Each runs on the agent the [rules](#profiles-and-rules) name for its purpose: `main`, `worker` or
+`manager` (agents-decision-18).
+
+| The rules name | It is |
+|---|---|
+| An agent other than Claude | An agent of the runner, in the sandbox of its role, on this screen |
+| Claude, no agent the app knows, or nothing | Today's Claude screen (`docs/chat`), as before |
+
+On Windows it is always the Claude screen, as there is no runner.
+
+- **Main and the manager** take their place on the page as the Claude screen does, and start with
+  the first thing said to them. `/new`, the model menu, a restart and mail work as in any pane.
+- **A worker** is what `pane start` starts with no kind named, and what a card shipped by you or by
+  a main on a Claude screen gets
+  ([workers](../workers/README.md#a-worker-an-agent-of-the-runner-starts),
+  [ship](../ship/README.md)). `--screen` and `--terminal` still start a Claude.
+- **The rules are read as the page opens.** Change them and a main that nothing was said to follows
+  at once. One you have talked to stays until its project is opened again, or until its `/new`. A
+  conversation is not carried from one kind to the other. What another agent in the sandbox had
+  written to it and it did not have yet is dropped when it becomes a Claude screen
+  (messages-decision-8).
+- **Not there yet.** With no rule the Claude screen opens, also on a machine with no Claude: the
+  welcome screen, or the Agent row in the settings, writes the rule. A review still runs on a Claude
+  screen. A notice that only informs waits for the next message from the app, not for yours.
 
 ### On another agent
 
@@ -441,8 +468,9 @@ limit of 4 GB holds four at work, and two or three while one starts that way.
 
 The person says which agent does what. Only the sessions of
 [the runner](#the-runner) start through this ([the
-plan](../research/v3-plan-details.md#profiles-and-rules)): the workers of today's Claude connection
-still run on `workers.model` and `workers.effort` ([settings](../settings/README.md)).
+plan](../research/v3-plan-details.md#profiles-and-rules)). Where the rules name Claude for mains and
+workers those are Claude screens, whose workers run on `workers.model` and `workers.effort`
+([settings](../settings/README.md)).
 
 A **profile** is a name for these. A **rule** gives a purpose a profile. Both are
 written by hand, in settings.json (for one project under `projects`, below) or in
@@ -558,6 +586,8 @@ system level (`STAND_IN_INSTRUCTIONS`).
   `agent-questions.ts` what it asks, and `agent-reader.ts` keeps up with what main pushes. Main's
   side, in `src/main/runner/`: `agent-panes.ts` (which session is in which pane), `joined-lines.ts`
   and `agent-channels.ts`
+- Which kind of main a page has: `page-mains.ts` and `main-turns.ts` in `src/main/runner/`, by
+  `runner-agent.ts` in `src/main/agents/profiles/`; drawn by `page.ts` of the window
 - Another agent: `agent-menu.ts` of the screen has the menu and its question,
   `src/main/actions/pane/continue.ts` opens the new chat, and `carried-chat.ts` in
   `src/main/runner/` makes the summary and the file. What was picked is
@@ -591,6 +621,11 @@ system level (`STAND_IN_INSTRUCTIONS`).
 
 ## Scenarios
 
+- Given OpenCode chosen for everything and no Claude signed in, when a project opens, then its main
+  is OpenCode in the sandbox, no Claude process runs, and a worker it starts with `pane start
+  --worktree` is OpenCode too, in its own worktree; after a restart both are back with their
+  conversations.
+- Given the manager on OpenCode, when a page's Ask button is pressed, then OpenCode is asked.
 - Given an agent that only knows version 1, when it is asked for 2 and answers
   1, then a conversation with it gives the same kinds of record as version 2's.
 - Given a turn in progress and an agent of version 1, when a message is sent,
