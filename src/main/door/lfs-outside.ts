@@ -4,6 +4,7 @@ import { open } from 'node:fs/promises';
 import path from 'node:path';
 import { splitHost, sshPlace, type GitPlace } from './address';
 import type { DoorReply, DoorRequest } from './door-protocol';
+import { PUSH } from './git-words';
 import type { OutsideRepository } from './outside-repository';
 import { noPushRefusal, type PushesTo } from './pushed-refs';
 import { isAt, reachRefusal, serversReached } from './reach';
@@ -116,7 +117,7 @@ export async function carryLfs(request: Lfs, repository: OutsideRepository, { pu
   };
   const child = startOutside({
     program: 'git', cwd: repository.folder, environment: repository.environment,
-    words: [...Object.entries(settings).flatMap(([key, value]) => ['-c', `${key}=${value}`]), 'lfs', ...(isPush ? ['push', '--object-id', REMOTE, oid] : ['smudge'])],
+    words: [...Object.entries(settings).flatMap(([key, value]) => ['-c', `${key}=${value}`]), 'lfs', ...(isPush ? [PUSH, '--object-id', REMOTE, oid] : ['smudge'])],
   });
   // `git lfs fetch` takes only commits. This asks for one file by its hash, and prints it.
   child.stdin.end(isPush ? '' : `version https://git-lfs.github.com/spec/v1\noid sha256:${oid}\nsize ${size}\n`);
