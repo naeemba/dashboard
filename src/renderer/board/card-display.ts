@@ -1,5 +1,7 @@
 import { relativeAge } from '../../shared/app/age';
 import { assigneeLabel, childColumns, type Board, type Card, type Priority } from '../../shared/board/board';
+import { counted } from '../../shared/workers/worker-roster';
+import type { IconName } from '../app/icons';
 import { flightLine, type PullRequestStatus } from '../../shared/board/pull-request-status';
 
 // Which of its fields every card on the board draws, one choice for the whole board, picked from the
@@ -12,6 +14,12 @@ export const DISPLAY_WORDS: Record<DisplayField, string> = {
   priority: 'Priority', milestone: 'Milestone', branch: 'Branch', pullRequest: 'Pull request and checks',
   assignee: 'Worked by', age: 'Age', comments: 'Comment count', subtasks: 'Subtasks',
 };
+
+// The glyph a field has in the menu and on the card. A priority is drawn as its stripe, so it has none here.
+export const DISPLAY_GLYPHS = {
+  milestone: 'milestone', branch: 'branch', pullRequest: 'pullRequest', assignee: 'assignee', age: 'calendar',
+  comments: 'comments', subtasks: 'parent',
+} as const satisfies Record<Exclude<DisplayField, 'priority'>, IconName>;
 
 // What a card drew before there was a choice, so a board nobody has set looks as it did.
 const DEFAULT_DISPLAY: readonly DisplayField[] = ['priority', 'branch', 'pullRequest', 'assignee', 'comments', 'subtasks'];
@@ -37,11 +45,11 @@ export type DrawnFields = {
   priority?: Priority;
   milestone?: string;
   comments?: string;
-  flight?: { glyph: 'branch' | 'pullRequest'; text: string };
+  flight?: { field: 'branch' | 'pullRequest'; text: string };
   assignee?: string;
   age?: string;
-  // The column each subtask is in.
-  subtasks?: number[];
+  // The column each subtask is in, empty when there are none to draw.
+  subtasks: number[];
 };
 
 export function drawnFields(
@@ -56,14 +64,13 @@ export function drawnFields(
   };
   const flight = flightLine(inFlight, shows('pullRequest') ? status : undefined);
   const count = card.comments?.length;
-  const subtasks = shows('subtasks') ? childColumns(board, card.id) : [];
   return {
     priority: shows('priority') ? card.priority : undefined,
     milestone: shows('milestone') ? card.milestone : undefined,
-    comments: shows('comments') && count !== undefined ? `${count} comment${count === 1 ? '' : 's'}` : undefined,
-    flight: flight === '' ? undefined : { glyph: inFlight.pullRequest === undefined ? 'branch' : 'pullRequest', text: flight },
+    comments: shows('comments') && count !== undefined ? counted(count, 'comment') : undefined,
+    flight: flight === '' ? undefined : { field: inFlight.pullRequest === undefined ? 'branch' : 'pullRequest', text: flight },
     assignee: shows('assignee') ? assigneeLabel(card) : undefined,
     age: shows('age') && card.createdAt !== undefined ? relativeAge(card.createdAt, now) ?? undefined : undefined,
-    subtasks: subtasks.length === 0 ? undefined : subtasks,
+    subtasks: shows('subtasks') ? childColumns(board, card.id) : [],
   };
 }

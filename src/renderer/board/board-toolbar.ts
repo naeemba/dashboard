@@ -1,6 +1,6 @@
 import { emptyFilter, filterFromStored, filterParts, filterSummary, type BoardFilter } from './board-filter';
 import { sortFromStored, SORT_WORDS, SORTS, type BoardSort } from './board-sort';
-import { DISPLAY_FIELDS, DISPLAY_WORDS, displayFromStored, toggledDisplay, type DisplayField } from './card-display';
+import { DISPLAY_FIELDS, DISPLAY_GLYPHS, DISPLAY_WORDS, displayFromStored, toggledDisplay, type DisplayField } from './card-display';
 import { openFilterDialog } from './filter-dialog';
 import { icon, iconButton, iconOnlyButton, type IconName } from '../app/icons';
 import { searchOverlay } from '../app/overlay';
@@ -39,11 +39,6 @@ const FILTER_KEY = 'board-filter:';
 const SORT_KEY = 'board-sort:';
 const DISPLAY_KEY = 'board-display:';
 
-const DISPLAY_GLYPHS: Record<Exclude<DisplayField, 'priority'>, IconName> = {
-  milestone: 'milestone', branch: 'branch', pullRequest: 'pullRequest', assignee: 'assignee', age: 'calendar',
-  comments: 'comments', subtasks: 'parent',
-};
-
 function control(className: string, glyph: IconName, label: string, title: string, onClick: () => void): HTMLButtonElement {
   const button = iconButton(`board-control ${className}`, glyph, label, onClick);
   button.title = title;
@@ -58,6 +53,7 @@ export function createBoardToolbar(projectPath: string, ports: ToolbarPorts): Bo
   const sort = () => sortFromStored(localStorage.getItem(SORT_KEY + projectPath));
 
   const display = () => displayFromStored(localStorage.getItem(DISPLAY_KEY + projectPath));
+  // One button for every redraw: its menu is open beside it while each tick redraws the row.
   const displayButton = control('board-display-button', 'display', 'Display', 'Choose the fields every card shows (V)', () => void pickDisplay());
 
   function setFilter(next: BoardFilter): void {
@@ -97,8 +93,6 @@ export function createBoardToolbar(projectPath: string, ports: ToolbarPorts): Bo
 
   // Each tick redraws the cards behind the menu, so you see what a field adds as you choose it.
   async function pickDisplay(): Promise<void> {
-    // On the manager's page the board's top row can be scrolled off, and the menu opens beside it.
-    displayButton.scrollIntoView({ block: 'nearest' });
     await tickOptions<DisplayField>(displayButton, {
       heading: 'Show on every card',
       options: DISPLAY_FIELDS.map((field) => ({

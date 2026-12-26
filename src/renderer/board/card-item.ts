@@ -3,7 +3,7 @@ import type { WorktreeEntry } from '../../shared/app/bridge';
 import type { PullRequestShown } from '../../shared/board/pull-request-status';
 import { paneLabel } from '../../shared/panes/terminals';
 import { labelled } from '../app/icons';
-import { drawnFields, type DisplayField } from './card-display';
+import { DISPLAY_GLYPHS, drawnFields, type DisplayField } from './card-display';
 import type { EditableField } from './card-editor';
 
 // One card as the board draws it, DOM only: the view adds the drag and the click.
@@ -54,7 +54,7 @@ export function cardItem(card: Card, selected: boolean, context: CardItemContext
     notes.textContent = card.notes;
     item.append(notes);
   }
-  if (fields.milestone !== undefined) item.append(labelled('p', 'board-planned', 'milestone', fields.milestone));
+  if (fields.milestone !== undefined) item.append(labelled('p', 'board-fact', DISPLAY_GLYPHS.milestone, fields.milestone));
   // The trail, as a count. The comments themselves are read in the card's window, which a click on
   // this line opens at them: a card with a long conversation on it would otherwise be a column of
   // its own, and the board is meant to be read at a glance. Without this line nothing on the board
@@ -62,7 +62,7 @@ export function cardItem(card: Card, selected: boolean, context: CardItemContext
   if (selected && context.editing === 'comment') {
     item.append(context.editor('comment', ''));
   } else if (fields.comments !== undefined) {
-    item.append(labelled('p', 'board-comments', 'comments', fields.comments));
+    item.append(labelled('p', 'board-comments', DISPLAY_GLYPHS.comments, fields.comments));
   }
   // What the card is in flight as: the branch, then the pull request it opened. Both are typed in,
   // and a card with neither takes no room for them. Without this the board can list a Doing column
@@ -71,20 +71,20 @@ export function cardItem(card: Card, selected: boolean, context: CardItemContext
     // The number goes into the box bare: you type 14, and flightParts is what puts the # back.
     item.append(context.editor(context.editing, String(card[context.editing] ?? '')));
   } else if (fields.flight !== undefined) {
-    item.append(labelled('p', 'board-flight', fields.flight.glyph, fields.flight.text));
+    item.append(labelled('p', 'board-flight', DISPLAY_GLYPHS[fields.flight.field], fields.flight.text));
   }
   // Who is working it: the person whose Dashboard took it and the agent there. The board is shared
   // through the repository, so this is how one person sees the card the other's agent has.
   if (selected && context.editing === 'assignee') {
     item.append(context.editor('assignee', card.assignee ?? ''));
   } else if (fields.assignee !== undefined) {
-    item.append(labelled('p', 'board-assignee', 'assignee', fields.assignee));
+    item.append(labelled('p', 'board-fact', DISPLAY_GLYPHS.assignee, fields.assignee));
   }
-  if (fields.age !== undefined) item.append(labelled('p', 'board-age', 'calendar', fields.age));
+  if (fields.age !== undefined) item.append(labelled('p', 'board-fact', DISPLAY_GLYPHS.age, fields.age));
   // One segment per child, coloured by the column it is in: finished (isFinishedColumn), not started,
   // or under way.
   const columns = fields.subtasks;
-  if (columns !== undefined) {
+  if (columns.length > 0) {
     const finished = new Set(columns.filter((columnIndex) => isFinishedColumn(context.board, columnIndex)));
     const bar = document.createElement('p');
     bar.className = 'board-progress';

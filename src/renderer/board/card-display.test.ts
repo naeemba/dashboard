@@ -11,14 +11,14 @@ const card: Card = {
 const bare: Card = { id: 'b', title: 'b', notes: '', priority: 'low', parent: 'a' };
 const board: Board = { columns: [{ name: 'Todo', cards: [card] }, { name: 'Done', cards: [bare] }] };
 
-// What is drawn, by name: a field left out and one that is undefined look the same on the card.
+// What is drawn, by name: a field left out, an undefined one and an empty list look the same on the card.
 const drawn = (of: Card, shown: readonly DisplayField[]) =>
-  Object.fromEntries(Object.entries(drawnFields(board, of, of.pullRequest === undefined ? undefined : 'running', shown, now)).filter(([, value]) => value !== undefined));
+  Object.fromEntries(Object.entries(drawnFields(board, of, of.pullRequest === undefined ? undefined : 'running', shown, now)).filter(([, value]) => value !== undefined && !(Array.isArray(value) && value.length === 0)));
 
 describe('drawnFields', () => {
   it('draws every field when every one is chosen', () => {
     expect(drawn(card, DISPLAY_FIELDS)).toEqual({
-      priority: 'high', milestone: 'v3', comments: '1 comment', flight: { glyph: 'pullRequest', text: 'fix · #7 · ◌' },
+      priority: 'high', milestone: 'v3', comments: '1 comment', flight: { field: 'pullRequest', text: 'fix · #7 · ◌' },
       assignee: 'Sam on terminal 2', age: '3 days ago', subtasks: [1],
     });
   });
@@ -28,8 +28,8 @@ describe('drawnFields', () => {
   });
 
   it.each([
-    ['branch', { flight: { glyph: 'branch', text: 'fix' } }],
-    ['pullRequest', { flight: { glyph: 'pullRequest', text: '#7 · ◌' } }],
+    ['branch', { flight: { field: 'branch', text: 'fix' } }],
+    ['pullRequest', { flight: { field: 'pullRequest', text: '#7 · ◌' } }],
   ] as const)('draws %s alone on the line they share, the checks with the pull request', (field, expected) => {
     expect(drawn(card, [field])).toEqual(expected);
   });

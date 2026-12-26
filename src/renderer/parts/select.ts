@@ -1,4 +1,4 @@
-import { anchoredPopup } from '../app/anchored-popup';
+import { anchoredPopup, type PopupRow } from '../app/anchored-popup';
 import { icon } from '../app/icons';
 import { roomierSide } from '../app/popup-placement';
 
@@ -9,15 +9,18 @@ export function rowDigit(index: number): string | undefined {
   return index < 9 ? String(index + 1) : undefined;
 }
 
-// The menu a field row or a select control opens beside itself. The arrows, Enter and Escape are the
-// popup's; a digit takes its row. Answers the option chosen, not its value, so an option that clears
-// the field can carry undefined; undefined is the menu put away. The anchor reads as open meanwhile
-// and has the keyboard again after, unless the caller has drawn it anew.
-export async function chooseOption<Value>(
+type Menu<Value> = { heading: string; options: readonly SelectOption<Value>[] };
+
+// Both menus below, which differ in what pressing a row does. The anchor reads as open meanwhile, and is
+// brought into view first: a key can open the menu of a button that is scrolled off.
+async function openMenu<Value>(
   anchor: HTMLElement,
-  { heading, options, current }: { heading: string; options: readonly SelectOption<Value>[]; current?: Value },
+  { heading, options }: Menu<Value>,
+  isOn: (option: SelectOption<Value>) => boolean,
+  press: (option: SelectOption<Value>) => Pick<PopupRow<SelectOption<Value>>, 'choice' | 'toggle'>,
+  start?: string,
 ): Promise<SelectOption<Value> | undefined> {
-  const on = options.findIndex((option) => option.value === current);
+  anchor.scrollIntoView({ block: 'nearest' });
   anchor.setAttribute('aria-expanded', 'true');
   const chosen = await anchoredPopup<SelectOption<Value>>({
     name: 'base-menu',
@@ -27,12 +30,24 @@ export async function chooseOption<Value>(
     sections: () => [{
       title: null,
       rows: options.map((option, index) => ({
-        key: String(index), shortcut: rowDigit(index), choice: option, cells: cells(option, index === on, rowDigit(index)),
+        key: String(index), shortcut: rowDigit(index), cells: cells(option, isOn(option), rowDigit(index)), ...press(option),
       })),
     }],
-    start: String(on),
+    start,
   });
   anchor.removeAttribute('aria-expanded');
+  return chosen;
+}
+
+// The menu a field row or a select control opens beside itself. The arrows, Enter and Escape are the
+// popup's; a digit takes its row. Answers the option chosen, not its value, so an option that clears
+// the field can carry undefined; undefined is the menu put away. The anchor has the keyboard again
+// after, unless the caller has drawn it anew.
+export async function chooseOption<Value>(
+  anchor: HTMLElement, { current, ...menu }: Menu<Value> & { current?: Value },
+): Promise<SelectOption<Value> | undefined> {
+  const on = menu.options.findIndex((option) => option.value === current);
+  const chosen = await openMenu(anchor, menu, (option) => option === menu.options[on], (option) => ({ choice: option }), String(on));
   anchor.focus();
   return chosen;
 }
@@ -41,24 +56,9 @@ export async function chooseOption<Value>(
 // off and leaves the menu open. `isOn` is read again after each. Settles once it is put away; the anchor
 // may have been redrawn by then, so the caller says where the keyboard goes.
 export async function tickOptions<Value>(
-  anchor: HTMLElement,
-  { heading, options, isOn, toggle }: {
-    heading: string; options: readonly SelectOption<Value>[]; isOn: (value: Value) => boolean; toggle: (value: Value) => void;
-  },
+  anchor: HTMLElement, { isOn, toggle, ...menu }: Menu<Value> & { isOn: (value: Value) => boolean; toggle: (value: Value) => void },
 ): Promise<void> {
-  await anchoredPopup<never>({
-    name: 'base-menu',
-    anchor,
-    side: roomierSide(anchor.getBoundingClientRect(), window.innerHeight),
-    heading: () => heading,
-    sections: () => [{
-      title: null,
-      rows: options.map((option, index) => ({
-        key: String(index), shortcut: rowDigit(index), toggle: () => toggle(option.value),
-        cells: cells(option, isOn(option.value), rowDigit(index)),
-      })),
-    }],
-  });
+  await openMenu(anchor, menu, (option) => isOn(option.value), (option) => ({ toggle: () => toggle(option.value) }));
 }
 
 function cells({ name, glyph }: SelectOption<unknown>, current: boolean, digit = ''): HTMLElement[] {
