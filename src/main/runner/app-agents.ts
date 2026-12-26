@@ -38,7 +38,6 @@ import type { MachineFacts } from './agent-request';
 import { foundOnBar } from './found-on-bar';
 import { projectGitFolder } from './project-git-folder';
 import { agentRunners } from './runner-client';
-import { nodeRefusalHere } from './runner-node';
 import { runnerFolder, runnerSocket } from './runner-protocol';
 
 // The app's agents over ACP with their real ports, out of core.ts: where the runner's program is, what
@@ -102,7 +101,6 @@ export function appAgents(ports: AppAgentsPorts) {
   });
   const runners = agentRunners({
     folder, socket: runnerSocket(process.platform, userData, version), store, warn, tell,
-    nodeRefusal: () => nodeRefusalHere(home),
     launch: (socket) => launchPaneHost(process.env.SHELL, runnerEntry, socket, home),
   });
   const managerFolder = realPath(MANAGER_FOLDER);

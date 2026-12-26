@@ -1,9 +1,13 @@
 import { execFileSync, spawn } from 'node:child_process';
+import { once } from 'node:events';
 import { appendFileSync, readFileSync } from 'node:fs';
+import path from 'node:path';
 import { beforeAll, expect, it } from 'vitest';
 import { neverWithin, nextTurn, until } from '../../shared/testing/until';
+import { temporaryFolder } from '../testing/temporary-folder';
 import { runnerSuite } from '../testing/windows-skips';
 import { askOf, asksWhileOpening, buildRunner, exited, hasBegun, hasSaid, isWhole, machine, recordsOf, saidIn, silentAfterGreeting, spoolsIn, stateIs, text } from './runner-fixture';
+import { NODE_TOO_OLD_EXIT } from './runner-node';
 import { runnerFolder, type AnsweredQuestion } from './runner-protocol';
 import { runnerServer } from './runner-server';
 import { createSpool, headerOf, spoolFile } from './spool';
@@ -54,13 +58,10 @@ runnerSuite('the runner', { concurrent: true, timeout: 60_000 }, () => {
     await expect(open().ask(askOf(start('one')))).rejects.toThrow('No runner started ($SHELL is not set), so no agent can. It needs a socket at ');
   });
 
-  it('starts no runner on a node that is too old, whatever is asked of it', async () => {
-    const { app: open, start, processes } = machine(entry, { nodeRefusal: 'Agents need a newer Node' });
-    const app = open();
-    await expect(app.ask(askOf(start('one')))).rejects.toThrow('Agents need a newer Node');
-    await expect(app.start(start('one'))).rejects.toThrow('Agents need a newer Node');
-    await expect(app.machineRefusal()).rejects.toThrow('Agents need a newer Node');
-    expect(processes).toEqual([]);
+  it('leaves with a code of its own on a node that is too old', async () => {
+    const oldNode = "data:text/javascript,Object.defineProperty(process, 'version', { value: 'v20.19.5' })";
+    const runner = spawn(process.execPath, ['--import', oldNode, entry, path.join(temporaryFolder('runner-'), 'socket')], { stdio: 'ignore' });
+    expect(await once(runner, 'exit')).toEqual([NODE_TOO_OLD_EXIT, null]);
   });
 
   it('goes on with a turn while the app is away, and tells all of it once', async () => {
