@@ -11,7 +11,7 @@ pullRequest: 817
 assignee: Naeem Baghi
 agent: terminal 4
 createdAt: 2026-12-25T17:22:41.497Z
-updatedAt: 2026-12-26T23:24:02.518Z
+updatedAt: 2026-12-26T23:24:16.839Z
 finishedAt: 2026-12-26T23:24:02.518Z
 ---
 
@@ -26,5 +26,9 @@ Pull request #817 opened: Tell of agents' settings that changed below the projec
 Converged, ready to merge: 3 rounds, 10 findings fixed, none rejected or open, CI green on the head commit. CI first failed on the test 'are those of every recipe', which broke with XDG_CONFIG_HOME set; the test alone was wrong and its fix was pushed after the loop, so no round reviewed it. Note for the merge: settings in subfolders are told to the person after the turn, not closed (sandbox-decision-13).
 
 <!-- comment 2026-12-26T23:24:02.427Z -->
+
+Pull request #817 merged: Tell of agents' settings that changed below the project's folder https://github.com/naeemba/dashboard/pull/817
+
+<!-- comment 2026-12-26T23:24:16.670Z -->
 
 Pull request #817 merged: Tell of agents' settings that changed below the project's folder https://github.com/naeemba/dashboard/pull/817
