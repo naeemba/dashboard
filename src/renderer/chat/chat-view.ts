@@ -167,7 +167,7 @@ export function createChatView(options: ChatViewOptions): ChatView {
   const turnState = (): FootState => (asks.length > 0 ? 'waiting' : transcript.busy ? 'working' : 'ready');
   const cacheClock = createCacheClock(() => foot.checkVisibility(), () => drawFoot());
   const noteNow = (): string => contextNote(cacheClock.read(transcript.cache), transcript.version);
-  const tellTurn = changeTeller(() => turnState(), options.onTurn);
+  const tellTurn = changeTeller(turnState, options.onTurn);
   let drawnFoot = '';
   let drawnMeasure: ChatMeasure | null = null;
   function drawFoot(): void {

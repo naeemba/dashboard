@@ -36,8 +36,8 @@ export function createUsageBar(options: {
   let drawn = '';
   function render(): void {
     const measure = planUsage.latest();
-    const usageKey = actionByName('claude-usage');
-    const isOn = usageKey === undefined || isActionOn(usageKey, options.page().project.path);
+    const usageKey = actionByName('claude-usage')!;
+    const isOn = isActionOn(usageKey, options.page().project.path);
     const shown = measure && isOn ? planMeters(measure, Date.now()) : [];
     refresh.classList.toggle('busy', planUsage.isBusy());
     // Asked on every redraw of the status bar, a keystroke on a card included.

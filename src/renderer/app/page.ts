@@ -451,13 +451,12 @@ export function createPageBuilder(given: PageOptions): PageBuilder {
     if (isWorker(index)) {
       controls = document.createElement('div');
       controls.className = 'pane-controls';
-      const button = headerButton;
-      const fold = button('collapse', 'Fold', () => toggleFold(page, index));
+      const fold = headerButton('collapse', 'Fold', () => toggleFold(page, index));
       // Named, so a folded bar turns its chevron and nothing else.
       fold.classList.add('pane-fold');
       controls.append(
         fold,
-        button('reset', 'Close', () => options.closePane(page, index)),
+        headerButton('reset', 'Close', () => options.closePane(page, index)),
       );
       // A click anywhere on a folded worker's bar goes to it, which opens it.
       container.addEventListener('click', () => {
