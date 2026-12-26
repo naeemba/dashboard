@@ -54,8 +54,13 @@ runnerSuite('the runner', { concurrent: true, timeout: 60_000 }, () => {
   });
 
   it('says why at once when the runner could not start', async () => {
-    const { app: open, start } = machine(entry, { notStarted: '$SHELL is not set' });
-    await expect(open().ask(askOf(start('one')))).rejects.toThrow('No runner started ($SHELL is not set), so no agent can. It needs a socket at ');
+    const { app: open, start } = machine(entry, { notStarted: () => '$SHELL is not set' });
+    await expect(open().ask(askOf(start('one')))).rejects.toThrow(new Error('No runner started ($SHELL is not set), so no agent can.'));
+  });
+
+  it('says how long the path of its socket may be when the reason is about the socket', async () => {
+    const { app: open, start } = machine(entry, { notStarted: (socket) => `zsh ended with 1 and nothing answers at ${socket}` });
+    await expect(open().ask(askOf(start('one')))).rejects.toThrow('a path of about 100 letters at most.');
   });
 
   it('leaves with a code of its own on a node that is too old', async () => {
