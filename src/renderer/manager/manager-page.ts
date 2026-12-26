@@ -129,6 +129,7 @@ export function createManagerPage(options: ManagerPageOptions): Page {
     onError: (slot, message) => options.onError(`cards:${slot}`, message),
     onNotice: (slot, message) => options.onNotice(`cards:${slot}`, message),
     worktrees: options.worktrees,
+    binding: options.binding,
   });
   const log = createLogView({
     bridge: options.bridge,

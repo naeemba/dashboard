@@ -70,20 +70,20 @@ undo step, or takes it away when one of them has one; `board add` and
 hand-written `milestone: 2.80` as the number 2.8, so a name ending in 0 is quoted by hand.
 
 The board's top row holds, on its left, the milestone switcher and the shown milestone's status
-line, and on its right search, sort, filter and Display, each with its key on its tooltip. The
-columns show only the shown milestone's cards: each open milestone, a parent with its children under
-it, then `unplanned` and `all`. M shows the next and Shift+M opens them as a list the arrows walk,
-with each one's open cards counted; a click on the switcher opens it too. The status line says how
-many of the milestone's cards are Done of all but Cancelled, how many need you (the cards `needs me`
-keeps, below), and the next card, the top of Todo; a parent sums its children. A narrow window cuts
-the status line, never the switcher. `n` under a milestone plans the new card for it, and a card
-that leaves the shown milestone says so, as does a card key in a column with none of its cards. The
-list also closes the shown milestone, which leaves the switcher, its children with a parent, and
-lists the closed ones to reopen; a closed milestone's cards stay under `all`, `/` and `f`, whose
-text matches a milestone's name. A card picked with `/` outside the shown milestone switches to its
-own, or to `all` for a closed one. The view and the closed milestones are this machine's, remembered
-per project in the window's storage, so nothing is added to the project; a remembered milestone no
-longer on the board shows `all`.
+line, and on its right search, sort, filter and Display, each with its key, as the settings have it,
+on its tooltip. The columns show only the shown milestone's cards: each open milestone, a parent
+with its children under it, then `unplanned` and `all`. M shows the next and Shift+M opens them as a
+list the arrows walk, with each one's open cards counted; a click on the switcher opens it too. The
+status line says how many of the milestone's cards are Done of all but Cancelled, how many need you
+(the cards `needs me` keeps, below), and the next card, the top of Todo; a parent sums its children.
+A narrow window cuts the status line, never the switcher. `n` under a milestone plans the new card
+for it, and a card that leaves the shown milestone says so, as does a card key in a column with none
+of its cards. The list also closes the shown milestone, which leaves the switcher, its children with
+a parent, and lists the closed ones to reopen; a closed milestone's cards stay under `all`, `/` and
+`f`, whose text matches a milestone's name. A card picked with `/` outside the shown milestone
+switches to its own, or to `all` for a closed one. The view and the closed milestones are this
+machine's, remembered per project in the window's storage, so nothing is added to the project; a
+remembered milestone no longer on the board shows `all`.
 
 Backlog is where a card waits until somebody picks it; Todo holds only what has
 been picked. Every board gets Backlog in front of Todo, and the board command

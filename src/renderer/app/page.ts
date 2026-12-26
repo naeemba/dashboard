@@ -793,6 +793,7 @@ export function createPageBuilder(options: PageOptions): PageBuilder {
       onNotice: (message) => options.onNotice(`board:${slot}`, message),
       worktrees: options.worktrees,
       askingPanes: () => new Set(page.panes.filter((pane) => isRinging(pane.bell) || pane.mark === 'blocked').map((pane) => pane.index)),
+      binding: (actionName) => bindingName(options.settings(), actionName),
     });
     views.board.append(page.board.element);
     page.notes = createNotesView({

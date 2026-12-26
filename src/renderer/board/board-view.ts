@@ -107,6 +107,8 @@ export type BoardOptions = {
   // The panes of this project asking you something, for the status line's count of what needs you.
   // The manager's stacked boards have none to give.
   askingPanes?(): ReadonlySet<number>;
+  // The key an action has in the settings, for the words on screen that name one.
+  binding(actionName: string): string;
 };
 
 export type BoardView = {
@@ -206,6 +208,7 @@ export function createBoardView(options: BoardOptions): BoardView {
     redraw: (filterChanged) => { if (filterChanged) changedCardId = null; render(); },
     focus: () => element.focus({ preventScroll: true }),
     search: () => openSearch(),
+    binding: options.binding,
   });
   // The rows the filter keeps, in the order drawn, worked out once per render, which the keys and the
   // drop then read; and what else they were drawn by.
@@ -338,9 +341,9 @@ export function createBoardView(options: BoardOptions): BoardView {
       // Said once the write lands, since a write that lands clears the status bar.
       written = save().then((saved) => {
         const hidden = saved ? hiddenSelectedCard(state.board, state.selection, toolbar.filter(), Date.now(), editing !== null, showing.facts) : undefined;
-        if (hidden) options.onNotice(`"${hidden.title}" is hidden by the filter — Shift+F shows every card`);
+        if (hidden) options.onNotice(`"${hidden.title}" is hidden by the filter — ${options.binding('board-filter-reset')} shows every card`);
         const away = saved && editing === null ? cardAt(state.board, state.selection) : undefined;
-        if (away && !inMilestone(away, shown)) options.onNotice(`"${away.title}" is in ${away.milestone ?? 'unplanned'}, not shown here — Shift+M picks a milestone`);
+        if (away && !inMilestone(away, shown)) options.onNotice(`"${away.title}" is in ${away.milestone ?? 'unplanned'}, not shown here — ${options.binding('board-milestone-pick')} picks a milestone`);
         return saved;
       });
     }
@@ -568,7 +571,7 @@ export function createBoardView(options: BoardOptions): BoardView {
         const empty = document.createElement('p');
         empty.className = 'board-empty';
         empty.textContent = column.cards.length === 0
-          ? 'n adds a card'
+          ? `${options.binding('board-add')} adds a card`
           : HIDDEN_WORDS[whatHidesColumn(state.board, filter, shown, columnIndex)].empty(viewLabel(shown));
         section.append(heading, list, empty);
         return section;
