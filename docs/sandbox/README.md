@@ -550,7 +550,13 @@ With `agentSettings` open nothing is asked.
     a thousand files takes minutes.
   - An update of a closed file that also brings a file of Git LFS fails when the person says yes:
     git runs there with no network. `git lfs fetch <remote> <branch>` before it helps.
-  - A remote added while an agent runs, with `gitSettings` open, counts from the agent's next start.
+  - A remote, submodule or server for the files added while an agent runs counts from the agent's
+    next start. So does everything when the git settings could not be read within 5 seconds of the
+    start: the agent's files go without a sign-in, and the start says so in its notes.
+  - A push stops at a file that is not on this disk, though the server has it: `(missing) a.bin`,
+    and a hint at `lfs.allowincompletepush`. The person's git-lfs asks the server first and goes
+    on. It takes an old version of a file, never downloaded, and a remote nothing was fetched from.
+    `git lfs fetch --all <remote>`, from a remote that has the files, before the push helps.
 - **A submodule the person never set up** (`git submodule init`) is not in the closed config. `git
   submodule update --init` fails on writing it there, and nothing is pushed to it. It is read with
   its address on the command line, which the agents' guide says how to do.

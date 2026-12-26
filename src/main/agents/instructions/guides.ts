@@ -96,7 +96,9 @@ const GIT = `- \`git commit\` works as always. \`git push\`, \`fetch\` and \`pul
   app with the person's sign-in, to the remotes the project already has and to its
   submodules. A push is refused where your instructions say that pushing is off.
   Files of Git LFS go with them. \`git lfs lock\` fails, and a push does not see the
-  locks of others: say so before you change a file that may be locked.
+  locks of others: say so before you change a file that may be locked. When a push
+  says \`(missing)\` of one, run \`git lfs fetch --all <remote>\` with a remote that has
+  it, and never set \`lfs.allowincompletepush\`.
 - \`git clone\` and \`git fetch\` read any repository on a server the project has a
   remote on, private ones too. An agent does not push there.
 - \`git submodule update --init\` fails for a submodule the person never set up, as it
