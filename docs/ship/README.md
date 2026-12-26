@@ -30,7 +30,8 @@ the review's, is started by pane.dispatch: a Claude screen off Windows, Claude C
 on it (workers-decision-8). When the rules name another agent for workers, a card's is that one, in
 the sandbox: it gets the card's text (`agentWorkPrompt`) in place of `/start-task`, installs the
 packages itself, takes no `--model`, `--effort` or `--mode`, and only you start its review
-(agents-decision-18, workers-decision-26). Every worktree, a ship's, a review's or a throwaway's, is
+(agents-decision-18, workers-decision-26). It is refused for uncommitted changes and a base that
+cannot be fetched as any ship is. Every worktree, a ship's, a review's or a throwaway's, is
 made by worktree.make and removed by worktree.remove; the record naming a card's pane is written by
 the keeper's `givePane`, whichever door started the agent. Once the worktree is added, worktree.make
 runs the project's frozen install, picked by its lockfile (`pnpm install --frozen-lockfile`,

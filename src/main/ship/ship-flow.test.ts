@@ -257,6 +257,23 @@ describe('a ship in a project whose workers run on an agent of the runner\'s', (
     expect(prompts).toEqual([]);
   });
 
+  it('is held to a clean checkout and a fresh base as a Claude\'s is, and only when a worktree is still to be made', async () => {
+    const projectPath = project();
+    git(projectPath, 'remote', 'set-url', 'origin', temporaryFolder('ship-gone-') + '/missing');
+    const worktrees: WorktreeEntry[] = [];
+    const { shipCard, flowPorts } = ports(projectPath, worktrees);
+    let starts = 0;
+    flowPorts.workerAgent = () => 'other';
+    flowPorts.startAgentOnCard = async () => { starts += 1; return { output: 'started' }; };
+    expect(await shipCard(request(projectPath))).toEqual({ ok: false, message: expect.stringMatching(/^fetching origin trunk failed: fatal: /) as string });
+    writeFileSync(join(projectPath, 'notes.md'), 'one');
+    git(projectPath, 'add', 'notes.md');
+    expect(await shipCard(request(projectPath))).toEqual({ ok: false, message: 'uncommitted changes in the checkout (notes.md) — commit or stash them first' });
+    expect(starts).toBe(0);
+    worktrees.push(entry(projectPath));
+    expect(await shipCard(request(projectPath))).toMatchObject({ ok: true });
+  });
+
   it('says why the agent did not start, and refuses the choices only a Claude takes', async () => {
     const projectPath = project();
     const { shipCard, flowPorts } = ports(projectPath, [entry(projectPath, null)]);

@@ -72,24 +72,29 @@ export function shipFlow(ports: ShipPorts): (request: ShipRequest) => Promise<Sh
       });
   }
 
-  // The whole ship, in the order the design doc sets out. Each step's failure stops the flow and comes
-  // back as a message the board's status bar prints; everything before it is left as it was. Every git
-  // command below runs with the project's queue held, so nothing else here is touching this repository.
-  async function runShip(request: ShipRequest): Promise<ShipResult> {
-    const { projectPath, cardId, title, slot } = request;
+  // What a ship asks before it makes a worktree, whoever is to work in it: nothing uncommitted in the checkout,
+  // and a base fetched now. The caller holds the project's queue.
+  async function freshBase(projectPath: string): Promise<BaseBranch | Refused> {
     const dirty = blockingChanges(await git(['status', '--porcelain', '--untracked-files=no'], projectPath));
-    if (dirty.length > 0) {
-      return { ok: false, message: `uncommitted changes in the checkout (${namedFiles(dirty)}) — commit or stash them first` };
-    }
-
+    if (dirty.length > 0) return { refused: `uncommitted changes in the checkout (${namedFiles(dirty)}) — commit or stash them first` };
     const base = await baseBranch(projectPath);
     // Capped like the throwaway's, since the queue is held: a stalled connection would otherwise keep
     // every later ship, review and `pane run --worktree` in this project waiting with no answer.
     try {
       await fetchOnce(git, projectPath, [base.remote, base.branch]);
     } catch (error) {
-      return { ok: false, message: `fetching ${base.remote} ${base.branch} failed: ${fetchFailure(error)}` };
+      return { refused: `fetching ${base.remote} ${base.branch} failed: ${fetchFailure(error)}` };
     }
+    return base;
+  }
+
+  // The whole ship, in the order the design doc sets out. Each step's failure stops the flow and comes
+  // back as a message the board's status bar prints; everything before it is left as it was. Every git
+  // command below runs with the project's queue held, so nothing else here is touching this repository.
+  async function runShip(request: ShipRequest): Promise<ShipResult> {
+    const { projectPath, cardId, title, slot } = request;
+    const base = await freshBase(projectPath);
+    if (isRefused(base)) return { ok: false, message: base.refused };
     // The checkout on the base branch is brought up to it as `pr land` brings it, by the same call.
     // The worktree comes off <remote>/<base> either way, so a checkout left behind stops nothing: the
     // ship goes on, and the log says which checkout stayed behind and why.
@@ -114,12 +119,14 @@ export function shipFlow(ports: ShipPorts): (request: ShipRequest) => Promise<Sh
     return ports.attachPane(entry, slot, await brief, request.choice);
   }
 
-  // The same onto an agent of the runner's. Without the project's queue, which the start takes for itself while it
-  // makes the worktree.
-  async function shipToAgent({ projectPath, cardId, title, slot, choice = NO_CHOICE }: ShipRequest, agent: string): Promise<ShipResult> {
+  // The same onto an agent of the runner's. The project's queue is let go before the start, which takes it for
+  // itself while it makes the worktree.
+  async function shipToAgent({ projectPath, cardId, title, slot, choice = NO_CHOICE }: ShipRequest, agent: string, hasWorktree: boolean): Promise<ShipResult> {
     const kind = ruledKind({ as: null, choice }, agent);
     if (isRefused(kind)) return { ok: false, message: kind.refused };
-    const started = await ports.startAgentOnCard(projectPath, cardId, await prompt(projectPath, cardId, await baseBranch(projectPath), true));
+    const base = hasWorktree ? await baseBranch(projectPath) : await ports.queue(projectPath, () => freshBase(projectPath));
+    if (isRefused(base)) return { ok: false, message: base.refused };
+    const started = await ports.startAgentOnCard(projectPath, cardId, await prompt(projectPath, cardId, base, true));
     if (isRefused(started)) return { ok: false, message: started.refused };
     const entry = entryForCard(ports.worktrees(), cardId);
     // Taken back in the moment since, by hand.
@@ -153,7 +160,7 @@ export function shipFlow(ports: ShipPorts): (request: ShipRequest) => Promise<Sh
     shippingCards.add(cardId);
     try {
       const agent = ports.workerAgent(projectPath);
-      if (agent !== null) return await shipToAgent(request, agent);
+      if (agent !== null) return await shipToAgent(request, agent, existing !== undefined);
       return await ports.queue(projectPath, async () => {
         if (!existing) return runShip(request);
         // An existing record that got past the refusal is a card nothing is running for: a ship that
