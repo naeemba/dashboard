@@ -303,6 +303,14 @@ export function searchRowElement(
   return item;
 }
 
+// Not a row: the arrows pass it and a click does nothing.
+function groupHeading(name: string): HTMLLIElement {
+  const heading = document.createElement('li');
+  heading.className = 'search-group';
+  heading.textContent = name;
+  return heading;
+}
+
 // The third sheet: a box to type in with a list under it that the arrows walk, Enter takes the
 // highlighted row and Escape leaves. Three dialogs are this — the project picker, the board's card
 // search and the Claude screen's /resume conversation picker — and they differ only in what a row
@@ -382,7 +390,11 @@ export function searchOverlay<Choice>(options: {
     // answer a query, and doing that again to move one row down is a whole search per keystroke.
     function draw(): void {
       highlighted = clampIndex(highlighted, rows.length - 1);
-      list.replaceChildren(...rows.map(renderRow));
+      const items = rows.map(renderRow);
+      list.replaceChildren(...items.flatMap((item, index) => {
+        const { group } = rows[index];
+        return group === undefined || group === rows[index - 1]?.group ? [item] : [groupHeading(group), item];
+      }));
       // Nothing matched, and an empty box under a search reads as a dialog that broke rather than as
       // an answer. Not a row: there is nothing to press Enter on.
       if (rows.length === 0 && options.empty !== undefined) {
@@ -391,7 +403,8 @@ export function searchOverlay<Choice>(options: {
         said.textContent = typeof options.empty === 'function' ? options.empty() : options.empty;
         list.append(said);
       }
-      list.children[highlighted]?.scrollIntoView({ block: 'nearest' });
+      // The first row brings the heading over it into sight.
+      (highlighted === 0 ? list.children[0] : items[highlighted])?.scrollIntoView({ block: 'nearest' });
       if (preview) preview.textContent = rows[highlighted]?.preview ?? '';
       options.highlights?.(rows[highlighted]?.choice);
     }
