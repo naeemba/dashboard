@@ -14,12 +14,15 @@ import { outsideRepository, type OutsideRepository, type ProjectAddress } from '
 import type { PushesTo } from './pushed-refs';
 import { realGit } from './real-git';
 
+import type { Caller } from './run-outside';
 useGitTestEnvironment();
 
 const repositoryWith = (...addresses: ProjectAddress[]): OutsideRepository => ({
   folder: '/nowhere', environment: { PATH: '' }, setting: () => undefined, addresses: () => Promise.resolve(addresses), lfsServers: () => Promise.resolve(['https://files.test/x']), remotes: [], allNames: [], remove: () => undefined,
 });
 const remote = (address: string): ProjectAddress => ({ remote: 'origin', address, isPush: true });
+// A helper that sends nothing.
+const nobody = (): Caller => ({ incoming: frames(Readable.from([])), outgoing: process.stdout, gone: new Promise(() => undefined) });
 
 describe('the settings that hand the files of Git LFS to the app', () => {
   it('cover the whole server of a remote, by both ways and as it is written', async () => {
@@ -45,7 +48,7 @@ describe('a file of Git LFS is refused outside', () => {
   type Lfs = Extract<DoorRequest, { type: 'lfs' }>;
   const fine: Lfs = { type: 'lfs', operation: 'upload', at: 'https://forge.test/owner/project.git', isServer: false, oid: 'a'.repeat(64), size: 1 };
   const refusal = async (request: object, pushesTo: PushesTo = 'any', known = 'https://forge.test/owner/project.git'): Promise<unknown> =>
-    carryLfs({ ...fine, ...request }, repositoryWith(remote(known)), { pushesTo }, { incoming: frames(Readable.from([])), outgoing: process.stdout, gone: new Promise(() => undefined) });
+    carryLfs({ ...fine, ...request }, repositoryWith(remote(known)), { pushesTo }, nobody());
 
   it.each([{ oid: '../../x' }, { oid: 'A'.repeat(64) }, { size: -1 }, { size: '1' }, { operation: 'verify' }])('for %j', async (request) => {
     expect(await refusal(request)).toEqual({ refused: 'this is no file as Git LFS names one' });
@@ -65,14 +68,14 @@ describe('a file of Git LFS is refused outside', () => {
     const fetched = 'https://forge.test/owner/project.git';
     const repository = repositoryWith({ remote: 'origin', address: fetched, isPush: false });
     for (const isServer of [true, false]) {
-      expect(await carryLfs({ ...fine, isServer }, repository, { pushesTo: 'any' }, { incoming: frames(Readable.from([])), outgoing: process.stdout, gone: new Promise(() => undefined) })).toHaveProperty('refused', expect.stringMatching(/is no remote|is not in the project's/));
+      expect(await carryLfs({ ...fine, isServer }, repository, { pushesTo: 'any' }, nobody())).toHaveProperty('refused', expect.stringMatching(/is no remote|is not in the project's/));
     }
   });
 
   it('for a folder, which git-lfs would write outside the sandbox', async () => {
     const at = 'file:///home/person/files';
     const repository = { ...repositoryWith(), lfsServers: () => Promise.resolve([at]) };
-    expect(await carryLfs({ ...fine, at, isServer: true }, repository, { pushesTo: 'any' }, { incoming: frames(Readable.from([])), outgoing: process.stdout, gone: new Promise(() => undefined) })).toHaveProperty('refused');
+    expect(await carryLfs({ ...fine, at, isServer: true }, repository, { pushesTo: 'any' }, nobody())).toHaveProperty('refused');
     expect(await lfsSettings(repository, '/door/helper')).toHaveLength(1);
   });
 
