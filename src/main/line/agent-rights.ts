@@ -133,8 +133,11 @@ function messageRights(args: readonly string[], who: AskingSession, ports: Right
 
 // A review runs what the agent wrote (workers-decision-26).
 const ONLY_THE_PERSON_STARTS = 'A review and a ship run with the person\'s rights, so an agent in the sandbox starts neither, nor moves a card into Ship or Review. Say in your last message that the card is ready for the person to start its review.';
+// What a main that may start workers does instead: such a start is held to what the main itself may do.
+const START_ON_CARD = 'A ship runs with the person\'s rights, so an agent in the sandbox starts none. Start a worker on the card with `pane start --card <id> "<what to do>"`: it gets the card\'s worktree, and reports to you.';
 
 function boardRights([word, verb, , id, text, ...more]: readonly string[], who: AskingSession, ports: RightsPorts): readonly string[] | Refused {
+  if (verb === 'ship' && who.role !== 'worker' && !who.readOnly) return no(START_ON_CARD);
   if (verb === 'review' || verb === 'ship' || verb === 'move') return no(ONLY_THE_PERSON_STARTS);
   if (verb !== 'comment' || who.role !== 'worker' || who.readOnly) return no('An agent in the sandbox does not ask this of the app');
   if (!who.switches.pushing) return no('A comment is pushed with the board, and pushing is turned off for this session. Say it in your last message.');
