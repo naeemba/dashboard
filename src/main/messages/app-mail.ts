@@ -61,13 +61,13 @@ export function appMail(ports: AppMailPorts) {
     const slot = slotOf(to.project);
     if (slot === -1) return null;
     const pane = terminalId(slot, to.place);
-    if (to.place === MAIN_INDEX) return ports.sessionIn(pane) !== undefined ? words(pane) : ports.hand(slot);
+    if (to.place === MAIN_INDEX) return ports.sessionIn(pane) !== undefined ? words(to, pane) : ports.hand(slot);
     if (ports.screenIn(pane)) return ports.hand(screenKey(pane));
-    return ports.agentIn(pane) ? words(pane) : null;
+    return ports.agentIn(pane) ? words(to, pane) : null;
   }
   // An agent of the runner's says whether it has it, and what it did not get goes with the next. A
   // terminal says nothing of what it took.
-  const words = (pane: string): Hand => (key, content, writtenFor) => {
+  const words = (to: Address, pane: string): Hand => (key, content, writtenFor) => {
     const text = content.flatMap((part) => (part.type === 'text' ? [part.text] : [])).join('\n\n');
     const told = ports.tellAgent(pane, text, writtenFor);
     if (told === undefined) {
@@ -78,8 +78,7 @@ export function appMail(ports: AppMailPorts) {
       if (refused === null) return store.taken(key);
       if (refused !== NOT_FOR_IT) return store.refused(key);
       store.withdrawn(key);
-      const at = addressOfPane(pane);
-      notGiven(at === null ? pane : nameOf(at), 'the agent there now may do more than the one it was written to');
+      notGiven(nameOf(to), 'the agent there now may do more than the one it was written to');
     });
     return 'queued';
   };

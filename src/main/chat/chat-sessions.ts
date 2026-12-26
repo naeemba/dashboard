@@ -494,15 +494,19 @@ export function registerChatSessions(
   // nextConversation says. `from` is the one read before any await.
   async function changeConversation(
     slot: number, projectPath: string, from: SlotConversation, next: string | undefined | { cutAt: string },
-  ): Promise<void> {
+  ): Promise<null> {
     const change = nextConversation(from, host.worker(slot), next);
-    if ('nothing' in change) return;
-    if ('fork' in change) return forkInto(slot, projectPath, from, change.fork, '');
+    if ('nothing' in change) return null;
+    if ('fork' in change) {
+      await forkInto(slot, projectPath, from, change.fork, '');
+      return null;
+    }
     restart(slot, projectPath, () => {
       if ('carryOnIn' in change) from.screen?.carryOnIn(change.carryOnIn);
       else if ('remember' in change) remember(projectPath, change.remember);
       else rewound.set(projectPath, change.cut);
     });
+    return null;
   }
 
   // The session closed, what it starts on next changed, and a fresh one started, which every screen reads back.

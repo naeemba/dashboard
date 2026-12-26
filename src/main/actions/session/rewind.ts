@@ -51,7 +51,8 @@ export const sessionRewind = action<SessionRewindPorts, SessionRewindInput, { ou
     }
     const conversationRewind = conversationAfterRewind(point, choice, restored);
     if (conversationRewind !== 'keep') {
-      await ports.change(slot, projectPath, conversation, conversationRewind === 'forget' ? undefined : conversationRewind);
+      const notChanged = await ports.change(slot, projectPath, conversation, conversationRewind === 'forget' ? undefined : conversationRewind);
+      if (notChanged !== null) return notChanged;
     }
     return { output: `rewound to ${point.id}`, restored };
   },

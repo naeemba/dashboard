@@ -100,15 +100,17 @@ export function pageMains(ports: PageMainsPorts) {
     actionPorts: {
       ...claude,
       // A new conversation on a page's Claude screen goes by the rules too.
-      change(slot: number, projectPath: string, from: Parameters<typeof claude.change>[2], next: Parameters<typeof claude.change>[3]): Promise<void> {
+      change(slot: number, projectPath: string, from: Parameters<typeof claude.change>[2], next: Parameters<typeof claude.change>[3]): Promise<Refused | null> {
         const folder = next === undefined ? folderOf(slot) : undefined;
         const agent = folder === undefined ? null : ports.mainAgent(slot, folder);
         if (folder === undefined || agent === null) return claude.change(slot, projectPath, from, next);
+        // The conversation there stays, as no other could take its place.
+        if (isRefused(agent)) return Promise.resolve(agent);
         chats.stop(slot);
         chats.forget(slot);
         folders.set(slot, folder);
         panes.openMain(slot, folder, agent, true);
-        return Promise.resolve();
+        return Promise.resolve(null);
       },
       start(slot: number): Promise<string> {
         const folder = folders.get(slot);

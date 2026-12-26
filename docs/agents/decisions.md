@@ -346,6 +346,9 @@ Claude screen.
   rule. The other way is the silent one this decision is about.
 - **A conversation is not lost to a typo.** The one main had on the runner comes back, held as it
   was.
+- **Asked where a start chooses its profile too** (`startChoice`): New Agent, `--agent` and an agent
+  you picked go by the rules without the page, and a second choice or a farther profile of the same
+  name can have its sandbox off.
 - **On Windows nothing changes**: with no runner there is no sandbox to be held to, and it is always
   the Claude screen.
 - **`--screen` is not refused**: whoever types it says what is to run.

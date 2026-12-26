@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import type { Refused } from '../../../shared/app/bridge';
 import type { ScreenSession } from '../../chat/chat-sessions';
 import { slotConversation, stillWorking, WORKER_KEEPS_ITS_CONVERSATION } from '../../chat/slot-conversation';
 import { bind } from '../action';
@@ -23,7 +24,7 @@ function setUp() {
     conversation: (slot: number) => conversations[slot],
     working: (slot: number) => midTurn.has(slot),
     stop: vi.fn(),
-    change: vi.fn(async () => undefined),
+    change: vi.fn(async (): Promise<Refused | null> => null),
     runningInPane: (sessionId: string) => (sessionId === 'busy' ? 'terminal 3' : null),
     fork: vi.fn(async () => undefined),
     rewindFiles: vi.fn<SessionRewindPorts['rewindFiles']>(async () => ({ canRewind: true, filesChanged: ['a.ts'] })),
@@ -146,4 +147,12 @@ describe('the conversation changes on a slot the app cannot read', () => {
     await expect(bind(sessionResume, ports).call({ slot: 9, sessionId: 's1' })).resolves.toEqual({ refused: NO_PROJECT_FOLDER });
     expect(ports.change).not.toHaveBeenCalled();
   });
+});
+
+it('says why no new conversation takes the place of the one there', async () => {
+  const { ports } = setUp();
+  const refused = { refused: 'a mistake in the rules' };
+  ports.change.mockResolvedValue(refused);
+  expect(await bind(sessionReset, ports).call({ slot: 1 })).toEqual(refused);
+  expect(await bind(sessionRewind, ports).call({ slot: 1, point: { id: 'p1', before: null, text: 'hi' }, choice: { code: false, conversation: true } })).toEqual(refused);
 });

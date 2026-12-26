@@ -42,8 +42,8 @@ const unreadLines = (choices: Choices): string[] =>
 
 const noProfile = (name: string): string => `there is no profile ${name}`;
 
-// `notes` are what the answer has to tell of it.
-type Found = { profile: Profile; notes: string[] };
+// `notes` are what the answer has to tell of it, and `mistakes` those of a nearer one of its name that is broken.
+type Found = { profile: Profile; notes: string[]; mistakes: string[] };
 
 // A nearer profile stands in for a farther one of the same name. A broken one does not: written in
 // projects.yaml, it would take away what the person holds a start to.
@@ -51,7 +51,7 @@ function profileNamed(name: string, purpose: string, choices: Choices): Found | 
   const notes: string[] = [];
   for (const place of placesOf(choices)) {
     const profile = place.profiles.get(name);
-    if (profile !== undefined) return place === choices.project ? heldHere(profile, place.from, purpose, choices) : { profile, notes };
+    if (profile !== undefined) return place === choices.project ? heldHere(profile, place.from, purpose, choices) : { profile, notes, mistakes: notes };
     const mistakes = place.broken.get(name);
     if (mistakes !== undefined) notes.push(`the profile ${name} in ${place.from} has a mistake: ${mistakes.join('; ')}`);
   }
@@ -60,7 +60,7 @@ function profileNamed(name: string, purpose: string, choices: Choices): Found | 
 
 function heldHere(profile: Profile, from: string, purpose: string, choices: Choices): Found {
   const held = heldProfile(profile, personsFor(profile.name, purpose, choices));
-  return { profile: held.profile, notes: held.mistakes.map((mistake) => `${from}: profile ${profile.name}: ${mistake}`) };
+  return { profile: held.profile, mistakes: [], notes: held.mistakes.map((mistake) => `${from}: profile ${profile.name}: ${mistake}`) };
 }
 
 // What the person gives in place of a project's profile: their own of that name, else the one their
@@ -85,12 +85,18 @@ function firstNamed(asked: Asked, choices: Choices): { found: Found & { by: stri
 // The one the rules name for the purpose, else the first values.
 const ruledProfile = (purpose: string, choices: Choices): Profile => firstNamed({ purpose }, choices).found?.profile ?? plainProfile('');
 
+// Whether nothing would hold an agent on the profile. A mistake in the rules leads to none (agents-decision-19).
+export const isUnheld = ({ sandbox }: Profile): boolean => sandbox.sandbox === false;
+export const mistakeRefusal = (purpose: string, mistakes: readonly string[]): Refused => ({
+  refused: [`Nothing is started for ${purpose}, as a mistake in its rules could leave it without the sandbox you meant for it`, ...mistakes, 'Correct it, and start a new conversation'].join('\n'),
+});
+
 // The profile the rules name for the purpose, null when they name none, and a line for each file and rule that could
 // have named another and leads nowhere. Whether it can start is not asked.
 export function ruledFor(purpose: string, given: Choices): { profile: Profile | null; passedOver: string[] } {
   const choices = choicesFor(purpose, given);
   const { found, passedOver } = firstNamed({ purpose }, choices);
-  return { profile: found?.profile ?? null, passedOver: [...unreadLines(choices), ...passedOver] };
+  return { profile: found?.profile ?? null, passedOver: [...unreadLines(choices), ...passedOver, ...found?.mistakes ?? []] };
 }
 
 // What the project's profiles loosen, each with the purposes it is about: those that use the profile, or
@@ -160,8 +166,8 @@ function lacks(agent: string, what: 'model' | 'effort', wanted: string | null, o
   return offered === null ? `${agent} lets no ${what} be chosen` : `${agent} has no ${what} ${wanted}, only ${offered.join(', ')}`;
 }
 
-const whyUnprotected = ({ sandbox }: Profile, { noSandbox }: StartPorts): string | null =>
-  (sandbox.sandbox === false ? 'its sandbox is switched off' : noSandbox);
+const whyUnprotected = (profile: Profile, { noSandbox }: StartPorts): string | null =>
+  (isUnheld(profile) ? 'its sandbox is switched off' : noSandbox);
 
 // Why the profile starts nothing now, or null when it does.
 async function whyNot(profile: Profile, ports: StartPorts): Promise<string | null> {
@@ -205,7 +211,10 @@ async function madeChoice(why: string[], ports: StartPorts): Promise<StartChoice
   return { refused: [...why, 'no rule names a profile that can be used, and no agent is ready', ...reasons].join('\n') };
 }
 
-async function withSecond({ profile, notes }: Found, why: string[], asked: Asked, choices: Choices, ports: StartPorts): Promise<StartChoice | Refused> {
+// `passedOver`: the files and rules that could have named another.
+async function withSecond({ profile, notes, mistakes }: Found, why: string[], asked: Asked, choices: Choices, ports: StartPorts, passedOver: readonly string[] = []): Promise<StartChoice | Refused> {
+  const wrong = [...passedOver, ...mistakes];
+  if (wrong.length > 0 && isUnheld(profile)) return mistakeRefusal(asked.purpose, wrong);
   const reason = await whyNot(profile, ports);
   const told = [...why, ...notes];
   if (reason === null) return chosen(profile, told, ports);
@@ -214,13 +223,18 @@ async function withSecond({ profile, notes }: Found, why: string[], asked: Asked
   const second = profileNamed(profile.second, asked.purpose, choices);
   const secondReason = typeof second === 'string' ? second : await whyNot(second.profile, ports);
   if (typeof second === 'string' || secondReason !== null) return { refused: [...soFar, `its second choice ${profile.second} cannot start: ${secondReason}`].join('\n') };
+  const unknown = noAgent(profile.agent, ports.agents);
+  const wrongBefore = [...wrong, ...(unknown === null ? [] : [`profile ${profile.name}: ${unknown}`]), ...second.mistakes];
+  if (wrongBefore.length > 0 && isUnheld(second.profile)) return mistakeRefusal(asked.purpose, wrongBefore);
   return chosen(second.profile, [...soFar, `${second.profile.name} is its second choice`, ...second.notes], ports);
 }
 
 // The agent and the model the person picked on the screen. How it is held is not theirs to change there: that is
 // as the chat it goes on from is held (`before`), else as the rules say for the purpose.
 export async function pickedChoice(purpose: string, { agent, model }: AgentPick, before: { level: Profile['level']; switches: Profile['sandbox'] } | undefined, given: Choices, ports: StartPorts): Promise<StartChoice | Refused> {
-  const { level, sandbox } = before === undefined ? ruledProfile(purpose, choicesFor(purpose, given)) : { level: before.level, sandbox: before.switches };
+  const { profile: ruled, passedOver } = ruledFor(purpose, given);
+  if (before === undefined && ruled !== null && passedOver.length > 0 && isUnheld(ruled)) return mistakeRefusal(purpose, passedOver);
+  const { level, sandbox } = before === undefined ? ruled ?? plainProfile('') : { level: before.level, sandbox: before.switches };
   const profile = { ...plainProfile(agent), name: 'picked', model, level, sandbox };
   const reason = await whyNot(profile, ports);
   return reason === null ? chosen(profile, ['the person picked it'], ports) : { refused: reason };
@@ -236,5 +250,5 @@ export async function startChoice(asked: Asked, given: Choices, ports: StartPort
   }
   const { found, passedOver } = firstNamed(asked, choices);
   why.push(...passedOver);
-  return found === null ? madeChoice(why, ports) : withSecond(found, [...why, `${found.by} names it`], asked, choices, ports);
+  return found === null ? madeChoice(why, ports) : withSecond(found, [...why, `${found.by} names it`], asked, choices, ports, why);
 }

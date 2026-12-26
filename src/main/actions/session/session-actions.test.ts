@@ -14,7 +14,7 @@ function wired(start: (slot: number) => Promise<string> = async () => 'api-1') {
     conversation: () => slotConversation(undefined, 'abc', undefined),
     working: () => false,
     stop: () => undefined,
-    change: async () => undefined,
+    change: async () => null,
     rewindFiles: async () => ({ canRewind: false, error: 'nothing to restore' }),
     session: (slot: number) => (slot === 1 ? Promise.resolve({ supportedModels: async () => [{ value: 'opus' }] }) : undefined),
   } as unknown as ChatActionPorts;

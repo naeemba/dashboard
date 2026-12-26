@@ -128,6 +128,7 @@ it('opens no Claude screen when what the rules say has a mistake', async () => {
   expect(told.splice(0)).toEqual(['open 1 /work/api on nobody: level must be one of']);
   // The conversation there stays in its pane, as no new one can start.
   expect(mains.startAgain('1:0')).toBe(mistake);
+  expect(await mains.actionPorts.change(1, '/work/api', {} as Parameters<typeof mains.actionPorts.change>[2], undefined)).toBe(mistake);
   expect(told).toEqual([]);
   rules.agent = null;
   expect(mains.startAgain('1:0')).toBeNull();

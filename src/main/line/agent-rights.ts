@@ -12,7 +12,7 @@ import { parsedJson } from '../app/parsed-json';
 import { isFilledText } from '../actions/input';
 import { isInside } from '../panes/shell-directory';
 import { OFFER_REQUEST } from '../runner/offer-requests';
-import { doesNoMore, mostToGive } from '../sandbox/looser-switches';
+import { doesNoMore } from '../sandbox/looser-switches';
 import type { SandboxRole, SandboxSwitches } from '../sandbox/sandbox-request';
 import type { AskingAgent } from '../workers/asking-agent';
 import { parseSessionCommand, type SessionRequest } from '../workers/session-cli';
@@ -127,7 +127,7 @@ function messageRights(args: readonly string[], who: AskingSession, ports: Right
   const receiver = ports.receiver(args[1] ?? '');
   if (receiver !== undefined && receiver.project !== who.project && (who.role === 'worker' || who.readOnly)) return no(`${args[1]} is in another project. Say in your last message what it should know.`);
   // The receiver does what a message says, so one to a session that may do more would be a way out.
-  const isHeld = receiver !== undefined && doesNoMore(receiver, { readOnly: who.readOnly, switches: mostToGive(who) });
+  const isHeld = receiver !== undefined && doesNoMore(receiver, who);
   return isHeld ? args : no(`${args[1]} may do more than you, or is no agent in a sandbox, so it takes no message from you. Say it in your last message.`);
 }
 

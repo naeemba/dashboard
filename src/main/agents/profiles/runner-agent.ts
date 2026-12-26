@@ -2,7 +2,7 @@ import type { AgentPick } from '../../../shared/agents/agent-pick';
 import type { Refused } from '../../../shared/app/bridge';
 import { MANAGER_SLOT } from '../../../shared/manager/manager';
 import type { AgentRecipe } from '../recipes/recipe';
-import { noAgent, ruledFor, type Choices } from './start-choice';
+import { isUnheld, mistakeRefusal, noAgent, ruledFor, type Choices } from './start-choice';
 
 // What the main of the page in the slot is started for.
 export const mainPurpose = (slot: number): 'main' | 'manager' => (slot === MANAGER_SLOT ? 'manager' : 'main');
@@ -15,15 +15,11 @@ export function runnerAgent(purpose: string, choices: Choices, recipes: readonly
   if (platform === 'win32') return null;
   const { profile, passedOver } = ruledFor(purpose, choices);
   const recipe = recipes.find(({ id }) => id === profile?.agent);
-  const mistakes = [...passedOver];
-  let isSandboxed = recipe !== undefined && recipe.hasOwnScreen !== true && profile?.sandbox.sandbox !== false;
-  if (profile !== null && recipe === undefined) {
-    // The runner's start goes on to the second choice.
-    if (profile.second !== null) isSandboxed = true;
-    else mistakes.push(`profile ${profile.name}: ${noAgent(profile.agent, recipes)}`);
-  }
-  if (mistakes.length > 0 && !isSandboxed) {
-    return { refused: [`Nothing is started for ${purpose}, as a mistake in its rules could leave it without the sandbox you meant for it`, ...mistakes, 'Correct it, and start a new conversation'].join('\n') };
-  }
+  const isUnknown = profile !== null && recipe === undefined;
+  // The runner's start goes on to it.
+  const hasWayOn = isUnknown && profile.second !== null;
+  const mistakes = isUnknown && !hasWayOn ? [...passedOver, `profile ${profile.name}: ${noAgent(profile.agent, recipes)}`] : passedOver;
+  const isRunners = hasWayOn || (profile !== null && recipe !== undefined && recipe.hasOwnScreen !== true && !isUnheld(profile));
+  if (mistakes.length > 0 && !isRunners) return mistakeRefusal(purpose, mistakes);
   return profile === null || recipe?.hasOwnScreen === true ? null : { agent: profile.agent, model: profile.model };
 }

@@ -332,8 +332,9 @@ On Windows it is always the Claude screen, as there is no runner.
   start` and a ship are refused with it. Correct it and start a new conversation. A settings.json or
   projects.yaml that does not read counts as one. A conversation main already had on the runner
   comes back with the mistake over its box, and goes on in the sandbox it had; its `/new` is refused
-  until then. Where the next rule, or the profile's second choice, leads to an agent in the sandbox,
-  that one starts, as everywhere ([below](#profiles-and-rules)). `--screen` still starts a Claude.
+  until then, as is one on a Claude screen. Where the next rule, or the profile's second choice,
+  leads to an agent in the sandbox, that one starts, as everywhere ([below](#profiles-and-rules)).
+  `--screen` still starts a Claude.
 - **The rules are read as the page opens.** Change them and a main that nothing was said to follows
   at once. One you have talked to stays until its project is opened again, or until its `/new`. It
   then starts a new conversation when the rules name another agent or another model than they did

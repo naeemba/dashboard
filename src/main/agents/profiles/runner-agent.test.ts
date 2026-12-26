@@ -40,6 +40,11 @@ describe('who runs a main, its workers and the manager', () => {
     expect(runnerAgent('main', choices(rules), recipes, 'linux')).toEqual({ refused: expect.stringMatching(reason) as string });
   });
 
+  it('is nobody when a broken profile leads to one of its name for the app\'s own screen', () => {
+    const project = readChoices('projects.yaml, crm', { profiles: { screened: { agent: 'other', level: 'yolo' } }, rules: {} });
+    expect(runnerAgent('main', { ...choices({ main: 'screened' }), project }, recipes, 'linux')).toEqual({ refused: expect.stringContaining('level must be one of') as string });
+  });
+
   it('is nobody when the rules cannot be read, as they could name one', () => {
     const person = readChoices('settings.json', { profiles, rules: ['main'] });
     expect(runnerAgent('main', { project: null, personHere: null, person }, recipes, 'linux')).toEqual({ refused: expect.stringContaining('rules must be a set of names') as string });

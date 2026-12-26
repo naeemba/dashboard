@@ -328,3 +328,20 @@ describe('a project\'s profile, held to the person\'s settings', () => {
     });
   });
 });
+
+it('starts nothing where a mistake in the rules leads to a profile with its sandbox off', async () => {
+  const person = { profiles: { broken: { agent: 'one', level: 'yolo' }, open: { agent: 'one', sandbox: { sandbox: false } } }, rules: { worker: 'broken', main: 'open', default: 'open' } };
+  expect(await choose({ purpose: 'worker' }, { person })).toEqual({ refused: expect.stringMatching(/Nothing is started for worker[^]*level must be one of/) as string });
+  expect(await nameOf({ purpose: 'main' }, { person })).toBe('open');
+  const refused = { refused: expect.stringContaining('Nothing is started for') as string };
+  // A broken one there, and the person's of the same name.
+  const project = { profiles: { open: { agent: 'one', level: 'yolo' } } };
+  expect(await choose({ purpose: 'main' }, { project, person })).toEqual(refused);
+  // The second choice of one whose agent is mistyped, and of one that is only signed out.
+  const withSecond = (agent: string) => ({ person: { profiles: { ...person.profiles, first: { agent, second: 'open' } }, rules: { main: 'first' } } });
+  expect(await choose({ purpose: 'main' }, withSecond('nobody'))).toEqual(refused);
+  expect(await nameOf({ purpose: 'main' }, withSecond('two'), ports({ two: 'signed out' }))).toBe('open');
+  // The agent the person picked is held as the rules say.
+  const given = { project: null, personHere: null, person: readChoices('settings.json', person) };
+  expect(await pickedChoice('worker', { agent: 'one', model: null }, undefined, given, ports({}))).toEqual(refused);
+});

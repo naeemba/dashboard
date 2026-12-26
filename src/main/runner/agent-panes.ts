@@ -12,7 +12,7 @@ import type { AgentActions } from '../actions/agent/agent-actions';
 import type { KeptValue } from '../records/state';
 import { readAskingAgent, type AskingAgent } from '../workers/asking-agent';
 import type { HookTold } from '../workers/session-cli';
-import { doesNoMore, mostToGive } from '../sandbox/looser-switches';
+import { doesNoMore } from '../sandbox/looser-switches';
 import { heldAs, type AgentStore } from './agent-store';
 import { joinedLines } from './joined-lines';
 import { lastMessage } from './last-message';
@@ -54,6 +54,8 @@ type Kept = {
 // A worker's task, the page whose main it is on the books of, and the agent that hears its report in place
 // of that main, when one asked for it.
 export type AgentWork = { prompt: string; dispatcherPath: string; taskName: string | null; asker?: AskingAgent };
+
+type ForWhoever = { writtenFor: string | undefined };
 
 export type AgentPanePorts = {
   kept: KeptValue;
@@ -275,7 +277,7 @@ export function agentPanes(ports: AgentPanePorts) {
     const slot = mainSlotOf(id);
     // Here, as a message to a main that never opened also begins one, by the rules as they are by then.
     const ruled = slot === null ? null : ports.mainAgent(slot, kept.projectPath);
-    if (slot !== null) kept.ruled = isRefused(ruled) ? undefined : ruled ?? undefined;
+    kept.ruled = isRefused(ruled) ? undefined : ruled ?? undefined;
     kept.session = ports.newId();
     kept.givenAt = 0;
     save();
@@ -315,20 +317,20 @@ export function agentPanes(ports: AgentPanePorts) {
   function isFor(session: string, writtenFor: string | undefined): boolean {
     const before = writtenFor === undefined || writtenFor === session ? undefined : store.session(writtenFor);
     if (before === undefined) return true;
-    const [now, { readOnly, switches }] = [store.session(session), heldAs(before)];
-    return now !== undefined && doesNoMore(heldAs(now), { readOnly, switches: mostToGive({ role: before.role, switches }) });
+    const now = store.session(session);
+    return now !== undefined && doesNoMore(heldAs(now), { role: before.role, ...heldAs(before) });
   }
 
-  // `isForWhoever`: a text for the agent in the pane, whichever that is by now. What the person writes is
+  // `forWhoever`: a text for the agent in the pane, whichever that is by now, `writtenFor` as in isFor. What the person writes is
   // for the conversation they see.
-  async function sendTo(id: string, content: unknown, isForWhoever = false, writtenFor?: string): Promise<Refused | null> {
+  async function sendTo(id: string, content: unknown, forWhoever?: ForWhoever): Promise<Refused | null> {
     const kept = live.get(id);
     if (kept === undefined) return NOT_A_PANE;
     await ports.ready;
     const notOpen = await whenOpen(id, kept);
     if (notOpen !== null) return notOpen;
     // Not before: the rights of one still on its way up are not known.
-    if (!isFor(kept.session, writtenFor)) {
+    if (!isFor(kept.session, forWhoever?.writtenFor)) {
       giveUndelivered(id);
       return NOT_FOR_IT;
     }
@@ -337,16 +339,16 @@ export function agentPanes(ports: AgentPanePorts) {
     const { session } = kept;
     const answer = await actions.send.call({ session, content });
     const isReplaced = live.get(id) === kept && kept.session !== session;
-    if (isRefused(answer)) return isForWhoever && isReplaced && hasOpened(kept.session) ? sendTo(id, content, true, writtenFor) : answer;
+    if (isRefused(answer)) return forWhoever && isReplaced && hasOpened(kept.session) ? sendTo(id, content, forWhoever) : answer;
     // The agent that took it was stopped for the new conversation, so nobody works on it.
-    if (isReplaced) return isForWhoever ? sendTo(id, content, true, writtenFor) : { refused: OTHER_CONVERSATION };
+    if (isReplaced) return forWhoever ? sendTo(id, content, forWhoever) : { refused: OTHER_CONVERSATION };
     if (refusals.delete(session)) tellState(id, session);
     giveUndelivered(id);
     return null;
   }
 
   // It is at work from here, so one that cannot start is told of. `told` says whose words they are.
-  async function give(id: string, content: unknown, told: HookTold, isForWhoever = false, writtenFor?: string): Promise<Refused | null> {
+  async function give(id: string, content: unknown, told: HookTold, forWhoever?: ForWhoever): Promise<Refused | null> {
     stopping.delete(id);
     const kept = live.get(id);
     if (kept === undefined) return NOT_A_PANE;
@@ -355,7 +357,7 @@ export function agentPanes(ports: AgentPanePorts) {
     markGiven(kept);
     atWork(id, told);
     giving.push(kept);
-    const refused = await sendTo(id, content, isForWhoever, writtenFor).finally(() => giving.splice(giving.indexOf(kept), 1));
+    const refused = await sendTo(id, content, forWhoever).finally(() => giving.splice(giving.indexOf(kept), 1));
     // No turn began, and nobody has to hear of it as an agent that failed.
     if (refused === NOT_FOR_IT) {
       if (!isInTurn(kept.session) && endWork(id)) ports.turnOver(id);
@@ -363,7 +365,7 @@ export function agentPanes(ports: AgentPanePorts) {
     return refused;
   }
   // From a main, another session or the app.
-  const hand = (id: string, text: string, writtenFor?: string): Promise<Refused | null> => give(id, [{ type: 'text', text }], { promptSource: 'sdk', handed: true }, true, writtenFor);
+  const hand = (id: string, text: string, writtenFor?: string): Promise<Refused | null> => give(id, [{ type: 'text', text }], { promptSource: 'sdk', handed: true }, { writtenFor });
 
   // What a pane that is back does now, as the app has heard nothing of it since its restart.
   function tellBack(id: string, kept: Kept, isGiven: boolean): void {

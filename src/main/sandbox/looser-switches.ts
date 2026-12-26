@@ -30,9 +30,9 @@ export const mostToGive = ({ role, switches }: { role: SandboxRole['role']; swit
 
 // How an agent is held: whether it only reads, and its switches.
 export type Held = { readOnly: boolean; switches: SandboxSwitches };
-// Whether an agent may do no more than one held as `given`, so that what is fit for that one to do is for it too.
-export const doesNoMore = (one: Held, given: Held): boolean =>
-  (one.readOnly || !given.readOnly) && looserSwitches(one.switches, given.switches).length === 0;
+// Whether an agent may do no more than the other can ask of one, so that what is let through to the other is fit for it too.
+export const doesNoMore = (one: Held, other: Held & { role: SandboxRole['role'] }): boolean =>
+  (one.readOnly || !other.readOnly) && looserSwitches(one.switches, mostToGive(other)).length === 0;
 
 // The switches that `wanted` opens further than `given` does.
 export const looserSwitches = (wanted: SandboxSwitches, given: SandboxSwitches): (keyof SandboxSwitches)[] =>
