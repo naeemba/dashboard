@@ -1,10 +1,10 @@
 /* The dialogs moved to the v3 look, over dialogs.css: a dialog joins by its name in the lists here. So
-   far the board's, and the question and the box to type in that every screen asks with. The menus
-   beside a field are base parts of their own (parts/select.ts). */
+   far the board's, the settings screen's, and the question and the box to type in that every screen asks
+   with. The menus beside a field are base parts of their own (parts/select.ts). */
 
 html.v3 :is(
   .card-window, .filter-dialog, .card-search-dialog, .board-sort-menu-dialog, .milestone-switcher-dialog, .milestone-picker-dialog,
-  .prompt-dialog, .confirm-dialog
+  .settings-dialog, .theme-picker-dialog, .font-picker-dialog, .limit-picker-dialog, .agent-picker-dialog, .prompt-dialog, .confirm-dialog
 ) {
   border: none;
   border-radius: var(--radius-panel);
@@ -20,8 +20,8 @@ html.v3 :is(
 
 /* The small ones, raised over the page: what is in them is shared, a list, a box or a question. */
 html.v3 :is(
-  .filter-dialog, .card-search-dialog, .board-sort-menu-dialog, .milestone-switcher-dialog, .milestone-picker-dialog, .prompt-dialog,
-  .confirm-dialog
+  .filter-dialog, .card-search-dialog, .board-sort-menu-dialog, .milestone-switcher-dialog, .milestone-picker-dialog,
+  .theme-picker-dialog, .font-picker-dialog, .limit-picker-dialog, .agent-picker-dialog, .prompt-dialog, .confirm-dialog
 ) {
   background: var(--base-overlay);
 

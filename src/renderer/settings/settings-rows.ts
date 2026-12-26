@@ -158,6 +158,27 @@ export function shownValue(row: SettingsRow): string {
   }
 }
 
+// What the v3 look draws at a row's end, by what Enter does on the row: turns it over, lists its values, takes a
+// key or a typed value, or does the one thing it is for.
+export type RowControl = 'switch' | 'list' | 'key' | 'value' | 'open' | 'reset';
+
+export function controlOf(row: SettingsRow): RowControl {
+  switch (row.kind) {
+    // One whose two sides have names of their own is no switch: which of them would its knob be on?
+    case 'toggle': return row.value === 'on' || row.value === 'off' ? 'switch' : 'value';
+    case 'theme':
+    case 'font-name':
+    case 'budget-limit':
+    case 'new-chat': return 'list';
+    case 'key': return 'key';
+    case 'base-parts':
+    case 'welcome': return 'open';
+    case 'reset-section':
+    case 'reset-all': return 'reset';
+    default: return 'value';
+  }
+}
+
 // Whether a row has a shipped value to go back to. The host token has none: it is made once and pairs
 // this app with another, as resetAll's keeping it says. A built-in theme's colours are the theme's, so a
 // colour has one only in a map of your own, which is laid over Default.
