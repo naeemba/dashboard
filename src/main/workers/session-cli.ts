@@ -158,11 +158,10 @@ naming another project, for claim or start, is refused and told to ask that proj
 in it with the prompt as its argument, refused where the queue would wait (a restart, the cap, the
 budget), or the agent the person's profile for workers names, as --agent does, when that is not
 Claude: --screen or --terminal starts Claude all the same, and --model, --effort and --mode are
-refused without one of them: --card runs it in the worktree the card was shipped into, which --agent makes for a card
-that has none, --worktree in a throwaway one
-removed when its pane goes, unless it holds work not on a remote (run answers once the project's
-packages are installed there, or its projects.yaml worktreeSetup has run, which can take minutes:
-give it the longest Bash timeout, ${LONGEST_BASH_MS} ms). It is a new branch off the base unless
+refused without one of them. --card runs it in the worktree the card was shipped into, which
+--agent makes for a card that has none, --worktree in a throwaway one removed when its pane goes,
+unless it holds work not on a remote (run answers once the project's packages are installed there,
+or its projects.yaml worktreeSetup has run, which can take minutes: give it the longest Bash timeout, ${LONGEST_BASH_MS} ms). It is a new branch off the base unless
 --from names a ref, fetched first: a branch name works on that branch, a local one or one only a
 remote has (made a local branch tracking it); anything else (a commit, a tag, origin/x) stands
 detached at it;
