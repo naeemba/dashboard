@@ -3,6 +3,10 @@
 Starts any program inside a sandbox, from a plain description of what it may do. Every limit is a
 switch. It knows no agent by name: what an agent needs comes in a recipe.
 
+On Linux it needs `bubblewrap`, `socat` and `ripgrep`, which the `.deb` and the `.rpm` depend on
+(`forge.config.ts`). It needs no Claude: [the clean
+machine](../workflow/README.md#the-clean-machine) shows that in CI.
+
 The runner starts every agent over ACP in it ([agents](../agents/README.md#the-runner)). Linux only
 so far. A Mac goes through the same code, was never tried, and says so in its notes. Windows has
 none.
@@ -626,7 +630,8 @@ With `agentSettings` open nothing is asked.
   server for one.
 - The library always lets a program write `~/.npm/_logs` and one debug folder of its own.
 - The real starts are skipped where bubblewrap, socat or ripgrep is missing, with the reason in the
-  suite's name. CI's machine is one of those.
+  suite's name. CI's machine is one of those, but for its clean machine, where main is refused a
+  write outside its project.
 
 ## What comes next
 

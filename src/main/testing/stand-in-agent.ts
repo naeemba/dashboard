@@ -7,6 +7,7 @@
 // Run by plain node, which only takes the types out, so it imports nothing of ours.
 import { execFile, spawnSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
+import { appendFileSync, existsSync, readFileSync } from 'node:fs';
 import { Readable, Writable } from 'node:stream';
 import * as kit1 from '@agentclientprotocol/sdk/unstable';
 import * as kit2 from '@agentclientprotocol/sdk/experimental/v2/unstable';
@@ -32,8 +33,10 @@ const pause = (milliseconds: number): Promise<void> => new Promise((resolve) => 
 const text = (value: string): Fields => ({ type: 'text', text: value });
 const USAGE = { totalTokens: 12, inputTokens: 10, outputTokens: 2 };
 // What a test starts it with, in its environment: the models it has, whether the person is signed in and how
-// its account's limit stands, and whether it takes instructions at system level. The first model has no efforts.
-const { STAND_IN_MODELS, STAND_IN_SIGN_IN, STAND_IN_LIMIT = 'available', STAND_IN_INSTRUCTIONS } = process.env;
+// its account's limit stands, whether it takes instructions at system level, its modes (a version 1 then has
+// them as an option after a resume too), and the file it keeps its sessions' ids in, to resume one after it
+// was stopped. The first model has no efforts.
+const { STAND_IN_MODELS, STAND_IN_SIGN_IN, STAND_IN_LIMIT = 'available', STAND_IN_INSTRUCTIONS, STAND_IN_MODES, STAND_IN_SESSIONS } = process.env;
 const models = STAND_IN_MODELS?.split(',') ?? [];
 let [model] = models;
 let effort = 'low';
@@ -48,27 +51,29 @@ const signInState = () => ({ state: String(STAND_IN_SIGN_IN) });
 const takesInstructions = STAND_IN_INSTRUCTIONS === undefined ? {} : { systemPrompt: {} };
 const limits = () => ({ pools: [{ poolId: 'plan', label: 'Plan', state: STAND_IN_LIMIT, meters: [] }] });
 // A set of the model leaves the mode, but for one called `slips`, and `sticks`, which takes no other mode
-// after it. A new session has "auto".
-let modeNow = 'auto';
+// after it. A new session has the first, "auto" unless a test says otherwise.
+const MODE_NAMES: Record<string, string> = { auto: 'Auto', default: 'Ask' };
+const modes = (STAND_IN_MODES ?? 'auto,default').split(',');
+let [modeNow] = modes;
 const newOptions = (): never => {
   if (STAND_IN_SIGN_IN === 'needed') throw new kit1.RequestError(-32000, 'Authentication required');
   [model] = models;
   effort = 'low';
-  modeNow = 'auto';
+  [modeNow] = modes;
   return optionsNow() as never;
 };
 function optionsWith(id: string, value: string): never {
   if (id === 'mode') modeNow = model === 'sticks' ? modeNow : value;
   else if (id === 'how-hard') effort = value;
   else if (models.includes(value)) model = value;
-  if (value === 'slips' || value === 'sticks') modeNow = 'auto';
+  if (value === 'slips' || value === 'sticks') [modeNow] = modes;
   return optionsNow() as never;
 }
 const optionsNow = (): Fields[] => [...modelOptions(), {
   [idField]: 'mode', name: 'Mode', category: 'mode', type: 'select',
   // A mode it does not have changes nothing.
-  currentValue: modeNow === 'default' ? 'default' : 'auto',
-  options: [{ value: 'auto', name: 'Auto' }, { value: 'default', name: 'Ask' }],
+  currentValue: modes.includes(modeNow) ? modeNow : modes[0],
+  options: modes.map((value) => ({ value, name: MODE_NAMES[value] ?? value })),
 }];
 
 // A call as each version tells it: version 1 has a kind of update for the first word of a call.
@@ -181,6 +186,14 @@ const SCRIPT: Record<string, (turn: Turn) => Promise<Outcome | void>> = {
 let lastRequest = -1;
 // Earlier ones, there to be resumed. Nobody ever said anything in `silent-session`.
 const sessions = new Map<string, { cancel?(): void; interject?(text: string): void; told?: string }>([['kept-session', {}], ['silent-session', {}]]);
+if (STAND_IN_SESSIONS !== undefined && existsSync(STAND_IN_SESSIONS)) {
+  for (const id of readFileSync(STAND_IN_SESSIONS, 'utf8').split('\n').filter(Boolean)) sessions.set(id, {});
+}
+function begun(): string {
+  const id = randomUUID();
+  if (STAND_IN_SESSIONS !== undefined) appendFileSync(STAND_IN_SESSIONS, `${id}\n`);
+  return id;
+}
 
 // The last block is the person's. What stands ahead of it is the app's.
 function promptText(session: string, prompt: unknown): string {
@@ -258,12 +271,13 @@ function serveVersion1(): kit1.AgentApp {
       // A form only for a client that says it shows one, as a real agent does.
       agentCapabilities: { loadSession: true, sessionCapabilities: { close: {}, resume: {}, ...takesInstructions }, ...signIn, _meta: { forms: params.clientCapabilities?.elicitation?.form != null } },
     }))
-    .onRequest('session/new', ({ params }) => ({ sessionId: added(randomUUID(), params.systemPrompt), configOptions: newOptions() }))
+    .onRequest('session/new', ({ params }) => ({ sessionId: added(begun(), params.systemPrompt), configOptions: newOptions() }))
     .onRequest('auth/status', signInState)
     .onRequest('session/load', async ({ params, client }) => {
       known(params.sessionId);
       added(params.sessionId, params.systemPrompt);
       await replay(params.sessionId, client);
+      if (STAND_IN_MODES !== undefined) return { configOptions: newOptions() };
       // An agent that has modes and no options, as some of version 1 are.
       return { modes: { currentModeId: 'auto', availableModes: [{ id: 'auto', name: 'Auto' }] } };
     })
@@ -289,7 +303,7 @@ function serveVersion2(): kit2.AgentApp {
     .onRequest('quota/status', limits)
     .onRequest('session/new', async ({ params, client }) => {
       const configOptions = newOptions();
-      const sessionId = added(randomUUID(), params.systemPrompt);
+      const sessionId = added(begun(), params.systemPrompt);
       await askWhileOpening(client, sessionId);
       return { sessionId, configOptions, availableCommands: [{ type: 'command', name: 'context', description: 'Show it' }] };
     })

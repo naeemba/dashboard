@@ -215,6 +215,10 @@ Download the build for your system from [Releases](https://github.com/naeemba/da
   and later, open it once, then go to System Settings → Privacy & Security and click Open Anyway.
 - Windows: SmartScreen says "Windows protected your PC". Click More info, then Run anyway.
 
+The `.deb` and the `.rpm` bring git and the three programs of the agents' sandbox with them. With
+the Linux `.zip`, install them yourself: `git`, `bubblewrap`, `socat` and `ripgrep`. Without the
+last three an agent can change any file you can.
+
 After that the app keeps itself up to date: when a newer release is out the status bar says so, and
 Ctrl+Shift+G downloads it and restarts into it when you pick Restart. The status bar says how much
 is down, and a download cut off by a drop or a quit carries on from there when you pick Update again
@@ -250,7 +254,8 @@ Certificate…, Identity Type *Self Signed Root*, Certificate Type *Code Signing
 macOS ask for folder access once more.
 
 Every launch of the installed app also installs the `/create-task`, `/adopt-docs` and `/start-task`
-skills for Claude Code, rewriting a file only when this build's copy differs:
+skills for Claude Code, rewriting a file only when this build's copy differs. With no `~/.claude` on
+the machine it writes none of this, until you have Claude:
 
 - `~/.claude/skills/create-task/SKILL.md`: the `/create-task` command
 - `~/.claude/skills/create-task/create-task.js`: the program it runs, at a path that does not move.
