@@ -1,13 +1,16 @@
 ---
 id: 3e9ea465-ba04-4f1f-ac08-6d3d042935e3
 title: "v3 look: shared dialogs, help and notices"
-column: Backlog
-order: 42
+column: Doing
+order: 2
 priority: medium
 milestone: v3
 parent: null
+branch: v3-look-shared-dialogs-help-and-notices
+assignee: Naeem Baghi
+agent: terminal 7
 createdAt: 2026-12-23T20:07:17.951Z
-updatedAt: 2026-12-24T10:16:24.478Z
+updatedAt: 2026-12-26T23:16:37.604Z
 ---
 
 Move these screens onto the base parts and tokens from a8c7f3db (#744), behind `appearance.v3`. With the setting off they look exactly as today.
