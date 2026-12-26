@@ -23,6 +23,9 @@ import { rebindNotice } from './rebind-notice';
 // this, arming a row and reaching for Ctrl+Shift+K binds Ctrl the moment your finger lands.
 const MODIFIER_CODES = /^(Control|Shift|Alt|Meta)(Left|Right)$/;
 
+// `welcome`: closed by the row that opens the welcome screen in its place.
+export type SettingsExit = 'closed' | 'welcome';
+
 export function openSettings(
   // The window's live copy, which a change to settings.json made while the screen is open replaces.
   current: () => Settings,
@@ -32,9 +35,9 @@ export function openSettings(
   onChange: (next: Settings) => Promise<string | null>,
   // Paints the app in this theme or font without saving it, until an empty look puts the live one back.
   preview: (look: TriedLook) => void,
-): Promise<void> {
+): Promise<SettingsExit> {
   const isMac = platform === 'darwin';
-  return new Promise<void>((resolve) => {
+  return new Promise<SettingsExit>((resolve) => {
     let settings = current();
     // Every change starts from the live copy, so saving here never puts back lines the file has moved
     // past since the screen opened (`dashboard budget --cap`, an edit by hand).
@@ -62,12 +65,12 @@ export function openSettings(
     // Ends the open text box as Save would, false when what was typed is refused; null while none is open.
     let endEdit: (() => boolean) | null = null;
 
-    function close(): void {
+    function close(exit: SettingsExit = 'closed'): void {
       remove();
-      resolve();
+      resolve(exit);
     }
 
-    const { dialog, head, frame, keys: footer, remove } = openOverlay('settings', close, { size: 'large', title: ['settings', 'Settings'] });
+    const { dialog, head, frame, keys: footer, remove } = openOverlay('settings', () => close(), { size: 'large', title: ['settings', 'Settings'] });
     const box = document.createElement('input');
     box.className = 'search-input';
     box.dir = 'auto';
@@ -378,6 +381,7 @@ export function openSettings(
       if (row.kind === 'font-name') return void pickFont();
       if (row.kind === 'budget-limit') return void pickBudgetLimit();
       if (row.kind === 'base-parts') return openPartsDemo(() => dialog.focus());
+      if (row.kind === 'welcome') return close('welcome');
       if (row.kind === 'key') {
         armed = row.name;
         return say('');
