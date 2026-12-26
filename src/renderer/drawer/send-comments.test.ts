@@ -143,7 +143,7 @@ describe('commentSender', () => {
       await nextTurn();
     }
     expect([sent, typed.mock.calls, on('0:2')]).toEqual([[], [], ['a']]);
-    expect(said).toEqual(Array(2).fill('The comments were not sent: terminal 3 is not at work in their folder any more. S in that folder\'s changes sends them'));
+    expect(said).toEqual(Array(2).fill('The comments were not sent: terminal 3 is not at work in their folder any more. S in the changes of the folder it is in now sends them, or S in their own folder\'s if its agent is gone'));
   });
 
   it('sends none behind a slash command in the box', async () => {

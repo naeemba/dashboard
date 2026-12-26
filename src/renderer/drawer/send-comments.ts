@@ -98,7 +98,7 @@ export function commentSender(ports: SenderPorts): CommentSender {
       const agent = await agentFor(page, root, pane);
       if (!('refused' in agent) && agent.pane === pane) return typeOut(page, root, agent, pane);
     }
-    ports.report(`The comments were not sent: ${paneLabel(paneFromId(pane).index)} is not at work in their folder any more. S in that folder's changes sends them`);
+    ports.report(`The comments were not sent: ${paneLabel(paneFromId(pane).index)} is not at work in their folder any more. S in the changes of the folder it is in now sends them, or S in their own folder's if its agent is gone`);
   }
 
   const sending = new Set<string>();
