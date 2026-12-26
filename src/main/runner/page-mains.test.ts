@@ -1,0 +1,95 @@
+import { expect, it } from 'vitest';
+import { MANAGER_SLOT } from '../../shared/manager/manager';
+import { pageMains } from './page-mains';
+
+// The manager and a project, with a runner's main and a Claude screen that only say what they were told.
+function wired(agent: string | null) {
+  const rules = { agent };
+  const folders = new Map([[MANAGER_SLOT, '/home/me/.dashboard'], [1, '/work/api']]);
+  const told: string[] = [];
+  const live = new Set<string>();
+  const begun = new Set<number>();
+  const asked: string[] = [];
+  const mains = pageMains({
+    folder: (slot) => folders.get(slot), openSlots: () => [MANAGER_SLOT, 1, 2],
+    agentFor: (purpose) => { asked.push(purpose); return rules.agent; },
+    panes: {
+      has: (id) => live.has(id),
+      openMain: (slot, folder, name) => { live.add(`${slot}:0`); told.push(`open ${slot} ${folder} on ${name}`); },
+      leaveMain: (slot) => { live.delete(`${slot}:0`); told.push(`leave ${slot}`); },
+      isMainUnused: (slot) => !begun.has(slot),
+      startAgain: (id) => { told.push(`again ${id}`); return null; },
+      goOnFrom: () => (begun.has(9) ? { refused: 'at work' } : { projectPath: '', directory: '', from: '' }),
+    },
+    chats: {
+      open: (slot, adopt) => { told.push(`claude ${slot}${adopt === undefined ? '' : ` from ${adopt}`}`); return true; },
+      stop: (slot) => { told.push(`claude stops ${slot}`); },
+      actionPorts: { start: async (slot: number) => `claude-${slot}`, working: () => false, conversation: (slot: number) => ({ live: begun.has(slot) ? 'c1' : undefined }) } as unknown as Parameters<typeof pageMains>[0]['chats']['actionPorts'],
+    },
+    deliver: ({ project, place }) => { told.push(`deliver ${project} ${place}`); },
+  });
+  return { mains, told, asked, begun, rules, folders };
+}
+
+it('opens the Claude screen where the rules name no agent for the runner', async () => {
+  const { mains, told, asked } = wired(null);
+  expect(mains.open(1, 'left')).toBe(true);
+  expect(mains.address(1)).toBeNull();
+  expect(await mains.actionPorts.start(1)).toBe('claude-1');
+  mains.close(1);
+  expect(told).toEqual(['claude 1 from left', 'claude stops 1']);
+  expect(asked).toEqual(['main']);
+});
+
+it('opens a project\'s main and the manager on the agent the rules name', async () => {
+  const { mains, told, asked, folders } = wired('other');
+  expect(mains.open(1)).toBe(false);
+  expect(mains.open(MANAGER_SLOT)).toBe(false);
+  expect(asked).toEqual(['main', 'manager']);
+  // What waits for it is what starts it.
+  expect(await mains.actionPorts.start(1)).toBe('main-api');
+  mains.close(1);
+  folders.delete(1);
+  // A report still finds it, for when the project opens again.
+  expect(mains.address(1)).toEqual({ project: '/work/api', place: 0 });
+  expect(mains.open(1)).toBe(false);
+  expect(told).toEqual(['open 1 /work/api on other', `open ${MANAGER_SLOT} /home/me/.dashboard on other`, 'deliver /work/api 0', 'leave 1']);
+});
+
+it('has a main that nothing was said to go by a new choice at once, and no other', () => {
+  const { mains, told, begun, rules } = wired(null);
+  mains.open(MANAGER_SLOT);
+  mains.open(1);
+  begun.add(1);
+  told.length = 0;
+  mains.follow();
+  expect(told).toEqual([]);
+  rules.agent = 'other';
+  mains.follow();
+  expect(told.splice(0)).toEqual([`claude stops ${MANAGER_SLOT}`, `open ${MANAGER_SLOT} /home/me/.dashboard on other`]);
+  // The same agent on another model.
+  mains.follow();
+  expect(told.splice(0)).toEqual([`again ${MANAGER_SLOT}:0`]);
+  // The project's page opens on it too, and something is said there.
+  mains.open(1);
+  rules.agent = null;
+  told.length = 0;
+  mains.follow();
+  expect(told).toEqual([`leave ${MANAGER_SLOT}`, `claude ${MANAGER_SLOT}`]);
+});
+
+it('starts a new conversation on whom the rules name by now', () => {
+  const { mains, told, rules, begun } = wired('other');
+  mains.open(1);
+  told.length = 0;
+  expect(mains.startAgain('1:0')).toBeNull();
+  rules.agent = null;
+  expect(mains.startAgain('1:4')).toBeNull();
+  expect(told.splice(0)).toEqual(['again 1:0', 'again 1:4']);
+  begun.add(9);
+  expect(mains.startAgain('1:0')).toEqual({ refused: 'at work' });
+  expect(told).toEqual([]);
+  begun.delete(9);
+  expect(mains.startAgain('1:0')).toBeNull();
+  expect(told).toEqual(['leave 1', 'claude 1']);
+});

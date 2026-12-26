@@ -8,6 +8,7 @@ import { cacheHome } from '../app/config-home';
 import { isRefused } from '../actions/action';
 import { agentActions } from '../actions/agent/agent-actions';
 import { startPorts, writtenChoices, type AskAgent } from '../agents/profiles/machine-choice';
+import { runnerAgent } from '../agents/profiles/runner-agent';
 import { pickedChoice, startChoice } from '../agents/profiles/start-choice';
 import { RECIPES } from '../agents/recipes/recipes';
 import { runProgram } from '../app/git';
@@ -64,6 +65,8 @@ type AppAgentsPorts = {
   // An agent runs in the pane that had not taken what the app has for it.
   agentUp(id: string): void;
   push(channel: string, id: string, push: AgentPanePush): void;
+  // The person's new conversation in a pane (page-mains.ts).
+  startAgain(id: string): Refused | null;
   // The turns of the agents in the panes, for whoever waits on them (session-requests.ts).
   turns: Pick<AgentPanePorts, 'notify' | 'turnOver' | 'typedBefore' | 'atRest' | 'ended'>;
   // Every project the app knows, open or not.
@@ -162,10 +165,13 @@ export function appAgents(ports: AppAgentsPorts) {
     kept: ports.panes, store, actions, ready: runners.ready, newId: randomUUID, changed: ports.panesChanged, agentUp: ports.agentUp, push: (id, push) => ports.push('agent-pane:push', id, push),
     ...ports.turns,
   });
-  registerAgentChannels(ports.table, actions, panes, (folder) => store.prompts(projectOf.folder(folder) ?? folder));
+  registerAgentChannels(ports.table, actions, { ...panes, startAgain: ports.startAgain }, (folder) => store.prompts(projectOf.folder(folder) ?? folder));
 
   return {
     panes,
+    // Who runs the main or the workers of the project in the folder, or the manager; null for the Claude screen.
+    agentFor: (purpose: 'main' | 'manager' | 'worker', project: string): string | null =>
+      runnerAgent(purpose, writtenChoices(purpose === 'manager' ? null : project), RECIPES, process.platform),
     ask: askAgent,
     machineRefusal: runners.machineRefusal,
     session: store.session,

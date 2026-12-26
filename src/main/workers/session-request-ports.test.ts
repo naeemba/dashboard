@@ -219,6 +219,9 @@ describe('sessionRequestPorts', () => {
     expect(ports.agentHearing(terminalId(0, 2))).toBe(screenKey(terminalId(0, 1)));
     expect(ports.agentHearing(terminalId(0, 3))).toBeUndefined();
     expect(ports.agentAt('/work/crm', { session: 's1', place: 5 })).toBeUndefined();
+    // A page's main hears under its slot.
+    inPanes.add(terminalId(0, 0));
+    expect(ports.agentAt('/work/crm', { session: 's1', place: 0 })).toBe(0);
     inPanes.clear();
     expect(ports.agentHearing(terminalId(0, 2))).toBeUndefined();
   });

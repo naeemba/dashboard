@@ -1,0 +1,97 @@
+import type { Refused } from '../../shared/app/bridge';
+import { MANAGER_SLOT } from '../../shared/manager/manager';
+import { MAIN_INDEX, paneFromId, terminalId } from '../../shared/panes/terminals';
+import { isRefused } from '../actions/action';
+import type { registerChatSessions } from '../chat/chat-sessions';
+import type { Address } from '../messages/message-store';
+import { mainSessionName } from '../workers/dispatch';
+import type { AgentPanes } from './agent-panes';
+
+// Which kind of main a page has: the app's own Claude screen, or an agent of the runner's when the rules name
+// one (agents-decision-18). Asked as the page opens. A main that something was said to stays as it is until
+// then, whatever the rules say since.
+
+export type PageMainsPorts = {
+  // The folder of the page in the slot, the manager's included.
+  folder(slot: number): string | undefined;
+  openSlots(): readonly number[];
+  // Who runs it in the runner, null for the Claude screen (runner-agent.ts).
+  agentFor(purpose: 'main' | 'manager', folder: string): string | null;
+  panes: Pick<AgentPanes, 'has' | 'openMain' | 'leaveMain' | 'isMainUnused' | 'startAgain' | 'goOnFrom'>;
+  chats: Pick<ReturnType<typeof registerChatSessions>, 'open' | 'stop' | 'actionPorts'>;
+  // Gives it what waits for it.
+  deliver(to: Address): void;
+};
+
+export function pageMains(ports: PageMainsPorts) {
+  const { panes, chats } = ports;
+  const claude = chats.actionPorts;
+  const mainPane = (slot: number): string => terminalId(slot, MAIN_INDEX);
+  const has = (slot: number): boolean => panes.has(mainPane(slot));
+  // The page each slot is or was. Kept past its close, as a slot is never used again: a worker's report for
+  // a main whose project closed meanwhile waits for it to open.
+  const folders = new Map<number, string>();
+  const agentOf = (slot: number, folder: string): string | null => ports.agentFor(slot === MANAGER_SLOT ? 'manager' : 'main', folder);
+
+  // Whether its Claude goes on with a conversation, which is then told what changed in the app. `adopt` is one a
+  // terminal left.
+  function open(slot: number, adopt?: string): boolean {
+    const folder = ports.folder(slot);
+    if (folder === undefined) return false;
+    const agent = agentOf(slot, folder);
+    if (agent === null) return chats.open(slot, adopt);
+    folders.set(slot, folder);
+    panes.openMain(slot, folder, agent);
+    return false;
+  }
+  function close(slot: number): void {
+    if (has(slot)) panes.leaveMain(slot);
+    else chats.stop(slot);
+  }
+
+  return {
+    open,
+    close,
+    address(slot: number): Address | null {
+      const project = folders.get(slot);
+      return project === undefined ? null : { project, place: MAIN_INDEX };
+    },
+    // The rules changed: a main that nothing was said to goes by them at once. The manager's is open before a new
+    // person has chosen anything.
+    follow(): void {
+      for (const slot of ports.openSlots()) {
+        const folder = ports.folder(slot);
+        if (folder === undefined) continue;
+        const [isRunners, willBe] = [has(slot), agentOf(slot, folder) !== null];
+        if (isRunners ? !panes.isMainUnused(slot) : !willBe || claude.conversation(slot).live !== undefined || claude.working(slot)) continue;
+        if (isRunners && willBe) panes.startAgain(mainPane(slot));
+        else {
+          close(slot);
+          open(slot);
+        }
+      }
+    },
+    // A new conversation in a pane, on the agent the rules name by now: for a main that can be the Claude screen's.
+    startAgain(id: string): Refused | null {
+      const { slot, index } = paneFromId(id);
+      const folder = index === MAIN_INDEX ? ports.folder(slot) : undefined;
+      if (folder === undefined || agentOf(slot, folder) !== null) return panes.startAgain(id);
+      const before = panes.goOnFrom(id);
+      if (isRefused(before)) return before;
+      close(slot);
+      open(slot);
+      return null;
+    },
+    // What the session actions ask of a main. One of the runner's starts with what it is told, so its start is
+    // to give it what waits.
+    actionPorts: {
+      ...claude,
+      start(slot: number): Promise<string> {
+        const folder = folders.get(slot);
+        if (!has(slot) || folder === undefined) return claude.start(slot);
+        ports.deliver({ project: folder, place: MAIN_INDEX });
+        return Promise.resolve(mainSessionName(folder));
+      },
+    },
+  };
+}

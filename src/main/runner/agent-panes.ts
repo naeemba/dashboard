@@ -4,7 +4,7 @@ import { isAgentPick, type AgentPick } from '../../shared/agents/agent-pick';
 import { isAtWork, type StateRecord } from '../../shared/agents/agent-record';
 import type { SessionLine } from '../../shared/agents/session-line';
 import { isRecord } from '../../shared/app/is-record';
-import { terminalId, paneFromId } from '../../shared/panes/terminals';
+import { MAIN_INDEX, terminalId, paneFromId } from '../../shared/panes/terminals';
 import { screenKey } from '../../shared/workers/screen-key';
 import { isRefused } from '../actions/action';
 import { isInside } from '../panes/shell-directory';
@@ -111,7 +111,8 @@ export function agentPanes(ports: AgentPanePorts) {
 
   const save = (): void => ports.kept.write([...live.values(), ...waiting]);
   const paneOf = (session: string): string | undefined => [...live].find(([, kept]) => kept.session === session)?.[0];
-  const keptAt = (key: number): Kept | undefined => [...live].find(([id]) => screenKey(id) === key)?.[1];
+  // Under a pane's screen key, or a page's slot for its main, as the Claude screens are (screen-key.ts).
+  const keptAt = (key: number): Kept | undefined => [...live].find(([id]) => key === (paneFromId(id).index === MAIN_INDEX ? paneFromId(id).slot : screenKey(id)))?.[1];
   // One that was stopped at its question waits for the answer with no agent running.
   function isInTurn(session: string): boolean {
     const { state, reason } = store.session(session) ?? {};
@@ -359,13 +360,16 @@ export function agentPanes(ports: AgentPanePorts) {
     if (!isRunning) workLost(id);
   }
 
-  function drop(id: string): void {
+  // Its pane holds no agent any more, which is stopped. `isKept`: what it held is there for the next open.
+  function drop(id: string, isKept = false): void {
     const kept = live.get(id);
     if (kept === undefined) return;
     live.delete(id);
     undelivered.delete(id);
     callsIn.delete(id);
     stopping.delete(id);
+    untold.delete(kept);
+    if (isKept) waiting.push({ ...kept, isAtWork: false, isPaused: false });
     save();
     letGo(kept);
   }
@@ -390,6 +394,42 @@ export function agentPanes(ports: AgentPanePorts) {
     return null;
   }
 
+  // Whether anything was said in the session.
+  const isBegun = (session: string): boolean => store.lines(session, 0).some((line) => line.kind === 'event' && line.record.kind === 'message');
+
+  function start(id: string, projectPath: string, directory: string, work?: AgentWork, goesOn?: { pick: AgentPick; from: string }): void {
+    const before = live.get(id);
+    if (before !== undefined) letGo(before);
+    const kept: Kept = { projectPath, index: paneFromId(id).index, directory, session: '', ...goesOn };
+    if (work !== undefined) {
+      const { dispatcherPath, taskName, asker } = work;
+      kept.worker = { dispatcherPath, taskName, asker };
+      kept.isWorker = true;
+      kept.startedBy = asker?.session;
+    }
+    live.set(id, kept);
+    void begin(id, kept);
+    if (work !== undefined) void hand(id, work.prompt);
+    ports.changed();
+  }
+
+  // Puts what these held before back in their panes. An agent starts again when it is told something.
+  function bringBack(slot: number, isBack: (kept: Kept) => boolean): Kept[] {
+    const back = waiting.filter(isBack).map((kept) => ({ ...kept }));
+    waiting = waiting.filter((kept) => !isBack(kept));
+    for (const kept of back) {
+      live.set(terminalId(slot, kept.index), kept);
+      untold.add(kept);
+    }
+    // Once its pane is open again and the records have what was said meanwhile.
+    void ports.ready.then(() => back.forEach((kept) => {
+      const id = terminalId(slot, kept.index);
+      const isGiven = !untold.delete(kept);
+      if (live.get(id) === kept) tellBack(id, kept, isGiven);
+    }));
+    return back;
+  }
+
   // What a chat on another agent needs to go on from the one in the pane, which stays as it is. Not in the
   // middle of a turn: the new one would get half an answer, and two agents would work in the folder.
   function goOnFrom(id: string): { projectPath: string; directory: string; from: string } | Refused {
@@ -403,21 +443,7 @@ export function agentPanes(ports: AgentPanePorts) {
   return {
     // `work` is a worker's; without it the pane waits for what the person types. `goesOn` is a chat's that goes on
     // from another on the agent picked for it.
-    start(id: string, projectPath: string, directory: string, work?: AgentWork, goesOn?: { pick: AgentPick; from: string }): void {
-      const before = live.get(id);
-      if (before !== undefined) letGo(before);
-      const kept: Kept = { projectPath, index: paneFromId(id).index, directory, session: '', ...goesOn };
-      if (work !== undefined) {
-        const { dispatcherPath, taskName, asker } = work;
-        kept.worker = { dispatcherPath, taskName, asker };
-        kept.isWorker = true;
-        kept.startedBy = asker?.session;
-      }
-      live.set(id, kept);
-      void begin(id, kept);
-      if (work !== undefined) void hand(id, work.prompt);
-      ports.changed();
-    },
+    start,
     has: (id: string): boolean => live.has(id),
     // Also while its project is closed.
     keeps: (session: string): boolean => [...live.values(), ...waiting].some((kept) => kept.session === session),
@@ -458,8 +484,7 @@ export function agentPanes(ports: AgentPanePorts) {
     pickAgent(id: string, pick: AgentPick): Refused | { isBegun: true } | null {
       const before = goOnFrom(id);
       if (isRefused(before)) return before;
-      const isBegun = store.lines(before.from, 0).some((line) => line.kind === 'event' && line.record.kind === 'message');
-      return isBegun ? { isBegun } : startAgain(id, pick);
+      return isBegun(before.from) ? { isBegun: true } : startAgain(id, pick);
     },
     // Text another session or the app has for whoever is in the pane. Undefined when that is no agent of the runner's.
     tell(id: string, text: string): Promise<Refused | null> | undefined {
@@ -498,30 +523,44 @@ export function agentPanes(ports: AgentPanePorts) {
       return hasOpened(session) ? actions.choose.call({ session, option: 'model', value: name }) : { refused: NOT_STARTED };
     },
     // The pane closed: its agent goes with it.
-    drop,
+    drop: (id: string) => drop(id),
+    // The main of the page in `slot`, back on the session it had, or on a new one. `agent`: whom the rules name for
+    // it, which a main that nothing was said in yet goes by.
+    openMain(slot: number, projectPath: string, agent: string): void {
+      const isMain = (kept: Kept): boolean => kept.projectPath === projectPath && kept.index === MAIN_INDEX;
+      const kept = waiting.find(isMain);
+      const isOthers = kept !== undefined && kept.pick === undefined && !isBegun(kept.session) && store.session(kept.session)?.agent !== agent;
+      if (kept === undefined || isOthers) {
+        waiting = waiting.filter((each) => !isMain(each));
+        return start(terminalId(slot, MAIN_INDEX), projectPath, projectPath);
+      }
+      bringBack(slot, isMain);
+      ports.changed();
+    },
+    // Its page closed, or shows a main of another kind now.
+    leaveMain(slot: number): void {
+      const id = terminalId(slot, MAIN_INDEX);
+      if (!live.has(id)) return;
+      drop(id, true);
+      ports.atRest(id, { background: 0, scheduled: 0 }, '', true);
+      ports.changed();
+    },
+    // Whether the main in `slot` still goes by the rules' agent: nothing was said to it, and the person picked none.
+    isMainUnused(slot: number): boolean {
+      const kept = live.get(terminalId(slot, MAIN_INDEX));
+      return kept !== undefined && kept.pick === undefined && !isBegun(kept.session);
+    },
     // The folder is gone, and its agents go with it: a review makes the worktree again, and one left behind
     // would work beside it.
     closeIn(folder: string): void {
       const inside = [...live].filter(([, kept]) => isInside(kept.directory, folder)).map(([id]) => id);
-      inside.forEach(drop);
+      inside.forEach((id) => drop(id));
       if (inside.length > 0) ports.changed();
     },
-    // The project opened in `slot`: its panes, back on the sessions they had. An agent starts again when it is
-    // told something.
+    // The project opened in `slot`: its workers' panes, back on the sessions they had. Its main is openMain's.
     comeBack(slot: number, projectPath: string): { index: number; directory: string; session: string; dispatcherPath: string | null; taskName: string | null }[] {
-      const back = waiting.filter((kept) => kept.projectPath === projectPath).map((kept) => ({ ...kept }));
-      waiting = waiting.filter((kept) => kept.projectPath !== projectPath);
-      for (const kept of back) {
-        live.set(terminalId(slot, kept.index), kept);
-        untold.add(kept);
-      }
-      // Once its pane is open again and the records have what was said meanwhile.
-      void ports.ready.then(() => back.forEach((kept) => {
-        const id = terminalId(slot, kept.index);
-        const isGiven = !untold.delete(kept);
-        if (live.get(id) === kept) tellBack(id, kept, isGiven);
-      }));
-      return back.map(({ index, directory, session, worker }) => ({ index, directory, session, dispatcherPath: worker?.dispatcherPath ?? null, taskName: worker?.taskName ?? null }));
+      return bringBack(slot, (kept) => kept.projectPath === projectPath && kept.index !== MAIN_INDEX)
+        .map(({ index, directory, session, worker }) => ({ index, directory, session, dispatcherPath: worker?.dispatcherPath ?? null, taskName: worker?.taskName ?? null }));
     },
     // What the records have since (agentStore's follower).
     said(session: string, lines: SessionLine[]): void {

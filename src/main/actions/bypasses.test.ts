@@ -38,7 +38,7 @@ const BYPASSES: { call: string; allowed: Record<string, number> }[] = [
   // drawer's label with it, a row's move into Memory, only through session.remove,
   // and a worker's report kept on its row, only through session.report.
   { call: 'chats.start', allowed: {} },
-  { call: 'chats.actionPorts', allowed: { 'src/main/core.ts': 1 } },
+  { call: 'chats.actionPorts', allowed: { 'src/main/runner/page-mains.ts': 1 } },
   { call: 'renameSession(', allowed: { 'src/main/actions/session/session-actions.ts': 1 } },
   { call: 'sessions.rename', allowed: { 'src/main/actions/session/session-actions.ts': 1 } },
   { call: 'sessions.remove', allowed: { 'src/main/actions/session/session-actions.ts': 1 } },

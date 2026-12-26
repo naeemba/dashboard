@@ -20,6 +20,8 @@ const SCREEN = '1:2';
 const TERMINAL = '1:3';
 const SHELL = '1:4';
 const RUNNER = '1:5';
+// The page's main, where an agent of the runner's is one.
+const RUNNERS_MAIN = '7:0';
 
 // api on slot 1 with a screen, a terminal agent, a shell and an agent of the runner's; web on slot 2, open or not.
 function app({ records = testRecords(), web = true, webFolder = '/work/web', refused = null as string | null } = {}) {
@@ -27,7 +29,7 @@ function app({ records = testRecords(), web = true, webFolder = '/work/web', ref
   const told: string[] = [];
   // The panes a main gave work, with the main's slot.
   const worked: string[] = [];
-  const paths = new Map<number, string>([[1, '/work/api'], [MANAGER_SLOT, MANAGER_FOLDER]]);
+  const paths = new Map<number, string>([[1, '/work/api'], [MANAGER_SLOT, MANAGER_FOLDER], [7, '/work/shop']]);
   if (web) paths.set(2, webFolder);
   const names = new Map([[1, 'main-api'], [2, 'main-web'], [MANAGER_SLOT, 'manager'], [screenKey(SCREEN), SCREEN]]);
   const words = (content: ChatContent) => content.map((part) => (part.type === 'text' ? part.text : '')).join(' + ');
@@ -37,7 +39,7 @@ function app({ records = testRecords(), web = true, webFolder = '/work/web', ref
     database: records.database, failed: (error) => { throw error; }, now: () => Date.now(), slotOfProject,
     projectPath: (slot) => paths.get(slot),
     openSlots: () => [...paths.keys()], openPanes: (slot) => (slot === 1 ? [2, 3, 4, 5] : []),
-    agentIn, screenIn: (pane) => pane === SCREEN,
+    agentIn, screenIn: (pane) => pane === SCREEN, isRunnersMain: (slot) => `${slot}:0` === RUNNERS_MAIN,
     hand: (key) => (_id, content) => { given.push([names.get(key) ?? '?', words(content)]); return 'queued'; },
     address: (key) => {
       if (key === screenKey(SCREEN)) return { project: '/work/api', place: 2 };
@@ -45,7 +47,7 @@ function app({ records = testRecords(), web = true, webFolder = '/work/web', ref
       return project === undefined ? null : { project, place: 0 };
     },
     tellAgent: (pane, text) => {
-      if (pane !== RUNNER) return undefined;
+      if (pane !== RUNNER && pane !== RUNNERS_MAIN) return undefined;
       given.push([pane, text]);
       return Promise.resolve(refused === null ? null : { refused });
     },
@@ -77,6 +79,14 @@ describe('a message for an agent of the runner\'s', () => {
     expect(states()).toEqual(['handed']);
     await Promise.resolve();
     expect(given).toEqual([[RUNNER, 'the build is green']]);
+    expect(states()).toEqual(['delivered']);
+  });
+
+  it('reaches one that is its page\'s main, by its slot', async () => {
+    const { mail, given, states } = app();
+    mail.tell(7, 'worker 3 is done');
+    await Promise.resolve();
+    expect(given).toEqual([[RUNNERS_MAIN, 'worker 3 is done']]);
     expect(states()).toEqual(['delivered']);
   });
 

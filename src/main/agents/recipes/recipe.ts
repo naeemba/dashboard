@@ -44,6 +44,8 @@ export type AgentRecipe = {
   options: Record<string, string | boolean>;
   // Sent with each session, to turn off the agent's own sandbox: it can fail inside ours.
   innerFenceOff: Record<string, unknown>;
+  // The app has a screen of its own for it, on which a main, its workers and the manager run (agents-decision-18).
+  hasOwnScreen?: true;
 };
 
 // `text` is what a missing one is made with.

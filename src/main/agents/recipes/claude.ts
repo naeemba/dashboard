@@ -38,4 +38,5 @@ export const claude: AgentRecipe = {
   // A session otherwise starts in "auto", where Claude answers its own permission questions.
   options: { mode: 'default' },
   innerFenceOff: { claudeCode: { options: { settings: { sandbox: { enabled: false } } } } },
+  hasOwnScreen: true,
 };

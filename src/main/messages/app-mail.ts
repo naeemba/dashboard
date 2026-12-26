@@ -29,6 +29,8 @@ export type AppMailPorts = {
   // Its workers' places: main is not among them.
   openPanes(slot: number): readonly number[];
   agentIn(pane: string): boolean;
+  // Whether the main of the page in the slot is an agent of the runner's.
+  isRunnersMain(slot: number): boolean;
   // Whether the pane's agent is a Claude screen.
   screenIn(pane: string): boolean;
   // A Claude session's prompt, by its slot or screen key, and where that one gets its messages.
@@ -57,8 +59,8 @@ export function appMail(ports: AppMailPorts) {
   function reach(to: Address): Hand | null {
     const slot = slotOf(to.project);
     if (slot === -1) return null;
-    if (to.place === MAIN_INDEX) return ports.hand(slot);
     const pane = terminalId(slot, to.place);
+    if (to.place === MAIN_INDEX) return ports.isRunnersMain(slot) ? words(pane) : ports.hand(slot);
     if (ports.screenIn(pane)) return ports.hand(screenKey(pane));
     return ports.agentIn(pane) ? words(pane) : null;
   }
