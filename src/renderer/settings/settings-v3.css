@@ -123,6 +123,13 @@ html.v3 .settings-control {
   overflow-wrap: anywhere;
 }
 
+html.v3 .settings-copy {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  color: var(--base-muted);
+}
+
 html.v3 .settings-control .settings-swatch {
   flex: none;
   margin: 0;

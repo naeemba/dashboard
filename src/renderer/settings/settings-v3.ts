@@ -14,6 +14,7 @@ function controlElement(row: SettingsRow, control: Exclude<RowControl, 'switch'>
   if (isArmed) return valueControl({ text: 'press a key…', isTyping: true });
   switch (control) {
     case 'list': return selectControl({ label: row.label, value: text });
+    case 'copy': return part('div', 'settings-copy', part('span', '', text), baseButton({ text: 'Copy', glyph: 'copy' }));
     case 'open': return baseButton({ text: 'Open' });
     case 'reset': return baseButton({ text: 'Reset' });
     case 'key': return row.kind === 'key' && row.binding !== null ? keycaps(row.binding) : valueControl({ text, isUnset: true });

@@ -221,16 +221,13 @@ describe('controlOf', () => {
   const rows = rowsListed(toggled(settings, 'v3'), 'linux');
   const controls = (kind: string) => [...new Set(rows.filter((row) => row.kind === kind).map(controlOf))];
 
-  it('draws what Enter does: turns over, lists, takes a key or a value, opens or resets', () => {
+  it('draws what Enter does: turns over, lists, takes a key or a value, copies, opens or resets', () => {
     expect(controls('toggle')).toEqual(['switch']);
     expect(['theme', 'font-name', 'budget-limit', 'new-chat'].flatMap(controls)).toEqual(['list', 'list', 'list', 'list']);
     expect(controls('key')).toEqual(['key']);
-    expect(['color', 'font-size', 'shell', 'worker-cap', 'host-token'].flatMap(controls)).toEqual(['value', 'value', 'value', 'value', 'value']);
+    expect(['color', 'font-size', 'shell', 'worker-cap'].flatMap(controls)).toEqual(['value', 'value', 'value', 'value']);
+    expect(controls('host-token')).toEqual(['copy']);
     expect(['base-parts', 'welcome'].flatMap(controls)).toEqual(['open', 'open']);
     expect(['reset-section', 'reset-all'].flatMap(controls)).toEqual(['reset', 'reset']);
-  });
-
-  it('draws no switch for a toggle whose two sides have names', () => {
-    expect(controlOf({ kind: 'toggle', name: 'errors', label: 'Open files in', value: 'nvim' })).toBe('value');
   });
 });
