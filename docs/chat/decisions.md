@@ -565,3 +565,19 @@ decided on 2026-12-22 that the summary is the default.
 - **Per screen, by project and place.** Main and each worker screen keep their own choice, keyed
   by the project's path and the pane's number, so a worker's screen in full view leaves main on
   its summary. A screen never switched has nothing stored and opens on the summary.
+
+## chat-decision-24: The plan's limits stand once, on the status bar
+
+Every Claude screen's foot drew the five-hour and seven-day meters, the same figures in each, and in
+a narrow pane they pushed the foot onto a second row. They are the account's, so the status bar has
+them once: the newest reading any screen took (`plan-usage.ts`), with the refresh button after them,
+which measures the Claude screen with the keyboard, else main. A reading with no limits, an API
+key's or a failed call's, says nothing of the account and changes nothing there. The bar outlives
+the session it was read from, so a window past its reset is left out rather than shown full.
+
+The usage key's popup reads that same newest reading, not the screen's own last one, or it would
+contradict the meters it opens over.
+
+Another agent's limits stay in its own foot: they are another account's. The cache's warmth and the
+version went to the context meter's tooltip and its popup's heading, which the context key opens, so
+neither needs the mouse.

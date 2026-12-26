@@ -141,8 +141,9 @@ describe('resizeLayout', () => {
   });
 
   it('clamps in drawn units beside a folded worker', () => {
-    const weights = resizeLayout({ ...evenLayout(), weights: [null, 0.5, 0.5, 2] }, [1, 2, 3], (index) => index === 3, 1, -1)?.weights;
-    expect(weights).toEqual([null, 0.375, 0.625, 2]);
+    const weights = resizeLayout({ ...evenLayout(), weights: [null, 0.625, 0.625, 1.75] }, [1, 2, 3], (index) => index === 3, 1, -1)?.weights;
+    expect(weights?.[1]).toBeCloseTo(0.5);
+    expect(weights?.[2]).toBeCloseTo(0.75);
     expect(resizeLayout({ ...evenLayout(), weights: [null, 0.125, 0.875, 2] }, [1, 2, 3], (index) => index === 3, 1, -1)?.weights)
       .toEqual([null, 0.125, 0.875, 2]);
   });
@@ -158,19 +159,19 @@ describe('resizePair', () => {
     expect(resizePair(1, 1, 0.5)).toEqual([1.5, 0.5]);
   });
 
-  it('never squeezes either below a quarter', () => {
-    expect(resizePair(1, 1, 5)).toEqual([1.75, 0.25]);
-    expect(resizePair(1, 1, -5)).toEqual([0.25, 1.75]);
+  it('never squeezes either below half', () => {
+    expect(resizePair(1, 1, 5)).toEqual([1.5, 0.5]);
+    expect(resizePair(1, 1, -5)).toEqual([0.5, 1.5]);
   });
 
-  // A close can leave one under the quarter (keepOpen): a move the other way must not raise it there.
-  it('never moves a weight under the quarter the wrong way', () => {
+  // A close can leave one under the floor (keepOpen): a move the other way must not raise it there.
+  it('never moves a weight under the floor the wrong way', () => {
     expect(resizePair(1.875, 0.125, 0.25)).toEqual([1.875, 0.125]);
     expect(resizePair(0.125, 1.875, -0.25)).toEqual([0.125, 1.875]);
     expect(resizePair(0.125, 1.875, 0.25)).toEqual([0.375, 1.625]);
   });
 
-  it('never collapses a pair that adds up to under two quarters', () => {
+  it('never collapses a pair that adds up to under twice the floor', () => {
     expect(resizePair(0.125, 0.125, 0.25)).toEqual([0.125, 0.125]);
     expect(resizePair(0.125, 0.125, -0.25)).toEqual([0.125, 0.125]);
   });
@@ -191,17 +192,17 @@ describe('parseLayout', () => {
     expect(parseLayout(JSON.parse(JSON.stringify(layout)))).toEqual(layout);
   });
 
-  it('keeps a weight a close left under a quarter', () => {
+  it('keeps a weight a close left under the floor', () => {
     const layout = keepOpen({ ...evenLayout(), weights: [null, 2.5, 0.25, 0.25] }, [1, 2]);
     expect(layout.weights[2]).toBeLessThan(0.25);
     expect(parseLayout(JSON.parse(JSON.stringify(layout)))).toEqual(layout);
   });
 
-  // A resize beside a folded worker holds the quarter stored too, so opening the fold cannot draw a sliver.
-  it('stores no weight under a quarter from a resize beside a folded worker', () => {
+  // A resize beside a folded worker holds the floor stored too, so opening the fold cannot draw a sliver.
+  it('stores no weight under the floor from a resize beside a folded worker', () => {
     const shrink = (layout: PaneLayout | undefined) => layout && resizeLayout(layout, [1, 2, 3], (index) => index === 3, 1, -1);
-    const layout = shrink(shrink(shrink({ ...evenLayout(), weights: [null, 0.5, 0.5, 2] })));
-    expect(layout?.weights[1]).toBe(0.25);
+    const layout = shrink(shrink(shrink({ ...evenLayout(), weights: [null, 0.75, 0.75, 1.5] })));
+    expect(layout?.weights[1]).toBe(0.5);
   });
 
   it('answers the even layout for nothing at all, or a file from before it was saved', () => {

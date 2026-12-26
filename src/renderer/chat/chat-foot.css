@@ -1,34 +1,50 @@
 /* The Claude screen's foot row (chat-foot-view.ts) and the context popup it opens. */
 
-/* One row under the box: the model, mode and state on the left, the meters and version on the right.
-   It wraps onto a second row on a narrow screen rather than squeezing. */
+/* One line under the box: the model, mode, effort and state on the left, the context meter on the right.
+   In a narrow pane the mode and effort are cut short first, then the model, then the meters from the end, so an agent's limits go before its context. */
 .chat-foot {
   display: flex;
-  flex-wrap: wrap;
+  flex: none;
   justify-content: space-between;
-  gap: 6px 16px;
-  padding: 2px 2px 0;
+  gap: 16px;
   color: var(--muted);
   font-size: 12px;
+  line-height: 18px;
+  white-space: nowrap;
 }
 
 .chat-foot-side {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 6px 14px;
+  gap: 14px;
+  min-width: 0;
+  overflow: hidden;
 }
 
-/* The model with a dot in its family's colour, as the terminal colours its name. */
-.chat-foot-model {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--text);
+/* The longest state, `waiting on you`, and the gaps of the three before it. */
+.chat-foot-side:first-child {
+  flex-shrink: 1000;
+  min-width: 130px;
 }
+
+.chat-foot-side > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.chat-foot-side > :is(.chat-foot-state, .chat-meter) { flex: none; }
+/* So far above the model's 1 that its share is under a pixel's fraction, which would put an ellipsis on it. */
+.chat-foot-side > :is(.chat-foot-mode, .chat-foot-effort) { flex-shrink: 1000000; }
+
+/* The model with a dot in its family's colour, as the terminal colours its name. Not a flex box, whose
+   text takes no ellipsis and whose dot shrinks to nothing. */
+.chat-foot-model { color: var(--text); }
 
 .chat-foot-model::before {
   content: '';
+  display: inline-block;
+  margin-right: 6px;
+  vertical-align: 1px;
   width: 7px;
   height: 7px;
   border-radius: 50%;
@@ -40,8 +56,8 @@
    An underline on hover, which takes no room, so the foot does not move. */
 :is(.chat-foot-model, .chat-foot-mode, .chat-foot-effort) { cursor: pointer; }
 :is(.chat-foot-model, .chat-foot-mode, .chat-foot-effort):hover { text-decoration: underline dotted; }
-.chat-foot-state[data-state='working'] { color: var(--blue); }
-.chat-foot-state[data-state='waiting'] { color: var(--yellow); }
+.chat-foot-state[data-state='working'] { color: var(--yellow); }
+.chat-foot-state[data-state='waiting'] { color: var(--red); }
 
 /* The workers count opens the workers popup on a click, so it reads as something to press. */
 .chat-foot-workers {
@@ -53,10 +69,9 @@
 /* A row of the workers popup keeps the pane's name whole and cuts its detail short. */
 .chat-workers-dialog .search-name { flex-shrink: 0; }
 
-/* The context meter opens the context popup on a click, the same way, and the plan meters the usage
-   popup. */
-:is(.chat-foot-context, .chat-foot-usage) { cursor: pointer; }
-:is(.chat-foot-context, .chat-foot-usage):hover .chat-meter-label { color: var(--text); }
+/* The context meter opens the context popup on a click, the same way. */
+.chat-foot-context { cursor: pointer; }
+.chat-foot-context:hover .chat-meter-label { color: var(--text); }
 
 /* A row of the context popup: what it is, a thin bar in its colour filled to its share of the window,
    its tokens and that share. The columns line up from row to row. */
@@ -114,7 +129,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* After the meters, the button that reads them again; it turns while the read runs. */
+/* After the plan meters on the status bar, the button that reads them again; it turns while the read runs. */
 .chat-foot-refresh {
   display: grid;
   place-items: center;
@@ -138,19 +153,13 @@
   .chat-foot-refresh.busy svg { animation: none; opacity: 0.5; }
 }
 
-.chat-foot-cache {
-  color: var(--tone);
-  font-variant-numeric: tabular-nums;
-}
-
-.chat-meter-detail, .chat-foot-version {
+.chat-meter-detail {
   opacity: 0.75;
 }
 
 /* Each class above that sets display beats the browser's own [hidden] (conventions-rule-3). */
 .chat-foot[hidden],
 .chat-foot-side[hidden],
-.chat-foot-model[hidden],
 .chat-meter[hidden],
 .chat-foot-refresh[hidden] {
   display: none;

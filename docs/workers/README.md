@@ -327,7 +327,7 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
   prompt holds double quotes, then the worker starts with its --settings JSON
   and its prompt exactly as they were written.
 - Given a worker's agent stops, when its Stop hook runs
-  `session notify <id> done`, then the pane gets a green frame and `session list` says `done`.
+  `session notify <id> done`, then the pane gets a green border and `session list` says `done`.
 - Given main dispatched a worker, when the worker's Stop hook runs
   `session notify <id> done --stop-input` with no background task in flight and no wakeup scheduled,
   and main has not read a report from it within 10 seconds, then the main that dispatched it (the

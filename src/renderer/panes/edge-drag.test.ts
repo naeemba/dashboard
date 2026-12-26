@@ -10,7 +10,7 @@ describe('edge drag', () => {
   it('reads the pointer as weight traded between the pair', () => {
     expect(drag.pixelsPerWeight).toBe(100);
     expect(edgeDragWeights(drag, layout, 550, 1)).toEqual([null, 1.5, 0.5]);
-    expect(edgeDragWeights(drag, layout, 900, 1)).toEqual([null, 1.75, 0.25]);
+    expect(edgeDragWeights(drag, layout, 900, 1)).toEqual([null, 1.5, 0.5]);
   });
 
   it('puts the start weights back when given up', () => {

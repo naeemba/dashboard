@@ -19,10 +19,10 @@ const MIN_SPLIT = 0.2;
 const MAX_SPLIT = 0.8;
 const SPLIT_STEP = 0.05;
 export const EVEN_WEIGHT = 1;
-// A quarter of an even share, the size of a few rows: the same reason as MIN_SPLIT. The resize keys and
-// the drag hold it both drawn and stored, so an unfold cannot leave a worker under it; a close can
+// Half an even share, a card's header, its padding and a whole message box: the same reason as MIN_SPLIT.
+// The resize keys and the drag hold it both drawn and stored, so an unfold cannot leave a worker under it; a close can
 // (keepOpen), and parseLayout keeps that.
-const MIN_WEIGHT = 0.25;
+const MIN_WEIGHT = 0.5;
 // The open workers' weights add up to how many there are (keepOpen) and the keys and the drag keep that
 // sum, so a weight past this needs a list of over thirty workers: it is a hand edit or a broken file.
 const MAX_WEIGHT = 32;
@@ -68,7 +68,7 @@ function scaleOf(layout: PaneLayout, workers: readonly number[]): number {
 
 // The layout with only the open workers' places and heights, so the next pane given a closed one's
 // number opens at the bottom at the even height. The split is the page's, whoever is open. The open
-// workers' weights are scaled to add up to their count, the units resizeDrawn's quarter is in: two left
+// workers' weights are scaled to add up to their count, the units resizeDrawn's floor is in: two left
 // at a quarter each would otherwise be stuck there, neither able to give the other anything.
 export function keepOpen(layout: PaneLayout, open: readonly number[]): PaneLayout {
   const scale = scaleOf(layout, open);
@@ -93,7 +93,7 @@ export function drawnWeights(layout: PaneLayout, order: readonly number[], folde
   return order.map((index) => weightOf(layout, index) * (folded(index) ? 1 : scale));
 }
 
-// resizePair on two stored weights, `delta` in drawn units. The quarter holds drawn, so beside a folded
+// resizePair on two stored weights, `delta` in drawn units. The floor holds drawn, so beside a folded
 // worker neither draws under one nor stops at one it does not draw at, and stored, so neither draws
 // under one once the folded worker opens again. The pair's stored sum is kept.
 export function resizeDrawn(grown: number, partner: number, delta: number, scale: number): [number, number] {
@@ -149,7 +149,7 @@ export function resizePartner(order: readonly number[], folded: (index: number) 
 // Height moved from one worker to its partner, `delta` in weight: the two keep their sum, so the rest of
 // the list does not move and a fourth worker still starts the scroll. Neither goes below `floor`, and
 // one already under it (a close left it there) is never pushed further under, nor raised to it by a
-// move the other way: the floor is the lower of the quarter and where it is now.
+// move the other way: the floor is the lower of the half and where it is now.
 export function resizePair(grown: number, partner: number, delta: number, floor = MIN_WEIGHT): [number, number] {
   const total = grown + partner;
   const next = Math.min(total - Math.min(floor, partner), Math.max(Math.min(floor, grown), grown + delta));

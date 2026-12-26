@@ -1,7 +1,7 @@
 import type { DashboardBridge } from '../../shared/app/bridge';
 import type { ViewerReply } from '../../shared/drawer/drawer';
 import { contextLevel, levelTitle, nextStep, type ContextLevel, type ContextList, type Conversation, type LevelRow, type Opened, type Picked } from './chat-context-levels';
-import { clockTime, statusMeters, type ChatMeasure } from '../../shared/chat/chat-status';
+import { clockTime, contextMeter, type ChatMeasure } from '../../shared/chat/chat-status';
 import { formatTokens } from '../../shared/usage/usage';
 import { failureText } from '../../shared/errors/failure';
 import { anchoredPopup, type PopupRow, type PopupSection } from '../app/anchored-popup';
@@ -9,7 +9,7 @@ import { docOverlay } from '../drawer/doc-viewer';
 import { meterBar, piece } from './chat-foot-view';
 import { firstShow } from './chat-first-show';
 import { createMeasureRefresh } from './chat-measure-refresh';
-import { iconOnlyButton } from '../app/icons';
+import { planUsage } from '../usage/plan-usage';
 
 // The Claude screen's measure of its session, and the context popup that breaks it down. The view
 // asks for a measure when the screen is first shown, a turn ends, a model is picked or the refresh key
@@ -20,9 +20,8 @@ import { iconOnlyButton } from '../app/icons';
 export type Measures = {
   latest(): ChatMeasure | null;
   take(): void;
-  // The refresh key and the button the foot draws after the meters: measure now (chat-measure-refresh.ts).
+  // The refresh key and the status bar's button after the plan meters: measure now (chat-measure-refresh.ts).
   refresh(): void;
-  button: HTMLButtonElement;
   // The screen came into view: the first time in a conversation it measures with `start`, which starts
   // the page's session. Only once, so a session that fails to start waits for a prompt, not a visit.
   shown(): void;
@@ -34,8 +33,8 @@ export type Measures = {
   // called. One popup is up at a time.
   watch(changed: () => void): () => void;
   // The popup, over `anchor`, the context meter, read again for each level as the foot is redrawn;
-  // `jump` selects a turn's entry. Resolves once it is closed.
-  show(anchor: () => HTMLElement | null, conversation: () => Conversation, jump: (index: number) => void): Promise<void>;
+  // `jump` selects a turn's entry, and `note` is what the meter's tooltip says besides. Resolves once it is closed.
+  show(anchor: () => HTMLElement | null, conversation: () => Conversation, note: () => string, jump: (index: number) => void): Promise<void>;
 };
 
 // A picked row's choice and its key, which the level picked from opens on again.
@@ -59,11 +58,11 @@ function sections(level: ContextLevel): PopupSection<Taken>[] {
   return level.sections.map((section) => ({ title: section.title, rows: section.rows.map(row) }));
 }
 
-function heading(measure: ChatMeasure, title: string | null): string {
+function heading(measure: ChatMeasure, title: string | null, note: string): string {
   // The meter's own words, so the heading and the foot cannot say it differently.
-  const [meter] = statusMeters(measure);
+  const meter = contextMeter(measure.context);
   const at = clockTime(measure.at);
-  const top = `Context ${Math.floor(meter.percentage)}% · ${meter.detail}${at ? ` · measured ${at}` : ''}`;
+  const top = `Context ${Math.floor(meter.percentage)}% · ${meter.detail}${at ? ` · measured ${at}` : ''}${note && ` · ${note}`}`;
   return title === null ? top : `${title} · Escape goes back`;
 }
 
@@ -85,6 +84,7 @@ export function createMeasures(
       if (ask !== asked) return reading;
       if (reading !== null) {
         measured = reading;
+        planUsage.measured(reading);
         usage.landed();
       }
       drawn();
@@ -94,11 +94,8 @@ export function createMeasures(
   }
   const quietly = (start = false): void => void take(start).catch(() => undefined);
 
-  const button = iconOnlyButton('chat-foot-refresh', 'refresh', 'Refresh the usage meters', () => usage.refresh());
-  // A click leaves the keyboard in the box rather than on the button.
-  button.addEventListener('mousedown', (event) => event.preventDefault());
   const usage = createMeasureRefresh(
-    take, (busy) => button.classList.toggle('busy', busy), say,
+    take, planUsage.setBusy, say,
     (error) => warn(`Usage not refreshed: ${failureText(error)}`),
   );
 
@@ -127,7 +124,6 @@ export function createMeasures(
     watch,
     take: () => quietly(),
     refresh: usage.refresh,
-    button,
     shown() {
       if (firstShown.take()) quietly(true);
     },
@@ -139,7 +135,7 @@ export function createMeasures(
     unname() {
       if (measured) measured = { ...measured, model: null };
     },
-    async show(anchor, conversation, jump) {
+    async show(anchor, conversation, note, jump) {
       // An open popup keeps what it showed through a new conversation, until the next measure lands.
       if (!measured) return say('Nothing measured yet: the context is measured once Claude has answered.');
       let shown: ChatMeasure = measured;
@@ -156,7 +152,7 @@ export function createMeasures(
         if (!open) return;
         const list = trail.at(-1)?.list ?? null;
         const taken = await anchoredPopup<Taken>({
-          name: 'chat-context', anchor: open, heading: () => heading(current(), levelTitle(list)), sections: () => sections(level(list)),
+          name: 'chat-context', anchor: open, heading: () => heading(current(), levelTitle(list), note()), sections: () => sections(level(list)),
           watch,
           escape: list === null ? undefined : BACK,
           start,
