@@ -1,18 +1,17 @@
 import { workerSessionName } from './dispatch';
 import type { SessionPorts } from './session-ports';
 import type { Address } from '../messages/message-store';
-import { kindRefusal, type AskingAgent } from './asking-agent';
+import type { AskingAgent } from './asking-agent';
 import { sessionWorktrees } from './session-worktrees';
 import { sessionLines } from './session-lines';
 import { failureText } from '../../shared/errors/failure';
 import path from 'node:path';
 import { isInside } from '../panes/shell-directory';
-import { answered, namesItsTarget, parseSessionCommand, refused, type HookTold, type RunWords, type SessionCommand, type SessionReply, type SessionRequest } from './session-cli';
+import { answered, namesItsTarget, parseSessionCommand, refused, type HookTold, type SessionReply, type SessionRequest } from './session-cli';
 import { MAIN_INDEX, paneFromId, terminalId, workerAbout } from '../../shared/panes/terminals';
 import type { Refused, WorkerState } from '../../shared/app/bridge';
 import { waitingText, withJobs, isPaused, pausedAtWork, pausedOnlyOnCi, type DispatchedWorker, type QueueStanding, type StopWaiting, type WorkerStatus } from '../../shared/workers/worker-roster';
 import { baseName } from '../../shared/app/base-name';
-import { paneLink } from '../../shared/workers/pane-link';
 import { doneReport, PAUSE_CEILING_MS, oneLine, REVIEW_HELD, stallNotice } from '../../shared/workers/done-report';
 import { stopNotices } from './stop-notices';
 import { gaveUpText, RESUME_TEXT, turnFailures } from './turn-failures';
@@ -25,17 +24,16 @@ import { stalledState, stallWatch, type Stall } from './stall';
 import { watchdog } from './watchdog';
 import { workHanded } from './work-handed';
 import { worktreeHeldText, type WorktreeHeld } from './worktree-held';
-import { workerFolder } from './worker-folder';
+import { workerStarts } from './worker-starts';
 import { isTyped, promptSources } from './prompt-source';
 import { bind, isRefused, sessionReply } from '../actions/action';
 import { pageFolder } from '../projects/page-folder';
-import { paneClaim } from '../actions/pane/claim';
 import { paneRelease } from '../actions/pane/release';
 import type { WorkerLook } from './auto-release';
 import { letGoAndSay, type Throwaway } from '../actions/worktree/throwaway';
 import { noticeDrafts } from './notice-drafts';
 import { draftRow, tellWithRow } from './row-notice';
-import { entryAbout, entryTitle, holdsSlot, ordinal, STOP_SETTLE_MS, type RunWork } from './pane-pool';
+import { entryAbout, entryTitle, holdsSlot, ordinal, STOP_SETTLE_MS } from './pane-pool';
 import { panePool, type PanePoolActions } from '../actions/pane/queue';
 import type { CardStart } from './pane-pool-ports';
 import { informationOnly } from '../messages/notice';
@@ -334,72 +332,22 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
   // Claude nobody handed work runs no hooks of the app's, so it is never one.
   const silentAtWork = (id: string): Stall | null => (mainsWorker(id) && states.get(id) === undefined ? stalls.silentFor(id) : null);
 
-  const claim = bind(paneClaim, {
-    ...ports,
-    claimedBy(id, slot) {
-      dispatched.delete(id);
-      handedWork(id);
-      if (slot === null) dispatchers.delete(id);
-      else dispatchers.set(id, slot);
-    },
-  });
-
   // The pane's own project, which is where its worker works and whose cards and worktrees it takes.
   const paneProject = (id: string): string | undefined => ports.projectPath(paneFromId(id).slot);
   // The session name of the worker in the pane, which its reports to main are signed with.
   const nameOfPane = (id: string): string => workerSessionName(paneProject(id) ?? '', paneFromId(id).index);
 
-  async function run(id: string, slot: number, dispatcherPath: string, words: RunWords): Promise<SessionReply> {
-    const { prompt, as, choice, name, asker } = words;
-    // First: a worktree made for another kind is set up with the person's full rights.
-    const refusal = kindRefusal(asker, as) ?? worker(id, slot);
-    if (refusal !== null) return refused(refusal);
-    const projectPath = pageFolder(ports, paneFromId(id).slot);
-    if (isRefused(projectPath)) return refused(`${id} is not in a project open in Dashboard`);
-    if (ports.agentIn(id)) return refused(`${id} already has a worker running — release it or claim another`);
-    const program = ports.busyWith(id);
-    if (program !== null) return refused(`${id} is running ${program} — claim another`);
-    const place = await workerFolder(id, projectPath, words, ports, {
-      throwaways, worktreeHeld, about: (other) => dispatched.get(other)?.about, state: (other) => states.get(other)?.state,
-    });
-    if (isRefused(place)) return refused(place.refused);
-    const { directory, cardId, addedPrompt, caveats } = place;
-    const { index } = paneFromId(id);
-    states.delete(id);
-    forgetWorker(id);
-    const started = await ports.startWorker(id, { directory, prompt: prompt + addedPrompt, as, choice, cardId, dispatcherPath, name, asker });
-    if (isRefused(started)) return refused(started.refused);
-    dispatched.set(id, { dispatcher: slot, about: workerAbout(prompt) });
-    handedWork(id);
-    // As its hooks would say it, so a status line counting the asker's workers counts this one now.
-    ports.mark(id, 'running');
-    return answered(`started ${workerSessionName(projectPath, index)} in ${id}, in ${directory}${caveats} ${paneLink(id)}`);
-  }
-
-  // `pane start`: `asked` is its --project's folder, null for the asker's own.
-  function start(command: Extract<SessionCommand, { kind: 'start' }>, projectPath: string, folder: string | null, asked: string | null): Promise<{ output: string } | Refused> | Refused {
-    const { project, first, after, prompt, card, worktree, from, as, choice, name, asker } = command;
-    const refusedKind = kindRefusal(asker, as);
-    if (refusedKind !== null) return { refused: refusedKind };
-    return pool.start.call({
-      dispatcherPath: projectPath, projectPath: asked ?? projectPath, cardId: card, after, first, returnTo: null,
-      work: { kind: 'run', project, prompt, card, worktree, from, folder, as, choice, ...(name === undefined ? {} : { name }), ...(asker && { asker }) },
-    });
-  }
-
-  // A queued `pane start`, started: a pane claimed for it as claim would, and run in it. A pane claimed
-  // for a run that is refused is released again.
-  async function startRun(dispatcherPath: string, work: RunWork): Promise<{ output: string } | Refused> {
-    const slot = ports.slotOf(dispatcherPath);
-    if (slot === -1) return { refused: `${dispatcherPath} is not open` };
-    const claimed = await claim.call({ slot, project: work.project });
-    if (isRefused(claimed)) return claimed;
-    const id = claimed.output;
-    const ran = await run(id, slot, dispatcherPath, work);
-    if (ran.ok) return { output: ran.output };
-    await release.call({ id });
-    return { refused: ran.output };
-  }
+  const { claim, run, start, startRun } = workerStarts(ports, {
+    dispatched, dispatchers, throwaways, handedWork, worktreeHeld,
+    refusalOf: worker,
+    state: (id) => states.get(id)?.state,
+    forget(id) {
+      states.delete(id);
+      forgetWorker(id);
+    },
+    start: (input) => pool.start.call(input),
+    release: (id) => release.call({ id }),
+  });
 
   const release = bind(paneRelease, {
     ...ports,
