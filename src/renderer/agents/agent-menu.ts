@@ -69,6 +69,9 @@ export function modelNamed(agents: readonly WelcomeAgent[], chat: MenuChat, name
 export function agentMenu({ read, chat, on, failed }: { read(): Promise<readonly WelcomeAgent[]>; chat: MenuChat; on: AgentPick | null; failed(error: unknown): void }): {
   sheet: Parameters<typeof searchOverlay<string>>[0]; item(choice: string | undefined): MenuItem | undefined;
 } {
+  // The one row of an agent that has not said its models stands for the model it is on, so the menu opens there
+  // and stays there as they come in.
+  const standing = (item: MenuItem): MenuItem => (item.why !== undefined && item.agent === on?.agent ? { ...item, model: on.model } : item);
   let items = menuItems([], chat);
   let isLooking = true;
   return {
@@ -83,7 +86,7 @@ export function agentMenu({ read, chat, on, failed }: { read(): Promise<readonly
             if (!isOpen) return;
             isLooking = false;
             const before = JSON.stringify(items);
-            items = menuItems(agents, chat);
+            items = menuItems(agents, chat).map(standing);
             if (items.length === 0 || JSON.stringify(items) !== before) changed();
           }, (error: unknown) => {
             if (!isOpen) return;

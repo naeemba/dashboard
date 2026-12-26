@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { AgentPick } from '../../shared/agents/agent-pick';
 import type { ChoiceOption } from '../../shared/agents/agent-record';
 import type { WelcomeAgent } from '../../shared/welcome/welcome';
 import { agentMenu, continueQuestion, menuItems, menuRows, modelNamed, namedItem } from './agent-menu';
@@ -68,7 +69,7 @@ describe('the menu while it is open', () => {
     vi.unstubAllGlobals();
   });
 
-  function opened(answers: (WelcomeAgent[] | Error)[]) {
+  function opened(answers: (WelcomeAgent[] | Error)[], on: AgentPick | null = null) {
     vi.useFakeTimers();
     const front = { hasFocus: () => true };
     vi.stubGlobal('document', front);
@@ -79,7 +80,7 @@ describe('the menu while it is open', () => {
       if (answer instanceof Error) throw answer;
       return answer;
     });
-    const menu = agentMenu({ read, chat: { agent: null, models: undefined }, on: null, failed: (error) => failures.push(error) });
+    const menu = agentMenu({ read, chat: { agent: null, models: undefined }, on, failed: (error) => failures.push(error) });
     const close = menu.sheet.watch!(() => { changes += 1; });
     return { menu, read, close, failures, front, changes: () => changes };
   }
@@ -98,6 +99,16 @@ describe('the menu while it is open', () => {
     await vi.advanceTimersByTimeAsync(5000);
     expect(read).toHaveBeenCalledTimes(asked);
     expect(menu.item(undefined)).toBeUndefined();
+  });
+
+  it('has the row it opens on from the first, while the agent it is of has not answered', async () => {
+    const { menu } = opened([[ONE, agent('two', { state: 'looking' })], [ONE, TWO]], { agent: 'two', model: 'mine/own' });
+    const current = () => menu.sheet.rows('').find(({ choice }) => choice === menu.sheet.opensOn);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(current()?.name).toBe('● TWO');
+    expect(menu.item(current()?.choice)?.why).toContain('not said yet');
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(current()?.name).toBe('● mine/own');
   });
 
   it('asks seldom with another window in front, as a look can start an agent', async () => {

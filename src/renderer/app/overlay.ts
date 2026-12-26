@@ -338,7 +338,8 @@ export function searchOverlay<Choice>(options: {
   // For a list that changes while it is open: called once with the way to ask for the rows again,
   // and answers with the way to stop, which closing the dialog calls.
   watch?: (changed: () => void) => () => void;
-  // The choice the highlight starts on, the one a setting is on now; the top row when it is not listed.
+  // The choice the highlight starts on, the one a setting is on now; the top row when it is not listed. In a
+  // list still coming in it goes there once that row comes, unless the person has moved or typed by then.
   opensOn?: Choice;
   // A pane beside the list showing the highlighted row's preview, in a wider dialog to make the room.
   preview?: boolean;
@@ -348,6 +349,7 @@ export function searchOverlay<Choice>(options: {
 }): Promise<Choice | undefined> {
   let rows: SearchRow<Choice>[] = [];
   let highlighted = 0;
+  let wanted = options.opensOn;
   let unwatch: (() => void) | undefined;
 
   return new Promise<Choice | undefined>((resolve) => {
@@ -417,11 +419,13 @@ export function searchOverlay<Choice>(options: {
 
     function move(step: number): void {
       if (rows.length === 0) return;
+      wanted = undefined;
       highlighted = (highlighted + step + rows.length) % rows.length;
       draw();
     }
 
     box.addEventListener('input', () => {
+      wanted = undefined;
       highlighted = 0;
       search();
     });
@@ -448,13 +452,14 @@ export function searchOverlay<Choice>(options: {
       }
     });
     rows = options.rows('');
-    highlighted = heldIndex(rows.map((row) => row.choice), options.opensOn, 0);
+    highlighted = heldIndex(rows.map((row) => row.choice), wanted, 0);
     draw();
     // A refresh can reorder the rows, so the highlight follows the row it was on, not its place.
     unwatch = options.watch?.(() => {
       const was = rows[highlighted]?.choice;
       rows = options.rows(box.value);
-      highlighted = heldIndex(rows.map((row) => row.choice), was, highlighted);
+      const choices = rows.map((row) => row.choice);
+      highlighted = heldIndex(choices, wanted, heldIndex(choices, was, highlighted));
       draw();
     });
   });
